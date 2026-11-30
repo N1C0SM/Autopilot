@@ -45,13 +45,14 @@ final class WorkoutActivityController {
         if let existing = Activity<WorkoutActivityAttributes>.activities.first(where: { $0.attributes.sessionID == id }) {
             activity = existing
             lastState = nil
-            push(state)
+            push(state, workout: workout)
         } else {
             activity = try? Activity.request(
                 attributes: WorkoutActivityAttributes(sessionTitle: title, sessionID: id),
                 content: ActivityContent(state: state, staleDate: Self.staleDate(state)),
                 pushType: nil)
             lastState = state
+            updateThumbnail(for: workout)
         }
         // Cada cambio del entreno (series, ejercicio, descanso, pausa) se lee ya asentado y solo se
         // publica si cambia lo que se ve: teclear kilos o repeticiones no la toca.
@@ -59,7 +60,7 @@ final class WorkoutActivityController {
             .debounce(for: .milliseconds(250), scheduler: RunLoop.main)
             .sink { [weak self, weak workout] _ in
                 guard let self, let workout else { return }
-                self.push(Self.state(for: workout))
+                self.push(Self.state(for: workout), workout: workout)
             }
         #endif
     }
@@ -99,8 +100,10 @@ final class WorkoutActivityController {
         let ending = activity
         activity = nil
         lastState = nil
-        Task {
-            for running in Self.matching(ending) {
+        Task { @MainActor in
+            if let ending { await ending.end(nil, dismissalPolicy: .immediate) }
+            // Por si la referencia se perdió (p. ej. al reabrir la app), se cierran todas las que queden.
+            for running in Activity<WorkoutActivityAttributes>.activities {
                 await running.end(nil, dismissalPolicy: .immediate)
             }
         }
@@ -114,11 +117,32 @@ final class WorkoutActivityController {
         return Activity<WorkoutActivityAttributes>.activities
     }
 
-    private func push(_ state: WorkoutActivityAttributes.ContentState) {
+    private func push(_ state: WorkoutActivityAttributes.ContentState, workout: ActiveWorkout) {
         guard let activity, state != lastState else { return }
+        // El ejercicio cambió (no solo una serie u otro dato): la miniatura compartida se renueva
+        // antes de publicar el estado, así el widget la encuentra ya actualizada al redibujar.
+        let exerciseChanged = state.exerciseName != lastState?.exerciseName
         lastState = state
+        if exerciseChanged { updateThumbnail(for: workout) }
         let content = ActivityContent(state: state, staleDate: Self.staleDate(state))
         Task { await activity.update(content) }
+    }
+
+    /// Lado (en puntos) de la miniatura de la Live Activity: pequeña a propósito, cabe en la isla
+    /// dinámica compacta y junto al título de la pantalla de bloqueo.
+    private static let thumbnailSide: CGFloat = 120
+
+    /// Descarga (o lee de la caché ya decodificada por el resto de la app) la foto del ejercicio
+    /// actual, la reescala a tamaño de miniatura y la escribe en el contenedor compartido con la
+    /// extensión de widgets. Sin foto (o sin App Group disponible) no se escribe nada: el widget cae
+    /// a su fondo neutro sin romper el layout.
+    private func updateThumbnail(for workout: ActiveWorkout) {
+        guard let url = Self.currentExercisePhotoURL(for: workout), let file = WorkoutActivityThumbnail.fileURL else { return }
+        Task {
+            guard let image = await ImageCache.shared.load(url, maxSide: Self.thumbnailSide),
+                  let data = image.jpegData(compressionQuality: 0.7) else { return }
+            try? data.write(to: file, options: .atomic)
+        }
     }
 
     /// Al acabar el descanso la actividad pasa a «Siguiente serie» sin que la app tenga que despertar.
@@ -126,9 +150,9 @@ final class WorkoutActivityController {
         state.pausedAt == nil && state.finishedAt == nil ? state.restEndsAt : nil
     }
 
-    /// Lo que enseña la actividad, leído del entreno: el ejercicio en el que estás (o el primero con
-    /// series pendientes), «Serie X de Y» sin calentamientos, el descanso y los tiempos.
-    static func state(for workout: ActiveWorkout) -> WorkoutActivityAttributes.ContentState {
+    /// El ejercicio en el que estás ahora (o el primero con series pendientes): el mismo índice que
+    /// decide la actividad y la miniatura, para no calcularlo dos veces con criterios distintos.
+    private static func currentExerciseIndex(_ workout: ActiveWorkout) -> Int {
         let draft = workout.draft
         let exercises = workout.exercises
         let pending: (Int) -> Bool = { i in
@@ -136,17 +160,53 @@ final class WorkoutActivityController {
             return (draft.logs[exercises[i].name] ?? []).contains { !$0.done && $0.isWarmup != true }
         }
         let viewing = min(max(draft.currentExercise, 0), max(exercises.count - 1, 0))
-        let index = pending(viewing) ? viewing : (exercises.indices.first(where: pending) ?? viewing)
+        return pending(viewing) ? viewing : (exercises.indices.first(where: pending) ?? viewing)
+    }
+
+    /// Foto del ejercicio actual (la de la biblioteca si ya llegó o, mientras tanto, la que guarda el
+    /// plan): la misma que pinta el carrusel del entreno.
+    private static func currentExercisePhotoURL(for workout: ActiveWorkout) -> URL? {
+        let exercises = workout.exercises
+        let index = currentExerciseIndex(workout)
+        guard exercises.indices.contains(index) else { return nil }
+        let exercise = exercises[index]
+        let raw = ExerciseLoops.shared.images[exercise.name] ?? exercise.image_url
+        return raw.flatMap(URL.init(string:))
+    }
+
+    /// Lo que enseña la actividad, leído del entreno: el ejercicio en el que estás (o el primero con
+    /// series pendientes), «Serie X de Y» sin calentamientos, el descanso y los tiempos.
+    static func state(for workout: ActiveWorkout) -> WorkoutActivityAttributes.ContentState {
+        let draft = workout.draft
+        let exercises = workout.exercises
+        let index = currentExerciseIndex(workout)
         let exercise = exercises.indices.contains(index) ? exercises[index] : nil
         let sets = exercise.map { (draft.logs[$0.name] ?? []).filter { $0.isWarmup != true } } ?? []
         let setCount = max(sets.count, 1)
         let doneInExercise = sets.filter(\.done).count
         let name = exercise.map { workout.swaps[$0.name] ?? $0.name } ?? draft.day.title
+        // Siguiente ejercicio de la sesión (si no es el último), para que la isla muestre qué toca después.
+        let nextName: String? = {
+            guard index + 1 < exercises.count else { return nil }
+            return workout.swaps[exercises[index + 1].name] ?? exercises[index + 1].name
+        }()
+        // Superserie: si el ejercicio actual comparte grupo con otro, su par.
+        let partner: String? = {
+            guard let ex = exercise else { return nil }
+            let original = ex.name
+            for group in (draft.supersets ?? []) {
+                guard group.contains(original) else { continue }
+                return group.first { $0 != original }.map { workout.swaps[$0] ?? $0 }
+            }
+            return nil
+        }()
         let restEnd = draft.restEndsAt
         return WorkoutActivityAttributes.ContentState(
             exerciseName: name,
             exerciseNumber: exercises.isEmpty ? 1 : index + 1,
             exerciseCount: max(exercises.count, 1),
+            nextExerciseName: nextName,
+            supersetPartner: partner,
             setNumber: min(doneInExercise + 1, setCount),
             setCount: setCount,
             doneSets: workout.doneSets,

@@ -8,7 +8,7 @@ import UIKit
 /// Tokens de la app para la extensión: el dorado de la marca (`Palette.gold` oscuro, #D8B25E), el
 /// gris secundario (#A8A8AE), Inter y Big Shoulders para las cifras (fuentes en `UIAppFonts`).
 private enum LA {
-    static let gold = Color(red: 0.847, green: 0.698, blue: 0.369)
+    static let gold = Color(red: 0.776, green: 0.631, blue: 0.357)
     static let ink = Color.white
     static let secondary = Color(red: 0.659, green: 0.659, blue: 0.682)
     static let background = Color.black

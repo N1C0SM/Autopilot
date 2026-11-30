@@ -77,11 +77,11 @@ export function showShieldOnce(userId: string, notice: KeptRoutines): boolean {
   return true;
 }
 
-type Invoker = { functions: { invoke: (name: string, opts: { body: Record<string, unknown> }) => Promise<{ data: any; error: any }> } };
+type Invoker = { functions: { invoke: (name: string, opts: { body: Record<string, unknown> }) => Promise<{ data: Record<string, unknown> | null; error: { message?: string } | null }> } };
 
 export type GuardedPlanResult = {
-  data: any;
-  error: any;
+  data: Record<string, unknown> | null;
+  error: { message?: string } | null;
   /** El servidor (anterior a la mezcla) dejó el plan sin tocar porque tenía rutinas tuyas. */
   kept?: boolean;
   /** Rutinas tuyas que se han respetado. */

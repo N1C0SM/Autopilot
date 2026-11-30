@@ -8,6 +8,7 @@ import { getAuthedUser } from "./require-user.ts";
  */
 // Cliente admin de cualquiera de las versiones de supabase-js que usan las funciones.
 // deno-lint-ignore no-explicit-any
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AdminClient = { from: (table: string) => any; rpc: (fn: string, args: Record<string, unknown>) => any };
 
 export async function hasFullScan(req: Request, admin: AdminClient): Promise<boolean> {

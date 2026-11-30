@@ -420,17 +420,20 @@ struct ExerciseLoopView<Still: View>: View {
 struct NamedExerciseLoop<Still: View>: View {
     let name: String
     var plan: String?
+    /// `true` deja la miniatura quieta (p. ej. la portada de la tarjeta de inicio).
+    var paused: Bool
     let still: Still
     @ObservedObject private var loops = ExerciseLoops.shared
 
-    init(name: String, plan: String? = nil, @ViewBuilder still: () -> Still) {
+    init(name: String, plan: String? = nil, paused: Bool = false, @ViewBuilder still: () -> Still) {
         self.name = name
         self.plan = plan
+        self.paused = paused
         self.still = still()
     }
 
     var body: some View {
-        ExerciseLoopView(url: loops.video(name, plan: plan)) { still }
+        ExerciseLoopView(url: loops.video(name, plan: plan), paused: paused) { still }
             .task(id: name) { loops.want(name) }
     }
 }

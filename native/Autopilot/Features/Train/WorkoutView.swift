@@ -52,6 +52,10 @@ struct WorkoutView: View {
     @AppStorage("workout-advanced") private var advanced = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    /// Ancla fija del reloj del cronómetro: si se recalculara con `.now` en cada `body` (p. ej. al
+    /// escribir en un peso/reps, que publica `workout.draft` cada 350 ms), el `TimelineView` reiniciaría
+    /// su fase y el tiempo parpadearía en vez de avanzar segundo a segundo.
+    @State private var elapsedClock = Date()
 
     private var progress: Double { workout.totalSets > 0 ? Double(workout.doneSets) / Double(workout.totalSets) : 0 }
 
@@ -276,7 +280,7 @@ struct WorkoutView: View {
     private var controlBar: some View {
         HStack(spacing: 12) {
             pauseButton
-            TimelineView(.periodic(from: .now, by: 1)) { context in
+            TimelineView(.periodic(from: elapsedClock, by: 1)) { context in
                 VStack(spacing: 2) {
                     Text(elapsed(context.date))
                         .font(.figure(size: 28))
@@ -299,10 +303,8 @@ struct WorkoutView: View {
     /// Opciones de la sesión: añadir, cambiar de vista y de detalle; descartar, al final y en rojo.
     private var moreMenu: some View {
         Menu {
-            Button { Haptics.selection(); addingExercise = true } label: {
-                Label("Añadir ejercicio", systemImage: "plus")
-            }
-            .disabled(workout.isPaused)
+            // En foco, la miniatura «+» al final del carrusel ya hace lo mismo; en la lista queda el
+            // botón de abajo. Aquí solo lo que no tiene otro sitio visible.
             Button { Haptics.selection(); workoutView = focusMode ? "list" : "focus" } label: {
                 Label(focusMode ? "Ver toda la sesión" : "Ver ejercicio a ejercicio",
                       systemImage: focusMode ? "list.bullet" : "rectangle.portrait")
@@ -403,7 +405,7 @@ struct WorkoutView: View {
         let currentIdx = min(workout.draft.currentExercise, max(workout.exercises.count - 1, 0))
         if focusMode, let ex = workout.exercises[safe: currentIdx] {
             // Ejercicio a ejercicio: los números arriba, el ejercicio en grande y solo su tabla.
-            FocusViewer(workout: workout, index: currentIdx)
+            FocusViewer(workout: workout, index: currentIdx, onAddExercise: { addingExercise = true })
             SessionExerciseCard(workout: workout, exercise: ex, index: currentIdx, userId: userId, focused: true)
                 .onAppear { workout.openExercises.insert(currentIdx) }
                 .id(ex.id)
@@ -601,7 +603,7 @@ struct WorkoutView: View {
                     .buttonStyle(.pill)
                     .disabled(workout.saving)
                     Button { complete(rpe: nil) } label: {
-                        Text("Completar sin valorar esfuerzo").font(.apHeadline).foregroundStyle(Palette.gold)
+                        Text("Completar sin valorar esfuerzo").font(.apHeadline).foregroundStyle(Palette.muted)
                             .frame(maxWidth: .infinity, minHeight: 50)
                     }
                     .buttonStyle(.plain)
@@ -694,12 +696,45 @@ struct SessionExerciseCard: View {
         .accessibilityLabel("Opciones de \(displayName)")
     }
 
-    /// En foco: el nombre grande con su línea en gris y «···» arriba a la derecha.
+    /// En foco: el nombre grande con su línea en gris y, debajo, las acciones del ejercicio como
+    /// píldoras a la vista (técnica, cambiar y superserie) en vez de escondidas en «···».
     private var focusedHeader: some View {
-        HStack(alignment: .top, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             exerciseInfo
-            Spacer(minLength: 0)
-            exerciseMenu.padding(.top, -6).padding(.trailing, -10)
+            actionPills
+        }
+    }
+
+    /// Técnica, cambiar y superserie: la misma píldora compacta que ya usa el pie del entreno
+    /// (descanso −15 s/+15 s/Saltar), para que el estilo sea uno solo en toda la pantalla.
+    private func actionPill(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .font(.apSubhead.weight(.semibold))
+                .foregroundStyle(Palette.foreground)
+                .lineLimit(1)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                .background(RaisedFill(shape: Capsule()))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+    }
+
+    private var actionPills: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                actionPill("Técnica", symbol: "info.circle") { Haptics.tap(); technique = true }
+                if !allDone {
+                    actionPill("Cambiar", symbol: "arrow.left.arrow.right") { Task { await openSwapSheet() } }
+                }
+                if workout.supersetPosition(of: exercise.name) != nil {
+                    actionPill("Quitar superserie", symbol: "link") { Haptics.selection(); workout.toggleSuperset(exercise.name) }
+                } else if let next = nextExerciseName {
+                    actionPill("Superserie con \(next)", symbol: "link") { Haptics.selection(); workout.toggleSuperset(exercise.name) }
+                }
+            }
         }
     }
 
@@ -970,6 +1005,8 @@ struct ChoiceSheet: View {
 struct FocusViewer: View {
     @ObservedObject var workout: ActiveWorkout
     let index: Int
+    /// Abre el mismo selector que «Añadir ejercicio» del menú «···» (la miniatura «+» al final del carrusel).
+    var onAddExercise: () -> Void
     @ObservedObject private var loops = ExerciseLoops.shared
     @ObservedObject private var policy = LoopPolicy.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -978,7 +1015,6 @@ struct FocusViewer: View {
     #endif
     /// Página visible del carrusel. Se sincroniza en los dos sentidos con el ejercicio actual.
     @State private var page: Int?
-    @State private var technique = false
 
     /// Alto del ejercicio en grande: como `aspect-[16/10] max-h-[32dvh]` (y 340 en ancho) de la web.
     private var mediaHeight: CGFloat {
@@ -1007,6 +1043,7 @@ struct FocusViewer: View {
                         ForEach(workout.exercises.indices, id: \.self) { i in
                             step(i).id(i)
                         }
+                        addStep
                     }
                     .padding(.vertical, 2)
                 }
@@ -1053,7 +1090,6 @@ struct FocusViewer: View {
                 default: break
                 }
             }
-            .overlay(alignment: .topTrailing) { infoButton(ex) }
             .task(id: index) {
                 // Las fotos vecinas ya están decodificadas: el deslizamiento no espera a la red.
                 let urls = [-1, 0, 1].compactMap { offset -> URL? in
@@ -1068,7 +1104,6 @@ struct FocusViewer: View {
             await loops.load(workout.exercises.map(\.name))
             preloadNext()
         }
-        .sheet(isPresented: $technique) { TechniqueSheet(exercise: ex) }
     }
 
     /// Un número del carrusel: el que ves con aro dorado, los hechos con su check sobre el tinte
@@ -1097,19 +1132,19 @@ struct FocusViewer: View {
         .accessibilityAddTraits(active ? .isSelected : [])
     }
 
-    /// La ficha de técnica, a un toque y sin tapar el ejercicio (como el (i) de la web).
-    private func infoButton(_ ex: GymExercise) -> some View {
-        Button { Haptics.tap(); technique = true } label: {
-            Image(systemName: "info").font(.inter(size: 15, weight: .bold))
-                .foregroundStyle(Palette.foreground)
-                .frame(width: 36, height: 36)
-                .background(.ultraThinMaterial, in: Circle())
+    /// Miniatura circular al final del carrusel, mismo tamaño que los números: abre el mismo selector
+    /// que «Añadir ejercicio» del menú «···».
+    private var addStep: some View {
+        Button { Haptics.selection(); onAddExercise() } label: {
+            Image(systemName: "plus").font(.inter(size: 17, weight: .bold))
+                .foregroundStyle(Palette.muted)
                 .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+                .background(Palette.card, in: Circle())
+                .overlay(Circle().strokeBorder(Palette.separator, lineWidth: 1))
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .padding(6)
-        .accessibilityLabel("Ver técnica de \(workout.swaps[ex.name] ?? ex.name)")
+        .accessibilityLabel("Añadir ejercicio a esta sesión")
     }
 
     /// El siguiente ejercicio ya tiene el principio de su vídeo cargado: pasar a él es instantáneo
@@ -1136,7 +1171,12 @@ struct FocusViewer: View {
                     if let url = photo {
                         CachedAsyncImage(url: url, maxSide: MediaSizing.hero) { $0.resizable().scaledToFill() } placeholder: { Palette.card }
                     } else {
-                        ExerciseSilhouette(muscleGroup: item.muscle_group).padding(.vertical, 12)
+                        // Mismo tratamiento que `groupTile` en ExerciseLibraryView: un tamaño fijo
+                        // (aquí proporcional al alto del héroe, no un padding plano) centrado en toda
+                        // la caja, nunca flotando en una esquina.
+                        ExerciseSilhouette(muscleGroup: item.muscle_group)
+                            .frame(height: mediaHeight * 0.55)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
             }
@@ -1463,9 +1503,9 @@ struct SetLine: View {
         }
         .padding(.horizontal, 6).padding(.vertical, 6)
         .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
                 .fill(set.done && !isWarmup ? Palette.gold.opacity(0.15) : .clear)
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(isCurrent && !set.done ? Palette.gold.opacity(0.3) : .clear, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: Radius.chip, style: .continuous).strokeBorder(isCurrent && !set.done ? Palette.gold.opacity(0.3) : .clear, lineWidth: 1))
         )
         .animation(A11y.reduceMotion ? nil : .easeOut(duration: 0.3), value: set.done)
         .accessibilityAction(named: "Quitar serie") { workout.removeSet(exercise.name, at: index) }
@@ -1526,10 +1566,10 @@ struct NumberField: View {
             .foregroundStyle(ghost && !focused ? Palette.muted : Palette.foreground)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(done && !focused ? Color.clear : (focused ? Palette.accent : Palette.secondary),
-                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
             .overlay {
                 if focused {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.gold.opacity(0.4), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: Radius.chip, style: .continuous).strokeBorder(Palette.gold.opacity(0.4), lineWidth: 1)
                 }
             }
             #if os(iOS)
@@ -1574,13 +1614,14 @@ private struct WorkoutThumb: View {
     var size: CGFloat = 52
     /// Grupo muscular: sin foto, la silueta con ese músculo (nunca un hueco ni un icono repetido).
     var muscleGroup: String? = nil
-    /// Clip de técnica: en la lista de la sesión el ejercicio se mueve sobre su foto (hecho, quieto).
+    /// Clip de técnica: miniatura de lista, siempre quieta (el protagonista animado es el `hero` del
+    /// carrusel de arriba, no esta fila).
     var video: URL? = nil
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.secondary)
-            ExerciseLoopView(url: video, paused: completed) {
+            RoundedRectangle(cornerRadius: Radius.chip, style: .continuous).fill(Palette.secondary)
+            ExerciseLoopView(url: video, paused: true) {
                 if let u = url.flatMap(URL.init(string:)) {
                     CachedAsyncImage(url: u, maxSide: MediaSizing.thumbSide(size)) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
                 } else {
@@ -1593,7 +1634,7 @@ private struct WorkoutThumb: View {
             }
         }
         .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
         .accessibilityHidden(true)
     }
 
@@ -1610,6 +1651,11 @@ private struct WorkoutThumb: View {
 struct RestTimerRow: View {
     let end: Date
     @ObservedObject var workout: ActiveWorkout
+    /// Ancla fija del reloj: `workout` publica cambios ajenos al descanso (p. ej. anotar otra serie
+    /// mientras se descansa) y, con `.now` reevaluado en cada `body`, el `TimelineView` reiniciaba su
+    /// fase y cortaba a medias la animación lineal de 1 s de la barra, dando saltos en vez de un vaciado
+    /// continuo.
+    @State private var clock = Date()
 
     private func stepButton(_ title: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -1628,7 +1674,7 @@ struct RestTimerRow: View {
     }
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+        TimelineView(.periodic(from: clock, by: 1)) { ctx in
             // En pausa el descanso se congela en la marca de pausa.
             let left = max(0, Int(end.timeIntervalSince(workout.draft.pausedAt ?? ctx.date).rounded(.up)))
             let target = max(workout.restTarget, 1)

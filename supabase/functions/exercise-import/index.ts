@@ -270,7 +270,7 @@ Deno.serve(async (req) => {
       await Promise.all(Array.from({ length: 5 }, async () => {
         for (let ex = queue.shift(); ex && !stop; ex = queue.shift()) {
           try {
-            (await writeOne(svc, cat, names, ex)) === "written" ? written++ : duplicates++;
+            if ((await writeOne(svc, cat, names, ex)) === "written") written++; else duplicates++;
           } catch (e) {
             const status = (e as { status?: number }).status;
             if (status === 402 || status === 429) stop = { status, message: (e as Error).message };

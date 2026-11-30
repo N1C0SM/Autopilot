@@ -158,7 +158,8 @@ struct HomeView: View {
             appliedKey = key
             if let uid = session.userIdString { UserDefaults.standard.set(key, forKey: "applied_routine_\\(uid)") }
             await load()
-            A11y.announce("Rutina aplicada al plan")
+            let firstSession = (model.days.first?.routine_name ?? model.days.first?.day ?? "sin sesiones")
+            A11y.announce("Rutina aplicada: \\(model.days.count) sesiones, primero \\(firstSession)")
             Haptics.success()
         } catch {
             A11y.announce("Error: \\(error.localizedDescription)")

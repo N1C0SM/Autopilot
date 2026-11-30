@@ -132,6 +132,7 @@
 		5D06C6CE81D75452F06C8802 /* Backend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Backend.swift; sourceTree = "<group>"; };
 		5E66848A41F7CB3939916BFD /* ExerciseLoopView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLoopView.swift; sourceTree = "<group>"; };
 		613DEA2ACD9C8611629363A1 /* ShareStory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareStory.swift; sourceTree = "<group>"; };
+		668CDD9CABF686B5F7BF9984 /* AutopilotWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AutopilotWidgets.entitlements; sourceTree = "<group>"; };
 		668CF450ED8BDDB4165C8A45 /* ExerciseLibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLibraryView.swift; sourceTree = "<group>"; };
 		66ACDDCD9DCD34A77D715501 /* AdminDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminDashboard.swift; sourceTree = "<group>"; };
 		6AB2F8559DD0B658B4DA48C0 /* AdminTrainers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminTrainers.swift; sourceTree = "<group>"; };
@@ -281,6 +282,7 @@
 		45C1CF241869863DE0453D07 /* AutopilotWidgets */ = {
 			isa = PBXGroup;
 			children = (
+				668CDD9CABF686B5F7BF9984 /* AutopilotWidgets.entitlements */,
 				DFE368812ED8ECEB4184FB48 /* Info.plist */,
 				503F322D105E3FD8A7A0700F /* WorkoutActivityAttributes.swift */,
 				210880CF05E187AB0074848F /* WorkoutLiveActivity.swift */,
@@ -608,11 +610,13 @@
 		2F17AA86337C7DED95D13E9E /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = AutopilotWidgets/AutopilotWidgets.entitlements;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AutopilotWidgets/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
-				PRODUCT_BUNDLE_IDENTIFIER = app.lovable.aa0029da00154c05a2b503e61df0f87c.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = app.autopilotplan.widgets;
 				PRODUCT_NAME = AutopilotWidgets;
+				REGISTER_APP_GROUPS = YES;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -622,11 +626,13 @@
 		69E4DAF9CBD9C5B7EC90C88C /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = AutopilotWidgets/AutopilotWidgets.entitlements;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AutopilotWidgets/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
-				PRODUCT_BUNDLE_IDENTIFIER = app.lovable.aa0029da00154c05a2b503e61df0f87c.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = app.autopilotplan.widgets;
 				PRODUCT_NAME = AutopilotWidgets;
+				REGISTER_APP_GROUPS = YES;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -651,10 +657,12 @@
 					"@executable_path/Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = app.autopilotplan.Autopilot;
-				"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]" = app.lovable.aa0029da00154c05a2b503e61df0f87c;
-				"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphonesimulator*]" = app.lovable.aa0029da00154c05a2b503e61df0f87c;
+				"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]" = app.autopilotplan;
+				"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphonesimulator*]" = app.autopilotplan;
 				"PRODUCT_BUNDLE_IDENTIFIER[sdk=macosx*]" = app.autopilotplan.mac;
 				PRODUCT_NAME = Autopilot;
+				"REGISTER_APP_GROUPS[sdk=iphoneos*]" = YES;
+				"REGISTER_APP_GROUPS[sdk=iphonesimulator*]" = YES;
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = NO;
@@ -831,10 +839,12 @@
 					"@executable_path/Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = app.autopilotplan.Autopilot;
-				"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]" = app.lovable.aa0029da00154c05a2b503e61df0f87c;
-				"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphonesimulator*]" = app.lovable.aa0029da00154c05a2b503e61df0f87c;
+				"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]" = app.autopilotplan;
+				"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphonesimulator*]" = app.autopilotplan;
 				"PRODUCT_BUNDLE_IDENTIFIER[sdk=macosx*]" = app.autopilotplan.mac;
 				PRODUCT_NAME = Autopilot;
+				"REGISTER_APP_GROUPS[sdk=iphoneos*]" = YES;
+				"REGISTER_APP_GROUPS[sdk=iphonesimulator*]" = YES;
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = NO;

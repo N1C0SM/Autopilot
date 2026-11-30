@@ -29,7 +29,7 @@ describe("Mis rutinas", () => {
   it("cada rutina, compacta: nombre, recuento con músculos, tres miniaturas con «+N» y una sola acción, «Empezar»", () => {
     const h = handlers();
     render(<MyRoutines routines={[routine("Martes", "Pierna pesada", 6), routine("Jueves", "Brazos", 1)]} limitReached={false} {...h} />);
-    expect(screen.getByRole("heading", { name: "Mis rutinas" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Rutinas propias" })).toBeInTheDocument();
     // Sin el recuento repetido bajo el título: las tarjetas ya se cuentan solas.
     expect(screen.queryByText("2 rutinas tuyas")).toBeNull();
     expect(screen.getByText("6 ejercicios · Pecho y espalda")).toBeInTheDocument();

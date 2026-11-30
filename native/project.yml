@@ -46,8 +46,8 @@ targets:
     settings:
       base:
         # Mismos identificadores que las apps que mostraban la web: la nativa las sustituye.
-        PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]: app.lovable.aa0029da00154c05a2b503e61df0f87c
-        PRODUCT_BUNDLE_IDENTIFIER[sdk=iphonesimulator*]: app.lovable.aa0029da00154c05a2b503e61df0f87c
+        PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]: app.autopilotplan
+        PRODUCT_BUNDLE_IDENTIFIER[sdk=iphonesimulator*]: app.autopilotplan
         PRODUCT_BUNDLE_IDENTIFIER[sdk=macosx*]: app.autopilotplan.mac
         PRODUCT_NAME: Autopilot
         TARGETED_DEVICE_FAMILY: "1"
@@ -58,6 +58,10 @@ targets:
         ENABLE_USER_SELECTED_FILES[sdk=macosx*]: readwrite
         CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]: Autopilot/App.entitlements
         CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]: Autopilot/App.entitlements
+        # Firma automática: que Xcode registre el App Group (contenedor compartido con
+        # AutopilotWidgets) en el equipo de desarrollo al firmar, solo en iOS.
+        REGISTER_APP_GROUPS[sdk=iphoneos*]: YES
+        REGISTER_APP_GROUPS[sdk=iphonesimulator*]: YES
         # El entreno en la pantalla de bloqueo y en la isla dinámica (ActivityKit, sin push).
         INFOPLIST_KEY_NSSupportsLiveActivities[sdk=iphoneos*]: YES
         INFOPLIST_KEY_NSSupportsLiveActivities[sdk=iphonesimulator*]: YES
@@ -74,10 +78,13 @@ targets:
         buildPhase: resources
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.lovable.aa0029da00154c05a2b503e61df0f87c.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: app.autopilotplan.widgets
         PRODUCT_NAME: AutopilotWidgets
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: AutopilotWidgets/Info.plist
+        # Contenedor compartido con la app (miniatura del ejercicio de la Live Activity).
+        CODE_SIGN_ENTITLEMENTS: AutopilotWidgets/AutopilotWidgets.entitlements
+        REGISTER_APP_GROUPS: YES
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"

@@ -28,7 +28,7 @@ beforeAll(async () => {
   db = new PGlite();
   // Estado actual de producción: la tabla tal y como la dejaron las migraciones anteriores.
   await db.exec(`
-    CREATE ROLE anon; CREATE ROLE authenticated;
+    CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
     CREATE SCHEMA auth;
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     CREATE TABLE auth.users (id uuid PRIMARY KEY);

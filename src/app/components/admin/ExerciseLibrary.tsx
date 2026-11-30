@@ -1330,7 +1330,7 @@ const ExerciseLibrary = () => {
                         void hapticSelection();
                         setSelected((prev) => {
                           const next = new Set(prev);
-                          next.has(ex.id) ? next.delete(ex.id) : next.add(ex.id);
+                          if (next.has(ex.id)) next.delete(ex.id); else next.add(ex.id);
                           return next;
                         });
                       }}
@@ -1392,7 +1392,7 @@ const ExerciseLibrary = () => {
                   void hapticSelection();
                   setSelected((prev) => {
                     const next = new Set(prev);
-                    next.has(ex.id) ? next.delete(ex.id) : next.add(ex.id);
+                    if (next.has(ex.id)) next.delete(ex.id); else next.add(ex.id);
                     return next;
                   });
                 } else {

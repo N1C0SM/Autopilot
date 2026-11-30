@@ -266,7 +266,7 @@ const ProgressPhotos = ({ userId, onGoScan }: Props) => {
       if (error) throw error;
       if (!activeRef.current || requestId !== requestIdRef.current) return;
 
-      const list = (data as any[]) || [];
+      const list = (data as Array<Record<string, unknown>>) || [];
       
       // Cargar los datos del scan si hay ID (solo para nueva funcionalidad)
       const photosWithScan = await Promise.all(list.map(async (photo) => {

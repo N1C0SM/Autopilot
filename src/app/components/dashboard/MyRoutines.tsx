@@ -103,7 +103,7 @@ const MyRoutines = ({ routines, limitReached, resumableDay = null, doneToday = [
   return (
     <section ref={sectionRef} aria-labelledby="mis-rutinas" className="scroll-mt-20 space-y-3">
       <div className="flex min-h-11 items-center justify-between gap-3">
-        <h3 id="mis-rutinas" className="type-title3">Mis rutinas</h3>
+        <h3 id="mis-rutinas" className="type-title3">Rutinas propias</h3>
         {/* Con rutinas, «Nueva rutina» es una píldora tranquila; sin ninguna, la tarjeta de abajo ya la ofrece. */}
         {count > 0 && (
           <Button

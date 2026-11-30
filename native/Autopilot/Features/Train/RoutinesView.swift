@@ -190,7 +190,7 @@ struct RoutineEditorView: View {
                     Button("Cerrar") { if dirty { confirmDiscard = true } else { dismiss() } }
                 }
             }
-            .confirmationDialog("Tienes cambios sin guardar.", isPresented: $confirmDiscard, titleVisibility: .visible) {
+            .confirmationDialog("Tienes cambios sin guardar en esta rutina.", isPresented: $confirmDiscard, titleVisibility: .visible) {
                 Button("Descartar cambios", role: .destructive) { dismiss() }
                 Button("Seguir editando", role: .cancel) {}
             }

@@ -1265,7 +1265,7 @@ serve(async (req) => {
         
         // Apply estimation only to exercises without user adjustments
         day.exercises = equipmentType === "Calistenia"
-          ? day.exercises.map((e: any) => ({ ...e, weight: "" }))
+          ? day.exercises.map((e: Record<string, unknown>) => ({ ...e, weight: "" }))
           : applyWeightEstimation(day.exercises, scanData, userWeightData);
       }
     }

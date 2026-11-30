@@ -86,7 +86,7 @@ const RoutineEditor = ({ open, onOpenChange, routine, limitReached = false, onSa
       open={open}
       onOpenChange={(next) => { if (next) onOpenChange(true); else requestClose(); }}
       title={editing ? "Editar rutina" : "Nueva rutina"}
-      description="Ponle nombre, elige los ejercicios y ajusta series, repeticiones y descanso."
+      description="Ponle nombre, añade los días y los ejercicios de cada uno."
       desktopClassName="sm:max-w-2xl"
       footer={confirmDiscard ? (
         <div role="alert" aria-live="assertive">

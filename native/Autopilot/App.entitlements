@@ -3,4 +3,10 @@
     <true/>
     <key>com.apple.developer.healthkit.access</key>
     <array/>
+    <!-- Contenedor compartido con AutopilotWidgets: la miniatura del ejercicio de la Live Activity
+         se escribe aquí desde la app y se lee desde la extensión de widgets. -->
+    <key>com.apple.security.application-groups</key>
+    <array>
+        <string>group.app.autopilotplan</string>
+    </array>
 </dict></plist>
