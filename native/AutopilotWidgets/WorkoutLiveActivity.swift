@@ -10,9 +10,10 @@ import UIKit
 /// gris secundario (#A8A8AE), Inter y Big Shoulders para las cifras (fuentes en `UIAppFonts`).
 private enum LA {
     static let gold = Color(red: 0.776, green: 0.631, blue: 0.357)
-    static let ink = Color.white
-    static let secondary = Color(red: 0.659, green: 0.659, blue: 0.682)
-    static let background = Color.black
+    // Adaptativos al modo claro/oscuro del sistema.
+    static let ink = Color.primary
+    static let secondary = Color.secondary
+    static let background = Color.clear
 
     static func inter(_ size: CGFloat, _ weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
         .custom("Inter", size: size, relativeTo: style).weight(weight)
@@ -99,9 +100,8 @@ struct WorkoutLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WorkoutActivityAttributes.self) { context in
             LockScreenView(attributes: context.attributes, state: context.state, isStale: context.isStale)
-                .activityBackgroundTint(Color.black.opacity(0.55))
+                .activityBackgroundTint(.clear)
                 .activitySystemActionForegroundColor(LA.gold)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         } dynamicIsland: { context in
             let state = context.state
             let display = Display(state: state, isStale: context.isStale)

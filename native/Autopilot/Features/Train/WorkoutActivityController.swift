@@ -39,7 +39,7 @@ final class WorkoutActivityController {
         let id = Self.sessionID(workout.draft)
         // Solo una a la vez: la de otra sesión (un borrador sustituido) se cierra sin dejar rastro.
         for running in Activity<WorkoutActivityAttributes>.activities where running.attributes.sessionID != id {
-            Task { await running.end(nil, dismissalPolicy: .after(Date())) }
+            Task { await running.end(nil, dismissalPolicy: .immediate) }
         }
         let state = Self.state(for: workout)
         if let existing = Activity<WorkoutActivityAttributes>.activities.first(where: { $0.attributes.sessionID == id }) {
@@ -101,9 +101,9 @@ final class WorkoutActivityController {
         activity = nil
         lastState = nil
         Task { @MainActor in
-            if let ending { await ending.end(nil, dismissalPolicy: .after(Date())) }
+            if let ending { await ending.end(nil, dismissalPolicy: .immediate) }
             for running in Activity<WorkoutActivityAttributes>.activities {
-                await running.end(nil, dismissalPolicy: .after(Date()))
+                await running.end(nil, dismissalPolicy: .immediate)
             }
         }
         #endif

@@ -77,11 +77,14 @@ export function showShieldOnce(userId: string, notice: KeptRoutines): boolean {
   return true;
 }
 
-type Invoker = { functions: { invoke: (name: string, opts: { body: Record<string, unknown> }) => Promise<{ data: Record<string, unknown> | null; error: { message?: string } | null }> } };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Invoker = { functions: { invoke: (name: string, opts: { body: Record<string, unknown> }) => Promise<{ data: any; error: any }> } };
 
 export type GuardedPlanResult = {
-  data: Record<string, unknown> | null;
-  error: { message?: string } | null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  data: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  error: any;
   /** El servidor (anterior a la mezcla) dejó el plan sin tocar porque tenía rutinas tuyas. */
   kept?: boolean;
   /** Rutinas tuyas que se han respetado. */

@@ -148,6 +148,7 @@ export default function LandingStory() {
   return <section ref={ref} aria-label="Lo que hace Autopilot" data-pinned className="relative" style={{ height: `${scenes.length * 90 + 100}vh` }}>
     {/* VoiceOver no hace scroll: lee las escenas aquí; la capa animada queda oculta. */}
     <ol className="sr-only">{scenes.map((scene) => <li key={scene.title}>{scene.title}</li>)}</ol>
+    {/* @ts-expect-error inert is supported at runtime */}
     <div aria-hidden="true" inert="" className="sticky top-0 flex h-[100svh] items-center justify-center overflow-hidden px-5 sm:px-8">
       {/* Halo dorado muy tenue detrás del teléfono (≈14 %), como el resto de la marca. */}
       <span className="pointer-events-none absolute left-1/2 top-1/2 h-[60vh] w-[60vh] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/[0.14] blur-[120px] md:left-[68%]" />

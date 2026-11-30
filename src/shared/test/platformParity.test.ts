@@ -1474,7 +1474,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(project).toContain("- path: AutopilotWidgets/WorkoutActivityAttributes.swift");
     expect(project).toContain("- path: Shared/BrandShape.swift");
     expect(project).toContain("INFOPLIST_KEY_NSSupportsLiveActivities[sdk=iphoneos*]: YES");
-    expect(project).toContain("PRODUCT_BUNDLE_IDENTIFIER: app.lovable.aa0029da00154c05a2b503e61df0f87c.widgets");
+    expect(project).toContain("PRODUCT_BUNDLE_IDENTIFIER: app.autopilotplan.widgets");
     expect(plist).toContain("<string>com.apple.widgetkit-extension</string>");
     for (const font of ["InterVariable.ttf", "BigShoulders-Bold.ttf"]) expect(plist, font).toContain(`<string>${font}</string>`);
   });

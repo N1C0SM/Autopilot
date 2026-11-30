@@ -494,6 +494,28 @@ const LibraryDrive = () => {
     window.location.href = data.signedUrl;
   };
 
+  const collectFolderFiles = (folderId: string): Book[] => {
+    const out: Book[] = [];
+    const walk = (id: string) => {
+      for (const c of books.filter((x) => x.parent_id === id)) {
+        if (c.is_folder || c.kind === "folder") walk(c.id);
+        else if (c.file_path) out.push(c);
+      }
+    };
+    walk(folderId);
+    return out;
+  };
+
+  const downloadFolder = async (folder: Book) => {
+    const files = collectFolderFiles(folder.id);
+    if (files.length === 0) { toast.error("La carpeta está vacía"); return; }
+    toast.message(`Descargando ${files.length} archivo${files.length === 1 ? "" : "s"}…`);
+    for (const f of files) {
+      const ext = f.file_path?.split(".").pop() || "bin";
+      await downloadFile(f.file_path!, `${f.title || "archivo"}.${ext}`);
+    }
+  };
+
   const downloadUrl = async (url: string, name: string) => {
     try {
       const blob = await (await fetch(url)).blob();
@@ -1129,6 +1151,9 @@ const LibraryDrive = () => {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-56">
+                          <DropdownMenuItem onClick={() => void downloadFolder(b)}>
+                            <Download className="mr-2 h-4 w-4" /> Descargar carpeta
+                          </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => void rename(b)}>Renombrar</DropdownMenuItem>
                           <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => void remove(b)}>
                             Eliminar carpeta

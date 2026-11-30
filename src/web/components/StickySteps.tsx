@@ -20,6 +20,7 @@ export default function StickySteps({ eyebrow, steps }: { eyebrow: string; steps
   </section>;
   return <section ref={ref} aria-label={eyebrow} style={{ height: `${Math.max(1.5, steps.length - 1.5) * 100}vh` }} data-pinned className="relative">
     <ol className="sr-only">{steps.map((s, i) => <li key={s.title}><h3>{i + 1}. {s.title}</h3><p>{s.text}</p></li>)}</ol>
+    {/* @ts-expect-error inert is supported at runtime */}
     <div aria-hidden="true" inert="" className="sticky top-0 flex h-[100svh] flex-col items-center justify-center px-5 pb-8 pt-6 text-center sm:px-8">
       <p className="type-subhead text-primary">{eyebrow}</p>
       {/* Alto del escenario acotado al hueco real: los paneles de la app son capturas

@@ -78,7 +78,7 @@ export const ExerciseThumb = memo(function ExerciseThumb({
 
   return (
     // 12 px, como `ExerciseThumbView` / `ExerciseThumb` en la app.
-    <div className={cn("relative shrink-0 overflow-hidden rounded-[12px] bg-secondary", box, className)}>
+    <div className={cn("relative shrink-0 overflow-hidden rounded-[12px] bg-transparent", box, className)}>
       {photo ? (
         <img
           src={photo}

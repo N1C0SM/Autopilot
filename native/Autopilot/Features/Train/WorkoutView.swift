@@ -1620,7 +1620,7 @@ private struct WorkoutThumb: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: Radius.chip, style: .continuous).fill(Palette.secondary)
+            RoundedRectangle(cornerRadius: Radius.chip, style: .continuous).fill(Color.clear)
             ExerciseLoopView(url: video, paused: true) {
                 if let u = url.flatMap(URL.init(string:)) {
                     CachedAsyncImage(url: u, maxSide: MediaSizing.thumbSide(size)) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
