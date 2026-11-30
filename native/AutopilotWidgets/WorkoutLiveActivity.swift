@@ -1,4 +1,5 @@
 import ActivityKit
+import AppIntents
 import WidgetKit
 import SwiftUI
 import UIKit
@@ -76,6 +77,18 @@ struct AutopilotWidgetBundle: WidgetBundle {
     }
 }
 
+// MARK: - Intent interactivo (abre la app desde la Live Activity / isla)
+
+struct OpenAutopilotIntent: AppIntent {
+    static var title: LocalizedStringResource = "Abrir Autopilot"
+    static var description = IntentDescription("Abre Autopilot en el entreno en curso.")
+    static var openAppWhenRun: Bool = true
+
+    func perform() async throws -> some IntentResult {
+        .result()
+    }
+}
+
 // MARK: - Live Activity
 
 /// Live Activity del entreno: el AP, el ejercicio, «Serie X de Y», la cuenta atrás del descanso y
@@ -88,6 +101,7 @@ struct WorkoutLiveActivity: Widget {
             LockScreenView(attributes: context.attributes, state: context.state, isStale: context.isStale)
                 .activityBackgroundTint(LA.background)
                 .activitySystemActionForegroundColor(LA.gold)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         } dynamicIsland: { context in
             let state = context.state
             let display = Display(state: state, isStale: context.isStale)
@@ -290,10 +304,16 @@ private struct LockScreenView: View {
                 }
             }
             BottomRow(state: state, display: display, figureSize: 30)
+            // Acceso rápido al entreno (iOS 17+ interactive widget).
+            Button(intent: OpenAutopilotIntent()) {
+                Label("Abrir entreno", systemImage: "arrow.up.forward.app")
+                    .font(LA.inter(13, .semibold))
+                    .foregroundStyle(LA.gold)
+            }
+            .buttonStyle(.plain)
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 16)
-        // Letra grande sí, pero sin romper la tarjeta del sistema (máximo 160 pt de alto).
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityElement(children: .combine)
     }
