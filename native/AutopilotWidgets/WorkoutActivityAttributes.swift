@@ -112,6 +112,34 @@ public enum WorkoutActivityThumbnail {
     }
 }
 
+// MARK: - Buzón de comandos Live Activity (App Group)
+// El intent (extensión) escribe, la app lee al volver al primer plano.
+
+public enum LiveActivityCommand: String {
+    case skipRest   = "skipRest"
+    case restMinus  = "restMinus"
+    case pause      = "pause"
+
+    private static let key = "la_pending_command"
+    private static var defaults: UserDefaults? {
+        UserDefaults(suiteName: WorkoutActivityThumbnail.appGroupID)
+    }
+
+    /// El intent lo escribe desde la extensión.
+    public func enqueue() {
+        Self.defaults?.set(rawValue, forKey: Self.key)
+        Self.defaults?.synchronize()
+    }
+
+    /// La app lo lee al volver al primer plano, y lo borra.
+    public static func dequeue() -> LiveActivityCommand? {
+        guard let raw = defaults?.string(forKey: key) else { return nil }
+        defaults?.removeObject(forKey: key)
+        defaults?.synchronize()
+        return LiveActivityCommand(rawValue: raw)
+    }
+}
+
 // MARK: - Computed helpers
 
 public extension WorkoutActivityAttributes.WorkoutState {
