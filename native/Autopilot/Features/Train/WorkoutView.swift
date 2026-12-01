@@ -106,11 +106,12 @@ struct WorkoutView: View {
         ChoiceSheet(title: "¿Descartar entrenamiento?",
                     message: "Se borrarán las series de esta sesión y no contará como hecha. Podrás empezarla de nuevo cuando quieras.",
                     primary: "Descartar entrenamiento", destructive: true) {
-            discardOpen = false
+            // Primero la Live Activity (antes de que onDisappear la pare),
+            // luego el borrador, luego cerrar la pantalla.
+            WorkoutActivityController.shared.discard()
             workout.skipRest()
             workout.discard()
-            // La Live Activity desaparece al momento (no queda nada que seguir).
-            WorkoutActivityController.shared.discard()
+            discardOpen = false
             onClose(false)
         } onCancel: { discardOpen = false }
     }
