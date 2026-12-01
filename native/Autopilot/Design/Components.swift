@@ -561,14 +561,13 @@ final class ImageCache {
 
 struct CachedAsyncImage<Content: View, Placeholder: View>: View {
     let url: URL?
-    /// Tamaño al que se pinta, en puntos: se pide y se decodifica su escalón (`MediaSizing`). Las
-    /// miniaturas pasan su lado (o `MediaSizing.thumb`); las portadas a todo el ancho, `MediaSizing.hero`.
     let maxSide: CGFloat
     @ViewBuilder var content: (Image) -> Content
     @ViewBuilder var placeholder: () -> Placeholder
     @State private var image: PlatformImage?
-    /// URL de la imagen que hay ahora mismo en `image`: al cambiar de URL no se queda la anterior.
     @State private var imageURL: URL?
+    /// true cuando la imagen llegó de red (no de caché): se hace fade-in para suavizar la aparición.
+    @State private var needsFade = false
 
     init(url: URL?, maxSide: CGFloat = MediaSizing.hero,
          @ViewBuilder content: @escaping (Image) -> Content,
@@ -580,7 +579,6 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
         _imageURL = State(initialValue: cached != nil ? url : nil)
     }
 
-    /// Fotogramas de un .apng/.gif: se reproducen en bucle igual que en la web.
     @State private var frames: AnimatedFrames?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -594,25 +592,32 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
                         content(Image(platformImage: frames.frame(at: ctx.date)))
                     }
                 }
-            } else if let image { content(Image(platformImage: image)) } else { placeholder() }
+            } else if let image {
+                content(Image(platformImage: image))
+                    .opacity(needsFade ? 0 : 1)
+                    .animation(reduceMotion ? nil : .easeIn(duration: 0.22), value: needsFade)
+                    .onAppear { if needsFade { withAnimation(.easeIn(duration: 0.22)) { needsFade = false } } }
+            } else {
+                placeholder()
+            }
         }
         .task(id: "\(url?.absoluteString ?? "")|\(Int(maxSide))") {
-            guard let url else { image = nil; imageURL = nil; frames = nil; return }
+            guard let url else { image = nil; imageURL = nil; frames = nil; needsFade = false; return }
             if AnimatedFrames.isAnimated(url) {
                 if frames?.url == url { return }
                 frames = await AnimatedFrames.load(url, maxSide: maxSide)
                 if frames != nil { return }
             } else { frames = nil }
-            // Misma URL ya resuelta (normalmente leída de caché): no hay nada que hacer.
             guard imageURL != url else { MediaTiming.imageShown(); return }
-            // La URL cambió (p. ej. del respaldo a la portada de la IA): se descarta la imagen vieja.
             if let hit = ImageCache.shared.cached(url, maxSide: maxSide) {
-                image = hit; imageURL = url
+                image = hit; imageURL = url; needsFade = false
                 MediaTiming.imageShown()
                 return
             }
+            // Viene de red: preparamos el fade-in antes de mostrarla.
             image = nil; imageURL = nil
             guard let loaded = await ImageCache.shared.load(url, maxSide: maxSide), !Task.isCancelled else { return }
+            needsFade = true
             image = loaded; imageURL = url
             MediaTiming.imageShown()
         }
