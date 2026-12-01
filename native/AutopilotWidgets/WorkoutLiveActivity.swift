@@ -4,31 +4,46 @@ import WidgetKit
 import SwiftUI
 import UIKit
 
-// MARK: - Marca (la extensión no puede importar el módulo de la app)
+// MARK: - Tokens de marca
 
-/// Tokens de la app para la extensión: el dorado de la marca (`Palette.gold` oscuro, #D8B25E), el
-/// gris secundario (#A8A8AE), Inter y Big Shoulders para las cifras (fuentes en `UIAppFonts`).
 private enum LA {
-    static let gold = Color(red: 0.776, green: 0.631, blue: 0.357)
-    // Adaptativos al modo claro/oscuro del sistema.
-    static let ink = Color.primary
-    static let secondary = Color.secondary
-    static let background = Color.clear
+    // Dorado: más brillante en oscuro, más sobrio en claro.
+    static let gold = Color(uiColor: UIColor { trait in
+        trait.userInterfaceStyle == .dark
+            ? UIColor(red: 0.776, green: 0.631, blue: 0.357, alpha: 1)
+            : UIColor(red: 0.580, green: 0.420, blue: 0.110, alpha: 1)
+    })
 
-    static func inter(_ size: CGFloat, _ weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
+    // Superficies sólidas — sin transparencia para que se lean bien sobre cualquier fondo de pantalla.
+    static let cardDark  = Color(red: 0.082, green: 0.082, blue: 0.090)   // #151517
+    static let cardLight = Color(red: 0.980, green: 0.980, blue: 0.984)   // #FAFAFA
+
+    static let inkDark       = Color.white
+    static let inkLight      = Color(red: 0.055, green: 0.055, blue: 0.067)
+    static let secondaryDark  = Color(white: 0.52)
+    static let secondaryLight = Color(white: 0.52)
+
+    // Chips / separadores
+    static let chipDark    = Color(white: 1, opacity: 0.09)
+    static let chipLight   = Color(white: 0, opacity: 0.07)
+    static let borderDark  = Color(white: 1, opacity: 0.10)
+    static let borderLight = Color(white: 0, opacity: 0.08)
+    static let sepDark     = Color(white: 1, opacity: 0.08)
+    static let sepLight   = Color(white: 0, opacity: 0.07)
+
+    static func inter(_ size: CGFloat, _ weight: Font.Weight = .regular,
+                      relativeTo style: Font.TextStyle = .body) -> Font {
         .custom("Inter", size: size, relativeTo: style).weight(weight)
     }
-
-    /// Cifras en Big Shoulders 800 con dígitos tabulares, como `Font.figure` en la app.
     static func figure(_ size: CGFloat, relativeTo style: Font.TextStyle = .title) -> Font {
         .custom("BigShoulders-Bold", size: size, relativeTo: style).weight(.heavy).monospacedDigit()
     }
 }
 
-/// El AP dorado de la marca (misma geometría que `BrandMark`, de `Shared/BrandShape.swift`).
+// MARK: - AP mark
+
 private struct APMark: View {
     var width: CGFloat
-
     var body: some View {
         ZStack {
             BrandShape(part: .a).fill(LA.gold)
@@ -39,10 +54,8 @@ private struct APMark: View {
     }
 }
 
-/// Miniatura estática del ejercicio actual, leída del contenedor compartido con una sola llamada
-/// síncrona a disco (nunca `AsyncImage`: no funciona en una extensión de widget). Es un extra: sin
-/// archivo (aún no ha llegado o el App Group no está disponible) se enseña `fallback` y el layout
-/// no se rompe ni el texto se tapa.
+// MARK: - Miniatura del ejercicio (disco compartido del App Group)
+
 private struct ActivityThumbnail<Fallback: View>: View {
     let size: CGFloat
     @ViewBuilder var fallback: () -> Fallback
@@ -54,17 +67,14 @@ private struct ActivityThumbnail<Fallback: View>: View {
 
     var body: some View {
         Group {
-            if let image {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: size, height: size)
-                    .clipShape(RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
+            if let img = image {
+                Image(uiImage: img).resizable().scaledToFill()
             } else {
                 fallback()
             }
         }
         .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
         .accessibilityHidden(true)
     }
 }
@@ -73,79 +83,81 @@ private struct ActivityThumbnail<Fallback: View>: View {
 
 @main
 struct AutopilotWidgetBundle: WidgetBundle {
-    var body: some Widget {
-        WorkoutLiveActivity()
-    }
+    var body: some Widget { WorkoutLiveActivity() }
 }
 
-// MARK: - Intent interactivo (abre la app desde la Live Activity / isla)
+// MARK: - AppIntents interactivos
 
 struct OpenAutopilotIntent: AppIntent {
     static var title: LocalizedStringResource = "Abrir Autopilot"
-    static var description = IntentDescription("Abre Autopilot en el entreno en curso.")
     static var openAppWhenRun: Bool = true
-
-    func perform() async throws -> some IntentResult {
-        .result()
-    }
+    func perform() async throws -> some IntentResult { .result() }
+}
+struct SkipRestIntent: AppIntent {
+    static var title: LocalizedStringResource = "Saltar descanso"
+    static var openAppWhenRun: Bool = true
+    func perform() async throws -> some IntentResult { .result() }
+}
+struct RestMinusIntent: AppIntent {
+    static var title: LocalizedStringResource = "−15 s"
+    static var openAppWhenRun: Bool = true
+    func perform() async throws -> some IntentResult { .result() }
+}
+struct PauseWorkoutIntent: AppIntent {
+    static var title: LocalizedStringResource = "Pausar"
+    static var openAppWhenRun: Bool = true
+    func perform() async throws -> some IntentResult { .result() }
 }
 
-// MARK: - Live Activity
+// MARK: - Live Activity widget
 
-/// Live Activity del entreno: el AP, el ejercicio, «Serie X de Y», la cuenta atrás del descanso y
-/// el tiempo de sesión, en la pantalla de bloqueo y en la isla dinámica (compacta, mínima y
-/// expandida). Solo el dorado de la marca como acento. Los tiempos los cuenta el sistema con
-/// `Text(timerInterval:)`: avanzan sin actualizaciones y se quedan quietos en pausa o al terminar.
 struct WorkoutLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WorkoutActivityAttributes.self) { context in
-            LockScreenView(attributes: context.attributes, state: context.state, isStale: context.isStale)
-                .activityBackgroundTint(.clear)
-                .activitySystemActionForegroundColor(LA.gold)
+            LockScreenView(attributes: context.attributes,
+                           state: context.state,
+                           isStale: context.isStale)
+                // Sin transparencia: fondo sólido adaptativo gestionado dentro de LockScreenView.
+                .activityBackgroundTint(Color(UIColor.systemBackground))
         } dynamicIsland: { context in
-            let state = context.state
-            let display = Display(state: state, isStale: context.isStale)
+            let s = context.state
+            let d = Display(state: s, isStale: context.isStale)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    APMark(width: 30)
-                        .frame(maxHeight: .infinity, alignment: .center)
-                        .padding(.leading, 6)
+                    APMark(width: 24)
+                        .frame(maxHeight: .infinity, alignment: .top)
+                        .padding(.leading, 4).padding(.top, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    ElapsedTimer(state: state)
-                        .font(LA.figure(24))
-                        .foregroundStyle(state.elapsedFrozenAt == nil ? LA.ink : LA.secondary)
-                        .frame(maxWidth: 86, maxHeight: .infinity, alignment: .trailing)
-                        .padding(.trailing, 6)
+                    ElapsedTimer(state: s)
+                        .font(LA.figure(18))
+                        .foregroundStyle(s.elapsedFrozenAt == nil ? Color.white : Color.white.opacity(0.45))
+                        .frame(maxWidth: 72, maxHeight: .infinity, alignment: .topTrailing)
+                        .padding(.trailing, 4).padding(.top, 4)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(spacing: 1) {
-                        Text(display.title).font(LA.inter(15, .semibold)).foregroundStyle(LA.ink).lineLimit(1)
-                        Text(display.status).font(LA.inter(12)).foregroundStyle(display.statusColor).lineLimit(1)
+                        Text(d.title).font(LA.inter(13, .bold)).foregroundStyle(Color.white).lineLimit(1)
+                        Text(d.statusShort).font(LA.inter(10, .medium)).foregroundStyle(Color.white.opacity(0.45)).lineLimit(1)
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    BottomRow(state: state, display: display, figureSize: 28)
-                        .padding(.horizontal, 6)
-                        .padding(.top, 4)
+                    IslandBottom(state: s, display: d).padding(.horizontal, 8).padding(.bottom, 4)
                 }
             } compactLeading: {
-                // La miniatura del ejercicio (de un vistazo, sin expandir); sin foto, el AP de siempre.
                 ActivityThumbnail(size: 22) { APMark(width: 22) }
                     .padding(.leading, 2)
             } compactTrailing: {
                 Group {
-                    if display.showsRest, let range = state.restRange {
-                        Text(timerInterval: range, pauseTime: state.pausedAt, countsDown: true, showsHours: false)
+                    if d.showsRest, let r = s.restRange {
+                        Text(timerInterval: r, pauseTime: s.pausedAt, countsDown: true, showsHours: false)
                             .foregroundStyle(LA.gold)
                     } else {
-                        ElapsedTimer(state: state)
-                            .foregroundStyle(state.elapsedFrozenAt == nil ? LA.ink : LA.secondary)
+                        ElapsedTimer(state: s)
+                            .foregroundStyle(s.elapsedFrozenAt == nil ? Color.white : Color.white.opacity(0.45))
                     }
                 }
-                .font(LA.figure(16))
-                .multilineTextAlignment(.trailing)
-                .frame(maxWidth: 52, alignment: .trailing)
+                .font(LA.figure(15)).multilineTextAlignment(.trailing).frame(maxWidth: 52, alignment: .trailing)
             } minimal: {
                 APMark(width: 20)
             }
@@ -154,167 +166,270 @@ struct WorkoutLiveActivity: Widget {
     }
 }
 
-// MARK: - Lo que se enseña
+// MARK: - Display helper
 
-/// Título, línea de estado y si hay descanso a la vista, decidido igual en todas las presentaciones.
 private struct Display {
     let state: WorkoutActivityAttributes.WorkoutState
     let isStale: Bool
 
-    /// El sistema marca la actividad como pasada al acabar el descanso (`staleDate`): ya toca la serie.
-    var restOver: Bool { isStale && state.pausedAt == nil && state.restEndsAt != nil }
+    var restOver: Bool  { isStale && state.pausedAt == nil && state.restEndsAt != nil }
     var showsRest: Bool { state.isResting && !restOver }
-    var finished: Bool { state.finishedAt != nil }
+    var finished: Bool  { state.finishedAt != nil }
+    var paused: Bool    { state.pausedAt != nil }
+    var title: String   { finished ? WorkoutActivityText.finished : state.exerciseName }
 
-    var title: String { finished ? WorkoutActivityText.finished : state.exerciseName }
-
-    /// «Serie 2 de 4 · Ejercicio 1 de 6», «En pausa · Serie 2 de 4» o, al terminar, «12 de 12 series».
-    /// Al acabar el descanso, «Siguiente serie» sale abajo en dorado, donde estaba la cuenta atrás
-    /// (sin repetirlo aquí).
-    var isSuperset: Bool { state.supersetPartner != nil }
-
-    var status: String {
+    var statusShort: String {
         if finished { return WorkoutActivityText.progress(state) }
-        let base = state.pausedAt != nil
-            ? "\(WorkoutActivityText.paused) · \(WorkoutActivityText.setLine(state))"
-            : "\(WorkoutActivityText.setLine(state)) · \(WorkoutActivityText.exerciseLine(state))"
-        return isSuperset ? "\(base) · Superserie" : base
+        if paused   { return "En pausa · \(WorkoutActivityText.setLine(state))" }
+        return "\(WorkoutActivityText.setLine(state)) · Ej. \(state.exerciseNumber)/\(state.exerciseCount)"
     }
-
-    var statusColor: Color { state.pausedAt != nil ? LA.ink : LA.secondary }
 }
 
-/// Tiempo de sesión: corre solo y se queda quieto en pausa o al terminar.
+// MARK: - Cronómetro
+
 private struct ElapsedTimer: View {
     let state: WorkoutActivityAttributes.WorkoutState
-
     var body: some View {
-        Text(timerInterval: state.elapsedRange, pauseTime: state.elapsedFrozenAt, countsDown: false, showsHours: true)
+        Text(timerInterval: state.elapsedRange, pauseTime: state.elapsedFrozenAt,
+             countsDown: false, showsHours: true)
             .multilineTextAlignment(.trailing)
     }
 }
 
-/// Abajo: el descanso (etiqueta, cuenta atrás en dorado y su barra) o el avance de la sesión. Lo
-/// que ya dice la línea de estado («En pausa», el avance al terminar) no se repite aquí.
-private struct BottomRow: View {
+// MARK: - Isla: fila inferior
+
+private struct IslandBottom: View {
     let state: WorkoutActivityAttributes.WorkoutState
     let display: Display
-    let figureSize: CGFloat
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        HStack(spacing: 6) {
             if display.showsRest, let range = state.restRange {
-                HStack(alignment: .lastTextBaseline) {
-                    Text(WorkoutActivityText.rest)
-                        .font(LA.inter(13, .medium)).foregroundStyle(LA.secondary)
-                    Spacer(minLength: 8)
-                    Text(timerInterval: range, pauseTime: state.pausedAt, countsDown: true, showsHours: false)
-                        .font(LA.figure(figureSize)).foregroundStyle(LA.gold)
-                        .multilineTextAlignment(.trailing)
-                        .frame(maxWidth: 110, alignment: .trailing)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("DESCANSO").font(LA.inter(7, .bold)).foregroundStyle(Color.white.opacity(0.4)).kerning(0.5)
+                    ProgressView(timerInterval: range, countsDown: true) { EmptyView() } currentValueLabel: { EmptyView() }
+                        .progressViewStyle(.linear).tint(LA.gold).frame(maxWidth: 56).accessibilityHidden(true)
                 }
-                RestBar(state: state, range: range)
-            } else {
-                // Al terminar, el avance ya es la línea de estado: aquí solo queda la barra.
-                if !display.finished {
-                    HStack(alignment: .lastTextBaseline) {
-                        Text(WorkoutActivityText.progress(state))
-                            .font(LA.inter(13, .medium)).foregroundStyle(LA.secondary)
-                        Spacer(minLength: 8)
-                        if display.restOver {
-                            Text(WorkoutActivityText.nextSet).font(LA.inter(13, .semibold)).foregroundStyle(LA.gold)
-                        } else if let next = state.nextExerciseName {
-                            Text("Siguiente: \(next)").font(LA.inter(12, .medium)).foregroundStyle(LA.secondary).lineLimit(1)
-                        }
+                Text(timerInterval: range, pauseTime: state.pausedAt, countsDown: true, showsHours: false)
+                    .font(LA.figure(22)).foregroundStyle(LA.gold).monospacedDigit()
+                Spacer(minLength: 2)
+                Button(intent: RestMinusIntent()) {
+                    Text("−15s").font(LA.inter(10, .bold)).foregroundStyle(Color.white.opacity(0.45))
+                        .frame(height: 26).padding(.horizontal, 8)
+                        .background(LA.chipDark, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                }.buttonStyle(.plain)
+                Button(intent: SkipRestIntent()) {
+                    HStack(spacing: 3) {
+                        Image(systemName: "checkmark").font(.system(size: 9, weight: .bold))
+                        Text("Hecho").font(LA.inter(10, .bold))
                     }
-                }
-                ProgressView(value: Double(state.doneSets), total: Double(max(state.totalSets, 1)))
-                    .progressViewStyle(.linear)
-                    .tint(LA.gold)
-                    .accessibilityHidden(true)
-            }
-        }
-    }
-}
-
-/// Barra del descanso: se vacía sola mientras corre; en pausa, quieta en lo que queda.
-private struct RestBar: View {
-    let state: WorkoutActivityAttributes.WorkoutState
-    let range: ClosedRange<Date>
-
-    var body: some View {
-        Group {
-            if state.pausedAt == nil {
-                ProgressView(timerInterval: range, countsDown: true) { EmptyView() } currentValueLabel: { EmptyView() }
+                    .foregroundStyle(Color.black)
+                    .frame(height: 26).padding(.horizontal, 10)
+                    .background(LA.gold, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                }.buttonStyle(.plain)
             } else {
-                ProgressView(value: 1 - state.restFraction)
+                if let w = state.weightLabel {
+                    Text(w).font(LA.figure(17)).foregroundStyle(LA.gold).monospacedDigit()
+                    Text("ant.").font(LA.inter(9, .medium)).foregroundStyle(Color.white.opacity(0.4))
+                    Divider().frame(height: 16).opacity(0.15)
+                }
+                Text("\(state.currentSetReps) reps").font(LA.figure(17)).foregroundStyle(Color.white).monospacedDigit()
+                Divider().frame(height: 16).opacity(0.15)
+                Text("S \(state.setNumber)/\(state.setCount)").font(LA.figure(17)).foregroundStyle(Color.white).monospacedDigit()
+                Spacer(minLength: 2)
+                Button(intent: OpenAutopilotIntent()) {
+                    Image(systemName: "arrow.up.forward.app.fill").font(.system(size: 14)).foregroundStyle(LA.gold)
+                }.buttonStyle(.plain)
             }
         }
-        .progressViewStyle(.linear)
-        .tint(LA.gold)
-        .accessibilityHidden(true)
     }
 }
 
-// MARK: - Pantalla de bloqueo / StandBy
+// MARK: - Pantalla de bloqueo (oscuro Y claro)
 
 private struct LockScreenView: View {
     let attributes: WorkoutActivityAttributes
     let state: WorkoutActivityAttributes.WorkoutState
     let isStale: Bool
 
+    @Environment(\.colorScheme) private var scheme
+
+    private var dark: Bool { scheme == .dark }
+
+    // Colores según modo
+    private var card:   Color { dark ? LA.cardDark   : LA.cardLight   }
+    private var ink:    Color { dark ? LA.inkDark     : LA.inkLight    }
+    private var sec:    Color { dark ? LA.secondaryDark : LA.secondaryLight }
+    private var chip:   Color { dark ? LA.chipDark    : LA.chipLight   }
+    private var bord:   Color { dark ? LA.borderDark  : LA.borderLight }
+    private var sep:    Color { dark ? LA.sepDark     : LA.sepLight    }
+
     var body: some View {
-        let display = Display(state: state, isStale: isStale)
-        VStack(alignment: .leading, spacing: 12) {
-            // El AP, la sesión y el tiempo de sesión.
-            HStack(alignment: .center, spacing: 8) {
-                APMark(width: 26)
-                Text(attributes.sessionTitle)
-                    .font(LA.inter(13, .semibold)).foregroundStyle(LA.secondary)
-                    .lineLimit(1)
-                Spacer(minLength: 8)
+        let d = Display(state: state, isStale: isStale)
+
+        VStack(alignment: .leading, spacing: 0) {
+
+            // ── ROW 1: foto + nombre + elapsed ────────────────────────────
+            HStack(alignment: .center, spacing: 10) {
+
+                ActivityThumbnail(size: 46) {
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .fill(chip)
+                        .overlay(APMark(width: 18))
+                }
+
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("\(attributes.sessionTitle) · Ej. \(state.exerciseNumber)/\(state.exerciseCount)")
+                        .font(LA.inter(10, .semibold)).foregroundStyle(sec).lineLimit(1)
+                    Text(d.title)
+                        .font(LA.inter(15, .bold)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.8)
+                    Group {
+                        if let next = state.nextExerciseName, !d.finished {
+                            Text("Sig: \(next)")
+                        } else {
+                            Text(d.statusShort)
+                        }
+                    }
+                    .font(LA.inter(11, .medium)).foregroundStyle(sec).lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
                 ElapsedTimer(state: state)
-                    .font(LA.figure(22))
-                    .foregroundStyle(state.elapsedFrozenAt == nil ? LA.ink : LA.secondary)
-                    .frame(maxWidth: 96, alignment: .trailing)
+                    .font(LA.figure(19))
+                    .foregroundStyle(state.elapsedFrozenAt == nil ? ink : sec)
+                    .frame(maxWidth: 76, alignment: .trailing)
             }
-            // El ejercicio y su serie, con su miniatura (más peso visual que el texto solo).
-            HStack(alignment: .center, spacing: 12) {
-                ActivityThumbnail(size: 44) {
-                    RoundedRectangle(cornerRadius: 44 * 0.28, style: .continuous).fill(LA.secondary.opacity(0.18))
+            .padding(.horizontal, 14)
+            .padding(.top, 13)
+            .padding(.bottom, 10)
+
+            // ── SEPARADOR ──────────────────────────────────────────────────
+            sep.frame(height: 1).padding(.horizontal, 14)
+
+            // ── ROW 2: stats clave de la serie ─────────────────────────────
+            // El diferenciador: peso anterior + reps + serie sin abrir la app.
+            if !d.finished {
+                HStack(spacing: 0) {
+                    LSStatBlock(value: state.weightLabel ?? "—", label: "kg ant.", accent: true,  ink: ink, sec: sec)
+                    sep.frame(width: 1, height: 26)
+                    LSStatBlock(value: "\(state.currentSetReps)",              label: "reps",    accent: false, ink: ink, sec: sec)
+                    sep.frame(width: 1, height: 26)
+                    LSStatBlock(value: "\(state.setNumber)/\(state.setCount)", label: "serie",   accent: false, ink: ink, sec: sec)
+                    sep.frame(width: 1, height: 26)
+                    LSStatBlock(value: "\(state.doneSets)/\(state.totalSets)", label: "sesión",  accent: false, ink: ink, sec: sec)
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(display.title)
-                        .font(LA.inter(20, .bold, relativeTo: .title3)).foregroundStyle(LA.ink)
-                        .lineLimit(1).minimumScaleFactor(0.8)
-                    Text(display.status)
-                        .font(LA.inter(13, display.statusColor == LA.ink ? .semibold : .regular))
-                        .foregroundStyle(display.statusColor)
-                        .lineLimit(1)
-                    if let next = state.nextExerciseName, !display.finished {
-                        Text("Siguiente: \(next)")
-                            .font(LA.inter(12, .medium)).foregroundStyle(LA.secondary)
-                            .lineLimit(1)
+                .padding(.vertical, 8)
+
+                sep.frame(height: 1).padding(.horizontal, 14)
+            }
+
+            // ── ROW 3: descanso + botones interactivos ─────────────────────
+            HStack(alignment: .center, spacing: 6) {
+
+                if d.showsRest, let range = state.restRange {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("DESCANSO").font(LA.inter(9, .bold)).foregroundStyle(sec).kerning(0.6)
+                        ProgressView(timerInterval: range, countsDown: true) { EmptyView() } currentValueLabel: { EmptyView() }
+                            .progressViewStyle(.linear).tint(LA.gold).frame(maxWidth: 68).accessibilityHidden(true)
                     }
-                    if let partner = state.supersetPartner, !display.finished {
-                        Text("Superserie con \(partner)")
-                            .font(LA.inter(12, .semibold)).foregroundStyle(LA.gold)
-                            .lineLimit(1)
+                    Text(timerInterval: range, pauseTime: state.pausedAt, countsDown: true, showsHours: false)
+                        .font(LA.figure(26)).foregroundStyle(LA.gold).monospacedDigit()
+                    Spacer(minLength: 4)
+                    // −15 s
+                    Button(intent: RestMinusIntent()) {
+                        Text("−15s").font(LA.inter(12, .bold)).foregroundStyle(sec)
+                            .frame(height: 34).padding(.horizontal, 11)
+                            .background(chip, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).stroke(bord, lineWidth: 1))
+                    }.buttonStyle(.plain)
+                    // Pausa
+                    Button(intent: PauseWorkoutIntent()) {
+                        Image(systemName: "pause.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(sec)
+                            .frame(width: 34, height: 34)
+                            .background(chip, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).stroke(bord, lineWidth: 1))
+                    }.buttonStyle(.plain)
+                    // ✓ Hecho
+                    Button(intent: SkipRestIntent()) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "checkmark").font(.system(size: 10, weight: .bold))
+                            Text("Hecho").font(LA.inter(12, .bold))
+                        }
+                        .foregroundStyle(dark ? Color.black : Color.white)
+                        .frame(height: 34).padding(.horizontal, 12)
+                        .background(LA.gold, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    }.buttonStyle(.plain)
+
+                } else if d.restOver {
+                    Text(WorkoutActivityText.nextSet).font(LA.inter(13, .semibold)).foregroundStyle(LA.gold)
+                    Spacer()
+                    Button(intent: OpenAutopilotIntent()) {
+                        Image(systemName: "arrow.up.forward.app.fill").font(.system(size: 15)).foregroundStyle(LA.gold)
+                    }.buttonStyle(.plain)
+
+                } else if d.finished {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(WorkoutActivityText.finished).font(LA.inter(13, .semibold)).foregroundStyle(ink)
+                        Text(WorkoutActivityText.progress(state)).font(LA.inter(12)).foregroundStyle(sec)
                     }
+                    Spacer()
+                    ProgressView(value: Double(state.doneSets), total: Double(max(state.totalSets, 1)))
+                        .progressViewStyle(.linear).tint(LA.gold).frame(maxWidth: 72).accessibilityHidden(true)
+
+                } else {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("\(state.doneSets) de \(state.totalSets) series".uppercased())
+                            .font(LA.inter(9, .bold)).foregroundStyle(sec).kerning(0.6)
+                        ProgressView(value: Double(state.doneSets), total: Double(max(state.totalSets, 1)))
+                            .progressViewStyle(.linear).tint(LA.gold).frame(maxWidth: 90).accessibilityHidden(true)
+                    }
+                    Spacer(minLength: 4)
+                    Button(intent: PauseWorkoutIntent()) {
+                        Image(systemName: d.paused ? "play.fill" : "pause.fill")
+                            .font(.system(size: 12, weight: .bold)).foregroundStyle(sec)
+                            .frame(width: 34, height: 34)
+                            .background(chip, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).stroke(bord, lineWidth: 1))
+                    }.buttonStyle(.plain)
+                    Button(intent: OpenAutopilotIntent()) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "arrow.up.forward.app.fill").font(.system(size: 11))
+                            Text("Abrir").font(LA.inter(12, .semibold))
+                        }.foregroundStyle(LA.gold)
+                    }.buttonStyle(.plain)
                 }
             }
-            BottomRow(state: state, display: display, figureSize: 30)
-            // Acceso rápido al entreno (iOS 17+ interactive widget).
-            Button(intent: OpenAutopilotIntent()) {
-                Label("Abrir entreno", systemImage: "arrow.up.forward.app")
-                    .font(LA.inter(13, .semibold))
-                    .foregroundStyle(LA.gold)
-            }
-            .buttonStyle(.plain)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 16)
+        // Fondo sólido: oscuro negro, claro blanco roto — sin transparencia.
+        .background(card)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Stat block
+
+private struct LSStatBlock: View {
+    let value: String
+    let label: String
+    let accent: Bool
+    let ink: Color
+    let sec: Color
+
+    var body: some View {
+        VStack(spacing: 1) {
+            Text(value)
+                .font(LA.figure(19))
+                .foregroundStyle(accent ? LA.gold : ink)
+                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.75)
+            Text(label)
+                .font(LA.inter(9, .semibold))
+                .foregroundStyle(sec).kerning(0.3).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(label): \(value)")
     }
 }

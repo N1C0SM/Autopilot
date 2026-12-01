@@ -42,7 +42,7 @@ export default function Index() {
   const [stickySuppressedInView, setStickySuppressedInView] = useState(false);
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
-    const targets = ["demo", "guias", "metodo"].map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
+    const targets = ["demo", "guias", "funciones"].map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
     if (!targets.length) return;
     const visible = new Set<Element>();
     const io = new IntersectionObserver((entries) => {

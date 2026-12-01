@@ -1,6 +1,15 @@
 import type { ReactNode, Ref } from "react";
 import { Link } from "react-router-dom";
-import { Apple as NutritionIcon, ArrowRight, BarChart3, Check, Dumbbell, Flame, House, Layers, Play, Target, TrendingUp, Utensils, Zap } from "lucide-react";
+import {
+  ArrowRight,
+  BarChart3,
+  Check,
+  Dumbbell,
+  House,
+  Utensils,
+  Apple as NutritionIcon,
+  TrendingUp,
+} from "lucide-react";
 import { AppLink } from "@/shared/ui/AppLink";
 import { BrandMark } from "@/shared/components/ui/brand-mark";
 import AppStoreBadges from "@/web/components/AppStoreBadges";
@@ -12,203 +21,399 @@ import { pillGold, pillLine } from "@/web/components/LandingSections";
 import { PhoneAppBar, PhoneFrame, PhoneHome, PhoneTabBar } from "@/web/components/PublicPhone";
 import heroAthlete from "@/shared/assets/landing/hero-athlete.jpg";
 
-const cta = (source: string) => () => { void hapticTap(); track("cta_click", { cta: "free_signup", source }); };
-const Kicker = ({ children }: { children: ReactNode }) => <p className="text-[13px] font-semibold text-muted-foreground">{children}</p>;
-/** Halo de luz dorada volumétrica detrás de los dispositivos. */
-const Glow = ({ className = "" }: { className?: string }) => <div aria-hidden="true" className={`pointer-events-none absolute rounded-full bg-[radial-gradient(closest-side,hsl(var(--primary)/0.14),hsl(var(--primary)/0.04)_55%,transparent)] blur-2xl ${className}`} />;
-const glass = "relative rounded-[28px] bg-card";
-const price = (n: number) => Number.isInteger(n) ? String(n) : n.toFixed(2).replace(".", ",");
+const cta = (source: string) => () => {
+  void hapticTap();
+  track("cta_click", { cta: "free_signup", source });
+};
 
-/** Marco de iPhone con datos ilustrativos (nunca datos de clientes). */
-function Phone({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div aria-hidden="true" className={`relative rounded-[50px] bg-[linear-gradient(145deg,hsl(var(--foreground)/0.45),hsl(var(--foreground)/0.08)_30%,hsl(var(--foreground)/0.03)_70%,hsl(var(--foreground)/0.3))] p-[2px] shadow-[0_60px_120px_-30px_hsl(0_0%_0%/0.9)] ${className}`}>
-    <span className="absolute -left-[3px] top-[18%] h-10 w-[3px] rounded-l bg-foreground/25" /><span className="absolute -left-[3px] top-[28%] h-14 w-[3px] rounded-l bg-foreground/25" /><span className="absolute -right-[3px] top-[24%] h-20 w-[3px] rounded-r bg-foreground/25" />
-    <div className="h-full rounded-[48px] bg-background p-[7px] ring-1 ring-foreground/10">
-      <div className="relative h-full overflow-hidden rounded-[41px] bg-background px-4 pb-4 pt-11">
-        <div className="absolute left-1/2 top-3 z-10 h-[22px] w-[84px] -translate-x-1/2 rounded-full bg-foreground/[0.02] shadow-[inset_0_0_0_100px_hsl(0_0%_0%)]" />
-        <div className="absolute left-6 top-3.5 text-[9px] font-semibold">9:41</div>
-        {children}
-        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,hsl(var(--foreground)/0.09),transparent_32%,transparent_70%,hsl(var(--foreground)/0.04))]" />
-      </div>
-    </div>
-  </div>;
-}
+/** Micro-label dorado en versalitas. */
+const Eyebrow = ({ children }: { children: ReactNode }) => (
+  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">{children}</p>
+);
 
-const DAYS = [["L", 16], ["M", 17], ["X", 18], ["J", 19], ["V", 20], ["S", 21], ["D", 22]] as const;
+/** Halo de luz dorada volumétrica. */
+const Glow = ({ className = "" }: { className?: string }) => (
+  <div
+    aria-hidden="true"
+    className={`pointer-events-none absolute rounded-full bg-[radial-gradient(closest-side,hsl(var(--primary)/0.18),hsl(var(--primary)/0.06)_55%,transparent)] blur-3xl ${className}`}
+  />
+);
 
-function TodayScreen() {
-  return <div className="flex h-full flex-col text-left">
-    <div className="flex items-center gap-2"><BrandMark size={18} /><span className="text-[12px] font-bold tracking-wide">AUTOPILOT</span></div>
-    <p className="mt-4 text-[11px] text-muted-foreground">Hoy</p>
-    <p className="text-[22px] font-bold leading-tight">Tu sesión</p>
-    <p className="text-[11px] text-muted-foreground">La constancia crea el cambio.</p>
-    <div className="mt-3 grid grid-cols-7 gap-1 text-center">
-      {DAYS.map(([d, n]) => <div key={d} className={`rounded-full py-1 text-[9px] ${n === 20 ? "ring-1 ring-primary text-primary" : "text-muted-foreground"}`}>{d}<br /><span className="text-[11px] font-semibold">{n}</span></div>)}
-    </div>
-    <div className="mt-3 rounded-[22px] bg-card p-4">
-      <p className="text-[10px] text-muted-foreground">Entrenamiento</p>
-      <p className="text-[17px] font-bold">Día D</p>
-      <p className="text-[11px] text-muted-foreground">Pecho, tríceps y core</p>
-      <div className="mt-3 flex items-center justify-between"><span className="text-[10px] text-muted-foreground">60 min · 7 ejercicios</span>
-        <span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-primary-foreground"><Play className="h-3.5 w-3.5 fill-current" /></span></div>
-    </div>
-    <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-      {[[Flame, "3.200", "kcal"], [Utensils, "120", "g proteína"], [Target, "0/1", "sesiones"]].map(([I, v, l]) => { const Icon = I as typeof Flame; return <div key={l as string} className="rounded-[18px] bg-card py-3"><Icon className="mx-auto h-4 w-4 text-primary" /><p className="mt-1 text-[14px] font-bold">{v as string}</p><p className="text-[9px] text-muted-foreground">{l as string}</p></div>; })}
-    </div>
-    <div className="mt-auto flex justify-around border-t border-border pt-3 text-[9px] text-muted-foreground">
-      <span className="text-primary">Hoy</span><span>Plan</span><span>Nutrición</span><span>Progreso</span>
-    </div>
-  </div>;
-}
+const price = (n: number) =>
+  Number.isInteger(n) ? String(n) : n.toFixed(2).replace(".", ",");
 
-function TrainingScreen() {
-  return <div className="text-left">
-    <p className="text-[15px] font-bold">Entrenamiento</p>
-    <p className="mt-3 text-[10px] text-muted-foreground">Rutina</p><p className="text-[14px] font-bold">Día D</p>
-    {[["Press inclinado", "4 series · 8–10 reps"], ["Aperturas en máquina", "3 series · 12 reps"], ["Fondos en paralelas", "3 series · al fallo"]].map(([n, s]) =>
-      <div key={n} className="mt-2 flex items-center gap-2 rounded-[16px] bg-card p-2.5"><Dumbbell className="h-4 w-4 text-primary" /><div><p className="text-[11px] font-semibold">{n}</p><p className="text-[9px] text-muted-foreground">{s}</p></div></div>)}
-  </div>;
-}
+// ─── Hero tabs (same as before) ───────────────────────────────────────────────
 
-function NutritionScreen() {
-  return <div className="text-left">
-    <p className="text-[15px] font-bold">Nutrición</p>
-    <div className="relative mx-auto mt-4 grid h-28 w-28 place-items-center rounded-full border-[6px] border-primary/80 border-r-card">
-      <div className="text-center"><p className="text-[20px] font-bold">2.340</p><p className="text-[9px] text-muted-foreground">/ 2.700 kcal</p></div>
-    </div>
-    {[["Proteína", "120 / 160 g", 75], ["Hidratos", "280 / 300 g", 93], ["Grasas", "70 / 90 g", 78]].map(([n, v, p]) =>
-      <div key={n as string} className="mt-3"><div className="flex justify-between text-[10px]"><span>{n}</span><span className="text-muted-foreground">{v}</span></div>
-        <div className="mt-1 h-1 rounded-full bg-card"><div className="h-1 rounded-full bg-primary" style={{ width: `${p}%` }} /></div></div>)}
-  </div>;
-}
+const HERO_TABS = [
+  { key: "home", label: "Hoy", icon: House },
+  { key: "library", label: "Ejercicios", icon: Dumbbell },
+  { key: "nutrition", label: "Nutrición", icon: NutritionIcon },
+  { key: "progress", label: "Progreso", icon: TrendingUp },
+] as const;
 
-function ProgressScreen() {
-  return <div className="text-left">
-    <p className="text-[15px] font-bold">Progreso</p>
-    <div className="mt-3 flex gap-1 text-[9px]">{["1S", "1M", "3M", "1A"].map((r) => <span key={r} className={`rounded-full px-2 py-1 ${r === "3M" ? "bg-foreground text-background" : "bg-card text-muted-foreground"}`}>{r}</span>)}</div>
-    <svg viewBox="0 0 200 90" className="mt-4 w-full text-primary"><defs><linearGradient id="pg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity="0.35" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs><path d="M0 80 C40 75 60 60 90 55 S150 30 200 10 V90 H0Z" fill="url(#pg)" /><path d="M0 80 C40 75 60 60 90 55 S150 30 200 10" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg>
-    {[["Peso", "Ejemplo"], ["Fuerza", "Ejemplo"]].map(([n, v]) => <div key={n} className="mt-2 flex justify-between rounded-[14px] bg-card p-2.5 text-[11px]"><span>{n}</span><span className="text-muted-foreground">{v}</span></div>)}
-  </div>;
-}
+// ─── HERO ────────────────────────────────────────────────────────────────────
 
 export function RefHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
   const plans = usePlanAvailability();
-  const tabs = [
-    { key: "home", label: "Hoy", icon: House },
-    { key: "library", label: "Ejercicios", icon: Dumbbell },
-    { key: "nutrition", label: "Nutrición", icon: NutritionIcon },
-    { key: "progress", label: "Progreso", icon: TrendingUp },
-  ] as const;
-  return <section aria-labelledby="hero-t" className="relative isolate overflow-hidden px-5 pb-20 pt-12 sm:px-8 lg:pb-28 lg:pt-20">
-    <img src={heroAthlete} alt="" aria-hidden="true" width={1600} height={1008} {...{ fetchpriority: "high" }} className="absolute inset-y-0 right-0 -z-10 hidden h-full w-[72%] object-cover object-[72%_center] opacity-85 lg:block" />
-    <div aria-hidden="true" className="absolute inset-y-0 right-0 -z-10 hidden w-[72%] bg-gradient-to-r from-background via-background/70 to-transparent lg:block" />
-    <Glow className="-right-24 top-0 h-[720px] w-[720px]" />
-    <div className="relative mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[1.15fr_0.85fr]">
-      <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
-        <Kicker>Fuerza · Calistenia · Nutrición</Kicker>
-        <h1 id="hero-t" className="mt-4 text-[42px] font-bold leading-[1.02] tracking-[-0.045em] sm:text-[62px] lg:text-[60px] xl:text-[68px]">Gimnasio y calistenia.<br /><span className="text-primary">En el mismo plan.</span></h1>
-        <p className="mt-5 max-w-[520px] text-[18px] leading-[27px] text-foreground/80 sm:text-[20px] sm:leading-[29px]">Planifica tu entrenamiento, registra cada serie y sigue tu progreso desde una app hecha para entrenar a tu manera.</p>
-        <div ref={ctaRef} className="mt-8 flex flex-wrap items-center gap-3">
-          <AppLink to="/onboarding" onClick={cta("hero")} className={`${pillGold} h-14 px-9`}>Empezar gratis <ArrowRight className="h-4 w-4" /></AppLink>
-          <AppStoreBadges size="compact" />
+
+  return (
+    <section
+      aria-labelledby="hero-t"
+      className="relative isolate overflow-hidden px-5 pb-20 pt-16 sm:px-8 lg:pb-28 lg:pt-24"
+    >
+      {/* Background photo, heavily darkened on mobile, partial on desktop */}
+      <img
+        src={heroAthlete}
+        alt=""
+        aria-hidden="true"
+        width={1600}
+        height={1008}
+        {...({ fetchpriority: "high" } as Record<string, string>)}
+        className="absolute inset-0 -z-10 h-full w-full object-cover object-[65%_center] opacity-20 lg:opacity-0"
+      />
+      <img
+        src={heroAthlete}
+        alt=""
+        aria-hidden="true"
+        width={1600}
+        height={1008}
+        className="absolute inset-y-0 right-0 -z-10 hidden h-full w-[52%] object-cover object-[72%_center] opacity-70 lg:block"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-y-0 right-0 -z-10 hidden w-[52%] bg-gradient-to-r from-background via-background/60 to-transparent lg:block"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-background to-transparent"
+      />
+
+      {/* Subtle gold glow top-left */}
+      <Glow className="-left-32 -top-32 h-[600px] w-[600px]" />
+
+      <div className="relative mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[1.1fr_0.9fr]">
+        {/* Left — editorial title */}
+        <div>
+          <Eyebrow>Fuerza · Calistenia · Nutrición</Eyebrow>
+
+          <h1
+            id="hero-t"
+            className="mt-5 text-[64px] font-bold leading-[0.97] tracking-[-0.045em] sm:text-[88px] lg:text-[96px]"
+          >
+            ENTRENA
+            <br />
+            <span className="text-primary">CON</span>
+            <br />
+            LÓGICA.
+          </h1>
+
+          <p className="mt-6 max-w-[480px] text-[18px] leading-[27px] text-foreground/75 sm:text-[20px] sm:leading-[30px]">
+            Planifica tu entrenamiento, registra cada serie y sigue tu progreso
+            desde una app hecha para entrenar a tu manera.
+          </p>
+
+          <div ref={ctaRef} className="mt-8 flex flex-wrap items-center gap-3">
+            <AppLink
+              to="/onboarding"
+              onClick={cta("hero")}
+              className={`${pillGold} h-14 px-9 text-[16px]`}
+            >
+              Empezar gratis <ArrowRight className="h-4 w-4" />
+            </AppLink>
+            <AppStoreBadges size="compact" />
+          </div>
+
+          <p className="mt-4 text-[13px] text-muted-foreground">
+            Gratis para empezar · Sin tarjeta
+          </p>
+
+          <ul className="mt-8 flex max-w-[520px] flex-wrap gap-x-6 gap-y-3 border-t border-border pt-6 text-[13px] text-muted-foreground">
+            {[
+              [Dumbbell, "Planifica tu entrenamiento"],
+              [Utensils, "Controla tu nutrición"],
+              [BarChart3, "Sigue tu progreso"],
+            ].map(([I, t]) => {
+              const Icon = I as typeof Dumbbell;
+              return (
+                <li key={t as string} className="flex items-center gap-2">
+                  <Icon className="h-4 w-4 text-foreground/60" strokeWidth={1.5} />
+                  {t as string}
+                </li>
+              );
+            })}
+          </ul>
         </div>
-        <p className="mt-4 text-[13px] text-muted-foreground">Gratis para empezar · Sin tarjeta</p>
-        <ul className="mt-8 flex max-w-[560px] flex-wrap gap-x-6 gap-y-3 border-t border-border pt-6 text-[13px] text-muted-foreground">
-          {[[Dumbbell, "Planifica tu entrenamiento"], [Utensils, "Controla tu nutrición"], [BarChart3, "Sigue tu progreso"]].map(([I, t]) => { const Icon = I as typeof Dumbbell; return <li key={t as string} className="flex items-center gap-2"><Icon className="h-4 w-4 text-foreground/70" strokeWidth={1.5} />{t as string}</li>; })}
-        </ul>
-      </div>
-      <div aria-hidden="true" className="relative mx-auto w-full max-w-[430px] [perspective:1600px]">
-        <div aria-hidden="true" className="absolute -bottom-8 left-1/2 h-10 w-[300px] -translate-x-1/2 rounded-[50%] bg-background/80 blur-2xl" />
-        <div className="mx-auto h-[596px] w-[298px] origin-top scale-[0.78] animate-in fade-in zoom-in-95 duration-1000 sm:h-[704px] sm:w-[352px] sm:scale-100">
-          <PhoneFrame screenClassName="h-[44rem]">
-            <PhoneAppBar avatar="A" />
-            <div className="min-h-0 flex-1 overflow-hidden px-4 pb-24 pt-3">
-              <PhoneHome plans={plans} name="Alex" heading />
+
+        {/* Right — floating today card at real scale (no phone shell) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none hidden select-none lg:block"
+        >
+          <div className="relative">
+            {/* Soft glow behind the card */}
+            <div className="absolute -inset-10 rounded-[48px] bg-[radial-gradient(ellipse_at_center,hsl(var(--primary)/0.10),transparent_70%)] blur-2xl" />
+            <div className="relative mx-auto w-full max-w-[360px] rounded-[28px] bg-card p-5 shadow-[0_40px_80px_-20px_hsl(0_0%_0%/0.6)]">
+              <PhoneHome plans={plans} name="Alex" />
             </div>
-            <PhoneTabBar tabs={tabs} active="home" onSelect={() => undefined} disabled />
-          </PhoneFrame>
+          </div>
+        </div>
+
+        {/* Mobile: a compact phone frame for smaller screens */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none mx-auto w-full max-w-[300px] select-none lg:hidden"
+        >
+          <div className="mx-auto h-[520px] w-[260px] origin-top scale-[0.9]">
+            <PhoneFrame screenClassName="h-[44rem]">
+              <PhoneAppBar avatar="A" />
+              <div className="min-h-0 flex-1 overflow-hidden px-4 pb-24 pt-3">
+                <PhoneHome plans={plans} name="Alex" heading />
+              </div>
+              <PhoneTabBar
+                tabs={HERO_TABS}
+                active="home"
+                onSelect={() => undefined}
+                disabled
+              />
+            </PhoneFrame>
+          </div>
         </div>
       </div>
-    </div>
-  </section>;
+    </section>
+  );
 }
 
-export function RefMethod() {
-  const items = [[Zap, "Planificación inteligente", "Rutinas adaptadas a tu nivel, tu material y tu objetivo."], [Layers, "Nutrición con IA", "Calorías y macronutrientes calculados para ti."], [BarChart3, "Progreso real", "Visualiza tu evolución y mantén la constancia."]] as const;
-  return <section id="metodo" aria-labelledby="metodo-t" className="scroll-mt-20 px-5 py-20 sm:px-8">
-    <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1.1fr_repeat(3,1fr)]">
-      <div><Kicker>Un método completo</Kicker><h2 id="metodo-t" className="mt-2 text-[40px] font-semibold leading-[1.05] tracking-[-0.03em]">Más que entrenar.</h2>
-        <p className="mt-3 text-[15px] text-foreground/75">Planificación, nutrición y análisis para avanzar de forma sostenible.</p></div>
-      {items.map(([Icon, t, d]) => <div key={t} className="border-t border-border pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"><Icon className="h-6 w-6 text-foreground/80" strokeWidth={1.25} /><p className="mt-4 text-[17px] font-semibold">{t}</p><p className="mt-1 text-[14px] text-foreground/70">{d}</p></div>)}
-    </div>
-  </section>;
-}
+// ─── PLANS ───────────────────────────────────────────────────────────────────
 
-export function RefApp() {
-  return <section id="funciones" aria-labelledby="app-t" className="relative scroll-mt-20 overflow-hidden px-5 py-20 sm:px-8">
-    <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[1.2fr_0.8fr]">
-      <div className="relative flex justify-center -space-x-10 py-10 [perspective:1400px]">
-        <Glow className="left-1/2 top-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2" />
-        <Phone className="h-[400px] w-[205px] translate-y-6 opacity-90 [transform:rotateY(22deg)_translateZ(-60px)]"><TrainingScreen /></Phone>
-        <Phone className="z-10 h-[430px] w-[215px] -translate-y-2"><NutritionScreen /></Phone>
-        <Phone className="h-[400px] w-[205px] translate-y-6 opacity-90 [transform:rotateY(-22deg)_translateZ(-60px)]"><ProgressScreen /></Phone>
-      </div>
-      <div><Kicker>La aplicación</Kicker><h2 id="app-t" className="mt-3 text-[34px] font-bold leading-[1.1] tracking-[-0.02em]">Diseñada para mantener la constancia.</h2>
-        <p className="mt-4 text-[16px] text-foreground/75">Simple, clara y enfocada en lo que importa: que avances.</p>
-        <ul className="mt-6 space-y-3">{["Planes personalizados según tu objetivo", "Registro y control de tu nutrición", "Análisis real de tu progreso"].map((t) => <li key={t} className="border-t border-border pt-3 text-[15px]">{t}</li>)}</ul>
-        <p className="mt-4 text-[12px] text-muted-foreground">Pantallas con datos de ejemplo.</p>
-      </div>
-    </div>
-  </section>;
-}
-
-export function RefPlans({ onSelect, innerRef }: { onSelect: (plan: PlanKey) => void; innerRef: Ref<HTMLElement> }) {
+export function RefPlans({
+  onSelect,
+  innerRef,
+}: {
+  onSelect: (plan: PlanKey) => void;
+  innerRef: Ref<HTMLElement>;
+}) {
   const a = usePlanAvailability();
   const free = a.plans.find((p) => p.key === "free");
   const plus = a.plus ? a.plans.find((p) => p.key === "training") : undefined;
-  return <section id="precios" ref={innerRef} aria-labelledby="precios-t" className="relative scroll-mt-20 px-5 py-20 text-center sm:px-8">
-    <Kicker>Planes</Kicker>
-    <h2 id="precios-t" className="mt-3 text-[34px] tracking-[-0.03em]">Elige tu nivel de compromiso.</h2>
-    <p className="mt-2 text-[16px] text-foreground/75">Empieza gratis y da el salto cuando estés listo.</p>
-    <div className="mx-auto mt-10 grid max-w-3xl gap-5 text-left sm:grid-cols-2">
-      {free && <div className={`${glass} flex flex-col p-8`}>
-        <p className="text-[18px] font-semibold">{free.name}</p><p className="text-[34px] font-bold">{price(free.price)} €</p>
-        <ul className="mt-4 flex-1 space-y-2">{free.features.slice(0, 4).map((f) => <li key={f} className="flex gap-3 text-[14px]"><Check className="h-4 w-4 shrink-0 text-primary" />{f}</li>)}</ul>
-        <button type="button" onClick={() => onSelect("free")} className={`${pillLine} mt-6 w-full`}>Empezar gratis</button>
-      </div>}
-      {plus && <div className={`${glass} flex flex-col p-8 ring-1 ring-primary/50`}>
-        <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-primary px-3 py-1 text-[11px] font-bold text-primary-foreground">Más completo</span>
-        <p className="text-[18px] font-semibold">{plus.name}</p><p className="text-[34px] font-bold">{price(plus.price)} € <span className="text-[15px] font-medium">/mes</span></p>
-        <ul className="mt-4 flex-1 space-y-2">{plus.features.slice(0, 4).map((f) => <li key={f} className="flex gap-3 text-[14px]"><Check className="h-4 w-4 shrink-0 text-primary" />{f}</li>)}</ul>
-        <button type="button" onClick={() => onSelect("training")} className={`${pillGold} mt-6 w-full`}>Probar {plus.name} <ArrowRight className="h-4 w-4" /></button>
-      </div>}
-    </div>
-    <p className="mt-6"><Link to="/planes" className="text-[14px] font-medium text-primary">Ver la comparativa completa</Link></p>
-  </section>;
+
+  return (
+    <section
+      id="precios"
+      ref={innerRef}
+      aria-labelledby="precios-t"
+      className="relative scroll-mt-20 px-5 py-20 sm:px-8"
+    >
+      <div className="mx-auto max-w-6xl">
+        <div className="mb-12">
+          <Eyebrow>Planes</Eyebrow>
+          <h2
+            id="precios-t"
+            className="mt-4 text-[42px] font-bold leading-[1.04] tracking-[-0.04em] sm:text-[56px]"
+          >
+            Empieza gratis.
+            <br />
+            Decide después.
+          </h2>
+          <p className="mt-4 text-[17px] leading-[26px] text-muted-foreground">
+            Sin compromiso. Mejora tu rutina, tu alimentación y tu progreso.
+          </p>
+        </div>
+
+        <div className="grid gap-5 sm:grid-cols-2 sm:items-stretch lg:max-w-2xl">
+          {/* Free plan */}
+          {free && (
+            <div className="flex flex-col rounded-[28px] border border-border bg-card p-8">
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+                {free.name}
+              </p>
+              <p className="mt-3 font-figure text-[52px] font-bold leading-none tracking-[-0.04em] tabular-nums">
+                {price(free.price)}{" "}
+                <span className="text-[22px] font-semibold">€</span>
+              </p>
+              <p className="mt-1 text-[13px] text-muted-foreground">
+                Para siempre
+              </p>
+              <ul className="mt-6 flex-1 space-y-2.5 border-t border-border pt-5">
+                {free.features.slice(0, 5).map((f) => (
+                  <li key={f} className="flex gap-3 text-[14px] text-foreground/80">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    {f}
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                onClick={() => onSelect("free")}
+                className={`${pillLine} mt-7 h-12 w-full text-[15px]`}
+              >
+                Crear cuenta gratis
+              </button>
+            </div>
+          )}
+
+          {/* Plus plan */}
+          {plus && (
+            <div className="relative flex flex-col rounded-[28px] border border-border bg-card p-8 ring-1 ring-primary/40">
+              {/* Gold top line */}
+              <div
+                aria-hidden="true"
+                className="absolute inset-x-0 top-0 h-[2px] rounded-t-[28px] bg-primary"
+              />
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">
+                {plus.name}
+              </p>
+              <p className="mt-3 font-figure text-[52px] font-bold leading-none tracking-[-0.04em] tabular-nums">
+                {price(plus.price)}{" "}
+                <span className="text-[22px] font-semibold">€</span>
+              </p>
+              <p className="mt-1 text-[13px] text-muted-foreground">
+                al mes · 7 días gratis
+              </p>
+              <ul className="mt-6 flex-1 space-y-2.5 border-t border-border pt-5">
+                {plus.features.slice(0, 5).map((f) => (
+                  <li key={f} className="flex gap-3 text-[14px] text-foreground/80">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    {f}
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                onClick={() => onSelect("training")}
+                className={`${pillGold} mt-7 h-12 w-full text-[15px]`}
+              >
+                Probar {plus.name} <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+        </div>
+
+        <p className="mt-7">
+          <Link
+            to="/planes"
+            className="text-[14px] font-medium text-primary active:opacity-60"
+          >
+            Ver la comparativa completa →
+          </Link>
+        </p>
+      </div>
+    </section>
+  );
 }
+
+// ─── FOUNDER ─────────────────────────────────────────────────────────────────
 
 export function RefFounder() {
-  return <section id="historia" aria-labelledby="historia-t" className="scroll-mt-20 px-5 py-8 sm:px-8">
-    <div className={`${glass} mx-auto grid max-w-5xl items-center gap-6 p-8 sm:grid-cols-[auto_1fr] sm:gap-10`}>
-      <div className="flex items-center gap-4"><span className="grid h-14 w-14 place-items-center rounded-full bg-secondary text-foreground text-[16px] font-semibold">NS</span>
-        <div><p className="font-semibold">Nicolás San Marcos</p><p className="text-[13px] text-muted-foreground">Fundador de Autopilot</p></div></div>
-      <div className="sm:border-l sm:border-border sm:pl-10"><h2 id="historia-t" className="text-[20px] font-bold">Un proyecto real, con una sola persona detrás.</h2>
-        <p className="mt-2 text-[14px] text-foreground/75">Empecé con calistenia en casa, llegué al gimnasio a los 14 y aprendí a programar para unir ambos mundos sin tener que elegir. Autopilot es la herramienta que yo necesitaba.</p></div>
-    </div>
-  </section>;
+  return (
+    <section
+      id="historia"
+      aria-labelledby="historia-t"
+      className="scroll-mt-20 border-t border-border px-5 py-20 sm:px-8 sm:py-28"
+    >
+      <div className="mx-auto max-w-6xl">
+        <Eyebrow>Fundador</Eyebrow>
+
+        {/* Pull-quote */}
+        <blockquote
+          id="historia-t"
+          className="mt-8 max-w-4xl text-[28px] font-bold leading-[1.15] tracking-[-0.025em] sm:text-[36px] lg:text-[42px]"
+        >
+          "Empecé con una barra de dominadas en casa. A los 14 llegué al
+          gimnasio. Las apps me obligaban a elegir entre los dos mundos.
+          Así que me lo programé yo."
+        </blockquote>
+
+        <div className="mt-10 grid gap-8 border-t border-border pt-10 sm:grid-cols-2 sm:gap-16">
+          <p className="text-[16px] leading-[26px] text-muted-foreground">
+            Autopilot nace de años entrenando calistenia y peso libre sin
+            encontrar una app que los entendiera juntos. No quería elegir:
+            quería un sistema que lo gestionara todo, adaptado a cómo
+            entreno yo.
+          </p>
+          <p className="text-[16px] leading-[26px] text-muted-foreground">
+            Aprendí a programar para construirla. Hoy es la herramienta que
+            yo mismo uso cada día — y la que llevo mejorando desde entonces.
+            Un producto, una persona detrás.
+          </p>
+        </div>
+
+        <p className="mt-8 text-[13px] text-muted-foreground">
+          — Nicolás San Marcos, fundador de Autopilot
+        </p>
+      </div>
+    </section>
+  );
 }
 
+// ─── FINAL CTA ────────────────────────────────────────────────────────────────
+
 export function RefFinal({ innerRef }: { innerRef: Ref<HTMLDivElement> }) {
-  return <section aria-labelledby="final-t" className="px-5 py-14 sm:px-8">
-    <div ref={innerRef} className={`${glass} mx-auto max-w-5xl overflow-hidden px-6 py-20 text-center`}>
-      <Glow className="left-1/2 top-0 h-[420px] w-[620px] -translate-x-1/2 -translate-y-1/2" />
-      <BrandMark size={44} className="relative mx-auto" />
-      <h2 id="final-t" className="relative mt-6 text-[44px] font-semibold leading-[1.05] sm:text-[60px] tracking-[-0.03em]">Deja de improvisar.</h2>
-      <p className="mt-2 text-[17px] text-foreground/75">Pon tu progreso en piloto automático.</p>
-      <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-        <AppLink to="/onboarding" onClick={cta("final")} className={`${pillGold} px-9`}>Empezar gratis <ArrowRight className="h-4 w-4" /></AppLink>
-        <AppStoreBadges size="compact" align="center" />
+  return (
+    <section
+      aria-labelledby="final-t"
+      className="relative isolate overflow-hidden px-5 py-24 sm:px-8 sm:py-32"
+    >
+      {/* Background photo, heavily darkened */}
+      <img
+        src={heroAthlete}
+        alt=""
+        aria-hidden="true"
+        loading="lazy"
+        width={1600}
+        height={1008}
+        className="absolute inset-0 -z-20 h-full w-full object-cover object-[65%_center] opacity-25"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 bg-background/70"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 -z-10 h-32 bg-gradient-to-b from-background to-transparent"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-gradient-to-t from-background to-transparent"
+      />
+
+      {/* Golden volumetric glow behind the mark */}
+      <Glow className="left-1/2 top-1/2 h-[640px] w-[640px] -translate-x-1/2 -translate-y-1/2" />
+
+      <div ref={innerRef} className="relative mx-auto max-w-4xl text-center">
+        <BrandMark
+          size={72}
+          className="mx-auto text-primary drop-shadow-[0_0_40px_hsl(var(--primary)/0.5)]"
+          label="Autopilot"
+        />
+
+        <h2
+          id="final-t"
+          className="mt-8 text-[52px] font-bold leading-[1.0] tracking-[-0.045em] sm:text-[72px] lg:text-[88px]"
+        >
+          Deja de
+          <br />
+          improvisar.
+        </h2>
+
+        <p className="mt-5 text-[18px] leading-[27px] text-foreground/70">
+          Pon tu progreso en piloto automático.
+        </p>
+
+        <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
+          <AppLink
+            to="/onboarding"
+            onClick={cta("final")}
+            className={`${pillGold} h-14 px-10 text-[16px]`}
+          >
+            Empezar gratis <ArrowRight className="h-4 w-4" />
+          </AppLink>
+          <AppStoreBadges size="compact" align="center" />
+        </div>
+
+        <p className="mt-5 text-[13px] text-muted-foreground">
+          Gratis para siempre · Sin tarjeta
+        </p>
       </div>
-    </div>
-  </section>;
+    </section>
+  );
 }

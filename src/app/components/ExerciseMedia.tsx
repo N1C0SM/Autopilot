@@ -78,7 +78,7 @@ export const ExerciseThumb = memo(function ExerciseThumb({
 
   return (
     // 12 px, como `ExerciseThumbView` / `ExerciseThumb` en la app.
-    <div className={cn("relative shrink-0 overflow-hidden rounded-[12px] bg-transparent", box, className)}>
+    <div className={cn("relative shrink-0 overflow-hidden rounded-[12px]", box, className)}>
       {photo ? (
         <img
           src={photo}
@@ -135,7 +135,7 @@ const ExerciseMedia = ({ video, image, name, muscleGroup, className = "" }: Prop
   const still = usable ? fastImage(usable, HERO_SIDE) : null;
 
   return (
-    <div className={cn("relative aspect-video w-full overflow-hidden rounded-media bg-background", className)}>
+    <div className={cn("relative aspect-video w-full overflow-hidden rounded-media", className)}>
       {still ? (
         // cover: mismo encuadre exacto que el vídeo, para que toda la biblioteca
         // se vea igual. El prompt de generación compone dentro de la banda 16:9,
@@ -143,7 +143,7 @@ const ExerciseMedia = ({ video, image, name, muscleGroup, className = "" }: Prop
         <img src={still} alt={name ?? ""} loading="eager" decoding="async" onError={() => setBroken(usable)} className="h-full w-full object-cover" />
       ) : (
         // Sin foto todavía: el ejercicio por su músculo, en la silueta (como el héroe de la app).
-        <div className="flex h-full w-full items-center justify-center bg-card py-3">
+        <div className="flex h-full w-full items-center justify-center py-3">
           <MuscleMap primary={musclesOf(muscleGroup)} size={84} />
         </div>
       )}

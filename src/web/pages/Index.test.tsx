@@ -33,8 +33,10 @@ describe("short public home", () => {
   it("takes the clear primary action to the routine configurator", async () => {
     open();
     const main = await screen.findByRole("main");
-    expect(within(main).getByRole("heading", { level: 1 })).toHaveTextContent(/Gimnasio y calistenia\.\s*En el mismo plan\./);
-    expect(within(main).getAllByText("Vista de ejemplo · datos ficticios")).toHaveLength(3);
+    expect(within(main).getByRole("heading", { level: 1 })).toHaveTextContent(/ENTRENA\s*CON\s*LÓGICA\./);
+    expect(within(main).getByRole("heading", { name: /Siempre sabes qué toca/ })).toBeInTheDocument();
+    expect(within(main).getByRole("heading", { name: /Registra cada serie/ })).toBeInTheDocument();
+    expect(within(main).getByRole("heading", { name: /Mira cómo evoluciona tu fuerza/ })).toBeInTheDocument();
     fireEvent.click(within(main).getAllByRole("link", { name: /Empezar gratis/ })[0]);
     expect(screen.getByTestId("destination")).toHaveTextContent("/onboarding");
   });
@@ -42,8 +44,10 @@ describe("short public home", () => {
   it("shows the real Free price and the full comparison", async () => {
     open();
     const main = await screen.findByRole("main");
-    expect(within(main).getByText("0 €")).toBeInTheDocument();
-    expect(within(main).getByRole("link", { name: "Ver la comparativa completa" })).toHaveAttribute("href", "/planes");
+    expect(within(main).getByText((_, element) =>
+      element?.tagName === "P" && element.textContent?.replace(/\s+/g, " ").trim() === "0 €",
+    )).toBeInTheDocument();
+    expect(within(main).getByRole("link", { name: /Ver la comparativa completa/ })).toHaveAttribute("href", "/planes");
   });
 
   it("opens mobile navigation and reaches the questions page", async () => {

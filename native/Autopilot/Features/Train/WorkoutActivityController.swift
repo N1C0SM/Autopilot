@@ -189,7 +189,8 @@ final class WorkoutActivityController {
     }
 
     /// Lo que enseña la actividad, leído del entreno: el ejercicio en el que estás (o el primero con
-    /// series pendientes), «Serie X de Y» sin calentamientos, el descanso y los tiempos.
+    /// series pendientes), «Serie X de Y» sin calentamientos, el peso y reps de la serie actual,
+    /// el descanso y los tiempos.
     static func state(for workout: ActiveWorkout) -> WorkoutActivityAttributes.ContentState {
         let draft = workout.draft
         let exercises = workout.exercises
@@ -199,12 +200,21 @@ final class WorkoutActivityController {
         let setCount = max(sets.count, 1)
         let doneInExercise = sets.filter(\.done).count
         let name = exercise.map { workout.swaps[$0.name] ?? $0.name } ?? draft.day.title
-        // Siguiente ejercicio de la sesión (si no es el último), para que la isla muestre qué toca después.
+
+        // La serie que toca ahora: peso (lo que el atleta puso o lo que trae de la sesión anterior)
+        // y reps objetivo. Es el dato más útil de la isla: sin abrir la app.
+        let currentSetIndex = min(doneInExercise, setCount - 1)
+        let currentSet = sets.indices.contains(currentSetIndex) ? sets[currentSetIndex] : nil
+        let currentWeight = currentSet?.weight ?? exercise?.weight ?? ""
+        let currentReps   = currentSet?.reps   ?? exercise?.repsTarget ?? 10
+
+        // Siguiente ejercicio de la sesión (si no es el último).
         let nextName: String? = {
             guard index + 1 < exercises.count else { return nil }
             return workout.swaps[exercises[index + 1].name] ?? exercises[index + 1].name
         }()
-        // Superserie: si el ejercicio actual comparte grupo con otro, su par.
+
+        // Superserie: el par del ejercicio actual.
         let partner: String? = {
             guard let ex = exercise else { return nil }
             let original = ex.name
@@ -214,6 +224,7 @@ final class WorkoutActivityController {
             }
             return nil
         }()
+
         let restEnd = draft.restEndsAt
         return WorkoutActivityAttributes.ContentState(
             exerciseName: name,
@@ -223,6 +234,8 @@ final class WorkoutActivityController {
             supersetPartner: partner,
             setNumber: min(doneInExercise + 1, setCount),
             setCount: setCount,
+            currentSetWeight: currentWeight,
+            currentSetReps: currentReps,
             doneSets: workout.doneSets,
             totalSets: workout.totalSets,
             restStartedAt: restEnd.map { $0.addingTimeInterval(-TimeInterval(max(workout.restTarget, 1))) },

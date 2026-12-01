@@ -159,16 +159,19 @@ final class ActiveWorkout: ObservableObject {
     // MARK: Guardado del borrador
 
     private var persistTask: Task<Void, Never>?
+    /// Cuando es true cualquier write en vuelo ignora su resultado: el borrador ya está descartado.
+    private var isDiscarded = false
 
     /// Guardado diferido: teclear kg/reps o marcar series no puede serializar y escribir el JSON
     /// entero en el hilo principal en cada pulsación (era el principal tirón de la sesión).
     /// Se escribe 0,4 s después del último cambio y, si hace falta, al salir/ir a segundo plano.
     func persist() {
+        guard !isDiscarded else { return }
         persistTask?.cancel()
         let snapshot = draft
         persistTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 400_000_000)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, self?.isDiscarded == false else { return }
             await Self.write(snapshot)
             self?.persistTask = nil
         }
@@ -177,6 +180,7 @@ final class ActiveWorkout: ObservableObject {
     /// Escritura inmediata (síncrona): al empezar, al salir de la sesión y al ir a segundo plano.
     /// Aquí interesa no perder los últimos cambios aunque la app se suspenda justo después.
     func persistNow() {
+        guard !isDiscarded else { return }
         persistTask?.cancel()
         persistTask = nil
         Self.writeNow(draft)
@@ -188,8 +192,9 @@ final class ActiveWorkout: ObservableObject {
         persistTask = nil
     }
 
-    /// Descarta la sesión: borra el borrador y cancela cualquier guardado pendiente.
+    /// Descarta la sesión: borra el borrador y cancela cualquier guardado pendiente o en vuelo.
     func discard() {
+        isDiscarded = true       // bloquea cualquier write ya en vuelo
         cancelPersist()
         Self.clear(userId: draft.userId)
     }
