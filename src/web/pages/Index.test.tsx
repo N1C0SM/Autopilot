@@ -33,7 +33,8 @@ describe("short public home", () => {
   it("takes the clear primary action to the routine configurator", async () => {
     open();
     const main = await screen.findByRole("main");
-    expect(within(main).getByRole("heading", { level: 1 })).toHaveTextContent("Entrena con dirección.");
+    expect(within(main).getByRole("heading", { level: 1 })).toHaveTextContent(/Gimnasio y calistenia\.\s*En el mismo plan\./);
+    expect(within(main).getAllByText("Vista de ejemplo · datos ficticios")).toHaveLength(3);
     fireEvent.click(within(main).getAllByRole("link", { name: /Empezar gratis/ })[0]);
     expect(screen.getByTestId("destination")).toHaveTextContent("/onboarding");
   });

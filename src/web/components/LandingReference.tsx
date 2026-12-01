@@ -10,6 +10,7 @@ import { usePlanAvailability } from "@/shared/lib/planCatalog";
 import type { PlanKey } from "@/shared/config/tiers";
 import { pillGold, pillLine } from "@/web/components/LandingSections";
 import { PhoneAppBar, PhoneFrame, PhoneHome, PhoneTabBar } from "@/web/components/PublicPhone";
+import heroAthlete from "@/shared/assets/landing/hero-athlete.jpg";
 
 const cta = (source: string) => () => { void hapticTap(); track("cta_click", { cta: "free_signup", source }); };
 const Kicker = ({ children }: { children: ReactNode }) => <p className="text-[13px] font-semibold text-muted-foreground">{children}</p>;
@@ -98,13 +99,15 @@ export function RefHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
     { key: "nutrition", label: "Nutrición", icon: NutritionIcon },
     { key: "progress", label: "Progreso", icon: TrendingUp },
   ] as const;
-  return <section aria-labelledby="hero-t" className="relative overflow-hidden px-5 pb-24 pt-12 sm:px-8 lg:pb-32 lg:pt-20">
-        <Glow className="-right-24 top-0 h-[720px] w-[720px]" />
+  return <section aria-labelledby="hero-t" className="relative isolate overflow-hidden px-5 pb-20 pt-12 sm:px-8 lg:pb-28 lg:pt-20">
+    <img src={heroAthlete} alt="" aria-hidden="true" width={1600} height={1008} {...{ fetchpriority: "high" }} className="absolute inset-y-0 right-0 -z-10 hidden h-full w-[72%] object-cover object-[72%_center] opacity-85 lg:block" />
+    <div aria-hidden="true" className="absolute inset-y-0 right-0 -z-10 hidden w-[72%] bg-gradient-to-r from-background via-background/70 to-transparent lg:block" />
+    <Glow className="-right-24 top-0 h-[720px] w-[720px]" />
     <div className="relative mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[1.15fr_0.85fr]">
       <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
-        <Kicker>Entrenamiento · Nutrición · Progreso</Kicker>
-        <h1 id="hero-t" className="mt-4 text-[44px] font-bold leading-[1.03] tracking-[-0.04em] sm:text-[68px] lg:text-[76px]">Entrena con dirección.<br /><span className="text-primary">Progresa con datos.</span></h1>
-        <p className="mt-5 max-w-[520px] text-[18px] leading-[27px] text-foreground/80 sm:text-[20px] sm:leading-[29px]">Autopilot une tu rutina, tu nutrición y tu evolución en una experiencia clara, pensada para el gimnasio y la vida real.</p>
+        <Kicker>Fuerza · Calistenia · Nutrición</Kicker>
+        <h1 id="hero-t" className="mt-4 text-[42px] font-bold leading-[1.02] tracking-[-0.045em] sm:text-[62px] lg:text-[60px] xl:text-[68px]">Gimnasio y calistenia.<br /><span className="text-primary">En el mismo plan.</span></h1>
+        <p className="mt-5 max-w-[520px] text-[18px] leading-[27px] text-foreground/80 sm:text-[20px] sm:leading-[29px]">Planifica tu entrenamiento, registra cada serie y sigue tu progreso desde una app hecha para entrenar a tu manera.</p>
         <div ref={ctaRef} className="mt-8 flex flex-wrap items-center gap-3">
           <AppLink to="/onboarding" onClick={cta("hero")} className={`${pillGold} h-14 px-9`}>Empezar gratis <ArrowRight className="h-4 w-4" /></AppLink>
           <AppStoreBadges size="compact" />
@@ -114,7 +117,7 @@ export function RefHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
           {[[Dumbbell, "Planifica tu entrenamiento"], [Utensils, "Controla tu nutrición"], [BarChart3, "Sigue tu progreso"]].map(([I, t]) => { const Icon = I as typeof Dumbbell; return <li key={t as string} className="flex items-center gap-2"><Icon className="h-4 w-4 text-foreground/70" strokeWidth={1.5} />{t as string}</li>; })}
         </ul>
       </div>
-      <div className="relative mx-auto w-full max-w-[430px] [perspective:1600px]">
+      <div aria-hidden="true" className="relative mx-auto w-full max-w-[430px] [perspective:1600px]">
         <div aria-hidden="true" className="absolute -bottom-8 left-1/2 h-10 w-[300px] -translate-x-1/2 rounded-[50%] bg-background/80 blur-2xl" />
         <div className="mx-auto h-[596px] w-[298px] origin-top scale-[0.78] animate-in fade-in zoom-in-95 duration-1000 sm:h-[704px] sm:w-[352px] sm:scale-100">
           <PhoneFrame screenClassName="h-[44rem]">
@@ -122,7 +125,7 @@ export function RefHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
             <div className="min-h-0 flex-1 overflow-hidden px-4 pb-24 pt-3">
               <PhoneHome plans={plans} name="Alex" heading />
             </div>
-            <PhoneTabBar tabs={tabs} active="home" onSelect={() => undefined} />
+            <PhoneTabBar tabs={tabs} active="home" onSelect={() => undefined} disabled />
           </PhoneFrame>
         </div>
       </div>

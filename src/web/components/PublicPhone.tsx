@@ -51,7 +51,7 @@ export function PhoneAppBar({ avatar }: { avatar: ReactNode }) {
 export type PhoneTab = { key: string; label: string; icon: LucideIcon };
 
 /** Barra flotante de la app (`FloatingMobileNav`): mismos iconos, la activa en dorado y rellena, sin píldora. */
-export function PhoneTabBar({ tabs, active, onSelect, label = "Secciones de la demo" }: { tabs: readonly PhoneTab[]; active: string; onSelect: (key: string) => void; label?: string }) {
+export function PhoneTabBar({ tabs, active, onSelect, label = "Secciones de la demo", disabled = false }: { tabs: readonly PhoneTab[]; active: string; onSelect: (key: string) => void; label?: string; disabled?: boolean }) {
   return (
     <nav className="absolute inset-x-3 bottom-5 z-10" role="group" aria-label={label}>
       <ul className="flex h-[60px] items-stretch gap-0.5 rounded-full border border-border bg-card/90 p-1 backdrop-blur-xl">
@@ -62,7 +62,7 @@ export function PhoneTabBar({ tabs, active, onSelect, label = "Secciones de la d
           const ActiveIcon = app?.activeIcon;
           return (
             <li key={key} className="min-w-0 flex-1">
-              <button type="button" aria-pressed={isActive} onClick={() => onSelect(key)}
+              <button type="button" aria-pressed={isActive} onClick={() => onSelect(key)} disabled={disabled}
                 className={cn("flex h-full w-full flex-col items-center justify-center gap-0.5 rounded-full px-0.5 transition-transform duration-150 ease-out active:scale-[0.94]", isActive ? "text-primary" : "text-muted-foreground")}>
                 <span className="flex h-7 items-center justify-center">
                   {isActive && ActiveIcon ? <ActiveIcon className="h-[22px] w-[22px]" /> : <Icon className="h-[22px] w-[22px]" strokeWidth={1.5} aria-hidden="true" />}
