@@ -21,6 +21,16 @@ struct AutopilotApp: App {
                 }
                 // Fotos de marca: se piden al arrancar y otra vez al entrar con otra cuenta.
                 .task(id: session.userId) { await BrandPhotos.shared.refresh(force: session.userId != nil) }
+                // Comandos de la Live Activity: el intent los escribe en el App Group,
+                // la app los ejecuta al volver al primer plano (iOS 17, sin openAppWhenRun).
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+                    guard let cmd = LiveActivityCommand.dequeue() else { return }
+                    switch cmd {
+                    case .skipRest:  NotificationCenter.default.post(name: .skipRest,  object: nil)
+                    case .restMinus: NotificationCenter.default.post(name: .restMinus, object: nil)
+                    case .pause:     NotificationCenter.default.post(name: .finishWorkout, object: nil)
+                    }
+                }
         }
         #if os(macOS)
         .defaultSize(width: 1200, height: 820)

@@ -93,20 +93,32 @@ struct OpenAutopilotIntent: AppIntent {
     static var openAppWhenRun: Bool = true
     func perform() async throws -> some IntentResult { .result() }
 }
+
 struct SkipRestIntent: AppIntent {
-    static var title: LocalizedStringResource = "Saltar descanso"
-    static var openAppWhenRun: Bool = true
-    func perform() async throws -> some IntentResult { .result() }
+    static var title: LocalizedStringResource = "Hecho · Saltar descanso"
+    static var openAppWhenRun: Bool = false   // actúa en silencio, sin abrir la app
+    func perform() async throws -> some IntentResult {
+        LiveActivityCommand.skipRest.enqueue()
+        return .result()
+    }
 }
+
 struct RestMinusIntent: AppIntent {
-    static var title: LocalizedStringResource = "−15 s"
-    static var openAppWhenRun: Bool = true
-    func perform() async throws -> some IntentResult { .result() }
+    static var title: LocalizedStringResource = "−15 s al descanso"
+    static var openAppWhenRun: Bool = false
+    func perform() async throws -> some IntentResult {
+        LiveActivityCommand.restMinus.enqueue()
+        return .result()
+    }
 }
+
 struct PauseWorkoutIntent: AppIntent {
-    static var title: LocalizedStringResource = "Pausar"
-    static var openAppWhenRun: Bool = true
-    func perform() async throws -> some IntentResult { .result() }
+    static var title: LocalizedStringResource = "Pausar entreno"
+    static var openAppWhenRun: Bool = true   // pausa necesita la app activa
+    func perform() async throws -> some IntentResult {
+        LiveActivityCommand.pause.enqueue()
+        return .result()
+    }
 }
 
 // MARK: - Live Activity widget
@@ -245,7 +257,7 @@ private struct IslandBottom: View {
     }
 }
 
-// MARK: - Pantalla de bloqueo (oscuro Y claro)
+// MARK: - Pantalla de bloqueo — layout compacto real
 
 private struct LockScreenView: View {
     let attributes: WorkoutActivityAttributes
@@ -253,183 +265,225 @@ private struct LockScreenView: View {
     let isStale: Bool
 
     @Environment(\.colorScheme) private var scheme
-
     private var dark: Bool { scheme == .dark }
 
-    // Colores según modo
-    private var card:   Color { dark ? LA.cardDark   : LA.cardLight   }
-    private var ink:    Color { dark ? LA.inkDark     : LA.inkLight    }
-    private var sec:    Color { dark ? LA.secondaryDark : LA.secondaryLight }
-    private var chip:   Color { dark ? LA.chipDark    : LA.chipLight   }
-    private var bord:   Color { dark ? LA.borderDark  : LA.borderLight }
-    private var sep:    Color { dark ? LA.sepDark     : LA.sepLight    }
+    private var bg:   Color { dark ? LA.cardDark  : LA.cardLight  }
+    private var ink:  Color { dark ? LA.inkDark   : LA.inkLight   }
+    private var sec:  Color { dark ? LA.secondaryDark : LA.secondaryLight }
+    private var chip: Color { dark ? LA.chipDark  : LA.chipLight  }
+    private var bord: Color { dark ? LA.borderDark : LA.borderLight }
+    private var sep:  Color { dark ? LA.sepDark   : LA.sepLight   }
 
     var body: some View {
         let d = Display(state: state, isStale: isStale)
 
         VStack(alignment: .leading, spacing: 0) {
 
-            // ── ROW 1: foto + nombre + elapsed ────────────────────────────
+            // ── FILA 1: thumbnail · nombre · serie · elapsed ──────────────
             HStack(alignment: .center, spacing: 10) {
 
-                ActivityThumbnail(size: 46) {
-                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                // Thumbnail del ejercicio — la foto real de la biblioteca
+                ActivityThumbnail(size: 44) {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .fill(chip)
-                        .overlay(APMark(width: 18))
+                        .overlay(APMark(width: 16))
                 }
 
+                // Info central
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("\(attributes.sessionTitle) · Ej. \(state.exerciseNumber)/\(state.exerciseCount)")
-                        .font(LA.inter(10, .semibold)).foregroundStyle(sec).lineLimit(1)
-                    Text(d.title)
-                        .font(LA.inter(15, .bold)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.8)
-                    Group {
-                        if let next = state.nextExerciseName, !d.finished {
-                            Text("Sig: \(next)")
-                        } else {
-                            Text(d.statusShort)
-                        }
+                    // Nombre + número de serie en la misma línea
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(d.title)
+                            .font(LA.inter(14, .bold))
+                            .foregroundStyle(ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        Spacer(minLength: 4)
+                        // Serie actual en dorado — dato más útil
+                        Text("S\(state.setNumber)/\(state.setCount)")
+                            .font(LA.inter(12, .semibold))
+                            .foregroundStyle(LA.gold)
+                            .monospacedDigit()
                     }
-                    .font(LA.inter(11, .medium)).foregroundStyle(sec).lineLimit(1)
+                    // Sesión + siguiente ejercicio
+                    Text(d.finished
+                         ? WorkoutActivityText.progress(state)
+                         : state.nextExerciseName.map { "Sig: \($0)" } ?? d.statusShort)
+                        .font(LA.inter(11))
+                        .foregroundStyle(sec)
+                        .lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
+                // Cronómetro de sesión
                 ElapsedTimer(state: state)
-                    .font(LA.figure(19))
+                    .font(LA.figure(18))
                     .foregroundStyle(state.elapsedFrozenAt == nil ? ink : sec)
-                    .frame(maxWidth: 76, alignment: .trailing)
+                    .frame(maxWidth: 68, alignment: .trailing)
             }
             .padding(.horizontal, 14)
-            .padding(.top, 13)
+            .padding(.top, 12)
             .padding(.bottom, 10)
 
-            // ── SEPARADOR ──────────────────────────────────────────────────
+            // ── SEPARADOR ─────────────────────────────────────────────────
             sep.frame(height: 1).padding(.horizontal, 14)
 
-            // ── ROW 2: stats clave de la serie ─────────────────────────────
-            // El diferenciador: peso anterior + reps + serie sin abrir la app.
-            if !d.finished {
-                HStack(spacing: 0) {
-                    LSStatBlock(value: state.weightLabel ?? "—", label: "kg ant.", accent: true,  ink: ink, sec: sec)
-                    sep.frame(width: 1, height: 26)
-                    LSStatBlock(value: "\(state.currentSetReps)",              label: "reps",    accent: false, ink: ink, sec: sec)
-                    sep.frame(width: 1, height: 26)
-                    LSStatBlock(value: "\(state.setNumber)/\(state.setCount)", label: "serie",   accent: false, ink: ink, sec: sec)
-                    sep.frame(width: 1, height: 26)
-                    LSStatBlock(value: "\(state.doneSets)/\(state.totalSets)", label: "sesión",  accent: false, ink: ink, sec: sec)
-                }
-                .padding(.vertical, 8)
-
-                sep.frame(height: 1).padding(.horizontal, 14)
-            }
-
-            // ── ROW 3: descanso + botones interactivos ─────────────────────
-            HStack(alignment: .center, spacing: 6) {
+            // ── FILA 2: descanso + stats + botones — TODO en una sola fila ─
+            // Inspirado en Symmetry: información densa + controles en la misma banda.
+            HStack(alignment: .center, spacing: 0) {
 
                 if d.showsRest, let range = state.restRange {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("DESCANSO").font(LA.inter(9, .bold)).foregroundStyle(sec).kerning(0.6)
-                        ProgressView(timerInterval: range, countsDown: true) { EmptyView() } currentValueLabel: { EmptyView() }
-                            .progressViewStyle(.linear).tint(LA.gold).frame(maxWidth: 68).accessibilityHidden(true)
-                    }
-                    Text(timerInterval: range, pauseTime: state.pausedAt, countsDown: true, showsHours: false)
-                        .font(LA.figure(26)).foregroundStyle(LA.gold).monospacedDigit()
-                    Spacer(minLength: 4)
-                    // −15 s
-                    Button(intent: RestMinusIntent()) {
-                        Text("−15s").font(LA.inter(12, .bold)).foregroundStyle(sec)
-                            .frame(height: 34).padding(.horizontal, 11)
-                            .background(chip, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).stroke(bord, lineWidth: 1))
-                    }.buttonStyle(.plain)
-                    // Pausa
-                    Button(intent: PauseWorkoutIntent()) {
-                        Image(systemName: "pause.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(sec)
-                            .frame(width: 34, height: 34)
-                            .background(chip, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).stroke(bord, lineWidth: 1))
-                    }.buttonStyle(.plain)
-                    // ✓ Hecho
-                    Button(intent: SkipRestIntent()) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "checkmark").font(.system(size: 10, weight: .bold))
-                            Text("Hecho").font(LA.inter(12, .bold))
-                        }
-                        .foregroundStyle(dark ? Color.black : Color.white)
-                        .frame(height: 34).padding(.horizontal, 12)
-                        .background(LA.gold, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                    }.buttonStyle(.plain)
+                    // Timer dorado grande — protagonista visual
+                    Text(timerInterval: range, pauseTime: state.pausedAt,
+                         countsDown: true, showsHours: false)
+                        .font(LA.figure(28))
+                        .foregroundStyle(LA.gold)
+                        .monospacedDigit()
+                        .padding(.leading, 14)
 
-                } else if d.restOver {
-                    Text(WorkoutActivityText.nextSet).font(LA.inter(13, .semibold)).foregroundStyle(LA.gold)
-                    Spacer()
-                    Button(intent: OpenAutopilotIntent()) {
-                        Image(systemName: "arrow.up.forward.app.fill").font(.system(size: 15)).foregroundStyle(LA.gold)
-                    }.buttonStyle(.plain)
+                    // Barra bajo el número
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("DESCANSO")
+                            .font(LA.inter(8, .bold))
+                            .foregroundStyle(sec)
+                            .kerning(0.5)
+                        ProgressView(timerInterval: range, countsDown: true) {
+                            EmptyView()
+                        } currentValueLabel: {
+                            EmptyView()
+                        }
+                        .progressViewStyle(.linear)
+                        .tint(LA.gold)
+                        .frame(maxWidth: 60)
+                        .accessibilityHidden(true)
+                    }
+                    .padding(.leading, 8)
+
+                    Spacer(minLength: 6)
+
+                    // Peso anterior — el dato diferenciador
+                    if let w = state.weightLabel {
+                        VStack(spacing: 1) {
+                            Text(w)
+                                .font(LA.figure(15))
+                                .foregroundStyle(ink)
+                                .monospacedDigit()
+                            Text("ant.")
+                                .font(LA.inter(8, .semibold))
+                                .foregroundStyle(sec)
+                        }
+                        sep.frame(width: 1, height: 22).padding(.horizontal, 8)
+                    }
+
+                    // Reps objetivo
+                    VStack(spacing: 1) {
+                        Text("\(state.currentSetReps)")
+                            .font(LA.figure(15))
+                            .foregroundStyle(ink)
+                            .monospacedDigit()
+                        Text("reps")
+                            .font(LA.inter(8, .semibold))
+                            .foregroundStyle(sec)
+                    }
+
+                    sep.frame(width: 1, height: 22).padding(.horizontal, 8)
+
+                    // Botones de acción — compactos
+                    HStack(spacing: 6) {
+                        Button(intent: RestMinusIntent()) {
+                            Text("−15s")
+                                .font(LA.inter(11, .bold))
+                                .foregroundStyle(sec)
+                                .frame(height: 32).padding(.horizontal, 10)
+                                .background(chip, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(bord, lineWidth: 1))
+                        }.buttonStyle(.plain)
+
+                        Button(intent: SkipRestIntent()) {
+                            Text("Hecho")
+                                .font(LA.inter(11, .bold))
+                                .foregroundStyle(dark ? Color.black : Color.white)
+                                .frame(height: 32).padding(.horizontal, 12)
+                                .background(LA.gold, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        }.buttonStyle(.plain)
+                    }
+                    .padding(.trailing, 14)
 
                 } else if d.finished {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(WorkoutActivityText.finished).font(LA.inter(13, .semibold)).foregroundStyle(ink)
-                        Text(WorkoutActivityText.progress(state)).font(LA.inter(12)).foregroundStyle(sec)
+                    // Resumen final
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(WorkoutActivityText.finished)
+                                .font(LA.inter(13, .semibold))
+                                .foregroundStyle(ink)
+                            Text(WorkoutActivityText.progress(state))
+                                .font(LA.inter(11))
+                                .foregroundStyle(sec)
+                        }
+                        Spacer()
+                        ProgressView(value: Double(state.doneSets),
+                                     total: Double(max(state.totalSets, 1)))
+                            .progressViewStyle(.linear)
+                            .tint(LA.gold)
+                            .frame(maxWidth: 80)
+                            .accessibilityHidden(true)
                     }
-                    Spacer()
-                    ProgressView(value: Double(state.doneSets), total: Double(max(state.totalSets, 1)))
-                        .progressViewStyle(.linear).tint(LA.gold).frame(maxWidth: 72).accessibilityHidden(true)
+                    .padding(.horizontal, 14)
 
                 } else {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("\(state.doneSets) de \(state.totalSets) series".uppercased())
-                            .font(LA.inter(9, .bold)).foregroundStyle(sec).kerning(0.6)
-                        ProgressView(value: Double(state.doneSets), total: Double(max(state.totalSets, 1)))
-                            .progressViewStyle(.linear).tint(LA.gold).frame(maxWidth: 90).accessibilityHidden(true)
+                    // Trabajando — peso · reps · serie · progreso · pausa/abrir
+                    Group {
+                        if let w = state.weightLabel {
+                            VStack(spacing: 1) {
+                                Text(w).font(LA.figure(16)).foregroundStyle(LA.gold).monospacedDigit()
+                                Text("ant.").font(LA.inter(8, .semibold)).foregroundStyle(sec)
+                            }
+                            .padding(.leading, 14)
+                            sep.frame(width: 1, height: 22).padding(.horizontal, 8)
+                        }
+                        VStack(spacing: 1) {
+                            Text("\(state.currentSetReps)").font(LA.figure(16)).foregroundStyle(ink).monospacedDigit()
+                            Text("reps").font(LA.inter(8, .semibold)).foregroundStyle(sec)
+                        }
+                        sep.frame(width: 1, height: 22).padding(.horizontal, 8)
+                        VStack(spacing: 1) {
+                            Text("\(state.setNumber)/\(state.setCount)").font(LA.figure(16)).foregroundStyle(ink).monospacedDigit()
+                            Text("serie").font(LA.inter(8, .semibold)).foregroundStyle(sec)
+                        }
+                        sep.frame(width: 1, height: 22).padding(.horizontal, 8)
+                        VStack(spacing: 1) {
+                            Text("\(state.doneSets)/\(state.totalSets)").font(LA.figure(16)).foregroundStyle(ink).monospacedDigit()
+                            Text("sesión").font(LA.inter(8, .semibold)).foregroundStyle(sec)
+                        }
                     }
-                    Spacer(minLength: 4)
-                    Button(intent: PauseWorkoutIntent()) {
-                        Image(systemName: d.paused ? "play.fill" : "pause.fill")
-                            .font(.system(size: 12, weight: .bold)).foregroundStyle(sec)
-                            .frame(width: 34, height: 34)
-                            .background(chip, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).stroke(bord, lineWidth: 1))
-                    }.buttonStyle(.plain)
-                    Button(intent: OpenAutopilotIntent()) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "arrow.up.forward.app.fill").font(.system(size: 11))
-                            Text("Abrir").font(LA.inter(12, .semibold))
-                        }.foregroundStyle(LA.gold)
-                    }.buttonStyle(.plain)
+
+                    Spacer(minLength: 6)
+
+                    HStack(spacing: 6) {
+                        Button(intent: PauseWorkoutIntent()) {
+                            Image(systemName: d.paused ? "play.fill" : "pause.fill")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundStyle(sec)
+                                .frame(width: 32, height: 32)
+                                .background(chip, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(bord, lineWidth: 1))
+                        }.buttonStyle(.plain)
+
+                        Button(intent: OpenAutopilotIntent()) {
+                            Image(systemName: "arrow.up.forward.app.fill")
+                                .font(.system(size: 13))
+                                .foregroundStyle(LA.gold)
+                                .frame(width: 32, height: 32)
+                        }.buttonStyle(.plain)
+                    }
+                    .padding(.trailing, 14)
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            .frame(minHeight: 52)
+            .padding(.vertical, 9)
         }
-        // Fondo sólido: oscuro negro, claro blanco roto — sin transparencia.
-        .background(card)
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .background(bg)
+        .dynamicTypeSize(...DynamicTypeSize.large)
         .accessibilityElement(children: .combine)
-    }
-}
-
-// MARK: - Stat block
-
-private struct LSStatBlock: View {
-    let value: String
-    let label: String
-    let accent: Bool
-    let ink: Color
-    let sec: Color
-
-    var body: some View {
-        VStack(spacing: 1) {
-            Text(value)
-                .font(LA.figure(19))
-                .foregroundStyle(accent ? LA.gold : ink)
-                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.75)
-            Text(label)
-                .font(LA.inter(9, .semibold))
-                .foregroundStyle(sec).kerning(0.3).lineLimit(1)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(label): \(value)")
     }
 }
