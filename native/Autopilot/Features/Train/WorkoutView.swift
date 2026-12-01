@@ -110,7 +110,7 @@ struct WorkoutView: View {
             workout.skipRest()
             workout.discard()
             // La Live Activity desaparece al momento (no queda nada que seguir).
-            WorkoutActivityController.shared.discard()
+            WorkoutActivityController.shared.discard(sessionID: WorkoutActivityController.sessionID(workout.draft))
             onClose(false)
         } onCancel: { discardOpen = false }
     }
