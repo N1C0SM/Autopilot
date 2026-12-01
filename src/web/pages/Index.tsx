@@ -38,12 +38,11 @@ export default function Index() {
   const [showSticky, setShowSticky] = useState(false);
   const finalCtaRef = useRef<HTMLDivElement>(null);
   const [finalVisible, setFinalVisible] = useState(false);
-  // Secciones que ya tienen su propio botón principal: con la barra fija encima,
-  // tapaba la pantalla de la demo y el botón de las guías.
-  const [ownCtaInView, setOwnCtaInView] = useState(false);
+  // La CTA fija tapa las vistas de la app y los botones propios de estas secciones.
+  const [stickySuppressedInView, setStickySuppressedInView] = useState(false);
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
-    const targets = ["demo", "guias"].map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
+    const targets = ["demo", "guias", "metodo"].map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
     if (!targets.length) return;
     const visible = new Set<Element>();
     const io = new IntersectionObserver((entries) => {
@@ -51,7 +50,7 @@ export default function Index() {
         if (entry.isIntersecting) visible.add(entry.target);
         else visible.delete(entry.target);
       }
-      setOwnCtaInView(visible.size > 0);
+      setStickySuppressedInView(visible.size > 0);
     }, { rootMargin: "-15% 0px -15% 0px" });
     targets.forEach((target) => io.observe(target));
     return () => io.disconnect();
@@ -124,7 +123,7 @@ export default function Index() {
     <RefFinal innerRef={finalCtaRef} />
 
     {/* CTA fija en móvil cuando el quiz del hero ya no se ve */}
-    {showSticky && !finalVisible && !ownCtaInView && <div className="fixed inset-x-0 bottom-0 z-40 bg-background/90 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur sm:hidden animate-in slide-in-from-bottom-full duration-300">
+    {showSticky && !finalVisible && !stickySuppressedInView && <div className="fixed inset-x-0 bottom-0 z-40 bg-background/90 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur sm:hidden animate-in slide-in-from-bottom-full duration-300">
       <Button variant="hero" size="lg" asChild className="w-full"><AppLink to="/onboarding" onClick={() => { void hapticTap(); track("cta_click", { cta: "free_signup", source: "sticky" }); }}>Empezar gratis</AppLink></Button>
     </div>}
   </PublicLayout>;
