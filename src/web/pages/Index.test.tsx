@@ -30,24 +30,26 @@ beforeEach(() => { vi.stubGlobal("IntersectionObserver", class { observe() {} un
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("short public home", () => {
-  it("takes the clear primary action to the routine configurator", async () => {
+  it("shows the product-first landing and takes its primary action to signup", async () => {
     open();
     const main = await screen.findByRole("main");
-    expect(within(main).getByRole("heading", { level: 1 })).toHaveTextContent(/ENTRENA\s*CON\s*LÓGICA\./);
-    expect(within(main).getByRole("heading", { name: /Siempre sabes qué toca/ })).toBeInTheDocument();
-    expect(within(main).getByRole("heading", { name: /Registra cada serie/ })).toBeInTheDocument();
-    expect(within(main).getByRole("heading", { name: /Mira cómo evoluciona tu fuerza/ })).toBeInTheDocument();
+    expect(within(main).getByRole("heading", { level: 1 })).toHaveTextContent(/El tracker de entrenamiento híbrido/);
+    expect(within(main).getByRole("heading", { name: /Cada serie, con sus datos/ })).toBeInTheDocument();
+    expect(within(main).getByRole("heading", { name: /Una rutina. Barra, anillas y lastre/ })).toBeInTheDocument();
+    expect(within(main).getByRole("heading", { name: /No solo registres. Decide la carga/ })).toBeInTheDocument();
+    expect(within(main).getAllByText("36", { selector: "span" })).toHaveLength(4);
+    expect(within(main).getAllByText("01:45")).toHaveLength(2);
     fireEvent.click(within(main).getAllByRole("link", { name: /Empezar gratis/ })[0]);
-    expect(screen.getByTestId("destination")).toHaveTextContent("/onboarding");
+    expect(screen.getByTestId("destination")).toHaveTextContent("/signup");
   });
 
-  it("shows the real Free price and the full comparison", async () => {
+  it("shows only the public Free and Plus prices", async () => {
     open();
     const main = await screen.findByRole("main");
-    expect(within(main).getByText((_, element) =>
-      element?.tagName === "P" && element.textContent?.replace(/\s+/g, " ").trim() === "0 €",
-    )).toBeInTheDocument();
-    expect(within(main).getByRole("link", { name: /Ver la comparativa completa/ })).toHaveAttribute("href", "/planes");
+    expect(within(main).getByText("0", { selector: "span" })).toBeInTheDocument();
+    expect(within(main).getByText("14,99")).toBeInTheDocument();
+    expect(within(main).getByText(/7 días de prueba/)).toBeInTheDocument();
+    expect(within(main).queryByText("Coach")).not.toBeInTheDocument();
   });
 
   it("opens mobile navigation and reaches the questions page", async () => {

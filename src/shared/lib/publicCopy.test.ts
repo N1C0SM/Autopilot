@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { availabilityFrom, euro, fallbackCatalog, parseCatalog } from "@/shared/lib/planCatalogCore";
-import { landingFaqs, publicFaqs, publicPageMeta } from "@/shared/lib/publicCopy";
+import { landingDescription, landingFaqs, publicFaqs, publicPageMeta } from "@/shared/lib/publicCopy";
 import { __test, markdownToHtml, renderRoute } from "../../../seo/prerender";
 
 const withoutCoach = availabilityFrom(parseCatalog(fallbackCatalog().filter((p) => p.key !== "full").map((p) => ({ ...p, not_included: p.notIncluded }))));
@@ -11,12 +11,14 @@ const text = (v: unknown) => JSON.stringify(v);
 describe("copy follows the plans published in Admin", () => {
   it("drops every Coach mention when Coach is hidden", () => {
     expect(withoutCoach.coach).toBe(false);
+    expect(landingDescription(withoutCoach)).not.toMatch(/Coach/);
     expect(text(landingFaqs(withoutCoach))).not.toMatch(/Coach/);
     expect(text(publicFaqs(withoutCoach))).not.toMatch(/Coach/);
     expect(text(publicPageMeta(withoutCoach))).not.toMatch(/Coach/);
   });
 
   it("brings Coach back, with the admin price, when it is published again", () => {
+    expect(landingDescription(withCoach)).not.toMatch(/Coach/);
     expect(text(landingFaqs(withCoach))).toMatch(/Coach \(49 €\/mes\)/);
     expect(text(publicFaqs(withCoach))).toMatch(/¿Qué incluye el plan Coach\?/);
     const renamed = availabilityFrom(parseCatalog([{ key: "free", price: 0 }, { key: "full", name: "Coach Pro", price: 59, features: [] }]));
@@ -30,6 +32,15 @@ describe("copy follows the plans published in Admin", () => {
 
 describe("build-time prerender", () => {
   const template = `<!doctype html><html lang="es"><head><title>x</title><meta name="description" content="x" data-prerender /><link rel="canonical" href="https://autopilotplan.com/" data-prerender /><script type="application/ld+json" data-prerender>{}</script></head><body><div id="root"><div>splash</div></div>\n<script type="module" src="/assets/index.js"></script></body></html>`;
+
+  it("keeps the home page product-focused and Coach-free in prerendered content", () => {
+    const home = __test.buildRoutes(withCoach, []).find((route) => route.path === "/")!;
+    const html = renderRoute(template, home);
+    expect(html).toContain("El tracker de entrenamiento híbrido");
+    expect(html).toContain("Registro en vivo");
+    expect(html).toContain("36 kg × 8 reps");
+    expect(html).not.toMatch(/Coach/);
+  });
 
   it("writes one page per public route with its own head and real content", () => {
     const routes = __test.buildRoutes(withoutCoach, []);

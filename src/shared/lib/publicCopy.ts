@@ -94,12 +94,12 @@ export function publicPageMeta(p: PlanFlags) {
 }
 
 export const LANDING_META = {
-  title: "App de entrenamiento y nutrición. Empieza gratis",
-  description: "Crea tu rutina según tu objetivo, días y material, registra cada serie y sigue tu progreso en el gimnasio o en casa. Gratis, sin tarjeta.",
+  title: "Tracker de entrenamiento híbrido: gimnasio y calistenia",
+  description: "Registra tus series de gimnasio y calistenia, consulta RPE o RIR y sigue tu progreso desde un solo tracker.",
 };
 
 export function landingDescription(p: PlanFlags) {
   return p.plus
-    ? `${LANDING_META.description.replace(" Gratis, sin tarjeta.", "")} Free sin tarjeta; ${p.plusName} añade nutrición y progresión de cargas.`
-    : LANDING_META.description;
+    ? `${LANDING_META.description} Empieza con Free, sin tarjeta; ${p.plusName} añade nutrición y progresión de cargas.`
+    : `${LANDING_META.description} Empieza gratis, sin tarjeta.`;
 }
