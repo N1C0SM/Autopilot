@@ -22,7 +22,7 @@ export function RefHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
   return (
     <section aria-labelledby="hero-t" className="relative isolate overflow-hidden bg-background">
       <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-[34rem] w-[min(90vw,70rem)] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_top,hsl(0_0%_100%/0.055),transparent_68%)]" />
-      <div className="relative mx-auto grid min-h-[min(900px,92svh)] max-w-7xl items-center gap-12 px-5 pb-16 pt-16 sm:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(330px,0.85fr)] lg:gap-8 lg:px-12">
+      <div className="relative mx-auto grid min-h-[min(900px,92svh)] max-w-7xl items-center gap-8 px-5 pb-16 pt-16 sm:px-8 md:grid-cols-[1.1fr_0.9fr] lg:grid-cols-[minmax(0,1.15fr)_minmax(330px,0.85fr)] lg:gap-8 lg:px-12">
         <div className="max-w-[680px]">
           <p className="type-footnote font-semibold uppercase tracking-[0.18em] text-primary">Gimnasio + calistenia · Un solo tracker</p>
           <h1 id="hero-t" className="mt-5 text-[clamp(40px,6.1vw,72px)] font-bold leading-[0.98] tracking-[-0.045em]">
@@ -42,9 +42,9 @@ export function RefHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
           <p className="mt-4 type-footnote text-muted-foreground">Gratis para empezar · Sin tarjeta</p>
         </div>
 
-        <div className="relative mx-auto w-full max-w-[340px] lg:justify-self-end">
+        <div className="relative mx-auto w-full max-w-[300px] md:max-w-[340px] md:justify-self-end">
           <div aria-hidden="true" className="pointer-events-none absolute -inset-8 rounded-full bg-[radial-gradient(ellipse_at_center,hsl(var(--primary)/0.07),transparent_68%)]" />
-          <PhoneFrame className="relative max-w-[340px]" screenClassName="h-[43rem]">
+          <PhoneFrame className="relative max-w-[340px]" screenClassName="h-[36rem] md:h-[43rem]">
             <PhoneAppBar avatar="A" />
             <div className="min-h-0 flex-1 overflow-hidden">
               <PublicLiveWorkoutScreen />
