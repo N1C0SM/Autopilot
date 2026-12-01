@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { bulkImportExerciseFiles, assignDriveFileToExercise, ensureBaseExerciseFolders, onDriveDeleted, onDriveFileUploaded, onDriveRenamed, syncLibraryToDrive } from "@/shared/lib/exerciseDrive";
 import { MUSCLE_GROUPS } from "@/shared/types/training";
 import { supabase } from "@/shared/integrations/supabase/client";
+import JSZip from "jszip";
 import { fetchAllRows } from "@/shared/lib/fetchAllRows";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
@@ -509,10 +510,28 @@ const LibraryDrive = () => {
   const downloadFolder = async (folder: Book) => {
     const files = collectFolderFiles(folder.id);
     if (files.length === 0) { toast.error("La carpeta está vacía"); return; }
-    toast.message(`Descargando ${files.length} archivo${files.length === 1 ? "" : "s"}…`);
-    for (const f of files) {
-      const ext = f.file_path?.split(".").pop() || "bin";
-      await downloadFile(f.file_path!, `${f.title || "archivo"}.${ext}`);
+    toast.message(`Preparando ${files.length} archivo${files.length === 1 ? "" : "s"}…`);
+    try {
+      const zip = new JSZip();
+      for (const f of files) {
+        const { data, error } = await supabase.storage.from("library").createSignedUrl(f.file_path!, 600);
+        if (error || !data?.signedUrl) continue;
+        const res = await fetch(data.signedUrl);
+        const blob = await res.blob();
+        const ext = f.file_path?.split(".").pop() || "bin";
+        const name = `${f.title || "archivo"}.${ext}`;
+        zip.file(name, blob);
+      }
+      const content = await zip.generateAsync({ type: "blob" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(content);
+      a.download = `${folder.title || "carpeta"}.zip`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast.success("Carpeta descargada");
+    } catch (e) {
+      console.error(e);
+      toast.error("No se pudo descargar la carpeta");
     }
   };
 

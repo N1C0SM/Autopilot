@@ -1766,7 +1766,7 @@ private struct ProgressRecordThumb: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: Radius.chip, style: .continuous).fill(Palette.secondary)
+            RoundedRectangle(cornerRadius: Radius.chip, style: .continuous).fill(Color.clear)
             if let u = url.flatMap(URL.init(string:)) {
                 RemoteThumb(url: u, maxSide: MediaSizing.thumbSide(size)) { Color.clear }
             } else {
