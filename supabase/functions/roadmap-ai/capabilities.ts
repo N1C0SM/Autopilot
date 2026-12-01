@@ -7,6 +7,7 @@ export const capabilities = [
   { title: 'Scan Corporal (V1)', evidence: 'Verificado en código · Foto opcional y estimación orientativa' },
   { title: 'Nutrición básica', evidence: 'Verificado en código · Calorías de mantenimiento y objetivo, proteína diaria' },
   { title: 'Sustitución inteligente', evidence: 'Verificado en código · Alternativas por músculo y disciplina' },
+  { title: 'Dynamic Island & Lock Screen (Live Activities)', evidence: 'Verificado en código · Live Activity nativa del entreno, descanso, pausa y resumen' },
 ];
 export function evidenceFor(title: string) {
   return capabilities.find(c => c.title.toLocaleLowerCase('es').trim() === title.toLocaleLowerCase('es').trim())?.evidence ?? '';

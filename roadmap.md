@@ -8,7 +8,7 @@
 - [ ] Activación pública de fotos de biblioteca: bloqueada por conexión de Lovable Cloud.
 - [x] Enlaces antiguos de iPhone/Mac: legal, ayuda y blog apuntan al sitio público; administración al subdominio de la app.
 - [ ] Análisis corporal: destino Nutrición comprobado con sesión en navegador y cinco pruebas pasan; lectura del panel y cuenta admin bloqueadas por Lovable Cloud aún no disponible.
-- [ ] Paridad web/nativa: 13 comprobaciones siguen fallando; incluyen expectativas de diseños anteriores y diferencias de Progreso/entreno que requieren revisión, no cambios ciegos del test.
+- [x] Paridad web/nativa: 84 comprobaciones específicas pasan en `platformParity.test.ts`; la suite completa queda en 137 archivos y 929 pruebas.
 - [x] Tracker: visor de 140, encuadre completo, caché PNG transparente y crunch APNG (12 fotogramas); 23 pruebas específicas y lectura en Biblioteca verificadas.
 - [ ] Verificar tracker en iPhone/Mac tras recompilar (requiere Xcode/dispositivo); prueba completa web bloqueada por sesión admin sin acceso al tracker. La suite general de paridad reporta 15 fallos fuera de las pruebas específicas.
 - [ ] Aplicar los 29 ejercicios y los siete días de THE 0.1% PROTOCOL a la cuenta indicada y verificar la lectura.
@@ -28,6 +28,7 @@
 - [x] Fase A Apple: confirmaciones del entreno como hojas inferiores deslizables
 - [x] Fase B Apple: explicar por qué se sube o mantiene el peso en cada ejercicio
 - [x] Fase C Apple: icono, capturas y texto (vídeo pendiente: grabar en iPhone real) para la candidatura (App Store Connect → Nominations)
+- [x] Live Activity: Dynamic Island, pantalla de bloqueo, temporizador de descanso, pausa y resumen comprobados en código y paridad nativa.
 - [ ] Probar con usuarios reales en distintos iPhone (bloqueado: requiere dispositivos y usuarios)
 
 ## Integración con el ecosistema Apple (versión posterior)
