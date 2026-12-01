@@ -181,16 +181,17 @@ struct WorkoutView: View {
         }
         .screenBackground()
         .task {
-            // El entreno en la pantalla de bloqueo y en la isla dinámica (solo iPhone): empieza o se
-            // retoma con la sesión y sigue cada serie, ejercicio, descanso y pausa.
-            WorkoutActivityController.shared.track(workout, title: sessionTitle)
-            // Entreno que empieza: todas sus fotos (miniatura y grande) y los dos primeros clips, por
-            // detrás; primero con lo que guarda el plan y, en cuanto llega, con lo de la biblioteca.
-            // Como `workoutMedia` en la web. Y, con Instruments, el tiempo hasta su primera foto.
-            MediaTiming.begin("Entreno")
-            prefetchWorkout()
-            await ExerciseLoops.shared.load(workout.exercises.map(\.name))
-            prefetchWorkout()
+            // Live Activity + precarga en paralelo: ninguno espera al otro.
+            // La Live Activity arranca inmediatamente; las fotos se piden antes
+            // de que el usuario llegue al primer ejercicio.
+            async let _track: Void = { WorkoutActivityController.shared.track(workout, title: sessionTitle) }()
+            async let _prefetch: Void = {
+                MediaTiming.begin("Entreno")
+                prefetchWorkout()                                   // fotos del plan ya en memoria
+                await ExerciseLoops.shared.load(workout.exercises.map(\.name)) // biblioteca
+                prefetchWorkout()                                   // reemplaza con URLs mejores
+            }()
+            _ = await (_track, _prefetch)
         }
         .navigationTitle(workout.draft.day.routine_name?.trimmingCharacters(in: .whitespaces).nilIfEmpty ?? workout.draft.day.title)
         #if os(iOS)
@@ -1632,7 +1633,7 @@ private struct WorkoutThumb: View {
             RoundedRectangle(cornerRadius: Radius.chip, style: .continuous).fill(Color.clear)
             ExerciseLoopView(url: video, paused: true) {
                 if let u = url.flatMap(URL.init(string:)) {
-                    CachedAsyncImage(url: u, maxSide: MediaSizing.thumbSide(size)) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
+                    CachedAsyncImage(url: u, maxSide: MediaSizing.thumbSide(size)) { $0.resizable().scaledToFill() } placeholder: { Palette.secondary }
                 } else {
                     fallback
                 }

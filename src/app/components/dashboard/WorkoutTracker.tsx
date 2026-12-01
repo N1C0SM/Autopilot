@@ -310,18 +310,17 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
     ? { day: FREE_DAY, type: "gimnasio" as const, exercises: freeExercises, routine_name: "Sesión libre", muscle_focus: null, sport: null, intensity: null, duration: null }
     : undefined;
   const activePlan = freePlan ?? currentPlan;
-  // Entreno que empieza: todas sus fotos (miniatura y grande) y los dos primeros clips, por detrás
-  // (primero con lo que guarda el plan y, en cuanto llega, con lo de la biblioteca). Como
-  // `MediaPrefetch.workout` en la app. Y, en modo de medida, el tiempo hasta su primera foto.
+  // Precarga agresiva: en cuanto el plan está disponible, se piden las fotos de todos los ejercicios
+  // por detrás — antes de que el usuario pulse «Empezar». Cuando abre el tracker las fotos ya están
+  // en caché y aparecen al instante. `workoutMedia` incluye miniaturas y fotos grandes.
+  // Si ya empezó, `beginFirstImage` mide el tiempo hasta la primera foto real.
   useEffect(() => { if (started) beginFirstImage("entreno"); }, [started]);
-  const workoutMediaKey = started
-    ? JSON.stringify((activePlan?.exercises ?? []).map((exercise) => {
-      const meta = exerciseMetadata.byId[exercise.exercise_id] || exerciseMetadata.byName[exercise.name];
-      return [meta?.image_url || exercise.image_url || null, meta?.video_url || exercise.video_url || null];
-    }))
-    : "";
+  const workoutMediaKey = JSON.stringify((activePlan?.exercises ?? []).map((exercise) => {
+    const meta = exerciseMetadata.byId[exercise.exercise_id] || exerciseMetadata.byName[exercise.name];
+    return [meta?.image_url || exercise.image_url || null, meta?.video_url || exercise.video_url || null];
+  }));
   useEffect(() => {
-    if (!workoutMediaKey) return;
+    if (!workoutMediaKey || workoutMediaKey === "[]") return;
     const items = (JSON.parse(workoutMediaKey) as [string | null, string | null][]).map(([image, video]) => ({ image, video }));
     if (items.length > 0) prefetchMedia(workoutMedia(items));
   }, [workoutMediaKey]);
