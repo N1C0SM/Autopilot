@@ -50,13 +50,18 @@ describe("short public home", () => {
   it("shows anatomy examples and a four-row Hevy comparison", async () => {
     open();
     const main = await screen.findByRole("main");
+    const routine = within(main).getByRole("group", { name: "Ejemplo de rutina híbrida" });
+    expect(within(routine).getAllByText("Calistenia")).toHaveLength(2);
+    expect(within(routine).getByText("Gimnasio")).toBeInTheDocument();
     expect(within(main).getByRole("heading", { name: "Biomecánica sin dudas" })).toBeInTheDocument();
     expect(within(main).getByRole("heading", { name: "Dominadas lastradas" })).toBeInTheDocument();
     expect(within(main).getByRole("heading", { name: "Press militar" })).toBeInTheDocument();
     expect(within(main).getByRole("img", { name: /Espalda \(Vista trasera\)/ })).toBeInTheDocument();
     expect(within(main).getByRole("img", { name: /Hombros \(Vista frontal\)/ })).toBeInTheDocument();
 
-    const comparison = within(main).getByRole("table", { name: "Comparativa entre Hevy y Autopilot" });
+    const comparisonRegion = within(main).getByRole("region", { name: "Comparativa desplazable entre Hevy y Autopilot" });
+    expect(comparisonRegion).toHaveAttribute("tabindex", "0");
+    const comparison = within(comparisonRegion).getByRole("table", { name: "Comparativa entre Hevy y Autopilot" });
     expect(within(comparison).getAllByRole("row")).toHaveLength(5);
     for (const text of [
       "Carga y progresión",

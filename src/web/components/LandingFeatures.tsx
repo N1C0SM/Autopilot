@@ -4,9 +4,9 @@ import { usePlanAvailability } from "@/shared/lib/planCatalog";
 import { PublicRestProgressionScreen } from "@/web/components/PublicAppScreen";
 
 const hybridExercises = [
-  { name: "Dominadas lastradas", detail: "+20 kg · 4 × 6" },
-  { name: "Fondos en anillas", detail: "Peso corporal · 3 × 10" },
-  { name: "Sentadilla con barra", detail: "80 kg · 4 × 8" },
+  { name: "Dominadas lastradas", modality: "Calistenia", detail: "+20 kg · 4 × 6" },
+  { name: "Fondos en anillas", modality: "Calistenia", detail: "Peso corporal · 3 × 10" },
+  { name: "Sentadilla con barra", modality: "Gimnasio", detail: "80 kg · 4 × 8" },
 ];
 
 const biomechanicsExamples = [
@@ -83,7 +83,7 @@ export default function LandingFeatures() {
 
       <article aria-labelledby="hybrid-title" className="border-t border-border/50 bg-card/30 px-5 py-20 sm:px-8 sm:py-28">
         <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[390px_1fr] lg:gap-20">
-          <div aria-label="Ejemplo de rutina híbrida" className="order-2 overflow-hidden rounded-[24px] border border-border bg-background p-4 sm:p-6 lg:order-1">
+          <div role="group" aria-label="Ejemplo de rutina híbrida" className="order-2 overflow-hidden rounded-[24px] border border-white/[0.06] bg-card/60 p-4 backdrop-blur-md sm:p-6 lg:order-1">
             <div className="flex items-center justify-between border-b border-border pb-4">
               <div>
                 <p className="type-footnote text-muted-foreground">Rutina · Torso y pierna</p>
@@ -96,7 +96,12 @@ export default function LandingFeatures() {
                 <li key={exercise.name} className="flex items-center gap-3 py-4">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card type-footnote font-semibold tabular-nums text-muted-foreground">{index + 1}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block type-subhead font-semibold">{exercise.name}</span>
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="type-subhead font-semibold">{exercise.name}</span>
+                      <span className={`rounded-full px-2 py-0.5 type-caption1 font-semibold ${exercise.modality === "Calistenia" ? "bg-primary/10 text-primary" : "bg-secondary text-muted-foreground"}`}>
+                        {exercise.modality}
+                      </span>
+                    </span>
                     <span className="mt-0.5 block type-footnote tabular-nums text-muted-foreground">{exercise.detail}</span>
                   </span>
                   <Check aria-label="Incluido en la rutina" className="h-4 w-4 shrink-0 text-primary" />
@@ -127,7 +132,7 @@ export default function LandingFeatures() {
           </div>
           <div className="mt-10 grid gap-4 sm:grid-cols-2">
             {biomechanicsExamples.map((example) => (
-              <article key={example.id} aria-labelledby={`${example.id}-title`} className="flex items-center gap-4 rounded-[22px] bg-card p-4 sm:gap-5 sm:p-5">
+              <article key={example.id} aria-labelledby={`${example.id}-title`} className="flex items-center gap-4 rounded-[24px] border border-white/[0.06] bg-card/60 p-4 backdrop-blur-md sm:gap-5 sm:p-5">
                 <div className="flex h-[132px] w-[92px] shrink-0 items-center justify-center rounded-[18px] bg-background">
                   <MuscleMap primary={[...example.primary]} synergists={[...example.synergists]} size={68} />
                 </div>
@@ -149,8 +154,8 @@ export default function LandingFeatures() {
           <h2 id="comparison-title" className="max-w-3xl text-[clamp(34px,5vw,54px)] font-bold leading-[1.03] tracking-[-0.04em]">
             No solo registres. Decide la carga.
           </h2>
-          <div className="mt-10 overflow-hidden rounded-[22px] bg-card">
-            <table aria-label="Comparativa entre Hevy y Autopilot" className="w-full table-fixed text-left">
+          <div role="region" aria-label="Comparativa desplazable entre Hevy y Autopilot" tabIndex={0} className="mt-10 overflow-x-auto overscroll-x-contain rounded-[22px] bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
+            <table aria-label="Comparativa entre Hevy y Autopilot" className="min-w-[640px] w-full table-fixed text-left">
               <thead className="bg-secondary/40">
                 <tr>
                   <th scope="col" className="w-[28%] px-2.5 py-3 type-footnote font-semibold text-muted-foreground sm:px-5">Área</th>
