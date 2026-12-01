@@ -99,7 +99,7 @@ struct HomeView: View {
                         .background(GoldFill(shape: Capsule()))
                 }
                 .buttonStyle(.pressableCard(scale: 0.97))
-                Button { Haptics.warning(); discardDraft() } label: {
+                Button { Haptics.warning(); discardDraft(draft) } label: {
                     Text("Descartar").font(.apHeadline).foregroundStyle(Palette.foreground)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(RaisedFill(shape: Capsule()))
@@ -112,10 +112,10 @@ struct HomeView: View {
         .surface(Radius.hero)
     }
 
-    private func discardDraft() {
-        guard let id = session.userIdString else { return }
-        ActiveWorkout.clear(userId: id)
-        Haptics.success()
+    private func discardDraft(_ workout: ActiveWorkout) {
+        guard let id = session.userIdString, id == workout.draft.userId else { return }
+        WorkoutActivityController.shared.discard(sessionID: WorkoutActivityController.sessionID(workout.draft))
+        workout.discard()
         Task { await load() }
     }
 

@@ -22,6 +22,7 @@ final class WorkoutActivityController {
     private var activity: Activity<WorkoutActivityAttributes>?
     private var subscription: AnyCancellable?
     private var lastState: WorkoutActivityAttributes.ContentState?
+    private var trackedSessionID: String?
     #endif
 
     private init() {}
@@ -37,6 +38,7 @@ final class WorkoutActivityController {
         // Un entreno ya guardado no vuelve a empezar otra (la suya sigue con «Entreno completado»).
         guard workout.finishedAt == nil, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let id = Self.sessionID(workout.draft)
+        trackedSessionID = id
         // Solo una a la vez: la de otra sesión (un borrador sustituido) se cierra sin dejar rastro.
         for running in Activity<WorkoutActivityAttributes>.activities where running.attributes.sessionID != id {
             Task { await running.end(nil, dismissalPolicy: .immediate) }
@@ -76,17 +78,23 @@ final class WorkoutActivityController {
     /// unos minutos en la pantalla de bloqueo y luego se va solo.
     func finish(_ workout: ActiveWorkout) {
         #if os(iOS)
-        subscription = nil
+        let id = Self.sessionID(workout.draft)
+        if trackedSessionID == id {
+            subscription = nil
+            trackedSessionID = nil
+        }
         var state = Self.state(for: workout)
         state.finishedAt = workout.finishedAt ?? Date()
         state.restStartedAt = nil
         state.restEndsAt = nil
-        let ending = activity
-        activity = nil
-        lastState = nil
+        let ending = Self.matching(activity, sessionID: id)
+        if activity?.attributes.sessionID == id {
+            activity = nil
+            lastState = nil
+        }
         let dismissal = Date().addingTimeInterval(Self.finishedDismissal)
         Task {
-            for running in Self.matching(ending) {
+            for running in ending {
                 await running.end(ActivityContent(state: state, staleDate: nil), dismissalPolicy: .after(dismissal))
             }
         }
@@ -94,15 +102,19 @@ final class WorkoutActivityController {
     }
 
     /// Entreno descartado: la actividad desaparece al momento.
-    func discard() {
+    func discard(sessionID: String) {
         #if os(iOS)
-        subscription = nil
-        let ending = activity
-        activity = nil
-        lastState = nil
-        Task { @MainActor in
-            if let ending { await ending.end(nil, dismissalPolicy: .immediate) }
-            for running in Activity<WorkoutActivityAttributes>.activities {
+        let ending = Self.matching(activity, sessionID: sessionID)
+        if trackedSessionID == sessionID {
+            subscription = nil
+            trackedSessionID = nil
+        }
+        if activity?.attributes.sessionID == sessionID {
+            activity = nil
+            lastState = nil
+        }
+        Task {
+            for running in ending {
                 await running.end(nil, dismissalPolicy: .immediate)
             }
         }
@@ -110,10 +122,13 @@ final class WorkoutActivityController {
     }
 
     #if os(iOS)
-    /// La actividad de esta sesión o, si no la tenemos a mano (p. ej. tras reabrir la app), todas.
-    private static func matching(_ activity: Activity<WorkoutActivityAttributes>?) -> [Activity<WorkoutActivityAttributes>] {
-        if let activity { return [activity] }
-        return Activity<WorkoutActivityAttributes>.activities
+    /// La actividad de esa sesión, incluso si la app se abrió después de crearla.
+    private static func matching(_ activity: Activity<WorkoutActivityAttributes>?, sessionID: String) -> [Activity<WorkoutActivityAttributes>] {
+        var matches = Activity<WorkoutActivityAttributes>.activities.filter { $0.attributes.sessionID == sessionID }
+        if let activity, activity.attributes.sessionID == sessionID, !matches.contains(where: { $0.id == activity.id }) {
+            matches.append(activity)
+        }
+        return matches
     }
 
     private func push(_ state: WorkoutActivityAttributes.ContentState, workout: ActiveWorkout) {

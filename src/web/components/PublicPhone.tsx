@@ -54,7 +54,7 @@ export type PhoneTab = { key: string; label: string; icon: LucideIcon };
 export function PhoneTabBar({ tabs, active, onSelect, label = "Secciones de la demo", disabled = false }: { tabs: readonly PhoneTab[]; active: string; onSelect: (key: string) => void; label?: string; disabled?: boolean }) {
   return (
     <nav className="absolute inset-x-3 bottom-5 z-10" role="group" aria-label={label}>
-      <ul className="flex h-[60px] items-stretch gap-0.5 rounded-full border border-border bg-card/90 p-1 backdrop-blur-xl">
+      <ul className="flex h-[60px] items-stretch gap-0.5 rounded-full border border-border bg-card p-1 backdrop-blur-xl">
         {tabs.map(({ key, label: text, icon }) => {
           const isActive = active === key;
           const app = APP_TABS.find((tab) => tab.key === key);
