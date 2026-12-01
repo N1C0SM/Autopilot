@@ -1,6 +1,7 @@
 import { Check, Dumbbell } from "lucide-react";
-import { PhoneAppBar, PhoneFrame } from "@/web/components/PublicPhone";
-import { PublicLiveWorkoutScreen } from "@/web/components/PublicAppScreen";
+import { MuscleMap } from "@/app/components/MuscleMap";
+import { usePlanAvailability } from "@/shared/lib/planCatalog";
+import { PublicRestProgressionScreen } from "@/web/components/PublicAppScreen";
 
 const hybridExercises = [
   { name: "Dominadas lastradas", detail: "+20 kg · 4 × 6" },
@@ -8,26 +9,75 @@ const hybridExercises = [
   { name: "Sentadilla con barra", detail: "80 kg · 4 × 8" },
 ];
 
+const biomechanicsExamples = [
+  {
+    id: "dominadas-lastradas",
+    exercise: "Dominadas lastradas",
+    target: "Dorsales",
+    primary: ["Espalda"],
+    synergists: ["Bíceps", "Romboides"],
+    lines: [
+      "Desde suspensión activa, lleva los codos hacia las costillas sin balancear el tronco.",
+      "Los dorsales extienden el hombro; bíceps y romboides asisten.",
+    ],
+  },
+  {
+    id: "press-militar",
+    exercise: "Press militar",
+    target: "Deltoides",
+    primary: ["Hombros"],
+    synergists: ["Tríceps", "Trapecios"],
+    lines: [
+      "Empuja la barra sobre la cabeza con las costillas controladas y las muñecas apiladas.",
+      "El deltoides eleva el brazo; el tríceps completa la extensión del codo.",
+    ],
+  },
+] as const;
+
+const comparisonRows = [
+  {
+    category: "Carga y progresión",
+    hevy: "Libreta en blanco que tienes que rellenar tú",
+    autopilot: "Calcula qué peso levantar hoy para no estancarte",
+    plus: true,
+  },
+  {
+    category: "Disciplinas",
+    hevy: "Diseñado solo para pesas y máquinas tradicionales",
+    autopilot: "Híbrido real: básicos con lastre, anillas y barra en la misma rutina",
+  },
+  {
+    category: "Nutrición",
+    hevy: "Cero (tienes que usar otra app aparte)",
+    autopilot: "Calorías y macros integrados y ajustados a tu gasto",
+    plus: true,
+  },
+  {
+    category: "Enfoque",
+    hevy: "Feed social y distracciones",
+    autopilot: "Sin ruido: entras, registras y progresas",
+  },
+] as const;
+
 export default function LandingFeatures() {
+  const availability = usePlanAvailability();
+  const plusPlan = availability.plus
+    ? availability.plans.find((plan) => plan.key === "training")
+    : undefined;
+
   return (
     <section id="funciones" aria-label="Funciones del tracker" className="scroll-mt-20">
       <article aria-labelledby="live-training-title" className="border-t border-border/50 px-5 py-20 sm:px-8 sm:py-28">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[1fr_390px] lg:gap-20">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-20">
           <div className="max-w-xl">
-            <p className="type-footnote font-semibold uppercase tracking-[0.16em] text-primary">Registro en vivo</p>
-            <h2 id="live-training-title" className="mt-4 text-[clamp(34px,5vw,54px)] font-bold leading-[1.03] tracking-[-0.04em]">
+            <h2 id="live-training-title" className="text-[clamp(34px,5vw,54px)] font-bold leading-[1.03] tracking-[-0.04em]">
               Cada serie, con sus datos.
             </h2>
             <p className="mt-5 max-w-lg type-body text-foreground/75">
-              Registra kilos y repeticiones mientras entrenas. Consulta RPE o RIR y controla el descanso desde la misma pantalla.
+              Consulta RPE o RIR mientras descansas. Al terminar, Autopilot convierte tus registros en una propuesta para la próxima sesión.
             </p>
           </div>
-          <div className="mx-auto w-full max-w-[340px]">
-            <PhoneFrame screenClassName="h-[43rem]">
-              <PhoneAppBar avatar="A" />
-              <div className="min-h-0 flex-1 overflow-hidden"><PublicLiveWorkoutScreen /></div>
-            </PhoneFrame>
-          </div>
+          <PublicRestProgressionScreen />
         </div>
       </article>
 
@@ -55,8 +105,7 @@ export default function LandingFeatures() {
             </ol>
           </div>
           <div className="order-1 max-w-xl lg:order-2">
-            <p className="type-footnote font-semibold uppercase tracking-[0.16em] text-primary">La matriz híbrida</p>
-            <h2 id="hybrid-title" className="mt-4 text-[clamp(34px,5vw,54px)] font-bold leading-[1.03] tracking-[-0.04em]">
+            <h2 id="hybrid-title" className="text-[clamp(34px,5vw,54px)] font-bold leading-[1.03] tracking-[-0.04em]">
               Una rutina. Barra, anillas y lastre.
             </h2>
             <p className="mt-5 max-w-lg type-body text-foreground/75">
@@ -66,26 +115,66 @@ export default function LandingFeatures() {
         </div>
       </article>
 
+      <article aria-labelledby="biomechanics-title" className="border-t border-border/50 px-5 py-20 sm:px-8 sm:py-28">
+        <div className="mx-auto max-w-6xl">
+          <div className="max-w-3xl">
+            <h2 id="biomechanics-title" className="text-[clamp(34px,5vw,54px)] font-bold leading-[1.03] tracking-[-0.04em]">
+              Biomecánica sin dudas
+            </h2>
+            <p className="mt-5 max-w-2xl type-body text-foreground/75">
+              Cada ficha identifica la musculatura principal y resume la mecánica del movimiento.
+            </p>
+          </div>
+          <div className="mt-10 grid gap-4 sm:grid-cols-2">
+            {biomechanicsExamples.map((example) => (
+              <article key={example.id} aria-labelledby={`${example.id}-title`} className="flex items-center gap-4 rounded-[22px] bg-card p-4 sm:gap-5 sm:p-5">
+                <div className="flex h-[132px] w-[92px] shrink-0 items-center justify-center rounded-[18px] bg-background">
+                  <MuscleMap primary={[...example.primary]} synergists={[...example.synergists]} size={68} />
+                </div>
+                <div className="min-w-0">
+                  <p className="type-footnote font-semibold uppercase tracking-[0.12em] text-primary">Músculo diana · {example.target}</p>
+                  <h3 id={`${example.id}-title`} className="mt-1.5 type-headline">{example.exercise}</h3>
+                  <div className="mt-3 space-y-1.5 type-footnote leading-relaxed text-foreground/70">
+                    {example.lines.map((line) => <p key={line}>{line}</p>)}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </article>
+
       <article aria-labelledby="comparison-title" className="border-y border-border/50 px-5 py-20 sm:px-8 sm:py-28">
         <div className="mx-auto max-w-6xl">
-          <p className="type-footnote font-semibold uppercase tracking-[0.16em] text-primary">La verdad frente a Hevy</p>
-          <h2 id="comparison-title" className="mt-4 max-w-3xl text-[clamp(34px,5vw,54px)] font-bold leading-[1.03] tracking-[-0.04em]">
+          <h2 id="comparison-title" className="max-w-3xl text-[clamp(34px,5vw,54px)] font-bold leading-[1.03] tracking-[-0.04em]">
             No solo registres. Decide la carga.
           </h2>
-          <div className="mt-10 overflow-hidden rounded-[22px] border border-border">
-            <div className="grid grid-cols-[minmax(90px,0.55fr)_1fr] bg-card px-4 py-3 type-footnote font-semibold text-muted-foreground sm:px-6">
-              <span>App</span><span>Qué haces en tu próxima sesión</span>
-            </div>
-            <div className="grid grid-cols-[minmax(90px,0.55fr)_1fr] border-t border-border px-4 py-5 sm:px-6">
-              <span className="type-subhead font-semibold">Hevy</span>
-              <span className="type-subhead text-foreground/75">Te da una libreta vacía.</span>
-            </div>
-            <div className="grid grid-cols-[minmax(90px,0.55fr)_1fr] border-t border-border bg-primary/[0.04] px-4 py-5 sm:px-6">
-              <span className="type-subhead font-semibold text-primary">Autopilot</span>
-              <span className="type-subhead text-foreground/85">Te dice qué peso levantar hoy para no estancarte.</span>
-            </div>
+          <div className="mt-10 overflow-hidden rounded-[22px] bg-card">
+            <table aria-label="Comparativa entre Hevy y Autopilot" className="w-full table-fixed text-left">
+              <thead className="bg-secondary/40">
+                <tr>
+                  <th scope="col" className="w-[28%] px-2.5 py-3 type-footnote font-semibold text-muted-foreground sm:px-5">Área</th>
+                  <th scope="col" className="w-[36%] px-2.5 py-3 type-footnote font-semibold text-muted-foreground sm:px-5">Hevy</th>
+                  <th scope="col" className="w-[36%] px-2.5 py-3 type-footnote font-semibold text-primary sm:px-5">Autopilot</th>
+                </tr>
+              </thead>
+              <tbody>
+                {comparisonRows.map((row) => (
+                  <tr key={row.category} className="border-t border-border/60 align-top">
+                    <th scope="row" className="px-2.5 py-4 type-footnote font-semibold sm:px-5 sm:type-subhead">{row.category}</th>
+                    <td className="px-2.5 py-4 type-footnote leading-relaxed text-foreground/65 sm:px-5 sm:type-subhead">{row.hevy}</td>
+                    <td className="px-2.5 py-4 type-footnote leading-relaxed text-foreground/85 sm:px-5 sm:type-subhead">
+                      {row.autopilot}
+                      {"plus" in row && row.plus && plusPlan && (
+                        <span className="mt-2 block w-fit rounded-full bg-primary/10 px-2.5 py-1 type-caption1 font-semibold text-primary">{plusPlan.name}</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          <p className="mt-4 type-footnote text-muted-foreground">La recomendación de sobrecarga progresiva está disponible en Plus.</p>
+          {plusPlan && <p className="mt-4 type-footnote text-muted-foreground">La progresión de cargas y la nutrición están disponibles en {plusPlan.name}.</p>}
         </div>
       </article>
     </section>

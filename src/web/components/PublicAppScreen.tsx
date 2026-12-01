@@ -1,5 +1,6 @@
 import { useBrandPhotos } from "@/shared/lib/brandPhotos";
-import { BookOpen, Check, ChevronDown, Crown, Dumbbell, Flame, Lock, Pause, Play, Timer, UtensilsCrossed } from "lucide-react";
+import { useState } from "react";
+import { BookOpen, Check, ChevronDown, Crown, Dumbbell, Flame, Lock, Pause, Play, Timer, TrendingUp, UtensilsCrossed } from "lucide-react";
 import ExerciseProgressChart from "@/app/components/dashboard/ExerciseProgressChart";
 import { cn } from "@/shared/lib/utils";
 import { previewExercises, previewHistory } from "@/web/components/previewData";
@@ -213,6 +214,76 @@ export function PublicLiveWorkoutScreen() {
             <span className="flex h-10 flex-1 items-center justify-center rounded-full bg-secondary type-footnote">−15 s</span>
             <span className="flex h-10 flex-1 items-center justify-center rounded-full bg-secondary type-footnote">+15 s</span>
           </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const progressionTargets = {
+  load: { value: "38,5 kg × 8", detail: "+2,5 kg con las mismas repeticiones." },
+  reps: { value: "36 kg × 9", detail: "+1 repetición con la misma carga." },
+} as const;
+
+/** Descanso y progresión de ejemplo, sin temporizador real ni datos de clientes. */
+export function PublicRestProgressionScreen() {
+  const [mode, setMode] = useState<keyof typeof progressionTargets>("load");
+  const circumference = 2 * Math.PI * 35;
+  const target = progressionTargets[mode];
+
+  return (
+    <section aria-label="Descanso y sugerencia de progresión" className="grid gap-3 sm:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
+      <div className="flex items-center gap-4 rounded-[22px] bg-card p-4 sm:flex-col sm:items-center sm:justify-center sm:p-5">
+        <div role="img" aria-label="Descanso de ejemplo: 1 minuto y 45 segundos" className="relative flex h-24 w-24 shrink-0 items-center justify-center">
+          <svg viewBox="0 0 80 80" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
+            <circle cx="40" cy="40" r="35" fill="none" stroke="hsl(var(--border))" strokeWidth="3" />
+            <circle cx="40" cy="40" r="35" fill="none" stroke="hsl(var(--primary))" strokeWidth="3" strokeLinecap="round" strokeDasharray={`${circumference * 0.72} ${circumference * 0.28}`} />
+          </svg>
+          <span className="text-center">
+            <span className="block type-caption1 text-muted-foreground">Descanso</span>
+            <span className="block type-title3 font-bold tabular-nums">01:45</span>
+          </span>
+        </div>
+        <div className="min-w-0 sm:text-center">
+          <p className="type-subhead font-semibold">Recupera entre series</p>
+          <p className="mt-1 type-footnote leading-relaxed text-muted-foreground">El aro marca el descanso entre series.</p>
+        </div>
+      </div>
+
+      <div className="rounded-[22px] bg-card p-4 sm:p-5">
+        <div className="flex items-start gap-3">
+          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <TrendingUp className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <p className="type-footnote font-semibold text-primary">Sugerencia de progresión</p>
+            <h3 className="mt-0.5 type-subhead font-semibold">Press inclinado con mancuernas</h3>
+          </div>
+        </div>
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-border/60 pt-3">
+          <span className="type-footnote text-muted-foreground">Último registro</span>
+          <span className="type-subhead font-semibold tabular-nums">36 kg × 8</span>
+        </div>
+        <div role="group" aria-label="Opciones de progresión" className="mt-4 grid grid-cols-2 gap-2">
+          {([
+            ["load", "+2,5 kg"],
+            ["reps", "+1 rep"],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={mode === key}
+              onClick={() => setMode(key)}
+              className={cn("min-h-11 rounded-full px-3 type-footnote font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", mode === key ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:text-foreground")}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div aria-live="polite" className="mt-3 rounded-[18px] bg-background p-4">
+          <p className="type-footnote text-muted-foreground">Próxima sesión</p>
+          <p className="mt-1 type-title3 font-bold tabular-nums">{target.value}</p>
+          <p className="mt-1 type-footnote text-muted-foreground">{target.detail}</p>
         </div>
       </div>
     </section>

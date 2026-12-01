@@ -37,10 +37,43 @@ describe("short public home", () => {
     expect(within(main).getByRole("heading", { name: /Cada serie, con sus datos/ })).toBeInTheDocument();
     expect(within(main).getByRole("heading", { name: /Una rutina. Barra, anillas y lastre/ })).toBeInTheDocument();
     expect(within(main).getByRole("heading", { name: /No solo registres. Decide la carga/ })).toBeInTheDocument();
-    expect(within(main).getAllByText("36", { selector: "span" })).toHaveLength(4);
+    expect(within(main).getAllByRole("region", { name: "Registro de press inclinado en directo" })).toHaveLength(1);
+    expect(within(main).getAllByText("36", { selector: "span" })).toHaveLength(2);
     expect(within(main).getAllByText("01:45")).toHaveLength(2);
+    const progression = within(main).getByRole("region", { name: "Descanso y sugerencia de progresión" });
+    fireEvent.click(within(progression).getByRole("button", { name: "+1 rep" }));
+    expect(within(progression).getByText("36 kg × 9")).toBeInTheDocument();
     fireEvent.click(within(main).getAllByRole("link", { name: /Empezar gratis/ })[0]);
     expect(screen.getByTestId("destination")).toHaveTextContent("/signup");
+  });
+
+  it("shows anatomy examples and a four-row Hevy comparison", async () => {
+    open();
+    const main = await screen.findByRole("main");
+    expect(within(main).getByRole("heading", { name: "Biomecánica sin dudas" })).toBeInTheDocument();
+    expect(within(main).getByRole("heading", { name: "Dominadas lastradas" })).toBeInTheDocument();
+    expect(within(main).getByRole("heading", { name: "Press militar" })).toBeInTheDocument();
+    expect(within(main).getByRole("img", { name: /Espalda \(Vista trasera\)/ })).toBeInTheDocument();
+    expect(within(main).getByRole("img", { name: /Hombros \(Vista frontal\)/ })).toBeInTheDocument();
+
+    const comparison = within(main).getByRole("table", { name: "Comparativa entre Hevy y Autopilot" });
+    expect(within(comparison).getAllByRole("row")).toHaveLength(5);
+    for (const text of [
+      "Carga y progresión",
+      "Disciplinas",
+      "Nutrición",
+      "Enfoque",
+      "Libreta en blanco que tienes que rellenar tú",
+      "Calcula qué peso levantar hoy para no estancarte",
+      "Diseñado solo para pesas y máquinas tradicionales",
+      "Híbrido real: básicos con lastre, anillas y barra en la misma rutina",
+      "Cero (tienes que usar otra app aparte)",
+      "Calorías y macros integrados y ajustados a tu gasto",
+      "Feed social y distracciones",
+      "Sin ruido: entras, registras y progresas",
+    ]) {
+      expect(within(comparison).getByText(text)).toBeInTheDocument();
+    }
   });
 
   it("shows only the public Free and Plus prices", async () => {
