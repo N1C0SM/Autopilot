@@ -1,5 +1,5 @@
 import { useBrandPhotos } from "@/shared/lib/brandPhotos";
-import { BookOpen, Check, ChevronDown, Crown, Dumbbell, Flame, Lock, Pause, Play, UtensilsCrossed } from "lucide-react";
+import { BookOpen, Check, ChevronDown, Crown, Dumbbell, Flame, Lock, Pause, Play, Timer, UtensilsCrossed } from "lucide-react";
 import ExerciseProgressChart from "@/app/components/dashboard/ExerciseProgressChart";
 import { cn } from "@/shared/lib/utils";
 import { previewExercises, previewHistory } from "@/web/components/previewData";
@@ -148,6 +148,75 @@ function RoutineList() {
 /** `done`: series ya marcadas del primer ejercicio (la historia de la portada las marca con el scroll). */
 export function PublicTrainingScreen({ active = false, done }: { active?: boolean; done?: number }) {
   return active ? <ActiveWorkout done={done} /> : <RoutineList />;
+}
+
+/** Tracker aislado para la landing: la misma estructura de series, sin datos ni escrituras de clientes. */
+export function PublicLiveWorkoutScreen() {
+  const rows = [
+    { number: 1, weight: "34", reps: "8", status: "done" },
+    { number: 2, weight: "36", reps: "8", status: "active" },
+    { number: 3, weight: "36", reps: "8", status: "pending" },
+  ] as const;
+  const radius = 30;
+  const circumference = 2 * Math.PI * radius;
+
+  return (
+    <section aria-label="Registro de press inclinado en directo" className="flex h-full flex-col px-4 pb-5 pt-3">
+      <header className="mb-5">
+        <p className="type-footnote font-medium text-primary">Entrenamiento en curso</p>
+        <h2 className="mt-1 type-title3 leading-tight">Press inclinado con mancuernas</h2>
+        <p className="mt-1 type-footnote tabular-nums text-muted-foreground">36 kg × 8 reps · Serie activa</p>
+        <p className="mt-1 type-caption1 text-muted-foreground">Pecho · 3 series · descanso 2:30</p>
+      </header>
+
+      <div className="grid grid-cols-[44px_1fr_1fr_40px] gap-2 px-1 type-caption1 text-muted-foreground">
+        <span>Serie</span><span className="text-center">KG</span><span className="text-center">Reps</span><span className="text-center">OK</span>
+      </div>
+      <ol aria-label="Series de press inclinado" className="mt-2 space-y-2">
+        {rows.map((row) => (
+          <li key={row.number} className={cn(
+            "grid grid-cols-[44px_1fr_1fr_40px] items-center gap-2 rounded-card px-2 py-2",
+            row.status === "done" && "bg-secondary/60 text-muted-foreground",
+            row.status === "active" && "border border-primary/40 bg-card",
+            row.status === "pending" && "bg-card text-muted-foreground",
+          )}>
+            <span className={cn("type-subhead tabular-nums", row.status === "active" && "font-semibold text-primary")}>{row.number}</span>
+            <span className={cn("rounded-chip bg-background py-2 text-center type-body tabular-nums", row.status === "active" && "text-foreground")}>{row.weight}</span>
+            <span className={cn("rounded-chip bg-background py-2 text-center type-body tabular-nums", row.status === "active" && "text-foreground")}>{row.reps}</span>
+            <span className="mx-auto flex h-8 w-8 items-center justify-center">
+              {row.status === "done" && <Check aria-label="Serie completada" className="h-4 w-4 text-primary" strokeWidth={2} />}
+              {row.status === "active" && <span className="h-2.5 w-2.5 rounded-full bg-primary" aria-label="Serie activa" />}
+            </span>
+          </li>
+        ))}
+      </ol>
+
+      <div className="mt-4 flex items-center justify-between rounded-card bg-card px-3 py-2.5">
+        <span className="type-footnote text-muted-foreground">Esfuerzo</span>
+        <span className="type-subhead font-semibold tabular-nums">RPE 8 <span className="text-muted-foreground">·</span> RIR 2</span>
+      </div>
+
+      <div className="mt-auto flex items-center justify-between gap-3 pt-5">
+        <div className="relative flex h-[88px] w-[88px] shrink-0 items-center justify-center">
+          <svg viewBox="0 0 72 72" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
+            <circle cx="36" cy="36" r={radius} fill="none" stroke="hsl(var(--border))" strokeWidth="2.5" />
+            <circle cx="36" cy="36" r={radius} fill="none" stroke="hsl(var(--primary))" strokeWidth="2.5" strokeLinecap="round" strokeDasharray={`${circumference * 0.7} ${circumference * 0.3}`} />
+          </svg>
+          <span className="text-center">
+            <span className="block type-caption1 text-muted-foreground">Descanso</span>
+            <span className="block type-title3 font-bold tabular-nums">01:45</span>
+          </span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 type-subhead font-semibold"><Timer aria-hidden="true" className="h-4 w-4 text-primary" />Tiempo de descanso</div>
+          <div aria-label="Ajustar descanso" className="mt-2 flex gap-2">
+            <span className="flex h-10 flex-1 items-center justify-center rounded-full bg-secondary type-footnote">−15 s</span>
+            <span className="flex h-10 flex-1 items-center justify-center rounded-full bg-secondary type-footnote">+15 s</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 /** Nutrición en Gratis: calorías y macros del cálculo inicial y, debajo, lo que añade Plus. */

@@ -9,8 +9,8 @@ import { type PlanKey } from "@/shared/config/tiers";
 import { usePlanAvailability } from "@/shared/lib/planCatalog";
 import { LANDING_META, landingDescription, landingFaqs } from "@/shared/lib/publicCopy";
 import { LandingFaq } from "@/web/components/LandingSections";
-import { RefHero, RefPlans, RefFounder, RefFinal } from "@/web/components/LandingReference";
-import LandingStory from "@/web/components/LandingStory";
+import { RefHero, RefPlans, RefFinal } from "@/web/components/LandingReference";
+import LandingFeatures from "@/web/components/LandingFeatures";
 import { hapticTap } from "@/shared/lib/native";
 
 
@@ -24,7 +24,13 @@ export default function Index() {
   const navigate = useNavigate();
   const pricingRef = useRef<HTMLElement>(null);
   const plans = usePlanAvailability();
-  const faqs = landingFaqs(plans);
+  const publicPlans = {
+    ...plans,
+    coach: false,
+    paidNames: plans.plus ? plans.plusName : "",
+    plans: plans.plans.filter((plan) => plan.key !== "full"),
+  };
+  const faqs = landingFaqs(publicPlans);
   const destination = legacySections[hash];
   useEffect(() => { if (!destination) track("landing_view"); }, [destination]);
   useEffect(() => {
@@ -77,28 +83,24 @@ export default function Index() {
     const [pathname, anchor] = destination.split("#");
     return <Navigate replace to={{ pathname, search, hash: anchor ? `#${anchor}` : "" }} />;
   }
-  return <PublicLayout title={LANDING_META.title} description={landingDescription(plans)}>
+  return <PublicLayout title={LANDING_META.title} description={landingDescription(publicPlans)}>
 
     <Helmet>
 <script type="application/ld+json">{JSON.stringify({
           "@context": "https://schema.org",
           "@type": "Service",
           name: "Autopilot",
-          serviceType: plans.coach
-            ? "Entrenamiento y nutrición online personalizados, con atención personal del fundador en el plan Coach"
-            : "Entrenamiento y nutrición online personalizados",
+          serviceType: "Tracker de entrenamiento híbrido para gimnasio y calistenia",
           provider: { "@type": "Organization", name: "Autopilot", url: "https://autopilotplan.com/" },
           areaServed: { "@type": "Country", name: "España" },
-          offers: plans.plans.map((p) => ({ "@type": "Offer", name: p.name, price: String(p.price), priceCurrency: "EUR", url: "https://autopilotplan.com/planes" })),
+          offers: publicPlans.plans.map((p) => ({ "@type": "Offer", name: p.name, price: String(p.price), priceCurrency: "EUR", url: "https://autopilotplan.com/planes" })),
         })}</script>
 <script type="application/ld+json">{JSON.stringify({
           "@context": "https://schema.org",
           "@type": "Organization",
           name: "Autopilot",
           url: "https://autopilotplan.com/",
-          description: plans.coach
-            ? "App de entrenamiento y nutrición que se adapta a tu progreso, con análisis corporal por IA y atención personal del fundador en el plan Coach, para toda España."
-            : "App de entrenamiento y nutrición que se adapta a tu progreso, con análisis corporal por IA, para toda España.",
+          description: "Tracker de entrenamiento híbrido para registrar series y seguir el progreso.",
           founder: { "@type": "Person", name: "Nicolás San Marcos" },
           logo: "https://autopilotplan.com/pwa-512.png",
           areaServed: { "@type": "Country", name: "España" },
@@ -115,10 +117,9 @@ export default function Index() {
         })}</script>
     </Helmet>
     <RefHero ctaRef={heroCtaRef} />
-    {/* Narrativa estilo Apple: el teléfono queda fijo y el entreno avanza con el scroll. */}
-    <div id="funciones" className="scroll-mt-20"><LandingStory /></div>
+    {/* Muestras de producto con datos de ejemplo, sin acceso a cuentas reales. */}
+    <LandingFeatures />
     <RefPlans onSelect={selectPlan} innerRef={pricingRef} />
-    <RefFounder />
     <div id="faq" className="scroll-mt-20"><LandingFaq faqs={faqs.slice(0, 3)} /></div>
     <RefFinal innerRef={finalCtaRef} />
 

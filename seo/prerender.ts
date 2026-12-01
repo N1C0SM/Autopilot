@@ -181,37 +181,39 @@ const appLd = (av: PlanAvailability) => ({
 
 function buildRoutes(av: PlanAvailability, posts: BlogPost[]): Route[] {
   const meta = publicPageMeta(av);
-  const paidLine = [av.plus && `${av.plusName} te dice qué comer y cuánto peso subir.`, av.coach && `${av.coachName} añade a Nicolás revisando tu plan.`].filter(Boolean).join(" ");
-  const lFaqs = landingFaqs(av);
+  const landingAv = {
+    ...av,
+    coach: false,
+    paidNames: av.plus ? av.plusName : "",
+    plans: av.plans.filter((plan) => plan.key !== "full"),
+  };
+  const paidLine = landingAv.plus && `${landingAv.plusName} añade nutrición y progresión de cargas.`;
+  const lFaqs = landingFaqs(landingAv);
   const pFaqs = publicFaqs(av);
 
   const routes: Route[] = [
     {
       path: "/",
       title: `${LANDING_META.title} · ${SITE_NAME}`,
-      description: landingDescription(av),
+      description: landingDescription(landingAv),
       priority: 1,
       changefreq: "weekly",
       jsonLd: [
-        organizationLd(av),
+        organizationLd(landingAv),
         { "@context": "https://schema.org", "@type": "WebSite", "@id": `${SITE_URL}/#website`, name: SITE_NAME, url: `${SITE_URL}/`, inLanguage: "es-ES", publisher: { "@id": `${SITE_URL}/#organization` } },
-        appLd(av),
+        appLd(landingAv),
         faqLd(lFaqs),
       ],
       body: page(`
-        <h1>Entrena con plan. Registra cada serie. Mira cómo progresas.</h1>
-        ${p("Tu rutina según tu objetivo, tus días y tu material. En el gimnasio o en casa.")}
-        <p>${a("/onboarding", "Crear mi rutina gratis")} · ${a("/como-funciona#demo", "Probar la demo")}</p>
-        ${p("Free sin tarjeta y sin caducidad · Web y móvil")}
-        <section><h2>Empieza gratis. Paga solo si te aporta.</h2>${p(`Gratis: crea tu rutina, registra tus entrenamientos y sigue tu progreso. ${paidLine}`)}${planList(av.plans)}<p>${a("/planes", "Ver la comparativa completa")}</p></section>
-        <section><h2>Cómo funciona</h2><ol>
-          <li><h3>Personaliza</h3>${p("Objetivo, nivel, días, lesiones y material: gimnasio, casa o calistenia.")}</li>
-          <li><h3>Entrena</h3>${p("Sigue tu sesión y apunta kg y repeticiones de cada serie.")}</li>
-          <li><h3>Progresa</h3>${p(`Consulta récords, volumen y peso.${av.plus ? ` En ${av.plusName}, la carga siguiente se calcula con tus registros.` : ""}`)}</li>
-        </ol>${p("La rutina y la progresión usan reglas de entrenamiento fijas y comprobables. La IA se usa donde aporta: el análisis corporal por foto y el asistente de dudas.")}</section>
-        <section><h2>Quién está detrás</h2>${p(`Soy Nicolás San Marcos, fundador y desarrollador de Autopilot. Lo construyo yo${av.coach ? `, y en el plan ${av.coachName} también soy yo quien revisa tu plan y te responde por chat` : ""}. Quería una app que te diga qué hacer hoy sin complicarte.`)}</section>
+        <h1>El tracker de entrenamiento híbrido: Gimnasio y Calistenia en un solo lugar.</h1>
+        ${p("Sin libreta en blanco. Registra tus series, calcula la sobrecarga progresiva y domina básicos con lastre y pesas.")}
+        <p>${a("/signup", "Empezar gratis")} · ${a("#funciones", "Ver cómo funciona")}</p>
+        <section id="funciones"><h2>Registro en vivo</h2>${p("Registra kilos y repeticiones mientras entrenas. Consulta RPE o RIR y controla el descanso desde la misma pantalla.")}${p("Press inclinado con mancuernas · 36 kg × 8 reps · Descanso activo 01:45")}</section>
+        <section><h2>La matriz híbrida</h2>${p("Combina dominadas lastradas (+20 kg), fondos en anillas y sentadilla con barra en una misma rutina.")}</section>
+        <section><h2>La verdad frente a Hevy</h2>${p("Hevy te da una libreta vacía. Autopilot te dice qué peso levantar hoy para no estancarte.")}${p("La recomendación de sobrecarga progresiva está disponible en Plus.")}</section>
+        <section><h2>Free para registrar. Plus para progresar.</h2>${p(`Free: registra tus entrenamientos y sigue tu progreso. ${paidLine || ""}`)}${planList(landingAv.plans)}</section>
         <section><h2>Dudas frecuentes</h2>${faqHtml(lFaqs)}<p>${a("/preguntas-frecuentes", "Ver todas las dudas")}</p></section>
-        <section><h2>Empieza a entrenar con Autopilot</h2>${p("Gratis y sin tarjeta.")}<p>${a("/onboarding", "Crear mi rutina gratis")}</p></section>`),
+        <section><h2>Registra tu próxima sesión.</h2>${p("Empieza gratis. Guarda tus series y consulta cómo avanzas.")}<p>${a("/signup", "Empezar gratis")}</p></section>`),
     },
     {
       path: "/planes",

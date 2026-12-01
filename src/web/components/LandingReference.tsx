@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Check, Dumbbell, House, Apple as NutritionIcon, TrendingUp } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { AppLink } from "@/shared/ui/AppLink";
 import { BrandMark } from "@/shared/components/ui/brand-mark";
 import AppStoreBadges from "@/web/components/AppStoreBadges";
@@ -9,94 +9,48 @@ import { hapticTap } from "@/shared/lib/native";
 import { usePlanAvailability } from "@/shared/lib/planCatalog";
 import type { PlanKey } from "@/shared/config/tiers";
 import { pillGold, pillLine } from "@/web/components/LandingSections";
-import { PhoneAppBar, PhoneFrame, PhoneHome, PhoneTabBar } from "@/web/components/PublicPhone";
-import { PublicTrainingScreen } from "@/web/components/PublicAppScreen";
-import heroAthlete from "@/shared/assets/landing/hero-athlete.jpg";
+import { PhoneAppBar, PhoneFrame } from "@/web/components/PublicPhone";
+import { PublicLiveWorkoutScreen } from "@/web/components/PublicAppScreen";
 
 const cta = (source: string) => () => { void hapticTap(); track("cta_click", { cta: "free_signup", source }); };
 const price = (n: number) => Number.isInteger(n) ? String(n) : n.toFixed(2).replace(".", ",");
-
-const TABS = [
-  { key: "home",      label: "Hoy",        icon: House },
-  { key: "library",   label: "Ejercicios", icon: Dumbbell },
-  { key: "nutrition", label: "Nutrición",  icon: NutritionIcon },
-  { key: "progress",  label: "Progreso",   icon: TrendingUp },
-] as const;
 
 // ─── HERO ─────────────────────────────────────────────────────────────────────
 // El producto, visible. No copy. No explicación. El tracker corriendo.
 
 export function RefHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
-  const plans = usePlanAvailability();
-
   return (
     <section aria-labelledby="hero-t" className="relative isolate overflow-hidden bg-background">
-
-      {/* Foto real del atleta — fondo derecho, desvanecido hacia el centro */}
-      <img
-        src={heroAthlete} alt="" aria-hidden="true" width={1600} height={1008}
-        {...({ fetchpriority: "high" } as Record<string, string>)}
-        className="absolute inset-0 -z-10 h-full w-full object-cover object-[70%_15%] opacity-25 lg:opacity-0"
-      />
-      <img
-        src={heroAthlete} alt="" aria-hidden="true" width={1600} height={1008}
-        className="absolute inset-y-0 right-0 -z-10 hidden h-full w-[55%] object-cover object-[75%_20%] opacity-60 lg:block"
-      />
-      {/* Fade izquierda sobre la foto */}
-      <div aria-hidden="true" className="absolute inset-y-0 left-0 -z-10 hidden w-[55%] bg-gradient-to-r from-background via-background to-transparent lg:block" />
-      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-48 bg-gradient-to-t from-background to-transparent" />
-
-      <div className="mx-auto grid min-h-[100svh] max-w-[1400px] items-center px-6 pb-24 pt-20 sm:px-10 lg:grid-cols-[1fr_500px] lg:gap-0 lg:px-16">
-
-        {/* Izquierda — el título como afirmación técnica, no slogan */}
-        <div className="max-w-[600px]">
-          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-primary/70">
-            Fuerza libre · Calistenia · Nutrición
-          </p>
-
-          <h1 id="hero-t" className="mt-6 text-[clamp(48px,7.5vw,88px)] font-bold leading-[0.95] tracking-[-0.045em]">
-            El registro
-            <br />
-            que no pierde
-            <br />
-            <span className="text-primary">el tiempo.</span>
+      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-[34rem] w-[min(90vw,70rem)] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_top,hsl(0_0%_100%/0.055),transparent_68%)]" />
+      <div className="relative mx-auto grid min-h-[min(900px,92svh)] max-w-7xl items-center gap-12 px-5 pb-16 pt-16 sm:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(330px,0.85fr)] lg:gap-8 lg:px-12">
+        <div className="max-w-[680px]">
+          <p className="type-footnote font-semibold uppercase tracking-[0.18em] text-primary">Gimnasio + calistenia · Un solo tracker</p>
+          <h1 id="hero-t" className="mt-5 text-[clamp(40px,6.1vw,72px)] font-bold leading-[0.98] tracking-[-0.045em]">
+            El tracker de entrenamiento híbrido: Gimnasio y Calistenia en un solo lugar.
           </h1>
-
-          <p className="mt-7 max-w-[460px] text-[18px] leading-[28px] text-foreground/60 sm:text-[19px]">
-            Anota peso y reps mientras entrenas. El cronómetro arranca solo.
-            El peso de la última sesión aparece antes de que lo busques.
+          <p className="mt-6 max-w-[570px] text-[18px] leading-[28px] text-foreground/75 sm:text-[19px]">
+            Sin libreta en blanco. Registra tus series, calcula la sobrecarga progresiva y domina básicos con lastre y pesas.
           </p>
-
-          <div ref={ctaRef} className="mt-10 flex flex-wrap items-center gap-3">
-            <AppLink to="/onboarding" onClick={cta("hero")} className={`${pillGold} h-14 px-10 text-[16px]`}>
+          <div ref={ctaRef} className="mt-8 flex flex-wrap items-center gap-3">
+            <AppLink to="/signup" onClick={cta("hero")} className={`${pillGold} h-12 px-7 text-[16px]`}>
               Empezar gratis <ArrowRight className="h-4 w-4" />
             </AppLink>
-            <AppStoreBadges size="compact" />
+            <Link to="#funciones" className={`${pillLine} h-12 px-7 text-[16px]`}>
+              Ver cómo funciona
+            </Link>
           </div>
-          <p className="mt-4 text-[13px] text-foreground/35">Sin tarjeta · Gratis para siempre</p>
+          <p className="mt-4 type-footnote text-muted-foreground">Gratis para empezar · Sin tarjeta</p>
         </div>
 
-        {/* Derecha — el tracker real en acción, sin marco de teléfono */}
-        <div aria-hidden="true" className="pointer-events-none hidden select-none lg:flex lg:items-center lg:justify-center">
-          <div className="relative">
-            {/* Glow dorado tenue detrás del producto */}
-            <div className="absolute -inset-12 rounded-[60px] bg-[radial-gradient(ellipse_at_50%_60%,hsl(var(--primary)/0.10),transparent_70%)] blur-3xl" />
-            {/* El tracker — pantalla real, sin carcasa, en una surface card */}
-            <div className="relative w-[320px] rounded-[28px] bg-card/80 p-5 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/[0.06] backdrop-blur-sm">
-              <PublicTrainingScreen active done={1} />
-            </div>
-          </div>
-        </div>
-
-        {/* Mobile — teléfono compacto */}
-        <div aria-hidden="true" className="pointer-events-none mx-auto mt-12 w-full max-w-[260px] select-none lg:hidden">
-          <PhoneFrame screenClassName="h-[36rem]">
+        <div className="relative mx-auto w-full max-w-[340px] lg:justify-self-end">
+          <div aria-hidden="true" className="pointer-events-none absolute -inset-8 rounded-full bg-[radial-gradient(ellipse_at_center,hsl(var(--primary)/0.07),transparent_68%)]" />
+          <PhoneFrame className="relative max-w-[340px]" screenClassName="h-[43rem]">
             <PhoneAppBar avatar="A" />
-            <div className="min-h-0 flex-1 overflow-hidden px-4 pb-24 pt-3">
-              <PhoneHome plans={plans} name="Alex" heading />
+            <div className="min-h-0 flex-1 overflow-hidden">
+              <PublicLiveWorkoutScreen />
             </div>
-            <PhoneTabBar tabs={TABS} active="home" onSelect={() => undefined} disabled />
           </PhoneFrame>
+          <p className="sr-only">Vista de ejemplo: press inclinado con mancuernas, serie activa de 36 kg por 8 repeticiones y descanso de 1 minuto y 45 segundos.</p>
         </div>
       </div>
     </section>
@@ -118,12 +72,12 @@ export function RefPlans({ onSelect, innerRef }: { onSelect: (plan: PlanKey) => 
         {/* Cabecera — asimétrica, sin centrar */}
         <div className="mb-16 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <h2 id="precios-t" className="text-[clamp(38px,5.5vw,64px)] font-bold leading-[1.0] tracking-[-0.04em]">
-            Empieza gratis.
+            Free para registrar.
             <br />
-            <span className="text-foreground/35">Decide después.</span>
+            <span className="text-foreground/35">Plus para progresar.</span>
           </h2>
           <p className="max-w-[280px] text-[15px] leading-[24px] text-foreground/40 sm:text-right">
-            Sin fecha límite. Cuando veas el progreso, ya sabrás.
+            Dos planes. Sin extras ni precios ambiguos.
           </p>
         </div>
 
@@ -160,7 +114,9 @@ export function RefPlans({ onSelect, innerRef }: { onSelect: (plan: PlanKey) => 
                 <span className="font-figure text-[64px] font-bold leading-none tracking-[-0.03em] tabular-nums">{price(plus.price)}</span>
                 <span className="text-[20px] font-semibold text-foreground/40">€</span>
               </div>
-              <p className="mt-1 text-[13px] text-foreground/35">al mes · 7 días gratis</p>
+              <p className="mt-1 text-[13px] text-foreground/50">
+                al mes{plus.trial_days > 0 ? ` · ${plus.trial_days} días de prueba` : ""}
+              </p>
               <ul className="mt-8 flex-1 space-y-3 border-t border-border/40 pt-6">
                 {plus.features.slice(0, 5).map((f) => (
                   <li key={f} className="flex gap-3 text-[14px] text-foreground/65">
@@ -175,11 +131,6 @@ export function RefPlans({ onSelect, innerRef }: { onSelect: (plan: PlanKey) => 
           )}
         </div>
 
-        <p className="mt-6 text-[13px] text-foreground/35">
-          <Link to="/planes" className="underline-offset-4 hover:text-foreground/60 hover:underline">
-            Comparativa completa →
-          </Link>
-        </p>
       </div>
     </section>
   );
@@ -232,13 +183,6 @@ export function RefFinal({ innerRef }: { innerRef: Ref<HTMLDivElement> }) {
   return (
     <section aria-labelledby="final-t" className="relative isolate overflow-hidden bg-background">
 
-      {/* Foto muy tenue de fondo */}
-      <img
-        src={heroAthlete} alt="" aria-hidden="true" loading="lazy" width={1600} height={1008}
-        className="absolute inset-0 -z-20 h-full w-full object-cover object-[65%_center] opacity-10"
-      />
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-background/80" />
-
       {/* Glow dorado centrado — luz física, no decoración */}
       <div
         aria-hidden="true"
@@ -252,14 +196,12 @@ export function RefFinal({ innerRef }: { innerRef: Ref<HTMLDivElement> }) {
           label="Autopilot"
         />
 
-        <h2 id="final-t" className="mt-10 text-[clamp(52px,8vw,96px)] font-bold leading-[0.95] tracking-[-0.045em]">
-          Deja de
-          <br />
-          improvisar.
+        <h2 id="final-t" className="mt-10 text-[clamp(42px,7vw,72px)] font-bold leading-[0.98] tracking-[-0.04em]">
+          Registra tu próxima sesión.
         </h2>
 
-        <p className="mt-6 text-[18px] text-foreground/40">
-          Pon tu progreso en piloto automático.
+        <p className="mt-6 max-w-xl text-[18px] text-foreground/65">
+          Empieza gratis. Guarda tus series y consulta cómo avanzas.
         </p>
 
         <div className="mt-10 flex flex-wrap items-center justify-center gap-4">

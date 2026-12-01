@@ -11,7 +11,6 @@ import { usePlanAvailability } from "@/shared/lib/planCatalog";
 import type { PlanKey } from "@/shared/config/tiers";
 import { track } from "@/shared/lib/analytics";
 import { hapticTap } from "@/shared/lib/native";
-import heroAthlete from "@/shared/assets/landing/hero-athlete.jpg";
 import problemSunset from "@/shared/assets/landing/problem-sunset.jpg";
 import finalHorizon from "@/shared/assets/landing/final-horizon.jpg";
 
@@ -23,26 +22,6 @@ const Kicker = ({ children, className = "" }: { children: React.ReactNode; class
   <p className={`text-[11px] font-bold uppercase tracking-[0.2em] text-primary sm:text-[12px] ${className}`}>{children}</p>;
 
 const cta = (source: string) => () => { void hapticTap(); track("cta_click", { cta: "free_signup", source }); };
-
-export function LandingHero({ ctaRef }: { ctaRef: React.Ref<HTMLDivElement> }) {
-  return <section className="relative overflow-hidden">
-    <img src={heroAthlete} alt="" aria-hidden="true" width={1600} height={1008} {...{ fetchpriority: "high" }} className="absolute inset-y-0 right-0 h-full w-full object-cover object-[75%_20%] opacity-55 sm:w-[78%] sm:opacity-100" />
-    <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-background via-background/85 to-transparent sm:via-background/40" />
-    <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-background to-transparent" />
-    <div className="relative mx-auto flex min-h-[min(720px,86svh)] max-w-6xl items-center px-5 pb-16 pt-10 sm:px-8 sm:pt-14">
-      <div className="max-w-[560px]">
-        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-foreground sm:text-[12px]">Entrenamiento · Nutrición · Progreso</p>
-        <h1 className="mt-4 text-[40px] font-bold leading-[1.05] tracking-[-0.025em] sm:text-[52px] lg:text-[64px]">Convierte la disciplina <span className="block">en <span className="text-primary">resultados.</span></span></h1>
-        <p className="mt-5 text-[17px] leading-[24px] text-foreground/90 sm:text-[19px] sm:leading-[27px]">Tu entreno, tu comida y tu progreso, en una app.</p>
-        <div ref={ctaRef} className="mt-7 flex flex-col gap-3 sm:flex-row sm:gap-4">
-          <AppLink to="/onboarding" onClick={cta("hero")} className={pillGold}>Empezar gratis <ArrowRight className="h-4 w-4" /></AppLink>
-          <Link to="/como-funciona#demo" onClick={() => { void hapticTap(); track("plan_preview_view", { source: "hero" }); }} className={`${pillLine} sm:min-w-[152px]`}><Play className="h-4 w-4 fill-current" />Ver demo</Link>
-        </div>
-        <p className="mt-5 text-[13px] text-foreground/70">Gratis para siempre · Sin tarjeta</p>
-      </div>
-    </div>
-  </section>;
-}
 
 function StoreButton({ href, small, big, children }: { href: string; small: string; big: string; children: React.ReactNode }) {
   return <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`${small} ${big}`} className="inline-flex h-12 items-center gap-2.5 rounded-xl border border-foreground/40 px-3.5 transition-colors hover:bg-foreground/5">
