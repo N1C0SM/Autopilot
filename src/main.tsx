@@ -17,7 +17,7 @@ initPlatformClasses();
 initNative();
 
 createRoot(document.getElementById("root")!).render(
-  <ThemeProvider attribute="class" defaultTheme="dark" forcedTheme="dark" enableSystem={false} storageKey="autopilot-appearance">
+  <ThemeProvider attribute="class" defaultTheme="system" enableSystem={true} storageKey="autopilot-appearance">
     <HelmetProvider>
       <App />
     </HelmetProvider>

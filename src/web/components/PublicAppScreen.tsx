@@ -186,7 +186,7 @@ export function PublicLiveWorkoutScreen() {
             <span className={cn("rounded-chip bg-background py-2 text-center type-body tabular-nums", row.status === "active" && "text-foreground")}>{row.reps}</span>
             <span className="mx-auto flex h-8 w-8 items-center justify-center">
               {row.status === "done" && <Check aria-label="Serie completada" className="h-4 w-4 text-primary" strokeWidth={2} />}
-              {row.status === "active" && <span className="h-2.5 w-2.5 rounded-full bg-primary" aria-label="Serie activa" />}
+              {row.status === "active" && <span role="img" aria-label="Serie activa" className="h-2.5 w-2.5 rounded-full bg-primary animate-pulse-subtle" />}
             </span>
           </li>
         ))}
@@ -201,7 +201,7 @@ export function PublicLiveWorkoutScreen() {
         <div className="relative flex h-[88px] w-[88px] shrink-0 items-center justify-center">
           <svg viewBox="0 0 72 72" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
             <circle cx="36" cy="36" r={radius} fill="none" stroke="hsl(var(--border))" strokeWidth="2.5" />
-            <circle cx="36" cy="36" r={radius} fill="none" stroke="hsl(var(--primary))" strokeWidth="2.5" strokeLinecap="round" strokeDasharray={`${circumference * 0.7} ${circumference * 0.3}`} />
+            <circle cx="36" cy="36" r={radius} fill="none" stroke="hsl(var(--primary))" strokeWidth="2.5" strokeLinecap="round" strokeDasharray={`${circumference * 0.7} ${circumference * 0.3}`} className="animate-pulse-subtle" />
           </svg>
           <span className="text-center">
             <span className="block type-caption1 text-muted-foreground">Descanso</span>

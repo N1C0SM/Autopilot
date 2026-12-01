@@ -90,12 +90,19 @@ input, textarea, select, [contenteditable="true"] {
 /* Apple HIG — Increase Contrast: stronger separators and secondary labels, the
    same way UIKit darkens systemFill and separator when the setting is on. */
 @media (prefers-contrast: more) {
-  :root {
+  :root:not(.light) {
     --border: 240 4% 30%;
     --input: 240 4% 30%;
     --muted-foreground: 240 4% 82%;
     --secondary: 240 5% 18%;
     --accent: 240 5% 24%;
+  }
+  :root.light {
+    --border: 240 4% 76%;
+    --input: 240 4% 76%;
+    --muted-foreground: 240 4% 30%;
+    --secondary: 240 5% 90%;
+    --accent: 240 5% 84%;
   }
 }
 
@@ -304,40 +311,40 @@ body.keyboard-open main {
   }
 
   :root.light {
-    --background: 0 0% 97%;
-    --foreground: 240 6% 8%;
+    --background: 0 0% 98.5%;
+    --foreground: 240 6% 9%;
     --card: 0 0% 100%;
-    --card-foreground: 240 6% 8%;
+    --card-foreground: 240 6% 9%;
     --popover: 0 0% 100%;
-    --popover-foreground: 240 6% 8%;
-    --primary: 41 70% 34%;
+    --popover-foreground: 240 6% 9%;
+    --primary: 41 82% 32%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 240 5% 92%;
-    --secondary-foreground: 240 6% 8%;
-    --muted: 240 5% 92%;
-    --muted-foreground: 240 4% 38%;
+    --secondary: 240 5% 94%;
+    --secondary-foreground: 240 6% 9%;
+    --muted: 240 5% 94%;
+    --muted-foreground: 240 4% 46%;
     --accent: 240 5% 88%;
-    --accent-foreground: 240 6% 8%;
+    --accent-foreground: 240 6% 9%;
     --destructive: 3 72% 45%;
     --destructive-foreground: 0 0% 100%;
     --success: 135 64% 34%;
     --success-foreground: 0 0% 100%;
-    --border: 240 4% 82%;
-    --input: 240 4% 82%;
-    --ring: 41 70% 34%;
+    --border: 240 4% 90%;
+    --input: 240 4% 90%;
+    --ring: 41 82% 32%;
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 240 6% 8%;
-    --sidebar-primary: 41 70% 34%;
+    --sidebar-foreground: 240 6% 9%;
+    --sidebar-primary: 41 82% 32%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 5% 92%;
-    --sidebar-accent-foreground: 240 6% 8%;
-    --sidebar-border: 240 4% 82%;
-    --sidebar-ring: 41 70% 34%;
+    --sidebar-accent: 240 5% 94%;
+    --sidebar-accent-foreground: 240 6% 9%;
+    --sidebar-border: 240 4% 90%;
+    --sidebar-ring: 41 82% 32%;
     --surface-sheen: none;
-    --surface-shadow: 0 1px 2px rgb(16 16 20 / 0.06), 0 10px 26px -14px rgb(16 16 20 / 0.18);
+    --surface-shadow: 0 2px 12px -2px rgb(0 0 0 / 0.04);
     --control-sheen: linear-gradient(180deg, hsl(0 0% 100% / 0.7), hsl(0 0% 100% / 0));
     --control-shadow: 0 1px 2px rgb(16 16 20 / 0.08);
-    --gold-sheen: linear-gradient(180deg, hsl(41 60% 44%) 0%, hsl(41 70% 34%) 55%, hsl(38 72% 28%) 100%);
+    --gold-sheen: linear-gradient(180deg, hsl(41 82% 32%) 0%, hsl(41 82% 30%) 55%, hsl(38 72% 28%) 100%);
     --gold-shadow: inset 0 1px 0 hsl(45 90% 75% / 0.4), 0 8px 18px -10px hsl(38 72% 28% / 0.5);
     --chrome-sheen: linear-gradient(180deg, hsl(0 0% 100% / 0.94), hsl(240 5% 96% / 0.94));
     --chrome-shadow: 0 1px 0 hsl(0 0% 100% / 0.9) inset, 0 14px 34px -14px rgb(16 16 20 / 0.3);
@@ -518,11 +525,6 @@ body.keyboard-open main {
 
   .premium-shadow {
     box-shadow: var(--shadow-premium);
-  }
-
-  .grain {
-    background-image: radial-gradient(hsl(42 30% 70% / 0.025) 1px, transparent 1px);
-    background-size: 4px 4px;
   }
 
   .hairline {
