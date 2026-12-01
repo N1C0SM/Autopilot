@@ -233,7 +233,7 @@ export function PublicRestProgressionScreen() {
 
   return (
     <section aria-label="Descanso y sugerencia de progresión" className="grid gap-3 sm:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
-      <div className="flex items-center gap-4 rounded-[22px] bg-card p-4 sm:flex-col sm:items-center sm:justify-center sm:p-5">
+      <div className="flex items-center gap-4 rounded-[24px] border border-white/[0.06] bg-card/60 p-4 backdrop-blur-md sm:flex-col sm:items-center sm:justify-center sm:p-5">
         <div role="img" aria-label="Descanso de ejemplo: 1 minuto y 45 segundos" className="relative flex h-24 w-24 shrink-0 items-center justify-center">
           <svg viewBox="0 0 80 80" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
             <circle cx="40" cy="40" r="35" fill="none" stroke="hsl(var(--border))" strokeWidth="3" />
@@ -250,7 +250,7 @@ export function PublicRestProgressionScreen() {
         </div>
       </div>
 
-      <div className="rounded-[22px] bg-card p-4 sm:p-5">
+      <div className="rounded-[24px] border border-white/[0.06] bg-card/60 p-4 backdrop-blur-md sm:p-5">
         <div className="flex items-start gap-3">
           <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
             <TrendingUp className="h-5 w-5" />
