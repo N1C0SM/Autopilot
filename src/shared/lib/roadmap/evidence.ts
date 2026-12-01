@@ -9,6 +9,7 @@ export const codeEvidence: CodeEvidence[] = [
   { title: 'Scan Corporal (V1)', summary: 'Foto opcional y estimación orientativa', files: ['supabase/functions/analyze-physique/index.ts'], tests: ['src/shared/lib/scanApply.test.ts'] },
   { title: 'Nutrición básica', summary: 'Calorías de mantenimiento y objetivo, proteína diaria', files: ['src/shared/lib/nutrition.ts', 'supabase/functions/_shared/nutrition.ts'], tests: ['src/shared/lib/nutrition.test.ts'] },
   { title: 'Sustitución inteligente', summary: 'Alternativas por músculo y disciplina', files: ['src/app/components/dashboard/ExerciseSwap.tsx'], tests: [] },
+  { title: 'Dynamic Island & Lock Screen (Live Activities)', summary: 'Live Activity nativa del entreno, descanso, pausa y resumen', files: ['native/Autopilot/Features/Train/WorkoutActivityController.swift', 'native/AutopilotWidgets/WorkoutLiveActivity.swift', 'native/AutopilotWidgets/WorkoutActivityAttributes.swift'], tests: ['src/shared/test/platformParity.test.ts'] },
 ];
 
 // Tareas que el código no puede demostrar (tiendas, cobros reales, dispositivos).

@@ -534,7 +534,8 @@
       "title": "Dynamic Island & Lock Screen (Live Activities)",
       "description": "Temporizador de descanso en la isla dinámica; serie actual, peso y repeticiones directamente en la pantalla de bloqueo sin desbloquear el móvil.",
       "version_id": "1.5",
-      "status": "pending",
+      "status": "done",
+      "evidence": "Verificado en código · Live Activity nativa del entreno, descanso, pausa y resumen (native/Autopilot/Features/Train/WorkoutActivityController.swift, native/AutopilotWidgets/WorkoutLiveActivity.swift, native/AutopilotWidgets/WorkoutActivityAttributes.swift, src/shared/test/platformParity.test.ts)",
       "source": "master",
       "position": 23
     },
