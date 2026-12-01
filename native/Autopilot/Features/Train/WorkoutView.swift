@@ -79,6 +79,11 @@ struct WorkoutView: View {
             .padding(.bottom, 24)
             .frame(maxWidth: 680, alignment: .leading)
             .frame(maxWidth: .infinity)
+            // Transición entre ejercicios con física de avance (entrada derecha, salida izquierda).
+            .animation(
+                reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.82),
+                value: workout.draft.currentExercise
+            )
         }
         .scrollDismissesKeyboard(.interactively)
     }
@@ -409,6 +414,10 @@ struct WorkoutView: View {
             SessionExerciseCard(workout: workout, exercise: ex, index: currentIdx, userId: userId, focused: true)
                 .onAppear { workout.openExercises.insert(currentIdx) }
                 .id(ex.id)
+                .transition(reduceMotion ? .opacity : .asymmetric(
+                    insertion: .move(edge: .trailing).combined(with: .opacity),
+                    removal:   .move(edge: .leading).combined(with: .opacity)
+                ))
                 // En pausa no se anota (como la web): la tabla se atenúa hasta reanudar.
                 .disabled(workout.isPaused)
                 .opacity(workout.isPaused ? 0.4 : 1)
@@ -1565,7 +1574,7 @@ struct NumberField: View {
             .font(.apHeadline.monospacedDigit())
             .foregroundStyle(ghost && !focused ? Palette.muted : Palette.foreground)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background(done && !focused ? Color.clear : (focused ? Palette.accent : Palette.secondary),
+            .background(done && !focused ? Color.clear : (focused ? Palette.accent : Palette.fieldSurface),
                         in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
             .overlay {
                 if focused {
@@ -1684,14 +1693,15 @@ struct RestTimerRow: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text("\(left / 60):\(String(format: "%02d", left % 60))")
-                            .font(.figure(size: 30))
-                            .foregroundStyle(Palette.foreground)
+                            .font(.figure(size: 44))
+                            .foregroundStyle(Palette.gold)
                             .contentTransition(.numericText(countsDown: true))
                             .transaction { $0.animation = nil }
-                        Text("Descanso").font(.apFootnote).foregroundStyle(Palette.muted)
+                        Text("DESCANSO").font(.apCaption.weight(.bold))
+                            .tracking(1.2)
+                            .foregroundStyle(Palette.muted)
                             .lineLimit(1).truncationMode(.tail)
                     }
-                    // Una barra tranquila que se vacía; nada de anillos que salten.
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Palette.secondary)
@@ -1699,7 +1709,7 @@ struct RestTimerRow: View {
                                 .animation(A11y.reduceMotion ? nil : .linear(duration: 1), value: progress)
                         }
                     }
-                    .frame(height: 4)
+                    .frame(height: 6)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.trailing, 4)

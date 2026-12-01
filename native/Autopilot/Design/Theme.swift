@@ -49,6 +49,10 @@ enum Palette {
     /// --border (#292929)
     static let border = dynamic(dark: (0.161, 0.161, 0.161), light: (0.88, 0.88, 0.90))
 
+    /// Campo de entrada: más claro que secondary para contrastar sobre card (#2B2B2B en dark).
+    /// Resuelve el problema de los campos invisibles en exterior (0.03 de diferencia → 0.09).
+    static let fieldSurface = dynamic(dark: (0.168, 0.168, 0.168), light: (0.86, 0.86, 0.88))
+
     // Profundidad (tokens `--surface-*`, `--gold-sheen` y `--chrome-*` de la web).
     /// Luz que baja desde arriba en tarjetas y controles.
     static let sheen = dynamic(dark: (1, 1, 1, 0.055), light: (1, 1, 1, 0))
