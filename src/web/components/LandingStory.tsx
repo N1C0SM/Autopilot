@@ -1,216 +1,199 @@
-import { useState } from "react";
 import { usePlanAvailability } from "@/shared/lib/planCatalog";
 import { PhoneHome } from "@/web/components/PublicPhone";
 import { PublicProgressScreen } from "@/web/components/PublicAppScreen";
+import ExerciseProgressChart from "@/app/components/dashboard/ExerciseProgressChart";
+import { previewHistory } from "@/web/components/previewData";
 
-// ─── Chapter B: Rest timer ───────────────────────────────────────────────────
+// ─── Cronómetro de descanso — SVG real, nada de imágenes ──────────────────────
 
-const TIMER_RADIUS = 68;
-const TIMER_CIRCUMFERENCE = 2 * Math.PI * TIMER_RADIUS;
-const TIMER_PROGRESS = 0.62; // 1:45 of a 2:30 rest
+function RestTimerSVG() {
+  const r = 80;
+  const circ = 2 * Math.PI * r;
+  const fill = 0.58; // 58% completado
+  const dash = circ * fill;
+  const gap  = circ - dash;
 
-function RestTimer() {
-  const offset = TIMER_CIRCUMFERENCE * (1 - TIMER_PROGRESS);
   return (
-    <div className="flex flex-col items-center gap-6">
-      {/* Circular arc */}
-      <div className="relative">
-        <svg
-          width="180"
-          height="180"
-          viewBox="0 0 180 180"
-          aria-hidden="true"
-          className="-rotate-90"
-        >
-          <circle
-            cx="90"
-            cy="90"
-            r={TIMER_RADIUS}
-            fill="none"
-            strokeWidth="4"
-            className="stroke-border"
-          />
-          <circle
-            cx="90"
-            cy="90"
-            r={TIMER_RADIUS}
-            fill="none"
-            strokeWidth="4"
-            strokeLinecap="round"
-            className="stroke-primary transition-all duration-300"
-            strokeDasharray={TIMER_CIRCUMFERENCE}
-            strokeDashoffset={offset}
-          />
-        </svg>
-        {/* Center content */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center rotate-0">
-          <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-primary">Descanso</p>
-          <p className="font-figure text-[52px] font-bold leading-none tracking-[-0.04em] tabular-nums">
-            1:45
-          </p>
-        </div>
-      </div>
-
-      {/* Stat chips */}
-      <div className="flex gap-3">
-        {[
-          { label: "Serie", value: "3/4" },
-          { label: "Peso", value: "22,5 kg" },
-          { label: "Reps", value: "10" },
-        ].map((chip) => (
-          <div
-            key={chip.label}
-            className="flex flex-col items-center gap-1 rounded-full border border-border bg-card px-5 py-3"
-          >
-            <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
-              {chip.label}
-            </span>
-            <span className="font-figure text-[20px] font-bold leading-none tabular-nums">
-              {chip.value}
-            </span>
-          </div>
-        ))}
+    <div className="relative mx-auto w-[220px]">
+      <svg viewBox="0 0 220 220" fill="none" aria-hidden="true">
+        {/* Track */}
+        <circle cx="110" cy="110" r={r} stroke="hsl(var(--border))" strokeWidth="3" />
+        {/* Arc dorado */}
+        <circle
+          cx="110" cy="110" r={r}
+          stroke="hsl(var(--primary))"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeDasharray={`${dash} ${gap}`}
+          transform="rotate(-90 110 110)"
+        />
+      </svg>
+      {/* Centro */}
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5">
+        <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/40">Descanso</span>
+        <span className="font-figure text-[52px] font-bold leading-none tracking-[-0.04em] tabular-nums">1:45</span>
+        <span className="text-[12px] text-foreground/40">de 2:30</span>
       </div>
     </div>
   );
 }
 
-// ─── Today card (Chapter A) ──────────────────────────────────────────────────
-
-function TodayCard() {
-  const plans = usePlanAvailability();
-  return (
-    <div className="w-full max-w-[360px]">
-      <PhoneHome plans={plans} name="Alex" />
-    </div>
-  );
-}
-
-// ─── Main export ─────────────────────────────────────────────────────────────
+// ─── SECCIÓN PRINCIPAL ────────────────────────────────────────────────────────
+// No hay grids iguales. No hay estructura predecible.
+// Tres momentos distintos del entreno, tres tratamientos visuales distintos.
 
 export default function LandingStory() {
-  const [_tab, _setTab] = useState("home");
+  const plans = usePlanAvailability();
 
   return (
-    <section
-      id="funciones"
-      aria-labelledby="story-title"
-      className="scroll-mt-20 overflow-hidden"
-    >
-      {/* ── Chapter A: La sesión de hoy ── */}
-      <div className="border-t border-border px-5 py-20 sm:px-8 sm:py-28">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[1fr_auto]">
-          <div className="max-w-[520px]">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">
-              01 — Tu día
-            </p>
-            <h2
-              id="story-title"
-              className="mt-4 text-[42px] font-bold leading-[1.04] tracking-[-0.04em] sm:text-[56px]"
-            >
-              Siempre sabes
-              <br />
-              qué toca.
-            </h2>
-            <p className="mt-5 text-[17px] leading-[26px] text-muted-foreground">
-              Tu semana de entrenamiento, la sesión de hoy y tus básicos de
-              nutrición, en una sola pantalla. Sin buscar, sin improvisar.
-            </p>
-            <ul className="mt-8 space-y-3 border-t border-border pt-6">
-              {[
-                "La próxima sesión siempre visible",
-                "Semana actual con progreso real",
-                "Calorías y proteína del día",
-              ].map((item) => (
-                <li
-                  key={item}
-                  className="flex items-center gap-3 text-[14px] text-muted-foreground"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="h-px w-5 shrink-0 bg-primary"
-                  />
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </div>
+    <section id="funciones" aria-label="Autopilot en acción" className="scroll-mt-20">
 
-          {/* Today card — no phone shell, real scale */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none select-none"
-          >
-            <TodayCard />
+      {/* ══════════════════════════════════════════════════════════════════════
+          MOMENTO 1 — La sesión de hoy
+          Texto a la izquierda. UI a la derecha SIN marco de teléfono.
+          Sangría extrema en el título para crear tensión tipográfica.
+      ══════════════════════════════════════════════════════════════════════ */}
+      <div className="border-t border-border/50 px-6 py-24 sm:px-10 sm:py-32">
+        <div className="mx-auto max-w-6xl">
+          {/* Número editorial — no es un badge, es parte del layout */}
+          <p className="font-figure text-[clamp(80px,12vw,160px)] font-bold leading-none tracking-[-0.05em] text-foreground/[0.04] select-none" aria-hidden="true">
+            01
+          </p>
+          <div className="-mt-6 grid items-center gap-16 sm:-mt-10 lg:grid-cols-[1fr_420px]">
+            <div>
+              <h2 className="text-[clamp(36px,5.5vw,64px)] font-bold leading-[1.04] tracking-[-0.04em]">
+                Siempre sabes
+                <br />
+                qué toca.
+              </h2>
+              <p className="mt-6 max-w-[440px] text-[17px] leading-[27px] text-foreground/50">
+                Tu semana de entrenamiento, la sesión de hoy y tus básicos de
+                nutrición. Una pantalla, cero dudas.
+              </p>
+              {/* Tres datos técnicos — sin iconos, sin bullets decorativos */}
+              <dl className="mt-10 grid grid-cols-3 gap-px border border-border/50 rounded-[16px] overflow-hidden">
+                {[
+                  ["7", "días planificados"],
+                  ["∞", "ejercicios"],
+                  ["1", "pantalla"],
+                ].map(([v, l]) => (
+                  <div key={l} className="bg-card px-4 py-5">
+                    <dt className="font-figure text-[32px] font-bold leading-none text-primary tabular-nums">{v}</dt>
+                    <dd className="mt-1 text-[11px] text-foreground/40">{l}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+
+            {/* La card de hoy, a escala real, sin carcasa */}
+            <div aria-hidden="true" className="pointer-events-none select-none">
+              <div className="rounded-[24px] bg-card/60 p-4 ring-1 ring-white/5 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.5)]">
+                <PhoneHome plans={plans} name="Alex" />
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* ── Chapter B: En el entreno ── */}
-      <div className="border-t border-border bg-card px-5 py-20 sm:px-8 sm:py-28">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[auto_1fr]">
-          {/* Rest timer — editorial centrepiece */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none flex justify-center select-none lg:justify-start"
-          >
-            <RestTimer />
-          </div>
+      {/* ══════════════════════════════════════════════════════════════════════
+          MOMENTO 2 — El cronómetro de descanso
+          Fondo elevado. Layout INVERTIDO — UI a la izquierda, texto a la derecha.
+          El timer SVG ocupa el protagonismo visual total.
+      ══════════════════════════════════════════════════════════════════════ */}
+      <div className="border-t border-border/50 bg-card/40 px-6 py-24 sm:px-10 sm:py-32">
+        <div className="mx-auto max-w-6xl">
+          <p className="font-figure text-[clamp(80px,12vw,160px)] font-bold leading-none tracking-[-0.05em] text-foreground/[0.04] select-none" aria-hidden="true">
+            02
+          </p>
+          <div className="-mt-6 grid items-center gap-16 sm:-mt-10 lg:grid-cols-[auto_1fr]">
 
-          <div className="max-w-[480px]">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">
-              02 — En el entreno
-            </p>
-            <h2 className="mt-4 text-[42px] font-bold leading-[1.04] tracking-[-0.04em] sm:text-[56px]">
-              Registra cada
-              <br />
-              serie.
-            </h2>
-            <p className="mt-5 text-[17px] leading-[26px] text-muted-foreground">
-              El cronómetro corre solo. Anota peso y repeticiones en el
-              momento — sin depender de lo que recuerdes al salir del gimnasio.
-            </p>
-            <p className="mt-6 text-[15px] leading-[22px] text-muted-foreground">
-              Cada serie registrada alimenta tu historial. Con el tiempo, los
-              números hablan solos.
-            </p>
+            {/* Timer + chips de stats debajo */}
+            <div aria-hidden="true" className="pointer-events-none select-none flex flex-col items-center gap-8">
+              <RestTimerSVG />
+              {/* Chips de stats — píldoras oscuras, tipografía Big Shoulders */}
+              <div className="flex gap-3">
+                {[["3/4", "Serie"], ["22,5 kg", "Anterior"], ["10", "Reps obj."]].map(([v, l]) => (
+                  <div key={l} className="flex flex-col items-center gap-1 rounded-full border border-border/60 bg-background px-5 py-3">
+                    <span className="font-figure text-[18px] font-bold leading-none tabular-nums">{v}</span>
+                    <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-foreground/35">{l}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <h2 className="text-[clamp(36px,5.5vw,64px)] font-bold leading-[1.04] tracking-[-0.04em]">
+                El cronómetro
+                <br />
+                corre solo.
+              </h2>
+              <p className="mt-6 max-w-[400px] text-[17px] leading-[27px] text-foreground/50">
+                Anota peso y repeticiones en el momento. El descanso empieza
+                automáticamente. Sin distracciones entre serie y serie.
+              </p>
+              <p className="mt-5 text-[14px] leading-[22px] text-foreground/35">
+                El peso de tu última sesión aparece encima del campo.
+                Sin buscar, sin recordar.
+              </p>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* ── Chapter C: Tu progreso ── */}
-      <div className="border-t border-border px-5 py-20 sm:px-8 sm:py-28">
-        <div className="mx-auto grid max-w-6xl items-start gap-12 lg:grid-cols-[1fr_1fr]">
-          <div className="max-w-[460px]">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">
-              03 — Tu progreso
-            </p>
-            <h2 className="mt-4 text-[42px] font-bold leading-[1.04] tracking-[-0.04em] sm:text-[56px]">
-              Mira cómo
-              <br />
-              evoluciona
+      {/* ══════════════════════════════════════════════════════════════════════
+          MOMENTO 3 — La gráfica de fuerza
+          Full-width. La gráfica real, no una ilustración.
+          El título flota encima en texto enorme.
+      ══════════════════════════════════════════════════════════════════════ */}
+      <div className="border-t border-border/50 px-6 py-24 sm:px-10 sm:py-32">
+        <div className="mx-auto max-w-6xl">
+          <p className="font-figure text-[clamp(80px,12vw,160px)] font-bold leading-none tracking-[-0.05em] text-foreground/[0.04] select-none" aria-hidden="true">
+            03
+          </p>
+          <div className="-mt-6 mb-12 sm:-mt-10">
+            <h2 className="text-[clamp(36px,5.5vw,64px)] font-bold leading-[1.04] tracking-[-0.04em]">
+              Mira cómo crece
               <br />
               tu fuerza.
             </h2>
-            <p className="mt-5 text-[17px] leading-[26px] text-muted-foreground">
-              Cada registro construye tu historial. La gráfica muestra la
-              tendencia real, no solo el último entreno.
-            </p>
-            <p className="mt-5 text-[15px] leading-[22px] text-muted-foreground">
-              Fuerza, volumen, récords personales. Ver el progreso cambia cómo
-              entrenas.
+            <p className="mt-5 max-w-[480px] text-[17px] leading-[27px] text-foreground/50">
+              Cada serie registrada construye tu historial. La tendencia es matemática,
+              no estimada.
             </p>
           </div>
 
-          {/* Real progress screen, no phone shell */}
+          {/* Gráfica real — a pantalla completa dentro del contenedor */}
           <div
             aria-hidden="true"
-            className="pointer-events-none select-none rounded-[28px] bg-card p-5"
+            className="pointer-events-none select-none rounded-[24px] bg-card/60 p-6 ring-1 ring-white/5 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.5)]"
           >
-            <PublicProgressScreen />
+            <div className="mb-4 flex items-baseline justify-between">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-foreground/35">Sentadilla goblet</p>
+                <p className="mt-1 font-figure text-[28px] font-bold leading-none tabular-nums">
+                  20 kg × 10
+                  <span className="ml-3 text-[14px] font-semibold text-primary">↑ +11,1%</span>
+                </p>
+              </div>
+              <div className="flex gap-1 text-[11px]">
+                {["1M", "3M", "1A"].map((r, i) => (
+                  <span key={r} className={`rounded-full px-3 py-1 ${i === 1 ? "bg-foreground/10 text-foreground" : "text-foreground/30"}`}>{r}</span>
+                ))}
+              </div>
+            </div>
+            <div className="h-56">
+              <ExerciseProgressChart
+                exerciseName="Sentadilla goblet"
+                history={previewHistory}
+                metric="bestEstimated1RmKg"
+                onMetricChange={() => undefined}
+                compact
+              />
+            </div>
           </div>
         </div>
       </div>
+
     </section>
   );
 }
