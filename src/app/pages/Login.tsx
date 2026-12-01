@@ -7,6 +7,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Spinner } from "@/shared/components/ui/spinner";
 import Screen from "@/shared/components/native/Screen";
+import { backToLanding } from "@/shared/lib/backToLanding";
 import { useAuth } from "@/shared/contexts/AuthContext";
 import { useNavigate, Link } from "react-router-dom";
 import { useSearchParams } from "react-router-dom";
@@ -174,7 +175,7 @@ const Login = () => {
   );
 
   return (
-    <Screen onBack={() => navigate("/")} centered maxWidth="sm" contentClassName="py-6" footer={footer} stickyFooter={false}>
+    <Screen onBack={() => backToLanding(navigate)} centered maxWidth="sm" contentClassName="py-6" footer={footer} stickyFooter={false}>
       <Helmet>
         <title>Iniciar sesión · Autopilot</title>
         <meta name="description" content="Accede a tu cuenta de Autopilot: tu rutina, tu registro y tu progreso." />

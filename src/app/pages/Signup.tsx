@@ -20,6 +20,7 @@ import { signInWithApple } from "@/shared/lib/nativeAuth";
 import { usePlanAvailability } from "@/shared/lib/planCatalog";
 import { readAnonScanId } from "@/shared/lib/scanAttribution";
 import { appleSignInEnabled, googleSignInEnabled } from "@/shared/lib/platform";
+import { backToLanding } from "@/shared/lib/backToLanding";
 import { readConfiguratorDraft } from "@/shared/lib/configuratorDraft";
 import { hapticNotify, hapticSelection, hapticTap } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
@@ -236,7 +237,7 @@ const Signup = () => {
   const hasNotices = (fromScan && Boolean(scanCtx?.result)) || fromQuiz || (Boolean(referralCode) && !isFree);
 
   return (
-    <Screen onBack={() => navigate("/")} centered maxWidth="sm" contentClassName="py-6" footer={footer} stickyFooter={false}>
+    <Screen onBack={() => backToLanding(navigate)} centered maxWidth="sm" contentClassName="py-6" footer={footer} stickyFooter={false}>
       <Helmet>
         <title>Crear cuenta · Autopilot</title>
         <meta name="description" content="Crea tu cuenta gratis, empieza tu rutina y registra tu progreso. Sin tarjeta para empezar." />

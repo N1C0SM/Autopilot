@@ -47,6 +47,7 @@ import { toast } from "sonner";
 import { toOptimizedWebp } from "@/shared/lib/imageOptimization";
 import { ImageWithFallback, InlineBack, MONO_FIELD } from "@/app/components/admin/content/AdminContentParts";
 import { useConfirm } from "@/app/components/admin/content/useConfirm";
+import { collectFolderEntries, zipSafeName } from "@/shared/lib/driveZip";
 import { useTextPrompt } from "@/app/components/admin/content/useTextPrompt";
 
 type Kind = "folder" | "book" | "pack" | "video" | "recommendation" | "file";
@@ -495,43 +496,37 @@ const LibraryDrive = () => {
     window.location.href = data.signedUrl;
   };
 
-  const collectFolderFiles = (folderId: string): Book[] => {
-    const out: Book[] = [];
-    const walk = (id: string) => {
-      for (const c of books.filter((x) => x.parent_id === id)) {
-        if (c.is_folder || c.kind === "folder") walk(c.id);
-        else if (c.file_path) out.push(c);
-      }
-    };
-    walk(folderId);
-    return out;
-  };
-
   const downloadFolder = async (folder: Book) => {
-    const files = collectFolderFiles(folder.id);
-    if (files.length === 0) { toast.error("La carpeta está vacía"); return; }
-    toast.message(`Preparando ${files.length} archivo${files.length === 1 ? "" : "s"}…`);
+    const entries = collectFolderEntries(books, folder.id);
+    if (entries.length === 0) { toast.error("La carpeta está vacía"); return; }
+    const toastId = toast.loading(`Preparando ZIP 0/${entries.length}…`);
     try {
+      const { default: JSZip } = await import("jszip");
       const zip = new JSZip();
-      for (const f of files) {
-        const { data, error } = await supabase.storage.from("library").createSignedUrl(f.file_path!, 600);
-        if (error || !data?.signedUrl) continue;
-        const res = await fetch(data.signedUrl);
-        const blob = await res.blob();
-        const ext = f.file_path?.split(".").pop() || "bin";
-        const name = `${f.title || "archivo"}.${ext}`;
-        zip.file(name, blob);
-      }
-      const content = await zip.generateAsync({ type: "blob" });
+      let done = 0;
+      let failed = 0;
+      const queue = [...entries];
+      const worker = async () => {
+        for (let e = queue.shift(); e; e = queue.shift()) {
+          try {
+            const { data, error } = await supabase.storage.from("library").download(e.storagePath);
+            if (error || !data) throw error;
+            zip.file(e.zipPath, data);
+          } catch { failed++; }
+          done++;
+          toast.loading(`Preparando ZIP ${done}/${entries.length}…`, { id: toastId });
+        }
+      };
+      await Promise.all(Array.from({ length: 4 }, worker));
+      const blob = await zip.generateAsync({ type: "blob" });
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(content);
-      a.download = `${folder.title || "carpeta"}.zip`;
+      a.href = URL.createObjectURL(blob as Blob);
+      a.download = `${zipSafeName(folder.title || "carpeta")}.zip`;
       a.click();
-      URL.revokeObjectURL(a.href);
-      toast.success("Carpeta descargada");
-    } catch (e) {
-      console.error(e);
-      toast.error("No se pudo descargar la carpeta");
+      setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+      toast.success(failed ? `ZIP descargado; ${failed} archivo${failed === 1 ? "" : "s"} no se pudieron incluir` : "ZIP descargado", { id: toastId });
+    } catch {
+      toast.error("No se pudo crear el ZIP", { id: toastId });
     }
   };
 
