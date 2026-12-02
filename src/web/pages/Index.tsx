@@ -13,6 +13,7 @@ import { RefHero, RefPlans, RefFinal } from "@/web/components/LandingReference";
 import LandingFeatures from "@/web/components/LandingFeatures";
 import LandingAppTabs from "@/web/components/LandingAppTabs";
 import LandingWeekPlan from "@/web/components/LandingWeekPlan";
+import LandingProgression from "@/web/components/LandingProgression";
 import { hapticTap } from "@/shared/lib/native";
 
 
@@ -122,6 +123,7 @@ export default function Index() {
     {/* Muestras de producto con datos de ejemplo, sin acceso a cuentas reales. */}
     <LandingAppTabs />
     <LandingWeekPlan />
+    <LandingProgression />
     <LandingFeatures />
     <RefPlans onSelect={selectPlan} innerRef={pricingRef} />
     <div id="faq" className="scroll-mt-20"><LandingFaq faqs={faqs.slice(0, 3)} /></div>
