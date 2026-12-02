@@ -108,9 +108,15 @@ private func resolveView(primary: [String], synergists: [String]) -> Bool {
 
 // MARK: - Drawing helpers
 
-private let BASE = Color(red: 0.118, green: 0.118, blue: 0.133)
-private let DIM  = Color(red: 0.094, green: 0.094, blue: 0.094)
-private let GLOW = Color(red: 0.855, green: 0.647, blue: 0.125) // gold
+// Tokens — nunca Color(red:) sueltos: así el SVG respeta el tema del sistema.
+// Músculo inactivo: superficie de tarjeta elevada sobre el fondo.
+private let BASE = Palette.secondary
+// Tejido pasivo / cuerpo de fondo: superficie base de tarjeta.
+private let DIM  = Palette.card
+// HEAD: cabeza y cuello — ligeramente más claro que el cuerpo.
+private let HEAD = Palette.secondary
+// JOINT: rodillas y articulaciones — fondo profundo.
+private let JOINT = Palette.background
 
 private func highlighted(_ muscle: String, primary: [String], synergists: [String]) -> Color? {
     if primary.contains(muscle) { return Palette.gold }
@@ -152,13 +158,13 @@ private struct FrontBodyShape: View {
             // Head
             var head = Path()
             head.addEllipse(in: .init(x: 82 * sx, y: 2 * sy, width: 36 * sx, height: 40 * sy))
-            ctx.fill(head, with: .color(Color(red: 0.145, green: 0.145, blue: 0.157)))
+            ctx.fill(head, with: .color(HEAD))
 
             // Neck
             var neck = Path()
             neck.addRoundedRect(in: .init(x: 93 * sx, y: 38 * sy, width: 14 * sx, height: 14 * sy),
                                 cornerSize: .init(width: 4 * sx, height: 4 * sy))
-            ctx.fill(neck, with: .color(Color(red: 0.133, green: 0.133, blue: 0.145)))
+            ctx.fill(neck, with: .color(DIM))
 
             // Shoulders
             var shL = Path(); shL.addEllipse(in: .init(x: 50 * sx, y: 54 * sy, width: 32 * sx, height: 36 * sy))
@@ -271,8 +277,8 @@ private struct FrontBodyShape: View {
             draw(qdR, muscle: "Piernas")
 
             // Knees
-            ctx.fill(Path(ellipseIn: .init(x: 74 * sx, y: 257 * sy, width: 20 * sx, height: 14 * sy)), with: .color(Color(red: 0.086, green: 0.086, blue: 0.094)))
-            ctx.fill(Path(ellipseIn: .init(x: 106 * sx, y: 257 * sy, width: 20 * sx, height: 14 * sy)), with: .color(Color(red: 0.086, green: 0.086, blue: 0.094)))
+            ctx.fill(Path(ellipseIn: .init(x: 74 * sx, y: 257 * sy, width: 20 * sx, height: 14 * sy)), with: .color(JOINT))
+            ctx.fill(Path(ellipseIn: .init(x: 106 * sx, y: 257 * sy, width: 20 * sx, height: 14 * sy)), with: .color(JOINT))
         }
         .accessibilityHidden(true)
     }
@@ -305,7 +311,7 @@ private struct BackBodyShape: View {
 
             // Head
             ctx.fill(Path(ellipseIn: .init(x: 82 * sx, y: 2 * sy, width: 36 * sx, height: 40 * sy)),
-                     with: .color(Color(red: 0.145, green: 0.145, blue: 0.157)))
+                     with: .color(HEAD))
 
             // Traps
             var trap = Path()

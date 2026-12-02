@@ -37,11 +37,11 @@ struct WelcomeView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            // Foto hero a sangre
-            AsyncImage(url: BrandPhotos.url(.gym)) { img in
+            // Foto hero a sangre — CachedAsyncImage para no re-descargar en cada apertura.
+            CachedAsyncImage(url: BrandPhotos.url(.gym), maxSide: MediaSizing.hero) { img in
                 img.resizable().scaledToFill()
             } placeholder: {
-                Color(red: 0.08, green: 0.08, blue: 0.08)
+                Palette.secondary
             }
             .ignoresSafeArea()
             .accessibilityHidden(true)
@@ -340,7 +340,7 @@ struct OnboardingQuizView: View {
                 Button { Haptics.tap(); if step == 0 { onExit() } else { step -= 1 } } label: {
                     Image(systemName: "chevron.left").font(.system(size: 20, weight: .semibold)).frame(width: 44, height: 44)
                 }
-                .foregroundStyle(Palette.gold).accessibilityLabel("Atrás")
+                .foregroundStyle(Palette.foreground).accessibilityLabel("Atrás")
                 Spacer()
                 Text("\(step + 1) de \(titles.count)").font(.apHeadline)
                 Spacer()
@@ -561,7 +561,7 @@ struct OnboardingQuizView: View {
                 }
                 .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 56)
                 .background(on ? Palette.gold.opacity(0.08) : Palette.card, in: shape)
-                .overlay(shape.strokeBorder(on ? Palette.gold : Palette.foreground.opacity(0.08), lineWidth: 1))
+                .overlay(on ? AnyView(shape.strokeBorder(Palette.gold, lineWidth: 1)) : AnyView(EmptyView()))
                 .contentShape(shape)
             }
             .buttonStyle(.plain)
@@ -692,7 +692,7 @@ struct CreateAccountView: View {
                 Button { Haptics.tap(); if codeSent { codeSent = false; OnboardingDraft.pendingEmail = nil } else { onBack() } } label: {
                     Image(systemName: "chevron.left").font(.system(size: 20, weight: .semibold)).frame(width: 44, height: 44)
                 }
-                .foregroundStyle(Palette.gold).accessibilityLabel("Atrás")
+                .foregroundStyle(Palette.foreground).accessibilityLabel("Atrás")
                 Spacer()
             }
             .padding(.horizontal, 8)

@@ -135,7 +135,7 @@ private struct NoticesSheet: View {
                 } else {
                     VStack(spacing: 0) {
                         ForEach(Array(notices.enumerated()), id: \.element.id) { index, notice in
-                            if index > 0 { Divider().overlay(Palette.separator).padding(.leading, 52) }
+                            if index > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 52).accessibilityHidden(true) }
                             HStack(alignment: .top, spacing: 14) {
                                 Image(NoticesRepo.icon(notice.type)).renderingMode(.template).resizable()
                                     .frame(width: 20, height: 20).foregroundStyle(Palette.muted)
