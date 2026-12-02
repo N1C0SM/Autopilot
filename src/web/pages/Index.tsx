@@ -11,6 +11,7 @@ import { LANDING_META, landingDescription, landingFaqs } from "@/shared/lib/publ
 import { LandingFaq } from "@/web/components/LandingSections";
 import { RefHero, RefPlans, RefFinal } from "@/web/components/LandingReference";
 import LandingFeatures from "@/web/components/LandingFeatures";
+import LandingAppTabs from "@/web/components/LandingAppTabs";
 import { hapticTap } from "@/shared/lib/native";
 
 
@@ -118,6 +119,7 @@ export default function Index() {
     </Helmet>
     <RefHero ctaRef={heroCtaRef} />
     {/* Muestras de producto con datos de ejemplo, sin acceso a cuentas reales. */}
+    <LandingAppTabs />
     <LandingFeatures />
     <RefPlans onSelect={selectPlan} innerRef={pricingRef} />
     <div id="faq" className="scroll-mt-20"><LandingFaq faqs={faqs.slice(0, 3)} /></div>
