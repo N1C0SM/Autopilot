@@ -44,10 +44,10 @@ const ProgressIcon = ({ className, strokeWidth }: { className?: string; strokeWi
   </svg>
 );
 
-/** Navegación móvil web; Entrenar se abre desde Inicio, no como pestaña. */
+/** Navegación principal móvil; la biblioteca de ejercicios se abre desde Entrenar. */
 export const TABS: { key: MobileTab; label: string; icon: LucideIcon | typeof NutritionIcon | typeof ProgressIcon; activeIcon?: typeof HomeFill }[] = [
   { key: "home", label: "Hoy", icon: Home, activeIcon: HomeFill },
-  { key: "library", label: "Ejercicios", icon: Dumbbell },
+  { key: "training", label: "Entrenar", icon: Dumbbell },
   { key: "nutrition", label: "Nutrición", icon: NutritionIcon, activeIcon: NutritionFill },
   { key: "progress", label: "Progreso", icon: ProgressIcon, activeIcon: ProgressFill },
 ];

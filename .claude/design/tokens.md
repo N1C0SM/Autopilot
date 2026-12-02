@@ -8,14 +8,15 @@ Escala de superficies: cuatro pasos sobre negro, ni uno más. Una tarjeta no lle
 
 | Token | Valor | Uso |
 |---|---|---|
-| `bg-background` | `#000` | Fondo de toda pantalla. |
+| `bg-background` | `#000` | Fondo de toda pantalla. En superficies de email se usa el negro titanio `#0B0A0A`. |
 | `bg-card` | `240 5% 8%` (`#141416`) | Tarjetas, grupos de ajustes, filas. |
 | `bg-secondary` | `240 5% 16%` (`#29292C`) | Superficie dentro de tarjeta: campos, chips, botón secundario. |
 | `bg-accent` | `240 5% 21%` (`#333338`) | Solo pulsado / fila resaltada. |
-| `border` / `bg-border` | `240 4% 15%` (`#262629`) | Separadores (`sep-b`, `sep-t`). **Nunca borde de tarjeta.** |
+| `border` / `bg-border` | `240 4% 15%` (`#262629`) | Separadores (`sep-b`, `sep-t`); no usarlo como borde de tarjeta. |
+| Borde de tarjeta | `foreground` al 6 % | Filo translúcido (`rgba(255,255,255,0.06)` en oscuro); aplicado en `.bg-card` y `SurfaceBackground`. |
 | `text-foreground` | blanco | Texto principal. |
 | `text-muted-foreground` | `240 4% 67%` (`#A8A8AE`) | Texto secundario (AA sobre las tres superficies). Nunca más pequeño que `type-footnote`. |
-| `bg-primary` / `text-primary` | dorado `41 61% 61%` (`#D8B25E`) | Idéntico al `pillGold` de la landing. Acción principal, cifra protagonista, palabra destacada, estado activo. |
+| `bg-primary` / `text-primary` | dorado único `41 61% 61%` (`#D8B25E`) | Acción principal, cifra protagonista, palabra destacada, estado activo. No introducir tonos alternativos de dorado. |
 | `bg-primary/15` | dorado al 15 % | Etiquetas, fichas activas, fila «hecha». |
 | `border-primary/30` | dorado al 30 % | Borde de la fila o campo activo. |
 | `text-destructive` | `#FF453A` | Solo borrar, cerrar sesión o error. **Nunca el número de serie ni el fondo de una fila.** |
@@ -36,7 +37,9 @@ Halo de marca (detrás del elemento principal):
 <span aria-hidden className="pointer-events-none absolute … rounded-full bg-[radial-gradient(closest-side,hsl(var(--primary)/0.14),transparent)]" />
 ```
 
-Prohibido: hex sueltos, otros acentos (azul, morado, verde decorativo), degradados de varios colores, sombras de color salvo el resplandor dorado del avatar, el icono de app y el botón dorado.
+Prohibido: hex sueltos, otros acentos (azul, morado, verde decorativo), degradados de varios colores, sombras de color salvo el resplandor dorado del avatar y el icono de app.
+
+Modo claro adaptativo: el fondo y las tarjetas son blanco puro (`#FFFFFF`); conserva el mismo `#D8B25E` para superficies y acciones, con texto negro. Para texto dorado pequeño sobre blanco usa el token legible derivado (`--primary-text`), nunca el dorado de marca sin suficiente contraste.
 
 ## Profundidad
 
@@ -45,7 +48,7 @@ Desde el 12-11-2026 la app no es plana: la luz viene de arriba. Todo sale de est
 | Pieza | Web | Nativo |
 |---|---|---|
 | Tarjeta | `bg-card` ya lleva `--surface-sheen` (5,5 % de blanco que se apaga en 140 px) y `--surface-shadow` (filo de 1 px arriba + sombra difusa) | `.surface(radio)` / `Card` (`SurfaceBackground`) |
-| Botón dorado | `Button` por defecto (`.btn-gold`: `--gold-sheen`, filo de luz y halo dorado) | `PillButtonStyle` `.primary` (`GoldFill`) |
+| Botón dorado | `Button` por defecto (`.btn-gold`: relleno sólido `#D8B25E`, texto negro) | `PillButtonStyle` `.primary` (`GoldFill`, relleno sólido) |
 | Botón secundario y segmento activo | `.btn-raised` / `TabsTrigger` activo (`--control-*`) | `.secondary` / `SegmentedPill` (`RaisedFill`) |
 | Barra de pestañas | `.nav-chrome` (`--chrome-*`) | `FloatingTabBar` (`Palette.chromeTop/Bottom`) |
 
@@ -68,7 +71,7 @@ Fuente única: **Inter** (`font-sans`, `font-display`, `font-rounded` apuntan a 
 | `type-caption1` | 12 px | Etiquetas técnicas (contadores, unidades) |
 | `type-caption2` | 12 px | Solo la etiqueta de la barra de pestañas |
 
-Cifras protagonistas: `type-figure` o `font-rounded font-bold leading-none tracking-tight tabular-nums`, 56–72 px en la app, hasta `clamp(…, 180px)` en la landing. Unidades al lado en `type-title3 text-muted-foreground`. Decimales en formato español (`toLocaleString("es-ES")` → `49,6`). **Una sola cifra protagonista por bloque**: si hay dos, la segunda baja de tamaño o de color.
+Cifras protagonistas: `type-figure` / `font-figure` (Big Shoulders 800) con `tabular-nums`, 56–72 px en la app, hasta `clamp(…, 180px)` en la landing. Unidades al lado en `type-title3 text-muted-foreground`. Decimales en formato español (`toLocaleString("es-ES")` → `49,6`). **Una sola cifra protagonista por bloque**: si hay dos, la segunda baja de tamaño o de color.
 
 Suelo de la interfaz: **13 px** (`type-footnote`). La única excepción es la etiqueta de la barra de pestañas, a 12 px y siempre con su icono de 22 px al lado. Prohibido `text-[10px]`, `text-[11px]`, `text-xs`.
 

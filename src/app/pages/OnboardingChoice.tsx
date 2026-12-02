@@ -68,9 +68,9 @@ export default function OnboardingChoice() {
             className="mb-8"
           >
             <p className="mb-2 type-footnote font-semibold text-primary">Paso 1 · Empezar</p>
-            <h1 className="type-title1 md:type-large-title">¿Cómo creamos tu plan?</h1>
+            <h1 className="type-title1 md:type-large-title">¿Cómo prefieres empezar?</h1>
             <p className="mt-2 type-body text-muted-foreground">
-              Las dos opciones terminan en tu rutina. Elige la que te resulte más cómoda.
+              Elige cómo quieres preparar tu rutina.
             </p>
           </motion.div>
 
@@ -112,7 +112,7 @@ export default function OnboardingChoice() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.4, delay: 0.08 + i * 0.08 }}
                   whileTap={{ scale: 0.98 }}
-                  className={`group relative flex w-full flex-col overflow-hidden rounded-[22px] bg-card text-left ring-2 transition-[box-shadow] focus-visible:outline-none focus-visible:ring-primary ${active ? "ring-primary/60" : "ring-transparent"}`}
+                  className={`group relative flex w-full flex-col overflow-hidden rounded-card border-2 text-left transition-[background-color,border-color,box-shadow] active:scale-[0.98] active:border-primary active:bg-primary/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${active ? "border-primary bg-primary/[0.08]" : "border-transparent bg-card"}`}
                 >
                   {/* Foto de marca, como las fichas de la landing y del onboarding. */}
                   <div aria-hidden="true" className="relative h-36 w-full overflow-hidden">

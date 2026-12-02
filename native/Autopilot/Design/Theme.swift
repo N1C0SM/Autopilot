@@ -27,27 +27,31 @@ enum Palette {
         #endif
     }
 
-    /// --background (#090909)
-    static let background = dynamic(dark: (0.035, 0.035, 0.035), light: (0.97, 0.97, 0.97))
+    /// --background (#000000 / #FFFFFF)
+    static let background = dynamic(dark: (0, 0, 0), light: (1, 1, 1))
     /// --foreground (#F2F2F2)
     static let foreground = dynamic(dark: (0.949, 0.949, 0.949), light: (0.06, 0.06, 0.07))
-    /// --card (#191919)
-    static let card = dynamic(dark: (0.098, 0.098, 0.098), light: (1, 1, 1))
-    /// --secondary (#141414)
-    static let secondary = dynamic(dark: (0.078, 0.078, 0.078), light: (0.93, 0.93, 0.95))
-    /// --muted-foreground (#858585)
-    static let muted = dynamic(dark: (0.522, 0.522, 0.522), light: (0.42, 0.42, 0.46))
-    /// Dorado de marca (#C6A15B)
-    static let gold = dynamic(dark: (0.776, 0.631, 0.357), light: (0.65, 0.50, 0.22))
+    /// --card (240 5% 8%)
+    static let card = dynamic(dark: (0.076, 0.076, 0.084), light: (1, 1, 1))
+    /// --secondary (240 5% 16%)
+    static let secondary = dynamic(dark: (0.152, 0.152, 0.168), light: (0.93, 0.93, 0.95))
+    /// --muted-foreground (240 4% 67%)
+    static let muted = dynamic(dark: (0.659, 0.659, 0.682), light: (0.42, 0.42, 0.46))
+    /// Dorado de marca; el texto usa una variante oscura con contraste en modo claro.
+    static let gold = dynamic(dark: (0.847, 0.698, 0.369), light: (0.320, 0.237, 0.058))
+    /// Rellenos y superficies mantienen el dorado canónico #D8B25E en ambos modos.
+    static let goldFill = Color(red: 0.847, green: 0.698, blue: 0.369)
     static let destructive = Color(red: 1.0, green: 0.271, blue: 0.227)
     /// --success
     static let success = Color(red: 0.18, green: 0.82, blue: 0.34)
-    /// --border (#292929)
-    static let separator = dynamic(dark: (0.161, 0.161, 0.161), light: (0.88, 0.88, 0.90))
+    /// --border (240 4% 15%)
+    static let separator = dynamic(dark: (0.144, 0.144, 0.156), light: (0.88, 0.88, 0.90))
+    /// Borde de tarjeta translúcido, distinto del separador de listas.
+    static let cardBorder = dynamic(dark: (1, 1, 1, 0.06), light: (0, 0, 0, 0.06))
     /// --accent
-    static let accent = dynamic(dark: (0.161, 0.161, 0.161), light: (0.88, 0.88, 0.90))
-    /// --border (#292929)
-    static let border = dynamic(dark: (0.161, 0.161, 0.161), light: (0.88, 0.88, 0.90))
+    static let accent = dynamic(dark: (0.199, 0.199, 0.220), light: (0.88, 0.88, 0.90))
+    /// --border (240 4% 15%)
+    static let border = dynamic(dark: (0.144, 0.144, 0.156), light: (0.88, 0.88, 0.90))
 
     /// Campo de entrada: más claro que secondary para contrastar sobre card (#2B2B2B en dark).
     /// Resuelve el problema de los campos invisibles en exterior (0.03 de diferencia → 0.09).
@@ -60,9 +64,6 @@ enum Palette {
     static let edge = dynamic(dark: (1, 1, 1, 0.085), light: (1, 1, 1, 0.7))
     /// Sombra difusa bajo las superficies.
     static let shadow = dynamic(dark: (0, 0, 0, 0.55), light: (0.06, 0.06, 0.08, 0.10))
-    /// Extremos del degradado dorado (`--gold-sheen`), con `gold` en el centro.
-    static let goldLight = dynamic(dark: (0.831, 0.722, 0.478), light: (0.704, 0.537, 0.176))
-    static let goldDeep = dynamic(dark: (0.659, 0.529, 0.290), light: (0.482, 0.334, 0.078))
     /// Barra de pestañas flotante (`--chrome-sheen`).
     static let chromeTop = dynamic(dark: (0.123, 0.123, 0.137, 0.92), light: (1, 1, 1, 0.94))
     static let chromeBottom = dynamic(dark: (0.078, 0.078, 0.078, 0.92), light: (0.958, 0.958, 0.962, 0.94))
@@ -84,19 +85,17 @@ struct SurfaceBackground<S: InsettableShape>: View {
                     ], startPoint: .top, endPoint: .bottom))
                 }
             }
-            .overlay(shape.strokeBorder(LinearGradient(colors: [Palette.edge, Palette.edge.opacity(0)], startPoint: .top, endPoint: .center), lineWidth: 1))
+            .overlay(shape.strokeBorder(Palette.cardBorder, lineWidth: 1))
             .shadow(color: Palette.shadow, radius: 14, y: 8)
     }
 }
 
-/// Relleno dorado con relieve (`.btn-gold` en la web): degradado del dorado, filo de luz y halo.
+/// Relleno dorado sólido (`.btn-gold` en la web).
 struct GoldFill<S: InsettableShape>: View {
     let shape: S
 
     var body: some View {
-        shape.fill(LinearGradient(colors: [Palette.goldLight, Palette.gold, Palette.goldDeep], startPoint: .top, endPoint: .bottom))
-            .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0)], startPoint: .top, endPoint: .center), lineWidth: 1))
-            .shadow(color: Palette.gold.opacity(0.32), radius: 10, y: 6)
+        shape.fill(Palette.goldFill)
     }
 }
 
@@ -178,8 +177,8 @@ extension Font {
     static let apSubhead = inter(size: 15, relativeTo: .subheadline)
     static let apFootnote = inter(size: 13, relativeTo: .footnote)
     static let apCaption = inter(size: 12, relativeTo: .caption2)
-    static let apFigure = inter(size: 34, weight: .bold, relativeTo: .largeTitle).monospacedDigit()
-    static let apFigureSmall = inter(size: 28, weight: .bold, relativeTo: .title).monospacedDigit()
+    static let apFigure = figure(size: 34, relativeTo: .largeTitle)
+    static let apFigureSmall = figure(size: 28, relativeTo: .title)
 }
 
 /// Tarjeta del sistema: sin borde, 22 pt, con la profundidad de `.surface`.
@@ -265,6 +264,8 @@ struct PillField: View {
     var secure = false
     var contentType: TextContentTypeCompat = .none
     var icon: String? = nil
+    var textFont: Font = .apBody
+    var isFocused = false
     @State private var reveal = false
 
     var body: some View {
@@ -284,7 +285,7 @@ struct PillField: View {
                 }
             }
             .textFieldStyle(.plain)
-            .font(.apBody)
+            .font(textFont)
             .textContentTypeCompat(contentType)
             .accessibilityLabel(label)
             if secure {
@@ -303,6 +304,9 @@ struct PillField: View {
         .padding(.trailing, secure ? 6 : 20)
         .frame(minHeight: icon == nil ? 52 : 56)
         .background(Palette.secondary, in: Capsule())
+        .overlay {
+            Capsule().strokeBorder(isFocused ? Palette.gold.opacity(0.7) : .clear, lineWidth: 1)
+        }
     }
 }
 

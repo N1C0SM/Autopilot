@@ -5,6 +5,8 @@ import Supabase
 struct LoginView: View {
     /// Alta dentro de la app (cuestionario y cuenta al final); nil al añadir otra cuenta.
     var onCreateAccount: (() -> Void)?
+    /// Volver a la bienvenida cuando el acceso se abrió desde ella.
+    var onBack: (() -> Void)?
     @EnvironmentObject private var session: SessionModel
     @EnvironmentObject private var accounts: AccountStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -22,6 +24,19 @@ struct LoginView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 28) {
+                if let onBack {
+                    HStack {
+                        Button { Haptics.tap(); onBack() } label: {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 20, weight: .semibold))
+                                .frame(width: 44, height: 44)
+                        }
+                        .foregroundStyle(Palette.gold)
+                        .accessibilityLabel("Atrás")
+                        Spacer()
+                    }
+                    .padding(.top, 8)
+                }
                 VStack(spacing: 14) {
                     // Logo: el icono de la app y AUTOPILOT debajo (igual que `AuthAppMark` en la web)
                     VStack(spacing: 14) {
@@ -43,14 +58,14 @@ struct LoginView: View {
                         .foregroundStyle(Palette.muted)
                         .multilineTextAlignment(.center)
                 }
-                .padding(.top, 40)
+                .padding(.top, onBack == nil ? 40 : 8)
 
                 VStack(spacing: 12) {
-                    PillField(label: "Usuario o correo", text: $identifier, contentType: .username, icon: "envelope")
+                    PillField(label: "Usuario o correo", text: $identifier, contentType: .username, icon: "envelope", isFocused: focus == .identifier)
                         .focused($focus, equals: .identifier)
                         .submitLabel(.next)
                         .onSubmit { focus = .password }
-                    PillField(label: "Contraseña", text: $password, secure: true, contentType: .password, icon: "lock")
+                    PillField(label: "Contraseña", text: $password, secure: true, contentType: .password, icon: "lock", isFocused: focus == .password)
                         .focused($focus, equals: .password)
                         .submitLabel(.go)
                         .onSubmit { Task { await submit() } }

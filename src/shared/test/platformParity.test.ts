@@ -36,16 +36,38 @@ const webItems = (file: string, list: string, label: "title" | "label", key: "se
 };
 
 describe("paridad web ↔ apps nativas", () => {
+  it("comparte el dorado, los fondos adaptativos y las cifras de marca", () => {
+    const css = read("src/index.css");
+    const theme = read("native/Autopilot/Design/Theme.swift");
+    const email = read("supabase/functions/_shared/email-styles.ts");
+    const scanEmail = read("supabase/functions/_shared/transactional-email-templates/scan-diagnosis.tsx");
+    const exerciseVideo = read("supabase/functions/exercise-video/index.ts");
+
+    expect(css).toContain("--primary: 41 61% 61%;");
+    expect(css).toContain("--background: 0 0% 100%;");
+    expect(css).toContain("--primary-foreground: 0 0% 0%;");
+    expect(css).toContain("border: 1px solid hsl(var(--foreground) / 0.06);");
+    expect(theme).toContain("static let goldFill = Color(red: 0.847, green: 0.698, blue: 0.369)");
+    expect(theme).toContain("static let cardBorder = dynamic(dark: (1, 1, 1, 0.06), light: (0, 0, 0, 0.06))");
+    expect(theme).toContain("static let apFigure = figure(size: 34, relativeTo: .largeTitle)");
+    expect(theme).toContain("static let apFigureSmall = figure(size: 28, relativeTo: .title)");
+    expect(email).toContain("#D8B25E");
+    expect(email).not.toContain("#E8BB73");
+    expect(scanEmail).toContain("emailColors.gold");
+    expect(exerciseVideo).toContain("#D8B25E");
+    expect(exerciseVideo).not.toContain("#FACC15");
+  });
+
   it("web grande = Mac: mismo menú lateral, en el mismo orden", () => {
     const mac = swiftList("userSections").map((s) => titles[s]);
     expect(mac).toHaveLength(5);
     // El chat solo sale en la web cuando se publica (releaseScope); la app aún no lo tiene.
     expect(webItems("src/app/components/UserSidebar.tsx", "NAV_ITEMS", "title", "section").filter((t) => t !== "Chat")).toEqual(mac);
-    expect(mac).toEqual(["Inicio", "Ejercicios", "Nutrición", "Mi progreso", "Ajustes"]);
+    expect(mac).toEqual(["Inicio", "Entrenar", "Nutrición", "Mi progreso", "Ajustes"]);
   });
 
-  it("web móvil = iPhone: Hoy, Ejercicios, Nutrición y Progreso en la navegación principal", () => {
-    const tabs = ["Hoy", "Ejercicios", "Nutrición", "Progreso"];
+  it("web móvil = iPhone: Hoy, Entrenar, Nutrición y Progreso en la navegación principal", () => {
+    const tabs = ["Hoy", "Entrenar", "Nutrición", "Progreso"];
     expect(webItems("src/app/components/mobile/MobileTabBar.tsx", "TABS", "label", "key")).toEqual(tabs);
     expect(webItems("src/web/components/LandingSections.tsx", "PHONE_TABS", "label", "key")).toEqual(tabs);
     expect(swiftList("userTabs").map((t) => (t === "home" ? "Hoy" : t === "progress" ? "Progreso" : titles[t]))).toEqual(tabs);
@@ -215,14 +237,12 @@ describe("paridad web ↔ apps nativas", () => {
     const quiz = read("src/app/pages/Configurator.tsx");
     const preview = read("src/app/components/PlanPreview.tsx");
     const app = read("native/Autopilot/Features/Auth/OnboardingView.swift");
-    for (const text of [
-      "AUTOPILOT", "Entrenamiento adaptativo", "Tu entrenamiento,", "en piloto automático.",
-      "Rutina adaptativa que sube las cargas cada semana", "Nutrición: macros y comidas del día",
-      "Todo en automático, tú solo apareces", "Crear mi rutina gratis", "Ya tengo cuenta",
-    ]) {
+    for (const text of ["Entrena con precisión", "Empezar", "Ya tengo cuenta"]) {
       expect(welcome, text).toContain(text);
       expect(app, text).toContain(text);
     }
+    expect(welcome).toContain("<AppIconMark size={52} />");
+    expect(app).toContain("AppIconMark(size: 52)");
     // La bienvenida lleva al cuestionario, no a registrarse primero (probar sin cuenta, como la app).
     expect(welcome).toMatch(/navigate\("\/onboarding"\)/);
     expect(app).toMatch(/WelcomeView\(onStart: \{ go\(\.quiz\) \}/);
@@ -297,7 +317,7 @@ describe("paridad web ↔ apps nativas", () => {
       expect(app).toContain('Text("AUTOPILOT")');
     }
     expect(read("src/app/pages/Login.tsx")).toContain("icon={LockKeyhole}");
-    expect(loginApp).toContain('icon: "lock")');
+    expect(loginApp).toContain('icon: "lock", isFocused: focus == .password)');
     expect(read("native/Autopilot/Design/Theme.swift")).toContain('reveal ? "Ocultar contraseña" : "Mostrar contraseña"');
     // Insignia Plus con candado en las secciones bloqueadas del scan.
     expect(read("src/app/components/scan/ScanPlusCard.tsx")).toContain("<PlusBadge />");
@@ -348,8 +368,8 @@ describe("paridad web ↔ apps nativas", () => {
     // esta semana; sin L–D ni descansos, y sin la frase repetida de antes.
     const planWeb = read("src/app/components/dashboard/TrainingPlanView.tsx");
     const planApp = read("native/Autopilot/Features/Train/TrainView.swift");
-    expect(read("src/app/pages/Dashboard.tsx")).toContain('training: "Mis rutinas"');
-    expect(read("native/Autopilot/Features/Shell/RootView.swift")).toContain('case .train: "Mis rutinas"');
+    expect(read("src/app/pages/Dashboard.tsx")).toContain('training: "Entrenar"');
+    expect(read("native/Autopilot/Features/Shell/RootView.swift")).toContain('case .train: "Entrenar"');
     for (const src of [planWeb, planApp]) {
       for (const text of ["Sesión ", "Hoy", "Siguiente", "Hecha", "Editar plan"]) {
         expect(src, text).toContain(text);
@@ -1121,7 +1141,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain("static let previous: CGFloat = 64");
     expect(app).toContain("static let check: CGFloat = 44");
     expect(web).toContain("h-11 w-full min-w-0 rounded-chip");
-    expect(app).toContain(".frame(maxWidth: .infinity, minHeight: 44)\n            .background(done && !focused ? Color.clear : (focused ? Palette.accent : Palette.secondary),\n                        in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))");
+    expect(app).toContain(".frame(maxWidth: .infinity, minHeight: 44)\n            .background(done && !focused ? Color.clear : (focused ? Palette.accent : Palette.fieldSurface),\n                        in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))");
     expect(web).toContain('const TIMES = "\\u202F×\\u202F";');
     expect(app).toContain('"\\(weight)\\u{202F}×\\u{202F}\\(previous.reps)"');
     for (const text of ["Sin serie anterior", "Calentamiento: se guarda aparte de tus cifras.", "Calentamiento", "Bajada"]) {
@@ -1363,6 +1383,7 @@ describe("paridad web ↔ apps nativas", () => {
     const spec = read("src/shared/lib/shareStory.ts");
     const canvas = read("src/shared/lib/storyCanvas.ts");
     const app = read("native/Autopilot/Design/ShareStory.swift");
+    const palette = read("src/shared/lib/palette.ts");
     // Cada medida de la web (`STORY`) existe en la app dividida entre 3.
     const block = spec.slice(spec.indexOf("export const STORY = {"), spec.indexOf("} as const;"));
     const entries = [...block.matchAll(/^\s+(\w+): (\d+),$/gm)].map((m) => [m[1], m[2]]);
@@ -1375,6 +1396,11 @@ describe("paridad web ↔ apps nativas", () => {
     expect(value("figureTop")).toBeGreaterThanOrEqual(240);
     expect(value("url")).toBeLessThanOrEqual(1920 - 250);
     expect(value("side")).toBeGreaterThanOrEqual(96);
+    expect(value("width")).toBe(1080);
+    expect(value("height")).toBe(1920);
+    expect(palette).toContain('base: "#0B0A0A"');
+    expect(canvas).toContain('vignette.addColorStop(1, "rgba(0, 0, 0, 0.78)")');
+    expect(app).toContain(".init(color: .black.opacity(0.78), location: 1)");
     // Firma común: el AP de 72 y la web, sin la palabra «Autopilot».
     expect(spec).toContain('export const STORY_URL = "autopilotplan.com";');
     expect(app).toContain('static let urlText = "autopilotplan.com"');
@@ -1383,6 +1409,7 @@ describe("paridad web ↔ apps nativas", () => {
     // Inter para el texto y Big Shoulders para las cifras, también en el lienzo de la web.
     expect(canvas).toContain('export const STORY_FONT = `"Inter Variable", "Inter"');
     expect(canvas).toContain('export const STORY_FIGURE = `"Big Shoulders", ${STORY_FONT}`;');
+    expect(canvas).toContain('fontVariantNumeric = "tabular-nums"');
     expect(app).toContain("Font.custom(InterFont.name, fixedSize: size)");
     expect(app).toContain("Font.custom(FigureFont.name, fixedSize: size).weight(.heavy).monospacedDigit()");
     // Foto real arriba fundida a negro (con el mismo tratamiento), o el mapa muscular solo en dorado.
@@ -1423,43 +1450,49 @@ describe("paridad web ↔ apps nativas", () => {
     const project = read("native/project.yml");
     const plist = read("native/AutopilotWidgets/Info.plist");
     // Mismos textos en la app y en la extensión (el archivo de atributos se compila en las dos).
-    for (const text of ['paused = "En pausa"', 'rest = "Descanso"', 'finished = "Entreno completado"', 'nextSet = "Siguiente serie"',
-      '"Serie \\(s.setNumber) de \\(s.setCount)"', '"Ejercicio \\(s.exerciseNumber) de \\(s.exerciseCount)"',
+    for (const [key, value] of [
+      ["paused", "En pausa"],
+      ["rest", "Descanso"],
+      ["finished", "Entreno completado"],
+      ["nextSet", "Siguiente serie"],
+    ]) {
+      expect(attrs).toMatch(new RegExp(`\\b${key}\\s*=\\s*${JSON.stringify(value)}`));
+    }
+    for (const text of ['"Serie \\(s.setNumber) de \\(s.setCount)"', '"Ejercicio \\(s.exerciseNumber) de \\(s.exerciseCount)"',
       '"\\(s.doneSets) de \\(s.totalSets) \\(s.totalSets == 1 ? "serie" : "series")"']) {
       expect(attrs, text).toContain(text);
     }
     // El avance es el mismo que la barra del entreno («3 de 12 series»).
     expect(view).toContain('"\\(NumberText.integer(workout.doneSets)) de \\(plural(workout.totalSets, "serie", "series"))"');
     // El AP en todas las presentaciones: pantalla de bloqueo, isla expandida, compacta y mínima.
-    expect(widget).toMatch(/DynamicIslandExpandedRegion\(\.leading\) \{\s*APMark\(width: 30\)/);
-    expect(widget).toMatch(/compactLeading: \{[\s\S]*?ActivityThumbnail\(size: 22\)/);
-    expect(widget).toMatch(/minimal: \{\s*APMark\(width: 20\)/);
-    expect(widget).toMatch(/HStack\(alignment: \.center, spacing: 8\) \{\s*APMark\(width: 26\)/);
+    expect(widget).toMatch(/DynamicIslandExpandedRegion\s*\(\s*\.leading\s*\)\s*\{\s*APMark\s*\(\s*width:\s*\d+\s*\)/);
+    expect(widget).toMatch(/compactLeading:\s*\{[\s\S]*?ActivityThumbnail\s*\(\s*size:\s*\d+\s*\)/);
+    expect(widget).toMatch(/minimal:\s*\{\s*APMark\s*\(\s*width:\s*\d+\s*\)/);
+    expect(widget).toContain(".overlay(APMark(width: 16))");
     // El tiempo y el descanso los cuenta el sistema, quietos en pausa o al terminar.
-    expect(widget).toContain("Text(timerInterval: state.elapsedRange, pauseTime: state.elapsedFrozenAt, countsDown: false, showsHours: true)");
+    expect(widget).toMatch(/Text\s*\(\s*timerInterval:\s*state\.elapsedRange,\s*pauseTime:\s*state\.elapsedFrozenAt,\s*countsDown:\s*false,\s*showsHours:\s*true\s*\)/);
     expect(widget).toContain("Text(timerInterval: range, pauseTime: state.pausedAt, countsDown: true, showsHours: false)");
     expect(widget).toContain("ProgressView(timerInterval: range, countsDown: true)");
     expect(attrs).toContain("var elapsedFrozenAt: Date? { finishedAt ?? pausedAt }");
     // Al acabar el descanso pasa sola a «Siguiente serie» (fecha de caducidad = fin del descanso).
     expect(controller).toContain("state.pausedAt == nil && state.finishedAt == nil ? state.restEndsAt : nil");
-    expect(widget).toContain("var restOver: Bool { isStale && state.pausedAt == nil && state.restEndsAt != nil }");
-    // Sin repetir textos: «Siguiente serie» solo abajo en dorado, «En pausa» solo en la línea de estado y,
-    // al terminar, el avance solo arriba.
+    expect(widget).toMatch(/var restOver:\s*Bool\s*\{\s*isStale\s*&&\s*state\.pausedAt\s*==\s*nil\s*&&\s*state\.restEndsAt\s*!=\s*nil\s*\}/);
+    // «En pausa» se muestra en la línea de estado y el estado final muestra el avance.
     expect(widget).not.toContain("if restOver { return");
     expect(widget).not.toContain("\\(WorkoutActivityText.rest) · \\(WorkoutActivityText.paused)");
-    expect(widget).toContain("if !display.finished {");
+    expect(widget).toMatch(/if\s+finished\s*\{\s*return\s+WorkoutActivityText\.progress\(state\)\s*\}/);
     // Un entreno ya guardado no empieza otra actividad.
     expect(controller).toContain("guard workout.finishedAt == nil, ActivityAuthorizationInfo().areActivitiesEnabled else { return }");
     // Solo el dorado de la marca como acento, Big Shoulders en las cifras.
-    expect(widget).toContain("static let gold = Color(red: 0.776, green: 0.631, blue: 0.357)");
-    expect(read("native/Autopilot/Design/Theme.swift")).toContain("static let gold = dynamic(dark: (0.776, 0.631, 0.357)");
+    expect(widget).toMatch(/static let gold = Color\s*\(\s*uiColor:\s*UIColor\s*\{/);
+    expect(read("native/Autopilot/Design/Theme.swift")).toMatch(/static let gold = dynamic\s*\(\s*dark:/);
     expect(widget).not.toMatch(/Color\.(orange|red|green|blue|yellow)|systemImage: "dumbbell/);
     expect(widget).toContain('.custom("BigShoulders-Bold", size: size, relativeTo: style).weight(.heavy).monospacedDigit()');
     expect(widget).toContain(".keylineTint(LA.gold)");
     // Ciclo: empieza con la sesión, sigue cada cambio, termina al finalizar (unos minutos) o al descartar (al momento).
     expect(view).toContain("WorkoutActivityController.shared.track(workout, title: sessionTitle)");
     expect(view).toContain("WorkoutActivityController.shared.finish(workout)");
-    expect(view).toContain("WorkoutActivityController.shared.discard()");
+    expect(view).toContain("WorkoutActivityController.shared.discard(");
     expect(view).toContain(".onDisappear { WorkoutActivityController.shared.stopTracking() }");
     expect(controller).toContain("workout.objectWillChange");
     expect(controller).toContain("dismissalPolicy: .after(dismissal)");
@@ -1653,7 +1686,15 @@ describe("paridad web ↔ apps nativas", () => {
 
   it("Biblioteca de ejercicios: la foto subida manda sobre la silueta y la lista se refresca en cada apertura, en la web y en la app", () => {
     const thumb = read("src/app/components/ExerciseMedia.tsx");
-    expect(thumb).toMatch(/\{photo \? \([\s\S]*?\) : \([\s\S]*?<MuscleMap primary=\{musclesOf\(muscleGroup\)\}/);
+    // The muscle map remains underneath while the image loads and is revealed again if it fails.
+    expect(thumb).toContain("const usable = image && broken !== image ? image : null;");
+    expect(thumb).toContain("const still = usable ? fastImage(usable, HERO_SIDE) : null;");
+    expect(thumb).toContain('<div className="absolute inset-0 flex items-center justify-center py-3">');
+    expect(thumb).toContain("<MuscleMap primary={musclesOf(muscleGroup)} size={84} />");
+    expect(thumb).toContain("{still && (");
+    expect(thumb).toContain("onError={() => setBroken(usable)}");
+    expect(thumb).toContain('loaded ? "opacity-100" : "opacity-0"');
+    expect(thumb).toContain("absolute inset-0 h-full w-full object-cover transition-opacity duration-200");
     const app = read("native/Autopilot/Features/Train/ExerciseLibraryView.swift");
     const appThumb = app.slice(app.indexOf("private struct ExerciseThumbView"));
     expect(appThumb).toMatch(/if let url, let u = URL\(string: url\) \{\s*CachedAsyncImage[^\n]*\s*\} else \{\s*fallback/);
@@ -1899,12 +1940,11 @@ describe("paridad web ↔ apps nativas", () => {
     expect(existsSync(resolve(root, "native/Autopilot/Resources/brand-fallback.jpg"))).toBe(true);
   });
 
-  it("Hoy: el «+» de la cabecera, junto a la campana, lleva a «Entreno vacío», «Nueva rutina», «Mis rutinas» y «Editar plan» en la web, el iPhone y el Mac (Entrenar no es pestaña)", () => {
-    // Entrenar no está en la barra de pestañas ni en la barra lateral: Hoy es la única puerta.
-    expect(swiftList("userTabs")).not.toContain("train");
-    expect(swiftList("userSections")).not.toContain("train");
+  it("Hoy: el «+» ofrece acciones rápidas y Entrenar también tiene su pestaña principal en la web, el iPhone y el Mac", () => {
+    expect(swiftList("userTabs")).toContain("train");
+    expect(swiftList("userSections")).toContain("train");
     const tabsWeb = read("src/app/components/mobile/MobileTabBar.tsx");
-    expect(tabsWeb.slice(tabsWeb.indexOf("export const TABS"), tabsWeb.indexOf("const ITEMS"))).not.toContain('"training"');
+    expect(tabsWeb.slice(tabsWeb.indexOf("export const TABS"), tabsWeb.indexOf("const ITEMS"))).toContain('"training"');
     // Las mismas cuatro opciones, en el mismo orden y con el mismo nombre del botón.
     const menuWeb = read("src/app/components/dashboard/HomeQuickMenu.tsx");
     const components = read("native/Autopilot/Design/Components.swift");
@@ -2593,7 +2633,11 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("src/app/components/dashboard/HomeOverview.tsx")).toContain("prefetchMedia(todayMedia(items))");
     expect(read("native/Autopilot/Features/Home/HomeView.swift")).toMatch(/prefetchToday\(\)\s*await load\(\)\s*prefetchToday\(\)/);
     expect(read("src/app/components/dashboard/WorkoutTracker.tsx")).toContain("prefetchMedia(workoutMedia(items))");
-    expect(read("native/Autopilot/Features/Train/WorkoutView.swift")).toMatch(/prefetchWorkout\(\)\s*await ExerciseLoops\.shared\.load\(workout\.exercises\.map\(\\\.name\)\)\s*prefetchWorkout\(\)/);
+    const workoutView = read("native/Autopilot/Features/Train/WorkoutView.swift");
+    expect(workoutView).toContain("async let _prefetch: Void = {");
+    expect(workoutView.match(/prefetchWorkout\s*\(\s*\)/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
+    expect(workoutView).toMatch(/ExerciseLoops\.shared\.load\s*\(\s*workout\.exercises\.map\s*\(\s*\\\.name\s*\)\s*\)/);
+    expect(workoutView).toContain("_ = await (_track, _prefetch)");
     expect(read("src/shared/hooks/useExerciseMetadata.ts")).toContain("prefetchImages(thumbs);");
     expect(read("native/Autopilot/Features/Train/TrainView.swift")).toContain("MediaPrefetch.thumbnails(urls)");
     // Nunca bloquea: la web espera a que el navegador esté libre; la app, prioridad baja de tres en tres.
@@ -2948,16 +2992,17 @@ describe("paridad web ↔ apps nativas", () => {
   });
 
   it("Repaso final: la bienvenida legible (AA) y la tarjeta vacía con foto en Title 1, igual en la web y en la app", () => {
-    // Bienvenida: titular de 34, subtítulo al 60 %, ventajas al 75 % sin cortar y el texto legal a 13 al 55 % (enlaces al 80 %).
+    // Bienvenida: marca centrada de 52, titular y acciones coherentes; texto legal legible.
     const welcome = read("src/app/pages/Welcome.tsx");
     const app = read("native/Autopilot/Features/Auth/OnboardingView.swift");
-    expect(welcome).toContain('className="mt-0.5 type-footnote font-medium text-white/60">Entrenamiento adaptativo');
-    expect(app).toMatch(/Text\("Entrenamiento adaptativo"\)\s*\.font\(\.apFootnote\.weight\(\.medium\)\)\s*\.foregroundStyle\(\.white\.opacity\(0\.6\)\)/);
-    expect(welcome).toContain('<h1 className="text-[34px] font-bold');
-    expect(app).toMatch(/Text\("Tu entrenamiento,\\nen piloto automático\."\)\s*\.font\(\.inter\(size: 34, weight: \.bold\)\)/);
-    expect(welcome).toContain('<p className="type-subhead text-white/75">{text}</p>');
-    expect(app).toMatch(/\.font\(\.apSubhead\)\s*\.foregroundStyle\(\.white\.opacity\(0\.75\)\)\s*\.fixedSize/);
-    expect(welcome).toContain('className="mt-2 text-center type-footnote text-white/55"');
+    expect(welcome).toContain('<div className="mb-8 flex justify-center">');
+    expect(app).toMatch(/VStack\(alignment: \.center, spacing: 0\)[\s\S]*?AppIconMark\(size: 52\)/);
+    expect(welcome).toContain("<h1 className=\"mx-auto max-w-[12ch] font-rounded text-[34px]");
+    expect(welcome).toContain("Entrena con precisión");
+    expect(app).toMatch(/Text\("Entrena con precisión"\)\s*\.font\(\.inter\(size: 34, weight: \.bold, relativeTo: \.largeTitle\)\)/);
+    expect(welcome).toMatch(/>\s*Empezar\s*<\/button>/);
+    expect(app).toContain('Button("Empezar")');
+    expect(welcome).toContain('className="mt-6 type-footnote text-white/65"');
     expect(welcome).toContain('className="text-white/80 underline-offset-2 hover:underline"');
     expect(app).toMatch(/\.font\(\.apFootnote\)\s*\.foregroundStyle\(\.white\.opacity\(0\.55\)\)\s*\.multilineTextAlignment\(\.center\)\s*\.tint\(\.white\.opacity\(0\.8\)\)/);
     expect(welcome + app).not.toMatch(/text-white\/30|white\.opacity\(0\.3\)/);

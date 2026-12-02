@@ -81,6 +81,8 @@ describe("verificación por código completo", () => {
     renderPage();
     expect(screen.getByText("ana@example.test")).toBeInTheDocument();
     expect(screen.getByLabelText("Código de verificación")).toBeInTheDocument();
+    expect(document.querySelectorAll(".font-figure")).toHaveLength(8);
+    expect(document.querySelector(".font-figure")).toHaveClass("tabular-nums");
   });
 
   it("deja solo los 8 dígitos al pegar con espacios o guiones", () => {

@@ -261,6 +261,7 @@ describe("dashboard home overview", () => {
     expect(within(kcal).getByText("2.230")).toHaveClass("type-figure");
     expect(within(figures).getByRole("button", { name: "Proteína: 150 g al día" })).toBeVisible();
     const sessions = within(figures).getByRole("button", { name: "Sesiones: 1 de 3 esta semana" });
+    expect(sessions.querySelector("svg circle")).not.toBeNull();
     fireEvent.click(kcal);
     expect(onNavigate).toHaveBeenLastCalledWith("nutrition");
     fireEvent.click(sessions);

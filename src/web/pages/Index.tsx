@@ -1,6 +1,6 @@
 import { AppLink } from "@/shared/ui/AppLink";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Button } from "@/shared/components/ui/button";
 import PublicLayout from "@/web/components/PublicLayout";
@@ -9,10 +9,12 @@ import { type PlanKey } from "@/shared/config/tiers";
 import { usePlanAvailability } from "@/shared/lib/planCatalog";
 import { LANDING_META, landingDescription, landingFaqs } from "@/shared/lib/publicCopy";
 import { LandingFaq } from "@/web/components/LandingSections";
-import { RefHero, RefPlans, RefFinal } from "@/web/components/LandingReference";
+import { RefHero, RefPlans, RefFounder, RefFinal } from "@/web/components/LandingReference";
 import LandingFeatures from "@/web/components/LandingFeatures";
 import { hapticTap } from "@/shared/lib/native";
+import { Spinner } from "@/shared/components/ui/spinner";
 
+const ProductPreview = lazy(() => import("@/web/components/ProductPreview"));
 
 const legacySections: Record<string, string> = {
   "#pricing": "/planes", "#planes": "/planes", "#ver-app": "/como-funciona#demo",
@@ -24,12 +26,7 @@ export default function Index() {
   const navigate = useNavigate();
   const pricingRef = useRef<HTMLElement>(null);
   const plans = usePlanAvailability();
-  const publicPlans = {
-    ...plans,
-    coach: false,
-    paidNames: plans.plus ? plans.plusName : "",
-    plans: plans.plans.filter((plan) => plan.key !== "full"),
-  };
+  const publicPlans = plans;
   const faqs = landingFaqs(publicPlans);
   const destination = legacySections[hash];
   useEffect(() => { if (!destination) track("landing_view"); }, [destination]);
@@ -93,7 +90,14 @@ export default function Index() {
           serviceType: "Tracker de entrenamiento híbrido para gimnasio y calistenia",
           provider: { "@type": "Organization", name: "Autopilot", url: "https://autopilotplan.com/" },
           areaServed: { "@type": "Country", name: "España" },
-          offers: publicPlans.plans.map((p) => ({ "@type": "Offer", name: p.name, price: String(p.price), priceCurrency: "EUR", url: "https://autopilotplan.com/planes" })),
+          offers: publicPlans.plans.map((p) => ({
+            "@type": "Offer",
+            name: p.name,
+            price: String(p.price),
+            priceCurrency: "EUR",
+            availability: p.accepting ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+            url: "https://autopilotplan.com/planes",
+          })),
         })}</script>
 <script type="application/ld+json">{JSON.stringify({
           "@context": "https://schema.org",
@@ -117,8 +121,14 @@ export default function Index() {
         })}</script>
     </Helmet>
     <RefHero ctaRef={heroCtaRef} />
+    <div id="demo" className="scroll-mt-20">
+      <Suspense fallback={<div className="flex min-h-[32rem] items-center justify-center"><Spinner size="lg" label="Cargando demo" /></div>}>
+        <ProductPreview onPlans={() => navigate("/planes")} onFree={() => navigate("/onboarding")} />
+      </Suspense>
+    </div>
     {/* Muestras de producto con datos de ejemplo, sin acceso a cuentas reales. */}
     <LandingFeatures />
+    <RefFounder />
     <RefPlans onSelect={selectPlan} innerRef={pricingRef} />
     <div id="faq" className="scroll-mt-20"><LandingFaq faqs={faqs.slice(0, 3)} /></div>
     <RefFinal innerRef={finalCtaRef} />

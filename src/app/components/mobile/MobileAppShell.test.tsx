@@ -21,12 +21,19 @@ const shell = (active: MobileTab, onChange = vi.fn()) => (
 );
 
 describe("MobileAppShell", () => {
-  it("shows Home, Exercises, Nutrition, and Progress in the mobile web navigation, like the iPhone", () => {
+  it("shows Today, Train, Nutrition, and Progress in the mobile web navigation, like the iPhone", () => {
     render(shell("home"));
     const navigation = screen.getByRole("navigation", { name: "Navegación principal" });
     expect(within(navigation).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
-      "Hoy", "Ejercicios", "Nutrición", "Progreso",
+      "Hoy", "Entrenar", "Nutrición", "Progreso",
     ]);
+  });
+
+  it("opens the training section from the Entrenar tab", () => {
+    const onChange = vi.fn();
+    render(shell("home", onChange));
+    fireEvent.click(screen.getByRole("button", { name: "Entrenar" }));
+    expect(onChange).toHaveBeenCalledWith("training");
   });
 
   it("anima la entrada de una pantalla empujada", () => {

@@ -2,10 +2,7 @@ import { Home, Dumbbell, Apple, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PhoneAppBar, PhoneFrame, PhoneHome, PhoneTabBar } from "@/web/components/PublicPhone";
 import { usePlanAvailability } from "@/shared/lib/planCatalog";
-import { MASK_OPAQUE } from "@/shared/lib/palette";
 import { supabase } from "@/shared/integrations/supabase/client";
-
-const FADE = `linear-gradient(to bottom, ${MASK_OPAQUE} 55%, transparent 100%)`;
 
 /** Founder photo, or their initial when it is missing or fails to load. */
 function OwnerAvatar({ photo, initial }: { photo: string | null; initial: string }) {
@@ -14,8 +11,8 @@ function OwnerAvatar({ photo, initial }: { photo: string | null; initial: string
 }
 
 /**
- * Static picture of the app's "Hoy" screen for the landing hero. The phone rises from the
- * section edge and fades out. Name and photo come from Ajustes (get_founder_public), the
+ * Static picture of the app's "Hoy" screen for the landing hero. Name and photo come from
+ * Ajustes (get_founder_public), the
  * same source the interactive demo uses, so both mockups always show the same identity.
  */
 export default function PublicHeroPhone() {
@@ -34,19 +31,15 @@ export default function PublicHeroPhone() {
   const ownerInitial = ownerFirst.charAt(0).toUpperCase();
 
   return (
-    <div
-      role="img"
-      aria-label="Pantalla de Autopilot con el entrenamiento del día"
-      style={{ WebkitMaskImage: FADE, maskImage: FADE }}
-      className="relative mx-auto h-[31rem] w-full max-w-[22rem] overflow-hidden select-none"
-    >
+    <div role="img" aria-label="Pantalla de Autopilot con el entrenamiento del día" className="relative mx-auto w-full max-w-[22rem] select-none">
       <PhoneFrame screenClassName="h-[44rem]">
         <PhoneAppBar avatar={<OwnerAvatar photo={owner.photo} initial={ownerInitial} />} />
         <div className="flex-1 overflow-hidden px-4 pb-24 pt-3">
-          <PhoneHome plans={plans} />
+          <PhoneHome plans={plans} compact />
         </div>
-        <PhoneTabBar tabs={[{ key: "home", label: "Hoy", icon: Home }, { key: "training", label: "Entrenar", icon: Dumbbell }, { key: "nutrition", label: "Nutrición", icon: Apple }, { key: "progress", label: "Progreso", icon: Sparkles }]} active="home" onSelect={() => undefined} />
+        <PhoneTabBar tabs={[{ key: "home", label: "Hoy", icon: Home }, { key: "training", label: "Entrenar", icon: Dumbbell }, { key: "nutrition", label: "Nutrición", icon: Apple }, { key: "progress", label: "Progreso", icon: Sparkles }]} active="home" onSelect={() => undefined} disabled />
       </PhoneFrame>
+      <p className="mt-3 text-center type-footnote text-muted-foreground">Vista de ejemplo · datos de entrenamiento simulados</p>
     </div>
   );
 }

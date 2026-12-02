@@ -5,7 +5,7 @@ Antes de escribir una pieza nueva, busca aquí. Si no encaja, amplía el compone
 ## Base (`src/shared/components/ui`)
 
 - **`Button`** — `variant="hero"` / por defecto = acción principal dorada; `tinted` = secundaria dorada suave; `secondary` = gris; `plain` = solo texto dorado. `size="lg"` y `md` son píldora. Una sola acción dorada por pantalla.
-- **`Surface`** — tarjeta plana `rounded-2xl bg-card`.
+- **`Surface`** — tarjeta `rounded-card bg-card` con borde translúcido del 6 % y profundidad compartida.
 - **`ListGroup` / `ListRow`** — listas tipo Ajustes de iOS: `header`, `footer`, `leading` (miniatura o avatar), `trailing`, `chevron`, `destructive`.
 - **`SectionHeader`** — título de sección (`type-title2/3` en negrita) con acción opcional.
 - **`PageTitle`** — cabecera de pantalla: `eyebrow` opcional en dorado, título `type-large-title`, subtítulo de una línea y acción a la derecha. Toda pantalla de primer nivel la usa; no escribas el `h1` a mano.

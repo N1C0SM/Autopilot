@@ -16,6 +16,7 @@ import { PaymentDot, PlanStatusBadge } from "@/shared/components/ui/status-badge
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { ChipBar } from "@/app/components/admin/AdminOpsParts";
 import { showsPaymentIndicator } from "@/shared/lib/paymentIndicator";
+import { getConsumerPlan } from "@/shared/lib/entitlements";
 
 interface Props {
   users: Profile[];
@@ -43,12 +44,14 @@ const isTraveling = (u: Profile) =>
 // y un punto de pago (solo clientes). Toda la fila abre la ficha.
 const UserRow = ({ user: u, kind, onClick }: { user: Profile; kind: UserKind; onClick: () => void }) => {
   const name = u.name?.trim() || u.email;
+  const consumerPlan = getConsumerPlan(u);
+  const planLabel = consumerPlan === "coach" ? "Coach" : consumerPlan === "plus" ? "Plus" : "Free";
   const meta =
     kind === "admin"
       ? "Administrador"
       : kind === "trainer"
         ? "Entrenador"
-        : `${u.name?.trim() ? `${u.email} · ` : ""}Alta ${new Date(u.created_at).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })}`;
+        : `Acceso ${planLabel} · ${u.name?.trim() ? `${u.email} · ` : ""}Alta ${new Date(u.created_at).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })}`;
 
   return (
     <ListRow

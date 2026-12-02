@@ -18,6 +18,7 @@ const profile = (id: string, email: string, extra: Partial<Profile> = {}): Profi
   plan_status: "plan_ready",
   payment_status: "paid",
   subscription_tier: "training",
+  subscription_status: "active",
   created_at: "2026-03-10T10:00:00Z",
   ...extra,
 });
@@ -57,6 +58,13 @@ describe("UserList", () => {
     const { onSelectUser } = setup();
     fireEvent.click(screen.getByText("Ana Pérez"));
     expect(onSelectUser).toHaveBeenCalledWith(expect.objectContaining({ user_id: "u1" }));
+  });
+
+  it("shows effective subscription access alongside routine readiness", () => {
+    setup();
+    expect(screen.getAllByText(/Acceso Plus/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Plan listo").length).toBeGreaterThan(0);
+    expect(screen.getByLabelText("Pagado")).toBeInTheDocument();
   });
 
   it("filters by status with the chip bar", () => {

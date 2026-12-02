@@ -1,7 +1,7 @@
 import { Check, Dumbbell } from "lucide-react";
 import { MuscleMap } from "@/app/components/MuscleMap";
 import { usePlanAvailability } from "@/shared/lib/planCatalog";
-import { PublicRestProgressionScreen } from "@/web/components/PublicAppScreen";
+import { PublicProgressScreen, PublicRestProgressionScreen } from "@/web/components/PublicAppScreen";
 
 const hybridExercises = [
   { name: "Dominadas lastradas", modality: "Calistenia", detail: "+20 kg · 4 × 6" },
@@ -36,26 +36,24 @@ const biomechanicsExamples = [
 
 const comparisonRows = [
   {
-    category: "Carga y progresión",
-    hevy: "Libreta en blanco que tienes que rellenar tú",
-    autopilot: "Calcula qué peso levantar hoy para no estancarte",
-    plus: true,
+    category: "Registro",
+    manual: "Anotas peso y repeticiones por tu cuenta",
+    autopilot: "Guarda las series y el historial de cada sesión",
   },
   {
     category: "Disciplinas",
-    hevy: "Diseñado solo para pesas y máquinas tradicionales",
-    autopilot: "Híbrido real: básicos con lastre, anillas y barra en la misma rutina",
+    manual: "Organizas por separado pesas y calistenia",
+    autopilot: "Combina pesas y calistenia en una misma rutina",
+  },
+  {
+    category: "Siguiente sesión",
+    manual: "Revisas lo anterior y decides qué ajustar",
+    autopilot: "Consulta tu historial para preparar la próxima sesión",
   },
   {
     category: "Nutrición",
-    hevy: "Cero (tienes que usar otra app aparte)",
-    autopilot: "Calorías y macros integrados y ajustados a tu gasto",
-    plus: true,
-  },
-  {
-    category: "Enfoque",
-    hevy: "Feed social y distracciones",
-    autopilot: "Sin ruido: entras, registras y progresas",
+    manual: "Anotas tus objetivos por separado",
+    autopilot: "Consulta una estimación de calorías y macros para tu objetivo",
   },
 ] as const;
 
@@ -64,6 +62,7 @@ export default function LandingFeatures() {
   const plusPlan = availability.plus
     ? availability.plans.find((plan) => plan.key === "training")
     : undefined;
+  const progressionAvailable = availability.campaign || !!plusPlan;
 
   return (
     <section id="funciones" aria-label="Funciones del tracker" className="scroll-mt-20">
@@ -73,17 +72,18 @@ export default function LandingFeatures() {
             <h2 id="live-training-title" className="text-[clamp(34px,5vw,54px)] font-bold leading-[1.03] tracking-[-0.04em]">
               Cada serie, con sus datos.
             </h2>
-            <p className="mt-5 max-w-lg type-body text-foreground/75">
-              Consulta RPE o RIR mientras descansas. Al terminar, Autopilot convierte tus registros en una propuesta para la próxima sesión.
+            <p className="mt-5 max-w-lg type-body text-muted-foreground">
+              Consulta RPE o RIR mientras descansas. Tus series quedan en el historial para seguir tu evolución.
+              {progressionAvailable && ` ${availability.campaign ? "La campaña actual" : plusPlan?.name} también puede sugerir una carga o repetición para la próxima sesión, según tus registros.`}
             </p>
           </div>
-          <PublicRestProgressionScreen />
+          {progressionAvailable ? <PublicRestProgressionScreen /> : <PublicProgressScreen />}
         </div>
       </article>
 
       <article aria-labelledby="hybrid-title" className="border-t border-border/50 bg-card/30 px-5 py-20 sm:px-8 sm:py-28">
         <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[390px_1fr] lg:gap-20">
-          <div role="group" aria-label="Ejemplo de rutina híbrida" className="order-2 overflow-hidden rounded-[24px] border border-white/[0.06] bg-card/60 p-4 backdrop-blur-md sm:p-6 lg:order-1">
+          <div role="group" aria-label="Ejemplo de rutina híbrida" className="order-2 overflow-hidden rounded-[24px] border border-border bg-card p-4 sm:p-6 lg:order-1">
             <div className="flex items-center justify-between border-b border-border pb-4">
               <div>
                 <p className="type-footnote text-muted-foreground">Rutina · Torso y pierna</p>
@@ -132,7 +132,7 @@ export default function LandingFeatures() {
           </div>
           <div className="mt-10 grid gap-4 sm:grid-cols-2">
             {biomechanicsExamples.map((example) => (
-              <article key={example.id} aria-labelledby={`${example.id}-title`} className="flex items-center gap-4 rounded-[24px] border border-white/[0.06] bg-card/60 p-4 backdrop-blur-md sm:gap-5 sm:p-5">
+              <article key={example.id} aria-labelledby={`${example.id}-title`} className="flex items-center gap-4 rounded-[24px] border border-border bg-card p-4 sm:gap-5 sm:p-5">
                 <div className="flex h-[132px] w-[92px] shrink-0 items-center justify-center rounded-[18px] bg-background">
                   <MuscleMap primary={[...example.primary]} synergists={[...example.synergists]} size={68} />
                 </div>
@@ -152,14 +152,14 @@ export default function LandingFeatures() {
       <article aria-labelledby="comparison-title" className="border-y border-border/50 px-5 py-20 sm:px-8 sm:py-28">
         <div className="mx-auto max-w-6xl">
           <h2 id="comparison-title" className="max-w-3xl text-[clamp(34px,5vw,54px)] font-bold leading-[1.03] tracking-[-0.04em]">
-            No solo registres. Decide la carga.
+            {progressionAvailable ? "No solo registres. Decide la carga." : "Registra y compara tus sesiones."}
           </h2>
-          <div role="region" aria-label="Comparativa desplazable entre Hevy y Autopilot" tabIndex={0} className="mt-10 overflow-x-auto overscroll-x-contain rounded-[22px] bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
-            <table aria-label="Comparativa entre Hevy y Autopilot" className="min-w-[640px] w-full table-fixed text-left">
+          <div role="region" aria-label="Registro manual y Autopilot" tabIndex={0} className="mt-10 overflow-x-auto overscroll-x-contain rounded-[22px] bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
+            <table aria-label="Registro manual frente a Autopilot" className="min-w-[640px] w-full table-fixed text-left">
               <thead className="bg-secondary/40">
                 <tr>
                   <th scope="col" className="w-[28%] px-2.5 py-3 type-footnote font-semibold text-muted-foreground sm:px-5">Área</th>
-                  <th scope="col" className="w-[36%] px-2.5 py-3 type-footnote font-semibold text-muted-foreground sm:px-5">Hevy</th>
+                  <th scope="col" className="w-[36%] px-2.5 py-3 type-footnote font-semibold text-muted-foreground sm:px-5">Registro manual</th>
                   <th scope="col" className="w-[36%] px-2.5 py-3 type-footnote font-semibold text-primary sm:px-5">Autopilot</th>
                 </tr>
               </thead>
@@ -167,19 +167,20 @@ export default function LandingFeatures() {
                 {comparisonRows.map((row) => (
                   <tr key={row.category} className="border-t border-border/60 align-top">
                     <th scope="row" className="px-2.5 py-4 type-footnote font-semibold sm:px-5 sm:type-subhead">{row.category}</th>
-                    <td className="px-2.5 py-4 type-footnote leading-relaxed text-foreground/65 sm:px-5 sm:type-subhead">{row.hevy}</td>
+                    <td className="px-2.5 py-4 type-footnote leading-relaxed text-muted-foreground sm:px-5 sm:type-subhead">{row.manual}</td>
                     <td className="px-2.5 py-4 type-footnote leading-relaxed text-foreground/85 sm:px-5 sm:type-subhead">
-                      {row.autopilot}
-                      {"plus" in row && row.plus && plusPlan && (
-                        <span className="mt-2 block w-fit rounded-full bg-primary/10 px-2.5 py-1 type-caption1 font-semibold text-primary">{plusPlan.name}</span>
-                      )}
+                      {row.category === "Siguiente sesión" && progressionAvailable
+                        ? `${availability.campaign ? "La campaña actual" : plusPlan?.name} sugiere una carga o repetición a partir de tus registros.`
+                        : row.autopilot}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          {plusPlan && <p className="mt-4 type-footnote text-muted-foreground">La progresión de cargas y la nutrición están disponibles en {plusPlan.name}.</p>}
+          {progressionAvailable && <p className="mt-4 type-footnote text-muted-foreground">
+            {availability.campaign ? "Las sugerencias de progresión están incluidas en la campaña Free." : `Las sugerencias de progresión están disponibles en ${plusPlan?.name}.`}
+          </p>}
         </div>
       </article>
     </section>

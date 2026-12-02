@@ -152,11 +152,20 @@ const CRITERIA = [
 
 /* ── Fila de la biblioteca ── */
 
-/** Clasificación de un ejercicio, para el subtítulo de su fila: solo grupo muscular y tipo. */
+/** Modalidad en dorado y grupo muscular en gris, para escanear las filas de la biblioteca. */
 const ExerciseMeta = ({ exercise: ex }: { exercise: ExerciseRow }) => {
-  const categories = [ex.muscle_group, ex.exercise_type].filter((c): c is string => Boolean(c));
+  const categories = [ex.muscle_group].filter((c): c is string => Boolean(c));
   return (
     <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+      {ex.exercise_type && (
+        <span
+          aria-label={`Modalidad: ${ex.exercise_type}`}
+          title="Modalidad"
+          className="rounded-full bg-primary/15 px-2 py-0.5 text-primary"
+        >
+          {ex.exercise_type}
+        </span>
+      )}
       {categories.map((category) => (
         <span key={category} className="rounded-full bg-secondary px-2 py-0.5 text-muted-foreground">
           {category}
@@ -1298,12 +1307,12 @@ const ExerciseLibrary = () => {
           </select>
         </label>
         <label className="block min-w-0">
-          <span className="mb-1.5 block type-subhead text-muted-foreground">Tipo</span>
+          <span className="mb-1.5 block type-subhead text-muted-foreground">Modalidad</span>
           <select
             className={SELECT_CLASS}
             value={filterType ?? ""}
             onChange={(event) => { void hapticSelection(); setFilterType(event.target.value || null); }}
-            aria-label="Filtrar ejercicios por tipo"
+            aria-label="Filtrar ejercicios por modalidad"
           >
             <option value="">Todos</option>
             {EXERCISE_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}

@@ -205,7 +205,7 @@ const Dashboard = () => {
   const [freeOpen, setFreeOpen] = useState(false);
   /** «Nueva rutina» (`day: null`) o «Editar» de una rutina de «Mis rutinas». */
   const [routineEditor, setRoutineEditor] = useState<{ day: string | null } | null>(null);
-  /** «Ver todas» en «Mis rutinas» de Hoy: Entrenar se abre con «Mis rutinas» arriba. */
+  /** «Ver todas» en «Mis rutinas» de Hoy: Entrenar se abre en esa sección. */
   const [routinesFocus, setRoutinesFocus] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   // Sección de Ajustes abierta: su nombre es el título grande y «Ajustes» pasa a ser el botón de volver.
@@ -704,7 +704,7 @@ const Dashboard = () => {
 
   const SECTION_LABELS: Record<MobileTab, string> = {
     home: "Inicio",
-    training: "Entrenamiento",
+    training: "Entrenar",
     library: "Ejercicios",
     nutrition: "Nutrición",
     chat: "Chat",
@@ -727,7 +727,7 @@ const Dashboard = () => {
   // Títulos de la barra en el móvil: cortos, los mismos que en la barra de pestañas.
   const MOBILE_TITLES: Record<MobileTab, string> = {
     home: "Hoy",
-    training: "Mis rutinas",
+    training: "Entrenar",
     library: "Ejercicios",
     nutrition: "Nutrición",
     chat: "Chat",
@@ -772,8 +772,8 @@ const Dashboard = () => {
   };
 
   /**
-   * El «+» de la cabecera de Hoy, junto a la campana: Entrenar no es pestaña ni fila de la barra
-   * lateral, así que «Entreno vacío», «Nueva rutina», «Mis rutinas» y «Editar plan» viven aquí
+   * El «+» de la cabecera de Hoy, junto a la campana, abre las acciones rápidas de entrenamiento:
+   * «Entreno vacío», «Nueva rutina», «Mis rutinas» y «Editar plan» viven aquí
    * (igual que `HomeQuickMenu` en el iPhone y el Mac).
    */
   const homeQuickMenu = (

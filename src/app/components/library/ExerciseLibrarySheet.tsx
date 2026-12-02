@@ -177,7 +177,7 @@ const ExerciseList = ({ items, favorites, onOpen }: {
   favorites?: Set<string>;
   onOpen: (e: LibraryExercise) => void;
 }) => (
-  <ul className="overflow-hidden rounded-[22px]">
+  <ul className="overflow-hidden rounded-[22px] bg-card">
     {items.map((e) => (
       <li key={e.id} className="group/row">
         <button type="button" onClick={() => onOpen(e)} className="flex w-full items-center gap-3 pl-3 text-left transition-colors duration-150 active:bg-accent">
@@ -283,7 +283,7 @@ const Browse = ({ items, recent, favorites, onOpen, onGroup }: {
 const Bullets = ({ items, numbered }: { items: string[]; numbered?: boolean }) => {
   const List = numbered ? "ol" : "ul";
   return (
-    <List className="space-y-3 rounded-[22px] p-4">
+    <List className="space-y-3 rounded-[22px] bg-card p-4">
       {items.map((t, i) => (
         <li key={i} className="flex gap-3 type-subhead">
           {numbered
@@ -333,7 +333,7 @@ const ExerciseDetail = ({ exercise: e, all, byId, favorites, favorite, canFavori
         <ChevronLeft className="h-5 w-5" aria-hidden /> Ejercicios
       </button>
       {/* El clip en bucle sobre su foto, la foto sola o, sin foto, la silueta con su músculo a todo el héroe. */}
-      <ExerciseMedia key={e.id} video={e.video} image={e.image} name={e.name} pattern={e.pattern} stimulus={e.stimulus} load={e.load} muscleGroup={e.groups[0]} className="rounded-sheet" />
+      <ExerciseMedia key={e.id} video={e.video} image={e.image} name={e.name} pattern={e.pattern} stimulus={e.stimulus} load={e.load} muscleGroup={e.groups[0]} className="rounded-sheet bg-card" />
       {/* Nombre grande (Title 1 que crece con el tamaño de letra, como `.apTitle1` en la app) y sus datos clave. */}
       <div className="mt-5">
         <h2 className="break-words type-title1">{e.name}</h2>
@@ -351,13 +351,13 @@ const ExerciseDetail = ({ exercise: e, all, byId, favorites, favorite, canFavori
             <SectionTitle>Cómo se hace</SectionTitle>
             {e.instructions.length > 0
               ? <Bullets items={e.instructions} numbered />
-              : <p className="rounded-[22px] p-4 type-subhead">{e.description}</p>}
+              : <p className="rounded-[22px] bg-card p-4 type-subhead">{e.description}</p>}
           </section>
         )}
         {(e.primaryMuscles.length > 0 || e.groups.length > 0) && (
           <section>
             <SectionTitle>Músculos</SectionTitle>
-            <dl className="overflow-hidden rounded-[22px] px-4">
+            <dl className="overflow-hidden rounded-[22px] bg-card px-4">
               <div className="py-3">
                 <dt className="type-footnote text-muted-foreground">Principal</dt>
                 <dd className="mt-0.5 type-headline">{(e.primaryMuscles.length ? e.primaryMuscles : e.groups).join(", ")}</dd>

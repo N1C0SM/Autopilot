@@ -18,7 +18,10 @@ struct SignedOutView: View {
         Group {
             switch current {
             case .welcome: WelcomeView(onStart: { go(.quiz) }, onLogin: { go(.login) })
-            case .login: LoginView(onCreateAccount: session.addingAccount ? nil : { go(.quiz) })
+            case .login: LoginView(
+                onCreateAccount: session.addingAccount ? nil : { go(.quiz) },
+                onBack: session.addingAccount ? nil : { go(.welcome) }
+            )
             case .quiz: OnboardingQuizView(onExit: { go(accounts.accounts.isEmpty ? .welcome : .login) })
             }
         }
@@ -70,52 +73,32 @@ struct WelcomeView: View {
             .accessibilityHidden(true)
 
             // Contenido
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .center, spacing: 0) {
                 Spacer()
 
-                // Logo + nombre
-                HStack(spacing: 14) {
-                    AppIconMark(size: 52)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("AUTOPILOT")
-                            .font(.inter(size: 13, weight: .black))
-                            .tracking(0.18)
-                            .foregroundStyle(.white)
-                        Text("Entrenamiento adaptativo")
-                            .font(.apFootnote.weight(.medium))
-                            .foregroundStyle(.white.opacity(0.6))
-                    }
-                }
-                .padding(.bottom, 20)
+                AppIconMark(size: 52)
+                    .padding(.bottom, 32)
 
                 // Titular
-                Text("Tu entrenamiento,\nen piloto automático.")
-                    .font(.inter(size: 34, weight: .bold))
+                Text("Entrena con precisión")
+                    .font(.inter(size: 34, weight: .bold, relativeTo: .largeTitle))
                     .tracking(-0.8)
                     .foregroundStyle(.white)
-                    .lineLimit(3)
+                    .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
 
-                // Features compactas
-                VStack(alignment: .leading, spacing: 10) {
-                    featureRow("dumbbell.fill", "Rutina adaptativa que sube las cargas cada semana")
-                    featureRow("fork.knife", "Nutrición: macros y comidas del día")
-                    featureRow("sparkles", "Todo en automático, tú solo apareces")
-                }
-                .padding(.top, 18)
-                .padding(.bottom, 32)
-
                 // CTAs
-                VStack(spacing: 10) {
-                    Button("Crear mi rutina gratis") { Haptics.tap(); onStart() }
+                VStack(spacing: 8) {
+                    Button("Empezar") { Haptics.tap(); onStart() }
                         .buttonStyle(.pill)
                     Button("Ya tengo cuenta") { Haptics.tap(); onLogin() }
                         .font(.apSubhead.weight(.semibold))
-                        .foregroundStyle(Palette.foreground)
+                        .foregroundStyle(Palette.gold)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(.black.opacity(0.0))
                 }
+                .padding(.top, 32)
 
                 // Legible (AA) sobre la foto oscura, como la web: nada de gris al 30 %.
                 Text("Al continuar aceptas los [términos](https://autopilotplan.com/legal/terminos) y la [política de privacidad](https://autopilotplan.com/legal/privacidad).")
@@ -134,22 +117,6 @@ struct WelcomeView: View {
         .ignoresSafeArea(edges: .top)
         .screenBackground()
         .task { ImageCache.shared.prefetch(Quiz.focuses.compactMap { Quiz.photo($0.v) }, maxSide: Quiz.photoSide) }
-    }
-
-    private func featureRow(_ symbol: String, _ text: String) -> some View {
-        HStack(alignment: .center, spacing: 12) {
-            Image(systemName: symbol)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Palette.gold)
-                .frame(width: 28, height: 28)
-                .background(Palette.gold.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
-                .accessibilityHidden(true)
-            Text(text)
-                .font(.apSubhead)
-                .foregroundStyle(.white.opacity(0.75))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -677,6 +644,7 @@ struct CreateAccountView: View {
     let draft: OnboardingDraft
     var onBack: () -> Void
     @EnvironmentObject private var session: SessionModel
+    @FocusState private var focus: Field?
     @State private var name = ""
     @State private var email = OnboardingDraft.pendingEmail ?? ""
     @State private var password = ""
@@ -685,6 +653,7 @@ struct CreateAccountView: View {
     @State private var loading = false
     @State private var error: String?
     @State private var notice: String?
+    private enum Field { case name, email, password, code }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -719,15 +688,26 @@ struct CreateAccountView: View {
                     }
                     VStack(spacing: 12) {
                         if codeSent {
-                            PillField(label: "Código de verificación", text: $code).oneTimeCode()
+                            PillField(
+                                label: "Código de verificación",
+                                text: $code,
+                                textFont: .figure(size: 42, relativeTo: .largeTitle),
+                                isFocused: focus == .code
+                            )
+                                .focused($focus, equals: .code)
+                                .monospacedDigit()
+                                .oneTimeCode()
                                 .onChange(of: code) { _, v in
                                     let digits = String(v.filter(\.isNumber).prefix(8))
                                     if digits != v { code = digits }
                                 }
                         } else {
-                            PillField(label: "Nombre", text: $name, icon: "person")
-                            PillField(label: "Correo electrónico", text: $email, contentType: .email, icon: "envelope")
-                            PillField(label: "Contraseña, mínimo 6 caracteres", text: $password, secure: true, contentType: .password, icon: "lock")
+                            PillField(label: "Nombre", text: $name, icon: "person", isFocused: focus == .name)
+                                .focused($focus, equals: .name)
+                            PillField(label: "Correo electrónico", text: $email, contentType: .email, icon: "envelope", isFocused: focus == .email)
+                                .focused($focus, equals: .email)
+                            PillField(label: "Contraseña, mínimo 6 caracteres", text: $password, secure: true, contentType: .password, icon: "lock", isFocused: focus == .password)
+                                .focused($focus, equals: .password)
                         }
                         if let error {
                             Text(error).font(.apFootnote).foregroundStyle(Palette.destructive)

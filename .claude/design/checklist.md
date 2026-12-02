@@ -4,13 +4,13 @@ Pásala en cada pantalla nueva o cambiada. Si algo falla, no se publica.
 
 ## Identidad
 
-- [ ] Fondo negro, dorado solo en lo importante (una acción dorada por pantalla).
-- [ ] Tarjetas sin bordes, con radios del sistema (22 / 28 px); botones y campos en píldora.
+- [ ] Fondo carbón/negro (`#0B0A0A` / `#000000`) o blanco puro en modo claro; un único dorado de marca (`#D8B25E`) y una acción dorada por pantalla.
+- [ ] Tarjetas con borde translúcido del 6 % (nunca contorno tosco) y radios del sistema (22 / 28 px); botones y campos en píldora.
 - [ ] Lo primero que se lee es una cifra grande, una foto real o un titular redondeado.
 - [ ] Fotos reales o de marca; ninguna ilustración, emoji ni icono suelto como protagonista.
 - [ ] Usa los componentes comunes (`EmptyState`, `ListGroup`, `PageHero`, `PublicLayout`, piezas de acceso…) en vez de copias.
 - [ ] Textos con clases `type-*`; ningún `text-xs`/`text-sm`/`text-[Npx]` para interfaz.
-- [ ] Números en español (`49,6`, `2.366`), cifras con `tabular-nums`.
+- [ ] Cifras protagonistas en Big Shoulders 800 y `tabular-nums`; formato español (`49,6`, `2.366`).
 
 ## Plataformas
 
@@ -29,6 +29,12 @@ Pásala en cada pantalla nueva o cambiada. Si algo falla, no se publica.
 
 - [ ] Ninguna cifra, testimonio ni función inventada.
 - [ ] Lo de pago dice su plan y respeta los planes ocultos en Admin (`usePlanAvailability`).
+
+## Email
+
+- [ ] Fondo `#0B0A0A`, contenedor centrado de 560 px y esquinas de 28 px.
+- [ ] Marca centrada, texto Inter legible y CTA píldora `#D8B25E` con texto oscuro.
+- [ ] OTP y métricas en Big Shoulders; todas las plantillas reutilizan `email-styles.ts`.
 
 ## Publicar
 

@@ -11,7 +11,11 @@ vi.mock("@/shared/lib/planCatalog", async (importOriginal) => {
   const plans = actual.fallbackCatalog();
   return { ...actual, usePlanCatalog: () => plans, usePlanAvailability: () => actual.availabilityFrom(plans) };
 });
-vi.mock("@/shared/lib/native", () => ({ hapticTap: vi.fn(), isNative: vi.fn().mockReturnValue(false) }));
+vi.mock("@/shared/lib/native", () => ({
+  hapticTap: vi.fn(),
+  hapticSelection: vi.fn(),
+  isNative: vi.fn().mockReturnValue(false),
+}));
 vi.mock("@/shared/integrations/supabase/client", () => ({
   supabase: {
     rpc: vi.fn().mockResolvedValue({ data: [{ show_app_download: false }], error: null }),
@@ -37,17 +41,33 @@ describe("short public home", () => {
     expect(within(main).getByRole("heading", { name: /Cada serie, con sus datos/ })).toBeInTheDocument();
     expect(within(main).getByRole("heading", { name: /Una rutina. Barra, anillas y lastre/ })).toBeInTheDocument();
     expect(within(main).getByRole("heading", { name: /No solo registres. Decide la carga/ })).toBeInTheDocument();
-    expect(within(main).getAllByRole("region", { name: "Registro de press inclinado en directo" })).toHaveLength(1);
-    expect(within(main).getAllByText("36", { selector: "span" })).toHaveLength(2);
-    expect(within(main).getAllByText("01:45")).toHaveLength(2);
+    expect(within(main).getByRole("img", { name: "Pantalla de Autopilot con el entrenamiento del día" })).toBeInTheDocument();
+    expect(within(main).getAllByText("La constancia crea el cambio.").length).toBeGreaterThan(0);
+    expect(await within(main).findByRole("tablist", { name: "Pantallas de la demo" })).toBeInTheDocument();
+    expect(within(main).getByText(/Muestra interactiva con datos de ejemplo/)).toBeInTheDocument();
     const progression = within(main).getByRole("region", { name: "Descanso y sugerencia de progresión" });
     fireEvent.click(within(progression).getByRole("button", { name: "+1 rep" }));
     expect(within(progression).getByText("36 kg × 9")).toBeInTheDocument();
     fireEvent.click(within(main).getAllByRole("link", { name: /Empezar gratis/ })[0]);
-    expect(screen.getByTestId("destination")).toHaveTextContent("/signup");
+    expect(screen.getByTestId("destination")).toHaveTextContent("/onboarding");
   });
 
-  it("shows anatomy examples and a four-row Hevy comparison", async () => {
+  it("shows a read-only weekly Today preview and navigable product tabs", async () => {
+    open();
+    const main = await screen.findByRole("main");
+    expect(within(main).getAllByText("Tu plan").length).toBeGreaterThan(0);
+    expect(within(main).getAllByText("Esta semana").length).toBeGreaterThan(0);
+    expect(await within(main).findByRole("tab", { name: "Hoy" })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(within(main).getByRole("tab", { name: "Entrenar" }));
+    expect(within(main).getByRole("heading", { name: "Cuerpo completo" })).toBeInTheDocument();
+    fireEvent.click(within(main).getByRole("tab", { name: "Nutrición" }));
+    expect(within(main).getByRole("heading", { name: "Nutrición" })).toBeInTheDocument();
+    fireEvent.click(within(main).getByRole("tab", { name: "Progreso" }));
+    expect(within(main).getByRole("heading", { name: "Progreso" })).toBeInTheDocument();
+    expect(within(main).queryByRole("tab", { name: "Chat" })).not.toBeInTheDocument();
+  });
+
+  it("shows anatomy examples and a four-row manual-recording comparison", async () => {
     open();
     const main = await screen.findByRole("main");
     const routine = within(main).getByRole("group", { name: "Ejemplo de rutina híbrida" });
@@ -59,35 +79,35 @@ describe("short public home", () => {
     expect(within(main).getByRole("img", { name: /Espalda \(Vista trasera\)/ })).toBeInTheDocument();
     expect(within(main).getByRole("img", { name: /Hombros \(Vista frontal\)/ })).toBeInTheDocument();
 
-    const comparisonRegion = within(main).getByRole("region", { name: "Comparativa desplazable entre Hevy y Autopilot" });
+    const comparisonRegion = within(main).getByRole("region", { name: "Registro manual y Autopilot" });
     expect(comparisonRegion).toHaveAttribute("tabindex", "0");
-    const comparison = within(comparisonRegion).getByRole("table", { name: "Comparativa entre Hevy y Autopilot" });
+    const comparison = within(comparisonRegion).getByRole("table", { name: "Registro manual frente a Autopilot" });
     expect(within(comparison).getAllByRole("row")).toHaveLength(5);
     for (const text of [
-      "Carga y progresión",
+      "Registro",
       "Disciplinas",
+      "Siguiente sesión",
       "Nutrición",
-      "Enfoque",
-      "Libreta en blanco que tienes que rellenar tú",
-      "Calcula qué peso levantar hoy para no estancarte",
-      "Diseñado solo para pesas y máquinas tradicionales",
-      "Híbrido real: básicos con lastre, anillas y barra en la misma rutina",
-      "Cero (tienes que usar otra app aparte)",
-      "Calorías y macros integrados y ajustados a tu gasto",
-      "Feed social y distracciones",
-      "Sin ruido: entras, registras y progresas",
+      "Anotas peso y repeticiones por tu cuenta",
+      "Guarda las series y el historial de cada sesión",
+      "Organizas por separado pesas y calistenia",
+      "Combina pesas y calistenia en una misma rutina",
+      "Revisas lo anterior y decides qué ajustar",
+      "Plus sugiere una carga o repetición a partir de tus registros.",
+      "Consulta una estimación de calorías y macros para tu objetivo",
     ]) {
       expect(within(comparison).getByText(text)).toBeInTheDocument();
     }
   });
 
-  it("shows only the public Free and Plus prices", async () => {
+  it("shows the current public Free, Plus, and Coach prices", async () => {
     open();
     const main = await screen.findByRole("main");
-    expect(within(main).getByText("0", { selector: "span" })).toBeInTheDocument();
+    expect(within(main).getByText("Gratis")).toBeInTheDocument();
     expect(within(main).getByText("14,99")).toBeInTheDocument();
-    expect(within(main).getByText(/7 días de prueba/)).toBeInTheDocument();
-    expect(within(main).queryByText("Coach")).not.toBeInTheDocument();
+    expect(within(main).getByText("49")).toBeInTheDocument();
+    expect(within(main).getAllByText(/7 días de prueba/).length).toBeGreaterThan(0);
+    expect(within(main).getAllByText("Coach").length).toBeGreaterThan(0);
   });
 
   it("opens mobile navigation and reaches the questions page", async () => {

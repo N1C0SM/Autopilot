@@ -103,7 +103,7 @@ const ForgotPassword = () => {
         title="Recuperar contraseña"
         description="Te enviaremos un enlace a tu correo."
       />
-      <form id="forgot-password-form" onSubmit={handleSubmit} className="mt-10">
+      <form id="forgot-password-form" onSubmit={handleSubmit} className="mt-8">
         <AuthFieldGroup footer={formError ? <AuthFieldNote id="forgot-password-error" tone="error">{formError}</AuthFieldNote> : null}>
           <AuthFieldRow label="Correo electrónico" htmlFor="email" icon={Mail}>
             <Input

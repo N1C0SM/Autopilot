@@ -74,6 +74,14 @@ for (const [name, tpl] of Object.entries(TEMPLATES)) {
     })
 
     assert(preview.html.length > 0, `${name}: preview html empty`)
+    assert(preview.html.includes('>AP</p>'), `${name}: missing the centered AP brand mark`)
+    assert(preview.html.includes('#D8B25E'), `${name}: missing the canonical gold`)
+    assert(preview.html.includes('#0B0A0A'), `${name}: missing the titanium background`)
+    assert(preview.html.includes('#F7F5F3'), `${name}: missing primary text color`)
+    assert(preview.html.includes('#B1AEA9'), `${name}: missing secondary text color`)
+    assert(preview.html.includes('Inter'), `${name}: missing the Inter font stack`)
+    assert(!preview.html.includes('#E8BB73'), `${name}: contains a legacy gold`)
+    assert(!preview.html.includes('Big Shoulders'), `${name}: contains a legacy figure font`)
     assertEquals(
       normalizeHtml(preview.html),
       normalizeHtml(sent.html),

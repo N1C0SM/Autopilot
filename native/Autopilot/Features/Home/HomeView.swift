@@ -578,7 +578,7 @@ struct HomeView: View {
                       detail: mealsDetail) { onNavigate(.nutrition) }
             dayFigure(label: "Sesiones", value: sessions.isEmpty ? nil : "\(doneCount)/\(sessions.count)", unit: "esta semana",
                       progress: sessions.isEmpty ? nil : Double(doneCount) / Double(sessions.count),
-                      spoken: "\(doneCount) de \(sessions.count) esta semana", empty: "Por planificar") { onNavigate(.train) }
+                      spoken: "\(doneCount) de \(sessions.count) esta semana", empty: "Por planificar", ring: true) { onNavigate(.train) }
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .accessibilityElement(children: .contain)
@@ -598,29 +598,46 @@ struct HomeView: View {
     /// Cifra del día: su nombre, la cifra en Big Shoulders, la unidad en gris y una barra fina. Sin cifra,
     /// «Por calcular» (o «Por planificar»), nunca un guion.
     private func dayFigure(label: String, value: String?, unit: String, progress: Double?, detail: String? = nil,
-                           spoken: String? = nil, empty: String = "Por calcular", action: @escaping () -> Void) -> some View {
+                           spoken: String? = nil, empty: String = "Por calcular", ring: Bool = false,
+                           action: @escaping () -> Void) -> some View {
         Button { Haptics.tap(); action() } label: {
             VStack(alignment: .leading, spacing: 0) {
                 Text(label).font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
                     .lineLimit(1).minimumScaleFactor(0.8)
-                Group {
-                    if let value {
-                        Text(value).font(.figure(size: wideLayout ? 34 : 28)).foregroundStyle(Palette.foreground)
-                            .lineLimit(1).minimumScaleFactor(0.6)
-                    } else {
-                        Text(empty).font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted)
-                            .lineLimit(2).minimumScaleFactor(0.8)
+                if ring, let value {
+                    ZStack {
+                        Circle().stroke(Palette.secondary, lineWidth: 3)
+                        if let progress {
+                            Circle()
+                                .trim(from: 0, to: CGFloat(min(1, max(0, progress))))
+                                .stroke(Palette.gold, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                        }
+                        Text(value).font(.figure(size: wideLayout ? 20 : 18)).foregroundStyle(Palette.foreground)
+                            .lineLimit(1).minimumScaleFactor(0.65)
                     }
+                    .frame(width: 48, height: 48)
+                    .padding(.top, 8)
+                } else {
+                    Group {
+                        if let value {
+                            Text(value).font(.figure(size: wideLayout ? 34 : 28)).foregroundStyle(Palette.foreground)
+                                .lineLimit(1).minimumScaleFactor(0.6)
+                        } else {
+                            Text(empty).font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted)
+                                .lineLimit(2).minimumScaleFactor(0.8)
+                        }
+                    }
+                    .frame(minHeight: wideLayout ? 44 : 36, alignment: .bottomLeading)
+                    .padding(.top, 8)
                 }
-                .frame(minHeight: wideLayout ? 44 : 36, alignment: .bottomLeading)
-                .padding(.top, 8)
                 if value != nil {
                     // La unidad baja de línea con la letra grande (nunca «kcal al…»), como `line-clamp-2` en la web.
                     Text(unit).font(.apFootnote).foregroundStyle(Palette.muted)
                         .lineLimit(2).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
                 }
                 Spacer(minLength: 12)
-                if let progress {
+                if let progress, !ring {
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Palette.secondary)

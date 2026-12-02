@@ -130,11 +130,26 @@ function ProductPreviewContent({ onPlans, onFree }: { onPlans: () => void; onFre
   const aiChat = !plans.coach;
   const shownViews = views.filter((v) => v.key !== "chat");
   useEffect(() => { if (view === "chat" && !plans.coach && !plans.plus) setView("home"); }, [view, plans.coach, plans.plus]);
-  const paidLabel = [plans.plus && plans.plusName, plans.coach && plans.coachName].filter(Boolean).join(" y ") || "planes de pago";
   const side: Record<View, { title: string; points: string[] }> = {
     ...baseSide,
-    home: { ...baseSide.home, points: [baseSide.home.points[0], baseSide.home.points[1], plans.campaign ? "Sobrecarga progresiva y objetivos nutricionales básicos, sin tarjeta." : baseSide.home.points[2]] },
-    nutrition: baseSide.nutrition,
+    home: {
+      ...baseSide.home,
+      points: [
+        baseSide.home.points[0],
+        baseSide.home.points[1],
+        plans.campaign
+          ? "La campaña actual incluye sugerencias de progresión y objetivos nutricionales básicos."
+          : plans.plus
+            ? `Con ${plans.plusName}, añade progresión de cargas basada en tus registros y nutrición ampliada.`
+            : "Consulta tu historial y compara tus sesiones.",
+      ],
+    },
+    nutrition: plans.plus
+      ? { ...baseSide.nutrition, title: `Tus macros y comidas, con ${plans.plusName}.`, points: [baseSide.nutrition.points[0], baseSide.nutrition.points[1], `Incluido en ${plans.plusName}.`] }
+      : {
+          title: "Calorías y macros para tu objetivo.",
+          points: ["Consulta una estimación inicial de tus objetivos nutricionales.", "La demo usa datos de ejemplo y no cambia tu plan.", "El catálogo público actual determina las funciones disponibles."],
+        },
     chat: aiChat
       ? { title: "Pregunta lo que quieras de tu plan.", points: ["Dudas de técnica, alternativas de ejercicios o comidas.", "Responde un asistente con IA que conoce tu rutina y tus macros.", `Incluido en ${plans.plusName}; no forma parte de Gratis.`] }
       : { ...baseSide.chat, points: [baseSide.chat.points[0], baseSide.chat.points[1], `El chat personal es exclusivo del plan ${plans.coachName}.`] },
@@ -214,7 +229,6 @@ function ProductPreviewContent({ onPlans, onFree }: { onPlans: () => void; onFre
       <div className="mx-auto max-w-6xl">
         <div className="mb-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div className="max-w-xl">
-            <p className="type-subhead text-primary">Antes de decidir</p>
             <h2 id="preview-heading" className="mt-1 type-title1 sm:text-[40px] sm:leading-[44px]"><ScrollWords text="Prueba cómo sería tu día." /></h2>
             <p className="mt-3 type-body text-muted-foreground">Así se ve la app por dentro: tu día, cada serie y tu progreso. Cambia de pantalla con las pestañas de la demo.</p>
           </div>
@@ -231,11 +245,21 @@ function ProductPreviewContent({ onPlans, onFree }: { onPlans: () => void; onFre
                 <li key={p} className="flex items-start gap-3 type-body text-muted-foreground"><Check className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />{p}</li>
               ))}
             </ul>
-            <p className="mt-6 max-w-md type-footnote text-muted-foreground">{`Muestra interactiva con datos de ejemplo. Gratis incluye rutina, registro, progreso, macros y scan básico${plans.plus ? `; ${plans.plusName} añade tus comidas y el scan completo por ${euro(plans.plusPrice)}/mes tras la prueba` : ""}.`}</p>
+            <p className="mt-6 max-w-md type-footnote text-muted-foreground">
+              Muestra interactiva con datos de ejemplo. Free incluye rutina, registro, progreso, macros básicos y scan básico
+              {plans.campaign
+                ? "; la campaña actual añade progresión de cargas y objetivos nutricionales básicos."
+                : plans.plus
+                  ? `; ${plans.plusName} añade progresión de cargas, comidas y scan completo por ${euro(plans.plusPrice)}/mes${plans.plans.find((plan) => plan.key === "training")?.trial_days ? ` tras ${plans.plans.find((plan) => plan.key === "training")?.trial_days} días de prueba` : ""}`
+                  : ""}
+              .
+            </p>
             {/* Las acciones viven con el texto, no en una fila suelta al pie de la sección. */}
             <div className="mt-8 flex max-w-md flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:gap-3">
               {onFree && <Button type="button" variant="tinted" size="lg" onClick={() => { void hapticTap(); onFree(); }}>Crear mi propia rutina gratis</Button>}
-              <Button type="button" variant="plain" size="lg" onClick={() => { void hapticTap(); onPlans(); }}>{plans.campaign ? "Ver qué incluye Free" : "Ver qué incluye cada plan"}</Button>
+              <Button type="button" variant="plain" size="lg" onClick={() => { void hapticTap(); onPlans(); }}>
+                {plans.plans.length === 1 ? "Ver plan disponible" : "Ver planes disponibles"}
+              </Button>
             </div>
           </div>
 

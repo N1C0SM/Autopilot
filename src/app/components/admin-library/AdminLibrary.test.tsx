@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import TrainingRulesEditor from "@/app/components/admin/TrainingRulesEditor";
 import GoalPhysiquesEditor from "@/app/components/admin/GoalPhysiquesEditor";
 import ExerciseLibrary from "@/app/components/admin/ExerciseLibrary";
+import LibraryDrive from "@/app/components/admin/LibraryDrive";
 
 const db = vi.hoisted(() => ({
   tables: {} as Record<string, unknown>,
@@ -38,7 +39,10 @@ vi.mock("@/shared/integrations/supabase/client", () => {
           },
         }),
       }),
-      storage: { from: () => ({ remove: () => Promise.resolve({ error: null }) }) },
+      storage: { from: () => ({
+        remove: () => Promise.resolve({ error: null }),
+        createSignedUrl: () => Promise.resolve({ data: { signedUrl: "https://example.com/signed" }, error: null }),
+      }) },
       functions: { invoke: () => Promise.resolve({ data: null, error: null }) },
     },
   };
@@ -208,9 +212,10 @@ describe("ExerciseLibrary", () => {
     expect(screen.getByText("Sin resultados")).toBeInTheDocument();
   });
 
-  it("shows a clean row with only muscle group and type, without media status badges", async () => {
+  it("shows modality and muscle labels without media status badges", async () => {
     render(<ExerciseLibrary />);
     await screen.findByText("Press banca");
+    expect(screen.getByLabelText("Modalidad: Gimnasio")).toBeInTheDocument();
     expect(screen.getAllByText("Pecho").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Gimnasio").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Espalda").length).toBeGreaterThan(0);
@@ -219,6 +224,15 @@ describe("ExerciseLibrary", () => {
     expect(screen.queryByText(/Sin vídeo/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Estilo antiguo/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Con error/)).not.toBeInTheDocument();
+  });
+
+  it("filters exercises by modality", async () => {
+    render(<ExerciseLibrary />);
+    await screen.findByText("Press banca");
+    fireEvent.change(screen.getByLabelText("Filtrar ejercicios por modalidad"), { target: { value: "Calistenia" } });
+    expect(screen.queryByText("Press banca")).not.toBeInTheDocument();
+    expect(screen.getByText("Dominadas")).toBeInTheDocument();
+    expect(screen.getByText("1 de 2 ejercicios")).toBeInTheDocument();
   });
 
   it("replaces a broken thumbnail with the composed placeholder", async () => {
@@ -265,5 +279,21 @@ describe("ExerciseLibrary", () => {
     expect(classify).toHaveTextContent("Clasificar");
     expect(classify).toBeDisabled();
     expect(within(sheet).queryByRole("button", { name: "Eliminar ejercicio" })).not.toBeInTheDocument();
+  });
+});
+
+describe("LibraryDrive", () => {
+  it("labels the Calistenia and Gimnasio folders as modalities", async () => {
+    db.tables.library_books = [
+      { id: "root", title: "Ejercicios", kind: "folder", is_folder: true, parent_id: null, sort_order: 0 },
+      { id: "bodyweight", title: "Calistenia", kind: "folder", is_folder: true, parent_id: "root", sort_order: 0 },
+      { id: "weights", title: "Gimnasio", kind: "folder", is_folder: true, parent_id: "root", sort_order: 1 },
+    ];
+    db.tables.exercises = [];
+
+    render(<LibraryDrive />);
+    fireEvent.click(await screen.findByText("Ejercicios"));
+
+    expect(await screen.findAllByText("Modalidad")).toHaveLength(2);
   });
 });

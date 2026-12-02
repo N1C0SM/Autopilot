@@ -507,6 +507,7 @@ const HomeOverview = ({
           progress={sessions.length ? sessionCount / sessions.length : null}
           spoken={sessions.length ? `${sessionCount} de ${sessions.length} esta semana` : undefined}
           empty="Por planificar"
+          ring
           onClick={() => onOpenPlan?.()}
         />
       </section>
@@ -678,7 +679,7 @@ const CalmCard = ({ title, line, done = false, action }: { title: string; line: 
  * Cifra del día (como `dayFigure` en la app): su nombre, la cifra en Big Shoulders, la unidad en gris y
  * una barra fina (comidas marcadas hoy o sesiones de la semana). Sin cifra, «Por calcular».
  */
-const DayFigure = ({ label, value, unit, progress, detail, spoken, empty = "Por calcular", onClick }: {
+const DayFigure = ({ label, value, unit, progress, detail, spoken, empty = "Por calcular", ring = false, onClick }: {
   label: string;
   value: string | null;
   unit: string;
@@ -687,6 +688,7 @@ const DayFigure = ({ label, value, unit, progress, detail, spoken, empty = "Por 
   /** Lectura de VoiceOver de la cifra («1 de 3 esta semana»); por defecto, la cifra y su unidad. */
   spoken?: string;
   empty?: string;
+  ring?: boolean;
   onClick: () => void;
 }) => (
   <button
@@ -696,16 +698,31 @@ const DayFigure = ({ label, value, unit, progress, detail, spoken, empty = "Por 
     aria-label={value ? `${label}: ${spoken ?? `${value} ${unit}`}${detail ? `, ${detail}` : ""}` : `${label}: ${empty.toLocaleLowerCase("es")}`}
   >
     <span aria-hidden="true" className="max-w-full truncate type-footnote font-semibold text-muted-foreground">{label}</span>
-    <span aria-hidden="true" className="mt-2 flex h-9 max-w-full items-end sm:h-11">
-      {value
-        // Nunca «2.3…»: la cifra va entera y, si es larga, baja un poco en pantallas estrechas
-        // (como `minimumScaleFactor` en la app).
-        ? <span className={cn("whitespace-nowrap type-figure text-foreground sm:text-[44px]", value.length >= 5 ? "text-[clamp(24px,8.6vw,34px)]" : "text-[34px]")}>{value}</span>
-        : <span className="type-subhead font-semibold text-muted-foreground">{empty}</span>}
-    </span>
+    {ring && value ? (
+      <span aria-hidden="true" className="relative mt-2 flex h-12 w-12 shrink-0 items-center justify-center">
+        <svg viewBox="0 0 48 48" className="-rotate-90" width="48" height="48">
+          <circle cx="24" cy="24" r="20" fill="none" stroke="hsl(var(--secondary))" strokeWidth="3" />
+          <circle
+            cx="24" cy="24" r="20" fill="none" stroke="hsl(var(--primary))" strokeWidth="3" strokeLinecap="round"
+            strokeDasharray={2 * Math.PI * 20}
+            strokeDashoffset={2 * Math.PI * 20 * (1 - Math.min(1, Math.max(0, progress ?? 0)))}
+            className="transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none"
+          />
+        </svg>
+        <span className="absolute whitespace-nowrap type-figure text-[20px] leading-none tabular-nums text-foreground">{value}</span>
+      </span>
+    ) : (
+      <span aria-hidden="true" className="mt-2 flex h-9 max-w-full items-end sm:h-11">
+        {value
+          // Nunca «2.3…»: la cifra va entera y, si es larga, baja un poco en pantallas estrechas
+          // (como `minimumScaleFactor` en la app).
+          ? <span className={cn("whitespace-nowrap type-figure text-foreground sm:text-[44px]", value.length >= 5 ? "text-[clamp(24px,8.6vw,34px)]" : "text-[34px]")}>{value}</span>
+          : <span className="type-subhead font-semibold text-muted-foreground">{empty}</span>}
+      </span>
+    )}
     {/* La unidad baja de línea con la letra grande (nunca «kcal al…»). */}
     {value && <span aria-hidden="true" className="mt-1 line-clamp-2 max-w-full break-words type-footnote text-muted-foreground">{unit}</span>}
-    {progress != null && (
+    {progress != null && !ring && (
       <span aria-hidden="true" className="mt-auto block h-1 w-full overflow-hidden rounded-full bg-secondary">
         <span className="block h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%` }} />
       </span>

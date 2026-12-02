@@ -15,7 +15,7 @@ export const BRAND_GOLD = "#D8B25E";
 
 /** Lienzo de las imágenes exportadas (historia de entrenamiento, scan). */
 export const INK = {
-  base: "#000000",
+  base: "#0B0A0A",
   mid: "#000000",
   deep: "#000000",
   card: "#111113",
@@ -109,9 +109,9 @@ export const MONACO_THEME = {
   lineNumber: "#8E8E93",
   lineNumberActive: "#EBEBF5",
   caret: BRAND_GOLD,
-  selection: "#E8BB7344",
-  selectionInactive: "#E8BB7322",
-  bracketMatch: "#E8BB7333",
+  selection: "#D8B25E44",
+  selectionInactive: "#D8B25E22",
+  bracketMatch: "#D8B25E33",
   bracketMatchBorder: BRAND_GOLD,
   indentGuide: "#38383A",
   indentGuideActive: "#636366",

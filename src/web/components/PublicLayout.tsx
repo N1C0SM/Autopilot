@@ -10,6 +10,7 @@ import { hapticTap } from "@/shared/lib/native";
 import { track } from "@/shared/lib/analytics";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { socialLinkList } from "@/shared/lib/socialLinks";
+import { AppIconMark } from "@/shared/components/ui/app-icon-mark";
 import { BrandMark } from "@/shared/components/ui/brand-mark";
 import AppStoreBadges from "@/web/components/AppStoreBadges";
 
@@ -86,7 +87,7 @@ export default function PublicLayout({ title, description, children }: { title: 
           de 14 px en gris y un único acento dorado (la acción), con un filete que separa
           el acceso de la navegación. Antes los siete elementos pesaban lo mismo. */}
       <div className="container mx-auto flex h-14 min-w-0 items-center justify-between gap-2 px-4 lg:h-16 lg:px-6">
-        <Link to="/" aria-label="Autopilot, inicio" className="inline-flex min-h-11 items-center gap-2 text-[20px] font-bold tracking-[0.01em] text-foreground transition-opacity active:opacity-60 lg:text-[21px]"><BrandMark size={28} />AUTOPILOT</Link>
+        <Link to="/" aria-label="Autopilot, inicio" className="inline-flex min-h-11 items-center gap-2 text-[20px] font-bold tracking-[0.01em] text-foreground transition-opacity active:opacity-60 lg:text-[21px]"><AppIconMark size={28} />AUTOPILOT</Link>
         <nav aria-label="Navegación principal" className="hidden flex-1 items-center md:flex"><span className="flex-1" />
           {navigation.map(([to, label]) => (
             <NavLink key={to} to={to} className={({ isActive }) => `relative inline-flex min-h-11 items-center px-3 text-[14px] lg:px-5 font-medium transition-colors active:opacity-60 ${isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}>

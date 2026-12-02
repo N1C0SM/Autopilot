@@ -1,21 +1,32 @@
 /**
  * Estilos compartidos para todos los templates de email de Autopilot.
- * Dark theme coherente con la app: negro puro, amarillo de marca, tipografía Inter/system.
+ * Dark theme coherente con la marca y compatible con clientes de correo comunes.
  *
  * Paleta:
  *   --background: #0B0A0A  (systemBackground dark)
  *   --card:       #151414  (bg-card)
- *   --primary:    #E8BB73  (dorado de la app, hsl(41 61% 61%))
+ *   --primary:    #D8B25E  (dorado único de marca)
  *   --foreground: #F7F5F3
  *   --muted-fg:   #B1AEA9  (muted-foreground)
  *   --border:     #282625  (separador)
  */
 
+export const emailColors = {
+  background: '#0B0A0A',
+  card: '#151414',
+  gold: '#D8B25E',
+  text: '#F7F5F3',
+  muted: '#B1AEA9',
+  border: '#282625',
+} as const
+
+export const emailFontFamily = '"Inter", Arial, sans-serif'
+
 export const email = {
   main: {
-    backgroundColor: '#0B0A0A',
+    backgroundColor: emailColors.background,
     padding: '24px 12px',
-    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", Arial, sans-serif',
+    fontFamily: emailFontFamily,
     WebkitFontSmoothing: 'antialiased' as const,
   },
 
@@ -23,84 +34,84 @@ export const email = {
     maxWidth: '560px',
     margin: '0 auto',
     padding: '0',
-    backgroundColor: '#0B0A0A',
+    backgroundColor: emailColors.background,
     borderRadius: '28px',
     overflow: 'hidden' as const,
   },
 
   /** Cabecera sobria con la firma de marca. */
   header: {
-    backgroundColor: '#0B0A0A',
+    backgroundColor: emailColors.background,
     padding: '36px 32px 0',
-  },
-
-  logoImg: {
-    borderRadius: '50%',
-    display: 'block' as const,
-    margin: '0 0 14px',
+    textAlign: 'center' as const,
   },
 
   logo: {
-    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", Arial, sans-serif',
-    fontSize: '20px',
+    fontFamily: emailFontFamily,
+    fontSize: '26px',
     fontWeight: 700 as const,
-    color: '#E8BB73',
-    letterSpacing: '-0.02em',
+    color: emailColors.gold,
+    letterSpacing: '-0.05em',
+    lineHeight: '1',
     margin: '0 0 24px',
     display: 'block' as const,
   },
 
   /** Cuerpo principal */
   body: {
-    backgroundColor: '#0B0A0A',
+    backgroundColor: emailColors.background,
     padding: '32px 32px 0',
   },
 
   h1: {
-    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", Arial, sans-serif',
+    fontFamily: emailFontFamily,
     fontSize: '28px',
     fontWeight: 700 as const,
-    color: '#F7F5F3',
+    color: emailColors.text,
     letterSpacing: '0',
     lineHeight: '1.25',
     margin: '0 0 16px',
   },
 
   h2: {
-    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", Arial, sans-serif',
+    fontFamily: emailFontFamily,
     fontSize: '17px',
     fontWeight: 600 as const,
-    color: '#F7F5F3',
+    color: emailColors.text,
     letterSpacing: '0',
     lineHeight: '1.4',
     margin: '0 0 12px',
   },
 
   text: {
+    fontFamily: emailFontFamily,
     fontSize: '15px',
-    color: '#E3E1DD',
+    color: emailColors.text,
     lineHeight: '1.6',
     margin: '0 0 20px',
   },
 
   textMuted: {
+    fontFamily: emailFontFamily,
     fontSize: '15px',
-    color: '#B1AEA9',
+    color: emailColors.muted,
     lineHeight: '1.6',
     margin: '0 0 20px',
   },
 
   small: {
+    fontFamily: emailFontFamily,
     fontSize: '13px',
-    color: '#B1AEA9',
+    color: emailColors.muted,
     lineHeight: '1.6',
     margin: '0 0 16px',
   },
 
-  /** Botón CTA principal — amarillo de marca */
+  /** CTA dorado en píldora, con texto oscuro de alto contraste. */
   button: {
-    backgroundColor: '#E8BB73',
-    color: '#0B0A0A',
+    backgroundColor: emailColors.gold,
+    color: emailColors.background,
+    fontFamily: emailFontFamily,
     fontSize: '15px',
     fontWeight: 700 as const,
     borderRadius: '999px',
@@ -117,7 +128,7 @@ export const email = {
 
   /** Card oscura para destacar info (código OTP, stats, etc.) */
   card: {
-    backgroundColor: '#151414',
+    backgroundColor: emailColors.card,
     borderRadius: '22px',
     padding: '20px 24px',
     margin: '0 0 24px',
@@ -125,7 +136,7 @@ export const email = {
 
   /** Separador sutil */
   hr: {
-    borderColor: '#282625',
+    borderColor: emailColors.border,
     borderTopWidth: '1px',
     borderStyle: 'solid' as const,
     borderBottomWidth: 0,
@@ -136,12 +147,12 @@ export const email = {
 
   /** Código OTP / token */
   code: {
-    fontFamily: '"SF Mono", "Fira Code", "Courier New", Courier, monospace',
+    fontFamily: emailFontFamily,
     fontSize: '32px',
-    fontWeight: 700 as const,
-    color: '#E8BB73',
+    fontWeight: 800 as const,
+    color: emailColors.gold,
     letterSpacing: '0',
-    backgroundColor: '#151414',
+    backgroundColor: emailColors.card,
     padding: '16px 12px',
     borderRadius: '999px',
     display: 'inline-block' as const,
@@ -150,25 +161,28 @@ export const email = {
   },
 
   link: {
-    color: '#E8BB73',
+    fontFamily: emailFontFamily,
+    color: emailColors.gold,
     textDecoration: 'underline' as const,
     wordBreak: 'break-all' as const,
   },
 
   linkMuted: {
-    color: '#B1AEA9',
+    fontFamily: emailFontFamily,
+    color: emailColors.muted,
     textDecoration: 'underline' as const,
   },
 
   /** Footer de cierre */
   footer: {
-    backgroundColor: '#0B0A0A',
+    backgroundColor: emailColors.background,
     padding: '24px 32px 40px',
   },
 
   footerText: {
+    fontFamily: emailFontFamily,
     fontSize: '13px',
-    color: '#B1AEA9',
+    color: emailColors.muted,
     lineHeight: '1.6',
     margin: '0',
   },

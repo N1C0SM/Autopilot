@@ -205,6 +205,16 @@ const LibraryDrive = () => {
     }
     return false;
   };
+  const exerciseModality = (item: Book) => {
+    let cur = books.find((b) => b.id === item.parent_id);
+    while (cur) {
+      const name = cur.title.trim().toLocaleLowerCase("es");
+      if (name === "calistenia") return "Calistenia";
+      if (name === "gimnasio") return "Gimnasio";
+      cur = cur.parent_id ? books.find((b) => b.id === cur!.parent_id) : undefined;
+    }
+    return null;
+  };
   const assignToExercise = async (b: Book) => {
     if (!b.file_path || !assignTo) return;
     setBusy(b.id);
@@ -1142,6 +1152,7 @@ const LibraryDrive = () => {
           {items.map((b) => {
             const kind: Kind = b.kind || (b.is_pack ? "pack" : b.is_folder ? "folder" : "book");
             const isSelected = selected.includes(b.id);
+            const isModalityFolder = inExerciseTree(b.id) && ["calistenia", "gimnasio"].includes(b.title.trim().toLowerCase());
             const toggleSelect = () => {
               void hapticSelection();
               setSelected((s) => (s.includes(b.id) ? s.filter((x) => x !== b.id) : [...s, b.id]));
@@ -1153,6 +1164,7 @@ const LibraryDrive = () => {
                   icon={<Folder />}
                   title={b.title}
                   subtitle={`${countInside(b.id)} elementos`}
+                  value={isModalityFolder ? <span className="rounded-full bg-primary/15 px-2 py-0.5 type-caption1 font-semibold text-primary">Modalidad</span> : undefined}
                   onClick={selecting ? toggleSelect : () => setPath((p) => [...p, { id: b.id, title: b.title }])}
                   trailing={
                     selecting ? (
@@ -1191,6 +1203,7 @@ const LibraryDrive = () => {
               : kind === "file" ? (b.file_path ? mediaLabel(b.file_path) : "Sin archivo")
               : kind === "video" ? (b.file_path ? mediaLabel(b.file_path) : b.video_url ? "Enlace añadido" : "Sin contenido")
               : b.buy_url_test || b.buy_url_live || b.buy_url ? `Stripe ${b.buy_url_test ? "Test" : ""}${b.buy_url_test && b.buy_url_live ? " + " : ""}${b.buy_url_live ? "Live" : ""}`.trim() : "Sin enlace";
+            const modality = exerciseModality(b);
 
             // Con archivo propio, la miniatura es el archivo: un vídeo muestra su primer
             // fotograma con su proporción real (vertical se ve vertical).
@@ -1227,7 +1240,19 @@ const LibraryDrive = () => {
                 key={b.id}
                 leading={leading}
                 title={b.title || "Sin título"}
-                subtitle={`${KIND_LABEL[kind]} · ${detail}`}
+                subtitle={
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span>{KIND_LABEL[kind]} · {detail}</span>
+                    {modality && (
+                      <span
+                        aria-label={`Modalidad: ${modality}`}
+                        className="rounded-full bg-primary/15 px-2 py-0.5 type-caption1 font-semibold text-primary"
+                      >
+                        {modality}
+                      </span>
+                    )}
+                  </span>
+                }
                 value={selecting ? undefined : b.published ? "Publicado" : "Borrador"}
                 onClick={selecting ? toggleSelect : () => setOpenId(b.id)}
                 trailing={

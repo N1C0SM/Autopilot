@@ -42,7 +42,7 @@ interface Props {
 
 const NAV_ITEMS: { title: string; section: UserSection; icon: typeof Home }[] = [
   { title: "Inicio",        section: "home",       icon: Home },
-  { title: "Ejercicios",    section: "library",    icon: Dumbbell },
+  { title: "Entrenar",      section: "training",   icon: Dumbbell },
   { title: "Nutrición",     section: "nutrition",  icon: Apple },
   { title: "Mi progreso",   section: "progress",   icon: Sparkles },
   { title: "Chat",          section: "chat",       icon: MessageCircle },

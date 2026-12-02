@@ -7,12 +7,12 @@ import {
   Head,
   Heading,
   Html,
-  Img,
   Preview,
   Section,
   Text,
 } from 'npm:@react-email/components@0.0.22'
 import { email as s } from '../email-styles.ts'
+import { EmailBrandMark } from '../email-brand-mark.tsx'
 import type { TemplateEntry } from './registry.ts'
 
 const SITE_NAME = 'Autopilot'
@@ -35,10 +35,7 @@ const MiniPlanEmail = ({
     <Preview>Tu mini-plan personalizado de {SITE_NAME}</Preview>
     <Body style={s.main}>
       <Container style={s.container}>
-        <Section style={s.header}>
-          <Img src="https://autopilotplan.com/pwa-192.png" width="44" height="44" alt="Autopilot" style={s.logoImg} />
-          <Text style={s.logo}>{SITE_NAME}</Text>
-        </Section>
+        <EmailBrandMark />
         <Section style={s.body}>
           <Heading style={s.h1}>Tu mini-plan está listo</Heading>
           <Text style={s.text}>

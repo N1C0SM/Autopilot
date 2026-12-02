@@ -39,10 +39,19 @@ export function drawBrandA(ctx: CanvasRenderingContext2D, x: number, y: number, 
 export function drawBackdrop(ctx: CanvasRenderingContext2D) {
   ctx.fillStyle = INK.base;
   ctx.fillRect(0, 0, W, H);
-  const glow = ctx.createRadialGradient(W / 2, 470, 0, W / 2, 470, 640);
+  const glow = ctx.createRadialGradient(W / 2, STORY.haloCenterY, 0, W / 2, STORY.haloCenterY, STORY.haloRadius);
   glow.addColorStop(0, "rgba(216, 178, 94, 0.12)");
   glow.addColorStop(1, "rgba(216, 178, 94, 0)");
   ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+  const vignette = ctx.createRadialGradient(
+    W / 2, STORY.vignetteCenterY, STORY.vignetteInnerRadius,
+    W / 2, STORY.vignetteCenterY, STORY.vignetteOuterRadius,
+  );
+  vignette.addColorStop(0, "rgba(0, 0, 0, 0)");
+  vignette.addColorStop(0.58, "rgba(0, 0, 0, 0.2)");
+  vignette.addColorStop(1, "rgba(0, 0, 0, 0.78)");
+  ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, W, H);
 }
 
@@ -121,19 +130,25 @@ export function wrapCentered(ctx: CanvasRenderingContext2D, text: string, firstY
 /** Cifra protagonista con su unidad al lado («12.450 kg», «7,5 /10»), centrada y en una línea. */
 export function drawHeroFigure(ctx: CanvasRenderingContext2D, value: string, unit: string, baseline: number, size: number, color = INK_TEXT.primary) {
   let s = size;
+  const setFigureFont = () => {
+    ctx.font = `800 ${s}px ${STORY_FIGURE}`;
+    if ("fontVariantNumeric" in ctx) {
+      (ctx as CanvasRenderingContext2D & { fontVariantNumeric: string }).fontVariantNumeric = "tabular-nums";
+    }
+  };
   const unitFont = () => `600 ${Math.round(s * 0.27)}px ${STORY_FONT}`;
   const gap = () => (unit ? s * 0.08 : 0);
   const measure = () => {
-    ctx.font = `800 ${s}px ${STORY_FIGURE}`; const a = ctx.measureText(value).width;
+    setFigureFont(); const a = ctx.measureText(value).width;
     ctx.font = unitFont(); const b = unit ? ctx.measureText(unit).width : 0;
     return a + b + gap();
   };
   while (measure() > MAX_W && s > 80) s -= 8;
-  ctx.font = `800 ${s}px ${STORY_FIGURE}`; const nw = ctx.measureText(value).width;
+  setFigureFont(); const nw = ctx.measureText(value).width;
   ctx.font = unitFont(); const uw = unit ? ctx.measureText(unit).width : 0;
   const x0 = W / 2 - (nw + uw + gap()) / 2;
   ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
-  ctx.font = `800 ${s}px ${STORY_FIGURE}`; ctx.fillStyle = color;
+  setFigureFont(); ctx.fillStyle = color;
   ctx.fillText(value, x0, baseline);
   if (unit) {
     ctx.font = unitFont(); ctx.fillStyle = INK_TEXT.secondary;
@@ -164,8 +179,14 @@ export function drawStats(ctx: CanvasRenderingContext2D, stats: [string, string]
     if (i) { ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.fillRect(SIDE + cw * i - 1, STORY.stats - 52, 2, STORY.statLabel - STORY.stats + 74); }
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     let s = 88;
-    ctx.font = `800 ${s}px ${STORY_FIGURE}`;
-    while (ctx.measureText(value).width > cw - 24 && s > 48) { s -= 4; ctx.font = `800 ${s}px ${STORY_FIGURE}`; }
+    const setFigureFont = () => {
+      ctx.font = `800 ${s}px ${STORY_FIGURE}`;
+      if ("fontVariantNumeric" in ctx) {
+        (ctx as CanvasRenderingContext2D & { fontVariantNumeric: string }).fontVariantNumeric = "tabular-nums";
+      }
+    };
+    setFigureFont();
+    while (ctx.measureText(value).width > cw - 24 && s > 48) { s -= 4; setFigureFont(); }
     ctx.fillStyle = INK_TEXT.primary;
     ctx.fillText(value, cx, STORY.stats);
     ctx.fillStyle = INK_TEXT.secondary; ctx.font = `500 34px ${STORY_FONT}`;

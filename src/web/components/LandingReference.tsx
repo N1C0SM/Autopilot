@@ -9,8 +9,7 @@ import { hapticTap } from "@/shared/lib/native";
 import { usePlanAvailability } from "@/shared/lib/planCatalog";
 import type { PlanKey } from "@/shared/config/tiers";
 import { pillGold, pillLine } from "@/web/components/LandingSections";
-import { PhoneAppBar, PhoneFrame } from "@/web/components/PublicPhone";
-import { PublicLiveWorkoutScreen } from "@/web/components/PublicAppScreen";
+import PublicHeroPhone from "@/web/components/PublicHeroPhone";
 
 const cta = (source: string) => () => { void hapticTap(); track("cta_click", { cta: "free_signup", source }); };
 const price = (n: number) => Number.isInteger(n) ? String(n) : n.toFixed(2).replace(".", ",");
@@ -19,6 +18,12 @@ const price = (n: number) => Number.isInteger(n) ? String(n) : n.toFixed(2).repl
 // El producto, visible. No copy. No explicación. El tracker corriendo.
 
 export function RefHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
+  const availability = usePlanAvailability();
+  const progressionCopy = availability.plus
+    ? `Con ${availability.plusName}, consulta sugerencias de carga basadas en tus registros.`
+    : availability.campaign
+      ? "La campaña actual incluye sugerencias de progresión basadas en tus registros."
+      : "Consulta tu historial y sigue tu evolución.";
   return (
     <section aria-labelledby="hero-t" className="relative isolate overflow-hidden bg-background">
       <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-[34rem] w-[min(90vw,70rem)] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_top,hsl(0_0%_100%/0.055),transparent_68%)]" />
@@ -29,14 +34,14 @@ export function RefHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
             El tracker de entrenamiento híbrido: Gimnasio y Calistenia en un solo lugar.
           </h1>
           <p className="mt-6 max-w-[570px] text-[18px] leading-[28px] text-foreground/75 sm:text-[19px]">
-            Sin libreta en blanco. Registra tus series, calcula la sobrecarga progresiva y domina básicos con lastre y pesas.
+            Registra tus series y combina pesas con calistenia en una misma rutina. {progressionCopy}
           </p>
           <div ref={ctaRef} className="mt-8 flex flex-wrap items-center gap-3">
-            <AppLink to="/signup" onClick={cta("hero")} className={`${pillGold} h-12 px-7 text-[16px]`}>
+            <AppLink to="/onboarding" onClick={cta("hero")} className={`${pillGold} h-12 px-7 text-[16px]`}>
               Empezar gratis <ArrowRight className="h-4 w-4" />
             </AppLink>
-            <Link to="#funciones" className={`${pillLine} h-12 px-7 text-[16px]`}>
-              Ver cómo funciona
+            <Link to="#demo" className={`${pillLine} h-12 px-7 text-[16px]`}>
+              Ver la demo
             </Link>
           </div>
           <p className="mt-4 type-footnote text-muted-foreground">Gratis para empezar · Sin tarjeta</p>
@@ -44,13 +49,7 @@ export function RefHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
 
         <div className="relative mx-auto w-full max-w-[300px] md:max-w-[340px] md:justify-self-end">
           <div aria-hidden="true" className="pointer-events-none absolute -inset-8 rounded-full bg-[radial-gradient(ellipse_at_center,hsl(var(--primary)/0.07),transparent_68%)]" />
-          <PhoneFrame className="relative max-w-[340px]" screenClassName="h-[36rem] md:h-[43rem]">
-            <PhoneAppBar avatar="A" />
-            <div className="min-h-0 flex-1 overflow-hidden">
-              <PublicLiveWorkoutScreen />
-            </div>
-          </PhoneFrame>
-          <p className="sr-only">Vista de ejemplo: press inclinado con mancuernas, serie activa de 36 kg por 8 repeticiones y descanso de 1 minuto y 45 segundos.</p>
+          <PublicHeroPhone />
         </div>
       </div>
     </section>
@@ -58,118 +57,97 @@ export function RefHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
 }
 
 // ─── PLANES ───────────────────────────────────────────────────────────────────
-// Dos superficies de titanio. Precio grande. Sin jerarquía de marketing.
+// Una tarjeta por plan publicado, con precio y condiciones del catálogo.
 
 export function RefPlans({ onSelect, innerRef }: { onSelect: (plan: PlanKey) => void; innerRef: Ref<HTMLElement> }) {
   const a = usePlanAvailability();
-  const free = a.plans.find((p) => p.key === "free");
-  const plus = a.plus ? a.plans.find((p) => p.key === "training") : undefined;
+  const gridClass = a.plans.length === 1
+    ? "mx-auto grid max-w-md gap-4"
+    : a.plans.length === 2
+      ? "mx-auto grid max-w-4xl gap-4 sm:grid-cols-2"
+      : "mx-auto grid max-w-6xl gap-4 sm:grid-cols-2 lg:grid-cols-3";
 
   return (
     <section id="precios" ref={innerRef} aria-labelledby="precios-t" className="scroll-mt-20 px-6 py-24 sm:px-10 sm:py-32">
       <div className="mx-auto max-w-6xl">
-
-        {/* Cabecera — asimétrica, sin centrar */}
         <div className="mb-16 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <h2 id="precios-t" className="text-[clamp(38px,5.5vw,64px)] font-bold leading-[1.0] tracking-[-0.04em]">
-            Free para registrar.
-            <br />
-            <span className="text-foreground/35">Plus para progresar.</span>
+            Planes disponibles
           </h2>
-          <p className="max-w-[280px] text-[15px] leading-[24px] text-foreground/40 sm:text-right">
-            Dos planes. Sin extras ni precios ambiguos.
+          <p className="max-w-[320px] type-subhead text-muted-foreground sm:text-right">
+            Catálogo y precios actuales. Si una opción no está publicada, no aparece aquí.
           </p>
         </div>
 
-        {/* Las dos cards pegadas (gap-px) — como dos piezas de titanio */}
-        <div className="overflow-hidden rounded-[28px] border border-border/50 sm:flex lg:max-w-2xl">
-
-          {free && (
-            <div className="flex flex-1 flex-col p-8 sm:border-r sm:border-border/50">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-foreground/35">{free.name}</p>
-              <div className="mt-4 flex items-baseline gap-2">
-                <span className="font-figure text-[64px] font-bold leading-none tracking-[-0.03em] tabular-nums">0</span>
-                <span className="text-[20px] font-semibold text-foreground/40">€</span>
+        <div className={gridClass}>
+          {a.plans.map((plan) => (
+            <article key={plan.key} className="flex min-w-0 flex-col rounded-[22px] bg-card p-6 sm:p-8">
+              <p className="type-footnote font-semibold uppercase tracking-[0.16em] text-muted-foreground">{plan.name}</p>
+              <p className="mt-2 min-h-12 type-subhead text-muted-foreground">{plan.tagline}</p>
+              <div className="mt-5 flex items-baseline gap-2">
+                <span className="font-figure text-[52px] font-bold leading-none tracking-[-0.03em] tabular-nums">
+                  {plan.price === 0 ? "Gratis" : price(plan.price)}
+                </span>
+                {plan.price > 0 && <span className="type-subhead font-semibold text-muted-foreground">€/mes</span>}
               </div>
-              <p className="mt-1 text-[13px] text-foreground/35">Para siempre</p>
-              <ul className="mt-8 flex-1 space-y-3 border-t border-border/40 pt-6">
-                {free.features.slice(0, 5).map((f) => (
-                  <li key={f} className="flex gap-3 text-[14px] text-foreground/65">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{f}
-                  </li>
-                ))}
-              </ul>
-              <button type="button" onClick={() => onSelect("free")} className={`${pillLine} mt-8 h-12 w-full text-[15px]`}>
-                Crear cuenta
-              </button>
-            </div>
-          )}
-
-          {plus && (
-            <div className="relative flex flex-1 flex-col p-8">
-              {/* Línea dorada de 2px arriba — el único ornamento */}
-              <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[2px] bg-primary" />
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">{plus.name}</p>
-              <div className="mt-4 flex items-baseline gap-2">
-                <span className="font-figure text-[64px] font-bold leading-none tracking-[-0.03em] tabular-nums">{price(plus.price)}</span>
-                <span className="text-[20px] font-semibold text-foreground/40">€</span>
-              </div>
-              <p className="mt-1 text-[13px] text-foreground/50">
-                al mes{plus.trial_days > 0 ? ` · ${plus.trial_days} días de prueba` : ""}
+              <p className="mt-2 min-h-5 type-footnote text-muted-foreground">
+                {plan.price === 0 ? "Sin tarjeta" : plan.trial_days > 0 ? `${plan.trial_days} días de prueba` : "Sin prueba"}
               </p>
-              <ul className="mt-8 flex-1 space-y-3 border-t border-border/40 pt-6">
-                {plus.features.slice(0, 5).map((f) => (
-                  <li key={f} className="flex gap-3 text-[14px] text-foreground/65">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{f}
+              <ul className="mt-6 flex-1 space-y-3 border-t border-border/60 pt-5">
+                {plan.features.map((feature) => (
+                  <li key={feature} className="flex gap-3 type-subhead text-muted-foreground">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{feature}
+                  </li>
+                ))}
+                {plan.notIncluded.map((feature) => (
+                  <li key={feature} className="flex gap-3 type-subhead text-muted-foreground">
+                    <span aria-hidden="true" className="mt-2 h-1 w-1 shrink-0 rounded-full bg-muted-foreground" />{feature}
                   </li>
                 ))}
               </ul>
-              <button type="button" onClick={() => onSelect("training")} className={`${pillGold} mt-8 h-12 w-full text-[15px]`}>
-                Probar {plus.name} <ArrowRight className="h-4 w-4" />
+              {plan.price > 0 && <p className="mt-5 type-footnote text-muted-foreground">
+                {plan.trial_days > 0
+                  ? `${price(plan.price)} €/mes tras la prueba. Se renueva automáticamente; cancela desde Ajustes.`
+                  : `${price(plan.price)} €/mes, con renovación automática. Cancela desde Ajustes.`}
+              </p>}
+              <button
+                type="button"
+                disabled={!plan.accepting}
+                onClick={() => onSelect(plan.key)}
+                className={`${plan.key === "free" ? pillLine : pillGold} mt-6 h-12 w-full text-[15px] disabled:cursor-not-allowed disabled:opacity-50`}
+              >
+                {plan.accepting ? plan.cta : "Plazas cerradas"}
+                {plan.accepting && plan.price > 0 && <ArrowRight className="h-4 w-4" />}
               </button>
-            </div>
-          )}
+            </article>
+          ))}
         </div>
-
       </div>
     </section>
   );
 }
 
 // ─── FUNDADOR ─────────────────────────────────────────────────────────────────
-// No hay foto. No hay ficha. La cita a 56px es el diseño.
+// Presenta al fundador con información verificable y sin una historia biográfica inventada.
 
 export function RefFounder() {
   return (
-    <section id="historia" aria-labelledby="historia-t" className="scroll-mt-20 border-t border-border/40">
+    <section id="historia" aria-labelledby="historia-t" className="scroll-mt-20 border-t border-border/60">
       <div className="mx-auto max-w-6xl px-6 py-24 sm:px-10 sm:py-32">
-
-        {/* La cita primero y grande — no hay ornamento, el texto es el diseño */}
-        <blockquote id="historia-t">
-          <p className="max-w-5xl text-[clamp(28px,4.2vw,56px)] font-bold leading-[1.12] tracking-[-0.03em]">
-            "Empecé con una barra de dominadas en casa.{" "}
-            <span className="text-foreground/35">A los 14 llegué al gimnasio.</span>{" "}
-            Las apps me obligaban a elegir.{" "}
-            <span className="text-foreground/35">Así que me lo programé yo.</span>"
-          </p>
-        </blockquote>
-
-        {/* Firma + cuerpo — tres columnas asimétricas */}
-        <div className="mt-14 grid gap-10 border-t border-border/40 pt-10 sm:grid-cols-[180px_1fr_1fr] sm:items-start sm:gap-12">
+        <div className="grid gap-8 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:items-end sm:gap-16">
           <div>
-            <p className="text-[14px] font-semibold">Nicolás San Marcos</p>
-            <p className="mt-1 text-[13px] text-foreground/35">Fundador · Autopilot</p>
+            <p className="type-title2">Nicolás San Marcos</p>
+            <p className="mt-2 type-subhead text-muted-foreground">Fundador y desarrollador de Autopilot</p>
           </div>
-          <p className="text-[16px] leading-[27px] text-foreground/50">
-            Autopilot nace de años entrenando calistenia y peso libre sin encontrar
-            una app que los entendiera juntos. Quería un sistema que lo gestionara
-            todo, adaptado a cómo entreno yo — no uno que me obligara a elegir estilo.
-          </p>
-          <p className="text-[16px] leading-[27px] text-foreground/50">
-            Aprendí a programar para construirla. Hoy es la herramienta
-            que yo mismo uso cada día. Un producto, una persona detrás.
-            Sin inversores, sin equipo de marketing, sin atajos.
-          </p>
+          <div className="max-w-2xl">
+            <h2 id="historia-t" className="type-title1">Una app para entrenar pesas y calistenia en la misma rutina.</h2>
+            <p className="mt-4 type-body text-muted-foreground">
+              Autopilot reúne la planificación, el registro de series y el seguimiento del progreso en un solo producto.
+            </p>
+            <Link to="/equipo" className="mt-5 inline-flex min-h-11 items-center gap-2 type-subhead font-semibold text-primary">
+              Conoce al equipo <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </div>
     </section>
@@ -177,7 +155,7 @@ export function RefFounder() {
 }
 
 // ─── FINAL CTA ────────────────────────────────────────────────────────────────
-// Negro puro. Logo. Frase. Un botón. Nada más.
+// El cierre conserva el fondo adaptativo, la firma y una acción clara.
 
 export function RefFinal({ innerRef }: { innerRef: Ref<HTMLDivElement> }) {
   return (
@@ -211,7 +189,7 @@ export function RefFinal({ innerRef }: { innerRef: Ref<HTMLDivElement> }) {
           <AppStoreBadges size="compact" align="center" />
         </div>
 
-        <p className="mt-5 text-[13px] text-foreground/25">Gratis para siempre · Sin tarjeta</p>
+        <p className="mt-5 type-footnote text-muted-foreground">Gratis para siempre · Sin tarjeta</p>
       </div>
     </section>
   );

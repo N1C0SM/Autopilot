@@ -4,7 +4,7 @@ import PhotosUI
 
 /// Entrenar (`TrainingPlanView` + la sección «training» de la web): el modo del plan en una frase con
 /// «Entreno vacío» y «Ejercicios» en píldoras tranquilas, «Esta semana» (las sesiones en una sola lista,
-/// con «Hoy» y «Hecha») y «Mis rutinas». No es una pestaña, como en la web: se llega desde el «+» de Hoy.
+/// con «Hoy» y «Hecha») y «Mis rutinas». La biblioteca sigue accesible desde la píldora «Ejercicios».
 /// En iPad y Mac, la misma columna centrada de 680 que Hoy y Nutrición.
 struct TrainView: View {
     /// «Empezar entreno de hoy» (menú del Mac) con Entrenar delante: lo abre aquí, sin cambiar de pantalla.

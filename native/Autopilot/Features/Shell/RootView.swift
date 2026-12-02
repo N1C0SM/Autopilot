@@ -4,7 +4,6 @@ import Foundation
 /// Secciones de la app. Admin usa los mismos grupos que `src/app/components/admin/adminNav.ts`.
 enum AppSection: String, CaseIterable, Identifiable, Hashable {
     // Usuario
-    // `train` (Entrenar) no es pestaña ni fila de la barra lateral, como en la web: se llega desde Hoy.
     case home, train, library, progress, nutrition, scan, settings
     // Entrenador
     case trainerClients, trainerProfile
@@ -15,10 +14,10 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
 
     var id: String { rawValue }
 
-    /// Barra lateral de la web (UserSidebar): Inicio, Nutrición, Mi progreso, Ajustes.
-    static let userSections: [AppSection] = [.home, .library, .nutrition, .progress, .settings]
-    /// Pestañas del iPhone (MobileTabBar): Hoy, Nutrición, Progreso. Ajustes va en el avatar.
-    static let userTabs: [AppSection] = [.home, .library, .nutrition, .progress]
+    /// Barra lateral de usuario: las cuatro áreas principales y Ajustes.
+    static let userSections: [AppSection] = [.home, .train, .nutrition, .progress, .settings]
+    /// Pestañas del iPhone: Hoy, Entrenar, Nutrición y Progreso.
+    static let userTabs: [AppSection] = [.home, .train, .nutrition, .progress]
     static let trainerSections: [AppSection] = [.trainerClients, .trainerProfile, .settings]
 
     static let adminGroups: [(label: String, items: [AppSection])] = [
@@ -34,6 +33,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     var tabTitle: String {
         switch self {
         case .home: "Hoy"
+        case .train: "Entrenar"
         case .progress: "Progreso"
         default: title
         }
@@ -42,7 +42,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     var title: String {
         switch self {
         case .home: "Inicio"
-        case .train: "Mis rutinas"
+        case .train: "Entrenar"
         case .library: "Ejercicios"
         case .progress: "Mi progreso"
         case .nutrition: "Nutrición"
@@ -477,8 +477,8 @@ struct MainShell: View {
         } detail: {
             NavigationStack {
                 SectionView(section: selection ?? defaultSection, onNavigate: { selection = $0 })
-                    // La campana de la barra superior de la web (`Dashboard.tsx`), a la derecha y, en Hoy,
-                    // el «+» delante (la entrada a Entrenar, que no es fila de la barra lateral).
+                    // La campana de la barra superior de la web (`Dashboard.tsx`) y, en Hoy, el «+»
+                    // de acciones rápidas de entrenamiento.
                     .toolbar {
                         if session.role == .user {
                             if (selection ?? defaultSection) == .home {

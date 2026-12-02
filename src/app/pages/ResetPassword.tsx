@@ -112,7 +112,7 @@ const ResetPassword = () => {
         title="Nueva contraseña"
         description="Elige una contraseña de al menos 6 caracteres."
       />
-      <form id="reset-password-form" onSubmit={handleSubmit} className="mt-10">
+      <form id="reset-password-form" onSubmit={handleSubmit} className="mt-8">
         <AuthFieldGroup footer={formError ? <AuthFieldNote id="reset-password-error" tone="error">{formError}</AuthFieldNote> : null}>
           <AuthFieldRow label="Nueva contraseña" htmlFor="password" icon={LockKeyhole}>
             <Input

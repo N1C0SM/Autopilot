@@ -12,6 +12,11 @@ enum ShareStory {
     static let side: CGFloat = 96 / scale
     static let visualEnd: CGFloat = 980 / scale
     static let fadeFrom: CGFloat = 400 / scale
+    static let haloCenterY: CGFloat = 470 / scale
+    static let haloRadius: CGFloat = 640 / scale
+    static let vignetteCenterY: CGFloat = 980 / scale
+    static let vignetteInnerRadius: CGFloat = 300 / scale
+    static let vignetteOuterRadius: CGFloat = 1260 / scale
     static let figureTop: CGFloat = 240 / scale
     static let figureHeight: CGFloat = 440 / scale
     static let figureGap: CGFloat = 48 / scale
@@ -73,9 +78,16 @@ enum ShareStory {
 struct ShareStoryBackdrop: View {
     var body: some View {
         ZStack {
-            Color.black
+            Color(red: 0.043, green: 0.039, blue: 0.039)
             RadialGradient(colors: [Palette.gold.opacity(0.12), .clear],
-                           center: UnitPoint(x: 0.5, y: 470 / 1920), startRadius: 0, endRadius: 640 / ShareStory.scale)
+                           center: UnitPoint(x: 0.5, y: ShareStory.haloCenterY / ShareStory.height),
+                           startRadius: 0, endRadius: ShareStory.haloRadius)
+            RadialGradient(stops: [
+                .init(color: .clear, location: 0),
+                .init(color: .black.opacity(0.2), location: 0.58),
+                .init(color: .black.opacity(0.78), location: 1),
+            ], center: UnitPoint(x: 0.5, y: ShareStory.vignetteCenterY / ShareStory.height),
+               startRadius: ShareStory.vignetteInnerRadius, endRadius: ShareStory.vignetteOuterRadius)
         }
         .frame(width: ShareStory.width, height: ShareStory.height)
     }

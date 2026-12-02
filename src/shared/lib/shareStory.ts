@@ -14,6 +14,12 @@ export const STORY = {
   /** Visual de arriba (foto real del ejercicio): de 0 a `visualEnd`, fundida a negro desde `fadeFrom`. */
   visualEnd: 980,
   fadeFrom: 400,
+  /** Viñeta profunda y halo de marca del fondo, compartidos con `ShareStory.swift`. */
+  haloCenterY: 470,
+  haloRadius: 640,
+  vignetteCenterY: 980,
+  vignetteInnerRadius: 300,
+  vignetteOuterRadius: 1260,
   /** Sin foto: el mapa muscular (frente y espalda), dos figuras de `figureHeight` de alto desde `figureTop`. */
   figureTop: 240,
   figureHeight: 440,

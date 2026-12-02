@@ -16,11 +16,11 @@ import { cn } from "@/shared/lib/utils";
 
 export function PhoneFrame({ children, className, screenClassName, chrome = true }: { children: ReactNode; className?: string; screenClassName?: string; chrome?: boolean }) {
   return (
-    <div className={cn("relative mx-auto w-full max-w-[22rem] rounded-[3.25rem] border border-[#D1D1D6] bg-white p-[3px] shadow-[0_2px_14px_-2px_rgba(0,0,0,0.12)] dark:border-white/10 dark:bg-[#121214] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_16px_40px_-18px_rgba(0,0,0,0.9)]", className)}>
-      <span aria-hidden className="absolute -left-[2px] top-24 h-8 w-[3px] rounded-l-md bg-[#D1D1D6] dark:bg-[#3A3A3C]" />
-      <span aria-hidden className="absolute -left-[2px] top-36 h-12 w-[3px] rounded-l-md bg-[#D1D1D6] dark:bg-[#3A3A3C]" />
-      <span aria-hidden className="absolute -left-[2px] top-52 h-12 w-[3px] rounded-l-md bg-[#D1D1D6] dark:bg-[#3A3A3C]" />
-      <span aria-hidden className="absolute -right-[2px] top-40 h-16 w-[3px] rounded-r-md bg-[#D1D1D6] dark:bg-[#3A3A3C]" />
+    <div className={cn("relative mx-auto w-full max-w-[22rem] rounded-[3.25rem] border border-border bg-card p-[3px] shadow-[var(--chrome-shadow)]", className)}>
+      <span aria-hidden className="absolute -left-[2px] top-24 h-8 w-[3px] rounded-l-md bg-border" />
+      <span aria-hidden className="absolute -left-[2px] top-36 h-12 w-[3px] rounded-l-md bg-border" />
+      <span aria-hidden className="absolute -left-[2px] top-52 h-12 w-[3px] rounded-l-md bg-border" />
+      <span aria-hidden className="absolute -right-[2px] top-40 h-16 w-[3px] rounded-r-md bg-border" />
       <div className={cn("relative flex flex-col overflow-hidden rounded-[3rem] bg-background", screenClassName)}>
         {chrome && <div aria-hidden className="flex shrink-0 items-center justify-between px-8 pb-1 pt-4 type-subhead font-semibold">
           <span>9:41</span>
@@ -89,6 +89,8 @@ export const DEMO_ROUTINE = [
 
 interface PhoneHomeProps {
   plans: PlanAvailability;
+  /** Show only the first-screen overview in the landing hero, before the floating tab bar. */
+  compact?: boolean;
   /** Render the title as a heading (the interactive demo) instead of plain text (the hero picture). */
   heading?: boolean;
   onSession?: () => void;
@@ -135,9 +137,10 @@ function DemoMetric({ icon: Icon, progress, value, caption, label, wide, onClick
 /**
  * «Hoy» de la app con datos de ejemplo y el mismo diseño que `HomeOverview`: «Hoy» y el nombre,
  * la tira de la semana, la siguiente sesión con su foto y el play dorado, las tres cifras del día,
- * «Tu plan» con sus sesiones en orden y «Entreno vacío» / «Nueva rutina». Sin red ni cuentas.
+ * «Tu plan» con sus sesiones en orden y «Entreno vacío» / «Nueva rutina». El modo compacto conserva
+ * solo el resumen que cabe sobre la barra flotante del teléfono del hero. Sin red ni cuentas.
  */
-export function PhoneHome({ heading, onSession, onNutrition, onProgress, name, wide = false }: PhoneHomeProps) {
+export function PhoneHome({ compact = false, heading, onSession, onNutrition, onProgress, name, wide = false }: PhoneHomeProps) {
   useBrandPhotos(); // repinta las fotos de marca cuando llega su URL actual
   const Title = heading ? "h2" : "p";
   const done = DEMO_ROUTINE.filter((session) => session.done).length;
@@ -160,10 +163,10 @@ export function PhoneHome({ heading, onSession, onNutrition, onProgress, name, w
       </span>
     </>
   );
-  const heroClass = cn("relative flex min-h-[188px] w-full overflow-hidden rounded-[28px] bg-card text-left", wide && "min-h-[240px]");
+  const heroClass = cn("relative flex min-h-[188px] w-full overflow-hidden rounded-[28px] bg-card text-left", compact && "min-h-[168px]", wide && "min-h-[240px]");
   const pill = cn(buttonVariants({ variant: "secondary", size: "lg" }), "flex-[1_0_auto]");
   return (
-    <div className={cn("mx-auto flex w-full flex-col gap-5 pb-4", wide && "max-w-[680px]")}>
+    <div className={cn("mx-auto flex w-full flex-col gap-5 pb-4", compact && "gap-3", wide && "max-w-[680px]")}>
       <header>
         <Title className="type-subhead font-medium text-muted-foreground">Hoy</Title>
         <p className="mt-0.5 truncate text-[34px] font-bold leading-[40px] tracking-[-0.02em] text-foreground">{name || "Hola"}</p>
@@ -190,41 +193,45 @@ export function PhoneHome({ heading, onSession, onNutrition, onProgress, name, w
         <DemoMetric icon={Dumbbell} progress={done / DEMO_ROUTINE.length} value={`${done}/${DEMO_ROUTINE.length}`} caption="sesiones" label="Sesiones" wide={wide} onClick={onSession} />
       </div>
 
-      <section aria-label="Tu plan">
-        <div className="mb-2 flex items-baseline justify-between gap-3">
-          <p className="type-title3">Tu plan</p>
-          {onProgress
-            ? <button type="button" onClick={onProgress} className="-my-3 min-h-11 px-1 type-subhead font-semibold text-primary active:opacity-60">Tu progreso</button>
-            : <span aria-hidden="true" className="type-subhead font-semibold text-primary">Editar</span>}
-        </div>
-        <div className="overflow-hidden rounded-[22px] bg-card">
-          <div className="px-[18px] pb-4 pt-[18px]">
-            <p className="type-headline">Esta semana</p>
-            <p className="mt-0.5 type-footnote tabular-nums text-muted-foreground">{`${done} de ${DEMO_ROUTINE.length} sesiones completadas`}</p>
-            <div aria-hidden="true" className="mt-3 h-1.5 overflow-hidden rounded-full bg-secondary">
-              <div className="h-full rounded-full bg-primary" style={{ width: `${(done / DEMO_ROUTINE.length) * 100}%` }} />
+      {!compact && (
+        <>
+          <section aria-label="Tu plan">
+            <div className="mb-2 flex items-baseline justify-between gap-3">
+              <p className="type-title3">Tu plan</p>
+              {onProgress
+                ? <button type="button" onClick={onProgress} className="-my-3 min-h-11 px-1 type-subhead font-semibold text-primary active:opacity-60">Tu progreso</button>
+                : <span aria-hidden="true" className="type-subhead font-semibold text-primary">Editar</span>}
             </div>
-          </div>
-          {DEMO_ROUTINE.map((session) => (
-            <div key={session.name} className="relative flex min-h-[76px] w-full items-center gap-3.5 px-3.5 py-2.5">
-              <span aria-hidden="true" className="absolute left-3.5 right-3.5 top-0 h-px bg-border/60" />
-              <ExerciseThumb name={session.name} size="md" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate type-headline">{session.name}</span>
-                <span className="mt-0.5 block truncate type-footnote text-muted-foreground">{session.focus}</span>
-              </span>
-              {session.done
-                ? <span aria-label="Hecha esta semana" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
-                : <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+            <div className="overflow-hidden rounded-[22px] bg-card">
+              <div className="px-[18px] pb-4 pt-[18px]">
+                <p className="type-headline">Esta semana</p>
+                <p className="mt-0.5 type-footnote tabular-nums text-muted-foreground">{`${done} de ${DEMO_ROUTINE.length} sesiones completadas`}</p>
+                <div aria-hidden="true" className="mt-3 h-1.5 overflow-hidden rounded-full bg-secondary">
+                  <div className="h-full rounded-full bg-primary" style={{ width: `${(done / DEMO_ROUTINE.length) * 100}%` }} />
+                </div>
+              </div>
+              {DEMO_ROUTINE.map((session) => (
+                <div key={session.name} className="relative flex min-h-[76px] w-full items-center gap-3.5 px-3.5 py-2.5">
+                  <span aria-hidden="true" className="absolute left-3.5 right-3.5 top-0 h-px bg-border/60" />
+                  <ExerciseThumb name={session.name} size="md" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate type-headline">{session.name}</span>
+                    <span className="mt-0.5 block truncate type-footnote text-muted-foreground">{session.focus}</span>
+                  </span>
+                  {session.done
+                    ? <span aria-label="Hecha esta semana" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
+                    : <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </section>
+          </section>
 
-      <div aria-hidden="true" className="flex flex-wrap gap-3">
-        <span className={pill}><Play className="h-[18px] w-[18px] text-primary" fill="currentColor" strokeWidth={0} />Entreno vacío</span>
-        <span className={pill}><Plus className="h-5 w-5 text-primary" strokeWidth={2.25} />Nueva rutina</span>
-      </div>
+          <div aria-hidden="true" className="flex flex-wrap gap-3">
+            <span className={pill}><Play className="h-[18px] w-[18px] text-primary" fill="currentColor" strokeWidth={0} />Entreno vacío</span>
+            <span className={pill}><Plus className="h-5 w-5 text-primary" strokeWidth={2.25} />Nueva rutina</span>
+          </div>
+        </>
+      )}
     </div>
   );
 }

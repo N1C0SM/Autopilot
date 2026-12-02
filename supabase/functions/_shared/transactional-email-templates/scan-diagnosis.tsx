@@ -3,13 +3,13 @@ import * as React from 'npm:react@18.3.1'
 import {
   Body, Button, Column, Container, Head, Html, Img, Preview, Row, Section, Text,
 } from 'npm:@react-email/components@0.0.22'
-import { email as s } from '../email-styles.ts'
+import { email as s, emailColors, emailFontFamily } from '../email-styles.ts'
+import { EmailBrandMark } from '../email-brand-mark.tsx'
 import type { TemplateEntry } from './registry.ts'
 
 /**
- * Correo del AI Scan con la firma de la app (`.claude/design/marca.md`): negro, el dorado de la
- * app sin brillos, tarjetas sin borde de 22/28 px, cifras grandes redondeadas, botón en píldora
- * y una sola «A» con el rayo. Las secciones sin datos no se pintan.
+ * Correo del AI Scan con la firma de marca: fondo oscuro, un único dorado, AP centrado,
+ * cifras grandes en Inter y botón en píldora. Las secciones sin datos no se pintan.
  */
 
 interface Priority {
@@ -33,9 +33,6 @@ interface ScanDiagnosisProps {
   potential?: number
   style?: number
 }
-
-const GOLD = '#E8BB73'
-const LOGO = 'https://autopilotplan.com/pwa-192.png'
 
 const figure = (n?: number) =>
   typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('es-ES', { maximumFractionDigits: 1 }) : null
@@ -82,10 +79,7 @@ const ScanDiagnosisEmail = ({
       <Body style={s.main}>
         <Container style={s.container}>
 
-          <Section style={s.header}>
-            <Img src={LOGO} width="44" height="44" alt="Autopilot" style={s.logoImg} />
-            <Text style={s.logo}>Autopilot</Text>
-          </Section>
+          <EmailBrandMark />
 
           {/* Titular de tres frases con la última en dorado, como la landing. */}
           <Section style={hero}>
@@ -93,7 +87,7 @@ const ScanDiagnosisEmail = ({
             <Text style={heroTitle}>
               Tu físico, medido.<br />
               Tus prioridades, claras.<br />
-              <span style={{ color: GOLD }}>Ahora, a progresar.</span>
+              <span style={{ color: emailColors.gold }}>Ahora, a progresar.</span>
             </Text>
             <Text style={heroLead}>
               Hola, {name}. Este es tu punto de partida: lo que la IA ve en tus fotos y por dónde empezar.
@@ -119,7 +113,7 @@ const ScanDiagnosisEmail = ({
                   <Column key={title} style={tileColumn}>
                     <div style={tile}>
                       <Text style={label}>{title}</Text>
-                      <Text style={{ ...tileFigure, color: accent ? GOLD : '#F7F5F3' }}>{value}</Text>
+                      <Text style={{ ...tileFigure, color: accent ? emailColors.gold : emailColors.text }}>{value}</Text>
                     </div>
                   </Column>
                 ))}
@@ -177,12 +171,12 @@ const ScanDiagnosisEmail = ({
                 <Row>
                   <Column style={halfColumn}>
                     <Text style={label}>Con un plan</Text>
-                    <Text style={{ ...monthsFigure, color: GOLD }}>{withPlan}</Text>
+                    <Text style={{ ...monthsFigure, color: emailColors.gold }}>{withPlan}</Text>
                   </Column>
                   {withoutPlan && (
                     <Column style={halfColumn}>
                       <Text style={label}>Por tu cuenta</Text>
-                      <Text style={{ ...monthsFigure, color: '#B1AEA9' }}>{withoutPlan}</Text>
+                      <Text style={{ ...monthsFigure, color: emailColors.muted }}>{withoutPlan}</Text>
                     </Column>
                   )}
                 </Row>
@@ -235,48 +229,41 @@ export const template = {
 
 // ── Estilos ────────────────────────────────────────────────────────────────
 
-const DISPLAY = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", Arial, sans-serif'
-// Cifras redondeadas como en la app (SF Rounded donde existe).
-const ROUNDED = 'ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Inter", Arial, sans-serif'
-
 const pad: React.CSSProperties = { padding: '0 28px 12px' }
 
-// Halo dorado muy tenue detrás del titular (≈14 %), nunca brillos.
 const hero: React.CSSProperties = {
   padding: '36px 28px 28px',
-  backgroundImage: 'radial-gradient(closest-side, rgba(216,178,94,0.14), rgba(216,178,94,0))',
-  backgroundRepeat: 'no-repeat',
-  backgroundPosition: 'right -120px top -140px',
-  backgroundSize: '420px 420px',
 }
 
 const eyebrow: React.CSSProperties = {
+  fontFamily: emailFontFamily,
   fontSize: '13px',
   fontWeight: 700,
-  color: GOLD,
+  color: emailColors.gold,
   letterSpacing: '0.15em',
   margin: '0 0 12px',
 }
 
 const heroTitle: React.CSSProperties = {
-  fontFamily: ROUNDED,
+  fontFamily: emailFontFamily,
   fontSize: '34px',
   fontWeight: 700,
-  color: '#F7F5F3',
+  color: emailColors.text,
   letterSpacing: '-0.03em',
   lineHeight: '1.08',
   margin: '0 0 16px',
 }
 
 const heroLead: React.CSSProperties = {
+  fontFamily: emailFontFamily,
   fontSize: '16px',
-  color: '#B1AEA9',
+  color: emailColors.muted,
   lineHeight: '1.5',
   margin: '0',
 }
 
 const card: React.CSSProperties = {
-  backgroundColor: '#151414',
+  backgroundColor: emailColors.card,
   borderRadius: '22px',
   padding: '20px 22px',
 }
@@ -285,24 +272,21 @@ const scoreCard: React.CSSProperties = {
   ...card,
   borderRadius: '28px',
   padding: '24px 24px 22px',
-  backgroundImage: 'radial-gradient(closest-side, rgba(216,178,94,0.14), rgba(216,178,94,0))',
-  backgroundRepeat: 'no-repeat',
-  backgroundPosition: 'right -80px center',
-  backgroundSize: '320px 320px',
 }
 
 const label: React.CSSProperties = {
+  fontFamily: emailFontFamily,
   fontSize: '13px',
   fontWeight: 600,
-  color: '#B1AEA9',
+  color: emailColors.muted,
   margin: '0 0 4px',
 }
 
 const scoreFigure: React.CSSProperties = {
-  fontFamily: ROUNDED,
+  fontFamily: emailFontFamily,
   fontSize: '72px',
-  fontWeight: 700,
-  color: '#F7F5F3',
+  fontWeight: 800,
+  color: emailColors.text,
   letterSpacing: '-0.04em',
   lineHeight: '1',
   margin: '0 0 8px',
@@ -310,23 +294,26 @@ const scoreFigure: React.CSSProperties = {
 }
 
 const scoreOutOf: React.CSSProperties = {
+  fontFamily: emailFontFamily,
   fontSize: '24px',
   fontWeight: 600,
-  color: '#B1AEA9',
+  color: emailColors.muted,
   letterSpacing: '0',
   marginLeft: '4px',
 }
 
 const muted: React.CSSProperties = {
+  fontFamily: emailFontFamily,
   fontSize: '15px',
-  color: '#B1AEA9',
+  color: emailColors.muted,
   lineHeight: '1.55',
   margin: '0',
 }
 
 const small: React.CSSProperties = {
+  fontFamily: emailFontFamily,
   fontSize: '13px',
-  color: '#B1AEA9',
+  color: emailColors.muted,
   lineHeight: '1.5',
 }
 
@@ -340,9 +327,9 @@ const tile: React.CSSProperties = {
 }
 
 const tileFigure: React.CSSProperties = {
-  fontFamily: ROUNDED,
+  fontFamily: emailFontFamily,
   fontSize: '28px',
-  fontWeight: 700,
+  fontWeight: 800,
   letterSpacing: '-0.02em',
   lineHeight: '1.1',
   margin: '0',
@@ -363,28 +350,29 @@ const photo: React.CSSProperties = {
 }
 
 const quote: React.CSSProperties = {
-  fontFamily: DISPLAY,
+  fontFamily: emailFontFamily,
   fontSize: '20px',
   fontWeight: 700,
-  color: '#F7F5F3',
+  color: emailColors.text,
   letterSpacing: '-0.01em',
   lineHeight: '1.35',
   margin: '0 0 10px',
 }
 
 const strong: React.CSSProperties = {
+  fontFamily: emailFontFamily,
   fontSize: '17px',
   fontWeight: 600,
-  color: '#F7F5F3',
+  color: emailColors.text,
   lineHeight: '1.45',
   margin: '0',
 }
 
 const cardTitle: React.CSSProperties = {
-  fontFamily: DISPLAY,
+  fontFamily: emailFontFamily,
   fontSize: '20px',
   fontWeight: 700,
-  color: '#F7F5F3',
+  color: emailColors.text,
   margin: '0 0 14px',
 }
 
@@ -392,9 +380,10 @@ const priorityRow: React.CSSProperties = { width: '100%' }
 const priorityRowSpaced: React.CSSProperties = { width: '100%', marginTop: '12px' }
 
 const priorityLabel: React.CSSProperties = {
+  fontFamily: emailFontFamily,
   fontSize: '15px',
   fontWeight: 600,
-  color: '#F7F5F3',
+  color: emailColors.text,
   lineHeight: '1.4',
   paddingRight: '12px',
 }
@@ -402,12 +391,13 @@ const priorityLabel: React.CSSProperties = {
 // «Alta» en dorado; el resto, neutro.
 const pill = (priority: string): React.CSSProperties => ({
   display: 'inline-block',
+  fontFamily: emailFontFamily,
   borderRadius: '999px',
   padding: '4px 10px',
   fontSize: '12px',
   fontWeight: 700,
-  backgroundColor: /alta/i.test(priority) ? 'rgba(216,178,94,0.15)' : 'rgba(255,255,255,0.08)',
-  color: /alta/i.test(priority) ? GOLD : '#B1AEA9',
+  backgroundColor: /alta/i.test(priority) ? emailColors.gold : emailColors.card,
+  color: /alta/i.test(priority) ? emailColors.background : emailColors.muted,
 })
 
 const ctaSection: React.CSSProperties = { padding: '16px 28px 36px' }
@@ -421,8 +411,9 @@ const ctaButton: React.CSSProperties = {
 }
 
 const footerBrand: React.CSSProperties = {
+  fontFamily: emailFontFamily,
   fontSize: '13px',
   fontWeight: 600,
-  color: '#B1AEA9',
+  color: emailColors.muted,
   margin: '0 0 6px',
 }

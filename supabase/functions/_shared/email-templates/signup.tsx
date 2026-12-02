@@ -1,8 +1,9 @@
 /// <reference types="npm:@types/react@18.3.1" />
 
 import * as React from 'npm:react@18.3.1'
-import { Body, Button, Container, Head, Heading, Html, Link, Preview, Section, Text, Img } from 'npm:@react-email/components@0.0.22'
-import { email as s } from '../email-styles.ts'
+import { Body, Button, Container, Head, Heading, Html, Link, Preview, Section, Text } from 'npm:@react-email/components@0.0.22'
+import { email as s, emailColors, emailFontFamily } from '../email-styles.ts'
+import { EmailBrandMark } from '../email-brand-mark.tsx'
 
 interface SignupEmailProps {
   siteName: string
@@ -13,25 +14,23 @@ interface SignupEmailProps {
 }
 
 const codeBox = {
-  backgroundColor: '#111216',
-  border: s.card.border,
-  borderRadius: '20px',
-  padding: '24px 16px 20px',
-  margin: '4px 0 28px',
+  ...s.card,
   textAlign: 'center' as const,
+  margin: '4px 0 28px',
 }
 
 const codeLabel = {
+  fontFamily: emailFontFamily,
   fontSize: '11px',
   fontWeight: 600 as const,
   letterSpacing: '0.18em',
   textTransform: 'uppercase' as const,
-  color: '#98989E',
+  color: emailColors.muted,
   margin: '0 0 10px',
 }
 
 const codeDigits = {
-  fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", Arial, sans-serif',
+  fontFamily: emailFontFamily,
   fontSize: '28px',
   lineHeight: '1.1',
   fontWeight: 700 as const,
@@ -45,44 +44,46 @@ const codeDigits = {
 }
 
 const codeMeta = {
+  fontFamily: emailFontFamily,
   fontSize: '13px',
   lineHeight: '1.5',
-  color: '#98989E',
+  color: emailColors.muted,
   margin: '12px 0 0',
 }
 
 const divider = {
-  borderTop: '1px solid #1f2024',
+  borderTop: `1px solid ${emailColors.border}`,
   margin: '4px 0 24px',
 }
 
 const noticeBox = {
-  backgroundColor: '#111216',
-  border: '1px solid #1f2024',
-  borderRadius: '16px',
+  ...s.card,
   padding: '16px 18px',
   margin: '28px 0 0',
 }
 
 const noticeText = {
+  fontFamily: emailFontFamily,
   fontSize: '13px',
   lineHeight: '1.6',
-  color: '#98989E',
+  color: emailColors.muted,
   margin: '0',
 }
 
 const headerTagline = {
+  fontFamily: emailFontFamily,
   fontSize: '13px',
   lineHeight: '1.5',
-  color: '#98989E',
+  color: emailColors.muted,
   margin: '0 0 24px',
   letterSpacing: '0.01em',
 }
 
 const fallbackUrl = {
+  fontFamily: emailFontFamily,
   fontSize: '12px',
   lineHeight: '1.6',
-  color: '#98989E',
+  color: emailColors.muted,
   margin: '0 0 20px',
   wordBreak: 'break-all' as const,
 }
@@ -99,9 +100,8 @@ export const SignupEmail = ({ confirmationUrl, token }: SignupEmailProps) => {
       </Preview>
       <Body style={s.main}>
         <Container style={s.container}>
-          <Section style={s.header}>
-            <Img src="https://autopilotplan.com/pwa-192.png" width="44" height="44" alt="Autopilot" style={s.logoImg} />
-            <Text style={s.logo}>Autopilot</Text>
+          <EmailBrandMark />
+          <Section style={{ ...s.header, padding: '0 32px' }}>
             <Text style={headerTagline}>Entrenamiento y nutrición personalizados</Text>
           </Section>
 
