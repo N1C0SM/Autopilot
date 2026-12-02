@@ -12,23 +12,38 @@ import { pillGold, pillLine } from "@/web/components/LandingSections";
 import { PhoneAppBar, PhoneFrame } from "@/web/components/PublicPhone";
 import { PublicLiveWorkoutScreen } from "@/web/components/PublicAppScreen";
 
+import heroAthleteImg from "@/shared/assets/landing/hero-athlete.jpg";
+
 const cta = (source: string) => () => { void hapticTap(); track("cta_click", { cta: "free_signup", source }); };
 const price = (n: number) => Number.isInteger(n) ? String(n) : n.toFixed(2).replace(".", ",");
 
 // ─── HERO ─────────────────────────────────────────────────────────────────────
-// El producto, visible. No copy. No explicación. El tracker corriendo.
+// Foto a sangre. El atleta a la derecha, luz ámbar. Texto encima del negro.
 
 export function RefHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
   return (
     <section aria-labelledby="hero-t" className="relative isolate overflow-hidden bg-background">
-      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-[44rem] w-[min(90vw,80rem)] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_top,hsl(var(--primary)/0.07),transparent_65%)]" />
-      <div className="relative mx-auto grid min-h-[min(860px,90svh)] max-w-7xl items-center gap-8 px-5 pb-12 pt-12 sm:px-8 md:grid-cols-[1fr_1fr] lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.9fr)] lg:gap-6 lg:px-12 xl:gap-12">
-        <div className="max-w-[600px]">
-          <p className="type-footnote font-bold uppercase tracking-[0.2em] text-primary">Gimnasio + calistenia · Un solo tracker</p>
-          <h1 id="hero-t" className="mt-4 text-[clamp(42px,6.5vw,76px)] font-bold leading-[0.95] tracking-[-0.05em]">
+      {/* Foto a sangre */}
+      <img
+        src={heroAthleteImg}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 h-full w-full object-cover object-[70%_center]"
+        fetchPriority="high"
+        decoding="async"
+      />
+      {/* Gradiente: negro total izquierda → transparente derecha */}
+      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-background via-background/90 to-background/10" />
+      {/* Velo inferior */}
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-background to-transparent" />
+
+      <div className="relative mx-auto grid min-h-[min(860px,92svh)] max-w-7xl items-center gap-8 px-5 pb-12 pt-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(340px,0.85fr)] lg:gap-6 lg:px-12">
+        <div className="max-w-[580px] min-w-0">
+          <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-primary sm:tracking-[0.2em]">Gimnasio + Calistenia · Un solo tracker</p>
+          <h1 id="hero-t" className="mt-4 text-[clamp(44px,6.8vw,80px)] font-bold leading-[0.93] tracking-[-0.05em]">
             El tracker híbrido:<br />gimnasio y<br />calistenia juntos.
           </h1>
-          <p className="mt-6 max-w-[520px] text-[18px] leading-[27px] text-foreground/70 sm:text-[19px]">
+          <p className="mt-6 max-w-[480px] text-[17px] leading-[26px] text-foreground/75 sm:text-[19px] sm:leading-[27px]">
             Registra series, calcula sobrecarga progresiva y domina básicos con lastre y pesas. Sin elegir.
           </p>
           <div ref={ctaRef} className="mt-8 flex flex-wrap items-center gap-3">
@@ -39,12 +54,11 @@ export function RefHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
               Ver cómo funciona
             </Link>
           </div>
-          <p className="mt-4 type-footnote text-muted-foreground">Gratis para empezar · Sin tarjeta</p>
+          <p className="mt-4 type-footnote text-foreground/40">Gratis para empezar · Sin tarjeta</p>
         </div>
 
-        <div className="relative mx-auto w-full max-w-[340px] md:max-w-none md:justify-self-end">
-          <div aria-hidden="true" className="pointer-events-none absolute -inset-12 rounded-full bg-[radial-gradient(ellipse_at_center,hsl(var(--primary)/0.09),transparent_65%)]" />
-          <PhoneFrame className="relative mx-auto max-w-[360px]" screenClassName="h-[40rem] md:h-[46rem]">
+        <div className="relative mx-auto w-full max-w-[340px] lg:justify-self-end">
+          <PhoneFrame className="relative mx-auto max-w-[340px]" screenClassName="h-[40rem] lg:h-[46rem]">
             <PhoneAppBar avatar="A" />
             <div className="min-h-0 flex-1 overflow-hidden">
               <PublicLiveWorkoutScreen />
