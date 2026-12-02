@@ -797,7 +797,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
                 className="h-full w-full object-cover"
               />
             ) : initial ? (
-              <span aria-hidden="true" className="text-[30px] font-bold text-primary">{initial}</span>
+              <span aria-hidden="true" className="type-title1 font-bold text-primary">{initial}</span>
             ) : (
               <User className="h-9 w-9 text-muted-foreground" />
             )}
@@ -887,7 +887,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
       {hasOnboarding && (
         <div id="ajustes-datos" className={`order-2 flex scroll-mt-20 flex-col gap-6${hideForAdmin}${only("ajustes-datos")}`}>
           {mealsOutdated && (
-            <div className="rounded-media bg-card px-4 py-3" role="status">
+            <div className="rounded-card bg-card px-4 py-3" role="status">
               <p className="type-body font-semibold">Tu plan de comidas está desactualizado</p>
               <p className="mt-1 type-footnote text-muted-foreground">
                 Has cambiado datos que afectan a tus macros. Regenera las comidas para que cuadren con tu nueva dieta y objetivo.

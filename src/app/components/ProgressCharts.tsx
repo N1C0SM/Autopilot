@@ -11,22 +11,14 @@ import { Flag, Scale, TrendingDown, TrendingUp, Minus, WifiOff } from "lucide-re
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { parseLocalDate, toLocalDateString } from "@/shared/lib/localDates";
 import { parsePositiveWeight } from "@/shared/lib/weight";
+import { CHART_TOOLTIP_STYLE, CHART_AXIS_TICK } from "@/shared/lib/chartStyles";
 
 interface Props {
   userId: string;
   compact?: boolean;
 }
 
-const AXIS_TICK = { fontSize: 12, fill: "hsl(var(--muted-foreground))" };
-const TOOLTIP_STYLE = {
-  background: "hsl(var(--accent) / 0.92)",
-  backdropFilter: "blur(20px)",
-  border: "none",
-  borderRadius: 12,
-  boxShadow: "0 8px 24px rgba(0,0,0,0.45)",
-  padding: "8px 12px",
-  fontSize: 13,
-};
+
 
 const ProgressCharts = ({ userId, compact = false }: Props) => {
   const [weightLogs, setWeightLogs] = useState<{ logged_at: string; weight: number }[]>([]);
@@ -227,7 +219,7 @@ const ProgressCharts = ({ userId, compact = false }: Props) => {
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
                   <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeWidth={0.5} />
-                  <XAxis dataKey="date" axisLine={false} tickLine={false} minTickGap={24} tick={AXIS_TICK} />
+                  <XAxis dataKey="date" axisLine={false} tickLine={false} minTickGap={24} tick={CHART_AXIS_TICK} />
                   <YAxis
                     orientation="right"
                     width={40}
@@ -236,11 +228,11 @@ const ProgressCharts = ({ userId, compact = false }: Props) => {
                     tickCount={4}
                     domain={["dataMin - 1", "dataMax + 1"]}
                     tickFormatter={(value: number) => formatKg(value)}
-                    tick={AXIS_TICK}
+                    tick={CHART_AXIS_TICK}
                   />
                   <Tooltip
                     cursor={{ stroke: "hsl(var(--muted-foreground))", strokeOpacity: 0.4 }}
-                    contentStyle={TOOLTIP_STYLE}
+                    contentStyle={CHART_TOOLTIP_STYLE}
                     labelStyle={{ color: "hsl(var(--muted-foreground))", marginBottom: 2 }}
                     itemStyle={{ color: "hsl(var(--foreground))", padding: 0, fontWeight: 600 }}
                     formatter={(value: number) => [`${formatKg(value)} kg`, "Peso"]}

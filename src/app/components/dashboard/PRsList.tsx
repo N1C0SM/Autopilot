@@ -5,6 +5,7 @@ import { EmptyState } from "@/shared/components/ui/empty-state";
 import { Button } from "@/shared/components/ui/button";
 import { ListGroup, ListRow } from "@/shared/components/ui/list";
 import { Spinner } from "@/shared/components/ui/spinner";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import { hapticTap } from "@/shared/lib/native";
 import { kgText } from "@/shared/lib/workoutSummaryFormat";
 import { BRAND_PHOTOS, useBrandPhotos } from "@/shared/lib/brandPhotos";
@@ -102,7 +103,7 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
     new Date(date).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
 
   if (loading) {
-    // Carga con la firma de marca (el AP latiendo), nunca bloques grises.
+    // El AP latiendo es la firma de carga — Spinner, nunca bloques grises (ver platformParity.test.ts).
     return (
       <div className="flex justify-center py-16">
         <Spinner size="lg" label="Cargando tus récords" />

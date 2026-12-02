@@ -9,6 +9,7 @@ import BeforeAfterCompare from "@/app/components/dashboard/BeforeAfterCompare";
 import { Button } from "@/shared/components/ui/button";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { Spinner } from "@/shared/components/ui/spinner";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import { hapticTap } from "@/shared/lib/native";
 import {
   AlertDialog,
@@ -608,7 +609,7 @@ const ProgressPhotos = ({ userId, onGoScan }: Props) => {
   return (
     <div className="w-full space-y-8">
       {loading && (
-        // Carga con la firma de marca (el AP latiendo), nunca bloques grises.
+        // El AP latiendo es la firma de carga — Spinner, nunca bloques grises (ver platformParity.test.ts).
         <div className="flex justify-center py-16">
           <Spinner size="lg" label="Cargando tus fotos" />
         </div>

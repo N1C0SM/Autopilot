@@ -611,7 +611,7 @@ const SessionCard = ({ plan, status, detail, photo, video, metaMuscle, onOpen, o
       >
         {photo && (
           // Fundida con una máscara (no con un degradado del color de la tarjeta): sin corte sobre la luz de la tarjeta.
-          <span aria-hidden="true" className="absolute inset-y-0 right-0 w-[56%] overflow-hidden [mask-image:linear-gradient(to_right,transparent,#000_60%)]">
+          <span aria-hidden="true" className="absolute inset-y-0 right-0 w-[56%] overflow-hidden [mask-image:linear-gradient(to_right,transparent,hsl(var(--background))_60%)]">
             <img key={photo} src={photo} alt="" decoding="async" onLoad={noteImageShown} className="h-full w-full object-cover object-[50%_30%]" />
             <ExerciseLoop src={video} poster={photo} />
           </span>
@@ -656,7 +656,7 @@ const SessionCard = ({ plan, status, detail, photo, video, metaMuscle, onOpen, o
  */
 const CalmCard = ({ title, line, done = false, action }: { title: string; line: string; done?: boolean; action?: ReactNode }) => (
   <div className="relative flex min-h-[196px] flex-col overflow-hidden rounded-[28px] bg-card p-5 sm:min-h-[248px] sm:p-7">
-    <img src={BRAND_PHOTOS.gym} alt="" aria-hidden="true" decoding="async" className="absolute inset-y-0 right-0 h-full w-[56%] object-cover object-[50%_35%] opacity-50 [mask-image:linear-gradient(to_right,transparent,#000_70%)]" />
+    <img src={BRAND_PHOTOS.gym} alt="" aria-hidden="true" decoding="async" className="absolute inset-y-0 right-0 h-full w-[56%] object-cover object-[50%_35%] opacity-50 [mask-image:linear-gradient(to_right,transparent,hsl(var(--background))_70%)]" />
     <div className="relative pr-32 sm:pr-60">
       <h4 className="type-title1 sm:type-large-title">{title}</h4>
       <p className="mt-1 type-subhead text-muted-foreground">{line}</p>

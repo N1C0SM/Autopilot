@@ -9,6 +9,7 @@ import { ChipGroup } from "@/shared/components/ui/chip-group";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { SearchPill } from "@/shared/components/ui/search-pill";
 import { Spinner } from "@/shared/components/ui/spinner";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import { useExerciseLibrary } from "@/shared/hooks/useExerciseLibrary";
 import {
   EMPTY_FILTERS, EQUIPMENT, FILTER_GROUPS, MODALITIES, activeFilterCount, attribution, exerciseCount, filterLibrary,
@@ -118,7 +119,7 @@ const ExerciseLibraryBody = ({ open, userId, page }: { open: boolean; userId: st
                 action={<Button type="button" variant="secondary" size="lg" onClick={lib.retry}>Reintentar</Button>}
               />
             ) : !lib.items ? (
-              // Carga con la firma de marca (el AP latiendo), nunca bloques grises.
+              // El AP latiendo es la firma de carga — Spinner, nunca bloques grises (ver platformParity.test.ts).
               <div className="flex justify-center py-16" aria-busy="true">
                 <Spinner size="lg" label="Cargando ejercicios" />
               </div>

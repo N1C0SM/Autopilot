@@ -5,6 +5,7 @@ import { formatDecimal } from "@/shared/lib/numberFormat";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { signedUrlsFor } from "@/shared/lib/storageSign";
 import { FindingRow, ScanImage, StatRow } from "@/app/components/scan/ScanResultParts";
+import { CHART_TOOLTIP_STYLE } from "@/shared/lib/chartStyles";
 
 type Row = {
   id: string;
@@ -14,15 +15,6 @@ type Row = {
 };
 
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "short" }).replace(/\./g, "");
-const TOOLTIP_STYLE = {
-  background: "hsl(var(--accent) / 0.92)",
-  backdropFilter: "blur(20px)",
-  border: "none",
-  borderRadius: 12,
-  boxShadow: "0 8px 24px rgba(0,0,0,0.45)",
-  padding: "8px 12px",
-  fontSize: 13,
-};
 
 /**
  * «Tu progreso» del scan (web con cuenta): la nota de físico de cada scan en una línea dorada,
@@ -123,7 +115,7 @@ export default function ScanProgressPanel({ userId, compact = false }: { userId:
                   <YAxis orientation="right" width={28} domain={[0, 10]} ticks={[0, 5, 10]} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }} />
                   <Tooltip
                     cursor={{ stroke: "hsl(var(--muted-foreground))", strokeOpacity: 0.4 }}
-                    contentStyle={TOOLTIP_STYLE}
+                    contentStyle={CHART_TOOLTIP_STYLE}
                     labelStyle={{ color: "hsl(var(--muted-foreground))", marginBottom: 2 }}
                     itemStyle={{ color: "hsl(var(--foreground))", padding: 0, fontWeight: 600 }}
                     formatter={(value: number) => [formatDecimal(value, 1), "Físico"]}

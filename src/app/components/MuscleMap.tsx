@@ -68,8 +68,17 @@ function getMuscleIds(muscles: string[]): MuscleId[] {
 
 // ─── SVG paths ────────────────────────────────────────────────────────────────
 
-const BASE = "#1e1e22";
-const DIM  = "#181818";
+// Tokens CSS — nunca hex sueltos: así el SVG respeta cualquier cambio de tema.
+// BASE: músculo inactivo (superficie de tarjeta elevada sobre el fondo)
+const BASE = "hsl(var(--secondary))";
+// DIM: tejido pasivo / relleno de fondo del cuerpo (superficie de tarjeta base)
+const DIM  = "hsl(var(--card))";
+// HEAD: cabeza y cuello (superficie ligeramente más clara que el cuerpo)
+const HEAD = "hsl(var(--secondary))";
+// JOINT: rodillas y articulaciones (fondo negro profundo)
+const JOINT = "hsl(var(--background))";
+// LINE: líneas divisoras del cuerpo (mismo negro profundo)
+const LINE = "hsl(var(--background))";
 
 const FrontBody = ({
   highlighted,
@@ -94,13 +103,13 @@ const FrontBody = ({
     <svg viewBox="0 0 200 310" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
         <filter id="body-shadow" x="-15%" y="-10%" width="130%" height="120%">
-          <feDropShadow dx="1" dy="3" stdDeviation="3" floodColor="#000" floodOpacity="0.5" />
+          <feDropShadow dx="1" dy="3" stdDeviation="3" floodColor={JOINT} floodOpacity="0.5" />
         </filter>
       </defs>
 
       {/* Head */}
-      <ellipse cx="100" cy="22" rx="18" ry="20" fill="#252528" filter="url(#body-shadow)" />
-      <rect x="93" y="38" width="14" height="14" rx="4" fill="#222225" />
+      <ellipse cx="100" cy="22" rx="18" ry="20" fill={HEAD} filter="url(#body-shadow)" />
+      <rect x="93" y="38" width="14" height="14" rx="4" fill={DIM} />
 
       {/* Shoulders */}
       <ellipse id="f-shoulder-l" cx="66" cy="72" rx="16" ry="18"
@@ -120,7 +129,7 @@ const FrontBody = ({
         d="M100,58 C116,60 134,65 138,82 C142,96 136,108 120,109 C110,110 102,104 100,96 Z"
         fill={fill("f-chest-r")} filter="url(#body-shadow)"
         style={{ filter: glow("f-chest-r"), transition: "fill 0.4s, filter 0.4s" }} />
-      <line x1="100" y1="58" x2="100" y2="109" stroke="#111" strokeWidth="1.5" />
+      <line x1="100" y1="58" x2="100" y2="109" stroke={LINE} strokeWidth="1.5" />
 
       {/* Lat sides (front visible) */}
       <path id="f-lat-l" d="M66,80 C60,98 60,125 64,154 L76,154 C72,126 70,100 74,82 Z"
@@ -185,11 +194,11 @@ const FrontBody = ({
         d="M120,176 C130,190 134,222 132,250 C130,260 122,264 110,262 C102,260 100,252 100,242 L100,176 Z"
         fill={fill("f-quad-r")} filter="url(#body-shadow)"
         style={{ filter: glow("f-quad-r"), transition: "fill 0.4s, filter 0.4s" }} />
-      <line x1="100" y1="176" x2="100" y2="242" stroke="#111" strokeWidth="1.2" />
+      <line x1="100" y1="176" x2="100" y2="242" stroke={LINE} strokeWidth="1.2" />
 
       {/* Knees */}
-      <ellipse cx="84" cy="264" rx="10" ry="7" fill="#161618" />
-      <ellipse cx="116" cy="264" rx="10" ry="7" fill="#161618" />
+      <ellipse cx="84" cy="264" rx="10" ry="7" fill={JOINT} />
+      <ellipse cx="116" cy="264" rx="10" ry="7" fill={JOINT} />
 
       {/* Calves front */}
       <path d="M74,270 C70,286 72,304 76,312 C79,316 86,316 90,312 C93,307 94,292 92,278 C90,271 84,270 74,270 Z" fill={DIM} />
@@ -221,13 +230,13 @@ const BackBody = ({
     <svg viewBox="0 0 200 310" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
         <filter id="body-shadow-b" x="-15%" y="-10%" width="130%" height="120%">
-          <feDropShadow dx="1" dy="3" stdDeviation="3" floodColor="#000" floodOpacity="0.5" />
+          <feDropShadow dx="1" dy="3" stdDeviation="3" floodColor={JOINT} floodOpacity="0.5" />
         </filter>
       </defs>
 
       {/* Head */}
-      <ellipse cx="100" cy="22" rx="18" ry="20" fill="#252528" filter="url(#body-shadow-b)" />
-      <rect x="93" y="38" width="14" height="14" rx="4" fill="#222225" />
+      <ellipse cx="100" cy="22" rx="18" ry="20" fill={HEAD} filter="url(#body-shadow-b)" />
+      <rect x="93" y="38" width="14" height="14" rx="4" fill={DIM} />
 
       {/* Traps */}
       <path id="b-trap"
@@ -259,7 +268,7 @@ const BackBody = ({
         d="M86,82 C82,104 80,132 82,158 L100,162 L118,158 C120,132 118,104 114,82 C110,78 90,78 86,82 Z"
         fill={fill("b-lower")} filter="url(#body-shadow-b)"
         style={{ filter: glow("b-lower"), transition: "fill 0.4s, filter 0.4s" }} />
-      <line x1="100" y1="56" x2="100" y2="162" stroke="#111" strokeWidth="1.5" />
+      <line x1="100" y1="56" x2="100" y2="162" stroke={LINE} strokeWidth="1.5" />
 
       {/* Triceps back L */}
       <path id="b-tricep-l"
@@ -292,7 +301,7 @@ const BackBody = ({
         d="M118,162 C128,168 132,180 130,194 C128,204 120,210 108,208 C100,206 98,198 100,186 L100,162 Z"
         fill={fill("b-glute-r")} filter="url(#body-shadow-b)"
         style={{ filter: glow("b-glute-r"), transition: "fill 0.4s, filter 0.4s" }} />
-      <line x1="100" y1="162" x2="100" y2="208" stroke="#111" strokeWidth="1.2" />
+      <line x1="100" y1="162" x2="100" y2="208" stroke={LINE} strokeWidth="1.2" />
 
       {/* Hamstrings L */}
       <path id="b-ham-l"
@@ -304,11 +313,11 @@ const BackBody = ({
         d="M120,210 C130,224 132,248 130,264 C128,272 120,276 110,274 C102,272 100,264 100,256 L100,210 Z"
         fill={fill("b-ham-r")} filter="url(#body-shadow-b)"
         style={{ filter: glow("b-ham-r"), transition: "fill 0.4s, filter 0.4s" }} />
-      <line x1="100" y1="210" x2="100" y2="256" stroke="#111" strokeWidth="1.2" />
+      <line x1="100" y1="210" x2="100" y2="256" stroke={LINE} strokeWidth="1.2" />
 
       {/* Knees back */}
-      <ellipse cx="84" cy="276" rx="10" ry="7" fill="#161618" />
-      <ellipse cx="116" cy="276" rx="10" ry="7" fill="#161618" />
+      <ellipse cx="84" cy="276" rx="10" ry="7" fill={JOINT} />
+      <ellipse cx="116" cy="276" rx="10" ry="7" fill={JOINT} />
 
       {/* Calves back */}
       <path id="b-calf-l"

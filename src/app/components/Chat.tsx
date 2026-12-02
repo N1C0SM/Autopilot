@@ -16,7 +16,7 @@ import { ImageWithFallback, VideoWithFallback } from "@/app/components/chrome-ch
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
 
 // Same raised thumb as ui/tabs (UISegmentedControl), kept as buttons for aria-pressed semantics.
-const SEGMENT_ACTIVE = "bg-accent font-semibold text-foreground shadow-[0_3px_8px_rgba(0,0,0,0.12),0_3px_1px_rgba(0,0,0,0.04)]";
+const SEGMENT_ACTIVE = "bg-accent font-semibold text-foreground shadow-[var(--control-shadow)]";
 
 interface Message {
   id: string;
@@ -231,7 +231,7 @@ const Chat = ({ conversationUserId, isAdmin = false, onRequestVideoCall, callLab
       <div className={`flex min-w-0 flex-col overflow-hidden ${layout === "fill" ? "h-full min-h-0 flex-1 bg-background" : "h-[min(42rem,calc(100dvh-12rem))] min-h-[20rem] rounded-media bg-card"}`}>
         {/* Header with tabs */}
         <div className="sep-b flex min-h-11 min-w-0 shrink-0 items-center gap-2 px-3 py-2">
-          <div className="flex h-9 min-w-0 flex-1 rounded-[9px] bg-[rgba(118,118,128,0.24)] p-0.5 sm:flex-none">
+          <div className="flex h-9 min-w-0 flex-1 rounded-[9px] bg-secondary/60 p-0.5 sm:flex-none">
             <button
               type="button"
               onClick={() => { void hapticSelection(); setActiveTab("chat"); }}

@@ -112,7 +112,7 @@ export default function OnboardingChoice() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.4, delay: 0.08 + i * 0.08 }}
                   whileTap={{ scale: 0.98 }}
-                  className={`group relative flex w-full flex-col overflow-hidden rounded-[22px] bg-card text-left ring-2 transition-[box-shadow] focus-visible:outline-none focus-visible:ring-primary ${active ? "ring-primary/60" : "ring-transparent"}`}
+                  className={`group relative flex w-full flex-col overflow-hidden rounded-card bg-card text-left transition-[box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${active ? "shadow-[0_0_0_2px_hsl(var(--primary)/0.6)]" : ""}`}
                 >
                   {/* Foto de marca, como las fichas de la landing y del onboarding. */}
                   <div aria-hidden="true" className="relative h-36 w-full overflow-hidden">

@@ -80,8 +80,8 @@ const QuietNotice = ({ icon: Icon, title, role, action, children }: {
   action?: ReactNode;
   children: ReactNode;
 }) => (
-  <div role={role} className="flex items-start gap-3.5 rounded-[22px] bg-card p-4">
-    <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-secondary">
+  <div role={role} className="flex items-start gap-3.5 rounded-card bg-card p-4">
+    <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-secondary">
       <Icon className="h-[18px] w-[18px] text-muted-foreground" strokeWidth={1.75} />
     </span>
     <div className="min-w-0 flex-1">
@@ -313,7 +313,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
               </DropdownMenu>
             )}
           </div>
-          <ul className="overflow-hidden rounded-[22px] bg-card">
+          <ul className="overflow-hidden rounded-card bg-card">
             {meals.map((meal, i) => {
               const isDone = done.has(meal.name);
               const own = perMeal[i];

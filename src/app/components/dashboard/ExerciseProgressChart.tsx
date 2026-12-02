@@ -6,6 +6,7 @@ import { ProgressInlineState } from "@/app/components/progress/ProgressInlineSta
 import { hapticSelection } from "@/shared/lib/native";
 import type { ExerciseHistoryEntry } from "@/shared/lib/workoutMetrics";
 import { groupedInt, kgText } from "@/shared/lib/workoutSummaryFormat";
+import { CHART_TOOLTIP_STYLE, CHART_AXIS_TICK } from "@/shared/lib/chartStyles";
 
 type Metric = "volumeKg" | "reps" | "bestEstimated1RmKg";
 
@@ -25,17 +26,6 @@ const METRICS: [Metric, string][] = [
 
 /** Cifras de la gráfica con coma decimal y punto de miles («82,5», «2.366»). Es `r` en la app. */
 const fmt = (v: number) => (Math.abs(v) >= 1000 ? groupedInt(v) : kgText(Math.round(v * 10) / 10));
-
-const AXIS_TICK = { fontSize: 12, fill: "hsl(var(--muted-foreground))" };
-const TOOLTIP_STYLE = {
-  background: "hsl(var(--accent) / 0.92)",
-  backdropFilter: "blur(20px)",
-  border: "none",
-  borderRadius: 12,
-  boxShadow: "0 8px 24px rgba(0,0,0,0.45)",
-  padding: "8px 12px",
-  fontSize: 13,
-};
 
 const ExerciseProgressChart = ({ exerciseName, history, metric, onMetricChange, compact = false }: Props) => {
   const gradientId = `progress-area-${useId().replace(/:/g, "")}`;
@@ -125,7 +115,7 @@ const ExerciseProgressChart = ({ exerciseName, history, metric, onMetricChange, 
                 tickLine={false}
                 // La primera fecha alineada al borde izquierdo y la última al derecho: nunca se cortan.
                 tick={({ x, y, payload }: { x: number; y: number; payload: { value: number } }) => (
-                  <text x={x} y={y} dy={12} textAnchor={payload.value === 0 ? "start" : "end"} fontSize={AXIS_TICK.fontSize} fill={AXIS_TICK.fill}>
+                  <text x={x} y={y} dy={12} textAnchor={payload.value === 0 ? "start" : "end"} fontSize={CHART_AXIS_TICK.fontSize} fill={CHART_AXIS_TICK.fill}>
                     {chartData[payload.value]?.sessionLabel ?? ""}
                   </text>
                 )}
@@ -138,11 +128,11 @@ const ExerciseProgressChart = ({ exerciseName, history, metric, onMetricChange, 
                 tickCount={4}
                 domain={[Math.max(0, Math.floor(min - pad)), Math.ceil((best ?? 0) + pad)]}
                 tickFormatter={(v: number) => fmt(v)}
-                tick={AXIS_TICK}
+                tick={CHART_AXIS_TICK}
               />
               <Tooltip
                 cursor={{ stroke: "hsl(var(--muted-foreground))", strokeOpacity: 0.4 }}
-                contentStyle={TOOLTIP_STYLE}
+                contentStyle={CHART_TOOLTIP_STYLE}
                 labelStyle={{ color: "hsl(var(--muted-foreground))", marginBottom: 2 }}
                 itemStyle={{ color: "hsl(var(--foreground))", padding: 0, fontWeight: 600 }}
                 formatter={(value: number) => [`${fmt(value)} ${unit}`, METRICS.find(([k]) => k === metric)?.[1] ?? ""]}

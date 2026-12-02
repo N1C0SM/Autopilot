@@ -12,7 +12,7 @@ import { cn } from "@/shared/lib/utils";
 export const AuthAppMark = ({ className }: { className?: string }) => (
   <div className={cn("mx-auto flex flex-col items-center", className)}>
     <AppIconMark size={64} />
-    <span className="mt-3.5 text-[20px] font-bold leading-none tracking-[0.06em] text-foreground">AUTOPILOT</span>
+    <span className="mt-3.5 type-title3 font-bold tracking-[0.06em] text-foreground">AUTOPILOT</span>
   </div>
 );
 
@@ -61,9 +61,9 @@ export const AuthHero = ({
     {kicker ? <p className="kicker mb-6">AUTOPILOT</p> : null}
     {mark}
     {/* Titular — mismo tracking que la landing */}
-    <h1 className="mt-6 text-[28px] font-bold leading-tight tracking-[-0.02em]">{title}</h1>
+    <h1 className="mt-6 type-title1 leading-tight">{title}</h1>
     {description ? (
-      <p className="mx-auto mt-2 max-w-[34ch] text-[15px] text-foreground/75">{description}</p>
+      <p className="mx-auto mt-2 max-w-[34ch] type-subhead text-foreground/75">{description}</p>
     ) : null}
     {children}
   </div>
