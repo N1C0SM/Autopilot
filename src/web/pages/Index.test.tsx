@@ -33,7 +33,7 @@ describe("short public home", () => {
   it("shows the product-first landing and takes its primary action to signup", async () => {
     open();
     const main = await screen.findByRole("main");
-    expect(within(main).getByRole("heading", { level: 1 })).toHaveTextContent(/El tracker de entrenamiento híbrido/);
+    expect(within(main).getByRole("heading", { level: 1 })).toHaveTextContent(/El tracker híbrido/);
     expect(within(main).getByRole("heading", { name: /Cada serie, con sus datos/ })).toBeInTheDocument();
     expect(within(main).getByRole("heading", { name: /Una rutina. Barra, anillas y lastre/ })).toBeInTheDocument();
     expect(within(main).getByRole("heading", { name: /No solo registres. Decide la carga/ })).toBeInTheDocument();

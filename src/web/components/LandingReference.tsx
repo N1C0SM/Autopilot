@@ -58,7 +58,12 @@ export function RefHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
         </div>
 
         <div className="relative mx-auto w-full max-w-[340px] lg:justify-self-end">
-          <PhoneFrame className="relative mx-auto max-w-[340px]" screenClassName="h-[40rem] lg:h-[46rem]">
+          {/* Halo dorado detrás del teléfono en desktop — mismo token que RefFinal y los planes. */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-20 hidden rounded-full bg-[radial-gradient(closest-side,hsl(var(--primary)/0.13),transparent)] blur-3xl lg:block"
+          />
+          <PhoneFrame className="relative z-10 mx-auto max-w-[340px]" screenClassName="h-[40rem] lg:h-[46rem]">
             <PhoneAppBar avatar="A" />
             <div className="min-h-0 flex-1 overflow-hidden">
               <PublicLiveWorkoutScreen />

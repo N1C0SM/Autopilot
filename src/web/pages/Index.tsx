@@ -11,9 +11,11 @@ import { LANDING_META, landingDescription, landingFaqs } from "@/shared/lib/publ
 import { LandingFaq } from "@/web/components/LandingSections";
 import { RefHero, RefPlans, RefFinal } from "@/web/components/LandingReference";
 import LandingFeatures from "@/web/components/LandingFeatures";
-import LandingAppTabs from "@/web/components/LandingAppTabs";
 import LandingWeekPlan from "@/web/components/LandingWeekPlan";
 import LandingProgression from "@/web/components/LandingProgression";
+import PhoneStory from "@/web/components/PhoneStory";
+import Benefits from "@/web/components/Benefits";
+import FeatureGallery from "@/web/components/FeatureGallery";
 import { hapticTap } from "@/shared/lib/native";
 
 
@@ -51,8 +53,12 @@ export default function Index() {
   const [stickySuppressedInView, setStickySuppressedInView] = useState(false);
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
-    const targets = ["demo", "guias", "funciones"].map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
-    if (!targets.length) return;
+    // Suprime la CTA fija cuando hay teléfonos interactivos o galerías en pantalla.
+    const targets = ["guias", "funciones"].map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
+    // PhoneStory y FeatureGallery usan data-pinned: se detectan por ese atributo.
+    const pinnedSections = Array.from(document.querySelectorAll<HTMLElement>("[data-pinned]"));
+    const all = [...targets, ...pinnedSections];
+    if (!all.length) return;
     const visible = new Set<Element>();
     const io = new IntersectionObserver((entries) => {
       for (const entry of entries) {
@@ -61,7 +67,7 @@ export default function Index() {
       }
       setStickySuppressedInView(visible.size > 0);
     }, { rootMargin: "-15% 0px -15% 0px" });
-    targets.forEach((target) => io.observe(target));
+    all.forEach((target) => io.observe(target));
     return () => io.disconnect();
   }, [destination]);
   useEffect(() => {
@@ -120,11 +126,18 @@ export default function Index() {
         })}</script>
     </Helmet>
     <RefHero ctaRef={heroCtaRef} />
-    {/* Muestras de producto con datos de ejemplo, sin acceso a cuentas reales. */}
-    <LandingAppTabs />
+    {/* Teléfono fijo con scroll narrativo: Hoy → Entrenar → Progreso */}
+    <PhoneStory />
+    {/* Ventajas editoriales con foto real: material y memoria de sesión */}
+    <Benefits />
+    {/* Plan estructurado: semana híbrida, solo gimnasio o calistenia */}
     <LandingWeekPlan />
+    {/* Motor de sobrecarga progresiva en 3 pasos */}
     <LandingProgression />
+    {/* Muestras de producto con datos de ejemplo, sin acceso a cuentas reales. */}
     <LandingFeatures />
+    {/* Galería horizontal de todas las funciones */}
+    <FeatureGallery />
     <RefPlans onSelect={selectPlan} innerRef={pricingRef} />
     <div id="faq" className="scroll-mt-20"><LandingFaq faqs={faqs.slice(0, 3)} /></div>
     <RefFinal innerRef={finalCtaRef} />

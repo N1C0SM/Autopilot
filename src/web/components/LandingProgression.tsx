@@ -19,7 +19,7 @@ export default function LandingProgression() {
               <span className="type-footnote font-bold tabular-nums text-primary">{s.n}</span>
               <h3 className="mt-3 type-title3">{s.title}</h3>
               <p className="mt-2 flex-1 type-subhead text-foreground/65">{s.text}</p>
-              <p className={`mt-8 font-figure text-[32px] font-bold leading-none tracking-[-0.02em] tabular-nums ${i === 2 ? "text-primary" : "text-foreground/80"}`}>{s.figure}</p>
+              <p className={`mt-8 type-figure font-bold tabular-nums ${i === 2 ? "text-primary" : "text-foreground/80"}`}>{s.figure}</p>
             </li>
           ))}
         </ol>

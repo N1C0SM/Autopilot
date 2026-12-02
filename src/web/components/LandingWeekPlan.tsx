@@ -47,9 +47,9 @@ export default function LandingWeekPlan() {
               <p className="type-footnote font-semibold uppercase tracking-[0.12em] text-muted-foreground">{d.day}</p>
               <h3 className={cn("mt-1 type-headline", !d.items && "text-primary")}>{d.title}</h3>
               {d.items ? (
-                <ul className="mt-4 divide-y divide-border/50">
-                  {d.items.map(([name, sets, modality]) => (
-                    <li key={name} className="flex items-center justify-between gap-3 py-3">
+                <ul className="mt-4">
+                  {d.items.map(([name, sets, modality], i) => (
+                    <li key={name} className={cn("flex items-center justify-between gap-3 py-3", i > 0 && "sep-t")}>
                       <span className="min-w-0">
                         <span className="block truncate type-subhead font-semibold">{name}</span>
                         <span className={cn("mt-1 inline-block rounded-full px-2 py-0.5 type-caption1 font-semibold", modality === "Calistenia" ? "bg-primary/10 text-primary" : "bg-secondary text-muted-foreground")}>{modality}</span>

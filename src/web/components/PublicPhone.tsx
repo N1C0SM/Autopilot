@@ -17,6 +17,7 @@ import { cn } from "@/shared/lib/utils";
 export function PhoneFrame({ children, className, screenClassName, chrome = true }: { children: ReactNode; className?: string; screenClassName?: string; chrome?: boolean }) {
   return (
     <div className={cn("relative mx-auto w-full max-w-[22rem] rounded-[3.25rem] border border-[#D1D1D6] bg-white p-[3px] shadow-[0_2px_14px_-2px_rgba(0,0,0,0.12)] dark:border-white/10 dark:bg-[#121214] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_16px_40px_-18px_rgba(0,0,0,0.9)]", className)}>
+      {/* Botones laterales: simulación del bisel físico del iPhone — colores intencionales, no tokens. */}
       <span aria-hidden className="absolute -left-[2px] top-24 h-8 w-[3px] rounded-l-md bg-[#D1D1D6] dark:bg-[#3A3A3C]" />
       <span aria-hidden className="absolute -left-[2px] top-36 h-12 w-[3px] rounded-l-md bg-[#D1D1D6] dark:bg-[#3A3A3C]" />
       <span aria-hidden className="absolute -left-[2px] top-52 h-12 w-[3px] rounded-l-md bg-[#D1D1D6] dark:bg-[#3A3A3C]" />
@@ -126,7 +127,8 @@ function DemoMetric({ icon: Icon, progress, value, caption, label, wide, onClick
         </svg>
         <Icon className="h-4 w-4 text-primary" strokeWidth={2} />
       </span>
-      <span className={cn("mt-3 max-w-full truncate text-[24px] font-bold leading-7 tracking-[-0.02em] tabular-nums", wide && "text-[30px] leading-8")}>{value}</span>
+      {/* type-figure: Big Shoulders 800 con tabular-nums, igual que DayFigure en HomeOverview. */}
+      <span className={cn("mt-3 max-w-full truncate type-figure tabular-nums", wide ? "text-[34px]" : "text-[28px]")}>{value}</span>
       <span className="mt-0.5 max-w-full truncate type-footnote text-muted-foreground">{caption}</span>
     </Tile>
   );
@@ -146,17 +148,20 @@ export function PhoneHome({ heading, onSession, onNutrition, onProgress, name, w
       <span aria-hidden="true" className="absolute inset-y-0 right-0 w-[58%] overflow-hidden [mask-image:linear-gradient(to_right,transparent,#000_60%)]">
         <img src={previewExercises[0].image} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-[50%_30%]" />
       </span>
-      <span className={cn("relative flex min-w-0 flex-1 flex-col p-5 pr-36", wide && "p-7 pr-64")}>
+      {/* Mismo layout que SessionCard en HomeOverview: texto a la izquierda, play abajo-izquierda. */}
+      <span className={cn("relative flex min-w-0 flex-1 flex-col p-5 pb-[84px] pr-36", wide && "p-7 pb-[92px] pr-64")}>
         <span className="flex items-center gap-1.5 type-footnote font-semibold text-muted-foreground">
           <Dumbbell aria-hidden="true" className="h-4 w-4 text-primary" strokeWidth={2} />
           Entrenamiento
         </span>
         <span className={cn("mt-2 line-clamp-2 text-[28px] font-bold leading-8 tracking-[-0.02em]", wide && "text-[34px] leading-10")}>{DEMO_SESSION.title}</span>
         <span className="mt-1 line-clamp-2 type-subhead text-muted-foreground">{DEMO_SESSION.focus}</span>
-        <span className="mt-auto pt-4 type-footnote tabular-nums text-muted-foreground">{`${DEMO_SESSION.minutes} min · ${DEMO_SESSION.exercises} ejercicios`}</span>
+        <span className="mt-auto type-footnote tabular-nums text-muted-foreground">{`${DEMO_SESSION.minutes} min · ${DEMO_SESSION.exercises} ejercicios`}</span>
       </span>
-      <span aria-hidden="true" className={cn("btn-gold absolute bottom-4 right-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground", wide && "bottom-6 right-6")}>
-        <Play className="ml-0.5 h-6 w-6" fill="currentColor" strokeWidth={0} />
+      {/* Play abajo-izquierda: igual que SessionCard en la app real. */}
+      <span aria-hidden="true" className={cn("btn-gold absolute bottom-5 left-5 flex h-11 items-center gap-2 rounded-full bg-primary px-5 type-headline text-primary-foreground", wide && "bottom-7 left-7")}>
+        <Play className="h-4 w-4 fill-current" strokeWidth={0} />
+        {wide ? DEMO_SESSION.title.split(" ")[0] : "Empezar"}
       </span>
     </>
   );
@@ -172,10 +177,15 @@ export function PhoneHome({ heading, onSession, onNutrition, onProgress, name, w
 
       <ol aria-hidden="true" className="grid grid-cols-7 gap-1.5">
         {demoWeek().map((day) => (
-          <li key={day.letter} className={cn("flex h-[68px] min-w-0 flex-col items-center justify-center gap-1 rounded-full bg-card", day.isToday && "ring-[1.5px] ring-inset ring-primary")}>
-            <span className="text-[11px] font-medium text-muted-foreground">{day.letter}</span>
-            <span className={cn("text-[17px] font-semibold leading-none tabular-nums", day.isToday ? "text-primary" : "text-foreground")}>{day.day}</span>
-            <span className={cn("h-1 w-1 rounded-full", day.trained ? "bg-primary" : "bg-transparent")} />
+          // Hoy siempre es el día seleccionado en la demo: píldora dorada rellena,
+          // igual que HomeOverview con btn-gold bg-primary text-primary-foreground.
+          <li key={day.letter} className={cn(
+            "flex h-[68px] min-w-0 flex-col items-center justify-center gap-1 rounded-full transition-[transform,background-color] duration-200 ease-out",
+            day.isToday ? "btn-gold bg-primary text-primary-foreground" : "bg-card text-foreground",
+          )}>
+            <span className={cn("text-[11px] font-medium", day.isToday ? "text-primary-foreground/75" : "text-muted-foreground")}>{day.letter}</span>
+            <span className="text-[17px] font-semibold leading-none tabular-nums">{day.day}</span>
+            <span className={cn("h-1 w-1 rounded-full", day.trained ? (day.isToday ? "bg-primary-foreground" : "bg-primary") : "bg-transparent")} />
           </li>
         ))}
       </ol>
@@ -205,9 +215,8 @@ export function PhoneHome({ heading, onSession, onNutrition, onProgress, name, w
               <div className="h-full rounded-full bg-primary" style={{ width: `${(done / DEMO_ROUTINE.length) * 100}%` }} />
             </div>
           </div>
-          {DEMO_ROUTINE.map((session) => (
-            <div key={session.name} className="relative flex min-h-[76px] w-full items-center gap-3.5 px-3.5 py-2.5">
-              <span aria-hidden="true" className="absolute left-3.5 right-3.5 top-0 h-px bg-border/60" />
+          {DEMO_ROUTINE.map((session, i) => (
+            <div key={session.name} className={cn("flex min-h-[76px] w-full items-center gap-3.5 px-3.5 py-2.5", i > 0 && "sep-t")}>
               <ExerciseThumb name={session.name} size="md" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate type-headline">{session.name}</span>
