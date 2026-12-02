@@ -493,12 +493,8 @@ struct NutritionView: View {
     private func mealRow(_ meal: Meal, own: MealMacros?, last: Bool) -> some View {
         let name = meal.name ?? "Comida"
         let isDone = done.contains(name)
-        let photoURL = photos[Self.dish(meal)]
         return Button { toggle(name) } label: {
             HStack(spacing: 12) {
-                if let url = photoURL {
-                    MealPhoto(url: url).frame(width: 48, height: 48)
-                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name).font(.apHeadline).foregroundStyle(isDone ? Palette.muted : Palette.foreground)
                         .fixedSize(horizontal: false, vertical: true)

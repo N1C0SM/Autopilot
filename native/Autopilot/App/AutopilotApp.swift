@@ -3,6 +3,17 @@ import SwiftUI
 @main
 struct AutopilotApp: App {
     @StateObject private var session = SessionModel()
+
+    #if os(iOS)
+    private func handleLiveActivityCommand() {
+        guard let cmd = LiveActivityCommand.dequeue() else { return }
+        switch cmd {
+        case .skipRest:  NotificationCenter.default.post(name: .skipRest,  object: nil)
+        case .restMinus: NotificationCenter.default.post(name: .restMinus, object: nil)
+        case .pause:     NotificationCenter.default.post(name: .finishWorkout, object: nil)
+        }
+    }
+    #endif
     @StateObject private var accounts = AccountStore.shared
     @AppStorage("appearance") private var appearance: String = "system"
 
@@ -21,16 +32,17 @@ struct AutopilotApp: App {
                 }
                 // Fotos de marca: se piden al arrancar y otra vez al entrar con otra cuenta.
                 .task(id: session.userId) { await BrandPhotos.shared.refresh(force: session.userId != nil) }
-                // Comandos de la Live Activity: el intent los escribe en el App Group,
-                // la app los ejecuta al volver al primer plano (iOS 17, sin openAppWhenRun).
+                #if os(iOS)
+                // Comandos de la Live Activity: el intent los escribe en el App Group.
+                // Se ejecutan al volver al primer plano y también cuando el App Group cambia,
+                // para que los botones de la isla funcionen aunque la app ya esté abierta.
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
-                    guard let cmd = LiveActivityCommand.dequeue() else { return }
-                    switch cmd {
-                    case .skipRest:  NotificationCenter.default.post(name: .skipRest,  object: nil)
-                    case .restMinus: NotificationCenter.default.post(name: .restMinus, object: nil)
-                    case .pause:     NotificationCenter.default.post(name: .finishWorkout, object: nil)
-                    }
+                    handleLiveActivityCommand()
                 }
+                .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+                    handleLiveActivityCommand()
+                }
+                #endif
         }
         #if os(macOS)
         .defaultSize(width: 1200, height: 820)

@@ -184,7 +184,8 @@ const setWeightKg = (entry: ExerciseHistoryEntry) => (entry.bestSetLabel ? Numbe
 
 /** Récord del ejercicio y su subida en kg, solo con series reales (Progreso → «Tu fuerza»). */
 export function exerciseRecord(entries: ExerciseHistoryEntry[]): ExerciseRecordSummary {
-  const weighted = entries.filter((entry) => entry.bestEstimated1RmKg !== null && Number.isFinite(setWeightKg(entry)));
+  const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date));
+  const weighted = sorted.filter((entry) => entry.bestEstimated1RmKg !== null && Number.isFinite(setWeightKg(entry)));
   if (weighted.length === 0) return { label: null, gainKg: null };
   const best = weighted.reduce((top, entry) => ((entry.bestEstimated1RmKg ?? 0) > (top.bestEstimated1RmKg ?? 0) ? entry : top));
   const gain = Math.round((setWeightKg(best) - setWeightKg(weighted[0])) * 10) / 10;

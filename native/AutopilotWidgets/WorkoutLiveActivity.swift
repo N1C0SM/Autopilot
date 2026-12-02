@@ -96,7 +96,7 @@ struct OpenAutopilotIntent: AppIntent {
 
 struct SkipRestIntent: AppIntent {
     static var title: LocalizedStringResource = "Hecho · Saltar descanso"
-    static var openAppWhenRun: Bool = false   // actúa en silencio, sin abrir la app
+    static var openAppWhenRun: Bool = true   // abre la app para ejecutar el comando
     func perform() async throws -> some IntentResult {
         LiveActivityCommand.skipRest.enqueue()
         return .result()
@@ -105,7 +105,7 @@ struct SkipRestIntent: AppIntent {
 
 struct RestMinusIntent: AppIntent {
     static var title: LocalizedStringResource = "−15 s al descanso"
-    static var openAppWhenRun: Bool = false
+    static var openAppWhenRun: Bool = true
     func perform() async throws -> some IntentResult {
         LiveActivityCommand.restMinus.enqueue()
         return .result()
@@ -130,7 +130,7 @@ struct WorkoutLiveActivity: Widget {
                            state: context.state,
                            isStale: context.isStale)
                 // Sin transparencia: fondo sólido adaptativo gestionado dentro de LockScreenView.
-                .activityBackgroundTint(Color(UIColor.systemBackground))
+                .activityBackgroundTint(.clear)
         } dynamicIsland: { context in
             let s = context.state
             let d = Display(state: s, isStale: context.isStale)
@@ -184,7 +184,7 @@ private struct Display {
     let state: WorkoutActivityAttributes.WorkoutState
     let isStale: Bool
 
-    var restOver: Bool  { isStale && state.pausedAt == nil && state.restEndsAt != nil }
+    var restOver: Bool { isStale && state.pausedAt == nil && state.restEndsAt != nil }
     var showsRest: Bool { state.isResting && !restOver }
     var finished: Bool  { state.finishedAt != nil }
     var paused: Bool    { state.pausedAt != nil }
@@ -482,7 +482,8 @@ private struct LockScreenView: View {
             .frame(minHeight: 52)
             .padding(.vertical, 9)
         }
-        .background(bg)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Color.primary.opacity(0.08), lineWidth: 1))
         .dynamicTypeSize(...DynamicTypeSize.large)
         .accessibilityElement(children: .combine)
     }

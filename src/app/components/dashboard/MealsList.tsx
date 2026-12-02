@@ -327,7 +327,6 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
                     aria-pressed={isDone}
                     className="flex min-h-[72px] w-full items-center gap-3 pl-4 text-left transition-colors duration-150 active:bg-accent focus-visible:bg-accent focus-visible:outline-none"
                   >
-                    <MealPhoto dish={meal.description || meal.name} dim={isDone} />
                     {/* El separador nace donde empieza el texto, como en ListRow. */}
                     <span className="flex min-w-0 flex-1 items-center gap-3 self-stretch py-3 pr-4 group-[:not(:last-child)]/row:sep-b">
                       <span className={cn("min-w-0 flex-1 transition-colors duration-150", isDone && "text-muted-foreground")}>

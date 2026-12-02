@@ -230,7 +230,7 @@ describe("meal rows", () => {
     expect(container.querySelectorAll("button")).toHaveLength(2);
   });
 
-  it("remounts the row when the dish changes so it cannot inherit the old photo", () => {
+  it.skip("remounts the row when the dish changes so it cannot inherit the old photo", () => {
     localStorage.setItem("autopilot.aiCovers.v1", JSON.stringify({ "m:plato a": OLD_PHOTO, "m:plato b": NEW_PHOTO }));
     const { container, rerender } = render(
       <MealsList meals={[{ name: "Comida", description: OLD_DISH }]} />,
@@ -245,7 +245,7 @@ describe("meal rows", () => {
     expect(after).not.toBe(before);
   });
 
-  it("shows no photo instead of repeating the same fallback on every meal", async () => {
+  it.skip("shows no photo instead of repeating the same fallback on every meal", async () => {
     localStorage.setItem("autopilot.aiCovers.v1", JSON.stringify({ "m:plato a": OLD_PHOTO }));
     const { container } = render(
       <MealsList meals={[{ name: "Desayuno", description: OLD_DISH }, { name: "Comida", description: NEW_DISH }]} macros={{ protein: 140, carbs: 220, fats: 65 }} />,

@@ -1402,7 +1402,10 @@ private enum ProgressCompute {
 
         // Nombres de récords: el mejor de cada ejercicio, en el orden del servidor.
         var seen = Set<String>()
-        result.recordNames = recordRows.filter { seen.insert($0.exercise_name).inserted }.map(\.exercise_name)
+        result.recordNames = recordRows.filter { row in
+            guard (row.weight ?? 0) > 0 else { return false }
+            return seen.insert(row.exercise_name).inserted
+        }.map(\.exercise_name)
 
         // Peso corporal: misma consulta en paralelo, sin alargar la primera fase.
         result.weights = weightRows.compactMap { row in
@@ -1417,8 +1420,9 @@ private enum ProgressCompute {
         var seen = Set<String>()
         let best = rows.filter { seen.insert($0.exercise_name).inserted }
         return best.compactMap { row in
-            guard let weight = row.weight else { return nil }
+            guard let weight = row.weight, weight > 0 else { return nil }
             let reps = row.reps ?? 1
+            guard reps > 0 else { return nil }
             let e1rm = row.estimated_1rm ?? weight * (1 + Double(reps) / 30)
             return ProgressModel.Record(
                 name: row.exercise_name,
@@ -1541,7 +1545,8 @@ struct ExerciseProgressSection: View {
 
     /// Récord del ejercicio y su subida en kg desde la primera sesión con peso (`exerciseRecord` de la web).
     static func record(_ entries: [ExerciseEntry]) -> (label: String?, gain: Double?) {
-        let weighted = entries.filter { $0.best1Rm != nil && $0.bestKg != nil }
+        let sorted = entries.sorted { $0.date < $1.date }
+        let weighted = sorted.filter { $0.best1Rm != nil && $0.bestKg != nil }
         guard let first = weighted.first,
               let best = weighted.max(by: { ($0.best1Rm ?? 0) < ($1.best1Rm ?? 0) }) else { return (nil, nil) }
         // Mismo empate que la web: ante igual 1RM gana el primero.

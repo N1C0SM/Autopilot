@@ -1661,11 +1661,6 @@ private struct WorkoutThumb: View {
 struct RestTimerRow: View {
     let end: Date
     @ObservedObject var workout: ActiveWorkout
-    /// Ancla fija del reloj: `workout` publica cambios ajenos al descanso (p. ej. anotar otra serie
-    /// mientras se descansa) y, con `.now` reevaluado en cada `body`, el `TimelineView` reiniciaba su
-    /// fase y cortaba a medias la animación lineal de 1 s de la barra, dando saltos en vez de un vaciado
-    /// continuo.
-    @State private var clock = Date()
 
     private func stepButton(_ title: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -1684,7 +1679,7 @@ struct RestTimerRow: View {
     }
 
     var body: some View {
-        TimelineView(.periodic(from: clock, by: 1)) { ctx in
+        TimelineView(.periodic(from: .now, by: 1)) { ctx in
             // En pausa el descanso se congela en la marca de pausa.
             let left = max(0, Int(end.timeIntervalSince(workout.draft.pausedAt ?? ctx.date).rounded(.up)))
             let target = max(workout.restTarget, 1)
@@ -1696,6 +1691,8 @@ struct RestTimerRow: View {
                         Text("\(left / 60):\(String(format: "%02d", left % 60))")
                             .font(.figure(size: 44))
                             .foregroundStyle(Palette.gold)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                             .contentTransition(.numericText(countsDown: true))
                             .transaction { $0.animation = nil }
                         Text("DESCANSO").font(.apCaption.weight(.bold))

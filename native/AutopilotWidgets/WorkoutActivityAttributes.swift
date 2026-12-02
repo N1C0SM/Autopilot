@@ -83,10 +83,10 @@ public struct WorkoutActivityAttributes: ActivityAttributes {
 // MARK: - Textos compartidos (app + extensión)
 
 public enum WorkoutActivityText {
-    public static let paused   = "En pausa"
-    public static let rest     = "Descanso"
+    public static let paused = "En pausa"
+    public static let rest = "Descanso"
     public static let finished = "Entreno completado"
-    public static let nextSet  = "Siguiente serie"
+    public static let nextSet = "Siguiente serie"
 
     public static func setLine(_ s: WorkoutActivityAttributes.WorkoutState) -> String {
         "Serie \(s.setNumber) de \(s.setCount)"
