@@ -21,30 +21,30 @@ const price = (n: number) => Number.isInteger(n) ? String(n) : n.toFixed(2).repl
 export function RefHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
   return (
     <section aria-labelledby="hero-t" className="relative isolate overflow-hidden bg-background">
-      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-[34rem] w-[min(90vw,70rem)] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_top,hsl(0_0%_100%/0.055),transparent_68%)]" />
-      <div className="relative mx-auto grid min-h-[min(900px,92svh)] max-w-7xl items-center gap-8 px-5 pb-16 pt-16 sm:px-8 md:grid-cols-[1.1fr_0.9fr] lg:grid-cols-[minmax(0,1.15fr)_minmax(330px,0.85fr)] lg:gap-8 lg:px-12">
-        <div className="max-w-[680px]">
-          <p className="type-footnote font-semibold uppercase tracking-[0.18em] text-primary">Gimnasio + calistenia · Un solo tracker</p>
-          <h1 id="hero-t" className="mt-5 text-[clamp(40px,6.1vw,72px)] font-bold leading-[0.98] tracking-[-0.045em]">
-            El tracker de entrenamiento híbrido: Gimnasio y Calistenia en un solo lugar.
+      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-[44rem] w-[min(90vw,80rem)] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_top,hsl(var(--primary)/0.07),transparent_65%)]" />
+      <div className="relative mx-auto grid min-h-[min(860px,90svh)] max-w-7xl items-center gap-8 px-5 pb-12 pt-12 sm:px-8 md:grid-cols-[1fr_1fr] lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.9fr)] lg:gap-6 lg:px-12 xl:gap-12">
+        <div className="max-w-[600px]">
+          <p className="type-footnote font-bold uppercase tracking-[0.2em] text-primary">Gimnasio + calistenia · Un solo tracker</p>
+          <h1 id="hero-t" className="mt-4 text-[clamp(42px,6.5vw,76px)] font-bold leading-[0.95] tracking-[-0.05em]">
+            El tracker híbrido:<br />gimnasio y<br />calistenia juntos.
           </h1>
-          <p className="mt-6 max-w-[570px] text-[18px] leading-[28px] text-foreground/75 sm:text-[19px]">
-            Sin libreta en blanco. Registra tus series, calcula la sobrecarga progresiva y domina básicos con lastre y pesas.
+          <p className="mt-6 max-w-[520px] text-[18px] leading-[27px] text-foreground/70 sm:text-[19px]">
+            Registra series, calcula sobrecarga progresiva y domina básicos con lastre y pesas. Sin elegir.
           </p>
           <div ref={ctaRef} className="mt-8 flex flex-wrap items-center gap-3">
-            <AppLink to="/signup" onClick={cta("hero")} className={`${pillGold} h-12 px-7 text-[16px]`}>
+            <AppLink to="/signup" onClick={cta("hero")} className={`${pillGold} h-12 px-8 text-[16px]`}>
               Empezar gratis <ArrowRight className="h-4 w-4" />
             </AppLink>
-            <Link to="#funciones" className={`${pillLine} h-12 px-7 text-[16px]`}>
+            <Link to="#funciones" className={`${pillLine} h-12 px-8 text-[16px]`}>
               Ver cómo funciona
             </Link>
           </div>
           <p className="mt-4 type-footnote text-muted-foreground">Gratis para empezar · Sin tarjeta</p>
         </div>
 
-        <div className="relative mx-auto w-full max-w-[300px] md:max-w-[340px] md:justify-self-end">
-          <div aria-hidden="true" className="pointer-events-none absolute -inset-8 rounded-full bg-[radial-gradient(ellipse_at_center,hsl(var(--primary)/0.07),transparent_68%)]" />
-          <PhoneFrame className="relative max-w-[340px]" screenClassName="h-[36rem] md:h-[43rem]">
+        <div className="relative mx-auto w-full max-w-[340px] md:max-w-none md:justify-self-end">
+          <div aria-hidden="true" className="pointer-events-none absolute -inset-12 rounded-full bg-[radial-gradient(ellipse_at_center,hsl(var(--primary)/0.09),transparent_65%)]" />
+          <PhoneFrame className="relative mx-auto max-w-[360px]" screenClassName="h-[40rem] md:h-[46rem]">
             <PhoneAppBar avatar="A" />
             <div className="min-h-0 flex-1 overflow-hidden">
               <PublicLiveWorkoutScreen />
@@ -71,60 +71,60 @@ export function RefPlans({ onSelect, innerRef }: { onSelect: (plan: PlanKey) => 
 
         {/* Cabecera — asimétrica, sin centrar */}
         <div className="mb-16 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <h2 id="precios-t" className="text-[clamp(38px,5.5vw,64px)] font-bold leading-[1.0] tracking-[-0.04em]">
+          <h2 id="precios-t" className="text-[clamp(42px,5.5vw,68px)] font-bold leading-[0.97] tracking-[-0.045em]">
             Free para registrar.
             <br />
-            <span className="text-foreground/35">Plus para progresar.</span>
+            <span className="text-foreground/30">Plus para progresar.</span>
           </h2>
-          <p className="max-w-[280px] text-[15px] leading-[24px] text-foreground/40 sm:text-right">
+          <p className="max-w-[260px] text-[14px] leading-[22px] text-foreground/35 sm:text-right">
             Dos planes. Sin extras ni precios ambiguos.
           </p>
         </div>
 
-        {/* Las dos cards pegadas (gap-px) — como dos piezas de titanio */}
-        <div className="overflow-hidden rounded-[28px] border border-border/50 sm:flex lg:max-w-2xl">
+        {/* Free apagada + Plus elevada con borde dorado completo */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch lg:max-w-2xl">
 
           {free && (
-            <div className="flex flex-1 flex-col p-8 sm:border-r sm:border-border/50">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-foreground/35">{free.name}</p>
+            <div className="flex flex-1 flex-col rounded-[28px] border border-border/40 bg-card/50 p-8">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-foreground/30">{free.name}</p>
               <div className="mt-4 flex items-baseline gap-2">
                 <span className="font-figure text-[64px] font-bold leading-none tracking-[-0.03em] tabular-nums">0</span>
-                <span className="text-[20px] font-semibold text-foreground/40">€</span>
+                <span className="text-[20px] font-semibold text-foreground/35">€</span>
               </div>
-              <p className="mt-1 text-[13px] text-foreground/35">Para siempre</p>
-              <ul className="mt-8 flex-1 space-y-3 border-t border-border/40 pt-6">
+              <p className="mt-1 text-[13px] text-foreground/30">Para siempre</p>
+              <ul className="mt-8 flex-1 space-y-3 border-t border-border/30 pt-6">
                 {free.features.slice(0, 5).map((f) => (
-                  <li key={f} className="flex gap-3 text-[14px] text-foreground/65">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{f}
+                  <li key={f} className="flex gap-3 text-[14px] text-foreground/50">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-foreground/30" />{f}
                   </li>
                 ))}
               </ul>
-              <button type="button" onClick={() => onSelect("free")} className={`${pillLine} mt-8 h-12 w-full text-[15px]`}>
+              <button type="button" onClick={() => onSelect("free")} className={`${pillLine} mt-8 h-12 w-full text-[15px] opacity-60`}>
                 Crear cuenta
               </button>
             </div>
           )}
 
           {plus && (
-            <div className="relative flex flex-1 flex-col p-8">
-              {/* Línea dorada de 2px arriba — el único ornamento */}
-              <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[2px] bg-primary" />
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">{plus.name}</p>
-              <div className="mt-4 flex items-baseline gap-2">
-                <span className="font-figure text-[64px] font-bold leading-none tracking-[-0.03em] tabular-nums">{price(plus.price)}</span>
-                <span className="text-[20px] font-semibold text-foreground/40">€</span>
+            <div className="relative flex flex-1 flex-col rounded-[28px] border border-primary/40 bg-card p-8 shadow-[0_0_0_1px_hsl(var(--primary)/0.12),0_20px_60px_-20px_hsl(var(--primary)/0.2)]">
+              {/* Halo dorado detrás — sutil */}
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[28px] bg-[radial-gradient(ellipse_at_top,hsl(var(--primary)/0.06),transparent_60%)]" />
+              <p className="relative text-[11px] font-bold uppercase tracking-[0.18em] text-primary">{plus.name}</p>
+              <div className="relative mt-4 flex items-baseline gap-2">
+                <span className="font-figure text-[72px] font-bold leading-none tracking-[-0.03em] tabular-nums">{price(plus.price)}</span>
+                <span className="text-[22px] font-semibold text-foreground/40">€</span>
               </div>
-              <p className="mt-1 text-[13px] text-foreground/50">
+              <p className="relative mt-1 text-[13px] text-foreground/50">
                 al mes{plus.trial_days > 0 ? ` · ${plus.trial_days} días de prueba` : ""}
               </p>
-              <ul className="mt-8 flex-1 space-y-3 border-t border-border/40 pt-6">
+              <ul className="relative mt-8 flex-1 space-y-3 border-t border-border/40 pt-6">
                 {plus.features.slice(0, 5).map((f) => (
-                  <li key={f} className="flex gap-3 text-[14px] text-foreground/65">
+                  <li key={f} className="flex gap-3 text-[14px] text-foreground/80">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{f}
                   </li>
                 ))}
               </ul>
-              <button type="button" onClick={() => onSelect("training")} className={`${pillGold} mt-8 h-12 w-full text-[15px]`}>
+              <button type="button" onClick={() => onSelect("training")} className={`${pillGold} relative mt-8 h-12 w-full text-[15px]`}>
                 Probar {plus.name} <ArrowRight className="h-4 w-4" />
               </button>
             </div>
