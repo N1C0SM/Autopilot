@@ -82,7 +82,7 @@ export default function LandingFeatures() {
 
       <article aria-labelledby="hybrid-title" className="border-t border-border/40 bg-card/20 px-5 py-16 sm:px-8 sm:py-24">
         <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[390px_1fr] lg:gap-20">
-          <div role="group" aria-label="Ejemplo de rutina híbrida" className="order-2 overflow-hidden rounded-[14px] bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_20px_40px_-16px_rgba(0,0,0,0.6)] sm:p-6 lg:order-1">
+          <div role="group" aria-label="Ejemplo de rutina híbrida" className="order-2 overflow-hidden border-y border-border py-5 lg:order-1">
             <div className="flex items-center justify-between border-b border-border/60 pb-4">
               <div>
                 <p className="type-footnote text-muted-foreground">Rutina · Torso y pierna</p>
@@ -131,7 +131,7 @@ export default function LandingFeatures() {
           </div>
           <div className="mt-10 grid gap-4 sm:grid-cols-2">
             {biomechanicsExamples.map((example) => (
-              <article key={example.id} aria-labelledby={`${example.id}-title`} className="flex items-center gap-4 rounded-[14px] bg-card p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_32px_-12px_rgba(0,0,0,0.5)] sm:gap-5 sm:p-5">
+              <article key={example.id} aria-labelledby={`${example.id}-title`} className="flex items-stretch gap-4 border-t border-border py-4 sm:gap-5 sm:py-5">
                 {/* Sin silueta muscular (rediseño 12-2026): la raya dorada de la app. */}
                 <span aria-hidden="true" className="w-[2px] self-stretch bg-primary" />
                 <div className="min-w-0">
@@ -152,7 +152,7 @@ export default function LandingFeatures() {
           <h2 id="comparison-title" className="max-w-3xl type-poster text-[clamp(41px,6.1vw,66px)]">
             No solo registres. Decide la carga.
           </h2>
-          <div role="region" aria-label="Comparativa desplazable entre Hevy y Autopilot" tabIndex={0} className="mt-10 overflow-x-auto overscroll-x-contain rounded-[14px] bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
+          <div role="region" aria-label="Comparativa desplazable entre Hevy y Autopilot" tabIndex={0} className="mt-10 overflow-x-auto overscroll-x-contain border-y border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
             <table aria-label="Comparativa entre Hevy y Autopilot" className="min-w-[640px] w-full table-fixed text-left">
               <thead className="bg-secondary/30">
                 <tr>

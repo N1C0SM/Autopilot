@@ -311,7 +311,7 @@ struct AdminAcquisitionView: View {
             .foregroundStyle(.white)
             .padding(.horizontal, 14).frame(minHeight: 44)
             .frame(maxWidth: .infinity)
-            .background(Palette.secondary, in: Capsule())
+            .background(Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
         }
     }
 
@@ -335,7 +335,7 @@ struct AdminAcquisitionView: View {
                     .font(.apCaption.weight(.medium))
                     .foregroundStyle(reached ? Palette.success : (p.stage == "entreno" ? Palette.gold : Palette.muted))
                     .padding(.horizontal, 8).padding(.vertical, 3)
-                    .background((reached ? Palette.success : (p.stage == "entreno" ? Palette.gold : Palette.secondary)).opacity(reached || p.stage == "entreno" ? 0.15 : 1), in: Capsule())
+                    .background((reached ? Palette.success : (p.stage == "entreno" ? Palette.gold : Palette.secondary)).opacity(reached || p.stage == "entreno" ? 0.15 : 1), in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
             }
             Text(detail).font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
         }

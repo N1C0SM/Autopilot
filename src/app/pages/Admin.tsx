@@ -258,14 +258,17 @@ const Admin = () => {
             className="flex-1 min-w-0 overflow-x-hidden pt-2 md:pt-6 lg:pt-8 pl-[max(1rem,var(--safe-left,0px))] pr-[max(1rem,var(--safe-right,0px))] sm:pl-[max(1.25rem,var(--safe-left,0px))] sm:pr-[max(1.25rem,var(--safe-right,0px))] md:pl-6 md:pr-6 lg:pl-8 lg:pr-8 pb-[var(--mobile-nav-content-padding)] md:pb-8"
           >
             {!detailUser && (
-              <h1 data-nav-title className="type-large-title pb-2 pt-1 md:hidden">
-                {sectionTitle}
-              </h1>
+              // Rediseño 12-2026: la cabecera de la app (antetítulo y titular condensado), también en escritorio.
+              <div className="pb-6 pt-1">
+                <p className="type-kicker text-muted-foreground">Admin</p>
+                <h1 data-nav-title className="type-large-title mt-1 md:[font-size:56px]">{sectionTitle}</h1>
+              </div>
             )}
             <Suspense fallback={<div className="flex min-h-40 items-center justify-center" aria-hidden><Spinner /></div>}>
             {section === "dashboard" && (
-              <div className="w-full space-y-8">
-                <AdminStats users={clients} />
+              // Escritorio ancho: la cifra arriba y, debajo, las dos listas lado a lado (aprovecha el ancho).
+              <div className="w-full space-y-8 xl:grid xl:grid-cols-2 xl:gap-x-12 xl:space-y-0 xl:gap-y-10">
+                <div className="xl:col-span-2"><AdminStats users={clients} /></div>
 
                 <ListGroup header="Requiere atención">
                   <QuickAction

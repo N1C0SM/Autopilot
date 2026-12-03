@@ -39,7 +39,7 @@ const AdminSidebar = ({ section, onNavigate, userCount, onSignOut }: Props) => {
         isActive={section === item.section}
         aria-current={section === item.section ? "page" : undefined}
         tooltip={item.title}
-        className="data-[active=true]:bg-primary/15 data-[active=true]:hover:bg-primary/20"
+        className="relative rounded-[8px] data-[active=true]:bg-transparent data-[active=true]:font-semibold data-[active=true]:text-foreground data-[active=true]:before:absolute data-[active=true]:before:inset-y-2 data-[active=true]:before:left-0 data-[active=true]:before:w-[2px] data-[active=true]:before:bg-primary data-[active=true]:hover:bg-secondary"
         onClick={() => { void hapticTap(); onNavigate(item.section); }}
       >
         <item.icon aria-hidden="true" />
@@ -61,10 +61,9 @@ const AdminSidebar = ({ section, onNavigate, userCount, onSignOut }: Props) => {
         {collapsed ? (
           <span className="flex justify-center"><BrandMark size={24} label="Autopilot" /></span>
         ) : (
-          <div className="flex items-center gap-2">
-            <BrandMark size={24} />
-            <span className="text-[18px] font-bold tracking-[0.01em]">AUTOPILOT</span>
-            <span className="type-subhead text-muted-foreground">Admin</span>
+          <div className="flex items-center gap-3">
+            <BrandMark size={28} />
+            <span className="type-kicker text-muted-foreground">Admin</span>
           </div>
         )}
       </SidebarHeader>

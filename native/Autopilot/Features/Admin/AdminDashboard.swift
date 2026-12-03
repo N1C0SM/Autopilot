@@ -82,13 +82,10 @@ struct HeroFigure: View {
     let label: String; let value: String; var hint: String?
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(label.uppercased())
-                .font(.apCaption.weight(.semibold))
-                .tracking(0.9)
-                .foregroundStyle(Palette.gold)
+            Text(label).sectionKicker()
             Text(value)
-                .font(.figure(size: 48))
-                .tracking(-1)
+                .font(.figure(size: 76))
+                .foregroundStyle(LinearGradient(colors: [Palette.brandGoldTop, Palette.brandGoldBottom], startPoint: .top, endPoint: .bottom))
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
             if let hint {

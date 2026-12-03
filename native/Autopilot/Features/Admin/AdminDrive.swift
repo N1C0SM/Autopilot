@@ -154,7 +154,7 @@ struct AdminDriveView: View {
                 .foregroundStyle(Palette.foreground)
                 .padding(.horizontal, 24)
                 .frame(minHeight: 44)
-                .background(Palette.secondary, in: Capsule())
+                .background(Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
@@ -172,7 +172,7 @@ struct AdminDriveView: View {
                 .font(.inter(.body).weight(.semibold))
                 .foregroundStyle(Palette.foreground)
                 .frame(width: 44, height: 44)
-                .background(Palette.secondary, in: Capsule())
+                .background(Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
         }
         .menuStyle(.borderlessButton)
         .fixedSize()

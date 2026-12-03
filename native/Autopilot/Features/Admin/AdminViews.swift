@@ -153,8 +153,8 @@ struct BarRowView: View {
             }
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Palette.secondary)
-                    Capsule()
+                    Rectangle().fill(Palette.secondary)
+                    Rectangle()
                         .fill(Palette.gold)
                         .frame(width: max(geo.size.width * clamped, clamped > 0 ? 4 : 0))
                 }
@@ -310,9 +310,8 @@ struct AdminUsersView: View {
         }
         .padding(.leading, 20)
         .padding(.trailing, query.isEmpty ? 20 : 8)
-        .frame(minHeight: 52)
-        .background(Palette.secondary, in: Capsule())
-        .frame(maxWidth: 420)
+        .frame(minHeight: 48)
+        .background(Palette.card, in: RoundedRectangle(cornerRadius: Radius.media, style: .continuous))
     }
 
     private var filterChips: some View {
@@ -324,12 +323,14 @@ struct AdminUsersView: View {
                         filter = key
                     } label: {
                         Text(label)
-                            .font(.apSubhead.weight(.medium))
+                            .font(.apSubhead.weight(filter == key ? .semibold : .medium))
                             .lineLimit(1)
-                            .padding(.horizontal, 14)
                             .frame(minHeight: 44)
-                            .foregroundStyle(filter == key ? Color.black : Palette.foreground)
-                            .background(filter == key ? Palette.gold : Palette.secondary, in: Capsule())
+                            .foregroundStyle(filter == key ? Palette.foreground : Palette.muted)
+                            .overlay(alignment: .bottom) {
+                                Rectangle().fill(filter == key ? Palette.gold : .clear).frame(height: 2).offset(y: -6)
+                            }
+                            .padding(.trailing, 12)
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(filter == key ? .isSelected : [])

@@ -298,7 +298,7 @@ struct AdminStatusPill: View {
             .lineLimit(1).minimumScaleFactor(0.8)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background(tint.opacity(0.15), in: Capsule())
+            .background(tint.opacity(0.15), in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
     }
 }
 
@@ -317,8 +317,8 @@ struct AdminChip: View {
                 .foregroundStyle(selected ? Palette.gold : Palette.muted)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 44)
-                .background(selected ? Palette.gold.opacity(0.15) : Palette.secondary, in: Capsule())
-                .contentShape(Capsule())
+                .background(selected ? Palette.gold.opacity(0.15) : Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -382,8 +382,8 @@ struct AdminSmallAction: View {
                 .foregroundStyle(tint)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 44)
-                .background(tint.opacity(0.15), in: Capsule())
-                .contentShape(Capsule())
+                .background(tint.opacity(0.15), in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -460,8 +460,8 @@ struct AdminMenuField<Value: Hashable>: View {
             }
             .padding(.horizontal, 18).padding(.vertical, 6)
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(Palette.card, in: Capsule())
-            .contentShape(Capsule())
+            .background(Palette.card, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+            .contentShape(Rectangle())
         }
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
         .accessibilityLabel(label)
@@ -596,7 +596,7 @@ struct AdminCompactField: View {
             .font(monospaced ? .apBody.monospacedDigit() : .apBody)
             .padding(.horizontal, 12)
             .frame(minWidth: 44, maxWidth: width, minHeight: 44)
-            .background(Palette.secondary, in: Capsule())
+            .background(Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
             .onSubmit { onSubmit?() }
     }
 }
@@ -608,7 +608,7 @@ extension View {
             .font(monospaced ? .inter(size: 15, weight: .regular, design: .monospaced, relativeTo: .subheadline) : .apBody)
             .padding(.horizontal, 14)
             .frame(minHeight: minHeight)
-            .background(Palette.secondary, in: Capsule())
+            .background(Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
     }
 
     /// Campo o editor corto de varias líneas: gris del sistema con esquinas de tarjeta.

@@ -89,19 +89,8 @@ struct AdminSidebarView: View {
 
     private var brand: some View {
         HStack(spacing: 10) {
-            Image(systemName: "square.grid.2x2.fill")
-                .font(.inter(size: 15, weight: .semibold))
-                .foregroundStyle(Palette.gold)
-                .frame(width: 32, height: 32)
-                .background(Palette.gold.opacity(0.15), in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Autopilot").font(.apHeadline).lineLimit(1)
-                Text("ADMIN")
-                    .font(.apCaption.weight(.semibold))
-                    .tracking(1.0)
-                    .foregroundStyle(Palette.gold)
-            }
+            BrandMark(size: 28).accessibilityHidden(true)
+            Text("Admin").sectionKicker()
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .ignore)
@@ -149,10 +138,8 @@ struct AdminSidebarView: View {
 
     private func groupView(_ label: String, items: [AppSection]) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(label.uppercased())
-                .font(.apCaption.weight(.semibold))
-                .tracking(0.8)
-                .foregroundStyle(Palette.muted)
+            Text(label)
+                .sectionKicker()
                 .padding(.horizontal, 12)
                 .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 2) {
@@ -184,20 +171,17 @@ struct AdminSidebarView: View {
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 4)
-                if active {
-                    Circle()
-                        .fill(Palette.gold)
-                        .frame(width: 6, height: 6)
-                        .transition(reduceMotion ? .opacity : .scale)
-                }
             }
-            .foregroundStyle(active ? Palette.gold : Palette.foreground)
+            .foregroundStyle(active ? Palette.foreground : Palette.muted)
             .padding(.horizontal, 12)
             .frame(minHeight: 46)
-            .background(
-                active ? Palette.gold.opacity(0.14) : Color.clear,
-                in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
-            )
+            // Sección activa: raya dorada a la izquierda, sin pastilla (como la web).
+            .overlay(alignment: .leading) {
+                if active {
+                    Rectangle().fill(Palette.gold).frame(width: 2).padding(.vertical, 10)
+                        .transition(.opacity)
+                }
+            }
             .contentShape(RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
         }
         .buttonStyle(.plain)

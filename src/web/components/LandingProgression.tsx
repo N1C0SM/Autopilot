@@ -15,9 +15,9 @@ export default function LandingProgression() {
         <h2 id="motor-t" className="max-w-3xl type-poster text-[clamp(41px,6.1vw,66px)]">Aprende de lo que registras.</h2>
         <ol className="mt-12 grid gap-4 md:grid-cols-3">
           {STEPS.map((s, i) => (
-            <li key={s.n} className="flex flex-col rounded-[14px] bg-card p-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_32px_-12px_rgba(0,0,0,0.5)]">
-              <span className="type-footnote font-bold tabular-nums text-primary">{s.n}</span>
-              <h3 className="mt-3 type-title3">{s.title}</h3>
+            <li key={s.n} className="flex flex-col border-t border-border pt-5 md:border-l md:border-t-0 md:pl-6 md:pt-0 md:first:border-l-0 md:first:pl-0">
+              <span className="font-figure text-[20px] font-extrabold tabular-nums text-primary">{s.n}</span>
+              <h3 className="mt-2 type-poster text-[30px]">{s.title}</h3>
               <p className="mt-2 flex-1 type-subhead text-foreground/65">{s.text}</p>
               <p className={`mt-8 type-figure font-bold tabular-nums ${i === 2 ? "text-primary" : "text-foreground/80"}`}>{s.figure}</p>
             </li>

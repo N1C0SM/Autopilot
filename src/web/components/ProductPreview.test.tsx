@@ -37,8 +37,8 @@ afterEach(cleanup);
 describe("public product preview", () => {
   it("renders read-only screens from sample data and switches them from the visible tabs", () => {
     render(<ProductPreview onPlans={() => {}} />);
-    expect(screen.getByRole("heading", { name: "Hoy" })).toBeVisible();
-    expect(screen.getByText("Nicolás")).toBeVisible();
+    expect(screen.getByRole("heading", { name: /^Hola/ })).toBeVisible();
+    expect(screen.getByText("Hola, Nicolás")).toBeVisible();
     expect(screen.getByText("Muestra interactiva · datos de ejemplo")).toBeVisible();
 
     fireEvent.click(screen.getByRole("tab", { name: "Nutrición" }));
@@ -46,7 +46,7 @@ describe("public product preview", () => {
     expect(screen.getByRole("tab", { name: "Nutrición" })).toHaveAttribute("aria-selected", "true");
 
     fireEvent.click(screen.getByRole("tab", { name: "Entrenar" }));
-    expect(screen.getByRole("heading", { name: "Cuerpo completo" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Sentadilla goblet" })).toBeVisible();
     expect(screen.queryByRole("group", { name: "Secciones de la demo" })).toBeNull();
 
     fireEvent.click(screen.getByRole("tab", { name: "Progreso" }));

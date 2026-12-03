@@ -482,12 +482,13 @@ body.keyboard-open main {
   * { transition-timing-function: ease-out; }
   /* Píldora, igual que los botones y las filas de selección: un solo idioma de
      control en todo el producto. Los textareas la sobrescriben a 18 px. */
+  /* Rediseño 12-2026: campo recto con la superficie de la app (como los de la app nativa). */
   .field {
     height: 44px;
-    padding-inline: 18px;
-    border-radius: 9999px;
-    border: 1px solid hsl(var(--border));
-    background-color: transparent;
+    padding-inline: 14px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background-color: hsl(var(--card));
     font-size: 17px;
     line-height: 22px;
   }

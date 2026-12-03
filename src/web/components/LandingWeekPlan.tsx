@@ -34,16 +34,16 @@ export default function LandingWeekPlan() {
     <section aria-labelledby="semana-t" className="border-t border-border/40 px-5 py-16 sm:px-8 sm:py-24">
       <div className="mx-auto max-w-6xl">
         <h2 id="semana-t" className="max-w-3xl type-poster text-[clamp(41px,6.1vw,66px)]">Un plan estructurado, no una lista aleatoria.</h2>
-        <div role="tablist" aria-label="Tipo de rutina" className="mt-8 inline-flex flex-wrap gap-1 rounded-[10px] bg-card p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+        <div role="tablist" aria-label="Tipo de rutina" className="mt-8 flex flex-wrap gap-6 border-b border-border">
           {MODES.map(({ key, label }) => (
             <button key={key} type="button" role="tab" aria-selected={mode === key} aria-controls="semana-panel" onClick={() => setMode(key)}
-              className={cn("h-10 rounded-[8px] px-4 type-subhead font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
-                mode === key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>{label}</button>
+              className={cn("relative h-11 type-subhead transition-colors after:absolute after:inset-x-0 after:bottom-[-1px] after:h-[2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+                mode === key ? "font-semibold text-foreground after:bg-primary" : "font-medium text-muted-foreground after:bg-transparent hover:text-foreground")}>{label}</button>
           ))}
         </div>
         <div id="semana-panel" role="tabpanel" key={mode} className="mt-10 grid gap-4 md:grid-cols-3 animate-in fade-in duration-300">
           {WEEKS[mode].map((d) => (
-            <article key={d.day} aria-label={`${d.day}: ${d.title}`} className={cn("rounded-[14px] p-5", d.items ? "bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_32px_-12px_rgba(0,0,0,0.5)]" : "bg-primary/8 ring-1 ring-primary/25")}>
+            <article key={d.day} aria-label={`${d.day}: ${d.title}`} className={cn("border-t py-5", d.items ? "border-border" : "border-primary")}>
               <p className="type-footnote font-semibold uppercase tracking-[0.12em] text-muted-foreground">{d.day}</p>
               <h3 className={cn("mt-1 type-headline", !d.items && "text-primary")}>{d.title}</h3>
               {d.items ? (

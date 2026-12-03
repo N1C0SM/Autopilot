@@ -468,7 +468,7 @@ struct TrainerDetail: View {
                 .font(.apBody)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 44)
-                .background(Palette.secondary, in: Capsule())
+                .background(Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
                 .accessibilityLabel(label)
         }
         .padding(.horizontal, 16)

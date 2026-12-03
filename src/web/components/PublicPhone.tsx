@@ -1,11 +1,10 @@
 import { useBrandPhotos } from "@/shared/lib/brandPhotos";
+import athletePhoto from "@/shared/assets/landing/hero-athlete.jpg";
+import { BrandMark } from "@/shared/components/ui/brand-mark";
 import { useState, type ReactNode } from "react";
-import { Beef, Bell, Check, ChevronRight, Dumbbell, Flame as Apple, Play, Plus, type LucideIcon } from "lucide-react";
-import { buttonVariants } from "@/shared/components/ui/button";
-import { ExerciseThumb } from "@/app/components/ExerciseMedia";
+import { Bell, Play, type LucideIcon } from "lucide-react";
 import type { PlanAvailability } from "@/shared/lib/planCatalogCore";
 import { TABS as APP_TABS } from "@/app/components/mobile/MobileTabBar";
-import { previewExercises } from "@/web/components/previewData";
 import { cn } from "@/shared/lib/utils";
 
 /**
@@ -41,9 +40,10 @@ export function PhoneFrame({ children, className, screenClassName, chrome = true
 export function PhoneAppBar({ avatar }: { avatar: ReactNode }) {
   return (
     <div aria-hidden className="flex h-11 shrink-0 items-center justify-end px-3">
+      <span className="mr-auto flex items-center px-2"><BrandMark size={26} /></span>
       <span className="flex h-11 w-11 items-center justify-center"><Bell className="h-[17px] w-[17px]" strokeWidth={1.5} /></span>
       <span className="flex h-11 w-11 items-center justify-center">
-        <span className="flex h-[30px] w-[30px] items-center justify-center overflow-hidden rounded-full bg-secondary type-footnote font-semibold">{avatar}</span>
+        <span className="flex h-[30px] w-[30px] items-center justify-center overflow-hidden rounded-full bg-secondary type-footnote font-semibold ring-1 ring-foreground/15">{avatar}</span>
       </span>
     </div>
   );
@@ -54,8 +54,8 @@ export type PhoneTab = { key: string; label: string; icon: LucideIcon };
 /** Barra flotante de la app (`FloatingMobileNav`): mismos iconos, la activa en dorado y rellena, sin píldora. */
 export function PhoneTabBar({ tabs, active, onSelect, label = "Secciones de la demo", disabled = false }: { tabs: readonly PhoneTab[]; active: string; onSelect: (key: string) => void; label?: string; disabled?: boolean }) {
   return (
-    <nav className="absolute inset-x-3 bottom-5 z-10" role="group" aria-label={label}>
-      <ul className="flex h-[60px] items-stretch gap-0.5 rounded-full border border-border bg-card p-1 backdrop-blur-xl">
+    <nav className="absolute inset-x-0 bottom-0 z-10 border-t border-border bg-background pb-5" role="group" aria-label={label}>
+      <ul className="flex h-[56px] items-stretch">
         {tabs.map(({ key, label: text, icon }) => {
           const isActive = active === key;
           const app = APP_TABS.find((tab) => tab.key === key);
@@ -64,7 +64,7 @@ export function PhoneTabBar({ tabs, active, onSelect, label = "Secciones de la d
           return (
             <li key={key} className="min-w-0 flex-1">
               <button type="button" aria-pressed={isActive} onClick={() => onSelect(key)} disabled={disabled}
-                className={cn("flex h-full w-full flex-col items-center justify-center gap-0.5 rounded-full px-0.5 transition-transform duration-150 ease-out active:scale-[0.94]", isActive ? "text-primary" : "text-muted-foreground")}>
+                className={cn("flex h-full w-full flex-col items-center justify-center gap-0.5 px-0.5 transition-transform duration-150 ease-out active:scale-[0.94]", isActive ? "text-primary" : "text-muted-foreground")}>
                 <span className="flex h-7 items-center justify-center">
                   {isActive && ActiveIcon ? <ActiveIcon className="h-[22px] w-[22px]" /> : <Icon className="h-[22px] w-[22px]" strokeWidth={1.5} aria-hidden="true" />}
                 </span>
@@ -114,125 +114,72 @@ function demoWeek() {
   }));
 }
 
-/** Cifra de «Tu día» con su anillo (`MetricTile` de HomeOverview). */
-function DemoMetric({ icon: Icon, progress, value, caption, label, wide, onClick }: { icon: LucideIcon; progress: number; value: string; caption: string; label: string; wide: boolean; onClick?: () => void }) {
-  const circumference = 2 * Math.PI * 17;
-  const Tile = onClick ? "button" : "span";
-  return (
-    <Tile {...(onClick ? { type: "button" as const, onClick, "aria-label": `${label}: ${value} ${caption}` } : {})} className={cn("flex min-w-0 flex-col items-start rounded-[22px] bg-card p-3.5 text-left", onClick && "transition-transform duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", wide && "p-5")}>
-      <span aria-hidden="true" className="relative flex h-10 w-10 items-center justify-center">
-        <svg viewBox="0 0 40 40" className="absolute inset-0 h-10 w-10 -rotate-90">
-          <circle cx="20" cy="20" r="17" fill="none" strokeWidth="3.5" className="stroke-secondary" />
-          <circle cx="20" cy="20" r="17" fill="none" strokeWidth="3.5" strokeLinecap="round" className="stroke-primary" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - progress)} />
-        </svg>
-        <Icon className="h-4 w-4 text-primary" strokeWidth={2} />
-      </span>
-      {/* type-figure: Big Shoulders 800 con tabular-nums, igual que DayFigure en HomeOverview. */}
-      <span className={cn("mt-3 max-w-full truncate type-figure tabular-nums", wide ? "text-[34px]" : "text-[28px]")}>{value}</span>
-      <span className="mt-0.5 max-w-full truncate type-footnote text-muted-foreground">{caption}</span>
-    </Tile>
-  );
-}
-
 /**
- * «Hoy» de la app con datos de ejemplo y el mismo diseño que `HomeOverview`: «Hoy» y el nombre,
- * la tira de la semana, la siguiente sesión con su foto y el play dorado, las tres cifras del día,
- * «Tu plan» con sus sesiones en orden y «Entreno vacío» / «Nueva rutina». Sin red ni cuentas.
+ * «Hoy» de la app con datos de ejemplo y el mismo diseño que `HomeOverview` (rediseño 12-2026):
+ * la fecha y «HOLA» condensado, la semana con la raya dorada, la tarjeta de la sesión a sangre con
+ * el botón dorado a todo el ancho y las tres cifras del día entre filos. Sin red ni cuentas.
  */
-export function PhoneHome({ heading, onSession, onNutrition, onProgress, name, wide = false }: PhoneHomeProps) {
-  useBrandPhotos(); // repinta las fotos de marca cuando llega su URL actual
+export function PhoneHome({ heading, onSession, onNutrition, name, wide = false }: PhoneHomeProps) {
+  useBrandPhotos();
   const Title = heading ? "h2" : "p";
   const done = DEMO_ROUTINE.filter((session) => session.done).length;
-  const hero = (
+  const date = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
+  const card = (
     <>
-      <span aria-hidden="true" className="absolute inset-y-0 right-0 w-[58%] overflow-hidden [mask-image:linear-gradient(to_right,transparent,#000_60%)]">
-        <img src={previewExercises[0].image} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-[50%_30%]" />
+      <span aria-hidden="true" className="absolute inset-0">
+        <img src={athletePhoto} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-[60%_25%]" />
+        <span className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/5" />
       </span>
-      {/* Mismo layout que SessionCard en HomeOverview: texto a la izquierda, play abajo-izquierda. */}
-      <span className={cn("relative flex min-w-0 flex-1 flex-col p-5 pb-[84px] pr-36", wide && "p-7 pb-[92px] pr-64")}>
-        <span className="flex items-center gap-1.5 type-footnote font-semibold text-muted-foreground">
-          <Dumbbell aria-hidden="true" className="h-4 w-4 text-primary" strokeWidth={2} />
-          Entrenamiento
-        </span>
-        <span className={cn("mt-2 line-clamp-2 text-[28px] font-bold leading-8 tracking-[-0.02em]", wide && "text-[34px] leading-10")}>{DEMO_SESSION.title}</span>
-        <span className="mt-1 line-clamp-2 type-subhead text-muted-foreground">{DEMO_SESSION.focus}</span>
-        <span className="mt-auto type-footnote tabular-nums text-muted-foreground">{`${DEMO_SESSION.minutes} min · ${DEMO_SESSION.exercises} ejercicios`}</span>
+      <span className={cn("relative flex min-w-0 flex-1 flex-col justify-end px-5 pb-[84px] pt-6", wide && "px-7")}>
+        <span className="type-kicker text-primary">Sesión de hoy</span>
+        <span className={cn("mt-2 line-clamp-2 font-figure text-[44px] font-extrabold uppercase leading-[0.95] text-white", wide && "text-[56px]")}>{DEMO_SESSION.title}</span>
+        <span className="mt-1 line-clamp-2 type-subhead text-white/75">{DEMO_SESSION.focus}</span>
+        <span className="mt-1 type-footnote tabular-nums text-white/60">{`${DEMO_SESSION.minutes} min · ${DEMO_SESSION.exercises} ejercicios`}</span>
       </span>
-      {/* Play abajo-izquierda: igual que SessionCard en la app real. */}
-      <span aria-hidden="true" className={cn("btn-gold absolute bottom-5 left-5 flex h-11 items-center gap-2 rounded-full bg-primary px-5 type-headline text-primary-foreground", wide && "bottom-7 left-7")}>
+      <span aria-hidden="true" className={cn("btn-gold absolute inset-x-5 bottom-5 flex h-12 items-center justify-center gap-2 rounded-[10px] bg-primary type-headline text-primary-foreground", wide && "inset-x-7")}>
         <Play className="h-4 w-4 fill-current" strokeWidth={0} />
-        {wide ? DEMO_SESSION.title.split(" ")[0] : "Empezar"}
+        Empezar
       </span>
     </>
   );
-  const heroClass = cn("relative flex min-h-[188px] w-full overflow-hidden rounded-[28px] bg-card text-left", wide && "min-h-[240px]");
-  const pill = cn(buttonVariants({ variant: "secondary", size: "lg" }), "flex-[1_0_auto]");
+  const cardClass = cn("dark relative flex min-h-[300px] w-full overflow-hidden rounded-[14px] bg-black text-left", wide && "min-h-[340px]");
+  const figure = (label: string, value: string, unit: string, progress: number, onClick?: () => void) => {
+    const Tile = onClick ? "button" : "span";
+    return (
+      <Tile {...(onClick ? { type: "button" as const, onClick, "aria-label": `${label}: ${value} ${unit}` } : {})} className="flex min-w-0 flex-col items-start border-l border-border py-3.5 pl-3 text-left first:border-l-0 first:pl-0">
+        <span className="max-w-full truncate type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</span>
+        <span className={cn("mt-2 max-w-full truncate type-figure tabular-nums", wide ? "text-[40px]" : "text-[30px]")}>{value}</span>
+        <span className="mt-0.5 max-w-full truncate type-footnote text-muted-foreground">{unit}</span>
+        <span aria-hidden="true" className="mt-3 block h-[2px] w-full bg-border"><span className="block h-full bg-primary" style={{ width: `${progress * 100}%` }} /></span>
+      </Tile>
+    );
+  };
   return (
     <div className={cn("mx-auto flex w-full flex-col gap-5 pb-4", wide && "max-w-[680px]")}>
       <header>
-        <Title className="type-subhead font-medium text-muted-foreground">Hoy</Title>
-        <p className="mt-0.5 truncate text-[34px] font-bold leading-[40px] tracking-[-0.02em] text-foreground">{name || "Hola"}</p>
-        <p className="mt-1 type-subhead text-muted-foreground">La constancia crea el cambio.</p>
+        <p className="type-kicker text-muted-foreground">{date}</p>
+        <Title className={cn("mt-1 truncate font-figure text-[44px] font-extrabold uppercase leading-[0.95] text-foreground", wide && "text-[56px]")}>{name ? `Hola, ${name}` : "Hola, Nicolás"}</Title>
       </header>
 
-      <ol aria-hidden="true" className="grid grid-cols-7 gap-1.5">
+      <ol aria-hidden="true" className="grid grid-cols-7 border-y border-border">
         {demoWeek().map((day) => (
-          // Hoy siempre es el día seleccionado en la demo: píldora dorada rellena,
-          // igual que HomeOverview con btn-gold bg-primary text-primary-foreground.
-          <li key={day.letter} className={cn(
-            "flex h-[68px] min-w-0 flex-col items-center justify-center gap-1 rounded-full transition-[transform,background-color] duration-200 ease-out",
-            day.isToday ? "btn-gold bg-primary text-primary-foreground" : "bg-card text-foreground",
-          )}>
-            <span className={cn("text-[11px] font-medium", day.isToday ? "text-primary-foreground/75" : "text-muted-foreground")}>{day.letter}</span>
-            <span className="text-[17px] font-semibold leading-none tabular-nums">{day.day}</span>
-            <span className={cn("h-1 w-1 rounded-full", day.trained ? (day.isToday ? "bg-primary-foreground" : "bg-primary") : "bg-transparent")} />
+          <li key={day.letter} className={cn("relative flex h-[68px] min-w-0 flex-col items-center justify-center gap-1", day.isToday ? "text-foreground" : "text-muted-foreground")}>
+            <span className="text-[11px] font-semibold tracking-[0.1em]">{day.letter}</span>
+            <span className="font-figure text-[24px] font-extrabold leading-none tabular-nums">{day.day}</span>
+            <span className={cn("h-1 w-1 rounded-full", day.trained ? "bg-primary" : "bg-transparent")} />
+            <span className={cn("absolute bottom-0 h-[2px] w-6", day.isToday ? "bg-primary" : "bg-transparent")} />
           </li>
         ))}
       </ol>
 
       {onSession
-        ? <button type="button" onClick={onSession} aria-label={`Empezar ${DEMO_SESSION.title}`} className={cn(heroClass, "transition-transform duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring")}>{hero}</button>
-        : <div className={heroClass}>{hero}</div>}
+        ? <button type="button" onClick={onSession} aria-label={`Empezar ${DEMO_SESSION.title}`} className={cn(cardClass, "transition-transform duration-150 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring")}>{card}</button>
+        : <div className={cardClass}>{card}</div>}
 
-      <div className="grid grid-cols-3 gap-3">
-        <DemoMetric icon={Apple} progress={0.4} value={(2300).toLocaleString("es-ES")} caption="kcal" label="Calorías" wide={wide} onClick={onNutrition} />
-        <DemoMetric icon={Beef} progress={0.4} value="150" caption="g proteína" label="Proteína" wide={wide} onClick={onNutrition} />
-        <DemoMetric icon={Dumbbell} progress={done / DEMO_ROUTINE.length} value={`${done}/${DEMO_ROUTINE.length}`} caption="sesiones" label="Sesiones" wide={wide} onClick={onSession} />
-      </div>
-
-      <section aria-label="Tu plan">
-        <div className="mb-2 flex items-baseline justify-between gap-3">
-          <p className="type-title3">Tu plan</p>
-          {onProgress
-            ? <button type="button" onClick={onProgress} className="-my-3 min-h-11 px-1 type-subhead font-semibold text-primary active:opacity-60">Tu progreso</button>
-            : <span aria-hidden="true" className="type-subhead font-semibold text-primary">Editar</span>}
-        </div>
-        <div className="overflow-hidden rounded-[22px] bg-card">
-          <div className="px-[18px] pb-4 pt-[18px]">
-            <p className="type-headline">Esta semana</p>
-            <p className="mt-0.5 type-footnote tabular-nums text-muted-foreground">{`${done} de ${DEMO_ROUTINE.length} sesiones completadas`}</p>
-            <div aria-hidden="true" className="mt-3 h-1.5 overflow-hidden rounded-full bg-secondary">
-              <div className="h-full rounded-full bg-primary" style={{ width: `${(done / DEMO_ROUTINE.length) * 100}%` }} />
-            </div>
-          </div>
-          {DEMO_ROUTINE.map((session, i) => (
-            <div key={session.name} className={cn("flex min-h-[76px] w-full items-center gap-3.5 px-3.5 py-2.5", i > 0 && "sep-t")}>
-              <ExerciseThumb name={session.name} size="md" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate type-headline">{session.name}</span>
-                <span className="mt-0.5 block truncate type-footnote text-muted-foreground">{session.focus}</span>
-              </span>
-              {session.done
-                ? <span aria-label="Hecha esta semana" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
-                : <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <div aria-hidden="true" className="flex flex-wrap gap-3">
-        <span className={pill}><Play className="h-[18px] w-[18px] text-primary" fill="currentColor" strokeWidth={0} />Entreno vacío</span>
-        <span className={pill}><Plus className="h-5 w-5 text-primary" strokeWidth={2.25} />Nueva rutina</span>
+      <div className="grid grid-cols-3 border-y border-border">
+        {figure("Calorías", (2300).toLocaleString("es-ES"), "kcal al día", 0.4, onNutrition)}
+        {figure("Proteína", "150", "g al día", 0.4, onNutrition)}
+        {figure("Sesiones", `${done}/${DEMO_ROUTINE.length}`, "esta semana", done / DEMO_ROUTINE.length, onSession)}
       </div>
     </div>
   );

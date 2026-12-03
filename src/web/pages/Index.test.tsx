@@ -39,7 +39,8 @@ describe("short public home", () => {
     expect(within(main).getByRole("heading", { name: /No solo registres. Decide la carga/ })).toBeInTheDocument();
     expect(within(main).getAllByRole("region", { name: "Registro de press inclinado en directo" })).toHaveLength(1);
     expect(within(main).getAllByText("36", { selector: "span" })).toHaveLength(2);
-    expect(within(main).getAllByText("01:45")).toHaveLength(2);
+    expect(within(main).getAllByText("01:45")).toHaveLength(1);
+    expect(within(main).getAllByText("1:45")).toHaveLength(1);
     const progression = within(main).getByRole("region", { name: "Descanso y sugerencia de progresión" });
     fireEvent.click(within(progression).getByRole("button", { name: "+1 rep" }));
     expect(within(progression).getByText("36 kg × 9")).toBeInTheDocument();

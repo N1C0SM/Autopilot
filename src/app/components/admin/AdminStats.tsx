@@ -7,8 +7,8 @@ import { cn } from "@/shared/lib/utils";
 export function HeroFigure({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
   return (
     <div>
-      <p className="type-subhead text-muted-foreground">{label}</p>
-      <p className="mt-1 text-[48px] font-bold leading-[52px] tabular-nums">{value}</p>
+      <p className="type-kicker text-muted-foreground">{label}</p>
+      <p className="mt-1 bg-gradient-to-b from-[hsl(41_78%_74%)] to-[hsl(37_66%_52%)] bg-clip-text font-figure text-[88px] font-extrabold leading-[0.9] tabular-nums text-transparent">{value}</p>
       {hint ? <p className="mt-1 type-footnote text-muted-foreground">{hint}</p> : null}
     </div>
   );
@@ -55,8 +55,8 @@ export function StatRow({
             four ? FOUR_UP[fourUpAt].cells[index] : index > 0 && "pl-3 sep-l",
           )}
         >
-          <dt className="type-footnote text-muted-foreground">{item.label}</dt>
-          <dd className="whitespace-nowrap text-[28px] font-bold leading-[34px] tabular-nums">{item.value}</dd>
+          <dt className="type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">{item.label}</dt>
+          <dd className="mt-1 whitespace-nowrap type-figure text-[34px] tabular-nums">{item.value}</dd>
           {item.hint ? <dd className="type-footnote text-muted-foreground">{item.hint}</dd> : null}
         </div>
       ))}
@@ -75,7 +75,7 @@ const AdminStats = ({ users }: Props) => {
     <section aria-label="Resumen">
       <HeroFigure label="Estimación mensual" value={estimatedMonthly.toLocaleString("es-ES") + " €"} />
       <StatRow
-        className="mt-5 md:max-w-2xl"
+        className="mt-5"
         items={[
           { label: "Clientes", value: total },
           { label: "Plus", value: counts.plus },

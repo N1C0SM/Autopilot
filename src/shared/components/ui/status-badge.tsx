@@ -3,11 +3,12 @@ import { cn } from "@/shared/lib/utils";
 
 export type StatusTone = "neutral" | "accent" | "danger" | "success";
 
+// Rediseño 12-2026: estado como antetítulo de color (mayúsculas pequeñas), sin cápsula.
 const TONE: Record<StatusTone, string> = {
-  neutral: "bg-secondary text-muted-foreground",
-  accent: "bg-primary/15 text-primary",
-  danger: "bg-destructive/15 text-destructive",
-  success: "bg-success/15 text-success",
+  neutral: "text-muted-foreground",
+  accent: "text-primary",
+  danger: "text-destructive",
+  success: "text-success",
 };
 
 export interface StatusBadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
@@ -18,7 +19,7 @@ export interface StatusBadgeProps extends React.HTMLAttributes<HTMLSpanElement> 
 const StatusBadge = ({ tone = "neutral", className, ...props }: StatusBadgeProps) => (
   <span
     className={cn(
-      "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium",
+      "inline-flex shrink-0 items-center text-[11px] font-semibold uppercase tracking-[0.12em]",
       TONE[tone],
       className,
     )}

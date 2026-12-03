@@ -80,12 +80,14 @@ struct AdminUserFullDetail: View {
                         tab = i
                     } label: {
                         Text(Self.tabs[i])
-                            .font(.apSubhead.weight(.medium))
+                            .font(.apSubhead.weight(tab == i ? .semibold : .medium))
                             .lineLimit(1)
-                            .padding(.horizontal, 14)
                             .frame(minHeight: 44)
-                            .foregroundStyle(tab == i ? Color.black : Palette.foreground)
-                            .background(tab == i ? Palette.gold : Palette.secondary, in: Capsule())
+                            .foregroundStyle(tab == i ? Palette.foreground : Palette.muted)
+                            .overlay(alignment: .bottom) {
+                                Rectangle().fill(tab == i ? Palette.gold : .clear).frame(height: 2).offset(y: -6)
+                            }
+                            .padding(.trailing, 12)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Self.tabs[i])
@@ -125,12 +127,11 @@ struct AdminUserFullDetail: View {
 
     private func pill(_ text: String, tint: Color) -> some View {
         Text(text)
-            .font(.inter(.caption).weight(.semibold))
+            .font(.inter(size: 11, weight: .semibold))
+            .tracking(1.3)
+            .textCase(.uppercase)
             .lineLimit(1)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
             .foregroundStyle(tint)
-            .background(tint.opacity(0.15), in: Capsule())
     }
 
     private var contentSkeleton: some View {

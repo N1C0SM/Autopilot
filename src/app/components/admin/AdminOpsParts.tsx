@@ -40,12 +40,13 @@ export function ChipBar<T extends string>({ options, value, onChange, className,
               void hapticSelection();
               onChange(option.value);
             }}
-            className="group flex h-11 shrink-0 items-center px-1 first:pl-0 last:pr-0 focus-visible:outline-none"
+            className="group flex h-11 shrink-0 items-center pr-5 focus-visible:outline-none"
           >
             <span
               className={cn(
-                "flex h-[34px] items-center whitespace-nowrap rounded-full px-4 type-subhead font-medium transition-colors duration-150 group-active:opacity-60 group-focus-visible:ring-2 group-focus-visible:ring-ring",
-                selected ? "bg-primary/15 text-primary" : "bg-secondary text-muted-foreground",
+                // Texto con la raya dorada (rediseño 12-2026), como los filtros de la app.
+                "relative flex h-[34px] items-center whitespace-nowrap type-subhead transition-colors duration-150 after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] group-active:opacity-60 group-focus-visible:ring-2 group-focus-visible:ring-ring",
+                selected ? "font-semibold text-foreground after:bg-primary" : "font-medium text-muted-foreground after:bg-transparent",
               )}
             >
               {option.label}
