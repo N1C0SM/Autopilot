@@ -20,11 +20,7 @@ export async function hasFullScan(req: Request, admin: AdminClient): Promise<boo
     admin.rpc("has_role", { _user_id: user.id, _role: "trainer" }),
   ]);
   if (isAdmin || isTrainer || getConsumerPlan(profile) !== "free") return true;
-  // Plus/Coach concedido desde Admin, por campaña u otra fuente: vive en `entitlements`
-  // aunque el perfil no lo refleje. Así el scan nunca trata como Free a quien paga.
-  const { data: ent } = await admin.from("entitlements").select("expires_at")
-    .eq("user_id", user.id).in("plan", ["plus", "coach"]).in("status", ["active", "trialing"]);
-  return (ent ?? []).some((e: { expires_at: string | null }) => !e.expires_at || Date.parse(e.expires_at) > Date.now());
+  return (await entitledPlan(admin, user.id)) !== null;
 }
 
 /** Lo que se queda en el scan básico: nota, resumen, cuello de botella y 2 mejoras. */
@@ -53,4 +49,17 @@ export function toBasicScan(parsed: Record<string, unknown>): Record<string, unk
   basic.basic = true;
   basic.locked_sections = SCAN_LOCKED_SECTIONS;
   return basic;
+}
+
+/**
+ * Plus/Coach concedido desde Admin, por campaña u otra fuente: vive en `entitlements` aunque el
+ * perfil no lo refleje. Así ninguna función trata como Free a quien tiene Plus. null = ninguno.
+ */
+export async function entitledPlan(admin: AdminClient, userId: string): Promise<"plus" | "coach" | null> {
+  const { data: ent } = await admin.from("entitlements").select("plan, expires_at")
+    .eq("user_id", userId).in("plan", ["plus", "coach"]).in("status", ["active", "trialing"]);
+  const live = ((ent ?? []) as Array<{ plan: string; expires_at: string | null }>)
+    .filter((e) => !e.expires_at || Date.parse(e.expires_at) > Date.now());
+  if (live.some((e) => e.plan === "coach")) return "coach";
+  return live.length ? "plus" : null;
 }

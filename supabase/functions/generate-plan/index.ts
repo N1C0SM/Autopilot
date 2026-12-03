@@ -13,6 +13,7 @@ function isBodyweightOk(ex: { name?: string | null; exercise_type?: string | nul
 import { applyWeightEstimation } from "../_shared/exercise-weight-estimation.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { entitledPlan } from "../_shared/scan-access.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -945,14 +946,17 @@ serve(async (req) => {
       .select("payment_status, subscription_tier, subscription_status, subscription_end, stripe_payment_id")
       .eq("user_id", targetUserId).single();
     if (billingError) throw billingError;
-    const paidCoaching = hasCoaching(billing);
+    // Plus/Coach también si solo consta en `entitlements` (concedido desde Admin u otra fuente).
+    const granted = hasCoaching(billing) ? null : await entitledPlan(supabase, targetUserId);
+    const paidCoaching = hasCoaching(billing) || granted !== null;
+    const consumerPlan = granted ?? getConsumerPlan(billing);
     const { data: freeCampaign } = await supabase.rpc("get_free_campaign");
-    const includeNutrition = resolveFeatures(getConsumerPlan(billing), [], false, freeCampaign === true).has("nutritionPlan");
+    const includeNutrition = resolveFeatures(consumerPlan, [], false, freeCampaign === true).has("nutritionPlan");
     // An admin regenerating their own plan skips the plan limits so every flow can be tested.
     const { data: callerIsAdmin } = await supabase.rpc("has_role", { _user_id: user.id, _role: "admin" });
     const adminSelf = !!callerIsAdmin; // admins may regenerate any user (support fixes)
     // Only Coach has a human reviewer; Plus is self-service and regenerates its own plan.
-    if (getConsumerPlan(billing) === "coach" && targetUserId === user.id && !callerIsAdmin) {
+    if (consumerPlan === "coach" && targetUserId === user.id && !callerIsAdmin) {
       return new Response(JSON.stringify({ error: "Tu entrenador prepara y revisa tu plan." }), {
         status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

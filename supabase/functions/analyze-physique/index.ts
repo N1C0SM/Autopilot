@@ -165,11 +165,16 @@ type VisionProvider = {
 /// Prueba los proveedores de visión en orden (Claude -> Lovable -> OpenAI -> Gemini gratis) hasta
 /// que uno responda. Si fallan todos devuelve "" y el Scan sigue con la estimación por datos
 /// (`estimateFromBiometrics`): el Scan nunca se para.
+/** Por qué falló cada proveedor en la última lectura (sin claves), para decírselo al usuario. */
+const visionFailures: string[] = [];
+
 const generateVision = async (
   providers: VisionProvider[],
   args: { temperature: number; maxOutputTokens: number; system: string; messages: unknown },
 ): Promise<string> => {
   let lastError: unknown = null;
+  visionFailures.length = 0;
+  if (!providers.length) visionFailures.push("sin proveedor de IA configurado (añade la clave de Claude o la gratuita de Gemini en Admin → IA)");
   for (const p of providers) {
     try {
       const provider = createOpenAICompatible({ name: p.id, baseURL: p.baseURL, apiKey: p.apiKey, headers: p.headers });
@@ -185,6 +190,7 @@ const generateVision = async (
     } catch (e) {
       lastError = e;
       console.warn(`[analyze-physique] proveedor ${p.id} falló: ${errorMessage(e)}`);
+      visionFailures.push(`${p.id}: ${errorMessage(e).replace(/(sk|AIza)[-\w]{8,}/g, "…").slice(0, 140)}`);
     }
   }
   console.error(`[analyze-physique] todos los proveedores fallaron: ${errorMessage(lastError)}`);
@@ -520,7 +526,9 @@ Deno.serve(async (req) => {
     });
 
     // Ninguna IA respondió: estimación por datos en vez de un error.
-    if (!text.trim()) return await respond(estimateFromBiometrics({ gender, height_cm, weight_kg, age }) as Record<string, unknown>);
+    if (!text.trim()) {
+      return await respond({ ...estimateFromBiometrics({ gender, height_cm, weight_kg, age }), fallback_reason: visionFailures.join(" · ") } as Record<string, unknown>);
+    }
 
     // A veces la respuesta llega como array (varios objetos o envuelta): fusionamos los objetos.
     let raw: unknown = extractJson(text);

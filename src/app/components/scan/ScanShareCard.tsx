@@ -4,73 +4,58 @@ import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { hapticTap, shareFileOrImage } from "@/shared/lib/native";
-import { BRAND_GOLD, INK_TEXT } from "@/shared/lib/palette";
+import { INK_TEXT } from "@/shared/lib/palette";
 import { STORY } from "@/shared/lib/shareStory";
+import { BRAND_PHOTOS } from "@/shared/lib/brandPhotos";
 import {
-  STORY_FONT, centerText, createStoryCanvas, drawBackdrop, drawCapsule, drawHeroFigure, drawSignature, drawStats,
-  exportStory, loadStoryFonts, wrapCentered,
+  centerText, createStoryCanvas, drawBackdrop, drawCapsule, drawHeroFigure, drawPhoto, drawSignature, drawStats,
+  exportStory, loadStoryFonts,
 } from "@/shared/lib/storyCanvas";
 import {
-  SCAN_SHARE_COPY, scanShareDate, scanShareFocus, scanShareHeadline, scanShareStats, scoreText, type ScanResultData,
+  SCAN_SHARE_COPY, scanShareDate, scanShareFocus, scanShareStats, scoreText, type ScanResultData,
 } from "@/shared/lib/scanResultFormat";
 
 /**
  * Imagen del scan para compartir (historia 1080 × 1920), con la misma rejilla y la misma firma
  * que la del entreno (`WorkoutStoryShare`) y la misma composición que `ScanShareCardView` en la
- * app: arriba la nota de físico en Big Shoulders dentro de su anillo dorado; debajo la fecha,
- * «Mi análisis físico», el foco en dorado, la frase del diagnóstico, tres cifras y el AP con
- * autopilotplan.com al pie. Nunca lleva tus fotos.
+ * app: foto de marca arriba, fecha en dorado, «Mi análisis físico», la nota de físico en grande, el
+ * foco, tres cifras y el AP con autopilotplan.com al pie. Nunca lleva tus fotos.
  */
 
 const W = STORY.width;
-/** Primera línea de la frase del diagnóstico (40 px, hasta tres líneas de 56). */
-const HEADLINE_Y = 1090;
-
-/** La nota de físico sobre 10 en su anillo: dorado hasta la nota, pista blanca tenue el resto. */
-function drawScoreRing(ctx: CanvasRenderingContext2D, score: number | null | undefined) {
-  const cx = W / 2;
-  const cy = STORY.ringCenter;
-  const r = (STORY.ringSize - STORY.ringStroke) / 2;
-  ctx.save();
-  ctx.lineWidth = STORY.ringStroke; ctx.lineCap = "round";
-  ctx.strokeStyle = "rgba(255,255,255,0.1)";
-  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
-  const hasScore = typeof score === "number" && Number.isFinite(score);
-  if (hasScore) {
-    const frac = Math.max(0, Math.min(1, score / 10));
-    ctx.strokeStyle = BRAND_GOLD;
-    ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); ctx.stroke();
-  }
-  ctx.restore();
-  centerText(ctx, SCAN_SHARE_COPY.hero, cy - 110, 600, 32, 26, INK_TEXT.secondary);
-  drawHeroFigure(ctx, scoreText(score), hasScore ? "/10" : "", cy + 62, 170);
-}
-
-export function drawScanStory(ctx: CanvasRenderingContext2D, r: ScanResultData, date = new Date()) {
+export function drawScanStory(ctx: CanvasRenderingContext2D, r: ScanResultData, date = new Date(), photo?: HTMLImageElement | null) {
   drawBackdrop(ctx);
-  drawScoreRing(ctx, r.physique);
+  // Misma tarjeta que la del entreno: foto real de marca a sangre arriba, fundida a negro.
+  if (photo) drawPhoto(ctx, photo);
 
   centerText(ctx, scanShareDate(date), STORY.eyebrow, 500, 36, 26, INK_TEXT.secondary);
   centerText(ctx, SCAN_SHARE_COPY.title, STORY.title, 800, 76, 48, INK_TEXT.primary);
   centerText(ctx, SCAN_SHARE_COPY.subtitle, STORY.subtitle, 500, 38, 28, INK_TEXT.secondary);
+  centerText(ctx, SCAN_SHARE_COPY.hero, STORY.heroLabel, 600, 32, 26, INK_TEXT.secondary);
+  drawHeroFigure(ctx, scoreText(r.physique), typeof r.physique === "number" ? "/10" : "", STORY.hero, STORY.heroSize);
 
   const focus = scanShareFocus(r);
-  if (focus) drawCapsule(ctx, `${SCAN_SHARE_COPY.focus} · ${focus}`, STORY.heroLabel);
-
-  const headline = scanShareHeadline(r);
-  if (headline) {
-    ctx.fillStyle = INK_TEXT.body; ctx.font = `500 40px ${STORY_FONT}`;
-    wrapCentered(ctx, headline, HEADLINE_Y, 56, 3);
-  }
+  if (focus) drawCapsule(ctx, `${SCAN_SHARE_COPY.focus} · ${focus}`, STORY.highlight);
 
   drawStats(ctx, scanShareStats(r).map(([label, value]) => [value, label]));
   drawSignature(ctx);
 }
 
+/** La foto de marca (la del acceso); sin ella, la tarjeta sale igual sobre negro. */
+function loadBrandPhoto(): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = BRAND_PHOTOS.gym;
+  });
+}
+
 export async function renderScanStory(r: ScanResultData): Promise<Blob> {
-  await loadStoryFonts();
+  const [, photo] = await Promise.all([loadStoryFonts(), loadBrandPhoto()]);
   const { canvas, ctx } = createStoryCanvas();
-  drawScanStory(ctx, r);
+  drawScanStory(ctx, r, new Date(), photo);
   return exportStory(canvas);
 }
 

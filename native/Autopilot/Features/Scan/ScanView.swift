@@ -847,6 +847,9 @@ struct ScanResult: Codable {
     var `protocol`: ScanProtocol?
     /// Lo que el scan propone para el plan («Aplicar a mi plan»).
     var inferred_goal: String?
+    /// Lectura sin fotos (ningún proveedor de IA respondió) y el motivo de cada uno.
+    var estimated: Bool?
+    var fallback_reason: String?
     var inferred_intensity: Double?
 
     struct BodyComposition: Codable {
@@ -984,6 +987,10 @@ struct ScanResultView: View {
                 Text(s).font(.apBody).foregroundStyle(Palette.foreground.opacity(0.85))
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.vertical, 18).frame(maxWidth: .infinity, alignment: .leading).overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+            }
+            if result.estimated == true, let why = result.fallback_reason, !why.isEmpty {
+                Text("Motivo: \(why)").font(.apFootnote).foregroundStyle(Palette.muted)
+                    .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
             }
             improvementsSection
             if hasDetail { detail }
@@ -1770,7 +1777,12 @@ struct ScanApplyCard: View {
                     .update(PlanWrite(workouts_json: before, updated_at: ISO8601DateFormatter().string(from: Date())))
                     .eq("user_id", value: userId).execute()
             }
-            state = .failed("No se pudo aplicar. Tu plan no ha cambiado; inténtalo de nuevo.")
+            // El motivo real del servidor, para que nunca sea un fallo mudo.
+            var why = ""
+            if case let FunctionsError.httpError(_, data) = error,
+               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let msg = obj["error"] as? String, !msg.isEmpty { why = " (\(msg))" }
+            state = .failed("No se pudo aplicar\(why). Tu plan no ha cambiado; inténtalo de nuevo.")
             Haptics.error(); return
         }
         // 4) Todo al día al instante.

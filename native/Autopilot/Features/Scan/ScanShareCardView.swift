@@ -15,21 +15,16 @@ struct ScanShareCardView: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             ShareStoryBackdrop()
-            scoreRing
+            // Misma tarjeta que la del entrenamiento: foto real de marca a sangre arriba, fundida a negro.
+            if let photo = Self.brandPhoto { ShareStoryPhoto(image: photo) }
             ShareStoryLine(text: ScanFormat.shareDate(date), y: ShareStory.eyebrow, size: 32 / ShareStory.scale, weight: .bold, color: Palette.gold, kicker: true)
             ShareStoryLine(text: ScanFormat.shareTitle, y: ShareStory.title, size: 76 / ShareStory.scale, weight: .heavy, display: true)
             ShareStoryLine(text: ScanFormat.shareSubtitle, y: ShareStory.subtitle, size: 38 / ShareStory.scale, weight: .medium, color: ShareStory.secondary)
+            ShareStoryLine(text: ScanFormat.shareHero, y: ShareStory.heroLabel, size: 32 / ShareStory.scale, weight: .semibold, color: ShareStory.secondary)
+            ShareStoryFigure(value: ScanFormat.score(result.physique), unit: result.physique != nil ? "/10" : "",
+                             baseline: ShareStory.hero, size: ShareStory.heroSize)
             if let focus = ScanFormat.shareFocus(result) {
-                ShareStoryCapsule(label: "\(ScanFormat.shareFocus) · \(focus)", y: ShareStory.heroLabel)
-            }
-            if let headline = ScanFormat.shareHeadline(result) {
-                // Hasta tres líneas centradas; la primera, centrada en `headlineY`.
-                Text(headline)
-                    .font(ShareStory.font(40 / ShareStory.scale, .medium)).foregroundStyle(ShareStory.body)
-                    .multilineTextAlignment(.center).lineLimit(3).truncationMode(.tail)
-                    .lineSpacing((56 - 40 * 1.21) / ShareStory.scale)
-                    .frame(width: ShareStory.width - ShareStory.side * 2)
-                    .offset(x: ShareStory.side, y: Self.headlineY - 28 / ShareStory.scale)
+                ShareStoryCapsule(label: "\(ScanFormat.shareFocus) · \(focus)", y: ShareStory.highlight)
             }
             ShareStoryStats(stats: ScanFormat.shareStats(result).map { (value: $0.1, label: $0.0) })
             ShareStorySignature()
@@ -38,6 +33,9 @@ struct ScanShareCardView: View {
         .environment(\.colorScheme, .dark)
         .environment(\.dynamicTypeSize, .large)
     }
+
+    /// La foto de marca que lleva la app (login, respaldo de la biblioteca).
+    private static let brandPhoto: PlatformImage? = BrandPhotos.fallbackURL.flatMap { PlatformImage(contentsOfFile: $0.path) }
 
     /// La nota de físico sobre 10 en su anillo: dorado hasta la nota, pista blanca tenue el resto.
     private var scoreRing: some View {
