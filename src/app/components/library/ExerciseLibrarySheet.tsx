@@ -178,7 +178,7 @@ const ExerciseList = ({ items, favorites, onOpen }: {
   favorites?: Set<string>;
   onOpen: (e: LibraryExercise) => void;
 }) => (
-  <ul className="border-t border-border">
+  <ul className="surface-card px-4 [&>li:last-child_button]:border-b-0">
     {items.map((e) => (
       <li key={e.id} className="group/row">
         <button type="button" onClick={() => onOpen(e)} className="flex w-full items-center gap-3 border-b border-border text-left transition-opacity duration-150 active:opacity-70">
@@ -265,7 +265,7 @@ const Browse = ({ items, recent, favorites, onOpen, onGroup }: {
       )}
       <section>
         <SectionTitle>Grupos musculares</SectionTitle>
-        <div className="border-t border-border">
+        <div className="surface-card px-4 [&>*:last-child]:border-b-0">
           {groups.map(({ g, count, image }) => (
             <GroupTile key={g} group={g} count={count} image={image} onSelect={() => onGroup(g)} />
           ))}

@@ -660,14 +660,12 @@ body.keyboard-open main {
   font-variant-numeric: tabular-nums;
 }
 
-/* Rediseño 12-2026: la voz de la app nativa en la web pública. Titular condensado en mayúsculas
-   (Big Shoulders, como «HOLA, NICOLAS» en Hoy) y antetítulo pequeño, espaciado y en mayúsculas. */
+/* Titular de la web pública (identidad 12-2026, como los títulos de la app): la letra de la interfaz en
+   negrita, en minúsculas normales y con el espaciado cerrado de un titular. Cercano, no a gritos. */
 .type-poster {
-  font-family: var(--font-figure);
-  font-weight: 800;
-  line-height: 0.92;
-  letter-spacing: 0;
-  text-transform: uppercase;
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 /* Título de sección (jerarquía 12-2026, como `sectionKicker` en la app): 20 px en negrita y en el color

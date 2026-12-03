@@ -177,9 +177,9 @@ export const ExerciseFocus = ({
         )}
 
         {(exercise?.series || exercise?.reps || exercise?.rest) && (
-          <dl className="mt-0 grid grid-cols-3 border-b border-border py-3.5">
+          <dl className="mt-0 grid grid-cols-3 gap-2.5">
             {stats.map((item) => (
-              <div key={item.label} className="min-w-0 border-l border-border pl-3 first:border-l-0 first:pl-0">
+              <div key={item.label} className="surface-card min-w-0 px-3 py-3.5">
                 <dt className="type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">{item.label}</dt>
                 <dd className="mt-1 type-figure text-[26px] uppercase tabular-nums">{item.value ?? "—"}</dd>
               </div>

@@ -19,7 +19,7 @@ export function PublicProgressScreen() {
   useBrandPhotos();
   return <div className="pb-4">
     <p className="type-kicker text-muted-foreground">Fuerza, físico y récords</p>
-    <h2 className="mt-1 font-figure text-[40px] font-extrabold uppercase leading-[0.95]">Progreso</h2>
+    <h2 className="mt-1 text-[30px] font-bold leading-[1.1] tracking-[-0.025em]">Progreso</h2>
     <div aria-hidden="true" className="mt-4 grid grid-cols-4 border-b border-border type-subhead">
       {["Fuerza", "Físico", "Récords", "Scan"].map((tab, i) => (
         <span key={tab} className={cn("relative flex h-10 items-center justify-center", i === 0 ? "font-semibold text-foreground after:absolute after:inset-x-2 after:bottom-[-1px] after:h-[2px] after:bg-primary" : "text-muted-foreground")}>{tab}</span>
@@ -30,7 +30,7 @@ export function PublicProgressScreen() {
       <div className="flex items-center gap-3">
         <img src={previewExercises[0].image} alt="" loading="lazy" decoding="async" className="h-14 w-14 shrink-0 rounded-[10px] bg-secondary object-cover" />
         <div className="min-w-0">
-          <p className="truncate font-figure text-[22px] font-extrabold uppercase leading-none">Sentadilla goblet</p>
+          <p className="truncate text-[17px] font-semibold leading-tight">Sentadilla goblet</p>
           <p className="mt-1 type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">Mejor marca</p>
           <p className="mt-1 whitespace-nowrap type-figure text-[34px] leading-none">20 kg × 10</p>
         </div>
@@ -50,7 +50,7 @@ function ActiveWorkout({ done = 2 }: { done?: number }) {
       {[1, 2, 3].map((n) => <span key={n} className={cn("relative flex h-10 w-10 items-center justify-center font-figure text-[22px] font-extrabold", n === 1 ? "text-foreground" : "text-muted-foreground")}>{n}{n === 1 && <span className="absolute bottom-0 h-[2px] w-5 bg-primary" />}</span>)}
     </div>
     <img src={exercise.image} alt="" loading="lazy" decoding="async" className="mt-2 aspect-[16/10] w-full rounded-[14px] bg-card object-cover" />
-    <h2 className="mt-4 font-figure text-[32px] font-extrabold uppercase leading-[0.95]">{exercise.name}</h2>
+    <h2 className="mt-4 text-[26px] font-bold leading-[1.1] tracking-[-0.022em]">{exercise.name}</h2>
     <p className="mt-1 type-footnote tabular-nums text-muted-foreground">{`${exercise.sets} series · ${exercise.reps} reps · 90 s`}</p>
     <p aria-hidden="true" className="mt-2 flex gap-5 type-caption1 font-bold uppercase tracking-[0.14em] text-foreground/85"><span>Técnica</span><span>Cambiar</span><span>Superserie</span></p>
     <div className="mt-3 grid grid-cols-[28px_44px_minmax(0,1fr)_minmax(0,1fr)_34px] items-center gap-2 px-1 pb-1.5 type-caption2 text-muted-foreground"><span className="text-center">Serie</span><span>Previa</span><span className="text-center">kg</span><span className="text-center">Reps</span><span /></div>
@@ -144,7 +144,7 @@ export function PublicLiveWorkoutScreen() {
         {[1, 2, 3, 4].map((n) => <span key={n} className={cn("relative flex h-10 w-10 items-center justify-center font-figure text-[22px] font-extrabold", n === 1 ? "text-foreground" : "text-muted-foreground")}>{n}{n === 1 && <span className="absolute bottom-0 h-[2px] w-5 bg-primary" />}</span>)}
       </div>
       <header className="mt-3">
-        <h2 className="font-figure text-[34px] font-extrabold uppercase leading-[0.95]">Press inclinado con mancuernas</h2>
+        <h2 className="text-[26px] font-bold leading-[1.1] tracking-[-0.022em]">Press inclinado con mancuernas</h2>
         <p className="mt-1 type-footnote tabular-nums text-muted-foreground">Pecho · 3 series · 8 reps · 2:30</p>
         <p aria-hidden="true" className="mt-2 flex gap-5 type-caption1 font-bold uppercase tracking-[0.14em] text-foreground/85"><span>Técnica</span><span>Cambiar</span><span>Superserie</span></p>
       </header>
@@ -191,7 +191,7 @@ export function PublicRestProgressionScreen() {
   // sugerencia entre filos, con la raya dorada en la opción elegida.
   return (
     <section aria-label="Descanso y sugerencia de progresión" className="grid gap-8 sm:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
-      <div className="border-y border-border py-5">
+      <div className="surface-card p-5">
         <div role="img" aria-label="Descanso de ejemplo: 1 minuto y 45 segundos" className="flex items-baseline gap-2">
           <span className="font-figure text-[56px] font-extrabold leading-none tabular-nums text-primary">01:45</span>
           <span className="type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">Descanso</span>
@@ -201,9 +201,9 @@ export function PublicRestProgressionScreen() {
         <p className="mt-1 type-footnote leading-relaxed text-muted-foreground">La barra marca el descanso entre series.</p>
       </div>
 
-      <div className="border-y border-border py-5">
+      <div className="surface-card p-5">
         <p className="type-kicker text-primary">Sugerencia de progresión</p>
-        <h3 className="mt-1 type-poster text-[28px]">Press inclinado con mancuernas</h3>
+        <h3 className="mt-1 type-poster text-[21px]">Press inclinado con mancuernas</h3>
         <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-3">
           <span className="type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">Último registro</span>
           <span className="font-figure text-[22px] font-extrabold tabular-nums">36 kg × 8</span>

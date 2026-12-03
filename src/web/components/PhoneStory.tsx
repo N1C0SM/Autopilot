@@ -29,7 +29,7 @@ export default function PhoneStory() {
   </div>;
 
   if (still) return <section ref={ref} aria-label="Así funciona la app" className="space-y-16 px-5 py-20 sm:px-8">
-    {scenes.map((s, i) => <div key={s.title} className="mx-auto max-w-sm text-center"><p className="type-kicker text-primary">{s.eyebrow}</p><h3 className="mt-2 type-poster text-[40px]">{s.title}</h3><p className="mt-2 type-body text-muted-foreground">{s.text}</p><div className="relative mt-6 h-[44rem]">{phone(i)}</div></div>)}
+    {scenes.map((s, i) => <div key={s.title} className="mx-auto max-w-sm text-center"><p className="type-kicker text-primary">{s.eyebrow}</p><h3 className="mt-2 type-poster text-[30px]">{s.title}</h3><p className="mt-2 type-body text-muted-foreground">{s.text}</p><div className="relative mt-6 h-[44rem]">{phone(i)}</div></div>)}
   </section>;
 
   return <section ref={ref} aria-label="Así funciona la app" data-pinned className="relative" style={{ height: `${SCREENS * 100}vh` }}>
@@ -45,7 +45,7 @@ export default function PhoneStory() {
             const o = i === current ? Math.min(1, local * 5 + (i === 0 ? 1 : 0), (1 - local) * 5 + (i === scenes.length - 1 ? 1 : 0)) : 0;
             return <div key={s.title} className="absolute inset-0" style={{ opacity: o, transform: `translateY(${(1 - o) * 16}px)` }} aria-hidden={i !== current}>
               <p className="type-kicker text-primary">{s.eyebrow}</p>
-              <h3 className="mt-2 type-poster text-[34px] tracking-tight md:text-[48px]">{s.title}</h3>
+              <h3 className="mt-2 type-poster text-[26px] tracking-tight md:text-[36px]">{s.title}</h3>
               <p className="mx-auto mt-3 hidden max-w-sm type-body text-muted-foreground md:mx-0 md:block md:text-[19px] md:leading-[26px]">{s.text}</p>
             </div>;
           })}

@@ -69,7 +69,7 @@ export default function LandingFeatures() {
       <article aria-labelledby="live-training-title" className="border-t border-border/40 px-5 py-16 sm:px-8 sm:py-24">
         <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-20">
           <div className="max-w-xl">
-            <h2 id="live-training-title" className="type-poster text-[clamp(41px,6.1vw,66px)]">
+            <h2 id="live-training-title" className="type-poster text-[clamp(31px,4.6vw,50px)]">
               Cada serie, con sus datos.
             </h2>
             <p className="mt-5 max-w-lg type-body text-foreground/70">
@@ -109,7 +109,7 @@ export default function LandingFeatures() {
             </ol>
           </div>
           <div className="order-1 max-w-xl lg:order-2">
-            <h2 id="hybrid-title" className="type-poster text-[clamp(41px,6.1vw,66px)]">
+            <h2 id="hybrid-title" className="type-poster text-[clamp(31px,4.6vw,50px)]">
               Una rutina. Barra, anillas y lastre.
             </h2>
             <p className="mt-5 max-w-lg type-body text-foreground/70">
@@ -122,7 +122,7 @@ export default function LandingFeatures() {
       <article aria-labelledby="biomechanics-title" className="border-t border-border/40 px-5 py-16 sm:px-8 sm:py-24">
         <div className="mx-auto max-w-6xl">
           <div className="max-w-3xl">
-            <h2 id="biomechanics-title" className="type-poster text-[clamp(41px,6.1vw,66px)]">
+            <h2 id="biomechanics-title" className="type-poster text-[clamp(31px,4.6vw,50px)]">
               Biomecánica sin dudas
             </h2>
             <p className="mt-5 max-w-2xl type-body text-foreground/70">
@@ -136,7 +136,7 @@ export default function LandingFeatures() {
                 <span aria-hidden="true" className="w-[2px] self-stretch bg-primary" />
                 <div className="min-w-0">
                   <p className="type-footnote font-semibold uppercase tracking-[0.12em] text-primary">Músculo diana · {example.target}</p>
-                  <h3 id={`${example.id}-title`} className="mt-1.5 type-poster text-[28px]">{example.exercise}</h3>
+                  <h3 id={`${example.id}-title`} className="mt-1.5 type-poster text-[21px]">{example.exercise}</h3>
                   <div className="mt-3 space-y-1.5 type-footnote leading-relaxed text-foreground/65">
                     {example.lines.map((line) => <p key={line}>{line}</p>)}
                   </div>
@@ -149,7 +149,7 @@ export default function LandingFeatures() {
 
       <article aria-labelledby="comparison-title" className="border-y border-border/40 px-5 py-16 sm:px-8 sm:py-24">
         <div className="mx-auto max-w-6xl">
-          <h2 id="comparison-title" className="max-w-3xl type-poster text-[clamp(41px,6.1vw,66px)]">
+          <h2 id="comparison-title" className="max-w-3xl type-poster text-[clamp(31px,4.6vw,50px)]">
             No solo registres. Decide la carga.
           </h2>
           <div role="region" aria-label="Comparativa desplazable entre Hevy y Autopilot" tabIndex={0} className="mt-10 overflow-x-auto overscroll-x-contain border-y border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">

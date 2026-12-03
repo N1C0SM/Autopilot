@@ -40,7 +40,7 @@ export function RefHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
       <div className="relative mx-auto grid min-h-[min(860px,92svh)] max-w-7xl items-center gap-8 px-5 pb-12 pt-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(340px,0.85fr)] lg:gap-6 lg:px-12">
         <div className="max-w-[580px] min-w-0">
           <p className="type-kicker text-primary sm:tracking-[0.2em]">Gimnasio + Calistenia · Un solo tracker</p>
-          <h1 id="hero-t" className="mt-4 type-poster text-[clamp(54px,8.3vw,98px)]">
+          <h1 id="hero-t" className="mt-4 type-poster text-[clamp(41px,6.3vw,74px)]">
             El tracker híbrido:<br />gimnasio y<br />calistenia juntos.
           </h1>
           <p className="mt-6 max-w-[480px] text-[17px] leading-[26px] text-foreground/75 sm:text-[19px] sm:leading-[27px]">
@@ -90,7 +90,7 @@ export function RefPlans({ onSelect, innerRef }: { onSelect: (plan: PlanKey) => 
 
         {/* Cabecera — asimétrica, sin centrar */}
         <div className="mb-16 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <h2 id="precios-t" className="type-poster text-[clamp(51px,6.7vw,83px)]">
+          <h2 id="precios-t" className="type-poster text-[clamp(39px,5.1vw,63px)]">
             Free para registrar.
             <br />
             <span className="text-foreground/30">Plus para progresar.</span>
@@ -165,7 +165,7 @@ export function RefFounder() {
 
         {/* La cita primero y grande — no hay ornamento, el texto es el diseño */}
         <blockquote id="historia-t">
-          <p className="max-w-5xl type-poster text-[clamp(34px,5.1vw,68px)]">
+          <p className="max-w-5xl type-poster text-[clamp(26px,3.9vw,52px)]">
             "Empecé con una barra de dominadas en casa.{" "}
             <span className="text-foreground/35">A los 14 llegué al gimnasio.</span>{" "}
             Las apps me obligaban a elegir.{" "}
@@ -215,7 +215,7 @@ export function RefFinal({ innerRef }: { innerRef: Ref<HTMLDivElement> }) {
           label="Autopilot"
         />
 
-        <h2 id="final-t" className="mt-10 type-poster text-[clamp(51px,8.5vw,88px)]">
+        <h2 id="final-t" className="mt-10 type-poster text-[clamp(39px,6.5vw,67px)]">
           Registra tu próxima sesión.
         </h2>
 

@@ -184,13 +184,13 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
       </section>
 
       <div className="space-y-6">
-      <div className="grid grid-cols-3 border-y border-border py-3.5" role="group" aria-label="Resumen de tus récords">
+      <div className="grid grid-cols-3 gap-2.5" role="group" aria-label="Resumen de tus récords">
         {[
           { value: String(prs.length), label: "Ejercicios con récord", accent: false },
           { value: String(thisMonth), label: "Nuevos este mes", accent: thisMonth > 0 },
           { value: shortDate(latest.achieved_at), label: "Último récord", accent: false },
         ].map((stat) => (
-          <div key={stat.label} className="flex min-w-0 flex-col-reverse items-start gap-1 border-l border-border pl-3 first:border-l-0 first:pl-0">
+          <div key={stat.label} className="surface-card flex min-w-0 flex-col-reverse items-start gap-1 px-3 py-3.5">
             <p className={`max-w-full truncate type-figure text-[28px] leading-none ${stat.accent ? "text-primary" : ""}`}>{stat.value}</p>
             <p className="type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">{stat.label}</p>
           </div>

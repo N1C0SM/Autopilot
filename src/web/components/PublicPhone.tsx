@@ -146,8 +146,8 @@ export function PhoneHome({ heading, onSession, onNutrition, name, wide = false 
   const figure = (label: string, value: string, unit: string, progress: number, onClick?: () => void) => {
     const Tile = onClick ? "button" : "span";
     return (
-      <Tile {...(onClick ? { type: "button" as const, onClick, "aria-label": `${label}: ${value} ${unit}` } : {})} className="flex min-w-0 flex-col items-start border-l border-border py-3.5 pl-3 text-left first:border-l-0 first:pl-0">
-        <span className="max-w-full truncate type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</span>
+      <Tile {...(onClick ? { type: "button" as const, onClick, "aria-label": `${label}: ${value} ${unit}` } : {})} className="surface-card flex min-w-0 flex-col items-start px-3 py-3.5 text-left">
+        <span className="max-w-full truncate type-footnote font-semibold text-muted-foreground">{label}</span>
         <span className={cn("mt-2 max-w-full truncate type-figure tabular-nums", wide ? "text-[40px]" : "text-[30px]")}>{value}</span>
         <span className="mt-0.5 max-w-full truncate type-footnote text-muted-foreground">{unit}</span>
         <span aria-hidden="true" className="mt-3 block h-[2px] w-full bg-border"><span className="block h-full bg-primary" style={{ width: `${progress * 100}%` }} /></span>
@@ -158,7 +158,7 @@ export function PhoneHome({ heading, onSession, onNutrition, name, wide = false 
     <div className={cn("mx-auto flex w-full flex-col gap-5 pb-4", wide && "max-w-[680px]")}>
       <header>
         <p className="type-kicker text-muted-foreground">{date}</p>
-        <Title className={cn("mt-1 truncate font-figure text-[44px] font-extrabold uppercase leading-[0.95] text-foreground", wide && "text-[56px]")}>{name ? `Hola, ${name}` : "Hola, Nicolás"}</Title>
+        <Title className={cn("mt-1 truncate text-[32px] font-bold leading-[1.1] tracking-[-0.025em] text-foreground", wide && "text-[40px]")}>{name ? `Hola, ${name}` : "Hola, Nicolás"}</Title>
       </header>
 
       <ol aria-hidden="true" className="grid grid-cols-7 border-y border-border">
@@ -176,7 +176,7 @@ export function PhoneHome({ heading, onSession, onNutrition, name, wide = false 
         ? <button type="button" onClick={onSession} aria-label={`Empezar ${DEMO_SESSION.title}`} className={cn(cardClass, "transition-transform duration-150 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring")}>{card}</button>
         : <div className={cardClass}>{card}</div>}
 
-      <div className="grid grid-cols-3 border-y border-border">
+      <div className="grid grid-cols-3 gap-2">
         {figure("Calorías", (2300).toLocaleString("es-ES"), "kcal al día", 0.4, onNutrition)}
         {figure("Proteína", "150", "g al día", 0.4, onNutrition)}
         {figure("Sesiones", `${done}/${DEMO_ROUTINE.length}`, "esta semana", done / DEMO_ROUTINE.length, onSession)}
