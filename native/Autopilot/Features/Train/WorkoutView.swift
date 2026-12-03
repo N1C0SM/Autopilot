@@ -932,8 +932,8 @@ struct SessionExerciseCard: View {
     /// Nombre, «En lugar de…», «4 series · 10 reps · 90 s» y la superserie, como la web.
     private var exerciseInfo: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(focused ? displayName.uppercased() : displayName)
-                .font(focused ? .figure(size: 34, relativeTo: .title) : .apHeadline)
+            Text(displayName)
+                .font(focused ? .heading(34, relativeTo: .title) : .apHeadline)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(allDone && !focused ? Palette.muted : Palette.foreground)
@@ -996,13 +996,14 @@ struct SessionExerciseCard: View {
                     listHeader
                     // Desplegado por defecto: cero fricción para anotar (nada de tocar dos veces).
                     if isOpen {
-                        setTable.padding(.bottom, 12)
+                        setTable.padding(.horizontal, 8).padding(.bottom, 12)
                     }
                 }
-                .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+                // Profundidad (12-2026): cada ejercicio en su tarjeta.
+                .surface(Radius.card)
                 .overlay(alignment: .leading) {
                     // Aviso breve (1,2 s) al completar: la raya dorada de la app; sin animación con Reduce Motion.
-                    Rectangle().fill(Palette.gold.opacity(justCompleted ? 1 : 0)).frame(width: 2).offset(x: -10)
+                    Rectangle().fill(Palette.gold.opacity(justCompleted ? 1 : 0)).frame(width: 3).padding(.vertical, 12)
                         .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: justCompleted)
                         .allowsHitTesting(false)
                 }

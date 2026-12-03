@@ -633,6 +633,13 @@ struct HomeView: View {
     /// Rutina aplicada al plan (su clave), para mostrarla en el desplegable de Inicio.
     @State private var appliedKey: String? = nil
 
+    /// Día del plan del entreno a medias; nil si es un entreno vacío o de una rutina guardada. Antes el
+    /// entreno vacío de hoy contaba como la sesión de hoy (mismo día) y, con la sesión ya hecha, quedaba
+    /// escondido sin forma de volver a él.
+    nonisolated static func planDraftDay(_ draft: WorkoutDraft) -> String? {
+        draft.day.routine_name == "Entrenamiento libre" || draft.day.custom == true ? nil : draft.day.day
+    }
+
     /// Entreno a medias guardado en este dispositivo: hay que reanudarlo o descartarlo, y conviene
     /// que se vea arriba del todo, no escondido en la tarjeta del día.
     private var pendingDraft: ActiveWorkout? {
@@ -959,7 +966,7 @@ struct HomeView: View {
 
     private func makeSnapshot(firstName: String, calories: Int?) -> TodaySnapshot {
         Self.buildSnapshot(days: model.days, completions: model.completions, planFailed: model.error != nil,
-                           draftDay: session.userIdString.flatMap { ActiveWorkout.restore(userId: $0)?.day.day },
+                           draftDay: session.userIdString.flatMap { ActiveWorkout.restore(userId: $0).flatMap(HomeView.planDraftDay) },
                            firstName: firstName, calories: calories)
     }
 
@@ -1118,7 +1125,7 @@ private final class TodayCache {
               let done = TrainingRepo.instantCompletions(userId: userId, since: LocalDate.daysAgo(6))
         else { return today }
         var snap = HomeView.buildSnapshot(days: days, completions: done, planFailed: false,
-                                          draftDay: ActiveWorkout.restore(userId: userId.uuidString.lowercased())?.day.day,
+                                          draftDay: ActiveWorkout.restore(userId: userId.uuidString.lowercased()).flatMap(HomeView.planDraftDay),
                                           firstName: base.firstName, calories: base.calories)
         snap.macros = base.macros
         snap.mealCount = base.mealCount
