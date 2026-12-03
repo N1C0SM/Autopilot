@@ -27,7 +27,7 @@ struct LoginView: View {
                     BrandMark(size: 44)
                         .padding(.bottom, 28)
                         .accessibilityLabel("Autopilot")
-                    Text(session.addingAccount ? "Autopilot" : "Autopilot · Acceso").sectionKicker()
+                    Text(session.addingAccount ? "Autopilot" : "Autopilot · Acceso").eyebrow()
                     Text(session.addingAccount ? "AÑADIR CUENTA" : "HOLA DE NUEVO")
                         .font(.figure(size: 52, relativeTo: .largeTitle))
                         .accessibilityAddTraits(.isHeader)

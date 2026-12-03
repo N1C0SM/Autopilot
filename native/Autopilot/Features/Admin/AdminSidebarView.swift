@@ -90,7 +90,7 @@ struct AdminSidebarView: View {
     private var brand: some View {
         HStack(spacing: 10) {
             BrandMark(size: 28).accessibilityHidden(true)
-            Text("Admin").sectionKicker()
+            Text("Admin").eyebrow()
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .ignore)
@@ -139,7 +139,7 @@ struct AdminSidebarView: View {
     private func groupView(_ label: String, items: [AppSection]) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
-                .sectionKicker()
+                .eyebrow()
                 .padding(.horizontal, 12)
                 .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 2) {

@@ -82,7 +82,7 @@ struct HeroFigure: View {
     let label: String; let value: String; var hint: String?
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(label).sectionKicker()
+            Text(label).eyebrow()
             Text(value)
                 .font(.figure(size: 76))
                 .foregroundStyle(LinearGradient(colors: [Palette.brandGoldTop, Palette.brandGoldBottom], startPoint: .top, endPoint: .bottom))

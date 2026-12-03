@@ -104,7 +104,7 @@ struct ScanView: View {
     /// Alineada a la izquierda, como «Tu fuerza» en Progreso (nunca centrada).
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("Análisis físico con IA").sectionKicker()
+            Text("Análisis físico con IA").eyebrow()
                 .accessibilityAddTraits(.isHeader)
             Text("Dos fotos. Menos de un minuto.")
                 .font(.apSubhead).foregroundStyle(Palette.muted)
@@ -1152,7 +1152,7 @@ struct ScanResultView: View {
                         .clipShape(RoundedRectangle(cornerRadius: Radius.media, style: .continuous))
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Tu físico").sectionKicker()
+                    Text("Tu físico").eyebrow()
                     // La cifra en Big Shoulders y su «/10» siempre en la misma línea.
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text(ScanFormat.score(result.physique))

@@ -19,7 +19,7 @@ struct WhoIsTrainingView: View {
                 // Misma cabecera que «Hola de nuevo» (LoginView y `WhoIsTraining` en la web).
                 VStack(alignment: .leading, spacing: 4) {
                     BrandMark(size: 44).padding(.bottom, 28).accessibilityLabel("Autopilot")
-                    Text("Autopilot").sectionKicker()
+                    Text("Autopilot").eyebrow()
                     Text("¿QUIÉN ENTRENA?")
                         .font(.figure(size: 52, relativeTo: .largeTitle)).lineLimit(1).minimumScaleFactor(0.6)
                         .accessibilityAddTraits(.isHeader)

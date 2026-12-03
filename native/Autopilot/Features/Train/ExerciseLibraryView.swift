@@ -555,12 +555,15 @@ struct ExerciseLibraryView: View {
                 // Lista editorial (rediseño 12-2026): el nombre grande, su recuento y la foto pequeña a la
                 // derecha, entre filos; no una cuadrícula de tarjetas.
                 VStack(spacing: 0) {
-                    ForEach(tiles, id: \.0) { tile in
+                    ForEach(Array(tiles.enumerated()), id: \.element.0) { i, tile in
                         Button { Haptics.selection(); filters.groups = [tile.0] } label: { groupRow(tile.0, count: tile.1, image: tile.2) }
                             .buttonStyle(.plain)
+                            .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 1) } }
                     }
                 }
-                .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+                // Profundidad (12-2026): los grupos en una tarjeta.
+                .padding(.horizontal, 16)
+                .surface(Radius.card)
             }
         }
     }
@@ -585,7 +588,6 @@ struct ExerciseLibraryView: View {
         }
         .padding(.vertical, 12)
         .frame(minHeight: 72)
-        .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(name), \(ExerciseLibraryCatalog.count(count))")
@@ -716,11 +718,12 @@ private struct ExerciseRows: View {
                     .padding(.vertical, 10).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                // Lista entre filos, sin tarjeta (rediseño 12-2026), como los grupos musculares.
-                .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
+                // Profundidad (12-2026): la lista en una tarjeta, como los grupos musculares.
+                .overlay(alignment: .top) { if index > 0 { Rectangle().fill(Palette.separator).frame(height: 1) } }
             }
         }
-        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+        .padding(.horizontal, 16)
+        .surface(Radius.card)
     }
 }
 
@@ -762,7 +765,7 @@ struct ExerciseDetailView: View {
                 .padding(.top, 4)
                 // Datos clave como antetítulo (rediseño 12-2026): músculo · material · nivel, sin chips.
                 if !chips.isEmpty {
-                    Text(chips.joined(separator: " · ")).sectionKicker()
+                    Text(chips.joined(separator: " · ")).eyebrow()
                 }
                 sections.padding(.top, 16)
             }

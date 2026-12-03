@@ -67,7 +67,7 @@ struct RoutineDetailSheet: View {
                         .accessibilityHint("Genera una portada nueva con IA")
 
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("Nombre").sectionKicker()
+                            Text("Nombre").eyebrow()
                                 .accessibilityHidden(true)
                             TextField("Nombre de la sesión", text: $name)
                                 .font(.apBody.weight(.semibold)).textFieldStyle(.plain)
@@ -79,7 +79,7 @@ struct RoutineDetailSheet: View {
 
                     // Día de la semana
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Día").sectionKicker()
+                        Text("Día").eyebrow()
                             .accessibilityHidden(true)
                         Menu {
                             ForEach(0..<DayNames.all.count, id: \.self) { i in
@@ -127,7 +127,7 @@ struct RoutineDetailSheet: View {
                         }
                         .padding(.top, 12)
                     } label: {
-                        Text("Icono").sectionKicker()
+                        Text("Icono").eyebrow()
                     }
                     .tint(Palette.muted)
 

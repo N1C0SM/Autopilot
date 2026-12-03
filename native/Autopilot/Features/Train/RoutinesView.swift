@@ -59,7 +59,7 @@ struct RoutineEditorView: View {
                 // acciones en dorado). Sin cápsulas ni tarjetas dentro de tarjetas.
                 VStack(alignment: .leading, spacing: 28) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(editing ? "Editar rutina" : "Nueva rutina").sectionKicker()
+                        Text(editing ? "Editar rutina" : "Nueva rutina").eyebrow()
                         TextField("", text: $name, prompt: Text("NOMBRE").foregroundStyle(Palette.muted.opacity(0.6)))
                             .font(.figure(size: 40, relativeTo: .largeTitle))
                             .textInputAutocapitalization(.words)
@@ -136,7 +136,7 @@ struct RoutineEditorView: View {
     private func sessionEditor(index: Int, day: Binding<EditableDay>) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Sesión \(index + 1)").sectionKicker()
+                Text("Sesión \(index + 1)").eyebrow()
                 Spacer()
                 Button { Haptics.warning(); days.removeAll { $0.id == day.wrappedValue.id } } label: {
                     Image(systemName: "trash").font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.muted)

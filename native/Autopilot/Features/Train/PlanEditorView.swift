@@ -277,7 +277,7 @@ struct PlanExerciseRow: View {
 
     /// Etiqueta pequeña sobre cada control (Footnote gris, nunca en mayúsculas).
     private func fieldLabel(_ text: String) -> some View {
-        Text(text).sectionKicker().accessibilityHidden(true)
+        Text(text).eyebrow().accessibilityHidden(true)
     }
 
     /// Peso con coma decimal en pantalla y punto al guardarlo («62,5» ↔ «62.5»).
@@ -676,7 +676,7 @@ struct PlanStepper: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let label {
-                Text(label).sectionKicker()
+                Text(label).eyebrow()
                     .accessibilityHidden(true)
             }
             HStack(spacing: 0) {

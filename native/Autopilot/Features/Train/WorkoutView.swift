@@ -1446,17 +1446,13 @@ struct TechniqueSheet: View {
                     .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
                 }
 
-                // Tres cifras entre filos, como las de Hoy (sin tarjetas).
-                HStack(alignment: .top, spacing: 0) {
-                    techniqueFigure("Series", "\(exercise.series)")
-                    Rectangle().fill(Palette.separator).frame(width: 1).padding(.vertical, 12)
-                    techniqueFigure("Reps", exercise.reps)
-                    Rectangle().fill(Palette.separator).frame(width: 1).padding(.vertical, 12)
-                    techniqueFigure("Descanso", exercise.rest)
+                // Tres cifras en tarjetas, como las de Hoy (profundidad 12-2026).
+                HStack(alignment: .top, spacing: 10) {
+                    techniqueFigure("Series", "\(exercise.series)").surface(Radius.card)
+                    techniqueFigure("Reps", exercise.reps).surface(Radius.card)
+                    techniqueFigure("Descanso", exercise.rest).surface(Radius.card)
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
-                .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
                 Button("Cerrar") { dismiss() }.buttonStyle(.pillSecondary)
             }
             .padding(20)
@@ -2164,7 +2160,7 @@ struct WorkoutSummaryView: View {
 
             // La cifra protagonista: el volumen de hoy (o las series, si es peso corporal).
             VStack(alignment: .leading, spacing: 2) {
-                Text(hasVolume ? "Volumen total" : "Series completadas").sectionKicker()
+                Text(hasVolume ? "Volumen total" : "Series completadas").eyebrow()
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(hasVolume ? NumberText.grouped(volume) : NumberText.integer(workout.doneSets))
                         .font(.figure(size: 104))
@@ -2231,21 +2227,20 @@ struct WorkoutSummaryView: View {
     /// Cifras en columnas con filo (como las de Hoy), sin cajas grises.
     private var statsGrid: some View {
         let items = stats
-        return HStack(alignment: .top, spacing: 0) {
+        return HStack(alignment: .top, spacing: 8) {
             ForEach(Array(items.enumerated()), id: \.offset) { i, stat in
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(stat.label).sectionKicker()
+                    Text(stat.label).eyebrow()
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
                         Text(stat.value).font(.figure(size: 30)).monospacedDigit()
                         if let unit = stat.unit { Text(unit).font(.apFootnote).foregroundStyle(Palette.muted) }
                     }
                     .lineLimit(1).minimumScaleFactor(0.6)
                 }
+                .padding(.horizontal, 10).padding(.vertical, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.leading, i == 0 ? 0 : 12)
-                .overlay(alignment: .leading) {
-                    if i > 0 { Rectangle().fill(Palette.separator).frame(width: 1) }
-                }
+                // Profundidad (12-2026): cada cifra del resumen en su tarjeta.
+                .surface(Radius.card)
                 .accessibilityElement(children: .combine)
             }
         }

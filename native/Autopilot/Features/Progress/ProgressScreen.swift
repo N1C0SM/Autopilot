@@ -403,7 +403,7 @@ struct ProgressScreen: View {
                 Color.clear.aspectRatio(3/4, contentMode: .fit)
                     .overlay { RemoteThumb(url: p.url) { Palette.secondary } }
                     .clipShape(RoundedRectangle(cornerRadius: Radius.media, style: .continuous))
-                Text(caption).sectionKicker().padding(.top, 10)
+                Text(caption).eyebrow().padding(.top, 10)
                 if !date.isEmpty {
                     Text(date).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
                 }
@@ -520,17 +520,13 @@ struct ProgressScreen: View {
         let month = String(LocalDate.string().prefix(7))
         let thisMonth = model.records.filter { $0.day.hasPrefix(month) }.count
         let latest = model.records.max { $0.day < $1.day }
-        // Tres columnas entre filos, como las cifras de Hoy (rediseño 12-2026).
-        return HStack(spacing: 0) {
-            recordStat(String(model.records.count), "Ejercicios con récord")
-            Rectangle().fill(Palette.separator).frame(width: 1).padding(.vertical, 12)
-            recordStat(String(thisMonth), "Nuevos este mes", accent: thisMonth > 0)
-            Rectangle().fill(Palette.separator).frame(width: 1).padding(.vertical, 12)
-            recordStat(latest?.shortDateText ?? "—", "Último récord")
+        // Profundidad (12-2026): tres tarjetas, como las cifras de Hoy.
+        return HStack(spacing: 10) {
+            recordStat(String(model.records.count), "Ejercicios con récord").surface(Radius.card)
+            recordStat(String(thisMonth), "Nuevos este mes", accent: thisMonth > 0).surface(Radius.card)
+            recordStat(latest?.shortDateText ?? "—", "Último récord").surface(Radius.card)
         }
         .fixedSize(horizontal: false, vertical: true)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
-        .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Resumen de tus récords")
     }
@@ -1585,9 +1581,9 @@ struct ExerciseProgressSection: View {
                 chart(name, entries)
                 statsRow(entries)
             }
-            // Sin tarjeta (rediseño 12-2026): el ejercicio, su cifra y la gráfica entre filos.
-            .padding(.vertical, 16)
-            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+            // Profundidad (12-2026): el ejercicio, su cifra y la gráfica en una tarjeta.
+            .padding(16)
+            .surface(Radius.card)
         }
     }
 
@@ -1666,7 +1662,7 @@ struct ExerciseProgressSection: View {
                     Image(systemName: "chevron.up.chevron.down").font(.inter(size: 14, weight: .semibold)).foregroundStyle(Palette.muted)
                 }
                 if let label = best.label {
-                    Text("Mejor marca").sectionKicker().padding(.top, 4)
+                    Text("Mejor marca").eyebrow().padding(.top, 4)
                     // La cifra en Big Shoulders y nunca partida; la subida baja entera si no cabe (como la web).
                     ViewThatFits(in: .horizontal) {
                         HStack(alignment: .center, spacing: 10) { bestFigure(label); gainChip(best.gain) }
@@ -1897,9 +1893,9 @@ struct BeforeAfterView: View {
                         .frame(maxHeight: .infinity)
                     VStack {
                         HStack {
-                            Text("Antes").sectionKicker().padding(8)
+                            Text("Antes").eyebrow().padding(8)
                             Spacer()
-                            Text("Ahora").sectionKicker().padding(8)
+                            Text("Ahora").eyebrow().padding(8)
                         }
                         Spacer()
                     }
@@ -1946,7 +1942,7 @@ struct BeforeAfterView: View {
             }
         } label: {
             VStack(alignment: .leading, spacing: 2) {
-                Text(label).sectionKicker()
+                Text(label).eyebrow()
                 HStack(spacing: 4) {
                     Text(selection.wrappedValue.shortDate).font(.apHeadline).foregroundStyle(Palette.foreground)
                     Image(systemName: "chevron.up.chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.muted)

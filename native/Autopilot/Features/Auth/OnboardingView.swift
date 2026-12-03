@@ -77,7 +77,7 @@ struct WelcomeView: View {
                 // Rediseño 12-2026: el monograma dorado y el antetítulo de la app.
                 VStack(alignment: .leading, spacing: 20) {
                     BrandMark(size: 40)
-                    Text("Entrenamiento adaptativo").sectionKicker()
+                    Text("Entrenamiento adaptativo").eyebrow()
                 }
                 .padding(.bottom, 6)
 
