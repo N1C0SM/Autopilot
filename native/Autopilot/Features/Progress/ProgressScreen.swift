@@ -23,6 +23,8 @@ struct ProgressScreen: View {
     var onNavigate: (AppSection) -> Void = { _ in }
     @State private var tab = 0
     @State private var viewing: ProgressModel.Photo?
+    /// «Comparar antes y después»: el par que abre el comparador.
+    @State private var comparing: ComparePair?
     /// «Scan» se monta la primera vez que se abre y se queda vivo: cambiar de pestaña no lo reinicia.
     @State private var scanMounted = false
     /// Ancho del contenido, medido con una preferencia (un `GeometryReader` envolviendo el scroll
@@ -228,6 +230,9 @@ struct ProgressScreen: View {
         .fullScreenCoverCompat(item: $viewing) { p in
             ProgressPhotoViewer(photo: p) { viewing = nil }
         }
+        .fullScreenCoverCompat(item: $comparing) { pair in
+            BeforeAfterView(photos: model.photos, initial: pair) { comparing = nil }
+        }
     }
 
     /// Comparación «antes/ahora» y avisos (sin fotos / faltan dos del mismo ángulo).
@@ -241,7 +246,15 @@ struct ProgressScreen: View {
                 // Título de sección en Title 3 con las semanas entre las dos fotos (`evolutionLabel` en la web).
                 Text(Self.evolutionLabel(from: before, to: after)).sectionKicker().accessibilityAddTraits(.isHeader)
                 HStack(alignment: .top, spacing: 12) { heroTile(before, caption: "Antes"); heroTile(after, caption: "Ahora") }
-                // Sin botón (rediseño 12-2026): cada foto lleva su fecha y se abre al tocarla.
+                // «Comparar»: las dos fotos superpuestas con un deslizador (como `BeforeAfterCompare` en la web).
+                Button {
+                    Haptics.tap()
+                    comparing = ComparePair(before: before, after: after)
+                } label: {
+                    Label("Comparar antes y después", systemImage: "slider.horizontal.below.rectangle")
+                }
+                .buttonStyle(.pill)
+                .padding(.top, 4)
             }
         } else {
             // Hacen falta dos fotos del mismo ángulo: el mismo aviso que en la web.
@@ -1809,3 +1822,120 @@ private struct ProgressRecordThumb: View {
     }
 }
 
+
+
+// MARK: - Comparar antes y después
+
+struct ComparePair: Identifiable, Hashable {
+    let before: ProgressModel.Photo
+    let after: ProgressModel.Photo
+    var id: String { before.id + after.id }
+}
+
+/// Las dos fotos una encima de otra y un deslizador dorado para descubrir el «después», con la fecha
+/// de cada una y un selector para elegir otras (mismo comportamiento que `BeforeAfterCompare` en la web).
+struct BeforeAfterView: View {
+    let photos: [ProgressModel.Photo]
+    var onClose: () -> Void
+    @State private var before: ProgressModel.Photo
+    @State private var after: ProgressModel.Photo
+    @State private var split: CGFloat = 0.5
+
+    init(photos: [ProgressModel.Photo], initial: ComparePair, onClose: @escaping () -> Void) {
+        self.photos = photos
+        self.onClose = onClose
+        _before = State(initialValue: initial.before)
+        _after = State(initialValue: initial.after)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Tu evolución").sectionKicker()
+                    Text("ANTES Y DESPUÉS").font(.figure(size: 34, relativeTo: .title)).accessibilityAddTraits(.isHeader)
+                }
+                Spacer()
+                Button { Haptics.tap(); onClose() } label: {
+                    Image(systemName: "xmark").font(.system(size: 16, weight: .semibold))
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).foregroundStyle(Palette.foreground)
+                .accessibilityLabel("Cerrar")
+            }
+
+            GeometryReader { geo in
+                let w = geo.size.width
+                ZStack(alignment: .leading) {
+                    photo(after)
+                    photo(before)
+                        .mask(alignment: .leading) { Rectangle().frame(width: max(0, w * split)) }
+                    // Línea y tirador.
+                    Rectangle().fill(Palette.gold).frame(width: 2)
+                        .offset(x: w * split - 1)
+                    Circle().fill(Palette.gold).frame(width: 34, height: 34)
+                        .overlay(Image(systemName: "chevron.left.chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(Palette.onGold))
+                        .offset(x: w * split - 17)
+                        .frame(maxHeight: .infinity)
+                    VStack {
+                        HStack {
+                            Text("Antes").sectionKicker().padding(8)
+                            Spacer()
+                            Text("Ahora").sectionKicker().padding(8)
+                        }
+                        Spacer()
+                    }
+                }
+                .frame(width: w, height: geo.size.height)
+                .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 0).onChanged { v in
+                    split = min(1, max(0, v.location.x / max(w, 1)))
+                })
+                .accessibilityElement()
+                .accessibilityLabel("Comparación antes y después")
+                .accessibilityValue("\(Int(split * 100)) % antes")
+                .accessibilityAdjustableAction { dir in
+                    switch dir {
+                    case .increment: split = min(1, split + 0.1)
+                    case .decrement: split = max(0, split - 0.1)
+                    @unknown default: break
+                    }
+                }
+            }
+            .aspectRatio(3 / 4, contentMode: .fit)
+
+            HStack(spacing: 12) {
+                picker("Antes", selection: $before)
+                picker("Ahora", selection: $after)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(20)
+        .screenBackground()
+    }
+
+    private func photo(_ p: ProgressModel.Photo) -> some View {
+        Color.clear.overlay { RemoteThumb(url: p.url, maxSide: 600) { Palette.secondary } }.clipped()
+    }
+
+    private func picker(_ label: String, selection: Binding<ProgressModel.Photo>) -> some View {
+        Menu {
+            ForEach(photos) { p in
+                Button(p.longDate) { Haptics.selection(); selection.wrappedValue = p }
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label).sectionKicker()
+                HStack(spacing: 4) {
+                    Text(selection.wrappedValue.shortDate).font(.apHeadline).foregroundStyle(Palette.foreground)
+                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.muted)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 0.5) }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(label): \(selection.wrappedValue.longDate)")
+    }
+}
