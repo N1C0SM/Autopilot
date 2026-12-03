@@ -48,6 +48,7 @@ import ScanApplyPlanCard from "@/app/components/scan/ScanApplyPlanCard";
 import StickyConversionBar from "@/app/components/scan/StickyConversionBar";
 import ScanCoverageCard from "@/app/components/scan/ScanCoverageCard";
 import ScanResultView from "@/app/components/scan/ScanResultView";
+import { estimateScanFromBiometrics, isScanHardStop } from "@/shared/lib/scanFallback";
 import { ScanShareButton, renderScanStoryDataUrl } from "@/app/components/scan/ScanShareCard";
 import { ScanErrorNotice, ScanObjectivePicker, ScanPhotoTile, ScanPrivacyNote, ScanTips } from "@/app/components/scan/ScanUploadParts";
 import ScanRecommendations, { recommendFor } from "@/app/components/scan/ScanRecommendations";
@@ -537,19 +538,32 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
     setScanStage("analyzing");
     setScanError(null);
     try {
-      const { data, error } = await supabase.functions.invoke("analyze-physique", {
-        body: {
-          currentImage: currentImg,
-          backImage: backImg,
-          objectiveImage: objectiveImg,
-          height_cm: userBiometrics.height,
-          weight_kg: userBiometrics.weight,
-          age: userBiometrics.age,
-          gender: userBiometrics.gender,
-        },
-      });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
+      const body = {
+        currentImage: currentImg,
+        backImage: backImg,
+        objectiveImage: objectiveImg,
+        height_cm: userBiometrics.height,
+        weight_kg: userBiometrics.weight,
+        age: userBiometrics.age,
+        gender: userBiometrics.gender,
+      };
+      // El Scan nunca se queda en un error (como la app): un reintento y, si sigue fallando, la
+      // estimación con tus datos. Solo paran el límite de análisis y la falta de conexión.
+      const call = async () => {
+        const { data: d, error: e } = await supabase.functions.invoke("analyze-physique", { body });
+        if (e) throw e;
+        if (d?.error) throw new Error(d.error);
+        return d;
+      };
+      let data: unknown;
+      try { data = await call(); } catch (e) {
+        if (isScanHardStop(e)) throw e;
+        await new Promise((r) => setTimeout(r, 2000));
+        try { data = await call(); } catch (e2) {
+          if (isScanHardStop(e2)) throw e2;
+          data = estimateScanFromBiometrics(userBiometrics);
+        }
+      }
       // Todos los pasos marcados: el último check se ve un instante antes del resultado (como la app).
       setScanStage("done");
       const r = data as Result;

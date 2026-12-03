@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import athletePhoto from "@/shared/assets/landing/hero-athlete.jpg";
+import restPhoto from "@/shared/assets/landing/problem-sunset.jpg";
 import HomeOverview from "@/app/components/dashboard/HomeOverview";
 
 const mocks = vi.hoisted(() => ({
@@ -232,7 +233,7 @@ describe("dashboard home overview", () => {
     expect(screen.queryByRole("button", { name: "Entrenar igualmente" })).not.toBeInTheDocument();
     const images = Array.from(container.querySelectorAll("img"));
     expect(images).toHaveLength(1);
-    expect(images[0]).toHaveAttribute("src", athletePhoto);
+    expect(images[0]).toHaveAttribute("src", restPhoto);
     expect(images[0]).toHaveAttribute("aria-hidden", "true");
     expect(onStartWorkout).not.toHaveBeenCalled();
   });
@@ -292,8 +293,8 @@ describe("dashboard home overview", () => {
 
   it("says the session is logged even when the day's completion is not in the plan", () => {
     render(<HomeOverview dayPlans={[{ day: "Lunes", type: "gimnasio", exercises: [] }]} completedToday onNavigate={vi.fn()} />);
-    expect(screen.getByText("Sesión completada")).toBeVisible();
-    expect(screen.getByText("Sesión hecha")).toBeVisible();
+    expect(screen.getByText("Entreno hecho")).toBeVisible();
+    expect(screen.getByText("Hecho")).toBeVisible();
   });
 
   it("sums up the session with its exercises and an approximate length", () => {
@@ -345,7 +346,7 @@ describe("dashboard home overview", () => {
   it("offers «Editar plan» when the plan has no sessions yet", () => {
     const onEditRoutine = vi.fn();
     render(<HomeOverview dayPlans={[{ day: "Lunes", type: "descanso" } as never]} onNavigate={vi.fn()} onEditRoutine={onEditRoutine} />);
-    expect(screen.getByText("Tu plan aún no tiene sesiones")).toBeVisible();
+    expect(screen.getByText("Sin sesiones")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Editar plan" }));
     expect(onEditRoutine).toHaveBeenCalledOnce();
   });

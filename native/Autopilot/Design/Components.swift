@@ -8,46 +8,67 @@ import os
 struct RestCard<Action: View>: View {
     let title: String
     let message: String
-    /// Hecho: la marca «Hecha» en el sitio del botón.
+    /// Hecho: el antetítulo pasa a «✓ HECHO» y no hay botón.
     var done = false
     /// Columna ancha (iPad y Mac): la cifra y los márgenes de la web ancha (`sm:`).
     var wide = false
-    /// Foto real de marca, fundida a la derecha como en la sesión (`BRAND_PHOTOS.gym` de la web).
-    var photo = BrandPhotos.string(.gym)
+    /// Antetítulo dorado («HOY», «TU PLAN»…), como «SESIÓN DE HOY» en la sesión.
+    var kicker = "Hoy"
     @ViewBuilder var action: Action
 
     var body: some View {
+        // Misma tarjeta que la sesión del día (rediseño 12-2026): foto a sangre fundida a negro abajo,
+        // antetítulo dorado y título condensado en mayúsculas. Descansar se ve tan de la app como entrenar.
         let shape = RoundedRectangle(cornerRadius: Radius.hero, style: .continuous)
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).font(wide ? .apLargeTitle : .apTitle1)
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                if done {
+                    Image("lu-check").renderingMode(.template).resizable().frame(width: 10, height: 10)
+                        .foregroundStyle(Palette.onGold)
+                        .frame(width: 18, height: 18)
+                        .background(Palette.gold, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                }
+                Text((done ? "Hecho" : kicker).uppercased()).font(.apFootnote.weight(.bold)).tracking(1.8)
+                    .foregroundStyle(Palette.gold)
+            }
+            Text(title.uppercased())
+                .font(.figure(size: wide ? 64 : 48, relativeTo: .largeTitle))
+                .foregroundStyle(Palette.foreground)
+                .lineLimit(2).minimumScaleFactor(0.8)
+                .fixedSize(horizontal: false, vertical: true).padding(.top, 8)
                 .accessibilityAddTraits(.isHeader)
-            Text(message).font(.apSubhead).foregroundStyle(Palette.muted)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 4)
-            Spacer(minLength: 20)
-            if done { DoneChip() } else { action }
+            Text(message).font(.apSubhead).foregroundStyle(Palette.foreground.opacity(0.75))
+                .fixedSize(horizontal: false, vertical: true).padding(.top, 6)
+            if !done { action.padding(.top, 16) }
         }
-        .padding(.trailing, wide ? 240 : 128)
         .padding(wide ? 28 : 20)
-        .frame(maxWidth: .infinity, minHeight: wide ? 248 : 196, alignment: .topLeading)
-        .background(alignment: .trailing) {
-            CachedAsyncImage(url: URL(string: photo), maxSide: MediaSizing.hero) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
-                .frame(width: wide ? 380 : 200).frame(maxHeight: .infinity).clipped()
-                .opacity(0.5)
-                .mask { LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: UnitPoint(x: 0.7, y: 0.5)) }
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+        .frame(maxWidth: .infinity, minHeight: wide ? 380 : 322, alignment: .bottomLeading)
+        .background {
+            // Distinta de la sesión: atardecer cálido de alguien descansando, fundido a negro abajo
+            // como la portada de la sesión. Mismo tamaño, antetítulo y título.
+            ZStack {
+                Palette.card
+                Color.clear.overlay {
+                    Image("rest-sunset").resizable().scaledToFill()
+                }.clipped()
+                LinearGradient(stops: [.init(color: .black.opacity(0), location: 0.25),
+                                       .init(color: .black.opacity(0.65), location: 0.6),
+                                       .init(color: Palette.background, location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
         }
         .clipShape(shape)
         .background(SurfaceBackground(shape: shape))
+        .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .contain)
     }
 }
 
 extension RestCard where Action == EmptyView {
-    init(title: String, message: String, done: Bool = false, wide: Bool = false) {
-        self.init(title: title, message: message, done: done, wide: wide) { EmptyView() }
+    init(title: String, message: String, done: Bool = false, wide: Bool = false, kicker: String = "Hoy") {
+        self.init(title: title, message: message, done: done, wide: wide, kicker: kicker) { EmptyView() }
     }
 }
 

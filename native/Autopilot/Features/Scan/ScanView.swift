@@ -510,9 +510,21 @@ struct ScanView: View {
         do {
             // JSON en bruto: se guarda entero en scan_history (antes se perdía el detalle de Plus
             // al volver a codificar solo los campos que pintaba la app).
-            let raw: Data = try await Backend.client.functions.invoke("analyze-physique", options: FunctionInvokeOptions(
-                body: Body(currentImage: frontURL, backImage: backURL, objectiveImage: objective,
-                           height_cm: bio.height, weight_kg: bio.weight, age: bio.age, gender: bio.gender))) { data, _ in data }
+            let body = Body(currentImage: frontURL, backImage: backURL, objectiveImage: objective,
+                            height_cm: bio.height, weight_kg: bio.weight, age: bio.age, gender: bio.gender)
+            let call = { () async throws -> Data in
+                try await Backend.client.functions.invoke("analyze-physique", options: FunctionInvokeOptions(body: body)) { data, _ in data }
+            }
+            // El Scan nunca se queda en un error: si el servidor falla, se reintenta una vez y, si
+            // sigue fallando, sale la estimación con tus datos (la misma que da el servidor sin IA).
+            // Solo paran el límite de análisis y la falta de conexión, que el usuario sí puede resolver.
+            let raw: Data
+            do { raw = try await call() } catch where !ScanFallback.isHardStop(error) {
+                try? await Task.sleep(for: .seconds(2))
+                do { raw = try await call() } catch where !ScanFallback.isHardStop(error) {
+                    raw = ScanFallback.estimate(bio)
+                }
+            }
             let r = try JSONDecoder().decode(ScanResult.self, from: raw)
             let fullResult = try JSONDecoder().decode(AnyJSON.self, from: raw)
             // Paso real: la IA ya ha respondido; ahora se guarda en el historial.
@@ -1786,5 +1798,54 @@ struct ScanApplyCard: View {
         NotificationCenter.default.post(name: .refreshSection, object: nil)
         Haptics.success()
         state = .done(custom.isEmpty ? "Rutina y nutrición actualizadas" : "Aplicado. Tu rutina anterior está en Mis rutinas")
+    }
+}
+
+
+// MARK: - Estimación sin IA
+
+/// Plan C del Scan cuando el servidor no responde: la misma estimación que `estimateFromBiometrics`
+/// en analyze-physique (IMC y Deurenberg), marcada como orientativa.
+enum ScanFallback {
+    static func isHardStop(_ error: Error) -> Bool {
+        if error is URLError { return true }
+        if case let FunctionsError.httpError(code, data) = error {
+            let msg = String(data: data, encoding: .utf8)?.lowercased() ?? ""
+            return code == 429 || msg.contains("too many")
+        }
+        return false
+    }
+
+    static func estimate(_ b: ScanView.Biometrics) -> Data {
+        let h = b.height ?? 0, w = b.weight ?? 0, age = Double(b.age ?? 30)
+        let female = b.gender == "female"
+        let bmi: Double? = h > 0 && w > 0 ? w / ((h / 100) * (h / 100)) : nil
+        let lo: Double = female ? 14 : 6, hi: Double = female ? 40 : 32, male: Double = female ? 0 : 1
+        var fat: Double? = nil
+        if let bmi { let raw: Double = 1.2 * bmi + 0.23 * age - 10.8 * male - 5.4; fat = max(lo, min(hi, raw)) }
+        let ideal: Double = female ? 22 : 14
+        var physique: Double = 5
+        if let fat { let score: Double = 8 - abs(fat - ideal) / 3; physique = max(3, min(8, (score * 10).rounded() / 10)) }
+        let lose: Bool = fat.map { $0 > ideal + 4 } ?? false
+        let loseList: [[String: String]] = [["label": "Déficit moderado de 300-500 kcal", "priority": "Alta"],
+                                            ["label": "Fuerza 3-4 días por semana", "priority": "Alta"],
+                                            ["label": "Proteína alta en cada comida", "priority": "Media"]]
+        let gainList: [[String: String]] = [["label": "Superávit ligero de 200-300 kcal", "priority": "Alta"],
+                                            ["label": "Sube cargas cada semana", "priority": "Alta"],
+                                            ["label": "Duerme 7-9 horas", "priority": "Media"]]
+        let potential: Double = min(10, ((physique + 2) * 10).rounded() / 10)
+        var obj: [String: Any] = [:]
+        obj["physique"] = physique
+        obj["potential"] = potential
+        obj["attractiveness"] = physique
+        obj["style"] = physique
+        obj["similarity"] = 0
+        obj["estimated"] = true
+        obj["confidence"] = 20
+        obj["headline_diagnosis"] = "Estimación por tus datos: el análisis por foto no está disponible ahora mismo."
+        obj["bottleneck"] = lose ? "Bajar grasa corporal para que se vea el músculo" : "Ganar masa muscular con progresión de cargas"
+        obj["summary"] = "No hemos podido leer tus fotos en este momento, así que te damos una estimación orientativa con tu altura, peso y edad. Repite el scan más tarde para la lectura completa por foto."
+        obj["improvements"] = lose ? loseList : gainList
+        return (try? JSONSerialization.data(withJSONObject: obj)) ?? Data("{}".utf8)
     }
 }

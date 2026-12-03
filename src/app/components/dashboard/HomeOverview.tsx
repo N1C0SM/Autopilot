@@ -17,6 +17,7 @@ import { useConfirm } from "@/app/components/admin/content/useConfirm";
 import { useSessionCover } from "@/shared/hooks/useSessionCover";
 import { useExerciseMetadata } from "@/shared/hooks/useExerciseMetadata";
 import athletePhoto from "@/shared/assets/landing/hero-athlete.jpg";
+import restPhoto from "@/shared/assets/landing/problem-sunset.jpg";
 import { BRAND_PHOTOS, useBrandPhotos } from "@/shared/lib/brandPhotos";
 import { nextPendingSession, routineSessions, ROUTINE_KEYS } from "@/shared/lib/routineOrder";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
@@ -359,9 +360,9 @@ const HomeOverview = ({
   const cardSummary = (value: DayCard) => {
     switch (value.kind) {
       case "starter": return "Prepara tu rutina inicial gratis";
-      case "empty": return "Tu plan aún no tiene sesiones";
+      case "empty": return "Sin sesiones";
       case "rest": return value.title;
-      case "trained": return "Sesión completada";
+      case "trained": return "Entreno hecho";
       case "session": return `${planTitle(value.plan).split(" · ")[0]}${value.status === "done" ? ", hecha" : ""}`;
     }
   };
@@ -460,7 +461,8 @@ const HomeOverview = ({
             />
           ) : (
             <CalmCard
-              title={card.kind === "empty" ? "Tu plan aún no tiene sesiones" : card.kind === "trained" ? "Sesión completada" : card.title}
+              title={card.kind === "empty" ? "Sin sesiones" : card.kind === "trained" ? "Entreno hecho" : card.title}
+              kicker={card.kind === "empty" ? "Tu plan" : dayTitle(selected, todayIndex)}
               line={card.kind === "empty" ? "Edita tu rutina para añadir tus sesiones." : card.line}
               done={card.kind === "trained"}
               action={card.kind === "empty" && onEditRoutine ? (
@@ -619,19 +621,18 @@ const SessionCard = ({ plan, status, detail, photo, video, metaMuscle, onOpen, o
         type="button"
         onClick={onOpen}
         aria-label={`Ver la sesión ${title}${status === "done" ? ", hecha" : ""}`}
-        className="relative flex min-h-[322px] w-full flex-col justify-end px-5 pb-[88px] pt-6 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-7"
+        className={`relative flex min-h-[322px] w-full flex-col justify-end px-5 pt-6 text-left ${status === "done" ? "pb-6" : "pb-[88px]"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-7`}
       >
-        <span className="type-kicker text-primary">{kicker ?? (gym ? "Entrenamiento" : "Actividad")}</span>
+        {/* Hecha: lo dice el antetítulo («✓ Sesión hecha»), sin marca encima del texto. */}
+        <span className="flex items-center gap-2 type-kicker text-primary">
+          {status === "done" && <DoneTick />}
+          {status === "done" ? (gym ? "Sesión hecha" : "Actividad hecha") : kicker ?? (gym ? "Entrenamiento" : "Actividad")}
+        </span>
         <span className="mt-2 line-clamp-2 break-words type-large-title text-[48px] text-white">{name}</span>
         {muscles && <span className="mt-1 line-clamp-2 type-subhead text-white/75">{muscles}</span>}
         {line && <span className="mt-1 line-clamp-2 type-footnote tabular-nums text-white/60">{line}</span>}
       </button>
-      {status === "done" ? (
-        <span aria-hidden="true" className="pointer-events-none absolute bottom-5 left-5 flex h-11 items-center gap-2.5 sm:left-7">
-          <span className="flex h-6 w-6 items-center justify-center rounded-[7px] bg-primary"><Check className="h-3.5 w-3.5 text-primary-foreground" strokeWidth={3} /></span>
-          <span className="type-figure text-[22px] uppercase">Sesión hecha</span>
-        </span>
-      ) : (
+      {status === "done" ? null : (
         <div className="absolute inset-x-5 bottom-5 flex items-center gap-4 sm:inset-x-7">
           <button
             type="button"
@@ -658,25 +659,26 @@ const SessionCard = ({ plan, status, detail, photo, video, metaMuscle, onOpen, o
  * app): título, una línea y, detrás, la foto de marca muy tenue. Misma altura que la sesión: al cambiar de
  * día la pantalla no salta.
  */
-const CalmCard = ({ title, line, done = false, action }: { title: string; line: string; done?: boolean; action?: ReactNode }) => (
+const CalmCard = ({ title, line, done = false, action, kicker = "Hoy" }: { title: string; line: string; done?: boolean; action?: ReactNode; kicker?: string }) => (
   <div className="dark relative flex min-h-[322px] flex-col justify-end overflow-hidden rounded-[14px] bg-black p-5 text-white sm:p-7">
-    <img src={athletePhoto} alt="" aria-hidden="true" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[60%_25%] opacity-60" />
+    {/* Distinta de la sesión: atardecer cálido de alguien descansando (como la app). */}
+    <img src={restPhoto} alt="" aria-hidden="true" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[30%_40%]" />
     <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/5" />
+    {/* Misma tarjeta que la sesión: antetítulo dorado y título condensado en mayúsculas. */}
     <div className="relative">
-      <h4 className="type-large-title text-[44px] text-white">{title}</h4>
-      <p className="mt-1 type-subhead text-white/70">{line}</p>
+      <span className="flex items-center gap-2 type-kicker text-primary">{done && <DoneTick />}{done ? "Hecho" : kicker}</span>
+      <h4 className="mt-2 line-clamp-2 break-words type-large-title text-[48px] uppercase text-white">{title}</h4>
+      <p className="mt-1 type-subhead text-white/75">{line}</p>
     </div>
-    {(action || done) && (
-      <div className="relative mt-auto pt-5">
-        {done ? (
-          <span className="inline-flex h-11 items-center gap-2.5">
-            <span className="flex h-6 w-6 items-center justify-center rounded-[7px] bg-primary"><Check className="h-3.5 w-3.5 text-primary-foreground" strokeWidth={3} aria-hidden="true" /></span>
-            <span className="type-figure text-[22px] uppercase">Sesión hecha</span>
-          </span>
-        ) : action}
-      </div>
-    )}
+    {action && !done && <div className="relative pt-4">{action}</div>}
   </div>
+);
+
+/** El check cuadrado dorado de la app, a tamaño de antetítulo. */
+const DoneTick = () => (
+  <span aria-hidden="true" className="flex h-[18px] w-[18px] items-center justify-center rounded-[5px] bg-primary">
+    <Check className="h-2.5 w-2.5 text-primary-foreground" strokeWidth={3.5} />
+  </span>
 );
 
 /**

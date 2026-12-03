@@ -214,6 +214,15 @@ struct HomeView: View {
         return ""
     }
 
+    /// Antetítulo de la tarjeta del día elegido: «Hoy», «Ayer», «Mañana» o «Sábado 5».
+    private var dayKicker: String {
+        let day = selectedDay
+        if day.isToday { return "Hoy" }
+        if day.index == todayIndex - 1 { return "Ayer" }
+        if day.index == todayIndex + 1 { return "Mañana" }
+        return "\(day.name.prefix(1).uppercased())\(day.name.dropFirst()) \(day.day)"
+    }
+
     /// «hoy», «ayer», «mañana» o «el lunes 24», para las frases («Completado el lunes 24»).
     private func dayPhrase(_ day: WeekDay) -> String {
         if day.isToday { return "hoy" }
@@ -380,15 +389,15 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity, minHeight: cardHeight)
                 .surface(Radius.hero)
         case .empty:
-            RestCard(title: "Tu plan aún no tiene sesiones", message: "Edita tu rutina para añadir tus sesiones.", wide: wideLayout) {
+            RestCard(title: "Sin sesiones", message: "Edita tu rutina para añadir tus sesiones.", wide: wideLayout, kicker: "Tu plan") {
                 Button("Editar plan") { Haptics.tap(); planEditorOpen = true }
                     .buttonStyle(PillButtonStyle(kind: .secondary, height: 44))
                     .fixedSize()
             }
         case let .rest(title, line):
-            RestCard(title: title, message: line, wide: wideLayout)
+            RestCard(title: title, message: line, wide: wideLayout, kicker: dayKicker)
         case let .trained(line):
-            RestCard(title: "Sesión completada", message: line, done: true, wide: wideLayout)
+            RestCard(title: "Entreno hecho", message: line, done: true, wide: wideLayout, kicker: dayKicker)
         case let .session(plan, status, doneOn, detail):
             sessionCard(plan, status: status, doneOn: doneOn, detail: detail)
                 // Portada oscura en los dos modos: la foto se funde en negro, como el icono y la landing.
@@ -418,8 +427,17 @@ struct HomeView: View {
             Button { openSheet(plan, done: status == .done, doneOn: doneOn) } label: {
                 VStack(alignment: .leading, spacing: 0) {
                     // Kicker dorado y nombre condensado en mayúsculas, como el AP (rediseño 12-2026).
-                    Text(plan.isGym ? "SESIÓN DE HOY" : "ACTIVIDAD").font(.apFootnote.weight(.bold)).tracking(1.8)
-                        .foregroundStyle(Palette.gold)
+                    // Hecha: el antetítulo lo dice («✓ SESIÓN HECHA»), sin marca encima del texto.
+                    HStack(spacing: 8) {
+                        if status == .done {
+                            Image("lu-check").renderingMode(.template).resizable().frame(width: 10, height: 10)
+                                .foregroundStyle(Palette.onGold)
+                                .frame(width: 18, height: 18)
+                                .background(Palette.gold, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                        }
+                        Text(status == .done ? (plan.isGym ? "SESIÓN HECHA" : "ACTIVIDAD HECHA") : plan.isGym ? (selectedDay.isToday ? "SESIÓN DE HOY" : "SESIÓN · \(dayKicker.uppercased())") : "ACTIVIDAD")
+                            .font(.apFootnote.weight(.bold)).tracking(1.8).foregroundStyle(Palette.gold)
+                    }
                     Text((plan.day_title ?? name).uppercased())
                         .font(.figure(size: wideLayout ? 64 : 48, relativeTo: .largeTitle))
                         .foregroundStyle(Palette.foreground)
@@ -436,7 +454,7 @@ struct HomeView: View {
                 }
                 .padding(cardPadding)
                 // Hueco para el botón a todo el ancho (50 pt y su margen).
-                .padding(.bottom, status == .done ? 8 : 66)
+                .padding(.bottom, status == .done ? 0 : 66)
                 // Portada a sangre (rediseño 12-2026): la foto ocupa la tarjeta entera y se funde a negro
                 // abajo, donde va el texto, como la landing y el icono.
                 .frame(maxWidth: .infinity, minHeight: wideLayout ? 380 : 322, alignment: .bottomLeading)
@@ -463,12 +481,7 @@ struct HomeView: View {
             .accessibilityLabel("Ver la sesión \(plan.title)\(status == .done ? ", hecha" : "")")
             .accessibilityHint(status == .done ? "Abre lo registrado" : "Abre los ejercicios de la sesión")
 
-            if status == .done {
-                DoneChip()
-                    .padding(cardPadding)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            } else {
+            if status != .done {
                 // Empezar a un toque: la píldora dorada, la única acción dorada de la pantalla.
                 Button { cardAction(plan, status: status) } label: {
                     HStack(spacing: 8) {
