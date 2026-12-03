@@ -512,7 +512,7 @@ struct OnboardingQuizView: View {
         ZStack {
             if on {
                 RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Palette.gold)
-                Image("lu-check").renderingMode(.template).resizable().frame(width: 13, height: 13).foregroundStyle(Palette.onGold)
+                Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 13, height: 13).foregroundStyle(Palette.onGold)
             } else {
                 RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Palette.foreground.opacity(0.25), lineWidth: 1.5)
             }

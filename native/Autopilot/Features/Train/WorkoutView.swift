@@ -338,7 +338,7 @@ struct WorkoutView: View {
     private var moreMenu: some View {
         // Rediseño 12-2026: una hoja con la voz de la app en vez del menú del sistema.
         Button { Haptics.tap(); moreOpen = true } label: {
-            Image("lu-ellipsis").renderingMode(.template).resizable().frame(width: 24, height: 24).foregroundStyle(Palette.foreground)
+            Image(systemName: "ellipsis").resizable().scaledToFit().frame(width: 24, height: 24).foregroundStyle(Palette.foreground)
                 .frame(width: 30, height: 30)
                 .frame(width: 44, height: 44).contentShape(Rectangle())
         }
@@ -395,7 +395,7 @@ struct WorkoutView: View {
                 ZStack {
                     if on {
                         RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Palette.gold)
-                        Image("lu-check").renderingMode(.template).resizable().frame(width: 13, height: 13).foregroundStyle(Palette.onGold)
+                        Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 13, height: 13).foregroundStyle(Palette.onGold)
                     } else {
                         RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Palette.muted.opacity(0.4), lineWidth: 1.5)
                     }
@@ -791,7 +791,7 @@ struct SessionExerciseCard: View {
     private var exerciseMenu: some View {
         // Rediseño 12-2026: hoja de la app en vez del menú del sistema.
         Button { Haptics.tap(); exerciseMenuOpen = true } label: {
-            Image("lu-ellipsis").renderingMode(.template).resizable().frame(width: 24, height: 24).foregroundStyle(Palette.foreground)
+            Image(systemName: "ellipsis").resizable().scaledToFit().frame(width: 24, height: 24).foregroundStyle(Palette.foreground)
                 .frame(width: 30, height: 30)
                 .frame(width: 44, height: 44).contentShape(Rectangle())
         }
@@ -1116,7 +1116,7 @@ struct SessionExerciseCard: View {
                     .foregroundStyle(gold ? Palette.gold : Palette.foreground)
                 Spacer(minLength: 8)
                 if selected {
-                    Image("lu-check").renderingMode(.template).resizable().frame(width: 13, height: 13).foregroundStyle(Palette.onGold)
+                    Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 13, height: 13).foregroundStyle(Palette.onGold)
                         .frame(width: 24, height: 24).background(Palette.gold, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                 }
             }

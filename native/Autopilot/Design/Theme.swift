@@ -152,10 +152,10 @@ extension ToolbarContent {
 
 enum Radius {
     // Geometría del monograma AP: esquinas contenidas, nada de burbujas (rediseño 12-2026).
-    static let chip: CGFloat = 8
-    static let media: CGFloat = 10
-    static let card: CGFloat = 12
-    static let hero: CGFloat = 14
+    static let chip: CGFloat = 10
+    static let media: CGFloat = 12
+    static let card: CGFloat = 20
+    static let hero: CGFloat = 24
 }
 
 /// Preferencias de accesibilidad del sistema leídas de forma síncrona: `@Environment` solo
@@ -479,7 +479,7 @@ struct TrailingSwitchStyle: ToggleStyle {
                 ZStack {
                     if configuration.isOn {
                         RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Palette.gold)
-                        Image("lu-check").renderingMode(.template).resizable().frame(width: 13, height: 13)
+                        Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 13, height: 13)
                             .foregroundStyle(Palette.onGold)
                     } else {
                         RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Palette.muted.opacity(0.5), lineWidth: 1.5)

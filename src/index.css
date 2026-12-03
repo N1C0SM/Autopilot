@@ -254,10 +254,10 @@ body.keyboard-open main {
     /* Radios semánticos: úsalos en pantallas nuevas en vez de md/lg/xl/3xl. */
     --radius: 0.75rem;
     /* Rediseño 12-2026 (igual que `Radius` en la app nativa): esquinas contenidas, como el monograma. */
-    --radius-chip: 8px;
-    --radius-media: 10px;
-    --radius-card: 12px;
-    --radius-sheet: 14px;
+    --radius-chip: 10px;
+    --radius-media: 12px;
+    --radius-card: 20px;
+    --radius-sheet: 24px;
 
     /* Dynamic Type: 1 = tamaño Large del sistema (17 pt). `syncDynamicType()` lo
        ajusta al tamaño de texto elegido en Ajustes → Pantalla y brillo → Texto.
@@ -668,7 +668,7 @@ body.keyboard-open main {
 /* Profundidad (12-2026, como `.surface` en la app): tarjeta un punto más clara que el fondo, filo de luz
    arriba y sombra suave. Agrupa cada bloque (cifras del día, resumen de nutrición, comidas, ajustes). */
 .surface-card {
-  border-radius: 12px;
+  border-radius: 20px;
   background-color: hsl(var(--card));
   /* 12-2026: plana como las tarjetas de iOS (#1C1C1E sobre negro); sin brillo, filo ni sombra. */
 }

@@ -652,10 +652,10 @@ struct ProgressPhotoViewer: View {
     private var topBar: some View {
         HStack(spacing: 8) {
             Spacer()
-            roundButton("lu-info", label: showInfo ? "Ocultar información" : "Ver información", active: showInfo) {
+            roundButton("info.circle", label: showInfo ? "Ocultar información" : "Ver información", active: showInfo) {
                 setInfo(!showInfo)
             }
-            roundButton("lu-x", label: "Cerrar visor") { Haptics.tap(); onClose() }
+            roundButton("xmark", label: "Cerrar visor") { Haptics.tap(); onClose() }
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
@@ -663,8 +663,8 @@ struct ProgressPhotoViewer: View {
 
     private func roundButton(_ symbol: String, label: String, active: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            // Iconos de la app (Phosphor), sueltos y sin círculos (rediseño 12-2026); activo en dorado.
-            Image(symbol).renderingMode(.template).resizable().frame(width: 22, height: 22)
+            // SF Symbols, sueltos y sin círculos; activo en dorado.
+            Image(systemName: symbol).resizable().scaledToFit().frame(width: 22, height: 22)
                 .foregroundStyle(active ? Palette.gold : Color.white)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())

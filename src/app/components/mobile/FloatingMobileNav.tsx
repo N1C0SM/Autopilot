@@ -46,6 +46,8 @@ const FloatingMobileNav = ({ active, items, label, layoutId, onChange, className
   >
     {/* Rediseño 12-2026 (como `FloatingTabBar` en la app y la barra de iOS 26): una cápsula de cristal que
         flota sobre el contenido; el contenido pasa por debajo, desenfocado. */}
+    {/* Borde suave: el contenido se funde en el fondo antes de pasar bajo el cristal. */}
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-10 bottom-0 bg-gradient-to-b from-transparent via-background/85 to-background" />
     <ul className="relative mx-auto flex h-[var(--mobile-nav-height)] max-w-[32.5rem] items-stretch rounded-full border border-white/[0.08] bg-[hsl(var(--card)/0.72)] px-2 shadow-[0_8px_30px_rgba(0,0,0,0.35)] backdrop-blur-2xl backdrop-saturate-150">
       {items.map(({ key, label: itemLabel, icon: Icon, activeIcon: ActiveIcon, locked }) => {
         const isActive = active === key;

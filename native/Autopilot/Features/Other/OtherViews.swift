@@ -573,7 +573,7 @@ struct NutritionView: View {
                 ZStack {
                     if isDone {
                         RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Palette.gold)
-                        Image("lu-check").renderingMode(.template).resizable().frame(width: 14, height: 14)
+                        Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 14, height: 14)
                             .foregroundStyle(Palette.onGold)
                     } else {
                         RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Palette.muted.opacity(0.5), lineWidth: 1.5)

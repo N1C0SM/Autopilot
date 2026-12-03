@@ -142,7 +142,7 @@ export function PhoneHome({ heading, onSession, onNutrition, name, wide = false 
       </span>
     </>
   );
-  const cardClass = cn("dark relative flex min-h-[300px] w-full overflow-hidden rounded-[14px] bg-black text-left", wide && "min-h-[340px]");
+  const cardClass = cn("dark relative flex min-h-[300px] w-full overflow-hidden rounded-sheet bg-black text-left", wide && "min-h-[340px]");
   const figure = (label: string, value: string, unit: string, progress: number, onClick?: () => void) => {
     const Tile = onClick ? "button" : "span";
     return (

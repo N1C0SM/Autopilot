@@ -182,7 +182,7 @@ const ScanDiagnosisEmail = ({
                   {withoutPlan && (
                     <Column style={halfColumn}>
                       <Text style={label}>Por tu cuenta</Text>
-                      <Text style={{ ...monthsFigure, color: '#B1AEA9' }}>{withoutPlan}</Text>
+                      <Text style={{ ...monthsFigure, color: '#8E8E93' }}>{withoutPlan}</Text>
                     </Column>
                   )}
                 </Row>
@@ -252,9 +252,8 @@ const hero: React.CSSProperties = {
 
 const eyebrow: React.CSSProperties = {
   fontSize: '13px',
-  fontWeight: 700,
+  fontWeight: 600,
   color: GOLD,
-  letterSpacing: '0.15em',
   margin: '0 0 12px',
 }
 
@@ -270,13 +269,13 @@ const heroTitle: React.CSSProperties = {
 
 const heroLead: React.CSSProperties = {
   fontSize: '16px',
-  color: '#B1AEA9',
+  color: '#8E8E93',
   lineHeight: '1.5',
   margin: '0',
 }
 
 const card: React.CSSProperties = {
-  backgroundColor: '#151414',
+  backgroundColor: '#1C1C1E',
   borderRadius: '10px',
   padding: '20px 22px',
 }
@@ -294,7 +293,7 @@ const scoreCard: React.CSSProperties = {
 const label: React.CSSProperties = {
   fontSize: '13px',
   fontWeight: 600,
-  color: '#B1AEA9',
+  color: '#8E8E93',
   margin: '0 0 4px',
 }
 
@@ -312,21 +311,21 @@ const scoreFigure: React.CSSProperties = {
 const scoreOutOf: React.CSSProperties = {
   fontSize: '24px',
   fontWeight: 600,
-  color: '#B1AEA9',
+  color: '#8E8E93',
   letterSpacing: '0',
   marginLeft: '4px',
 }
 
 const muted: React.CSSProperties = {
   fontSize: '15px',
-  color: '#B1AEA9',
+  color: '#8E8E93',
   lineHeight: '1.55',
   margin: '0',
 }
 
 const small: React.CSSProperties = {
   fontSize: '13px',
-  color: '#B1AEA9',
+  color: '#8E8E93',
   lineHeight: '1.5',
 }
 
@@ -407,7 +406,7 @@ const pill = (priority: string): React.CSSProperties => ({
   fontSize: '12px',
   fontWeight: 700,
   backgroundColor: /alta/i.test(priority) ? 'rgba(216,178,94,0.15)' : 'rgba(255,255,255,0.08)',
-  color: /alta/i.test(priority) ? GOLD : '#B1AEA9',
+  color: /alta/i.test(priority) ? GOLD : '#8E8E93',
 })
 
 const ctaSection: React.CSSProperties = { padding: '16px 28px 36px' }
@@ -423,6 +422,6 @@ const ctaButton: React.CSSProperties = {
 const footerBrand: React.CSSProperties = {
   fontSize: '13px',
   fontWeight: 600,
-  color: '#B1AEA9',
+  color: '#8E8E93',
   margin: '0 0 6px',
 }

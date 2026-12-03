@@ -381,7 +381,7 @@ const ExerciseFormDialog = ({
         {/* Vídeo del ejercicio arriba del todo, o su imagen si aún no tiene vídeo */}
         <div className="min-w-0 w-full">
           <WithImageFallback image={form.image_url}>
-            {(image) => <ExerciseMedia video={form.video_url} image={image} name={form.name} className="rounded-[14px]" />}
+            {(image) => <ExerciseMedia video={form.video_url} image={image} name={form.name} className="rounded-sheet" />}
           </WithImageFallback>
         </div>
 

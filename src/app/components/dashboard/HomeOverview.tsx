@@ -412,7 +412,7 @@ const HomeOverview = ({
           {card.kind === "starter" ? (
             // Sin rutina todavía (también si la inicial quedó pendiente): la invitación con su botón, nunca un aviso
             // de espera. Es la misma tarjeta que Entrenar y que `StarterRoutineCard` en la app.
-            <div className="flex min-h-[196px] flex-col justify-center rounded-[14px] bg-card p-4 sm:min-h-[248px]">
+            <div className="flex min-h-[196px] flex-col justify-center rounded-sheet bg-card p-4 sm:min-h-[248px]">
               <EmptyState
                 icon={Dumbbell}
                 title="Prepara tu rutina inicial gratis"
@@ -575,7 +575,7 @@ const SessionCard = ({ plan, status, detail, photo, video, metaMuscle, onOpen, o
   return (
     // Rediseño 12-2026: la tarjeta de la app nativa. Foto a sangre fundida a negro, antetítulo dorado,
     // el nombre condensado en grande y el botón dorado a todo el ancho (con «Descartar» al continuar).
-    <div className="dark relative overflow-hidden rounded-[14px] bg-black text-white">
+    <div className="dark relative overflow-hidden rounded-sheet bg-black text-white">
       {photo && (
         <span aria-hidden="true" className="absolute inset-0">
           <img key={photo} src={photo} alt="" decoding="async" onLoad={noteImageShown} className="h-full w-full object-cover object-[60%_25%]" />
@@ -626,7 +626,7 @@ const SessionCard = ({ plan, status, detail, photo, video, metaMuscle, onOpen, o
  * día la pantalla no salta.
  */
 const CalmCard = ({ title, line, done = false, action, kicker = "Hoy" }: { title: string; line: string; done?: boolean; action?: ReactNode; kicker?: string }) => (
-  <div className="dark relative flex min-h-[322px] flex-col justify-end overflow-hidden rounded-[14px] bg-black p-5 text-white sm:p-7">
+  <div className="dark relative flex min-h-[322px] flex-col justify-end overflow-hidden rounded-sheet bg-black p-5 text-white sm:p-7">
     {/* Distinta de la sesión: atardecer cálido de alguien descansando (como la app). */}
     <img src={restPhoto} alt="" aria-hidden="true" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[30%_40%]" />
     <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/5" />

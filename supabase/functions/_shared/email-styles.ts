@@ -1,20 +1,20 @@
 /**
  * Estilos compartidos para todos los templates de email de Autopilot.
- * Identidad 12-2026, la de la app y el icono: negro, el dorado del logo (#D6B45B), titulares en la
+ * Identidad 12-2026, la de la app y el icono: negro, el dorado del logo (#C6A15B), titulares en la
  * letra del sistema en negrita y en minúsculas normales, títulos de sección claros y tarjetas.
  *
  * Paleta:
- *   --background: #0B0A0A  (systemBackground dark)
- *   --card:       #151414  (bg-card)
- *   --primary:    #D6B45B  (dorado de la app, hsl(41 61% 61%))
+ *   --background: #000000  (systemBackground dark, negro puro como la app)
+ *   --card:       #1C1C1E  (bg-card)
+ *   --primary:    #C6A15B  (dorado de la app, hsl(41 61% 61%))
  *   --foreground: #F7F5F3
- *   --muted-fg:   #B1AEA9  (muted-foreground)
- *   --border:     #282625  (separador)
+ *   --muted-fg:   #8E8E93  (muted-foreground)
+ *   --border:     #38383A  (separador)
  */
 
 export const email = {
   main: {
-    backgroundColor: '#0B0A0A',
+    backgroundColor: '#000000',
     padding: '24px 12px',
     fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", Arial, sans-serif',
     WebkitFontSmoothing: 'antialiased' as const,
@@ -24,14 +24,14 @@ export const email = {
     maxWidth: '560px',
     margin: '0 auto',
     padding: '0',
-    backgroundColor: '#0B0A0A',
+    backgroundColor: '#000000',
     borderRadius: '0',
     overflow: 'hidden' as const,
   },
 
   /** Cabecera sobria con la firma de marca. */
   header: {
-    backgroundColor: '#0B0A0A',
+    backgroundColor: '#000000',
     padding: '36px 32px 0',
   },
 
@@ -47,18 +47,16 @@ export const email = {
   /** «AUTOPILOT» como antetítulo pequeño y espaciado, como en la app. */
   logo: {
     fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", Arial, sans-serif',
-    fontSize: '11px',
-    fontWeight: 700 as const,
-    color: '#8A8A8E',
-    letterSpacing: '0.2em',
-    textTransform: 'uppercase' as const,
+    fontSize: '13px',
+    fontWeight: 600 as const,
+    color: '#8E8E93',
     margin: '0 0 20px',
     display: 'block' as const,
   },
 
   /** Cuerpo principal */
   body: {
-    backgroundColor: '#0B0A0A',
+    backgroundColor: '#000000',
     padding: '32px 32px 0',
   },
 
@@ -86,29 +84,28 @@ export const email = {
 
   text: {
     fontSize: '15px',
-    color: '#E3E1DD',
+    color: '#E5E5EA',
     lineHeight: '1.6',
     margin: '0 0 20px',
   },
 
   textMuted: {
     fontSize: '15px',
-    color: '#B1AEA9',
+    color: '#8E8E93',
     lineHeight: '1.6',
     margin: '0 0 20px',
   },
 
   small: {
     fontSize: '13px',
-    color: '#B1AEA9',
+    color: '#8E8E93',
     lineHeight: '1.6',
     margin: '0 0 16px',
   },
 
   /** Botón CTA principal — amarillo de marca */
   button: {
-    backgroundColor: '#D6B45B',
-    backgroundImage: 'linear-gradient(180deg, #E1C47E 0%, #C6A15B 55%, #A8874A 100%)',
+    backgroundColor: '#C6A15B',
     color: '#120F0A',
     fontSize: '15px',
     fontWeight: 700 as const,
@@ -126,8 +123,8 @@ export const email = {
 
   /** Card oscura para destacar info (código OTP, stats, etc.) */
   card: {
-    backgroundColor: '#151414',
-    border: '1px solid #232120',
+    backgroundColor: '#1C1C1E',
+    border: '1px solid #2C2C2E',
     borderRadius: '12px',
     padding: '20px 24px',
     margin: '0 0 24px',
@@ -135,7 +132,7 @@ export const email = {
 
   /** Separador sutil */
   hr: {
-    borderColor: '#282625',
+    borderColor: '#38383A',
     borderTopWidth: '1px',
     borderStyle: 'solid' as const,
     borderBottomWidth: 0,
@@ -149,9 +146,9 @@ export const email = {
     fontFamily: '"SF Mono", "Fira Code", "Courier New", Courier, monospace',
     fontSize: '32px',
     fontWeight: 700 as const,
-    color: '#D6B45B',
+    color: '#C6A15B',
     letterSpacing: '0.18em',
-    backgroundColor: '#151414',
+    backgroundColor: '#1C1C1E',
     padding: '16px 18px',
     borderRadius: '10px',
     display: 'inline-block' as const,
@@ -160,25 +157,25 @@ export const email = {
   },
 
   link: {
-    color: '#D6B45B',
+    color: '#C6A15B',
     textDecoration: 'underline' as const,
     wordBreak: 'break-all' as const,
   },
 
   linkMuted: {
-    color: '#B1AEA9',
+    color: '#8E8E93',
     textDecoration: 'underline' as const,
   },
 
   /** Footer de cierre */
   footer: {
-    backgroundColor: '#0B0A0A',
+    backgroundColor: '#000000',
     padding: '24px 32px 40px',
   },
 
   footerText: {
     fontSize: '13px',
-    color: '#B1AEA9',
+    color: '#8E8E93',
     lineHeight: '1.6',
     margin: '0',
   },

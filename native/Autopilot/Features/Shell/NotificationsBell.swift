@@ -49,10 +49,10 @@ enum NoticesRepo {
     /// Icono gris por tipo, como `typeIcon` de la web.
     static func icon(_ type: String?) -> String {
         switch type {
-        case "plan_renewed": "lu-calendar-sync"
-        case "macros_adjusted": "lu-target"
-        case "reminder": "lu-dumbbell"
-        default: "lu-inbox"
+        case "plan_renewed": "calendar.badge.clock"
+        case "macros_adjusted": "target"
+        case "reminder": "dumbbell"
+        default: "tray"
         }
     }
 }
@@ -79,7 +79,7 @@ struct NotificationsBell: View {
                 Task { await NoticesRepo.markRead(ids) }
             }
         } label: {
-            Image("lu-bell").renderingMode(.template).resizable().frame(width: 22, height: 22)
+            Image(systemName: "bell").resizable().scaledToFit().frame(width: 22, height: 22)
                 .frame(width: 30, height: 30)
                 .frame(width: 44, height: 44)
                 .overlay(alignment: .topTrailing) {
@@ -144,7 +144,7 @@ private struct NoticesSheet: View {
                         ForEach(notices, id: \.id) { notice in
                             let isNew = fresh.contains("\(notice.id)")
                             HStack(alignment: .top, spacing: 14) {
-                                Image(NoticesRepo.icon(notice.type)).renderingMode(.template).resizable()
+                                Image(systemName: NoticesRepo.icon(notice.type)).resizable().scaledToFit()
                                     .frame(width: 20, height: 20).foregroundStyle(isNew ? Palette.gold : Palette.muted)
                                     .frame(width: 24).padding(.top, 2).accessibilityHidden(true)
                                 VStack(alignment: .leading, spacing: 4) {

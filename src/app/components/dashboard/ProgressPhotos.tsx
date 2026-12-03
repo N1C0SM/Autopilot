@@ -733,7 +733,7 @@ const ProgressPhotos = ({ userId, onGoScan }: Props) => {
                     setViewingPhoto(photos.indexOf(photo));
                   }}
                   aria-label={`Progreso: ver foto del ${formatDate(photo.taken_at)}`}
-                  className="relative aspect-[3/4] overflow-hidden rounded-[14px] bg-secondary transition-opacity duration-150 active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="relative aspect-[3/4] overflow-hidden rounded-sheet bg-secondary transition-opacity duration-150 active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {photoUrl && !broken.has(photo.photo_url) ? (
                     <img

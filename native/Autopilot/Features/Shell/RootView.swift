@@ -373,7 +373,7 @@ struct MainShell: View {
                 Text(item.title).fontWeight(active ? .semibold : .regular)
             } icon: {
                 Group {
-                    if let lu = item.lucide { Image(lu).renderingMode(.template).resizable().frame(width: 18, height: 18) }
+                    if let lu = item.lucide { Image(systemName: lu).resizable().scaledToFit().frame(width: 18, height: 18) }
                     else { Image(systemName: item.symbol).symbolRenderingMode(.monochrome) }
                 }
                     .foregroundStyle(active ? Palette.gold : Palette.foreground)
@@ -503,12 +503,12 @@ struct MainShell: View {
                 }
                 Section {
                     Button { session.showPicker = true } label: {
-                        Label { Text("Cambiar de cuenta") } icon: { Image("lu-arrow-left-right").renderingMode(.template).resizable().frame(width: 18, height: 18).foregroundStyle(Palette.foreground) }
+                        Label { Text("Cambiar de cuenta") } icon: { Image(systemName: "arrow.left.arrow.right").resizable().scaledToFit().frame(width: 18, height: 18).foregroundStyle(Palette.foreground) }
                             .foregroundStyle(Palette.foreground)
                     }
                     .buttonStyle(.plain)
                     Button { Task { await session.signOut() } } label: {
-                        Label { Text("Cerrar sesión") } icon: { Image("lu-log-out").renderingMode(.template).resizable().frame(width: 18, height: 18).foregroundStyle(Palette.destructive) }
+                        Label { Text("Cerrar sesión") } icon: { Image(systemName: "rectangle.portrait.and.arrow.right").resizable().scaledToFit().frame(width: 18, height: 18).foregroundStyle(Palette.destructive) }
                             .foregroundStyle(Palette.destructive)
                     }
                     .buttonStyle(.plain)
@@ -622,12 +622,12 @@ extension AppSection {
     /// Icono Lucide de la barra lateral de escritorio (`UserSidebar.tsx`).
     var lucide: String? {
         switch self {
-        case .home: "lu-house"
-        case .train: "lu-dumbbell"
-        case .library: "lu-dumbbell"
-        case .nutrition: "lu-apple"
-        case .progress: "lu-sparkles"
-        case .settings: "lu-settings"
+        case .home: "house"
+        case .train: "dumbbell"
+        case .library: "dumbbell"
+        case .nutrition: "fork.knife"
+        case .progress: "chart.line.uptrend.xyaxis"
+        case .settings: "gearshape"
         default: nil
         }
     }

@@ -49,7 +49,7 @@ function ActiveWorkout({ done = 2 }: { done?: number }) {
     <div aria-hidden="true" className="flex gap-1">
       {[1, 2, 3].map((n) => <span key={n} className={cn("relative flex h-10 w-10 items-center justify-center font-figure text-[14px] font-bold", n === 1 ? "text-foreground" : "text-muted-foreground")}>{n}{n === 1 && <span className="absolute bottom-0 h-[2px] w-5 bg-primary" />}</span>)}
     </div>
-    <img src={exercise.image} alt="" loading="lazy" decoding="async" className="mt-2 aspect-[16/10] w-full rounded-[14px] bg-card object-cover" />
+    <img src={exercise.image} alt="" loading="lazy" decoding="async" className="mt-2 aspect-[16/10] w-full rounded-sheet bg-card object-cover" />
     <h2 className="mt-4 text-[26px] font-bold leading-[1.1] tracking-[-0.022em]">{exercise.name}</h2>
     <p className="mt-1 type-footnote tabular-nums text-muted-foreground">{`${exercise.sets} series · ${exercise.reps} reps · 90 s`}</p>
     <p aria-hidden="true" className="mt-2 flex gap-5 type-kicker text-foreground/85"><span>Técnica</span><span>Cambiar</span><span>Superserie</span></p>

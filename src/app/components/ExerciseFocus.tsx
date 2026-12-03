@@ -145,7 +145,7 @@ export const ExerciseFocus = ({
       <DialogContent className="flex flex-col gap-0 overflow-hidden">
         {/* Bajo el botón de cerrar, no debajo de él: los controles del vídeo quedan libres. */}
         {/* Sin foto ni vídeo, la huella del ejercicio (la de la ficha o la deducida), nunca un cuadro vacío. */}
-        <ExerciseMedia key={name} video={exercise?.video} image={exercise?.image} name={name} pattern={exercise?.pattern} stimulus={exercise?.stimulus} load={exercise?.load} muscleGroup={exercise?.muscleGroup} className="mt-7 shrink-0 rounded-[14px] sm:mt-6" />
+        <ExerciseMedia key={name} video={exercise?.video} image={exercise?.image} name={name} pattern={exercise?.pattern} stimulus={exercise?.stimulus} load={exercise?.load} muscleGroup={exercise?.muscleGroup} className="mt-7 shrink-0 rounded-sheet sm:mt-6" />
 
         {/* Solo el texto se desplaza: un vídeo dentro de una zona con scroll se queda clavado en WebKit de iOS. */}
         <div className="-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 sm:-mx-6 sm:px-6">

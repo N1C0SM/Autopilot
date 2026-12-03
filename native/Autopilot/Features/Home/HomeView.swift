@@ -436,7 +436,7 @@ struct HomeView: View {
                     // Hecha: el antetítulo lo dice («✓ SESIÓN HECHA»), sin marca encima del texto.
                     HStack(spacing: 8) {
                         if status == .done {
-                            Image("lu-check").renderingMode(.template).resizable().frame(width: 10, height: 10)
+                            Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 10, height: 10)
                                 .foregroundStyle(Palette.onGold)
                                 .frame(width: 18, height: 18)
                                 .background(Palette.gold, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
@@ -1220,7 +1220,7 @@ private struct RecordsCard: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image("lu-trophy").renderingMode(.template).resizable().frame(width: 20, height: 20)
+            Image(systemName: "trophy.fill").resizable().scaledToFit().frame(width: 20, height: 20)
                 .foregroundStyle(Palette.gold).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(names.count == 1 ? "Nuevo récord" : "\(names.count) récords nuevos")
@@ -1374,8 +1374,8 @@ private struct TodaySessionSheet: View {
 
     private var activityRows: some View {
         VStack(spacing: 0) {
-            sheetInfoRow("lu-flame", "Intensidad", plan?.intensity ?? "Libre", last: false)
-            sheetInfoRow("lu-clock", "Duración", planDuration, last: true)
+            sheetInfoRow("flame", "Intensidad", plan?.intensity ?? "Libre", last: false)
+            sheetInfoRow("clock", "Duración", planDuration, last: true)
         }
         .surface()
     }

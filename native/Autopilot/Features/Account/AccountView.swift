@@ -226,7 +226,7 @@ struct AccountView: View {
                                 ZStack {
                                     if goal == value {
                                         RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Palette.gold)
-                                        Image("lu-check").renderingMode(.template).resizable().frame(width: 13, height: 13)
+                                        Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 13, height: 13)
                                             .foregroundStyle(Palette.onGold)
                                     } else {
                                         RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Palette.muted.opacity(0.5), lineWidth: 1.5)

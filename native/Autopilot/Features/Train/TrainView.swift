@@ -869,8 +869,8 @@ struct RoutineListView: View {
                     }
                 }
             } else {
-                infoRow("lu-flame", "Intensidad", plan.intensity.flatMap { $0.isEmpty ? nil : $0 } ?? "Libre", last: false)
-                infoRow("lu-clock", "Duración", planDurations(plan), last: true)
+                infoRow("flame", "Intensidad", plan.intensity.flatMap { $0.isEmpty ? nil : $0 } ?? "Libre", last: false)
+                infoRow("clock", "Duración", planDurations(plan), last: true)
             }
             if onPersonalize != nil {
                 Button { Haptics.selection(); personalizing = plan } label: {

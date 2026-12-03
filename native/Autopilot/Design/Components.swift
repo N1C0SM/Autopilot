@@ -23,7 +23,7 @@ struct RestCard<Action: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 if done {
-                    Image("lu-check").renderingMode(.template).resizable().frame(width: 10, height: 10)
+                    Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 10, height: 10)
                         .foregroundStyle(Palette.onGold)
                         .frame(width: 18, height: 18)
                         .background(Palette.gold, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
@@ -95,7 +95,7 @@ struct DoneChip: View {
     // Rediseño 12-2026: el check cuadrado dorado de la app y «SESIÓN HECHA» como antetítulo, sin cápsula.
     var body: some View {
         HStack(spacing: 10) {
-            Image("lu-check").renderingMode(.template).resizable().frame(width: 13, height: 13)
+            Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 13, height: 13)
                 .foregroundStyle(Palette.onGold)
                 .frame(width: 24, height: 24)
                 .background(Palette.gold, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
@@ -204,7 +204,7 @@ struct HomeQuickMenu: View {
         // Rediseño 12-2026: una hoja con la voz de la app (no el menú del sistema).
         Button { Haptics.tap(); open = true } label: {
             // Icono suelto, del tamaño y grosor de la barra de pestañas, sin círculo.
-            Image("lu-plus").renderingMode(.template).resizable().frame(width: 22, height: 22)
+            Image(systemName: "plus").resizable().scaledToFit().frame(width: 22, height: 22)
                 .foregroundStyle(Palette.foreground)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
@@ -314,6 +314,18 @@ struct FloatingTabBar: View {
         .frame(maxWidth: 520)
         .padding(.horizontal, 20).padding(.bottom, 2)
         .frame(maxWidth: .infinity)
+        // Efecto de borde suave (como el `scrollEdgeEffect` de iOS 26): el contenido se funde en el fondo
+        // antes de pasar bajo el cristal, para que nunca se lea texto a través de la barra.
+        .background(alignment: .bottom) {
+            LinearGradient(stops: [.init(color: Palette.background.opacity(0), location: 0),
+                                   .init(color: Palette.background.opacity(0.85), location: 0.45),
+                                   .init(color: Palette.background, location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+                .padding(.top, -40)
+                .ignoresSafeArea(edges: .bottom)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
         // La barra se lee como un grupo de pestañas (VoiceOver anuncia «pestaña, seleccionada»).
         .accessibilityElement(children: .contain)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
@@ -407,15 +419,6 @@ struct ProgressRing: View {
 
 extension AppSection {
     /// Icono Phosphor de la pestaña (los mismos de MobileTabBar).
-    var phosphor: String {
-        switch self {
-        case .home: "ph-house"
-        case .library: "ph-barbell"
-        case .nutrition: "ph-fork-knife"
-        case .progress: "ph-chart-line-up"
-        default: "ph-house"
-        }
-    }
     func tabSymbol(active: Bool) -> String {
         switch self {
         case .home: active ? "house.fill" : "house"
@@ -917,7 +920,7 @@ struct SearchPill: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image("lu-search").resizable().frame(width: 16, height: 16).foregroundStyle(Palette.muted)
+            Image(systemName: "magnifyingglass").resizable().frame(width: 16, height: 16).foregroundStyle(Palette.muted)
                 .accessibilityHidden(true)
             TextField(prompt, text: $text)
                 .font(.apBody).textFieldStyle(.plain).autocorrectionDisabled()
@@ -928,7 +931,7 @@ struct SearchPill: View {
                 .accessibilityLabel(prompt)
             if !text.isEmpty {
                 Button { text = "" } label: {
-                    Image("lu-x").resizable().frame(width: 16, height: 16).foregroundStyle(Palette.muted)
+                    Image(systemName: "xmark").resizable().frame(width: 16, height: 16).foregroundStyle(Palette.muted)
                         .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).accessibilityLabel("Borrar búsqueda")
@@ -968,7 +971,7 @@ struct MacroRingSmall: View {
                 Circle().trim(from: start + 0.02, to: max(start + 0.02, start + parts[i] / total - 0.02))
                     .stroke(shades[i], style: StrokeStyle(lineWidth: 3.5, lineCap: .round)).rotationEffect(.degrees(-90))
             }
-            Image("lu-apple").renderingMode(.template).resizable().frame(width: 14, height: 14).foregroundStyle(Palette.gold)
+            Image(systemName: "fork.knife").resizable().scaledToFit().frame(width: 14, height: 14).foregroundStyle(Palette.gold)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)

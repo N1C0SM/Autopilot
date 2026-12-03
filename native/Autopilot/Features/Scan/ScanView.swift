@@ -308,7 +308,7 @@ struct ScanView: View {
 
     private var privacyNote: some View {
         HStack(spacing: 6) {
-            Image("lu-lock").renderingMode(.template).resizable().frame(width: 13, height: 13).accessibilityHidden(true)
+            Image(systemName: "lock.fill").resizable().scaledToFit().frame(width: 13, height: 13).accessibilityHidden(true)
             Text(ScanFormat.keepTogether("Privado: solo para tu análisis · Menos de 1 minuto"))
         }
         .font(.apFootnote)
@@ -878,7 +878,7 @@ struct ScanAnalyzingView: View {
     @ViewBuilder private func indicator(_ state: ScanLoading.StepState) -> some View {
         switch state {
         case .done:
-            Image("lu-check").renderingMode(.template).resizable().frame(width: 13, height: 13).foregroundStyle(Palette.onGold)
+            Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 13, height: 13).foregroundStyle(Palette.onGold)
                 .frame(width: 24, height: 24).background(Palette.gold, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
         case .active:
             BrandMark(size: 20, beat: true)
@@ -1361,7 +1361,7 @@ struct ScanResultView: View {
             VStack(spacing: 0) {
                 ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                     HStack(spacing: 12) {
-                        Image("lu-lock").renderingMode(.template).resizable().frame(width: 18, height: 18)
+                        Image(systemName: "lock.fill").resizable().scaledToFit().frame(width: 18, height: 18)
                             .foregroundStyle(Palette.muted).accessibilityHidden(true)
                         Text(item).font(.apSubhead.weight(.medium)).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)

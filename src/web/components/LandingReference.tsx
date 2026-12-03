@@ -104,7 +104,7 @@ export function RefPlans({ onSelect, innerRef }: { onSelect: (plan: PlanKey) => 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch lg:max-w-2xl">
 
           {free && (
-            <div className="flex flex-1 flex-col rounded-[14px] border border-border/40 bg-card/50 p-8">
+            <div className="flex flex-1 flex-col rounded-sheet border border-border/40 bg-card/50 p-8">
               <p className="type-kicker text-foreground/30">{free.name}</p>
               <div className="mt-4 flex items-baseline gap-2">
                 <span className="font-figure text-[51px] font-bold leading-none tracking-[-0.03em] tabular-nums">0</span>
@@ -125,9 +125,9 @@ export function RefPlans({ onSelect, innerRef }: { onSelect: (plan: PlanKey) => 
           )}
 
           {plus && (
-            <div className="relative flex flex-1 flex-col rounded-[14px] border border-primary/40 bg-card p-8 shadow-[0_0_0_1px_hsl(var(--primary)/0.12),0_20px_60px_-20px_hsl(var(--primary)/0.2)]">
+            <div className="relative flex flex-1 flex-col rounded-sheet border border-primary/40 bg-card p-8 shadow-[0_0_0_1px_hsl(var(--primary)/0.12),0_20px_60px_-20px_hsl(var(--primary)/0.2)]">
               {/* Halo dorado detrás — sutil */}
-              <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[14px] bg-[radial-gradient(ellipse_at_top,hsl(var(--primary)/0.06),transparent_60%)]" />
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-sheet bg-[radial-gradient(ellipse_at_top,hsl(var(--primary)/0.06),transparent_60%)]" />
               <p className="relative type-kicker text-primary">{plus.name}</p>
               <div className="relative mt-4 flex items-baseline gap-2">
                 <span className="font-figure text-[58px] font-bold leading-none tracking-[-0.03em] tabular-nums">{price(plus.price)}</span>
