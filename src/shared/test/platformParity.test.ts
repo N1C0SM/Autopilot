@@ -1841,9 +1841,9 @@ describe("paridad web ↔ apps nativas", () => {
     // Las mismas cuatro opciones, en el mismo orden y con el mismo nombre del botón.
     const menuWeb = read("src/app/components/dashboard/HomeQuickMenu.tsx");
     const components = read("native/Autopilot/Design/Components.swift");
-    const menuApp = components.slice(components.indexOf("struct HomeQuickMenu"), components.indexOf("/// Barra flotante de la web"));
+    const menuApp = components.slice(components.indexOf("struct HomeQuickMenu"), components.indexOf("/// Barra de pestañas (como `FloatingMobileNav`"));
     const order = ["Entreno vacío", "Nueva rutina", "Mis rutinas", "Editar plan"];
-    const positions = (src: string) => order.map((label) => src.indexOf(`> ${label}`) >= 0 ? src.indexOf(`> ${label}`) : src.indexOf(`item("${label}"`));
+    const positions = (src: string) => order.map((label) => src.indexOf(`label: "${label}"`) >= 0 ? src.indexOf(`label: "${label}"`) : src.indexOf(`item("${label}"`));
     for (const [name, src] of [["web", menuWeb], ["app", menuApp]] as const) {
       const at = positions(src);
       expect(at.every((n) => n >= 0), name).toBe(true);
