@@ -338,8 +338,9 @@ struct NutritionView: View {
                     mealRow(meal, own: split.indices.contains(i) ? split[i] : nil, last: i == meals.count - 1)
                 }
             }
-            // Lista entre filos, sin tarjeta (rediseño 12-2026).
-            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+            // Profundidad (12-2026): las comidas agrupadas en una tarjeta.
+            .padding(.horizontal, 16)
+            .surface(Radius.card)
             if generateFailed && !generating {
                 Text(Self.regenerateFailed)
                     .font(.apFootnote).foregroundStyle(Palette.muted)
@@ -391,11 +392,10 @@ struct NutritionView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        // Sin caja (rediseño 12-2026): el anillo y los macros entre filos, como las cifras de Hoy.
-        .padding(.vertical, 20)
+        // Profundidad (12-2026): el resumen del día en su tarjeta, encima del fondo.
+        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
-        .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
+        .surface(Radius.card)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Resumen de hoy")
     }
@@ -588,7 +588,7 @@ struct NutritionView: View {
             .frame(minHeight: 72)
             .contentShape(Rectangle())
             // Fila a todo el ancho con su filo debajo (sin tarjeta, rediseño 12-2026).
-            .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
+            .overlay(alignment: .bottom) { if !last { Rectangle().fill(Palette.separator).frame(height: 1) } }
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)

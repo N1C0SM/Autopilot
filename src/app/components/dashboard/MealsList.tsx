@@ -220,7 +220,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
           {estimate && <NutritionEstimateNote onEdit={onOpenProfile} />}
         </div>
       ) : hasMeals && (
-        <section aria-label="Resumen de hoy" className="flex flex-wrap items-center gap-5 border-y border-border py-5">
+        <section aria-label="Resumen de hoy" className="surface-card flex flex-wrap items-center gap-5 p-[18px]">
           <ProgressRing value={ratio * 100} size={136} stroke={12} label={`${doneCount} de ${meals.length} comidas hechas hoy`}>
             <span className="flex flex-col items-center">
               <span className="type-figure text-[40px] font-bold leading-none tabular-nums text-foreground">{doneCount}</span>
@@ -313,7 +313,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
               </DropdownMenu>
             )}
           </div>
-          <ul className="border-t border-border">
+          <ul className="surface-card px-4 [&>li:last-child_button]:border-b-0">
             {meals.map((meal, i) => {
               const isDone = done.has(meal.name);
               const own = perMeal[i];

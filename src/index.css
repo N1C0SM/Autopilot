@@ -673,6 +673,18 @@ body.keyboard-open main {
 /* Título de sección (jerarquía 12-2026, como `sectionKicker` en la app): 20 px en negrita y en el color
    del texto, para que cada bloque se lea de un vistazo. La etiqueta pequeña (`type-kicker`) queda solo
    como antetítulo encima de un título grande. */
+/* Profundidad (12-2026, como `.surface` en la app): tarjeta un punto más clara que el fondo, filo de luz
+   arriba y sombra suave. Agrupa cada bloque (cifras del día, resumen de nutrición, comidas, ajustes). */
+.surface-card {
+  border-radius: 12px;
+  background-color: hsl(var(--card));
+  background-image: linear-gradient(to bottom, hsl(0 0% 100% / 0.035), transparent 140px);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.06), 0 8px 28px -8px rgb(0 0 0 / 0.55);
+}
+:root.light .surface-card {
+  background-image: none;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -10px rgb(0 0 0 / 0.14);
+}
 .type-section {
   font-size: calc(20px * var(--type-scale));
   line-height: 1.25;

@@ -555,20 +555,17 @@ struct HomeView: View {
         let meals = mealsDone
         let mealsDetail = meals.map { "\($0.done) de \(plural($0.total, "comida hecha", "comidas hechas")) hoy" }
         let mealsProgress = meals.map { Double($0.done) / Double($0.total) }
-        // Tres columnas entre filos, sin tarjetas (rediseño 12-2026).
-        return HStack(alignment: .top, spacing: 0) {
+        // Profundidad (12-2026): cada cifra en su tarjeta, encima del fondo, como el AP sobre el icono.
+        return HStack(alignment: .top, spacing: 10) {
             dayFigure(label: "Calorías", value: kcal, unit: "kcal al día", progress: kcal == nil ? nil : mealsProgress,
                       detail: mealsDetail) { onNavigate(.nutrition) }
-            Rectangle().fill(Palette.separator).frame(width: 1).padding(.vertical, 14)
             dayFigure(label: "Proteína", value: protein, unit: "g al día", progress: protein == nil ? nil : mealsProgress,
                       detail: mealsDetail) { onNavigate(.nutrition) }
-            Rectangle().fill(Palette.separator).frame(width: 1).padding(.vertical, 14)
             dayFigure(label: "Sesiones", value: sessions.isEmpty ? nil : "\(doneCount)/\(sessions.count)", unit: "esta semana",
                       progress: sessions.isEmpty ? nil : Double(doneCount) / Double(sessions.count),
                       spoken: "\(doneCount) de \(sessions.count) esta semana", empty: "Por planificar") { onNavigate(.train) }
         }
         .fixedSize(horizontal: false, vertical: true)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Tu día")
@@ -590,7 +587,7 @@ struct HomeView: View {
                            spoken: String? = nil, empty: String = "Por calcular", action: @escaping () -> Void) -> some View {
         Button { Haptics.tap(); action() } label: {
             VStack(alignment: .leading, spacing: 0) {
-                Text(label.uppercased()).font(.apCaption.weight(.bold)).tracking(1.4).foregroundStyle(Palette.muted)
+                Text(label).font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
                     .lineLimit(1).minimumScaleFactor(0.8)
                 Group {
                     if let value {
@@ -613,7 +610,8 @@ struct HomeView: View {
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Palette.foreground.opacity(0.08))
-                            Capsule().fill(Palette.gold).frame(width: geo.size.width * min(1, max(0, progress)))
+                            Capsule().fill(LinearGradient(colors: [Palette.brandGoldTop, Palette.brandGoldBottom], startPoint: .leading, endPoint: .trailing))
+                                .frame(width: geo.size.width * min(1, max(0, progress)))
                         }
                     }
                     .frame(height: 4)
@@ -621,6 +619,7 @@ struct HomeView: View {
             }
             .padding(.horizontal, 12).padding(.vertical, 14)
             .frame(maxWidth: .infinity, minHeight: wideLayout ? 140 : 118, alignment: .topLeading)
+            .surface(Radius.card)
             .contentShape(Rectangle())
         }
         .buttonStyle(.pressableCard)

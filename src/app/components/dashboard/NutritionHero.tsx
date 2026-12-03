@@ -70,7 +70,7 @@ export default function NutritionHero({ target, eaten }: {
 
   return (
     // Rediseño 12-2026: sin tarjeta, entre filos (como Nutrición en la app nativa).
-    <section aria-label="Resumen de hoy" className="border-y border-border py-5">
+    <section aria-label="Resumen de hoy" className="surface-card p-[18px]">
       {/* Con letra grande el anillo pasa arriba y las barras debajo, sin cortar ninguna cifra. */}
       <div className="flex flex-wrap items-center gap-5">
         {eaten ? (

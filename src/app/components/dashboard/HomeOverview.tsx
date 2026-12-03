@@ -487,7 +487,7 @@ const HomeOverview = ({
       </section>
 
       {/* Tu día en tres cifras: objetivo de kcal y de proteína y las sesiones de la semana */}
-      <section aria-label="Tu día" className="grid grid-cols-3 border-y border-border lg:grid-cols-1 lg:self-start lg:[&>*]:pl-0 lg:[&>*]:border-l-0 lg:[&>*]:border-b lg:[&>*]:border-border lg:[&>*:last-child]:border-b-0">
+      <section aria-label="Tu día" className="grid grid-cols-3 gap-2.5 lg:grid-cols-1 lg:self-start">
         <DayFigure
           label="Calorías"
           value={calorieTarget ? groupedInt(calorieTarget) : null}
@@ -700,11 +700,11 @@ const DayFigure = ({ label, value, unit, progress, detail, spoken, empty = "Por 
   <button
     type="button"
     onClick={() => { void hapticTap(); onClick(); }}
-    // Columna con filo (rediseño 12-2026), como las cifras de Hoy en la app nativa: sin tarjeta.
-    className="flex min-h-[116px] min-w-0 flex-col items-start border-l border-border py-3.5 pl-3 text-left transition-opacity duration-150 first:border-l-0 first:pl-0 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-[136px] sm:py-5 sm:pl-5"
+    // Cada cifra en su tarjeta (profundidad 12-2026), como las cifras de Hoy en la app nativa.
+    className="surface-card flex min-h-[116px] min-w-0 flex-col items-start px-3 py-3.5 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-[136px] sm:px-5 sm:py-5"
     aria-label={value ? `${label}: ${spoken ?? `${value} ${unit}`}${detail ? `, ${detail}` : ""}` : `${label}: ${empty.toLocaleLowerCase("es")}`}
   >
-    <span aria-hidden="true" className="max-w-full truncate type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</span>
+    <span aria-hidden="true" className="max-w-full truncate type-footnote font-semibold text-muted-foreground">{label}</span>
     <span aria-hidden="true" className="mt-2 flex h-9 max-w-full items-end sm:h-11">
       {value
         // Nunca «2.3…»: la cifra va entera y, si es larga, baja un poco en pantallas estrechas

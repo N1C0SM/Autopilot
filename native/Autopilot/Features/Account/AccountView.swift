@@ -843,9 +843,9 @@ struct AccountView: View {
             VStack(alignment: .leading, spacing: 0) {
                 _VariadicView.Tree(SeparatedLayout()) { content() }
             }
-            // Filas entre filos, sin tarjeta (rediseño 12-2026), como el resto de la app.
-            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
-            .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
+            // Profundidad (12-2026): cada grupo en su tarjeta, como los Ajustes de iOS.
+            .padding(.horizontal, 16)
+            .surface(Radius.card)
             .accessibilityElement(children: .contain)
             if let footer { Text(footer).font(.apFootnote).foregroundStyle(Palette.muted) }
         }
