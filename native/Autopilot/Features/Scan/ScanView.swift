@@ -1639,7 +1639,6 @@ struct ScanApplyCard: View {
     let result: ScanResult
     @EnvironmentObject private var session: SessionModel
     @State private var state: Phase = .idle
-    @State private var confirm = false
     enum Phase: Equatable { case idle, running, done(String), failed(String) }
 
     private static let goals: Set<String> = ["lose_weight", "gain_muscle", "recomp", "improve_endurance", "general_health"]
@@ -1662,7 +1661,7 @@ struct ScanApplyCard: View {
             default: EmptyView()
             }
             Button {
-                Haptics.tap(); confirm = true
+                Haptics.tap(); Task { await apply() }
             } label: {
                 if state == .running { BrandLoader(color: Palette.onGold) } else { Text("Aplicar a mi plan") }
             }
@@ -1671,12 +1670,6 @@ struct ScanApplyCard: View {
         }
         .padding(.vertical, 18)
         .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
-        .confirmationDialog("¿Aplicar el scan a tu plan?", isPresented: $confirm, titleVisibility: .visible) {
-            Button("Aplicar rutina y nutrición") { Task { await apply() } }
-            Button("Cancelar", role: .cancel) {}
-        } message: {
-            Text("Rehacemos tu rutina y tus macros con lo que ha visto el scan. Si tienes una rutina propia, se guarda en Mis rutinas para que puedas volver a ella.")
-        }
     }
 
     /// Lo que va a cambiar, en frases cortas.
