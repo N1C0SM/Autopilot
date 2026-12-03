@@ -103,6 +103,48 @@ export function addRoutine(
   return { ok: true, day: resolved[0], plans: sorted([...plans, ...nextPlans]) };
 }
 
+/** Una sesión del editor de rutina: su día de la semana, su título y sus ejercicios. */
+export interface RoutineSessionDraft { day: string; title: string; exercises: GymExerciseEntry[] }
+
+/**
+ * Guarda una rutina de varias sesiones (como `CustomRoutines.addRoutine/updateRoutine` en la app):
+ * cada sesión en su día (si está ocupado, la siguiente clave libre), todas con el mismo `routine_id`.
+ * Al editar, `replaceKey` quita antes las sesiones de esa rutina.
+ */
+export function saveRoutineSessions(
+  plans: readonly DayPlan[],
+  routine: { name: string; sessions: RoutineSessionDraft[]; replaceKey?: string | null },
+): RoutineChange {
+  const previous = routine.replaceKey ? plans.filter((plan) => routineKey(plan) === routine.replaceKey) : [];
+  let next = routine.replaceKey ? plans.filter((plan) => routineKey(plan) !== routine.replaceKey) : [...plans];
+  const rid = previous.find((plan) => plan.routine_id)?.routine_id
+    ?? ((typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : `r-${Date.now()}-${Math.random()}`);
+  const cleaned = cleanName(routine.name) || DEFAULT_ROUTINE_NAME;
+  const added: string[] = [];
+  for (const session of routine.sessions) {
+    let day = session.day;
+    if (!ROUTINE_KEYS.includes(day) || next.some((plan) => plan.day === day)) {
+      const free = nextFreeKey(next);
+      if (!free) continue;
+      day = free;
+    }
+    const title = session.title.trim();
+    next = [...next, {
+      day,
+      type: "gimnasio" as const,
+      routine_name: cleaned,
+      muscle_focus: "",
+      exercises: clone(session.exercises),
+      custom: true,
+      routine_id: rid,
+      ...(title ? { day_title: title } : {}),
+    }];
+    added.push(day);
+  }
+  if (added.length === 0) return { ok: false, reason: "limit" };
+  return { ok: true, day: added[0], plans: sorted(next) };
+}
+
 /** Cambia nombre y ejercicios de una sesión: solo esa pasa a ser tuya. */
 export function updateRoutine(plans: readonly DayPlan[], day: string, routine: { name: string; exercises: GymExerciseEntry[] }): RoutineChange {
   if (!plans.some((plan) => plan.day === day)) return { ok: false, reason: "missing" };

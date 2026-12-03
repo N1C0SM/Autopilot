@@ -1982,6 +1982,7 @@ describe("paridad web ↔ apps nativas", () => {
     const web = [
       "src/app/components/dashboard/MyRoutines.tsx", "src/app/components/dashboard/RoutineEditor.tsx",
       "src/app/components/dashboard/SaveRoutineSheet.tsx", "src/app/components/dashboard/HomeOverview.tsx", "src/app/pages/Dashboard.tsx",
+      "src/app/components/dashboard/ExercisePicker.tsx",
     ].map(read).join("\n");
     const app = [
       "native/Autopilot/Features/Train/RoutinesView.swift", "native/Autopilot/Features/Train/TrainView.swift",
@@ -1990,7 +1991,8 @@ describe("paridad web ↔ apps nativas", () => {
     ].map(read).join("\n");
     // Mismos textos en las pantallas: editor, lista, acciones, confirmación de borrar y guardar tras el entreno vacío.
     for (const text of [
-      "Nueva rutina", "Editar rutina", "Nombre",
+      "Nueva rutina", "Editar rutina", "Nombre", "Añadir la primera sesión", "Añadir sesión", "Título (ej. Empuje)",
+      "Añade las sesiones de tu semana y los ejercicios de cada una.",
       "Ej.: Pierna pesada", "Ejercicios", "Añadir ejercicios", "Guardar rutina", "Guardando…",
       "Tienes cambios sin guardar en esta rutina.", "Descartar cambios", "Seguir editando", "No se pudo guardar la rutina. Inténtalo de nuevo.",
       "Rutinas propias", "Crea tu primera rutina", "Elige tus ejercicios, series y descansos, y empiézala cuando quieras.",

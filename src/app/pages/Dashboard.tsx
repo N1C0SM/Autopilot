@@ -1,7 +1,7 @@
 import { generatePlanGuarded } from "@/shared/lib/planShield";
 import {
   addRoutine, canAddRoutine, canCompleteWithAutopilot, commitRoutineChange, deleteRoutine, duplicateRoutine, FREE_WORKOUT_NAME,
-  myRoutines, SESSION_LIMIT_MESSAGE, updateRoutine, type RoutineChange, type RoutineCommit,
+  myRoutines, routineKey, saveRoutineSessions, SESSION_LIMIT_MESSAGE, type RoutineChange, type RoutineCommit,
 } from "@/shared/lib/customRoutines";
 import { planTrainingDays } from "@/shared/lib/availability";
 import { routineSessions } from "@/shared/lib/routineOrder";
@@ -1144,6 +1144,7 @@ const Dashboard = () => {
 
   // Hojas compartidas (editor, biblioteca, entreno vacío): una sola vez, no una por pestaña
   // visitada; antes se abrían duplicadas si se pulsaban desde Hoy tras visitar otras pestañas.
+  const editedRoutine = routineEditor?.day ? dayPlans.find((plan) => plan.day === routineEditor.day) ?? null : null;
   const sharedSheets = (
     <>
       {user && (
@@ -1159,13 +1160,16 @@ const Dashboard = () => {
           <RoutineEditor
             open={routineEditor !== null}
             onOpenChange={(open) => { if (!open) setRoutineEditor(null); }}
-            routine={routineEditor?.day ? dayPlans.find((plan) => plan.day === routineEditor.day) ?? null : null}
+            routine={editedRoutine}
+            sessions={editedRoutine ? dayPlans.filter((plan) => routineKey(plan) === routineKey(editedRoutine)) : []}
+            takenDays={dayPlans.filter((plan) => !editedRoutine || routineKey(plan) !== routineKey(editedRoutine)).map((plan) => plan.day)}
             limitReached={routineLimit}
             onSave={async (routine) => {
-              const day = routineEditor?.day;
-              const result = day
-                ? await commitRoutine((plans) => updateRoutine(plans, day, routine), "Rutina guardada")
-                : await commitRoutine((plans) => addRoutine(plans, routine), "Rutina creada en Mis rutinas");
+              const replaceKey = editedRoutine ? routineKey(editedRoutine) : null;
+              const result = await commitRoutine(
+                (plans) => saveRoutineSessions(plans, { ...routine, replaceKey }),
+                replaceKey ? "Rutina guardada" : "Rutina creada en Mis rutinas",
+              );
               return result.ok;
             }}
           />

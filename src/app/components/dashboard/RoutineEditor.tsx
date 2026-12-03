@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
 import { rowKeys } from "@/shared/lib/planEditorValues";
 import { exerciseCount } from "@/shared/lib/exerciseLibrary";
-import { SESSION_LIMIT_MESSAGE } from "@/shared/lib/customRoutines";
+import { ROUTINE_KEYS } from "@/shared/lib/routineOrder";
+import { SESSION_LIMIT_MESSAGE, type RoutineSessionDraft } from "@/shared/lib/customRoutines";
 import type { DayPlan, GymExerciseEntry } from "@/shared/types/training";
+import { cn } from "@/shared/lib/utils";
 import ExercisePicker from "@/app/components/dashboard/ExercisePicker";
 import ExerciseRowEditor from "@/app/components/dashboard/ExerciseRowEditor";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
@@ -13,60 +15,69 @@ import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** La rutina que se edita; sin ella, «Nueva rutina». */
+  /** Una sesión de la rutina que se edita; sin ella, «Nueva rutina». */
   routine?: DayPlan | null;
+  /** Todas las sesiones de esa rutina (mismo `routine_id` o nombre), en orden. */
+  sessions?: DayPlan[];
+  /** Días ya ocupados por otras sesiones del plan (no de esta rutina). */
+  takenDays?: string[];
   /** Ya hay siete sesiones: una rutina nueva no cabe (se dice arriba y «Guardar» no se activa). */
   limitReached?: boolean;
-  /** Guarda nombre y ejercicios; devuelve false si no se pudo (el editor sigue abierto). */
-  onSave: (routine: { name: string; exercises: GymExerciseEntry[] }) => Promise<boolean>;
+  /** Guarda nombre y sesiones; devuelve false si no se pudo (el editor sigue abierto). */
+  onSave: (routine: { name: string; sessions: RoutineSessionDraft[] }) => Promise<boolean>;
 }
 
+type Draft = RoutineSessionDraft & { id: string };
+
 const clone = (list: GymExerciseEntry[]) => JSON.parse(JSON.stringify(list)) as GymExerciseEntry[];
+const LETTERS: Record<string, string> = { Lunes: "L", Martes: "M", "Miércoles": "X", Jueves: "J", Viernes: "V", "Sábado": "S", Domingo: "D" };
+let seq = 0;
+const newId = () => `s${++seq}`;
 
 /**
- * «Nueva rutina» y «Editar rutina» (`RoutineEditorView` en la app): nombre, ejercicios con el
- * selector compartido y cada fila con el mismo editor que «Editar mi rutina» (series, reps
- * «Fijo | Rango», descanso rápido u «Otro»). Una sola acción dorada: «Guardar rutina».
+ * «Nueva rutina» y «Editar rutina» (igual que `RoutineEditorView` en la app): el nombre como titular y
+ * las sesiones de la semana, cada una en su tarjeta con su día (la tesela dorada, como Hoy), su título
+ * y sus ejercicios con el editor compartido. Una sola acción dorada: «Guardar rutina».
  */
-const RoutineEditor = ({ open, onOpenChange, routine, limitReached = false, onSave }: Props) => {
+const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], takenDays = [], limitReached = false, onSave }: Props) => {
   const editing = Boolean(routine);
   const [name, setName] = useState("");
-  const [list, setList] = useState<GymExerciseEntry[]>([]);
-  const [picker, setPicker] = useState(false);
+  const [sessions, setSessions] = useState<Draft[]>([]);
+  const [pickerFor, setPickerFor] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [baseline, setBaseline] = useState("");
 
-  // Se rellena al abrir (o al cambiar de rutina), no cada vez que el plan se recarga: volver a la app
-  // o un cambio en tiempo real traen un objeto nuevo y no pueden borrar lo que estás editando.
+  // Se rellena al abrir (o al cambiar de rutina), no cada vez que el plan se recarga.
   const routineDay = routine?.day ?? null;
   useEffect(() => {
     if (!open) return;
+    const source = routine ? (initial.length ? initial : [routine]) : [];
+    const drafts = source.map((plan) => ({ id: newId(), day: plan.day, title: plan.day_title ?? "", exercises: clone(plan.exercises ?? []) }));
     setName(routine?.routine_name ?? "");
-    setList(clone(routine?.exercises ?? []));
+    setSessions(drafts);
+    setBaseline(JSON.stringify({ n: (routine?.routine_name ?? "").trim(), s: drafts.map(({ id: _id, ...rest }) => rest) }));
     setFailed(false);
     setConfirmDiscard(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, routineDay]);
 
-  const keys = rowKeys(list);
+  const snapshot = JSON.stringify({ n: name.trim(), s: sessions.map(({ id: _id, ...rest }) => rest) });
   const blocked = !editing && limitReached;
-  const dirty = name.trim() !== (routine?.routine_name ?? "").trim()
-    || JSON.stringify(list) !== JSON.stringify(routine?.exercises ?? []);
-  const ready = name.trim().length > 0 && list.length > 0 && dirty && !blocked;
-  const sets = list.reduce((total, exercise) => total + (Number(exercise.series) || 0), 0);
+  const dirty = snapshot !== baseline;
+  const exercises = sessions.flatMap((session) => session.exercises);
+  const ready = name.trim().length > 0 && sessions.length > 0 && sessions.every((s) => s.exercises.length > 0) && dirty && !blocked;
+  const sets = exercises.reduce((total, exercise) => total + (Number(exercise.series) || 0), 0);
+  const usedDays = (except: string) => [...takenDays, ...sessions.filter((s) => s.id !== except).map((s) => s.day)];
+  const nextDay = ROUTINE_KEYS.find((d) => !usedDays("").includes(d)) ?? null;
 
-  const move = (i: number, dir: -1 | 1) => setList((current) => {
-    const next = [...current];
-    const j = i + dir;
-    if (j < 0 || j >= next.length) return current;
-    [next[i], next[j]] = [next[j], next[i]];
-    return next;
-  });
+  const update = (id: string, patch: Partial<Draft>) => setSessions((current) => current.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+  const updateList = (id: string, fn: (list: GymExerciseEntry[]) => GymExerciseEntry[]) =>
+    setSessions((current) => current.map((s) => (s.id === id ? { ...s, exercises: fn(s.exercises) } : s)));
 
-  // Cerrar con cambios sin guardar pide confirmación (como «Editar mi rutina»).
   const requestClose = () => {
-    if (dirty && list.length > 0) { setConfirmDiscard(true); return; }
+    if (dirty && exercises.length > 0) { setConfirmDiscard(true); return; }
     onOpenChange(false);
   };
 
@@ -74,17 +85,19 @@ const RoutineEditor = ({ open, onOpenChange, routine, limitReached = false, onSa
     if (!ready || saving) return;
     setSaving(true);
     setFailed(false);
-    const ok = await onSave({ name: name.trim(), exercises: list });
+    const ok = await onSave({ name: name.trim(), sessions: sessions.map(({ id: _id, ...rest }) => rest) });
     setSaving(false);
     if (ok) { void hapticTap(); onOpenChange(false); } else setFailed(true);
   };
+
+  const picking = sessions.find((s) => s.id === pickerFor);
 
   return (
     <ResponsiveSheet
       open={open}
       onOpenChange={(next) => { if (next) onOpenChange(true); else requestClose(); }}
       title={editing ? "Editar rutina" : "Nueva rutina"}
-      description="Ponle nombre y añade los ejercicios."
+      description="Añade las sesiones de tu semana y los ejercicios de cada una."
       desktopClassName="sm:max-w-2xl"
       footer={confirmDiscard ? (
         <div role="alert" aria-live="assertive">
@@ -102,9 +115,9 @@ const RoutineEditor = ({ open, onOpenChange, routine, limitReached = false, onSa
           <Button type="button" variant="hero" size="lg" className="min-h-12 w-full" disabled={!ready || saving} onClick={() => void save()}>
             {saving ? "Guardando…" : "Guardar rutina"}
           </Button>
-          {list.length > 0 && (
+          {exercises.length > 0 && (
             <p className="text-center type-footnote tabular-nums text-muted-foreground">
-              {`${exerciseCount(list.length)} · ${sets} ${sets === 1 ? "serie" : "series"}`}
+              {`${exerciseCount(exercises.length)} · ${sets} ${sets === 1 ? "serie" : "series"}`}
             </p>
           )}
         </div>
@@ -114,9 +127,8 @@ const RoutineEditor = ({ open, onOpenChange, routine, limitReached = false, onSa
         {blocked && (
           <p role="status" className="rounded-card bg-primary/10 px-4 py-3 type-subhead text-foreground">{SESSION_LIMIT_MESSAGE}.</p>
         )}
-        {/* Rediseño 12-2026: el nombre como titular (fuente de cifras) sobre una línea, como en la app. */}
         <label className="block">
-          <span className="sr-only">Nombre</span>
+          <span className="sr-only">Nombre de la rutina</span>
           <input
             value={name}
             maxLength={60}
@@ -127,45 +139,95 @@ const RoutineEditor = ({ open, onOpenChange, routine, limitReached = false, onSa
           />
         </label>
 
-        <section aria-label="Ejercicios de la rutina" className="space-y-3">
-          <h3 className="type-section">Ejercicios</h3>
-          {list.length === 0 ? (
-            // Sin ejercicios: la misma tarjeta grande que el día vacío de «Editar mi rutina».
-            <button
-              type="button"
-              onClick={() => { void hapticSelection(); setPicker(true); }}
-              className="flex min-h-[120px] w-full flex-col items-center justify-center gap-1 rounded-media border border-dashed border-primary/35 px-6 text-center transition-opacity duration-150 active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <span className="flex items-center gap-2 type-headline text-primary"><Plus aria-hidden className="h-5 w-5" /> Añadir ejercicios</span>
-              <span className="type-footnote text-muted-foreground">Busca por nombre o filtra por músculo</span>
-            </button>
-          ) : (
-            <>
-              <ul className="border-t border-border">
-                {list.map((exercise, i) => (
-                  <ExerciseRowEditor
-                    key={keys[i]}
-                    ex={exercise}
-                    index={i}
-                    total={list.length}
-                    onChange={(next) => setList((current) => current.map((item, k) => (k === i ? next : item)))}
-                    onMove={(dir) => move(i, dir)}
-                    onRemove={() => setList((current) => current.filter((_, k) => k !== i))}
-                  />
-                ))}
-              </ul>
-              <button type="button" className="flex min-h-12 w-full items-center gap-2 type-subhead font-semibold text-primary transition-opacity active:opacity-60" onClick={() => { void hapticSelection(); setPicker(true); }}>
+        {sessions.map((session, index) => {
+          const used = usedDays(session.id);
+          return (
+            <section key={session.id} aria-label={`Sesión ${index + 1}`} className="surface-card space-y-3.5 rounded-card p-4">
+              <div className="flex items-center justify-between">
+                <p className="type-kicker text-muted-foreground">Sesión {index + 1}</p>
+                <button
+                  type="button"
+                  aria-label={`Quitar sesión ${index + 1}`}
+                  onClick={() => { void hapticTap(); setSessions((current) => current.filter((s) => s.id !== session.id)); }}
+                  className="flex h-8 w-11 items-center justify-center text-muted-foreground transition-opacity active:opacity-60"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              {/* El día como la semana de Hoy: el elegido en su tesela dorada plana. */}
+              <div role="radiogroup" aria-label="Día de la sesión" className="grid grid-cols-7 gap-1">
+                {ROUTINE_KEYS.map((d) => {
+                  const on = session.day === d;
+                  const taken = !on && used.includes(d);
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      aria-label={d}
+                      disabled={taken}
+                      onClick={() => { void hapticSelection(); update(session.id, { day: d }); }}
+                      className={cn("flex h-11 items-center justify-center rounded-[12px] type-figure text-[18px] transition-colors",
+                        on ? "bg-primary text-primary-foreground" : taken ? "text-muted-foreground/40" : "text-foreground")}
+                    >
+                      {LETTERS[d]}
+                    </button>
+                  );
+                })}
+              </div>
+              <label className="block">
+                <span className="sr-only">Título de la sesión {index + 1}</span>
+                <input
+                  value={session.title}
+                  maxLength={40}
+                  placeholder="Título (ej. Empuje)"
+                  autoComplete="off"
+                  onChange={(event) => update(session.id, { title: event.target.value })}
+                  className="h-11 w-full border-0 border-b border-border bg-transparent type-headline outline-none placeholder:text-muted-foreground"
+                />
+              </label>
+              {session.exercises.length > 0 && (
+                <ul>
+                  {session.exercises.map((exercise, i) => (
+                    <ExerciseRowEditor
+                      key={rowKeys(session.exercises)[i]}
+                      ex={exercise}
+                      index={i}
+                      total={session.exercises.length}
+                      onChange={(next) => updateList(session.id, (list) => list.map((item, k) => (k === i ? next : item)))}
+                      onMove={(dir) => updateList(session.id, (list) => {
+                        const next = [...list]; const j = i + dir;
+                        if (j < 0 || j >= next.length) return list;
+                        [next[i], next[j]] = [next[j], next[i]];
+                        return next;
+                      })}
+                      onRemove={() => updateList(session.id, (list) => list.filter((_, k) => k !== i))}
+                    />
+                  ))}
+                </ul>
+              )}
+              <button type="button" className="flex min-h-12 w-full items-center gap-2 type-subhead font-semibold text-primary transition-opacity active:opacity-60" onClick={() => { void hapticSelection(); setPickerFor(session.id); }}>
                 <Plus aria-hidden="true" className="h-5 w-5" /> Añadir ejercicio
               </button>
-            </>
-          )}
-        </section>
+            </section>
+          );
+        })}
+
+        <button
+          type="button"
+          disabled={!nextDay}
+          onClick={() => { if (!nextDay) return; void hapticTap(); setSessions((current) => [...current, { id: newId(), day: nextDay, title: "", exercises: [] }]); }}
+          className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-media border border-dashed border-primary/35 type-headline text-primary transition-opacity active:opacity-70 disabled:opacity-40"
+        >
+          <Plus aria-hidden="true" className="h-5 w-5" /> {sessions.length === 0 ? "Añadir la primera sesión" : "Añadir sesión"}
+        </button>
       </div>
       <ExercisePicker
-        open={picker}
-        onOpenChange={setPicker}
-        existing={list.map((exercise) => exercise.name)}
-        onPick={(entries) => setList((current) => [...current, ...entries])}
+        open={pickerFor !== null}
+        onOpenChange={(next) => { if (!next) setPickerFor(null); }}
+        existing={picking?.exercises.map((exercise) => exercise.name) ?? []}
+        onPick={(entries) => { if (pickerFor) updateList(pickerFor, (list) => [...list, ...entries]); }}
       />
     </ResponsiveSheet>
   );
