@@ -723,7 +723,7 @@ struct ProgressPhotoViewer: View {
                 Capsule().fill(Palette.muted.opacity(0.4)).frame(width: 36, height: 5)
                     .frame(maxWidth: .infinity).padding(.bottom, 12)
                     .accessibilityHidden(true)
-                Text((photo.longDate.isEmpty ? "Sin fecha" : photo.longDate).uppercased()).font(.figure(size: 26, relativeTo: .title2))
+                Text((photo.longDate.isEmpty ? "Sin fecha" : photo.longDate)).font(.heading(26, relativeTo: .title2))
                     .accessibilityAddTraits(.isHeader)
                 Text(poseLabel).font(.apSubhead).foregroundStyle(Palette.muted)
             }
@@ -1661,7 +1661,7 @@ struct ExerciseProgressSection: View {
             photo(name, size: 64)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .top, spacing: 8) {
-                    Text(name.uppercased()).font(.figure(size: 24, relativeTo: .title2)).foregroundStyle(Palette.foreground).lineLimit(2)
+                    Text(name).font(.heading(24, relativeTo: .title2)).foregroundStyle(Palette.foreground).lineLimit(2)
                         .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.up.chevron.down").font(.inter(size: 14, weight: .semibold)).foregroundStyle(Palette.muted)
                 }
@@ -1871,7 +1871,7 @@ struct BeforeAfterView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Tu evolución").sectionKicker()
-                    Text("ANTES Y DESPUÉS").font(.figure(size: 34, relativeTo: .title)).accessibilityAddTraits(.isHeader)
+                    Text("Antes y después").font(.heading(34, relativeTo: .title)).accessibilityAddTraits(.isHeader)
                 }
                 Spacer()
                 Button { Haptics.tap(); onClose() } label: {

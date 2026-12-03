@@ -270,7 +270,7 @@ struct MainShell: View {
                                 // Ejercicios, Nutrición y Progreso llevan su propia cabecera (`ScreenHeader`, rediseño
                                 // 12-2026); el resto, el título en la letra del AP.
                                 if current != .home && ![.library, .nutrition, .progress].contains(current) {
-                                    Text(current.navTitle.uppercased()).font(.figure(size: 44, relativeTo: .largeTitle))
+                                    Text(current.navTitle).font(.heading(44, relativeTo: .largeTitle))
                                         .accessibilityAddTraits(.isHeader)
                                 }
                             }
@@ -399,7 +399,7 @@ struct MainShell: View {
                                 BrandMark(size: 28).accessibilityHidden(true)
                             }
                             Text("Admin").sectionKicker()
-                            Text(adminSection.navTitle.uppercased()).font(.figure(size: 44, relativeTo: .largeTitle))
+                            Text(adminSection.navTitle).font(.heading(44, relativeTo: .largeTitle))
                                 .lineLimit(1).minimumScaleFactor(0.6)
                                 .accessibilityAddTraits(.isHeader)
                         }
@@ -654,8 +654,8 @@ private struct ResumeWorkoutBar: View {
                 Rectangle().fill(Palette.gold).frame(width: 2, height: 32)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("ENTRENO EN CURSO").font(.apCaption.weight(.bold)).tracking(1.2).foregroundStyle(Palette.gold)
-                    Text((draft.day.routine_name?.isEmpty == false ? draft.day.routine_name! : "Entreno").uppercased())
-                        .font(.figure(size: 20)).foregroundStyle(Palette.foreground).lineLimit(1)
+                    Text((draft.day.routine_name?.isEmpty == false ? draft.day.routine_name! : "Entreno"))
+                        .font(.heading(20)).foregroundStyle(Palette.foreground).lineLimit(1)
                 }
                 Spacer(minLength: 8)
                 Text("\(done)/\(total)").font(.figure(size: 20)).monospacedDigit().foregroundStyle(Palette.muted)

@@ -177,7 +177,7 @@ struct NutritionView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Incluido en Plus").font(.apFootnote.weight(.bold)).tracking(1.6).textCase(.uppercase)
                     .foregroundStyle(Palette.gold)
-                Text(Self.plusRowTitle.uppercased()).font(.figure(size: 30, relativeTo: .title))
+                Text(Self.plusRowTitle).font(.heading(30, relativeTo: .title))
                 Text(Self.plusRowDetail).font(.apSubhead).foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -283,7 +283,7 @@ struct NutritionView: View {
     private var macroNotice: some View {
         HStack(alignment: .top, spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(Self.weightTitle.uppercased()).font(.figure(size: 24, relativeTo: .title2))
+                Text(Self.weightTitle).font(.heading(24, relativeTo: .title2))
                 Text(Self.weightDetail).font(.apFootnote).foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Añadir peso") { openSettings() }
@@ -1012,7 +1012,7 @@ private struct MealsStateCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Title 1, como el título de `EmptyState` con foto en la web (`type-title1`).
-            Text(title.uppercased()).font(.figure(size: 34, relativeTo: .title))
+            Text(title).font(.heading(34, relativeTo: .title))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Text(message).font(.apSubhead).foregroundStyle(Palette.muted).padding(.top, 4)

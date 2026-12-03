@@ -145,7 +145,7 @@ struct RoutineDetailSheet: View {
                     // Ejercicios: edición completa (series, reps, peso, descanso), como «Editar mi rutina».
                     VStack(alignment: .leading, spacing: 12) {
                         HStack(alignment: .firstTextBaseline) {
-                            Text("EJERCICIOS").font(.figure(size: 28, relativeTo: .title2)).accessibilityAddTraits(.isHeader)
+                            Text("Ejercicios").font(.heading(28, relativeTo: .title2)).accessibilityAddTraits(.isHeader)
                             Spacer()
                             if !exercises.isEmpty {
                                 Text(ExerciseLibraryCatalog.count(exercises.count)).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)

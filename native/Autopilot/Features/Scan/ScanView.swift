@@ -131,7 +131,7 @@ struct ScanView: View {
         HStack(alignment: .center, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Tu objetivo").sectionKicker()
-                Text((goal.isEmpty ? "Sin definir" : goal).uppercased()).font(.figure(size: 26, relativeTo: .title2))
+                Text((goal.isEmpty ? "Sin definir" : goal)).font(.heading(26, relativeTo: .title2))
             }
             Spacer(minLength: 0)
         }
@@ -358,7 +358,7 @@ struct ScanView: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Spacer()
-                    Text(title.uppercased()).font(.figure(size: 22, relativeTo: .title3)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(title).font(.heading(22, relativeTo: .title3)).lineLimit(1).minimumScaleFactor(0.7)
                     Text("Subir foto").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.gold)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1282,7 +1282,7 @@ struct ScanResultView: View {
             .overlay { media() }
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(label.uppercased()).font(.figure(size: 22)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(label).font(.heading(22)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
                     Text(caption).font(.apFootnote.weight(.semibold).monospacedDigit()).foregroundStyle(gold ? Palette.gold : .white.opacity(0.8))
                 }
                 .padding(12)

@@ -350,7 +350,7 @@ struct AccountView: View {
                     group("Suscripción") {
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Plan \(planName)".uppercased()).font(.figure(size: 28, relativeTo: .title2))
+                                Text("Plan \(planName)").font(.heading(28, relativeTo: .title2))
                                     .foregroundStyle(paid ? Palette.gold : Palette.foreground)
                                 Text(subActive ? (subStatus == "trialing" ? "Prueba gratuita activa" : "Suscripción activa") : paid ? "Acceso activo (pago único)" : "Cuenta Free")
                                     .font(.apFootnote).foregroundStyle(Palette.muted)
@@ -820,7 +820,7 @@ struct AccountView: View {
     private var header: some View {
         VStack(spacing: 6) {
             AvatarView(name: name.isEmpty ? "?" : name, url: avatar, size: 88)
-            Text((name.isEmpty ? "Tu perfil" : name).uppercased()).font(.figure(size: 32, relativeTo: .title)).padding(.top, 10)
+            Text((name.isEmpty ? "Tu perfil" : name)).font(.heading(32, relativeTo: .title)).padding(.top, 10)
                 .accessibilityAddTraits(.isHeader)
             Text(session.session?.user.email ?? "").font(.apSubhead).foregroundStyle(Palette.muted)
                 .lineLimit(2)

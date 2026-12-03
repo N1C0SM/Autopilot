@@ -318,7 +318,7 @@ struct MyRoutinesSection: View {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Guardadas").sectionKicker()
-                    Text("RUTINAS PROPIAS").font(.figure(size: 30, relativeTo: .title2))
+                    Text("Rutinas propias").font(.heading(30, relativeTo: .title2))
                 }
                 .accessibilityAddTraits(.isHeader)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -508,7 +508,7 @@ struct MyRoutinesSection: View {
         let isApplied = first.map { appliedKey == CustomRoutines.routineKey($0) } ?? false
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 8) {
-                Text(name.uppercased()).font(.figure(size: 24, relativeTo: .title3)).lineLimit(1)
+                Text(name).font(.heading(24, relativeTo: .title3)).lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if isApplied {
                     Text("En tu plan")

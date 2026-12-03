@@ -109,14 +109,14 @@ struct TrainView: View {
                     VStack(alignment: .leading, spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Plantillas").sectionKicker()
-                        Text("COMUNIDAD").font(.figure(size: 30, relativeTo: .title2))
+                        Text("Comunidad").font(.heading(30, relativeTo: .title2))
                     }
                     .padding(.top, 16)
                     .accessibilityAddTraits(.isHeader)
                     ForEach(templates) { t in
                         VStack(alignment: .leading, spacing: 8) {
                             HStack(alignment: .center, spacing: 8) {
-                                Text(t.name.uppercased()).font(.figure(size: 24, relativeTo: .title3)).lineLimit(1)
+                                Text(t.name).font(.heading(24, relativeTo: .title3)).lineLimit(1)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 Menu {
                                     Button {

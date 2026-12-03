@@ -82,7 +82,7 @@ struct ScreenHeader: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(kicker.uppercased()).font(.apFootnote.weight(.semibold)).tracking(1.6).foregroundStyle(Palette.muted)
                 .monospacedDigit()
-            Text(title.uppercased()).font(.figure(size: 44, relativeTo: .largeTitle))
+            Text(title).font(.heading(44, relativeTo: .largeTitle))
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .accessibilityAddTraits(.isHeader)
         }
@@ -99,7 +99,7 @@ struct DoneChip: View {
                 .foregroundStyle(Palette.onGold)
                 .frame(width: 24, height: 24)
                 .background(Palette.gold, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            Text("SESIÓN HECHA").font(.figure(size: 22)).foregroundStyle(Palette.foreground)
+            Text("Sesión hecha").font(.heading(22)).foregroundStyle(Palette.foreground)
         }
         .frame(height: 44)
         .accessibilityElement(children: .ignore)
@@ -220,7 +220,7 @@ struct HomeQuickMenu: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Entrenar").sectionKicker()
-                Text("¿QUÉ HACEMOS?").font(.figure(size: 34, relativeTo: .title)).accessibilityAddTraits(.isHeader)
+                Text("¿Qué hacemos?").font(.heading(34, relativeTo: .title)).accessibilityAddTraits(.isHeader)
             }
             .padding(.bottom, 16)
             item("Entreno vacío", detail: "Empieza ya y elige los ejercicios sobre la marcha", .emptyWorkout, gold: true)
@@ -248,7 +248,7 @@ struct HomeQuickMenu: View {
         } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title.uppercased()).font(.figure(size: 24, relativeTo: .title3))
+                    Text(title).font(.heading(24, relativeTo: .title3))
                         .foregroundStyle(gold ? Palette.gold : Palette.foreground)
                     Text(detail).font(.apFootnote).foregroundStyle(Palette.muted)
                 }

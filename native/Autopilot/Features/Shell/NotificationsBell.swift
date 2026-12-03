@@ -128,7 +128,7 @@ private struct NoticesSheet: View {
                 HStack(alignment: .lastTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(fresh.isEmpty ? "Avisos" : "\(fresh.count) \(fresh.count == 1 ? "nueva" : "nuevas")").sectionKicker()
-                        Text("NOTIFICACIONES").font(.figure(size: 34, relativeTo: .title)).accessibilityAddTraits(.isHeader)
+                        Text("Notificaciones").font(.heading(34, relativeTo: .title)).accessibilityAddTraits(.isHeader)
                     }
                     Spacer()
                     #if os(macOS)

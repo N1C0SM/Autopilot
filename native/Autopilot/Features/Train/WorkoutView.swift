@@ -351,7 +351,7 @@ struct WorkoutView: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Entreno").sectionKicker()
-                Text(sessionTitle.uppercased()).font(.figure(size: 34, relativeTo: .title)).lineLimit(1).minimumScaleFactor(0.6)
+                Text(sessionTitle).font(.heading(34, relativeTo: .title)).lineLimit(1).minimumScaleFactor(0.6)
                     .accessibilityAddTraits(.isHeader)
             }
             .padding(.bottom, 20)
@@ -460,8 +460,8 @@ struct WorkoutView: View {
 
     private var listHeader: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(sessionTitle.uppercased())
-                .font(.figure(size: 44, relativeTo: .largeTitle))
+            Text(sessionTitle)
+                .font(.heading(44, relativeTo: .largeTitle))
                 .lineLimit(2).minimumScaleFactor(0.6)
                 .accessibilityAddTraits(.isHeader)
             // Avance por ejercicios; el tiempo, las series y «Pausar» viven en la barra de abajo.
@@ -653,7 +653,7 @@ struct WorkoutView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Esfuerzo").sectionKicker()
-                Text("¿CÓMO DE DURO FUE?").font(.figure(size: 40, relativeTo: .largeTitle))
+                Text("¿Cómo de duro fue?").font(.heading(40, relativeTo: .largeTitle))
                     .lineLimit(1).minimumScaleFactor(0.6).padding(.top, 4)
                     .accessibilityAddTraits(.isHeader)
                 Text("Del 1 al 10. Así ajustamos tu próximo plan.")
@@ -806,7 +806,7 @@ struct SessionExerciseCard: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Ejercicio \(index + 1)").sectionKicker()
-                Text(displayName.uppercased()).font(.figure(size: 30, relativeTo: .title)).lineLimit(2).minimumScaleFactor(0.6)
+                Text(displayName).font(.heading(30, relativeTo: .title)).lineLimit(2).minimumScaleFactor(0.6)
                     .accessibilityAddTraits(.isHeader)
             }
             .padding(.bottom, 16)
@@ -838,7 +838,7 @@ struct SessionExerciseCard: View {
         } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title.uppercased()).font(.figure(size: 22, relativeTo: .title3))
+                    Text(title).font(.heading(22, relativeTo: .title3))
                         .foregroundStyle(gold ? Palette.gold : Palette.foreground)
                     Text(detail).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
                 }
@@ -1075,7 +1075,7 @@ struct SessionExerciseCard: View {
             // Rediseño 12-2026: la cabecera de la app (antetítulo + titular condensado), a la izquierda.
             VStack(alignment: .leading, spacing: 4) {
                 Text("Cambiar ejercicio").sectionKicker()
-                Text("ALTERNATIVAS").font(.figure(size: 34, relativeTo: .title))
+                Text("Alternativas").font(.heading(34, relativeTo: .title))
                     .accessibilityAddTraits(.isHeader)
                 Text("Tus series se mantienen.").font(.apSubhead).foregroundStyle(Palette.muted)
             }
@@ -1092,7 +1092,7 @@ struct SessionExerciseCard: View {
                     if swapOptions.isEmpty {
                         // Las alternativas ya se cargaron al abrir: sin ninguna, el mismo aviso que la web.
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("SIN ALTERNATIVAS").font(.figure(size: 22, relativeTo: .title3))
+                            Text("Sin alternativas").font(.heading(22, relativeTo: .title3))
                             Text("Sigue con este ejercicio: aún no hay otro equivalente en la biblioteca.")
                                 .font(.apSubhead).foregroundStyle(Palette.muted)
                         }
@@ -1142,7 +1142,7 @@ struct ChoiceSheet: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            Text(title.uppercased()).font(.figure(size: 30, relativeTo: .title2)).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+            Text(title).font(.heading(30, relativeTo: .title2)).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
             Text(message).font(.apSubhead).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
             Button(primary) { Haptics.tap(); onPrimary() }
                 .buttonStyle(destructive ? .pillDestructive : .pill)
@@ -1422,7 +1422,7 @@ struct TechniqueSheet: View {
                 // Rediseño 12-2026, la voz de la app: el grupo como antetítulo y el nombre condensado.
                 VStack(alignment: .leading, spacing: 4) {
                     if let g = exercise.muscle_group { Text(g).sectionKicker() }
-                    Text(exercise.name.uppercased()).font(.figure(size: 34, relativeTo: .title))
+                    Text(exercise.name).font(.heading(34, relativeTo: .title))
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                 }
@@ -1434,7 +1434,7 @@ struct TechniqueSheet: View {
                     HStack(spacing: 16) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Músculos").sectionKicker()
-                            Text(muscles.primary.joined(separator: ", ").uppercased()).font(.figure(size: 24, relativeTo: .title2))
+                            Text(muscles.primary.joined(separator: ", ")).font(.heading(24, relativeTo: .title2))
                             if !muscles.synergists.isEmpty {
                                 Text("Sinergistas: \(muscles.synergists.joined(separator: ", "))")
                                     .font(.apSubhead).foregroundStyle(Palette.muted)
@@ -2155,7 +2155,7 @@ struct WorkoutSummaryView: View {
     private var summaryPage: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Completado · \(dateLabel)").sectionKicker()
-            Text(title.0.uppercased()).font(.figure(size: 52, relativeTo: .largeTitle))
+            Text(title.0).font(.heading(52, relativeTo: .largeTitle))
                 .lineLimit(2).minimumScaleFactor(0.6).padding(.top, 4)
                 .accessibilityAddTraits(.isHeader)
             if !title.1.isEmpty {
@@ -2260,7 +2260,7 @@ struct WorkoutSummaryView: View {
         let top = max(counts.values.max() ?? 1, 1)
         return VStack(alignment: .leading, spacing: 0) {
             Text("Músculos trabajados").sectionKicker()
-            Text((muscleLine.isEmpty ? "Sesión" : muscleLine).uppercased()).font(.figure(size: 34, relativeTo: .title))
+            Text((muscleLine.isEmpty ? "Sesión" : muscleLine)).font(.heading(34, relativeTo: .title))
                 .lineLimit(2).minimumScaleFactor(0.6).padding(.top, 4).padding(.bottom, 20)
                 .accessibilityAddTraits(.isHeader)
             ForEach(muscles, id: \.self) { m in
@@ -2293,7 +2293,7 @@ struct WorkoutSummaryView: View {
         let items = Array(review.prefix(6))
         return VStack(alignment: .leading, spacing: 0) {
             Text("Frente a la última vez").sectionKicker()
-            Text("COMPARATIVA").font(.figure(size: 34, relativeTo: .title)).padding(.top, 4).padding(.bottom, 20)
+            Text("Comparativa").font(.heading(34, relativeTo: .title)).padding(.top, 4).padding(.bottom, 20)
                 .accessibilityAddTraits(.isHeader)
             if items.isEmpty {
                 Text("Esta sesión será tu referencia para la próxima.")

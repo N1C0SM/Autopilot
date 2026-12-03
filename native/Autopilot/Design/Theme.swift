@@ -203,6 +203,13 @@ extension Font {
     static let apCaption = inter(size: 12, relativeTo: .caption2)
     static let apFigure = inter(size: 34, weight: .bold, relativeTo: .largeTitle).monospacedDigit()
     static let apFigureSmall = inter(size: 28, weight: .bold, relativeTo: .title).monospacedDigit()
+
+    /// Títulos de pantalla y de sección (rediseño 12-2026, más cercano): la letra de la app en negrita y
+    /// en minúsculas normales. La letra estrecha (`figure`) queda para las cifras y la portada de la sesión.
+    /// Recibe el tamaño que tenía en `figure` y lo ajusta (Inter es más ancha).
+    static func heading(_ figureSize: CGFloat, relativeTo style: Font.TextStyle = .title) -> Font {
+        inter(size: (figureSize * 0.74).rounded(), weight: .bold, relativeTo: style)
+    }
 }
 
 /// Tarjeta del sistema: sin borde, 22 pt, con la profundidad de `.surface`.

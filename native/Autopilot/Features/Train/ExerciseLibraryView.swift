@@ -571,7 +571,7 @@ struct ExerciseLibraryView: View {
     private func groupRow(_ name: String, count: Int, image: String?) -> some View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(name.uppercased()).font(.figure(size: 26, relativeTo: .title2)).foregroundStyle(Palette.foreground)
+                Text(name).font(.heading(26, relativeTo: .title2)).foregroundStyle(Palette.foreground)
                     .lineLimit(1).minimumScaleFactor(0.7)
                 Text(ExerciseLibraryCatalog.count(count)).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
             }
@@ -750,7 +750,7 @@ struct ExerciseDetailView: View {
                 hero
                 // Nombre grande (Title 1 que crece con el tamaño de letra) y sus datos clave.
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(exercise.name.uppercased()).font(.figure(size: 36, relativeTo: .title))
+                    Text(exercise.name).font(.heading(36, relativeTo: .title))
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     if !exercise.altNames.isEmpty {

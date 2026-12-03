@@ -85,8 +85,8 @@ struct HomeView: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Entreno a medias").sectionKicker().accessibilityAddTraits(.isHeader)
-                Text(((draft.draft.day.routine_name ?? "").isEmpty ? "Entreno libre" : (draft.draft.day.routine_name ?? "")).uppercased())
-                    .font(.figure(size: 22, relativeTo: .title3)).lineLimit(1)
+                Text(((draft.draft.day.routine_name ?? "").isEmpty ? "Entreno libre" : (draft.draft.day.routine_name ?? "")))
+                    .font(.heading(22, relativeTo: .title3)).lineLimit(1)
             }
             Spacer(minLength: 8)
             Button { Haptics.warning(); discardDraft(draft) } label: {
@@ -141,8 +141,8 @@ struct HomeView: View {
             Text(Self.dateLabel().uppercased()).font(.apFootnote.weight(.semibold)).tracking(1.6)
                 .foregroundStyle(Palette.muted)
                 .accessibilityAddTraits(.isHeader)
-            Text((name.isEmpty ? "Hola" : "Hola, \(name)").uppercased())
-                .font(.figure(size: 44, relativeTo: .largeTitle))
+            Text((name.isEmpty ? "Hola" : "Hola, \(name)"))
+                .font(.heading(44, relativeTo: .largeTitle))
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .padding(.top, 4)
             if let headline {

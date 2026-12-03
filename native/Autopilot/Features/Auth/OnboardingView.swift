@@ -349,7 +349,7 @@ struct OnboardingQuizView: View {
                     .apAnimation(.easeOut(duration: 0.3), value: step, reduceMotion: A11y.reduceMotion)
                     .accessibilityElement()
                     .accessibilityLabel("Paso \(step + 1) de \(titles.count)")
-                    Text(titles[step].uppercased()).font(.figure(size: 40, relativeTo: .largeTitle)).padding(.top, 28).accessibilityAddTraits(.isHeader)
+                    Text(titles[step]).font(.heading(40, relativeTo: .largeTitle)).padding(.top, 28).accessibilityAddTraits(.isHeader)
                     Text(leads[step]).font(.apSubhead).foregroundStyle(Palette.muted).padding(.top, 8)
                     VStack(alignment: .leading, spacing: 32) { content }.padding(.top, 32).padding(.bottom, 16)
                 }
