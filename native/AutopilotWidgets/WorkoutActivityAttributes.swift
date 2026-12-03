@@ -135,6 +135,18 @@ public enum LiveActivityCommand: String {
         Self.defaults?.synchronize()
     }
 
+    /// La app lo aplica aunque la pantalla del entreno no esté abierta (o la app esté cerrada: iOS la
+    /// despierta en segundo plano para el botón). Devuelve `true` si ya lo aplicó.
+    @MainActor public static var headlessHandler: ((LiveActivityCommand) -> Bool)?
+
+    /// Botón pulsado en la Live Activity: se aplica al momento; si la app no puede (la pantalla del
+    /// entreno está abierta y lo hará ella), se deja en el buzón y se avisa.
+    @MainActor public static func dispatch(_ command: LiveActivityCommand) {
+        if headlessHandler?(command) == true { return }
+        command.enqueue()
+        NotificationCenter.default.post(name: notification, object: nil)
+    }
+
     /// La app lo lee al volver al primer plano, y lo borra.
     public static func dequeue() -> LiveActivityCommand? {
         guard let raw = defaults?.string(forKey: key) else { return nil }
@@ -184,8 +196,7 @@ public struct CompleteSetIntent: LiveActivityIntent {
     public static var title: LocalizedStringResource = "Serie hecha"
     public init() {}
     public func perform() async throws -> some IntentResult {
-        LiveActivityCommand.completeSet.enqueue()
-        await MainActor.run { NotificationCenter.default.post(name: LiveActivityCommand.notification, object: nil) }
+        await LiveActivityCommand.dispatch(.completeSet)
         return .result()
     }
 }
@@ -194,8 +205,7 @@ public struct RestPlusIntent: LiveActivityIntent {
     public static var title: LocalizedStringResource = "+15 s de descanso"
     public init() {}
     public func perform() async throws -> some IntentResult {
-        LiveActivityCommand.restPlus.enqueue()
-        await MainActor.run { NotificationCenter.default.post(name: LiveActivityCommand.notification, object: nil) }
+        await LiveActivityCommand.dispatch(.restPlus)
         return .result()
     }
 }
@@ -204,8 +214,7 @@ public struct SkipRestIntent: LiveActivityIntent {
     public static var title: LocalizedStringResource = "Saltar descanso"
     public init() {}
     public func perform() async throws -> some IntentResult {
-        LiveActivityCommand.skipRest.enqueue()
-        await MainActor.run { NotificationCenter.default.post(name: LiveActivityCommand.notification, object: nil) }
+        await LiveActivityCommand.dispatch(.skipRest)
         return .result()
     }
 }

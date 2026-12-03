@@ -54,7 +54,13 @@ final class WorkoutActivityController {
                 content: ActivityContent(state: state, staleDate: Self.staleDate(state)),
                 pushType: nil)
             lastState = state
-            updateThumbnail(for: workout)
+            // La miniatura se escribe y después se redibuja la actividad para que la enseñe ya.
+            if let created = activity {
+                Task {
+                    await writeThumbnail(for: workout)
+                    await created.update(ActivityContent(state: state, staleDate: Self.staleDate(state)))
+                }
+            }
         }
         // Cada cambio del entreno (series, ejercicio, descanso, pausa) se lee ya asentado y solo se
         // publica si cambia lo que se ve: teclear kilos o repeticiones no la toca.
@@ -137,9 +143,13 @@ final class WorkoutActivityController {
         // antes de publicar el estado, así el widget la encuentra ya actualizada al redibujar.
         let exerciseChanged = state.exerciseName != lastState?.exerciseName
         lastState = state
-        if exerciseChanged { updateThumbnail(for: workout) }
         let content = ActivityContent(state: state, staleDate: Self.staleDate(state))
-        Task { await activity.update(content) }
+        // Antes la foto se escribía en paralelo y la actividad podía redibujarse con la del ejercicio
+        // anterior: ahora primero la foto y después el estado.
+        Task {
+            if exerciseChanged { await writeThumbnail(for: workout) }
+            await activity.update(content)
+        }
     }
 
     /// Lado (en puntos) de la miniatura de la Live Activity: pequeña a propósito, cabe en la isla
@@ -150,13 +160,44 @@ final class WorkoutActivityController {
     /// actual, la reescala a tamaño de miniatura y la escribe en el contenedor compartido con la
     /// extensión de widgets. Sin foto (o sin App Group disponible) no se escribe nada: el widget cae
     /// a su fondo neutro sin romper el layout.
-    private func updateThumbnail(for workout: ActiveWorkout) {
-        guard let url = Self.currentExercisePhotoURL(for: workout), let file = WorkoutActivityThumbnail.fileURL else { return }
-        Task {
-            guard let image = await ImageCache.shared.load(url, maxSide: Self.thumbnailSide),
-                  let data = image.jpegData(compressionQuality: 0.7) else { return }
-            try? data.write(to: file, options: .atomic)
+    private func writeThumbnail(for workout: ActiveWorkout) async {
+        guard let file = WorkoutActivityThumbnail.fileURL else { return }
+        // Sin foto se borra la anterior: nunca la miniatura de otro ejercicio.
+        guard let url = Self.currentExercisePhotoURL(for: workout),
+              let image = await ImageCache.shared.load(url, maxSide: Self.thumbnailSide),
+              let data = image.jpegData(compressionQuality: 0.7) else {
+            try? FileManager.default.removeItem(at: file)
+            return
         }
+        try? data.write(to: file, options: .atomic)
+    }
+
+    /// Botón de la Live Activity con la pantalla del entreno cerrada (en Inicio, en otra app o con la
+    /// app cerrada): se aplica al borrador guardado y se actualiza la actividad, sin abrir nada.
+    /// Con la pantalla abierta devuelve `false` y lo hace ella (mismo comportamiento de siempre).
+    func handleHeadless(_ command: LiveActivityCommand) -> Bool {
+        guard subscription == nil else { return false }
+        guard let running = Activity<WorkoutActivityAttributes>.activities.first(where: { $0.activityState == .active }) else { return false }
+        let userId = String(running.attributes.sessionID.split(separator: "|").first ?? "")
+        guard !userId.isEmpty, let draft = ActiveWorkout.restore(userId: userId),
+              Self.sessionID(draft) == running.attributes.sessionID else { return false }
+        let workout = ActiveWorkout(draft: draft)
+        switch command {
+        case .completeSet:
+            outer: for ex in workout.exercises {
+                if let i = (workout.draft.logs[ex.name] ?? []).firstIndex(where: { !$0.done }) {
+                    workout.toggleDone(ex, set: i)
+                    break outer
+                }
+            }
+        case .restPlus: workout.adjustRest(by: 15)
+        case .skipRest: workout.skipRest()
+        }
+        workout.persistNow()
+        activity = running
+        lastState = nil
+        push(Self.state(for: workout), workout: workout)
+        return true
     }
 
     /// Al acabar el descanso la actividad pasa a «Siguiente serie» sin que la app tenga que despertar.

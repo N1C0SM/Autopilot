@@ -4,6 +4,13 @@ import SwiftUI
 struct AutopilotApp: App {
     @StateObject private var session = SessionModel()
 
+    init() {
+        #if os(iOS)
+        // Botones de la Live Activity con la pantalla del entreno cerrada (o la app sin abrir).
+        LiveActivityCommand.headlessHandler = { WorkoutActivityController.shared.handleHeadless($0) }
+        #endif
+    }
+
 
     #if os(iOS)
     private func handleLiveActivityCommand() {
