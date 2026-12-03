@@ -291,6 +291,8 @@ struct MyRoutinesSection: View {
     @State private var deleting: DayPlan?
     @State private var busy = false
     @State private var appliedKey: String? = nil
+    @State private var confirmApply: PendingApply?
+    private struct PendingApply { let rid: String; let name: String; let apply: (String) -> Void }
     /// El plan nuevo ya no pide la fila: el aviso de cómo fue (y la carga) se queda en su sitio.
     @State private var fill: Fill = .idle
     /// Miniaturas que se enseñan por rutina (en la fila de «Empezar»); el resto, «+N».
@@ -381,12 +383,26 @@ struct MyRoutinesSection: View {
         }
         .onAppear {
             if let uid = userId {
-                appliedKey = UserDefaults.standard.string(forKey: "applied_routine_\\(uid)")
+                appliedKey = CustomRoutines.applied(userId: uid)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .routineApplied)) { note in
             if let rid = note.object as? String { appliedKey = rid }
-            else if let uid = userId { appliedKey = UserDefaults.standard.string(forKey: "applied_routine_\\(uid)") }
+            else if let uid = userId { appliedKey = CustomRoutines.applied(userId: uid) }
+        }
+        // «Aplicar al plan» cambia tu semana: se confirma antes, diciendo qué pasa.
+        .confirmationDialog(
+            confirmApply.map { "¿Aplicar «\($0.name)»?" } ?? "",
+            isPresented: Binding(get: { confirmApply != nil }, set: { if !$0 { confirmApply = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button("Aplicar rutina") {
+                if let p = confirmApply { Haptics.success(); appliedKey = p.rid; p.apply(p.rid) }
+                confirmApply = nil
+            }
+            Button("Cancelar", role: .cancel) { confirmApply = nil }
+        } message: {
+            Text("Tu semana pasa a ser esta rutina: sus sesiones aparecen en Hoy desde ahora. Puedes completar los días libres con el autopiloto.")
         }
         .sheet(item: $deleting) { routine in
             // Borrar: hoja de confirmación, como «¿Descartar entrenamiento?».
@@ -520,8 +536,7 @@ struct MyRoutinesSection: View {
                     if let apply = onApply, let rid = first.flatMap({ $0.routine_id ?? CustomRoutines.routineKey($0) }) {
                         Button {
                             Haptics.selection()
-                            if let uid = userId { UserDefaults.standard.set(rid, forKey: "applied_routine_\(uid)") }
-                            apply(rid)
+                            confirmApply = PendingApply(rid: rid, name: name, apply: apply)
                         } label: { Label("Aplicar al plan", systemImage: "checkmark.circle") }
                     }
                     Divider()

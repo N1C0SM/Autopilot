@@ -67,8 +67,8 @@ export default function OnboardingChoice() {
             transition={{ duration: 0.4 }}
             className="mb-8"
           >
-            <p className="mb-2 type-footnote font-semibold text-primary">Paso 1 · Empezar</p>
-            <h1 className="type-title1 md:type-large-title">¿Cómo creamos tu plan?</h1>
+            <p className="mb-1 type-kicker text-muted-foreground">Paso 1 · Empezar</p>
+            <h1 className="type-large-title [font-size:44px] md:[font-size:56px]">¿Cómo creamos tu plan?</h1>
             <p className="mt-2 type-body text-muted-foreground">
               Las dos opciones terminan en tu rutina. Elige la que te resulte más cómoda.
             </p>
@@ -112,33 +112,22 @@ export default function OnboardingChoice() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.4, delay: 0.08 + i * 0.08 }}
                   whileTap={{ scale: 0.98 }}
-                  className={`group relative flex w-full flex-col overflow-hidden rounded-card bg-card text-left transition-[box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${active ? "shadow-[0_0_0_2px_hsl(var(--primary)/0.6)]" : ""}`}
+                  className={`group relative flex min-h-[220px] w-full flex-col justify-end overflow-hidden rounded-card bg-card text-left transition-[box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${active ? "shadow-[0_0_0_2px_hsl(var(--primary)/0.6)]" : ""}`}
                 >
-                  {/* Foto de marca, como las fichas de la landing y del onboarding. */}
-                  <div aria-hidden="true" className="relative h-36 w-full overflow-hidden">
+                  {/* Rediseño 12-2026: como la tarjeta de la sesión de Hoy (foto a sangre, antetítulo y titular condensado). */}
+                  <div aria-hidden="true" className="absolute inset-0">
                     <img src={o.photo} alt="" decoding="async" className="h-full w-full object-cover object-[50%_30%] transition-transform duration-500 group-hover:scale-[1.03]" />
-                    <span className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
-                    <span className="absolute bottom-3 left-5 flex h-10 w-10 items-center justify-center rounded-media bg-black/60 text-primary backdrop-blur"><Icon className="h-5 w-5" /></span>
+                    <span className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/10" />
                   </div>
-                  <div className="flex w-full items-start gap-3 p-5 pt-3">
+                  <div className="relative flex w-full items-end gap-3 p-5">
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="type-title3">{o.title}</h2>
-                        {o.badge && (
-                          <span className="rounded-chip bg-primary px-2 py-0.5 type-caption2 font-semibold text-primary-foreground">
-                            {o.badge}
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-1 type-subhead text-muted-foreground">{o.desc}</p>
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        <span className="rounded-chip bg-primary/15 px-2.5 py-0.5 type-footnote font-medium text-primary">{o.time}</span>
-                        {o.points.map((p) => (
-                          <span key={p} className="rounded-chip bg-secondary px-2.5 py-0.5 type-footnote text-muted-foreground">{p}</span>
-                        ))}
-                      </div>
+                      <p className="type-kicker text-primary">{o.badge ? `${o.badge} · ${o.time}` : o.time}</p>
+                      <h2 className="mt-1 font-figure text-[30px] font-extrabold uppercase leading-none text-white">{o.title}</h2>
+                      <p className="mt-2 type-subhead text-white/75">{o.desc}</p>
+                      <p className="mt-1.5 type-footnote text-white/50">{o.points.join(" · ")}</p>
                     </div>
-                    <ChevronRight className="mt-1 h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                    <Icon className="mb-1 h-5 w-5 shrink-0 text-white/60" aria-hidden="true" />
+                    <ChevronRight className="mb-1 h-5 w-5 shrink-0 text-white/60 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                   </div>
                 </motion.button>
               );

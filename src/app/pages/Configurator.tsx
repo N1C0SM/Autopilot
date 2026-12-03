@@ -76,7 +76,8 @@ type Option = { v: string | number; l: string; d?: string; icon?: LucideIcon };
 
 /** Círculo de selección del rediseño: anillo vacío o dorado con check. */
 const SelectMark = ({ on }: { on: boolean }) => (
-  <span aria-hidden="true" className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors", on ? "bg-primary text-primary-foreground" : "border-2 border-foreground/25")}>
+  // Rediseño 12-2026: el check cuadrado dorado de la app (radio 7), no un círculo.
+  <span aria-hidden="true" className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] transition-colors", on ? "bg-primary text-primary-foreground" : "border-[1.5px] border-foreground/25")}>
     {on ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : null}
   </span>
 );
@@ -88,12 +89,12 @@ const PhotoChoices = ({ header, options, value, onChange }: {
   useBrandPhotos(); // repinta las fotos de marca cuando llega su URL actual
   return (
   <section>
-    <h2 className="px-1 pb-2.5 type-headline">{header}</h2>
+    <h2 className="pb-3 type-kicker text-muted-foreground">{header}</h2>
     <div className="grid grid-cols-3 gap-2.5">
       {options.map((o) => {
         const on = o.v === value;
         return <button key={o.v} type="button" aria-pressed={on} onClick={() => { void hapticSelection(); onChange(o.v); }}
-          className={cn("relative flex aspect-[4/5] items-end overflow-hidden rounded-media bg-card p-3 text-left ring-2 transition-[transform,box-shadow] duration-200 ease-out active:scale-[0.97]", on ? "ring-primary" : "ring-border")}>
+          className={cn("relative flex aspect-[4/5] items-end overflow-hidden rounded-media bg-card p-3 text-left transition-[transform,box-shadow] duration-200 ease-out active:scale-[0.97]", on ? "ring-2 ring-primary" : "ring-0")}>
           <img src={o.photo} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[50%_35%]" />
           <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent" />
           <span className="relative type-headline text-white">{o.l}</span>
@@ -113,7 +114,7 @@ const Choices = ({ header, options, value, onChange, columns = false, stackOnMob
   iconTiles?: boolean;
 }) => (
   <section>
-    {header ? <h2 className="px-1 pb-2.5 type-headline">{header}</h2> : null}
+    {header ? <h2 className="pb-3 type-kicker text-muted-foreground">{header}</h2> : null}
     {/* Cada opción en su tarjeta: icono, texto y círculo de selección; la elegida con borde dorado. */}
     <div className={columns ? stackOnMobile ? "grid grid-cols-1 gap-2.5 sm:grid-cols-2" : "grid grid-cols-2 gap-2.5" : "space-y-2.5"}>
       {options.map((o) => {
@@ -123,8 +124,8 @@ const Choices = ({ header, options, value, onChange, columns = false, stackOnMob
           <button key={o.v} type="button" aria-pressed={on}
             onClick={() => { void hapticSelection(); onChange(o.v); }}
             className={cn(
-              "flex min-h-[56px] sm:min-h-[60px] w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-[transform,background-color,border-color] duration-150 active:scale-[0.985]",
-              on ? "border-primary bg-primary/[0.08]" : "border-border bg-card",
+              "flex min-h-[56px] sm:min-h-[60px] w-full items-center gap-3 rounded-chip border bg-card px-4 py-3 text-left transition-[transform,background-color,border-color] duration-150 active:scale-[0.985]",
+              on ? "border-primary" : "border-transparent",
             )}>
             {Icon ? iconTiles ? (
               <span aria-hidden="true" className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-chip", on ? "bg-primary/15 text-primary" : "bg-secondary text-muted-foreground")}>
@@ -149,15 +150,15 @@ const DayPicker = ({ header, isOn, onToggle, pressed }: {
   header: string; isOn: (v: number) => boolean; onToggle: (v: number) => void; pressed: boolean;
 }) => (
   <section>
-    <h2 className="type-group-header px-4 pb-2">{header}</h2>
+    <h2 className="pb-3 type-kicker text-muted-foreground">{header}</h2>
     <div className="grid grid-cols-7 gap-1">
       {DOW.map((d) => {
         const on = isOn(d.v);
         return (
           <button key={d.v} type="button" aria-label={d.l} aria-pressed={pressed ? on : undefined}
             onClick={() => { void hapticSelection(); onToggle(d.v); }}
-            className={cn("mx-auto flex aspect-square w-full min-w-[44px] max-w-[52px] items-center justify-center rounded-full type-headline transition-colors active:opacity-70",
-              on ? "bg-primary/15 text-primary" : "bg-card")}>
+            className={cn("mx-auto flex aspect-square w-full min-w-[44px] max-w-[52px] items-center justify-center rounded-chip border bg-card type-headline transition-colors active:opacity-70",
+              on ? "border-primary text-primary" : "border-transparent")}>
             {d.s}
           </button>
         );
@@ -168,7 +169,7 @@ const DayPicker = ({ header, isOn, onToggle, pressed }: {
 
 const Field = ({ header, children }: { header: string; children: React.ReactNode }) => (
   <section>
-    <h2 className="type-group-header px-4 pb-1.5">{header}</h2>
+    <h2 className="pb-3 type-kicker text-muted-foreground">{header}</h2>
     {children}
   </section>
 );
@@ -393,8 +394,8 @@ const Configurator = () => {
   return (
     <Screen title={`${step + 1} de ${titles.length}`} onBack={goBack} maxWidth="md" contentClassName="pt-2 sm:pt-4" footer={footer}>
       <PageHead title="Diseña tu plan · Autopilot" description="Configura tu plan de entrenamiento y nutrición en un minuto." path="/onboarding" />
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary" role="progressbar" aria-valuemin={1} aria-valuemax={titles.length} aria-valuenow={step + 1}>
-        <div className="h-full rounded-full bg-primary transition-[width] duration-300 ease-ios" style={{ width: `${((step + 1) / titles.length) * 100}%` }} />
+      <div className="h-[2px] w-full overflow-hidden bg-border" role="progressbar" aria-valuemin={1} aria-valuemax={titles.length} aria-valuenow={step + 1}>
+        <div className="h-full bg-primary transition-[width] duration-300 ease-ios" style={{ width: `${((step + 1) / titles.length) * 100}%` }} />
       </div>
       {restoredDraft ? (
         <div className="mt-3 flex items-center justify-between gap-3 rounded-media bg-card px-4 py-2">
@@ -404,7 +405,8 @@ const Configurator = () => {
           </Button>
         </div>
       ) : null}
-      <h1 className="mt-6 sm:mt-8 type-title1 sm:text-[34px] sm:leading-[40px]">{titles[step]}</h1>
+      <p className="mt-6 sm:mt-8 type-kicker text-muted-foreground">Paso {step + 1} de {titles.length}</p>
+      <h1 className="mt-1 type-large-title [font-size:42px] sm:[font-size:52px]">{titles[step]}</h1>
       <p className="mt-2 type-subhead sm:text-[17px] sm:leading-[24px] text-muted-foreground">{leads[step]}</p>
 
       <div className="mt-8 space-y-8 pb-4">

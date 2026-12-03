@@ -112,50 +112,21 @@ struct HomeView: View {
         Task { await load() }
     }
 
-    /// Aplica una rutina (por clave) al plan: deja solo esa rutina (+ descansos) en el plan.
+    /// Aplica una rutina (por clave) al plan: tu semana pasa a ser esa rutina (`TrainingRepo.applyRoutine`).
     private func applyRoutine(_ key: String) async {
         guard let userId = session.userId else { return }
         let ownRoutines = session.userIdString.map { CustomRoutines.mine(userId: $0) } ?? []
         let routineDays = ownRoutines.filter { CustomRoutines.routineKey($0) == key }
-        guard !routineDays.isEmpty else { A11y.announce("Rutina no encontrada"); return }
-        A11y.announce("Aplicando \\(routineDays.count) días")
+        guard let first = routineDays.first else { A11y.announce("Rutina no encontrada"); return }
         Haptics.tap()
         do {
-            let current = snapshot?.scheduled ?? []
-            // Quitar las rutinas custom existentes y añadir las de la rutina seleccionada.
-            var plans = current.filter { $0.custom != true }
-            for rd in routineDays {
-                var day = rd.day
-                if plans.contains(where: { $0.day == day }) {
-                    if let free = CustomRoutines.nextFreeKey(plans) { day = free } else { continue }
-                }
-                var copy = rd
-                copy.day = day
-                copy.custom = true
-                copy.routine_id = rd.routine_id
-                plans.append(copy)
-            }
-            struct Row: Encodable { let user_id: UUID; let workouts_json: [DayPlan]; let updated_at: String }
-            try await Backend.client.from("training_plan")
-                .upsert(Row(user_id: userId, workouts_json: plans, updated_at: ISO8601DateFormatter().string(from: Date())), onConflict: "user_id")
-                .execute()
-            let withPhotos = await TrainingRepo.withImages(plans)
-            TrainingRepo.storePlanLocally(userId: userId, withPhotos)
-            // Actualizar el estado en memoria para que la UI cambie al instante.
-            model.days = withPhotos
-            var snap = makeSnapshot(firstName: snapshot?.firstName ?? "", calories: snapshot?.calories)
-            snap.macros = snapshot?.macros
-            snap.mealCount = snapshot?.mealCount ?? 0
-            todayState = snap
-            TodayCache.shared.save(snap, userId: userId)
-            appliedKey = key
-            if let uid = session.userIdString { UserDefaults.standard.set(key, forKey: "applied_routine_\\(uid)") }
+            model.days = try await TrainingRepo.applyRoutine(userId: userId, days: routineDays, routineId: first.routine_id ?? key, name: first.routine_name)
+            appliedKey = first.routine_id ?? key
             await load()
-            let firstSession = (model.days.first?.routine_name ?? model.days.first?.day ?? "sin sesiones")
-            A11y.announce("Rutina aplicada: \\(model.days.count) sesiones, primero \\(firstSession)")
+            A11y.announce("Rutina \(CustomRoutines.name(first)) aplicada: \(model.days.count) sesiones")
             Haptics.success()
         } catch {
-            A11y.announce("Error: \\(error.localizedDescription)")
+            A11y.announce("No se pudo aplicar la rutina. Comprueba la conexión e inténtalo de nuevo.")
             Haptics.error()
         }
     }
@@ -709,7 +680,7 @@ struct HomeView: View {
             .padding(.bottom, 40)
         }
         .screenBackground()
-        .onAppear { Task { await load(); if let uid = session.userIdString { appliedKey = UserDefaults.standard.string(forKey: "applied_routine_\\(uid)") } } }
+        .onAppear { Task { await load(); if let uid = session.userIdString { appliedKey = CustomRoutines.applied(userId: uid) } } }
         .refreshable { await load() }
         .task {
             #if DEBUG
@@ -721,7 +692,7 @@ struct HomeView: View {
             // Hoy: cuenta hasta la primera foto (Instruments) y precarga la sesión de hoy por detrás,
             // primero con lo guardado y, al llegar la red, con lo nuevo. Como `todayMedia` en la web.
             MediaTiming.begin("Hoy")
-            if let uid = session.userIdString { appliedKey = UserDefaults.standard.string(forKey: "applied_routine_\\(uid)") }
+            if let uid = session.userIdString { appliedKey = CustomRoutines.applied(userId: uid) }
             prefetchToday()
             await load()
             prefetchToday()

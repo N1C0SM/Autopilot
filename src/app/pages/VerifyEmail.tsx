@@ -239,11 +239,12 @@ const VerifyEmail = ({ initialCooldown = 60 }: { initialCooldown?: number } = {}
 
       <AuthHero
         mark={<AuthSymbol icon={MailCheck} />}
+        kickerText="Autopilot · Verificación"
         title="Introduce el código"
         description={
           <>
             Te hemos enviado un código de 8 dígitos a{" "}
-            <span className="break-all text-foreground">{context.email}</span>. Escríbelo aquí
+            <span className="whitespace-nowrap text-foreground">{context.email}</span>. Escríbelo aquí
             para activar tu cuenta.
           </>
         }
@@ -272,22 +273,22 @@ const VerifyEmail = ({ initialCooldown = 60 }: { initialCooldown?: number } = {}
             aria-label="Código de verificación"
             containerClassName="justify-center gap-2"
           >
-            <InputOTPGroup>
+            <InputOTPGroup className="gap-1.5">
               {[0, 1, 2, 3].map((index) => (
                 <InputOTPSlot
                   key={index}
                   index={index}
-                  className="h-12 w-8 sm:h-14 sm:w-10 type-headline"
+                  className="h-14 w-9 rounded-chip border-0 bg-card font-figure text-[26px] font-bold first:rounded-chip first:border-0 last:rounded-chip sm:w-10"
                 />
               ))}
             </InputOTPGroup>
             <span aria-hidden="true" className="text-muted-foreground">·</span>
-            <InputOTPGroup>
+            <InputOTPGroup className="gap-1.5">
               {[4, 5, 6, 7].map((index) => (
                 <InputOTPSlot
                   key={index}
                   index={index}
-                  className="h-12 w-8 sm:h-14 sm:w-10 type-headline"
+                  className="h-14 w-9 rounded-chip border-0 bg-card font-figure text-[26px] font-bold first:rounded-chip first:border-0 last:rounded-chip sm:w-10"
                 />
               ))}
             </InputOTPGroup>
@@ -295,7 +296,7 @@ const VerifyEmail = ({ initialCooldown = 60 }: { initialCooldown?: number } = {}
         </div>
 
         <div className="mt-4 text-center">
-          <Button type="button" variant="outline" size="sm" onClick={pasteCode} disabled={loading}>
+          <Button type="button" variant="plain" size="sm" className="h-11 text-primary" onClick={pasteCode} disabled={loading}>
             Pegar código
           </Button>
         </div>

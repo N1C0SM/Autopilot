@@ -324,10 +324,36 @@ enum CustomRoutines {
     // Las rutinas propias ya no ocupan slots del plan hasta que se aplican: se guardan en
     // UserDefaults por usuario, así no hay límite de 7.
 
-    private static func storageKey(_ userId: String) -> String { "user_routines_\\(userId)" }
+    // Antes la clave no se interpolaba («user_routines_\(userId)» literal) y todas las cuentas del
+    // dispositivo compartían biblioteca. Ahora es por usuario; la antigua se traslada una vez.
+    private static func storageKey(_ userId: String) -> String { "user_routines_\(userId)" }
+    private static let legacyStorageKey = "user_routines_\\(userId)"
+
+    /// Clave de la rutina aplicada (la que marca «En tu plan»), por usuario.
+    static func appliedKey(_ userId: String) -> String { "applied_routine_\(userId)" }
+    private static let legacyAppliedKey = "applied_routine_\\(uid)"
+
+    static func applied(userId: String) -> String? {
+        let d = UserDefaults.standard
+        if let v = d.string(forKey: appliedKey(userId)) { return v }
+        if let legacy = d.string(forKey: legacyAppliedKey) {
+            d.set(legacy, forKey: appliedKey(userId)); d.removeObject(forKey: legacyAppliedKey)
+            return legacy
+        }
+        return nil
+    }
+
+    static func setApplied(_ key: String, userId: String) {
+        UserDefaults.standard.set(key, forKey: appliedKey(userId))
+        NotificationCenter.default.post(name: .routineApplied, object: key)
+    }
 
     static func loadRoutines(userId: String) -> [DayPlan] {
-        guard let data = UserDefaults.standard.data(forKey: storageKey(userId)),
+        let d = UserDefaults.standard
+        if d.data(forKey: storageKey(userId)) == nil, let legacy = d.data(forKey: legacyStorageKey) {
+            d.set(legacy, forKey: storageKey(userId)); d.removeObject(forKey: legacyStorageKey)
+        }
+        guard let data = d.data(forKey: storageKey(userId)),
               let days = try? JSONDecoder().decode([DayPlan].self, from: data) else { return [] }
         return days
     }
@@ -1172,6 +1198,34 @@ enum TrainingRepo {
 
     /// Versión de lo guardado en este dispositivo para el usuario (cambia al terminar o editar).
     static func revision(userId: UUID) -> Int { TrainingCache.shared.revision(userId: userId) }
+
+    /// «Aplicar esta rutina»: tu semana pasa a ser esa rutina. Sus sesiones entran en el plan como
+    /// propias (`custom`, que generate-plan nunca toca), cada una en su día; si dos caen el mismo día,
+    /// la segunda va al siguiente libre. Se guarda en el servidor, en el dispositivo y queda marcada
+    /// como aplicada. Devuelve el plan nuevo (con fotos) para pintar al instante.
+    static func applyRoutine(userId: UUID, days routineDays: [DayPlan], routineId: String, name: String?) async throws -> [DayPlan] {
+        var plans: [DayPlan] = []
+        for rd in routineDays {
+            var copy = rd
+            if plans.contains(where: { $0.day == copy.day }) || !DayNames.all.contains(copy.day) {
+                guard let free = CustomRoutines.nextFreeKey(plans) else { continue }
+                copy.day = free
+            }
+            copy.custom = true
+            copy.routine_id = routineId
+            if (copy.routine_name ?? "").trimmingCharacters(in: .whitespaces).isEmpty { copy.routine_name = name }
+            plans.append(copy)
+        }
+        guard !plans.isEmpty else { throw URLError(.cannotParseResponse) }
+        struct Row: Encodable { let user_id: UUID; let workouts_json: [DayPlan]; let updated_at: String }
+        try await Backend.client.from("training_plan")
+            .upsert(Row(user_id: userId, workouts_json: plans, updated_at: ISO8601DateFormatter().string(from: Date())), onConflict: "user_id")
+            .execute()
+        let withPhotos = await withImages(plans)
+        storePlanLocally(userId: userId, withPhotos)
+        CustomRoutines.setApplied(routineId, userId: userId.uuidString)
+        return withPhotos
+    }
 
     /// Rutina recién guardada desde la app: memoria y disco al día, sin esperar a la red.
     static func storePlanLocally(userId: UUID, _ plans: [DayPlan]) {

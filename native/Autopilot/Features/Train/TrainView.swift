@@ -353,35 +353,12 @@ struct TrainView: View {
         guard let userId = session.userId else { return }
         Haptics.tap()
         do {
-            let rid = UUID().uuidString
-            let current = model.days
-            // Eliminar rutinas custom existentes y añadir las del template.
-            var plans = current.filter { $0.custom != true }
-            for d in t.days {
-                var day = d.day
-                if plans.contains(where: { $0.day == day }) {
-                    if let free = CustomRoutines.nextFreeKey(plans) { day = free } else { continue }
-                }
-                var copy = d
-                copy.day = day
-                copy.custom = true
-                copy.routine_id = rid
-                copy.routine_name = copy.routine_name ?? t.name
-                plans.append(copy)
-            }
-            struct Row: Encodable { let user_id: UUID; let workouts_json: [DayPlan]; let updated_at: String }
-            try await Backend.client.from("training_plan")
-                .upsert(Row(user_id: userId, workouts_json: plans, updated_at: ISO8601DateFormatter().string(from: Date())), onConflict: "user_id")
-                .execute()
-            let withPhotos = await TrainingRepo.withImages(plans)
-            TrainingRepo.storePlanLocally(userId: userId, withPhotos)
+            model.days = try await TrainingRepo.applyRoutine(userId: userId, days: t.days, routineId: t.id.uuidString, name: t.name)
             await load()
-            if let uid = session.userIdString { UserDefaults.standard.set(rid, forKey: "applied_routine_\\(uid)") }
-            NotificationCenter.default.post(name: .routineApplied, object: rid)
-            A11y.announce("Rutina \\(t.name) aplicada: \\(plans.count) sesiones")
+            A11y.announce("Rutina \(t.name) aplicada: \(model.days.count) sesiones")
             Haptics.success()
         } catch {
-            A11y.announce("Error: \\(error.localizedDescription)")
+            A11y.announce("No se pudo aplicar la rutina. Comprueba la conexión e inténtalo de nuevo.")
             Haptics.error()
         }
     }
@@ -391,18 +368,23 @@ struct TrainView: View {
         trainingDays = await TrainingRepo.trainingFrequency(userId: userId)
     }
 
-    /// Aplica una rutina (por `routine_id`) al plan: copia sus días al plan activo (añadiendo los que
-    /// falten con claves libres) y persiste. Así «Aplicar al plan» hace algo real, no solo anuncia.
+    /// «Aplicar al plan»: tu semana pasa a ser esta rutina (antes solo la marcaba, sin tocar el plan).
     private func applyRoutine(_ rid: String) async {
-        // Aplicar = marcar esta rutina como la activa (no modifica el plan: las rutinas siguen siendo
-        // una biblioteca; el plan mantiene todas). El efecto visible es el badge "Predeterminada" y el
-        // selector de Inicio.
+        guard let userId = session.userId, let uid = session.userIdString else { return }
+        let days = CustomRoutines.mine(userId: uid).filter { ($0.routine_id ?? CustomRoutines.routineKey($0)) == rid }
+        guard let first = days.first else { A11y.announce("Rutina no encontrada"); return }
         Haptics.tap()
-        if let uid = session.userIdString { UserDefaults.standard.set(rid, forKey: "applied_routine_\(uid)") }
-        NotificationCenter.default.post(name: .routineApplied, object: rid)
-        A11y.announce("Rutina aplicada")
-        Haptics.success()
+        do {
+            model.days = try await TrainingRepo.applyRoutine(userId: userId, days: days, routineId: rid, name: first.routine_name)
+            await load()
+            A11y.announce("Rutina \(CustomRoutines.name(first)) aplicada: \(model.days.count) sesiones")
+            Haptics.success()
+        } catch {
+            A11y.announce("No se pudo aplicar la rutina. Comprueba la conexión e inténtalo de nuevo.")
+            Haptics.error()
+        }
     }
+
     /// «Completar con el autopiloto» (web `Dashboard.tsx`, `generatePlanGuarded`): generate-plan prepara
     /// las sesiones que faltan alrededor de tus rutinas (nunca las toca) y el plan se vuelve a leer.
     /// Devuelve cuántas rutinas respetó, o nil si no se pudo.
