@@ -31,13 +31,17 @@ export default function ScanResultView({ result, photo, objectivePhoto, objectiv
   const similarity = typeof result.similarity === "number" && result.similarity > 0 ? Math.round(result.similarity) : null;
   return (
     <div className="flex flex-col gap-[18px]">
-      <ScanHero result={result} photo={photo} />
-
-      <div className="grid grid-cols-3 gap-3">
-        <ScoreTile label="Atractivo" value={result.attractiveness} />
-        <ScoreTile label="Potencial" value={result.potential} accent />
-        <ScoreTile label="Estilo" value={result.style} />
-      </div>
+      {/* Con objetivo, el resultado empieza en la comparativa: sin la portada ni las tres notas. */}
+      {!objectivePhoto && (
+        <>
+          <ScanHero result={result} photo={photo} />
+          <div className="grid grid-cols-3 gap-3">
+            <ScoreTile label="Atractivo" value={result.attractiveness} />
+            <ScoreTile label="Potencial" value={result.potential} accent />
+            <ScoreTile label="Estilo" value={result.style} />
+          </div>
+        </>
+      )}
 
       {objectivePhoto && (
         // Tú frente a tu objetivo, como «Comparar modelos» de Apple (y `versus` en la app): las dos fotos
@@ -59,8 +63,10 @@ export default function ScanResultView({ result, photo, objectivePhoto, objectiv
               </div>
             ))}
           </dl>
-          {!result.objective_metrics && result.basic && (
-            <p className="type-footnote text-muted-foreground">La comparativa completa, medida a medida, es de Plus.</p>
+          {compareRows(result).length === 0 && (
+            <p className="type-footnote text-muted-foreground">
+              {result.basic ? "La comparativa medida a medida es de Plus." : "La comparativa medida a medida sale con el análisis por foto."}
+            </p>
           )}
           {result.bottleneck?.trim() && (
             <p className="type-subhead">Lo que más te separa de {objectiveName || "tu objetivo"}: {result.bottleneck.trim().charAt(0).toLowerCase() + result.bottleneck.trim().slice(1)}</p>
@@ -380,14 +386,15 @@ function VersusTile({ label, caption, src, gold = false }: { label: string; capt
   );
 }
 
-/** Las filas con dato en algún lado: físico, % graso, proporciones y cada grupo muscular (como la app). */
+/** Las filas con dato en los dos lados: físico, % graso, proporciones y cada grupo muscular (como la app). */
 function compareRows(r: ScanResultData): { label: string; mine: string; theirs: string }[] {
   const o = r.objective_metrics ?? null;
   const dec = (v: number | null | undefined, digits = 1) => (typeof v === "number" ? formatDecimal(v, digits) : null);
   const pct = (v: number | null | undefined) => (typeof v === "number" ? `${Math.round(v)} %` : null);
   const rows: { label: string; mine: string; theirs: string }[] = [];
   const add = (label: string, a: string | null, b: string | null) => {
-    if (a !== null || b !== null) rows.push({ label, mine: a ?? "—", theirs: b ?? "—" });
+    // Solo filas con las dos cifras: una columna vacía frente a la otra no compara nada.
+    if (a !== null && b !== null) rows.push({ label, mine: a, theirs: b });
   };
   add("Físico", dec(r.physique), dec(o?.physique));
   add("Grasa corporal", pct(r.body_composition?.body_fat_pct), pct(o?.body_fat_pct));

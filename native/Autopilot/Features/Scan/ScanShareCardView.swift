@@ -29,7 +29,7 @@ struct ScanShareCardView: View {
                 ShareStoryLine(text: "Similitud", y: ShareStory.heroLabel, size: 32 / ShareStory.scale, weight: .semibold, color: ShareStory.secondary)
                 ShareStoryFigure(value: "\(similarity)", unit: "%", baseline: ShareStory.hero, size: ShareStory.heroSize)
             } else {
-                ShareStoryLine(text: ScanFormat.shareHero, y: ShareStory.heroLabel, size: 32 / ShareStory.scale, weight: .semibold, color: ShareStory.secondary)
+                ShareStoryLine(text: comparing ? "Tu físico" : ScanFormat.shareHero, y: ShareStory.heroLabel, size: 32 / ShareStory.scale, weight: .semibold, color: ShareStory.secondary)
                 ShareStoryFigure(value: ScanFormat.score(result.physique), unit: result.physique != nil ? "/10" : "",
                                  baseline: ShareStory.hero, size: ShareStory.heroSize)
             }

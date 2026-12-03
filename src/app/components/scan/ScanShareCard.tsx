@@ -93,7 +93,7 @@ export function drawScanStory(ctx: CanvasRenderingContext2D, r: ScanResultData, 
     centerText(ctx, "Similitud", STORY.heroLabel, 600, 32, 26, INK_TEXT.secondary);
     drawHeroFigure(ctx, String(similarity), "%", STORY.hero, STORY.heroSize);
   } else {
-    centerText(ctx, SCAN_SHARE_COPY.hero, STORY.heroLabel, 600, 32, 26, INK_TEXT.secondary);
+    centerText(ctx, comparing ? "Tu físico" : SCAN_SHARE_COPY.hero, STORY.heroLabel, 600, 32, 26, INK_TEXT.secondary);
     drawHeroFigure(ctx, scoreText(r.physique), typeof r.physique === "number" ? "/10" : "", STORY.hero, STORY.heroSize);
   }
   drawImprovements(ctx, r);

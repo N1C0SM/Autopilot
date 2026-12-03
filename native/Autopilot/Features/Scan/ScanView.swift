@@ -998,13 +998,17 @@ struct ScanResultView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            hero
-            HStack(spacing: 12) {
-                ScoreTile(label: "Atractivo", value: result.attractiveness)
-                ScoreTile(label: "Potencial", value: result.potential, accent: true)
-                ScoreTile(label: "Estilo", value: result.style)
+            // Con objetivo, el resultado empieza en la comparativa: sin la portada ni las tres notas.
+            if hasObjective {
+                versus
+            } else {
+                hero
+                HStack(spacing: 12) {
+                    ScoreTile(label: "Atractivo", value: result.attractiveness)
+                    ScoreTile(label: "Potencial", value: result.potential, accent: true)
+                    ScoreTile(label: "Estilo", value: result.style)
+                }
             }
-            if hasObjective { versus }
             if let months = ScanFormat.objectiveMonths(result) { objectiveCard(months) }
             if let s = result.summary?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty {
                 Text(s).font(.apBody).foregroundStyle(Palette.foreground.opacity(0.85))
@@ -1157,8 +1161,10 @@ struct ScanResultView: View {
                     .accessibilityLabel("\(row.label): tú \(row.mine), \(name) \(row.theirs)")
                 }
             }
-            if result.objective_metrics == nil && result.basic == true {
-                Text("La comparativa completa, medida a medida, es de Plus.").font(.apFootnote).foregroundStyle(Palette.muted)
+            if rows.isEmpty {
+                Text(result.basic == true ? "La comparativa medida a medida es de Plus."
+                     : "La comparativa medida a medida sale con el análisis por foto.")
+                    .font(.apFootnote).foregroundStyle(Palette.muted)
             }
             if let b = result.bottleneck?.trimmingCharacters(in: .whitespacesAndNewlines), !b.isEmpty {
                 Text("Lo que más te separa de \(name): \(b.prefix(1).lowercased() + b.dropFirst())")
@@ -1171,15 +1177,16 @@ struct ScanResultView: View {
 
     private struct CompareRow { let label: String; let mine: String; let theirs: String }
 
-    /// Las filas con dato en algún lado: físico, % graso, proporciones y cada grupo muscular.
+    /// Las filas con dato en los dos lados: físico, % graso, proporciones y cada grupo muscular.
     private var compareRows: [CompareRow] {
         let o = result.objective_metrics
         func dec(_ v: Double?, _ digits: Int = 1) -> String? {
             v.map { String(format: "%.\(digits)f", $0).replacingOccurrences(of: ".", with: ",") }
         }
         var rows: [CompareRow] = []
+        // Solo filas con las dos cifras: una columna vacía frente a la otra no compara nada.
         func add(_ label: String, _ a: String?, _ b: String?) {
-            if a != nil || b != nil { rows.append(CompareRow(label: label, mine: a ?? "—", theirs: b ?? "—")) }
+            if let a, let b { rows.append(CompareRow(label: label, mine: a, theirs: b)) }
         }
         add("Físico", dec(result.physique), dec(o?.physique))
         add("Grasa corporal", result.body_composition?.body_fat_pct.map { "\(Int($0.rounded())) %" }, o?.body_fat_pct.map { "\(Int($0.rounded())) %" })
