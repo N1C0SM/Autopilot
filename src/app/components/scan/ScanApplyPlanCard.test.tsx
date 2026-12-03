@@ -89,10 +89,16 @@ describe("ScanApplyPlanCard", () => {
     expect(screen.getByText("Incluido en Plus.")).toBeTruthy();
   });
 
-  it("con Plus y sin cambios nuevos no ofrece aplicar", () => {
+  it("con Plus siempre ofrece aplicar: rutina y nutrición se rehacen con el scan", () => {
     render(<ScanApplyPlanCard canApply hasChanges={false} onApply={vi.fn()} onUpgrade={vi.fn()} />);
 
-    expect(screen.queryByRole("button", { name: /Aplicar a mi plan/ })).toBeNull();
-    expect(screen.getByText("Este scan no propone cambios nuevos en tu plan.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Aplicar a mi plan/ })).toBeTruthy();
+  });
+
+  it("con físico objetivo, el plan es el camino hacia él", () => {
+    render(<ScanApplyPlanCard canApply hasChanges onApply={vi.fn()} onUpgrade={vi.fn()} objectiveName="David Laid" />);
+
+    expect(screen.getByText("Tu plan para llegar a David Laid")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Aplicar el plan/ })).toBeTruthy();
   });
 });

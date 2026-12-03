@@ -55,7 +55,8 @@ struct ScanView: View {
         VStack(alignment: .leading, spacing: 18) {
             if let result {
                 ScanResultView(result: result, photo: front ?? back, objectiveImage: objectiveImage,
-                               objectiveURL: objectiveURL) { reset() }
+                               objectiveURL: objectiveURL,
+                               objectiveName: objectiveImage != nil && presetId == nil ? "Tu objetivo" : presets.first { $0.id == presetId }?.name) { reset() }
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                 // El análisis se muestra aunque el guardado haya fallado, pero se dice.
                 if let warning {
@@ -982,6 +983,8 @@ struct ScanResultView: View {
     var photo: PlatformImage? = nil
     var objectiveImage: PlatformImage? = nil
     var objectiveURL: URL? = nil
+    /// «David Laid» o «Tu objetivo»: el físico con el que te comparas.
+    var objectiveName: String? = nil
     var onAgain: () -> Void
     @State private var shareImage: Image?
     @State private var shareCardFailed = false
@@ -994,6 +997,7 @@ struct ScanResultView: View {
                 ScoreTile(label: "Potencial", value: result.potential, accent: true)
                 ScoreTile(label: "Estilo", value: result.style)
             }
+            if hasObjective { versus }
             if let months = ScanFormat.objectiveMonths(result) { objectiveCard(months) }
             if let s = result.summary?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty {
                 Text(s).font(.apBody).foregroundStyle(Palette.foreground.opacity(0.85))
@@ -1006,7 +1010,7 @@ struct ScanResultView: View {
             }
             improvementsSection
             if hasDetail { detail }
-            if result.basic == true { plusCard } else { ScanApplyCard(result: result) }
+            if result.basic == true { plusCard } else { ScanApplyCard(result: result, objectiveName: hasObjective ? (objectiveName ?? "Tu objetivo") : nil) }
             shareButton
             Button("Hacer otro scan") { Haptics.tap(); onAgain() }.buttonStyle(.pillSecondary)
         }
@@ -1101,6 +1105,51 @@ struct ScanResultView: View {
     }
 
     // MARK: - Objetivo
+
+    private var hasObjective: Bool { objectiveImage != nil || objectiveURL != nil }
+
+    /// Tú frente a tu objetivo: las dos fotos lado a lado, con sus nombres y la similitud.
+    private var versus: some View {
+        let name = (objectiveName ?? "Tu objetivo")
+        let similarity = result.similarity.flatMap { $0 > 0 ? Int($0.rounded()) : nil }
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("Comparativa").sectionKicker()
+            HStack(alignment: .top, spacing: 10) {
+                versusTile(label: "Tú", caption: ScanFormat.score(result.physique) + "/10") {
+                    if let photo { Image(platformImage: photo).resizable().scaledToFill() } else { Palette.secondary }
+                }
+                versusTile(label: name, caption: similarity.map { "\($0) % similitud" } ?? "Objetivo", gold: true) {
+                    if let objectiveImage { Image(platformImage: objectiveImage).resizable().scaledToFill() }
+                    else if let objectiveURL { CachedAsyncImage(url: objectiveURL, maxSide: 600) { $0.resizable().scaledToFill() } placeholder: { Palette.secondary } }
+                    else { Palette.secondary }
+                }
+            }
+            if let b = result.bottleneck?.trimmingCharacters(in: .whitespacesAndNewlines), !b.isEmpty {
+                Text("Lo que más te separa de \(name): \(b.prefix(1).lowercased() + b.dropFirst())")
+                    .font(.apSubhead).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.vertical, 18)
+        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+    }
+
+    private func versusTile<Media: View>(label: String, caption: String, gold: Bool = false, @ViewBuilder media: () -> Media) -> some View {
+        Color.clear.aspectRatio(3 / 4, contentMode: .fit)
+            .overlay { media() }
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(label.uppercased()).font(.figure(size: 22)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(caption).font(.apFootnote.weight(.semibold).monospacedDigit()).foregroundStyle(gold ? Palette.gold : .white.opacity(0.8))
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .top, endPoint: .bottom))
+            }
+            .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(label), \(caption)")
+    }
 
     private func objectiveCard(_ months: (withPlan: Int, withoutPlan: Int?)) -> some View {
         let similarity = result.similarity.flatMap { $0 > 0 ? Int($0.rounded()) : nil }
@@ -1649,6 +1698,8 @@ struct RemoteThumb<Placeholder: View>: View {
 /// rutina propia no se pierde: se guarda en «Mis rutinas» antes de cambiar la semana.
 struct ScanApplyCard: View {
     let result: ScanResult
+    /// Con un físico objetivo, el plan se presenta como el camino hacia él.
+    var objectiveName: String? = nil
     @EnvironmentObject private var session: SessionModel
     @State private var state: Phase = .idle
     enum Phase: Equatable { case idle, running, done(String), failed(String) }
@@ -1658,7 +1709,9 @@ struct ScanApplyCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Tu plan").sectionKicker()
-            Text("APLICAR EL SCAN").font(.figure(size: 30, relativeTo: .title2)).accessibilityAddTraits(.isHeader)
+            Text(objectiveName.map { "TU PLAN PARA LLEGAR A \($0.uppercased())" } ?? "APLICAR EL SCAN")
+                .font(.figure(size: 30, relativeTo: .title2)).fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
             ForEach(summaryLines, id: \.self) { line in
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Rectangle().fill(Palette.gold).frame(width: 10, height: 2).offset(y: -4)
@@ -1675,7 +1728,7 @@ struct ScanApplyCard: View {
             Button {
                 Haptics.tap(); Task { await apply() }
             } label: {
-                if state == .running { BrandLoader(color: Palette.onGold) } else { Text("Aplicar a mi plan") }
+                if state == .running { BrandLoader(color: Palette.onGold) } else { Text(objectiveName == nil ? "Aplicar a mi plan" : "Aplicar el plan") }
             }
             .buttonStyle(.pill)
             .disabled(state == .running)

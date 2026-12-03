@@ -1457,6 +1457,7 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
                   result={result}
                   photo={currentImg ?? backImg}
                   objectivePhoto={objectiveImg}
+                  objectiveName={objectiveImg ? (goalPresets.find((p) => p.id === selectedPresetId)?.name ?? "Tu objetivo") : null}
                   onUpgrade={plans.plus ? () => navigate(user ? "/planes" : signupWithPlan) : undefined}
                 />
                 <ScanShareButton result={result} variant="secondary" />
@@ -1477,6 +1478,7 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
                       canUpgrade={plans.plus}
                       plusName={plans.plusName}
                       onApply={() => applyScanToPlan(result)}
+                      objectiveName={objectiveImg ? (goalPresets.find((p) => p.id === selectedPresetId)?.name ?? "Tu objetivo") : null}
                       onUpgrade={() => navigate("/planes")}
                     />
                   )}

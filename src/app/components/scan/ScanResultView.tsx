@@ -16,12 +16,14 @@ import ScanPlusCard from "./ScanPlusCard";
  * resumen, «Qué mejorar», la lectura estimada por IA (Plus) y lo que desbloquea Plus.
  * Lo usan Progreso → Scan y el scan público; cada pantalla pone debajo sus acciones.
  */
-export default function ScanResultView({ result, photo, objectivePhoto, onUpgrade }: {
+export default function ScanResultView({ result, photo, objectivePhoto, objectiveName, onUpgrade }: {
   result: ScanResultData;
   /** La foto del propio scan (delante o, si no hay, espalda). */
   photo?: string | null;
   /** La foto del físico objetivo, si se eligió. */
   objectivePhoto?: string | null;
+  /** «David Laid» o «Tu objetivo»: el físico con el que te comparas. */
+  objectiveName?: string | null;
   /** Web pública: «Ver mi scan completo con Plus» en el scan básico. */
   onUpgrade?: () => void;
 }) {
@@ -36,6 +38,20 @@ export default function ScanResultView({ result, photo, objectivePhoto, onUpgrad
         <ScoreTile label="Potencial" value={result.potential} accent />
         <ScoreTile label="Estilo" value={result.style} />
       </div>
+
+      {objectivePhoto && (
+        // Tú frente a tu objetivo, como `versus` en la app: las dos fotos lado a lado y lo que más os separa.
+        <section aria-label="Comparativa" className="flex flex-col gap-3">
+          <p className="type-kicker text-muted-foreground">Comparativa</p>
+          <div className="grid grid-cols-2 gap-2.5">
+            <VersusTile label="Tú" caption={`${scoreText(result.physique)}/10`} src={photo ?? null} />
+            <VersusTile label={objectiveName || "Tu objetivo"} caption={similarity !== null ? `${similarity} % similitud` : "Objetivo"} src={objectivePhoto} gold />
+          </div>
+          {result.bottleneck?.trim() && (
+            <p className="type-subhead">Lo que más te separa de {objectiveName || "tu objetivo"}: {result.bottleneck.trim().charAt(0).toLowerCase() + result.bottleneck.trim().slice(1)}</p>
+          )}
+        </section>
+      )}
 
       {months && (
         <section aria-label="Tu físico objetivo" className="flex flex-col gap-4 rounded-card bg-card p-[18px]">
@@ -334,5 +350,17 @@ function ScanDetail({ result }: { result: ScanResultData }) {
         </Block>
       )}
     </section>
+  );
+}
+
+function VersusTile({ label, caption, src, gold = false }: { label: string; caption: string; src: string | null; gold?: boolean }) {
+  return (
+    <figure className="relative aspect-[3/4] overflow-hidden rounded-card bg-secondary" aria-label={`${label}, ${caption}`}>
+      {src && <img src={src} alt="" decoding="async" className="h-full w-full object-cover" />}
+      <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-b from-transparent to-black/75 p-3">
+        <span className="block truncate type-figure text-[22px] uppercase text-white">{label}</span>
+        <span className={cn("block type-footnote font-semibold tabular-nums", gold ? "text-primary" : "text-white/80")}>{caption}</span>
+      </figcaption>
+    </figure>
   );
 }

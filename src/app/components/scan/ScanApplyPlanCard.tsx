@@ -48,7 +48,10 @@ export default function ScanApplyPlanCard({
   plusName = "Plus",
   onApply,
   onUpgrade,
+  objectiveName,
 }: {
+  /** Con un físico objetivo, el plan se presenta como el camino hacia él. */
+  objectiveName?: string | null;
   protocol?: ScanProtocolInput | null;
   /** Grupos atrasados que el scan priorizaría en la rutina. */
   priorities?: string[];
@@ -101,13 +104,11 @@ export default function ScanApplyPlanCard({
       <header className="flex items-start gap-3">
         <IconTile icon={Sparkles} />
         <div className="min-w-0 flex-1">
-          <h3 id="scan-apply-title" className="type-headline">Aplicar el scan a mi plan</h3>
+          <h3 id="scan-apply-title" className="type-headline">{objectiveName ? `Tu plan para llegar a ${objectiveName}` : "Aplicar el scan a mi plan"}</h3>
           <p className="mt-0.5 type-footnote text-muted-foreground">
             {!canApply
               ? "Lleva a tu plan la rutina y la nutrición que recomienda este scan."
-              : hasChanges
-                ? "Esto es lo que cambia en tu plan con este scan."
-                : "Este scan no propone cambios nuevos en tu plan."}
+              : "Rutina y nutrición nuevas con lo que ha visto el scan, en un solo paso."}
           </p>
         </div>
         {!canApply && (
@@ -140,7 +141,7 @@ export default function ScanApplyPlanCard({
         ) : (
           <p className="mt-4 type-footnote font-semibold text-primary">Incluido en {plusName}.</p>
         )
-      ) : hasChanges ? (
+      ) : (
         <Button
           variant="tinted"
           size="lg"
@@ -148,9 +149,9 @@ export default function ScanApplyPlanCard({
           onClick={onApply}
         >
           <Sparkles className="size-4" aria-hidden="true" />
-          Aplicar a mi plan
+          {objectiveName ? "Aplicar el plan" : "Aplicar a mi plan"}
         </Button>
-      ) : null}
+      )}
     </section>
   );
 }
