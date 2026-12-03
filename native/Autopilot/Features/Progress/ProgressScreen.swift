@@ -1058,7 +1058,7 @@ final class ProgressModel: ObservableObject {
         }
         persist(userId)
         // Las miniaturas de la primera pantalla de la rejilla ya quedan en memoria.
-        prefetchPhotoThumbnails(built.photos)
+        prefetchPhotoThumbnails(built.photos, first: [built.comparison.last, built.comparison.first].compactMap { $0 })
     }
 
     /// Precarga de «Físico» en segundo plano (no bloquea ni dispara cargas al cambiar de pestaña).
@@ -1068,11 +1068,16 @@ final class ProgressModel: ObservableObject {
     }
 
     /// Miniaturas de las fotos que caben en la primera pantalla (rejilla de 3 columnas).
-    private func prefetchPhotoThumbnails(_ photos: [Photo]) {
-        let urls = photos.prefix(9).compactMap(\.url)
+    /// Antes y Ahora van primero (la foto más antigua no está entre las primeras de la rejilla, y
+    /// antes salía gris unos segundos); todas se piden a la vez, no una detrás de otra.
+    private func prefetchPhotoThumbnails(_ photos: [Photo], first: [Photo] = []) {
+        var seen = Set<URL>()
+        let urls = (first + Array(photos.prefix(9))).compactMap(\.url).filter { seen.insert($0).inserted }
         guard !urls.isEmpty else { return }
         Task {
-            for url in urls { _ = await ThumbnailCache.shared.load(url, maxSide: photoThumbSide) }
+            await withTaskGroup(of: Void.self) { group in
+                for url in urls { group.addTask { _ = await ThumbnailCache.shared.load(url, maxSide: photoThumbSide) } }
+            }
         }
     }
 

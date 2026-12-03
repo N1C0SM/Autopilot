@@ -213,7 +213,7 @@ struct NutritionView: View {
     @ViewBuilder private var content: some View {
         let p = macros?.protein ?? 0, c = macros?.carbs ?? 0, f = macros?.fats ?? 0
         let energy = p * 4 + c * 4 + f * 9
-        let kcal = (macros?.calories ?? 0) > 0 ? macros!.calories! : energy.rounded()
+        let kcal = NutritionMath.kcal(calories: macros?.calories, energy: energy)
         let hasMeals = !meals.isEmpty
         let showTargets = macros != nil && kcal > 0
         if !hasMeals && kcal <= 0 {
@@ -793,7 +793,7 @@ struct NutritionView: View {
     private var perMeal: [MealMacros] {
         guard !meals.isEmpty, let m = macros else { return [] }
         let p = m.protein ?? 0, c = m.carbs ?? 0, f = m.fats ?? 0
-        let kcal = (m.calories ?? 0) > 0 ? m.calories! : (p * 4 + c * 4 + f * 9).rounded()
+        let kcal = NutritionMath.kcal(calories: m.calories, energy: p * 4 + c * 4 + f * 9)
         guard kcal > 0 else { return [] }
         return Self.mealMacros(meals, kcal: kcal, protein: p, carbs: c, fats: f)
     }
@@ -1191,4 +1191,16 @@ struct TrainerClientsView: View {
 
 struct TrainerProfileView: View {
     var body: some View { AccountView() }
+}
+
+
+/// Kcal del día: las guardadas, salvo que no cuadren con los macros (más de un 10 % de diferencia);
+/// entonces mandan los macros, para que Inicio, Nutrición y el anillo digan siempre la misma cifra.
+enum NutritionMath {
+    static func kcal(calories: Double?, energy: Double) -> Double {
+        let stored = calories ?? 0
+        guard energy > 0 else { return stored }
+        guard stored > 0, abs(stored - energy) <= energy * 0.1 else { return energy.rounded() }
+        return stored
+    }
 }

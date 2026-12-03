@@ -345,7 +345,8 @@ struct SegmentedPill: View {
             }
         }
         .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: selection)
-        .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
+        // El filo va detrás: encima tapaba la raya dorada de la opción elegida.
+        .background(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)

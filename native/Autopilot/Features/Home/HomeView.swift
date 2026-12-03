@@ -1050,7 +1050,7 @@ struct HomeView: View {
             if let e = await estimate { return (Int(e.kcal), MacroSum(p: e.p, c: e.c, f: e.f), 0) }
             return (snapshot?.calories, snapshot?.macros, snapshot?.mealCount ?? 0)
         }
-        let kcal = Int((m.calories ?? ((m.protein ?? 0) * 4 + (m.carbs ?? 0) * 4 + (m.fats ?? 0) * 9)).rounded())
+        let kcal = Int(NutritionMath.kcal(calories: m.calories, energy: (m.protein ?? 0) * 4 + (m.carbs ?? 0) * 4 + (m.fats ?? 0) * 9).rounded())
         let macros = m.protein.map { MacroSum(p: $0, c: m.carbs ?? 0, f: m.fats ?? 0) }
         return (kcal, macros, rows.first?.meals_json?.count ?? 0)
     }

@@ -965,8 +965,14 @@ struct AccountView: View {
             if let cached = CachedProfile.load(id) { apply(cached) }
         }
         struct P: Decodable { let name: String?; let avatar_url: String?; let name_public: Bool?; let avatar_public: Bool?; let subscription_tier: String?; let subscription_status: String?; let subscription_end: Date?; let payment_status: String?; let stripe_payment_id: String? }
-        if let p: P = try? await Backend.client.from("profiles").select("name, avatar_url, name_public, avatar_public, subscription_tier, subscription_status, subscription_end, payment_status, stripe_payment_id")
-            .eq("user_id", value: id).single().execute().value {
+        struct Avail: Decodable { let days: AnyJSON?; let hours: AnyJSON? }
+        struct O: Decodable { let age: Double?; let height: Double?; let weight: Double?; let goal: String?; let availability: Avail?; let sports: String?; let nutrition_preferences: String?; let allergies: String? }
+        // Perfil y cuestionario a la vez (antes, uno detrás de otro).
+        async let profileLoad: P? = try? await Backend.client.from("profiles").select("name, avatar_url, name_public, avatar_public, subscription_tier, subscription_status, subscription_end, payment_status, stripe_payment_id")
+            .eq("user_id", value: id).single().execute().value
+        async let onboardingLoad: O? = try? await Backend.client.from("onboarding").select("age, height, weight, goal, availability, sports, nutrition_preferences, allergies")
+            .eq("user_id", value: id).single().execute().value
+        if let p = await profileLoad {
             let fresh = CachedProfile(name: p.name ?? "", avatar: p.avatar_url, namePublic: p.name_public ?? false, avatarPublic: p.avatar_public ?? false,
                                       subTier: p.subscription_tier, subStatus: p.subscription_status ?? "inactive", subEnd: p.subscription_end,
                                       paymentPaid: p.payment_status == "paid", oneTimePurchase: !(p.stripe_payment_id ?? "").isEmpty)
@@ -975,10 +981,7 @@ struct AccountView: View {
             profileLoaded = true
         }
         isAdmin = session.role == .admin
-        struct Avail: Decodable { let days: AnyJSON?; let hours: AnyJSON? }
-        struct O: Decodable { let age: Double?; let height: Double?; let weight: Double?; let goal: String?; let availability: Avail?; let sports: String?; let nutrition_preferences: String?; let allergies: String? }
-        if let o: O = try? await Backend.client.from("onboarding").select("age, height, weight, goal, availability, sports, nutrition_preferences, allergies")
-            .eq("user_id", value: id).single().execute().value {
+        if let o = await onboardingLoad {
             age = o.age.map { String(Int($0)) } ?? ""
             height = o.height.map { NumberText.decimal($0, digits: 0) } ?? ""
             weight = o.weight.map { NumberText.decimal($0, digits: $0.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 1) } ?? ""

@@ -1,3 +1,4 @@
+import { dayKcal } from "@/shared/lib/dayKcal";
 import { claimMealsAutoGenerate, mealsDoneKey, readMealsDone } from "@/shared/lib/mealsDone";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/shared/integrations/supabase/client";
@@ -170,7 +171,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
   const p = Number(macros?.protein) || 0;
   const c = Number(macros?.carbs) || 0;
   const f = Number(macros?.fats) || 0;
-  const kcal = Number(macros?.calories) || Math.round(p * 4 + c * 4 + f * 9);
+  const kcal = dayKcal(macros?.calories, p, c, f);
   const targetError = macros ? nutritionMacroError(macros) : null;
 
   if (!meals.length && needsSetup && userId && !generating) {

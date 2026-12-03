@@ -1,3 +1,4 @@
+import { dayKcal } from "@/shared/lib/dayKcal";
 import { readMealsDone as readMealsDoneFor } from "@/shared/lib/mealsDone";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronRight, Clock, Dumbbell, Flame, Play } from "lucide-react";
@@ -300,7 +301,7 @@ const HomeOverview = ({
   // Cifras del día: objetivo de kcal y proteína (la barra = comidas marcadas hoy) y sesiones de la semana.
   const macroError = macros ? nutritionMacroError(macros) : null;
   const calorieTarget = macros && !macroError
-    ? Number(macros.calories) || Math.round(macros.protein * 4 + macros.carbs * 4 + macros.fats * 9)
+    ? dayKcal(macros.calories, macros.protein, macros.carbs, macros.fats)
     : null;
   const proteinTarget = macros && !macroError ? Math.round(macros.protein) : null;
   const doneMealCount = meals.filter((meal) => completedMeals.has(meal.name)).length;
