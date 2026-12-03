@@ -63,6 +63,8 @@ struct NotificationsBell: View {
     @EnvironmentObject private var session: SessionModel
     @State private var notices: [AppNotice] = []
     @State private var open = false
+    /// Los que estaban sin leer al abrir: se marcan en la hoja con el punto dorado.
+    @State private var fresh: Set<String> = []
 
     private var unread: Int { notices.filter { !$0.read }.count }
 
@@ -71,6 +73,7 @@ struct NotificationsBell: View {
             Haptics.tap()
             open = true
             let ids = notices.filter { !$0.read }.map(\.id)
+            fresh = Set(ids.map { "\($0)" })
             if !ids.isEmpty {
                 for index in notices.indices { notices[index].read = true }
                 Task { await NoticesRepo.markRead(ids) }
@@ -86,7 +89,7 @@ struct NotificationsBell: View {
                             .foregroundStyle(Palette.onGold)
                             .padding(.horizontal, 4)
                             .frame(minWidth: 16, minHeight: 16)
-                            .background(Palette.gold, in: Capsule())
+                            .background(Palette.gold, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
                             .padding(2)
                     }
                 }
@@ -97,7 +100,7 @@ struct NotificationsBell: View {
         .accessibilityLabel(unread > 0 ? "Notificaciones, \(unread) sin leer" : "Notificaciones")
         .task(id: session.userIdString) { await load() }
         .sheet(isPresented: $open) {
-            NoticesSheet(notices: notices)
+            NoticesSheet(notices: notices, fresh: fresh)
                 .presentationDetents([.medium, .large])
                 .presentationBackground(Palette.background)
                 #if os(macOS)
@@ -112,49 +115,59 @@ struct NotificationsBell: View {
     }
 }
 
-/// La hoja «Notificaciones»: una tarjeta con una fila por aviso (icono gris, título, texto y hace cuánto).
+/// La hoja «Notificaciones» (rediseño 12-2026): antetítulo y titular condensado, filas con hairline
+/// sin tarjeta, punto dorado en las nuevas y la hora como antetítulo pequeño.
 private struct NoticesSheet: View {
     let notices: [AppNotice]
+    var fresh: Set<String> = []
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack {
-                    Text("Notificaciones").font(.apTitle3).accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 20) {
+                HStack(alignment: .lastTextBaseline) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(fresh.isEmpty ? "Avisos" : "\(fresh.count) \(fresh.count == 1 ? "nueva" : "nuevas")").sectionKicker()
+                        Text("NOTIFICACIONES").font(.figure(size: 34, relativeTo: .title)).accessibilityAddTraits(.isHeader)
+                    }
                     Spacer()
                     #if os(macOS)
                     Button("Cerrar") { dismiss() }.buttonStyle(.plain).foregroundStyle(Palette.gold)
                     #endif
                 }
                 if notices.isEmpty {
-                    // El estado vacío común y en positivo, como `EmptyState` en la web.
                     EmptyStateView(symbol: "bell", title: "Todo al día",
                                    message: "Aquí verás los cambios en tu plan y los recordatorios.")
                         .padding(.vertical, 24)
                 } else {
                     VStack(spacing: 0) {
-                        ForEach(Array(notices.enumerated()), id: \.element.id) { index, notice in
-                            if index > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 52).accessibilityHidden(true) }
+                        ForEach(notices, id: \.id) { notice in
+                            let isNew = fresh.contains("\(notice.id)")
                             HStack(alignment: .top, spacing: 14) {
                                 Image(NoticesRepo.icon(notice.type)).renderingMode(.template).resizable()
-                                    .frame(width: 20, height: 20).foregroundStyle(Palette.muted)
+                                    .frame(width: 20, height: 20).foregroundStyle(isNew ? Palette.gold : Palette.muted)
                                     .frame(width: 24).padding(.top, 2).accessibilityHidden(true)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(notice.title).font(.apBody)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                        Text(notice.title).font(.apHeadline)
+                                            .frame(maxWidth: .infinity, alignment: .leading)
+                                        Text(NoticesRepo.ago(notice.created_at).uppercased())
+                                            .font(.apCaption.weight(.semibold)).tracking(1.2).monospacedDigit()
+                                            .foregroundStyle(isNew ? Palette.gold : Palette.muted).lineLimit(1).fixedSize()
+                                    }
                                     if let message = notice.message, !message.isEmpty {
                                         Text(message).font(.apSubhead).foregroundStyle(Palette.muted)
+                                            .fixedSize(horizontal: false, vertical: true)
                                     }
                                 }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                Text(NoticesRepo.ago(notice.created_at)).font(.apSubhead).monospacedDigit()
-                                    .foregroundStyle(Palette.muted).lineLimit(1).fixedSize()
                             }
-                            .padding(.horizontal, 16).padding(.vertical, 12)
+                            .padding(.vertical, 14)
+                            .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 0.5) }
                             .accessibilityElement(children: .combine)
+                            .accessibilityValue(isNew ? "Nueva" : "")
                         }
                     }
-                    .surface()
+                    .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 0.5) }
                 }
             }
             .padding(20)

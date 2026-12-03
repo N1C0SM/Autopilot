@@ -4,7 +4,6 @@ import { supabase } from "@/shared/integrations/supabase/client";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/shared/components/ui/sheet";
 import { Button } from "@/shared/components/ui/button";
 import { EmptyState } from "@/shared/components/ui/empty-state";
-import { ListGroup, ListRow } from "@/shared/components/ui/list";
 import { hapticTap } from "@/shared/lib/native";
 import { noticeAgo } from "@/shared/lib/noticeTime";
 import { skipAutoFocusOnTouch } from "@/app/components/user-core/skipAutoFocusOnTouch";
@@ -53,6 +52,8 @@ const NotificationsBell = ({ userId }: Props) => {
     return () => { supabase.removeChannel(channel); };
   }, [userId]);
 
+  const [fresh, setFresh] = useState<Set<string>>(new Set());
+
   const markAllRead = async () => {
     const unreadIds = notifications.filter((n) => !n.read).map((n) => n.id);
     if (unreadIds.length === 0) return;
@@ -66,6 +67,8 @@ const NotificationsBell = ({ userId }: Props) => {
   };
 
   const handleOpen = (isOpen: boolean) => {
+    // Las que estaban sin leer al abrir llevan el punto dorado en la hoja (como en la app).
+    if (isOpen) setFresh(new Set(notifications.filter((n) => !n.read).map((n) => n.id)));
     setOpen(isOpen);
     if (isOpen && unreadCount > 0) {
       markAllRead();
@@ -104,8 +107,9 @@ const NotificationsBell = ({ userId }: Props) => {
         </Button>
       </SheetTrigger>
       <SheetContent side="bottom" className="min-h-[50dvh] sm:mx-auto sm:max-w-md" onOpenAutoFocus={skipAutoFocusOnTouch}>
-        <SheetHeader>
-          <SheetTitle>Notificaciones</SheetTitle>
+        <SheetHeader className="text-left">
+          <p className="type-kicker text-muted-foreground">{fresh.size > 0 ? `${fresh.size} ${fresh.size === 1 ? "nueva" : "nuevas"}` : "Avisos"}</p>
+          <SheetTitle className="type-large-title [font-size:34px]">Notificaciones</SheetTitle>
           <SheetDescription className="sr-only">Tus avisos recientes</SheetDescription>
         </SheetHeader>
         {notifications.length === 0 ? (
@@ -117,17 +121,25 @@ const NotificationsBell = ({ userId }: Props) => {
             className="py-16"
           />
         ) : (
-          <ListGroup inset className="mt-4">
-            {notifications.map((n) => (
-              <ListRow
-                key={n.id}
-                icon={typeIcon(n.type)}
-                title={n.title}
-                subtitle={n.message}
-                value={<span className="whitespace-nowrap tabular-nums">{noticeAgo(n.created_at)}</span>}
-              />
-            ))}
-          </ListGroup>
+          // Rediseño 12-2026: filas con hairline sin tarjeta y la hora como antetítulo.
+          <ul className="mt-4 border-t border-border">
+            {notifications.map((n) => {
+              const isNew = fresh.has(n.id);
+              return (
+                <li key={n.id} className="flex items-start gap-3.5 border-b border-border py-3.5">
+                  <span aria-hidden="true" className={`mt-0.5 flex w-6 shrink-0 justify-center [&>svg]:h-5 [&>svg]:w-5 ${isNew ? "[&>svg]:text-primary" : ""}`}>{typeIcon(n.type)}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline gap-2">
+                      <p className="min-w-0 flex-1 type-headline">{n.title}</p>
+                      <span className={`shrink-0 whitespace-nowrap type-kicker tabular-nums ${isNew ? "text-primary" : "text-muted-foreground"}`}>{noticeAgo(n.created_at)}</span>
+                    </div>
+                    {n.message ? <p className="mt-1 type-subhead text-muted-foreground">{n.message}</p> : null}
+                  </div>
+                  {isNew ? <span className="sr-only">Nueva</span> : null}
+                </li>
+              );
+            })}
+          </ul>
         )}
       </SheetContent>
     </Sheet>
