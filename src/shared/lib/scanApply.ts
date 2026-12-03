@@ -1,4 +1,6 @@
+import type { DayPlan } from "@/shared/types/training";
 import { generatePlanGuarded } from "@/shared/lib/planShield";
+import { fetchLibrary, routineFromWeek, saveLibrary } from "@/shared/lib/routineLibrary";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import type { Tables, TablesUpdate } from "@/shared/integrations/supabase/types";
 import { getConsumerPlan, type BillingProfile } from "@/shared/lib/entitlements";
@@ -286,9 +288,29 @@ export async function applyScanPlan(
     }
   }
 
-  const guarded = await generatePlanGuarded(client as never, { user_id: userId, ...scanProtocolBody(r.protocol) }, { userId });
+  // La rutina propia se guarda en «Mis rutinas» y deja sitio a la del scan (rutina + nutrición).
+  const week = await client.from("training_plan").select("workouts_json").eq("user_id", userId).maybeSingle();
+  const days = (Array.isArray(week.data?.workouts_json) ? week.data.workouts_json : []) as unknown as DayPlan[];
+  const custom = days.filter((d) => d?.custom === true);
+  const putBack = async () => {
+    if (!custom.length) return;
+    await client.from("training_plan").update({ workouts_json: days as never, updated_at: new Date().toISOString() }).eq("user_id", userId);
+  };
+  if (custom.length) {
+    const lib = await fetchLibrary(client as never, userId);
+    if (lib.available) {
+      const saved = routineFromWeek(custom, "Mi rutina antes del scan", crypto.randomUUID());
+      if (saved) await saveLibrary(client as never, userId, [...lib.routines, saved]);
+    }
+    await client.from("training_plan")
+      .update({ workouts_json: days.filter((d) => d?.custom !== true) as never, updated_at: new Date().toISOString() })
+      .eq("user_id", userId);
+  }
+
+  const guarded = await generatePlanGuarded(client as never, { user_id: userId, force: true, ...scanProtocolBody(r.protocol) }, { userId });
   const { data, error } = guarded;
   if (guarded.kept) {
+    await putBack();
     await restore();
     return result("custom_kept", { baseline: before });
   }
@@ -304,6 +326,7 @@ export async function applyScanPlan(
     }
     // Conexión cortada o plan ilegible: el servidor puede seguir trabajando con los datos nuevos, así que no se deshace.
     if ((error as { name?: string }).name === "FunctionsFetchError" || !before || !after) return applied("unknown", before);
+    await putBack();
     await restore();
     return result((await isAuthFailure(error)) ? "session_expired" : "failed", { baseline: before });
   }

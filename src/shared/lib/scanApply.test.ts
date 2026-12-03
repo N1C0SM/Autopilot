@@ -213,7 +213,7 @@ describe("aplicar un scan al plan", () => {
   it("guarda solo lo que cambia, regenera y no marca el plan como pendiente", async () => {
     const { client, writes, invoke } = fakeClient({});
     expect(await run(client, "u1", scan)).toBe("applied");
-    expect(invoke).toHaveBeenCalledWith("generate-plan", { body: { user_id: "u1" } });
+    expect(invoke).toHaveBeenCalledWith("generate-plan", { body: { user_id: "u1", force: true } });
     expect(writes).toEqual([{ table: "onboarding", values: applied }]);
   });
 
@@ -434,6 +434,7 @@ describe("aplicar un scan al plan", () => {
     expect(invoke).toHaveBeenCalledWith("generate-plan", {
       body: {
         user_id: "u1",
+        force: true,
         scan_protocol: {
           protein_g_per_kg: 2.2,
           calorie_adjustment_kcal: -300,
@@ -447,7 +448,7 @@ describe("aplicar un scan al plan", () => {
     const { client, invoke } = fakeClient({});
     await run(client, "u1", { protocol: { protein_g_per_kg: 9, calorie_adjustment_kcal: -5000 } });
     expect(invoke).toHaveBeenCalledWith("generate-plan", {
-      body: { user_id: "u1", scan_protocol: { protein_g_per_kg: 3, calorie_adjustment_kcal: -1000 } },
+      body: { user_id: "u1", force: true, scan_protocol: { protein_g_per_kg: 3, calorie_adjustment_kcal: -1000 } },
     });
   });
 
@@ -467,7 +468,7 @@ describe("aplicar un scan al plan", () => {
     expect(await run(client, "u1", { protocol: { training_days_per_week: 5, protein_g_per_kg: 2.2 } })).toBe("applied");
     expect(writes).toEqual([]);
     expect(invoke).toHaveBeenCalledWith("generate-plan", {
-      body: { user_id: "u1", scan_protocol: { protein_g_per_kg: 2.2 } },
+      body: { user_id: "u1", force: true, scan_protocol: { protein_g_per_kg: 2.2 } },
     });
   });
 });

@@ -207,7 +207,7 @@ const estimateFromBiometrics = (b: { gender?: string; height_cm?: number; weight
   const round1 = (n: number) => Math.round(n * 10) / 10;
   return {
     physique, potential: Math.min(10, round1(physique + 2)), attractiveness: physique, style: physique, similarity: 0,
-    basic: true, estimated: true, confidence: 20,
+    estimated: true, confidence: 20,
     headline_diagnosis: "Estimación por tus datos: el análisis por foto no está disponible ahora mismo.",
     bottleneck: lose ? "Bajar grasa corporal para que se vea el músculo" : "Ganar masa muscular con progresión de cargas",
     summary: "No hemos podido leer tus fotos en este momento, así que te damos una estimación orientativa con tu altura, peso y edad. Repite el scan más tarde para la lectura completa por foto.",

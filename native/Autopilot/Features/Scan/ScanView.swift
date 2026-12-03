@@ -845,6 +845,9 @@ struct ScanResult: Codable {
     var proportions: Proportions?
     var genetic_markers: [String]?
     var `protocol`: ScanProtocol?
+    /// Lo que el scan propone para el plan («Aplicar a mi plan»).
+    var inferred_goal: String?
+    var inferred_intensity: Double?
 
     struct BodyComposition: Codable {
         var body_fat_pct: Double?; var lean_mass_kg: Double?; var weight_kg: Double?
@@ -984,7 +987,7 @@ struct ScanResultView: View {
             }
             improvementsSection
             if hasDetail { detail }
-            if result.basic == true { plusCard }
+            if result.basic == true { plusCard } else { ScanApplyCard(result: result) }
             shareButton
             Button("Hacer otro scan") { Haptics.tap(); onAgain() }.buttonStyle(.pillSecondary)
         }
@@ -1615,5 +1618,168 @@ struct RemoteThumb<Placeholder: View>: View {
             guard image == nil, let url else { return }
             image = await ThumbnailCache.shared.load(url, maxSide: maxSide)
         }
+    }
+}
+
+
+// MARK: - Aplicar a mi plan (Plus)
+
+/// «Aplicar a mi plan»: un solo botón que pasa el scan a tu rutina y a tu nutrición, como
+/// `applyScanPlan` en la web. Objetivo y grupos prioritarios a `onboarding`, y generate-plan con el
+/// protocolo (proteína, ajuste de calorías y ejercicios clave) rehace la rutina y los macros. Tu
+/// rutina propia no se pierde: se guarda en «Mis rutinas» antes de cambiar la semana.
+struct ScanApplyCard: View {
+    let result: ScanResult
+    @EnvironmentObject private var session: SessionModel
+    @State private var state: Phase = .idle
+    @State private var confirm = false
+    enum Phase: Equatable { case idle, running, done(String), failed(String) }
+
+    private static let goals: Set<String> = ["lose_weight", "gain_muscle", "recomp", "improve_endurance", "general_health"]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Tu plan").sectionKicker()
+            Text("APLICAR EL SCAN").font(.figure(size: 30, relativeTo: .title2)).accessibilityAddTraits(.isHeader)
+            ForEach(summaryLines, id: \.self) { line in
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Rectangle().fill(Palette.gold).frame(width: 10, height: 2).offset(y: -4)
+                    Text(line).font(.apSubhead).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            switch state {
+            case .done(let msg):
+                Label(msg, systemImage: "checkmark").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.gold)
+            case .failed(let msg):
+                Text(msg).font(.apFootnote).foregroundStyle(Palette.destructive)
+            default: EmptyView()
+            }
+            Button {
+                Haptics.tap(); confirm = true
+            } label: {
+                if state == .running { BrandLoader(color: Palette.onGold) } else { Text("Aplicar a mi plan") }
+            }
+            .buttonStyle(.pill)
+            .disabled(state == .running)
+        }
+        .padding(.vertical, 18)
+        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+        .confirmationDialog("¿Aplicar el scan a tu plan?", isPresented: $confirm, titleVisibility: .visible) {
+            Button("Aplicar rutina y nutrición") { Task { await apply() } }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("Rehacemos tu rutina y tus macros con lo que ha visto el scan. Si tienes una rutina propia, se guarda en Mis rutinas para que puedas volver a ella.")
+        }
+    }
+
+    /// Lo que va a cambiar, en frases cortas.
+    private var summaryLines: [String] {
+        var out: [String] = []
+        let pri = Self.priorities(result.muscle_breakdown ?? [])
+        if !pri.isEmpty { out.append("Rutina: más volumen para \(pri.map { $0.lowercased() }.joined(separator: " y ")).") }
+        if let lifts = result.protocol?.key_lifts, !lifts.isEmpty { out.append("Ejercicios clave: \(lifts.prefix(3).joined(separator: ", ")).") }
+        if let p = result.protocol?.protein_g_per_kg { out.append("Proteína: \(String(format: "%.1f", p).replacingOccurrences(of: ".", with: ",")) g por kg al día.") }
+        if let k = result.protocol?.calorie_adjustment_kcal, k != 0 { out.append("Calorías: \(k > 0 ? "+" : "−")\(Int(abs(k))) kcal al día.") }
+        if out.isEmpty { out.append("Rutina y nutrición ajustadas a tu objetivo.") }
+        return out
+    }
+
+    // MARK: Reglas (las de `_shared/scan-focus.ts`)
+
+    private static let groupRules: [(String, [String])] = [
+        ("deltoides? posterior", ["Espalda"]), ("deltoid|hombro", ["Hombros"]), ("pecho|pectoral", ["Pecho"]),
+        ("espalda|dorsal", ["Espalda"]), ("b[ií]ceps", ["Bíceps"]), ("tr[ií]ceps", ["Tríceps"]),
+        ("(^|[\\s/(])brazos?\\b", ["Bíceps", "Tríceps"]), ("core|abdom", ["Core"]), ("cu[aá]driceps|pierna", ["Piernas"]),
+        ("gl[uú]te|isquio|cadena posterior", ["Glúteos"]), ("gemelo", ["Gemelos"]),
+    ]
+    private static let steerable: Set<String> = ["Pecho", "Hombros", "Tríceps", "Espalda", "Bíceps", "Piernas", "Glúteos", "Core"]
+
+    static func libraryMuscles(_ label: String) -> [String] {
+        for (re, m) in groupRules where label.range(of: re, options: [.regularExpression, .caseInsensitive]) != nil { return m }
+        return []
+    }
+
+    static func priorities(_ breakdown: [ScanResult.MuscleScore]) -> [String] {
+        var out: [String] = []
+        for m in breakdown.filter({ $0.score < 7 }).sorted(by: { $0.score < $1.score }) {
+            for muscle in libraryMuscles(m.group) where steerable.contains(muscle) && !out.contains(muscle) { out.append(muscle) }
+            if out.count >= 2 { break }
+        }
+        return Array(out.prefix(2))
+    }
+
+    static func withoutPriority(_ text: String?) -> String {
+        (text ?? "").replacingOccurrences(of: "(?:^|\\s*·\\s*)Prioridad: [a-záéíóúñ]+(?:, [a-záéíóúñ]+)*\\s*$", with: "", options: [.regularExpression, .caseInsensitive])
+            .trimmingCharacters(in: .whitespaces)
+    }
+
+    static func withPriority(_ text: String?, _ muscles: [String]) -> String {
+        let base = withoutPriority(text)
+        let pri = muscles.isEmpty ? "" : "Prioridad: " + muscles.map { $0.lowercased() }.joined(separator: ", ")
+        return [base, pri].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    // MARK: Aplicar
+
+    private func apply() async {
+        guard let userId = session.userId else { return }
+        state = .running
+        struct Onb: Decodable { let goal: String?; let specific_goal: String? }
+        struct OnbUpdate: Encodable { var goal: String?; var specific_goal: String?; var intensity_level: Int? }
+        struct Plan: Decodable { let workouts_json: [DayPlan]? }
+        struct PlanWrite: Encodable { let workouts_json: [DayPlan]; let updated_at: String }
+        let client = Backend.client
+        guard let onb: Onb = try? await client.from("onboarding").select("goal, specific_goal").eq("user_id", value: userId).single().execute().value else {
+            state = .failed("Completa tu perfil en Ajustes para poder aplicar el scan."); Haptics.error(); return
+        }
+        // 1) Objetivo, prioridades e intensidad.
+        var upd = OnbUpdate()
+        if let g = result.inferred_goal, Self.goals.contains(g), onb.goal != "skill_based", g != onb.goal { upd.goal = g }
+        let pri = Self.priorities(result.muscle_breakdown ?? [])
+        let spec = Self.withPriority(onb.specific_goal, pri)
+        if spec != (onb.specific_goal ?? "") { upd.specific_goal = spec }
+        if let i = result.inferred_intensity { upd.intensity_level = Int(min(10, max(1, i.rounded()))) }
+        _ = try? await client.from("onboarding").update(upd).eq("user_id", value: userId).execute()
+
+        // 2) La rutina propia se guarda en «Mis rutinas» y deja sitio a la del scan.
+        let before: [DayPlan] = ((try? await client.from("training_plan").select("workouts_json").eq("user_id", value: userId).single().execute().value) as Plan?)?.workouts_json ?? []
+        let custom = before.filter { $0.custom == true }
+        if !custom.isEmpty {
+            let uid = userId.uuidString
+            let rid = UUID().uuidString
+            let saved = custom.map { d -> DayPlan in var c = d; c.routine_id = rid; c.routine_name = "Mi rutina antes del scan"; return c }
+            CustomRoutines.saveRoutines(userId: uid, CustomRoutines.mine(userId: uid) + saved)
+            _ = try? await client.from("training_plan")
+                .update(PlanWrite(workouts_json: before.filter { $0.custom != true }, updated_at: ISO8601DateFormatter().string(from: Date())))
+                .eq("user_id", value: userId).execute()
+        }
+
+        // 3) generate-plan con el protocolo: rutina y macros nuevos.
+        var proto: [String: AnyJSON] = [:]
+        if let p = result.protocol?.protein_g_per_kg { proto["protein_g_per_kg"] = .double(p) }
+        if let k = result.protocol?.calorie_adjustment_kcal { proto["calorie_adjustment_kcal"] = .double(k) }
+        if let l = result.protocol?.key_lifts, !l.isEmpty { proto["key_lifts"] = .array(l.map { .string($0) }) }
+        var body: [String: AnyJSON] = ["user_id": .string(userId.uuidString), "force": .bool(true)]
+        if !proto.isEmpty { body["scan_protocol"] = .object(proto) }
+        do {
+            try await client.functions.invoke("generate-plan", options: FunctionInvokeOptions(body: body))
+        } catch {
+            // Sin plan nuevo: la semana vuelve a como estaba.
+            if !custom.isEmpty {
+                _ = try? await client.from("training_plan")
+                    .update(PlanWrite(workouts_json: before, updated_at: ISO8601DateFormatter().string(from: Date())))
+                    .eq("user_id", value: userId).execute()
+            }
+            state = .failed("No se pudo aplicar. Tu plan no ha cambiado; inténtalo de nuevo.")
+            Haptics.error(); return
+        }
+        // 4) Todo al día al instante.
+        if let fresh: Plan = try? await client.from("training_plan").select("workouts_json").eq("user_id", value: userId).single().execute().value,
+           let days = fresh.workouts_json {
+            TrainingRepo.storePlanLocally(userId: userId, await TrainingRepo.withImages(days))
+        }
+        NotificationCenter.default.post(name: .refreshSection, object: nil)
+        Haptics.success()
+        state = .done(custom.isEmpty ? "Rutina y nutrición actualizadas" : "Aplicado. Tu rutina anterior está en Mis rutinas")
     }
 }
