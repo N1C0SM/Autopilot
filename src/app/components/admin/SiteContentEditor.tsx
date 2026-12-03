@@ -54,7 +54,8 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 
 const AI_KEYS = [
   { key: "OPENAI_API_KEY", label: "OpenAI (ChatGPT)", desc: "Imágenes, blog, libros y el resto de la IA con tu cuenta de OpenAI. Los vídeos usan siempre la IA de Autopilot.", placeholder: "sk-..." },
-  { key: "ANTHROPIC_API_KEY", label: "Claude (Anthropic)", desc: "Segunda opción para el texto si OpenAI se queda sin saldo.", placeholder: "sk-ant-..." },
+  { key: "ANTHROPIC_API_KEY", label: "Claude (Anthropic)", desc: "Texto y Scan: si Autopilot AI se queda sin créditos, el análisis de fotos sigue con Claude.", placeholder: "sk-ant-..." },
+  { key: "GEMINI_API_KEY", label: "Google Gemini (gratis)", desc: "Respaldo gratuito del Scan y del texto: clave gratis en aistudio.google.com. Se usa cuando las demás fallan.", placeholder: "AIza..." },
   { key: "DEEPSEEK_API_KEY", label: "DeepSeek", desc: "Solo texto (planes, blog, chat, clasificación), mucho más barato. No genera imágenes ni vídeos: para eso sigue haciendo falta OpenAI.", placeholder: "sk-..." },
 ] as const;
 

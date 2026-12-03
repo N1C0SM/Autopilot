@@ -162,8 +162,9 @@ type VisionProvider = {
   headers?: Record<string, string>;
 };
 
-/// Prueba los proveedores de visión en orden (Lovable -> OpenAI -> Claude) hasta que uno
-/// responda. Antes solo existía Lovable: si se quedaba sin créditos el Scan moría con 500.
+/// Prueba los proveedores de visión en orden (Lovable -> Claude -> OpenAI -> Gemini gratis) hasta
+/// que uno responda. Si fallan todos devuelve "" y el Scan sigue con la estimación por datos
+/// (`estimateFromBiometrics`): el Scan nunca se para.
 const generateVision = async (
   providers: VisionProvider[],
   args: { temperature: number; maxOutputTokens: number; system: string; messages: unknown },
@@ -186,7 +187,36 @@ const generateVision = async (
       console.warn(`[analyze-physique] proveedor ${p.id} falló: ${errorMessage(e)}`);
     }
   }
-  throw lastError ?? new Error("No se pudo analizar la foto");
+  console.error(`[analyze-physique] todos los proveedores fallaron: ${errorMessage(lastError)}`);
+  return "";
+};
+
+/**
+ * Plan C sin IA: estimación con altura, peso, edad y sexo (IMC y fórmula de Deurenberg), marcada
+ * como orientativa. Solo se usa si ningún proveedor de visión responde, para no dejar al usuario
+ * sin resultado.
+ */
+const estimateFromBiometrics = (b: { gender?: string; height_cm?: number; weight_kg?: number; age?: number }) => {
+  const h = Number(b.height_cm) || 0, w = Number(b.weight_kg) || 0, age = Number(b.age) || 30;
+  const female = b.gender === "female";
+  const bmi = h > 0 && w > 0 ? w / ((h / 100) ** 2) : null;
+  const fat = bmi != null ? Math.max(female ? 14 : 6, Math.min(female ? 40 : 32, 1.2 * bmi + 0.23 * age - 10.8 * (female ? 0 : 1) - 5.4)) : null;
+  const ideal = female ? 22 : 14;
+  const physique = fat != null ? Math.max(3, Math.min(8, Math.round((8 - Math.abs(fat - ideal) / 3) * 10) / 10)) : 5;
+  const lose = fat != null && fat > ideal + 4;
+  const round1 = (n: number) => Math.round(n * 10) / 10;
+  return {
+    physique, potential: Math.min(10, round1(physique + 2)), attractiveness: physique, style: physique, similarity: 0,
+    basic: true, estimated: true, confidence: 20,
+    headline_diagnosis: "Estimación por tus datos: el análisis por foto no está disponible ahora mismo.",
+    bottleneck: lose ? "Bajar grasa corporal para que se vea el músculo" : "Ganar masa muscular con progresión de cargas",
+    summary: "No hemos podido leer tus fotos en este momento, así que te damos una estimación orientativa con tu altura, peso y edad. Repite el scan más tarde para la lectura completa por foto.",
+    improvements: lose
+      ? [{ label: "Déficit moderado de 300-500 kcal", priority: "Alta" }, { label: "Fuerza 3-4 días por semana", priority: "Alta" }, { label: "Proteína alta en cada comida", priority: "Media" }]
+      : [{ label: "Superávit ligero de 200-300 kcal", priority: "Alta" }, { label: "Sube cargas cada semana", priority: "Alta" }, { label: "Duerme 7-9 horas", priority: "Media" }],
+    body_composition: fat != null ? { body_fat_pct: round1(fat), weight_kg: w, lean_mass_kg: round1(w * (1 - fat / 100)) } : undefined,
+    views_detected: [],
+  };
 };
 
 // Repara JSON cortado a medias (respuesta truncada): elimina el último fragmento
@@ -415,13 +445,16 @@ Deno.serve(async (req) => {
         headers: { "Lovable-API-Key": aiCfg.lovableKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
       });
     }
-    if (aiCfg.openaiKey) {
-      visionProviders.push({ id: "openai", baseURL: "https://api.openai.com/v1", apiKey: aiCfg.openaiKey, model: "gpt-4.1-mini" });
-    }
+    // Sin créditos de Lovable: Claude primero, luego OpenAI y Gemini (gratis) como último recurso.
     if (aiCfg.anthropicKey) {
       visionProviders.push({ id: "anthropic", baseURL: "https://api.anthropic.com/v1", apiKey: aiCfg.anthropicKey, model: "claude-sonnet-4-5" });
     }
-    if (visionProviders.length === 0) throw new Error("No hay ningún proveedor de IA configurado");
+    if (aiCfg.openaiKey) {
+      visionProviders.push({ id: "openai", baseURL: "https://api.openai.com/v1", apiKey: aiCfg.openaiKey, model: "gpt-4.1-mini" });
+    }
+    if (aiCfg.geminiKey) {
+      visionProviders.push({ id: "gemini", baseURL: "https://generativelanguage.googleapis.com/v1beta/openai", apiKey: aiCfg.geminiKey, model: "gemini-2.5-flash" });
+    }
 
     // Describimos al modelo, en orden, exactamente qué imágenes recibe.
     const order: string[] = [];
@@ -486,6 +519,9 @@ Deno.serve(async (req) => {
         ].join(' '),
       messages: [{ role: "user", content: userContent }],
     });
+
+    // Ninguna IA respondió: estimación por datos en vez de un error.
+    if (!text.trim()) return await respond(estimateFromBiometrics({ gender, height_cm, weight_kg, age }) as Record<string, unknown>);
 
     // A veces la respuesta llega como array (varios objetos o envuelta): fusionamos los objetos.
     let raw: unknown = extractJson(text);

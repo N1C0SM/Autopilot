@@ -11,7 +11,8 @@ struct AdminLandingView: View {
 
     private static let aiKeys = [
         ("OPENAI_API_KEY", "OpenAI (ChatGPT)", "Imágenes, blog, libros y el resto de la IA con tu cuenta de OpenAI. Los vídeos usan siempre la IA de Autopilot.", "sk-..."),
-        ("ANTHROPIC_API_KEY", "Claude (Anthropic)", "Segunda opción para el texto si OpenAI se queda sin saldo.", "sk-ant-..."),
+        ("ANTHROPIC_API_KEY", "Claude (Anthropic)", "Texto y Scan: si Autopilot AI se queda sin créditos, el análisis de fotos sigue con Claude.", "sk-ant-..."),
+        ("GEMINI_API_KEY", "Google Gemini (gratis)", "Respaldo gratuito del Scan y del texto: clave gratis en aistudio.google.com. Se usa cuando las demás fallan.", "AIza..."),
         ("DEEPSEEK_API_KEY", "DeepSeek", "Solo texto (planes, blog, chat, clasificación), mucho más barato. No genera imágenes ni vídeos: para eso sigue haciendo falta OpenAI.", "sk-..."),
     ]
     private static let providers = [("openai", "OpenAI", "Texto e imágenes"), ("anthropic", "Claude", "Solo texto"), ("deepseek", "DeepSeek", "Solo texto, muy barato"), ("lovable", "Autopilot AI", "Incluida, sin clave")]

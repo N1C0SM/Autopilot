@@ -810,7 +810,9 @@ struct HomeView: View {
 
     /// Abre la hoja de una sesión del día elegido: sus ejercicios y su acción, o lo registrado si está hecha.
     private func openSheet(_ plan: DayPlan?, done: Bool, doneOn: String?) {
-        guard snapshot != nil else { return }
+        // Una sesión ya hecha no abre nada (la hoja «Sesión completada» no aportaba): el día ya lo
+        // dice la tarjeta y el detalle está en Progreso.
+        guard snapshot != nil, !done else { return }
         Haptics.tap()
         let day = selectedDay
         let doneDay = doneOn.flatMap { key in weekDays.first { $0.key == key } } ?? day

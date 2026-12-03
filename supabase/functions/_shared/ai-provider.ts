@@ -7,19 +7,20 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.95.0";
 const LOVABLE = "https://ai.gateway.lovable.dev";
 const OPENAI = "https://api.openai.com";
 const DEEPSEEK = "https://api.deepseek.com";
-const FALLBACK_STATUS = new Set([400, 401, 402, 403, 404, 429, 500, 502, 503]);
 
 export type AiMode = "auto" | "lovable" | "deepseek";
 export type MediaProvider = "auto" | "openai" | "lovable";
-type ProviderId = "openai" | "anthropic" | "deepseek" | "lovable";
+type ProviderId = "openai" | "anthropic" | "deepseek" | "lovable" | "gemini";
 
 export async function getAiConfig() {
   const svc = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const { data } = await svc.from("app_secrets").select("key, value").in("key", ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY", "AI_PROVIDER", "AI_TEXT_ORDER", "AI_MEDIA_PROVIDER", "AI_VIDEO_ENABLED"]);
+  const { data } = await svc.from("app_secrets").select("key, value").in("key", ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY", "GEMINI_API_KEY", "AI_PROVIDER", "AI_TEXT_ORDER", "AI_MEDIA_PROVIDER", "AI_VIDEO_ENABLED"]);
   const get = (k: string): string => (data || []).find((r) => r.key === k)?.value?.trim() || "";
   const openaiKey = get("OPENAI_API_KEY") || Deno.env.get("OPENAI_API_KEY") || "";
   const anthropicKey = get("ANTHROPIC_API_KEY") || Deno.env.get("ANTHROPIC_API_KEY") || "";
   const deepseekKey = get("DEEPSEEK_API_KEY") || Deno.env.get("DEEPSEEK_API_KEY") || "";
+  // Gemini (clave gratuita de Google AI Studio): último recurso de texto y visión.
+  const geminiKey = get("GEMINI_API_KEY") || Deno.env.get("GEMINI_API_KEY") || "";
   const rawMode = get("AI_PROVIDER");
   const mode: AiMode = rawMode === "lovable" ? "lovable" : rawMode === "deepseek" ? "deepseek" : "auto";
   const lovableKey = Deno.env.get("LOVABLE_API_KEY") || "";
@@ -27,6 +28,7 @@ export async function getAiConfig() {
   const openai = openaiKey ? (["openai"] as const) : [];
   const anthropic = anthropicKey ? (["anthropic"] as const) : [];
   const deepseek = deepseekKey ? (["deepseek"] as const) : [];
+  const gemini = geminiKey ? (["gemini"] as const) : [];
 
   // Cadena de proveedores:
   //  - "auto"     -> Lovable -> OpenAI -> Claude -> DeepSeek
@@ -37,17 +39,18 @@ export async function getAiConfig() {
   //  - "lovable"  -> solo Lovable.
   const defaultOrder: ProviderId[] =
     mode === "lovable" ? ["lovable"]
-      : mode === "deepseek" ? [...deepseek, "lovable", ...openai, ...anthropic]
-        : ["lovable", ...openai, ...anthropic, ...deepseek];
+      : mode === "deepseek" ? [...deepseek, "lovable", ...openai, ...anthropic, ...gemini]
+        : ["lovable", ...anthropic, ...openai, ...deepseek, ...gemini];
 
   // Orden personalizado de TEXTO (app_secrets.AI_TEXT_ORDER, p. ej. "deepseek,openai").
   // Solo entran los proveedores listados y con clave; si queda vacío, Lovable como red de seguridad.
-  const available: Record<ProviderId, boolean> = { openai: !!openaiKey, anthropic: !!anthropicKey, deepseek: !!deepseekKey, lovable: true };
+  const available: Record<ProviderId, boolean> = { openai: !!openaiKey, anthropic: !!anthropicKey, deepseek: !!deepseekKey, lovable: true, gemini: !!geminiKey };
   const rawTextOrder = get("AI_TEXT_ORDER");
   let order: ProviderId[] = defaultOrder;
   if (rawTextOrder) {
     const custom = rawTextOrder.split(",").map((s) => s.trim()).filter((p): p is ProviderId => p in available && available[p as ProviderId]);
-    order = custom.length ? custom : ["lovable"];
+    // Siempre con el resto detrás: un orden personalizado nunca deja la app sin IA.
+    order = [...custom, ...defaultOrder.filter((p) => !custom.includes(p))];
   }
 
   // Motor de IMÁGENES/VÍDEOS (app_secrets.AI_MEDIA_PROVIDER): "auto" sigue la cadena,
@@ -62,7 +65,7 @@ export async function getAiConfig() {
   // Interruptor global de generación de VÍDEO (app_secrets.AI_VIDEO_ENABLED = "0" lo pausa).
   const videoEnabled = get("AI_VIDEO_ENABLED") !== "0";
 
-  return { mode, openaiKey, anthropicKey, deepseekKey, lovableKey, order, mediaOrder, mediaProvider, videoEnabled };
+  return { mode, openaiKey, anthropicKey, deepseekKey, geminiKey, lovableKey, order, mediaOrder, mediaProvider, videoEnabled };
 }
 
 function toOpenAiModel(model: string, path: string): string | null {
@@ -119,11 +122,21 @@ export async function aiFetch(url: string, init: RequestInit = {}): Promise<Resp
       target = DEEPSEEK + path;
       headers.set("Authorization", `Bearer ${cfg.deepseekKey}`);
       headers.delete("X-Lovable-AIG-SDK");
+    } else if (p === "gemini") {
+      // Gemini por su endpoint compatible con OpenAI: texto y fotos (chat), no genera imágenes.
+      if (!path.includes("/chat/completions") || !body || /image|video/.test(String(body.model || ""))) continue;
+      const b = { ...body, model: "gemini-2.5-flash" };
+      delete b.reasoning_effort; delete b.reasoning; delete b.include; delete b.modalities;
+      reqBody = JSON.stringify(b);
+      target = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+      headers.set("Authorization", `Bearer ${cfg.geminiKey}`);
+      headers.delete("X-Lovable-AIG-SDK");
     } else {
       headers.set("Authorization", `Bearer ${cfg.lovableKey}`);
     }
     const r = await fetch(target, { ...init, headers, body: reqBody });
-    if (r.ok || i === chain.length - 1 || !FALLBACK_STATUS.has(r.status)) return r;
+    // Cualquier fallo pasa al siguiente proveedor (nunca se para la app por uno caído).
+    if (r.ok || i === chain.length - 1) return r;
     console.warn(`AI provider ${p} failed [${r.status}], trying next`);
     last = r;
   }
