@@ -134,11 +134,13 @@ const ExercisePicker = ({ open, onOpenChange, onPick, existing = [] }: Props) =>
       }
     >
       <SearchPill value={q} onChange={setQ} placeholder="Buscar por nombre o músculo" />
-      <div className="-mx-1 mt-3 flex shrink-0 items-center gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" role="group" aria-label="Filtros">
+      {/* Modalidad y grupo en dos filas (como la app): en una sola, «Todo» y «Todos» iban pegados. */}
+      <div className="-mx-1 mt-3 flex shrink-0 items-center gap-2 px-1" role="group" aria-label="Modalidad">
         {TYPES.map((t) => (
           <button key={t} type="button" aria-pressed={type === t} onClick={() => { void hapticSelection(); setType(t); }} className={chip(type === t)}>{t}</button>
         ))}
-        <span className="mx-0.5 h-6 w-px shrink-0 bg-border" aria-hidden />
+      </div>
+      <div className="-mx-1 mt-2 flex shrink-0 items-center gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" role="group" aria-label="Grupo muscular">
         {GROUPS.map((g) => (
           <button key={g} type="button" aria-pressed={group === g} onClick={() => { void hapticSelection(); setGroup(g); }} className={chip(group === g)}>{g}</button>
         ))}

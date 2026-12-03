@@ -892,14 +892,17 @@ struct ExercisePickerView: View {
         }
     }
 
-    /// Modalidad | grupo, en una fila que se desliza (como la web).
+    /// Modalidad y grupo en dos filas (como la web): en una sola, «Todo» y «Todos» iban pegados
+    /// y el grupo quedaba cortado al borde.
     private var chips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 0) {
                 ForEach(Self.types, id: \.self) { t in chip(t, active: type == t) { type = t } }
-                Rectangle().fill(Palette.separator).frame(width: 1, height: 18).padding(.trailing, 16)
-                    .accessibilityHidden(true)
-                ForEach(Self.groups, id: \.self) { g in chip(g, active: group == g) { group = g } }
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 0) {
+                    ForEach(Self.groups, id: \.self) { g in chip(g, active: group == g) { group = g } }
+                }
             }
         }
     }
