@@ -26,7 +26,8 @@ interface Props {
 // el tinte y una cápsula de realce que se desliza entre pestañas.
 const FloatingMobileNav = ({ active, items, label, layoutId, onChange, className }: Props) => createPortal(
   <nav
-    className={`${className} fixed z-50 md:hidden`}
+    // Fondo sólido alrededor y por debajo de la tarjeta: nunca asoma contenido por debajo ni a los lados.
+    className={`${className} fixed z-50 bg-background pt-1.5 md:hidden`}
     style={{
       position: "fixed",
       left: 0,

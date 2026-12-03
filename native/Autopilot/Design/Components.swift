@@ -313,8 +313,11 @@ struct FloatingTabBar: View {
         .surface(Radius.card + 4)
         .shadow(color: .black.opacity(0.18), radius: 18, y: 6)
         .frame(maxWidth: 560)
-        .padding(.horizontal, 12).padding(.bottom, 4)
+        .padding(.horizontal, 12).padding(.top, 6).padding(.bottom, 4)
         .frame(maxWidth: .infinity)
+        // Fondo sólido alrededor y por debajo (hasta el borde de la pantalla): la tarjeta flota, pero
+        // nunca asoma contenido por debajo ni a los lados.
+        .background(Palette.background.ignoresSafeArea(edges: .bottom))
         // La barra se lee como un grupo de pestañas (VoiceOver anuncia «pestaña, seleccionada»).
         .accessibilityElement(children: .contain)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
