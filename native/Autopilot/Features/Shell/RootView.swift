@@ -199,6 +199,9 @@ struct MainShell: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var selection: AppSection?
     @State private var showSettings = false
+    /// Se incrementa al descartar el entreno a medias, para que la barra desaparezca al momento.
+    @State private var draftTick = 0
+    @State private var confirmDiscard = false
     @EnvironmentObject private var accounts: AccountStore
     /// Sección visible del panel de Admin en iPhone y estado del cajón lateral.
     @State private var adminSection: AppSection = .adminDashboard
@@ -280,15 +283,31 @@ struct MainShell: View {
                         .navigationDestination(isPresented: $showSettings) { AccountView().navigationTitle("Ajustes") }
                         .safeAreaInset(edge: .bottom, spacing: 0) {
                             VStack(spacing: 0) {
-                            // Entreno a medias: fuera de Hoy, una barra fija encima de las pestañas para volver
-                            // a él (en Hoy ya lo dice la tarjeta del día, con «Continuar» y «Descartar»).
-                            if (selection ?? .home) != .home, let id = session.userIdString,
-                               let draft = ActiveWorkout.restore(userId: id) {
-                                ResumeWorkoutBar(draft: draft) {
+                            // Entreno a medias: un solo aviso, siempre abajo y en todas las pestañas (también Hoy),
+                            // flotando encima de las pestañas como una tarjeta, con Continuar y Descartar.
+                            let _ = draftTick
+                            if let id = session.userIdString, let draft = ActiveWorkout.restore(userId: id) {
+                                ResumeWorkoutBar(draft: draft, onResume: {
                                     Haptics.tap()
-                                    NotificationCenter.default.post(name: .startTodayWorkout, object: nil)
-                                }
+                                    selection = .home
+                                    Task {
+                                        try? await Task.sleep(for: .milliseconds(150))
+                                        NotificationCenter.default.post(name: .resumeActiveWorkout, object: nil)
+                                    }
+                                }, onDiscard: { confirmDiscard = true })
                                 .transition(.move(edge: .bottom).combined(with: .opacity))
+                                .confirmationDialog("¿Descartar el entreno a medias?", isPresented: $confirmDiscard, titleVisibility: .visible) {
+                                    Button("Descartar entreno", role: .destructive) {
+                                        WorkoutActivityController.shared.discard(sessionID: WorkoutActivityController.sessionID(draft))
+                                        ActiveWorkout(draft: draft).discard()
+                                        Haptics.warning()
+                                        withAnimation(.snappy) { draftTick += 1 }
+                                        NotificationCenter.default.post(name: .refreshSection, object: nil)
+                                    }
+                                    Button("Cancelar", role: .cancel) {}
+                                } message: {
+                                    Text("Se borran las series que has anotado. No se puede deshacer.")
+                                }
                             }
                             FloatingTabBar(tabs: AppSection.userTabs, selection: Binding(get: { selection ?? .home }, set: { selection = $0 }))
                             }
@@ -644,6 +663,7 @@ extension AppSection {
 private struct ResumeWorkoutBar: View {
     let draft: WorkoutDraft
     var onResume: () -> Void
+    var onDiscard: () -> Void = {}
 
     var body: some View {
         let sets = draft.logs.values.flatMap { $0 }
@@ -651,9 +671,14 @@ private struct ResumeWorkoutBar: View {
         let total = sets.filter { $0.isWarmup != true }.count
         Button(action: onResume) {
             HStack(spacing: 12) {
-                Rectangle().fill(Palette.gold).frame(width: 2, height: 32)
+                Button(action: onDiscard) {
+                    Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(Palette.muted)
+                        .frame(width: 32, height: 32).background(Palette.foreground.opacity(0.06), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Descartar entreno")
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("ENTRENO EN CURSO").font(.apCaption.weight(.bold)).tracking(1.2).foregroundStyle(Palette.gold)
+                    Text("Entreno a medias").font(.apCaption.weight(.bold)).foregroundStyle(Palette.gold)
                     Text((draft.day.routine_name?.isEmpty == false ? draft.day.routine_name! : "Entreno"))
                         .font(.heading(20)).foregroundStyle(Palette.foreground).lineLimit(1)
                 }
@@ -663,13 +688,15 @@ private struct ResumeWorkoutBar: View {
                     .padding(.horizontal, 14).frame(height: 36)
                     .background(GoldFill(shape: RoundedRectangle(cornerRadius: 10, style: .continuous)))
             }
-            .padding(.horizontal, 16).padding(.vertical, 10)
-            .background(Palette.background)
-            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+            .padding(.leading, 10).padding(.trailing, 10).padding(.vertical, 10)
+            // Tarjeta flotante (como un aviso emergente): separada del borde, con sombra, encima de las pestañas.
+            .surface(Radius.card + 4)
+            .shadow(color: .black.opacity(0.18), radius: 18, y: 6)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
+        .padding(.horizontal, 12).padding(.bottom, 8)
+        .accessibilityElement(children: .contain)
         .accessibilityLabel("Entreno en curso, \(done) de \(total) series")
         .accessibilityHint("Continúa el entreno")
         .accessibilityAddTraits(.isButton)

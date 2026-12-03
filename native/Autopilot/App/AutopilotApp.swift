@@ -160,6 +160,8 @@ extension Notification.Name {
     static let goToSection = Notification.Name("autopilot.goToSection")
     static let refreshSection = Notification.Name("autopilot.refresh")
     static let startTodayWorkout = Notification.Name("autopilot.startToday")
+    /// Abre el entreno a medias guardado (la barra flotante de abajo).
+    static let resumeActiveWorkout = Notification.Name("autopilot.resumeActive")
     static let startWorkoutDay = Notification.Name("autopilot.startDay")
     static let finishWorkout = Notification.Name("autopilot.finishWorkout")
     static let skipRest = Notification.Name("autopilot.skipRest")

@@ -681,9 +681,7 @@ struct HomeView: View {
                 greetingHeader
                 // Rediseño 12-2026: si el entreno a medias es la sesión de hoy, ya lo dice su tarjeta
                 // («Continuar» y el avance); el aviso solo sale para otro entreno (p. ej. uno vacío).
-                if let draft = pendingDraft, snapshot?.resumable != true {
-                    resumedBanner(draft)
-                }
+                // El entreno a medias se avisa abajo, en la barra flotante (un solo sitio).
                 // 1. Selector de rutinas y Ver rutina en la misma línea, separados.
                 routinePicker
                 // 2. Píldoras.
@@ -722,6 +720,9 @@ struct HomeView: View {
             if snapshot?.completedToday == true { celebrateIfNeeded() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .refreshSection)) { _ in Task { await load() } }
+        .onReceive(NotificationCenter.default.publisher(for: .resumeActiveWorkout)) { _ in
+            if let draft = pendingDraft { activeWorkout = draft }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .startTodayWorkout)) { _ in
             if let plan = snapshot?.plan { Task { await startRoutine(plan) } }
         }
