@@ -237,29 +237,28 @@ final class ExerciseLibraryModel: ObservableObject {
     func load(userId: UUID?) async {
         // Lista, favoritos y recientes se piden juntos y se publican a la vez: así «Recientes» no
         // aparece después encima de las tarjetas. Lo ya descargado se ve mientras tanto.
-        var list: [LibraryExercise]?
-        do {
-            let rows: [Row]
-            do { rows = try await fetchAll(Self.full, published: true) }
-            // Sin la migración de la biblioteca: mismos ejercicios, filtros por su grupo de siempre.
-            catch { rows = try await fetchAll(Self.base, published: false) }
-            list = rows.map { $0.toExercise() }
-        } catch {
-            list = nil
-        }
-        var mine: (favorites: Set<String>, recent: [String])?
-        if let userId {
-            let uid = userId.uuidString.lowercased()
+        // Biblioteca, favoritos y recientes a la vez (antes, tres viajes uno detrás de otro).
+        async let listLoad: [LibraryExercise]? = {
             do {
-                let fav: [ExerciseRef] = try await Backend.client.from("exercise_favorites").select("exercise_id")
-                    .eq("user_id", value: uid).execute().value
-                let rec: [ExerciseRef] = try await Backend.client.from("exercise_recent").select("exercise_id")
-                    .eq("user_id", value: uid).order("viewed_at", ascending: false).limit(12).execute().value
-                mine = (Set(fav.map(\.exercise_id)), rec.map(\.exercise_id))
-            } catch {
-                mine = nil
-            }
-        }
+                let rows: [Row]
+                do { rows = try await fetchAll(Self.full, published: true) }
+                // Sin la migración de la biblioteca: mismos ejercicios, filtros por su grupo de siempre.
+                catch { rows = try await fetchAll(Self.base, published: false) }
+                return rows.map { $0.toExercise() }
+            } catch { return nil }
+        }()
+        async let mineLoad: (favorites: Set<String>, recent: [String])? = {
+            guard let userId else { return nil }
+            let uid = userId.uuidString.lowercased()
+            async let fav: [ExerciseRef] = Backend.client.from("exercise_favorites").select("exercise_id")
+                .eq("user_id", value: uid).execute().value
+            async let rec: [ExerciseRef] = Backend.client.from("exercise_recent").select("exercise_id")
+                .eq("user_id", value: uid).order("viewed_at", ascending: false).limit(12).execute().value
+            guard let f = try? await fav, let r = try? await rec else { return nil }
+            return (Set(f.map(\.exercise_id)), r.map(\.exercise_id))
+        }()
+        let list = await listLoad
+        let mine = await mineLoad
         if let list {
             Self.cache = list
             items = list

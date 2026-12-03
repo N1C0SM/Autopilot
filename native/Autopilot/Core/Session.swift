@@ -21,6 +21,16 @@ final class SessionModel: ObservableObject {
     var userIdString: String? { session?.user.id.uuidString.lowercased() }
 
     func start() async {
+        // El arranque nunca se queda en el icono: si la sesión o el cambio a la cuenta predeterminada
+        // tardan (red lenta, token por refrescar), a los 1,5 s se abre con lo que ya hay en el móvil
+        // y lo que falte llega después por los eventos de sesión.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(1500))
+            guard let self, !self.ready else { return }
+            if self.session == nil, let cached = Backend.client.auth.currentSession { self.session = cached }
+            if let id = self.userId { self.applyCachedRole(for: id) }
+            self.ready = true
+        }
         for await (event, session) in Backend.client.auth.authStateChanges {
             switch event {
             case .initialSession:
@@ -40,7 +50,7 @@ final class SessionModel: ObservableObject {
                 // en segundo plano para no retrasar el arranque con dos RPC.
                 if let id = userId { applyCachedRole(for: id) }
                 ready = true
-                if session != nil { await loadRole() }
+                if self.session != nil { await loadRole() }
             case .signedIn, .tokenRefreshed, .userUpdated:
                 self.session = session
                 if let session { accounts.remember(session); await loadRole() }

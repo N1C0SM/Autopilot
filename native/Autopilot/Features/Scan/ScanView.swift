@@ -34,6 +34,8 @@ struct ScanView: View {
     @State private var objectiveImage: PlatformImage?
     @State private var objectiveJPEG: Data?
     @State private var objectiveItem: PhotosPickerItem?
+    /// Fotos que se están cargando desde la fototeca.
+    @State private var loadingPhotos: Set<ImportTarget> = []
     /// Mac: la foto se elige como archivo (la fototeca puede no existir: «No Library Found»).
     @State private var importingFile = false
     @State private var importTarget: ImportTarget = .front
@@ -326,8 +328,15 @@ struct ScanView: View {
         #else
         PhotosPicker(selection: item, matching: .images) {
             photoTileLabel(title: title, hint: hint, badge: badge, image: image)
+                .overlay {
+                    if loadingPhotos.contains(target) {
+                        ZStack { Color.black.opacity(0.45); BrandLoader() }
+                            .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
+                    }
+                }
         }
         .buttonStyle(.pressableCard(scale: 0.98))
+        .disabled(loadingPhotos.contains(target))
         .accessibilityLabel(image == nil ? "\(title), \(hint), \(badge). Toca para elegir foto" : "\(title) elegida. Toca para cambiarla")
         .accessibilityHint("Abre tu fototeca para elegir la foto")
         #endif
@@ -441,8 +450,18 @@ struct ScanView: View {
     /// Foto elegida: se decodifica y se reduce fuera del hilo principal (una foto de 12 Mpx
     /// decodificada en el MainActor era un tirón visible al elegirla) y se guarda ya en JPEG.
     private func pick(_ item: PhotosPickerItem?, target: ImportTarget) async {
+        // Mientras carga, la tarjeta lo dice (una foto grande de iCloud tarda) y, si eliges otra antes
+        // de que termine, solo cuenta la última: nunca aparece una foto que ya no habías elegido.
+        if item != nil { loadingPhotos.insert(target) }
         let picked = await Self.picked(item)
+        let current: PhotosPickerItem? = target == .front ? frontItem : target == .back ? backItem : objectiveItem
+        guard current == item else { return }
+        loadingPhotos.remove(target)
         show(picked, target: target, requested: item != nil)
+        // Se suelta la selección: así volver a elegir la misma foto (tras un error) también funciona.
+        if picked == nil {
+            switch target { case .front: frontItem = nil; case .back: backItem = nil; case .objective: objectiveItem = nil }
+        }
     }
 
     /// Mac: archivo elegido en el Finder; se lee y se reduce fuera del hilo principal.
