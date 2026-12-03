@@ -336,7 +336,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
                     <span className="flex min-w-0 flex-1 items-center gap-3 self-stretch py-3.5">
                       <span className={cn("min-w-0 flex-1 transition-colors duration-150", isDone && "text-muted-foreground")}>
                         {/* Rediseño 12-2026: el momento como antetítulo, el plato y la cifra condensada. */}
-                        <span className="block break-words type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">{meal.name}</span>
+                        <span className="block break-words type-kicker text-muted-foreground">{meal.name}</span>
                         {meal.description && (
                           <span className="mt-1 line-clamp-2 block type-subhead text-foreground">{meal.description}</span>
                         )}

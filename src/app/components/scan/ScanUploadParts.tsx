@@ -1,4 +1,5 @@
-import { AlertCircle, Camera, Check, Lock, PersonStanding, Plus, RotateCcw, Ruler, Shirt, Sun, X, type LucideIcon } from "lucide-react";
+import poseFront from "@/shared/assets/pose-front.png";
+import { AlertCircle, Check, Lock, PersonStanding, Plus, RotateCcw, Ruler, Shirt, Sun, X, type LucideIcon } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { IconTile } from "@/shared/components/ui/icon-tile";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
@@ -56,13 +57,19 @@ export function ScanPhotoTile({ title, hint, badge, image, onFile, onClear }: {
         {image ? (
           <img src={image} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
         ) : (
-          <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-3 text-center">
-            <span className="flex h-[54px] w-[54px] items-center justify-center rounded-media bg-primary/15 text-primary">
-              <Camera className="h-5 w-5" strokeWidth={2.25} aria-hidden="true" />
+          // Guía de encuadre (como `photoTileLabel` en la app): la silueta de la pose, tenue, y el texto abajo.
+          <>
+            <span
+              aria-hidden="true"
+              className="absolute inset-x-0 bottom-16 top-[34px] bg-foreground/[0.09]"
+              style={{ maskImage: `url(${poseFront})`, WebkitMaskImage: `url(${poseFront})`, maskSize: "contain", WebkitMaskSize: "contain", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat", maskPosition: "center", WebkitMaskPosition: "center" }}
+            />
+            <span className="absolute inset-x-0 bottom-0 flex flex-col items-start gap-0.5 px-[26px] pb-3.5 text-left">
+              <span className="truncate text-[17px] font-bold leading-tight">{title}</span>
+              <span className="type-footnote font-semibold text-primary">Subir foto</span>
+              <span className="sr-only">{hint}</span>
             </span>
-            <span className="type-headline">{title}</span>
-            <span className="type-subhead text-muted-foreground">{hint}</span>
-          </span>
+          </>
         )}
         {/* Sobre la foto, cristal oscuro y texto claro; sin foto, la píldora gris del sistema (también en modo claro). */}
         <span className={cn("absolute right-2.5 top-2.5 rounded-full px-[9px] py-1 type-footnote font-semibold",
@@ -127,7 +134,7 @@ export function ScanObjectivePicker({ presets, objective, presetId, onPick, onPr
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="type-title3">Tu físico objetivo</h3>
-          <p className="mt-0.5 type-footnote text-muted-foreground">Elige una referencia o sube tu foto. Solo con objetivo calculamos la similitud y los meses que te faltan.</p>
+          <p className="mt-0.5 type-footnote text-muted-foreground">Elige una referencia o sube la tuya.</p>
         </div>
         {objective && (
           <Button variant="plain" size="sm" className="-mr-3 shrink-0" onClick={() => { void hapticTap(); onClear(); }}>Quitar</Button>

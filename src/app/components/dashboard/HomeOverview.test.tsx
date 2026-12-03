@@ -50,7 +50,7 @@ describe("dashboard home overview", () => {
     // La fecha pequeña, el nombre grande y una línea en gris; «Hoy» titula la tarjeta del día.
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Domingo, 4 de octubre");
     expect(screen.getByText("Hola, Nicolás")).toBeVisible();
-    expect(screen.getByText("La constancia crea el cambio.")).toBeVisible();
+    expect(screen.queryByText("La constancia crea el cambio.")).not.toBeInTheDocument(); // sin lema de relleno, como la app
     expect(screen.getByRole("heading", { level: 3, name: "Hoy" })).toBeVisible();
     const card = screen.getByRole("button", { name: "Ver la sesión Pull B · Espalda y bíceps" });
     expect(within(card).getByText("Pull B")).toBeVisible();

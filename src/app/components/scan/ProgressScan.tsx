@@ -238,9 +238,6 @@ export default function ProgressScan({ onScanned }: { onScanned?: () => void }) 
             Analizar mi físico
             <ArrowRight className="h-5 w-5" aria-hidden="true" />
           </Button>
-          <p className="type-footnote text-muted-foreground">
-            Con una sola foto ya podemos analizarte: valoraremos solo lo que se vea en esa vista. Con las dos fotos el análisis es más completo.
-          </p>
           <ScanPrivacyNote text="Privado: solo para tu análisis · Menos de 1 minuto" />
         </motion.div>
       )}

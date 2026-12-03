@@ -55,7 +55,7 @@ export function StatRow({
             four ? FOUR_UP[fourUpAt].cells[index] : index > 0 && "pl-3 sep-l",
           )}
         >
-          <dt className="type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">{item.label}</dt>
+          <dt className="type-kicker text-muted-foreground">{item.label}</dt>
           <dd className="mt-1 whitespace-nowrap type-figure text-[27px] tabular-nums">{item.value}</dd>
           {item.hint ? <dd className="type-footnote text-muted-foreground">{item.hint}</dd> : null}
         </div>

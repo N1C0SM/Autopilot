@@ -44,7 +44,7 @@ export default function LandingWeekPlan() {
         <div id="semana-panel" role="tabpanel" key={mode} className="mt-10 grid gap-4 md:grid-cols-3 animate-in fade-in duration-300">
           {WEEKS[mode].map((d) => (
             <article key={d.day} aria-label={`${d.day}: ${d.title}`} className={cn("border-t py-5", d.items ? "border-border" : "border-primary")}>
-              <p className="type-footnote font-semibold uppercase tracking-[0.12em] text-muted-foreground">{d.day}</p>
+              <p className="type-kicker text-muted-foreground">{d.day}</p>
               <h3 className={cn("mt-1 type-headline", !d.items && "text-primary")}>{d.title}</h3>
               {d.items ? (
                 <ul className="mt-4">

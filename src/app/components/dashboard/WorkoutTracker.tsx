@@ -1382,9 +1382,13 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                     <DropdownMenuItem className="pl-10 md:pl-8" disabled={paused} onSelect={() => afterMenu(() => setExtraPickerOpen(true))}>
                       Añadir ejercicio
                     </DropdownMenuItem>
-                    <DropdownMenuItem className="pl-10 md:pl-8" onSelect={() => setWorkoutView(userId, workoutView === "list" ? "focus" : "list")}>
-                      {workoutView === "list" ? "Ver ejercicio a ejercicio" : "Ver toda la sesión"}
-                    </DropdownMenuItem>
+                    {/* Las dos vistas con su marca, como `moreRow` en la app. */}
+                    <DropdownMenuCheckboxItem checked={workoutView !== "list"} onCheckedChange={() => setWorkoutView(userId, "focus")}>
+                      Ejercicio a ejercicio
+                    </DropdownMenuCheckboxItem>
+                    <DropdownMenuCheckboxItem checked={workoutView === "list"} onCheckedChange={() => setWorkoutView(userId, "list")}>
+                      Toda la sesión
+                    </DropdownMenuCheckboxItem>
                     <DropdownMenuCheckboxItem checked={advanced} onCheckedChange={(on) => setWorkoutAdvanced(userId, on === true)}>
                       Más opciones por serie
                     </DropdownMenuCheckboxItem>
@@ -1799,7 +1803,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                 <span className={cn("mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums text-muted-foreground", focused ? "type-subhead" : "type-footnote")}>
                   <span>{exerciseMeta}</span>
                   {isInSuperset && (
-                    <span className="shrink-0 type-caption1 font-semibold uppercase tracking-[0.14em] text-primary">
+                    <span className="shrink-0 type-kicker text-primary">
                       Superserie {supersetPosition}/{supersetChain.length}
                     </span>
                   )}
@@ -2044,7 +2048,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                                 initial={{ opacity: 0, y: 2 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ duration: 0.25, ease: "easeOut" }}
-                                className="ml-10 mt-1.5 flex w-fit origin-left items-center gap-1.5 type-caption1 font-semibold uppercase tracking-[0.12em] tabular-nums text-primary">
+                                className="ml-10 mt-1.5 flex w-fit origin-left items-center gap-1.5 type-kicker tabular-nums text-primary">
                                 <span>Récord personal · {decimalComma(livePR)}</span>
                               </motion.div>
                             )}
@@ -2220,7 +2224,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline gap-1.5">
                         <span className="type-figure text-[27px] leading-none text-primary">{restClock(restTimer)}</span>
-                        <span className="truncate type-caption1 font-semibold uppercase tracking-[0.12em] text-muted-foreground">Descanso</span>
+                        <span className="truncate type-kicker text-muted-foreground">Descanso</span>
                       </div>
                       <div aria-hidden="true" className="mt-2 h-[2px] overflow-hidden bg-border">
                         <div

@@ -274,7 +274,7 @@ const HomeOverview = ({
     ? "Buen trabajo hoy."
     : weekComplete
       ? "Semana completa."
-      : "La constancia crea el cambio.";
+      : null; // Solo cuando dice algo real del día; sin lema de relleno (como `headline` en la app).
 
   // Cifras del día: objetivo de kcal y proteína (la barra = comidas marcadas hoy) y sesiones de la semana.
   const macroError = macros ? nutritionMacroError(macros) : null;
@@ -361,15 +361,15 @@ const HomeOverview = ({
     // del día en columna a la derecha.
     <div className="mx-auto flex w-full max-w-[680px] flex-col gap-5 pb-4 lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-x-10 lg:gap-y-6">
       {/* Saludo: la fecha, el nombre grande y una línea en gris */}
-      {/* Rediseño 12-2026: la cabecera de la app nativa (fecha pequeña y «HOLA, NICOLÁS» condensado). */}
+      {/* Rediseño 12-2026: la cabecera de la app nativa (fecha pequeña, «Hola, Nicolás» y su línea). */}
       <header className="lg:col-span-2">
         <h2 data-nav-title className="type-kicker text-muted-foreground">{dateLabel}</h2>
         <p className="mt-1 truncate type-large-title text-foreground">{firstName ? `Hola, ${firstName}` : "Hola"}</p>
-        <p className="sr-only">{headline}</p>
+        {headline && <p className="mt-0.5 type-subhead text-muted-foreground">{headline}</p>}
       </header>
 
       {/* La semana (rediseño 12-2026, que acompañe al logo): el día elegido es una tesela dorada
-          redondeada como el icono de la app; hoy con la letra en dorado y un punto si entrenaste. Sin filos. */}
+          plana (sin brillo) como el icono de la app; hoy con la letra en dorado y un punto si entrenaste. Sin filos. */}
       <ol aria-label="Esta semana" className="grid grid-cols-7 gap-1 lg:col-span-2">
         {week.map((day) => {
           const done = trained.has(day.key);
@@ -384,7 +384,7 @@ const HomeOverview = ({
                 aria-label={`${day.name} ${day.day}${day.isToday ? ", hoy" : ""}${done ? ", entrenaste" : ""}`}
                 className={cn(
                   "relative flex h-16 w-full min-w-11 flex-col items-center justify-center gap-[3px] rounded-[16px] transition-[transform,background-color] duration-200 ease-out active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  isSelected ? "btn-gold bg-primary text-primary-foreground" : "text-foreground",
+                  isSelected ? "bg-primary text-primary-foreground" : "text-foreground",
                 )}
               >
                 <span aria-hidden="true" className={cn("type-caption2 font-semibold", isSelected ? "text-primary-foreground/75" : day.isToday ? "text-primary" : "text-muted-foreground")}>{day.letter}</span>
@@ -648,7 +648,7 @@ const DoneTick = () => (
 );
 
 /**
- * Cifra del día (como `dayFigure` en la app): su nombre, la cifra en Big Shoulders, la unidad en gris y
+ * Cifra del día (como `dayFigure` en la app): su nombre, la cifra en cifra redondeada, la unidad en gris y
  * una barra fina (comidas marcadas hoy o sesiones de la semana). Sin cifra, «Por calcular».
  */
 const DayFigure = ({ label, value, unit, progress, detail, spoken, empty = "Por calcular", onClick }: {

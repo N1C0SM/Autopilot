@@ -135,7 +135,7 @@ export default function LandingFeatures() {
                 {/* Sin silueta muscular (rediseño 12-2026): la raya dorada de la app. */}
                 <span aria-hidden="true" className="w-[2px] self-stretch bg-primary" />
                 <div className="min-w-0">
-                  <p className="type-footnote font-semibold uppercase tracking-[0.12em] text-primary">Músculo diana · {example.target}</p>
+                  <p className="type-kicker text-primary">Músculo diana · {example.target}</p>
                   <h3 id={`${example.id}-title`} className="mt-1.5 type-poster text-[21px]">{example.exercise}</h3>
                   <div className="mt-3 space-y-1.5 type-footnote leading-relaxed text-foreground/65">
                     {example.lines.map((line) => <p key={line}>{line}</p>)}

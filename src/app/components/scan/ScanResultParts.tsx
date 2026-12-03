@@ -44,7 +44,7 @@ export function ScanImage({
 
 export type Stat = { label: string; value: ReactNode; unit?: string; tone?: string };
 
-/** Health-style stats row: Big Shoulders figure + label, separated by hairlines. Four stats wrap to 2 × 2 under 390 px. */
+/** Health-style stats row: cifra redondeada figure + label, separated by hairlines. Four stats wrap to 2 × 2 under 390 px. */
 export function StatRow({ stats, className }: { stats: Stat[]; className?: string }) {
   if (stats.length === 0) return null;
   const four = stats.length === 4;

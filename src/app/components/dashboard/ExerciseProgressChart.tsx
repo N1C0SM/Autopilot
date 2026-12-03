@@ -57,7 +57,7 @@ const ExerciseProgressChart = ({ exerciseName, history, metric, onMetricChange, 
       {/* Cifra arriba; sin series con peso no se pinta «— kg» (lo explica el aviso de abajo). */}
       {values.length > 0 && (
         <div className="min-w-0">
-          {/* Cifra protagonista en Big Shoulders, con coma decimal y la unidad que nunca se separa. */}
+          {/* Cifra protagonista en cifra redondeada, con coma decimal y la unidad que nunca se separa. */}
           <p className="whitespace-nowrap">
             <span className="type-figure text-[32px] leading-none">{latest !== null ? fmt(latest) : "—"}</span>
             <span className="ml-1 type-subhead text-muted-foreground">{unit}</span>

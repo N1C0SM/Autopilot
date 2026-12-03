@@ -90,7 +90,7 @@ export default function NutritionHero({ target, eaten }: {
               ? `${m.label}: ${fmt(m.eaten)} de ${fmt(m.value)} gramos`
               : `${m.label}: objetivo diario de ${fmt(m.value)} gramos, ${m.share} % de las calorías`}>
               <div aria-hidden="true" className="flex items-baseline justify-between gap-2">
-                <span className="flex min-w-0 items-center gap-1.5 truncate type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                <span className="flex min-w-0 items-center gap-1.5 truncate type-kicker text-muted-foreground">
                   {!eaten && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: SPLIT_SHADES[i] }} />}
                   {m.label}
                 </span>

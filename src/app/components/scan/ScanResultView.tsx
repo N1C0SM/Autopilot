@@ -116,7 +116,7 @@ export default function ScanResultView({ result, photo, objectivePhoto, objectiv
   );
 }
 
-/** Tarjeta protagonista: tu foto y la nota de físico en Big Shoulders, con la frase del diagnóstico. */
+/** Tarjeta protagonista: tu foto y la nota de físico en cifra redondeada, con la frase del diagnóstico. */
 function ScanHero({ result, photo }: { result: ScanResultData; photo?: string | null }) {
   const has = typeof result.physique === "number";
   const headline = result.headline_diagnosis?.trim();

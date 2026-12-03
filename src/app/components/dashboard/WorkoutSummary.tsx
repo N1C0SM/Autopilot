@@ -127,7 +127,7 @@ export function WorkoutSummary({
           {/* Récords de la sesión: cada uno con su mejor peso y lo que sube. */}
           {records.length > 0 && (
             <motion.section {...enter(0.3)} aria-label="Récords personales" className="mt-7">
-              <h3 className="type-caption1 font-semibold uppercase tracking-[0.16em] text-primary">
+              <h3 className="type-kicker text-primary">
                 {records.length === 1 ? "Nuevo récord personal" : `${records.length} récords personales`}
               </h3>
               <ul className="mt-2">
@@ -211,7 +211,7 @@ export function WorkoutSummary({
                     <span className="min-w-0 flex-1 truncate type-body font-semibold">{item.name}</span>
                     <span
                       className={cn(
-                        "shrink-0 whitespace-nowrap type-footnote font-semibold uppercase tracking-[0.06em] tabular-nums",
+                        "shrink-0 whitespace-nowrap type-kicker tabular-nums",
                         tag.highlight ? "text-primary" : "text-muted-foreground",
                       )}
                     >
@@ -227,7 +227,7 @@ export function WorkoutSummary({
           <div className="mt-7 flex items-stretch gap-3.5">
             <span aria-hidden="true" className="w-[2px] shrink-0 bg-primary" />
             <div className="min-w-0">
-              <p className="type-caption1 font-semibold uppercase tracking-[0.16em] text-primary">Próxima sesión</p>
+              <p className="type-kicker text-primary">Próxima sesión</p>
               <p className="mt-1 type-body">{nextStep}</p>
             </div>
           </div>

@@ -25,7 +25,7 @@ export default function RecordCelebration({ moment, onDone }: { moment: RecordMo
     >
       <span className="relative flex flex-col items-center text-center animate-in fade-in duration-300 motion-reduce:animate-none">
         <BrandMark size={40} />
-        {/* Sobre el velo negro el texto va en blanco también en modo claro; la cifra en Big Shoulders y
+        {/* Sobre el velo negro el texto va en blanco también en modo claro; la cifra en cifra redondeada y
             sin partirse («+2,5 kg» entero), y el titular en minúsculas, nunca un antetítulo en mayúsculas. */}
         <span className="mt-6 type-headline text-primary">Nuevo récord personal</span>
         <span className="mt-2 whitespace-nowrap type-figure text-[clamp(44.8px,17.6vw,70.4px)] leading-none text-white">{moment.diff}</span>

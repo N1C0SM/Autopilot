@@ -82,8 +82,8 @@ struct WelcomeView: View {
                 .padding(.bottom, 6)
 
                 // Titular
-                Text("TU ENTRENAMIENTO,\nEN PILOTO AUTOMÁTICO.")
-                    .font(.figure(size: 50, relativeTo: .largeTitle))
+                Text("Tu entrenamiento,\nen piloto automático.")
+                    .font(.heading(44, relativeTo: .largeTitle))
                     .foregroundStyle(.white)
                     .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
@@ -689,7 +689,7 @@ struct CreateAccountView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         BrandMark(size: 44).padding(.bottom, 24).accessibilityLabel("Autopilot")
                         Text(codeSent ? "Autopilot · Verificación" : "Autopilot · Registro").eyebrow()
-                        Text(codeSent ? "INTRODUCE EL CÓDIGO" : "CREA TU CUENTA").font(.figure(size: 48, relativeTo: .largeTitle))
+                        Text(codeSent ? "Introduce el código" : "Crea tu cuenta").font(.heading(40, relativeTo: .largeTitle))
                             .lineLimit(1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
                         Text(codeSent ? "Te hemos enviado un código de 8 dígitos a \(email). Escríbelo aquí para activar tu cuenta."
                                       : "Desbloquea tu plan.")

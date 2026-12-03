@@ -91,7 +91,7 @@ const RPEDialog = ({ open, onConfirm }: Props) => {
         <div className="flex gap-3.5 px-1">
           <span aria-hidden="true" className="w-[2px] shrink-0 bg-primary" />
           <div>
-            <p className="type-caption1 font-semibold uppercase tracking-[0.16em] text-primary">Apunta a un 7 u 8</p>
+            <p className="type-kicker text-primary">Apunta a un 7 u 8</p>
             <p className="mt-1 type-subhead text-muted-foreground">Es lo ideal en la mayoría de sesiones. Si llevas tres días seguidos en 9 o 10, tu próximo plan bajará un poco la intensidad.</p>
           </div>
         </div>

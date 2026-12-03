@@ -31,7 +31,7 @@ export function PublicProgressScreen() {
         <img src={previewExercises[0].image} alt="" loading="lazy" decoding="async" className="h-14 w-14 shrink-0 rounded-[10px] bg-secondary object-cover" />
         <div className="min-w-0">
           <p className="truncate text-[17px] font-semibold leading-tight">Sentadilla goblet</p>
-          <p className="mt-1 type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">Mejor marca</p>
+          <p className="mt-1 type-kicker text-muted-foreground">Mejor marca</p>
           <p className="mt-1 whitespace-nowrap type-figure text-[27px] leading-none">20 kg × 10</p>
         </div>
       </div>
@@ -52,7 +52,7 @@ function ActiveWorkout({ done = 2 }: { done?: number }) {
     <img src={exercise.image} alt="" loading="lazy" decoding="async" className="mt-2 aspect-[16/10] w-full rounded-[14px] bg-card object-cover" />
     <h2 className="mt-4 text-[26px] font-bold leading-[1.1] tracking-[-0.022em]">{exercise.name}</h2>
     <p className="mt-1 type-footnote tabular-nums text-muted-foreground">{`${exercise.sets} series · ${exercise.reps} reps · 90 s`}</p>
-    <p aria-hidden="true" className="mt-2 flex gap-5 type-caption1 font-bold uppercase tracking-[0.14em] text-foreground/85"><span>Técnica</span><span>Cambiar</span><span>Superserie</span></p>
+    <p aria-hidden="true" className="mt-2 flex gap-5 type-kicker text-foreground/85"><span>Técnica</span><span>Cambiar</span><span>Superserie</span></p>
     <div className="mt-3 grid grid-cols-[28px_44px_minmax(0,1fr)_minmax(0,1fr)_34px] items-center gap-2 px-1 pb-1.5 type-caption2 text-muted-foreground"><span className="text-center">Serie</span><span>Previa</span><span className="text-center">kg</span><span className="text-center">Reps</span><span /></div>
     <div className="border-t border-border">
     {[0, 1, 2].map((i) => (
@@ -84,7 +84,7 @@ function RoutineList() {
     <p className="mt-1 type-subhead text-muted-foreground">Tus sesiones en orden. Hazlas el día que te venga bien.</p>
     <div className="mt-5 flex items-center gap-3 rounded-[22px] bg-card py-3.5 pl-5 pr-3">
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Piloto automático</p>
+        <p className="type-kicker text-primary">Piloto automático</p>
         <p className="mt-1 truncate type-subhead text-muted-foreground">Preparada por Autopilot.</p>
       </div>
       <span aria-hidden="true" className="flex shrink-0 items-center gap-1 text-primary">
@@ -146,7 +146,7 @@ export function PublicLiveWorkoutScreen() {
       <header className="mt-3">
         <h2 className="text-[26px] font-bold leading-[1.1] tracking-[-0.022em]">Press inclinado con mancuernas</h2>
         <p className="mt-1 type-footnote tabular-nums text-muted-foreground">Pecho · 3 series · 8 reps · 2:30</p>
-        <p aria-hidden="true" className="mt-2 flex gap-5 type-caption1 font-bold uppercase tracking-[0.14em] text-foreground/85"><span>Técnica</span><span>Cambiar</span><span>Superserie</span></p>
+        <p aria-hidden="true" className="mt-2 flex gap-5 type-kicker text-foreground/85"><span>Técnica</span><span>Cambiar</span><span>Superserie</span></p>
       </header>
       <div className="mt-4 grid grid-cols-[36px_1fr_1fr_36px] gap-2 px-1 pb-1.5 type-caption1 text-muted-foreground">
         <span className="text-center">Serie</span><span className="text-center">kg</span><span className="text-center">Reps</span><span />
@@ -194,7 +194,7 @@ export function PublicRestProgressionScreen() {
       <div className="surface-card p-5">
         <div role="img" aria-label="Descanso de ejemplo: 1 minuto y 45 segundos" className="flex items-baseline gap-2">
           <span className="font-figure text-[45px] font-bold leading-none tabular-nums text-primary">01:45</span>
-          <span className="type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">Descanso</span>
+          <span className="type-kicker text-muted-foreground">Descanso</span>
         </div>
         <div aria-hidden="true" className="mt-3 h-[2px] bg-border"><div className="h-full w-[72%] bg-primary" /></div>
         <p className="mt-4 type-subhead font-semibold">Recupera entre series</p>
@@ -205,7 +205,7 @@ export function PublicRestProgressionScreen() {
         <p className="type-kicker text-primary">Sugerencia de progresión</p>
         <h3 className="mt-1 type-poster text-[21px]">Press inclinado con mancuernas</h3>
         <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-3">
-          <span className="type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">Último registro</span>
+          <span className="type-kicker text-muted-foreground">Último registro</span>
           <span className="font-figure text-[18px] font-bold tabular-nums">36 kg × 8</span>
         </div>
         <div role="group" aria-label="Opciones de progresión" className="mt-3 flex gap-6 border-b border-border">
@@ -227,7 +227,7 @@ export function PublicRestProgressionScreen() {
         <div aria-live="polite" className="mt-4 flex gap-3.5">
           <span aria-hidden="true" className="w-[2px] shrink-0 bg-primary" />
           <div>
-            <p className="type-caption1 font-semibold uppercase tracking-[0.16em] text-primary">Próxima sesión</p>
+            <p className="type-kicker text-primary">Próxima sesión</p>
             <p className="mt-1 font-figure text-[26px] font-bold leading-none tabular-nums">{target.value}</p>
             <p className="mt-1 type-footnote text-muted-foreground">{target.detail}</p>
           </div>

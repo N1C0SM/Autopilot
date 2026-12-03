@@ -248,7 +248,7 @@ struct HomeView: View {
         let trained = Set(snapshot?.trainedDates ?? [])
         let selected = selectedDay
         // `gap-1 sm:gap-2` en la web: 4 pt en el iPhone y 8 en la columna ancha.
-        // Rediseño 12-2026 (que acompañe al logo): el día elegido es una tesela dorada redondeada, como el
+        // Rediseño 12-2026 (que acompañe al logo): el día elegido es una tesela dorada plana (sin brillo), como el
         // propio icono de la app; hoy con la letra en dorado y un punto en los días entrenados. Sin filos.
         return HStack(spacing: 4) {
             ForEach(weekDays, id: \.key) { day in
@@ -265,7 +265,7 @@ struct HomeView: View {
                     .frame(maxWidth: .infinity, minHeight: 64)
                     .background {
                         if isSelected {
-                            GoldFill(shape: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.gold)
                         }
                     }
                     .contentShape(Rectangle())

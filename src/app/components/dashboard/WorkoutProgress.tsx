@@ -200,8 +200,8 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
                 </span>
                 {record.label ? (
                   <>
-                    <span className="mt-1 block type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">Mejor marca</span>
-                    {/* La cifra en Big Shoulders y nunca partida; la subida baja entera si no cabe. */}
+                    <span className="mt-1 block type-kicker text-muted-foreground">Mejor marca</span>
+                    {/* La cifra en cifra redondeada y nunca partida; la subida baja entera si no cabe. */}
                     <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
                       <span className="whitespace-nowrap type-figure text-[27px] leading-none">{record.label}</span>
                       <GainChip kg={record.gainKg} />
@@ -236,11 +236,11 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
             {best1Rm !== null && latest && (
               <div className="mt-4 grid shrink-0 grid-cols-2 pt-3 sep-t">
                 <div className="min-w-0 pr-3">
-                  <p className="type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">1RM estimado</p>
+                  <p className="type-kicker text-muted-foreground">1RM estimado</p>
                   <p className="mt-1 whitespace-nowrap type-figure text-[21px] tabular-nums">{kgText(best1Rm)} kg</p>
                 </div>
                 <div className="min-w-0 pl-3 sep-l">
-                  <p className="type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">Última sesión</p>
+                  <p className="type-kicker text-muted-foreground">Última sesión</p>
                   <p className="mt-1 whitespace-nowrap type-figure text-[21px] tabular-nums">{latest.sessionLabel}</p>
                 </div>
               </div>

@@ -125,13 +125,13 @@ struct ShareStoryLine: View {
     let size: CGFloat
     var weight: Font.Weight = .regular
     var color: Color = ShareStory.ink
-    /// Titular en Big Shoulders y mayúsculas, como el AP (rediseño 12-2026).
+    /// Titular con la cifra redondeada de la app, en minúsculas como la web (12-2026).
     var display = false
     /// Antetítulo en mayúsculas espaciadas.
     var kicker = false
 
     var body: some View {
-        Text(display || kicker ? text.uppercased() : text)
+        Text(kicker ? text.uppercased() : text)
             .font(display ? ShareStory.figure(size * 1.3) : ShareStory.font(size, weight))
             .tracking(kicker ? size * 0.14 : 0)
             .foregroundStyle(color)

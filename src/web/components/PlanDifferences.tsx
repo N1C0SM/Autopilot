@@ -70,7 +70,7 @@ const PlanDifferences = () => {
             if (!groupRows.length) return null;
             return (
               <div key={group}>
-                <p className="pt-5 pb-1 type-footnote font-semibold uppercase tracking-[0.1em] text-muted-foreground">{group}</p>
+                <p className="pt-5 pb-1 type-kicker text-muted-foreground">{group}</p>
                 {groupRows.map((row) => (
                   <div
                     key={row.text}

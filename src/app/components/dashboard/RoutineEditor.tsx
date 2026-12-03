@@ -120,10 +120,10 @@ const RoutineEditor = ({ open, onOpenChange, routine, limitReached = false, onSa
           <input
             value={name}
             maxLength={60}
-            placeholder="NOMBRE"
+            placeholder="Nombre"
             autoComplete="off"
             onChange={(event) => setName(event.target.value)}
-            className={`w-full border-0 border-b bg-transparent pb-2 font-figure text-[27px] font-bold leading-none outline-none placeholder:text-muted-foreground/50 ${name.trim() ? "border-primary" : "border-border"}`}
+            className={`w-full border-0 border-b bg-transparent pb-2 text-[28px] font-bold leading-tight outline-none placeholder:text-muted-foreground/50 ${name.trim() ? "border-primary" : "border-border"}`}
           />
         </label>
 

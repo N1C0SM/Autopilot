@@ -60,8 +60,8 @@ struct RoutineEditorView: View {
                 VStack(alignment: .leading, spacing: 28) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(editing ? "Editar rutina" : "Nueva rutina").eyebrow()
-                        TextField("", text: $name, prompt: Text("NOMBRE").foregroundStyle(Palette.muted.opacity(0.6)))
-                            .font(.figure(size: 40, relativeTo: .largeTitle))
+                        TextField("", text: $name, prompt: Text("Nombre").foregroundStyle(Palette.muted.opacity(0.6)))
+                            .font(.heading(36, relativeTo: .largeTitle))
                             .textInputAutocapitalization(.words)
                             .submitLabel(.done)
                             .accessibilityLabel("Nombre de la rutina")

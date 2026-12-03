@@ -1,46 +1,52 @@
-import { ChevronRight, UtensilsCrossed } from "lucide-react";
-import { PlusBadge } from "@/shared/components/ui/plus-badge";
 import { hapticTap } from "@/shared/lib/native";
 import { isIOSNative } from "@/shared/lib/platform";
 import { usePlanAvailability } from "@/shared/lib/planCatalog";
+import { Button } from "@/shared/components/ui/button";
 
-/** Lo que Plus añade a Nutrición, en una sola fila tranquila (el mismo texto en la app). */
+/** Lo que Plus añade a Nutrición (el mismo texto en la app). */
 export const NUTRITION_PLUS_ROW = { title: "Comidas de cada día", detail: "Ajustadas a tus macros y a lo que te gusta." } as const;
 
+/** Platos de ejemplo (marcados como tal, nunca como suyos): `plusPreview` en la app. */
+export const NUTRITION_PLUS_PREVIEW = [
+  ["Desayuno", "Avena con yogur griego, arándanos y almendras", "580"],
+  ["Comida", "Pollo a la plancha con arroz integral y verduras", "720"],
+  ["Cena", "Salmón al horno con patata y ensalada", "640"],
+] as const;
+
 /**
- * Nutrición en Gratis: lo de Plus en una sola fila tranquila bajo el anillo (icono en su losa,
- * título, una línea y la insignia Plus). Sin títulos ni listas de ventajas. Si Plus está oculto en
- * Admin → Planes no se muestra; en iOS no enlaza a pagos externos (normas de la App Store).
- * Igual que `plusRow` en la app nativa.
+ * Nutrición en Gratis (rediseño 12-2026, igual que `plusRow` en la app): «Incluido en Plus», el titular
+ * y tres filas de ejemplo que se funden hacia abajo. Si Plus está oculto en Admin → Planes no se
+ * muestra; en iOS no enlaza a pagos externos (normas de la App Store).
  */
 export default function NutritionPlusSection({ onUpgrade }: { onUpgrade?: () => void }) {
   const { plus } = usePlanAvailability();
   if (!plus) return null;
   const canUpgrade = Boolean(onUpgrade) && !isIOSNative();
-  const content = (
-    <>
-      <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-secondary">
-        <UtensilsCrossed className="h-[18px] w-[18px] text-muted-foreground" strokeWidth={1.75} />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block type-headline">{NUTRITION_PLUS_ROW.title}</span>
-        <span className="mt-0.5 block type-footnote text-muted-foreground">{NUTRITION_PLUS_ROW.detail}</span>
-      </span>
-      <PlusBadge />
-      {canUpgrade && <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={2.25} />}
-    </>
-  );
-  const row = "flex min-h-[72px] w-full items-center gap-3.5 rounded-card bg-card px-4 py-3 text-left";
-  return canUpgrade ? (
-    <button
-      type="button"
-      onClick={() => { void hapticTap(); onUpgrade?.(); }}
-      aria-label={`${NUTRITION_PLUS_ROW.title}, incluido en Plus. Ver Autopilot Plus`}
-      className={`${row} transition-transform duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:active:scale-100`}
-    >
-      {content}
-    </button>
-  ) : (
-    <div role="group" aria-label={`${NUTRITION_PLUS_ROW.title}, incluido en Plus`} className={row}>{content}</div>
+  return (
+    <section aria-label={`${NUTRITION_PLUS_ROW.title}, incluido en Plus. ${NUTRITION_PLUS_ROW.detail}`} className="border-t border-border pt-[18px]">
+      <p className="type-kicker text-primary">Incluido en Plus</p>
+      <h3 className="mt-1.5 text-[24px] font-bold leading-tight">{NUTRITION_PLUS_ROW.title}</h3>
+      <p className="mt-1.5 type-subhead text-muted-foreground">{NUTRITION_PLUS_ROW.detail}</p>
+      <p aria-hidden="true" className="type-section mt-5">Ejemplo de un día</p>
+      <ul aria-hidden="true" className="pointer-events-none mt-1 [mask-image:linear-gradient(to_bottom,black,rgba(0,0,0,0.6),transparent)]">
+        {NUTRITION_PLUS_PREVIEW.map(([moment, dish, kcal]) => (
+          <li key={moment} className="flex items-start gap-3.5 border-t border-border py-3">
+            <span className="min-w-0 flex-1">
+              <span className="block type-kicker text-muted-foreground">{moment}</span>
+              <span className="block truncate type-subhead text-foreground/90">{dish}</span>
+            </span>
+            <span className="text-right">
+              <span className="block type-figure text-[21px] tabular-nums">{kcal}</span>
+              <span className="block type-footnote text-muted-foreground">kcal</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {canUpgrade && (
+        <Button size="lg" className="mt-2 w-full" onClick={() => { void hapticTap(); onUpgrade?.(); }}>
+          Ver Autopilot Plus
+        </Button>
+      )}
+    </section>
   );
 }

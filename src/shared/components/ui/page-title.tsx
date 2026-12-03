@@ -27,7 +27,7 @@ const PageTitle = ({ eyebrow, title, subtitle, action, className, as: Heading = 
   <div className={cn("flex items-start justify-between gap-4", className)}>
     <div className="min-w-0">
       {eyebrow ? (
-        <p className="type-footnote font-semibold uppercase tracking-[0.14em] text-primary">{eyebrow}</p>
+        <p className="type-kicker text-primary">{eyebrow}</p>
       ) : null}
       <Heading className={cn("type-large-title", eyebrow && "mt-1")}>{title}</Heading>
       {subtitle ? <p className="mt-1 type-subhead text-muted-foreground">{subtitle}</p> : null}

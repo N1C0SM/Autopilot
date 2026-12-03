@@ -161,13 +161,13 @@ export function PhoneHome({ heading, onSession, onNutrition, name, wide = false 
         <Title className={cn("mt-1 truncate text-[32px] font-bold leading-[1.1] tracking-[-0.025em] text-foreground", wide && "text-[40px]")}>{name ? `Hola, ${name}` : "Hola, Nicolás"}</Title>
       </header>
 
-      <ol aria-hidden="true" className="grid grid-cols-7 border-y border-border">
+      {/* La semana como en la app: el día de hoy en una tesela dorada plana, como el icono. */}
+      <ol aria-hidden="true" className="grid grid-cols-7 gap-1">
         {demoWeek().map((day) => (
-          <li key={day.letter} className={cn("relative flex h-[68px] min-w-0 flex-col items-center justify-center gap-1", day.isToday ? "text-foreground" : "text-muted-foreground")}>
-            <span className="text-[11px] font-semibold tracking-[0.1em]">{day.letter}</span>
-            <span className="font-figure text-[19px] font-bold leading-none tabular-nums">{day.day}</span>
-            <span className={cn("h-1 w-1 rounded-full", day.trained ? "bg-primary" : "bg-transparent")} />
-            <span className={cn("absolute bottom-0 h-[2px] w-6", day.isToday ? "bg-primary" : "bg-transparent")} />
+          <li key={day.letter} className={cn("flex h-16 min-w-0 flex-col items-center justify-center gap-[3px] rounded-[16px]", day.isToday ? "bg-primary text-primary-foreground" : "text-foreground")}>
+            <span className={cn("text-[11px] font-semibold", day.isToday ? "text-primary-foreground/75" : "text-muted-foreground")}>{day.letter}</span>
+            <span className="font-figure text-[18px] font-bold leading-none tabular-nums">{day.day}</span>
+            <span className={cn("h-1 w-1 rounded-full", day.trained ? (day.isToday ? "bg-primary-foreground" : "bg-primary") : "bg-transparent")} />
           </li>
         ))}
       </ol>

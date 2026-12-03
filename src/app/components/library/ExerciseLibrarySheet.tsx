@@ -335,11 +335,8 @@ const ExerciseDetail = ({ exercise: e, all, byId, favorites, favorite, canFavori
         <h2 className="break-words type-large-title [font-size:38px]">{e.name}</h2>
         {e.altNames.length > 0 && <p className="mt-1 type-subhead text-muted-foreground">{e.altNames.join(" · ")}</p>}
       </div>
-      {chips.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {chips.map((c) => <span key={c} className="type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">{c}</span>)}
-        </div>
-      )}
+      {/* Datos clave como antetítulo: músculo · material · nivel (como `.eyebrow()` en la app). */}
+      {chips.length > 0 && <p className="mt-3 type-kicker text-muted-foreground">{chips.join(" · ")}</p>}
 
       <div className="mt-8 space-y-8">
         {(e.instructions.length > 0 || e.description) && (

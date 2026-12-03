@@ -192,7 +192,7 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
         ].map((stat) => (
           <div key={stat.label} className="surface-card flex min-w-0 flex-col-reverse items-start gap-1 px-3 py-3.5">
             <p className={`max-w-full truncate type-figure text-[22px] leading-none ${stat.accent ? "text-primary" : ""}`}>{stat.value}</p>
-            <p className="type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">{stat.label}</p>
+            <p className="type-kicker text-muted-foreground">{stat.label}</p>
           </div>
         ))}
       </div>
@@ -205,7 +205,7 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
             leading={<span aria-hidden="true" className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-media bg-secondary">{images[pr.exercise_name] ? <img src={fastImage(images[pr.exercise_name], THUMB_SIDE)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-[50%_30%]" /> : <Dumbbell className="h-[18px] w-[18px] text-muted-foreground" strokeWidth={1.75} />}</span>}
             title={pr.exercise_name}
             subtitle={isThisMonth(pr)
-              ? <span className="inline-flex items-center gap-1.5">{formatDate(pr.achieved_at)}<span className="type-caption1 font-semibold uppercase tracking-[0.12em] text-primary">Nuevo</span></span>
+              ? <span className="inline-flex items-center gap-1.5">{formatDate(pr.achieved_at)}<span className="type-kicker text-primary">Nuevo</span></span>
               : formatDate(pr.achieved_at)}
             trailing={
               // Las cifras nunca se parten: «80 kg × 5» y «1RM ~93 kg» van enteras en su línea.

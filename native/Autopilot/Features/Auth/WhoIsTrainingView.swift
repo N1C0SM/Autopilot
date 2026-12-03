@@ -20,8 +20,8 @@ struct WhoIsTrainingView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     BrandMark(size: 44).padding(.bottom, 28).accessibilityLabel("Autopilot")
                     Text("Autopilot").eyebrow()
-                    Text("¿QUIÉN ENTRENA?")
-                        .font(.figure(size: 52, relativeTo: .largeTitle)).lineLimit(1).minimumScaleFactor(0.6)
+                    Text("¿Quién entrena?")
+                        .font(.heading(46, relativeTo: .largeTitle)).lineLimit(1).minimumScaleFactor(0.6)
                         .accessibilityAddTraits(.isHeader)
                     Text("Elige tu cuenta. Marca una como predeterminada y entrará sola al abrir la app.")
                         .font(.apSubhead).foregroundStyle(Palette.muted)

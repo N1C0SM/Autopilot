@@ -14,7 +14,7 @@ type Prev = {
 
 /**
  * «Antes y ahora»: la foto del scan anterior y la de hoy, lado a lado, con su nota de físico en
- * Big Shoulders. Solo se destaca lo que sube (en dorado); nunca una resta en rojo.
+ * cifra redondeada. Solo se destaca lo que sube (en dorado); nunca una resta en rojo.
  */
 export default function BeforeAfterCompare({
   userId,

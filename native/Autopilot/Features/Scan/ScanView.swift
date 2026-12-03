@@ -132,6 +132,7 @@ struct ScanView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Tu objetivo").eyebrow()
                 Text((goal.isEmpty ? "Sin definir" : goal)).font(.heading(26, relativeTo: .title2))
+                Text("Se usa para personalizar el análisis.").font(.apFootnote).foregroundStyle(Palette.muted)
             }
             Spacer(minLength: 0)
         }
@@ -805,8 +806,8 @@ struct ScanAnalyzingView: View {
                                        .init(color: Palette.background, location: 1)], startPoint: .top, endPoint: .bottom)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Scan").font(.apFootnote.weight(.bold)).tracking(1.8).textCase(.uppercase).foregroundStyle(Palette.gold)
-                    Text(comparing ? "COMPARANDO CON \((objectiveName ?? "tu objetivo").uppercased())" : "ANALIZANDO TU FÍSICO")
-                        .font(.figure(size: 36, relativeTo: .title)).lineLimit(2).minimumScaleFactor(0.7)
+                    Text(comparing ? "Comparando con \(objectiveName ?? "tu objetivo")" : "Analizando tu físico")
+                        .font(.heading(32, relativeTo: .title)).lineLimit(2).minimumScaleFactor(0.7)
                         .accessibilityAddTraits(.isHeader)
                     Text(ScanLoading.waitNote).font(.apSubhead).foregroundStyle(Palette.muted)
                 }
