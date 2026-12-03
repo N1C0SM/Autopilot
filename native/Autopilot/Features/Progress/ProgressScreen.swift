@@ -128,7 +128,9 @@ struct ProgressScreen: View {
                 // El cambio de pestaña no lanza cargas: los datos ya están en el snapshot y «Físico»
                 // se precarga en segundo plano. Solo se reintenta si esa precarga falló.
                 if newValue == 3 { scanMounted = true }
-                if newValue == 1, !model.photosLoaded {
+                // Siempre se pide: `loadPhotos` no hace nada si las firmas tienen menos de 45 min.
+                // Antes, con fotos ya guardadas, nunca se volvían a firmar y caducaban (InvalidJWT).
+                if newValue == 1 {
                     Task { await model.loadPhotos(userId: session.userId) }
                 }
             }
@@ -982,7 +984,8 @@ final class ProgressModel: ObservableObject {
         startBackgroundRefresh(userId: userId, gen: gen)
         // «Físico» se prepara en segundo plano (filas, firmas y primeras miniaturas): cambiar a esa
         // pestaña no dispara ninguna carga.
-        if snapshot.photosAt == nil { startPhotoPrefetch(userId: userId) }
+        // También si las firmas guardadas tienen más de 45 min (caducan): se vuelven a pedir.
+        if snapshot.photosAt.map({ Date().timeIntervalSince($0) > 45 * 60 }) ?? true { startPhotoPrefetch(userId: userId) }
     }
 
     /// Fotos de progreso: filas + una URL firmada por foto. Se precargan en segundo plano al cargar
@@ -1010,7 +1013,9 @@ final class ProgressModel: ObservableObject {
             if snapshot.photosAt == nil { apply { $0.photosError = Self.offlineMessage } }
             return
         }
-        let paths = rows.map(\.photo_url).filter { !$0.hasPrefix("http") }
+        // El bucket es privado: se firman las rutas y también las URLs antiguas de ese bucket
+        // (antes se guardaban URLs públicas que no abren; la web ya las firmaba).
+        let paths = Array(Set(rows.compactMap { ProgressCompute.storagePath($0.photo_url) }))
         let signed = await Self.signedURLs(paths: paths)
         guard !isStale(gen) else { return }
         let built = await Task.detached(priority: .utility) {
@@ -1139,7 +1144,8 @@ final class ProgressModel: ObservableObject {
         persist(userId)
 
         // Con «Por ejercicio» y Récords ya publicados se prepara «Físico» en segundo plano.
-        if snapshot.photosAt == nil { startPhotoPrefetch(userId: userId) }
+        // También si las firmas guardadas tienen más de 45 min (caducan): se vuelven a pedir.
+        if snapshot.photosAt.map({ Date().timeIntervalSince($0) > 45 * 60 }) ?? true { startPhotoPrefetch(userId: userId) }
     }
 
     // MARK: Publicación y caché
@@ -1260,7 +1266,8 @@ final class ProgressModel: ObservableObject {
     }
 
     private nonisolated static func signedURL(path: String) async -> URL? {
-        try? await Backend.client.storage.from("progress-photos").createSignedURL(path: path, expiresIn: 3600)
+        // 6 h: muy por encima de los 45 min tras los que se vuelven a firmar.
+        try? await Backend.client.storage.from("progress-photos").createSignedURL(path: path, expiresIn: 6 * 3600)
     }
 }
 
@@ -1269,6 +1276,15 @@ final class ProgressModel: ObservableObject {
 /// Nada de este enum toca estado observable: se ejecuta con `Task.detached` y devuelve
 /// estructuras ya listas para pintar (incluidos los textos con fecha formateada).
 private enum ProgressCompute {
+    /// Ruta dentro de `progress-photos` de lo que guarda `photo_url`: la propia ruta, o la URL
+    /// (pública o firmada) de ese bucket. Cualquier otra URL externa → nil (se usa tal cual).
+    static func storagePath(_ value: String) -> String? {
+        guard value.hasPrefix("http") else { return value.isEmpty ? nil : value }
+        guard let r = value.range(of: "/progress-photos/") else { return nil }
+        let path = String(value[r.upperBound...]).components(separatedBy: "?")[0]
+        return path.removingPercentEncoding ?? path
+    }
+
     // Formateadores compartidos: crear `DateFormatter` por elemento (o por semana) era una de las
     // causas de la lentitud. Son inmutables y se reutilizan en todas las cargas.
     static let ymd: DateFormatter = {
@@ -1450,7 +1466,7 @@ private enum ProgressCompute {
         for row in rows {
             let takenAt = row.taken_at ?? row.created_at
             let date = ymd.date(from: String(takenAt.prefix(10)))
-            let url = row.photo_url.hasPrefix("http") ? URL(string: row.photo_url) : signed[row.photo_url]
+            let url = storagePath(row.photo_url).flatMap { signed[$0] } ?? (row.photo_url.hasPrefix("http") ? URL(string: row.photo_url) : nil)
             result.photos.append(ProgressModel.Photo(
                 id: row.id,
                 url: url,
@@ -1792,3 +1808,4 @@ private struct ProgressRecordThumb: View {
         .clipShape(RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
     }
 }
+

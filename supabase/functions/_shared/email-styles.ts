@@ -1,11 +1,12 @@
 /**
  * Estilos compartidos para todos los templates de email de Autopilot.
- * Dark theme coherente con la app: negro puro, amarillo de marca, tipografía Inter/system.
+ * Rediseño 12-2026: la identidad de la app — negro, dorado del logo (#D6B45B), titulares
+ * condensados en mayúsculas (Big Shoulders), antetítulos espaciados y esquinas rectas (10–12 px).
  *
  * Paleta:
  *   --background: #0B0A0A  (systemBackground dark)
  *   --card:       #151414  (bg-card)
- *   --primary:    #E8BB73  (dorado de la app, hsl(41 61% 61%))
+ *   --primary:    #D6B45B  (dorado de la app, hsl(41 61% 61%))
  *   --foreground: #F7F5F3
  *   --muted-fg:   #B1AEA9  (muted-foreground)
  *   --border:     #282625  (separador)
@@ -24,7 +25,7 @@ export const email = {
     margin: '0 auto',
     padding: '0',
     backgroundColor: '#0B0A0A',
-    borderRadius: '28px',
+    borderRadius: '0',
     overflow: 'hidden' as const,
   },
 
@@ -34,19 +35,23 @@ export const email = {
     padding: '36px 32px 0',
   },
 
+  /** El monograma dorado (PNG transparente, `public/email/ap-mark.png`), sin círculo. */
   logoImg: {
-    borderRadius: '50%',
     display: 'block' as const,
-    margin: '0 0 14px',
+    margin: '0 0 18px',
+    width: '44px',
+    height: 'auto',
   },
 
+  /** «AUTOPILOT» como antetítulo pequeño y espaciado, como en la app. */
   logo: {
-    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", Arial, sans-serif',
-    fontSize: '20px',
+    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", Arial, sans-serif',
+    fontSize: '11px',
     fontWeight: 700 as const,
-    color: '#E8BB73',
-    letterSpacing: '-0.02em',
-    margin: '0 0 24px',
+    color: '#8A8A8E',
+    letterSpacing: '0.2em',
+    textTransform: 'uppercase' as const,
+    margin: '0 0 20px',
     display: 'block' as const,
   },
 
@@ -56,23 +61,27 @@ export const email = {
     padding: '32px 32px 0',
   },
 
+  /** Titular condensado en mayúsculas (si el cliente no carga la fuente, Impact/Arial Narrow). */
   h1: {
-    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", Arial, sans-serif',
-    fontSize: '28px',
-    fontWeight: 700 as const,
-    color: '#F7F5F3',
-    letterSpacing: '0',
-    lineHeight: '1.25',
+    fontFamily: '"Big Shoulders Display", Impact, "Arial Narrow", "Helvetica Neue", Arial, sans-serif',
+    fontSize: '40px',
+    fontWeight: 800 as const,
+    color: '#F2F2F2',
+    letterSpacing: '0.01em',
+    lineHeight: '1',
+    textTransform: 'uppercase' as const,
     margin: '0 0 16px',
   },
 
+  /** Cabecera de sección como antetítulo («QUÉ PASA AHORA»), igual que en la app. */
   h2: {
-    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", Arial, sans-serif',
-    fontSize: '17px',
-    fontWeight: 600 as const,
-    color: '#F7F5F3',
-    letterSpacing: '0',
+    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", Arial, sans-serif',
+    fontSize: '12px',
+    fontWeight: 700 as const,
+    color: '#8A8A8E',
+    letterSpacing: '0.18em',
     lineHeight: '1.4',
+    textTransform: 'uppercase' as const,
     margin: '0 0 12px',
   },
 
@@ -99,12 +108,13 @@ export const email = {
 
   /** Botón CTA principal — amarillo de marca */
   button: {
-    backgroundColor: '#E8BB73',
-    color: '#0B0A0A',
+    backgroundColor: '#D6B45B',
+    backgroundImage: 'linear-gradient(180deg, #E1C47E 0%, #C6A15B 55%, #A8874A 100%)',
+    color: '#120F0A',
     fontSize: '15px',
     fontWeight: 700 as const,
-    borderRadius: '999px',
-    padding: '14px 28px',
+    borderRadius: '10px',
+    padding: '15px 28px',
     textDecoration: 'none',
     display: 'inline-block' as const,
     letterSpacing: '0',
@@ -118,7 +128,7 @@ export const email = {
   /** Card oscura para destacar info (código OTP, stats, etc.) */
   card: {
     backgroundColor: '#151414',
-    borderRadius: '22px',
+    borderRadius: '12px',
     padding: '20px 24px',
     margin: '0 0 24px',
   },
@@ -139,18 +149,18 @@ export const email = {
     fontFamily: '"SF Mono", "Fira Code", "Courier New", Courier, monospace',
     fontSize: '32px',
     fontWeight: 700 as const,
-    color: '#E8BB73',
-    letterSpacing: '0',
+    color: '#D6B45B',
+    letterSpacing: '0.18em',
     backgroundColor: '#151414',
-    padding: '16px 12px',
-    borderRadius: '999px',
+    padding: '16px 18px',
+    borderRadius: '10px',
     display: 'inline-block' as const,
     border: 'none',
     margin: '0 0 24px',
   },
 
   link: {
-    color: '#E8BB73',
+    color: '#D6B45B',
     textDecoration: 'underline' as const,
     wordBreak: 'break-all' as const,
   },

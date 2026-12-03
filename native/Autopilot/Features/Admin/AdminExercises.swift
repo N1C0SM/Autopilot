@@ -1,6 +1,9 @@
 import SwiftUI
 import PhotosUI
 import Supabase
+import AVFoundation
+import ImageIO
+import UniformTypeIdentifiers
 
 /// Ejercicios, calcado de `ExerciseLibrary.tsx`: «Nuevo ejercicio», buscador, filtros por músculo y tipo,
 /// chips de medios, lista con miniatura y ficha de edición (clasificación, parámetros, imagen y vídeo con IA).
@@ -83,6 +86,15 @@ struct AdminExercisesView: View {
                             Button { batchConfirm = true } label: { Label("Generar medios pendientes", systemImage: "sparkles") }
                                 .buttonStyle(.pillSecondary).frame(maxWidth: 300)
                                 .disabled(batch != nil || pending.isEmpty)
+                            // Sin IA ni servidor: lo hace este dispositivo (como «Quitar fondos» en la web).
+                            if !opaque.isEmpty {
+                                Button { startCutOut() } label: { Label("Quitar fondos (\(opaque.count))", systemImage: "scissors") }
+                                    .buttonStyle(.pillSecondary).frame(maxWidth: 300).disabled(batch != nil)
+                            }
+                            if !unanimated.isEmpty {
+                                Button { startAnimate() } label: { Label("Animar sin fondo (\(unanimated.count))", systemImage: "figure.run") }
+                                    .buttonStyle(.pillSecondary).frame(maxWidth: 300).disabled(batch != nil)
+                            }
                         }
                     }
 
@@ -203,6 +215,37 @@ struct AdminExercisesView: View {
 
     /// Ejercicios de los filtros actuales a los que les falta imagen o vídeo.
     private var pending: [Exercise] { base.filter { ($0.image_url ?? "").isEmpty || ($0.video_url ?? "").isEmpty } }
+
+    /// Fotos que aún tienen fondo (todo lo que no es PNG/APNG).
+    private var opaque: [Exercise] { exercises.filter { !($0.image_url ?? "").isEmpty && !TransparentMedia.isTransparent($0.image_url) } }
+    /// Con clip propio y sin animación sin fondo todavía.
+    private var unanimated: [Exercise] { exercises.filter { TransparentMedia.hasClip($0.video_url) && !TransparentMedia.isAnimation($0.image_url) } }
+
+    private func startCutOut() {
+        let queue = opaque
+        batchTask = Task {
+            for (i, ex) in queue.enumerated() {
+                if Task.isCancelled { break }
+                batch = (i + 1, queue.count, "Quitando el fondo · \(ex.name)")
+                _ = try? await TransparentMedia.removeBackground(id: ex.id, image: ex.image_url ?? "")
+            }
+            batch = nil
+            await load()
+        }
+    }
+
+    private func startAnimate() {
+        let queue = unanimated
+        batchTask = Task {
+            for (i, ex) in queue.enumerated() {
+                if Task.isCancelled { break }
+                batch = (i + 1, queue.count, "Animando sin fondo · \(ex.name)")
+                _ = try? await TransparentMedia.animate(id: ex.id, video: ex.video_url ?? "", oldImage: ex.image_url)
+            }
+            batch = nil
+            await load()
+        }
+    }
 
     private func startBatch() {
         let queue = pending
@@ -663,5 +706,153 @@ extension AdminExercisesView.Exercise {
     enum CodingKeys: String, CodingKey {
         case id, name, muscle_group, image_url, video_url, exercise_type, movement_pattern, level, priority, stimulus_type, load_level,
              fatigue_level, recommended_order, alternative_id, skill_tag, progression_order, is_stable, is_progressable, high_tension, tracking_mode
+    }
+}
+
+
+/// Imágenes de ejercicio sin fondo, hechas en el propio dispositivo (sin IA ni servidor), igual que
+/// «Quitar fondos» y «Animar sin fondo» del admin web (`removeBackground.ts`):
+/// - foto: se quita el fondo liso conectado con el borde → PNG con alfa;
+/// - clip de técnica: se toman fotogramas, se les quita el fondo → APNG grande y `-thumb.apng` para listas.
+enum TransparentMedia {
+    /// Quita el fondo liso conectado con los bordes (mediana del borde ± `tol`) y suaviza el contorno.
+    /// Trabaja sobre RGBA premultiplicado (el de `CGContext`). Devuelve los píxeles borrados.
+    @discardableResult
+    static func clearFlatBackground(_ px: UnsafeMutablePointer<UInt8>, w: Int, h: Int, tol: Int = 30) -> Int {
+        let n = w * h
+        var border: [[Int]] = []
+        func rgb(_ i: Int) -> [Int] { [Int(px[i * 4]), Int(px[i * 4 + 1]), Int(px[i * 4 + 2])] }
+        for x in stride(from: 0, to: w, by: 4) { border.append(rgb(x)); border.append(rgb((h - 1) * w + x)) }
+        for y in stride(from: 0, to: h, by: 4) { border.append(rgb(y * w)); border.append(rgb(y * w + w - 1)) }
+        guard !border.isEmpty else { return 0 }
+        let med = (0..<3).map { c in border.map { $0[c] }.sorted()[border.count / 2] }
+        func dist(_ i: Int) -> Int {
+            let p = i * 4
+            return max(abs(Int(px[p]) - med[0]), abs(Int(px[p + 1]) - med[1]), abs(Int(px[p + 2]) - med[2]))
+        }
+        var seen = [Bool](repeating: false, count: n)
+        var stack: [Int] = []
+        func push(_ i: Int) { if !seen[i] && (px[i * 4 + 3] == 0 || dist(i) <= tol) { seen[i] = true; stack.append(i) } }
+        for x in 0..<w { push(x); push((h - 1) * w + x) }
+        for y in 0..<h { push(y * w); push(y * w + w - 1) }
+        var cleared = 0
+        while let i = stack.popLast() {
+            px[i * 4] = 0; px[i * 4 + 1] = 0; px[i * 4 + 2] = 0; px[i * 4 + 3] = 0
+            cleared += 1
+            let x = i % w, y = i / w
+            if x > 0 { push(i - 1) }
+            if x < w - 1 { push(i + 1) }
+            if y > 0 { push(i - w) }
+            if y < h - 1 { push(i + w) }
+        }
+        for i in 0..<n where !seen[i] {
+            let x = i % w, y = i / w
+            let edge = (x > 0 && seen[i - 1]) || (x < w - 1 && seen[i + 1]) || (y > 0 && seen[i - w]) || (y < h - 1 && seen[i + w])
+            guard edge else { continue }
+            let a = max(0.35, min(1, Double(dist(i) - tol) / Double(tol * 2)))
+            for c in 0..<4 { px[i * 4 + c] = UInt8(Double(px[i * 4 + c]) * a) }
+        }
+        return cleared
+    }
+
+    /// Dibuja `image` a `w`×`h` en RGBA, le quita el fondo y devuelve el resultado.
+    static func cutOut(_ image: CGImage, w: Int, h: Int) -> CGImage? {
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+              let data = ctx.data else { return nil }
+        ctx.interpolationQuality = .high
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        clearFlatBackground(data.assumingMemoryBound(to: UInt8.self), w: w, h: h)
+        return ctx.makeImage()
+    }
+
+    /// Foto → PNG sin fondo (lado mayor ≤ 1280 px).
+    static func transparentPNG(_ data: Data) -> Data? {
+        guard let src = CGImageSourceCreateWithData(data as CFData, nil),
+              let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return nil }
+        let scale = min(1, 1280 / Double(max(img.width, img.height)))
+        let w = Int(Double(img.width) * scale), h = Int(Double(img.height) * scale)
+        guard let out = cutOut(img, w: w, h: h) else { return nil }
+        let result = NSMutableData()
+        guard let dest = CGImageDestinationCreateWithData(result, UTType.png.identifier as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(dest, out, nil)
+        return CGImageDestinationFinalize(dest) ? result as Data : nil
+    }
+
+    /// Clip → APNG sin fondo (en bucle), `fps` fotogramas por segundo y `width` px de ancho.
+    static func transparentAPNG(video url: URL, fps: Double, width: Int) async -> Data? {
+        let asset = AVURLAsset(url: url)
+        guard let duration = try? await asset.load(.duration).seconds, duration > 0 else { return nil }
+        let gen = AVAssetImageGenerator(asset: asset)
+        gen.appliesPreferredTrackTransform = true
+        gen.requestedTimeToleranceBefore = .zero
+        gen.requestedTimeToleranceAfter = .zero
+        gen.maximumSize = CGSize(width: width, height: width * 2)
+        let count = max(2, Int(duration * fps))
+        let result = NSMutableData()
+        guard let dest = CGImageDestinationCreateWithData(result, UTType.png.identifier as CFString, count, nil) else { return nil }
+        CGImageDestinationSetProperties(dest, [kCGImagePropertyPNGDictionary: [kCGImagePropertyAPNGLoopCount: 0]] as CFDictionary)
+        let frameProps = [kCGImagePropertyPNGDictionary: [kCGImagePropertyAPNGDelayTime: 1 / fps]] as CFDictionary
+        var added = 0
+        for i in 0..<count {
+            if Task.isCancelled { return nil }
+            let t = CMTime(seconds: min(duration - 0.001, Double(i) / fps), preferredTimescale: 600)
+            guard let frame = try? await gen.image(at: t).image else { continue }
+            let w = min(width, frame.width), h = Int(Double(frame.height) * Double(w) / Double(frame.width))
+            guard let out = cutOut(frame, w: w, h: h) else { continue }
+            CGImageDestinationAddImage(dest, out, frameProps)
+            added += 1
+        }
+        guard added > 1, CGImageDestinationFinalize(dest) else { return nil }
+        return result as Data
+    }
+
+    static func isTransparent(_ url: String?) -> Bool { (url ?? "").range(of: #"\.(png|apng)(\?|$)"#, options: [.regularExpression, .caseInsensitive]) != nil }
+    static func isAnimation(_ url: String?) -> Bool { (url ?? "").range(of: #"\.apng(\?|$)"#, options: [.regularExpression, .caseInsensitive]) != nil }
+    static func hasClip(_ url: String?) -> Bool { (url ?? "").range(of: #"\.(mp4|mov|m4v)(\?|$)"#, options: [.regularExpression, .caseInsensitive]) != nil }
+
+    /// Ruta dentro de `site-assets` a partir de la URL pública (para borrar la anterior).
+    static func assetPath(_ url: String?) -> String? {
+        guard let url, let r = url.range(of: "/site-assets/") else { return nil }
+        let path = String(url[r.upperBound...]).components(separatedBy: "?")[0]
+        return path.hasPrefix("exercise-images/") ? path : nil
+    }
+
+    private static func upload(_ data: Data, path: String, type: String) async throws -> String {
+        let bucket = Backend.client.storage.from("site-assets")
+        try await bucket.upload(path, data: data, options: FileOptions(cacheControl: "31536000", contentType: type, upsert: true))
+        return try bucket.getPublicURL(path: path).absoluteString
+    }
+
+    private static func setImage(_ id: String, _ url: String) async throws {
+        struct Row: Encodable { let image_url: String }
+        try await Backend.client.from("exercises").update(Row(image_url: url)).eq("id", value: id).execute()
+    }
+
+    /// Quita el fondo de la foto del ejercicio. Devuelve la URL nueva.
+    static func removeBackground(id: String, image: String) async throws -> String {
+        guard let src = URL(string: image) else { throw URLError(.badURL) }
+        let (data, _) = try await URLSession.shared.data(from: src)
+        guard let png = await Task.detached(priority: .userInitiated, operation: { transparentPNG(data) }).value else { throw URLError(.cannotDecodeContentData) }
+        let url = try await upload(png, path: "exercise-images/\(id)-\(Int(Date().timeIntervalSince1970 * 1000)).png", type: "image/png")
+        try await setImage(id, url)
+        if let old = assetPath(image) { _ = try? await Backend.client.storage.from("site-assets").remove(paths: [old]) }
+        return url
+    }
+
+    /// Convierte el clip en animación sin fondo (grande y `-thumb`). Devuelve la URL nueva.
+    static func animate(id: String, video: String, oldImage: String?) async throws -> String {
+        guard let src = URL(string: video) else { throw URLError(.badURL) }
+        guard let big = await transparentAPNG(video: src, fps: 12, width: 480),
+              let small = await transparentAPNG(video: src, fps: 8, width: 160) else { throw URLError(.cannotDecodeContentData) }
+        let path = "exercise-images/\(id)-\(Int(Date().timeIntervalSince1970 * 1000)).apng"
+        let url = try await upload(big, path: path, type: "image/apng")
+        _ = try await upload(small, path: path.replacingOccurrences(of: ".apng", with: "-thumb.apng"), type: "image/apng")
+        try await setImage(id, url)
+        if let old = assetPath(oldImage) {
+            let paths = old.hasSuffix(".apng") ? [old, old.replacingOccurrences(of: ".apng", with: "-thumb.apng")] : [old]
+            _ = try? await Backend.client.storage.from("site-assets").remove(paths: paths)
+        }
+        return url
     }
 }

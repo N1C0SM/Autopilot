@@ -415,7 +415,7 @@ struct AccountView: View {
     }
 
     @ViewBuilder private var accountsSection: some View {
-                group("Cuentas en este dispositivo", footer: "Cambia de cuenta sin cerrar sesión, como los usuarios de un Mac. «Abrir siempre con» decide qué cuenta se abre al entrar en la app.") {
+                group("Cuentas guardadas", footer: "Cambia de cuenta sin cerrar sesión, como los usuarios de un Mac. «Abrir siempre con» decide qué cuenta se abre al entrar en la app.") {
                     fieldRow("Abrir siempre con") {
                         Menu {
                             Button {
@@ -508,9 +508,12 @@ struct AccountView: View {
                     }
                     Button { session.addAnotherAccount() } label: {
                         HStack(spacing: 12) {
-                            Text("Añadir otra cuenta").font(.apBody).foregroundStyle(Palette.gold)
+                            Image(systemName: "plus").font(.system(size: 16, weight: .semibold))
+                                .frame(width: 44, height: 44).accessibilityHidden(true)
+                            Text("Añadir otra cuenta").font(.apHeadline)
                             Spacer()
                         }
+                        .foregroundStyle(Palette.gold)
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                     }
@@ -773,11 +776,10 @@ struct AccountView: View {
 
     /// Distintivo de la cuenta que se abre al entrar en la app.
     private var defaultBadge: some View {
+        // Rediseño 12-2026: antetítulo dorado, sin cápsula.
         Text("Predeterminada")
-            .font(.apCaption.weight(.semibold))
+            .font(.apCaption.weight(.bold)).tracking(1.2).textCase(.uppercase)
             .foregroundStyle(Palette.gold)
-            .padding(.horizontal, 8).padding(.vertical, 3)
-            .background(Palette.gold.opacity(0.15), in: Capsule())
             .fixedSize(horizontal: true, vertical: false)
             .accessibilityLabel("Cuenta predeterminada")
     }
@@ -798,13 +800,12 @@ struct AccountView: View {
     private func accountIdentity(_ a: SavedAccount) -> some View {
         HStack(spacing: 12) {
             AvatarView(name: a.name, url: a.avatar, size: 44)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(a.name).font(.apBody).lineLimit(2).minimumScaleFactor(0.85)
-                HStack(spacing: 6) {
-                    Text(a.expired ? "Vuelve a entrar" : a.email).font(.apFootnote)
-                        .foregroundStyle(Palette.muted).lineLimit(2)
-                    if a.id == accounts.defaultId { defaultBadge }
-                }
+            VStack(alignment: .leading, spacing: 3) {
+                if a.id == accounts.defaultId { defaultBadge }
+                Text(a.name).font(.apHeadline).lineLimit(1).minimumScaleFactor(0.85)
+                // El correo en una línea, recortado por el medio (antes se partía en dos).
+                Text(a.expired ? "Vuelve a entrar" : a.email).font(.apFootnote)
+                    .foregroundStyle(a.expired ? Palette.gold : Palette.muted).lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: 8)
             if a.id == session.userIdString {

@@ -34,8 +34,8 @@ interface ScanDiagnosisProps {
   style?: number
 }
 
-const GOLD = '#E8BB73'
-const LOGO = 'https://autopilotplan.com/pwa-192.png'
+const GOLD = '#D6B45B'
+const LOGO = 'https://autopilotplan.com/email/ap-mark.png'
 
 const figure = (n?: number) =>
   typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('es-ES', { maximumFractionDigits: 1 }) : null
@@ -83,7 +83,7 @@ const ScanDiagnosisEmail = ({
         <Container style={s.container}>
 
           <Section style={s.header}>
-            <Img src={LOGO} width="44" height="44" alt="Autopilot" style={s.logoImg} />
+            <Img src={LOGO} width="44" height="24" alt="Autopilot" style={s.logoImg} />
             <Text style={s.logo}>Autopilot</Text>
           </Section>
 
@@ -277,13 +277,13 @@ const heroLead: React.CSSProperties = {
 
 const card: React.CSSProperties = {
   backgroundColor: '#151414',
-  borderRadius: '22px',
+  borderRadius: '10px',
   padding: '20px 22px',
 }
 
 const scoreCard: React.CSSProperties = {
   ...card,
-  borderRadius: '28px',
+  borderRadius: '10px',
   padding: '24px 24px 22px',
   backgroundImage: 'radial-gradient(closest-side, rgba(216,178,94,0.14), rgba(216,178,94,0))',
   backgroundRepeat: 'no-repeat',
@@ -358,7 +358,7 @@ const photo: React.CSSProperties = {
   width: '100%',
   maxWidth: '496px',
   height: 'auto',
-  borderRadius: '28px',
+  borderRadius: '10px',
   border: 'none',
 }
 
@@ -402,7 +402,7 @@ const priorityLabel: React.CSSProperties = {
 // «Alta» en dorado; el resto, neutro.
 const pill = (priority: string): React.CSSProperties => ({
   display: 'inline-block',
-  borderRadius: '999px',
+  borderRadius: '10px',
   padding: '4px 10px',
   fontSize: '12px',
   fontWeight: 700,

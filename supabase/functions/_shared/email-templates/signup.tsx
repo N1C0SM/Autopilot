@@ -15,7 +15,7 @@ interface SignupEmailProps {
 const codeBox = {
   backgroundColor: '#111216',
   border: s.card.border,
-  borderRadius: '20px',
+  borderRadius: '10px',
   padding: '24px 16px 20px',
   margin: '4px 0 28px',
   textAlign: 'center' as const,
@@ -59,7 +59,7 @@ const divider = {
 const noticeBox = {
   backgroundColor: '#111216',
   border: '1px solid #1f2024',
-  borderRadius: '16px',
+  borderRadius: '10px',
   padding: '16px 18px',
   margin: '28px 0 0',
 }
@@ -93,14 +93,16 @@ export const SignupEmail = ({ confirmationUrl, token }: SignupEmailProps) => {
   const otp = typeof token === 'string' && /^\d{4,10}$/.test(token.trim()) ? token.trim() : ''
   return (
     <Html lang="es" dir="ltr">
-      <Head />
+      <Head>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&display=swap" />
+      </Head>
       <Preview>
         {otp ? `${otp} es tu código de verificación de Autopilot` : 'Confirma tu cuenta de Autopilot'}
       </Preview>
       <Body style={s.main}>
         <Container style={s.container}>
           <Section style={s.header}>
-            <Img src="https://autopilotplan.com/pwa-192.png" width="44" height="44" alt="Autopilot" style={s.logoImg} />
+            <Img src="https://autopilotplan.com/email/ap-mark.png" width="44" height="24" alt="Autopilot" style={s.logoImg} />
             <Text style={s.logo}>Autopilot</Text>
             <Text style={headerTagline}>Entrenamiento y nutrición personalizados</Text>
           </Section>

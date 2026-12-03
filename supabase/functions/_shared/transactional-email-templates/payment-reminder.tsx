@@ -16,12 +16,14 @@ const PaymentReminderEmail = ({
   checkoutUrl = 'https://autopilotplan.com/dashboard',
 }: PaymentReminderProps) => (
   <Html lang="es" dir="ltr">
-    <Head />
+    <Head>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&display=swap" />
+      </Head>
     <Preview>Tu plan personalizado de Autopilot te está esperando</Preview>
     <Body style={s.main}>
       <Container style={s.container}>
         <Section style={s.header}>
-          <Img src="https://autopilotplan.com/pwa-192.png" width="44" height="44" alt="Autopilot" style={s.logoImg} />
+          <Img src="https://autopilotplan.com/email/ap-mark.png" width="44" height="24" alt="Autopilot" style={s.logoImg} />
           <Text style={s.logo}>Autopilot</Text>
         </Section>
         <Section style={s.body}>

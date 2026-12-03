@@ -377,18 +377,34 @@ struct MainShell: View {
         ZStack(alignment: .leading) {
             NavigationStack {
                 SectionView(section: adminSection, onNavigate: { adminSection = $0 })
-                    .toolbar {
-                        ToolbarItem(placement: .topBarLeading) {
-                            Button {
-                                Haptics.selection()
-                                withAnimation(.easeOut(duration: 0.22)) { adminMenuOpen = true }
-                            } label: {
-                                Image(systemName: "line.3.horizontal")
-                                    .font(.inter(.body).weight(.semibold))
-                                    .foregroundStyle(Palette.foreground)
+                    // Rediseño 12-2026: la cabecera de la app también en el admin (menú, el AP,
+                    // antetítulo «Admin» y el titular condensado), no el título grande del sistema.
+                    .toolbar(.hidden, for: .navigationBar)
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack {
+                                Button {
+                                    Haptics.selection()
+                                    withAnimation(.easeOut(duration: 0.22)) { adminMenuOpen = true }
+                                } label: {
+                                    Image(systemName: "line.3.horizontal")
+                                        .font(.system(size: 18, weight: .semibold))
+                                        .foregroundStyle(Palette.foreground)
+                                        .frame(width: 44, height: 44, alignment: .leading)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Menú de administración")
+                                Spacer()
+                                BrandMark(size: 28).accessibilityHidden(true)
                             }
-                            .accessibilityLabel("Menú de administración")
+                            Text("Admin").sectionKicker()
+                            Text(adminSection.navTitle.uppercased()).font(.figure(size: 44, relativeTo: .largeTitle))
+                                .lineLimit(1).minimumScaleFactor(0.6)
+                                .accessibilityAddTraits(.isHeader)
                         }
+                        .padding(.horizontal, 16).padding(.bottom, 6)
+                        .background(Palette.background)
                     }
             }
 
