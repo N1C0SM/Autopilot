@@ -152,7 +152,7 @@ export function WorkoutSummary({
           <motion.dl {...enter(0.4)} className="mt-7 grid border-y border-border py-3.5" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
             {stats.map((stat) => (
               <div key={stat.label} className="min-w-0 border-l border-border pl-3 first:border-l-0 first:pl-0">
-                <dt className="truncate type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">{stat.label}</dt>
+                <dt className="truncate type-caption1 font-semibold uppercase tracking-[0.06em] text-muted-foreground">{stat.label}</dt>
                 <dd className="mt-1 whitespace-nowrap type-figure text-[30px] leading-none tabular-nums">
                   {stat.value}
                   {stat.unit && <span className="ml-0.5 type-footnote text-muted-foreground">{stat.unit}</span>}
