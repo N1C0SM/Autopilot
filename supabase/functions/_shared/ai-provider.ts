@@ -40,7 +40,8 @@ export async function getAiConfig() {
   const defaultOrder: ProviderId[] =
     mode === "lovable" ? ["lovable"]
       : mode === "deepseek" ? [...deepseek, "lovable", ...openai, ...anthropic, ...gemini]
-        : ["lovable", ...anthropic, ...openai, ...deepseek, ...gemini];
+        // Claude primero (prioritario); Lovable, OpenAI, DeepSeek y Gemini de respaldo.
+        : [...anthropic, "lovable", ...openai, ...deepseek, ...gemini];
 
   // Orden personalizado de TEXTO (app_secrets.AI_TEXT_ORDER, p. ej. "deepseek,openai").
   // Solo entran los proveedores listados y con clave; si queda vacío, Lovable como red de seguridad.

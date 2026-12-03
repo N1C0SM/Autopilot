@@ -162,7 +162,7 @@ type VisionProvider = {
   headers?: Record<string, string>;
 };
 
-/// Prueba los proveedores de visión en orden (Lovable -> Claude -> OpenAI -> Gemini gratis) hasta
+/// Prueba los proveedores de visión en orden (Claude -> Lovable -> OpenAI -> Gemini gratis) hasta
 /// que uno responda. Si fallan todos devuelve "" y el Scan sigue con la estimación por datos
 /// (`estimateFromBiometrics`): el Scan nunca se para.
 const generateVision = async (
@@ -433,9 +433,12 @@ Deno.serve(async (req) => {
       if (hit?.result) return await respond(hit.result as Record<string, unknown>);
     }
 
-    // Cadena de visión: créditos de Lovable primero, luego ChatGPT y por último Claude.
     const aiCfg = await getAiConfig();
     const visionProviders: VisionProvider[] = [];
+    // Claude primero (prioritario); luego Lovable, OpenAI y Gemini (gratis).
+    if (aiCfg.anthropicKey) {
+      visionProviders.push({ id: "anthropic", baseURL: "https://api.anthropic.com/v1", apiKey: aiCfg.anthropicKey, model: "claude-sonnet-4-5" });
+    }
     if (aiCfg.lovableKey) {
       visionProviders.push({
         id: "lovable",
@@ -444,10 +447,6 @@ Deno.serve(async (req) => {
         model: "google/gemini-2.5-flash",
         headers: { "Lovable-API-Key": aiCfg.lovableKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
       });
-    }
-    // Sin créditos de Lovable: Claude primero, luego OpenAI y Gemini (gratis) como último recurso.
-    if (aiCfg.anthropicKey) {
-      visionProviders.push({ id: "anthropic", baseURL: "https://api.anthropic.com/v1", apiKey: aiCfg.anthropicKey, model: "claude-sonnet-4-5" });
     }
     if (aiCfg.openaiKey) {
       visionProviders.push({ id: "openai", baseURL: "https://api.openai.com/v1", apiKey: aiCfg.openaiKey, model: "gpt-4.1-mini" });
