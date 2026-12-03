@@ -328,6 +328,7 @@ struct TrainView: View {
         await loadTrainingDays()
         let hidden = UserDefaults.standard.stringArray(forKey: "hidden_templates") ?? []
         templates = await TrainingRepo.routineTemplates().filter { !hidden.contains($0.id.uuidString) }
+        if let userId = session.userId { await CustomRoutines.pullLibrary(userId: userId) }
         if let uid = session.userIdString { routines = CustomRoutines.mine(userId: uid) }
         // Entrenar y Mis rutinas: las miniaturas de todas las sesiones, por detrás (al abrir una ya están).
         let urls = model.days.flatMap { ($0.exercises ?? []).compactMap(\.image_url) }.compactMap(URL.init(string:))

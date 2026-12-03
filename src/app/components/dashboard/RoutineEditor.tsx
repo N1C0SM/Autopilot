@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
-import { Field } from "@/shared/components/ui/field";
-import { Input } from "@/shared/components/ui/input";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
 import { rowKeys } from "@/shared/lib/planEditorValues";
 import { exerciseCount } from "@/shared/lib/exerciseLibrary";
@@ -86,7 +84,7 @@ const RoutineEditor = ({ open, onOpenChange, routine, limitReached = false, onSa
       open={open}
       onOpenChange={(next) => { if (next) onOpenChange(true); else requestClose(); }}
       title={editing ? "Editar rutina" : "Nueva rutina"}
-      description="Ponle nombre, añade los días y los ejercicios de cada uno."
+      description="Ponle nombre y añade los ejercicios."
       desktopClassName="sm:max-w-2xl"
       footer={confirmDiscard ? (
         <div role="alert" aria-live="assertive">
@@ -116,33 +114,34 @@ const RoutineEditor = ({ open, onOpenChange, routine, limitReached = false, onSa
         {blocked && (
           <p role="status" className="rounded-card bg-primary/10 px-4 py-3 type-subhead text-foreground">{SESSION_LIMIT_MESSAGE}.</p>
         )}
-        <Field label="Nombre">
-          <Input
+        {/* Rediseño 12-2026: el nombre como titular (fuente de cifras) sobre una línea, como en la app. */}
+        <label className="block">
+          <span className="sr-only">Nombre</span>
+          <input
             value={name}
             maxLength={60}
-            placeholder="Ej.: Pierna pesada"
+            placeholder="NOMBRE"
             autoComplete="off"
             onChange={(event) => setName(event.target.value)}
-            className="h-12"
+            className={`w-full border-0 border-b bg-transparent pb-2 font-figure text-[34px] font-extrabold uppercase leading-none outline-none placeholder:text-muted-foreground/50 ${name.trim() ? "border-primary" : "border-border"}`}
           />
-        </Field>
+        </label>
 
         <section aria-label="Ejercicios de la rutina" className="space-y-3">
-          <h3 className="type-title3">Ejercicios</h3>
+          <h3 className="type-kicker text-muted-foreground">Ejercicios</h3>
           {list.length === 0 ? (
             // Sin ejercicios: la misma tarjeta grande que el día vacío de «Editar mi rutina».
             <button
               type="button"
               onClick={() => { void hapticSelection(); setPicker(true); }}
-              className="flex min-h-[200px] w-full flex-col items-center justify-center gap-2 rounded-sheet bg-card px-6 text-center text-muted-foreground transition-transform duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex min-h-[120px] w-full flex-col items-center justify-center gap-1 rounded-media border border-dashed border-primary/35 px-6 text-center transition-opacity duration-150 active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <span aria-hidden className="mb-1 grid h-12 w-12 place-items-center rounded-media bg-primary/15 text-primary"><Plus className="h-6 w-6" /></span>
-              <span className="type-headline text-foreground">Añadir ejercicios</span>
-              <span className="type-footnote">Busca por nombre o filtra por músculo</span>
+              <span className="flex items-center gap-2 type-headline text-primary"><Plus aria-hidden className="h-5 w-5" /> Añadir ejercicios</span>
+              <span className="type-footnote text-muted-foreground">Busca por nombre o filtra por músculo</span>
             </button>
           ) : (
             <>
-              <ul className="space-y-3">
+              <ul className="border-t border-border">
                 {list.map((exercise, i) => (
                   <ExerciseRowEditor
                     key={keys[i]}
@@ -155,9 +154,9 @@ const RoutineEditor = ({ open, onOpenChange, routine, limitReached = false, onSa
                   />
                 ))}
               </ul>
-              <Button type="button" variant="secondary" size="lg" className="w-full" onClick={() => { void hapticSelection(); setPicker(true); }}>
-                <Plus aria-hidden="true" /> Añadir ejercicios
-              </Button>
+              <button type="button" className="flex min-h-12 w-full items-center gap-2 type-subhead font-semibold text-primary transition-opacity active:opacity-60" onClick={() => { void hapticSelection(); setPicker(true); }}>
+                <Plus aria-hidden="true" className="h-5 w-5" /> Añadir ejercicio
+              </button>
             </>
           )}
         </section>

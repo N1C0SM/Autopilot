@@ -422,9 +422,41 @@ enum CustomRoutines {
         return true
     }
 
-    static func saveRoutines(userId: String, _ routines: [DayPlan]) {
+    static func saveRoutines(userId: String, _ routines: [DayPlan], sync: Bool = true) {
         if let data = try? JSONEncoder().encode(routines) {
             UserDefaults.standard.set(data, forKey: storageKey(userId))
+        }
+        if sync { Task { await pushLibrary(userId: userId) } }
+    }
+
+    // MARK: - Sincronización con el servidor (`training_plan.routines_json`, igual que la web)
+
+    /// Sube la biblioteca. Si la base aún no tiene la columna, falla en silencio y queda en el dispositivo.
+    static func pushLibrary(userId: String) async {
+        guard let uuid = UUID(uuidString: userId) else { return }
+        struct Row: Encodable { let routines_json: [DayPlan] }
+        _ = try? await Backend.client.from("training_plan")
+            .update(Row(routines_json: loadRoutines(userId: userId)))
+            .eq("user_id", value: uuid).execute()
+    }
+
+    /// Trae la biblioteca y la rutina aplicada. La primera vez sube lo que solo estaba en el iPhone.
+    static func pullLibrary(userId: UUID) async {
+        struct Row: Decodable { let routines_json: [DayPlan]?; let active_routine_id: String? }
+        guard let row: Row = try? await Backend.client.from("training_plan")
+            .select("routines_json, active_routine_id")
+            .eq("user_id", value: userId).limit(1).single().execute().value else { return }
+        let uid = userId.uuidString
+        let server = row.routines_json ?? []
+        let local = loadRoutines(userId: uid)
+        if server.isEmpty, !local.isEmpty {
+            await pushLibrary(userId: uid)
+        } else if !server.isEmpty {
+            saveRoutines(userId: uid, server, sync: false)
+        }
+        if let active = row.active_routine_id, !active.isEmpty, applied(userId: uid) != active {
+            UserDefaults.standard.set(active, forKey: appliedKey(uid))
+            NotificationCenter.default.post(name: .routineApplied, object: active)
         }
     }
 
@@ -1224,6 +1256,10 @@ enum TrainingRepo {
         let withPhotos = await withImages(plans)
         storePlanLocally(userId: userId, withPhotos)
         CustomRoutines.setApplied(routineId, userId: userId.uuidString)
+        // La marca «En tu plan» también en el servidor (la web la lee); si falla, el plan ya está aplicado.
+        struct Active: Encodable { let active_routine_id: String }
+        _ = try? await Backend.client.from("training_plan").update(Active(active_routine_id: routineId))
+            .eq("user_id", value: userId).execute()
         return withPhotos
     }
 

@@ -41,7 +41,7 @@ const Stepper = ({ label, name, value, text, unit, min, max, step = 1, onChange 
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       {label && <FieldLabel>{label}</FieldLabel>}
-      <div className="flex h-11 items-center rounded-full bg-secondary">
+      <div className="flex h-11 items-center rounded-chip bg-secondary">
         <button type="button" aria-label={`Reducir ${what}`} disabled={value <= min}
           onClick={() => { void hapticSelection(); setDraft(null); commit(clamp(value - step, min, max)); }}
           className={stepButton}>
@@ -127,7 +127,7 @@ const ExerciseRowEditor = ({ ex, index, total, onChange, onMove, onRemove }: Pro
   const chosenRest = otherRest ? null : rest ?? 90;
 
   return (
-    <li className={cn("overflow-hidden rounded-card bg-card transition-shadow", open && "ring-1 ring-inset ring-primary/30")}>
+    <li className={cn("overflow-hidden border-b border-border transition-colors", open && "bg-card/60")}>
       <button type="button" aria-expanded={open} aria-label={exerciseSpoken(ex)}
         onClick={() => { void hapticSelection(); setOpen((v) => !v); setCustomRest(false); }}
         className="flex w-full items-center gap-3 p-3 pr-4 text-left">

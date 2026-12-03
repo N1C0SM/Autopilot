@@ -63,6 +63,7 @@ const PlanEditor = lazy(() => import("@/app/components/dashboard/PlanEditor"));
 const FreeSessionBuilder = lazy(() => import("@/app/components/dashboard/FreeSessionBuilder"));
 const RoutineEditor = lazy(() => import("@/app/components/dashboard/RoutineEditor"));
 const MyRoutines = lazy(() => import("@/app/components/dashboard/MyRoutines"));
+const RoutineLibrary = lazy(() => import("@/app/components/dashboard/RoutineLibrary"));
 const ExerciseLibrarySheet = lazy(() => import("@/app/components/library/ExerciseLibrarySheet"));
 const ExerciseLibraryPage = lazy(() => import("@/app/components/library/ExerciseLibrarySheet").then((m) => ({ default: m.ExerciseLibraryPage })));
 
@@ -919,6 +920,7 @@ const Dashboard = () => {
                 onOpenLibrary={() => setLibraryOpen(true)}
                 onEditPlan={() => setEditorOpen(true)}
                 routines={(
+                  <div className="space-y-10">
                   <MyRoutines
                     routines={routines}
                     limitReached={routineLimit}
@@ -930,11 +932,15 @@ const Dashboard = () => {
                     onDuplicate={async (day) => (await commitRoutine((plans) => duplicateRoutine(plans, day), "Rutina duplicada")).ok}
                     onDelete={async (day) => (await commitRoutine((plans) => deleteRoutine(plans, day), "Rutina borrada")).ok}
                     focus={routinesFocus}
-                    // Free y Plus, como en la app: generate-plan solo lo rechaza con Coach.
-                    autopilot={consumerPlan !== "coach" && canCompleteWithAutopilot(dayPlans, trainingDays)
-                      ? { own: routineSessions(dayPlans).length, frequency: trainingDays ?? 0, onComplete: completeWithAutopilot }
-                      : null}
+                    // «Completar con el autopiloto» ya no se ofrece en Mis rutinas (como en la app).
+                    autopilot={null}
                   />
+                  {/* Biblioteca de rutinas y «Aplicar» (la misma que en el iPhone). */}
+                  <RoutineLibrary userId={user.id} plans={dayPlans} onApplied={(next) => {
+                    setDayPlans(next);
+                    try { localStorage.setItem(`autopilot_cached_routine_${user.id}`, JSON.stringify(next)); } catch { /* sin espacio */ }
+                  }} />
+                  </div>
                 )} onOpenWorkout={(day) => {
                   setRoutinesFocus(false);
                   setResumeWorkout(readActiveWorkout(user.id)?.plan.day === day);
