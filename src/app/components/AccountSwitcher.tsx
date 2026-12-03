@@ -66,7 +66,7 @@ export default function AccountSwitcher({ currentId }: { currentId: string }) {
         />
       ))}
       <ListRow
-        leading={<span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/15 text-primary"><Plus className="h-5 w-5" strokeWidth={2.5} /></span>}
+        leading={<span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-media bg-primary/15 text-primary"><Plus className="h-5 w-5" strokeWidth={2.5} /></span>}
         title="Añadir otra cuenta"
         disabled={busy}
         onClick={() => void addAccount()}

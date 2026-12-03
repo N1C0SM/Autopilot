@@ -79,7 +79,7 @@ export default function ScanProgressPanel({ userId, compact = false }: { userId:
           <p className="mt-0.5 type-footnote tabular-nums text-muted-foreground">{rows.length} scans</p>
         </div>
         {gain >= 0.1 && (
-          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-primary/15 px-2.5 py-1 type-footnote font-semibold tabular-nums text-primary">
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-chip bg-primary/15 px-2.5 py-1 type-footnote font-semibold tabular-nums text-primary">
             <ArrowUp className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />+{formatDecimal(gain, 1)} de físico
           </span>
         )}

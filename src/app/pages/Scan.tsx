@@ -1575,7 +1575,7 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
                       <>
                         <div className="absolute inset-0 bg-background/70" />
                         <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-                          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/15 text-primary">
+                          <span className="flex h-14 w-14 items-center justify-center rounded-media bg-primary/15 text-primary">
                             {isPaid ? (
                               genLoading ? <Spinner size="lg" label="Generando" className="text-primary" /> : <Sparkles className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
                             ) : (

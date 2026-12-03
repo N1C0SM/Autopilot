@@ -178,7 +178,7 @@ const PlanEditor = ({ open, onOpenChange, userId, dayPlans, initialDay, onSaved 
           {copyOpen && (
             <div className="mt-2 flex flex-wrap gap-2 py-1" role="group" aria-label="Copiar la sesión a">
               {DAYS.filter((d) => d !== day).map((d) => (
-                <button key={d} type="button" onClick={() => copyTo(d)} className="h-10 rounded-full bg-secondary px-4 type-footnote font-semibold transition active:opacity-60">{d}</button>
+                <button key={d} type="button" onClick={() => copyTo(d)} className="h-10 rounded-chip bg-secondary px-4 type-footnote font-semibold transition active:opacity-60">{d}</button>
               ))}
             </div>
           )}
@@ -187,7 +187,7 @@ const PlanEditor = ({ open, onOpenChange, userId, dayPlans, initialDay, onSaved 
               // Día sin ejercicios: una tarjeta grande que invita a añadirlos (como `PlanEditorView`).
               <button type="button" onClick={() => setPicker(true)}
                 className="flex min-h-[200px] w-full flex-col items-center justify-center gap-2 rounded-sheet bg-card px-6 text-center text-muted-foreground transition-transform duration-150 active:scale-[0.985]">
-                <span aria-hidden className="mb-1 grid h-12 w-12 place-items-center rounded-full bg-primary/15 text-primary"><Plus className="h-6 w-6" /></span>
+                <span aria-hidden className="mb-1 grid h-12 w-12 place-items-center rounded-media bg-primary/15 text-primary"><Plus className="h-6 w-6" /></span>
                 <span className="type-headline text-foreground">Día de descanso</span>
                 <span className="type-footnote">Añade ejercicios para entrenar el {day.toLowerCase()}</span>
               </button>

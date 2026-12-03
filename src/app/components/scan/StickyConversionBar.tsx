@@ -36,7 +36,7 @@ function StickyBar({ onCta }: { onCta: () => void }) {
               <div className="type-footnote text-muted-foreground truncate">Gratis · Sin tarjeta</div>
             </div>
             <Button
-              className="shrink-0 rounded-full px-5"
+              className="shrink-0 rounded-chip px-5"
               onClick={() => {
                 void hapticTap();
                 onCta();

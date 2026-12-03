@@ -201,7 +201,7 @@ const MyRoutines = ({ routines, limitReached, resumableDay = null, doneToday = [
                     )}
                   </div>
                   {done ? (
-                    <p role="status" className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-primary/10 px-4 type-subhead font-semibold text-primary">
+                    <p role="status" className="flex h-11 shrink-0 items-center gap-1.5 rounded-chip bg-primary/10 px-4 type-subhead font-semibold text-primary">
                       <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />Hecha hoy
                     </p>
                   ) : (

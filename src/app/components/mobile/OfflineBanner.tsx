@@ -51,7 +51,7 @@ const OfflineBanner = ({ onRetry }: Props) => {
             type="button"
             onClick={() => void retry()}
             disabled={retrying}
-            className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-primary/15 px-4 type-footnote font-semibold text-primary transition-transform active:scale-95 disabled:opacity-60"
+            className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-chip bg-primary/15 px-4 type-footnote font-semibold text-primary transition-transform active:scale-95 disabled:opacity-60"
           >
             {retrying && <Spinner size="sm" className="text-primary" aria-hidden="true" />}
             {retrying ? "Comprobando" : "Reintentar"}

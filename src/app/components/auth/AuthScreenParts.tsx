@@ -1,5 +1,6 @@
 import { useState, type ComponentType, type ReactNode } from "react";
 import { BrandMark } from "@/shared/components/ui/brand-mark";
+import { BRAND_PHOTOS } from "@/shared/lib/brandPhotos";
 import { cn } from "@/shared/lib/utils";
 
 /**
@@ -48,18 +49,30 @@ export const AuthHero = ({
   title,
   description,
   kicker = true,
+  kickerText = "Autopilot",
+  photo = true,
   children,
 }: {
   mark: ReactNode;
   title: ReactNode;
   description?: ReactNode;
   kicker?: boolean;
+  kickerText?: string;
+  photo?: boolean;
   children?: ReactNode;
 }) => (
-  // Rediseño 12-2026: a la izquierda, como la app nativa (monograma, antetítulo y titular condensado).
-  <div className="relative text-left">
+  // Rediseño 12-2026: a la izquierda, como la app nativa (monograma, antetítulo y titular condensado),
+  // sobre la misma foto del gimnasio que la bienvenida, fundida en negro (profundidad, no decoración).
+  <div className="relative isolate text-left">
+    {photo ? (
+      <div aria-hidden="true" className="pointer-events-none absolute -inset-x-6 -top-28 bottom-[-12px] -z-10 overflow-hidden">
+        <img src={BRAND_PHOTOS.gym} alt="" className="h-full w-full object-cover object-[50%_30%] opacity-60" />
+        <div className="absolute inset-0 bg-gradient-to-b from-background/70 via-background/40 to-background" />
+        <div className="absolute inset-0 bg-gradient-to-r from-background/80 to-transparent" />
+      </div>
+    ) : null}
     {mark}
-    {kicker ? <p className="mt-7 type-kicker text-muted-foreground">Autopilot</p> : null}
+    {kicker ? <p className="mt-7 type-kicker text-muted-foreground">{kickerText}</p> : null}
     <h1 className={cn("type-large-title [font-size:52px]", kicker ? "mt-1" : "mt-7")}>{title}</h1>
     {description ? (
       <p className="mt-2 max-w-[34ch] type-subhead text-muted-foreground">{description}</p>
@@ -110,6 +123,15 @@ export const AuthFieldRow = ({
       {children}
       {trailing}
     </div>
+  </div>
+);
+
+/** Separador entre la acción dorada y las cuentas externas: hairline con antetítulo. */
+export const AuthDivider = ({ label = "o continúa con" }: { label?: string }) => (
+  <div className="flex items-center gap-3 py-1" role="separator" aria-label={label}>
+    <span className="h-px flex-1 bg-border" />
+    <span className="type-kicker text-muted-foreground">{label}</span>
+    <span className="h-px flex-1 bg-border" />
   </div>
 );
 

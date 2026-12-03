@@ -347,7 +347,7 @@ const Chat = ({ conversationUserId, isAdmin = false, onRequestVideoCall, callLab
                   {aiSuggestLoading ? <Spinner size="md" /> : <Sparkles className="h-5 w-5" />}
                 </Button>
               )}
-              <Input value={newMsg} onChange={(e) => setNewMsg(e.target.value)} placeholder="Escribe un mensaje…" aria-label="Mensaje" enterKeyHint="send" disabled={sending || loading || !!loadError} className="min-w-0 flex-1 rounded-full px-4" />
+              <Input value={newMsg} onChange={(e) => setNewMsg(e.target.value)} placeholder="Escribe un mensaje…" aria-label="Mensaje" enterKeyHint="send" disabled={sending || loading || !!loadError} className="min-w-0 flex-1 rounded-chip px-4" />
               <Button type="submit" size="icon" className="h-11 w-11 shrink-0 rounded-full transition-transform active:scale-95 disabled:bg-secondary disabled:text-muted-foreground disabled:opacity-100" aria-label={sending ? "Enviando mensaje" : "Enviar mensaje"} disabled={sending || loading || !!loadError || (!newMsg.trim() && !previewFile)}>
                 {sending ? <Spinner size="sm" /> : <ArrowUp className="h-5 w-5" strokeWidth={2.5} />}
               </Button>

@@ -216,8 +216,8 @@ const BeforeAfterCompare = ({ photos: allPhotos, signed, onClose }: Props) => {
               </div>
             </>
           )}
-          <span className="absolute left-2 top-2 rounded-full bg-black/55 px-2.5 py-1 type-caption1 font-semibold text-white backdrop-blur-md">Antes</span>
-          <span className="absolute right-2 top-2 rounded-full bg-black/55 px-2.5 py-1 type-caption1 font-semibold text-white backdrop-blur-md">Después</span>
+          <span className="absolute left-2 top-2 rounded-[6px] bg-black/55 px-2.5 py-1 type-caption1 font-semibold text-white backdrop-blur-md">Antes</span>
+          <span className="absolute right-2 top-2 rounded-[6px] bg-black/55 px-2.5 py-1 type-caption1 font-semibold text-white backdrop-blur-md">Después</span>
         </div>
 
         <input

@@ -35,7 +35,7 @@ const MyTrainerCard = ({ onOpenChat }: { onOpenChat?: () => void }) => {
       {trainer.photo_url ? (
         <img loading="lazy" decoding="async" src={trainer.photo_url} alt={trainer.name} className="w-12 h-12 rounded-full object-cover" />
       ) : (
-        <div className="w-12 h-12 rounded-full bg-primary/15 flex items-center justify-center">
+        <div className="w-12 h-12 rounded-media bg-primary/15 flex items-center justify-center">
           <UserCircle2 className="w-7 h-7 text-primary" />
         </div>
       )}

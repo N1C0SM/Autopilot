@@ -97,7 +97,7 @@ const NotificationsBell = ({ userId }: Props) => {
             <Bell className="h-[17px] w-[17px]" strokeWidth={1.5} aria-hidden="true" />
           </span>
           {unreadCount > 0 && (
-            <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 type-caption2 font-bold tabular-nums text-primary-foreground">
+            <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-chip bg-primary px-1 type-caption2 font-bold tabular-nums text-primary-foreground">
               {unreadCount > 9 ? "9+" : unreadCount}
             </span>
           )}

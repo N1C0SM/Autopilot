@@ -113,7 +113,7 @@ export default function ScanApplyPlanCard({
         {!canApply && (
           <span
             aria-hidden="true"
-            className="flex shrink-0 items-center gap-1 rounded-full bg-primary/15 px-2.5 py-1 type-footnote font-semibold text-primary"
+            className="flex shrink-0 items-center gap-1 rounded-chip bg-primary/15 px-2.5 py-1 type-footnote font-semibold text-primary"
           >
             <LockKeyhole className="size-3.5" strokeWidth={2.5} />
             {plusName}

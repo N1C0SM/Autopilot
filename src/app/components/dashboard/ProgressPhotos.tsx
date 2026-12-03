@@ -185,7 +185,7 @@ const PhotoInfoPanel = ({ photo, onClose }: { photo: Photo; onClose: () => void 
                 <h3 className="type-headline">Qué mejorar</h3>
                 {improvements.map((i, idx) => (
                   <div key={idx} className="flex items-start gap-3">
-                    <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary type-footnote font-bold tabular-nums text-primary-foreground">
+                    <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-primary type-footnote font-bold tabular-nums text-primary-foreground">
                       {idx + 1}
                     </span>
                     <div>
@@ -747,7 +747,7 @@ const ProgressPhotos = ({ userId, onGoScan }: Props) => {
                   ) : (
                     <PhotoPlaceholder label={photoUrl ? failedLabel(photo.photo_url) : undefined} />
                   )}
-                  <span className="absolute bottom-2 left-2 rounded-full bg-black/55 px-2 py-0.5 type-caption1 font-medium tabular-nums text-white backdrop-blur-md">
+                  <span className="absolute bottom-2 left-2 rounded-[6px] bg-black/55 px-2 py-0.5 type-caption1 font-medium tabular-nums text-white backdrop-blur-md">
                     {shortDate(photo.taken_at)}
                   </span>
                 </button>

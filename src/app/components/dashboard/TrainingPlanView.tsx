@@ -56,7 +56,7 @@ const QuietPill = ({ icon: Icon, label, onClick }: { icon: typeof Play; label: s
   <button
     type="button"
     onClick={() => { void hapticTap(); onClick(); }}
-    className="btn-raised flex h-11 items-center gap-2 whitespace-nowrap rounded-full bg-secondary px-4 type-subhead font-semibold transition-transform duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    className="btn-raised flex h-11 items-center gap-2 whitespace-nowrap rounded-chip bg-secondary px-4 type-subhead font-semibold transition-transform duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
   >
     <Icon className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={2} aria-hidden="true" />
     {label}
@@ -117,7 +117,7 @@ const SessionRow = ({ number, plan, state, expanded, photo, muscles, onSelect }:
           <Check className="h-3.5 w-3.5" strokeWidth={3} />Hecha
         </span>
       ) : state === "today" ? (
-        <span aria-hidden className="shrink-0 rounded-full bg-primary/15 px-2.5 py-1 type-footnote font-semibold text-primary">Hoy</span>
+        <span aria-hidden className="shrink-0 rounded-chip bg-primary/15 px-2.5 py-1 type-footnote font-semibold text-primary">Hoy</span>
       ) : state === "next" ? (
         <span aria-hidden className="shrink-0 type-footnote font-medium text-muted-foreground">Siguiente</span>
       ) : null}
@@ -184,7 +184,7 @@ const TrainingPlanView = ({
     <button
       type="button"
       onClick={() => { void hapticSelection(); setPersonalizing(plan.day); }}
-      className="mx-auto mt-1 flex min-h-11 items-center gap-1.5 rounded-full px-4 type-subhead font-semibold text-muted-foreground transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="mx-auto mt-1 flex min-h-11 items-center gap-1.5 rounded-chip px-4 type-subhead font-semibold text-muted-foreground transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <Pencil className="h-4 w-4" aria-hidden /> Nombre e icono
     </button>
@@ -219,7 +219,7 @@ const TrainingPlanView = ({
 
   // Estado «hecho» de la sesión elegida: misma forma y alto que la píldora de acción, en dorado y sin acción.
   const completed = (label: string) => (
-    <p role="status" className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary/10 px-4 type-headline text-primary">
+    <p role="status" className="flex min-h-12 items-center justify-center gap-2 rounded-chip bg-primary/10 px-4 type-headline text-primary">
       <Check className="h-4 w-4" aria-hidden />{label}
     </p>
   );
@@ -377,7 +377,7 @@ const TrainingPlanView = ({
       ) : (
         // Plan sin sesiones: tarjeta sin borde con su icono en dorado y el siguiente paso (como la app).
         <div className="flex min-h-[260px] flex-col items-center justify-center rounded-sheet bg-card px-5 py-6 text-center">
-          <span aria-hidden className="grid h-16 w-16 place-items-center rounded-full bg-primary/15 text-primary">
+          <span aria-hidden className="grid h-16 w-16 place-items-center rounded-media bg-primary/15 text-primary">
             <CalendarDays className="h-[26px] w-[26px]" strokeWidth={1.75} />
           </span>
           <p className="mt-4 type-headline">Tu plan aún no tiene sesiones</p>

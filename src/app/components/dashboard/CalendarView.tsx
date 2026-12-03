@@ -815,12 +815,12 @@ const CalendarView = ({ dayPlans, targetUserId, isAdminMode, targetUserEmail, on
                 {detailProps?.kind === "training" && detailProps.plan?.type === "actividad" && (
                   <>
                     {detailProps.plan.intensity && (
-                      <span className="inline-flex min-h-7 items-center gap-1.5 rounded-full bg-secondary px-3 type-footnote">
+                      <span className="inline-flex min-h-7 items-center gap-1.5 rounded-chip bg-secondary px-3 type-footnote">
                         <Flame className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />{detailProps.plan.intensity}
                       </span>
                     )}
                     {detailProps.plan.duration && (
-                      <span className="inline-flex min-h-7 items-center rounded-full bg-secondary px-3 type-footnote">{detailProps.plan.duration}</span>
+                      <span className="inline-flex min-h-7 items-center rounded-chip bg-secondary px-3 type-footnote">{detailProps.plan.duration}</span>
                     )}
                   </>
                 )}

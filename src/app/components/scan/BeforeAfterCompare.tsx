@@ -72,7 +72,7 @@ export default function BeforeAfterCompare({
       <div className="flex items-center justify-between gap-3">
         <h2 id="scan-before-after" className="type-title3">Antes y ahora</h2>
         {gain >= 0.1 && (
-          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-primary/15 px-2.5 py-1 type-footnote font-semibold tabular-nums text-primary">
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-chip bg-primary/15 px-2.5 py-1 type-footnote font-semibold tabular-nums text-primary">
             <ArrowUp className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />+{formatDecimal(gain, 1)} de físico
           </span>
         )}

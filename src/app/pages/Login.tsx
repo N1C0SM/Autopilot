@@ -16,7 +16,7 @@ import { supabase } from "@/shared/integrations/supabase/client";
 import { signInWithApple } from "@/shared/lib/nativeAuth";
 import { AppleSignInButton } from "@/app/components/auth/AppleSignInButton";
 import { GoogleSignInButton } from "@/app/components/auth/GoogleSignInButton";
-import { AuthAppMark, AuthFieldGroup, AuthFieldNote, AuthFieldRow, AuthHero, AuthImage } from "@/app/components/auth/AuthScreenParts";
+import { AuthAppMark, AuthDivider, AuthFieldGroup, AuthFieldNote, AuthFieldRow, AuthHero, AuthImage } from "@/app/components/auth/AuthScreenParts";
 import { authFieldInputClass, authSecondaryActionClass, focusNextOnEnter, hideWithKeyboardClass } from "@/app/components/auth/authFormHelpers";
 import { appleSignInEnabled, googleSignInEnabled, supportsMultipleAccounts } from "@/shared/lib/platform";
 import { hapticNotify, hapticSelection, hapticTap } from "@/shared/lib/native";
@@ -156,6 +156,7 @@ const Login = () => {
       >
         {loading ? <><Spinner size="sm" className="text-primary-foreground" aria-hidden="true" /> Iniciando sesión…</> : "Iniciar sesión"}
       </Button>
+      {(googleSignInEnabled() || appleSignInEnabled()) && <AuthDivider />}
       {googleSignInEnabled() && <GoogleSignInButton destination={() => nextPath || "/dashboard"} />}
       {appleSignInEnabled() && <AppleSignInButton label="sign-in" onClick={handleApple} />}
       <div className={hideWithKeyboardClass}>
@@ -205,7 +206,7 @@ const Login = () => {
             )}
           </AnimatePresence>
         }
-        kicker={!!known}
+        kickerText={known ? "Autopilot" : "Autopilot · Acceso"}
         title={known?.name ? `Hola, ${known.name.split(" ")[0]}` : "Hola de nuevo"}
         description={known?.name ? "Introduce tu contraseña para continuar." : "Inicia sesión para acceder a tu plan."}
       >

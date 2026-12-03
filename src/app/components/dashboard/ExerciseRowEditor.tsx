@@ -145,7 +145,7 @@ const ExerciseRowEditor = ({ ex, index, total, onChange, onMove, onRemove }: Pro
               onChange={(n) => onChange({ ...ex, series: n })} />
             <label className="flex min-w-0 flex-col gap-1.5">
               <FieldLabel>Peso</FieldLabel>
-              <span className="flex h-11 items-center gap-1 rounded-full bg-secondary px-4">
+              <span className="flex h-11 items-center gap-1 rounded-chip bg-secondary px-4">
                 <input
                   aria-label="Peso en kilos"
                   inputMode="decimal"
@@ -226,7 +226,7 @@ const ExerciseRowEditor = ({ ex, index, total, onChange, onMove, onRemove }: Pro
               <ArrowDown className="h-4 w-4" aria-hidden />
             </button>
             <button type="button" aria-label={`Quitar ${ex.name}`} onClick={onRemove}
-              className="ml-auto flex h-11 items-center gap-1.5 rounded-full px-4 type-subhead font-semibold text-destructive transition active:opacity-60">
+              className="ml-auto flex h-11 items-center gap-1.5 rounded-chip px-4 type-subhead font-semibold text-destructive transition active:opacity-60">
               <Trash2 className="h-4 w-4" aria-hidden /> Quitar
             </button>
           </div>

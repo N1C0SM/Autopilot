@@ -62,7 +62,7 @@ export default function ScanAnalyzing({ photo, stage, saves = false, navTitle }:
           >
             <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center">
               {step.state === "done" ? (
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                <span className="flex h-6 w-6 items-center justify-center rounded-[7px] bg-primary text-primary-foreground">
                   <Check className="h-3.5 w-3.5" strokeWidth={3} />
                 </span>
               ) : step.state === "active" ? (

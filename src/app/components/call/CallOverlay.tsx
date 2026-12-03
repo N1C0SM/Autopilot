@@ -109,7 +109,7 @@ const CallOverlay = ({
                   type="button"
                   onClick={() => { void hapticTap(); onAccept(); }}
                   aria-label="Responder llamada"
-                  className="w-16 h-16 rounded-full bg-primary text-primary-foreground flex items-center justify-center transition-transform active:scale-95"
+                  className="w-16 h-16 rounded-media bg-primary text-primary-foreground flex items-center justify-center transition-transform active:scale-95"
                 >
                   <Video className="w-6 h-6" />
                 </button>

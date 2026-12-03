@@ -64,7 +64,7 @@ const ChatMediaGallery = ({ messages, onViewMedia }: Props) => {
             ) : (
               <ImageWithFallback src={resolve(msg.media_url)} alt="" className="h-full w-full object-cover" />
             )}
-            <span className="absolute bottom-1 left-1 rounded-full bg-black/50 px-1.5 py-0.5 type-caption2 text-white">
+            <span className="absolute bottom-1 left-1 rounded-chip bg-black/50 px-1.5 py-0.5 type-caption2 text-white">
               {new Date(msg.created_at).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}
             </span>
           </button>

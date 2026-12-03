@@ -49,7 +49,7 @@ const SaveRoutineSheet = ({ exercises, suggestedName, limitReached, saved: alrea
   return (
     <>
       {saved ? (
-        <p role="status" className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary/10 px-4 type-headline text-primary">
+        <p role="status" className="flex min-h-12 items-center justify-center gap-2 rounded-chip bg-primary/10 px-4 type-headline text-primary">
           <Check className="h-4 w-4" aria-hidden="true" />Guardada en Mis rutinas
         </p>
       ) : (

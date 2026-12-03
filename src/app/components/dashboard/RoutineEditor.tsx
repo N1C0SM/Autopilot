@@ -136,7 +136,7 @@ const RoutineEditor = ({ open, onOpenChange, routine, limitReached = false, onSa
               onClick={() => { void hapticSelection(); setPicker(true); }}
               className="flex min-h-[200px] w-full flex-col items-center justify-center gap-2 rounded-sheet bg-card px-6 text-center text-muted-foreground transition-transform duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <span aria-hidden className="mb-1 grid h-12 w-12 place-items-center rounded-full bg-primary/15 text-primary"><Plus className="h-6 w-6" /></span>
+              <span aria-hidden className="mb-1 grid h-12 w-12 place-items-center rounded-media bg-primary/15 text-primary"><Plus className="h-6 w-6" /></span>
               <span className="type-headline text-foreground">Añadir ejercicios</span>
               <span className="type-footnote">Busca por nombre o filtra por músculo</span>
             </button>

@@ -123,7 +123,7 @@ export function NutritionEstimateNote({ onEdit }: { onEdit?: () => void }) {
         <button
           type="button"
           onClick={() => { void hapticTap(); onEdit(); }}
-          className="-ml-1 mt-0.5 inline-flex min-h-11 items-center rounded-full px-1 type-footnote font-semibold text-foreground transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="-ml-1 mt-0.5 inline-flex min-h-11 items-center rounded-chip px-1 type-footnote font-semibold text-foreground transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           Actualizar mis datos
         </button>

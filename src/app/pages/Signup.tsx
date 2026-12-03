@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { Camera, Eye, EyeOff, Gift, LockKeyhole, Mail, Sparkles, UserRound } from "lucide-react";
 import { AppleSignInButton } from "@/app/components/auth/AppleSignInButton";
 import { GoogleSignInButton } from "@/app/components/auth/GoogleSignInButton";
-import { AuthAppMark, AuthFieldGroup, AuthFieldNote, AuthFieldRow, AuthHero, AuthImage, AuthNotice } from "@/app/components/auth/AuthScreenParts";
+import { AuthAppMark, AuthDivider, AuthFieldGroup, AuthFieldNote, AuthFieldRow, AuthHero, AuthImage, AuthNotice } from "@/app/components/auth/AuthScreenParts";
 import { authFieldInputClass, authSecondaryActionClass, focusNextOnEnter, hideWithKeyboardClass, signupErrorMessage } from "@/app/components/auth/authFormHelpers";
 import { useAuth } from "@/shared/contexts/AuthContext";
 import { track } from "@/shared/lib/analytics";
@@ -197,6 +197,7 @@ const Signup = () => {
           isFree || fromQuiz ? "Crear cuenta gratis" : "Crear cuenta"
         )}
       </Button>
+      {(googleSignInEnabled() || appleSignInEnabled()) && <AuthDivider />}
       {googleSignInEnabled() && (
         // Google ya verifica el correo: vuelve directo a donde llevaría el código,
         // y con el cuestionario hecho guarda el plan sin reenseñar el último paso.
@@ -248,7 +249,7 @@ const Signup = () => {
       </Helmet>
 
       <AuthHero
-        kicker={false}
+        kickerText="Autopilot · Registro"
         mark={<AuthAppMark />}
         title="Crea tu cuenta"
         description={

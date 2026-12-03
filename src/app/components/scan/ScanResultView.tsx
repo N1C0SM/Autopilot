@@ -149,7 +149,7 @@ function ScanImprovements({ result }: { result: ScanResultData }) {
           {list.map((item, i) => (
             <li key={i} className={cn("flex items-start gap-3 px-4 py-3.5", i > 0 && "sep-t")}>
               <span className="sr-only">{`Mejora ${i + 1}: ${sentence(item.label)}${item.priority ? `. Prioridad ${item.priority.toLowerCase()}` : ""}`}</span>
-              <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15 type-footnote font-bold tabular-nums text-primary">
+              <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-primary/15 type-footnote font-bold tabular-nums text-primary">
                 {i + 1}
               </span>
               <span className="min-w-0 flex-1" aria-hidden="true">
@@ -316,7 +316,7 @@ function ScanDetail({ result }: { result: ScanResultData }) {
             <div className="flex flex-col gap-2">
               <p className="type-subhead font-semibold">Ejercicios clave</p>
               <div className="flex flex-wrap gap-2">
-                {pc.key_lifts.map((l, i) => <span key={i} className="rounded-full bg-card px-3 py-1.5 type-subhead">{l}</span>)}
+                {pc.key_lifts.map((l, i) => <span key={i} className="rounded-chip bg-card px-3 py-1.5 type-subhead">{l}</span>)}
               </div>
             </div>
           )}

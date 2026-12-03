@@ -57,7 +57,7 @@ export function ScanPhotoTile({ title, hint, badge, image, onFile, onClear }: {
           <img src={image} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
         ) : (
           <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-3 text-center">
-            <span className="flex h-[54px] w-[54px] items-center justify-center rounded-full bg-primary/15 text-primary">
+            <span className="flex h-[54px] w-[54px] items-center justify-center rounded-media bg-primary/15 text-primary">
               <Camera className="h-5 w-5" strokeWidth={2.25} aria-hidden="true" />
             </span>
             <span className="type-headline">{title}</span>
@@ -69,7 +69,7 @@ export function ScanPhotoTile({ title, hint, badge, image, onFile, onClear }: {
           image ? "bg-black/45" : "bg-secondary",
           badge === "Recomendada" ? "text-primary" : image ? "text-white/80" : "text-muted-foreground")}>{badge}</span>
         {image && (
-          <span className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-background/60 px-3 py-[7px] type-footnote font-semibold backdrop-blur-xl">
+          <span className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-chip bg-background/60 px-3 py-[7px] type-footnote font-semibold backdrop-blur-xl">
             Cambiar foto
           </span>
         )}
@@ -140,7 +140,7 @@ export function ScanObjectivePicker({ presets, objective, presetId, onPick, onPr
             <img src={objective!} alt="Tu objetivo" className="absolute inset-0 h-full w-full object-cover" />
           ) : (
             <>
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/15 text-primary">
+              <span className="flex h-9 w-9 items-center justify-center rounded-media bg-primary/15 text-primary">
                 <Plus className="h-[18px] w-[18px]" strokeWidth={2.5} aria-hidden="true" />
               </span>
               <span className="type-footnote text-muted-foreground">Subir foto</span>
@@ -166,7 +166,7 @@ export function ScanObjectivePicker({ presets, objective, presetId, onPick, onPr
                 <span className="block truncate type-footnote font-semibold text-white">{p.name}</span>
               </span>
               {selected && (
-                <span aria-hidden="true" className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                <span aria-hidden="true" className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-[7px] bg-primary text-primary-foreground">
                   <Check className="h-3 w-3" strokeWidth={3} />
                 </span>
               )}

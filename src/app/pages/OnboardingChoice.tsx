@@ -125,16 +125,16 @@ export default function OnboardingChoice() {
                       <div className="flex flex-wrap items-center gap-2">
                         <h2 className="type-title3">{o.title}</h2>
                         {o.badge && (
-                          <span className="rounded-full bg-primary px-2 py-0.5 type-caption2 font-semibold text-primary-foreground">
+                          <span className="rounded-chip bg-primary px-2 py-0.5 type-caption2 font-semibold text-primary-foreground">
                             {o.badge}
                           </span>
                         )}
                       </div>
                       <p className="mt-1 type-subhead text-muted-foreground">{o.desc}</p>
                       <div className="mt-3 flex flex-wrap gap-1.5">
-                        <span className="rounded-full bg-primary/15 px-2.5 py-0.5 type-footnote font-medium text-primary">{o.time}</span>
+                        <span className="rounded-chip bg-primary/15 px-2.5 py-0.5 type-footnote font-medium text-primary">{o.time}</span>
                         {o.points.map((p) => (
-                          <span key={p} className="rounded-full bg-secondary px-2.5 py-0.5 type-footnote text-muted-foreground">{p}</span>
+                          <span key={p} className="rounded-chip bg-secondary px-2.5 py-0.5 type-footnote text-muted-foreground">{p}</span>
                         ))}
                       </div>
                     </div>

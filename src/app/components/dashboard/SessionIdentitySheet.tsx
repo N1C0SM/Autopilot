@@ -65,7 +65,7 @@ const SessionIdentitySheet = ({ plan, number, onOpenChange, onSave }: Props) => 
               onChange={(event) => setName(event.target.value)} className="h-12" />
             {name.trim() !== suggestedName && (
               <button type="button" onClick={() => { void hapticSelection(); setName(suggestedName); }}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-secondary px-4 type-subhead text-foreground active:opacity-70">
+                className="inline-flex min-h-11 items-center gap-2 rounded-chip bg-secondary px-4 type-subhead text-foreground active:opacity-70">
                 <span className="text-muted-foreground">Sugerido:</span> {suggestedName}
               </button>
             )}

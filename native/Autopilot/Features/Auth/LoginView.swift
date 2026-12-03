@@ -27,7 +27,7 @@ struct LoginView: View {
                     BrandMark(size: 44)
                         .padding(.bottom, 28)
                         .accessibilityLabel("Autopilot")
-                    Text("Autopilot").sectionKicker()
+                    Text(session.addingAccount ? "Autopilot" : "Autopilot · Acceso").sectionKicker()
                     Text(session.addingAccount ? "AÑADIR CUENTA" : "HOLA DE NUEVO")
                         .font(.figure(size: 52, relativeTo: .largeTitle))
                         .accessibilityAddTraits(.isHeader)
@@ -107,6 +107,7 @@ struct LoginView: View {
         }
         // Con el teclado abierto (y texto grande) el botón no queda tapado: se puede arrastrar.
         .scrollDismissesKeyboard(.interactively)
+        .background(alignment: .top) { AuthPhotoBackdrop() }
         .screenBackground()
         .sheet(isPresented: $forgot) { ForgotPasswordSheet(email: identifier.contains("@") ? identifier : "") }
         // No se roba el foco del teclado a VoiceOver: quien usa lector de pantalla navega a su
@@ -225,5 +226,27 @@ struct ForgotPasswordSheet: View {
                 ? "Sin conexión. Inténtalo de nuevo cuando vuelvas a tener internet."
                 : "No hemos podido enviar el enlace. Revisa el correo e inténtalo de nuevo."
         }
+    }
+}
+
+
+/// Rediseño 12-2026: la foto del gimnasio de la bienvenida detrás del titular de acceso y registro,
+/// fundida en negro (como la web). Da profundidad sin competir con el formulario.
+struct AuthPhotoBackdrop: View {
+    var body: some View {
+        CachedAsyncImage(url: BrandPhotos.url(.gym), maxSide: MediaSizing.hero) { img in
+            img.resizable().scaledToFill()
+        } placeholder: {
+            Color.clear
+        }
+        .frame(height: 360)
+        .frame(maxWidth: .infinity)
+        .clipped()
+        .opacity(0.6)
+        .overlay(LinearGradient(colors: [Palette.background.opacity(0.7), Palette.background.opacity(0.4), Palette.background], startPoint: .top, endPoint: .bottom))
+        .overlay(LinearGradient(colors: [Palette.background.opacity(0.8), .clear], startPoint: .leading, endPoint: .trailing))
+        .ignoresSafeArea(edges: .top)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

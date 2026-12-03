@@ -124,7 +124,7 @@ const UserSidebar = ({
               "transition-colors hover:bg-accent active:opacity-70",
               collapsed && "mx-0 justify-center px-0",
             )}>
-            <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-primary/15 ring-1 ring-primary/25">
+            <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-media bg-primary/15 ring-1 ring-primary/25">
               {profileAvatar ? (
                 <img loading="lazy" decoding="async" src={profileAvatar} alt="" className="h-full w-full object-cover" />
               ) : (
