@@ -897,15 +897,21 @@ const ExerciseLibrary = () => {
       const exercise = queue[index];
       setMediaBatch({ current: index + 1, total: queue.length, exercise: exercise.name, task: "animando sin fondo", errors });
       try {
-        const apng = await videoToTransparentApng(exercise.video_url!);
+        // La grande (ficha y entreno) y la pequeña para las listas (`-thumb.apng`, ver `animationThumb`).
+        const [apng, thumb] = await Promise.all([
+          videoToTransparentApng(exercise.video_url!),
+          videoToTransparentApng(exercise.video_url!, { fps: 8, width: 160 }),
+        ]);
         const path = `exercise-images/${exercise.id}-${Date.now()}.apng`;
-        const { error: upErr } = await supabase.storage.from("site-assets").upload(path, apng, { contentType: "image/apng", upsert: true, cacheControl: "31536000" });
+        const upload = (p: string, blob: Blob) => supabase.storage.from("site-assets").upload(p, blob, { contentType: "image/apng", upsert: true, cacheControl: "31536000" });
+        const { error: upErr } = await upload(path, apng);
         if (upErr) throw upErr;
+        await upload(path.replace(/\.apng$/, "-thumb.apng"), thumb);
         const url = supabase.storage.from("site-assets").getPublicUrl(path).data.publicUrl;
         const { error: updErr } = await supabase.from("exercises").update({ image_url: url }).eq("id", exercise.id);
         if (updErr) throw updErr;
         const old = siteAssetPath(exercise.image_url, "exercise-images/");
-        if (old) void supabase.storage.from("site-assets").remove([old]);
+        if (old) void supabase.storage.from("site-assets").remove(/\.apng$/.test(old) ? [old, old.replace(/\.apng$/, "-thumb.apng")] : [old]);
         setExercises((list) => list.map((item) => (item.id === exercise.id ? { ...item, image_url: url } : item)));
       } catch {
         errors++;

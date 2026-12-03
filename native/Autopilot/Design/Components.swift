@@ -688,9 +688,20 @@ final class AnimatedFrames {
         return images[images.count - 1]
     }
 
+    /// Versión pequeña para listas (`…-thumb.apng`, la guarda el admin al animar; `animationThumb` en la web).
+    static func thumbURL(_ url: URL) -> URL? {
+        let s = url.absoluteString
+        guard url.pathExtension.lowercased() == "apng", !s.contains("-thumb.apng"),
+              let r = s.range(of: ".apng", options: [.caseInsensitive, .backwards]) else { return nil }
+        return URL(string: s.replacingCharacters(in: r, with: "-thumb.apng"))
+    }
+
     static func load(_ url: URL, maxSide: CGFloat) async -> AnimatedFrames? {
+        // Miniaturas: primero la animación pequeña; si no existe, la grande.
+        if maxSide <= 240, let small = thumbURL(url), let frames = await load(small, maxSide: maxSide) { return frames }
         if let hit = cache.object(forKey: url as NSURL) { return hit }
-        guard let (data, _) = try? await URLSession.shared.data(from: url) else { return nil }
+        guard let (data, response) = try? await URLSession.shared.data(from: url),
+              (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? true else { return nil }
         let result: AnimatedFrames? = await Task.detached(priority: .userInitiated) {
             guard let src = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
             let count = CGImageSourceGetCount(src)

@@ -16,3 +16,14 @@ describe("clearFlatBackground", () => {
     expect(alpha(17, 12)).toBe(255);
   });
 });
+
+import { animationThumb } from "./exerciseDrive";
+describe("animationThumb", () => {
+  it("usa la versión pequeña solo para APNG", () => {
+    expect(animationThumb("https://x/a/b-1.apng")).toBe("https://x/a/b-1-thumb.apng");
+    expect(animationThumb("https://x/a/b-1.apng?v=2")).toBe("https://x/a/b-1-thumb.apng?v=2");
+    expect(animationThumb("https://x/a/b-1-thumb.apng")).toBe("https://x/a/b-1-thumb.apng");
+    expect(animationThumb("https://x/a/b.png")).toBe("https://x/a/b.png");
+    expect(animationThumb(null)).toBeNull();
+  });
+});

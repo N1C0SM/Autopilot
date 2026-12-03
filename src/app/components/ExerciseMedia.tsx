@@ -5,7 +5,7 @@ import { cn } from "@/shared/lib/utils";
 import { BrandMark } from "@/shared/components/ui/brand-mark";
 import { fastImage, HERO_SIDE, THUMB_SIDE } from "@/shared/lib/fastImage";
 import { loopUrl } from "@/shared/lib/exerciseLoop";
-import { isAnimatedImage } from "@/shared/lib/exerciseDrive";
+import { animationThumb, isAnimatedImage } from "@/shared/lib/exerciseDrive";
 import { MuscleMap } from "@/app/components/MuscleMap";
 import ExerciseLoop, { useLoopsAllowed } from "@/app/components/ExerciseLoop";
 
@@ -60,8 +60,10 @@ export const ExerciseThumb = memo(function ExerciseThumb({
   const [broken, setBroken] = useState<string | null>(null);
   // loaded: true en cuanto el navegador ha decodificado la imagen (onLoad).
   const [loaded, setLoaded] = useState(false);
-  const showImage = image && broken !== image;
-  const photo = showImage ? fastImage(image, THUMB_SIDE) : null;
+  // Listas: la animación pequeña (`-thumb.apng`); si falla, la grande; si falla también, la silueta.
+  const small = animationThumb(image);
+  const source = small && broken !== small ? small : image && broken !== image ? image : null;
+  const photo = source ? fastImage(source, THUMB_SIDE) : null;
 
   return (
     <div className={cn("relative shrink-0 overflow-hidden rounded-[12px]", box, className)}>
@@ -79,7 +81,7 @@ export const ExerciseThumb = memo(function ExerciseThumb({
           loading="eager"
           decoding="async"
           onLoad={() => setLoaded(true)}
-          onError={() => setBroken(image ?? null)}
+          onError={() => setBroken(source)}
           className={cn(
             "absolute inset-0 h-full w-full object-cover transition-opacity duration-200",
             loaded ? "opacity-100" : "opacity-0",

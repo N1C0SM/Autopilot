@@ -18,6 +18,14 @@ const extOf = (name: string) => (name.match(/\.([a-z0-9]{1,8})$/i)?.[1] || "").t
 
 export const isAnimatedImage = (url?: string | null) => /\.(apng|gif)(\?|$)/i.test(url || "");
 
+/**
+ * Versión pequeña de una animación APNG para las listas (`…-thumb.apng`, la guarda el admin al
+ * animar). Si no existe, las miniaturas vuelven a la grande (onError en la web, `AnimatedFrames`
+ * en la app). Cualquier otra URL se deja igual.
+ */
+export const animationThumb = (url?: string | null): string | null | undefined =>
+  url && /\.apng(\?|$)/i.test(url) && !/-thumb\.apng(\?|$)/i.test(url) ? url.replace(/\.apng(?=\?|$)/i, "-thumb.apng") : url;
+
 const contentTypeOf = (file: File) => {
   const ext = extOf(file.name);
   if (ext === "apng") return "image/apng";
