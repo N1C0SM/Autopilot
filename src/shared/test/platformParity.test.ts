@@ -2201,14 +2201,15 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("native/Autopilot/Features/Admin/AdminExercises.swift")).toContain("AdminCatalogImportCard {");
   });
 
-  it("Profundidad: tarjetas con luz arriba y sombra, dorado y segmentos con relieve y barra flotante de cristal, igual en la web y en la app", () => {
+  it("Superficies como Apple: tarjetas planas (#1C1C1E sobre negro), sin brillo, filo ni sombra; dorado con relieve, igual en la web y en la app", () => {
     const css = read("src/index.css");
     const theme = read("native/Autopilot/Design/Theme.swift");
     const components = read("native/Autopilot/Design/Components.swift");
-    // Tarjeta: la luz se apaga a los 140 px/pt con el mismo 5,5 % de blanco, filo arriba y sombra difusa.
-    expect(css).toContain("--surface-sheen: linear-gradient(180deg, hsl(0 0% 100% / 0.055) 0, hsl(0 0% 100% / 0) 140px);");
-    expect(css).toMatch(/\.bg-card \{\s*background-image: var\(--surface-sheen\);\s*box-shadow: var\(--surface-shadow\);/);
-    expect(theme).toContain("static let sheen = dynamic(dark: (1, 1, 1, 0.055)");
+    // Tarjeta plana (12-2026): sin brillo, filo ni sombra en las dos.
+    expect(css).toContain("--surface-sheen: none;");
+    expect(css).toContain("--surface-shadow: none;");
+    expect(theme).toContain("static let sheen = dynamic(dark: (1, 1, 1, 0)");
+    expect(theme).toContain("static let edge = dynamic(dark: (1, 1, 1, 0)");
     expect(theme).toMatch(/struct SurfaceBackground[\s\S]*?140 \/ max/);
     expect(theme).toMatch(/struct Card<Content: View>[\s\S]*?\.surface\(radius\)/);
     // Ninguna tarjeta nativa vuelve al relleno plano.

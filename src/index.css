@@ -218,27 +218,27 @@ body.keyboard-open main {
          accent      = #333338   (21 %) pulsado / fila resaltada
          border      = #262629   (15 %) separador, nunca borde de tarjeta
          muted-fg    = #A8A8AE   67 %, AA sobre las tres superficies */
-    --background: 0 0% 3.5%;
+    --background: 0 0% 0%;
     --foreground: 0 0% 95%;
 
     /* Sistema de superficies — #090909 / #141414 / #191919 */
-    --card: 0 0% 9.8%;
+    --card: 240 3.5% 11.4%;
     --card-foreground: 0 0% 95%;
 
-    --popover: 0 0% 9.8%;
+    --popover: 240 3.5% 11.4%;
     --popover-foreground: 0 0% 95%;
 
     /* Dorado de marca — #C6A15B */
     --primary: 39.25 48.42% 56.67%;
     --primary-foreground: 0 0% 0%;
 
-    --secondary: 0 0% 7.8%;
+    --secondary: 240 2% 17.6%;
     --secondary-foreground: 0 0% 95%;
 
-    --muted: 0 0% 7.8%;
-    --muted-foreground: 0 0% 52%;
+    --muted: 240 2% 17.6%;
+    --muted-foreground: 240 2.2% 56.7%;
 
-    --accent: 0 0% 16%;
+    --accent: 240 1.6% 22.4%;
     --accent-foreground: 0 0% 95%;
 
     --destructive: 3 100% 61%;
@@ -247,8 +247,8 @@ body.keyboard-open main {
     --success: 135 64% 50%;
     --success-foreground: 0 0% 100%;
 
-    --border: 0 0% 16%;
-    --input: 0 0% 16%;
+    --border: 240 1.6% 22.4%;
+    --input: 240 1.6% 22.4%;
     --ring: 38 40% 57%;
 
     /* Radios semánticos: úsalos en pantallas nuevas en vez de md/lg/xl/3xl. */
@@ -295,10 +295,10 @@ body.keyboard-open main {
        desde arriba (brillo que se apaga en 140 px y un filo de 1 px) y flota con una sombra
        difusa; el dorado lleva el mismo relieve que el icono. Igual que `Surface` y
        `PillButtonStyle` en la app nativa. */
-    --surface-sheen: linear-gradient(180deg, hsl(0 0% 100% / 0.055) 0, hsl(0 0% 100% / 0) 140px);
-    --surface-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.075), 0 1px 2px rgb(0 0 0 / 0.4), 0 14px 30px -14px rgb(0 0 0 / 0.9);
-    --control-sheen: linear-gradient(180deg, hsl(0 0% 100% / 0.06), hsl(0 0% 100% / 0));
-    --control-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.08), 0 6px 14px -8px rgb(0 0 0 / 0.8);
+    --surface-sheen: none;
+    --surface-shadow: none;
+    --control-sheen: none;
+    --control-shadow: none;
     --gold-sheen: linear-gradient(180deg, hsl(43 76% 71%) 0%, hsl(41 61% 61%) 50%, hsl(38 54% 50%) 100%);
     --gold-shadow: inset 0 1px 0 hsl(48 100% 88% / 0.55), inset 0 -1px 0 hsl(33 60% 26% / 0.45), 0 10px 22px -10px hsl(41 75% 48% / 0.55);
     --chrome-sheen: linear-gradient(180deg, hsl(240 5% 13% / 0.92), hsl(240 5% 7% / 0.92));
@@ -306,7 +306,7 @@ body.keyboard-open main {
   }
 
   :root.light {
-    --background: 0 0% 98.5%;
+    --background: 240 24% 95.9%;
     --foreground: 240 6% 9%;
     --card: 0 0% 100%;
     --card-foreground: 240 6% 9%;
@@ -314,9 +314,9 @@ body.keyboard-open main {
     --popover-foreground: 240 6% 9%;
     --primary: 41 82% 32%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 240 5% 94%;
+    --secondary: 240 10.6% 90.8%;
     --secondary-foreground: 240 6% 9%;
-    --muted: 240 5% 94%;
+    --muted: 240 10.6% 90.8%;
     --muted-foreground: 240 4% 46%;
     --accent: 240 5% 88%;
     --accent-foreground: 240 6% 9%;
@@ -324,8 +324,8 @@ body.keyboard-open main {
     --destructive-foreground: 0 0% 100%;
     --success: 135 64% 34%;
     --success-foreground: 0 0% 100%;
-    --border: 240 4% 90%;
-    --input: 240 4% 90%;
+    --border: 240 1.8% 78%;
+    --input: 240 1.8% 78%;
     --ring: 41 82% 32%;
     --sidebar-background: 0 0% 100%;
     --sidebar-foreground: 240 6% 9%;
@@ -336,9 +336,9 @@ body.keyboard-open main {
     --sidebar-border: 240 4% 90%;
     --sidebar-ring: 41 82% 32%;
     --surface-sheen: none;
-    --surface-shadow: 0 2px 12px -2px rgb(0 0 0 / 0.04);
-    --control-sheen: linear-gradient(180deg, hsl(0 0% 100% / 0.7), hsl(0 0% 100% / 0));
-    --control-shadow: 0 1px 2px rgb(16 16 20 / 0.08);
+    --surface-shadow: none;
+    --control-sheen: none;
+    --control-shadow: none;
     --gold-sheen: linear-gradient(180deg, hsl(41 82% 32%) 0%, hsl(41 82% 30%) 55%, hsl(38 72% 28%) 100%);
     --gold-shadow: inset 0 1px 0 hsl(45 90% 75% / 0.4), 0 8px 18px -10px hsl(38 72% 28% / 0.5);
     --chrome-sheen: linear-gradient(180deg, hsl(0 0% 100% / 0.94), hsl(240 5% 96% / 0.94));
@@ -670,12 +670,7 @@ body.keyboard-open main {
 .surface-card {
   border-radius: 12px;
   background-color: hsl(var(--card));
-  background-image: linear-gradient(to bottom, hsl(0 0% 100% / 0.035), transparent 140px);
-  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.06), 0 8px 28px -8px rgb(0 0 0 / 0.55);
-}
-:root.light .surface-card {
-  background-image: none;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -10px rgb(0 0 0 / 0.14);
+  /* 12-2026: plana como las tarjetas de iOS (#1C1C1E sobre negro); sin brillo, filo ni sombra. */
 }
 .type-section {
   font-size: calc(20px * var(--type-scale));

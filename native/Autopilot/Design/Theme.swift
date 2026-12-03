@@ -27,45 +27,46 @@ enum Palette {
         #endif
     }
 
-    /// --background (#090909)
-    static let background = dynamic(dark: (0.035, 0.035, 0.035), light: (0.97, 0.97, 0.97))
+    /// --background: negro puro (#000) y, en claro, el gris agrupado de iOS (#F2F2F7)
+    static let background = dynamic(dark: (0, 0, 0), light: (0.949, 0.949, 0.969))
     /// --foreground (#F2F2F2)
     static let foreground = dynamic(dark: (0.949, 0.949, 0.949), light: (0.06, 0.06, 0.07))
-    /// --card (#191919)
-    static let card = dynamic(dark: (0.098, 0.098, 0.098), light: (1, 1, 1))
-    /// --secondary (#141414)
-    static let secondary = dynamic(dark: (0.078, 0.078, 0.078), light: (0.93, 0.93, 0.95))
-    /// --muted-foreground (#858585)
-    static let muted = dynamic(dark: (0.522, 0.522, 0.522), light: (0.42, 0.42, 0.46))
+    /// --card: la tarjeta de iOS (#1C1C1E), plana
+    static let card = dynamic(dark: (0.110, 0.110, 0.118), light: (1, 1, 1))
+    /// --secondary: relleno de controles de iOS (#2C2C2E / #E5E5EA)
+    static let secondary = dynamic(dark: (0.173, 0.173, 0.180), light: (0.898, 0.898, 0.918))
+    /// --muted-foreground: el gris del sistema (#8E8E93), un punto frío, no el gris apagado
+    static let muted = dynamic(dark: (0.557, 0.557, 0.576), light: (0.42, 0.42, 0.46))
     /// Dorado de marca (#C6A15B)
     static let gold = dynamic(dark: (0.776, 0.631, 0.357), light: (0.65, 0.50, 0.22))
     static let destructive = Color(red: 1.0, green: 0.271, blue: 0.227)
     /// --success
     static let success = Color(red: 0.18, green: 0.82, blue: 0.34)
-    /// --border (#292929)
-    static let separator = dynamic(dark: (0.161, 0.161, 0.161), light: (0.88, 0.88, 0.90))
+    /// --border: separador de iOS (#38383A / #C6C6C8)
+    static let separator = dynamic(dark: (0.220, 0.220, 0.227), light: (0.776, 0.776, 0.784))
     /// --accent
-    static let accent = dynamic(dark: (0.161, 0.161, 0.161), light: (0.88, 0.88, 0.90))
-    /// --border (#292929)
-    static let border = dynamic(dark: (0.161, 0.161, 0.161), light: (0.88, 0.88, 0.90))
+    static let accent = dynamic(dark: (0.220, 0.220, 0.227), light: (0.776, 0.776, 0.784))
+    /// --border (#38383A)
+    static let border = dynamic(dark: (0.220, 0.220, 0.227), light: (0.776, 0.776, 0.784))
 
     /// Campo de entrada: más claro que secondary para contrastar sobre card (#2B2B2B en dark).
     /// Resuelve el problema de los campos invisibles en exterior (0.03 de diferencia → 0.09).
-    static let fieldSurface = dynamic(dark: (0.168, 0.168, 0.168), light: (0.86, 0.86, 0.88))
+    static let fieldSurface = dynamic(dark: (0.110, 0.110, 0.118), light: (1, 1, 1))
 
-    // Profundidad (tokens `--surface-*`, `--gold-sheen` y `--chrome-*` de la web).
+    // Profundidad (tokens `--surface-*`, `--gold-sheen` y `--chrome-*` de la web). 12-2026: como Apple,
+    // superficies planas: sin brillo, sin filo y sin sombra (en negro se leían como gris barato).
     /// Luz que baja desde arriba en tarjetas y controles.
-    static let sheen = dynamic(dark: (1, 1, 1, 0.055), light: (1, 1, 1, 0))
+    static let sheen = dynamic(dark: (1, 1, 1, 0), light: (1, 1, 1, 0))
     /// Filo de luz de 1 pt en el borde superior.
-    static let edge = dynamic(dark: (1, 1, 1, 0.085), light: (1, 1, 1, 0.7))
+    static let edge = dynamic(dark: (1, 1, 1, 0), light: (1, 1, 1, 0))
     /// Sombra difusa bajo las superficies.
-    static let shadow = dynamic(dark: (0, 0, 0, 0.55), light: (0.06, 0.06, 0.08, 0.10))
+    static let shadow = dynamic(dark: (0, 0, 0, 0), light: (0.06, 0.06, 0.08, 0))
     /// Extremos del degradado dorado (`--gold-sheen`), con `gold` en el centro.
     static let goldLight = dynamic(dark: (0.831, 0.722, 0.478), light: (0.704, 0.537, 0.176))
     static let goldDeep = dynamic(dark: (0.659, 0.529, 0.290), light: (0.482, 0.334, 0.078))
     /// Barra de pestañas flotante (`--chrome-sheen`).
-    static let chromeTop = dynamic(dark: (0.123, 0.123, 0.137, 0.92), light: (1, 1, 1, 0.94))
-    static let chromeBottom = dynamic(dark: (0.078, 0.078, 0.078, 0.92), light: (0.958, 0.958, 0.962, 0.94))
+    static let chromeTop = dynamic(dark: (0.110, 0.110, 0.118, 0.94), light: (1, 1, 1, 0.94))
+    static let chromeBottom = dynamic(dark: (0.110, 0.110, 0.118, 0.94), light: (1, 1, 1, 0.94))
 
     /// Relleno dorado de marca: el mismo en claro y oscuro, como el icono (nunca el dorado oscuro de texto).
     static let brandGoldTop = Color(red: 0.831, green: 0.722, blue: 0.478)
