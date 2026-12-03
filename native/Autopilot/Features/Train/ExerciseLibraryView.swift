@@ -528,16 +528,20 @@ struct ExerciseLibraryView: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(alignment: .top, spacing: 12) {
                             ForEach(recent) { e in
+                                // Cada reciente en su tarjeta (12-2026), como el resto de la app: la foto arriba
+                                // y el nombre debajo, dentro de la misma superficie.
                                 Button { open(e) } label: {
-                                    VStack(alignment: .leading, spacing: 6) {
+                                    VStack(alignment: .leading, spacing: 8) {
                                         ExerciseThumbView(url: e.image, name: e.name, pattern: e.pattern, stimulus: e.stimulus, load: e.load,
-                                                          muscleGroup: e.groups.first, video: e.video, width: 112, height: 63)
-                                        Text(e.name).font(.apFootnote.weight(.medium)).lineLimit(2).multilineTextAlignment(.leading)
-                                            .fixedSize(horizontal: false, vertical: true)
+                                                          muscleGroup: e.groups.first, video: e.video, width: 124, height: 84)
+                                        Text(e.name).font(.apFootnote.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)
+                                            .frame(maxWidth: .infinity, minHeight: 34, alignment: .topLeading)
                                     }
-                                    .frame(width: 112, alignment: .leading)
+                                    .padding(8)
+                                    .frame(width: 140, alignment: .leading)
+                                    .surface(Radius.card)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.pressableCard(scale: 0.97))
                                 .accessibilityLabel(e.name)
                             }
                         }

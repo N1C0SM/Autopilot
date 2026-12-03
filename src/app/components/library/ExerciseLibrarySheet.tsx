@@ -249,9 +249,10 @@ const Browse = ({ items, recent, favorites, onOpen, onGroup }: {
           <SectionTitle>Recientes</SectionTitle>
           <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
             {recent.map((e) => (
-              <button key={e.id} type="button" onClick={() => onOpen(e)} className="w-28 shrink-0 text-left transition-opacity active:opacity-60">
-                <ExerciseThumb image={e.image} video={e.video} name={e.name} pattern={e.pattern} stimulus={e.stimulus} load={e.load} muscleGroup={e.groups[0]} aspect="video" className="w-28" />
-                <span className="mt-1.5 line-clamp-2 type-footnote font-medium">{e.name}</span>
+              // Cada reciente en su tarjeta, como `Recientes` en la app: foto arriba y nombre debajo.
+              <button key={e.id} type="button" onClick={() => onOpen(e)} className="surface-card w-[140px] shrink-0 rounded-card p-2 text-left transition-transform duration-150 active:scale-[0.97]">
+                <ExerciseThumb image={e.image} video={e.video} name={e.name} pattern={e.pattern} stimulus={e.stimulus} load={e.load} muscleGroup={e.groups[0]} aspect="video" className="w-full" />
+                <span className="mt-2 line-clamp-2 block min-h-[34px] type-footnote font-semibold">{e.name}</span>
               </button>
             ))}
           </div>

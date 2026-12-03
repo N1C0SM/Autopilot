@@ -122,7 +122,7 @@ input, textarea, select, [contenteditable="true"] {
   --safe-right: env(safe-area-inset-right, 0px);
   /* UINavigationBar: 44pt of content below the status bar. */
   --nav-bar-height: 44px;
-  --mobile-nav-height: 4.25rem;
+  --mobile-nav-height: 3.75rem;
   --mobile-nav-offset: 0.75rem;
   --mobile-nav-content-padding: calc(var(--mobile-nav-height) + var(--mobile-nav-offset) + 2.5rem + env(safe-area-inset-bottom, 0px));
 }

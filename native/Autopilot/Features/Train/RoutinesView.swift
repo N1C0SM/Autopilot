@@ -145,18 +145,19 @@ struct RoutineEditorView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Quitar sesión \(index + 1)")
             }
-            HStack(spacing: 0) {
+            // El día como la semana de Hoy: el elegido en su tesela dorada plana, como el icono.
+            HStack(spacing: 4) {
                 ForEach(DayNames.all, id: \.self) { d in
                     let on = day.wrappedValue.weekday == d
                     let taken = !on && days.contains { $0.weekday == d }
                     Button { Haptics.selection(); day.wrappedValue.weekday = d } label: {
-                        VStack(spacing: 6) {
-                            Text(Self.letter(d)).font(.figure(size: 22))
-                                .foregroundStyle(on ? Palette.foreground : (taken ? Palette.muted.opacity(0.4) : Palette.muted))
-                            Rectangle().fill(on ? Palette.gold : .clear).frame(width: 18, height: 2)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(Rectangle())
+                        Text(Self.letter(d)).font(.figure(size: 20))
+                            .foregroundStyle(on ? Palette.onGold : (taken ? Palette.muted.opacity(0.4) : Palette.foreground))
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background {
+                                if on { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.gold) }
+                            }
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(d)
@@ -193,6 +194,9 @@ struct RoutineEditorView: View {
                 .buttonStyle(.plain)
             }
         }
+        // Cada sesión en su tarjeta, como el resto de la app.
+        .padding(16)
+        .surface(Radius.card)
     }
 
     private var footer: some View {

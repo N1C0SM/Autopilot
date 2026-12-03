@@ -32,7 +32,9 @@ const FloatingMobileNav = ({ active, items, label, layoutId, onChange, className
       left: 0,
       right: 0,
       bottom: 0,
-      paddingBottom: "env(safe-area-inset-bottom, 0px)",
+      paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 4px)",
+      paddingLeft: 12,
+      paddingRight: 12,
       // Capa GPU propia: iOS la mantiene clavada durante el scroll inercial
       transform: "translate3d(0,0,0)",
       WebkitTransform: "translate3d(0,0,0)",
@@ -42,9 +44,9 @@ const FloatingMobileNav = ({ active, items, label, layoutId, onChange, className
     }}
     aria-label={label}
   >
-    {/* Rediseño 12-2026: barra plana a todo el ancho con su filo, como las pestañas de la app nativa. */}
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 border-t border-border bg-background" />
-    <ul className="relative mx-auto flex h-[var(--mobile-nav-height)] max-w-[30rem] items-stretch">
+    {/* Rediseño 12-2026: tarjeta flotante, de la familia de las tarjetas y del aviso del entreno, como
+        `FloatingTabBar` en la app: esquinas redondeadas como el icono, luz arriba y sombra suave. */}
+    <ul className="surface-card relative mx-auto flex h-[var(--mobile-nav-height)] max-w-[30rem] items-stretch rounded-[26px] px-1.5 shadow-[0_6px_18px_rgba(0,0,0,0.18)]">
       {items.map(({ key, label: itemLabel, icon: Icon, activeIcon: ActiveIcon, locked }) => {
         const isActive = active === key;
         return (

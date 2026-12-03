@@ -223,20 +223,24 @@ struct HomeQuickMenu: View {
                 Text("¿Qué hacemos?").font(.heading(34, relativeTo: .title)).accessibilityAddTraits(.isHeader)
             }
             .padding(.bottom, 16)
-            item("Entreno vacío", detail: "Empieza ya y elige los ejercicios sobre la marcha", .emptyWorkout, gold: true)
-            item("Nueva rutina", detail: "Crea una sesión para tu semana", .newRoutine)
-            item("Mis rutinas", detail: "Las que has guardado", .myRoutines)
-            item("Editar plan", detail: "Ejercicios, series y descansos de cada día", .editPlan)
+            VStack(spacing: 10) {
+                item("Entreno vacío", detail: "Empieza ya y elige los ejercicios sobre la marcha", symbol: "play.fill", .emptyWorkout, gold: true)
+                item("Nueva rutina", detail: "Crea una sesión para tu semana", symbol: "plus", .newRoutine)
+                item("Mis rutinas", detail: "Las que has guardado", symbol: "list.bullet", .myRoutines)
+                item("Editar plan", detail: "Ejercicios, series y descansos de cada día", symbol: "slider.horizontal.3", .editPlan)
+            }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 20).padding(.top, 28)
-        .presentationDetents([.height(420)])
+        .padding(.horizontal, 16).padding(.top, 28)
+        .presentationDetents([.height(470)])
         .presentationDragIndicator(.visible)
         .presentationBackground(Palette.background)
         .presentationCornerRadius(Radius.hero)
     }
 
-    private func item(_ title: String, detail: String, _ action: HomeQuickAction, gold: Bool = false) -> some View {
+    /// Una opción en su tarjeta (12-2026): el icono en su tesela (dorada la principal, como el icono de
+    /// la app), el título, una línea y la flecha. Igual que `HomeQuickMenu` en la web.
+    private func item(_ title: String, detail: String, symbol: String, _ action: HomeQuickAction, gold: Bool = false) -> some View {
         Button {
             Haptics.tap()
             open = false
@@ -246,25 +250,33 @@ struct HomeQuickMenu: View {
                 NotificationCenter.default.post(name: .homeQuickAction, object: action)
             }
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: 14) {
+                Image(systemName: symbol).font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(gold ? Palette.onGold : Palette.gold)
+                    .frame(width: 40, height: 40)
+                    .background {
+                        if gold { RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Palette.gold) }
+                        else { RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Palette.gold.opacity(0.15)) }
+                    }
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.heading(24, relativeTo: .title3))
-                        .foregroundStyle(gold ? Palette.gold : Palette.foreground)
-                    Text(detail).font(.apFootnote).foregroundStyle(Palette.muted)
+                    Text(title).font(.apHeadline).foregroundStyle(Palette.foreground)
+                    Text(detail).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(2)
                 }
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
             }
-            .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
-            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+            .surface(Radius.card)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressableCard(scale: 0.98))
     }
 }
 
-/// Barra flotante de la web (FloatingMobileNav + MobileTabBar): iconos Phosphor (normal / relleno),
-/// 68 pt de alto, la pestaña activa con icono y texto en dorado (sin píldora) e inactivas en gris.
+/// Barra de pestañas (como `FloatingMobileNav` en la web): una tarjeta flotante con los iconos Phosphor
+/// (normal / relleno), la pestaña activa con icono y texto en dorado e inactivas en gris.
 struct FloatingTabBar: View {
     let tabs: [AppSection]
     @Binding var selection: AppSection
@@ -285,7 +297,7 @@ struct FloatingTabBar: View {
                         Text(tab.tabTitle).font(.inter(size: 11, weight: .medium)).lineLimit(1)
                     }
                     .foregroundStyle(active ? Palette.gold : Palette.muted)
-                    .padding(.horizontal, 14).padding(.vertical, 6)
+                    .padding(.horizontal, 10).padding(.vertical, 6)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(Rectangle())
                 }
@@ -294,13 +306,15 @@ struct FloatingTabBar: View {
                 .accessibilityAddTraits(active ? .isSelected : [])
             }
         }
-        .padding(.horizontal, 8)
-        .frame(height: 56)
+        .padding(.horizontal, 6)
+        .frame(height: 60)
+        // Tarjeta flotante, de la familia de las tarjetas y del aviso del entreno (12-2026): esquinas
+        // redondeadas como el icono, luz arriba y sombra suave, separada de los bordes.
+        .surface(Radius.card + 4)
+        .shadow(color: .black.opacity(0.18), radius: 18, y: 6)
         .frame(maxWidth: 560)
+        .padding(.horizontal, 12).padding(.bottom, 4)
         .frame(maxWidth: .infinity)
-        // Barra plana pegada abajo, con un filo fino arriba (rediseño 12-2026): sin cápsula ni sombra.
-        .background(Palette.background.opacity(0.96).ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
         // La barra se lee como un grupo de pestañas (VoiceOver anuncia «pestaña, seleccionada»).
         .accessibilityElement(children: .contain)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
