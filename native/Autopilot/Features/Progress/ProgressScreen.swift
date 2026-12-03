@@ -496,7 +496,7 @@ struct ProgressScreen: View {
     private func recordsHeroText(_ best: ProgressModel.Record, onPhoto: Bool) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             // Kicker dorado sin trofeo (rediseño 12-2026), como «SESIÓN DE HOY».
-            Text("TU MEJOR MARCA").font(.apFootnote.weight(.bold)).tracking(1.8)
+            Text("Tu mejor marca").font(.apFootnote.weight(.bold))
                 .foregroundStyle(Palette.gold)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(best.e1rmText)

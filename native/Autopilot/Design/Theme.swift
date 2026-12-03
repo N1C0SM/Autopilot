@@ -97,14 +97,13 @@ struct SurfaceBackground<S: InsettableShape>: View {
     }
 }
 
-/// Relleno dorado con relieve (`.btn-gold` en la web): degradado del dorado, filo de luz y halo.
+/// Relleno dorado (`.btn-gold` en la web): plano, el dorado del icono.
 struct GoldFill<S: InsettableShape>: View {
     let shape: S
 
     var body: some View {
-        shape.fill(LinearGradient(colors: [Palette.brandGoldTop, Palette.brandGold, Palette.brandGoldBottom], startPoint: .top, endPoint: .bottom))
-            .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0)], startPoint: .top, endPoint: .center), lineWidth: 1))
-            .shadow(color: Palette.brandGold.opacity(0.32), radius: 10, y: 6)
+        // 12-2026: dorado plano, como un botón teñido de Apple; sin degradado, filo ni halo.
+        shape.fill(Palette.brandGold)
     }
 }
 
@@ -138,7 +137,8 @@ extension Text {
 
     /// Antetítulo pequeño en mayúsculas espaciadas, solo encima de un título grande («TU PLAN» sobre el título).
     func eyebrow() -> some View {
-        self.font(.apFootnote.weight(.bold)).tracking(1.8).textCase(.uppercase).foregroundStyle(Palette.muted)
+        // 12-2026: como Apple, una línea pequeña en gris, sin mayúsculas ni espaciado.
+        self.font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
     }
 }
 
@@ -216,6 +216,7 @@ extension Font {
     /// en minúsculas normales. La letra estrecha (`figure`) queda para las cifras y la portada de la sesión.
     /// Recibe el tamaño que tenía en `figure` y lo ajusta (Inter es más ancha).
     static func heading(_ figureSize: CGFloat, relativeTo style: Font.TextStyle = .title) -> Font {
+        // SF Pro en negrita, como los títulos de Apple (antes Inter).
         inter(size: (figureSize * 0.74).rounded(), weight: .bold, relativeTo: style)
     }
 }

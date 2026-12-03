@@ -114,7 +114,7 @@ export function WorkoutSummary({
             <span aria-hidden="true" className="pointer-events-none absolute -left-16 -top-24 h-72 w-96 rounded-full bg-[radial-gradient(closest-side,hsl(var(--primary)/0.16),transparent)]" />
             <p className="relative type-kicker text-muted-foreground">{hasVolume ? "Volumen total" : "Series completadas"}</p>
             <p className="relative mt-1 whitespace-nowrap font-figure text-[83px] font-bold leading-[0.85] tabular-nums">
-              <span className="bg-gradient-to-b from-[hsl(41_78%_74%)] to-[hsl(37_66%_52%)] bg-clip-text text-transparent"><CountUp value={hasVolume ? totalVolume : completedSets} format={groupedInt} /></span>
+              <span className="text-foreground"><CountUp value={hasVolume ? totalVolume : completedSets} format={groupedInt} /></span>
               <span className="ml-2 font-figure text-[22px] text-muted-foreground">{hasVolume ? "kg" : completedSets === 1 ? "serie" : "series"}</span>
             </p>
             {gain > 0 && (

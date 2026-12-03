@@ -661,8 +661,7 @@ struct WorkoutView: View {
 
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Text("\(rpe)").font(.figure(size: 120))
-                        .foregroundStyle(LinearGradient(colors: [Palette.brandGoldTop, Palette.brandGold, Palette.brandGoldBottom],
-                                                        startPoint: .top, endPoint: .bottom))
+                        .foregroundStyle(Palette.foreground)
                         .contentTransition(.numericText())
                     Text(Self.rpeLabels[rpe] ?? "").font(.figure(size: 28)).foregroundStyle(Palette.foreground)
                 }
@@ -695,7 +694,7 @@ struct WorkoutView: View {
                 HStack(alignment: .top, spacing: 14) {
                     Rectangle().fill(Palette.gold).frame(width: 2)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Apunta a un 7 u 8").font(.apFootnote.weight(.semibold)).tracking(1.6).textCase(.uppercase)
+                        Text("Apunta a un 7 u 8").font(.apFootnote.weight(.semibold))
                             .foregroundStyle(Palette.gold)
                         Text("Es lo ideal en la mayoría de sesiones. Si llevas tres días seguidos en 9 o 10, tu próximo plan bajará un poco la intensidad.")
                             .font(.apSubhead).foregroundStyle(Palette.muted)
@@ -867,8 +866,8 @@ struct SessionExerciseCard: View {
     /// iconos ni cajas; la activa (superserie puesta) en dorado. `spoken` es lo que oye VoiceOver.
     private func actionPill(_ title: String, spoken: String? = nil, active: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title.uppercased())
-                .font(.apFootnote.weight(.bold)).tracking(1.4)
+            Text(title)
+                .font(.apFootnote.weight(.bold))
                 .foregroundStyle(active ? Palette.gold : Palette.foreground.opacity(0.85))
                 .lineLimit(1)
                 .frame(minHeight: 44)
@@ -948,8 +947,8 @@ struct SessionExerciseCard: View {
                     .lineLimit(1).minimumScaleFactor(0.85)
                 if let pos = workout.supersetPosition(of: exercise.name) {
                     // Rediseño 12-2026: la superserie como etiqueta dorada, sin cápsula.
-                    Text("Superserie \((pos.members.firstIndex(of: exercise.name) ?? 0) + 1)/\(pos.members.count)".uppercased())
-                        .font(.apFootnote.weight(.bold).monospacedDigit()).tracking(1.4)
+                    Text("Superserie \((pos.members.firstIndex(of: exercise.name) ?? 0) + 1)/\(pos.members.count)")
+                        .font(.apFootnote.weight(.bold).monospacedDigit())
                         .foregroundStyle(Palette.gold)
                         .fixedSize()
                 }
@@ -1886,8 +1885,8 @@ struct RestTimerRow: View {
                             .fixedSize(horizontal: true, vertical: false)
                             .contentTransition(.numericText(countsDown: true))
                             .transaction { $0.animation = nil }
-                        Text("DESCANSO").font(.apCaption.weight(.bold))
-                            .tracking(1.2)
+                        Text("Descanso").font(.apCaption.weight(.bold))
+                            
                             .foregroundStyle(Palette.muted)
                             .lineLimit(1).truncationMode(.tail)
                             .layoutPriority(-1)
@@ -2165,8 +2164,7 @@ struct WorkoutSummaryView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(hasVolume ? NumberText.grouped(volume) : NumberText.integer(workout.doneSets))
                         .font(.figure(size: 104))
-                        .foregroundStyle(LinearGradient(colors: [Palette.brandGoldTop, Palette.brandGold, Palette.brandGoldBottom],
-                                                        startPoint: .top, endPoint: .bottom))
+                        .foregroundStyle(Palette.foreground)
                     Text(hasVolume ? "KG" : (workout.doneSets == 1 ? "SERIE" : "SERIES"))
                         .font(.figure(size: 28)).foregroundStyle(Palette.muted)
                 }
@@ -2191,7 +2189,7 @@ struct WorkoutSummaryView: View {
     private var recordsBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(workout.records.count == 1 ? "Nuevo récord personal" : "\(workout.records.count) récords personales")
-                .font(.apFootnote.weight(.semibold)).tracking(1.6).textCase(.uppercase).foregroundStyle(Palette.gold)
+                .font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.gold)
                 .padding(.bottom, 8)
             ForEach(Array(workout.records.enumerated()), id: \.offset) { _, name in
                 let now = bestWeight(workout.draft.logs[name])
@@ -2299,8 +2297,8 @@ struct WorkoutSummaryView: View {
                     let tag = Self.compareTag(it)
                     HStack(spacing: 12) {
                         Text(it.name).font(.apBody.weight(.semibold)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                        Text(tag.text.uppercased())
-                            .font(.apFootnote.weight(.semibold).monospacedDigit()).tracking(0.8)
+                        Text(tag.text)
+                            .font(.apFootnote.weight(.semibold).monospacedDigit())
                             .foregroundStyle(tag.highlight ? Palette.gold : Palette.muted)
                             .fixedSize()
                     }
@@ -2311,7 +2309,7 @@ struct WorkoutSummaryView: View {
             HStack(alignment: .top, spacing: 14) {
                 Rectangle().fill(Palette.gold).frame(width: 2)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Próxima sesión").font(.apFootnote.weight(.semibold)).tracking(1.6).textCase(.uppercase)
+                    Text("Próxima sesión").font(.apFootnote.weight(.semibold))
                         .foregroundStyle(Palette.gold)
                     Text(items.first?.proposal ?? "Mantén tu plan como referencia para la próxima sesión.")
                         .font(.apBody).fixedSize(horizontal: false, vertical: true)
@@ -2508,7 +2506,7 @@ struct WorkoutShareCard: View {
                 let v = muscleCounts[m] ?? 0
                 VStack(alignment: .leading, spacing: 12 / ShareStory.scale) {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(m.uppercased()).font(ShareStory.font(30 / ShareStory.scale, .bold)).tracking(30 / ShareStory.scale * 0.12)
+                        Text(m).font(ShareStory.font(30 / ShareStory.scale, .bold)).tracking(30 / ShareStory.scale * 0.12)
                             .foregroundStyle(ShareStory.body)
                         Spacer()
                         Text(NumberText.decimal(v, digits: v.rounded() == v ? 0 : 1))

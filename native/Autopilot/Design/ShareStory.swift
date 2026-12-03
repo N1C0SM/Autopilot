@@ -39,9 +39,9 @@ enum ShareStory {
     static let body = Color(red: 0.961, green: 0.961, blue: 0.969)
     static let secondary = Color(red: 0.659, green: 0.659, blue: 0.682)
 
-    /// Inter a tamaño fijo: la imagen no crece con el tamaño de letra del sistema.
+    /// La letra del sistema a tamaño fijo: la imagen no crece con el tamaño de letra del sistema.
     static func font(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        Font.custom(InterFont.name, fixedSize: size).weight(weight)
+        .system(size: size, weight: weight)
     }
 
     /// Cifras en Big Shoulders 800 a tamaño fijo, con dígitos tabulares.
@@ -131,7 +131,7 @@ struct ShareStoryLine: View {
     var kicker = false
 
     var body: some View {
-        Text(kicker ? text.uppercased() : text)
+        Text(text)
             .font(display ? ShareStory.figure(size * 1.3) : ShareStory.font(size, weight))
             .tracking(kicker ? size * 0.14 : 0)
             .foregroundStyle(color)
@@ -170,7 +170,7 @@ struct ShareStoryCapsule: View {
     let y: CGFloat
 
     var body: some View {
-        Text(label.uppercased())
+        Text(label)
             .font(ShareStory.font(30 / ShareStory.scale, .bold)).tracking(30 / ShareStory.scale * 0.12).foregroundStyle(Palette.gold)
             .lineLimit(1).minimumScaleFactor(0.75).truncationMode(.tail)
             .padding(.horizontal, 36 / ShareStory.scale)

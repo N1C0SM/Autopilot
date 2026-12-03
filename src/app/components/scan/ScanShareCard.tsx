@@ -57,7 +57,7 @@ function drawVersus(ctx: CanvasRenderingContext2D, mine: HTMLImageElement | null
     ctx.fillText(text, x + 24, 65);
   };
   label("TÚ", 36, INK_TEXT.primary);
-  label(name.toUpperCase(), half + 38, BRAND_GOLD);
+  label(name, half + 38, BRAND_GOLD);
 }
 
 /** «Qué mejorar»: las tres primeras, con el guion dorado de la app. */
@@ -67,7 +67,7 @@ function drawImprovements(ctx: CanvasRenderingContext2D, r: ScanResultData) {
   const x = STORY.side;
   ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
   ctx.fillStyle = BRAND_GOLD; ctx.font = `700 28px ${STORY_FONT}`;
-  ctx.fillText("QUÉ MEJORAR", x, 1290);
+  ctx.fillText("Qué mejorar", x, 1290);
   items.forEach((text, i) => {
     const y = 1360 + i * 64;
     ctx.fillStyle = BRAND_GOLD; ctx.fillRect(x, y - 14, 28, 5);

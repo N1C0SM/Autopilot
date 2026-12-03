@@ -26,13 +26,15 @@ interface Props {
 // el tinte y una cápsula de realce que se desliza entre pestañas.
 const FloatingMobileNav = ({ active, items, label, layoutId, onChange, className }: Props) => createPortal(
   <nav
-    className={`${className} fixed z-50 bg-background md:hidden`}
+    className={`${className} fixed z-50 md:hidden`}
     style={{
       position: "fixed",
       left: 0,
       right: 0,
       bottom: 0,
-      paddingBottom: "env(safe-area-inset-bottom, 0px)",
+      paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 2px)",
+      paddingLeft: 20,
+      paddingRight: 20,
       // Capa GPU propia: iOS la mantiene clavada durante el scroll inercial
       transform: "translate3d(0,0,0)",
       WebkitTransform: "translate3d(0,0,0)",
@@ -42,10 +44,9 @@ const FloatingMobileNav = ({ active, items, label, layoutId, onChange, className
     }}
     aria-label={label}
   >
-    {/* Rediseño 12-2026 (como `FloatingTabBar` en la app): negro puro como el fondo, sin caja ni filo; el
-        contenido se funde en negro justo encima y solo destaca el dorado de la pestaña activa. */}
-    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-7 h-7 bg-gradient-to-b from-transparent to-background" />
-    <ul className="relative mx-auto flex h-[var(--mobile-nav-height)] max-w-[30rem] items-stretch px-1.5">
+    {/* Rediseño 12-2026 (como `FloatingTabBar` en la app y la barra de iOS 26): una cápsula de cristal que
+        flota sobre el contenido; el contenido pasa por debajo, desenfocado. */}
+    <ul className="relative mx-auto flex h-[var(--mobile-nav-height)] max-w-[32.5rem] items-stretch rounded-full border border-white/[0.08] bg-[hsl(var(--card)/0.72)] px-2 shadow-[0_8px_30px_rgba(0,0,0,0.35)] backdrop-blur-2xl backdrop-saturate-150">
       {items.map(({ key, label: itemLabel, icon: Icon, activeIcon: ActiveIcon, locked }) => {
         const isActive = active === key;
         return (
@@ -60,7 +61,7 @@ const FloatingMobileNav = ({ active, items, label, layoutId, onChange, className
               aria-current={isActive ? "page" : undefined}
               aria-label={itemLabel}
               className={`relative flex h-full w-full flex-col items-center justify-center gap-0.5 px-0.5 transition-transform duration-150 ease-out active:scale-[0.94] ${
-                isActive ? "text-primary" : "text-muted-foreground"
+                isActive ? "text-primary" : "text-foreground/85"
               }`}
             >
               <span className="relative z-10 flex h-7 items-center justify-center">

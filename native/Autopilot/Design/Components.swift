@@ -28,7 +28,7 @@ struct RestCard<Action: View>: View {
                         .frame(width: 18, height: 18)
                         .background(Palette.gold, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
                 }
-                Text((done ? "Hecho" : kicker).uppercased()).font(.apFootnote.weight(.bold)).tracking(1.8)
+                Text((done ? "Hecho" : kicker)).font(.apFootnote.weight(.bold))
                     .foregroundStyle(Palette.gold)
             }
             Text(title)
@@ -80,7 +80,7 @@ struct ScreenHeader: View {
     let title: String
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(kicker.uppercased()).font(.apFootnote.weight(.semibold)).tracking(1.6).foregroundStyle(Palette.muted)
+            Text(kicker).font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
                 .monospacedDigit()
             Text(title).font(.heading(44, relativeTo: .largeTitle))
                 .lineLimit(1).minimumScaleFactor(0.6)
@@ -282,7 +282,7 @@ struct FloatingTabBar: View {
     @Binding var selection: AppSection
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 0) {
             ForEach(tabs) { tab in
                 let active = tab == selection
                 Button {
@@ -291,13 +291,13 @@ struct FloatingTabBar: View {
                     // barra de pestañas de iOS), sin fundido con la anterior.
                     selection = tab
                 } label: {
-                    VStack(spacing: 2) {
-                        Image(tab.phosphor + (active ? "-fill" : "")).renderingMode(.template).resizable().frame(width: 24, height: 24)
-                            .frame(height: 28)
-                        Text(tab.tabTitle).font(.inter(size: 11, weight: .medium)).lineLimit(1)
+                    VStack(spacing: 3) {
+                        Image(systemName: tab.tabSymbol(active: active))
+                            .font(.system(size: 19, weight: active ? .semibold : .regular))
+                            .frame(height: 24)
+                        Text(tab.tabTitle).font(.system(size: 10, weight: .medium)).lineLimit(1)
                     }
-                    .foregroundStyle(active ? Palette.gold : Palette.muted)
-                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .foregroundStyle(active ? Palette.gold : Palette.foreground.opacity(0.85))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(Rectangle())
                 }
@@ -306,20 +306,32 @@ struct FloatingTabBar: View {
                 .accessibilityAddTraits(active ? .isSelected : [])
             }
         }
-        .padding(.horizontal, 6)
-        .frame(height: 56)
-        .frame(maxWidth: 560)
+        .padding(.horizontal, 8)
+        .frame(height: 62)
+        // Rediseño 12-2026, como la barra de pestañas de iOS 26: una cápsula de cristal (Liquid Glass)
+        // que flota sobre el contenido, con SF Symbols; el contenido pasa por debajo.
+        .modifier(TabBarGlass())
+        .frame(maxWidth: 520)
+        .padding(.horizontal, 20).padding(.bottom, 2)
         .frame(maxWidth: .infinity)
-        // Rediseño 12-2026: negro puro como el fondo, sin caja ni filo (una tarjeta gris parecía barata);
-        // el contenido se funde en negro justo encima y solo destaca el dorado de la pestaña activa.
-        .background(Palette.background.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) {
-            LinearGradient(colors: [Palette.background.opacity(0), Palette.background], startPoint: .top, endPoint: .bottom)
-                .frame(height: 28).offset(y: -28).allowsHitTesting(false).accessibilityHidden(true)
-        }
         // La barra se lee como un grupo de pestañas (VoiceOver anuncia «pestaña, seleccionada»).
         .accessibilityElement(children: .contain)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+    }
+}
+
+/// Cristal de la barra de pestañas: Liquid Glass en iOS 26 y, antes, el material del sistema.
+private struct TabBarGlass: ViewModifier {
+    func body(content: Content) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26, macOS 26, *) {
+            content.glassEffect(.regular, in: Capsule())
+        } else {
+            content.background(.regularMaterial, in: Capsule())
+        }
+        #else
+        content.background(.regularMaterial, in: Capsule())
+        #endif
     }
 }
 
@@ -407,6 +419,7 @@ extension AppSection {
     func tabSymbol(active: Bool) -> String {
         switch self {
         case .home: active ? "house.fill" : "house"
+        case .library: "dumbbell.fill"
         case .nutrition: "fork.knife"
         case .progress: "chart.line.uptrend.xyaxis"
         default: symbol
@@ -869,7 +882,7 @@ struct BrandLockup: View {
     var body: some View {
         HStack(spacing: 8) {
             BrandMark(size: 30)
-            Text("AUTOPILOT").font(.inter(size: 15, weight: .bold)).tracking(1.8)
+            Text("AUTOPILOT").font(.inter(size: 15, weight: .bold))
                 .foregroundStyle(Palette.foreground)
         }
         .accessibilityElement(children: .ignore)

@@ -203,7 +203,7 @@ const Recursos = ({ embedded = false }: { embedded?: boolean } = {}) => {
         <header className={embedded ? undefined : "mx-auto max-w-3xl pb-4 pt-10 text-center animate-in fade-in duration-1000 motion-reduce:animate-none md:pt-14"}>
           {embedded ? null : (
             <>
-              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-primary">Academia · Manual de campo</p>
+              <p className="type-kicker text-primary">Academia · Manual de campo</p>
               <h1 className="mt-4 type-display">
                 Lo que aprendí entre la barra y las pesas.
               </h1>
@@ -285,7 +285,7 @@ const Recursos = ({ embedded = false }: { embedded?: boolean } = {}) => {
                   <button key={r.id || i} type="button" onClick={() => { void hapticTap(); setPreviewReco(r); }} className="group overflow-hidden rounded-[22px] bg-card text-left transition-transform duration-150 active:scale-[0.98]">
                     <CardImage src={r.image_url} alt={r.title} fallback={ShoppingBag} />
                     <div className="p-5">
-                      {r.badge && <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">{sentenceCase(r.badge)}</p>}
+                      {r.badge && <p className="type-kicker text-primary">{sentenceCase(r.badge)}</p>}
                       <h3 className="mt-1 line-clamp-2 type-headline">{r.title}</h3>
                       <p className="mt-2 line-clamp-3 type-subhead text-muted-foreground">{previewIntro(r.description)}</p>
                     </div>

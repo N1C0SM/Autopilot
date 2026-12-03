@@ -40,7 +40,7 @@ const MyTrainerCard = ({ onOpenChat }: { onOpenChat?: () => void }) => {
         </div>
       )}
       <div className="flex-1 min-w-[10rem]">
-        <p className="type-caption2 uppercase tracking-widest text-muted-foreground font-medium">Tu entrenador</p>
+        <p className="type-kicker text-muted-foreground font-medium">Tu entrenador</p>
         <p className="font-display font-bold type-body truncate">{trainer.name}</p>
         <p className="type-footnote text-muted-foreground">
           {trainer.headline || "Es quien prepara y ajusta tu entrenamiento y tu nutrición."}

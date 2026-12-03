@@ -20,29 +20,43 @@ enum InterFont {
     }
 }
 
-/// Escala tipográfica de la web (`type-*`) en Inter; crece con el tamaño de texto (Dynamic Type).
+/// Escala tipográfica (12-2026): la letra del sistema (SF Pro), como las apps de Apple. Se mantiene el nombre
+/// `inter` para no tocar cada pantalla; crece con el tamaño de texto (Dynamic Type) igual que antes.
 extension Font {
     static func inter(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default, relativeTo style: Font.TextStyle = .body) -> Font {
-        if design == .monospaced { return .system(size: size, weight: weight, design: .monospaced) }
-        return Font.custom(InterFont.name, size: size, relativeTo: style).weight(weight)
+        #if canImport(UIKit)
+        let scaled = UIFontMetrics(forTextStyle: style.uiTextStyle).scaledValue(for: size)
+        #else
+        let scaled = size
+        #endif
+        return .system(size: scaled, weight: weight, design: design == .monospaced ? .monospaced : .default)
     }
     static func inter(_ style: Font.TextStyle, design: Font.Design = .default) -> Font {
-        let size: CGFloat = switch style {
-        case .largeTitle: 34
-        case .title: 28
-        case .title2: 22
-        case .title3: 20
-        case .headline, .body: 17
-        case .callout: 16
-        case .subheadline: 15
-        case .footnote: 13
-        case .caption: 12
-        default: 11
-        }
         if design == .monospaced { return .system(style, design: .monospaced) }
-        return inter(size: size, weight: style == .headline ? .semibold : .regular, relativeTo: style)
+        return .system(style).weight(style == .headline ? .semibold : .regular)
     }
 }
+
+#if canImport(UIKit)
+import UIKit
+extension Font.TextStyle {
+    var uiTextStyle: UIFont.TextStyle {
+        switch self {
+        case .largeTitle: .largeTitle
+        case .title: .title1
+        case .title2: .title2
+        case .title3: .title3
+        case .headline: .headline
+        case .subheadline: .subheadline
+        case .callout: .callout
+        case .footnote: .footnote
+        case .caption: .caption1
+        case .caption2: .caption2
+        default: .body
+        }
+    }
+}
+#endif
 
 /// Firma de marca: cifras protagonistas en Big Shoulders (igual que `.type-figure` en la web).
 enum FigureFont {

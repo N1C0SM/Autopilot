@@ -47,7 +47,7 @@ struct ScanShareCardView: View {
             .filter { !$0.isEmpty }.prefix(3)
         return VStack(alignment: .leading, spacing: 12 / ShareStory.scale * 3) {
             if !items.isEmpty {
-                Text("QUÉ MEJORAR").font(ShareStory.font(28 / ShareStory.scale, .bold)).tracking(1.6).foregroundStyle(Palette.gold)
+                Text("Qué mejorar").font(ShareStory.font(28 / ShareStory.scale, .bold)).foregroundStyle(Palette.gold)
             }
             ForEach(Array(items), id: \.self) { item in
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -89,7 +89,7 @@ struct ScanShareCardView: View {
             }
             .clipped()
             .overlay(alignment: .topLeading) {
-                Text(label.uppercased()).font(ShareStory.font(30 / ShareStory.scale, .heavy)).tracking(1.2)
+                Text(label).font(ShareStory.font(30 / ShareStory.scale, .heavy))
                     .foregroundStyle(gold ? Palette.gold : .white)
                     .padding(.horizontal, 8).padding(.vertical, 4)
                     .background(.black.opacity(0.55), in: Capsule())

@@ -175,7 +175,7 @@ struct NutritionView: View {
         // tres filas de ejemplo (marcadas como tal) que se funden hacia abajo. Sin enlace a pagos externos.
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Incluido en Plus").font(.apFootnote.weight(.bold)).tracking(1.6).textCase(.uppercase)
+                Text("Incluido en Plus").font(.apFootnote.weight(.bold))
                     .foregroundStyle(Palette.gold)
                 Text(Self.plusRowTitle).font(.heading(30, relativeTo: .title))
                 Text(Self.plusRowDetail).font(.apSubhead).foregroundStyle(Palette.muted)
@@ -186,7 +186,7 @@ struct NutritionView: View {
                 ForEach(Self.plusPreview, id: \.0) { moment, dish, kcal in
                     HStack(alignment: .top, spacing: 14) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(moment.uppercased()).font(.apFootnote.weight(.bold)).tracking(1.6).foregroundStyle(Palette.muted)
+                            Text(moment).font(.apFootnote.weight(.bold)).foregroundStyle(Palette.muted)
                             Text(dish).font(.apSubhead).foregroundStyle(Palette.foreground.opacity(0.9)).lineLimit(1)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -550,7 +550,7 @@ struct NutritionView: View {
             // como cifra en Big Shoulders a la derecha y el check cuadrado del tracker.
             HStack(alignment: .top, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(name.uppercased()).font(.apFootnote.weight(.bold)).tracking(1.6)
+                    Text(name).font(.apFootnote.weight(.bold))
                         .foregroundStyle(isDone ? Palette.gold : Palette.muted)
                     if let d = meal.description, !d.isEmpty {
                         Text(d).font(.apSubhead).foregroundStyle(Palette.foreground.opacity(0.9)).lineLimit(2)

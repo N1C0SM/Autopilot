@@ -190,7 +190,7 @@ private struct IslandBottom: View {
         HStack(spacing: 6) {
             if display.showsRest, let range = state.restRange {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("DESCANSO").font(LA.inter(9, .bold)).foregroundStyle(Color.white.opacity(0.4)).kerning(1.2)
+                    Text("Descanso").font(LA.inter(9, .bold)).foregroundStyle(Color.white.opacity(0.4)).kerning(1.2)
                     ProgressView(timerInterval: range, countsDown: true) { EmptyView() } currentValueLabel: { EmptyView() }
                         .progressViewStyle(.linear).tint(LA.gold).frame(maxWidth: 56).accessibilityHidden(true)
                 }
@@ -313,7 +313,7 @@ private struct LockScreenView: View {
 
                     // Barra bajo el número
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("DESCANSO")
+                        Text("Descanso")
                             .font(LA.inter(10, .bold))
                             .foregroundStyle(sec)
                             .kerning(1.2)

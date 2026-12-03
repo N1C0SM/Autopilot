@@ -8,7 +8,7 @@ export function HeroFigure({ label, value, hint }: { label: string; value: React
   return (
     <div>
       <p className="type-kicker text-muted-foreground">{label}</p>
-      <p className="mt-1 bg-gradient-to-b from-[hsl(41_78%_74%)] to-[hsl(37_66%_52%)] bg-clip-text font-figure text-[70px] font-bold leading-[0.9] tabular-nums text-transparent">{value}</p>
+      <p className="mt-1 text-foreground font-figure text-[70px] font-bold leading-[0.9] tabular-nums">{value}</p>
       {hint ? <p className="mt-1 type-footnote text-muted-foreground">{hint}</p> : null}
     </div>
   );

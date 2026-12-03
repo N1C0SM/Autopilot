@@ -19,7 +19,7 @@ export interface StatusBadgeProps extends React.HTMLAttributes<HTMLSpanElement> 
 const StatusBadge = ({ tone = "neutral", className, ...props }: StatusBadgeProps) => (
   <span
     className={cn(
-      "inline-flex shrink-0 items-center text-[11px] font-semibold uppercase tracking-[0.12em]",
+      "inline-flex shrink-0 items-center type-kicker",
       TONE[tone],
       className,
     )}

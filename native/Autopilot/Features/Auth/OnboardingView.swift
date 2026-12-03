@@ -330,7 +330,7 @@ struct OnboardingQuizView: View {
                 }
                 .foregroundStyle(Palette.foreground).accessibilityLabel("Atrás")
                 Spacer()
-                Text("\(step + 1) / \(titles.count)").font(.apFootnote.weight(.semibold)).tracking(1.6).monospacedDigit().foregroundStyle(Palette.muted)
+                Text("\(step + 1) / \(titles.count)").font(.apFootnote.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.muted)
                 Spacer()
                 Color.clear.frame(width: 44, height: 44)
             }

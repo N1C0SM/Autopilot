@@ -85,7 +85,7 @@ struct HeroFigure: View {
             Text(label).eyebrow()
             Text(value)
                 .font(.figure(size: 76))
-                .foregroundStyle(LinearGradient(colors: [Palette.brandGoldTop, Palette.brandGoldBottom], startPoint: .top, endPoint: .bottom))
+                .foregroundStyle(Palette.foreground)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
             if let hint {

@@ -268,7 +268,7 @@ const BlogPostsEditor = () => {
           </div>
 
           <div className="border-t border-border pt-4">
-            <p className="type-footnote font-semibold text-primary uppercase tracking-widest mb-3">Academia</p>
+            <p className="type-kicker text-primary mb-3">Academia</p>
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <Label className="type-footnote">Categoría</Label>
@@ -322,7 +322,7 @@ const BlogPostsEditor = () => {
           </div>
 
           <div className="border-t border-border pt-4">
-            <p className="type-footnote font-semibold text-primary uppercase tracking-widest mb-3">SEO (opcional)</p>
+            <p className="type-kicker text-primary mb-3">SEO (opcional)</p>
             <div className="space-y-3">
               <div>
                 <Label className="type-footnote">SEO title (sobrescribe el título)</Label>

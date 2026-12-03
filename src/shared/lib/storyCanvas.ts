@@ -6,9 +6,9 @@ import { STORY, STORY_URL } from "@/shared/lib/shareStory";
  * Piezas de dibujo de las historias para compartir (entreno y scan), comunes a las dos para que
  * salgan iguales: fondo, foto real fundida a negro, textos que caben en una línea, la cápsula
  * dorada, las cifras de apoyo y la firma (el AP y autopilotplan.com). Su gemelo en la app es
- * `ShareStory.swift`. Inter para el texto y cifras redondeadas (Nunito, como SF Rounded en la app).
+ * `ShareStory.swift`. La letra del sistema para el texto y cifras redondeadas (Nunito, como SF Rounded en la app).
  */
-export const STORY_FONT = `"Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif`;
+export const STORY_FONT = `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", "Inter", system-ui, sans-serif`;
 export const STORY_FIGURE = `"Nunito Variable", ${STORY_FONT}`;
 
 const W = STORY.width;

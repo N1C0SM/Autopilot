@@ -143,7 +143,7 @@ struct HomeView: View {
         let name = snapshot?.firstName ?? ""
         return VStack(alignment: .leading, spacing: 2) {
             // Kicker de fecha en mayúsculas espaciadas y titular condensado, como el AP (rediseño 12-2026).
-            Text(Self.dateLabel().uppercased()).font(.apFootnote.weight(.semibold)).tracking(1.6)
+            Text(Self.dateLabel()).font(.apFootnote.weight(.semibold))
                 .foregroundStyle(Palette.muted)
                 .accessibilityAddTraits(.isHeader)
             Text((name.isEmpty ? "Hola" : "Hola, \(name)"))
@@ -441,8 +441,8 @@ struct HomeView: View {
                                 .frame(width: 18, height: 18)
                                 .background(Palette.gold, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
                         }
-                        Text(status == .done ? (plan.isGym ? "SESIÓN HECHA" : "ACTIVIDAD HECHA") : plan.isGym ? (selectedDay.isToday ? "SESIÓN DE HOY" : "SESIÓN · \(dayKicker.uppercased())") : "ACTIVIDAD")
-                            .font(.apFootnote.weight(.bold)).tracking(1.8).foregroundStyle(Palette.gold)
+                        Text(status == .done ? (plan.isGym ? "Sesión hecha" : "Actividad hecha") : plan.isGym ? (selectedDay.isToday ? "Sesión de hoy" : "Sesión · \(dayKicker)") : "Actividad")
+                            .font(.apFootnote.weight(.bold)).foregroundStyle(Palette.gold)
                     }
                     Text(plan.day_title ?? name)
                         .font(.figure(size: wideLayout ? 64 : 48, relativeTo: .largeTitle))

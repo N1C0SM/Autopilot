@@ -151,8 +151,8 @@ private struct NoticesSheet: View {
                                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                                         Text(notice.title).font(.apHeadline)
                                             .frame(maxWidth: .infinity, alignment: .leading)
-                                        Text(NoticesRepo.ago(notice.created_at).uppercased())
-                                            .font(.apCaption.weight(.semibold)).tracking(1.2).monospacedDigit()
+                                        Text(NoticesRepo.ago(notice.created_at))
+                                            .font(.apCaption.weight(.semibold)).monospacedDigit()
                                             .foregroundStyle(isNew ? Palette.gold : Palette.muted).lineLimit(1).fixedSize()
                                     }
                                     if let message = notice.message, !message.isEmpty {

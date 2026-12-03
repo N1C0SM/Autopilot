@@ -778,7 +778,7 @@ struct AccountView: View {
     private var defaultBadge: some View {
         // Rediseño 12-2026: antetítulo dorado, sin cápsula.
         Text("Predeterminada")
-            .font(.apCaption.weight(.bold)).tracking(1.2).textCase(.uppercase)
+            .font(.apCaption.weight(.bold))
             .foregroundStyle(Palette.gold)
             .fixedSize(horizontal: true, vertical: false)
             .accessibilityLabel("Cuenta predeterminada")

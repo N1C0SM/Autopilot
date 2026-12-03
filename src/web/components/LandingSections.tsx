@@ -222,7 +222,7 @@ export function LandingFinal({ innerRef }: { innerRef: React.Ref<HTMLDivElement>
   return <section aria-labelledby="final-t" className="relative overflow-hidden">
     <img src={finalHorizon} alt="" aria-hidden="true" loading="lazy" width={1600} height={640} className="absolute inset-0 h-full w-full object-cover object-bottom" />
     <div ref={innerRef} className="relative mx-auto max-w-3xl px-5 py-14 text-center sm:py-16">
-      <p className="text-[12px] font-bold uppercase tracking-[0.3em] text-foreground/90">Autopilot</p>
+      <p className="type-kicker text-foreground/90">Autopilot</p>
       <h2 id="final-t" className="mt-3 type-poster text-[30px] sm:text-[37px]">No es un reto. Es un sistema.<br />Empieza hoy.</h2>
       <p className="mt-3 text-[16px] text-foreground/90">Únete gratis y da el primer paso hacia tu mejor versión.</p>
       <AppLink to="/onboarding" onClick={cta("final")} className={`${pillGold} mt-6 px-9`}>Empezar gratis <ArrowRight className="h-4 w-4" /></AppLink>

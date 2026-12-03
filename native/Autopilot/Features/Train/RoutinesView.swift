@@ -516,7 +516,7 @@ struct MyRoutinesSection: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if isApplied {
                     Text("En tu plan")
-                        .font(.apCaption.weight(.bold)).tracking(1.2).textCase(.uppercase).foregroundStyle(Palette.gold)
+                        .font(.apCaption.weight(.bold)).foregroundStyle(Palette.gold)
                 }
                 // Sin menú «···» (rediseño 12-2026): la acción principal a la vista y la papelera.
                 if !isApplied, let apply = onApply, let rid = first.flatMap({ $0.routine_id ?? CustomRoutines.routineKey($0) }) {

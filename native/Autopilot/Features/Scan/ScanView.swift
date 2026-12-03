@@ -211,7 +211,7 @@ struct ScanView: View {
             media()
                 .frame(width: 112, height: 150)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.media, style: .continuous))
-            Text(name.uppercased()).font(.apFootnote.weight(.bold)).tracking(1.4)
+            Text(name).font(.apFootnote.weight(.bold))
                 .foregroundStyle(selected ? Palette.foreground : Palette.muted).lineLimit(1)
             Rectangle().fill(selected ? Palette.gold : .clear).frame(width: 112, height: 2)
         }
@@ -805,7 +805,7 @@ struct ScanAnalyzingView: View {
                 LinearGradient(stops: [.init(color: .clear, location: 0.35), .init(color: Palette.background.opacity(0.85), location: 0.75),
                                        .init(color: Palette.background, location: 1)], startPoint: .top, endPoint: .bottom)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Scan").font(.apFootnote.weight(.bold)).tracking(1.8).textCase(.uppercase).foregroundStyle(Palette.gold)
+                    Text("Scan").font(.apFootnote.weight(.bold)).foregroundStyle(Palette.gold)
                     Text(comparing ? "Comparando con \(objectiveName ?? "tu objetivo")" : "Analizando tu físico")
                         .font(.heading(32, relativeTo: .title)).lineLimit(2).minimumScaleFactor(0.7)
                         .accessibilityAddTraits(.isHeader)

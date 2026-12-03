@@ -236,7 +236,7 @@ const BlogPost = () => {
         {toc.length > 1 && (
           <aside className="hidden lg:block">
             <div className="sticky top-24">
-              <p className="type-footnote uppercase tracking-widest text-muted-foreground mb-3">Contenido</p>
+              <p className="type-kicker text-muted-foreground mb-3">Contenido</p>
               <ol className="space-y-2 type-subhead border-l border-border">
                 {toc.map((t) => (
                   <li key={t.id} className={t.depth === 3 ? "pl-7" : "pl-4"}>

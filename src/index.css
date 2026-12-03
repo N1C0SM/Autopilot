@@ -122,7 +122,7 @@ input, textarea, select, [contenteditable="true"] {
   --safe-right: env(safe-area-inset-right, 0px);
   /* UINavigationBar: 44pt of content below the status bar. */
   --nav-bar-height: 44px;
-  --mobile-nav-height: 3.5rem;
+  --mobile-nav-height: 3.875rem;
   --mobile-nav-offset: 0.75rem;
   --mobile-nav-content-padding: calc(var(--mobile-nav-height) + var(--mobile-nav-offset) + 2.5rem + env(safe-area-inset-bottom, 0px));
 }
@@ -274,10 +274,10 @@ body.keyboard-open main {
     --sidebar-ring: 41 61% 61%;
 
     /* Inter (self-hosted, variable) on every platform: one typeface, typography-led design. */
-    --font-display: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-    --font-sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-    --font-body: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-    --font-rounded: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", "Inter", system-ui, sans-serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", "Inter", system-ui, sans-serif;
+    --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", "Inter", system-ui, sans-serif;
+    --font-rounded: ui-rounded, "SF Pro Rounded", "Nunito Variable", system-ui, sans-serif;
     /* Firma de marca (.claude/design/marca.md): cifras protagonistas redondeadas. */
     /* Cifras redondeadas (identidad 12-2026), como la app: SF Rounded en Apple, Nunito en el resto. */
     --font-figure: ui-rounded, "SF Pro Rounded", "Nunito Variable", "Inter Variable", system-ui, sans-serif;
@@ -299,8 +299,8 @@ body.keyboard-open main {
     --surface-shadow: none;
     --control-sheen: none;
     --control-shadow: none;
-    --gold-sheen: linear-gradient(180deg, hsl(43 76% 71%) 0%, hsl(41 61% 61%) 50%, hsl(38 54% 50%) 100%);
-    --gold-shadow: inset 0 1px 0 hsl(48 100% 88% / 0.55), inset 0 -1px 0 hsl(33 60% 26% / 0.45), 0 10px 22px -10px hsl(41 75% 48% / 0.55);
+    --gold-sheen: none;
+    --gold-shadow: none;
     --chrome-sheen: linear-gradient(180deg, hsl(240 5% 13% / 0.92), hsl(240 5% 7% / 0.92));
     --chrome-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.09), 0 18px 40px -12px rgb(0 0 0 / 0.95);
   }
@@ -339,8 +339,8 @@ body.keyboard-open main {
     --surface-shadow: none;
     --control-sheen: none;
     --control-shadow: none;
-    --gold-sheen: linear-gradient(180deg, hsl(41 82% 32%) 0%, hsl(41 82% 30%) 55%, hsl(38 72% 28%) 100%);
-    --gold-shadow: inset 0 1px 0 hsl(45 90% 75% / 0.4), 0 8px 18px -10px hsl(38 72% 28% / 0.5);
+    --gold-sheen: none;
+    --gold-shadow: none;
     --chrome-sheen: linear-gradient(180deg, hsl(0 0% 100% / 0.94), hsl(240 5% 96% / 0.94));
     --chrome-shadow: 0 1px 0 hsl(0 0% 100% / 0.9) inset, 0 14px 34px -14px rgb(16 16 20 / 0.3);
   }
@@ -459,7 +459,7 @@ body.keyboard-open main {
   .btn-sm::before { content: ""; position: absolute; inset: -6px 0; }
   .btn-lg   { height: 48px; padding-inline: 28px; border-radius: 10px; font-size: calc(16px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); font-weight: 600; letter-spacing: -0.01em; }
   /* Kicker — etiqueta de sección igual que la landing: 11px bold uppercase tracking-[0.2em] dorado */
-  .kicker { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.2em; color: hsl(var(--primary)); }
+  .kicker { font-size: 13px; line-height: 18px; font-weight: 600; color: hsl(var(--primary)); }
   .btn-icon { height: 44px; width: 44px; border-radius: 9999px; }
   /* Relieve de los botones: dorado como el icono y secundario con luz arriba. */
   /* Solo si el color sigue siendo el de la variante: un `bg-*` del que llama lo quita (twMerge). */
@@ -680,11 +680,12 @@ body.keyboard-open main {
   color: hsl(var(--foreground));
 }
 .type-kicker {
-  font-size: 12px;
-  line-height: 16px;
+  /* 12-2026: como Apple (y `.eyebrow()` en la app), una línea pequeña en gris, sin mayúsculas ni espaciado. */
+  font-size: 13px;
+  line-height: 18px;
   font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 /* Rediseño 12-2026: las imágenes de ejercicio no tienen fondo y la figura es gris claro; en modo

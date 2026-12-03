@@ -54,7 +54,7 @@ function ExplainerVideo() {
   return <div className="mx-auto max-w-5xl px-5 pb-16 sm:px-8"><video src={video.url} poster={video.poster || undefined} controls playsInline preload="metadata" aria-label="Presentación de Autopilot" className="aspect-video w-full rounded-2xl border border-border bg-card" /></div>;
 }
 
-const kicker = "text-[11px] font-bold uppercase tracking-[0.2em] text-primary";
+const kicker = "type-kicker text-primary";
 
 function Engines({ plusName, plus }: { plusName: string; plus: boolean }) {
   const items = [

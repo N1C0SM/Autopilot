@@ -307,8 +307,8 @@ describe("paridad web ↔ apps nativas", () => {
     // Progreso: control segmentado con la sección activa en dorado.
     expect(read("native/Autopilot/Features/Progress/ProgressScreen.swift")).toContain("selection: $tab, gold: true)");
     // Barra de pestañas con la activa en dorado, sin píldora.
-    expect(read("src/app/components/mobile/FloatingMobileNav.tsx")).toContain('isActive ? "text-primary" : "text-muted-foreground"');
-    expect(read("native/Autopilot/Design/Components.swift")).toContain(".foregroundStyle(active ? Palette.gold : Palette.muted)");
+    expect(read("src/app/components/mobile/FloatingMobileNav.tsx")).toContain('isActive ? "text-primary" : "text-foreground/85"');
+    expect(read("native/Autopilot/Design/Components.swift")).toContain(".foregroundStyle(active ? Palette.gold : Palette.foreground.opacity(0.85))");
     // Hoy minimalista (26-11-2026): la fecha, el nombre grande y una línea; la semana en píldoras que se
     // tocan (la elegida en dorado, hoy con un aro discreto y un punto en los días entrenados); la tarjeta
     // del día con su píldora dorada y tres cifras (kcal, proteína y sesiones). Nada más.
@@ -1324,10 +1324,10 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain('static let urlText = "autopilotplan.com"');
     expect(canvas).toContain("drawBrandA(ctx, W / 2 - size / 2, STORY.mark - size / 2, size);");
     expect(app).toContain("BrandMark(size: ShareStory.markSize)");
-    // Inter para el texto y cifra redondeada para las cifras, también en el lienzo de la web.
-    expect(canvas).toContain('export const STORY_FONT = `"Inter Variable", "Inter"');
+    // La letra del sistema para el texto y cifra redondeada para las cifras, también en el lienzo de la web.
+    expect(canvas).toContain('export const STORY_FONT = `-apple-system, BlinkMacSystemFont, "SF Pro Text"');
     expect(canvas).toContain("export const STORY_FIGURE = `\"Nunito Variable\", ${STORY_FONT}`;");
-    expect(app).toContain("Font.custom(InterFont.name, fixedSize: size)");
+    expect(app).toContain(".system(size: size, weight: weight)");
     // Foto real arriba fundida a negro (con el mismo tratamiento), o el mapa muscular solo en dorado.
     expect(canvas).toContain('ctx.filter = "saturate(0.85) contrast(1.04)";');
     expect(app).toContain(".saturation(0.85).contrast(1.04)");

@@ -64,7 +64,7 @@ const RPEDialog = ({ open, onConfirm }: Props) => {
         </DialogHeader>
 
         <div className="flex items-baseline gap-3 px-1" aria-live="polite">
-          <p className="bg-gradient-to-b from-[hsl(41_78%_74%)] to-[hsl(37_66%_52%)] bg-clip-text font-figure text-[96px] font-bold leading-[0.85] tabular-nums text-transparent">{rpe}</p>
+          <p className="text-foreground font-figure text-[96px] font-bold leading-[0.85] tabular-nums">{rpe}</p>
           <p className="type-figure text-[22px] text-foreground">{RPE_LABELS[rpe]}</p>
         </div>
 

@@ -195,7 +195,7 @@ export default function RoadmapAdmin() {
 
   return <div className="w-full space-y-7 pb-6">
     <section className="border-b border-border pb-6">
-      <div className="flex items-center justify-between gap-4"><div><p className="type-footnote uppercase text-muted-foreground font-semibold">Autopilot · Dirección de producto</p><h2 className="type-title1 mt-2 flex items-center gap-2"><Focus className="size-6 text-primary" />Foco: v{current?.id ?? '1.0'}</h2></div><Button variant="ghost" size="icon" aria-label="Actualizar Roadmap" title="Actualizar" disabled={busy} onClick={() => void load()}><RefreshCw /></Button></div>
+      <div className="flex items-center justify-between gap-4"><div><p className="type-kicker text-muted-foreground font-semibold">Autopilot · Dirección de producto</p><h2 className="type-title1 mt-2 flex items-center gap-2"><Focus className="size-6 text-primary" />Foco: v{current?.id ?? '1.0'}</h2></div><Button variant="ghost" size="icon" aria-label="Actualizar Roadmap" title="Actualizar" disabled={busy} onClick={() => void load()}><RefreshCw /></Button></div>
       <p className="text-muted-foreground mt-2">{current?.title}</p>
       <div className="mt-4 flex items-center gap-4 max-w-lg"><Progress value={percent} className="h-1.5" /><span className="type-footnote tabular-nums whitespace-nowrap">{done}/{currentTasks.length} hechos</span></div>
       {futureWork.length > 0 && <div role="status" className="mt-4 flex items-start gap-3 type-subhead text-primary"><Focus className="size-4 shrink-0 mt-0.5" /><p>{futureWork.length} tareas fuera del foco están en curso. Prioridad ahora: v{current?.id}, {currentTasks.find(i => i.status !== 'done')?.title ?? 'validar esta versión'}.</p></div>}
