@@ -929,6 +929,8 @@ serve(async (req) => {
       const body = await req.json();
       force = body?.force === true;
       scanProtocol = parseScanProtocol(body?.scan_protocol);
+      // Los UUID llegan a veces en mayúsculas (Swift): se comparan sin distinguir.
+      if (typeof body?.user_id === "string") body.user_id = body.user_id.toLowerCase();
       if (body.user_id && body.user_id !== user.id) {
         const [{ data: isAdmin }, { data: isTrainer }] = await Promise.all([
           supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }),

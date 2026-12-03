@@ -1766,7 +1766,7 @@ struct ScanApplyCard: View {
         if let p = result.protocol?.protein_g_per_kg { proto["protein_g_per_kg"] = .double(p) }
         if let k = result.protocol?.calorie_adjustment_kcal { proto["calorie_adjustment_kcal"] = .double(k) }
         if let l = result.protocol?.key_lifts, !l.isEmpty { proto["key_lifts"] = .array(l.map { .string($0) }) }
-        var body: [String: AnyJSON] = ["user_id": .string(userId.uuidString), "force": .bool(true)]
+        var body: [String: AnyJSON] = ["user_id": .string(userId.uuidString.lowercased()), "force": .bool(true)]
         if !proto.isEmpty { body["scan_protocol"] = .object(proto) }
         do {
             try await client.functions.invoke("generate-plan", options: FunctionInvokeOptions(body: body))
