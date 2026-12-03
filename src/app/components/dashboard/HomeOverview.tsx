@@ -386,7 +386,7 @@ const HomeOverview = ({
       {/* Rediseño 12-2026: la cabecera de la app nativa (fecha pequeña y «HOLA, NICOLÁS» condensado). */}
       <header className="lg:col-span-2">
         <h2 data-nav-title className="type-kicker text-muted-foreground">{dateLabel}</h2>
-        <p className="mt-1 truncate type-large-title text-[52px] text-foreground">{firstName ? `Hola, ${firstName}` : "Hola"}</p>
+        <p className="mt-1 truncate type-large-title text-foreground">{firstName ? `Hola, ${firstName}` : "Hola"}</p>
         <p className="sr-only">{headline}</p>
       </header>
 
@@ -629,7 +629,7 @@ const SessionCard = ({ plan, status, detail, photo, video, metaMuscle, onOpen, o
           {status === "done" && <DoneTick />}
           {status === "done" ? (gym ? "Sesión hecha" : "Actividad hecha") : kicker ?? (gym ? "Entrenamiento" : "Actividad")}
         </span>
-        <span className="mt-2 line-clamp-2 break-words type-large-title text-[48px] text-white">{name}</span>
+        <span className="mt-2 line-clamp-2 break-words type-figure text-[48px] uppercase leading-[0.95] text-white">{name}</span>
         {muscles && <span className="mt-1 line-clamp-2 type-subhead text-white/75">{muscles}</span>}
         {line && <span className="mt-1 line-clamp-2 type-footnote tabular-nums text-white/60">{line}</span>}
       </button>
@@ -668,7 +668,7 @@ const CalmCard = ({ title, line, done = false, action, kicker = "Hoy" }: { title
     {/* Misma tarjeta que la sesión: antetítulo dorado y título condensado en mayúsculas. */}
     <div className="relative">
       <span className="flex items-center gap-2 type-kicker text-primary">{done && <DoneTick />}{done ? "Hecho" : kicker}</span>
-      <h4 className="mt-2 line-clamp-2 break-words type-large-title text-[48px] uppercase text-white">{title}</h4>
+      <h4 className="mt-2 line-clamp-2 break-words type-figure text-[48px] uppercase leading-[0.95] text-white">{title}</h4>
       <p className="mt-1 type-subhead text-white/75">{line}</p>
     </div>
     {action && !done && <div className="relative pt-4">{action}</div>}

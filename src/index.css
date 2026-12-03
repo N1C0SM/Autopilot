@@ -428,11 +428,12 @@ body.keyboard-open main {
   @media (min-width: 768px) { .type-display { font-size: calc(72px * var(--type-scale)); } }
   .type-display-sm  { font-family: var(--font-display); font-size: calc(40px * var(--type-scale)); line-height: 1.05; font-weight: 700; letter-spacing: -0.03em; }
   @media (min-width: 640px) { .type-display-sm { font-size: calc(56px * var(--type-scale)); } }
-  /* Rediseño 12-2026: el titular de pantalla es el de la app nativa (Big Shoulders en mayúsculas). */
-  .type-large-title { font-family: var(--font-figure); font-size: calc(44px * var(--type-scale)); line-height: 0.95; font-weight: 800; letter-spacing: 0; text-transform: uppercase; }
-  /* Rediseño 12-2026: títulos de pantalla y de hoja con la voz de la app nativa (condensados y en mayúsculas). */
-  .type-title1      { font-family: var(--font-figure); font-size: calc(36px * var(--type-scale)); line-height: 0.95; font-weight: 800; letter-spacing: 0; text-transform: uppercase; }
-  .type-title2      { font-family: var(--font-figure); font-size: calc(28px * var(--type-scale)); line-height: 1; font-weight: 800; letter-spacing: 0; text-transform: uppercase; }
+  /* Títulos de pantalla, de hoja y de sección (rediseño 12-2026, más cercano, igual que `Font.heading` en
+     la app): la letra de la interfaz en negrita y en minúsculas normales. La condensada (`type-figure`)
+     queda para las cifras y la portada de la sesión. */
+  .type-large-title { font-size: calc(33px * var(--type-scale)); line-height: 1.1; font-weight: 700; letter-spacing: -0.025em; }
+  .type-title1      { font-size: calc(27px * var(--type-scale)); line-height: 1.15; font-weight: 700; letter-spacing: -0.022em; }
+  .type-title2      { font-size: calc(21px * var(--type-scale)); line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; }
   .type-title3      { font-family: var(--font-display); font-size: calc(20px * var(--type-scale)); line-height: calc(25px * var(--type-scale)); font-weight: 700; letter-spacing: -0.02em; }
   .type-headline    { font-size: calc(17px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); font-weight: 600; letter-spacing: -0.01em; }
   .type-body        { font-size: calc(17px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); font-weight: 400; letter-spacing: -0.011em; }
@@ -668,6 +669,16 @@ body.keyboard-open main {
   letter-spacing: 0;
   text-transform: uppercase;
   text-wrap: balance;
+}
+/* Título de sección (jerarquía 12-2026, como `sectionKicker` en la app): 20 px en negrita y en el color
+   del texto, para que cada bloque se lea de un vistazo. La etiqueta pequeña (`type-kicker`) queda solo
+   como antetítulo encima de un título grande. */
+.type-section {
+  font-size: calc(20px * var(--type-scale));
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: hsl(var(--foreground));
 }
 .type-kicker {
   font-size: 12px;

@@ -317,7 +317,7 @@ struct MyRoutinesSection: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Guardadas").sectionKicker()
+                    Text("Guardadas").eyebrow()
                     Text("Rutinas propias").font(.heading(30, relativeTo: .title2))
                 }
                 .accessibilityAddTraits(.isHeader)

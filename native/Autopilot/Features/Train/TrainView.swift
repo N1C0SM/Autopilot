@@ -108,7 +108,7 @@ struct TrainView: View {
                 if !templates.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Plantillas").sectionKicker()
+                        Text("Plantillas").eyebrow()
                         Text("Comunidad").font(.heading(30, relativeTo: .title2))
                     }
                     .padding(.top, 16)

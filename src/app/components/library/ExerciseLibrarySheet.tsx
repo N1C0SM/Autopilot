@@ -199,7 +199,7 @@ const ExerciseList = ({ items, favorites, onOpen }: {
 );
 
 const SectionTitle = ({ children }: { children: string }) => (
-  <h3 className="mb-3 type-kicker text-muted-foreground">{children}</h3>
+  <h3 className="mb-3 type-section">{children}</h3>
 );
 
 /**
@@ -219,7 +219,7 @@ const GroupTile = ({ group, count, image, onSelect }: { group: string; count: nu
       className="flex w-full items-center gap-4 border-b border-border py-3 text-left transition-opacity duration-150 active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <span aria-hidden className="min-w-0 flex-1">
-        <span className="block truncate type-figure text-[26px] uppercase">{group}</span>
+        <span className="block truncate type-title2">{group}</span>
         <span className="mt-0.5 block truncate type-footnote tabular-nums text-muted-foreground">{exerciseCount(count)}</span>
       </span>
       <span aria-hidden className="relative h-14 w-[76px] shrink-0 overflow-hidden rounded-media bg-card">

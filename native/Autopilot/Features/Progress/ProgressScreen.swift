@@ -1640,7 +1640,7 @@ struct ExerciseProgressSection: View {
 
     private func statCell(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(label).sectionKicker().lineLimit(1).minimumScaleFactor(0.8)
+            Text(label).eyebrow().lineLimit(1).minimumScaleFactor(0.8)
             Text(value).font(.figure(size: 24)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1870,7 +1870,7 @@ struct BeforeAfterView: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Tu evolución").sectionKicker()
+                    Text("Tu evolución").eyebrow()
                     Text("Antes y después").font(.heading(34, relativeTo: .title)).accessibilityAddTraits(.isHeader)
                 }
                 Spacer()

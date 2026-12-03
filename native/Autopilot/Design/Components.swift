@@ -219,7 +219,7 @@ struct HomeQuickMenu: View {
     private var sheet: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Entrenar").sectionKicker()
+                Text("Entrenar").eyebrow()
                 Text("¿Qué hacemos?").font(.heading(34, relativeTo: .title)).accessibilityAddTraits(.isHeader)
             }
             .padding(.bottom, 16)

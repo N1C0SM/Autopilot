@@ -89,7 +89,7 @@ const PhotoChoices = ({ header, options, value, onChange }: {
   useBrandPhotos(); // repinta las fotos de marca cuando llega su URL actual
   return (
   <section>
-    <h2 className="pb-3 type-kicker text-muted-foreground">{header}</h2>
+    <h2 className="pb-3 type-section">{header}</h2>
     <div className="grid grid-cols-3 gap-2.5">
       {options.map((o) => {
         const on = o.v === value;
@@ -114,7 +114,7 @@ const Choices = ({ header, options, value, onChange, columns = false, stackOnMob
   iconTiles?: boolean;
 }) => (
   <section>
-    {header ? <h2 className="pb-3 type-kicker text-muted-foreground">{header}</h2> : null}
+    {header ? <h2 className="pb-3 type-section">{header}</h2> : null}
     {/* Cada opción en su tarjeta: icono, texto y círculo de selección; la elegida con borde dorado. */}
     <div className={columns ? stackOnMobile ? "grid grid-cols-1 gap-2.5 sm:grid-cols-2" : "grid grid-cols-2 gap-2.5" : "space-y-2.5"}>
       {options.map((o) => {
@@ -150,7 +150,7 @@ const DayPicker = ({ header, isOn, onToggle, pressed }: {
   header: string; isOn: (v: number) => boolean; onToggle: (v: number) => void; pressed: boolean;
 }) => (
   <section>
-    <h2 className="pb-3 type-kicker text-muted-foreground">{header}</h2>
+    <h2 className="pb-3 type-section">{header}</h2>
     <div className="grid grid-cols-7 gap-1">
       {DOW.map((d) => {
         const on = isOn(d.v);
@@ -169,7 +169,7 @@ const DayPicker = ({ header, isOn, onToggle, pressed }: {
 
 const Field = ({ header, children }: { header: string; children: React.ReactNode }) => (
   <section>
-    <h2 className="pb-3 type-kicker text-muted-foreground">{header}</h2>
+    <h2 className="pb-3 type-section">{header}</h2>
     {children}
   </section>
 );

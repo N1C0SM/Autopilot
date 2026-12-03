@@ -85,7 +85,7 @@ const QuietNotice = ({ icon: Icon, title, role, action, children }: {
     <span aria-hidden="true" className="w-[2px] shrink-0 bg-primary" />
     <span className="sr-only"><Icon /></span>
     <div className="min-w-0 flex-1">
-      <p className="type-figure text-[22px] uppercase">{title}</p>
+      <p className="type-title2">{title}</p>
       <p className="mt-0.5 type-footnote text-muted-foreground">{children}</p>
       {action}
     </div>
@@ -282,7 +282,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
         // «Comidas de hoy»: título en Title 3, «···» con lo secundario y las filas en un grupo sin borde.
         <section aria-labelledby="meals-today-title" className="space-y-3">
           <div className="flex min-h-11 items-center justify-between gap-3">
-            <h2 id="meals-today-title" className="type-kicker text-muted-foreground">Comidas de hoy</h2>
+            <h2 id="meals-today-title" className="type-section">Comidas de hoy</h2>
             {generating ? (
               <span role="status" className="flex items-center gap-2 type-footnote text-muted-foreground">
                 <Spinner size="sm" label="Regenerando…" />

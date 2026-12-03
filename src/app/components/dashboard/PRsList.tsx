@@ -197,7 +197,7 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
         ))}
       </div>
       <section aria-labelledby="records-list-title">
-      <h3 id="records-list-title" className="mb-2.5 type-kicker text-muted-foreground">Tus récords personales</h3>
+      <h3 id="records-list-title" className="mb-2.5 type-section">Tus récords personales</h3>
       <ListGroup>
         {prs.slice(0, 20).map((pr) => (
           <ListRow

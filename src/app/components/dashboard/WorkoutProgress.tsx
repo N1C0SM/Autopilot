@@ -144,7 +144,7 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
     >
       {!loading && !loadError && exercises.length > 0 && (
         <div className="mb-2.5 shrink-0">
-          <h3 className="type-kicker text-muted-foreground">Tu fuerza</h3>
+          <h3 className="type-section">Tu fuerza</h3>
         </div>
       )}
 
@@ -289,7 +289,7 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
           )}
 
           {/* Constancia: kilos, entrenos y racha de las últimas semanas, debajo de la fuerza. */}
-          <h3 className="mb-2.5 mt-8 shrink-0 type-kicker text-muted-foreground">Tu constancia</h3>
+          <h3 className="mb-2.5 mt-8 shrink-0 type-section">Tu constancia</h3>
           <TrainingOverviewCard overview={overview} />
         </>
       )}

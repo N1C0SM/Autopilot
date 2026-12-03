@@ -47,7 +47,7 @@ export default function ScanResultView({ result, photo, objectivePhoto, objectiv
         // Tú frente a tu objetivo, como «Comparar modelos» de Apple (y `versus` en la app): las dos fotos
         // arriba y cada medida en dos columnas, la tuya y la suya, separadas por filetes.
         <section aria-label="Comparativa" className="flex flex-col gap-3.5">
-          <p className="type-kicker text-muted-foreground">Comparativa</p>
+          <p className="type-section">Comparativa</p>
           <div className="grid grid-cols-2 gap-2.5">
             <div className="flex flex-col gap-2">
               <VersusTile label="Tú" caption="Ahora" src={photo ?? null} />

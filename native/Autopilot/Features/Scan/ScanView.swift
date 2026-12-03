@@ -130,7 +130,7 @@ struct ScanView: View {
         // Fila entre filos (rediseño 12-2026), como las cifras de Hoy: etiqueta y el objetivo como titular.
         HStack(alignment: .center, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Tu objetivo").sectionKicker()
+                Text("Tu objetivo").eyebrow()
                 Text((goal.isEmpty ? "Sin definir" : goal)).font(.heading(26, relativeTo: .title2))
             }
             Spacer(minLength: 0)
@@ -1852,9 +1852,9 @@ struct ScanApplyCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Tu plan").sectionKicker()
-            Text(objectiveName.map { "TU PLAN PARA LLEGAR A \($0.uppercased())" } ?? "APLICAR EL SCAN")
-                .font(.figure(size: 30, relativeTo: .title2)).fixedSize(horizontal: false, vertical: true)
+            Text("Tu plan").eyebrow()
+            Text(objectiveName.map { "Tu plan para llegar a \($0)" } ?? "Aplicar el scan a tu plan")
+                .font(.heading(30, relativeTo: .title2)).fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             ForEach(summaryLines, id: \.self) { line in
                 HStack(alignment: .firstTextBaseline, spacing: 10) {

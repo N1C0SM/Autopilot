@@ -350,7 +350,7 @@ struct WorkoutView: View {
     private var moreSheet: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Entreno").sectionKicker()
+                Text("Entreno").eyebrow()
                 Text(sessionTitle).font(.heading(34, relativeTo: .title)).lineLimit(1).minimumScaleFactor(0.6)
                     .accessibilityAddTraits(.isHeader)
             }
@@ -652,7 +652,7 @@ struct WorkoutView: View {
     private var rpeSheet: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Esfuerzo").sectionKicker()
+                Text("Esfuerzo").eyebrow()
                 Text("¿Cómo de duro fue?").font(.heading(40, relativeTo: .largeTitle))
                     .lineLimit(1).minimumScaleFactor(0.6).padding(.top, 4)
                     .accessibilityAddTraits(.isHeader)
@@ -805,7 +805,7 @@ struct SessionExerciseCard: View {
     private var exerciseMenuSheet: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Ejercicio \(index + 1)").sectionKicker()
+                Text("Ejercicio \(index + 1)").eyebrow()
                 Text(displayName).font(.heading(30, relativeTo: .title)).lineLimit(2).minimumScaleFactor(0.6)
                     .accessibilityAddTraits(.isHeader)
             }
@@ -1074,7 +1074,7 @@ struct SessionExerciseCard: View {
         VStack(spacing: 0) {
             // Rediseño 12-2026: la cabecera de la app (antetítulo + titular condensado), a la izquierda.
             VStack(alignment: .leading, spacing: 4) {
-                Text("Cambiar ejercicio").sectionKicker()
+                Text("Cambiar ejercicio").eyebrow()
                 Text("Alternativas").font(.heading(34, relativeTo: .title))
                     .accessibilityAddTraits(.isHeader)
                 Text("Tus series se mantienen.").font(.apSubhead).foregroundStyle(Palette.muted)
@@ -1421,7 +1421,7 @@ struct TechniqueSheet: View {
                 )
                 // Rediseño 12-2026, la voz de la app: el grupo como antetítulo y el nombre condensado.
                 VStack(alignment: .leading, spacing: 4) {
-                    if let g = exercise.muscle_group { Text(g).sectionKicker() }
+                    if let g = exercise.muscle_group { Text(g).eyebrow() }
                     Text(exercise.name).font(.heading(34, relativeTo: .title))
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
@@ -1433,7 +1433,7 @@ struct TechniqueSheet: View {
                     // Sin el mapa de silueta (rediseño 12-2026): los músculos como texto, con la voz de la app.
                     HStack(spacing: 16) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("Músculos").sectionKicker()
+                            Text("Músculos").eyebrow()
                             Text(muscles.primary.joined(separator: ", ")).font(.heading(24, relativeTo: .title2))
                             if !muscles.synergists.isEmpty {
                                 Text("Sinergistas: \(muscles.synergists.joined(separator: ", "))")
@@ -1469,7 +1469,7 @@ struct TechniqueSheet: View {
 
     private func techniqueFigure(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(label).sectionKicker()
+            Text(label).eyebrow()
             Text(value).font(.figure(size: 28)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
         }
         .padding(.horizontal, 12).padding(.vertical, 14)
@@ -2154,7 +2154,7 @@ struct WorkoutSummaryView: View {
     // con profundidad: un halo dorado arriba, una cifra protagonista y todo lo demás supeditado.
     private var summaryPage: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Completado · \(dateLabel)").sectionKicker()
+            Text("Completado · \(dateLabel)").eyebrow()
             Text(title.0).font(.heading(52, relativeTo: .largeTitle))
                 .lineLimit(2).minimumScaleFactor(0.6).padding(.top, 4)
                 .accessibilityAddTraits(.isHeader)
@@ -2259,7 +2259,7 @@ struct WorkoutSummaryView: View {
         let counts = muscleCounts
         let top = max(counts.values.max() ?? 1, 1)
         return VStack(alignment: .leading, spacing: 0) {
-            Text("Músculos trabajados").sectionKicker()
+            Text("Músculos trabajados").eyebrow()
             Text((muscleLine.isEmpty ? "Sesión" : muscleLine)).font(.heading(34, relativeTo: .title))
                 .lineLimit(2).minimumScaleFactor(0.6).padding(.top, 4).padding(.bottom, 20)
                 .accessibilityAddTraits(.isHeader)
@@ -2292,7 +2292,7 @@ struct WorkoutSummaryView: View {
     private var comparePage: some View {
         let items = Array(review.prefix(6))
         return VStack(alignment: .leading, spacing: 0) {
-            Text("Frente a la última vez").sectionKicker()
+            Text("Frente a la última vez").eyebrow()
             Text("Comparativa").font(.heading(34, relativeTo: .title)).padding(.top, 4).padding(.bottom, 20)
                 .accessibilityAddTraits(.isHeader)
             if items.isEmpty {

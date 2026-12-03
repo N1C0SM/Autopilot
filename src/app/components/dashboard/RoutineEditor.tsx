@@ -128,7 +128,7 @@ const RoutineEditor = ({ open, onOpenChange, routine, limitReached = false, onSa
         </label>
 
         <section aria-label="Ejercicios de la rutina" className="space-y-3">
-          <h3 className="type-kicker text-muted-foreground">Ejercicios</h3>
+          <h3 className="type-section">Ejercicios</h3>
           {list.length === 0 ? (
             // Sin ejercicios: la misma tarjeta grande que el día vacío de «Editar mi rutina».
             <button

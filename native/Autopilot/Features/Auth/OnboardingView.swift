@@ -688,7 +688,7 @@ struct CreateAccountView: View {
                 VStack(spacing: 28) {
                     VStack(alignment: .leading, spacing: 4) {
                         BrandMark(size: 44).padding(.bottom, 24).accessibilityLabel("Autopilot")
-                        Text(codeSent ? "Autopilot · Verificación" : "Autopilot · Registro").sectionKicker()
+                        Text(codeSent ? "Autopilot · Verificación" : "Autopilot · Registro").eyebrow()
                         Text(codeSent ? "INTRODUCE EL CÓDIGO" : "CREA TU CUENTA").font(.figure(size: 48, relativeTo: .largeTitle))
                             .lineLimit(1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
                         Text(codeSent ? "Te hemos enviado un código de 8 dígitos a \(email). Escríbelo aquí para activar tu cuenta."

@@ -48,7 +48,7 @@ struct PlanEditorView: View {
                             // Día sin ejercicios: una tarjeta grande que invita a añadirlos (como la web).
                             Button { picking = true } label: {
                                 VStack(alignment: .leading, spacing: 6) {
-                                    Text("Día de descanso").sectionKicker()
+                                    Text("Día de descanso").eyebrow()
                                     Text("+ AÑADIR EJERCICIOS").font(.figure(size: 28, relativeTo: .title2)).foregroundStyle(Palette.gold)
                                     Text("Para entrenar el \(day.lowercased())").font(.apSubhead).foregroundStyle(Palette.muted)
                                 }

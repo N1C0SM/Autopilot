@@ -128,8 +128,15 @@ extension View {
 }
 
 extension Text {
-    /// Cabecera de sección (rediseño 12-2026): etiqueta pequeña en mayúsculas espaciadas, como «SESIÓN DE HOY».
+    /// Título de sección (jerarquía 12-2026): 20 pt en negrita y en el color del texto, para que cada bloque
+    /// se lea de un vistazo («Comidas de hoy», «Tu fuerza», «Mi cuenta»). Antes era una etiqueta gris diminuta
+    /// y todo pesaba lo mismo.
     func sectionKicker() -> some View {
+        self.font(.apTitle3).foregroundStyle(Palette.foreground)
+    }
+
+    /// Antetítulo pequeño en mayúsculas espaciadas, solo encima de un título grande («TU PLAN» sobre el título).
+    func eyebrow() -> some View {
         self.font(.apFootnote.weight(.bold)).tracking(1.8).textCase(.uppercase).foregroundStyle(Palette.muted)
     }
 }

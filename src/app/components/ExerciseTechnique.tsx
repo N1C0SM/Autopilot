@@ -17,7 +17,7 @@ const ExerciseTechnique = ({
 
   return (
     <section className="mt-8" aria-label="Técnica">
-      <h3 className="type-kicker text-muted-foreground">Cómo se hace</h3>
+      <h3 className="type-section">Cómo se hace</h3>
       <ol className="mt-3 space-y-3">
         {guide.steps.map((step, i) => (
           <li key={step} className="flex items-start gap-3">
@@ -29,7 +29,7 @@ const ExerciseTechnique = ({
         ))}
       </ol>
 
-      <h3 className="mt-7 type-kicker text-muted-foreground">En qué fijarte</h3>
+      <h3 className="mt-7 type-section">En qué fijarte</h3>
       <ul className="mt-3 space-y-2.5">
         {guide.cues.map((cue) => (
           <li key={cue} className="flex items-start gap-3">
@@ -39,7 +39,7 @@ const ExerciseTechnique = ({
         ))}
       </ul>
 
-      <h3 className="mt-7 type-kicker text-muted-foreground">Evita</h3>
+      <h3 className="mt-7 type-section">Evita</h3>
       <ul className="mt-3 space-y-2.5">
         {guide.mistakes.map((mistake) => (
           <li key={mistake} className="flex items-start gap-3">

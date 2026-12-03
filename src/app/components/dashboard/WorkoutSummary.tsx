@@ -169,7 +169,7 @@ export function WorkoutSummary({
           label: "Músculos",
           body: (
             <>
-              <p className="type-kicker text-muted-foreground">Músculos trabajados</p>
+              <p className="type-section">Músculos trabajados</p>
               <h3 className="mt-1 type-large-title [font-size:34px]">{musclesText || "Sesión"}</h3>
               {/* Barras de series (sin siluetas): el más trabajado manda la escala. */}
               <ul className="mt-5">
@@ -200,7 +200,7 @@ export function WorkoutSummary({
       label: "Comparar",
       body: (
         <>
-          <p className="type-kicker text-muted-foreground">Frente a la última vez</p>
+          <p className="type-section">Frente a la última vez</p>
           <h3 className="mt-1 type-large-title [font-size:34px]">Comparativa</h3>
           {review.length ? (
             <ul className="mt-5">

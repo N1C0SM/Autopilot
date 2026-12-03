@@ -179,7 +179,7 @@ struct ForgotPasswordSheet: View {
     var body: some View {
         VStack(spacing: 24) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Contraseña").sectionKicker()
+                Text("Contraseña").eyebrow()
                 Text(sent ? "REVISA TU CORREO" : "RECUPERAR CONTRASEÑA").font(.figure(size: 34, relativeTo: .title)).accessibilityAddTraits(.isHeader)
                 Text(sent ? "Te hemos enviado un enlace a \(email) para restablecer tu contraseña." : "Te enviaremos un enlace a tu correo.")
                     .font(.apSubhead).foregroundStyle(Palette.muted)

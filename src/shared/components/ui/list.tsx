@@ -26,7 +26,7 @@ interface ListGroupProps extends Omit<React.HTMLAttributes<HTMLElement>, "title"
 const ListGroup = ({ header, footer, inset, className, children, ...props }: ListGroupProps) => (
   <section className={className} {...props}>
     {/* Rediseño 12-2026: como los grupos de Ajustes en la app nativa (antetítulo y filas entre filos). */}
-    {header ? <h2 className="type-kicker pb-2 text-muted-foreground">{header}</h2> : null}
+    {header ? <h2 className="type-section pb-2">{header}</h2> : null}
     <div className={cn("border-y border-border", inset && "bg-secondary")}>{children}</div>
     {footer ? <p className="pt-1.5 type-footnote text-muted-foreground">{footer}</p> : null}
   </section>

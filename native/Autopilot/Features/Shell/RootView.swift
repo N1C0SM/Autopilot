@@ -398,7 +398,7 @@ struct MainShell: View {
                                 Spacer()
                                 BrandMark(size: 28).accessibilityHidden(true)
                             }
-                            Text("Admin").sectionKicker()
+                            Text("Admin").eyebrow()
                             Text(adminSection.navTitle).font(.heading(44, relativeTo: .largeTitle))
                                 .lineLimit(1).minimumScaleFactor(0.6)
                                 .accessibilityAddTraits(.isHeader)

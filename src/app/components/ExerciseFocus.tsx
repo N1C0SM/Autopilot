@@ -166,7 +166,7 @@ export const ExerciseFocus = ({
           <div className="mt-6 border-y border-border py-4">
             <div className="min-w-0">
               <p className="type-kicker text-muted-foreground">Músculos</p>
-              <p className="mt-1 type-figure text-[24px] uppercase">{primaryMuscles.join(", ")}</p>
+              <p className="mt-1 type-title2">{primaryMuscles.join(", ")}</p>
               {synergistMuscles.length > 0 && (
                 <p className="mt-0.5 type-subhead text-muted-foreground">
                   Sinergistas: {synergistMuscles.join(", ")}

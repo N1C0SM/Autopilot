@@ -47,7 +47,7 @@ const EmptyState = ({ icon: Icon, title, description, action, className, card, p
   // Rediseño 12-2026: como el aviso vacío de la app nativa (a la izquierda, sin icono, titular condensado).
   <div className={cn("flex flex-col items-start justify-center py-8 text-left", card && "border-y border-border", className)}>
     {Icon ? <span className="sr-only"><Icon aria-hidden="true" /></span> : null}
-    <p className="type-figure text-[24px] uppercase">{title}</p>
+    <p className="type-title2">{title}</p>
     {description ? <p className="mt-1.5 max-w-[40ch] type-subhead text-muted-foreground">{description}</p> : null}
     {action ? <div className="mt-6">{action}</div> : null}
   </div>
