@@ -307,7 +307,7 @@ const TrainingPlanView = ({
 
   return (
     // La columna centrada de 680 de Hoy y Nutrición, también en la web ancha (= Mac).
-    <div className="mx-auto flex w-full max-w-[680px] flex-col gap-8" onErrorCapture={handleImageError}>
+    <div className="mx-auto flex w-full max-w-[680px] lg:max-w-none flex-col gap-8" onErrorCapture={handleImageError}>
       <h2 className="sr-only">Entrenar</h2>
 
       {/* Cabecera: el modo del plan en una frase y, debajo, dos accesos tranquilos. */}

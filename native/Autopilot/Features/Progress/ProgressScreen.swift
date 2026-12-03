@@ -461,13 +461,26 @@ struct ProgressScreen: View {
         let photo = best.image.flatMap(URL.init(string:))
         Group {
             if let photo {
+                // Las imágenes de ejercicio ya no tienen fondo: la figura entera a la derecha (sin
+                // recortarla a sangre), con un halo dorado suave detrás, y la cifra a la izquierda.
                 ZStack(alignment: .bottomLeading) {
-                    Color.clear.frame(maxWidth: .infinity).frame(height: 256)
-                        .overlay { CachedAsyncImage(url: photo) { $0.resizable().scaledToFill() } placeholder: { Palette.secondary } }
-                        .clipped()
-                    LinearGradient(colors: [.black.opacity(0.1), .black.opacity(0.45), .black.opacity(0.9)], startPoint: .top, endPoint: .bottom)
+                    Color.clear.frame(maxWidth: .infinity).frame(height: 220)
+                    RadialGradient(colors: [Palette.gold.opacity(0.18), .clear], center: .init(x: 0.75, y: 0.45), startRadius: 0, endRadius: 170)
                         .accessibilityHidden(true)
-                    recordsHeroText(best, onPhoto: true)
+                    // La figura ocupa como mucho el 58 % derecho: la cifra no se pisa con ella.
+                    GeometryReader { g in
+                        CachedAsyncImage(url: photo) { $0.resizable().scaledToFit() } placeholder: { Color.clear }
+                            .frame(width: g.size.width * 0.58, height: g.size.height)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
+                        .frame(maxWidth: .infinity, maxHeight: 200, alignment: .trailing)
+                        .padding(.trailing, 8).padding(.vertical, 10)
+                        .frame(maxHeight: .infinity, alignment: .center)
+                        .accessibilityHidden(true)
+                    LinearGradient(colors: [Palette.card.opacity(0.95), Palette.card.opacity(0.4), .clear], startPoint: .leading, endPoint: .trailing)
+                        .frame(maxWidth: .infinity)
+                        .accessibilityHidden(true)
+                    recordsHeroText(best, onPhoto: false)
                 }
                 .clipShape(shape)
             } else {

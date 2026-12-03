@@ -73,7 +73,7 @@ export default function BasicNutrition({ userId, onEdit, onUpgrade }: { userId: 
 
   if (loading) {
     return (
-      <section className="mx-auto w-full max-w-[680px] pb-4">
+      <section className="mx-auto w-full max-w-[680px] lg:max-w-none pb-4">
         <NutritionHeroSkeleton />
       </section>
     );
@@ -97,7 +97,7 @@ export default function BasicNutrition({ userId, onEdit, onUpgrade }: { userId: 
   // Sin peso no hay macros: se piden aquí mismo, como en la app (nunca una pantalla sin salida).
   if (!targets || !targets.hasWeight) {
     return (
-      <section className="mx-auto w-full max-w-[680px] space-y-8 pb-4">
+      <section className="mx-auto w-full max-w-[680px] lg:max-w-none space-y-8 pb-4">
         <MacrosWeightCard userId={userId} />
         <NutritionPlusSection onUpgrade={onUpgrade} />
       </section>
@@ -105,7 +105,7 @@ export default function BasicNutrition({ userId, onEdit, onUpgrade }: { userId: 
   }
 
   return (
-    <section className="mx-auto w-full max-w-[680px] space-y-8 pb-4">
+    <section className="mx-auto w-full max-w-[680px] lg:max-w-none space-y-8 pb-4">
       <div className="space-y-3">
         {/* Solo cifras reales del plan o del cálculo inicial. */}
         <NutritionHero

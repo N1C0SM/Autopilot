@@ -1323,7 +1323,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
     // En sesión ocupa la pantalla entera (el shell no pone barra ni pestañas): la barra
     // propia cubre la zona segura superior y el pie fijo, la del indicador de inicio.
     // Fuera de la sesión, la columna centrada de 680 de Hoy y Nutrición (web ancha = Mac).
-    <div className={started ? "flex min-h-[calc(100dvh-0.5rem)] w-full min-w-0 flex-col" : "mx-auto w-full min-w-0 max-w-[680px]"}>
+    <div className={started ? "flex min-h-[calc(100dvh-0.5rem)] w-full min-w-0 flex-col" : "mx-auto w-full min-w-0 max-w-[680px] lg:max-w-none"}>
       <RecordCelebration moment={recordMoment} onDone={closeRecordMoment} />
       {!started && onCancel && (
         // Vista previa de una sesión abierta desde la rutina semanal: siempre hay vuelta.
@@ -1608,7 +1608,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
             const activeName = swaps[active.name] || active.name;
             const activeMuscle = active.muscle_group || meta?.muscle_group;
             return (
-              <div className="mx-auto w-full max-w-[680px]">
+              <div className="mx-auto w-full max-w-[680px] lg:max-w-none">
                 {/* Carrusel numerado: el que ves con aro dorado, los hechos con su check y el resto en gris.
                     Tocar un número abre ese ejercicio; deslizar la foto hace lo mismo. */}
                 <div className="no-scrollbar -mx-4 overflow-x-auto px-4">
@@ -1682,7 +1682,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
 
           {/* Ejercicios: lista agrupada antes de empezar; en sesión, solo el ejercicio en foco o todos en tarjetas */}
           {!workoutCompleted && completionReady && !loadError && (
-          <section className={started ? "mx-auto w-full max-w-[680px]" : "pb-28 md:pb-0"}>
+          <section className={started ? "mx-auto w-full max-w-[680px] lg:max-w-none" : "pb-28 md:pb-0"}>
           {listMode && (
             // Toda la sesión: el nombre grande y el avance por ejercicios; el tiempo y «Pausar», abajo.
             <header className="px-1 pb-4">
@@ -2203,7 +2203,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                 transition={prefersReducedMotion ? { duration: 0.2 } : { type: "spring", stiffness: 340, damping: 34 }}
                 className="sticky bottom-0 z-20 -mx-4 mt-auto border-t border-border bg-background px-4 pb-[max(0.75rem,var(--safe-bottom))] pt-3"
               >
-                <div className="mx-auto w-full max-w-[680px]">
+                <div className="mx-auto w-full max-w-[680px] lg:max-w-none">
                 {/* Una sola barra (rediseño 12-2026): a la izquierda el tiempo o, en el descanso, su cuenta
                     atrás con «Saltar»; «Finalizar» siempre a la derecha. */}
                 <div className="flex items-center gap-3">

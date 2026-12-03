@@ -180,7 +180,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
   // Sin comidas ni objetivos: sin peso no hay macros, así que se piden aquí mismo (como la app).
   if (!meals.length && kcal <= 0) {
     return (
-      <div className="mx-auto w-full max-w-[680px] space-y-8">
+      <div className="mx-auto w-full max-w-[680px] lg:max-w-none space-y-8">
         {userId ? (
           // Al guardar el peso, Nutrición vuelve a leer el plan con sus macros nuevos (Dashboard).
           <MacrosWeightCard userId={userId} onSaved={() => window.dispatchEvent(new Event("autopilot:nutrition-plan-updated"))} />
@@ -211,7 +211,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
   const estimate = showTargets && !hasMeals;
 
   return (
-    <div className="mx-auto w-full max-w-[680px] space-y-8">
+    <div className="mx-auto w-full max-w-[680px] lg:max-w-none space-y-8">
       {showTargets ? (
         <div className="space-y-3">
           {/* Anillo de calorías y barras de macros: con comidas suman lo marcado. */}

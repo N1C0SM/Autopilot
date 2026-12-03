@@ -624,6 +624,11 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
 
     @State private var frames: AnimatedFrames?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// Imágenes de ejercicio sin fondo: la figura es gris claro y en modo claro se perdía sobre el
+    /// blanco. Se oscurece un poco (sin añadir fondo) para que se lea igual en claro y en oscuro.
+    private var ink: Bool { colorScheme == .light && (url.map(ExerciseTint.applies) ?? false) }
 
     var body: some View {
         Group {
@@ -644,6 +649,8 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
                 placeholder()
             }
         }
+        .brightness(ink ? -0.32 : 0)
+        .contrast(ink ? 1.18 : 1)
         .task(id: "\(url?.absoluteString ?? "")|\(Int(maxSide))") {
             guard let url else { image = nil; imageURL = nil; frames = nil; needsFade = false; return }
             if AnimatedFrames.isAnimated(url) {

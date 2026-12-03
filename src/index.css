@@ -676,3 +676,9 @@ body.keyboard-open main {
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
+
+/* Rediseño 12-2026: las imágenes de ejercicio no tienen fondo y la figura es gris claro; en modo
+   claro se perdía sobre el blanco. Se oscurece un poco, sin añadir fondo (igual que la app nativa). */
+:root.light img[src*="/exercise-images/"] {
+  filter: brightness(0.68) contrast(1.18);
+}

@@ -53,7 +53,7 @@ export default function NutritionSetup({ userId, onDone }: { userId: string; onD
   };
 
   return (
-    <section aria-labelledby="nutrition-setup-title" className="mx-auto w-full max-w-[680px] space-y-8">
+    <section aria-labelledby="nutrition-setup-title" className="mx-auto w-full max-w-[680px] lg:max-w-none space-y-8">
       <div>
         <h2 id="nutrition-setup-title" className="type-title1">Tus comidas, <span className="text-primary">hechas para ti</span></h2>
         <p className="mt-2 type-subhead text-muted-foreground">Cuatro preguntas y te preparamos las comidas de cada día, ajustadas a tus macros.</p>

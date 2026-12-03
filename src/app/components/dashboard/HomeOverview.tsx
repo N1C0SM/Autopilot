@@ -377,10 +377,12 @@ const HomeOverview = ({
 
   return (
     // La misma columna en el móvil y, más grande y centrada, en la web ancha (como el iPhone).
-    <div className="mx-auto flex w-full max-w-[680px] flex-col gap-5 pb-4">
+    // Escritorio (rediseño 12-2026): todo el ancho; la tarjeta del día a la izquierda y las cifras
+    // del día en columna a la derecha.
+    <div className="mx-auto flex w-full max-w-[680px] flex-col gap-5 pb-4 lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-x-10 lg:gap-y-6">
       {/* Saludo: la fecha, el nombre grande y una línea en gris */}
       {/* Rediseño 12-2026: la cabecera de la app nativa (fecha pequeña y «HOLA, NICOLÁS» condensado). */}
-      <header>
+      <header className="lg:col-span-2">
         <h2 data-nav-title className="type-kicker text-muted-foreground">{dateLabel}</h2>
         <p className="mt-1 truncate type-large-title text-[52px] text-foreground">{firstName ? `Hola, ${firstName}` : "Hola"}</p>
         <p className="sr-only">{headline}</p>
@@ -388,7 +390,7 @@ const HomeOverview = ({
 
       {/* La semana en píldoras: cada día se toca y cambia la tarjeta; el elegido en dorado, hoy con
           un aro discreto y un punto en los días entrenados */}
-      <ol aria-label="Esta semana" className="grid grid-cols-7 border-y border-border">
+      <ol aria-label="Esta semana" className="grid grid-cols-7 border-y border-border lg:col-span-2">
         {week.map((day) => {
           const done = trained.has(day.key);
           const isSelected = day.key === selected.key;
@@ -482,7 +484,7 @@ const HomeOverview = ({
       </section>
 
       {/* Tu día en tres cifras: objetivo de kcal y de proteína y las sesiones de la semana */}
-      <section aria-label="Tu día" className="grid grid-cols-3 border-y border-border">
+      <section aria-label="Tu día" className="grid grid-cols-3 border-y border-border lg:grid-cols-1 lg:self-start lg:[&>*]:pl-0 lg:[&>*]:border-l-0 lg:[&>*]:border-b lg:[&>*]:border-border lg:[&>*:last-child]:border-b-0">
         <DayFigure
           label="Calorías"
           value={calorieTarget ? groupedInt(calorieTarget) : null}

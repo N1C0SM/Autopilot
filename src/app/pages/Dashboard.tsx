@@ -840,7 +840,7 @@ const Dashboard = () => {
       {section === "home" && (hasPlan || !coaching) && (
         // Hoy llena la pantalla: HomeOverview reparte el alto y lo demás va debajo, en la misma
         // columna centrada que el iPhone (también en la web ancha).
-        <div className="mx-auto flex w-full max-w-[680px] flex-1 flex-col gap-3">
+        <div className="mx-auto flex w-full max-w-[680px] lg:max-w-none flex-1 flex-col gap-3">
           <HomeOverview
             userId={user?.id}
             hasPlan={hasPlan}
@@ -1006,7 +1006,7 @@ const Dashboard = () => {
       {/* Un plan de pago incluye nutrición: si aún no hay macros calculados no es un
           muro de pago, es que falta generarlos. Calmado y sin nombrar a nadie: solo Gratis y Plus. */}
       {!campaign && hasPlan && section === "nutrition" && coaching && !nutrition && (
-        <div className="mx-auto flex w-full max-w-[680px] flex-1 flex-col">
+        <div className="mx-auto flex w-full max-w-[680px] lg:max-w-none flex-1 flex-col">
           {consumerPlan === "coach" ? (
             // Planes antiguos: la nutrición se prepara aparte, no con el botón.
             <EmptyState
@@ -1068,7 +1068,7 @@ const Dashboard = () => {
             void hapticSelection();
             setProgressTab(tab as typeof progressTab);
           }}
-          className="mx-auto w-full min-w-0 max-w-[680px] space-y-4"
+          className="mx-auto w-full min-w-0 max-w-[680px] lg:max-w-none space-y-4"
         >
           {/* Control segmentado del rediseño: 44 px, fondo de tarjeta y la sección activa en dorado (igual que `SegmentedPill(gold:)` en nativo). */}
           {/* Rediseño 12-2026: pestañas de texto con la raya dorada, como Progreso en la app nativa. */}
@@ -1125,7 +1125,7 @@ const Dashboard = () => {
       )}
 
       {section === "settings" && (
-        <div className="mx-auto w-full max-w-[680px]"><SettingsPanel onUpgrade={(plan) => handleCompletePayment(plan)} page={settingsPage} onPageChange={openSettingsPage} /></div>
+        <div className="mx-auto w-full max-w-[680px] lg:max-w-none"><SettingsPanel onUpgrade={(plan) => handleCompletePayment(plan)} page={settingsPage} onPageChange={openSettingsPage} /></div>
       )}
 
       {section === "resources" && (

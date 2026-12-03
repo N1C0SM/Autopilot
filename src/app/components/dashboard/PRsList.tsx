@@ -162,18 +162,20 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
       <section aria-label="Tu mejor marca" className="relative overflow-hidden rounded-sheet bg-card">
         {/* Portada del récord con la foto real del ejercicio; sin foto, la tarjeta compacta con la cifra. */}
         {topImage && <>
-          <img src={topImage} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[50%_30%] animate-in fade-in duration-500" />
-          <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/10" />
+          {/* Imágenes sin fondo: la figura entera a la derecha con un halo dorado, no recortada a sangre. */}
+          <span aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_75%_45%,hsl(var(--primary)/0.18),transparent_60%)]" />
+          <img src={topImage} alt="" decoding="async" className="absolute inset-y-3 right-2 h-[calc(100%-1.5rem)] w-3/5 object-contain object-right animate-in fade-in duration-500" />
+          <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-card via-card/40 to-transparent" />
         </>}
         <div className={`relative flex flex-col justify-end p-5 ${topImage ? "min-h-[16rem]" : ""}`}>
           <p className="type-kicker text-primary">
             Tu mejor marca
           </p>
-          <p className={`mt-2 whitespace-nowrap ${topImage ? "text-white" : "text-foreground"}`}>
+          <p className={`mt-2 whitespace-nowrap text-foreground`}>
             <span className="type-figure text-[88px] leading-none">{kg(topHasEstimate ? top.estimated_1rm! : top.weight)}</span>
-            <span className={`ml-1.5 type-title3 ${topImage ? "text-white/70" : "text-muted-foreground"}`}>kg</span>
+            <span className={`ml-1.5 type-title3 text-muted-foreground`}>kg</span>
           </p>
-          <p className={`mt-2 line-clamp-2 type-subhead ${topImage ? "text-white/75" : "text-muted-foreground"}`}>
+          <p className={`mt-2 line-clamp-2 type-subhead text-muted-foreground`}>
             {topHasEstimate
               ? `1RM estimado en ${top.exercise_name}`
               : `Tu mejor serie en ${top.exercise_name}, ${top.reps} ${top.reps === 1 ? "rep" : "reps"}`}
