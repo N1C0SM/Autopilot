@@ -201,7 +201,6 @@ struct MainShell: View {
     @State private var showSettings = false
     /// Se incrementa al descartar el entreno a medias, para que la barra desaparezca al momento.
     @State private var draftTick = 0
-    @State private var confirmDiscard = false
     @EnvironmentObject private var accounts: AccountStore
     /// Sección visible del panel de Admin en iPhone y estado del cajón lateral.
     @State private var adminSection: AppSection = .adminDashboard
@@ -294,21 +293,24 @@ struct MainShell: View {
                                         try? await Task.sleep(for: .milliseconds(150))
                                         NotificationCenter.default.post(name: .resumeActiveWorkout, object: nil)
                                     }
-                                }, onDiscard: { confirmDiscard = true })
-                                .transition(.move(edge: .bottom).combined(with: .opacity))
-                                .confirmationDialog("¿Descartar el entreno a medias?", isPresented: $confirmDiscard, titleVisibility: .visible) {
-                                    Button("Descartar entreno", role: .destructive) {
-                                        WorkoutActivityController.shared.discard(sessionID: WorkoutActivityController.sessionID(draft))
-                                        ActiveWorkout(draft: draft).discard()
-                                        Haptics.warning()
+                                }, onDiscard: {
+                                    // Al momento y con «Deshacer» (no una pregunta antes): el borrador se guarda
+                                    // en memoria 5 s por si te arrepientes.
+                                    let saved = draft
+                                    WorkoutActivityController.shared.discard(sessionID: WorkoutActivityController.sessionID(draft))
+                                    ActiveWorkout(draft: draft).discard()
+                                    Haptics.warning()
+                                    withAnimation(.snappy) { draftTick += 1 }
+                                    NotificationCenter.default.post(name: .refreshSection, object: nil)
+                                    UndoCenter.shared.show("Entreno descartado") {
+                                        ActiveWorkout(draft: saved).persistNow()
                                         withAnimation(.snappy) { draftTick += 1 }
                                         NotificationCenter.default.post(name: .refreshSection, object: nil)
                                     }
-                                    Button("Cancelar", role: .cancel) {}
-                                } message: {
-                                    Text("Se borran las series que has anotado. No se puede deshacer.")
-                                }
+                                })
+                                .transition(.move(edge: .bottom).combined(with: .opacity))
                             }
+                            UndoToast()
                             FloatingTabBar(tabs: AppSection.userTabs, selection: Binding(get: { selection ?? .home }, set: { selection = $0 }))
                             }
                                 // Barra plana con filo: tapa el borde inferior ella misma.

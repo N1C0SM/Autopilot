@@ -181,7 +181,7 @@ export const ExerciseFocus = ({
             {stats.map((item) => (
               <div key={item.label} className="surface-card min-w-0 px-3 py-3.5">
                 <dt className="type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">{item.label}</dt>
-                <dd className="mt-1 type-figure text-[26px] uppercase tabular-nums">{item.value ?? "—"}</dd>
+                <dd className="mt-1 type-figure text-[21px] tabular-nums">{item.value ?? "—"}</dd>
               </div>
             ))}
           </dl>

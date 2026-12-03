@@ -107,7 +107,7 @@ export function RefPlans({ onSelect, innerRef }: { onSelect: (plan: PlanKey) => 
             <div className="flex flex-1 flex-col rounded-[14px] border border-border/40 bg-card/50 p-8">
               <p className="type-kicker text-foreground/30">{free.name}</p>
               <div className="mt-4 flex items-baseline gap-2">
-                <span className="font-figure text-[64px] font-bold leading-none tracking-[-0.03em] tabular-nums">0</span>
+                <span className="font-figure text-[51px] font-bold leading-none tracking-[-0.03em] tabular-nums">0</span>
                 <span className="text-[20px] font-semibold text-foreground/35">€</span>
               </div>
               <p className="mt-1 text-[13px] text-foreground/30">Para siempre</p>
@@ -130,7 +130,7 @@ export function RefPlans({ onSelect, innerRef }: { onSelect: (plan: PlanKey) => 
               <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[14px] bg-[radial-gradient(ellipse_at_top,hsl(var(--primary)/0.06),transparent_60%)]" />
               <p className="relative type-kicker text-primary">{plus.name}</p>
               <div className="relative mt-4 flex items-baseline gap-2">
-                <span className="font-figure text-[72px] font-bold leading-none tracking-[-0.03em] tabular-nums">{price(plus.price)}</span>
+                <span className="font-figure text-[58px] font-bold leading-none tracking-[-0.03em] tabular-nums">{price(plus.price)}</span>
                 <span className="text-[22px] font-semibold text-foreground/40">€</span>
               </div>
               <p className="relative mt-1 text-[13px] text-foreground/50">

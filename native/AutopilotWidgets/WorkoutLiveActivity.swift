@@ -36,7 +36,7 @@ private enum LA {
         .custom("Inter", size: size, relativeTo: style).weight(weight)
     }
     static func figure(_ size: CGFloat, relativeTo style: Font.TextStyle = .title) -> Font {
-        .custom("BigShoulders-Bold", size: size, relativeTo: style).weight(.heavy).monospacedDigit()
+        .system(size: (size * 0.82).rounded(), weight: .bold, design: .rounded).monospacedDigit()
     }
 }
 
@@ -121,7 +121,7 @@ struct WorkoutLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(spacing: 1) {
-                        Text(d.title.uppercased()).font(LA.figure(17)).foregroundStyle(Color.white).lineLimit(1)
+                        Text(d.title).font(LA.figure(17)).foregroundStyle(Color.white).lineLimit(1)
                         Text(d.statusShort).font(LA.inter(10, .medium)).foregroundStyle(Color.white.opacity(0.45)).lineLimit(1)
                     }
                 }
@@ -263,7 +263,7 @@ private struct LockScreenView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     // Nombre + número de serie en la misma línea
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(d.title.uppercased())
+                        Text(d.title)
                             .font(LA.figure(19))
                             .foregroundStyle(ink)
                             .lineLimit(1)
@@ -382,7 +382,7 @@ private struct LockScreenView: View {
                     // Resumen final
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(WorkoutActivityText.finished.uppercased())
+                            Text(WorkoutActivityText.finished)
                                 .font(LA.figure(18))
                                 .foregroundStyle(ink)
                             Text(WorkoutActivityText.progress(state))

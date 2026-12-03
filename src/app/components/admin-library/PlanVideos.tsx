@@ -204,11 +204,11 @@ export default function PlanVideos({ onChanged }: { onChanged?: () => void }) {
             // Las dos cifras que deciden: cuántos faltan y cuánto cuestan.
             <div className="grid grid-cols-2 gap-3">
               <p className="min-w-0 rounded-[16px] bg-secondary px-4 py-3">
-                <span className="block type-figure text-[34px] tabular-nums">{missing.toLocaleString("es-ES")}</span>
+                <span className="block type-figure text-[27px] tabular-nums">{missing.toLocaleString("es-ES")}</span>
                 <span className="mt-1 block type-footnote text-muted-foreground">sin vídeo</span>
               </p>
               <p className="min-w-0 rounded-[16px] bg-secondary px-4 py-3">
-                <span className="block whitespace-nowrap type-figure text-[34px] tabular-nums">≈{formatCredits(planVideoCredits(ready))}</span>
+                <span className="block whitespace-nowrap type-figure text-[27px] tabular-nums">≈{formatCredits(planVideoCredits(ready))}</span>
                 <span className="mt-1 block type-footnote text-muted-foreground">créditos de Lovable</span>
               </p>
             </div>

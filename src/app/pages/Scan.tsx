@@ -1346,7 +1346,7 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
                       <div className="min-w-0">
                         <p className="type-footnote text-muted-foreground">Potencial</p>
                         <p className="mt-1 whitespace-nowrap">
-                          <span className="type-figure text-[44px] leading-none text-primary">{scoreText(pendingResult.potential)}</span>
+                          <span className="type-figure text-[35px] leading-none text-primary">{scoreText(pendingResult.potential)}</span>
                           <span className="ml-1 type-subhead text-muted-foreground">/10</span>
                         </p>
                       </div>
@@ -1354,7 +1354,7 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
                         <div className="min-w-0">
                           <p className="type-footnote text-muted-foreground">Hasta tu físico objetivo</p>
                           <p className="mt-1 whitespace-nowrap">
-                            <span className="type-figure text-[44px] leading-none">{groupedInt(months.withPlan)}</span>
+                            <span className="type-figure text-[35px] leading-none">{groupedInt(months.withPlan)}</span>
                             <span className="ml-1.5 type-subhead text-muted-foreground">{months.withPlan === 1 ? "mes" : "meses"}</span>
                           </p>
                         </div>

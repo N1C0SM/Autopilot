@@ -63,8 +63,8 @@ export default function ScanResultView({ result, photo, objectivePhoto, objectiv
               <div key={row.label} className="border-t border-border py-3 text-center">
                 <dt className="type-footnote text-muted-foreground">{row.label}</dt>
                 <dd className="mt-1.5 grid grid-cols-2 gap-2.5 tabular-nums">
-                  <span className="type-figure text-[30px] leading-none">{row.mine}</span>
-                  <span className="type-figure text-[30px] leading-none text-primary">{row.theirs}</span>
+                  <span className="type-figure text-[24px] leading-none">{row.mine}</span>
+                  <span className="type-figure text-[24px] leading-none text-primary">{row.theirs}</span>
                 </dd>
               </div>
             ))}
@@ -89,7 +89,7 @@ export default function ScanResultView({ result, photo, objectivePhoto, objectiv
             <div className="min-w-0 flex-1">
               <p className="type-footnote text-muted-foreground">Hasta tu físico objetivo</p>
               <p className="mt-1 whitespace-nowrap">
-                <span className="type-figure text-[40px] leading-none">{groupedInt(months.withPlan)}</span>
+                <span className="type-figure text-[32px] leading-none">{groupedInt(months.withPlan)}</span>
                 <span className="ml-1.5 type-subhead text-muted-foreground">{months.withPlan === 1 ? "mes" : "meses"}</span>
               </p>
               {months.withoutPlan !== null && (
@@ -130,7 +130,7 @@ function ScanHero({ result, photo }: { result: ScanResultData; photo?: string | 
         <div className="min-w-0 flex-1">
           <p className="type-title3">Tu físico</p>
           <p className="mt-2 whitespace-nowrap">
-            <span className="type-figure text-[64px] leading-none">{scoreText(result.physique)}</span>
+            <span className="type-figure text-[51px] leading-none">{scoreText(result.physique)}</span>
             {has && <span className="ml-1 type-title3 text-muted-foreground">/10</span>}
           </p>
           <p className="mt-1.5 type-footnote text-muted-foreground">{has ? "Puntuación global de tu físico" : "Sin puntuación global"}</p>
@@ -149,7 +149,7 @@ function ScoreTile({ label, value, accent }: { label: string; value?: number | n
       <span className="sr-only">{`${label}: ${has ? `${scoreText(value)} sobre 10` : "sin datos"}`}</span>
       <p className="truncate type-footnote text-muted-foreground" aria-hidden="true">{label}</p>
       <p className="whitespace-nowrap" aria-hidden="true">
-        <span className={cn("type-figure text-[34px] leading-none", accent ? "text-primary" : "text-foreground")}>{scoreText(value)}</span>
+        <span className={cn("type-figure text-[22px] leading-none", accent ? "text-primary" : "text-foreground")}>{scoreText(value)}</span>
         {has && <span className="ml-0.5 type-footnote text-muted-foreground">/10</span>}
       </p>
     </div>
@@ -163,7 +163,7 @@ function UnitTile({ label, value, unit, accent }: { label: string; value: number
       <span className="sr-only">{`${label}: ${formatDecimal(value, 1)} ${unit}`}</span>
       <p className="truncate type-footnote text-muted-foreground" aria-hidden="true">{label}</p>
       <p className="whitespace-nowrap" aria-hidden="true">
-        <span className={cn("type-figure text-[28px] leading-none", accent ? "text-primary" : "text-foreground")}>{formatDecimal(value, 1)}</span>
+        <span className={cn("type-figure text-[18px] leading-none", accent ? "text-primary" : "text-foreground")}>{formatDecimal(value, 1)}</span>
         <span className="ml-1 type-footnote text-muted-foreground">{unit}</span>
       </p>
     </div>
@@ -385,7 +385,7 @@ function VersusTile({ label, caption, src, gold = false }: { label: string; capt
     <figure className="relative aspect-[3/4] overflow-hidden rounded-card bg-secondary" aria-label={`${label}, ${caption}`}>
       {src && <img src={src} alt="" decoding="async" className="h-full w-full object-cover" />}
       <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-b from-transparent to-black/75 p-3">
-        <span className="block truncate type-figure text-[22px] uppercase text-white">{label}</span>
+        <span className="block truncate type-figure text-[18px] text-white">{label}</span>
         <span className={cn("block type-footnote font-semibold tabular-nums", gold ? "text-primary" : "text-white/80")}>{caption}</span>
       </figcaption>
     </figure>

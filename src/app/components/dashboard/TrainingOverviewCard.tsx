@@ -35,7 +35,7 @@ export function TrainingOverviewCard({ overview }: { overview: TrainingOverview 
       <p className="type-subhead text-muted-foreground">Últimas 4 semanas</p>
       {/* Cifra protagonista en Big Shoulders; la unidad baja entera si no cabe. */}
       <p className="mt-2 flex flex-wrap items-baseline gap-x-1.5">
-        <span className="type-figure text-[52px] leading-none">{hasKg ? fmt(overview.last4WeeksVolumeKg) : fmt(overview.totalSessions)}</span>
+        <span className="type-figure text-[42px] leading-none">{hasKg ? fmt(overview.last4WeeksVolumeKg) : fmt(overview.totalSessions)}</span>
         <span className="whitespace-nowrap type-title3 text-muted-foreground">{hasKg ? "kg levantados" : overview.totalSessions === 1 ? "entreno" : "entrenos"}</span>
       </p>
       <div className="mt-4 grid grid-cols-3 gap-3">

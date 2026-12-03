@@ -82,14 +82,14 @@ export default function BeforeAfterCompare({
           <ScanImage src={photoUrl} alt={`Scan del ${dateLabel}`} className="aspect-[3/4] w-full rounded-card" />
           <figcaption className="mt-2">
             <span className="block truncate type-footnote text-muted-foreground">Antes · {dateLabel}</span>
-            <span className="mt-1 block type-figure text-[34px] leading-none">{formatDecimal(before, 1)}</span>
+            <span className="mt-1 block type-figure text-[27px] leading-none">{formatDecimal(before, 1)}</span>
           </figcaption>
         </figure>
         <figure className="min-w-0">
           <ScanImage src={currentPhoto} alt="Scan de hoy" className="aspect-[3/4] w-full rounded-card" />
           <figcaption className="mt-2">
             <span className="block type-footnote font-semibold text-primary">Ahora</span>
-            <span className="mt-1 block type-figure text-[34px] leading-none">{formatDecimal(currentPhysique, 1)}</span>
+            <span className="mt-1 block type-figure text-[27px] leading-none">{formatDecimal(currentPhysique, 1)}</span>
           </figcaption>
         </figure>
       </div>

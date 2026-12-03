@@ -63,7 +63,7 @@ export default function NutritionHero({ target, eaten }: {
   });
   const center = (
     <span className="flex max-w-[104px] flex-col items-center">
-      <span className="type-figure text-[32px] font-bold leading-none tabular-nums text-foreground">{fmt(eaten ? eaten.kcal : target.kcal)}</span>
+      <span className="type-figure text-[26px] font-bold leading-none tabular-nums text-foreground">{fmt(eaten ? eaten.kcal : target.kcal)}</span>
       <span className="mt-1 whitespace-nowrap type-footnote tabular-nums text-muted-foreground">{eaten ? `de ${fmt(target.kcal)} kcal` : "kcal al día"}</span>
     </span>
   );
@@ -94,7 +94,7 @@ export default function NutritionHero({ target, eaten }: {
                   {!eaten && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: SPLIT_SHADES[i] }} />}
                   {m.label}
                 </span>
-                <span className="shrink-0 whitespace-nowrap font-figure text-[20px] font-extrabold tabular-nums">
+                <span className="shrink-0 whitespace-nowrap font-figure text-[16px] font-bold tabular-nums">
                   {eaten ? <>{fmt(m.eaten)}<span className="text-muted-foreground">/{fmt(m.value)} g</span></> : `${fmt(m.value)} g`}
                 </span>
               </div>

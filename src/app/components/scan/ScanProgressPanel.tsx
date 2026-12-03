@@ -167,7 +167,7 @@ export default function ScanProgressPanel({ userId, compact = false }: { userId:
                   className={`h-[106px] w-full rounded-chip ${isLast ? "ring-2 ring-primary" : ""}`}
                 />
                 <p className="mt-1.5 truncate type-footnote text-muted-foreground">{label}</p>
-                <p className="type-figure text-[22px] leading-none">{r.physique == null ? "—" : formatDecimal(r.physique, 1)}</p>
+                <p className="type-figure text-[18px] leading-none">{r.physique == null ? "—" : formatDecimal(r.physique, 1)}</p>
               </div>
             );
           })}

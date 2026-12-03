@@ -31,7 +31,7 @@ struct RestCard<Action: View>: View {
                 Text((done ? "Hecho" : kicker).uppercased()).font(.apFootnote.weight(.bold)).tracking(1.8)
                     .foregroundStyle(Palette.gold)
             }
-            Text(title.uppercased())
+            Text(title)
                 .font(.figure(size: wide ? 64 : 48, relativeTo: .largeTitle))
                 .foregroundStyle(Palette.foreground)
                 .lineLimit(2).minimumScaleFactor(0.8)
@@ -1043,3 +1043,64 @@ extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
     }
 }
 #endif
+
+
+// MARK: - Deshacer
+
+/// Aviso con «Deshacer» (premium 12-2026): toda acción importante dice qué ha pasado y se puede
+/// deshacer durante unos segundos, en vez de pedir confirmación antes. Un solo aviso a la vez.
+@MainActor
+final class UndoCenter: ObservableObject {
+    static let shared = UndoCenter()
+    struct Item: Identifiable { let id = UUID(); let message: String; let undo: () -> Void }
+    @Published private(set) var item: Item?
+    private var hideTask: Task<Void, Never>?
+
+    func show(_ message: String, seconds: Double = 5, undo: @escaping () -> Void) {
+        hideTask?.cancel()
+        let next = Item(message: message, undo: undo)
+        withAnimation(.snappy) { item = next }
+        A11y.announce("\(message). Puedes deshacerlo.")
+        hideTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled, self?.item?.id == next.id else { return }
+            withAnimation(.snappy) { self?.item = nil }
+        }
+    }
+
+    func performUndo() {
+        guard let current = item else { return }
+        hideTask?.cancel()
+        Haptics.tap()
+        current.undo()
+        withAnimation(.snappy) { item = nil }
+    }
+
+    func dismiss() { hideTask?.cancel(); withAnimation(.snappy) { item = nil } }
+}
+
+/// La tarjeta del aviso: el texto y «Deshacer» en dorado, flotando sobre el contenido.
+struct UndoToast: View {
+    @ObservedObject private var center = UndoCenter.shared
+
+    var body: some View {
+        if let item = center.item {
+            HStack(spacing: 12) {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.gold)
+                    .accessibilityHidden(true)
+                Text(item.message).font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
+                    .lineLimit(2)
+                Spacer(minLength: 8)
+                Button("Deshacer") { center.performUndo() }
+                    .font(.apSubhead.weight(.bold)).foregroundStyle(Palette.gold)
+                    .frame(minHeight: 44)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 6)
+            .surface(Radius.card + 4)
+            .shadow(color: .black.opacity(0.18), radius: 18, y: 6)
+            .padding(.horizontal, 12).padding(.bottom, 8)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .id(item.id)
+        }
+    }
+}

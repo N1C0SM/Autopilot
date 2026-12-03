@@ -46,7 +46,7 @@ enum ShareStory {
 
     /// Cifras en Big Shoulders 800 a tamaño fijo, con dígitos tabulares.
     static func figure(_ size: CGFloat) -> Font {
-        Font.custom(FigureFont.name, fixedSize: size).weight(.heavy).monospacedDigit()
+        .system(size: (size * 0.8).rounded(), weight: .bold, design: .rounded).monospacedDigit()
     }
 
     /// Las dos o tres cifras de apoyo del entreno (`workoutStoryStats` en la web): Series (si la

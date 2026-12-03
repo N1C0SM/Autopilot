@@ -59,7 +59,7 @@ const ExerciseProgressChart = ({ exerciseName, history, metric, onMetricChange, 
         <div className="min-w-0">
           {/* Cifra protagonista en Big Shoulders, con coma decimal y la unidad que nunca se separa. */}
           <p className="whitespace-nowrap">
-            <span className="type-figure text-[40px] leading-none">{latest !== null ? fmt(latest) : "—"}</span>
+            <span className="type-figure text-[32px] leading-none">{latest !== null ? fmt(latest) : "—"}</span>
             <span className="ml-1 type-subhead text-muted-foreground">{unit}</span>
           </p>
           <p className="mt-1.5 type-footnote tabular-nums text-muted-foreground">

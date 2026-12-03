@@ -107,9 +107,14 @@ struct HomeView: View {
 
     private func discardDraft(_ workout: ActiveWorkout) {
         guard let id = session.userIdString, id == workout.draft.userId else { return }
+        let saved = workout.draft
         WorkoutActivityController.shared.discard(sessionID: WorkoutActivityController.sessionID(workout.draft))
         workout.discard()
         Task { await load() }
+        UndoCenter.shared.show("Entreno descartado") {
+            ActiveWorkout(draft: saved).persistNow()
+            NotificationCenter.default.post(name: .refreshSection, object: nil)
+        }
     }
 
     /// Aplica una rutina (por clave) al plan: tu semana pasa a ser esa rutina (`TrainingRepo.applyRoutine`).
@@ -438,7 +443,7 @@ struct HomeView: View {
                         Text(status == .done ? (plan.isGym ? "SESIÓN HECHA" : "ACTIVIDAD HECHA") : plan.isGym ? (selectedDay.isToday ? "SESIÓN DE HOY" : "SESIÓN · \(dayKicker.uppercased())") : "ACTIVIDAD")
                             .font(.apFootnote.weight(.bold)).tracking(1.8).foregroundStyle(Palette.gold)
                     }
-                    Text((plan.day_title ?? name).uppercased())
+                    Text(plan.day_title ?? name)
                         .font(.figure(size: wideLayout ? 64 : 48, relativeTo: .largeTitle))
                         .foregroundStyle(Palette.foreground)
                         .lineLimit(2).minimumScaleFactor(0.85)

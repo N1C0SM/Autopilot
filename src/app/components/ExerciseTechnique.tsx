@@ -21,7 +21,7 @@ const ExerciseTechnique = ({
       <ol className="mt-3 space-y-3">
         {guide.steps.map((step, i) => (
           <li key={step} className="flex items-start gap-3">
-            <span className="w-7 shrink-0 pt-0.5 font-figure text-[18px] font-extrabold tabular-nums text-primary">
+            <span className="w-7 shrink-0 pt-0.5 font-figure text-[14px] font-bold tabular-nums text-primary">
               {String(i + 1).padStart(2, "0")}
             </span>
             <p className="min-w-0 pt-0.5 type-body">{step}</p>

@@ -122,7 +122,7 @@ export default function OnboardingChoice() {
                   <div className="relative flex w-full items-end gap-3 p-5">
                     <div className="min-w-0 flex-1">
                       <p className="type-kicker text-primary">{o.badge ? `${o.badge} · ${o.time}` : o.time}</p>
-                      <h2 className="mt-1 font-figure text-[30px] font-extrabold uppercase leading-none text-white">{o.title}</h2>
+                      <h2 className="mt-1 font-figure text-[24px] font-bold leading-none text-white">{o.title}</h2>
                       <p className="mt-2 type-subhead text-white/75">{o.desc}</p>
                       <p className="mt-1.5 type-footnote text-white/50">{o.points.join(" · ")}</p>
                     </div>

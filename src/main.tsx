@@ -3,6 +3,7 @@ import { HelmetProvider } from "react-helmet-async";
 import { ThemeProvider } from "next-themes";
 import App from "./App.tsx";
 import "@fontsource-variable/inter/opsz.css";
+import "@fontsource-variable/nunito";
 import "./index.css";
 import { initNative, initPlatformClasses } from "@/shared/lib/native";
 

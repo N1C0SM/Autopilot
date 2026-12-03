@@ -113,9 +113,9 @@ export function WorkoutSummary({
           <motion.div {...(reduced ? {} : { initial: { scale: 0.96, opacity: 0 }, animate: { scale: 1, opacity: 1 }, transition: { duration: 0.3 } })} className="relative mt-7">
             <span aria-hidden="true" className="pointer-events-none absolute -left-16 -top-24 h-72 w-96 rounded-full bg-[radial-gradient(closest-side,hsl(var(--primary)/0.16),transparent)]" />
             <p className="relative type-kicker text-muted-foreground">{hasVolume ? "Volumen total" : "Series completadas"}</p>
-            <p className="relative mt-1 whitespace-nowrap font-figure text-[104px] font-extrabold leading-[0.85] tabular-nums">
+            <p className="relative mt-1 whitespace-nowrap font-figure text-[83px] font-bold leading-[0.85] tabular-nums">
               <span className="bg-gradient-to-b from-[hsl(41_78%_74%)] to-[hsl(37_66%_52%)] bg-clip-text text-transparent"><CountUp value={hasVolume ? totalVolume : completedSets} format={groupedInt} /></span>
-              <span className="ml-2 font-figure text-[28px] uppercase text-muted-foreground">{hasVolume ? "kg" : completedSets === 1 ? "serie" : "series"}</span>
+              <span className="ml-2 font-figure text-[22px] text-muted-foreground">{hasVolume ? "kg" : completedSets === 1 ? "serie" : "series"}</span>
             </p>
             {gain > 0 && (
               <motion.p {...enter(0.2)} className="relative mt-2 type-subhead font-semibold tabular-nums text-primary">
@@ -139,7 +139,7 @@ export function WorkoutSummary({
                     <li key={exerciseName} className="flex min-h-[52px] items-center gap-3 border-t border-border py-2">
                       <span className="min-w-0 flex-1 truncate type-body font-semibold">{exerciseName}</span>
                       <span className="shrink-0 text-right">
-                        {now > 0 && <span className="block whitespace-nowrap font-figure text-[22px] font-extrabold uppercase tabular-nums text-primary">{kgText(now)} kg</span>}
+                        {now > 0 && <span className="block whitespace-nowrap font-figure text-[18px] font-bold tabular-nums text-primary">{kgText(now)} kg</span>}
                         {up > 0 && <span className="block whitespace-nowrap type-footnote tabular-nums text-muted-foreground">+{kgText(up)} kg</span>}
                       </span>
                     </li>
@@ -152,8 +152,8 @@ export function WorkoutSummary({
           <motion.dl {...enter(0.4)} className="mt-7 grid gap-2" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
             {stats.map((stat) => (
               <div key={stat.label} className="surface-card min-w-0 px-2.5 py-3">
-                <dt className="truncate type-caption1 font-semibold uppercase tracking-[0.06em] text-muted-foreground">{stat.label}</dt>
-                <dd className="mt-1 whitespace-nowrap type-figure text-[30px] leading-none tabular-nums">
+                <dt className="truncate type-footnote font-semibold text-muted-foreground">{stat.label}</dt>
+                <dd className="mt-1 whitespace-nowrap type-figure text-[24px] leading-none tabular-nums">
                   {stat.value}
                   {stat.unit && <span className="ml-0.5 type-footnote text-muted-foreground">{stat.unit}</span>}
                 </dd>
@@ -180,7 +180,7 @@ export function WorkoutSummary({
                     <li key={muscle} className="border-t border-border py-3">
                       <div className="flex items-baseline gap-2">
                         <span className="min-w-0 flex-1 truncate type-body font-semibold">{muscle}</span>
-                        <span className={cn("font-figure text-[20px] font-extrabold tabular-nums", count >= 3 ? "text-primary" : "text-muted-foreground")}>{groupedInt(count)}</span>
+                        <span className={cn("font-figure text-[13px] font-bold tabular-nums", count >= 3 ? "text-primary" : "text-muted-foreground")}>{groupedInt(count)}</span>
                         <span className="type-footnote text-muted-foreground">{count === 1 ? "serie" : "series"}</span>
                       </div>
                       <div aria-hidden="true" className="mt-2 h-1 bg-secondary">

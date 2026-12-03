@@ -172,7 +172,7 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
             Tu mejor marca
           </p>
           <p className={`mt-2 whitespace-nowrap text-foreground`}>
-            <span className="type-figure text-[88px] leading-none">{kg(topHasEstimate ? top.estimated_1rm! : top.weight)}</span>
+            <span className="type-figure text-[70px] leading-none">{kg(topHasEstimate ? top.estimated_1rm! : top.weight)}</span>
             <span className={`ml-1.5 type-title3 text-muted-foreground`}>kg</span>
           </p>
           <p className={`mt-2 line-clamp-2 type-subhead text-muted-foreground`}>
@@ -191,7 +191,7 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
           { value: shortDate(latest.achieved_at), label: "Último récord", accent: false },
         ].map((stat) => (
           <div key={stat.label} className="surface-card flex min-w-0 flex-col-reverse items-start gap-1 px-3 py-3.5">
-            <p className={`max-w-full truncate type-figure text-[28px] leading-none ${stat.accent ? "text-primary" : ""}`}>{stat.value}</p>
+            <p className={`max-w-full truncate type-figure text-[22px] leading-none ${stat.accent ? "text-primary" : ""}`}>{stat.value}</p>
             <p className="type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">{stat.label}</p>
           </div>
         ))}

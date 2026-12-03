@@ -411,7 +411,7 @@ const HomeOverview = ({
                 )}
               >
                 <span aria-hidden="true" className="type-caption2 font-semibold tracking-[0.1em]">{day.letter}</span>
-                <span aria-hidden="true" className={cn("type-figure text-[26px] leading-none", isSelected || day.isToday ? "text-foreground" : "text-muted-foreground")}>{day.day}</span>
+                <span aria-hidden="true" className={cn("type-figure text-[17px] leading-none", isSelected || day.isToday ? "text-foreground" : "text-muted-foreground")}>{day.day}</span>
                 <span aria-hidden="true" className={cn("h-1 w-1 rounded-full", done ? "bg-primary" : "bg-transparent")} />
                 <span aria-hidden="true" className={cn("absolute bottom-0 h-[2px] w-6", isSelected ? "bg-primary" : "bg-transparent")} />
               </button>
@@ -629,7 +629,7 @@ const SessionCard = ({ plan, status, detail, photo, video, metaMuscle, onOpen, o
           {status === "done" && <DoneTick />}
           {status === "done" ? (gym ? "Sesión hecha" : "Actividad hecha") : kicker ?? (gym ? "Entrenamiento" : "Actividad")}
         </span>
-        <span className="mt-2 line-clamp-2 break-words type-figure text-[48px] uppercase leading-[0.95] text-white">{name}</span>
+        <span className="mt-2 line-clamp-2 break-words type-figure text-[38px] leading-[1.05] text-white">{name}</span>
         {muscles && <span className="mt-1 line-clamp-2 type-subhead text-white/75">{muscles}</span>}
         {line && <span className="mt-1 line-clamp-2 type-footnote tabular-nums text-white/60">{line}</span>}
       </button>
@@ -668,7 +668,7 @@ const CalmCard = ({ title, line, done = false, action, kicker = "Hoy" }: { title
     {/* Misma tarjeta que la sesión: antetítulo dorado y título condensado en mayúsculas. */}
     <div className="relative">
       <span className="flex items-center gap-2 type-kicker text-primary">{done && <DoneTick />}{done ? "Hecho" : kicker}</span>
-      <h4 className="mt-2 line-clamp-2 break-words type-figure text-[48px] uppercase leading-[0.95] text-white">{title}</h4>
+      <h4 className="mt-2 line-clamp-2 break-words type-figure text-[38px] leading-[1.05] text-white">{title}</h4>
       <p className="mt-1 type-subhead text-white/75">{line}</p>
     </div>
     {action && !done && <div className="relative pt-4">{action}</div>}
@@ -709,7 +709,7 @@ const DayFigure = ({ label, value, unit, progress, detail, spoken, empty = "Por 
       {value
         // Nunca «2.3…»: la cifra va entera y, si es larga, baja un poco en pantallas estrechas
         // (como `minimumScaleFactor` en la app).
-        ? <span className={cn("whitespace-nowrap type-figure text-foreground sm:text-[44px]", value.length >= 5 ? "text-[clamp(24px,8.6vw,34px)]" : "text-[34px]")}>{value}</span>
+        ? <span className={cn("whitespace-nowrap type-figure text-foreground sm:text-[28px]", value.length >= 5 ? "text-[clamp(19.2px,6.9vw,27.2px)]" : "text-[27px]")}>{value}</span>
         : <span className="type-subhead font-semibold text-muted-foreground">{empty}</span>}
     </span>
     {/* La unidad baja de línea con la letra grande (nunca «kcal al…»). */}

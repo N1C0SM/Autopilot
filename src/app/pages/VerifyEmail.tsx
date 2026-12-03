@@ -278,7 +278,7 @@ const VerifyEmail = ({ initialCooldown = 60 }: { initialCooldown?: number } = {}
                 <InputOTPSlot
                   key={index}
                   index={index}
-                  className="h-14 w-9 rounded-chip border-0 bg-card font-figure text-[26px] font-bold first:rounded-chip first:border-0 last:rounded-chip sm:w-10"
+                  className="h-14 w-9 rounded-chip border-0 bg-card font-figure text-[21px] font-bold first:rounded-chip first:border-0 last:rounded-chip sm:w-10"
                 />
               ))}
             </InputOTPGroup>
@@ -288,7 +288,7 @@ const VerifyEmail = ({ initialCooldown = 60 }: { initialCooldown?: number } = {}
                 <InputOTPSlot
                   key={index}
                   index={index}
-                  className="h-14 w-9 rounded-chip border-0 bg-card font-figure text-[26px] font-bold first:rounded-chip first:border-0 last:rounded-chip sm:w-10"
+                  className="h-14 w-9 rounded-chip border-0 bg-card font-figure text-[21px] font-bold first:rounded-chip first:border-0 last:rounded-chip sm:w-10"
                 />
               ))}
             </InputOTPGroup>

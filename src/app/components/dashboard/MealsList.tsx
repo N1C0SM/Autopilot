@@ -223,7 +223,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
         <section aria-label="Resumen de hoy" className="surface-card flex flex-wrap items-center gap-5 p-[18px]">
           <ProgressRing value={ratio * 100} size={136} stroke={12} label={`${doneCount} de ${meals.length} comidas hechas hoy`}>
             <span className="flex flex-col items-center">
-              <span className="type-figure text-[40px] font-bold leading-none tabular-nums text-foreground">{doneCount}</span>
+              <span className="type-figure text-[32px] font-bold leading-none tabular-nums text-foreground">{doneCount}</span>
               <span className="mt-1 whitespace-nowrap type-footnote tabular-nums text-muted-foreground">de {meals.length} {meals.length === 1 ? "comida" : "comidas"}</span>
             </span>
           </ProgressRing>
@@ -338,7 +338,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
                         {own && (
                           <span className="mt-1 block type-footnote tabular-nums text-muted-foreground">
                             <span aria-hidden="true">
-                              <span className={cn("font-figure text-[18px] font-extrabold uppercase", isDone ? "text-muted-foreground" : "text-foreground")}>{fmt(own.kcal)} kcal</span>
+                              <span className={cn("font-figure text-[11px] font-bold", isDone ? "text-muted-foreground" : "text-foreground")}>{fmt(own.kcal)} kcal</span>
                               {" · "}{mealMacroDetail(own)}
                             </span>
                             <span className="sr-only">{mealMacroLabel(own)}</span>

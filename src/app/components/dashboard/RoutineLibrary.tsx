@@ -91,7 +91,7 @@ const RoutineLibrary = ({ userId, plans, onApplied }: {
             return (
               <li key={r.id} className="flex min-h-[64px] items-center gap-3 py-3">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-figure text-[22px] font-extrabold uppercase leading-none">{r.name}</p>
+                  <p className="truncate font-figure text-[18px] font-bold leading-none">{r.name}</p>
                   <p className="mt-1 truncate type-footnote text-muted-foreground">{libraryMeta(r)}</p>
                 </div>
                 {active ? (

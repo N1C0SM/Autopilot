@@ -65,7 +65,10 @@ enum FigureFont {
 }
 
 extension Font {
+    /// Cifras protagonistas (identidad 12-2026): la letra redondeada del sistema, la de Fitness y el reloj,
+    /// que acompaña al AP redondeado del icono en vez de competir con él (antes, Big Shoulders estrecha).
+    /// Recibe el tamaño que tenía en la estrecha y lo ajusta, porque la redondeada es más ancha.
     static func figure(size: CGFloat, relativeTo style: Font.TextStyle = .largeTitle) -> Font {
-        Font.custom(FigureFont.name, size: size, relativeTo: style).weight(.heavy).monospacedDigit()
+        .system(size: (size * 0.8).rounded(), weight: .bold, design: .rounded).monospacedDigit()
     }
 }

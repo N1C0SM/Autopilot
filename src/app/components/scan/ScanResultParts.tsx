@@ -66,7 +66,7 @@ export function StatRow({ stats, className }: { stats: Stat[]; className?: strin
         <div key={s.label} className={cn("flex min-w-0 flex-col-reverse py-2", cell(i))}>
           <dt className="truncate type-footnote text-muted-foreground">{s.label}</dt>
           <dd className="whitespace-nowrap">
-            <span className={cn("type-figure text-[28px] leading-none", s.tone)}>{s.value}</span>
+            <span className={cn("type-figure text-[18px] leading-none", s.tone)}>{s.value}</span>
             {s.unit ? <span className="ml-1 type-footnote text-muted-foreground">{s.unit}</span> : null}
           </dd>
         </div>

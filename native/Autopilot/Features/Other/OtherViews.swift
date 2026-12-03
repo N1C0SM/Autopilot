@@ -609,6 +609,8 @@ struct NutritionView: View {
         }
         if let data = try? JSONEncoder().encode(Array(done)) { UserDefaults.standard.set(data, forKey: doneKey) }
         remember()
+        // Marcar una comida dice qué ha pasado y se puede deshacer (desmarcar ya es inmediato).
+        if !wasDone { UndoCenter.shared.show("\(name) hecha") { toggle(name) } }
     }
 
     private func load() async {

@@ -664,7 +664,7 @@ struct WorkoutView: View {
                         .foregroundStyle(LinearGradient(colors: [Palette.brandGoldTop, Palette.brandGold, Palette.brandGoldBottom],
                                                         startPoint: .top, endPoint: .bottom))
                         .contentTransition(.numericText())
-                    Text((Self.rpeLabels[rpe] ?? "").uppercased()).font(.figure(size: 28)).foregroundStyle(Palette.foreground)
+                    Text(Self.rpeLabels[rpe] ?? "").font(.figure(size: 28)).foregroundStyle(Palette.foreground)
                 }
                 .padding(.top, 20)
                 .accessibilityElement(children: .combine)

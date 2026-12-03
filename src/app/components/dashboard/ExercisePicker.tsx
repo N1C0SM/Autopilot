@@ -192,7 +192,7 @@ const ExercisePicker = ({ open, onOpenChange, onPick, existing = [] }: Props) =>
                       </span>
                       {/* Círculo de selección: dorado con el orden en que se tocó, o un aro gris. */}
                       <span aria-hidden className={cn(
-                        "grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[7px] font-figure text-[16px] font-extrabold tabular-nums",
+                        "grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[7px] font-figure text-[13px] font-bold tabular-nums",
                         sel >= 0 ? "bg-primary text-primary-foreground" : "border-[1.5px] border-muted-foreground/40",
                       )}>
                         {sel >= 0 ? sel + 1 : null}

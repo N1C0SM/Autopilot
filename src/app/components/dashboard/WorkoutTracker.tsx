@@ -1629,7 +1629,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                           // Rediseño 12-2026: tira fina como la semana de Hoy; el activo con la raya dorada,
                           // los hechos con su número en dorado (sin check encima).
                           className={cn(
-                            "relative flex h-11 w-11 shrink-0 items-center justify-center font-figure text-[24px] font-extrabold tabular-nums transition-opacity duration-200 active:opacity-60 [touch-action:manipulation]",
+                            "relative flex h-11 w-11 shrink-0 items-center justify-center font-figure text-[19px] font-bold tabular-nums transition-opacity duration-200 active:opacity-60 [touch-action:manipulation]",
                             isActive ? "text-foreground" : done ? "text-primary" : "text-muted-foreground",
                           )}
                         >
@@ -1971,7 +1971,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                             {/* Segmento principal de la serie */}
                             <div className={SET_GRID}>
                               {/* Número de serie; «C» en las de calentamiento */}
-                              <span className={cn("text-center font-figure text-[20px] font-extrabold tabular-nums", isCurrent ? "text-primary" : "text-muted-foreground")}>
+                              <span className={cn("text-center font-figure text-[13px] font-bold tabular-nums", isCurrent ? "text-primary" : "text-muted-foreground")}>
                                 {isWarmup ? <><span aria-hidden="true">C</span><span className="sr-only">Calentamiento</span></> : si + 1}
                               </span>
                               <span className="truncate text-center type-caption1 tabular-nums text-muted-foreground">
@@ -2219,7 +2219,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                   <div role="timer" aria-label="Descanso entre series" aria-disabled={paused || undefined} className={cn("flex min-w-0 flex-1 items-center gap-2 transition-opacity", paused && "pointer-events-none opacity-40")}>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline gap-1.5">
-                        <span className="type-figure text-[34px] leading-none text-primary">{restClock(restTimer)}</span>
+                        <span className="type-figure text-[27px] leading-none text-primary">{restClock(restTimer)}</span>
                         <span className="truncate type-caption1 font-semibold uppercase tracking-[0.12em] text-muted-foreground">Descanso</span>
                       </div>
                       <div aria-hidden="true" className="mt-2 h-[2px] overflow-hidden bg-border">
@@ -2234,7 +2234,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                   )}
                   {/* En el descanso el tiempo de sesión sigue ahí para VoiceOver, pero no ocupa la barra. */}
                   <div className={cn("flex min-w-0 flex-1 flex-col items-start", restTimer !== null && "sr-only")}>
-                    <span aria-label="Tiempo de sesión" className="type-figure text-[30px] leading-none text-foreground">{formatElapsed(sessionElapsedMs)}</span>
+                    <span aria-label="Tiempo de sesión" className="type-figure text-[24px] leading-none text-foreground">{formatElapsed(sessionElapsedMs)}</span>
                     <span className={cn("mt-1 max-w-full truncate type-footnote tabular-nums", paused ? "font-semibold text-foreground" : "text-muted-foreground")}>
                       {paused ? "En pausa" : seriesProgress}
                     </span>

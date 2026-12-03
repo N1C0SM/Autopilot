@@ -195,7 +195,7 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
               <ExerciseThumb image={exerciseImages[selectedExercise]} name={selectedExercise} size="lg" />
               <span className="min-w-0 flex-1">
                 <span className="flex items-start gap-2">
-                  <span className="line-clamp-2 min-w-0 flex-1 type-figure text-[26px] uppercase">{selectedExercise}</span>
+                  <span className="line-clamp-2 min-w-0 flex-1 type-figure text-[21px]">{selectedExercise}</span>
                   <ChevronsUpDown className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
                 </span>
                 {record.label ? (
@@ -203,7 +203,7 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
                     <span className="mt-1 block type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">Mejor marca</span>
                     {/* La cifra en Big Shoulders y nunca partida; la subida baja entera si no cabe. */}
                     <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-                      <span className="whitespace-nowrap type-figure text-[34px] leading-none">{record.label}</span>
+                      <span className="whitespace-nowrap type-figure text-[27px] leading-none">{record.label}</span>
                       <GainChip kg={record.gainKg} />
                     </span>
                   </>
@@ -237,11 +237,11 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
               <div className="mt-4 grid shrink-0 grid-cols-2 pt-3 sep-t">
                 <div className="min-w-0 pr-3">
                   <p className="type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">1RM estimado</p>
-                  <p className="mt-1 whitespace-nowrap type-figure text-[26px] uppercase tabular-nums">{kgText(best1Rm)} kg</p>
+                  <p className="mt-1 whitespace-nowrap type-figure text-[21px] tabular-nums">{kgText(best1Rm)} kg</p>
                 </div>
                 <div className="min-w-0 pl-3 sep-l">
                   <p className="type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">Última sesión</p>
-                  <p className="mt-1 whitespace-nowrap type-figure text-[26px] uppercase tabular-nums">{latest.sessionLabel}</p>
+                  <p className="mt-1 whitespace-nowrap type-figure text-[21px] tabular-nums">{latest.sessionLabel}</p>
                 </div>
               </div>
             )}

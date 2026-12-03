@@ -64,8 +64,8 @@ const RPEDialog = ({ open, onConfirm }: Props) => {
         </DialogHeader>
 
         <div className="flex items-baseline gap-3 px-1" aria-live="polite">
-          <p className="bg-gradient-to-b from-[hsl(41_78%_74%)] to-[hsl(37_66%_52%)] bg-clip-text font-figure text-[120px] font-extrabold leading-[0.85] tabular-nums text-transparent">{rpe}</p>
-          <p className="type-figure text-[28px] uppercase text-foreground">{RPE_LABELS[rpe]}</p>
+          <p className="bg-gradient-to-b from-[hsl(41_78%_74%)] to-[hsl(37_66%_52%)] bg-clip-text font-figure text-[96px] font-bold leading-[0.85] tabular-nums text-transparent">{rpe}</p>
+          <p className="type-figure text-[22px] text-foreground">{RPE_LABELS[rpe]}</p>
         </div>
 
         <div role="radiogroup" aria-label="Esfuerzo percibido" className="grid w-full grid-cols-10 px-1">
@@ -82,7 +82,7 @@ const RPEDialog = ({ open, onConfirm }: Props) => {
                 className="flex min-h-16 flex-col items-center justify-end gap-2 px-[3px] transition-opacity active:opacity-60"
               >
                 <span aria-hidden="true" className={cn("w-full transition-[height,background-color] duration-200", selected ? "h-7 bg-primary" : value <= rpe ? "h-[18px] bg-primary/35" : "h-[18px] bg-border")} />
-                <span className={cn("font-figure text-[20px] font-extrabold tabular-nums", selected ? "text-primary" : "text-muted-foreground")}>{value}</span>
+                <span className={cn("font-figure text-[13px] font-bold tabular-nums", selected ? "text-primary" : "text-muted-foreground")}>{value}</span>
               </button>
             );
           })}

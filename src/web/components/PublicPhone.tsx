@@ -132,7 +132,7 @@ export function PhoneHome({ heading, onSession, onNutrition, name, wide = false 
       </span>
       <span className={cn("relative flex min-w-0 flex-1 flex-col justify-end px-5 pb-[84px] pt-6", wide && "px-7")}>
         <span className="type-kicker text-primary">Sesión de hoy</span>
-        <span className={cn("mt-2 line-clamp-2 font-figure text-[44px] font-extrabold uppercase leading-[0.95] text-white", wide && "text-[56px]")}>{DEMO_SESSION.title}</span>
+        <span className={cn("mt-2 line-clamp-2 font-figure text-[28px] font-bold leading-[1.05] text-white", wide && "text-[45px]")}>{DEMO_SESSION.title}</span>
         <span className="mt-1 line-clamp-2 type-subhead text-white/75">{DEMO_SESSION.focus}</span>
         <span className="mt-1 type-footnote tabular-nums text-white/60">{`${DEMO_SESSION.minutes} min · ${DEMO_SESSION.exercises} ejercicios`}</span>
       </span>
@@ -148,7 +148,7 @@ export function PhoneHome({ heading, onSession, onNutrition, name, wide = false 
     return (
       <Tile {...(onClick ? { type: "button" as const, onClick, "aria-label": `${label}: ${value} ${unit}` } : {})} className="surface-card flex min-w-0 flex-col items-start px-3 py-3.5 text-left">
         <span className="max-w-full truncate type-footnote font-semibold text-muted-foreground">{label}</span>
-        <span className={cn("mt-2 max-w-full truncate type-figure tabular-nums", wide ? "text-[40px]" : "text-[30px]")}>{value}</span>
+        <span className={cn("mt-2 max-w-full truncate type-figure tabular-nums", wide ? "text-[32px]" : "text-[24px]")}>{value}</span>
         <span className="mt-0.5 max-w-full truncate type-footnote text-muted-foreground">{unit}</span>
         <span aria-hidden="true" className="mt-3 block h-[2px] w-full bg-border"><span className="block h-full bg-primary" style={{ width: `${progress * 100}%` }} /></span>
       </Tile>
@@ -165,7 +165,7 @@ export function PhoneHome({ heading, onSession, onNutrition, name, wide = false 
         {demoWeek().map((day) => (
           <li key={day.letter} className={cn("relative flex h-[68px] min-w-0 flex-col items-center justify-center gap-1", day.isToday ? "text-foreground" : "text-muted-foreground")}>
             <span className="text-[11px] font-semibold tracking-[0.1em]">{day.letter}</span>
-            <span className="font-figure text-[24px] font-extrabold leading-none tabular-nums">{day.day}</span>
+            <span className="font-figure text-[19px] font-bold leading-none tabular-nums">{day.day}</span>
             <span className={cn("h-1 w-1 rounded-full", day.trained ? "bg-primary" : "bg-transparent")} />
             <span className={cn("absolute bottom-0 h-[2px] w-6", day.isToday ? "bg-primary" : "bg-transparent")} />
           </li>

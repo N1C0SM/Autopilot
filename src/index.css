@@ -286,7 +286,8 @@ body.keyboard-open main {
     --font-body: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
     --font-rounded: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
     /* Firma de marca (.claude/design/marca.md): cifras protagonistas en Big Shoulders. */
-    --font-figure: "Big Shoulders", "Inter Variable", system-ui, sans-serif;
+    /* Cifras redondeadas (identidad 12-2026), como la app: SF Rounded en Apple, Nunito en el resto. */
+    --font-figure: ui-rounded, "SF Pro Rounded", "Nunito Variable", "Inter Variable", system-ui, sans-serif;
     --ease-brand: cubic-bezier(0.34, 1.56, 0.64, 1);
     --dur-brand: 360ms;
 
@@ -651,11 +652,11 @@ body.keyboard-open main {
   .animate-in { --tw-enter-translate-x: 0 !important; --tw-enter-translate-y: 0 !important; --tw-enter-scale: 1 !important; }
 }
 
-/* Cifra protagonista con la firma de marca: condensada, sin tracking negativo extra. */
+/* Cifra protagonista (identidad 12-2026): redondeada, como el AP del icono y las cifras de la app. */
 .type-figure {
   font-family: var(--font-figure);
-  font-weight: 800;
-  line-height: 0.9;
+  font-weight: 700;
+  line-height: 1;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }

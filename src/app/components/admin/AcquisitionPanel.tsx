@@ -187,7 +187,7 @@ function ChannelRow({ row, tracking }: { row: ChannelFunnel; tracking: boolean }
       <div className="flex items-baseline justify-between gap-3">
         <span className="min-w-0 truncate type-headline">{CHANNEL_LABELS[row.channel]}</span>
         <span className="shrink-0 tabular-nums">
-          <span className="type-figure text-[28px]">{row.signups}</span>
+          <span className="type-figure text-[22px]">{row.signups}</span>
           <span className="ml-1.5 type-footnote text-muted-foreground">{row.signups === 1 ? "cuenta" : "cuentas"}</span>
         </span>
       </div>
@@ -229,7 +229,7 @@ function FunnelSteps({ total, tracking, className }: { total: Omit<ChannelFunnel
                     {kept}% sigue · se pierde {100 - kept}%
                   </span>
                 )}
-                <span className="type-figure text-[24px]">{st.value ?? "—"}</span>
+                <span className="type-figure text-[19px]">{st.value ?? "—"}</span>
               </span>
             </li>
           );
@@ -280,7 +280,7 @@ function CampaignsList({ range }: { range: RangeKey }) {
                 </p>
               </div>
               <span className="shrink-0 tabular-nums">
-                <span className="type-figure text-[24px]">{r.signups}</span>
+                <span className="type-figure text-[19px]">{r.signups}</span>
                 <span className="ml-1.5 type-footnote text-muted-foreground">{r.signups === 1 ? "cuenta" : "cuentas"}</span>
               </span>
             </div>
@@ -389,7 +389,7 @@ function Kpi({ label, value, hint, accent }: { label: string; value: ReactNode; 
   return (
     <div className="flex min-w-0 flex-col rounded-media bg-card p-4 lg:p-5">
       <p className="truncate type-footnote text-muted-foreground">{label}</p>
-      <p className={cn("mt-2 truncate type-figure text-[34px] lg:text-[40px]", accent && "text-primary")}>{value}</p>
+      <p className={cn("mt-2 truncate type-figure text-[22px] lg:text-[26px]", accent && "text-primary")}>{value}</p>
       {hint ? <p className="mt-1 truncate type-footnote text-muted-foreground">{hint}</p> : null}
     </div>
   );

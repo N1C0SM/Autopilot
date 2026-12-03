@@ -32,7 +32,7 @@ export function PublicProgressScreen() {
         <div className="min-w-0">
           <p className="truncate text-[17px] font-semibold leading-tight">Sentadilla goblet</p>
           <p className="mt-1 type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">Mejor marca</p>
-          <p className="mt-1 whitespace-nowrap type-figure text-[34px] leading-none">20 kg × 10</p>
+          <p className="mt-1 whitespace-nowrap type-figure text-[27px] leading-none">20 kg × 10</p>
         </div>
       </div>
       <div className="mt-4 h-72"><ExerciseProgressChart exerciseName="Sentadilla goblet" history={previewHistory} metric="bestEstimated1RmKg" onMetricChange={() => undefined} compact /></div>
@@ -47,7 +47,7 @@ function ActiveWorkout({ done = 2 }: { done?: number }) {
   const exercise = previewExercises[0];
   return <div className="flex h-full min-h-0 flex-col px-4">
     <div aria-hidden="true" className="flex gap-1">
-      {[1, 2, 3].map((n) => <span key={n} className={cn("relative flex h-10 w-10 items-center justify-center font-figure text-[22px] font-extrabold", n === 1 ? "text-foreground" : "text-muted-foreground")}>{n}{n === 1 && <span className="absolute bottom-0 h-[2px] w-5 bg-primary" />}</span>)}
+      {[1, 2, 3].map((n) => <span key={n} className={cn("relative flex h-10 w-10 items-center justify-center font-figure text-[14px] font-bold", n === 1 ? "text-foreground" : "text-muted-foreground")}>{n}{n === 1 && <span className="absolute bottom-0 h-[2px] w-5 bg-primary" />}</span>)}
     </div>
     <img src={exercise.image} alt="" loading="lazy" decoding="async" className="mt-2 aspect-[16/10] w-full rounded-[14px] bg-card object-cover" />
     <h2 className="mt-4 text-[26px] font-bold leading-[1.1] tracking-[-0.022em]">{exercise.name}</h2>
@@ -58,10 +58,10 @@ function ActiveWorkout({ done = 2 }: { done?: number }) {
     {[0, 1, 2].map((i) => (
       <div key={i} className={cn("relative grid grid-cols-[28px_44px_minmax(0,1fr)_minmax(0,1fr)_34px] items-center gap-2 border-b border-border px-1 py-1.5", i < done && "bg-primary/[0.07]")}>
         {i === done && <span aria-hidden="true" className="absolute inset-y-1.5 left-0 w-[2px] bg-primary" />}
-        <span className={cn("text-center font-figure text-[18px] font-extrabold tabular-nums", i === done ? "text-primary" : "text-muted-foreground")}>{i + 1}</span>
+        <span className={cn("text-center font-figure text-[11px] font-bold tabular-nums", i === done ? "text-primary" : "text-muted-foreground")}>{i + 1}</span>
         <span className="type-caption2 tabular-nums text-muted-foreground">18×10</span>
-        <span className={cn("rounded-[8px] py-2 text-center font-figure text-[20px] font-extrabold tabular-nums", i < done ? "bg-transparent" : "bg-secondary")}>20</span>
-        <span className={cn("rounded-[8px] py-2 text-center font-figure text-[20px] font-extrabold tabular-nums", i < done ? "bg-transparent" : "bg-secondary")}>{exercise.reps}</span>
+        <span className={cn("rounded-[8px] py-2 text-center font-figure text-[13px] font-bold tabular-nums", i < done ? "bg-transparent" : "bg-secondary")}>20</span>
+        <span className={cn("rounded-[8px] py-2 text-center font-figure text-[13px] font-bold tabular-nums", i < done ? "bg-transparent" : "bg-secondary")}>{exercise.reps}</span>
         <span className={cn("mx-auto flex h-7 w-7 items-center justify-center rounded-[7px] transition-colors duration-200", i < done ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground")}><Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" /></span>
       </div>
     ))}
@@ -69,7 +69,7 @@ function ActiveWorkout({ done = 2 }: { done?: number }) {
     <p className="mt-2 type-subhead font-semibold text-primary">+ Añadir serie</p>
     <div aria-hidden="true" className="-mx-4 mt-auto flex items-center gap-3 border-t border-border px-4 pb-6 pt-3">
       <Pause className="h-5 w-5 fill-current" />
-      <span className="flex-1"><span className="block font-figure text-[28px] font-extrabold leading-none tabular-nums">12:48</span><span className="type-footnote tabular-nums text-muted-foreground">{`${done} de ${DEMO_SESSION.series} series`}</span></span>
+      <span className="flex-1"><span className="block font-figure text-[22px] font-bold leading-none tabular-nums">12:48</span><span className="type-footnote tabular-nums text-muted-foreground">{`${done} de ${DEMO_SESSION.series} series`}</span></span>
       <span className="btn-gold flex h-11 items-center rounded-[10px] bg-primary px-5 type-subhead font-semibold text-primary-foreground">Finalizar</span>
     </div>
   </div>;
@@ -141,7 +141,7 @@ export function PublicLiveWorkoutScreen() {
   return (
     <section aria-label="Registro de press inclinado en directo" className="flex h-full flex-col px-4 pt-3">
       <div aria-hidden="true" className="flex gap-1">
-        {[1, 2, 3, 4].map((n) => <span key={n} className={cn("relative flex h-10 w-10 items-center justify-center font-figure text-[22px] font-extrabold", n === 1 ? "text-foreground" : "text-muted-foreground")}>{n}{n === 1 && <span className="absolute bottom-0 h-[2px] w-5 bg-primary" />}</span>)}
+        {[1, 2, 3, 4].map((n) => <span key={n} className={cn("relative flex h-10 w-10 items-center justify-center font-figure text-[14px] font-bold", n === 1 ? "text-foreground" : "text-muted-foreground")}>{n}{n === 1 && <span className="absolute bottom-0 h-[2px] w-5 bg-primary" />}</span>)}
       </div>
       <header className="mt-3">
         <h2 className="text-[26px] font-bold leading-[1.1] tracking-[-0.022em]">Press inclinado con mancuernas</h2>
@@ -155,9 +155,9 @@ export function PublicLiveWorkoutScreen() {
         {rows.map((row) => (
           <li key={row.number} className={cn("relative grid grid-cols-[36px_1fr_1fr_36px] items-center gap-2 border-b border-border px-1 py-2", row.status === "done" && "bg-primary/[0.07]")}>
             {row.status === "active" && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-[2px] bg-primary" />}
-            <span className={cn("text-center font-figure text-[20px] font-extrabold tabular-nums", row.status === "active" ? "text-primary" : "text-muted-foreground")}>{row.number}</span>
-            <span className={cn("rounded-[8px] py-2 text-center font-figure text-[22px] font-extrabold tabular-nums", row.status === "done" ? "bg-transparent" : "bg-secondary")}>{row.weight}</span>
-            <span className={cn("rounded-[8px] py-2 text-center font-figure text-[22px] font-extrabold tabular-nums", row.status === "done" ? "bg-transparent" : "bg-secondary")}>{row.reps}</span>
+            <span className={cn("text-center font-figure text-[13px] font-bold tabular-nums", row.status === "active" ? "text-primary" : "text-muted-foreground")}>{row.number}</span>
+            <span className={cn("rounded-[8px] py-2 text-center font-figure text-[14px] font-bold tabular-nums", row.status === "done" ? "bg-transparent" : "bg-secondary")}>{row.weight}</span>
+            <span className={cn("rounded-[8px] py-2 text-center font-figure text-[14px] font-bold tabular-nums", row.status === "done" ? "bg-transparent" : "bg-secondary")}>{row.reps}</span>
             <span className={cn("mx-auto flex h-7 w-7 items-center justify-center rounded-[7px]", row.status === "done" ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground")}>
               <Check aria-label={row.status === "done" ? "Serie completada" : undefined} className="h-4 w-4" strokeWidth={3} />
             </span>
@@ -168,7 +168,7 @@ export function PublicLiveWorkoutScreen() {
       <div aria-hidden="true" className="-mx-4 mt-auto flex items-center gap-3 border-t border-border px-4 pb-6 pt-3">
         <Pause className="h-5 w-5 fill-current" />
         <span className="min-w-0 flex-1">
-          <span className="block font-figure text-[32px] font-extrabold leading-none text-primary tabular-nums">1:45</span>
+          <span className="block font-figure text-[26px] font-bold leading-none text-primary tabular-nums">1:45</span>
           <span className="mt-2 block h-[2px] bg-border"><span className="block h-full w-[70%] bg-primary" /></span>
         </span>
         <span className="type-subhead font-semibold">Saltar</span>
@@ -193,7 +193,7 @@ export function PublicRestProgressionScreen() {
     <section aria-label="Descanso y sugerencia de progresión" className="grid gap-8 sm:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
       <div className="surface-card p-5">
         <div role="img" aria-label="Descanso de ejemplo: 1 minuto y 45 segundos" className="flex items-baseline gap-2">
-          <span className="font-figure text-[56px] font-extrabold leading-none tabular-nums text-primary">01:45</span>
+          <span className="font-figure text-[45px] font-bold leading-none tabular-nums text-primary">01:45</span>
           <span className="type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">Descanso</span>
         </div>
         <div aria-hidden="true" className="mt-3 h-[2px] bg-border"><div className="h-full w-[72%] bg-primary" /></div>
@@ -206,7 +206,7 @@ export function PublicRestProgressionScreen() {
         <h3 className="mt-1 type-poster text-[21px]">Press inclinado con mancuernas</h3>
         <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-3">
           <span className="type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">Último registro</span>
-          <span className="font-figure text-[22px] font-extrabold tabular-nums">36 kg × 8</span>
+          <span className="font-figure text-[18px] font-bold tabular-nums">36 kg × 8</span>
         </div>
         <div role="group" aria-label="Opciones de progresión" className="mt-3 flex gap-6 border-b border-border">
           {([
@@ -228,7 +228,7 @@ export function PublicRestProgressionScreen() {
           <span aria-hidden="true" className="w-[2px] shrink-0 bg-primary" />
           <div>
             <p className="type-caption1 font-semibold uppercase tracking-[0.16em] text-primary">Próxima sesión</p>
-            <p className="mt-1 font-figure text-[32px] font-extrabold uppercase leading-none tabular-nums">{target.value}</p>
+            <p className="mt-1 font-figure text-[26px] font-bold leading-none tabular-nums">{target.value}</p>
             <p className="mt-1 type-footnote text-muted-foreground">{target.detail}</p>
           </div>
         </div>
