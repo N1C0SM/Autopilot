@@ -11,8 +11,16 @@ import { SCAN_LOADING_MESSAGES, SCAN_MESSAGE_MS, SCAN_WAIT_NOTE, scanSteps, type
  * latiendo y los mensajes que rotan. Sin porcentajes inventados. La comparten el scan público y
  * Progreso → Scan; la app la calca en `ScanAnalyzingView` (ScanView.swift).
  */
-export default function ScanAnalyzing({ photo, stage, saves = false, navTitle }: {
+const COMPARE_MESSAGES = [
+  "Leyendo tu físico…", "Leyendo el físico objetivo…", "Comparando proporciones…",
+  "Comparando cada grupo muscular…", "Calculando lo que os separa…", "Preparando tu plan para llegar…",
+];
+
+export default function ScanAnalyzing({ photo, stage, saves = false, navTitle, objectivePhoto, objectiveName }: {
   photo?: string | null;
+  /** Comparando: la espera enseña las dos fotos y lo dice («Comparando con David Laid»). */
+  objectivePhoto?: string | null;
+  objectiveName?: string | null;
   stage: ScanStage;
   /** El scan con cuenta guarda en el historial antes del resultado (un paso más). */
   saves?: boolean;
@@ -30,9 +38,16 @@ export default function ScanAnalyzing({ photo, stage, saves = false, navTitle }:
 
   return (
     <div className="flex w-full flex-col gap-[18px]">
-      {photo && (
+      {(photo || objectivePhoto) && (
         <div className="relative h-[320px] overflow-hidden rounded-sheet bg-card" aria-hidden="true">
-          <img src={photo} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+          {objectivePhoto ? (
+            <div className="absolute inset-0 grid grid-cols-2 gap-0.5">
+              {photo ? <img src={photo} alt="" decoding="async" className="h-full w-full object-cover" /> : <span />}
+              <img src={objectivePhoto} alt="" decoding="async" className="h-full w-full object-cover" />
+            </div>
+          ) : (
+            <img src={photo!} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+          )}
           <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/60 to-transparent" />
           {!reduceMotion && stage !== "done" && (
             <motion.div
@@ -49,7 +64,7 @@ export default function ScanAnalyzing({ photo, stage, saves = false, navTitle }:
       )}
 
       <header className="flex flex-col gap-1">
-        <h2 data-nav-title={navTitle || undefined} className="type-title1">Analizando tu físico</h2>
+        <h2 data-nav-title={navTitle || undefined} className="type-title1">{objectivePhoto ? `Comparando con ${objectiveName || "tu objetivo"}` : "Analizando tu físico"}</h2>
         <p className="type-subhead text-muted-foreground">{SCAN_WAIT_NOTE}</p>
       </header>
 
@@ -72,7 +87,7 @@ export default function ScanAnalyzing({ photo, stage, saves = false, navTitle }:
               )}
             </span>
             <span className="min-w-0 flex-1">
-              <span className={cn("block type-headline", step.state === "pending" && "text-muted-foreground")}>{step.label}</span>
+              <span className={cn("block type-headline", step.state === "pending" && "text-muted-foreground")}>{objectivePhoto && i === 1 ? "Comparativa con IA" : step.label}</span>
               {step.state === "active" && i === 1 && (
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.span
@@ -84,7 +99,7 @@ export default function ScanAnalyzing({ photo, stage, saves = false, navTitle }:
                     transition={{ duration: 0.2 }}
                     className="mt-0.5 block type-footnote text-muted-foreground"
                   >
-                    {SCAN_LOADING_MESSAGES[msg]}
+                    {(objectivePhoto ? COMPARE_MESSAGES : SCAN_LOADING_MESSAGES)[msg % COMPARE_MESSAGES.length]}
                   </motion.span>
                 </AnimatePresence>
               )}

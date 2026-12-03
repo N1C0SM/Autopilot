@@ -64,7 +64,9 @@ struct ScanView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else if let stage {
-                ScanAnalyzingView(photo: front ?? back, stage: stage, saves: true)
+                ScanAnalyzingView(photo: front ?? back, stage: stage, saves: true,
+                                  objectiveImage: objectiveImage, objectiveURL: objectiveImage == nil ? objectiveURL : nil,
+                                  objectiveName: objectiveImage != nil && presetId == nil ? "tu objetivo" : presets.first { $0.id == presetId }?.name)
                     .transition(.opacity)
             } else {
                 header
@@ -513,16 +515,31 @@ struct ScanView: View {
             // al volver a codificar solo los campos que pintaba la app).
             let body = Body(currentImage: frontURL, backImage: backURL, objectiveImage: objective,
                             height_cm: bio.height, weight_kg: bio.weight, age: bio.age, gender: bio.gender)
+            // Cada intento tiene un tope de 75 s: la espera nunca se queda colgada.
             let call = { () async throws -> Data in
-                try await Backend.client.functions.invoke("analyze-physique", options: FunctionInvokeOptions(body: body)) { data, _ in data }
+                try await withThrowingTaskGroup(of: Data.self) { group in
+                    group.addTask {
+                        try await Backend.client.functions.invoke("analyze-physique", options: FunctionInvokeOptions(body: body)) { data, _ in data }
+                    }
+                    group.addTask { try await Task.sleep(for: .seconds(75)); throw CancellationError() }
+                    let first = try await group.next()!
+                    group.cancelAll()
+                    return first
+                }
             }
+            let started = Date()
             // El Scan nunca se queda en un error: si el servidor falla, se reintenta una vez y, si
             // sigue fallando, sale la estimación con tus datos (la misma que da el servidor sin IA).
             // Solo para la falta de conexión, que el usuario sí puede resolver.
             let raw: Data
             do { raw = try await call() } catch where !ScanFallback.isHardStop(error) {
-                try? await Task.sleep(for: .seconds(2))
-                do { raw = try await call() } catch where !ScanFallback.isHardStop(error) {
+                // Un fallo rápido se reintenta; uno lento (ya se esperó mucho) va directo a la estimación.
+                if Date().timeIntervalSince(started) < 20 {
+                    try? await Task.sleep(for: .seconds(2))
+                    do { raw = try await call() } catch where !ScanFallback.isHardStop(error) {
+                        raw = ScanFallback.estimate(bio)
+                    }
+                } else {
                     raw = ScanFallback.estimate(bio)
                 }
             }
@@ -732,6 +749,15 @@ struct ScanAnalyzingView: View {
     let photo: PlatformImage?
     let stage: ScanLoading.Stage
     var saves = false
+    /// Comparando: la espera enseña las dos fotos y lo dice («Comparando con David Laid»).
+    var objectiveImage: PlatformImage? = nil
+    var objectiveURL: URL? = nil
+    var objectiveName: String? = nil
+    private var comparing: Bool { objectiveImage != nil || objectiveURL != nil }
+    private static let compareMessages = [
+        "Leyendo tu físico…", "Leyendo el físico objetivo…", "Comparando proporciones…",
+        "Comparando cada grupo muscular…", "Calculando lo que os separa…", "Preparando tu plan para llegar…",
+    ]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var message = 0
     @State private var sweep = false
@@ -742,7 +768,16 @@ struct ScanAnalyzingView: View {
             // sobre el fundido a negro.
             ZStack(alignment: .bottomLeading) {
                 Palette.card
-                if let photo {
+                if comparing {
+                    HStack(spacing: 2) {
+                        Color.clear.overlay { if let photo { Image(platformImage: photo).resizable().scaledToFill() } }.clipped()
+                        Color.clear.overlay {
+                            if let objectiveImage { Image(platformImage: objectiveImage).resizable().scaledToFill() }
+                            else if let objectiveURL { CachedAsyncImage(url: objectiveURL, maxSide: 600) { $0.resizable().scaledToFill() } placeholder: { Color.clear } }
+                        }.clipped()
+                    }
+                    .accessibilityHidden(true)
+                } else if let photo {
                     Color.clear.overlay { Image(platformImage: photo).resizable().scaledToFill() }
                         .accessibilityHidden(true)
                 }
@@ -751,7 +786,8 @@ struct ScanAnalyzingView: View {
                                        .init(color: Palette.background, location: 1)], startPoint: .top, endPoint: .bottom)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Scan").font(.apFootnote.weight(.bold)).tracking(1.8).textCase(.uppercase).foregroundStyle(Palette.gold)
-                    Text("ANALIZANDO TU FÍSICO").font(.figure(size: 36, relativeTo: .title))
+                    Text(comparing ? "COMPARANDO CON \((objectiveName ?? "tu objetivo").uppercased())" : "ANALIZANDO TU FÍSICO")
+                        .font(.figure(size: 36, relativeTo: .title)).lineLimit(2).minimumScaleFactor(0.7)
                         .accessibilityAddTraits(.isHeader)
                     Text(ScanLoading.waitNote).font(.apSubhead).foregroundStyle(Palette.muted)
                 }
@@ -768,10 +804,10 @@ struct ScanAnalyzingView: View {
                             .foregroundStyle(step.state == .pending ? Palette.muted.opacity(0.5) : Palette.gold)
                             .frame(width: 30, alignment: .leading)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(step.label).font(.apSubhead.weight(step.state == .active ? .semibold : .regular))
+                            Text(comparing && index == 1 ? "Comparativa con IA" : step.label).font(.apSubhead.weight(step.state == .active ? .semibold : .regular))
                                 .foregroundStyle(step.state == .pending ? Palette.muted : Palette.foreground)
                             if step.state == .active && index == 1 {
-                                Text(ScanLoading.messages[message]).font(.apFootnote).foregroundStyle(Palette.muted)
+                                Text((comparing ? Self.compareMessages : ScanLoading.messages)[message % ScanLoading.messages.count]).font(.apFootnote).foregroundStyle(Palette.muted)
                                     .id(message)
                                     .transition(.opacity)
                             }

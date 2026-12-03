@@ -549,19 +549,30 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
       };
       // El Scan nunca se queda en un error (como la app): un reintento y, si sigue fallando, la
       // estimación con tus datos. Solo para la falta de conexión.
+      // Cada intento tiene un tope de 75 s: la espera nunca se queda colgada.
       const call = async () => {
-        const { data: d, error: e } = await supabase.functions.invoke("analyze-physique", { body });
+        const res = await Promise.race([
+          supabase.functions.invoke("analyze-physique", { body }),
+          new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 75_000)),
+        ]);
+        const { data: d, error: e } = res;
         if (e) throw e;
         if (d?.error) throw new Error(d.error);
         return d;
       };
+      const started = Date.now();
       let data: unknown;
       try { data = await call(); } catch (e) {
         if (isScanHardStop(e)) throw e;
-        await new Promise((r) => setTimeout(r, 2000));
-        try { data = await call(); } catch (e2) {
-          if (isScanHardStop(e2)) throw e2;
+        // Un fallo lento (ya se esperó mucho) va directo a la estimación; uno rápido se reintenta.
+        if (Date.now() - started > 20_000) {
           data = estimateScanFromBiometrics(userBiometrics);
+        } else {
+          await new Promise((r) => setTimeout(r, 2000));
+          try { data = await call(); } catch (e2) {
+            if (isScanHardStop(e2)) throw e2;
+            data = estimateScanFromBiometrics(userBiometrics);
+          }
         }
       }
       // Todos los pasos marcados: el último check se ve un instante antes del resultado (como la app).
@@ -1309,7 +1320,9 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
               transition={{ duration: 0.2 }}
               className="w-full"
             >
-              <ScanAnalyzing photo={currentImg ?? backImg} stage={scanStage} navTitle={!inline} />
+              <ScanAnalyzing photo={currentImg ?? backImg} stage={scanStage} navTitle={!inline}
+                objectivePhoto={objectiveImg}
+                objectiveName={objectiveImg ? (goalPresets.find((p) => p.id === selectedPresetId)?.name ?? null) : null} />
             </motion.div>
           ) : !result && phase === "lead" ? (
             <motion.div
