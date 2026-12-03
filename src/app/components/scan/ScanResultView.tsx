@@ -49,8 +49,14 @@ export default function ScanResultView({ result, photo, objectivePhoto, objectiv
         <section aria-label="Comparativa" className="flex flex-col gap-3.5">
           <p className="type-kicker text-muted-foreground">Comparativa</p>
           <div className="grid grid-cols-2 gap-2.5">
-            <VersusTile label="Tú" caption="Ahora" src={photo ?? null} />
-            <VersusTile label={objectiveName || "Tu objetivo"} caption={similarity !== null ? `${similarity} % de similitud` : "Objetivo"} src={objectivePhoto} gold />
+            <div className="flex flex-col gap-2">
+              <VersusTile label="Tú" caption="Ahora" src={photo ?? null} />
+              <p className="type-footnote text-foreground/85">{(result.user_read || result.headline_diagnosis || result.summary || "").trim()}</p>
+            </div>
+            <div className="flex flex-col gap-2">
+              <VersusTile label={objectiveName || "Tu objetivo"} caption={similarity !== null ? `${similarity} % de similitud` : "Objetivo"} src={objectivePhoto} gold />
+              <p className="type-footnote text-foreground/85">{result.objective_metrics?.summary?.trim() || (result.basic ? "Su lectura completa es de Plus." : "Su lectura sale con el análisis por foto.")}</p>
+            </div>
           </div>
           <dl>
             {compareRows(result).map((row) => (

@@ -42,7 +42,11 @@ export type ScanResultData = {
     physique?: number | null; body_fat_pct?: number | null; shoulder_to_waist_ratio?: number | null;
     v_taper_score?: number | null; symmetry_score?: number | null;
     muscle_breakdown?: { group: string; score: number }[] | null;
+    /** Lo que se ve en el físico objetivo (1-2 frases). */
+    summary?: string | null;
   } | null;
+  /** Lo que se ve en tu físico (1-2 frases), para ponerlo bajo tu foto en la comparativa. */
+  user_read?: string | null;
 };
 
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);

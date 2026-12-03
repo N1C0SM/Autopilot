@@ -868,7 +868,11 @@ struct ScanResult: Codable {
     struct ObjectiveMetrics: Codable {
         var physique: Double?; var body_fat_pct: Double?; var shoulder_to_waist_ratio: Double?
         var v_taper_score: Double?; var symmetry_score: Double?; var muscle_breakdown: [MuscleScore]?
+        /// Lo que se ve en el físico objetivo (1-2 frases).
+        var summary: String?
     }
+    /// Lo que se ve en tu físico (1-2 frases), bajo tu foto en la comparativa.
+    var user_read: String?
     var inferred_intensity: Double?
 
     struct BodyComposition: Codable {
@@ -1135,13 +1139,21 @@ struct ScanResultView: View {
         return VStack(alignment: .leading, spacing: 14) {
             Text("Comparativa").sectionKicker()
             HStack(alignment: .top, spacing: 10) {
-                versusTile(label: "Tú", caption: "Ahora") {
-                    if let photo { Image(platformImage: photo).resizable().scaledToFill() } else { Palette.secondary }
+                VStack(alignment: .leading, spacing: 8) {
+                    versusTile(label: "Tú", caption: "Ahora") {
+                        if let photo { Image(platformImage: photo).resizable().scaledToFill() } else { Palette.secondary }
+                    }
+                    Text(myRead).font(.apFootnote).foregroundStyle(Palette.foreground.opacity(0.85))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                versusTile(label: name, caption: similarity.map { "\($0) % de similitud" } ?? "Objetivo", gold: true) {
-                    if let objectiveImage { Image(platformImage: objectiveImage).resizable().scaledToFill() }
-                    else if let objectiveURL { CachedAsyncImage(url: objectiveURL, maxSide: 600) { $0.resizable().scaledToFill() } placeholder: { Palette.secondary } }
-                    else { Palette.secondary }
+                VStack(alignment: .leading, spacing: 8) {
+                    versusTile(label: name, caption: similarity.map { "\($0) % de similitud" } ?? "Objetivo", gold: true) {
+                        if let objectiveImage { Image(platformImage: objectiveImage).resizable().scaledToFill() }
+                        else if let objectiveURL { CachedAsyncImage(url: objectiveURL, maxSide: 600) { $0.resizable().scaledToFill() } placeholder: { Palette.secondary } }
+                        else { Palette.secondary }
+                    }
+                    Text(theirRead).font(.apFootnote).foregroundStyle(Palette.foreground.opacity(0.85))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             VStack(spacing: 0) {
@@ -1173,6 +1185,16 @@ struct ScanResultView: View {
         }
         .padding(.vertical, 18)
         .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+    }
+
+    /// Lo que se lee de ti y de tu objetivo, bajo cada foto.
+    private var myRead: String {
+        [result.user_read, result.headline_diagnosis, result.summary]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty } ?? ""
+    }
+    private var theirRead: String {
+        if let s = result.objective_metrics?.summary?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty { return s }
+        return result.basic == true ? "Su lectura completa es de Plus." : "Su lectura sale con el análisis por foto."
     }
 
     private struct CompareRow { let label: String; let mine: String; let theirs: String }
