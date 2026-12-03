@@ -14,10 +14,12 @@ type ProviderId = "openai" | "anthropic" | "deepseek" | "lovable" | "gemini";
 
 export async function getAiConfig() {
   const svc = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const { data } = await svc.from("app_secrets").select("key, value").in("key", ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY", "GEMINI_API_KEY", "AI_PROVIDER", "AI_TEXT_ORDER", "AI_MEDIA_PROVIDER", "AI_VIDEO_ENABLED"]);
+  const { data } = await svc.from("app_secrets").select("key, value").in("key", ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_WORKSPACE_ID", "DEEPSEEK_API_KEY", "GEMINI_API_KEY", "AI_PROVIDER", "AI_TEXT_ORDER", "AI_MEDIA_PROVIDER", "AI_VIDEO_ENABLED"]);
   const get = (k: string): string => (data || []).find((r) => r.key === k)?.value?.trim() || "";
   const openaiKey = get("OPENAI_API_KEY") || Deno.env.get("OPENAI_API_KEY") || "";
   const anthropicKey = get("ANTHROPIC_API_KEY") || Deno.env.get("ANTHROPIC_API_KEY") || "";
+  // Claves de Anthropic sin espacio de trabajo: exigen la cabecera anthropic-workspace-id.
+  const anthropicWorkspace = get("ANTHROPIC_WORKSPACE_ID") || Deno.env.get("ANTHROPIC_WORKSPACE_ID") || "";
   const deepseekKey = get("DEEPSEEK_API_KEY") || Deno.env.get("DEEPSEEK_API_KEY") || "";
   // Gemini (clave gratuita de Google AI Studio): último recurso de texto y visión.
   const geminiKey = get("GEMINI_API_KEY") || Deno.env.get("GEMINI_API_KEY") || "";
@@ -66,7 +68,7 @@ export async function getAiConfig() {
   // Interruptor global de generación de VÍDEO (app_secrets.AI_VIDEO_ENABLED = "0" lo pausa).
   const videoEnabled = get("AI_VIDEO_ENABLED") !== "0";
 
-  return { mode, openaiKey, anthropicKey, deepseekKey, geminiKey, lovableKey, order, mediaOrder, mediaProvider, videoEnabled };
+  return { mode, openaiKey, anthropicKey, anthropicWorkspace, deepseekKey, geminiKey, lovableKey, order, mediaOrder, mediaProvider, videoEnabled };
 }
 
 function toOpenAiModel(model: string, path: string): string | null {
@@ -113,6 +115,7 @@ export async function aiFetch(url: string, init: RequestInit = {}): Promise<Resp
       headers.set("Authorization", `Bearer ${cfg.anthropicKey}`);
       headers.set("x-api-key", cfg.anthropicKey);
       headers.set("anthropic-version", "2023-06-01");
+      if (cfg.anthropicWorkspace) headers.set("anthropic-workspace-id", cfg.anthropicWorkspace);
       headers.delete("X-Lovable-AIG-SDK");
     } else if (p === "deepseek") {
       // DeepSeek es OpenAI-compatible, pero SOLO texto: nunca imágenes ni vídeos.

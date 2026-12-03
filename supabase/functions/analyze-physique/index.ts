@@ -443,7 +443,8 @@ Deno.serve(async (req) => {
     const visionProviders: VisionProvider[] = [];
     // Claude primero (prioritario); luego Lovable, OpenAI y Gemini (gratis).
     if (aiCfg.anthropicKey) {
-      visionProviders.push({ id: "anthropic", baseURL: "https://api.anthropic.com/v1", apiKey: aiCfg.anthropicKey, model: "claude-sonnet-4-5" });
+      visionProviders.push({ id: "anthropic", baseURL: "https://api.anthropic.com/v1", apiKey: aiCfg.anthropicKey, model: "claude-sonnet-4-5",
+        headers: aiCfg.anthropicWorkspace ? { "anthropic-workspace-id": aiCfg.anthropicWorkspace } : undefined });
     }
     if (aiCfg.lovableKey) {
       visionProviders.push({
