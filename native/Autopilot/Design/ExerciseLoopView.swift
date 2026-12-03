@@ -23,6 +23,13 @@ enum LoopRules {
     /// Lo que una miniatura espera en pantalla antes de arrancar: al hacer scroll rápido no se descarga nada.
     static let startDelayMs = 150
 
+    /// La imagen ya es una animación sin fondo (APNG/GIF): se mueve sola y el clip no se pone encima
+    /// (igual que en la web, `ExerciseMedia.tsx`).
+    static func clip(_ video: String?, image: String?) -> URL? {
+        if let image, let u = URL(string: image), AnimatedFrames.isAnimated(u) { return nil }
+        return url(video)
+    }
+
     /// La URL del bucle si es un clip propio reproducible en línea; `nil` si no (se queda la foto).
     static func url(_ string: String?) -> URL? {
         guard let value = string?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty,

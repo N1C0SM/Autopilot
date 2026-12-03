@@ -548,6 +548,7 @@ struct ExerciseThumb: View {
     private var photo: String? { fresh || name.isEmpty ? url : loops.images[name] ?? url }
     private var clip: URL? {
         guard moves, !name.isEmpty else { return nil }
+        if let p = photo, let u = URL(string: p), AnimatedFrames.isAnimated(u) { return nil }
         return fresh ? LoopRules.url(video) : loops.video(name, plan: video)
     }
 

@@ -1319,7 +1319,7 @@ struct FocusViewer: View {
     /// invade la foto vecina del carrusel.
     @ViewBuilder private func photoPage(_ item: GymExercise, current: Bool) -> some View {
         let photo = (loops.images[item.name] ?? item.image_url).flatMap(URL.init(string:))
-        let clip = loops.video(item.name, plan: item.video_url)
+        let clip = photo.map(AnimatedFrames.isAnimated) == true ? nil : loops.video(item.name, plan: item.video_url)
         Palette.card
             .overlay {
                 ExerciseLoopView(url: current ? clip : nil, hero: true) {

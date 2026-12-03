@@ -134,6 +134,71 @@ async function toWebp(bytes: Uint8Array): Promise<Uint8Array | null> {
   }
 }
 
+/**
+ * Quita el fondo liso conectado con los bordes (el carbón de las imágenes antiguas o cualquier
+ * color plano): relleno desde el borde con tolerancia al color medio del borde y un anillo de
+ * 1 px semitransparente para que el contorno no quede dentado. Devuelve cuántos píxeles borró.
+ * Mismo criterio que `clearWhiteBackground` de la web, pero para cualquier color de fondo.
+ */
+export function clearFlatBackground(px: Uint8Array | Uint8ClampedArray, w: number, h: number, tol = 30): number {
+  const n = w * h;
+  // Color del fondo: mediana de los píxeles del borde.
+  const border: number[][] = [];
+  for (let x = 0; x < w; x += 4) { border.push([...px.subarray(x * 4, x * 4 + 3)]); const b = ((h - 1) * w + x) * 4; border.push([...px.subarray(b, b + 3)]); }
+  for (let y = 0; y < h; y += 4) { const l = y * w * 4; border.push([...px.subarray(l, l + 3)]); const r = (y * w + w - 1) * 4; border.push([...px.subarray(r, r + 3)]); }
+  const med = [0, 1, 2].map((c) => border.map((p) => p[c]).sort((a, b) => a - b)[border.length >> 1]);
+  const dist = (i: number) => {
+    const p = i * 4;
+    return Math.max(Math.abs(px[p] - med[0]), Math.abs(px[p + 1] - med[1]), Math.abs(px[p + 2] - med[2]));
+  };
+  const seen = new Uint8Array(n);
+  const stack: number[] = [];
+  const push = (i: number) => { if (!seen[i] && (px[i * 4 + 3] === 0 || dist(i) <= tol)) { seen[i] = 1; stack.push(i); } };
+  for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+  for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
+  let cleared = 0;
+  while (stack.length) {
+    const i = stack.pop()!;
+    px[i * 4 + 3] = 0; cleared++;
+    const x = i % w, y = (i / w) | 0;
+    if (x > 0) push(i - 1);
+    if (x < w - 1) push(i + 1);
+    if (y > 0) push(i - w);
+    if (y < h - 1) push(i + w);
+  }
+  // Contorno: los píxeles que tocan el fondo se funden según lo cerca que estén de su color.
+  for (let i = 0; i < n; i++) {
+    if (seen[i]) continue;
+    const x = i % w, y = (i / w) | 0;
+    const edge = (x > 0 && seen[i - 1]) || (x < w - 1 && seen[i + 1]) || (y > 0 && seen[i - w]) || (y < h - 1 && seen[i + w]);
+    if (!edge) continue;
+    const a = Math.max(0.35, Math.min(1, (dist(i) - tol) / (tol * 2)));
+    px[i * 4 + 3] = Math.round(px[i * 4 + 3] * a);
+  }
+  return cleared;
+}
+
+/** ¿La imagen ya trae transparencia de verdad (más del 2 % de píxeles no opacos)? */
+function hasAlpha(px: Uint8Array | Uint8ClampedArray): boolean {
+  let clear = 0;
+  for (let i = 3; i < px.length; i += 16) if (px[i] < 250) clear++;
+  return clear > (px.length / 16) * 0.02;
+}
+
+/** PNG con fondo transparente (≤ 1280 px): si la IA no lo quitó, se quita aquí. */
+async function toTransparentPng(bytes: Uint8Array): Promise<Uint8Array | null> {
+  try {
+    const { Image } = await import("https://deno.land/x/imagescript@1.3.0/mod.ts");
+    const img = await Image.decode(bytes);
+    if (img.width > 1280) img.resize(1280, Image.RESIZE_AUTO);
+    if (!hasAlpha(img.bitmap)) clearFlatBackground(img.bitmap, img.width, img.height);
+    return await img.encode(1);
+  } catch (e) {
+    console.error(`transparent png failed: ${(e as Error).message}`);
+    return null;
+  }
+}
+
 /** Ruta del objeto dentro del bucket público site-assets a partir de su URL pública. */
 function siteAssetPath(url: unknown, prefix: string): string | null {
   if (typeof url !== "string" || !url) return null;
@@ -162,7 +227,7 @@ Deno.serve(async (req) => {
       action: rawAction,
       exclude: rawExclude,
     } = await req.json().catch(() => ({}));
-    if (rawAction !== "create" && rawAction !== "check" && rawAction !== "image" && rawAction !== "batch" && rawAction !== "webp") {
+    if (rawAction !== "create" && rawAction !== "check" && rawAction !== "image" && rawAction !== "batch" && rawAction !== "webp" && rawAction !== "transparent") {
       return json({ error: "Acción no válida" }, 400);
     }
 
@@ -221,6 +286,24 @@ Deno.serve(async (req) => {
     }
     if (!exercise) return json({ error: "Ejercicio no encontrado" }, 404);
 
+    // Quita el fondo de la foto actual sin gastar IA: PNG transparente que se ve igual en claro y oscuro.
+    if (action === "transparent") {
+      const src = String(exercise.image_url || "");
+      if (!src || /\.(png|apng)(\?|$)/i.test(src)) return json({ skipped: true });
+      const dl = await fetch(src);
+      if (!dl.ok) return json({ error: "No se pudo descargar la imagen" }, 502);
+      const png = await toTransparentPng(new Uint8Array(await dl.arrayBuffer()));
+      if (!png) return json({ error: "No se pudo quitar el fondo" }, 500);
+      const path = `exercise-images/${exerciseId}-${Date.now()}.png`;
+      const { error: upErr } = await svc.storage.from("site-assets").upload(path, png, { contentType: "image/png", upsert: true, cacheControl: "31536000" });
+      if (upErr) return json({ error: "No se pudo guardar la imagen" }, 500);
+      const { data: pub } = svc.storage.from("site-assets").getPublicUrl(path);
+      await svc.from("exercises").update({ image_url: pub.publicUrl }).eq("id", exerciseId);
+      const old = siteAssetPath(src, "exercise-images/");
+      if (old) await svc.storage.from("site-assets").remove([old]);
+      return json({ ok: true, url: pub.publicUrl, bytes: png.length });
+    }
+
     // Convierte la foto actual (PNG) a WebP ultraligero sin gastar IA.
     if (action === "webp") {
       const src = String(exercise.image_url || "");
@@ -267,12 +350,15 @@ Deno.serve(async (req) => {
       // para que el recorte sea idéntico en toda la biblioteca.
       // Estilo anatómico propio (v3): atleta 3D en grises con el músculo trabajado resaltado,
       // en alta resolución, sobre fondo carbón liso para integrarse en la app sin recortes.
-      const prompt = `High-resolution 3D anatomical fitness illustration of the exercise "${name}" (${group}). One realistic male athlete rendered as a detailed muscular anatomy figure in light grey and white tones, with fine visible muscle fibers and soft shading. The primary working muscles (${group}) are highlighted in glowing golden yellow (#FACC15, Autopilot brand gold), never red, orange or pink; everything else stays neutral grey. Show the key contracted position with perfect biomechanical form, equipment rendered in matte dark grey. ${angle} Solid flat charcoal background (#0A0A0C), no floor texture, no shadows on the background, full body inside the central 16:9 band. Crisp clean edges, studio-quality medical illustration look. No text, no labels, no watermarks, no logos, no extra limbs.`;
+      // Estilo v5: sin fondo (PNG con alfa) para que se vea igual en modo claro y oscuro. Figura en
+      // grafito medio (se lee sobre blanco y sobre negro), músculo trabajado en el dorado de la marca
+      // con volumen y luz, no pintado plano.
+      const prompt = `High-resolution 3D anatomical fitness illustration of the exercise "${name}" (${group}), isolated cut-out on a fully transparent background. One realistic athletic male figure rendered as a detailed muscular anatomy model in mid graphite grey (#6E6E74) with soft studio lighting from the upper left, a subtle warm rim light and fine visible muscle fibers, so it reads equally well on white and on black. The primary working muscles (${group}) glow in Autopilot gold (#D6B45B to #C6A15B) with real volume, highlights and shadows, never flat paint, never red, orange or pink; everything else stays graphite grey. Show the key contracted position with perfect biomechanical form, equipment in matte charcoal (#2A2A2D) with clean edges. ${angle} No background, no floor, no cast shadow, no backdrop, nothing but the figure and its equipment, full body inside the central 16:9 band with generous margin. Crisp clean edges, premium medical illustration look. No text, no labels, no watermarks, no logos, no extra limbs.`;
       // aiFetch hereda la cadena de proveedores (OpenAI admin -> Claude -> gateway).
       const r = await aiFetch(`${GATEWAY}/v1/images/generations`, {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "X-Lovable-AIG-SDK": "fetch" },
-        body: JSON.stringify({ model: IMAGE_MODEL, prompt, n: 1, size: "1536x1024" }),
+        body: JSON.stringify({ model: IMAGE_MODEL, prompt, n: 1, size: "1536x1024", background: "transparent", output_format: "png" }),
       });
       if (!r.ok) {
         const body = await r.json().catch(() => null);
@@ -301,9 +387,10 @@ Deno.serve(async (req) => {
         return json({ error: "La IA no devolvió ninguna imagen" }, 502);
       }
       const previousImagePath = siteAssetPath(exercise.image_url, "exercise-images/");
-      const webp = await toWebp(bytes);
-      const path = `exercise-images/${exerciseId}-${Date.now()}.${webp ? "webp" : "png"}`;
-      const { error: upErr } = await svc.storage.from("site-assets").upload(path, webp ?? bytes, { contentType: webp ? "image/webp" : "image/png", upsert: true, cacheControl: "31536000" });
+      // PNG transparente (si el proveedor ignoró `background`, el fondo liso se quita aquí).
+      const png = await toTransparentPng(bytes);
+      const path = `exercise-images/${exerciseId}-${Date.now()}.png`;
+      const { error: upErr } = await svc.storage.from("site-assets").upload(path, png ?? bytes, { contentType: "image/png", upsert: true, cacheControl: "31536000" });
       if (upErr) {
         console.error(`storage upload failed: ${upErr.message}`);
         await svc.from("exercises").update({ media_error: "No se pudo guardar la imagen" }).eq("id", exerciseId);

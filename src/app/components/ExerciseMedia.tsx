@@ -5,6 +5,7 @@ import { cn } from "@/shared/lib/utils";
 import { BrandMark } from "@/shared/components/ui/brand-mark";
 import { fastImage, HERO_SIDE, THUMB_SIDE } from "@/shared/lib/fastImage";
 import { loopUrl } from "@/shared/lib/exerciseLoop";
+import { isAnimatedImage } from "@/shared/lib/exerciseDrive";
 import { MuscleMap } from "@/app/components/MuscleMap";
 import ExerciseLoop, { useLoopsAllowed } from "@/app/components/ExerciseLoop";
 
@@ -65,7 +66,8 @@ export const ExerciseThumb = memo(function ExerciseThumb({
   return (
     <div className={cn("relative shrink-0 overflow-hidden rounded-[12px]", box, className)}>
       {/* Base siempre visible: MuscleMap o fondo neutro. Nunca un hueco. */}
-      <span className={cn("absolute inset-0 flex items-center justify-center", completed && "opacity-60")}>
+      {/* Con la foto ya cargada se oculta: las fotos sin fondo dejarían ver la silueta detrás. */}
+      <span className={cn("absolute inset-0 flex items-center justify-center", completed && "opacity-60", photo && loaded && "opacity-0")}>
         <MuscleMap primary={musclesOf(muscleGroup)} size={SILHOUETTE[aspect === "video" ? "video" : size]} dots={false} />
       </span>
 
@@ -86,7 +88,8 @@ export const ExerciseThumb = memo(function ExerciseThumb({
         />
       )}
 
-      <ExerciseLoop src={video} poster={photo} paused={completed} />
+      {/* La animación sin fondo (APNG) ya se mueve: no se pone el clip encima. */}
+      <ExerciseLoop src={isAnimatedImage(image) ? null : video} poster={photo} paused={completed} />
 
       {completed && (
         <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center bg-black/50">
@@ -114,8 +117,8 @@ const ExerciseMedia = ({ video, image, name, muscleGroup, className = "" }: Prop
   const [loaded, setLoaded] = useState(false);
   const [manual, setManual] = useState(false);
 
-  const clip = loopUrl(video);
-  if (video && !clip && !isDirectFile(video) && toEmbedUrl(video)) return <VideoEmbed url={video} className={className} />;
+  const clip = isAnimatedImage(image) ? null : loopUrl(video);
+  if (video && !clip && !isAnimatedImage(image) && !isDirectFile(video) && toEmbedUrl(video)) return <VideoEmbed url={video} className={className} />;
 
   const usable = image && broken !== image ? image : null;
   const still = usable ? fastImage(usable, HERO_SIDE) : null;
@@ -123,7 +126,7 @@ const ExerciseMedia = ({ video, image, name, muscleGroup, className = "" }: Prop
   return (
     <div className={cn("relative aspect-video w-full overflow-hidden rounded-media", className)}>
       {/* Base siempre visible: MuscleMap centrado. Nunca fondo vacío. */}
-      <div className="absolute inset-0 flex items-center justify-center py-3">
+      <div className={cn("absolute inset-0 flex items-center justify-center py-3", still && loaded && "opacity-0")}>
         <MuscleMap primary={musclesOf(muscleGroup)} size={84} />
       </div>
 

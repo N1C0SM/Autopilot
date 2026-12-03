@@ -852,6 +852,70 @@ const ExerciseLibrary = () => {
   };
 
   /** Cola en serie que nunca se detiene por un error: lo registra y sigue. */
+  /** Fotos que aún tienen fondo (todo lo que no es PNG/APNG). */
+  const opaqueImages = useMemo(
+    () => exercises.filter((e) => e.image_url && !/\.(png|apng)(\?|$)/i.test(e.image_url)),
+    [exercises],
+  );
+
+  /** «Quitar fondos»: una a una por la edge function (acción `transparent`), sin créditos de IA. */
+  const removeBackgrounds = async () => {
+    const queue = opaqueImages;
+    cancelRef.current = false;
+    let errors = 0;
+    for (let index = 0; index < queue.length; index++) {
+      if (cancelRef.current) break;
+      const exercise = queue[index];
+      setMediaBatch({ current: index + 1, total: queue.length, exercise: exercise.name, task: "quitando el fondo", errors });
+      const { data, error } = await supabase.functions.invoke("exercise-video", { body: { exercise_id: exercise.id, action: "transparent" } });
+      if (error || data?.error) { errors++; continue; }
+      if (data?.url) setExercises((list) => list.map((item) => (item.id === exercise.id ? { ...item, image_url: data.url } : item)));
+    }
+    setMediaBatch(null);
+    if (errors) toast.error(`Fondos quitados con ${errors} errores. Puedes repetirlo: solo procesa las que faltan.`);
+    else toast.success("Fondos quitados");
+  };
+
+  /** Ejercicios con clip propio (mp4) y sin animación sin fondo todavía. */
+  const unanimated = useMemo(
+    () => exercises.filter((e) => e.video_url && /\.(mp4|mov|m4v)(\?|$)/i.test(e.video_url) && !/\.apng(\?|$)/i.test(e.image_url ?? "")),
+    [exercises],
+  );
+
+  /**
+   * «Animar sin fondo»: en este navegador, cada clip se convierte en APNG transparente
+   * (`videoToTransparentApng`) y pasa a ser la imagen del ejercicio: web, iPhone y Mac ya la
+   * animan, en claro y en oscuro. El vídeo se conserva.
+   */
+  const animateFromVideos = async () => {
+    const queue = unanimated;
+    cancelRef.current = false;
+    let errors = 0;
+    const { videoToTransparentApng } = await import("@/shared/lib/removeBackground");
+    for (let index = 0; index < queue.length; index++) {
+      if (cancelRef.current) break;
+      const exercise = queue[index];
+      setMediaBatch({ current: index + 1, total: queue.length, exercise: exercise.name, task: "animando sin fondo", errors });
+      try {
+        const apng = await videoToTransparentApng(exercise.video_url!);
+        const path = `exercise-images/${exercise.id}-${Date.now()}.apng`;
+        const { error: upErr } = await supabase.storage.from("site-assets").upload(path, apng, { contentType: "image/apng", upsert: true, cacheControl: "31536000" });
+        if (upErr) throw upErr;
+        const url = supabase.storage.from("site-assets").getPublicUrl(path).data.publicUrl;
+        const { error: updErr } = await supabase.from("exercises").update({ image_url: url }).eq("id", exercise.id);
+        if (updErr) throw updErr;
+        const old = siteAssetPath(exercise.image_url, "exercise-images/");
+        if (old) void supabase.storage.from("site-assets").remove([old]);
+        setExercises((list) => list.map((item) => (item.id === exercise.id ? { ...item, image_url: url } : item)));
+      } catch {
+        errors++;
+      }
+    }
+    setMediaBatch(null);
+    if (errors) toast.error(`Animaciones listas con ${errors} errores. Puedes repetirlo: solo procesa las que faltan.`);
+    else toast.success("Animaciones sin fondo listas");
+  };
+
   const generatePendingMedia = async () => {
     const queue = pendingQueue;
     if (queue.length === 0) {
@@ -1143,6 +1207,32 @@ const ExerciseLibrary = () => {
               onClick={() => { void hapticTap(); setMediaBatchOpen(true); }}
             >
               Generar pendientes ({pendingQueue.length})
+            </Button>
+          )}
+          {/* Sin IA: quita el fondo liso de las fotos actuales (PNG transparente, igual en claro y oscuro). */}
+          {opaqueImages.length > 0 && (
+            <Button
+              type="button"
+              variant="plain"
+              size="sm"
+              className="h-11 px-3"
+              disabled={mediaBatch !== null}
+              onClick={() => { void hapticTap(); void removeBackgrounds(); }}
+            >
+              Quitar fondos ({opaqueImages.length})
+            </Button>
+          )}
+          {/* Sin IA: el clip de técnica pasa a animación sin fondo (APNG), la que se ve en toda la app. */}
+          {unanimated.length > 0 && (
+            <Button
+              type="button"
+              variant="plain"
+              size="sm"
+              className="h-11 px-3"
+              disabled={mediaBatch !== null}
+              onClick={() => { void hapticTap(); void animateFromVideos(); }}
+            >
+              Animar sin fondo ({unanimated.length})
             </Button>
           )}
         </div>

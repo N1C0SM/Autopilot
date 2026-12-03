@@ -66,6 +66,50 @@ export const clearWhiteBackground = (data: Uint8ClampedArray | Uint8Array, w: nu
   return cleared;
 };
 
+/**
+ * Quita el fondo liso conectado con los bordes (el carbón de las imágenes antiguas o cualquier
+ * color plano): relleno desde el borde con tolerancia al color medio del borde y un anillo de
+ * 1 px semitransparente para que el contorno no quede dentado. Devuelve cuántos píxeles borró.
+ * Copia de la edge function `exercise-video` (mismo criterio en servidor y en el admin).
+ */
+export function clearFlatBackground(px: Uint8Array | Uint8ClampedArray, w: number, h: number, tol = 30): number {
+  const n = w * h;
+  // Color del fondo: mediana de los píxeles del borde.
+  const border: number[][] = [];
+  for (let x = 0; x < w; x += 4) { border.push([...px.subarray(x * 4, x * 4 + 3)]); const b = ((h - 1) * w + x) * 4; border.push([...px.subarray(b, b + 3)]); }
+  for (let y = 0; y < h; y += 4) { const l = y * w * 4; border.push([...px.subarray(l, l + 3)]); const r = (y * w + w - 1) * 4; border.push([...px.subarray(r, r + 3)]); }
+  const med = [0, 1, 2].map((c) => border.map((p) => p[c]).sort((a, b) => a - b)[border.length >> 1]);
+  const dist = (i: number) => {
+    const p = i * 4;
+    return Math.max(Math.abs(px[p] - med[0]), Math.abs(px[p + 1] - med[1]), Math.abs(px[p + 2] - med[2]));
+  };
+  const seen = new Uint8Array(n);
+  const stack: number[] = [];
+  const push = (i: number) => { if (!seen[i] && (px[i * 4 + 3] === 0 || dist(i) <= tol)) { seen[i] = 1; stack.push(i); } };
+  for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+  for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
+  let cleared = 0;
+  while (stack.length) {
+    const i = stack.pop()!;
+    px[i * 4 + 3] = 0; cleared++;
+    const x = i % w, y = (i / w) | 0;
+    if (x > 0) push(i - 1);
+    if (x < w - 1) push(i + 1);
+    if (y > 0) push(i - w);
+    if (y < h - 1) push(i + w);
+  }
+  // Contorno: los píxeles que tocan el fondo se funden según lo cerca que estén de su color.
+  for (let i = 0; i < n; i++) {
+    if (seen[i]) continue;
+    const x = i % w, y = (i / w) | 0;
+    const edge = (x > 0 && seen[i - 1]) || (x < w - 1 && seen[i + 1]) || (y > 0 && seen[i - w]) || (y < h - 1 && seen[i + w]);
+    if (!edge) continue;
+    const a = Math.max(0.35, Math.min(1, (dist(i) - tol) / (tol * 2)));
+    px[i * 4 + 3] = Math.round(px[i * 4 + 3] * a);
+  }
+  return cleared;
+}
+
 /** Lado mínimo al que se amplían los GIF pequeños para que no se vean pixelados en pantallas retina. */
 export const TARGET_SIDE = 540;
 
@@ -184,4 +228,37 @@ export const removeWhiteBackground = async (file: File): Promise<File> => {
   }
   if (!file.type.startsWith("image/")) return file;
   return new File([await staticToPng(file)], `${base}.png`, { type: "image/png" });
+};
+
+/**
+ * Vídeo de técnica → animación APNG sin fondo (el admin la guarda como `loop` del ejercicio).
+ * Toma `fps` fotogramas por segundo del clip, les quita el fondo liso y los codifica con paleta
+ * de 256 colores para que pese poco. Solo en el navegador.
+ */
+export const videoToTransparentApng = async (url: string, { fps = 12, width = 480 } = {}): Promise<Blob> => {
+  const UPNG = await import("upng-js").then((m) => m.default ?? m);
+  const video = document.createElement("video");
+  video.crossOrigin = "anonymous";
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = "auto";
+  video.src = url;
+  await new Promise<void>((ok, ko) => { video.onloadeddata = () => ok(); video.onerror = () => ko(new Error("No se pudo cargar el vídeo")); });
+  const w = Math.min(width, video.videoWidth), h = Math.round((video.videoHeight / video.videoWidth) * w);
+  const canvas = document.createElement("canvas");
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+  const total = Math.max(2, Math.floor(video.duration * fps));
+  const frames: ArrayBuffer[] = [];
+  for (let i = 0; i < total; i++) {
+    video.currentTime = Math.min(video.duration - 0.001, i / fps);
+    await new Promise<void>((ok) => { video.onseeked = () => ok(); });
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(video, 0, 0, w, h);
+    const img = ctx.getImageData(0, 0, w, h);
+    clearFlatBackground(img.data, w, h, 34);
+    frames.push(img.data.buffer.slice(0));
+  }
+  const delays = frames.map(() => Math.round(1000 / fps));
+  return new Blob([UPNG.encode(frames, w, h, 256, delays)], { type: "image/apng" });
 };

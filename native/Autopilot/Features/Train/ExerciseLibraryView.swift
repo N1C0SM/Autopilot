@@ -670,7 +670,7 @@ private struct ExerciseThumbView: View {
     /// `false` (por defecto) deja la miniatura quieta: son listas/tarjetas, no el foco de la pantalla.
     var moves: Bool = false
     var body: some View {
-        ExerciseLoopView(url: LoopRules.url(video), paused: !moves) {
+        ExerciseLoopView(url: LoopRules.clip(video, image: url), paused: !moves) {
             // Igual que `ExerciseThumb` en la web: la foto del ejercicio (192 px, la misma petición en
             // toda la app) y, sin foto, la silueta con su músculo. Mientras carga, el fondo.
             if let url, let u = URL(string: url) {
@@ -912,7 +912,7 @@ struct ExerciseHeroMedia: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Radius.hero, style: .continuous)
-        let videoURL = LoopRules.url(video)
+        let videoURL = LoopRules.clip(video, image: image)
         let moving = videoURL != nil && policy.allows(reduceMotion: reduceMotion)
         ZStack(alignment: .bottomLeading) {
             Palette.card
