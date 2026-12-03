@@ -20,7 +20,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           description: "group-[.toast]:text-muted-foreground group-[.toast]:text-[13px]",
           success: "group-[.toast]:[&_[data-icon]]:text-success",
           error: "group-[.toast]:[&_[data-icon]]:text-destructive",
-          actionButton: "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground group-[.toast]:rounded-[8px]",
+          actionButton: "!bg-transparent !text-primary !text-[15px] !font-semibold !px-2",
           cancelButton: "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground group-[.toast]:rounded-[8px]",
         },
       }}

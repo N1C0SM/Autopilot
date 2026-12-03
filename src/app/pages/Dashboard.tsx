@@ -28,6 +28,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
 import NotificationsBell from "@/app/components/NotificationsBell";
 import { toast } from "sonner";
+import ResumeWorkoutBar from "@/app/components/dashboard/ResumeWorkoutBar";
 import type { DayPlan } from "@/shared/types/training";
 import HomeOverview from "@/app/components/dashboard/HomeOverview";
 import HomeQuickMenu from "@/app/components/dashboard/HomeQuickMenu";
@@ -786,6 +787,20 @@ const Dashboard = () => {
     />
   );
 
+  /** Reabre el entreno a medias guardado en el borrador local (barra flotante y tarjeta de Hoy). */
+  const resumeFromDraft = () => {
+    if (!user) return;
+    const draft = readActiveWorkout(user.id);
+    if (!draft) return;
+    setFreePlans([draft.plan]);
+    setTrainingDay(draft.plan.day);
+    setResumeWorkout(true);
+    setAutoStartWorkout(false);
+    setTrainingView("tracker");
+    setWorkoutMode(true);
+    setSection("training");
+  };
+
   const renderContent = (section: MobileTab) => (
     <>
       {!coaching && !hasPlan && section === "training" && (
@@ -882,18 +897,7 @@ const Dashboard = () => {
               void fetchData();
               return true;
             }}
-            onResumeWorkout={() => {
-              if (!user) return;
-              const draft = readActiveWorkout(user.id);
-              if (!draft) return;
-              setFreePlans([draft.plan]);
-              setTrainingDay(draft.plan.day);
-              setResumeWorkout(true);
-              setAutoStartWorkout(false);
-              setTrainingView("tracker");
-              setWorkoutMode(true);
-              setSection("training");
-            }}
+            onResumeWorkout={resumeFromDraft}
             profileName={profileName}
             macros={(nutrition ? macros : null) ?? macroEstimate}
             completedThisWeek={completedThisWeek}
@@ -1190,6 +1194,7 @@ const Dashboard = () => {
   const pageContent = (
     <>
       {sharedSheets}
+      {user && !workoutMode && section !== "settings" && <ResumeWorkoutBar userId={user.id} onResume={resumeFromDraft} />}
       {visited.map((s) => (
         <div
           key={s}

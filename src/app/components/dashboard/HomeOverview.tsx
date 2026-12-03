@@ -12,9 +12,9 @@ import { hapticSelection, hapticTap } from "@/shared/lib/native";
 import { nutritionMacroError } from "@/shared/lib/nutritionValidation";
 import { groupedInt } from "@/shared/lib/workoutSummaryFormat";
 import { cn } from "@/shared/lib/utils";
-import { readActiveWorkout, clearActiveWorkout, clearPendingOfflineSeries, isActiveWorkoutToday, formatDraftDate, ACTIVE_WORKOUT_EVENT, type ActiveWorkout } from "@/shared/lib/activeWorkout";
+import { readActiveWorkout, isActiveWorkoutToday, ACTIVE_WORKOUT_EVENT, type ActiveWorkout } from "@/shared/lib/activeWorkout";
+import { discardActiveWorkoutWithUndo } from "@/shared/lib/discardWorkout";
 import { toast } from "sonner";
-import { useConfirm } from "@/app/components/admin/content/useConfirm";
 import { useSessionCover } from "@/shared/hooks/useSessionCover";
 import { useExerciseMetadata } from "@/shared/hooks/useExerciseMetadata";
 import athletePhoto from "@/shared/assets/landing/hero-athlete.jpg";
@@ -162,33 +162,11 @@ const HomeOverview = ({
     };
   }, [userId]);
   const activeWorkoutIsToday = isActiveWorkoutToday(activeWorkout);
-  const activeWorkoutDate = activeWorkout ? formatDraftDate(activeWorkout.date) : "";
 
-  const { ask: confirmDiscard, dialog: discardDialog } = useConfirm();
-  const discardActiveWorkout = async () => {
-    if (!userId || !activeWorkout) return;
-    const ok = await confirmDiscard({
-      title: "¿Descartar la sesión?",
-      description: "Se borrarán las series de ese día y no contará como hecha.",
-      confirmLabel: "Descartar",
-    });
-    if (!ok) return;
-    try {
-      const { error } = await supabase
-        .from("workout_logs")
-        .delete()
-        .eq("user_id", userId)
-        .eq("day_label", activeWorkout.plan.day)
-        .eq("logged_at", activeWorkout.date);
-      if (error) throw error;
-      clearPendingOfflineSeries(userId);
-      clearActiveWorkout(userId);
-      setActiveWorkout(null);
-      setPreview((current) => ({ ...current, open: false }));
-      toast.success("Sesión descartada");
-    } catch {
-      toast.error("No se pudo descartar la sesión. Comprueba la conexión.");
-    }
+  // Descartar es al momento y con «Deshacer» (como en el iPhone), no una pregunta antes.
+  const discardActiveWorkout = () => {
+    if (!activeWorkout) return;
+    discardActiveWorkoutWithUndo(activeWorkout, () => setPreview((current) => ({ ...current, open: false })));
   };
 
   const [completedMeals, setCompletedMeals] = useState<Set<string>>(new Set());
@@ -390,9 +368,9 @@ const HomeOverview = ({
         <p className="sr-only">{headline}</p>
       </header>
 
-      {/* La semana en píldoras: cada día se toca y cambia la tarjeta; el elegido en dorado, hoy con
-          un aro discreto y un punto en los días entrenados */}
-      <ol aria-label="Esta semana" className="grid grid-cols-7 border-y border-border lg:col-span-2">
+      {/* La semana (rediseño 12-2026, que acompañe al logo): el día elegido es una tesela dorada
+          redondeada como el icono de la app; hoy con la letra en dorado y un punto si entrenaste. Sin filos. */}
+      <ol aria-label="Esta semana" className="grid grid-cols-7 gap-1 lg:col-span-2">
         {week.map((day) => {
           const done = trained.has(day.key);
           const isSelected = day.key === selected.key;
@@ -404,16 +382,14 @@ const HomeOverview = ({
                 aria-pressed={isSelected}
                 aria-current={day.isToday ? "date" : undefined}
                 aria-label={`${day.name} ${day.day}${day.isToday ? ", hoy" : ""}${done ? ", entrenaste" : ""}`}
-                // Como la semana de la app nativa: letra, cifra condensada, punto si entrenaste y la raya dorada del elegido.
                 className={cn(
-                  "relative flex h-[72px] w-full min-w-11 flex-col items-center justify-center gap-1 transition-opacity duration-200 ease-out active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  isSelected ? "text-foreground" : "text-muted-foreground",
+                  "relative flex h-16 w-full min-w-11 flex-col items-center justify-center gap-[3px] rounded-[16px] transition-[transform,background-color] duration-200 ease-out active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  isSelected ? "btn-gold bg-primary text-primary-foreground" : "text-foreground",
                 )}
               >
-                <span aria-hidden="true" className="type-caption2 font-semibold tracking-[0.1em]">{day.letter}</span>
-                <span aria-hidden="true" className={cn("type-figure text-[17px] leading-none", isSelected || day.isToday ? "text-foreground" : "text-muted-foreground")}>{day.day}</span>
-                <span aria-hidden="true" className={cn("h-1 w-1 rounded-full", done ? "bg-primary" : "bg-transparent")} />
-                <span aria-hidden="true" className={cn("absolute bottom-0 h-[2px] w-6", isSelected ? "bg-primary" : "bg-transparent")} />
+                <span aria-hidden="true" className={cn("type-caption2 font-semibold", isSelected ? "text-primary-foreground/75" : day.isToday ? "text-primary" : "text-muted-foreground")}>{day.letter}</span>
+                <span aria-hidden="true" className="type-figure text-[18px] leading-none">{day.day}</span>
+                <span aria-hidden="true" className={cn("h-1 w-1 rounded-full", done ? (isSelected ? "bg-primary-foreground" : "bg-primary") : "bg-transparent")} />
               </button>
             </li>
           );
@@ -458,7 +434,7 @@ const HomeOverview = ({
               onOpen={() => openPreview(card.plan, card.status === "done")}
               onAction={runCardAction}
               kicker={selected.key === week.find((d) => d.isToday)?.key ? "Sesión de hoy" : dayTitle(selected, todayIndex)}
-              onDiscard={card.status === "resume" ? () => { void hapticTap(); void discardActiveWorkout(); } : undefined}
+              onDiscard={card.status === "resume" ? () => { void hapticTap(); discardActiveWorkout(); } : undefined}
             />
           ) : (
             <CalmCard
@@ -474,16 +450,6 @@ const HomeOverview = ({
             />
           )}
         </div>
-        {activeWorkout && !activeWorkoutIsToday && (
-          <div className="mt-3 flex items-center gap-3 border-y border-border py-2">
-            <span aria-hidden="true" className="h-8 w-[2px] bg-primary" />
-            <p className="min-w-0 flex-1 type-footnote text-muted-foreground">Tienes una sesión sin terminar del {activeWorkoutDate}.</p>
-            <Button size="sm" variant="secondary" onClick={() => { void hapticTap(); onResumeWorkout?.(); }}>Reanudar</Button>
-            <Button type="button" variant="plain" size="sm" onClick={() => { void hapticTap(); void discardActiveWorkout(); }}>
-              Descartar
-            </Button>
-          </div>
-        )}
       </section>
 
       {/* Tu día en tres cifras: objetivo de kcal y de proteína y las sesiones de la semana */}
@@ -515,7 +481,6 @@ const HomeOverview = ({
         />
       </section>
 
-      {discardDialog}
       <ResponsiveSheet
         open={preview.open}
         onOpenChange={(open) => setPreview((current) => ({ ...current, open }))}
@@ -538,7 +503,7 @@ const HomeOverview = ({
                   {previewResumable ? "Continuar entreno" : "Empezar entrenamiento"}
                 </Button>
                 {previewResumable && (
-                  <Button type="button" variant="plain" size="sm" className="w-full" onClick={() => { void hapticTap(); void discardActiveWorkout(); }}>
+                  <Button type="button" variant="plain" size="sm" className="w-full" onClick={() => { void hapticTap(); discardActiveWorkout(); }}>
                     Descartar sesión
                   </Button>
                 )}

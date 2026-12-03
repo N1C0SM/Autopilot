@@ -248,33 +248,34 @@ struct HomeView: View {
         let trained = Set(snapshot?.trainedDates ?? [])
         let selected = selectedDay
         // `gap-1 sm:gap-2` en la web: 4 pt en el iPhone y 8 en la columna ancha.
-        // Tira fina entre dos filos (rediseño 12-2026): el día elegido con una raya dorada debajo,
-        // hoy con la letra en dorado y un punto en los días entrenados. Sin burbujas.
-        return HStack(spacing: 0) {
+        // Rediseño 12-2026 (que acompañe al logo): el día elegido es una tesela dorada redondeada, como el
+        // propio icono de la app; hoy con la letra en dorado y un punto en los días entrenados. Sin filos.
+        return HStack(spacing: 4) {
             ForEach(weekDays, id: \.key) { day in
                 let done = trained.contains(day.key)
                 let isSelected = day.key == selected.key
                 Button { select(day) } label: {
-                    VStack(spacing: 4) {
-                        Text(day.letter).font(.apCaption.weight(.semibold)).tracking(1.2)
-                            .foregroundStyle(day.isToday ? Palette.gold : Palette.muted)
+                    VStack(spacing: 3) {
+                        Text(day.letter).font(.apCaption.weight(.semibold))
+                            .foregroundStyle(isSelected ? Palette.onGold.opacity(0.75) : (day.isToday ? Palette.gold : Palette.muted))
                         Text("\(day.day)").font(.figure(size: 22)).monospacedDigit()
-                            .foregroundStyle(isSelected ? Palette.foreground : Palette.muted)
-                        Circle().fill(done ? Palette.gold : Color.clear).frame(width: 4, height: 4)
+                            .foregroundStyle(isSelected ? Palette.onGold : Palette.foreground)
+                        Circle().fill(done ? (isSelected ? Palette.onGold : Palette.gold) : Color.clear).frame(width: 4, height: 4)
                     }
                     .frame(maxWidth: .infinity, minHeight: 64)
-                    .overlay(alignment: .bottom) {
-                        Rectangle().fill(isSelected ? Palette.gold : Color.clear).frame(height: 2).padding(.horizontal, 10)
+                    .background {
+                        if isSelected {
+                            GoldFill(shape: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        }
                     }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.pressableCard(scale: 0.95))
+                .animation(.snappy, value: isSelected)
                 .accessibilityLabel("\(day.name) \(day.day)\(day.isToday ? ", hoy" : "")\(done ? ", entrenaste" : "")")
                 .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             }
         }
-        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
-        .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Esta semana")

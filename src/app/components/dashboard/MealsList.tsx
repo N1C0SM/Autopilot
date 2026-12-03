@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { Check, Clock, MoreHorizontal, RefreshCw, TriangleAlert, UserRound } from "lucide-react";
 import { hapticTap } from "@/shared/lib/native";
+import { toast } from "sonner";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -109,18 +110,22 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
     setDone(new Set(readMealsDone(userId)));
   }, [userId]);
 
-  const toggle = (name: string) => {
-    const next = new Set(done);
-    if (next.has(name)) {
-      next.delete(name);
-    } else {
-      next.add(name);
-    }
-    void hapticTap();
-    setDone(next);
-    try { localStorage.setItem(todayKey(userId), JSON.stringify(Array.from(next))); } catch { /* ignore */ }
+  const setMealDone = (name: string, on: boolean) => {
+    setDone((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(name); else next.delete(name);
+      try { localStorage.setItem(todayKey(userId), JSON.stringify(Array.from(next))); } catch { /* ignore */ }
+      return next;
+    });
     // Hoy escucha este evento para refrescar su anillo de comidas sin remount.
-    window.dispatchEvent(new Event("autopilot:meals-updated"));
+    queueMicrotask(() => window.dispatchEvent(new Event("autopilot:meals-updated")));
+  };
+  const toggle = (name: string) => {
+    const on = !done.has(name);
+    void hapticTap();
+    setMealDone(name, on);
+    // Marcar es al momento, con «Deshacer» unos segundos (como en el iPhone).
+    if (on) toast(`${name} hecha`, { duration: 5000, action: { label: "Deshacer", onClick: () => setMealDone(name, false) } });
   };
 
   // Plus sin comidas: se preparan una vez, en el servidor, con las preferencias del onboarding
