@@ -91,6 +91,10 @@ struct AdminExercisesView: View {
                                 Button { startCutOut() } label: { Label("Quitar fondos (\(opaque.count))", systemImage: "scissors") }
                                     .buttonStyle(.pillSecondary).frame(maxWidth: 300).disabled(batch != nil)
                             }
+                            if !transparentOnes.isEmpty {
+                                Button { startRedo() } label: { Label("Repasar fondos (\(transparentOnes.count))", systemImage: "wand.and.stars") }
+                                    .buttonStyle(.pillSecondary).frame(maxWidth: 300).disabled(batch != nil)
+                            }
                             if !unanimated.isEmpty {
                                 Button { startAnimate() } label: { Label("Animar sin fondo (\(unanimated.count))", systemImage: "figure.run") }
                                     .buttonStyle(.pillSecondary).frame(maxWidth: 300).disabled(batch != nil)
@@ -220,6 +224,26 @@ struct AdminExercisesView: View {
     private var opaque: [Exercise] { exercises.filter { !($0.image_url ?? "").isEmpty && !TransparentMedia.isTransparent($0.image_url) } }
     /// Con clip propio y sin animación sin fondo todavía.
     private var unanimated: [Exercise] { exercises.filter { TransparentMedia.hasClip($0.video_url) && !TransparentMedia.isAnimation($0.image_url) } }
+
+    /// Ya sin fondo (PNG o APNG): «Repasar fondos» las vuelve a limpiar con la pasada nueva.
+    private var transparentOnes: [Exercise] { exercises.filter { TransparentMedia.isTransparent($0.image_url) } }
+
+    private func startRedo() {
+        let queue = transparentOnes
+        batchTask = Task {
+            for (i, ex) in queue.enumerated() {
+                if Task.isCancelled { break }
+                batch = (i + 1, queue.count, "Repasando el fondo · \(ex.name)")
+                if TransparentMedia.isAnimation(ex.image_url), TransparentMedia.hasClip(ex.video_url) {
+                    _ = try? await TransparentMedia.animate(id: ex.id, video: ex.video_url ?? "", oldImage: ex.image_url)
+                } else if !TransparentMedia.isAnimation(ex.image_url) {
+                    _ = try? await TransparentMedia.removeBackground(id: ex.id, image: ex.image_url ?? "")
+                }
+            }
+            batch = nil
+            await load()
+        }
+    }
 
     private func startCutOut() {
         let queue = opaque
@@ -736,14 +760,22 @@ enum TransparentMedia {
         for x in 0..<w { push(x); push((h - 1) * w + x) }
         for y in 0..<h { push(y * w); push(y * w + w - 1) }
         var cleared = 0
+        // Segunda pasada (modo claro): los restos casi negros pegados al fondo (viñeta, sombra en
+        // el suelo) también se van; sin ella se veía un halo oscuro sobre blanco.
+        func remnant(_ i: Int) -> Bool {
+            let p = i * 4
+            let hi = max(Int(px[p]), Int(px[p + 1]), Int(px[p + 2])), lo = min(Int(px[p]), Int(px[p + 1]), Int(px[p + 2]))
+            return hi <= 40 && hi - lo <= 14
+        }
+        func pushLoose(_ i: Int) { if !seen[i] && (px[i * 4 + 3] == 0 || dist(i) <= tol || remnant(i)) { seen[i] = true; stack.append(i) } }
         while let i = stack.popLast() {
             px[i * 4] = 0; px[i * 4 + 1] = 0; px[i * 4 + 2] = 0; px[i * 4 + 3] = 0
             cleared += 1
             let x = i % w, y = i / w
-            if x > 0 { push(i - 1) }
-            if x < w - 1 { push(i + 1) }
-            if y > 0 { push(i - w) }
-            if y < h - 1 { push(i + w) }
+            if x > 0 { pushLoose(i - 1) }
+            if x < w - 1 { pushLoose(i + 1) }
+            if y > 0 { pushLoose(i - w) }
+            if y < h - 1 { pushLoose(i + w) }
         }
         for i in 0..<n where !seen[i] {
             let x = i % w, y = i / w

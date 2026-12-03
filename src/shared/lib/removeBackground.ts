@@ -89,14 +89,21 @@ export function clearFlatBackground(px: Uint8Array | Uint8ClampedArray, w: numbe
   for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
   for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
   let cleared = 0;
+  // Segunda pasada (modo claro): los restos casi negros pegados al fondo (viñeta, sombra) también
+  // se van; sin ella quedaba un halo oscuro sobre blanco.
+  const remnant = (i: number) => {
+    const p = i * 4, hi = Math.max(px[p], px[p + 1], px[p + 2]), lo = Math.min(px[p], px[p + 1], px[p + 2]);
+    return hi <= 40 && hi - lo <= 14;
+  };
+  const pushLoose = (i: number) => { if (!seen[i] && (px[i * 4 + 3] === 0 || dist(i) <= tol || remnant(i))) { seen[i] = 1; stack.push(i); } };
   while (stack.length) {
     const i = stack.pop()!;
     px[i * 4 + 3] = 0; cleared++;
     const x = i % w, y = (i / w) | 0;
-    if (x > 0) push(i - 1);
-    if (x < w - 1) push(i + 1);
-    if (y > 0) push(i - w);
-    if (y < h - 1) push(i + w);
+    if (x > 0) pushLoose(i - 1);
+    if (x < w - 1) pushLoose(i + 1);
+    if (y > 0) pushLoose(i - w);
+    if (y < h - 1) pushLoose(i + w);
   }
   // Contorno: los píxeles que tocan el fondo se funden según lo cerca que estén de su color.
   for (let i = 0; i < n; i++) {
