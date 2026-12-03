@@ -26,10 +26,8 @@ export function estimateScanFromBiometrics(b: Bio) {
   };
 }
 
-/** Lo que el usuario sí puede resolver: demasiados análisis seguidos o sin conexión. */
+/** Solo para la falta de conexión: cualquier otro fallo (también el límite) da la estimación. */
 export function isScanHardStop(e: unknown): boolean {
-  const err = e as { name?: string; message?: string; context?: { status?: number } } | null;
-  const msg = String(err?.message ?? "").toLowerCase();
-  return err?.context?.status === 429 || msg.includes("too many") || err?.name === "FunctionsFetchError"
-    || (typeof navigator !== "undefined" && navigator.onLine === false);
+  const err = e as { name?: string } | null;
+  return err?.name === "FunctionsFetchError" || (typeof navigator !== "undefined" && navigator.onLine === false);
 }

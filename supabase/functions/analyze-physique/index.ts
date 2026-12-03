@@ -5,6 +5,7 @@ import { generateText } from "npm:ai";
 import { createOpenAICompatible } from "npm:@ai-sdk/openai-compatible";
 import { getAiConfig } from "../_shared/ai-provider.ts";
 import { hasFullScan, toBasicScan } from "../_shared/scan-access.ts";
+import { getAuthedUser } from "../_shared/require-user.ts";
 import { z } from "npm:zod";
 import { jsonrepair } from "npm:jsonrepair@3";
 import jpeg from "npm:jpeg-js@0.4.4";
@@ -382,9 +383,13 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
-    const key = `analyze-physique:${ip}`;
+    // Plus, entrenador y admin: análisis sin límite. Free con sesión: límite por cuenta (no por IP,
+    // que comparten casas y móviles). Visitantes: límite por IP.
+    const authed = await getAuthedUser(req);
+    const unlimited = authed ? await hasFullScan(req, sb) : false;
+    const key = authed ? `analyze-physique:user:${authed.id}` : `analyze-physique:${ip}`;
     const windowSec = 3600;
-    const limit = 15;
+    const limit = unlimited ? Number.POSITIVE_INFINITY : authed ? 30 : 15;
     const sinceIso = new Date(Date.now() - windowSec * 1000).toISOString();
     const { count } = await sb
       .from("rate_limits")

@@ -4,58 +4,120 @@ import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { hapticTap, shareFileOrImage } from "@/shared/lib/native";
-import { INK_TEXT } from "@/shared/lib/palette";
+import { BRAND_GOLD, INK_TEXT } from "@/shared/lib/palette";
 import { STORY } from "@/shared/lib/shareStory";
 import { BRAND_PHOTOS } from "@/shared/lib/brandPhotos";
 import {
-  centerText, createStoryCanvas, drawBackdrop, drawCapsule, drawHeroFigure, drawPhoto, drawSignature, drawStats,
+  STORY_FONT, centerText, createStoryCanvas, drawBackdrop, drawHeroFigure, drawPhoto, drawSignature,
   exportStory, loadStoryFonts,
 } from "@/shared/lib/storyCanvas";
 import {
-  SCAN_SHARE_COPY, scanShareDate, scanShareFocus, scanShareStats, scoreText, type ScanResultData,
+  SCAN_SHARE_COPY, scanShareDate, scoreText, type ScanResultData,
 } from "@/shared/lib/scanResultFormat";
 
 /**
  * Imagen del scan para compartir (historia 1080 × 1920), con la misma rejilla y la misma firma
  * que la del entreno (`WorkoutStoryShare`) y la misma composición que `ScanShareCardView` en la
  * app: foto de marca arriba, fecha en dorado, «Mi análisis físico», la nota de físico en grande, el
- * foco, tres cifras y el AP con autopilotplan.com al pie. Nunca lleva tus fotos.
+ * qué mejorar y el AP al pie. Al compartir lleva tu foto (y la del objetivo si te comparas); al email, nunca.
  */
 
 const W = STORY.width;
-export function drawScanStory(ctx: CanvasRenderingContext2D, r: ScanResultData, date = new Date(), photo?: HTMLImageElement | null) {
-  drawBackdrop(ctx);
-  // Misma tarjeta que la del entreno: foto real de marca a sangre arriba, fundida a negro.
-  if (photo) drawPhoto(ctx, photo);
+export type ScanStoryPhotos = {
+  /** Tu foto del scan; sin ella, la foto de marca. */
+  photo?: HTMLImageElement | null;
+  /** Con objetivo: su foto y su nombre; la tarjeta pasa a «Yo vs …». */
+  objectivePhoto?: HTMLImageElement | null;
+  objectiveName?: string | null;
+};
 
-  centerText(ctx, scanShareDate(date), STORY.eyebrow, 500, 36, 26, INK_TEXT.secondary);
-  centerText(ctx, SCAN_SHARE_COPY.title, STORY.title, 800, 76, 48, INK_TEXT.primary);
-  centerText(ctx, SCAN_SHARE_COPY.subtitle, STORY.subtitle, 500, 38, 28, INK_TEXT.secondary);
-  centerText(ctx, SCAN_SHARE_COPY.hero, STORY.heroLabel, 600, 32, 26, INK_TEXT.secondary);
-  drawHeroFigure(ctx, scoreText(r.physique), typeof r.physique === "number" ? "/10" : "", STORY.hero, STORY.heroSize);
-
-  const focus = scanShareFocus(r);
-  if (focus) drawCapsule(ctx, `${SCAN_SHARE_COPY.focus} · ${focus}`, STORY.highlight);
-
-  drawStats(ctx, scanShareStats(r).map(([label, value]) => [value, label]));
-  drawSignature(ctx);
+/** Una foto que cubre su caja (object-fit: cover), con el sujeto algo por encima del centro. */
+function drawCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
+  const k = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+  const dw = img.naturalWidth * k, dh = img.naturalHeight * k;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) * 0.35, dw, dh);
+  ctx.restore();
 }
 
-/** La foto de marca (la del acceso); sin ella, la tarjeta sale igual sobre negro. */
-function loadBrandPhoto(): Promise<HTMLImageElement | null> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = BRAND_PHOTOS.gym;
+function drawVersus(ctx: CanvasRenderingContext2D, mine: HTMLImageElement | null, theirs: HTMLImageElement | null, name: string) {
+  const h = STORY.visualEnd, half = W / 2;
+  if (mine) drawCover(ctx, mine, 0, 0, half - 2, h);
+  if (theirs) drawCover(ctx, theirs, half + 2, 0, half - 2, h);
+  const fade = ctx.createLinearGradient(0, STORY.fadeFrom, 0, h);
+  fade.addColorStop(0, "rgba(0,0,0,0)"); fade.addColorStop(1, "#000");
+  ctx.fillStyle = fade; ctx.fillRect(0, STORY.fadeFrom, W, h - STORY.fadeFrom);
+  const label = (text: string, x: number, color: string) => {
+    ctx.font = `800 30px ${STORY_FONT}`;
+    const tw = ctx.measureText(text).width;
+    ctx.fillStyle = "rgba(0,0,0,0.55)";
+    ctx.beginPath(); ctx.roundRect(x, 36, tw + 48, 56, 28); ctx.fill();
+    ctx.fillStyle = color; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText(text, x + 24, 65);
+  };
+  label("TÚ", 36, INK_TEXT.primary);
+  label(name.toUpperCase(), half + 38, BRAND_GOLD);
+}
+
+/** «Qué mejorar»: las tres primeras, con el guion dorado de la app. */
+function drawImprovements(ctx: CanvasRenderingContext2D, r: ScanResultData) {
+  const items = (r.improvements ?? []).map((i) => i?.label?.trim()).filter((t): t is string => !!t).slice(0, 3);
+  if (!items.length) return;
+  const x = STORY.side;
+  ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = BRAND_GOLD; ctx.font = `700 28px ${STORY_FONT}`;
+  ctx.fillText("QUÉ MEJORAR", x, 1290);
+  items.forEach((text, i) => {
+    const y = 1360 + i * 64;
+    ctx.fillStyle = BRAND_GOLD; ctx.fillRect(x, y - 14, 28, 5);
+    ctx.fillStyle = INK_TEXT.body; ctx.font = `500 38px ${STORY_FONT}`;
+    let t = text;
+    while (ctx.measureText(t).width > W - x * 2 - 48 && t.length > 4) t = t.slice(0, -2);
+    ctx.fillText(t === text ? t : `${t.trimEnd()}…`, x + 48, y);
   });
 }
 
-export async function renderScanStory(r: ScanResultData): Promise<Blob> {
-  const [, photo] = await Promise.all([loadStoryFonts(), loadBrandPhoto()]);
+export function drawScanStory(ctx: CanvasRenderingContext2D, r: ScanResultData, date = new Date(), photos: ScanStoryPhotos & { brand?: HTMLImageElement | null } = {}) {
+  drawBackdrop(ctx);
+  const comparing = !!photos.objectivePhoto;
+  const name = photos.objectiveName || "mi objetivo";
+  if (comparing) drawVersus(ctx, photos.photo ?? photos.brand ?? null, photos.objectivePhoto ?? null, name);
+  else if (photos.photo ?? photos.brand) drawPhoto(ctx, (photos.photo ?? photos.brand)!);
+
+  centerText(ctx, scanShareDate(date), STORY.eyebrow, 700, 32, 26, BRAND_GOLD);
+  centerText(ctx, comparing ? `Yo vs ${name}` : SCAN_SHARE_COPY.title, STORY.title, 800, 76, 48, INK_TEXT.primary);
+  centerText(ctx, SCAN_SHARE_COPY.subtitle, STORY.subtitle, 500, 38, 28, INK_TEXT.secondary);
+  const similarity = typeof r.similarity === "number" && r.similarity > 0 ? Math.round(r.similarity) : null;
+  if (comparing && similarity !== null) {
+    centerText(ctx, "Similitud", STORY.heroLabel, 600, 32, 26, INK_TEXT.secondary);
+    drawHeroFigure(ctx, String(similarity), "%", STORY.hero, STORY.heroSize);
+  } else {
+    centerText(ctx, SCAN_SHARE_COPY.hero, STORY.heroLabel, 600, 32, 26, INK_TEXT.secondary);
+    drawHeroFigure(ctx, scoreText(r.physique), typeof r.physique === "number" ? "/10" : "", STORY.hero, STORY.heroSize);
+  }
+  drawImprovements(ctx, r);
+  drawSignature(ctx);
+}
+
+function loadImage(src: string | null | undefined): Promise<HTMLImageElement | null> {
+  if (!src) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const img = new Image();
+    if (!src.startsWith("data:")) img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+/** `photo`/`objectivePhoto` son URLs o `data:`; sin ellas sale la foto de marca (así va al email). */
+export async function renderScanStory(r: ScanResultData, opts: { photo?: string | null; objectivePhoto?: string | null; objectiveName?: string | null } = {}): Promise<Blob> {
+  const [, brand, photo, objectivePhoto] = await Promise.all([
+    loadStoryFonts(), loadImage(BRAND_PHOTOS.gym), loadImage(opts.photo), loadImage(opts.objectivePhoto),
+  ]);
   const { canvas, ctx } = createStoryCanvas();
-  drawScanStory(ctx, r, new Date(), photo);
+  drawScanStory(ctx, r, new Date(), { brand, photo, objectivePhoto, objectiveName: opts.objectiveName });
   return exportStory(canvas);
 }
 
@@ -71,7 +133,14 @@ export async function renderScanStoryDataUrl(r: ScanResultData): Promise<string>
 }
 
 /** «Compartir resumen»: la hoja de compartir con la imagen (en la app la hoja ya trae «Guardar imagen»). */
-export function ScanShareButton({ result, variant = "default" }: { result: ScanResultData; variant?: "default" | "secondary" }) {
+export function ScanShareButton({ result, variant = "default", photo, objectivePhoto, objectiveName }: {
+  result: ScanResultData;
+  variant?: "default" | "secondary";
+  /** Tu foto y, si te comparas, la del objetivo y su nombre (como la tarjeta de la app). */
+  photo?: string | null;
+  objectivePhoto?: string | null;
+  objectiveName?: string | null;
+}) {
   const [busy, setBusy] = useState(false);
   useEffect(() => { void loadStoryFonts(); }, []);
   const share = async () => {
@@ -79,7 +148,7 @@ export function ScanShareButton({ result, variant = "default" }: { result: ScanR
     void hapticTap();
     setBusy(true);
     try {
-      const blob = await renderScanStory(result);
+      const blob = await renderScanStory(result, { photo, objectivePhoto, objectiveName });
       // Se libera el botón antes de abrir la hoja: en iOS puede no resolverse nunca.
       setBusy(false);
       shareFileOrImage({

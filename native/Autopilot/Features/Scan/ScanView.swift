@@ -518,7 +518,7 @@ struct ScanView: View {
             }
             // El Scan nunca se queda en un error: si el servidor falla, se reintenta una vez y, si
             // sigue fallando, sale la estimación con tus datos (la misma que da el servidor sin IA).
-            // Solo paran el límite de análisis y la falta de conexión, que el usuario sí puede resolver.
+            // Solo para la falta de conexión, que el usuario sí puede resolver.
             let raw: Data
             do { raw = try await call() } catch where !ScanFallback.isHardStop(error) {
                 try? await Task.sleep(for: .seconds(2))
@@ -994,6 +994,7 @@ struct ScanResultView: View {
     var onAgain: () -> Void
     @State private var shareImage: Image?
     @State private var shareCardFailed = false
+    @State private var sharedObjective: PlatformImage?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -1045,6 +1046,11 @@ struct ScanResultView: View {
 
     @MainActor
     private func prepareShareCard() async {
+        // La foto del objetivo elegido de la lista llega por URL: se descarga antes de dibujar.
+        if objectiveImage == nil, let objectiveURL, sharedObjective == nil,
+           let (data, _) = try? await URLSession.shared.data(from: objectiveURL) {
+            sharedObjective = PlatformImage(data: data)
+        }
         guard let image = renderShareImage() else {
             shareCardFailed = true
             return
@@ -1056,7 +1062,9 @@ struct ScanResultView: View {
     /// Historia de 1080 × 1920 con la misma composición que `renderScanStory` en la web.
     @MainActor
     private func renderShareImage() -> Image? {
-        let card = ScanShareCardView(result: result).environment(\.colorScheme, .dark)
+        let card = ScanShareCardView(result: result, photo: photo, objectivePhoto: objectiveImage ?? sharedObjective,
+                                     objectiveName: hasObjective ? (objectiveName ?? "Mi objetivo") : nil)
+            .environment(\.colorScheme, .dark)
         let renderer = ImageRenderer(content: card)
         renderer.scale = 3
         #if os(iOS)
@@ -1912,14 +1920,9 @@ struct ScanApplyCard: View {
 /// Plan C del Scan cuando el servidor no responde: la misma estimación que `estimateFromBiometrics`
 /// en analyze-physique (IMC y Deurenberg), marcada como orientativa.
 enum ScanFallback {
-    static func isHardStop(_ error: Error) -> Bool {
-        if error is URLError { return true }
-        if case let FunctionsError.httpError(code, data) = error {
-            let msg = String(data: data, encoding: .utf8)?.lowercased() ?? ""
-            return code == 429 || msg.contains("too many")
-        }
-        return false
-    }
+    /// Solo para la falta de conexión: cualquier otro fallo (también el límite de análisis) da la
+    /// estimación, así el Scan nunca se queda en un aviso.
+    static func isHardStop(_ error: Error) -> Bool { error is URLError }
 
     static func estimate(_ b: ScanView.Biometrics) -> Data {
         let h = b.height ?? 0, w = b.weight ?? 0, age = Double(b.age ?? 30)

@@ -548,7 +548,7 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
         gender: userBiometrics.gender,
       };
       // El Scan nunca se queda en un error (como la app): un reintento y, si sigue fallando, la
-      // estimación con tus datos. Solo paran el límite de análisis y la falta de conexión.
+      // estimación con tus datos. Solo para la falta de conexión.
       const call = async () => {
         const { data: d, error: e } = await supabase.functions.invoke("analyze-physique", { body });
         if (e) throw e;
@@ -1460,7 +1460,9 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
                   objectiveName={objectiveImg ? (goalPresets.find((p) => p.id === selectedPresetId)?.name ?? "Tu objetivo") : null}
                   onUpgrade={plans.plus ? () => navigate(user ? "/planes" : signupWithPlan) : undefined}
                 />
-                <ScanShareButton result={result} variant="secondary" />
+                <ScanShareButton result={result} variant="secondary" photo={currentImg ?? backImg}
+                  objectivePhoto={objectiveImg}
+                  objectiveName={objectiveImg ? (goalPresets.find((p) => p.id === selectedPresetId)?.name ?? "Mi objetivo") : null} />
                 <p className="type-footnote text-muted-foreground">
                   Orientación visual aproximada. No sustituye una valoración profesional.
                 </p>
