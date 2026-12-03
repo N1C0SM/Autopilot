@@ -259,9 +259,8 @@ struct MainShell: View {
                                 ZStack {
                                     // Hoy (diseño de ChatGPT): el AP y AUTOPILOT a la izquierda; el saludo ya dice que es hoy.
                                     HStack {
-                                        // Rediseño 12-2026: el AP solo, dorado, en todas las pestañas (el logo, sin
-                                        // palabra en Inter al lado).
-                                        BrandMark(size: 30).accessibilityLabel("Autopilot")
+                                        // 12-2026: sin el AP en la cabecera, como las apps de Apple: el logo ya está en el
+                                        // icono y el arranque, y aquí competía con él en pequeño.
                                         Spacer()
                                         // En Hoy, el «+» junto a la campana: la entrada a Entrenar (no es pestaña).
                                         HeaderButtons(initial: initial, avatar: accounts.accounts.first { $0.id == session.userIdString }?.avatar,

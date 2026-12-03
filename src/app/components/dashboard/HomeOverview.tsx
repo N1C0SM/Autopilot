@@ -578,19 +578,20 @@ const SessionCard = ({ plan, status, detail, photo, video, metaMuscle, onOpen, o
     <div className="dark relative overflow-hidden rounded-sheet bg-black text-white">
       {photo && (
         <span aria-hidden="true" className="absolute inset-0">
-          <img key={photo} src={photo} alt="" decoding="async" onLoad={noteImageShown} className="h-full w-full object-cover object-[60%_25%]" />
+          <img key={photo} src={photo} alt="" decoding="async" onLoad={noteImageShown} className="h-full w-full object-cover object-[60%_25%] [filter:brightness(1.05)_contrast(0.92)_saturate(1.05)]" />
           <ExerciseLoop src={video} poster={photo} />
-          <span className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/5" />
+          <span className="absolute inset-0 bg-[linear-gradient(to_top,rgb(0_0_0/0.92)_0%,rgb(0_0_0/0.55)_35%,transparent_65%)]" />
         </span>
       )}
       <button
         type="button"
         onClick={onOpen}
         aria-label={`Ver la sesión ${title}${status === "done" ? ", hecha" : ""}`}
-        className={`relative flex min-h-[322px] w-full flex-col justify-end px-5 pt-6 text-left ${status === "done" ? "pb-6" : "pb-[88px]"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-7`}
+        className={`relative flex min-h-[296px] w-full flex-col justify-end px-5 pt-6 text-left ${status === "done" ? "pb-6" : "pb-[88px]"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-7`}
       >
         {/* Hecha: lo dice el antetítulo («✓ Sesión hecha»), sin marca encima del texto. */}
-        <span className="flex items-center gap-2 type-kicker text-primary">
+        {/* Sin dorado: en Hoy el dorado es solo el día elegido y el botón (12-2026). */}
+        <span className="flex items-center gap-2 type-kicker text-white/80">
           {status === "done" && <DoneTick />}
           {status === "done" ? (gym ? "Sesión hecha" : "Actividad hecha") : kicker ?? (gym ? "Entrenamiento" : "Actividad")}
         </span>
@@ -626,13 +627,13 @@ const SessionCard = ({ plan, status, detail, photo, video, metaMuscle, onOpen, o
  * día la pantalla no salta.
  */
 const CalmCard = ({ title, line, done = false, action, kicker = "Hoy" }: { title: string; line: string; done?: boolean; action?: ReactNode; kicker?: string }) => (
-  <div className="dark relative flex min-h-[322px] flex-col justify-end overflow-hidden rounded-sheet bg-black p-5 text-white sm:p-7">
+  <div className="dark relative flex min-h-[296px] flex-col justify-end overflow-hidden rounded-sheet bg-black p-5 text-white sm:p-7">
     {/* Distinta de la sesión: atardecer cálido de alguien descansando (como la app). */}
     <img src={restPhoto} alt="" aria-hidden="true" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[30%_40%]" />
     <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/5" />
     {/* Misma tarjeta que la sesión: antetítulo dorado y título condensado en mayúsculas. */}
     <div className="relative">
-      <span className="flex items-center gap-2 type-kicker text-primary">{done && <DoneTick />}{done ? "Hecho" : kicker}</span>
+      <span className="flex items-center gap-2 type-kicker text-white/80">{done && <DoneTick />}{done ? "Hecho" : kicker}</span>
       <h4 className="mt-2 line-clamp-2 break-words type-figure text-[38px] leading-[1.05] text-white">{title}</h4>
       <p className="mt-1 type-subhead text-white/75">{line}</p>
     </div>
@@ -642,8 +643,8 @@ const CalmCard = ({ title, line, done = false, action, kicker = "Hoy" }: { title
 
 /** El check cuadrado dorado de la app, a tamaño de antetítulo. */
 const DoneTick = () => (
-  <span aria-hidden="true" className="flex h-[18px] w-[18px] items-center justify-center rounded-[5px] bg-primary">
-    <Check className="h-2.5 w-2.5 text-primary-foreground" strokeWidth={3.5} />
+  <span aria-hidden="true" className="flex h-[16px] w-[16px] items-center justify-center rounded-full bg-white/85">
+    <Check className="h-2.5 w-2.5 text-black" strokeWidth={3.5} />
   </span>
 );
 
@@ -681,7 +682,7 @@ const DayFigure = ({ label, value, unit, progress, detail, spoken, empty = "Por 
     {value && <span aria-hidden="true" className="mt-1 line-clamp-2 max-w-full break-words type-footnote text-muted-foreground">{unit}</span>}
     {progress != null && (
       <span aria-hidden="true" className="mt-auto block h-[2px] w-full overflow-hidden bg-border">
-        <span className="block h-full bg-primary transition-[width] duration-500" style={{ width: `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%` }} />
+        <span className="block h-full bg-foreground/85 transition-[width] duration-500" style={{ width: `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%` }} />
       </span>
     )}
   </button>

@@ -328,9 +328,9 @@ describe("paridad web ↔ apps nativas", () => {
     // Mismas cifras: sin objetivo legible (Gratis), el estimado del onboarding en las dos.
     expect(read("src/app/pages/Dashboard.tsx")).toContain("(nutrition ? macros : null) ?? macroEstimate");
     expect(homeApp).toContain("MacroEstimate.load(userId: userId)");
-    // Cabecera de Hoy con el AP y AUTOPILOT en las dos.
-    expect(read("src/app/components/mobile/MobileHeader.tsx")).toContain("leading={brand ? <BrandLockup /> : undefined}");
-    expect(read("src/app/components/mobile/MobileAppShell.tsx")).toContain('brand={active === "home"}');
+    // Cabecera sin el AP en las dos (como las apps de Apple: el logo ya está en el icono).
+    expect(read("src/app/components/mobile/MobileHeader.tsx")).not.toContain("<BrandLockup");
+    expect(read("native/Autopilot/Features/Shell/RootView.swift")).not.toContain('BrandMark(size: 30).accessibilityLabel("Autopilot")');
     // Entrenar sin semana: cualquier sesión se hace cualquier día. Título «Entrenar», el modo en una frase,
     // «Esta semana» con las sesiones en una sola lista (con foto, «Hoy», «Hecha» o «Siguiente») y lo hecho
     // esta semana; sin L–D ni descansos, y sin la frase repetida de antes.

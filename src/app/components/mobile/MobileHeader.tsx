@@ -4,7 +4,6 @@ import { supportsMultipleAccounts } from "@/shared/lib/platform";
 import { BookOpen } from "lucide-react";
 import NotificationsBell from "@/app/components/NotificationsBell";
 import NavBar from "@/shared/components/native/NavBar";
-import { BrandMark } from "@/shared/components/ui/brand-mark";
 import { hapticTap } from "@/shared/lib/native";
 
 interface Props {
@@ -26,14 +25,6 @@ interface Props {
   /** Botón propio de la pantalla junto a la campana (el «+» de Hoy, `HomeQuickMenu`). */
   action?: ReactNode;
 }
-
-/** Firma de la cabecera de Hoy: el AP dorado y AUTOPILOT, como `BrandLockup` en la app. */
-// Rediseño 12-2026: solo el monograma, como la cabecera de la app nativa.
-const BrandLockup = () => (
-  <span className="flex items-center px-2" aria-label="Autopilot" role="img">
-    <BrandMark size={30} />
-  </span>
-);
 
 const HeaderAvatar = ({ name, src }: { name?: string; src?: string }) => {
   const [failed, setFailed] = useState(false);
@@ -60,7 +51,8 @@ const MobileHeader = forwardRef<HTMLElement, Props>(
         className="fixed left-0 right-0 top-0 md:hidden"
         title={brand ? undefined : title}
         titleVisible={titleVisible}
-        leading={brand ? <BrandLockup /> : undefined}
+        // 12-2026: sin el AP en la cabecera, como las apps de Apple (el logo ya está en el icono).
+        leading={undefined}
         titleAsHeading={titleAsHeading}
         solid={solid}
         trailing={

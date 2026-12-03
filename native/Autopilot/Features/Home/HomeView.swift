@@ -436,13 +436,12 @@ struct HomeView: View {
                     // Hecha: el antetítulo lo dice («✓ SESIÓN HECHA»), sin marca encima del texto.
                     HStack(spacing: 8) {
                         if status == .done {
-                            Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 10, height: 10)
-                                .foregroundStyle(Palette.onGold)
-                                .frame(width: 18, height: 18)
-                                .background(Palette.gold, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                            // 12-2026: sin dorado (en Hoy el dorado es solo el día elegido y el botón).
+                            Image(systemName: "checkmark.circle.fill").font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(Palette.foreground.opacity(0.85))
                         }
                         Text(status == .done ? (plan.isGym ? "Sesión hecha" : "Actividad hecha") : plan.isGym ? (selectedDay.isToday ? "Sesión de hoy" : "Sesión · \(dayKicker)") : "Actividad")
-                            .font(.apFootnote.weight(.bold)).foregroundStyle(Palette.gold)
+                            .font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.foreground.opacity(0.8))
                     }
                     Text(plan.day_title ?? name)
                         .font(.figure(size: wideLayout ? 64 : 48, relativeTo: .largeTitle))
@@ -463,16 +462,16 @@ struct HomeView: View {
                 .padding(.bottom, status == .done ? 0 : 66)
                 // Portada a sangre (rediseño 12-2026): la foto ocupa la tarjeta entera y se funde a negro
                 // abajo, donde va el texto, como la landing y el icono.
-                .frame(maxWidth: .infinity, minHeight: wideLayout ? 380 : 322, alignment: .bottomLeading)
+                .frame(maxWidth: .infinity, minHeight: wideLayout ? 360 : 296, alignment: .bottomLeading)
                 .background {
                     ZStack {
                         Palette.card
                         if plan.isGym {
                             Color.clear.overlay { sessionCover(plan) }.clipped()
                         }
-                        LinearGradient(stops: [.init(color: .black.opacity(0), location: 0.2),
-                                               .init(color: .black.opacity(0.7), location: 0.55),
-                                               .init(color: Palette.background, location: 1)],
+                        LinearGradient(stops: [.init(color: .black.opacity(0), location: 0.35),
+                                               .init(color: .black.opacity(0.55), location: 0.65),
+                                               .init(color: Palette.background.opacity(0.92), location: 1)],
                                        startPoint: .top, endPoint: .bottom)
                     }
                     .allowsHitTesting(false)
@@ -521,8 +520,10 @@ struct HomeView: View {
         // landing, incluida en la app). Nunca la figura 3D del ejercicio: la portada es de marca.
         if let cover = plan.cover_url, let url = URL(string: cover) {
             CachedAsyncImage(url: url, maxSide: MediaSizing.hero) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
+                .modifier(SoftCover())
         } else {
             CachedAsyncImage(url: BrandPhotos.fallbackURL, maxSide: MediaSizing.hero) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
+                .modifier(SoftCover())
         }
     }
 
@@ -616,7 +617,7 @@ struct HomeView: View {
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Palette.foreground.opacity(0.08))
-                            Capsule().fill(LinearGradient(colors: [Palette.brandGoldTop, Palette.brandGoldBottom], startPoint: .leading, endPoint: .trailing))
+                            Capsule().fill(Palette.foreground.opacity(0.85))
                                 .frame(width: geo.size.width * min(1, max(0, progress)))
                         }
                     }
@@ -1543,5 +1544,13 @@ private struct ResumeDiscard: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+/// Tratamiento amable de la portada (12-2026): un punto más clara, cálida y con menos contraste, para que
+/// acompañe al tono del icono en vez de ir «a lo gimnasio duro».
+private struct SoftCover: ViewModifier {
+    func body(content: Content) -> some View {
+        content.brightness(0.05).contrast(0.92).saturation(1.05)
     }
 }
