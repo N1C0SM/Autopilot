@@ -1,7 +1,7 @@
 /**
  * Estilos compartidos para todos los templates de email de Autopilot.
- * Rediseño 12-2026: la identidad de la app — negro, dorado del logo (#D6B45B), titulares
- * condensados en mayúsculas (Big Shoulders), antetítulos espaciados y esquinas rectas (10–12 px).
+ * Identidad 12-2026, la de la app y el icono: negro, el dorado del logo (#D6B45B), titulares en la
+ * letra del sistema en negrita y en minúsculas normales, títulos de sección claros y tarjetas.
  *
  * Paleta:
  *   --background: #0B0A0A  (systemBackground dark)
@@ -35,12 +35,13 @@ export const email = {
     padding: '36px 32px 0',
   },
 
-  /** El monograma dorado (PNG transparente, `public/email/ap-mark.png`), sin círculo. */
+  /** El icono de la app (dorado con el AP negro, `public/email/ap-icon.png`), como en el iPhone. */
   logoImg: {
     display: 'block' as const,
-    margin: '0 0 18px',
-    width: '44px',
-    height: 'auto',
+    margin: '0 0 20px',
+    width: '48px',
+    height: '48px',
+    borderRadius: '11px',
   },
 
   /** «AUTOPILOT» como antetítulo pequeño y espaciado, como en la app. */
@@ -61,27 +62,25 @@ export const email = {
     padding: '32px 32px 0',
   },
 
-  /** Titular condensado en mayúsculas (si el cliente no carga la fuente, Impact/Arial Narrow). */
+  /** Titular en la letra del sistema, en negrita y en minúsculas normales (como los títulos de la app). */
   h1: {
-    fontFamily: '"Big Shoulders Display", Impact, "Arial Narrow", "Helvetica Neue", Arial, sans-serif',
-    fontSize: '40px',
-    fontWeight: 800 as const,
+    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", Arial, sans-serif',
+    fontSize: '30px',
+    fontWeight: 700 as const,
     color: '#F2F2F2',
-    letterSpacing: '0.01em',
-    lineHeight: '1',
-    textTransform: 'uppercase' as const,
-    margin: '0 0 16px',
+    letterSpacing: '-0.02em',
+    lineHeight: '1.15',
+    margin: '0 0 14px',
   },
 
-  /** Cabecera de sección como antetítulo («QUÉ PASA AHORA»), igual que en la app. */
+  /** Título de sección claro («Qué pasa ahora»), como en la app: 18 px en negrita. */
   h2: {
-    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", Arial, sans-serif',
-    fontSize: '12px',
+    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", Arial, sans-serif',
+    fontSize: '18px',
     fontWeight: 700 as const,
-    color: '#8A8A8E',
-    letterSpacing: '0.18em',
-    lineHeight: '1.4',
-    textTransform: 'uppercase' as const,
+    color: '#F2F2F2',
+    letterSpacing: '-0.01em',
+    lineHeight: '1.3',
     margin: '0 0 12px',
   },
 
@@ -128,6 +127,7 @@ export const email = {
   /** Card oscura para destacar info (código OTP, stats, etc.) */
   card: {
     backgroundColor: '#151414',
+    border: '1px solid #232120',
     borderRadius: '12px',
     padding: '20px 24px',
     margin: '0 0 24px',

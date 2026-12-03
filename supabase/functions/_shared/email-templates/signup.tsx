@@ -102,7 +102,7 @@ export const SignupEmail = ({ confirmationUrl, token }: SignupEmailProps) => {
       <Body style={s.main}>
         <Container style={s.container}>
           <Section style={s.header}>
-            <Img src="https://autopilotplan.com/email/ap-mark.png" width="44" height="24" alt="Autopilot" style={s.logoImg} />
+            <Img src="https://autopilotplan.com/email/ap-icon.png" width="48" height="48" alt="Autopilot" style={s.logoImg} />
             <Text style={s.logo}>Autopilot</Text>
             <Text style={headerTagline}>Entrenamiento y nutrición personalizados</Text>
           </Section>

@@ -35,7 +35,7 @@ interface ScanDiagnosisProps {
 }
 
 const GOLD = '#D6B45B'
-const LOGO = 'https://autopilotplan.com/email/ap-mark.png'
+const LOGO = 'https://autopilotplan.com/email/ap-icon.png'
 
 const figure = (n?: number) =>
   typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('es-ES', { maximumFractionDigits: 1 }) : null
@@ -83,7 +83,7 @@ const ScanDiagnosisEmail = ({
         <Container style={s.container}>
 
           <Section style={s.header}>
-            <Img src={LOGO} width="44" height="24" alt="Autopilot" style={s.logoImg} />
+            <Img src={LOGO} width="48" height="48" alt="Autopilot" style={s.logoImg} />
             <Text style={s.logo}>Autopilot</Text>
           </Section>
 
