@@ -40,13 +40,28 @@ export default function ScanResultView({ result, photo, objectivePhoto, objectiv
       </div>
 
       {objectivePhoto && (
-        // Tú frente a tu objetivo, como `versus` en la app: las dos fotos lado a lado y lo que más os separa.
-        <section aria-label="Comparativa" className="flex flex-col gap-3">
+        // Tú frente a tu objetivo, como «Comparar modelos» de Apple (y `versus` en la app): las dos fotos
+        // arriba y cada medida en dos columnas, la tuya y la suya, separadas por filetes.
+        <section aria-label="Comparativa" className="flex flex-col gap-3.5">
           <p className="type-kicker text-muted-foreground">Comparativa</p>
           <div className="grid grid-cols-2 gap-2.5">
-            <VersusTile label="Tú" caption={`${scoreText(result.physique)}/10`} src={photo ?? null} />
-            <VersusTile label={objectiveName || "Tu objetivo"} caption={similarity !== null ? `${similarity} % similitud` : "Objetivo"} src={objectivePhoto} gold />
+            <VersusTile label="Tú" caption="Ahora" src={photo ?? null} />
+            <VersusTile label={objectiveName || "Tu objetivo"} caption={similarity !== null ? `${similarity} % de similitud` : "Objetivo"} src={objectivePhoto} gold />
           </div>
+          <dl>
+            {compareRows(result).map((row) => (
+              <div key={row.label} className="border-t border-border py-3 text-center">
+                <dt className="type-footnote text-muted-foreground">{row.label}</dt>
+                <dd className="mt-1.5 grid grid-cols-2 gap-2.5 tabular-nums">
+                  <span className="type-figure text-[30px] leading-none">{row.mine}</span>
+                  <span className="type-figure text-[30px] leading-none text-primary">{row.theirs}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {!result.objective_metrics && result.basic && (
+            <p className="type-footnote text-muted-foreground">La comparativa completa, medida a medida, es de Plus.</p>
+          )}
           {result.bottleneck?.trim() && (
             <p className="type-subhead">Lo que más te separa de {objectiveName || "tu objetivo"}: {result.bottleneck.trim().charAt(0).toLowerCase() + result.bottleneck.trim().slice(1)}</p>
           )}
@@ -363,4 +378,25 @@ function VersusTile({ label, caption, src, gold = false }: { label: string; capt
       </figcaption>
     </figure>
   );
+}
+
+/** Las filas con dato en algún lado: físico, % graso, proporciones y cada grupo muscular (como la app). */
+function compareRows(r: ScanResultData): { label: string; mine: string; theirs: string }[] {
+  const o = r.objective_metrics ?? null;
+  const dec = (v: number | null | undefined, digits = 1) => (typeof v === "number" ? formatDecimal(v, digits) : null);
+  const pct = (v: number | null | undefined) => (typeof v === "number" ? `${Math.round(v)} %` : null);
+  const rows: { label: string; mine: string; theirs: string }[] = [];
+  const add = (label: string, a: string | null, b: string | null) => {
+    if (a !== null || b !== null) rows.push({ label, mine: a ?? "—", theirs: b ?? "—" });
+  };
+  add("Físico", dec(r.physique), dec(o?.physique));
+  add("Grasa corporal", pct(r.body_composition?.body_fat_pct), pct(o?.body_fat_pct));
+  add("Hombros / cintura", dec(r.proportions?.shoulder_to_waist_ratio, 2), dec(o?.shoulder_to_waist_ratio, 2));
+  add("Forma en V", dec(r.proportions?.v_taper_score), dec(o?.v_taper_score));
+  add("Simetría", dec(r.proportions?.symmetry_score), dec(o?.symmetry_score));
+  for (const m of r.muscle_breakdown ?? []) {
+    const theirs = o?.muscle_breakdown?.find((x) => x.group.toLowerCase() === m.group.toLowerCase())?.score;
+    add(m.group, dec(m.score), dec(theirs));
+  }
+  return rows;
 }

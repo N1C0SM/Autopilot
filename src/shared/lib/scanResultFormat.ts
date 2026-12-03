@@ -37,6 +37,12 @@ export type ScanResultData = {
     training_days_per_week?: number | null; weekly_sets_priority?: number | null; calorie_adjustment_kcal?: number | null;
     protein_g_per_kg?: number | null; cardio_minutes_per_week?: number | null; key_lifts?: string[] | null; avoid?: string[] | null;
   } | null;
+  /** El físico objetivo medido con los mismos criterios (Plus), para la comparativa fila a fila. */
+  objective_metrics?: {
+    physique?: number | null; body_fat_pct?: number | null; shoulder_to_waist_ratio?: number | null;
+    v_taper_score?: number | null; symmetry_score?: number | null;
+    muscle_breakdown?: { group: string; score: number }[] | null;
+  } | null;
 };
 
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);

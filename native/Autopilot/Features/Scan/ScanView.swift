@@ -863,6 +863,12 @@ struct ScanResult: Codable {
     /// Lectura sin fotos (ningún proveedor de IA respondió) y el motivo de cada uno.
     var estimated: Bool?
     var fallback_reason: String?
+    /// El físico objetivo medido con los mismos criterios (Plus), para la comparativa fila a fila.
+    var objective_metrics: ObjectiveMetrics?
+    struct ObjectiveMetrics: Codable {
+        var physique: Double?; var body_fat_pct: Double?; var shoulder_to_waist_ratio: Double?
+        var v_taper_score: Double?; var symmetry_score: Double?; var muscle_breakdown: [MuscleScore]?
+    }
     var inferred_intensity: Double?
 
     struct BodyComposition: Codable {
@@ -1108,21 +1114,43 @@ struct ScanResultView: View {
 
     private var hasObjective: Bool { objectiveImage != nil || objectiveURL != nil }
 
-    /// Tú frente a tu objetivo: las dos fotos lado a lado, con sus nombres y la similitud.
+    /// Tú frente a tu objetivo, como «Comparar modelos» de Apple: las dos fotos arriba y, debajo,
+    /// cada medida en dos columnas (la tuya y la suya), separadas por filetes.
     private var versus: some View {
         let name = (objectiveName ?? "Tu objetivo")
         let similarity = result.similarity.flatMap { $0 > 0 ? Int($0.rounded()) : nil }
-        return VStack(alignment: .leading, spacing: 12) {
+        let rows = compareRows
+        return VStack(alignment: .leading, spacing: 14) {
             Text("Comparativa").sectionKicker()
             HStack(alignment: .top, spacing: 10) {
-                versusTile(label: "Tú", caption: ScanFormat.score(result.physique) + "/10") {
+                versusTile(label: "Tú", caption: "Ahora") {
                     if let photo { Image(platformImage: photo).resizable().scaledToFill() } else { Palette.secondary }
                 }
-                versusTile(label: name, caption: similarity.map { "\($0) % similitud" } ?? "Objetivo", gold: true) {
+                versusTile(label: name, caption: similarity.map { "\($0) % de similitud" } ?? "Objetivo", gold: true) {
                     if let objectiveImage { Image(platformImage: objectiveImage).resizable().scaledToFill() }
                     else if let objectiveURL { CachedAsyncImage(url: objectiveURL, maxSide: 600) { $0.resizable().scaledToFill() } placeholder: { Palette.secondary } }
                     else { Palette.secondary }
                 }
+            }
+            VStack(spacing: 0) {
+                ForEach(rows, id: \.label) { row in
+                    VStack(spacing: 6) {
+                        Text(row.label).font(.apFootnote).foregroundStyle(Palette.muted)
+                        HStack(spacing: 10) {
+                            Text(row.mine).font(.figure(size: 30)).frame(maxWidth: .infinity)
+                            Text(row.theirs).font(.figure(size: 30)).foregroundStyle(Palette.gold).frame(maxWidth: .infinity)
+                        }
+                        .monospacedDigit()
+                    }
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: .infinity)
+                    .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(row.label): tú \(row.mine), \(name) \(row.theirs)")
+                }
+            }
+            if result.objective_metrics == nil && result.basic == true {
+                Text("La comparativa completa, medida a medida, es de Plus.").font(.apFootnote).foregroundStyle(Palette.muted)
             }
             if let b = result.bottleneck?.trimmingCharacters(in: .whitespacesAndNewlines), !b.isEmpty {
                 Text("Lo que más te separa de \(name): \(b.prefix(1).lowercased() + b.dropFirst())")
@@ -1131,6 +1159,30 @@ struct ScanResultView: View {
         }
         .padding(.vertical, 18)
         .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+    }
+
+    private struct CompareRow { let label: String; let mine: String; let theirs: String }
+
+    /// Las filas con dato en algún lado: físico, % graso, proporciones y cada grupo muscular.
+    private var compareRows: [CompareRow] {
+        let o = result.objective_metrics
+        func dec(_ v: Double?, _ digits: Int = 1) -> String? {
+            v.map { String(format: "%.\(digits)f", $0).replacingOccurrences(of: ".", with: ",") }
+        }
+        var rows: [CompareRow] = []
+        func add(_ label: String, _ a: String?, _ b: String?) {
+            if a != nil || b != nil { rows.append(CompareRow(label: label, mine: a ?? "—", theirs: b ?? "—")) }
+        }
+        add("Físico", dec(result.physique), dec(o?.physique))
+        add("Grasa corporal", result.body_composition?.body_fat_pct.map { "\(Int($0.rounded())) %" }, o?.body_fat_pct.map { "\(Int($0.rounded())) %" })
+        add("Hombros / cintura", dec(result.proportions?.shoulder_to_waist_ratio, 2), dec(o?.shoulder_to_waist_ratio, 2))
+        add("Forma en V", dec(result.proportions?.v_taper_score), dec(o?.v_taper_score))
+        add("Simetría", dec(result.proportions?.symmetry_score), dec(o?.symmetry_score))
+        for m in result.muscle_breakdown ?? [] {
+            let theirs = o?.muscle_breakdown?.first { $0.group.lowercased() == m.group.lowercased() }?.score
+            add(m.group, dec(m.score), dec(theirs))
+        }
+        return rows
     }
 
     private func versusTile<Media: View>(label: String, caption: String, gold: Bool = false, @ViewBuilder media: () -> Media) -> some View {
