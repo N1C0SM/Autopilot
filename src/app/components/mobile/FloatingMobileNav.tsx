@@ -26,16 +26,13 @@ interface Props {
 // el tinte y una cápsula de realce que se desliza entre pestañas.
 const FloatingMobileNav = ({ active, items, label, layoutId, onChange, className }: Props) => createPortal(
   <nav
-    // Fondo sólido alrededor y por debajo de la tarjeta: nunca asoma contenido por debajo ni a los lados.
-    className={`${className} fixed z-50 bg-background pt-1.5 md:hidden`}
+    className={`${className} fixed z-50 bg-background md:hidden`}
     style={{
       position: "fixed",
       left: 0,
       right: 0,
       bottom: 0,
-      paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 4px)",
-      paddingLeft: 12,
-      paddingRight: 12,
+      paddingBottom: "env(safe-area-inset-bottom, 0px)",
       // Capa GPU propia: iOS la mantiene clavada durante el scroll inercial
       transform: "translate3d(0,0,0)",
       WebkitTransform: "translate3d(0,0,0)",
@@ -45,9 +42,10 @@ const FloatingMobileNav = ({ active, items, label, layoutId, onChange, className
     }}
     aria-label={label}
   >
-    {/* Rediseño 12-2026: tarjeta flotante, de la familia de las tarjetas y del aviso del entreno, como
-        `FloatingTabBar` en la app: esquinas redondeadas como el icono, luz arriba y sombra suave. */}
-    <ul className="surface-card relative mx-auto flex h-[var(--mobile-nav-height)] max-w-[30rem] items-stretch rounded-[26px] px-1.5 shadow-[0_6px_18px_rgba(0,0,0,0.18)]">
+    {/* Rediseño 12-2026 (como `FloatingTabBar` en la app): negro puro como el fondo, sin caja ni filo; el
+        contenido se funde en negro justo encima y solo destaca el dorado de la pestaña activa. */}
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-7 h-7 bg-gradient-to-b from-transparent to-background" />
+    <ul className="relative mx-auto flex h-[var(--mobile-nav-height)] max-w-[30rem] items-stretch px-1.5">
       {items.map(({ key, label: itemLabel, icon: Icon, activeIcon: ActiveIcon, locked }) => {
         const isActive = active === key;
         return (

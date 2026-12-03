@@ -275,7 +275,7 @@ struct HomeQuickMenu: View {
     }
 }
 
-/// Barra de pestañas (como `FloatingMobileNav` en la web): una tarjeta flotante con los iconos Phosphor
+/// Barra de pestañas (como `FloatingMobileNav` en la web): negro puro con los iconos Phosphor
 /// (normal / relleno), la pestaña activa con icono y texto en dorado e inactivas en gris.
 struct FloatingTabBar: View {
     let tabs: [AppSection]
@@ -307,17 +307,16 @@ struct FloatingTabBar: View {
             }
         }
         .padding(.horizontal, 6)
-        .frame(height: 60)
-        // Tarjeta flotante, de la familia de las tarjetas y del aviso del entreno (12-2026): esquinas
-        // redondeadas como el icono, luz arriba y sombra suave, separada de los bordes.
-        .surface(Radius.card + 4)
-        .shadow(color: .black.opacity(0.18), radius: 18, y: 6)
+        .frame(height: 56)
         .frame(maxWidth: 560)
-        .padding(.horizontal, 12).padding(.top, 6).padding(.bottom, 4)
         .frame(maxWidth: .infinity)
-        // Fondo sólido alrededor y por debajo (hasta el borde de la pantalla): la tarjeta flota, pero
-        // nunca asoma contenido por debajo ni a los lados.
+        // Rediseño 12-2026: negro puro como el fondo, sin caja ni filo (una tarjeta gris parecía barata);
+        // el contenido se funde en negro justo encima y solo destaca el dorado de la pestaña activa.
         .background(Palette.background.ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) {
+            LinearGradient(colors: [Palette.background.opacity(0), Palette.background], startPoint: .top, endPoint: .bottom)
+                .frame(height: 28).offset(y: -28).allowsHitTesting(false).accessibilityHidden(true)
+        }
         // La barra se lee como un grupo de pestañas (VoiceOver anuncia «pestaña, seleccionada»).
         .accessibilityElement(children: .contain)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)

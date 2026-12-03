@@ -35,7 +35,7 @@ const ResumeWorkoutBar = ({ userId, onResume }: Props) => {
   return (
     <div
       className="fixed inset-x-3 z-40 mx-auto max-w-[30rem] animate-in fade-in slide-in-from-bottom-4 md:bottom-6"
-      style={{ bottom: "calc(var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px) + 0.75rem)" }}
+      style={{ bottom: "calc(var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px) + 0.5rem)" }}
     >
       <div
         role="button"
