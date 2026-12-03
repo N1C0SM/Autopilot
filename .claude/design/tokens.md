@@ -45,7 +45,7 @@ Desde el 12-11-2026 la app no es plana: la luz viene de arriba. Todo sale de est
 | Pieza | Web | Nativo |
 |---|---|---|
 | Tarjeta | `bg-card` ya lleva `--surface-sheen` (5,5 % de blanco que se apaga en 140 px) y `--surface-shadow` (filo de 1 px arriba + sombra difusa) | `.surface(radio)` / `Card` (`SurfaceBackground`) |
-| Botón dorado | `Button` por defecto (`.btn-gold`: `--gold-sheen`, filo de luz y halo dorado) | `PillButtonStyle` `.primary` (`GoldFill`) |
+| Botón dorado | `Button` por defecto (`.btn-gold`: dorado plano, sin degradado ni halo) | `PillButtonStyle` `.primary` (`GoldFill`, plano) |
 | Botón secundario y segmento activo | `.btn-raised` / `TabsTrigger` activo (`--control-*`) | `.secondary` / `SegmentedPill` (`RaisedFill`) |
 | Barra de pestañas | `.nav-chrome` (`--chrome-*`) | `FloatingTabBar` (`Palette.chromeTop/Bottom`) |
 
@@ -53,7 +53,7 @@ Para quitarla en un caso concreto: `shadow-none bg-none` en la web, `.background
 
 ## Tipografía
 
-Fuente única: **Inter** (`font-sans`, `font-display`, `font-rounded` apuntan a ella). Las clases `type-*` escalan con el tamaño de letra de iOS (`--type-scale`): **no uses `text-xs`, `text-sm`, `text-[11px]`…** para texto de interfaz.
+Fuente única: **la del sistema** (SF Pro; en la web `-apple-system` con Inter de respaldo) y SF Pro Rounded para cifras (`font-figure`, `font-rounded`). Las clases `type-*` escalan con el tamaño de letra de iOS (`--type-scale`): **no uses `text-xs`, `text-sm`, `text-[11px]`…** para texto de interfaz.
 
 | Clase | Tamaño base | Para |
 |---|---|---|
@@ -99,7 +99,7 @@ La landing es **la referencia de diseño**. Toda pantalla de la app debe seguir 
 ### Kicker (etiqueta de sección)
 ```tsx
 import { Kicker } from "@/shared/components/ui/kicker";
-<Kicker>La experiencia</Kicker>  // → 11px bold uppercase tracking-[0.2em] text-primary
+<Kicker>La experiencia</Kicker>  // → 13px semibold, sin mayúsculas, text-primary
 ```
 
 ### Titular de bloque

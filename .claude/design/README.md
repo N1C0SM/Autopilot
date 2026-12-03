@@ -10,17 +10,23 @@ Documentos:
 - [pantallas.md](pantallas.md) — cómo se compone cada tipo de pantalla (landing, app, acceso, estados vacíos).
 - [checklist.md](checklist.md) — revisión obligatoria antes de publicar una versión.
 
-## Principios
+## Principios (rediseño 12-2026: «que se sienta de Apple»)
+
+Fuentes: guías de Apple y sesiones de la WWDC 2025 («Meet Liquid Glass» y «Get to know the new design system»), resumidas en el documento de la fase 1 del rediseño.
 
 1. **El producto es el protagonista.** Fotos reales de ejercicios, el teléfono con la interfaz real, cifras de verdad. Nada de ilustraciones infantiles ni iconos sueltos donde cabe una imagen.
-2. **Negro profundo y dorado contenido.** El fondo es negro; el dorado solo marca lo importante (acción principal, cifra protagonista, palabra clave del titular). Si todo es dorado, nada lo es.
-3. **Una cifra o una frase grande por bloque.** Titulares redondeados y apretados; números enormes (`font-rounded`, negrita, `tabular-nums`). El texto secundario es gris y legible, nunca diminuto.
-4. **Formas redondas.** Tarjetas de 22 px, portadas y hojas de 28 px, botones, campos y filas de selección en píldora, avatares en círculo. Nada de esquinas rectas ni de bordes de 1 px alrededor de las tarjetas.
-5. **Sin bordes, con luz.** Las superficies se separan del fondo por color y por profundidad (luz arriba, filo de 1 px y sombra difusa: tokens de [tokens.md](tokens.md#profundidad)), no por líneas. Las líneas solo como separadores finos dentro de una lista.
-6. **Relieve contenido.** Tarjetas, botones dorados, segmentos y barra de pestañas tienen el relieve del icono, siempre desde los tokens compartidos; detrás del elemento principal, un halo dorado muy tenue (≈14 %). Prohibidos los neones, los degradados de colores y las sombras escritas a mano.
-7. **Movimiento físico y opcional.** Entradas de 200–700 ms con curva de iOS; nada de esperas artificiales. Con «reducir movimiento» todo se muestra quieto y completo.
-8. **Accesible siempre.** Zonas táctiles de 44 pt, contraste AA (el gris sobre negro ya da ≈9:1), texto que crece con el tamaño de letra de iOS y contenido que VoiceOver puede leer sin hacer scroll.
-9. **Solo verdades.** Ninguna cifra, testimonio o función inventada. Lo de pago dice en qué plan está; lo oculto en Admin no se anuncia en ningún sitio.
+2. **La paleta de Apple.** Fondo negro puro (#000; en claro #F2F2F7), tarjetas planas #1C1C1E (en claro, blancas), controles #2C2C2E, texto secundario #8E8E93 y separadores #38383A. Ningún otro gris.
+3. **Superficies planas.** Sin brillos, filos de luz, degradados ni sombras en tarjetas y botones. La profundidad sale del contraste negro/#1C1C1E y del espacio. Solo lo que flota (barra de pestañas, avisos, hojas) lleva cristal o sombra.
+4. **Un solo acento, plano y escaso.** El dorado del icono (#C6A15B), sin degradado ni halo, solo en la acción principal, lo elegido y los logros: como mucho dos cosas doradas por pantalla. Las cifras grandes van en blanco.
+5. **La letra del sistema.** SF Pro para todo (en la web, `-apple-system` con Inter de respaldo) y SF Pro Rounded para las cifras. Escala de iOS: 34 / 28 / 22 / 20 / 17 / 15 / 13, títulos en negrita y alineados a la izquierda.
+6. **Sin mayúsculas.** Títulos y etiquetas en minúsculas normales. La etiqueta pequeña encima de un título es una línea de 13 pt en gris (`.eyebrow()` / `type-kicker`), nunca en mayúsculas espaciadas.
+7. **Formas de iOS.** Tarjetas de 20, portadas y hojas de 24, cápsula en botones, campos y barra de pestañas, y radios concéntricos dentro de las tarjetas.
+8. **Barra de pestañas de cristal.** Una cápsula flotante (Liquid Glass en iOS 26, material translúcido antes y en la web) con SF Symbols, y un borde suave que funde el contenido antes de pasar por debajo.
+9. **Un solo juego de iconos.** SF Symbols en la app y su equivalente de trazo (Lucide) en la web, con el mismo símbolo para lo mismo.
+10. **Cada pantalla responde a una pregunta.** Lo importante primero, el detalle en capas y una sola acción principal; lo secundario, en «···» o en una hoja.
+11. **Movimiento físico y opcional.** Animaciones de sistema (muelle), háptica en cada confirmación y respeto a «Reducir movimiento» y «Reducir transparencia».
+12. **Accesible siempre.** Zonas táctiles de 44 pt, contraste AA, texto que crece con el tamaño de letra de iOS y contenido que VoiceOver puede leer.
+13. **Solo verdades.** Ninguna cifra, testimonio o función inventada. Lo de pago dice en qué plan está; lo oculto en Admin no se anuncia en ningún sitio.
 
 ## Lo que siempre se reutiliza
 
@@ -40,4 +46,4 @@ Si algo de esta tabla no sirve, se amplía el componente común. No se copia y s
 
 ## Firma de marca
 
-Lee `marca.md`. La regla es que **Autopilot se reconozca sin logo**: el monograma AP, cifras en Big Shoulders, el dorado único, el loader con el AP y la háptica 2-1-2.
+Lee `marca.md`. La regla es que **Autopilot se reconozca sin logo**: el monograma AP, las cifras redondeadas, el dorado único, el loader con el AP y la háptica 2-1-2.

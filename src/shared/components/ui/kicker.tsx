@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "@/shared/lib/utils";
 
 /**
- * Etiqueta de sección — igual que en la landing: 11px bold uppercase tracking-[0.2em] dorado.
+ * Etiqueta de sección — igual que en la landing: 13px semibold en dorado, sin mayúsculas (como Apple).
  * Úsala antes de cada titular de bloque en landing y app para mantener la identidad única.
  *
  * @example
