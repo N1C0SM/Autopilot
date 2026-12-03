@@ -125,10 +125,16 @@ struct ShareStoryLine: View {
     let size: CGFloat
     var weight: Font.Weight = .regular
     var color: Color = ShareStory.ink
+    /// Titular en Big Shoulders y mayúsculas, como el AP (rediseño 12-2026).
+    var display = false
+    /// Antetítulo en mayúsculas espaciadas.
+    var kicker = false
 
     var body: some View {
-        Text(text)
-            .font(ShareStory.font(size, weight)).foregroundStyle(color)
+        Text(display || kicker ? text.uppercased() : text)
+            .font(display ? ShareStory.figure(size * 1.3) : ShareStory.font(size, weight))
+            .tracking(kicker ? size * 0.14 : 0)
+            .foregroundStyle(color)
             .lineLimit(1).minimumScaleFactor(0.62).truncationMode(.tail)
             .frame(width: ShareStory.width - ShareStory.side * 2)
             .position(x: ShareStory.width / 2, y: y)
@@ -164,12 +170,12 @@ struct ShareStoryCapsule: View {
     let y: CGFloat
 
     var body: some View {
-        Text(label)
-            .font(ShareStory.font(32 / ShareStory.scale, .semibold)).foregroundStyle(Palette.gold)
+        Text(label.uppercased())
+            .font(ShareStory.font(30 / ShareStory.scale, .bold)).tracking(30 / ShareStory.scale * 0.12).foregroundStyle(Palette.gold)
             .lineLimit(1).minimumScaleFactor(0.75).truncationMode(.tail)
             .padding(.horizontal, 36 / ShareStory.scale)
             .frame(height: 64 / ShareStory.scale)
-            .background(Palette.gold.opacity(0.14), in: Capsule())
+            .background(Palette.gold.opacity(0.14), in: RoundedRectangle(cornerRadius: 14 / ShareStory.scale, style: .continuous))
             .frame(maxWidth: ShareStory.width - ShareStory.side * 2)
             .position(x: ShareStory.width / 2, y: y)
     }

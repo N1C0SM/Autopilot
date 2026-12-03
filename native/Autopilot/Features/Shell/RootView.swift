@@ -257,7 +257,9 @@ struct MainShell: View {
                                 ZStack {
                                     // Hoy (diseño de ChatGPT): el AP y AUTOPILOT a la izquierda; el saludo ya dice que es hoy.
                                     HStack {
-                                        if current == .home { BrandLockup() }
+                                        // Rediseño 12-2026: el AP solo, dorado, en todas las pestañas (el logo, sin
+                                        // palabra en Inter al lado).
+                                        BrandMark(size: 30).accessibilityLabel("Autopilot")
                                         Spacer()
                                         // En Hoy, el «+» junto a la campana: la entrada a Entrenar (no es pestaña).
                                         HeaderButtons(initial: initial, avatar: accounts.accounts.first { $0.id == session.userIdString }?.avatar,
@@ -265,8 +267,10 @@ struct MainShell: View {
                                     }
                                 }
                                 .frame(height: 44)
-                                if current != .home {
-                                    Text(current.navTitle).font(.inter(.largeTitle).weight(.bold))
+                                // Ejercicios, Nutrición y Progreso llevan su propia cabecera (`ScreenHeader`, rediseño
+                                // 12-2026); el resto, el título en la letra del AP.
+                                if current != .home && ![.library, .nutrition, .progress].contains(current) {
+                                    Text(current.navTitle.uppercased()).font(.figure(size: 44, relativeTo: .largeTitle))
                                         .accessibilityAddTraits(.isHeader)
                                 }
                             }
@@ -275,15 +279,20 @@ struct MainShell: View {
                         }
                         .navigationDestination(isPresented: $showSettings) { AccountView().navigationTitle("Ajustes") }
                         .safeAreaInset(edge: .bottom, spacing: 0) {
+                            VStack(spacing: 0) {
+                            // Entreno a medias: fuera de Hoy, una barra fija encima de las pestañas para volver
+                            // a él (en Hoy ya lo dice la tarjeta del día, con «Continuar» y «Descartar»).
+                            if (selection ?? .home) != .home, let id = session.userIdString,
+                               let draft = ActiveWorkout.restore(userId: id) {
+                                ResumeWorkoutBar(draft: draft) {
+                                    Haptics.tap()
+                                    NotificationCenter.default.post(name: .startTodayWorkout, object: nil)
+                                }
+                                .transition(.move(edge: .bottom).combined(with: .opacity))
+                            }
                             FloatingTabBar(tabs: AppSection.userTabs, selection: Binding(get: { selection ?? .home }, set: { selection = $0 }))
-                                .padding(.bottom, 4).padding(.top, 8)
-                                .shadow(color: .black.opacity(0.5), radius: 12, y: 8)
-                                // Tapa lo que hay entre la barra y el borde: nada asoma por debajo.
-                                .background(
-                                    LinearGradient(colors: [.black.opacity(0), .black.opacity(0.95), .black], startPoint: .top, endPoint: .center)
-                                        .padding(.top, -24)
-                                        .ignoresSafeArea(edges: .bottom)
-                                )
+                            }
+                                // Barra plana con filo: tapa el borde inferior ella misma.
                         }
                 }
             } else {
@@ -611,5 +620,42 @@ extension AppSection {
         case .progress: "Progreso"
         default: title
         }
+    }
+}
+
+
+/// Barra «Entreno en curso» (rediseño 12-2026): plana, con filo y la raya dorada, sobre las pestañas.
+private struct ResumeWorkoutBar: View {
+    let draft: WorkoutDraft
+    var onResume: () -> Void
+
+    var body: some View {
+        let sets = draft.logs.values.flatMap { $0 }
+        let done = sets.filter { $0.done && $0.isWarmup != true }.count
+        let total = sets.filter { $0.isWarmup != true }.count
+        Button(action: onResume) {
+            HStack(spacing: 12) {
+                Rectangle().fill(Palette.gold).frame(width: 2, height: 32)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("ENTRENO EN CURSO").font(.apCaption.weight(.bold)).tracking(1.2).foregroundStyle(Palette.gold)
+                    Text((draft.day.routine_name?.isEmpty == false ? draft.day.routine_name! : "Entreno").uppercased())
+                        .font(.figure(size: 20)).foregroundStyle(Palette.foreground).lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                Text("\(done)/\(total)").font(.figure(size: 20)).monospacedDigit().foregroundStyle(Palette.muted)
+                Text("Continuar").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.onGold)
+                    .padding(.horizontal, 14).frame(height: 36)
+                    .background(GoldFill(shape: RoundedRectangle(cornerRadius: 10, style: .continuous)))
+            }
+            .padding(.horizontal, 16).padding(.vertical, 10)
+            .background(Palette.background)
+            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Entreno en curso, \(done) de \(total) series")
+        .accessibilityHint("Continúa el entreno")
+        .accessibilityAddTraits(.isButton)
     }
 }

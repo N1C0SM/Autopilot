@@ -4,7 +4,7 @@ import { useAuth } from "@/shared/contexts/AuthContext";
 import { Helmet } from "react-helmet-async";
 import { hapticTap } from "@/shared/lib/native";
 import { BRAND_PHOTOS, useBrandPhotos } from "@/shared/lib/brandPhotos";
-import { AppIconMark } from "@/shared/components/ui/app-icon-mark";
+import { BrandMark } from "@/shared/components/ui/brand-mark";
 import { Spinner } from "@/shared/components/ui/spinner";
 
 const Welcome = () => {
@@ -48,15 +48,13 @@ const Welcome = () => {
       </div>
 
       <main className="relative mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-end px-6 pb-4">
-        <div className="mb-5 flex items-center gap-3.5">
-          <AppIconMark size={52} />
-          <div>
-            <p className="text-[13px] font-black tracking-[0.18em] text-white">AUTOPILOT</p>
-            <p className="mt-0.5 type-footnote font-medium text-white/60">Entrenamiento adaptativo</p>
-          </div>
+        {/* Rediseño 12-2026: el monograma dorado y el antetítulo, como la bienvenida de la app nativa. */}
+        <div className="mb-2 flex flex-col items-start gap-5">
+          <BrandMark size={40} />
+          <p className="type-kicker text-white/60">Entrenamiento adaptativo</p>
         </div>
 
-        <h1 className="text-[34px] font-bold leading-[1.1] tracking-[-0.025em] text-white">
+        <h1 className="type-large-title [font-size:50px] text-white">
           Tu entrenamiento,<br />
           <span>en piloto automático.</span>
         </h1>
@@ -64,9 +62,8 @@ const Welcome = () => {
         <ul className="mt-[18px] grid grid-cols-1 gap-[10px] pb-8">
           {features.map(({ icon: Icon, text }) => (
             <li key={text} className="flex min-h-7 items-center gap-3">
-              <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-primary/15">
-                <Icon className="h-3.5 w-3.5 text-primary" strokeWidth={2} />
-              </span>
+              <span aria-hidden="true" className="h-[2px] w-3 shrink-0 bg-primary" />
+              <span className="sr-only"><Icon /></span>
               <p className="type-subhead text-white/75">{text}</p>
             </li>
           ))}
@@ -76,7 +73,7 @@ const Welcome = () => {
           <button
             type="button"
             onClick={() => { void hapticTap(); navigate("/onboarding"); }}
-            className="btn-gold inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary type-headline text-primary-foreground transition-transform duration-150 active:scale-[0.98]"
+            className="btn-gold inline-flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-primary type-headline text-primary-foreground transition-transform duration-150 active:scale-[0.98]"
           >
             Crear mi rutina gratis <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>

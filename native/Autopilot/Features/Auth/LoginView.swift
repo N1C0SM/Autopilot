@@ -22,28 +22,21 @@ struct LoginView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 28) {
-                VStack(spacing: 14) {
-                    // Logo: el icono de la app y AUTOPILOT debajo (igual que `AuthAppMark` en la web)
-                    VStack(spacing: 14) {
-                        AppIconMark(size: 64)
-                        Text("AUTOPILOT")
-                            .font(.inter(size: 20, weight: .bold))
-                            .tracking(1.3)
-                    }
-                    .padding(.bottom, 10)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Autopilot")
-
-                    Text(session.addingAccount ? "Añadir cuenta" : "Hola de nuevo")
-                        .font(.inter(size: 28, weight: .bold))
-                        .tracking(-0.6)
+                // Rediseño 12-2026: el monograma dorado y el titular condensado, a la izquierda (como Hoy).
+                VStack(alignment: .leading, spacing: 4) {
+                    BrandMark(size: 44)
+                        .padding(.bottom, 28)
+                        .accessibilityLabel("Autopilot")
+                    Text("Autopilot").sectionKicker()
+                    Text(session.addingAccount ? "AÑADIR CUENTA" : "HOLA DE NUEVO")
+                        .font(.figure(size: 52, relativeTo: .largeTitle))
                         .accessibilityAddTraits(.isHeader)
                     Text("Inicia sesión para acceder a tu plan.")
                         .font(.apSubhead)
                         .foregroundStyle(Palette.muted)
-                        .multilineTextAlignment(.center)
                 }
-                .padding(.top, 40)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 48)
 
                 VStack(spacing: 12) {
                     PillField(label: "Usuario o correo", text: $identifier, contentType: .username, icon: "envelope")
@@ -76,7 +69,7 @@ struct LoginView: View {
                         if loading {
                             // El icono de carga no aporta nada a VoiceOver: el botón ya dice
                             // «Iniciando sesión» mientras dura la petición.
-                            BrandLoader(color: Palette.background).accessibilityHidden(true)
+                            BrandLoader(color: Palette.onGold).accessibilityHidden(true)
                         } else {
                             Text("Iniciar sesión")
                         }
@@ -184,13 +177,13 @@ struct ForgotPasswordSheet: View {
 
     var body: some View {
         VStack(spacing: 24) {
-            VStack(spacing: 12) {
-                Image(systemName: sent ? "envelope.badge" : "key.fill").font(.system(size: 36, weight: .semibold))
-                    .foregroundStyle(Palette.gold).accessibilityHidden(true)
-                Text(sent ? "Revisa tu correo" : "Recuperar contraseña").font(.apTitle1).accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Contraseña").sectionKicker()
+                Text(sent ? "REVISA TU CORREO" : "RECUPERAR CONTRASEÑA").font(.figure(size: 34, relativeTo: .title)).accessibilityAddTraits(.isHeader)
                 Text(sent ? "Te hemos enviado un enlace a \(email) para restablecer tu contraseña." : "Te enviaremos un enlace a tu correo.")
-                    .font(.apSubhead).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+                    .font(.apSubhead).foregroundStyle(Palette.muted)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             if !sent {
                 PillField(label: "Correo electrónico", text: $email, contentType: .email, icon: "envelope")
                 if let error {
@@ -199,7 +192,7 @@ struct ForgotPasswordSheet: View {
                 }
             }
             Button { if sent { dismiss() } else { Task { await send() } } } label: {
-                if loading { BrandLoader(color: Palette.background).accessibilityHidden(true) }
+                if loading { BrandLoader(color: Palette.onGold).accessibilityHidden(true) }
                 else { Text(sent ? "Volver al inicio de sesión" : "Enviar enlace") }
             }
             .buttonStyle(.pill)

@@ -36,6 +36,7 @@ struct WorkoutView: View {
     @State private var pendingRPE = false
     @State private var pendingSummary = false
     @State private var discardOpen = false
+    @State private var moreOpen = false
     @State private var rpe = 7
     /// Esfuerzo guardado al cerrar (nil = «Completar sin valorar esfuerzo»): lo enseña el resumen.
     @State private var savedRpe: Int?
@@ -67,6 +68,17 @@ struct WorkoutView: View {
     private func handleSkipRest(_ n: Notification) { workout.skipRest() }
     private func handleRestPlus(_ n: Notification) { workout.adjustRest(by: 30) }
     private func handleRestMinus(_ n: Notification) { workout.adjustRest(by: -30) }
+    /// Live Activity: +15 s y «Serie hecha» (la primera serie pendiente, en orden).
+    private func handleLiveRestPlus(_ n: Notification) { workout.adjustRest(by: 15) }
+    private func handleLiveCompleteSet(_ n: Notification) {
+        for ex in workout.exercises {
+            if let i = (workout.draft.logs[ex.name] ?? []).firstIndex(where: { !$0.done }) {
+                workout.toggleDone(ex, set: i)
+                Haptics.signature()
+                return
+            }
+        }
+    }
 
     private var sessionScrollView: some View {
         ScrollView {
@@ -130,6 +142,8 @@ struct WorkoutView: View {
     }
 
     /// Avance discreto de la barra de abajo: «3 de 12 series» (como `seriesProgress` en la web).
+    private var allSetsDone: Bool { workout.totalSets > 0 && workout.doneSets >= workout.totalSets }
+
     private var seriesProgress: String {
         "\(NumberText.integer(workout.doneSets)) de \(plural(workout.totalSets, "serie", "series"))"
     }
@@ -215,6 +229,8 @@ struct WorkoutView: View {
         .onReceive(NotificationCenter.default.publisher(for: .skipRest), perform: handleSkipRest)
         .onReceive(NotificationCenter.default.publisher(for: .restPlus), perform: handleRestPlus)
         .onReceive(NotificationCenter.default.publisher(for: .restMinus), perform: handleRestMinus)
+        .onReceive(NotificationCenter.default.publisher(for: .liveRestPlus), perform: handleLiveRestPlus)
+        .onReceive(NotificationCenter.default.publisher(for: .liveCompleteSet), perform: handleLiveCompleteSet)
     }
 
     /// «05:12» o «1:05:12», como `formatElapsed` en la web; en pausa se queda quieto.
@@ -234,34 +250,33 @@ struct WorkoutView: View {
     }
 
     /// Píldora de la barra inferior con icono; la dorada es «Finalizar» (la única dorada de la pantalla).
-    private func barLabel(_ title: String, symbol: String, primary: Bool = false) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: symbol).font(.inter(size: 15, weight: .bold))
-            Text(title).font(.apHeadline).lineLimit(1)
-        }
-        .foregroundStyle(primary ? Palette.background : Palette.foreground)
-        .padding(.horizontal, 20)
-        .frame(height: 50)
+    /// El botón dorado de Hoy («Continuar»): mismo radio, misma letra. Sin series hechas, apagado
+    /// en gris (nunca un dorado translúcido).
+    private func barLabel(_ title: String, symbol: String, primary: Bool = false, enabled: Bool = true) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.media, style: .continuous)
+        return Text(title).font(.apSubhead.weight(.semibold)).lineLimit(1)
+        .foregroundStyle(!enabled ? Palette.muted : primary ? Palette.onGold : Palette.foreground)
+        .padding(.horizontal, 22)
+        .frame(height: 48)
         .background {
-            if primary { GoldFill(shape: Capsule()) } else { RaisedFill(shape: Capsule()) }
+            if primary && enabled { GoldFill(shape: shape) } else { shape.fill(Palette.secondary) }
         }
-        .contentShape(Capsule())
+        .contentShape(shape)
     }
 
     /// «Finalizar» en la barra de abajo, a la derecha del tiempo (como la web).
     private var finishButton: some View {
         Button { finish() } label: {
             if workout.saving {
-                BrandLoader(color: Palette.background)
-                    .frame(width: 128, height: 50)
-                    .background(GoldFill(shape: Capsule()))
+                BrandLoader(color: Palette.onGold)
+                    .frame(width: 120, height: 48)
+                    .background(GoldFill(shape: RoundedRectangle(cornerRadius: Radius.media, style: .continuous)))
             } else {
-                barLabel("Finalizar", symbol: "checkmark", primary: true)
+                barLabel("Finalizar", symbol: "checkmark", primary: true, enabled: workout.doneSets > 0)
             }
         }
         .buttonStyle(.plain)
         .disabled(workout.saving || workout.doneSets == 0)
-        .opacity(workout.saving || workout.doneSets == 0 ? 0.45 : 1)
         .accessibilityLabel("Finalizar entrenamiento")
         .keyboardShortcut(.return, modifiers: .command)
     }
@@ -270,11 +285,10 @@ struct WorkoutView: View {
     private var pauseButton: some View {
         Button { Haptics.tap(); workout.togglePause() } label: {
             Image(systemName: workout.isPaused ? "play.fill" : "pause.fill")
-                .font(.inter(size: 18, weight: .bold))
+                .font(.system(size: 17, weight: .bold))
                 .foregroundStyle(Palette.foreground)
-                .frame(width: 50, height: 50)
-                .background(RaisedFill(shape: Circle()))
-                .contentShape(Circle())
+                .frame(width: 36, height: 48, alignment: .leading)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(workout.isPaused ? "Reanudar" : "Pausar")
@@ -285,11 +299,26 @@ struct WorkoutView: View {
     /// («3 de 12 series») o «En pausa».
     private var controlBar: some View {
         HStack(spacing: 12) {
+            if let end = workout.draft.restEndsAt, !allSetsDone {
+                RestTimerRow(end: end, workout: workout)
+                    .disabled(workout.isPaused)
+                    .opacity(workout.isPaused ? 0.4 : 1)
+                    .transition(.opacity)
+            } else {
+                sessionClock.transition(.opacity)
+            }
+            finishButton
+        }
+    }
+
+    private var sessionClock: some View {
+        HStack(spacing: 12) {
             pauseButton
             TimelineView(.periodic(from: elapsedClock, by: 1)) { context in
-                VStack(spacing: 2) {
+                // Rediseño 12-2026: el tiempo a la izquierda, como las cifras de Hoy (cifra y su línea).
+                VStack(alignment: .leading, spacing: 0) {
                     Text(elapsed(context.date))
-                        .font(.figure(size: 28))
+                        .font(.figure(size: 30)).monospacedDigit()
                         .foregroundStyle(Palette.foreground)
                         .lineLimit(1).minimumScaleFactor(0.7)
                     Text(workout.isPaused ? "En pausa" : seriesProgress)
@@ -298,34 +327,87 @@ struct WorkoutView: View {
                         .contentTransition(.numericText())
                         .lineLimit(1).minimumScaleFactor(0.8)
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Tiempo de sesión \(elapsed(context.date)), \(workout.isPaused ? "en pausa" : seriesProgress)")
             }
-            finishButton
         }
     }
 
     /// Opciones de la sesión: añadir, cambiar de vista y de detalle; descartar, al final y en rojo.
     private var moreMenu: some View {
-        Menu {
-            // En foco, la miniatura «+» al final del carrusel ya hace lo mismo; en la lista queda el
-            // botón de abajo. Aquí solo lo que no tiene otro sitio visible.
-            Button { Haptics.selection(); workoutView = focusMode ? "list" : "focus" } label: {
-                Label(focusMode ? "Ver toda la sesión" : "Ver ejercicio a ejercicio",
-                      systemImage: focusMode ? "list.bullet" : "rectangle.portrait")
-            }
-            Toggle(isOn: $advanced) { Label("Más opciones por serie", systemImage: "slider.horizontal.3") }
-            Divider()
-            Button(role: .destructive) { discardOpen = true } label: {
-                Label("Descartar entrenamiento", systemImage: "trash")
-            }
-        } label: {
-            Image(systemName: "ellipsis").font(.inter(size: 15, weight: .bold)).foregroundStyle(Palette.foreground)
-                .frame(width: 30, height: 30).background(RaisedFill(shape: Circle()))
+        // Rediseño 12-2026: una hoja con la voz de la app en vez del menú del sistema.
+        Button { Haptics.tap(); moreOpen = true } label: {
+            Image("lu-ellipsis").renderingMode(.template).resizable().frame(width: 24, height: 24).foregroundStyle(Palette.foreground)
+                .frame(width: 30, height: 30)
                 .frame(width: 44, height: 44).contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .accessibilityLabel("Más acciones")
+        .sheet(isPresented: $moreOpen) { moreSheet }
+    }
+
+    private var moreSheet: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Entreno").sectionKicker()
+                Text(sessionTitle.uppercased()).font(.figure(size: 34, relativeTo: .title)).lineLimit(1).minimumScaleFactor(0.6)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .padding(.bottom, 20)
+            Text("Vista").sectionKicker().padding(.bottom, 4)
+            moreRow("Ejercicio a ejercicio", detail: "Uno cada vez, a pantalla completa", on: focusMode) { workoutView = "focus" }
+            moreRow("Toda la sesión", detail: "Todos los ejercicios en una lista", on: !focusMode) { workoutView = "list" }
+            Text("Series").sectionKicker().padding(.top, 20).padding(.bottom, 4)
+            moreRow("Más opciones por serie", detail: "RPE y fallo en cada serie", on: advanced) { advanced.toggle() }
+            Spacer(minLength: 16)
+            if workout.doneSets > 0 {
+                Button {
+                    moreOpen = false
+                    Task { @MainActor in try? await Task.sleep(for: .milliseconds(350)); finish() }
+                } label: { Text("Finalizar entrenamiento") }
+                .buttonStyle(.pill)
+                .padding(.bottom, 4)
+            }
+            Button { moreOpen = false; discardOpen = true } label: {
+                Text("Descartar entrenamiento").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.destructive)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 20).padding(.top, 28).padding(.bottom, 8)
+        .presentationDetents([.height(workout.doneSets > 0 ? 500 : 440)])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(Palette.background)
+        .presentationCornerRadius(Radius.hero)
+    }
+
+    private func moreRow(_ title: String, detail: String, on: Bool, action: @escaping () -> Void) -> some View {
+        Button { Haptics.selection(); action() } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.apBody.weight(.semibold)).foregroundStyle(Palette.foreground)
+                    Text(detail).font(.apFootnote).foregroundStyle(Palette.muted)
+                }
+                Spacer(minLength: 8)
+                ZStack {
+                    if on {
+                        RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Palette.gold)
+                        Image("lu-check").renderingMode(.template).resizable().frame(width: 13, height: 13).foregroundStyle(Palette.onGold)
+                    } else {
+                        RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Palette.muted.opacity(0.4), lineWidth: 1.5)
+                    }
+                }
+                .frame(width: 24, height: 24)
+            }
+            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 
     // MARK: Teclado (‹ › y ±)
@@ -378,19 +460,19 @@ struct WorkoutView: View {
 
     private var listHeader: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(sessionTitle)
-                .font(.apTitle1)
-                .lineLimit(2)
+            Text(sessionTitle.uppercased())
+                .font(.figure(size: 44, relativeTo: .largeTitle))
+                .lineLimit(2).minimumScaleFactor(0.6)
                 .accessibilityAddTraits(.isHeader)
             // Avance por ejercicios; el tiempo, las series y «Pausar» viven en la barra de abajo.
             HStack(spacing: 12) {
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
-                        Capsule().fill(Palette.secondary)
-                        Capsule().fill(Palette.gold).frame(width: geo.size.width * progress)
+                        Rectangle().fill(Palette.separator)
+                        Rectangle().fill(Palette.gold).frame(width: geo.size.width * progress)
                     }
                 }
-                .frame(height: 6)
+                .frame(height: 2)
                 .accessibilityLabel("Avance de la sesión")
                 .accessibilityValue("\(Int(progress * 100)) por ciento")
                 Text("\(doneExercises) de \(plural(workout.exercises.count, "ejercicio", "ejercicios"))")
@@ -451,6 +533,7 @@ struct WorkoutView: View {
             .foregroundStyle(Palette.foreground)
             .accessibilityHint("El entrenamiento queda guardado")
         }
+        .withoutGlass()
         ToolbarItem(placement: .principal) {
             // Solo el nombre de la sesión: el avance vive, discreto, en la barra de abajo.
             if focusMode {
@@ -460,7 +543,7 @@ struct WorkoutView: View {
         }
         // «Finalizar» vive en la barra de abajo: arriba solo quedan «Salir» y «···».
         #if os(iOS)
-        ToolbarItem(placement: .topBarTrailing) { moreMenu }
+        ToolbarItem(placement: .topBarTrailing) { moreMenu }.withoutGlass()
         #else
         ToolbarItem(placement: .primaryAction) { moreMenu }
         #endif
@@ -481,12 +564,8 @@ struct WorkoutView: View {
 
     @ViewBuilder private var footer: some View {
         VStack(spacing: 12) {
-            if let end = workout.draft.restEndsAt {
-                RestTimerRow(end: end, workout: workout)
-                    .disabled(workout.isPaused)
-                    .opacity(workout.isPaused ? 0.4 : 1)
-                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-            }
+            // Una sola barra (rediseño 12-2026): a la izquierda el tiempo o, en el descanso, la cuenta
+            // atrás con +15 s y Saltar; «Finalizar» siempre a la derecha.
             if !editingField { controlBar }
             if focus != nil {
                 HStack(spacing: 8) {
@@ -494,7 +573,7 @@ struct WorkoutView: View {
                         Label("Anterior", systemImage: "chevron.left")
                             .font(.apSubhead.weight(.medium))
                             .padding(.horizontal, 14).frame(height: 40)
-                            .background(RaisedFill(shape: Capsule()))
+                            .background(RaisedFill(shape: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Campo anterior")
@@ -502,7 +581,7 @@ struct WorkoutView: View {
                         Label("Siguiente", systemImage: "chevron.right")
                             .font(.apSubhead.weight(.medium))
                             .padding(.horizontal, 14).frame(height: 40)
-                            .background(RaisedFill(shape: Capsule()))
+                            .background(RaisedFill(shape: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Campo siguiente")
@@ -512,7 +591,7 @@ struct WorkoutView: View {
                             .font(.apSubhead.weight(.semibold))
                             .foregroundStyle(Palette.gold)
                             .padding(.horizontal, 16).frame(height: 40)
-                            .background(RaisedFill(shape: Capsule()))
+                            .background(RaisedFill(shape: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Cerrar el teclado")
@@ -524,8 +603,9 @@ struct WorkoutView: View {
         .frame(maxWidth: 680)
         .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 12)
         .frame(maxWidth: .infinity)
-        .background(.ultraThinMaterial)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 0.5) }
+        // Barra plana con filo, como las pestañas (sin cristal).
+        .background(Palette.background.ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
         .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.9), value: workout.draft.restEndsAt)
     }
 
@@ -567,65 +647,90 @@ struct WorkoutView: View {
         }
     }
 
+    // Rediseño 12-2026: la voz de Hoy. Una cifra protagonista, la escala como una regla del 1 al 10
+    // (con la zona ideal 7–8 marcada) y el consejo con la raya dorada.
     private var rpeSheet: some View {
         ScrollView {
-            VStack(spacing: 22) {
-                VStack(spacing: 6) {
-                    Text("¿Cómo de duro fue?").font(.apTitle2).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
-                    Text("Marca tu esfuerzo percibido del 1 al 10. Así ajustamos tu próximo plan.")
-                        .font(.apSubhead).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Esfuerzo").sectionKicker()
+                Text("¿CÓMO DE DURO FUE?").font(.figure(size: 40, relativeTo: .largeTitle))
+                    .lineLimit(1).minimumScaleFactor(0.6).padding(.top, 4)
+                    .accessibilityAddTraits(.isHeader)
+                Text("Del 1 al 10. Así ajustamos tu próximo plan.")
+                    .font(.apSubhead).foregroundStyle(Palette.muted).padding(.top, 2)
+
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text("\(rpe)").font(.figure(size: 120))
+                        .foregroundStyle(LinearGradient(colors: [Palette.brandGoldTop, Palette.brandGold, Palette.brandGoldBottom],
+                                                        startPoint: .top, endPoint: .bottom))
+                        .contentTransition(.numericText())
+                    Text((Self.rpeLabels[rpe] ?? "").uppercased()).font(.figure(size: 28)).foregroundStyle(Palette.foreground)
                 }
-                VStack(spacing: 6) {
-                    Text("\(rpe)").font(.figure(size: 64)).foregroundStyle(Palette.gold).accessibilityHidden(true)
-                    Text(Self.rpeLabels[rpe] ?? "").font(.apHeadline).foregroundStyle(Palette.gold)
-                }
+                .padding(.top, 20)
                 .accessibilityElement(children: .combine)
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(52), spacing: 12), count: 5), spacing: 12) {
+
+                // La regla: diez marcas, la elegida en dorado; 7–8 subrayado como zona ideal.
+                HStack(spacing: 0) {
                     ForEach(1...10, id: \.self) { value in
                         let selected = value == rpe
-                        Button { if !selected { Haptics.selection(); rpe = value } } label: {
-                            Text("\(value)")
-                                .font(.apHeadline.monospacedDigit())
-                                .foregroundStyle(selected ? Palette.gold : Palette.foreground)
-                                .frame(width: 52, height: 52)
-                                .background(selected ? Palette.gold.opacity(0.15) : Palette.secondary, in: Circle())
-                                .overlay(Circle().strokeBorder(selected ? Palette.gold : .clear, lineWidth: 2))
+                        Button { if !selected { Haptics.selection(); withAnimation(.snappy) { rpe = value } } } label: {
+                            VStack(spacing: 8) {
+                                Rectangle().fill(selected ? Palette.gold : value <= rpe ? Palette.gold.opacity(0.35) : Palette.separator)
+                                    .frame(height: selected ? 28 : 18)
+                                    .frame(height: 28, alignment: .bottom)
+                                Text("\(value)").font(.figure(size: 20)).monospacedDigit()
+                                    .foregroundStyle(selected ? Palette.gold : Palette.muted)
+                            }
+                            .padding(.horizontal, 3)
+                            .frame(maxWidth: .infinity, minHeight: 64)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("\(value), \((Self.rpeLabels[value] ?? "").lowercased())")
                         .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }
-                HStack(alignment: .top, spacing: 16) {
-                    IconTile(symbol: "target")
+                .padding(.top, 16)
+
+                HStack(alignment: .top, spacing: 14) {
+                    Rectangle().fill(Palette.gold).frame(width: 2)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Apunta a un 7 u 8").font(.apHeadline)
+                        Text("Apunta a un 7 u 8").font(.apFootnote.weight(.semibold)).tracking(1.6).textCase(.uppercase)
+                            .foregroundStyle(Palette.gold)
                         Text("Es lo ideal en la mayoría de sesiones. Si llevas tres días seguidos en 9 o 10, tu próximo plan bajará un poco la intensidad.")
                             .font(.apSubhead).foregroundStyle(Palette.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    Spacer(minLength: 0)
                 }
-                VStack(spacing: 8) {
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 28)
+
+                VStack(spacing: 4) {
                     Button { complete(rpe: rpe) } label: {
-                        if workout.saving { BrandLoader(color: Palette.background) } else { Text("Guardar esfuerzo y completar") }
+                        if workout.saving { BrandLoader(color: Palette.onGold) } else { Text("Guardar y completar") }
                     }
                     .buttonStyle(.pill)
                     .disabled(workout.saving)
                     Button { complete(rpe: nil) } label: {
-                        Text("Completar sin valorar esfuerzo").font(.apHeadline).foregroundStyle(Palette.muted)
-                            .frame(maxWidth: .infinity, minHeight: 50)
+                        Text("Completar sin valorar").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted)
+                            .frame(maxWidth: .infinity, minHeight: 48)
                     }
                     .buttonStyle(.plain)
                     .disabled(workout.saving)
                 }
-                if let error = workout.saveError { Text(error).font(.apFootnote).foregroundStyle(Palette.destructive).multilineTextAlignment(.center) }
+                .padding(.top, 32)
+                if let error = workout.saveError { Text(error).font(.apFootnote).foregroundStyle(Palette.destructive) }
             }
-            .padding(.horizontal, 24).padding(.top, 28).padding(.bottom, 16)
+            .padding(.horizontal, 20).padding(.top, 32).padding(.bottom, 16)
         }
         .frame(minWidth: 360)
         .presentationDetents([.large])
-        .presentationBackground(Palette.card)
+        .presentationBackground {
+            ZStack {
+                Palette.background
+                RadialGradient(colors: [Palette.brandGold.opacity(0.14), .clear], center: .topLeading, startRadius: 0, endRadius: 380)
+            }
+        }
         .interactiveDismissDisabled(true)
     }
 }
@@ -665,6 +770,7 @@ struct SessionExerciseCard: View {
         return workout.swaps[next] ?? next
     }
     @State private var technique = false
+    @State private var exerciseMenuOpen = false
     @ObservedObject private var loops = ExerciseLoops.shared
     /// Celebración breve al completar todas las series del ejercicio.
     @State private var justCompleted = false
@@ -684,26 +790,66 @@ struct SessionExerciseCard: View {
 
     /// Lo secundario, detrás de «···»: técnica, cambiar y superserie (como el «···» del ejercicio en la web).
     private var exerciseMenu: some View {
-        Menu {
-            Button { Haptics.tap(); technique = true } label: { Label("Ver técnica", systemImage: "info.circle") }
-            if !allDone {
-                Button { Task { await openSwapSheet() } } label: { Label("Cambiar ejercicio", systemImage: "arrow.left.arrow.right") }
-            }
-            if workout.supersetPosition(of: exercise.name) != nil {
-                Button { Haptics.selection(); workout.toggleSuperset(exercise.name) } label: { Label("Quitar de la superserie", systemImage: "link") }
-            } else if let next = nextExerciseName {
-                Button { Haptics.selection(); workout.toggleSuperset(exercise.name) } label: { Label("Superserie con \(next)", systemImage: "link") }
-            }
-        } label: {
-            Image(systemName: "ellipsis").font(.inter(size: 15, weight: .bold)).foregroundStyle(Palette.foreground)
-                .frame(width: 30, height: 30).background(RaisedFill(shape: Circle()))
+        // Rediseño 12-2026: hoja de la app en vez del menú del sistema.
+        Button { Haptics.tap(); exerciseMenuOpen = true } label: {
+            Image("lu-ellipsis").renderingMode(.template).resizable().frame(width: 24, height: 24).foregroundStyle(Palette.foreground)
+                .frame(width: 30, height: 30)
                 .frame(width: 44, height: 44).contentShape(Rectangle())
         }
-        .menuStyle(.button)
         .buttonStyle(.plain)
-        .menuIndicator(.hidden)
         .fixedSize()
         .accessibilityLabel("Opciones de \(displayName)")
+        .sheet(isPresented: $exerciseMenuOpen) { exerciseMenuSheet }
+    }
+
+    private var exerciseMenuSheet: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Ejercicio \(index + 1)").sectionKicker()
+                Text(displayName.uppercased()).font(.figure(size: 30, relativeTo: .title)).lineLimit(2).minimumScaleFactor(0.6)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .padding(.bottom, 16)
+            menuRow("Técnica", detail: "Cómo se hace y qué trabaja") { technique = true }
+            if !allDone {
+                menuRow("Cambiar ejercicio", detail: "Por una alternativa; tus series se mantienen") { Task { await openSwapSheet() } }
+            }
+            if workout.supersetPosition(of: exercise.name) != nil {
+                menuRow("Quitar de la superserie", detail: "Vuelve a ir por separado", gold: true) {
+                    Haptics.selection(); workout.toggleSuperset(exercise.name)
+                }
+            } else if let next = nextExerciseName {
+                menuRow("Superserie", detail: "Con \(next)") { Haptics.selection(); workout.toggleSuperset(exercise.name) }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 20).padding(.top, 28)
+        .presentationDetents([.height(360)])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(Palette.background)
+        .presentationCornerRadius(Radius.hero)
+    }
+
+    private func menuRow(_ title: String, detail: String, gold: Bool = false, action: @escaping () -> Void) -> some View {
+        Button {
+            exerciseMenuOpen = false
+            // La hoja se cierra antes de abrir la siguiente.
+            Task { @MainActor in try? await Task.sleep(for: .milliseconds(350)); action() }
+        } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title.uppercased()).font(.figure(size: 22, relativeTo: .title3))
+                        .foregroundStyle(gold ? Palette.gold : Palette.foreground)
+                    Text(detail).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
+            }
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     /// En foco: el nombre grande con su línea en gris y, debajo, las acciones del ejercicio como
@@ -717,32 +863,33 @@ struct SessionExerciseCard: View {
 
     /// Técnica, cambiar y superserie: la misma píldora compacta que ya usa el pie del entreno
     /// (descanso −15 s/+15 s/Saltar), para que el estilo sea uno solo en toda la pantalla.
-    private func actionPill(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
+    /// Rediseño 12-2026: acciones como las etiquetas de la app (mayúsculas pequeñas y espaciadas), sin
+    /// iconos ni cajas; la activa (superserie puesta) en dorado. `spoken` es lo que oye VoiceOver.
+    private func actionPill(_ title: String, spoken: String? = nil, active: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(title, systemImage: symbol)
-                .font(.apSubhead.weight(.semibold))
-                .foregroundStyle(Palette.foreground)
+            Text(title.uppercased())
+                .font(.apFootnote.weight(.bold)).tracking(1.4)
+                .foregroundStyle(active ? Palette.gold : Palette.foreground.opacity(0.85))
                 .lineLimit(1)
-                .padding(.horizontal, 14)
                 .frame(minHeight: 44)
-                .background(RaisedFill(shape: Capsule()))
-                .contentShape(Capsule())
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .fixedSize()
+        .accessibilityLabel(spoken ?? title)
     }
 
     private var actionPills: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                actionPill("Técnica", symbol: "info.circle") { Haptics.tap(); technique = true }
+            HStack(spacing: 22) {
+                actionPill("Técnica") { Haptics.tap(); technique = true }
                 if !allDone {
-                    actionPill("Cambiar", symbol: "arrow.left.arrow.right") { Task { await openSwapSheet() } }
+                    actionPill("Cambiar", spoken: "Cambiar ejercicio") { Task { await openSwapSheet() } }
                 }
                 if workout.supersetPosition(of: exercise.name) != nil {
-                    actionPill("Quitar superserie", symbol: "link") { Haptics.selection(); workout.toggleSuperset(exercise.name) }
+                    actionPill("Superserie", spoken: "Quitar superserie", active: true) { Haptics.selection(); workout.toggleSuperset(exercise.name) }
                 } else if let next = nextExerciseName {
-                    actionPill("Superserie con \(next)", symbol: "link") { Haptics.selection(); workout.toggleSuperset(exercise.name) }
+                    actionPill("Superserie", spoken: "Superserie con \(next)") { Haptics.selection(); workout.toggleSuperset(exercise.name) }
                 }
             }
         }
@@ -753,9 +900,9 @@ struct SessionExerciseCard: View {
         HStack(spacing: 2) {
             Button(action: toggleOpen) {
                 HStack(spacing: 12) {
-                    WorkoutThumb(url: exercise.image_url, completed: allDone, muscleGroup: exercise.muscle_group,
+                    // Sin check ni chapa encima (rediseño 12-2026): lo hecho lo dicen las series en dorado.
+                    WorkoutThumb(url: exercise.image_url, completed: false, muscleGroup: exercise.muscle_group,
                                  video: loops.video(exercise.name, plan: exercise.video_url))
-                        .overlay(alignment: .topLeading) { indexBadge }
                     exerciseInfo
                     Spacer(minLength: 0)
                 }
@@ -785,8 +932,8 @@ struct SessionExerciseCard: View {
     /// Nombre, «En lugar de…», «4 series · 10 reps · 90 s» y la superserie, como la web.
     private var exerciseInfo: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(displayName)
-                .font(focused ? .apTitle1 : .apHeadline)
+            Text(focused ? displayName.uppercased() : displayName)
+                .font(focused ? .figure(size: 34, relativeTo: .title) : .apHeadline)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(allDone && !focused ? Palette.muted : Palette.foreground)
@@ -800,11 +947,10 @@ struct SessionExerciseCard: View {
                     .foregroundStyle(Palette.muted)
                     .lineLimit(1).minimumScaleFactor(0.85)
                 if let pos = workout.supersetPosition(of: exercise.name) {
-                    Text("Superserie \((pos.members.firstIndex(of: exercise.name) ?? 0) + 1)/\(pos.members.count)")
-                        .font(.apFootnote.weight(.medium).monospacedDigit())
-                        .foregroundStyle(Palette.muted)
-                        .padding(.horizontal, 10).padding(.vertical, 2)
-                        .background(Palette.secondary, in: Capsule())
+                    // Rediseño 12-2026: la superserie como etiqueta dorada, sin cápsula.
+                    Text("Superserie \((pos.members.firstIndex(of: exercise.name) ?? 0) + 1)/\(pos.members.count)".uppercased())
+                        .font(.apFootnote.weight(.bold).monospacedDigit()).tracking(1.4)
+                        .foregroundStyle(Palette.gold)
                         .fixedSize()
                 }
             }
@@ -822,16 +968,15 @@ struct SessionExerciseCard: View {
                             isCurrent: si == firstPending)
                 }
             }
-            .padding(focused ? 6 : 0)
-            .background { if focused { SurfaceBackground(shape: RoundedRectangle(cornerRadius: Radius.card, style: .continuous)) } }
+            // Rediseño 12-2026: las series entre filos, sin tarjeta.
+            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
 
             Button { workout.addSet(exercise.name) } label: {
-                Label("Añadir serie", systemImage: "plus")
-                    .font(.apHeadline)
-                    .foregroundStyle(Palette.foreground)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(RaisedFill(shape: Capsule()))
-                    .contentShape(Capsule())
+                Text("+ Añadir serie")
+                    .font(.apSubhead.weight(.semibold))
+                    .foregroundStyle(Palette.gold)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .padding(.top, 6)
@@ -851,14 +996,13 @@ struct SessionExerciseCard: View {
                     listHeader
                     // Desplegado por defecto: cero fricción para anotar (nada de tocar dos veces).
                     if isOpen {
-                        setTable.padding(.horizontal, 8).padding(.bottom, 12)
+                        setTable.padding(.bottom, 12)
                     }
                 }
-                .surface()
-                .overlay {
-                    // Aviso visual breve (1,2 s) al completar el ejercicio; sin animación con Reduce Motion.
-                    RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                        .strokeBorder(Palette.gold.opacity(justCompleted ? 0.85 : 0), lineWidth: 1.5)
+                .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+                .overlay(alignment: .leading) {
+                    // Aviso breve (1,2 s) al completar: la raya dorada de la app; sin animación con Reduce Motion.
+                    Rectangle().fill(Palette.gold.opacity(justCompleted ? 1 : 0)).frame(width: 2).offset(x: -10)
                         .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: justCompleted)
                         .allowsHitTesting(false)
                 }
@@ -928,14 +1072,15 @@ struct SessionExerciseCard: View {
 
     private var swapSheetContent: some View {
         VStack(spacing: 0) {
-            VStack(spacing: 6) {
-                Text("Cambiar ejercicio").font(.apTitle2).multilineTextAlignment(.center)
+            // Rediseño 12-2026: la cabecera de la app (antetítulo + titular condensado), a la izquierda.
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Cambiar ejercicio").sectionKicker()
+                Text("ALTERNATIVAS").font(.figure(size: 34, relativeTo: .title))
                     .accessibilityAddTraits(.isHeader)
-                Text("¿Máquina ocupada o molestia? Elige una alternativa. Tus series se mantienen.")
-                    .font(.apSubhead).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text("Tus series se mantienen.").font(.apSubhead).foregroundStyle(Palette.muted)
             }
-            .padding(.top, 24).padding(.horizontal, 24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 28).padding(.horizontal, 20)
             ScrollView {
                 VStack(spacing: 0) {
                     if workout.swaps[exercise.name] != nil {
@@ -946,17 +1091,22 @@ struct SessionExerciseCard: View {
                     }
                     if swapOptions.isEmpty {
                         // Las alternativas ya se cargaron al abrir: sin ninguna, el mismo aviso que la web.
-                        EmptyStateView(symbol: "dumbbell", title: "Sigue con este ejercicio",
-                                       message: "Aún no hay alternativas para este movimiento en la biblioteca.")
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("SIN ALTERNATIVAS").font(.figure(size: 22, relativeTo: .title3))
+                            Text("Sigue con este ejercicio: aún no hay otro equivalente en la biblioteca.")
+                                .font(.apSubhead).foregroundStyle(Palette.muted)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 20)
                     }
                 }
-                .surface()
-                .padding(16)
+                .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+                .padding(.horizontal, 20).padding(.top, 16)
             }
             Button("Cerrar") { Haptics.tap(); swapSheet = false }.buttonStyle(.pillSecondary).padding(20)
         }
         .presentationDetents([.medium, .large])
-        .presentationBackground(Palette.card)
+        .presentationBackground(Palette.background)
     }
 
     private func swapRow(_ title: String, selected: Bool = false, gold: Bool = false, action: @escaping () -> Void) -> some View {
@@ -966,13 +1116,13 @@ struct SessionExerciseCard: View {
                     .foregroundStyle(gold ? Palette.gold : Palette.foreground)
                 Spacer(minLength: 8)
                 if selected {
-                    Image(systemName: "checkmark").font(.inter(size: 13, weight: .bold)).foregroundStyle(Palette.gold)
+                    Image("lu-check").renderingMode(.template).resizable().frame(width: 13, height: 13).foregroundStyle(Palette.onGold)
+                        .frame(width: 24, height: 24).background(Palette.gold, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                 }
             }
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
             .contentShape(Rectangle())
-            .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 16) }
+            .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -992,7 +1142,7 @@ struct ChoiceSheet: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            Text(title).font(.apTitle3).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+            Text(title.uppercased()).font(.figure(size: 30, relativeTo: .title2)).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
             Text(message).font(.apSubhead).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
             Button(primary) { Haptics.tap(); onPrimary() }
                 .buttonStyle(destructive ? .pillDestructive : .pill)
@@ -1004,7 +1154,7 @@ struct ChoiceSheet: View {
         .padding(.horizontal, 24).padding(.top, 28).padding(.bottom, 12)
         .presentationDetents([.height(320)])
         .presentationDragIndicator(.visible)
-        .presentationBackground(Palette.card)
+        .presentationBackground(Palette.background)
     }
 }
 
@@ -1125,17 +1275,14 @@ struct FocusViewer: View {
         let active = i == index
         return Button { go(i) } label: {
             Group {
-                if done && !active {
-                    Image(systemName: "checkmark").font(.inter(size: 17, weight: .bold))
-                } else {
-                    Text("\(i + 1)").font(.apHeadline.monospacedDigit())
-                }
+                // Hecho: su número en dorado, sin check encima.
+                Text("\(i + 1)").font(.figure(size: 24)).monospacedDigit()
             }
-            .foregroundStyle(active || done ? Palette.gold : Palette.muted)
+            // Rediseño 12-2026: tira fina como la semana de Hoy; el activo con raya dorada, sin burbujas.
+            .foregroundStyle(active ? Palette.foreground : done ? Palette.gold : Palette.muted)
             .frame(width: 44, height: 44)
-            .background(done && !active ? Palette.gold.opacity(0.15) : Palette.card, in: Circle())
-            .overlay { if active { Circle().strokeBorder(Palette.gold, lineWidth: 2) } }
-            .contentShape(Circle())
+            .overlay(alignment: .bottom) { Rectangle().fill(active ? Palette.gold : .clear).frame(width: 22, height: 2) }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(i + 1). \(workout.swaps[item.name] ?? item.name)\(done ? ", hecho" : "")")
@@ -1149,9 +1296,7 @@ struct FocusViewer: View {
             Image(systemName: "plus").font(.inter(size: 17, weight: .bold))
                 .foregroundStyle(Palette.muted)
                 .frame(width: 44, height: 44)
-                .background(Palette.card, in: Circle())
-                .overlay(Circle().strokeBorder(Palette.separator, lineWidth: 1))
-                .contentShape(Circle())
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Añadir ejercicio a esta sesión")
@@ -1274,19 +1419,22 @@ struct TechniqueSheet: View {
                     video: loops.video(exercise.name, plan: exercise.video_url)?.absoluteString,
                     muscleGroup: exercise.muscle_group
                 )
-                Text(exercise.name).font(.apTitle1).tracking(-0.4)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                if let g = exercise.muscle_group { Text(g).font(.apSubhead).foregroundStyle(Palette.muted) }
+                // Rediseño 12-2026, la voz de la app: el grupo como antetítulo y el nombre condensado.
+                VStack(alignment: .leading, spacing: 4) {
+                    if let g = exercise.muscle_group { Text(g).sectionKicker() }
+                    Text(exercise.name.uppercased()).font(.figure(size: 34, relativeTo: .title))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                }
 
                 // Mapa muscular: mismo comportamiento que en la web (MuscleMap.tsx)
                 let muscles = musclesForExercise(name: exercise.name, muscleGroup: exercise.muscle_group)
                 if !muscles.primary.isEmpty {
+                    // Sin el mapa de silueta (rediseño 12-2026): los músculos como texto, con la voz de la app.
                     HStack(spacing: 16) {
-                        MuscleMapView(primary: muscles.primary, synergists: muscles.synergists, size: 80)
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("Músculos").font(.apCaption).foregroundStyle(Palette.muted)
-                            Text(muscles.primary.joined(separator: ", ")).font(.apHeadline)
+                            Text("Músculos").sectionKicker()
+                            Text(muscles.primary.joined(separator: ", ").uppercased()).font(.figure(size: 24, relativeTo: .title2))
                             if !muscles.synergists.isEmpty {
                                 Text("Sinergistas: \(muscles.synergists.joined(separator: ", "))")
                                     .font(.apSubhead).foregroundStyle(Palette.muted)
@@ -1294,23 +1442,39 @@ struct TechniqueSheet: View {
                         }
                         Spacer(minLength: 0)
                     }
-                    .padding(14)
-                    .background(Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                    .padding(.vertical, 14)
+                    .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
                 }
 
-                HStack(spacing: 12) {
-                    FigureTile(label: "Series", value: "\(exercise.series)")
-                    FigureTile(label: "Reps", value: exercise.reps)
-                    FigureTile(label: "Descanso", value: exercise.rest)
+                // Tres cifras entre filos, como las de Hoy (sin tarjetas).
+                HStack(alignment: .top, spacing: 0) {
+                    techniqueFigure("Series", "\(exercise.series)")
+                    Rectangle().fill(Palette.separator).frame(width: 1).padding(.vertical, 12)
+                    techniqueFigure("Reps", exercise.reps)
+                    Rectangle().fill(Palette.separator).frame(width: 1).padding(.vertical, 12)
+                    techniqueFigure("Descanso", exercise.rest)
                 }
+                .fixedSize(horizontal: false, vertical: true)
+                .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+                .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
                 Button("Cerrar") { dismiss() }.buttonStyle(.pillSecondary)
             }
             .padding(20)
         }
         .frame(minWidth: 420, minHeight: 520)
         .presentationDetents([.large])
-        .presentationBackground(Palette.card)
+        .presentationBackground(Palette.background)
         .task { await loops.load([exercise.name]) }
+    }
+
+    private func techniqueFigure(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label).sectionKicker()
+            Text(value).font(.figure(size: 28)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -1440,9 +1604,10 @@ struct SetLine: View {
             // ✓: marca la serie (bajadas incluidas) y arranca el descanso.
             Button { workout.toggleDone(exercise, set: index) } label: {
                 ZStack {
-                    Circle().fill(set.done ? (isWarmup ? Palette.muted : Palette.gold) : Palette.secondary)
-                    Image(systemName: "checkmark").font(.inter(size: 18, weight: .bold))
-                        .foregroundStyle(set.done ? Palette.background : Palette.muted)
+                    // El mismo check cuadrado que las comidas (rediseño 12-2026).
+                    RoundedRectangle(cornerRadius: 8, style: .continuous).fill(set.done ? (isWarmup ? Palette.muted : Palette.gold) : Palette.secondary)
+                    Image(systemName: "checkmark").font(.inter(size: 16, weight: .bold))
+                        .foregroundStyle(set.done ? Palette.onGold : Palette.muted)
                         .scaleEffect(set.done ? 1 : 0.85)
                         .animation(A11y.reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.6), value: set.done)
                 }
@@ -1481,7 +1646,7 @@ struct SetLine: View {
                 Button { Haptics.tap(); workout.addDrop(exercise.name, set: index) } label: {
                     Label("Bajada", systemImage: "arrow.down.right").font(.apSubhead.weight(.medium)).lineLimit(1)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(RaisedFill(shape: Capsule()))
+                        .background(RaisedFill(shape: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)))
                 }
                 .accessibilityLabel("Añadir una bajada a la serie \(index + 1)")
                 Button { Haptics.selection(); workout.toggleWarmup(exercise.name, set: index) } label: {
@@ -1489,7 +1654,7 @@ struct SetLine: View {
                         .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .foregroundStyle(isWarmup ? Palette.gold : Palette.foreground)
-                        .background { if isWarmup { Capsule().fill(Palette.gold.opacity(0.15)) } else { RaisedFill(shape: Capsule()) } }
+                        .background { if isWarmup { Capsule().fill(Palette.gold.opacity(0.15)) } else { RaisedFill(shape: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)) } }
                 }
                 .accessibilityLabel("\(isWarmup ? "Quitar" : "Marcar") la serie \(index + 1) como calentamiento")
                 .accessibilityAddTraits(isWarmup ? .isSelected : [])
@@ -1497,7 +1662,7 @@ struct SetLine: View {
                     Label("Fallo", systemImage: "bolt.fill").font(.apSubhead.weight(.medium)).lineLimit(1)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .foregroundStyle(set.failure == true ? Palette.destructive : Palette.foreground)
-                        .background { if set.failure == true { Capsule().fill(Palette.destructive.opacity(0.15)) } else { RaisedFill(shape: Capsule()) } }
+                        .background { if set.failure == true { Capsule().fill(Palette.destructive.opacity(0.15)) } else { RaisedFill(shape: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)) } }
                 }
                 .accessibilityLabel("\(set.failure == true ? "Quitar" : "Marcar") la serie \(index + 1) como llevada al fallo")
                 .accessibilityAddTraits(set.failure == true ? .isSelected : [])
@@ -1512,11 +1677,11 @@ struct SetLine: View {
         }
         }
         .padding(.horizontal, 6).padding(.vertical, 6)
-        .background(
-            RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
-                .fill(set.done && !isWarmup ? Palette.gold.opacity(0.15) : .clear)
-                .overlay(RoundedRectangle(cornerRadius: Radius.chip, style: .continuous).strokeBorder(isCurrent && !set.done ? Palette.gold.opacity(0.3) : .clear, lineWidth: 1))
-        )
+        // Rediseño 12-2026: la serie activa con una raya dorada a la izquierda (no un recuadro) y la hecha
+        // con un dorado muy tenue; el filo de abajo como el resto de listas.
+        .background(set.done && !isWarmup ? Palette.gold.opacity(0.07) : .clear)
+        .overlay(alignment: .leading) { Rectangle().fill(isCurrent && !set.done ? Palette.gold : .clear).frame(width: 2) }
+        .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
         .animation(A11y.reduceMotion ? nil : .easeOut(duration: 0.3), value: set.done)
         .accessibilityAction(named: "Quitar serie") { workout.removeSet(exercise.name, at: index) }
         .contextMenu {
@@ -1572,7 +1737,7 @@ struct NumberField: View {
         TextField(placeholder, text: $text)
             .textFieldStyle(.plain)
             .multilineTextAlignment(.center)
-            .font(.apHeadline.monospacedDigit())
+            .font(.figure(size: 22)).monospacedDigit()
             .foregroundStyle(ghost && !focused ? Palette.muted : Palette.foreground)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(done && !focused ? Color.clear : (focused ? Palette.accent : Palette.fieldSurface),
@@ -1586,6 +1751,21 @@ struct NumberField: View {
             .keyboardType(decimal ? .decimalPad : .numberPad)
             #endif
             .focused($focused)
+            #if os(iOS)
+            // Ajuste rápido sobre el teclado (solo el campo activo): ±2,5 kg o ±1 rep, y «Listo».
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    if focused {
+                        keyStep(decimal ? "−2,5" : "−1", by: decimal ? -2.5 : -1)
+                        keyStep(decimal ? "+2,5" : "+1", by: decimal ? 2.5 : 1)
+                        Spacer()
+                        Button { focused = false } label: {
+                            Text("Listo").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.gold)
+                        }
+                    }
+                }
+            }
+            #endif
             .onChange(of: text) { _, newValue in scheduleCommit(newValue) }
             .onChange(of: focused) { _, isFocused in if !isFocused { commitNow() } }
             .onChange(of: value) { _, newValue in
@@ -1596,6 +1776,21 @@ struct NumberField: View {
                 text = newValue
             }
             .onDisappear { commitNow() }
+    }
+
+    private func keyStep(_ title: String, by delta: Double) -> some View {
+        Button {
+            let base = Double((text.isEmpty ? placeholder : text).replacingOccurrences(of: ",", with: ".")) ?? 0
+            let v = max(0, base + delta)
+            text = decimal
+                ? (v.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(v)) : String(format: "%.1f", v).replacingOccurrences(of: ".", with: ","))
+                : String(Int(v))
+            Haptics.selection()
+        } label: {
+            Text(title).font(.figure(size: 20)).monospacedDigit().foregroundStyle(Palette.foreground)
+                .frame(minWidth: 56, minHeight: 36)
+        }
+        .accessibilityLabel(delta > 0 ? "Sumar \(title.dropFirst())" : "Restar \(title.dropFirst())")
     }
 
     private func scheduleCommit(_ newValue: String) {
@@ -1668,10 +1863,9 @@ struct RestTimerRow: View {
                 .font(.apSubhead.weight(.semibold).monospacedDigit())
                 .foregroundStyle(Palette.foreground)
                 .lineLimit(1)
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 6)
                 .frame(minHeight: 44)
-                .background(RaisedFill(shape: Capsule()))
-                .contentShape(Capsule())
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .fixedSize()
@@ -1689,7 +1883,7 @@ struct RestTimerRow: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text("\(left / 60):\(String(format: "%02d", left % 60))")
-                            .font(.figure(size: 44))
+                            .font(.figure(size: 34))
                             .foregroundStyle(Palette.gold)
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
@@ -1699,27 +1893,28 @@ struct RestTimerRow: View {
                             .tracking(1.2)
                             .foregroundStyle(Palette.muted)
                             .lineLimit(1).truncationMode(.tail)
+                            .layoutPriority(-1)
                     }
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
-                            Capsule().fill(Palette.secondary)
-                            Capsule().fill(Palette.gold).frame(width: geo.size.width * progress)
+                            Rectangle().fill(Palette.separator)
+                            Rectangle().fill(Palette.gold).frame(width: geo.size.width * progress)
                                 .animation(A11y.reduceMotion ? nil : .linear(duration: 1), value: progress)
                         }
                     }
-                    .frame(height: 6)
+                    .frame(height: 2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.trailing, 4)
+                .padding(.trailing, 2)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(left == 1 ? "Descanso, queda 1 segundo" : "Descanso, quedan \(left) segundos")
 
-                stepButton("−15 s", label: "Restar 15 segundos") { Haptics.selection(); workout.adjustRest(by: -15) }
-                stepButton("+15 s", label: "Sumar 15 segundos") { Haptics.selection(); workout.adjustRest(by: 15) }
                 stepButton("Saltar", label: "Saltar descanso") { Haptics.tap(); workout.skipRest() }
             }
             .frame(maxWidth: .infinity)
             .onChange(of: left == 0) { _, done in if done { Haptics.success(); workout.skipRest() } }
+            // Un descanso que ya acabó (p. ej. al volver a la app) no se queda en «0:00».
+            .onAppear { if workout.draft.pausedAt == nil, end <= Date() { workout.skipRest() } }
         }
     }
 }
@@ -1887,7 +2082,14 @@ struct WorkoutSummaryView: View {
             saveRoutine
             shareButton
         }
-        .background(Palette.card)
+        .background {
+            // Profundidad: un halo dorado que cae desde arriba sobre el negro de la app.
+            ZStack {
+                Palette.background
+                RadialGradient(colors: [Palette.brandGold.opacity(0.16), .clear], center: .topLeading, startRadius: 0, endRadius: 420)
+            }
+            .ignoresSafeArea()
+        }
         .overlay(alignment: .top) {
             if !workout.records.isEmpty && !confettiDone {
                 CelebrationConfetti()
@@ -1920,7 +2122,7 @@ struct WorkoutSummaryView: View {
         #if os(iOS)
         TabView(selection: $page) {
             ForEach(Array(pages.enumerated()), id: \.offset) { i, p in
-                ScrollView { pageBody(p).padding(.horizontal, 16).padding(.bottom, 8) }
+                ScrollView { pageBody(p).padding(.horizontal, 20).padding(.bottom, 8) }
                     .scrollIndicators(.hidden)
                     .tag(i)
             }
@@ -1946,88 +2148,67 @@ struct WorkoutSummaryView: View {
         }
     }
 
-    private func tile<C: View>(@ViewBuilder _ content: () -> C) -> some View {
-        content()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .background(Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-    }
+    private func hairline() -> some View { Rectangle().fill(Palette.separator).frame(height: 1) }
 
+    // Rediseño 12-2026: la voz de Hoy (antetítulo, titular condensado, cifras grandes y filos)
+    // con profundidad: un halo dorado arriba, una cifra protagonista y todo lo demás supeditado.
     private var summaryPage: some View {
-        VStack(spacing: 0) {
-            VStack(spacing: 4) {
-                Text("Completado · \(dateLabel)").font(.apSubhead).foregroundStyle(Palette.muted)
-                Text(title.0).font(.apLargeTitle).multilineTextAlignment(.center).lineLimit(2).accessibilityAddTraits(.isHeader)
-                if !title.1.isEmpty {
-                    Text(title.1).font(.apHeadline).foregroundStyle(Palette.muted).lineLimit(1)
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Completado · \(dateLabel)").sectionKicker()
+            Text(title.0.uppercased()).font(.figure(size: 52, relativeTo: .largeTitle))
+                .lineLimit(2).minimumScaleFactor(0.6).padding(.top, 4)
+                .accessibilityAddTraits(.isHeader)
+            if !title.1.isEmpty {
+                Text(title.1).font(.apSubhead).foregroundStyle(Palette.muted).lineLimit(1).padding(.top, 2)
             }
-            .frame(maxWidth: .infinity)
 
-            // Una cifra protagonista: el volumen de hoy (o las series, si es peso corporal).
-            VStack(spacing: 4) {
-                Text(hasVolume ? "Volumen total" : "Series completadas").font(.apFootnote).foregroundStyle(Palette.muted)
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
+            // La cifra protagonista: el volumen de hoy (o las series, si es peso corporal).
+            VStack(alignment: .leading, spacing: 2) {
+                Text(hasVolume ? "Volumen total" : "Series completadas").sectionKicker()
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(hasVolume ? NumberText.grouped(volume) : NumberText.integer(workout.doneSets))
-                        .font(.figure(size: 64))
-                        .foregroundStyle(Palette.gold)
-                    Text(hasVolume ? "kg" : (workout.doneSets == 1 ? "serie" : "series"))
-                        .font(.apTitle3).foregroundStyle(Palette.muted)
+                        .font(.figure(size: 104))
+                        .foregroundStyle(LinearGradient(colors: [Palette.brandGoldTop, Palette.brandGold, Palette.brandGoldBottom],
+                                                        startPoint: .top, endPoint: .bottom))
+                    Text(hasVolume ? "KG" : (workout.doneSets == 1 ? "SERIE" : "SERIES"))
+                        .font(.figure(size: 28)).foregroundStyle(Palette.muted)
                 }
-                .lineLimit(1).minimumScaleFactor(0.6)
+                .lineLimit(1).minimumScaleFactor(0.5)
                 if gain > 0 {
-                    Label("+\(NumberText.grouped(gain)) kg más que la última vez", systemImage: "chart.line.uptrend.xyaxis")
+                    Text("+\(NumberText.grouped(gain)) kg más que la última vez")
                         .font(.apSubhead.weight(.semibold).monospacedDigit())
                         .foregroundStyle(Palette.gold)
-                        .padding(.horizontal, 12).padding(.vertical, 4)
-                        .background(Palette.gold.opacity(0.15), in: Capsule())
-                        .padding(.top, 8)
                 }
             }
-            .frame(maxWidth: .infinity)
-            .padding(.top, 24)
-            .background {
-                // Halo dorado muy tenue detrás de la cifra.
-                RadialGradient(colors: [Palette.gold.opacity(0.14), .clear], center: .center, startRadius: 0, endRadius: 140)
-                    .allowsHitTesting(false)
-            }
+            .padding(.top, 28)
             .accessibilityElement(children: .combine)
 
-            if !workout.records.isEmpty { recordsBlock.padding(.top, 24) }
+            statsGrid.padding(.top, 28)
 
-            statsGrid.padding(.top, 24)
+            if !workout.records.isEmpty { recordsBlock.padding(.top, 28) }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 4)
     }
 
     private var recordsBlock: some View {
-        tile {
-            VStack(alignment: .leading, spacing: 8) {
-                Label(workout.records.count == 1 ? "Nuevo récord personal" : "\(workout.records.count) récords personales",
-                      systemImage: "trophy.fill")
-                    .font(.apTitle3)
-                    .labelStyle(GoldIconLabelStyle())
-                VStack(spacing: 0) {
-                    ForEach(Array(workout.records.enumerated()), id: \.offset) { i, name in
-                        let now = bestWeight(workout.draft.logs[name])
-                        let before = bestWeight(workout.previous[name])
-                        HStack(spacing: 12) {
-                            Text(name).font(.apBody).lineLimit(1)
-                            Spacer(minLength: 8)
-                            VStack(alignment: .trailing, spacing: 0) {
-                                if now > 0 { Text("\(fmt(now)) kg").font(.apHeadline.monospacedDigit()).foregroundStyle(Palette.gold) }
-                                if now > 0, before > 0, now > before {
-                                    Text("+\(fmt(now - before)) kg").font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
-                                }
-                            }
-                            .fixedSize()
-                        }
-                        .frame(minHeight: 44)
-                        .overlay(alignment: .bottom) {
-                            if i < workout.records.count - 1 { Rectangle().fill(Palette.separator).frame(height: 0.5) }
-                        }
+        VStack(alignment: .leading, spacing: 0) {
+            Text(workout.records.count == 1 ? "Nuevo récord personal" : "\(workout.records.count) récords personales")
+                .font(.apFootnote.weight(.semibold)).tracking(1.6).textCase(.uppercase).foregroundStyle(Palette.gold)
+                .padding(.bottom, 8)
+            ForEach(Array(workout.records.enumerated()), id: \.offset) { _, name in
+                let now = bestWeight(workout.draft.logs[name])
+                let before = bestWeight(workout.previous[name])
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(name).font(.apBody.weight(.semibold)).lineLimit(1)
+                    Spacer(minLength: 8)
+                    if now > 0, before > 0, now > before {
+                        Text("+\(fmt(now - before))").font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
                     }
+                    if now > 0 { Text("\(fmt(now)) KG").font(.figure(size: 22)).monospacedDigit().foregroundStyle(Palette.gold) }
                 }
+                .frame(minHeight: 52)
+                .overlay(alignment: .top) { hairline() }
             }
         }
     }
@@ -2044,96 +2225,107 @@ struct WorkoutSummaryView: View {
         ]
         if let d = durationParts { out.append(("Duración", d.value, d.unit)) }
         if let rpe { out.append(("Esfuerzo", "\(rpe)", "/10")) }
-        if out.count % 2 == 1 && !muscles.isEmpty { out.append(("Músculos", "\(muscles.count)", nil)) }
         return out
     }
 
+    /// Cifras en columnas con filo (como las de Hoy), sin cajas grises.
     private var statsGrid: some View {
         let items = stats
-        return LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-            ForEach(Array(items.enumerated()), id: \.offset) { _, stat in
-                VStack(spacing: 6) {
-                    Text(stat.label).font(.apFootnote).foregroundStyle(Palette.muted)
+        return HStack(alignment: .top, spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.offset) { i, stat in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(stat.label).sectionKicker()
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
-                        Text(stat.value).font(.figure(size: 36))
-                        if let unit = stat.unit { Text(unit).font(.apHeadline).foregroundStyle(Palette.muted) }
+                        Text(stat.value).font(.figure(size: 30)).monospacedDigit()
+                        if let unit = stat.unit { Text(unit).font(.apFootnote).foregroundStyle(Palette.muted) }
                     }
                     .lineLimit(1).minimumScaleFactor(0.6)
                 }
-                .frame(maxWidth: .infinity)
-                .padding(16)
-                .background(Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, i == 0 ? 0 : 12)
+                .overlay(alignment: .leading) {
+                    if i > 0 { Rectangle().fill(Palette.separator).frame(width: 1) }
+                }
                 .accessibilityElement(children: .combine)
             }
         }
+        .padding(.vertical, 14)
+        .overlay(alignment: .top) { hairline() }
+        .overlay(alignment: .bottom) { hairline() }
     }
 
+    /// Músculos como barras de series (sin siluetas): el más trabajado manda la escala.
     private var musclesPage: some View {
         let counts = muscleCounts
-        let strong = muscles.filter { (counts[$0] ?? 0) >= 3 }
-        let light = muscles.filter { (counts[$0] ?? 0) < 3 }
-        return VStack(alignment: .leading, spacing: 4) {
-            Text("Músculos trabajados").font(.apTitle3).accessibilityAddTraits(.isHeader)
-            if !muscleLine.isEmpty { Text(muscleLine).font(.apFootnote).foregroundStyle(Palette.muted) }
-            HStack(spacing: 4) {
-                MuscleBodyFigure(back: false, primary: strong, synergists: light)
-                MuscleBodyFigure(back: true, primary: strong, synergists: light)
+        let top = max(counts.values.max() ?? 1, 1)
+        return VStack(alignment: .leading, spacing: 0) {
+            Text("Músculos trabajados").sectionKicker()
+            Text((muscleLine.isEmpty ? "Sesión" : muscleLine).uppercased()).font(.figure(size: 34, relativeTo: .title))
+                .lineLimit(2).minimumScaleFactor(0.6).padding(.top, 4).padding(.bottom, 20)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(muscles, id: \.self) { m in
+                let v = counts[m] ?? 0
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(m).font(.apBody.weight(.semibold))
+                        Spacer()
+                        Text(fmt(v)).font(.figure(size: 20)).monospacedDigit().foregroundStyle(v >= 3 ? Palette.gold : Palette.muted)
+                        Text(v == 1 ? "serie" : "series").font(.apFootnote).foregroundStyle(Palette.muted)
+                    }
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Rectangle().fill(Palette.secondary)
+                            Rectangle().fill(v >= 3 ? Palette.gold : Palette.gold.opacity(0.45))
+                                .frame(width: geo.size.width * v / top)
+                        }
+                    }
+                    .frame(height: 4)
+                }
+                .padding(.vertical, 12)
+                .overlay(alignment: .top) { hairline() }
+                .accessibilityElement(children: .combine)
             }
-            .frame(maxWidth: .infinity, minHeight: 256, maxHeight: 340)
-            .padding(.horizontal, 12).padding(.vertical, 16)
-            .background(Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            .padding(.top, 12)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Músculos trabajados: \(muscles.joined(separator: ", "))")
         }
+        .padding(.top, 4)
     }
 
     private var comparePage: some View {
         let items = Array(review.prefix(6))
         return VStack(alignment: .leading, spacing: 0) {
-            Text("Frente a la última vez").font(.apTitle3).accessibilityAddTraits(.isHeader)
+            Text("Frente a la última vez").sectionKicker()
+            Text("COMPARATIVA").font(.figure(size: 34, relativeTo: .title)).padding(.top, 4).padding(.bottom, 20)
+                .accessibilityAddTraits(.isHeader)
             if items.isEmpty {
                 Text("Esta sesión será tu referencia para la próxima.")
-                    .font(.apSubhead).foregroundStyle(Palette.muted).padding(.top, 14)
+                    .font(.apSubhead).foregroundStyle(Palette.muted)
             } else {
-                VStack(spacing: 0) {
-                    ForEach(Array(items.enumerated()), id: \.offset) { i, it in
-                        let tag = Self.compareTag(it)
-                        HStack(spacing: 12) {
-                            Text(it.name).font(.apSubhead).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                            Text(tag.text)
-                                .font(.apFootnote.weight(.semibold).monospacedDigit())
-                                .foregroundStyle(tag.highlight ? Palette.gold : Palette.muted)
-                                .padding(.horizontal, 10).padding(.vertical, 2)
-                                .background(tag.highlight ? Palette.gold.opacity(0.15) : Palette.foreground.opacity(0.1), in: Capsule())
-                                .fixedSize()
-                        }
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 44)
-                        .overlay(alignment: .bottom) {
-                            if i < items.count - 1 { Rectangle().fill(Palette.separator).frame(height: 0.5) }
-                        }
+                ForEach(Array(items.enumerated()), id: \.offset) { _, it in
+                    let tag = Self.compareTag(it)
+                    HStack(spacing: 12) {
+                        Text(it.name).font(.apBody.weight(.semibold)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(tag.text.uppercased())
+                            .font(.apFootnote.weight(.semibold).monospacedDigit()).tracking(0.8)
+                            .foregroundStyle(tag.highlight ? Palette.gold : Palette.muted)
+                            .fixedSize()
                     }
+                    .frame(minHeight: 52)
+                    .overlay(alignment: .top) { hairline() }
                 }
-                .padding(.vertical, 4)
-                .background(Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-                .padding(.top, 16)
             }
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "target").font(.inter(size: 18, weight: .semibold)).foregroundStyle(Palette.gold)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Próxima sesión").font(.apHeadline)
+            HStack(alignment: .top, spacing: 14) {
+                Rectangle().fill(Palette.gold).frame(width: 2)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Próxima sesión").font(.apFootnote.weight(.semibold)).tracking(1.6).textCase(.uppercase)
+                        .foregroundStyle(Palette.gold)
                     Text(items.first?.proposal ?? "Mantén tu plan como referencia para la próxima sesión.")
-                        .font(.apSubhead).foregroundStyle(Palette.muted)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .font(.apBody).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(16)
-            .background(Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            .padding(.top, 12)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 28)
         }
+        .padding(.top, 4)
     }
 
     // MARK: Guardar como rutina, puntos y compartir
@@ -2152,9 +2344,9 @@ struct WorkoutSummaryView: View {
     private var dots: some View {
         HStack(spacing: 0) {
             ForEach(pages.indices, id: \.self) { i in
-                Capsule()
+                Rectangle()
                     .fill(i == page ? Palette.gold : Palette.foreground.opacity(0.25))
-                    .frame(width: i == page ? 16 : 7, height: 7)
+                    .frame(width: i == page ? 20 : 8, height: 2)
                     .frame(width: 28, height: 44)
                     .contentShape(Rectangle())
                     .onTapGesture { Haptics.selection(); withAnimation(reduceMotion ? nil : .snappy) { page = i } }
@@ -2175,9 +2367,9 @@ struct WorkoutSummaryView: View {
     @ViewBuilder private var shareButton: some View {
         Group {
             if let shareURL {
-                ShareLink(item: shareURL) { Label("Compartir", systemImage: "square.and.arrow.up") }
+                ShareLink(item: shareURL) { Text("Compartir") }
             } else {
-                Button {} label: { Label("Compartir", systemImage: "square.and.arrow.up") }.disabled(true)
+                Button {} label: { Text("Compartir") }.disabled(true)
             }
         }
         .buttonStyle(.pill)
@@ -2292,8 +2484,8 @@ struct WorkoutShareCard: View {
             } else {
                 figures
             }
-            ShareStoryLine(text: "Completado · \(date)", y: ShareStory.eyebrow, size: 36 / ShareStory.scale, weight: .medium, color: ShareStory.secondary)
-            ShareStoryLine(text: title.isEmpty ? "Sesión de hoy" : title, y: ShareStory.title, size: 76 / ShareStory.scale, weight: .heavy)
+            ShareStoryLine(text: "Completado · \(date)", y: ShareStory.eyebrow, size: 32 / ShareStory.scale, weight: .bold, color: Palette.gold, kicker: true)
+            ShareStoryLine(text: title.isEmpty ? "Sesión de hoy" : title, y: ShareStory.title, size: 76 / ShareStory.scale, weight: .heavy, display: true)
             ShareStoryLine(text: subtitle, y: ShareStory.subtitle, size: 38 / ShareStory.scale, weight: .medium, color: ShareStory.secondary)
             ShareStoryLine(text: hero.label, y: ShareStory.heroLabel, size: 32 / ShareStory.scale, weight: .semibold, color: ShareStory.secondary)
             ShareStoryFigure(value: hero.value, unit: hero.unit, baseline: ShareStory.hero, size: ShareStory.heroSize)
@@ -2307,17 +2499,35 @@ struct WorkoutShareCard: View {
         .environment(\.dynamicTypeSize, .large)
     }
 
-    /// Frente y espalda en dorado (3 series o más) y dorado tenue (menos), arriba y centrados.
+    /// Los músculos como barras doradas (rediseño 12-2026, sin siluetas): el más trabajado manda la escala.
     private var figures: some View {
-        let strong = muscles.filter { (muscleCounts[$0] ?? 0) >= 3 }
-        let light = muscles.filter { (muscleCounts[$0] ?? 0) < 3 }
-        return HStack(spacing: ShareStory.figureGap) {
-            MuscleBodyFigure(back: false, primary: strong, synergists: light)
-            MuscleBodyFigure(back: true, primary: strong, synergists: light)
+        let sorted = muscles.sorted { (muscleCounts[$0] ?? 0) > (muscleCounts[$1] ?? 0) }.prefix(5)
+        let top = max(muscleCounts.values.max() ?? 1, 1)
+        let inner = ShareStory.width - ShareStory.side * 2
+        return VStack(alignment: .leading, spacing: 28 / ShareStory.scale) {
+            if sorted.isEmpty {
+                BrandMark(size: 160 / ShareStory.scale).opacity(0.5).frame(maxWidth: .infinity)
+            }
+            ForEach(Array(sorted), id: \.self) { m in
+                let v = muscleCounts[m] ?? 0
+                VStack(alignment: .leading, spacing: 12 / ShareStory.scale) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(m.uppercased()).font(ShareStory.font(30 / ShareStory.scale, .bold)).tracking(30 / ShareStory.scale * 0.12)
+                            .foregroundStyle(ShareStory.body)
+                        Spacer()
+                        Text(NumberText.decimal(v, digits: v.rounded() == v ? 0 : 1))
+                            .font(.figure(size: 40 / ShareStory.scale)).foregroundStyle(v >= 3 ? Palette.gold : ShareStory.secondary)
+                    }
+                    ZStack(alignment: .leading) {
+                        Rectangle().fill(Color.white.opacity(0.10))
+                        Rectangle().fill(v >= 3 ? Palette.gold : Palette.gold.opacity(0.45)).frame(width: inner * v / top)
+                    }
+                    .frame(width: inner, height: 8 / ShareStory.scale)
+                }
+            }
         }
-        .frame(height: ShareStory.figureHeight)
-        .frame(width: ShareStory.width)
-        .offset(y: ShareStory.figureTop)
+        .frame(width: inner, height: ShareStory.figureHeight, alignment: .center)
+        .offset(x: ShareStory.side, y: ShareStory.figureTop)
     }
 }
 

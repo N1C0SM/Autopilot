@@ -159,18 +159,18 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
   return (
     // Una columna (también en la web ancha y el Mac, dentro de la columna de 680), como la app.
     <div className="space-y-6">
-      <section aria-label="Tu mejor marca" className="relative overflow-hidden rounded-[28px] bg-card">
+      <section aria-label="Tu mejor marca" className="relative overflow-hidden rounded-sheet bg-card">
         {/* Portada del récord con la foto real del ejercicio; sin foto, la tarjeta compacta con la cifra. */}
         {topImage && <>
           <img src={topImage} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[50%_30%] animate-in fade-in duration-500" />
           <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/10" />
         </>}
         <div className={`relative flex flex-col justify-end p-5 ${topImage ? "min-h-[16rem]" : ""}`}>
-          <p className="flex items-center gap-1.5 type-subhead font-semibold text-primary">
-            <Trophy className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />Tu mejor marca
+          <p className="type-kicker text-primary">
+            Tu mejor marca
           </p>
           <p className={`mt-2 whitespace-nowrap ${topImage ? "text-white" : "text-foreground"}`}>
-            <span className="type-figure text-[64px] leading-none">{kg(topHasEstimate ? top.estimated_1rm! : top.weight)}</span>
+            <span className="type-figure text-[88px] leading-none">{kg(topHasEstimate ? top.estimated_1rm! : top.weight)}</span>
             <span className={`ml-1.5 type-title3 ${topImage ? "text-white/70" : "text-muted-foreground"}`}>kg</span>
           </p>
           <p className={`mt-2 line-clamp-2 type-subhead ${topImage ? "text-white/75" : "text-muted-foreground"}`}>
@@ -182,20 +182,20 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
       </section>
 
       <div className="space-y-6">
-      <div className="grid grid-cols-3 gap-2" role="group" aria-label="Resumen de tus récords">
+      <div className="grid grid-cols-3 border-y border-border py-3.5" role="group" aria-label="Resumen de tus récords">
         {[
           { value: String(prs.length), label: "Ejercicios con récord", accent: false },
           { value: String(thisMonth), label: "Nuevos este mes", accent: thisMonth > 0 },
           { value: shortDate(latest.achieved_at), label: "Último récord", accent: false },
         ].map((stat) => (
-          <div key={stat.label} className="flex min-w-0 flex-col items-center gap-1.5 rounded-[22px] bg-card px-2 py-4 text-center">
+          <div key={stat.label} className="flex min-w-0 flex-col-reverse items-start gap-1 border-l border-border pl-3 first:border-l-0 first:pl-0">
             <p className={`max-w-full truncate type-figure text-[28px] leading-none ${stat.accent ? "text-primary" : ""}`}>{stat.value}</p>
-            <p className="type-footnote text-muted-foreground">{stat.label}</p>
+            <p className="type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">{stat.label}</p>
           </div>
         ))}
       </div>
       <section aria-labelledby="records-list-title">
-      <h3 id="records-list-title" className="mb-2.5 type-title3">Tus récords personales</h3>
+      <h3 id="records-list-title" className="mb-2.5 type-kicker text-muted-foreground">Tus récords personales</h3>
       <ListGroup>
         {prs.slice(0, 20).map((pr) => (
           <ListRow
@@ -203,7 +203,7 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
             leading={<span aria-hidden="true" className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-media bg-secondary">{images[pr.exercise_name] ? <img src={fastImage(images[pr.exercise_name], THUMB_SIDE)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-[50%_30%]" /> : <Dumbbell className="h-[18px] w-[18px] text-muted-foreground" strokeWidth={1.75} />}</span>}
             title={pr.exercise_name}
             subtitle={isThisMonth(pr)
-              ? <span className="inline-flex items-center gap-1.5">{formatDate(pr.achieved_at)}<span className="rounded-full bg-primary/15 px-2 py-px type-footnote font-semibold text-primary">Nuevo</span></span>
+              ? <span className="inline-flex items-center gap-1.5">{formatDate(pr.achieved_at)}<span className="type-caption1 font-semibold uppercase tracking-[0.12em] text-primary">Nuevo</span></span>
               : formatDate(pr.achieved_at)}
             trailing={
               // Las cifras nunca se parten: «80 kg × 5» y «1RM ~93 kg» van enteras en su línea.

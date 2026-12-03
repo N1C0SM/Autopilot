@@ -66,6 +66,13 @@ enum Palette {
     /// Barra de pestañas flotante (`--chrome-sheen`).
     static let chromeTop = dynamic(dark: (0.123, 0.123, 0.137, 0.92), light: (1, 1, 1, 0.94))
     static let chromeBottom = dynamic(dark: (0.078, 0.078, 0.078, 0.92), light: (0.958, 0.958, 0.962, 0.94))
+
+    /// Relleno dorado de marca: el mismo en claro y oscuro, como el icono (nunca el dorado oscuro de texto).
+    static let brandGoldTop = Color(red: 0.831, green: 0.722, blue: 0.478)
+    static let brandGold = Color(red: 0.776, green: 0.631, blue: 0.357)
+    static let brandGoldBottom = Color(red: 0.659, green: 0.529, blue: 0.290)
+    /// Tinta sobre dorado: casi negro cálido, como el AP del icono. En los dos modos.
+    static let onGold = Color(red: 0.07, green: 0.06, blue: 0.04)
 }
 
 /// Fondo de tarjeta con profundidad, como `.bg-card` en la web: luz arriba que se apaga en
@@ -94,9 +101,9 @@ struct GoldFill<S: InsettableShape>: View {
     let shape: S
 
     var body: some View {
-        shape.fill(LinearGradient(colors: [Palette.goldLight, Palette.gold, Palette.goldDeep], startPoint: .top, endPoint: .bottom))
+        shape.fill(LinearGradient(colors: [Palette.brandGoldTop, Palette.brandGold, Palette.brandGoldBottom], startPoint: .top, endPoint: .bottom))
             .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0)], startPoint: .top, endPoint: .center), lineWidth: 1))
-            .shadow(color: Palette.gold.opacity(0.32), radius: 10, y: 6)
+            .shadow(color: Palette.brandGold.opacity(0.32), radius: 10, y: 6)
     }
 }
 
@@ -120,11 +127,27 @@ extension View {
     }
 }
 
+extension Text {
+    /// Cabecera de sección (rediseño 12-2026): etiqueta pequeña en mayúsculas espaciadas, como «SESIÓN DE HOY».
+    func sectionKicker() -> some View {
+        self.font(.apFootnote.weight(.bold)).tracking(1.8).textCase(.uppercase).foregroundStyle(Palette.muted)
+    }
+}
+
+extension ToolbarContent {
+    /// Sin la burbuja de cristal de iOS 26 (rediseño 12-2026): los botones de la barra van sueltos,
+    /// como el resto de iconos de la app.
+    @ToolbarContentBuilder func withoutGlass() -> some ToolbarContent {
+        if #available(iOS 26.0, macOS 26.0, *) { self.sharedBackgroundVisibility(.hidden) } else { self }
+    }
+}
+
 enum Radius {
-    static let chip: CGFloat = 14
-    static let media: CGFloat = 18
-    static let card: CGFloat = 22
-    static let hero: CGFloat = 28
+    // Geometría del monograma AP: esquinas contenidas, nada de burbujas (rediseño 12-2026).
+    static let chip: CGFloat = 8
+    static let media: CGFloat = 10
+    static let card: CGFloat = 12
+    static let hero: CGFloat = 14
 }
 
 /// Preferencias de accesibilidad del sistema leídas de forma síncrona: `@Environment` solo
@@ -208,24 +231,27 @@ struct PillButtonStyle: ButtonStyle {
             .font(.apHeadline)
             .frame(maxWidth: .infinity, minHeight: height)
             .padding(.horizontal, 24)
-            .foregroundStyle(kind == .primary ? Palette.background : Palette.foreground)
+            // Desactivado, el dorado pasa a gris (rediseño 12-2026): nunca un dorado transparente y turbio.
+            .foregroundStyle(kind == .primary ? (isEnabled ? Palette.onGold : Palette.muted) : Palette.foreground)
             .background { fill }
             // Contorno claro de la portada («Ver demo», «Iniciar sesión»): acción secundaria sin relleno.
-            .overlay { if kind == .outline { Capsule().strokeBorder(Palette.foreground.opacity(0.3), lineWidth: 1) } }
-            .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.4)
+            .overlay { if kind == .outline { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Palette.foreground.opacity(0.3), lineWidth: 1) } }
+            .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : (kind == .primary ? 1 : 0.4))
             // Microinteracción: la píldora se hunde un punto al pulsarla. Con «Reducir
             // movimiento» solo cambia la opacidad (que ya es instantánea, sin animación).
             .scaleEffect(configuration.isPressed && !A11y.reduceMotion ? 0.97 : 1)
             .animation(A11y.reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.72), value: configuration.isPressed)
-            .contentShape(Capsule())
+            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
     /// Dorado y secundario con relieve, como `.btn-gold` y `.btn-raised` en la web.
     @ViewBuilder private var fill: some View {
         switch kind {
-        case .primary: GoldFill(shape: Capsule())
-        case .secondary: RaisedFill(shape: Capsule())
-        case .destructive: Capsule().fill(Palette.destructive)
+        case .primary:
+            if isEnabled { GoldFill(shape: RoundedRectangle(cornerRadius: 10, style: .continuous)) }
+            else { RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Palette.secondary) }
+        case .secondary: RaisedFill(shape: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        case .destructive: RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Palette.destructive)
         case .outline: Color.clear
         }
     }
@@ -269,7 +295,8 @@ struct PillField: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            if let icon {
+            // Rediseño 12-2026: sin iconos del sistema dentro del campo; el texto basta.
+            if let icon, false {
                 Image(systemName: icon)
                     .font(.system(size: 17, weight: .regular))
                     .foregroundStyle(Palette.muted)
@@ -299,10 +326,10 @@ struct PillField: View {
                 .accessibilityLabel(reveal ? "Ocultar contraseña" : "Mostrar contraseña")
             }
         }
-        .padding(.leading, 20)
-        .padding(.trailing, secure ? 6 : 20)
-        .frame(minHeight: icon == nil ? 52 : 56)
-        .background(Palette.secondary, in: Capsule())
+        .padding(.leading, 16)
+        .padding(.trailing, secure ? 4 : 16)
+        .frame(minHeight: 52)
+        .background(Palette.fieldSurface, in: RoundedRectangle(cornerRadius: Radius.media, style: .continuous))
     }
 }
 
@@ -424,10 +451,32 @@ enum NumberText {
 
 /// Interruptor a la derecha de su texto, como las filas de la web (en Mac el `.switch` se pega al texto).
 struct TrailingSwitchStyle: ToggleStyle {
+    /// Rediseño 12-2026: el check cuadrado de las series y las comidas en lugar del interruptor de iOS; una
+    /// sola forma de activar algo en toda la app. Toda la fila es el botón (44 pt o más).
     func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 12) {
-            configuration.label.frame(maxWidth: .infinity, alignment: .leading)
-            Toggle("", isOn: configuration.$isOn).toggleStyle(.switch).labelsHidden()
+        Button {
+            Haptics.selection()
+            configuration.isOn.toggle()
+        } label: {
+            HStack(spacing: 12) {
+                configuration.label.frame(maxWidth: .infinity, alignment: .leading)
+                ZStack {
+                    if configuration.isOn {
+                        RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Palette.gold)
+                        Image("lu-check").renderingMode(.template).resizable().frame(width: 13, height: 13)
+                            .foregroundStyle(Palette.onGold)
+                    } else {
+                        RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Palette.muted.opacity(0.5), lineWidth: 1.5)
+                    }
+                }
+                .frame(width: 24, height: 24)
+                .animation(A11y.reduceMotion ? nil : .snappy(duration: 0.18), value: configuration.isOn)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityValue(configuration.isOn ? "Activado" : "Desactivado")
+        .accessibilityAddTraits(.isToggle)
     }
 }

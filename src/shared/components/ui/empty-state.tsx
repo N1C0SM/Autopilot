@@ -37,19 +37,18 @@ const EmptyState = ({ icon: Icon, title, description, action, className, card, p
       </div>
     </>}
     <div className={cn("relative flex min-h-[18rem] flex-col justify-end p-5 text-left", (rest || nutrition) && !photo && "pt-36")}>
-      {Icon && photo ? <Icon aria-hidden="true" className="h-6 w-6 text-primary" strokeWidth={1.5} /> : null}
+      {null}
       <p className="mt-2 type-title1">{title}</p>
       {description ? <p className="mt-1 type-subhead text-muted-foreground">{description}</p> : null}
       {action ? <div className="mt-5 [&>*]:w-full">{action}</div> : null}
     </div>
   </div>
 ) : (
-  <div className={cn("flex flex-col items-center justify-center px-6 py-12 text-center", card && "rounded-card bg-card py-10", className)}>
-    {Icon ? (
-      <Icon aria-hidden="true" className="h-7 w-7 text-muted-foreground" strokeWidth={1.25} />
-    ) : null}
-    <p className={cn("type-title2", Icon && "mt-5")}>{title}</p>
-    {description ? <p className="mt-1.5 max-w-[32ch] type-subhead text-muted-foreground">{description}</p> : null}
+  // Rediseño 12-2026: como el aviso vacío de la app nativa (a la izquierda, sin icono, titular condensado).
+  <div className={cn("flex flex-col items-start justify-center py-8 text-left", card && "border-y border-border", className)}>
+    {Icon ? <span className="sr-only"><Icon aria-hidden="true" /></span> : null}
+    <p className="type-figure text-[24px] uppercase">{title}</p>
+    {description ? <p className="mt-1.5 max-w-[40ch] type-subhead text-muted-foreground">{description}</p> : null}
     {action ? <div className="mt-6">{action}</div> : null}
   </div>
 );

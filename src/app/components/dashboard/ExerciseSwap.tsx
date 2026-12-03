@@ -124,11 +124,11 @@ export function ExerciseSwap({ original, current, movementPattern, muscleGroup, 
           </span>
         </DialogTrigger>}
         <DialogContent className="gap-6 sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="type-title2 sm:type-title2">Cambiar ejercicio</DialogTitle>
-            <DialogDescription>
-              ¿Máquina ocupada o molestia? Elige una alternativa. Tus series se mantienen.
-            </DialogDescription>
+          {/* Rediseño 12-2026: como la hoja de la app nativa (antetítulo y titular a la izquierda). */}
+          <DialogHeader className="text-left sm:text-left">
+            <p className="type-kicker text-muted-foreground">Cambiar ejercicio</p>
+            <DialogTitle className="type-large-title [font-size:34px]">Alternativas</DialogTitle>
+            <DialogDescription>Tus series se mantienen.</DialogDescription>
           </DialogHeader>
 
           {loading ? (

@@ -51,6 +51,14 @@ interface Props {
   children: ReactNode;
 }
 
+const SCREEN_KICKERS: Partial<Record<MobileTab, string>> = {
+  library: "Biblioteca",
+  nutrition: "Tu plan de hoy",
+  progress: "Fuerza, físico y récords",
+  settings: "Tu cuenta",
+  training: "Guardadas",
+};
+
 const MobileAppShell = ({
   title,
   active,
@@ -328,9 +336,13 @@ const MobileAppShell = ({
           </button>
         )}
         {showLargeTitle && (
-          <h1 ref={titleRef} className="type-large-title shrink-0 pb-2 pt-1">
-            {title}
-          </h1>
+          // Cabecera de la app nativa (`ScreenHeader`): antetítulo pequeño y titular condensado.
+          <div className="shrink-0 pb-3 pt-1">
+            {SCREEN_KICKERS[active] && <p className="type-kicker text-muted-foreground">{SCREEN_KICKERS[active]}</p>}
+            <h1 ref={titleRef} className="type-large-title mt-1">
+              {title}
+            </h1>
+          </div>
         )}
         {/* Cambio de pestaña con fundido corto, como UITabBarController; se respeta «reducir movimiento». */}
         <div ref={tabContentRef} className="flex flex-1 flex-col">

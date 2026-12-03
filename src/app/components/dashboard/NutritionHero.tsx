@@ -69,7 +69,8 @@ export default function NutritionHero({ target, eaten }: {
   );
 
   return (
-    <section aria-label="Resumen de hoy" className="rounded-[28px] bg-card p-5">
+    // Rediseño 12-2026: sin tarjeta, entre filos (como Nutrición en la app nativa).
+    <section aria-label="Resumen de hoy" className="border-y border-border py-5">
       {/* Con letra grande el anillo pasa arriba y las barras debajo, sin cortar ninguna cifra. */}
       <div className="flex flex-wrap items-center gap-5">
         {eaten ? (
@@ -89,16 +90,16 @@ export default function NutritionHero({ target, eaten }: {
               ? `${m.label}: ${fmt(m.eaten)} de ${fmt(m.value)} gramos`
               : `${m.label}: objetivo diario de ${fmt(m.value)} gramos, ${m.share} % de las calorías`}>
               <div aria-hidden="true" className="flex items-baseline justify-between gap-2">
-                <span className="flex min-w-0 items-center gap-1.5 truncate type-footnote text-muted-foreground">
+                <span className="flex min-w-0 items-center gap-1.5 truncate type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   {!eaten && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: SPLIT_SHADES[i] }} />}
                   {m.label}
                 </span>
-                <span className="shrink-0 whitespace-nowrap type-subhead font-semibold tabular-nums">
+                <span className="shrink-0 whitespace-nowrap font-figure text-[20px] font-extrabold tabular-nums">
                   {eaten ? <>{fmt(m.eaten)}<span className="text-muted-foreground">/{fmt(m.value)} g</span></> : `${fmt(m.value)} g`}
                 </span>
               </div>
-              <div aria-hidden="true" className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-primary/20">
-                <div className="h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none"
+              <div aria-hidden="true" className="mt-1.5 h-[3px] overflow-hidden bg-primary/20">
+                <div className="h-full transition-[width] duration-500 ease-out motion-reduce:transition-none"
                   style={{ width: `${m.bar}%`, background: eaten ? "hsl(var(--primary))" : SPLIT_SHADES[i] }} />
               </div>
             </li>
@@ -134,7 +135,7 @@ export function NutritionEstimateNote({ onEdit }: { onEdit?: () => void }) {
 /** Esqueleto con la forma final (anillo y tres barras) mientras llegan los objetivos, como la app. */
 export function NutritionHeroSkeleton() {
   return (
-    <div role="status" aria-label="Cargando tus objetivos" className="rounded-[28px] bg-card p-5">
+    <div role="status" aria-label="Cargando tus objetivos" className="rounded-sheet bg-card p-5">
       <div aria-hidden="true" className="flex animate-pulse items-center gap-5 motion-reduce:animate-none">
         <span className="h-[136px] w-[136px] shrink-0 rounded-full border-[12px] border-secondary" />
         <span className="flex-1 space-y-[22px]">

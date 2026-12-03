@@ -260,10 +260,11 @@ body.keyboard-open main {
 
     /* Radios semánticos: úsalos en pantallas nuevas en vez de md/lg/xl/3xl. */
     --radius: 0.75rem;
-    --radius-chip: 14px;
-    --radius-media: 18px;
-    --radius-card: 22px;
-    --radius-sheet: 28px;
+    /* Rediseño 12-2026 (igual que `Radius` en la app nativa): esquinas contenidas, como el monograma. */
+    --radius-chip: 8px;
+    --radius-media: 10px;
+    --radius-card: 12px;
+    --radius-sheet: 14px;
 
     /* Dynamic Type: 1 = tamaño Large del sistema (17 pt). `syncDynamicType()` lo
        ajusta al tamaño de texto elegido en Ajustes → Pantalla y brillo → Texto.
@@ -427,9 +428,11 @@ body.keyboard-open main {
   @media (min-width: 768px) { .type-display { font-size: calc(72px * var(--type-scale)); } }
   .type-display-sm  { font-family: var(--font-display); font-size: calc(40px * var(--type-scale)); line-height: 1.05; font-weight: 700; letter-spacing: -0.03em; }
   @media (min-width: 640px) { .type-display-sm { font-size: calc(56px * var(--type-scale)); } }
-  .type-large-title { font-family: var(--font-display); font-size: calc(34px * var(--type-scale)); line-height: calc(41px * var(--type-scale)); font-weight: 700; letter-spacing: -0.03em; }
-  .type-title1      { font-family: var(--font-display); font-size: calc(28px * var(--type-scale)); line-height: calc(34px * var(--type-scale)); font-weight: 700; letter-spacing: -0.025em; }
-  .type-title2      { font-family: var(--font-display); font-size: calc(22px * var(--type-scale)); line-height: calc(28px * var(--type-scale)); font-weight: 700; letter-spacing: -0.02em; }
+  /* Rediseño 12-2026: el titular de pantalla es el de la app nativa (Big Shoulders en mayúsculas). */
+  .type-large-title { font-family: var(--font-figure); font-size: calc(44px * var(--type-scale)); line-height: 0.95; font-weight: 800; letter-spacing: 0; text-transform: uppercase; }
+  /* Rediseño 12-2026: títulos de pantalla y de hoja con la voz de la app nativa (condensados y en mayúsculas). */
+  .type-title1      { font-family: var(--font-figure); font-size: calc(36px * var(--type-scale)); line-height: 0.95; font-weight: 800; letter-spacing: 0; text-transform: uppercase; }
+  .type-title2      { font-family: var(--font-figure); font-size: calc(28px * var(--type-scale)); line-height: 1; font-weight: 800; letter-spacing: 0; text-transform: uppercase; }
   .type-title3      { font-family: var(--font-display); font-size: calc(20px * var(--type-scale)); line-height: calc(25px * var(--type-scale)); font-weight: 700; letter-spacing: -0.02em; }
   .type-headline    { font-size: calc(17px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); font-weight: 600; letter-spacing: -0.01em; }
   .type-body        { font-size: calc(17px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); font-weight: 400; letter-spacing: -0.011em; }
@@ -455,17 +458,19 @@ body.keyboard-open main {
      the components layer so a utility at the call site (h-8, text-xs, rounded-lg)
      still wins on every breakpoint. La etiqueta crece con Dynamic Type; la altura
      se mantiene en los 44 pt táctiles de la HIG. */
-  .btn-md   { height: 44px; padding-inline: 18px; border-radius: 9999px; font-size: calc(17px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); }
-  .btn-sm   { position: relative; height: 34px; padding-inline: 14px; border-radius: 9999px; font-size: calc(15px * var(--type-scale)); line-height: calc(20px * var(--type-scale)); }
+  .btn-md   { height: 44px; padding-inline: 18px; border-radius: 10px; font-size: calc(17px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); }
+  .btn-sm   { position: relative; height: 34px; padding-inline: 14px; border-radius: 8px; font-size: calc(15px * var(--type-scale)); line-height: calc(20px * var(--type-scale)); }
   /* El botón pequeño se ve compacto pero su zona táctil mide 44 pt. */
   .btn-sm::before { content: ""; position: absolute; inset: -6px 0; }
-  .btn-lg   { height: 48px; padding-inline: 28px; border-radius: 9999px; font-size: calc(16px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); font-weight: 600; letter-spacing: -0.01em; }
+  .btn-lg   { height: 48px; padding-inline: 28px; border-radius: 10px; font-size: calc(16px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); font-weight: 600; letter-spacing: -0.01em; }
   /* Kicker — etiqueta de sección igual que la landing: 11px bold uppercase tracking-[0.2em] dorado */
   .kicker { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.2em; color: hsl(var(--primary)); }
   .btn-icon { height: 44px; width: 44px; border-radius: 9999px; }
   /* Relieve de los botones: dorado como el icono y secundario con luz arriba. */
   /* Solo si el color sigue siendo el de la variante: un `bg-*` del que llama lo quita (twMerge). */
   .btn-gold.bg-primary       { background-image: var(--gold-sheen); box-shadow: var(--gold-shadow); }
+  /* Apagado en gris, nunca un dorado translúcido (rediseño 12-2026, como la app nativa). */
+  .btn-gold.bg-primary:disabled { background: hsl(var(--secondary)); background-image: none; box-shadow: none; color: hsl(var(--muted-foreground)); opacity: 1; }
   .btn-raised.bg-secondary   { background-image: var(--control-sheen); box-shadow: var(--control-shadow); }
   /* Segmento activo (`TabsTrigger`): sube como un botón; en dorado, con el relieve del dorado. */
   [role="tab"][data-state="active"].data-\[state\=active\]\:bg-secondary { background-image: var(--control-sheen); box-shadow: var(--control-shadow); }
@@ -651,4 +656,22 @@ body.keyboard-open main {
   line-height: 0.9;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
+}
+
+/* Rediseño 12-2026: la voz de la app nativa en la web pública. Titular condensado en mayúsculas
+   (Big Shoulders, como «HOLA, NICOLAS» en Hoy) y antetítulo pequeño, espaciado y en mayúsculas. */
+.type-poster {
+  font-family: var(--font-figure);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.type-kicker {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }

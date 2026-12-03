@@ -28,17 +28,17 @@ interface Props {
 }
 
 /** Firma de la cabecera de Hoy: el AP dorado y AUTOPILOT, como `BrandLockup` en la app. */
+// Rediseño 12-2026: solo el monograma, como la cabecera de la app nativa.
 const BrandLockup = () => (
-  <span className="flex items-center gap-2 px-2" aria-label="Autopilot" role="img">
+  <span className="flex items-center px-2" aria-label="Autopilot" role="img">
     <BrandMark size={30} />
-    <span aria-hidden="true" className="text-[15px] font-bold tracking-[0.12em] text-foreground">AUTOPILOT</span>
   </span>
 );
 
 const HeaderAvatar = ({ name, src }: { name?: string; src?: string }) => {
   const [failed, setFailed] = useState(false);
   return (
-    <span className="flex h-[30px] w-[30px] items-center justify-center overflow-hidden rounded-full bg-secondary">
+    <span className="flex h-[30px] w-[30px] items-center justify-center overflow-hidden rounded-full bg-secondary ring-1 ring-foreground/15">
       {src && !failed ? (
         <img loading="lazy" decoding="async" src={src} alt="" className="h-full w-full object-cover" onError={() => setFailed(true)} />
       ) : (

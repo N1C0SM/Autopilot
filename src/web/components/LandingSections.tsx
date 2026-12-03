@@ -15,11 +15,11 @@ import problemSunset from "@/shared/assets/landing/problem-sunset.jpg";
 import finalHorizon from "@/shared/assets/landing/final-horizon.jpg";
 
 /** Píldoras de la portada: dorado relleno para la acción, contorno claro para la secundaria. */
-export const pillGold = "inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-7 text-[16px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 active:opacity-75";
-export const pillLine = "inline-flex h-12 items-center justify-center gap-2 rounded-full border border-foreground/35 px-7 text-[16px] font-semibold text-foreground transition-colors hover:bg-foreground/5 active:opacity-75";
+export const pillGold = "inline-flex h-12 items-center justify-center gap-2 rounded-[10px] bg-primary px-7 text-[16px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 active:opacity-75";
+export const pillLine = "inline-flex h-12 items-center justify-center gap-2 rounded-[10px] border border-foreground/35 px-7 text-[16px] font-semibold text-foreground transition-colors hover:bg-foreground/5 active:opacity-75";
 
 const Kicker = ({ children, className = "" }: { children: React.ReactNode; className?: string }) =>
-  <p className={`text-[11px] font-bold uppercase tracking-[0.2em] text-primary sm:text-[12px] ${className}`}>{children}</p>;
+  <p className={`type-kicker text-primary sm:text-[12px] ${className}`}>{children}</p>;
 
 const cta = (source: string) => () => { void hapticTap(); track("cta_click", { cta: "free_signup", source }); };
 
@@ -116,7 +116,7 @@ export function LandingExperience() {
     <div className="mx-auto grid max-w-6xl items-end gap-10 lg:grid-cols-[1fr_1fr]">
       <div className="pb-6">
         <Kicker>La app por dentro</Kicker>
-        <h2 id="exp-t" className="mt-3 text-[30px] font-bold leading-[1.15] tracking-[-0.015em] sm:text-[36px]">Tu entreno de hoy,<br />en el móvil y en el ordenador.</h2>
+        <h2 id="exp-t" className="mt-3 type-poster text-[37px] sm:text-[44px]">Tu entreno de hoy,<br />en el móvil y en el ordenador.</h2>
         <p className="mt-4 max-w-[400px] text-[16px] leading-[22px] text-foreground/85">La misma app, sincronizada.</p>
         {!stores && <AppLink to="/onboarding" onClick={cta("experience")} className={`${pillLine} mt-6`}>Probarla gratis <ArrowRight className="h-4 w-4" /></AppLink>}
         {stores && links && <><div className="mt-6 flex flex-wrap gap-3">
@@ -136,7 +136,7 @@ export function LandingProblem() {
     <img src={problemSunset} alt="" aria-hidden="true" loading="lazy" width={1600} height={640} className="absolute inset-0 h-full w-full object-cover object-[35%_center]" />
     <div aria-hidden="true" className="absolute inset-0 bg-background/40" />
     <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-5 py-12 sm:px-8 md:grid-cols-[1fr_auto_1fr] md:py-14">
-      <div><Kicker>El problema</Kicker><h2 className="mt-3 text-[26px] font-bold leading-[1.15] sm:text-[28px]">Entrenas, comes bien,<br />te esfuerzas…<br />pero no ves progreso.</h2></div>
+      <div><Kicker>El problema</Kicker><h2 className="mt-3 type-poster text-[32px] sm:text-[34px]">Entrenas, comes bien,<br />te esfuerzas…<br />pero no ves progreso.</h2></div>
       <ArrowRight aria-hidden="true" className="hidden h-6 w-6 text-foreground/80 md:block md:mx-24" strokeWidth={1.4} />
       <div><Kicker>La solución</Kicker><p className="mt-3 text-[32px] font-bold tracking-[0.01em]">AUTOPILOT.</p><p className="mt-1 max-w-[290px] text-[16px] leading-[20px] text-foreground/90">Un sistema que une entrenamiento, nutrición y seguimiento para que tu esfuerzo se convierta en resultados.</p></div>
     </div>
@@ -155,13 +155,13 @@ export function LandingOrigin() {
     <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
       <div>
         <Kicker>La historia</Kicker>
-        <h2 id="origin-t" className="mt-3 text-[30px] font-bold leading-[1.1] tracking-[-0.02em] sm:text-[40px]">No quería elegir entre <span className="text-primary">calistenia</span> y gimnasio.</h2>
+        <h2 id="origin-t" className="mt-3 type-poster text-[37px] sm:text-[49px]">No quería elegir entre <span className="text-primary">calistenia</span> y gimnasio.</h2>
         <p className="mt-5 max-w-[440px] text-[16px] leading-[24px] text-foreground/80">Soy Nicolás. Autopilot nace de entrenar las dos cosas durante años y no encontrar una app que las entendiera juntas.</p>
       </div>
       <ol className="relative space-y-8 border-l border-border pl-6">
         {chapters.map((c) => <li key={c.k} className="relative">
           <span aria-hidden="true" className="absolute -left-[29px] top-1.5 h-2 w-2 rounded-full bg-primary" />
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-foreground/60">{c.k}</p>
+          <p className="type-kicker text-foreground/60">{c.k}</p>
           <p className="mt-1.5 text-[19px] font-semibold leading-[1.25] sm:text-[22px]">{c.t}</p>
         </li>)}
       </ol>
@@ -177,7 +177,7 @@ export function LandingFaq({ faqs }: { faqs: { q: string; a: string }[] }) {
     <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
       <div>
         <Kicker>Dudas</Kicker>
-        <h2 id="faq-t" className="mt-3 text-[30px] font-bold leading-[1.1] tracking-[-0.02em] sm:text-[36px]">Sin letra pequeña.</h2>
+        <h2 id="faq-t" className="mt-3 type-poster text-[37px] sm:text-[44px]">Sin letra pequeña.</h2>
         <p className="mt-4"><Link to="/preguntas-frecuentes" className="text-[14px] font-medium text-primary active:opacity-60">Ver todas las preguntas</Link></p>
       </div>
       <div className="divide-y divide-border border-y border-border">
@@ -200,17 +200,17 @@ export function LandingPlans({ onSelect, innerRef }: { onSelect: (plan: PlanKey)
     <div className="mx-auto grid max-w-6xl items-center gap-6 lg:grid-cols-[0.95fr_1fr_1fr]">
       <div className="lg:pr-6">
         <Kicker>Planes</Kicker>
-        <h2 id="precios-titulo" className="mt-3 text-[30px] font-bold leading-[1.15] tracking-[-0.015em] sm:text-[34px]">Empieza gratis<br />y decide después.</h2>
+        <h2 id="precios-titulo" className="mt-3 type-poster text-[37px] sm:text-[41px]">Empieza gratis<br />y decide después.</h2>
         <p className="mt-4 text-[16px] leading-[22px] text-foreground/90">Sin compromiso. Mejora tu rutina, tu alimentación y tu progreso.</p>
         <p className="mt-4"><Link to="/planes" className="text-[14px] font-medium text-primary active:opacity-60">Ver la comparativa completa</Link></p>
       </div>
-      {free && <div className="flex h-full flex-col rounded-[22px] bg-card p-6">
+      {free && <div className="flex h-full flex-col rounded-[12px] bg-card p-6">
         <p className="text-[20px] font-bold">{free.name} — {price(free.price)} €</p>
         <ul className="mt-3 flex-1 space-y-1.5">{free.features.slice(0, 5).map((f) => <li key={f} className="flex gap-3 text-[14px]"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{f}</li>)}</ul>
         <button type="button" onClick={() => onSelect("free")} className={`${pillLine} mt-5 h-11 w-full text-[15px]`}>Crear cuenta gratis</button>
       </div>}
-      {plus && <div className="flex h-full flex-col rounded-[22px] bg-card p-6">
-        <div className="flex items-start justify-between gap-2"><p className="text-[20px] font-bold">{plus.name} — {price(plus.price)} € <span className="text-[13px] font-medium">/mes</span></p><span className="rounded-full bg-primary px-2.5 py-1 text-[10px] font-bold text-primary-foreground">Más completo</span></div>
+      {plus && <div className="flex h-full flex-col rounded-[12px] bg-card p-6">
+        <div className="flex items-start justify-between gap-2"><p className="text-[20px] font-bold">{plus.name} — {price(plus.price)} € <span className="text-[13px] font-medium">/mes</span></p><span className="rounded-[6px] bg-primary px-2.5 py-1 text-[10px] font-bold text-primary-foreground">Más completo</span></div>
         <ul className="mt-3 flex-1 space-y-1.5">{plus.features.slice(0, 5).map((f) => <li key={f} className="flex gap-3 text-[14px]"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{f}</li>)}</ul>
         <button type="button" onClick={() => onSelect("training")} className={`${pillGold} mt-5 h-11 w-full text-[15px]`}>Elegir {plus.name} <ArrowRight className="h-4 w-4" /></button>
       </div>}
@@ -223,7 +223,7 @@ export function LandingFinal({ innerRef }: { innerRef: React.Ref<HTMLDivElement>
     <img src={finalHorizon} alt="" aria-hidden="true" loading="lazy" width={1600} height={640} className="absolute inset-0 h-full w-full object-cover object-bottom" />
     <div ref={innerRef} className="relative mx-auto max-w-3xl px-5 py-14 text-center sm:py-16">
       <p className="text-[12px] font-bold uppercase tracking-[0.3em] text-foreground/90">Autopilot</p>
-      <h2 id="final-t" className="mt-3 text-[32px] font-bold leading-[1.1] tracking-[-0.015em] sm:text-[40px]">No es un reto. Es un sistema.<br />Empieza hoy.</h2>
+      <h2 id="final-t" className="mt-3 type-poster text-[39px] sm:text-[49px]">No es un reto. Es un sistema.<br />Empieza hoy.</h2>
       <p className="mt-3 text-[16px] text-foreground/90">Únete gratis y da el primer paso hacia tu mejor versión.</p>
       <AppLink to="/onboarding" onClick={cta("final")} className={`${pillGold} mt-6 px-9`}>Empezar gratis <ArrowRight className="h-4 w-4" /></AppLink>
     </div>

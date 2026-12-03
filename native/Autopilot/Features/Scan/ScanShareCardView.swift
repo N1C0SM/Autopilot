@@ -16,8 +16,8 @@ struct ScanShareCardView: View {
         ZStack(alignment: .topLeading) {
             ShareStoryBackdrop()
             scoreRing
-            ShareStoryLine(text: ScanFormat.shareDate(date), y: ShareStory.eyebrow, size: 36 / ShareStory.scale, weight: .medium, color: ShareStory.secondary)
-            ShareStoryLine(text: ScanFormat.shareTitle, y: ShareStory.title, size: 76 / ShareStory.scale, weight: .heavy)
+            ShareStoryLine(text: ScanFormat.shareDate(date), y: ShareStory.eyebrow, size: 32 / ShareStory.scale, weight: .bold, color: Palette.gold, kicker: true)
+            ShareStoryLine(text: ScanFormat.shareTitle, y: ShareStory.title, size: 76 / ShareStory.scale, weight: .heavy, display: true)
             ShareStoryLine(text: ScanFormat.shareSubtitle, y: ShareStory.subtitle, size: 38 / ShareStory.scale, weight: .medium, color: ShareStory.secondary)
             if let focus = ScanFormat.shareFocus(result) {
                 ShareStoryCapsule(label: "\(ScanFormat.shareFocus) · \(focus)", y: ShareStory.heroLabel)

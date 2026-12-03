@@ -39,8 +39,8 @@ export function RefHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
 
       <div className="relative mx-auto grid min-h-[min(860px,92svh)] max-w-7xl items-center gap-8 px-5 pb-12 pt-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(340px,0.85fr)] lg:gap-6 lg:px-12">
         <div className="max-w-[580px] min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-primary sm:tracking-[0.2em]">Gimnasio + Calistenia · Un solo tracker</p>
-          <h1 id="hero-t" className="mt-4 text-[clamp(44px,6.8vw,80px)] font-bold leading-[0.93] tracking-[-0.05em]">
+          <p className="type-kicker text-primary sm:tracking-[0.2em]">Gimnasio + Calistenia · Un solo tracker</p>
+          <h1 id="hero-t" className="mt-4 type-poster text-[clamp(54px,8.3vw,98px)]">
             El tracker híbrido:<br />gimnasio y<br />calistenia juntos.
           </h1>
           <p className="mt-6 max-w-[480px] text-[17px] leading-[26px] text-foreground/75 sm:text-[19px] sm:leading-[27px]">
@@ -90,7 +90,7 @@ export function RefPlans({ onSelect, innerRef }: { onSelect: (plan: PlanKey) => 
 
         {/* Cabecera — asimétrica, sin centrar */}
         <div className="mb-16 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <h2 id="precios-t" className="text-[clamp(42px,5.5vw,68px)] font-bold leading-[0.97] tracking-[-0.045em]">
+          <h2 id="precios-t" className="type-poster text-[clamp(51px,6.7vw,83px)]">
             Free para registrar.
             <br />
             <span className="text-foreground/30">Plus para progresar.</span>
@@ -104,8 +104,8 @@ export function RefPlans({ onSelect, innerRef }: { onSelect: (plan: PlanKey) => 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch lg:max-w-2xl">
 
           {free && (
-            <div className="flex flex-1 flex-col rounded-[28px] border border-border/40 bg-card/50 p-8">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-foreground/30">{free.name}</p>
+            <div className="flex flex-1 flex-col rounded-[14px] border border-border/40 bg-card/50 p-8">
+              <p className="type-kicker text-foreground/30">{free.name}</p>
               <div className="mt-4 flex items-baseline gap-2">
                 <span className="font-figure text-[64px] font-bold leading-none tracking-[-0.03em] tabular-nums">0</span>
                 <span className="text-[20px] font-semibold text-foreground/35">€</span>
@@ -125,10 +125,10 @@ export function RefPlans({ onSelect, innerRef }: { onSelect: (plan: PlanKey) => 
           )}
 
           {plus && (
-            <div className="relative flex flex-1 flex-col rounded-[28px] border border-primary/40 bg-card p-8 shadow-[0_0_0_1px_hsl(var(--primary)/0.12),0_20px_60px_-20px_hsl(var(--primary)/0.2)]">
+            <div className="relative flex flex-1 flex-col rounded-[14px] border border-primary/40 bg-card p-8 shadow-[0_0_0_1px_hsl(var(--primary)/0.12),0_20px_60px_-20px_hsl(var(--primary)/0.2)]">
               {/* Halo dorado detrás — sutil */}
-              <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[28px] bg-[radial-gradient(ellipse_at_top,hsl(var(--primary)/0.06),transparent_60%)]" />
-              <p className="relative text-[11px] font-bold uppercase tracking-[0.18em] text-primary">{plus.name}</p>
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[14px] bg-[radial-gradient(ellipse_at_top,hsl(var(--primary)/0.06),transparent_60%)]" />
+              <p className="relative type-kicker text-primary">{plus.name}</p>
               <div className="relative mt-4 flex items-baseline gap-2">
                 <span className="font-figure text-[72px] font-bold leading-none tracking-[-0.03em] tabular-nums">{price(plus.price)}</span>
                 <span className="text-[22px] font-semibold text-foreground/40">€</span>
@@ -165,7 +165,7 @@ export function RefFounder() {
 
         {/* La cita primero y grande — no hay ornamento, el texto es el diseño */}
         <blockquote id="historia-t">
-          <p className="max-w-5xl text-[clamp(28px,4.2vw,56px)] font-bold leading-[1.12] tracking-[-0.03em]">
+          <p className="max-w-5xl type-poster text-[clamp(34px,5.1vw,68px)]">
             "Empecé con una barra de dominadas en casa.{" "}
             <span className="text-foreground/35">A los 14 llegué al gimnasio.</span>{" "}
             Las apps me obligaban a elegir.{" "}
@@ -215,7 +215,7 @@ export function RefFinal({ innerRef }: { innerRef: Ref<HTMLDivElement> }) {
           label="Autopilot"
         />
 
-        <h2 id="final-t" className="mt-10 text-[clamp(42px,7vw,72px)] font-bold leading-[0.98] tracking-[-0.04em]">
+        <h2 id="final-t" className="mt-10 type-poster text-[clamp(51px,8.5vw,88px)]">
           Registra tu próxima sesión.
         </h2>
 

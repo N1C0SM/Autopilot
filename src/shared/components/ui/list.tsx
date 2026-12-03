@@ -25,9 +25,10 @@ interface ListGroupProps extends Omit<React.HTMLAttributes<HTMLElement>, "title"
 
 const ListGroup = ({ header, footer, inset, className, children, ...props }: ListGroupProps) => (
   <section className={className} {...props}>
-    {header ? <h2 className="type-group-header px-4 pb-1.5">{header}</h2> : null}
-    <div className={cn("overflow-hidden rounded-card border border-foreground/[0.06]", inset ? "bg-secondary" : "bg-card")}>{children}</div>
-    {footer ? <p className="px-4 pt-1.5 type-footnote text-muted-foreground">{footer}</p> : null}
+    {/* Rediseño 12-2026: como los grupos de Ajustes en la app nativa (antetítulo y filas entre filos). */}
+    {header ? <h2 className="type-kicker pb-2 text-muted-foreground">{header}</h2> : null}
+    <div className={cn("border-y border-border", inset && "bg-secondary")}>{children}</div>
+    {footer ? <p className="pt-1.5 type-footnote text-muted-foreground">{footer}</p> : null}
   </section>
 );
 
@@ -70,8 +71,8 @@ const ListRow = ({
 }: ListRowProps) => {
   const interactive = !disabled && Boolean(onClick || to || href);
   const rowClass = cn(
-    "group/row relative flex min-h-[44px] w-full items-center gap-3 px-4 text-left",
-    interactive && "transition-colors duration-150 active:bg-accent focus-visible:bg-accent focus-visible:outline-none",
+    "group/row relative flex min-h-[52px] w-full items-center gap-3 text-left",
+    interactive && "transition-opacity duration-150 active:opacity-60 focus-visible:bg-accent focus-visible:outline-none",
     disabled && "opacity-40",
     className,
   );
@@ -80,10 +81,11 @@ const ListRow = ({
       {leading ? (
         <span className="flex shrink-0 items-center py-2">{leading}</span>
       ) : icon ? (
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-[18px] [&_svg]:stroke-[1.5]">{icon}</span>
+        // Sin iconos en las filas (rediseño 12-2026): el texto basta.
+        <span className="hidden">{icon}</span>
       ) : null}
       {/* El separador nace donde empieza el texto, no en el borde de la tarjeta. */}
-      <span className="flex min-h-[44px] min-w-0 flex-1 items-center gap-3 py-[11px] group-[:not(:last-child)]/row:sep-b">
+      <span className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 py-[13px] group-[:not(:last-child)]/row:sep-b">
         <span className="min-w-0 flex-1">
           <span className={cn("block type-body", !subtitle && "truncate", destructive && "text-destructive")}>
             {title}

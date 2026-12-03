@@ -85,6 +85,9 @@ struct ProgressScreen: View {
         } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    #if os(iOS)
+                    ScreenHeader(kicker: "Fuerza, físico y récords", title: "Progreso")
+                    #endif
                     SegmentedPill(options: ["Fuerza", "Físico", "Récords", "Scan"], selection: $tab, gold: true)
                     switch tab {
                     case 0: strength
@@ -156,7 +159,7 @@ struct ProgressScreen: View {
         if model.detailsLoaded {
             if !model.history.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Tu fuerza").font(.apTitle3).accessibilityAddTraits(.isHeader)
+                    Text("Tu fuerza").sectionKicker().accessibilityAddTraits(.isHeader)
                     ExerciseProgressSection(history: model.history, images: model.exerciseImages, names: model.exerciseNames)
                 }
             } else {
@@ -234,11 +237,9 @@ struct ProgressScreen: View {
         } else if let before = model.comparison.last, let after = model.comparison.first {
             VStack(alignment: .leading, spacing: 12) {
                 // Título de sección en Title 3 con las semanas entre las dos fotos (`evolutionLabel` en la web).
-                Text(Self.evolutionLabel(from: before, to: after)).font(.apTitle3).accessibilityAddTraits(.isHeader)
+                Text(Self.evolutionLabel(from: before, to: after)).sectionKicker().accessibilityAddTraits(.isHeader)
                 HStack(alignment: .top, spacing: 12) { heroTile(before, caption: "Antes"); heroTile(after, caption: "Ahora") }
-                // Abre la foto más reciente a pantalla completa (la comparación ya se ve arriba,
-                // lado a lado): antes el texto prometía algo que la hoja no hacía.
-                Button("Ver la última foto") { Haptics.tap(); viewing = after }.buttonStyle(.pill).padding(.top, 8)
+                // Sin botón (rediseño 12-2026): cada foto lleva su fecha y se abre al tocarla.
             }
         } else {
             // Hacen falta dos fotos del mismo ángulo: el mismo aviso que en la web.
@@ -251,7 +252,7 @@ struct ProgressScreen: View {
         LazyVStack(alignment: .leading, spacing: 24) {
             ForEach(model.photoGroups) { group in
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(group.month).font(.apTitle3).accessibilityAddTraits(.isHeader)
+                    Text(group.month).sectionKicker().accessibilityAddTraits(.isHeader)
                     LazyVGrid(columns: photoColumns, spacing: 8) {
                         ForEach(group.photos) { p in
                             Button { viewing = p } label: { photoTile(p, label: p.shortDate) }
@@ -387,7 +388,7 @@ struct ProgressScreen: View {
                 Color.clear.aspectRatio(3/4, contentMode: .fit)
                     .overlay { RemoteThumb(url: p.url) { Palette.secondary } }
                     .clipShape(RoundedRectangle(cornerRadius: Radius.media, style: .continuous))
-                Text(caption).font(.apHeadline).foregroundStyle(Palette.foreground).padding(.top, 8)
+                Text(caption).sectionKicker().padding(.top, 10)
                 if !date.isEmpty {
                     Text(date).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
                 }
@@ -466,8 +467,8 @@ struct ProgressScreen: View {
 
     private func recordsHeroText(_ best: ProgressModel.Record, onPhoto: Bool) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Label("Tu mejor marca", systemImage: "trophy")
-                .font(.apSubhead.weight(.semibold))
+            // Kicker dorado sin trofeo (rediseño 12-2026), como «SESIÓN DE HOY».
+            Text("TU MEJOR MARCA").font(.apFootnote.weight(.bold)).tracking(1.8)
                 .foregroundStyle(Palette.gold)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(best.e1rmText)
@@ -491,11 +492,17 @@ struct ProgressScreen: View {
         let month = String(LocalDate.string().prefix(7))
         let thisMonth = model.records.filter { $0.day.hasPrefix(month) }.count
         let latest = model.records.max { $0.day < $1.day }
-        return HStack(spacing: 8) {
+        // Tres columnas entre filos, como las cifras de Hoy (rediseño 12-2026).
+        return HStack(spacing: 0) {
             recordStat(String(model.records.count), "Ejercicios con récord")
+            Rectangle().fill(Palette.separator).frame(width: 1).padding(.vertical, 12)
             recordStat(String(thisMonth), "Nuevos este mes", accent: thisMonth > 0)
+            Rectangle().fill(Palette.separator).frame(width: 1).padding(.vertical, 12)
             recordStat(latest?.shortDateText ?? "—", "Último récord")
         }
+        .fixedSize(horizontal: false, vertical: true)
+        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Resumen de tus récords")
     }
@@ -510,12 +517,11 @@ struct ProgressScreen: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .padding(.horizontal, 8).padding(.vertical, 16)
-        .surface()
     }
 
     private var recordsHeader: some View {
         // Título de sección como el resto de la app (Title 3), igual que la web.
-        Text("Tus récords personales").font(.apTitle3).foregroundStyle(Palette.foreground).accessibilityAddTraits(.isHeader)
+        Text("Tus récords personales").sectionKicker().accessibilityAddTraits(.isHeader)
             // En escritorio la cabecera abre su columna; en iPhone conserva su aire sobre la lista.
             .padding(.top, isWide ? 0 : 12)
     }
@@ -622,10 +628,10 @@ struct ProgressPhotoViewer: View {
     private var topBar: some View {
         HStack(spacing: 8) {
             Spacer()
-            roundButton(showInfo ? "info.circle.fill" : "info.circle", label: showInfo ? "Ocultar información" : "Ver información", active: showInfo) {
+            roundButton("lu-info", label: showInfo ? "Ocultar información" : "Ver información", active: showInfo) {
                 setInfo(!showInfo)
             }
-            roundButton("xmark", label: "Cerrar visor") { Haptics.tap(); onClose() }
+            roundButton("lu-x", label: "Cerrar visor") { Haptics.tap(); onClose() }
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
@@ -633,11 +639,11 @@ struct ProgressPhotoViewer: View {
 
     private func roundButton(_ symbol: String, label: String, active: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(active ? Color.black : Color.white)
+            // Iconos de la app (Phosphor), sueltos y sin círculos (rediseño 12-2026); activo en dorado.
+            Image(symbol).renderingMode(.template).resizable().frame(width: 22, height: 22)
+                .foregroundStyle(active ? Palette.gold : Color.white)
                 .frame(width: 44, height: 44)
-                .background(active ? Palette.gold : Color.white.opacity(0.15), in: Circle())
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -689,7 +695,7 @@ struct ProgressPhotoViewer: View {
                 Capsule().fill(Palette.muted.opacity(0.4)).frame(width: 36, height: 5)
                     .frame(maxWidth: .infinity).padding(.bottom, 12)
                     .accessibilityHidden(true)
-                Text(photo.longDate.isEmpty ? "Sin fecha" : photo.longDate).font(.apTitle3)
+                Text((photo.longDate.isEmpty ? "Sin fecha" : photo.longDate).uppercased()).font(.figure(size: 26, relativeTo: .title2))
                     .accessibilityAddTraits(.isHeader)
                 Text(poseLabel).font(.apSubhead).foregroundStyle(Palette.muted)
             }
@@ -728,9 +734,7 @@ struct ProgressPhotoViewer: View {
     private func scanDetail(_ info: PhotoScanInfo) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             // Etiqueta en minúsculas y sin espaciado (nunca un antetítulo en mayúsculas), como la web.
-            Label("Scan", systemImage: "sparkles")
-                .font(.apFootnote.weight(.semibold))
-                .foregroundStyle(Palette.gold)
+            Text("Scan").sectionKicker()
             if info.physique != nil || info.potential != nil || info.bodyFat != nil {
                 HStack(alignment: .top, spacing: 24) {
                     if let v = info.physique { figure(NumberText.decimal(v), unit: "/10", label: "Físico") }
@@ -753,7 +757,7 @@ struct ProgressPhotoViewer: View {
                         HStack(alignment: .top, spacing: 12) {
                             Text("\(index + 1)")
                                 .font(.apFootnote.weight(.bold).monospacedDigit())
-                                .foregroundStyle(Palette.background)
+                                .foregroundStyle(Palette.onGold)
                                 .frame(width: 24, height: 24)
                                 .background(Palette.gold, in: Circle())
                                 .accessibilityHidden(true)
@@ -1534,9 +1538,9 @@ struct ExerciseProgressSection: View {
                 chart(name, entries)
                 statsRow(entries)
             }
-            .padding(16)
-            // Sin borde, con la profundidad de las tarjetas (como la web).
-            .surface()
+            // Sin tarjeta (rediseño 12-2026): el ejercicio, su cifra y la gráfica entre filos.
+            .padding(.vertical, 16)
+            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
         }
     }
 
@@ -1589,8 +1593,8 @@ struct ExerciseProgressSection: View {
 
     private func statCell(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(label).font(.apFootnote).foregroundStyle(Palette.muted)
-            Text(value).font(.apTitle3.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.8)
+            Text(label).sectionKicker().lineLimit(1).minimumScaleFactor(0.8)
+            Text(value).font(.figure(size: 24)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -1610,12 +1614,12 @@ struct ExerciseProgressSection: View {
             photo(name, size: 64)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .top, spacing: 8) {
-                    Text(name).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(2)
+                    Text(name.uppercased()).font(.figure(size: 24, relativeTo: .title2)).foregroundStyle(Palette.foreground).lineLimit(2)
                         .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.up.chevron.down").font(.inter(size: 14, weight: .semibold)).foregroundStyle(Palette.muted)
                 }
                 if let label = best.label {
-                    Text("Mejor marca").font(.apFootnote).foregroundStyle(Palette.muted).padding(.top, 2)
+                    Text("Mejor marca").sectionKicker().padding(.top, 4)
                     // La cifra en Big Shoulders y nunca partida; la subida baja entera si no cabe (como la web).
                     ViewThatFits(in: .horizontal) {
                         HStack(alignment: .center, spacing: 10) { bestFigure(label); gainChip(best.gain) }
@@ -1633,7 +1637,7 @@ struct ExerciseProgressSection: View {
     }
 
     private func bestFigure(_ label: String) -> some View {
-        Text(label).font(.figure(size: 34)).foregroundStyle(Palette.foreground)
+        Text(label).font(.inter(size: 22, weight: .semibold)).monospacedDigit().foregroundStyle(Palette.foreground)
             .lineLimit(1).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
     }
 
@@ -1673,7 +1677,10 @@ struct ExerciseProgressSection: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             // Selector en su propia fila, como la web: «Volumen» ya no se parte en dos líneas.
-            SegmentedPill(options: ["Reps", "Volumen"], selection: $metric)
+            // Minimalismo (rediseño 12-2026): sin series con peso no hay volumen que elegir.
+            if history.contains(where: { $0.loadedSets > 0 }) {
+                SegmentedPill(options: ["Reps", "Volumen"], selection: $metric)
+            }
             if hasLine {
                 let lo = values.min() ?? 0, pad = max(1, ((best ?? 0) - lo) * 0.15)
                 // Línea dorada sobre un degradado, rejilla tenue, solo la primera y la última fecha y el
@@ -1682,10 +1689,13 @@ struct ExerciseProgressSection: View {
                     ForEach(Array(data.enumerated()), id: \.offset) { i, e in
                         if let v = value(e) {
                             AreaMark(x: .value("Sesión", i), yStart: .value("Base", lo - pad), yEnd: .value(unit, v))
-                                .foregroundStyle(LinearGradient(colors: [Palette.gold.opacity(0.28), Palette.gold.opacity(0)], startPoint: .top, endPoint: .bottom))
+                                .foregroundStyle(LinearGradient(colors: [Palette.gold.opacity(0.14), Palette.gold.opacity(0)], startPoint: .top, endPoint: .bottom))
                                 .interpolationMethod(.monotone)
                             LineMark(x: .value("Sesión", i), y: .value(unit, v))
                                 .foregroundStyle(Palette.gold).lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round)).interpolationMethod(.monotone)
+                            // Un punto por sesión (rediseño 12-2026): se lee como datos, no como una mancha.
+                            PointMark(x: .value("Sesión", i), y: .value(unit, v))
+                                .foregroundStyle(Palette.gold).symbolSize(22)
                         }
                     }
                     if let lastIndex, let v = value(data[lastIndex]) {

@@ -4,18 +4,20 @@ import SwiftUI
 struct AutopilotApp: App {
     @StateObject private var session = SessionModel()
 
+
     #if os(iOS)
     private func handleLiveActivityCommand() {
         guard let cmd = LiveActivityCommand.dequeue() else { return }
+        // Antes «pausa» enviaba `.finishWorkout` (terminaba el entreno) y −15 s restaba 30: corregido.
         switch cmd {
-        case .skipRest:  NotificationCenter.default.post(name: .skipRest,  object: nil)
-        case .restMinus: NotificationCenter.default.post(name: .restMinus, object: nil)
-        case .pause:     NotificationCenter.default.post(name: .finishWorkout, object: nil)
+        case .skipRest:    NotificationCenter.default.post(name: .skipRest, object: nil)
+        case .restPlus:    NotificationCenter.default.post(name: .liveRestPlus, object: nil)
+        case .completeSet: NotificationCenter.default.post(name: .liveCompleteSet, object: nil)
         }
     }
     #endif
     @StateObject private var accounts = AccountStore.shared
-    @AppStorage("appearance") private var appearance: String = "system"
+    @AppStorage("appearance") private var appearance: String = "dark"
 
     var body: some Scene {
         WindowGroup {
@@ -40,6 +42,10 @@ struct AutopilotApp: App {
                     handleLiveActivityCommand()
                 }
                 .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+                    handleLiveActivityCommand()
+                }
+                // El botón de la Live Activity se ejecuta en la app (en segundo plano): se aplica ya.
+                .onReceive(NotificationCenter.default.publisher(for: LiveActivityCommand.notification)) { _ in
                     handleLiveActivityCommand()
                 }
                 #endif
@@ -152,4 +158,7 @@ extension Notification.Name {
     static let skipRest = Notification.Name("autopilot.skipRest")
     static let restPlus = Notification.Name("autopilot.restPlus")
     static let restMinus = Notification.Name("autopilot.restMinus")
+    /// Desde la Live Activity: +15 s de descanso y marcar la siguiente serie.
+    static let liveRestPlus = Notification.Name("autopilot.liveRestPlus")
+    static let liveCompleteSet = Notification.Name("autopilot.liveCompleteSet")
 }

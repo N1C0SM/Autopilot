@@ -371,10 +371,8 @@ struct ExerciseLibraryView: View {
                 #if os(iOS)
                 // Subtítulo bajo el título grande, como la web móvil (en Mac la barra lleva su pista).
                 if embedded {
-                    Text("Técnica, músculos y variantes de cada ejercicio.")
-                        .font(.apSubhead).foregroundStyle(Palette.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.bottom, 4)
+                    ScreenHeader(kicker: model.items.map { "Biblioteca · \(ExerciseLibraryCatalog.count($0.count))" } ?? "Biblioteca",
+                                 title: "Ejercicios")
                 }
                 #endif
                 searchField
@@ -426,18 +424,22 @@ struct ExerciseLibraryView: View {
 
     private var facetRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: 0) {
                 ForEach(facets, id: \.key) { f in
                     let count = selected(f.key).count
                     Button {
                         Haptics.selection()
                         withAnimation(.easeOut(duration: 0.2)) { facet = facet == f.key ? nil : f.key }
                     } label: {
-                        Text(count > 0 ? "\(f.label) · \(count)" : f.label)
-                            .font(.apFootnote.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(count > 0 ? Palette.gold : Palette.foreground)
-                            .padding(.horizontal, 16).frame(height: 40)
-                            .background(count > 0 ? Palette.gold.opacity(0.15) : Palette.secondary, in: Capsule())
+                        // Filtro como texto con flecha (rediseño 12-2026): sin cajas, dorado si está activo o abierto.
+                        HStack(spacing: 5) {
+                            Text(count > 0 ? "\(f.label) · \(count)" : f.label)
+                            Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
+                                .rotationEffect(.degrees(facet == f.key ? 180 : 0))
+                        }
+                        .font(.apSubhead.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(count > 0 || facet == f.key ? Palette.gold : Palette.foreground)
+                        .padding(.trailing, 18).frame(height: 44)
                     }
                     .buttonStyle(.plain)
                     // «Grupo · 2» se lee «Grupo: 2 filtros», como `facetLabel` en la web.
@@ -456,10 +458,13 @@ struct ExerciseLibraryView: View {
     private func chip(_ value: String, facet key: String) -> some View {
         let on = selected(key).contains(value)
         return Button { Haptics.selection(); toggle(value, facet: key) } label: {
-            Text(value).font(.apSubhead.weight(.medium))
-                .foregroundStyle(on ? Palette.gold : Palette.foreground)
-                .padding(.horizontal, 16).frame(height: 40)
-                .background(on ? Palette.gold.opacity(0.15) : Palette.card, in: Capsule())
+            // Opción como texto con la raya dorada de la selección (rediseño 12-2026), sin cajas.
+            Text(value).font(.apSubhead.weight(on ? .semibold : .medium))
+                .foregroundStyle(on ? Palette.foreground : Palette.muted)
+                .padding(.trailing, 16).frame(height: 40)
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(on ? Palette.gold : .clear).frame(height: 2).padding(.trailing, 16).padding(.bottom, 6)
+                }
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -548,12 +553,15 @@ struct ExerciseLibraryView: View {
             }
             VStack(alignment: .leading, spacing: 10) {
                 LibrarySectionTitle("Grupos musculares")
-                LazyVGrid(columns: groupColumns, spacing: 12) {
+                // Lista editorial (rediseño 12-2026): el nombre grande, su recuento y la foto pequeña a la
+                // derecha, entre filos; no una cuadrícula de tarjetas.
+                VStack(spacing: 0) {
                     ForEach(tiles, id: \.0) { tile in
-                        Button { Haptics.selection(); filters.groups = [tile.0] } label: { groupTile(tile.0, count: tile.1, image: tile.2) }
-                            .buttonStyle(PressableCardStyle())
+                        Button { Haptics.selection(); filters.groups = [tile.0] } label: { groupRow(tile.0, count: tile.1, image: tile.2) }
+                            .buttonStyle(.plain)
                     }
                 }
+                .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
             }
         }
     }
@@ -561,6 +569,30 @@ struct ExerciseLibraryView: View {
     /// Tarjeta de grupo muscular: la foto real de uno de sus ejercicios con su degradado o, si el
     /// grupo aún no tiene ninguna, la silueta con ese músculo en dorado (como `GroupTile` en la web).
     /// La foto se pide al ancho de la tarjeta (640 px, la misma petición que la web).
+    private func groupRow(_ name: String, count: Int, image: String?) -> some View {
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name.uppercased()).font(.figure(size: 26, relativeTo: .title2)).foregroundStyle(Palette.foreground)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                Text(ExerciseLibraryCatalog.count(count)).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
+            }
+            Spacer(minLength: 8)
+            if let url = image.flatMap(URL.init(string:)) {
+                Color.clear.frame(width: 76, height: 56)
+                    .overlay { CachedAsyncImage(url: url, maxSide: 120) { $0.resizable().scaledToFit() } placeholder: { Color.clear } }
+                    .accessibilityHidden(true)
+            }
+            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
+        }
+        .padding(.vertical, 12)
+        .frame(minHeight: 72)
+        .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(name), \(ExerciseLibraryCatalog.count(count))")
+        .accessibilityAddTraits(.isButton)
+    }
+
     private func groupTile(_ name: String, count: Int, image: String?) -> some View {
         let photo = image.flatMap(URL.init(string:))
         let glyph = ExerciseSilhouette(muscleGroup: name)
@@ -572,16 +604,21 @@ struct ExerciseLibraryView: View {
             // transparente (se nota el fondo de la pantalla detrás, distinto según el grupo).
             Palette.secondary
             if let photo {
-                CachedAsyncImage(url: photo, maxSide: 210) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
-                    .opacity(0.7)
+                // La foto rellena la tarjeta sin decidir su tamaño (no se sale ni pisa la de al lado).
+                Color.clear.overlay {
+                    CachedAsyncImage(url: photo, maxSide: 210) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
+                }
+                .clipped()
+                .opacity(0.7)
                 LinearGradient(colors: [.black.opacity(0.8), .black.opacity(0.2), .clear], startPoint: .bottom, endPoint: .top)
             } else {
                 glyph
             }
+            LinearGradient(colors: [.black.opacity(0.8), .black.opacity(0.2), .clear], startPoint: .bottom, endPoint: .top)
             VStack(alignment: .leading, spacing: 2) {
-                Text(name).font(.apHeadline).foregroundStyle(photo != nil ? Color.white : Palette.foreground).lineLimit(1)
+                Text(name).font(.apHeadline).foregroundStyle(Color.white).lineLimit(1)
                 Text(ExerciseLibraryCatalog.count(count)).font(.apFootnote.monospacedDigit())
-                    .foregroundStyle(photo != nil ? Color.white.opacity(0.75) : Palette.muted).lineLimit(1)
+                    .foregroundStyle(Color.white.opacity(0.75)).lineLimit(1)
             }
             .padding(12)
         }
@@ -614,7 +651,7 @@ private struct LibrarySectionTitle: View {
     init(_ text: String) { self.text = text }
     var body: some View {
         // Cabecera de sección como «Tu plan» o «Comidas de hoy»: Title 3, sin mayúsculas.
-        Text(text).font(.apTitle3).accessibilityAddTraits(.isHeader)
+        Text(text).sectionKicker().accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -677,16 +714,14 @@ private struct ExerciseRows: View {
                         Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(Palette.muted.opacity(0.6)).accessibilityHidden(true)
                     }
-                    .padding(.horizontal, 12).padding(.vertical, 10).contentShape(Rectangle())
+                    .padding(.vertical, 10).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .overlay(alignment: .bottom) {
-                    // El separador nace donde empieza el texto (12 + 48 + 12).
-                    if index < items.count - 1 { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 72) }
-                }
+                // Lista entre filos, sin tarjeta (rediseño 12-2026), como los grupos musculares.
+                .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
             }
         }
-        .surface()
+        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
     }
 }
 
@@ -716,7 +751,7 @@ struct ExerciseDetailView: View {
                 hero
                 // Nombre grande (Title 1 que crece con el tamaño de letra) y sus datos clave.
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(exercise.name).font(.apTitle1).tracking(-0.4)
+                    Text(exercise.name.uppercased()).font(.figure(size: 36, relativeTo: .title))
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     if !exercise.altNames.isEmpty {
@@ -726,13 +761,9 @@ struct ExerciseDetailView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 4)
+                // Datos clave como antetítulo (rediseño 12-2026): músculo · material · nivel, sin chips.
                 if !chips.isEmpty {
-                    FlowRow {
-                        ForEach(chips, id: \.self) { c in
-                            Text(c).font(.apFootnote.weight(.medium)).padding(.horizontal, 12).padding(.vertical, 6)
-                                .background(Palette.secondary, in: Capsule())
-                        }
-                    }
+                    Text(chips.joined(separator: " · ")).sectionKicker()
                 }
                 sections.padding(.top, 16)
             }
@@ -761,12 +792,13 @@ struct ExerciseDetailView: View {
         VStack(alignment: .leading, spacing: 12) {
             ForEach(Array(items.enumerated()), id: \.offset) { i, t in
                 HStack(alignment: .top, spacing: 12) {
+                    // Rediseño 12-2026: pasos 01, 02… en Big Shoulders dorado; el resto con un guion dorado.
                     if numbered {
-                        Text("\(i + 1)").font(.apFootnote.weight(.bold).monospacedDigit()).foregroundStyle(Palette.gold)
-                            .frame(width: 24, height: 24).background(Palette.gold.opacity(0.15), in: Circle())
+                        Text(String(format: "%02d", i + 1)).font(.figure(size: 20)).monospacedDigit().foregroundStyle(Palette.gold)
+                            .frame(width: 28, alignment: .leading)
                             .accessibilityHidden(true)
                     } else {
-                        Circle().fill(Palette.gold).frame(width: 6, height: 6).padding(.top, 7).accessibilityHidden(true)
+                        Rectangle().fill(Palette.gold).frame(width: 10, height: 2).padding(.top, 9).accessibilityHidden(true)
                     }
                     Text(t).font(.apSubhead).padding(.top, numbered ? 2 : 0)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -774,8 +806,8 @@ struct ExerciseDetailView: View {
                 }
             }
         }
-        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-        .surface()
+        .padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
     }
 
     @ViewBuilder private var sections: some View {
@@ -785,8 +817,8 @@ struct ExerciseDetailView: View {
                 section("Cómo se hace") {
                     if !e.instructions.isEmpty { list(e.instructions, numbered: true) }
                     else if let d = e.description {
-                        Text(d).font(.apSubhead).padding(16).frame(maxWidth: .infinity, alignment: .leading)
-                            .surface()
+                        Text(d).font(.apSubhead).padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading)
+                            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
                     }
                 }
             }
@@ -800,8 +832,8 @@ struct ExerciseDetailView: View {
                             muscleRow("Secundarios", e.secondaryMuscles.joined(separator: ", "))
                         }
                     }
-                    .padding(.horizontal, 16).frame(maxWidth: .infinity, alignment: .leading)
-                    .surface()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
                 }
             }
             if !e.mistakes.isEmpty { section("Errores frecuentes") { list(e.mistakes) } }
@@ -903,7 +935,7 @@ struct ExerciseHeroMedia: View {
                         .foregroundStyle(Palette.foreground)
                         .padding(.horizontal, 14)
                         .frame(minHeight: 44)
-                        .background(.ultraThinMaterial, in: Capsule())
+                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .padding(12)
@@ -923,9 +955,9 @@ struct ExerciseHeroMedia: View {
         if let image, !image.isEmpty, let url = URL(string: image) {
             CachedAsyncImage(url: url, maxSide: MediaSizing.hero) { $0.resizable().scaledToFill() } placeholder: { Palette.card }
         } else {
-            MuscleMapView(primary: (muscleGroup?.isEmpty == false) ? [muscleGroup!] : [], size: 84)
+            // Sin foto: el monograma en calma, nunca una silueta (rediseño 12-2026).
+            BrandMark(size: 44).opacity(0.35)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.vertical, 12)
         }
     }
 }

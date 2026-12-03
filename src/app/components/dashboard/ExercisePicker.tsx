@@ -114,8 +114,9 @@ const ExercisePicker = ({ open, onOpenChange, onPick, existing = [] }: Props) =>
   // Mismo chip que los filtros de la biblioteca: dorado suave el activo, gris el resto.
   const chip = (active: boolean) =>
     cn(
-      "flex h-10 shrink-0 items-center rounded-full px-4 type-footnote font-semibold transition active:opacity-60",
-      active ? "bg-primary/15 text-primary" : "bg-secondary text-foreground",
+      // Texto con la raya dorada (rediseño 12-2026), como los filtros de la biblioteca nativa.
+      "relative flex h-10 shrink-0 items-center pr-3 type-subhead transition after:absolute after:bottom-1.5 after:left-0 after:right-3 after:h-[2px] active:opacity-60",
+      active ? "font-semibold text-foreground after:bg-primary" : "font-medium text-muted-foreground after:bg-transparent",
     );
 
   return (
@@ -160,7 +161,7 @@ const ExercisePicker = ({ open, onOpenChange, onPick, existing = [] }: Props) =>
           <EmptyState icon={Search} title="Prueba con otro nombre" description="Busca por ejercicio o músculo, o quita algún filtro." />
         ) : (
           // Filas en un grupo sin borde, como la biblioteca.
-          <ul className="overflow-hidden rounded-[22px] bg-card">
+          <ul className="border-t border-border">
             {list.map((r) => {
               const sel = picked.findIndex((x) => x.id === r.id);
               const inSession = existing.includes(r.name);
@@ -174,22 +175,22 @@ const ExercisePicker = ({ open, onOpenChange, onPick, existing = [] }: Props) =>
                     disabled={inSession}
                     onClick={() => toggle(r)}
                     className={cn(
-                      "flex w-full items-center gap-3 pl-3 text-left transition-colors duration-150 disabled:opacity-50",
-                      sel >= 0 ? "bg-primary/10" : "active:bg-accent",
+                      "relative flex w-full items-center gap-3 border-b border-border text-left transition-opacity duration-150 disabled:opacity-50 active:opacity-70",
+                      sel >= 0 && "before:absolute before:inset-y-2 before:-left-3 before:w-[2px] before:bg-primary",
                     )}
                   >
                     <span className="py-2.5">
                       <ExerciseThumb image={r.image_url ?? undefined} video={r.video_url} name={r.name} pattern={r.movement_pattern} stimulus={r.stimulus_type} load={r.load_level} muscleGroup={r.muscle_group} size="md" />
                     </span>
                     {/* El separador nace donde empieza el texto, como en la biblioteca. */}
-                    <span className="flex min-w-0 flex-1 items-center gap-3 self-stretch py-2.5 pr-3 group-[:not(:last-child)]/row:sep-b">
+                    <span className="flex min-w-0 flex-1 items-center gap-3 self-stretch py-2.5">
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate type-headline">{r.name}</span>
+                        <span className="block truncate type-body font-semibold">{r.name}</span>
                         {info && <span className="block truncate type-footnote text-muted-foreground">{info}</span>}
                       </span>
                       {/* Círculo de selección: dorado con el orden en que se tocó, o un aro gris. */}
                       <span aria-hidden className={cn(
-                        "grid h-7 w-7 shrink-0 place-items-center rounded-full type-footnote font-bold tabular-nums",
+                        "grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[7px] font-figure text-[16px] font-extrabold tabular-nums",
                         sel >= 0 ? "bg-primary text-primary-foreground" : "border-[1.5px] border-muted-foreground/40",
                       )}>
                         {sel >= 0 ? sel + 1 : null}

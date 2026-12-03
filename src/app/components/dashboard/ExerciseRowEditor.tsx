@@ -127,7 +127,7 @@ const ExerciseRowEditor = ({ ex, index, total, onChange, onMove, onRemove }: Pro
   const chosenRest = otherRest ? null : rest ?? 90;
 
   return (
-    <li className={cn("overflow-hidden rounded-[22px] bg-card transition-shadow", open && "ring-1 ring-inset ring-primary/30")}>
+    <li className={cn("overflow-hidden rounded-card bg-card transition-shadow", open && "ring-1 ring-inset ring-primary/30")}>
       <button type="button" aria-expanded={open} aria-label={exerciseSpoken(ex)}
         onClick={() => { void hapticSelection(); setOpen((v) => !v); setCustomRest(false); }}
         className="flex w-full items-center gap-3 p-3 pr-4 text-left">

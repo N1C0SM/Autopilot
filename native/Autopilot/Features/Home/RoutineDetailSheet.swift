@@ -48,6 +48,7 @@ struct RoutineDetailSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
+                    ScreenHeader(kicker: "Rutina · \(selectedDay)", title: name.isEmpty ? "Rutina" : name).padding(.bottom, -8)
                     // Portada + nombre
                     HStack(alignment: .center, spacing: 14) {
                         Button { Task { await generateCover() } } label: {
@@ -55,7 +56,7 @@ struct RoutineDetailSheet: View {
                                 .frame(width: 88, height: 88)
                                 .clipShape(RoundedRectangle(cornerRadius: Radius.media, style: .continuous))
                                 .overlay(alignment: .bottomTrailing) {
-                                    Image(systemName: "sparkles").font(.system(size: 12, weight: .bold)).foregroundStyle(Palette.background)
+                                    Image(systemName: "sparkles").font(.system(size: 12, weight: .bold)).foregroundStyle(Palette.onGold)
                                         .frame(width: 24, height: 24).background(Palette.gold, in: Circle())
                                         .overlay(Circle().strokeBorder(Palette.background, lineWidth: 2))
                                         .offset(x: 6, y: 6)
@@ -66,19 +67,19 @@ struct RoutineDetailSheet: View {
                         .accessibilityHint("Genera una portada nueva con IA")
 
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("Nombre").font(.apFootnote).foregroundStyle(Palette.muted).padding(.leading, 4)
+                            Text("Nombre").sectionKicker()
                                 .accessibilityHidden(true)
                             TextField("Nombre de la sesión", text: $name)
-                                .font(.apHeadline).textFieldStyle(.plain)
-                                .padding(.horizontal, 18).frame(height: 52)
-                                .background(Palette.secondary, in: Capsule())
+                                .font(.apBody.weight(.semibold)).textFieldStyle(.plain)
+                                .frame(height: 44)
+                                .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
                                 .accessibilityLabel("Nombre de la sesión")
                         }
                     }
 
                     // Día de la semana
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Día").font(.apFootnote).foregroundStyle(Palette.muted).padding(.leading, 4)
+                        Text("Día").sectionKicker()
                             .accessibilityHidden(true)
                         Menu {
                             ForEach(0..<DayNames.all.count, id: \.self) { i in
@@ -96,9 +97,9 @@ struct RoutineDetailSheet: View {
                                 Spacer()
                                 Image(systemName: "chevron.up.chevron.down").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
                             }
-                            .padding(.horizontal, 18).frame(height: 52)
-                            .background(Palette.secondary, in: Capsule())
-                            .contentShape(Capsule())
+                            .frame(height: 44)
+                            .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Día: \(selectedDay)")
@@ -126,7 +127,7 @@ struct RoutineDetailSheet: View {
                         }
                         .padding(.top, 12)
                     } label: {
-                        Text("Icono").font(.apHeadline).foregroundStyle(Palette.foreground)
+                        Text("Icono").sectionKicker()
                     }
                     .tint(Palette.muted)
 
@@ -144,7 +145,7 @@ struct RoutineDetailSheet: View {
                     // Ejercicios: edición completa (series, reps, peso, descanso), como «Editar mi rutina».
                     VStack(alignment: .leading, spacing: 12) {
                         HStack(alignment: .firstTextBaseline) {
-                            Text("Ejercicios").font(.apTitle3).accessibilityAddTraits(.isHeader)
+                            Text("EJERCICIOS").font(.figure(size: 28, relativeTo: .title2)).accessibilityAddTraits(.isHeader)
                             Spacer()
                             if !exercises.isEmpty {
                                 Text(ExerciseLibraryCatalog.count(exercises.count)).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
@@ -168,8 +169,11 @@ struct RoutineDetailSheet: View {
                                 }
                             }
                         }
-                        Button { addingExercise = true } label: { Label("Añadir ejercicios", systemImage: "plus") }
-                            .buttonStyle(.pillSecondary)
+                        Button { addingExercise = true } label: {
+                            Text("+ Añadir ejercicios").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.gold)
+                                .frame(minHeight: 44)
+                        }
+                        .buttonStyle(.plain)
                     }
 
                     if let error { Text(error).font(.apFootnote).foregroundStyle(Palette.destructive) }
@@ -190,12 +194,13 @@ struct RoutineDetailSheet: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .screenBackground()
-            .navigationTitle(name.isEmpty ? "Rutina" : name)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { dismiss() } label: { Text("Cancelar").font(.apSubhead).foregroundStyle(Palette.muted) }
+                }.withoutGlass()
             }
             .sheet(isPresented: $addingExercise) {
                 ExercisePickerView(existing: Set(exercises.map(\.name))) { picked in

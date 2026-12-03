@@ -74,24 +74,16 @@ struct WelcomeView: View {
                 Spacer()
 
                 // Logo + nombre
-                HStack(spacing: 14) {
-                    AppIconMark(size: 52)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("AUTOPILOT")
-                            .font(.inter(size: 13, weight: .black))
-                            .tracking(0.18)
-                            .foregroundStyle(.white)
-                        Text("Entrenamiento adaptativo")
-                            .font(.apFootnote.weight(.medium))
-                            .foregroundStyle(.white.opacity(0.6))
-                    }
+                // Rediseño 12-2026: el monograma dorado y el antetítulo de la app.
+                VStack(alignment: .leading, spacing: 20) {
+                    BrandMark(size: 40)
+                    Text("Entrenamiento adaptativo").sectionKicker()
                 }
-                .padding(.bottom, 20)
+                .padding(.bottom, 6)
 
                 // Titular
-                Text("Tu entrenamiento,\nen piloto automático.")
-                    .font(.inter(size: 34, weight: .bold))
-                    .tracking(-0.8)
+                Text("TU ENTRENAMIENTO,\nEN PILOTO AUTOMÁTICO.")
+                    .font(.figure(size: 50, relativeTo: .largeTitle))
                     .foregroundStyle(.white)
                     .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
@@ -138,11 +130,7 @@ struct WelcomeView: View {
 
     private func featureRow(_ symbol: String, _ text: String) -> some View {
         HStack(alignment: .center, spacing: 12) {
-            Image(systemName: symbol)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Palette.gold)
-                .frame(width: 28, height: 28)
-                .background(Palette.gold.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+            Rectangle().fill(Palette.gold).frame(width: 12, height: 2)
                 .accessibilityHidden(true)
             Text(text)
                 .font(.apSubhead)
@@ -342,7 +330,7 @@ struct OnboardingQuizView: View {
                 }
                 .foregroundStyle(Palette.foreground).accessibilityLabel("Atrás")
                 Spacer()
-                Text("\(step + 1) de \(titles.count)").font(.apHeadline)
+                Text("\(step + 1) / \(titles.count)").font(.apFootnote.weight(.semibold)).tracking(1.6).monospacedDigit().foregroundStyle(Palette.muted)
                 Spacer()
                 Color.clear.frame(width: 44, height: 44)
             }
@@ -352,16 +340,16 @@ struct OnboardingQuizView: View {
                     // Barra de avance de 6 pt en píldora, como la de la web (`h-1.5 rounded-full`), no la de iOS.
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
-                            Capsule().fill(Palette.secondary)
-                            Capsule().fill(Palette.gold)
+                            Rectangle().fill(Palette.separator)
+                            Rectangle().fill(Palette.gold)
                                 .frame(width: geo.size.width * CGFloat(step + 1) / CGFloat(max(1, titles.count)))
                         }
                     }
-                    .frame(height: 6)
+                    .frame(height: 2)
                     .apAnimation(.easeOut(duration: 0.3), value: step, reduceMotion: A11y.reduceMotion)
                     .accessibilityElement()
                     .accessibilityLabel("Paso \(step + 1) de \(titles.count)")
-                    Text(titles[step]).font(.apTitle1).padding(.top, 24).accessibilityAddTraits(.isHeader)
+                    Text(titles[step].uppercased()).font(.figure(size: 40, relativeTo: .largeTitle)).padding(.top, 28).accessibilityAddTraits(.isHeader)
                     Text(leads[step]).font(.apSubhead).foregroundStyle(Palette.muted).padding(.top, 8)
                     VStack(alignment: .leading, spacing: 32) { content }.padding(.top, 32).padding(.bottom, 16)
                 }
@@ -505,7 +493,7 @@ struct OnboardingQuizView: View {
 
     private func group<Content: View>(_ header: String, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(header).font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted).padding(.horizontal, 16)
+            Text(header).sectionKicker()
                 .accessibilityAddTraits(.isHeader)
             content()
         }
@@ -514,7 +502,7 @@ struct OnboardingQuizView: View {
     /// Pregunta del rediseño (como `type-headline` de la web) sobre sus opciones.
     private func question<Content: View>(_ header: String, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(header).font(.apHeadline).padding(.horizontal, 4).accessibilityAddTraits(.isHeader)
+            Text(header).sectionKicker().accessibilityAddTraits(.isHeader)
             content()
         }
     }
@@ -523,10 +511,10 @@ struct OnboardingQuizView: View {
     private func selectMark(_ on: Bool) -> some View {
         ZStack {
             if on {
-                Circle().fill(Palette.gold)
-                Image(systemName: "checkmark").font(.system(size: 12, weight: .heavy)).foregroundStyle(Palette.background)
+                RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Palette.gold)
+                Image("lu-check").renderingMode(.template).resizable().frame(width: 13, height: 13).foregroundStyle(Palette.onGold)
             } else {
-                Circle().strokeBorder(Palette.foreground.opacity(0.25), lineWidth: 2)
+                RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Palette.foreground.opacity(0.25), lineWidth: 1.5)
             }
         }
         .frame(width: 24, height: 24)
@@ -553,7 +541,7 @@ struct OnboardingQuizView: View {
                         }
                     }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(o.l).font(.apHeadline).lineLimit(2).minimumScaleFactor(0.85)
+                        Text(o.l).font(.apBody.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.85)
                         if let d = o.d { Text(d).font(.apSubhead).foregroundStyle(Palette.muted) }
                     }
                     Spacer(minLength: 0)
@@ -561,7 +549,7 @@ struct OnboardingQuizView: View {
                 }
                 .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 56)
                 .background(on ? Palette.gold.opacity(0.08) : Palette.card, in: shape)
-                .overlay(on ? AnyView(shape.strokeBorder(Palette.gold, lineWidth: 1)) : AnyView(EmptyView()))
+                .overlay(alignment: .leading) { if on { Rectangle().fill(Palette.gold).frame(width: 2) } }
                 .contentShape(shape)
             }
             .buttonStyle(.plain)
@@ -698,25 +686,16 @@ struct CreateAccountView: View {
             .padding(.horizontal, 8)
             ScrollView {
                 VStack(spacing: 28) {
-                    VStack(spacing: 12) {
-                        if codeSent {
-                            Image(systemName: "envelope.badge").font(.system(size: 36, weight: .semibold))
-                                .foregroundStyle(Palette.gold).accessibilityHidden(true)
-                        } else {
-                            // Logo con AUTOPILOT, como en el registro web (`AuthAppMark`)
-                            VStack(spacing: 14) {
-                                AppIconMark(size: 64)
-                                Text("AUTOPILOT").font(.inter(size: 20, weight: .bold)).tracking(1.3)
-                            }
-                            .padding(.bottom, 10)
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel("Autopilot")
-                        }
-                        Text(codeSent ? "Introduce el código" : "Crea tu cuenta").font(.apLargeTitle).accessibilityAddTraits(.isHeader)
+                    VStack(alignment: .leading, spacing: 4) {
+                        BrandMark(size: 44).padding(.bottom, 24).accessibilityLabel("Autopilot")
+                        Text(codeSent ? "Verificación" : "Último paso").sectionKicker()
+                        Text(codeSent ? "INTRODUCE EL CÓDIGO" : "CREA TU CUENTA").font(.figure(size: 48, relativeTo: .largeTitle))
+                            .lineLimit(1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
                         Text(codeSent ? "Te hemos enviado un código de 8 dígitos a \(email). Escríbelo aquí para activar tu cuenta."
-                                      : "Último paso para desbloquear tu plan.")
-                            .font(.apSubhead).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+                                      : "Desbloquea tu plan.")
+                            .font(.apSubhead).foregroundStyle(Palette.muted)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     VStack(spacing: 12) {
                         if codeSent {
                             PillField(label: "Código de verificación", text: $code).oneTimeCode()
@@ -739,7 +718,7 @@ struct CreateAccountView: View {
                     }
                     VStack(spacing: 12) {
                         Button { Task { if codeSent { await verify() } else { await create() } } } label: {
-                            if loading { BrandLoader(color: Palette.background).accessibilityHidden(true) }
+                            if loading { BrandLoader(color: Palette.onGold).accessibilityHidden(true) }
                             else { Text(codeSent ? "Verificar cuenta" : "Crear cuenta gratis") }
                         }
                         .buttonStyle(.pill)

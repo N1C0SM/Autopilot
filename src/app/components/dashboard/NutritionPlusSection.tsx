@@ -30,7 +30,7 @@ export default function NutritionPlusSection({ onUpgrade }: { onUpgrade?: () => 
       {canUpgrade && <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={2.25} />}
     </>
   );
-  const row = "flex min-h-[72px] w-full items-center gap-3.5 rounded-[22px] bg-card px-4 py-3 text-left";
+  const row = "flex min-h-[72px] w-full items-center gap-3.5 rounded-card bg-card px-4 py-3 text-left";
   return canUpgrade ? (
     <button
       type="button"

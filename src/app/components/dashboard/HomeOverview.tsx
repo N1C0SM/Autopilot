@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { useConfirm } from "@/app/components/admin/content/useConfirm";
 import { useSessionCover } from "@/shared/hooks/useSessionCover";
 import { useExerciseMetadata } from "@/shared/hooks/useExerciseMetadata";
+import athletePhoto from "@/shared/assets/landing/hero-athlete.jpg";
 import { BRAND_PHOTOS, useBrandPhotos } from "@/shared/lib/brandPhotos";
 import { nextPendingSession, routineSessions, ROUTINE_KEYS } from "@/shared/lib/routineOrder";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
@@ -266,11 +267,11 @@ const HomeOverview = ({
     : null;
   const aiCover = useSessionCover(coverExercises.map((exercise) => exercise.exercise_id), firstExerciseImage);
   const ownCover = cardPlan?.cover_url ? fastImage(cardPlan.cover_url, HERO_SIDE) ?? null : null;
-  const cardPhoto = isGymCard ? ownCover || aiCover || BRAND_PHOTOS.gym : null;
+  // Rediseño 12-2026: la foto de marca del atleta (como la app nativa), salvo portada propia.
+  const cardPhoto = isGymCard ? ownCover || athletePhoto : null;
+  void aiCover;
   // Sin portada propia, la sesión se mueve con el clip de su primer ejercicio (como `routineThumb`).
-  const cardVideo = isGymCard && !ownCover && firstExercise && cardPhoto === firstExerciseImage
-    ? metaOf(firstExercise)?.video_url || firstExercise.video_url || null
-    : null;
+  const cardVideo: string | null = null;
 
   // Hoy: cuenta hasta la primera foto (solo en modo de medida) y precarga la sesión de hoy por
   // detrás: sus miniaturas, la foto grande del primer ejercicio (la que abre el entreno) y su clip.
@@ -378,15 +379,16 @@ const HomeOverview = ({
     // La misma columna en el móvil y, más grande y centrada, en la web ancha (como el iPhone).
     <div className="mx-auto flex w-full max-w-[680px] flex-col gap-5 pb-4">
       {/* Saludo: la fecha, el nombre grande y una línea en gris */}
+      {/* Rediseño 12-2026: la cabecera de la app nativa (fecha pequeña y «HOLA, NICOLÁS» condensado). */}
       <header>
-        <h2 data-nav-title className="type-subhead font-medium text-muted-foreground">{dateLabel}</h2>
-        <p className="mt-0.5 truncate type-large-title text-foreground">{firstName || "Hola"}</p>
-        <p className="mt-1 type-subhead text-muted-foreground">{headline}</p>
+        <h2 data-nav-title className="type-kicker text-muted-foreground">{dateLabel}</h2>
+        <p className="mt-1 truncate type-large-title text-[52px] text-foreground">{firstName ? `Hola, ${firstName}` : "Hola"}</p>
+        <p className="sr-only">{headline}</p>
       </header>
 
       {/* La semana en píldoras: cada día se toca y cambia la tarjeta; el elegido en dorado, hoy con
           un aro discreto y un punto en los días entrenados */}
-      <ol aria-label="Esta semana" className="grid grid-cols-7 gap-1 sm:gap-2">
+      <ol aria-label="Esta semana" className="grid grid-cols-7 border-y border-border">
         {week.map((day) => {
           const done = trained.has(day.key);
           const isSelected = day.key === selected.key;
@@ -398,15 +400,16 @@ const HomeOverview = ({
                 aria-pressed={isSelected}
                 aria-current={day.isToday ? "date" : undefined}
                 aria-label={`${day.name} ${day.day}${day.isToday ? ", hoy" : ""}${done ? ", entrenaste" : ""}`}
+                // Como la semana de la app nativa: letra, cifra condensada, punto si entrenaste y la raya dorada del elegido.
                 className={cn(
-                  "flex h-16 w-full min-w-11 flex-col items-center justify-center gap-1 rounded-full transition-[transform,background-color] duration-200 ease-out active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                  isSelected ? "btn-gold bg-primary text-primary-foreground" : "bg-card text-foreground",
-                  !isSelected && day.isToday && "ring-[1.5px] ring-inset ring-foreground/30",
+                  "relative flex h-[72px] w-full min-w-11 flex-col items-center justify-center gap-1 transition-opacity duration-200 ease-out active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  isSelected ? "text-foreground" : "text-muted-foreground",
                 )}
               >
-                <span aria-hidden="true" className={cn("type-caption2 font-medium", isSelected ? "text-primary-foreground/75" : "text-muted-foreground")}>{day.letter}</span>
-                <span aria-hidden="true" className="type-headline leading-none tabular-nums">{day.day}</span>
-                <span aria-hidden="true" className={cn("h-1 w-1 rounded-full", done ? (isSelected ? "bg-primary-foreground" : "bg-primary") : "bg-transparent")} />
+                <span aria-hidden="true" className="type-caption2 font-semibold tracking-[0.1em]">{day.letter}</span>
+                <span aria-hidden="true" className={cn("type-figure text-[26px] leading-none", isSelected || day.isToday ? "text-foreground" : "text-muted-foreground")}>{day.day}</span>
+                <span aria-hidden="true" className={cn("h-1 w-1 rounded-full", done ? "bg-primary" : "bg-transparent")} />
+                <span aria-hidden="true" className={cn("absolute bottom-0 h-[2px] w-6", isSelected ? "bg-primary" : "bg-transparent")} />
               </button>
             </li>
           );
@@ -415,15 +418,8 @@ const HomeOverview = ({
 
       {/* La tarjeta del día elegido: su sesión del plan, el descanso o lo hecho */}
       <section aria-labelledby="hoy-dia">
-        <div className="mb-2 flex items-baseline justify-between gap-3">
-          <h3 id="hoy-dia" className="min-w-0 truncate type-title3">{dayTitle(selected, todayIndex)}</h3>
-          {hasPlan && onOpenPlan && (
-            <button type="button" onClick={openPlan} className="-my-3 -mr-1 flex min-h-11 shrink-0 items-center gap-0.5 px-1 type-subhead font-semibold text-foreground transition-opacity active:opacity-60">
-              Ver plan
-              <ChevronRight className="h-4 w-4 text-muted-foreground" strokeWidth={2.5} aria-hidden="true" />
-            </button>
-          )}
-        </div>
+        {/* El día va dentro de la tarjeta (como la app nativa); aquí solo para lectores de pantalla. */}
+        <h3 id="hoy-dia" className="sr-only">{dayTitle(selected, todayIndex)}</h3>
         <p className="sr-only" aria-live="polite">{announce}</p>
         <div
           key={selected.key}
@@ -436,7 +432,7 @@ const HomeOverview = ({
           {card.kind === "starter" ? (
             // Sin rutina todavía (también si la inicial quedó pendiente): la invitación con su botón, nunca un aviso
             // de espera. Es la misma tarjeta que Entrenar y que `StarterRoutineCard` en la app.
-            <div className="flex min-h-[196px] flex-col justify-center rounded-[28px] bg-card p-4 sm:min-h-[248px]">
+            <div className="flex min-h-[196px] flex-col justify-center rounded-[14px] bg-card p-4 sm:min-h-[248px]">
               <EmptyState
                 icon={Dumbbell}
                 title="Prepara tu rutina inicial gratis"
@@ -457,6 +453,8 @@ const HomeOverview = ({
               metaMuscle={(exercise) => metaOf(exercise)?.muscle_group}
               onOpen={() => openPreview(card.plan, card.status === "done")}
               onAction={runCardAction}
+              kicker={selected.key === week.find((d) => d.isToday)?.key ? "Sesión de hoy" : dayTitle(selected, todayIndex)}
+              onDiscard={card.status === "resume" ? () => { void hapticTap(); void discardActiveWorkout(); } : undefined}
             />
           ) : (
             <CalmCard
@@ -472,7 +470,8 @@ const HomeOverview = ({
           )}
         </div>
         {activeWorkout && !activeWorkoutIsToday && (
-          <div className="mt-3 flex items-center gap-2 px-1">
+          <div className="mt-3 flex items-center gap-3 border-y border-border py-2">
+            <span aria-hidden="true" className="h-8 w-[2px] bg-primary" />
             <p className="min-w-0 flex-1 type-footnote text-muted-foreground">Tienes una sesión sin terminar del {activeWorkoutDate}.</p>
             <Button size="sm" variant="secondary" onClick={() => { void hapticTap(); onResumeWorkout?.(); }}>Reanudar</Button>
             <Button type="button" variant="plain" size="sm" onClick={() => { void hapticTap(); void discardActiveWorkout(); }}>
@@ -483,7 +482,7 @@ const HomeOverview = ({
       </section>
 
       {/* Tu día en tres cifras: objetivo de kcal y de proteína y las sesiones de la semana */}
-      <section aria-label="Tu día" className="grid grid-cols-3 gap-3">
+      <section aria-label="Tu día" className="grid grid-cols-3 border-y border-border">
         <DayFigure
           label="Calorías"
           value={calorieTarget ? groupedInt(calorieTarget) : null}
@@ -581,7 +580,7 @@ const HomeOverview = ({
  * «45 min · 6 ejercicios», con la foto (o el ejercicio en movimiento) fundida a la derecha. La tarjeta
  * abre la hoja con los ejercicios; la píldora dorada empieza a un toque. Hecha, la marca «Hecha».
  */
-const SessionCard = ({ plan, status, detail, photo, video, metaMuscle, onOpen, onAction }: {
+const SessionCard = ({ plan, status, detail, photo, video, metaMuscle, onOpen, onAction, kicker, onDiscard }: {
   plan: DayPlan;
   status: "start" | "resume" | "done";
   detail?: string;
@@ -590,6 +589,8 @@ const SessionCard = ({ plan, status, detail, photo, video, metaMuscle, onOpen, o
   metaMuscle: (exercise: { exercise_id: string; name: string }) => string | null | undefined;
   onOpen: () => void;
   onAction: () => void;
+  kicker?: string;
+  onDiscard?: () => void;
 }) => {
   const gym = plan.type === "gimnasio";
   const title = planTitle(plan);
@@ -602,48 +603,49 @@ const SessionCard = ({ plan, status, detail, photo, video, metaMuscle, onOpen, o
     : [plan.intensity, plan.duration].filter(Boolean).join(" · "));
   const actionLabel = status === "resume" ? "Continuar" : gym ? "Empezar" : "Ver actividad";
   return (
-    <div className="relative">
+    // Rediseño 12-2026: la tarjeta de la app nativa. Foto a sangre fundida a negro, antetítulo dorado,
+    // el nombre condensado en grande y el botón dorado a todo el ancho (con «Descartar» al continuar).
+    <div className="dark relative overflow-hidden rounded-[14px] bg-black text-white">
+      {photo && (
+        <span aria-hidden="true" className="absolute inset-0">
+          <img key={photo} src={photo} alt="" decoding="async" onLoad={noteImageShown} className="h-full w-full object-cover object-[60%_25%]" />
+          <ExerciseLoop src={video} poster={photo} />
+          <span className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/5" />
+        </span>
+      )}
       <button
         type="button"
         onClick={onOpen}
         aria-label={`Ver la sesión ${title}${status === "done" ? ", hecha" : ""}`}
-        className="relative flex min-h-[196px] w-full flex-col overflow-hidden rounded-[28px] bg-card p-5 pb-[84px] text-left transition-transform duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-[248px] sm:p-7 sm:pb-[92px]"
+        className="relative flex min-h-[322px] w-full flex-col justify-end px-5 pb-[88px] pt-6 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-7"
       >
-        {photo && (
-          // Fundida con una máscara (no con un degradado del color de la tarjeta): sin corte sobre la luz de la tarjeta.
-          <span aria-hidden="true" className="absolute inset-y-0 right-0 w-[56%] overflow-hidden [mask-image:linear-gradient(to_right,transparent,hsl(var(--background))_60%)]">
-            <img key={photo} src={photo} alt="" decoding="async" onLoad={noteImageShown} className="h-full w-full object-cover object-[50%_30%]" />
-            <ExerciseLoop src={video} poster={photo} />
-          </span>
-        )}
-        <span className={cn("relative flex min-w-0 flex-col", photo ? "pr-32 sm:pr-60" : "pr-2")}>
-          <span className="flex items-center gap-1.5 type-footnote font-semibold text-muted-foreground">
-            {gym
-              ? <Dumbbell aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
-              : <Flame aria-hidden="true" className="h-4 w-4" strokeWidth={2} />}
-            {gym ? "Entrenamiento" : "Actividad"}
-          </span>
-          <span className="mt-2 line-clamp-2 break-words type-title1 sm:type-large-title">{name}</span>
-          {muscles && <span className="mt-1 line-clamp-2 type-subhead text-muted-foreground">{muscles}</span>}
-          {line && <span className="mt-2 line-clamp-2 type-footnote tabular-nums text-muted-foreground">{line}</span>}
-        </span>
+        <span className="type-kicker text-primary">{kicker ?? (gym ? "Entrenamiento" : "Actividad")}</span>
+        <span className="mt-2 line-clamp-2 break-words type-large-title text-[48px] text-white">{name}</span>
+        {muscles && <span className="mt-1 line-clamp-2 type-subhead text-white/75">{muscles}</span>}
+        {line && <span className="mt-1 line-clamp-2 type-footnote tabular-nums text-white/60">{line}</span>}
       </button>
       {status === "done" ? (
-        // Hecha: una marca tranquila en el sitio del botón (la tarjeta sigue abriendo lo registrado).
-        <span aria-hidden="true" className="pointer-events-none absolute bottom-5 left-5 flex h-11 items-center gap-1.5 rounded-full bg-secondary px-4 type-subhead font-semibold sm:bottom-7 sm:left-7">
-          <Check className="h-4 w-4 text-primary" strokeWidth={3} />
-          Hecha
+        <span aria-hidden="true" className="pointer-events-none absolute bottom-5 left-5 flex h-11 items-center gap-2.5 sm:left-7">
+          <span className="flex h-6 w-6 items-center justify-center rounded-[7px] bg-primary"><Check className="h-3.5 w-3.5 text-primary-foreground" strokeWidth={3} /></span>
+          <span className="type-figure text-[22px] uppercase">Sesión hecha</span>
         </span>
       ) : (
-        <button
-          type="button"
-          onClick={onAction}
-          aria-label={`${status === "resume" ? "Continuar" : gym ? "Empezar" : "Ver la actividad"} ${name}`}
-          className="btn-gold absolute bottom-5 left-5 flex h-11 items-center gap-2 rounded-full bg-primary px-5 type-headline text-primary-foreground transition-transform duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card sm:bottom-7 sm:left-7"
-        >
-          {gym && <Play aria-hidden="true" className="h-4 w-4" fill="currentColor" strokeWidth={0} />}
-          {actionLabel}
-        </button>
+        <div className="absolute inset-x-5 bottom-5 flex items-center gap-4 sm:inset-x-7">
+          <button
+            type="button"
+            onClick={onAction}
+            aria-label={`${status === "resume" ? "Continuar" : gym ? "Empezar" : "Ver la actividad"} ${name}`}
+            className="btn-gold flex h-12 flex-1 items-center justify-center gap-2 rounded-[10px] bg-primary type-headline text-primary-foreground transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {gym && <Play aria-hidden="true" className="h-4 w-4" fill="currentColor" strokeWidth={0} />}
+            {actionLabel}
+          </button>
+          {onDiscard && (
+            <button type="button" onClick={onDiscard} className="flex h-12 items-center type-subhead font-semibold text-white transition-opacity active:opacity-60">
+              Descartar
+            </button>
+          )}
+        </div>
       )}
     </div>
   );
@@ -655,18 +657,19 @@ const SessionCard = ({ plan, status, detail, photo, video, metaMuscle, onOpen, o
  * día la pantalla no salta.
  */
 const CalmCard = ({ title, line, done = false, action }: { title: string; line: string; done?: boolean; action?: ReactNode }) => (
-  <div className="relative flex min-h-[196px] flex-col overflow-hidden rounded-[28px] bg-card p-5 sm:min-h-[248px] sm:p-7">
-    <img src={BRAND_PHOTOS.gym} alt="" aria-hidden="true" decoding="async" className="absolute inset-y-0 right-0 h-full w-[56%] object-cover object-[50%_35%] opacity-50 [mask-image:linear-gradient(to_right,transparent,hsl(var(--background))_70%)]" />
-    <div className="relative pr-32 sm:pr-60">
-      <h4 className="type-title1 sm:type-large-title">{title}</h4>
-      <p className="mt-1 type-subhead text-muted-foreground">{line}</p>
+  <div className="dark relative flex min-h-[322px] flex-col justify-end overflow-hidden rounded-[14px] bg-black p-5 text-white sm:p-7">
+    <img src={athletePhoto} alt="" aria-hidden="true" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[60%_25%] opacity-60" />
+    <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/5" />
+    <div className="relative">
+      <h4 className="type-large-title text-[44px] text-white">{title}</h4>
+      <p className="mt-1 type-subhead text-white/70">{line}</p>
     </div>
     {(action || done) && (
       <div className="relative mt-auto pt-5">
         {done ? (
-          <span className="inline-flex h-11 items-center gap-1.5 rounded-full bg-secondary px-4 type-subhead font-semibold">
-            <Check className="h-4 w-4 text-primary" strokeWidth={3} aria-hidden="true" />
-            Hecha
+          <span className="inline-flex h-11 items-center gap-2.5">
+            <span className="flex h-6 w-6 items-center justify-center rounded-[7px] bg-primary"><Check className="h-3.5 w-3.5 text-primary-foreground" strokeWidth={3} aria-hidden="true" /></span>
+            <span className="type-figure text-[22px] uppercase">Sesión hecha</span>
           </span>
         ) : action}
       </div>
@@ -692,10 +695,11 @@ const DayFigure = ({ label, value, unit, progress, detail, spoken, empty = "Por 
   <button
     type="button"
     onClick={() => { void hapticTap(); onClick(); }}
-    className="flex min-h-[132px] min-w-0 flex-col items-start rounded-card bg-card p-3.5 text-left transition-transform duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-[152px] sm:p-5"
+    // Columna con filo (rediseño 12-2026), como las cifras de Hoy en la app nativa: sin tarjeta.
+    className="flex min-h-[116px] min-w-0 flex-col items-start border-l border-border py-3.5 pl-3 text-left transition-opacity duration-150 first:border-l-0 first:pl-0 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-[136px] sm:py-5 sm:pl-5"
     aria-label={value ? `${label}: ${spoken ?? `${value} ${unit}`}${detail ? `, ${detail}` : ""}` : `${label}: ${empty.toLocaleLowerCase("es")}`}
   >
-    <span aria-hidden="true" className="max-w-full truncate type-footnote font-semibold text-muted-foreground">{label}</span>
+    <span aria-hidden="true" className="max-w-full truncate type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</span>
     <span aria-hidden="true" className="mt-2 flex h-9 max-w-full items-end sm:h-11">
       {value
         // Nunca «2.3…»: la cifra va entera y, si es larga, baja un poco en pantallas estrechas
@@ -706,8 +710,8 @@ const DayFigure = ({ label, value, unit, progress, detail, spoken, empty = "Por 
     {/* La unidad baja de línea con la letra grande (nunca «kcal al…»). */}
     {value && <span aria-hidden="true" className="mt-1 line-clamp-2 max-w-full break-words type-footnote text-muted-foreground">{unit}</span>}
     {progress != null && (
-      <span aria-hidden="true" className="mt-auto block h-1 w-full overflow-hidden rounded-full bg-secondary">
-        <span className="block h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%` }} />
+      <span aria-hidden="true" className="mt-auto block h-[2px] w-full overflow-hidden bg-border">
+        <span className="block h-full bg-primary transition-[width] duration-500" style={{ width: `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%` }} />
       </span>
     )}
   </button>

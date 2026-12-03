@@ -153,7 +153,7 @@ const PlanEditor = ({ open, onOpenChange, userId, dayPlans, initialDay, onSaved 
   const detail = (
     <div className="flex min-h-0 flex-1 flex-col">
       {plan?.type === "actividad" ? (
-        <div className="space-y-3 rounded-[22px] bg-card p-4">
+        <div className="space-y-3 rounded-card bg-card p-4">
           <p className="type-subhead text-muted-foreground">{[`${day}: ${plan.sport || "Actividad"}`, plan.duration].filter(Boolean).join(" · ")}</p>
           <Button type="button" variant="secondary" size="lg" className="w-full" onClick={() => update(() => ({ day, type: "gimnasio", routine_name: "", muscle_focus: "", exercises: [] }))}>
             Convertir en día de fuerza
@@ -186,7 +186,7 @@ const PlanEditor = ({ open, onOpenChange, userId, dayPlans, initialDay, onSaved 
             {exercises.length === 0 ? (
               // Día sin ejercicios: una tarjeta grande que invita a añadirlos (como `PlanEditorView`).
               <button type="button" onClick={() => setPicker(true)}
-                className="flex min-h-[200px] w-full flex-col items-center justify-center gap-2 rounded-[28px] bg-card px-6 text-center text-muted-foreground transition-transform duration-150 active:scale-[0.985]">
+                className="flex min-h-[200px] w-full flex-col items-center justify-center gap-2 rounded-sheet bg-card px-6 text-center text-muted-foreground transition-transform duration-150 active:scale-[0.985]">
                 <span aria-hidden className="mb-1 grid h-12 w-12 place-items-center rounded-full bg-primary/15 text-primary"><Plus className="h-6 w-6" /></span>
                 <span className="type-headline text-foreground">Día de descanso</span>
                 <span className="type-footnote">Añade ejercicios para entrenar el {day.toLowerCase()}</span>

@@ -17,31 +17,26 @@ struct WhoIsTrainingView: View {
         ScrollView {
             VStack(spacing: 28) {
                 // Misma cabecera que «Hola de nuevo» (LoginView y `WhoIsTraining` en la web).
-                VStack(spacing: 14) {
-                    VStack(spacing: 14) {
-                        AppIconMark(size: 64)
-                        Text("AUTOPILOT").font(.inter(size: 20, weight: .bold)).tracking(1.3)
-                    }
-                    .padding(.bottom, 10)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Autopilot")
-                    Text("¿Quién entrena?")
-                        .font(.inter(size: 28, weight: .bold)).tracking(-0.6)
+                VStack(alignment: .leading, spacing: 4) {
+                    BrandMark(size: 44).padding(.bottom, 28).accessibilityLabel("Autopilot")
+                    Text("Autopilot").sectionKicker()
+                    Text("¿QUIÉN ENTRENA?")
+                        .font(.figure(size: 52, relativeTo: .largeTitle)).lineLimit(1).minimumScaleFactor(0.6)
                         .accessibilityAddTraits(.isHeader)
                     Text("Elige tu cuenta. Marca una como predeterminada y entrará sola al abrir la app.")
                         .font(.apSubhead).foregroundStyle(Palette.muted)
-                        .multilineTextAlignment(.center)
                 }
-                .padding(.top, 40)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 48)
 
-                VStack(spacing: 10) {
+                VStack(spacing: 0) {
                     ForEach(accounts.accounts) { account in accountRow(account) }
                     Button { session.addAnotherAccount() } label: {
                         HStack(spacing: 14) {
-                            Image(systemName: "plus").font(.inter(size: 22, weight: .semibold)).foregroundStyle(Palette.gold)
-                                .frame(width: 52, height: 52).background(Palette.secondary, in: Circle())
+                            Text("+").font(.figure(size: 30)).foregroundStyle(Palette.gold)
+                                .frame(width: 52, height: 52)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Añadir cuenta").font(.apHeadline)
+                                Text("Añadir cuenta").font(.apBody.weight(.semibold)).foregroundStyle(Palette.gold)
                                 Text("Otra persona en este dispositivo").font(.apSubhead).foregroundStyle(Palette.muted)
                             }
                             Spacer(minLength: 0)
@@ -224,9 +219,10 @@ struct AvatarView: View {
 private extension View {
     /// Fila de cuenta: tarjeta sin borde de 22 pt, como el resto de la app.
     func accountCard() -> some View {
-        padding(.vertical, 12).padding(.leading, 12).padding(.trailing, 18)
+        // Rediseño 12-2026: filas con filo, sin tarjeta.
+        padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
-            .surface(22)
-            .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+            .contentShape(Rectangle())
     }
 }

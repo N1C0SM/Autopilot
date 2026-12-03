@@ -73,10 +73,9 @@ struct ScanView: View {
                 tipsCard
                 if let error { errorNotice(error) }
                 analyzeButton
-                Text("Con una sola foto ya podemos analizarte: valoraremos solo lo que se vea en esa vista. Con las dos fotos el análisis es más completo.")
-                    .font(.apFootnote).foregroundStyle(Palette.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                privacyNote
+                // Rediseño 12-2026: una línea bajo el botón, no un párrafo (lo de «una foto basta» ya lo
+                // dice la pista de accesibilidad del botón y la insignia «Opcional»).
+                privacyNote.frame(maxWidth: .infinity)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -100,9 +99,9 @@ struct ScanView: View {
     /// Alineada a la izquierda, como «Tu fuerza» en Progreso (nunca centrada).
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("Análisis físico con IA").font(.apTitle3)
+            Text("Análisis físico con IA").sectionKicker()
                 .accessibilityAddTraits(.isHeader)
-            Text("Sube tus fotos y la IA analiza tu físico y tu potencial para personalizar aún más tu plan.")
+            Text("Dos fotos. Menos de un minuto.")
                 .font(.apSubhead).foregroundStyle(Palette.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -123,18 +122,18 @@ struct ScanView: View {
     // MARK: - Objetivo
 
     private var goalCard: some View {
+        // Fila entre filos (rediseño 12-2026), como las cifras de Hoy: etiqueta y el objetivo como titular.
         HStack(alignment: .center, spacing: 14) {
-            IconTile(symbol: "target", size: 40)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Tu objetivo").font(.apHeadline)
-                Text(goal.isEmpty ? "Sin definir" : goal).font(.apSubhead).foregroundStyle(Palette.muted)
-                Text("Se usa para personalizar el análisis.").font(.apFootnote).foregroundStyle(Palette.muted)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Tu objetivo").sectionKicker()
+                Text((goal.isEmpty ? "Sin definir" : goal).uppercased()).font(.figure(size: 26, relativeTo: .title2))
             }
             Spacer(minLength: 0)
         }
-        .padding(18)
+        .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .surface()
+        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
         .accessibilityElement(children: .combine)
     }
 
@@ -146,8 +145,8 @@ struct ScanView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Tu físico objetivo").font(.apTitle3).accessibilityAddTraits(.isHeader)
-                    Text("Elige una referencia o sube tu foto. Solo con objetivo calculamos la similitud y los meses que te faltan.")
+                    Text("Tu físico objetivo").sectionKicker().accessibilityAddTraits(.isHeader)
+                    Text("Elige una referencia o sube la tuya.")
                         .font(.apFootnote).foregroundStyle(Palette.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -159,7 +158,7 @@ struct ScanView: View {
                 }
             }
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
+                HStack(alignment: .top, spacing: 12) {
                     ownObjectiveTile
                     ForEach(presets) { presetTile($0) }
                 }
@@ -183,27 +182,34 @@ struct ScanView: View {
         #endif
     }
 
+    /// Rediseño 12-2026: la misma ficha que las referencias; sin foto, la silueta de guía.
     private var ownObjectiveLabel: some View {
-        ZStack {
+        objectiveCard(name: "Tu foto", selected: objectiveImage != nil) {
             if let objectiveImage {
                 Color.clear.overlay { Image(platformImage: objectiveImage).resizable().scaledToFill() }
             } else {
-                VStack(spacing: 6) {
-                    Image(systemName: "plus").font(.inter(size: 16, weight: .bold)).foregroundStyle(Palette.gold)
-                        .frame(width: 36, height: 36).background(Palette.gold.opacity(0.15), in: Circle())
-                    Text("Subir foto").font(.apFootnote).foregroundStyle(Palette.muted)
+                ZStack {
+                    Palette.card
+                    Image("pose-front").renderingMode(.template).resizable().scaledToFit()
+                        .foregroundStyle(Palette.foreground.opacity(0.09)).padding(.vertical, 18)
+                    Image(systemName: "plus").font(.system(size: 18, weight: .semibold)).foregroundStyle(Palette.gold)
                 }
             }
         }
-        .frame(width: 80, height: 112)
-        .clipShape(RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
-        // La misma profundidad que `bg-card` en la web (luz arriba y sombra difusa), fuera del recorte.
-        .background(SurfaceBackground(shape: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)))
-        .overlay {
-            if objectiveImage != nil {
-                RoundedRectangle(cornerRadius: Radius.chip, style: .continuous).strokeBorder(Palette.gold, lineWidth: 2)
-            }
+    }
+
+    /// Ficha de objetivo: foto de 112 × 150, el nombre debajo como antetítulo y la elegida con la raya dorada
+    /// de los selectores (la misma forma de elegir en toda la app).
+    private func objectiveCard<Media: View>(name: String, selected: Bool, @ViewBuilder media: () -> Media) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            media()
+                .frame(width: 112, height: 150)
+                .clipShape(RoundedRectangle(cornerRadius: Radius.media, style: .continuous))
+            Text(name.uppercased()).font(.apFootnote.weight(.bold)).tracking(1.4)
+                .foregroundStyle(selected ? Palette.foreground : Palette.muted).lineLimit(1)
+            Rectangle().fill(selected ? Palette.gold : .clear).frame(width: 112, height: 2)
         }
+        .frame(width: 112, alignment: .leading)
     }
 
     private func presetTile(_ p: GoalPreset) -> some View {
@@ -215,25 +221,11 @@ struct ScanView: View {
             objectiveImage = nil
             objectiveJPEG = nil
         } label: {
-            ZStack(alignment: .bottomLeading) {
+            objectiveCard(name: p.name, selected: selected) {
                 Color.clear.overlay {
-                    CachedAsyncImage(url: p.image_url.flatMap(URL.init(string:)), maxSide: 112) {
+                    CachedAsyncImage(url: p.image_url.flatMap(URL.init(string:)), maxSide: 150) {
                         $0.resizable().scaledToFill()
                     } placeholder: { Palette.card }
-                }
-                LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .center, endPoint: .bottom)
-                Text(p.name).font(.apFootnote.weight(.semibold)).foregroundStyle(.white)
-                    .lineLimit(1).padding(.horizontal, 6).padding(.bottom, 6)
-            }
-            .frame(width: 80, height: 112)
-            .clipShape(RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
-            .overlay {
-                if selected { RoundedRectangle(cornerRadius: Radius.chip, style: .continuous).strokeBorder(Palette.gold, lineWidth: 2) }
-            }
-            .overlay(alignment: .topTrailing) {
-                if selected {
-                    Image(systemName: "checkmark").font(.inter(size: 10, weight: .heavy)).foregroundStyle(Palette.background)
-                        .frame(width: 20, height: 20).background(Palette.gold, in: Circle()).padding(6)
                 }
             }
         }
@@ -263,27 +255,24 @@ struct ScanView: View {
     /// «Cómo tomar las fotos» en Title 3 y una fila por consejo en un grupo sin borde (como la web).
     private var tipsCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Cómo tomar las fotos").font(.apTitle3).accessibilityAddTraits(.isHeader)
+            Text("Cómo tomar las fotos").sectionKicker().accessibilityAddTraits(.isHeader)
+            // Rediseño 12-2026: pasos numerados en Big Shoulders entre filos, sin tarjeta ni iconos de sistema.
             VStack(spacing: 0) {
                 ForEach(Array(Self.tips.enumerated()), id: \.offset) { index, tip in
-                    HStack(spacing: 12) {
-                        Image(systemName: tip.0)
-                            .font(.inter(size: 16, weight: .semibold))
-                            .foregroundStyle(Palette.muted)
-                            .frame(width: 20)
+                    HStack(alignment: .firstTextBaseline, spacing: 14) {
+                        Text(String(format: "%02d", index + 1)).font(.figure(size: 20)).monospacedDigit()
+                            .foregroundStyle(Palette.gold).frame(width: 28, alignment: .leading)
                             .accessibilityHidden(true)
                         Text(tip.1).font(.apSubhead)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                     }
-                    .padding(.horizontal, 16).padding(.vertical, 10)
+                    .padding(.vertical, 12)
                     .frame(minHeight: 48)
-                    .overlay(alignment: .top) {
-                        if index > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) }
-                    }
+                    .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
                 }
             }
-            .surface()
+            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
         }
     }
 
@@ -291,32 +280,29 @@ struct ScanView: View {
 
     private var analyzeButton: some View {
         Button { Haptics.tap(); Task { await analyze() } } label: {
-            HStack(spacing: 8) {
-                Text("Analizar mi físico")
-                Image(systemName: "arrow.right").accessibilityHidden(true)
-            }
+            Text("Analizar mi físico")
         }
-        .buttonStyle(PillButtonStyle(kind: .primary, height: 56))
+        .buttonStyle(.pill)
         .disabled(front == nil && back == nil)
         .accessibilityHint("Con una sola foto ya hay análisis; con las dos es más completo")
     }
 
     /// Aviso de error (mismos mensajes que `scanErrors.ts`), en una fila con su icono.
     private func errorNotice(_ text: String) -> some View {
-        HStack(alignment: .center, spacing: 12) {
-            IconTile(symbol: "exclamationmark.circle", size: 32, tint: Palette.destructive)
+        // Rediseño 12-2026: una raya roja a la izquierda y el texto, sin losa ni tarjeta.
+        HStack(alignment: .top, spacing: 12) {
+            Rectangle().fill(Palette.destructive).frame(width: 2)
             Text(text).font(.apSubhead).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .padding(16)
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .surface()
         .accessibilityElement(children: .combine)
     }
 
     private var privacyNote: some View {
         HStack(spacing: 6) {
-            Image(systemName: "lock.fill").font(.inter(size: 12)).accessibilityHidden(true)
+            Image("lu-lock").renderingMode(.template).resizable().frame(width: 13, height: 13).accessibilityHidden(true)
             Text(ScanFormat.keepTogether("Privado: solo para tu análisis · Menos de 1 minuto"))
         }
         .font(.apFootnote)
@@ -352,14 +338,19 @@ struct ScanView: View {
                 Color.clear.overlay { Image(platformImage: image).resizable().scaledToFill() }
                     .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
             } else {
-                VStack(spacing: 8) {
-                    Image(systemName: "camera.fill")
-                        .font(.inter(size: 20, weight: .semibold)).foregroundStyle(Palette.gold)
-                        .frame(width: 54, height: 54)
-                        .background(Palette.gold.opacity(0.15), in: Circle())
-                    Text(title).font(.apHeadline).multilineTextAlignment(.center)
-                    Text(hint).font(.apSubhead).foregroundStyle(Palette.muted)
+                // Guía de encuadre (rediseño 12-2026): la silueta de la pose, tenue, y el texto abajo.
+                Image("pose-front").renderingMode(.template)
+                    .resizable().scaledToFit()
+                    .foregroundStyle(Palette.foreground.opacity(0.09))
+                    .padding(.top, 34).padding(.bottom, 64)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Spacer()
+                    Text(title.uppercased()).font(.figure(size: 22, relativeTo: .title3)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text("Subir foto").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.gold)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
                 .padding(.horizontal, 12)
             }
 
@@ -372,7 +363,7 @@ struct ScanView: View {
                         .font(.apFootnote.weight(.semibold))
                         .foregroundStyle(badge == "Recomendada" ? Palette.gold : image != nil ? Color.white.opacity(0.8) : Palette.muted)
                         .padding(.horizontal, 9).padding(.vertical, 4)
-                        .background(image != nil ? Color.black.opacity(0.45) : Palette.secondary, in: Capsule())
+                        .background(image != nil ? Color.black.opacity(0.45) : Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
                 }
                 Spacer()
             }
@@ -381,12 +372,13 @@ struct ScanView: View {
             if image != nil {
                 VStack {
                     Spacer()
+                    // Sobre la foto, un fundido a negro y el texto en dorado, como «Subir foto» (rediseño 12-2026).
                     Text("Cambiar foto")
                         .font(.apFootnote.weight(.semibold))
-                        .foregroundStyle(Palette.foreground)
-                        .padding(.horizontal, 12).padding(.vertical, 7)
-                        .background(.ultraThinMaterial, in: Capsule())
-                        .padding(.bottom, 12)
+                        .foregroundStyle(Palette.gold)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(14)
+                        .background(LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .top, endPoint: .bottom))
                 }
             }
         }
@@ -732,31 +724,38 @@ struct ScanAnalyzingView: View {
     @State private var sweep = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            if let photo {
-                ZStack(alignment: .top) {
+        VStack(alignment: .leading, spacing: 20) {
+            // Rediseño 12-2026, la portada de Hoy: tu foto a sangre, la línea de escaneo dorada y el titular
+            // sobre el fundido a negro.
+            ZStack(alignment: .bottomLeading) {
+                Palette.card
+                if let photo {
                     Color.clear.overlay { Image(platformImage: photo).resizable().scaledToFill() }
-                    LinearGradient(stops: [.init(color: .clear, location: 0.66), .init(color: .black.opacity(0.6), location: 1)],
-                                   startPoint: .top, endPoint: .bottom)
-                    if !reduceMotion && stage != .done { scanLine }
+                        .accessibilityHidden(true)
                 }
-                .frame(maxWidth: .infinity).frame(height: 320)
-                .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
-                .accessibilityHidden(true)
+                if !reduceMotion && stage != .done { scanLine.frame(maxHeight: .infinity, alignment: .top) }
+                LinearGradient(stops: [.init(color: .clear, location: 0.35), .init(color: Palette.background.opacity(0.85), location: 0.75),
+                                       .init(color: Palette.background, location: 1)], startPoint: .top, endPoint: .bottom)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Scan").font(.apFootnote.weight(.bold)).tracking(1.8).textCase(.uppercase).foregroundStyle(Palette.gold)
+                    Text("ANALIZANDO TU FÍSICO").font(.figure(size: 36, relativeTo: .title))
+                        .accessibilityAddTraits(.isHeader)
+                    Text(ScanLoading.waitNote).font(.apSubhead).foregroundStyle(Palette.muted)
+                }
+                .padding(18)
             }
+            .frame(maxWidth: .infinity).frame(height: 340)
+            .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Analizando tu físico").font(.apTitle1)
-                    .accessibilityAddTraits(.isHeader)
-                Text(ScanLoading.waitNote).font(.apSubhead).foregroundStyle(Palette.muted)
-            }
-
+            // Pasos 01–04 como «Cómo tomar las fotos»: la cifra en dorado si está hecho o en curso, sin casillas.
             VStack(spacing: 0) {
                 ForEach(Array(ScanLoading.steps(stage, saves: saves).enumerated()), id: \.offset) { index, step in
-                    HStack(spacing: 14) {
-                        indicator(step.state).frame(width: 28, height: 28)
+                    HStack(alignment: .center, spacing: 14) {
+                        Text(String(format: "%02d", index + 1)).font(.figure(size: 22)).monospacedDigit()
+                            .foregroundStyle(step.state == .pending ? Palette.muted.opacity(0.5) : Palette.gold)
+                            .frame(width: 30, alignment: .leading)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(step.label).font(.apHeadline)
+                            Text(step.label).font(.apSubhead.weight(step.state == .active ? .semibold : .regular))
                                 .foregroundStyle(step.state == .pending ? Palette.muted : Palette.foreground)
                             if step.state == .active && index == 1 {
                                 Text(ScanLoading.messages[message]).font(.apFootnote).foregroundStyle(Palette.muted)
@@ -765,17 +764,16 @@ struct ScanAnalyzingView: View {
                             }
                         }
                         Spacer(minLength: 0)
+                        if step.state == .active { BrandMark(size: 18, beat: true) }
                     }
-                    .padding(.horizontal, 16).padding(.vertical, 12)
-                    .frame(minHeight: 60)
-                    .overlay(alignment: .top) {
-                        if index > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) }
-                    }
+                    .padding(.vertical, 12)
+                    .frame(minHeight: 56)
+                    .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
                     .accessibilityElement(children: .combine)
                     .accessibilityValue(step.state == .done ? "hecho" : step.state == .active ? "en curso" : "pendiente")
                 }
             }
-            .surface()
+            .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         // VoiceOver oye el paso cuando cambia, no cada mensaje que rota (como el `role="status"` de la web).
@@ -811,12 +809,12 @@ struct ScanAnalyzingView: View {
     @ViewBuilder private func indicator(_ state: ScanLoading.StepState) -> some View {
         switch state {
         case .done:
-            Image(systemName: "checkmark").font(.inter(size: 11, weight: .heavy)).foregroundStyle(Palette.background)
-                .frame(width: 24, height: 24).background(Palette.gold, in: Circle())
+            Image("lu-check").renderingMode(.template).resizable().frame(width: 13, height: 13).foregroundStyle(Palette.onGold)
+                .frame(width: 24, height: 24).background(Palette.gold, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
         case .active:
             BrandMark(size: 20, beat: true)
         case .pending:
-            Circle().strokeBorder(Palette.muted.opacity(0.4), lineWidth: 1.5).frame(width: 24, height: 24)
+            RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Palette.muted.opacity(0.4), lineWidth: 1.5).frame(width: 24, height: 24)
         }
     }
 }
@@ -982,7 +980,7 @@ struct ScanResultView: View {
             if let s = result.summary?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty {
                 Text(s).font(.apBody).foregroundStyle(Palette.foreground.opacity(0.85))
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(18).frame(maxWidth: .infinity, alignment: .leading).surface()
+                    .padding(.vertical, 18).frame(maxWidth: .infinity, alignment: .leading).overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
             }
             improvementsSection
             if hasDetail { detail }
@@ -1051,7 +1049,7 @@ struct ScanResultView: View {
                         .clipShape(RoundedRectangle(cornerRadius: Radius.media, style: .continuous))
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Tu físico").font(.apTitle3)
+                    Text("Tu físico").sectionKicker()
                     // La cifra en Big Shoulders y su «/10» siempre en la misma línea.
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text(ScanFormat.score(result.physique))
@@ -1073,9 +1071,9 @@ struct ScanResultView: View {
                     .padding(.top, 16)
             }
         }
-        .padding(20)
+        .padding(.vertical, 20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .surface(Radius.hero)
+        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Tu físico: \(has ? ScanFormat.score(result.physique) + " sobre 10" : "sin puntuación global"). \(headline ?? "")")
     }
@@ -1109,9 +1107,9 @@ struct ScanResultView: View {
                 meterRow("Similitud con tu objetivo", "\(similarity) %", Double(similarity) / 100, strong: similarity >= 70, note: nil)
             }
         }
-        .padding(18)
+        .padding(.vertical, 18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .surface()
+        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
     }
 
     @ViewBuilder private var objectiveThumb: some View {
@@ -1140,7 +1138,7 @@ struct ScanResultView: View {
             : (result.locked_sections ?? [])
         return VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Análisis completo (Plus)").font(.apTitle3).accessibilityAddTraits(.isHeader)
+                Text("Análisis completo (Plus)").sectionKicker().accessibilityAddTraits(.isHeader)
                 Text("Este es tu scan básico. Desbloquea el análisis avanzado de tu físico con recomendaciones personalizadas:")
                     .font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             }
@@ -1161,7 +1159,7 @@ struct ScanResultView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            .surface()
+            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
             Text("Incluido en Plus").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.gold)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1185,7 +1183,7 @@ struct ScanResultView: View {
     private var detail: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Lectura estimada por IA").font(.apTitle3).accessibilityAddTraits(.isHeader)
+                Text("Lectura estimada por IA").sectionKicker().accessibilityAddTraits(.isHeader)
                 Text("Es una estimación visual, no un diagnóstico médico.").font(.apFootnote).foregroundStyle(Palette.muted)
             }
             if let bc = result.body_composition {
@@ -1267,7 +1265,7 @@ struct ScanResultView: View {
                                 ForEach(Array(lifts.enumerated()), id: \.offset) { _, lift in
                                     Text(lift).font(.apSubhead)
                                         .padding(.horizontal, 12).padding(.vertical, 6)
-                                        .background(Palette.card, in: Capsule())
+                                        .background(Palette.card, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
                                 }
                             }
                         }
@@ -1304,7 +1302,7 @@ struct ScanResultView: View {
                     Text(badge).font(.apFootnote.weight(.semibold))
                         .foregroundStyle(mild ? Palette.muted : Palette.gold)
                         .padding(.horizontal, 10).padding(.vertical, 4)
-                        .background(mild ? Palette.secondary : Palette.gold.opacity(0.15), in: Capsule())
+                        .background(mild ? Palette.secondary : Palette.gold.opacity(0.15), in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
                 }
             }
             content()
@@ -1333,7 +1331,7 @@ struct ScanResultView: View {
         }
         .padding(.horizontal, 18).padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .surface()
+        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
     }
 
     private func infoRow(_ label: String, _ value: String) -> some View {
@@ -1379,10 +1377,9 @@ struct ScanResultView: View {
         let bottleneck = result.bottleneck?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if !list.isEmpty || !bottleneck.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Qué mejorar").font(.apTitle3).accessibilityAddTraits(.isHeader)
+                Text("Qué mejorar").sectionKicker().accessibilityAddTraits(.isHeader)
                 if !bottleneck.isEmpty {
                     HStack(alignment: .top, spacing: 14) {
-                        IconTile(symbol: "target", size: 40)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Lo que más te frena").font(.apFootnote).foregroundStyle(Palette.muted)
                             Text(ScanFormat.sentence(bottleneck)).font(.apHeadline)
@@ -1390,9 +1387,9 @@ struct ScanResultView: View {
                         }
                         Spacer(minLength: 0)
                     }
-                    .padding(16)
+                    .padding(.vertical, 16)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .surface()
+                    .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
                     .accessibilityElement(children: .combine)
                 }
                 if !list.isEmpty {
@@ -1412,7 +1409,7 @@ struct ScanResultView: View {
                                             .font(.apFootnote.weight(.semibold))
                                             .foregroundStyle(high ? Palette.gold : Palette.muted)
                                             .padding(.horizontal, 8).padding(.vertical, 3)
-                                            .background(high ? Palette.gold.opacity(0.15) : Palette.secondary, in: Capsule())
+                                            .background(high ? Palette.gold.opacity(0.15) : Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
                                     }
                                 }
                                 Spacer(minLength: 0)
@@ -1425,7 +1422,7 @@ struct ScanResultView: View {
                             .accessibilityLabel("Mejora \(index + 1): \(ScanFormat.sentence(item.label))\(item.priority.map { ". Prioridad \($0.lowercased())" } ?? "")")
                         }
                     }
-                    .surface()
+                    .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
                 }
             }
         }
@@ -1448,9 +1445,9 @@ private struct ScoreTile: View {
                 if value != nil { Text("/10").font(.apFootnote).foregroundStyle(Palette.muted).fixedSize() }
             }
         }
-        .padding(16)
+        .padding(.vertical, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .surface()
+        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(label): \(value.map { NumberText.decimal($0) + " sobre 10" } ?? "sin datos")")
     }
@@ -1473,9 +1470,9 @@ private struct UnitTile: View {
                 Text(unit).font(.apFootnote).foregroundStyle(Palette.muted).fixedSize()
             }
         }
-        .padding(16)
+        .padding(.vertical, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .surface()
+        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(label): \(NumberText.decimal(value)) \(unit)")
     }

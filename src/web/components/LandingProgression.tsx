@@ -12,10 +12,10 @@ export default function LandingProgression() {
   return (
     <section aria-labelledby="motor-t" className="border-t border-border/40 bg-card/15 px-5 py-16 sm:px-8 sm:py-24">
       <div className="mx-auto max-w-6xl">
-        <h2 id="motor-t" className="max-w-3xl text-[clamp(34px,5vw,54px)] font-bold leading-[1.03] tracking-[-0.04em]">Aprende de lo que registras.</h2>
+        <h2 id="motor-t" className="max-w-3xl type-poster text-[clamp(41px,6.1vw,66px)]">Aprende de lo que registras.</h2>
         <ol className="mt-12 grid gap-4 md:grid-cols-3">
           {STEPS.map((s, i) => (
-            <li key={s.n} className="flex flex-col rounded-[28px] bg-card p-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_32px_-12px_rgba(0,0,0,0.5)]">
+            <li key={s.n} className="flex flex-col rounded-[14px] bg-card p-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_32px_-12px_rgba(0,0,0,0.5)]">
               <span className="type-footnote font-bold tabular-nums text-primary">{s.n}</span>
               <h3 className="mt-3 type-title3">{s.title}</h3>
               <p className="mt-2 flex-1 type-subhead text-foreground/65">{s.text}</p>

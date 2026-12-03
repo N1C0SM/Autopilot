@@ -35,7 +35,7 @@ const STRENGTH_PERKS = [
  */
 const GainChip = ({ kg }: { kg: number | null }) =>
   kg ? (
-    <span aria-label={`+${kgText(kg)} kg desde tu primera sesión`} className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-primary/15 px-2.5 py-1 type-footnote font-semibold tabular-nums text-primary">
+    <span aria-label={`+${kgText(kg)} kg desde tu primera sesión`} className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap type-footnote font-semibold tabular-nums text-primary">
       <ArrowUp className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />+{kgText(kg)} kg
     </span>
   ) : null;
@@ -144,7 +144,7 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
     >
       {!loading && !loadError && exercises.length > 0 && (
         <div className="mb-2.5 shrink-0">
-          <h3 className="type-title3">Tu fuerza</h3>
+          <h3 className="type-kicker text-muted-foreground">Tu fuerza</h3>
         </div>
       )}
 
@@ -189,17 +189,18 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
       ) : (
         <>
           {/* Ejercicio principal: foto (o su huella), mejor marca (la serie de más 1RM) y su subida, con la gráfica en la misma tarjeta. */}
-          <div className={compact ? "flex flex-1 flex-col rounded-[22px] bg-card p-4" : "rounded-[22px] bg-card p-4"}>
+          {/* Rediseño 12-2026: sin tarjeta, entre filos (como Fuerza en la app nativa). */}
+          <div className={compact ? "flex flex-1 flex-col border-t border-border pt-4" : "border-t border-border pt-4"}>
             <div className="relative flex items-start gap-3.5 rounded-2xl transition-opacity duration-150 active:opacity-70 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
               <ExerciseThumb image={exerciseImages[selectedExercise]} name={selectedExercise} size="lg" />
               <span className="min-w-0 flex-1">
                 <span className="flex items-start gap-2">
-                  <span className="line-clamp-2 min-w-0 flex-1 type-headline">{selectedExercise}</span>
+                  <span className="line-clamp-2 min-w-0 flex-1 type-figure text-[26px] uppercase">{selectedExercise}</span>
                   <ChevronsUpDown className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
                 </span>
                 {record.label ? (
                   <>
-                    <span className="mt-1 block type-footnote text-muted-foreground">Mejor marca</span>
+                    <span className="mt-1 block type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">Mejor marca</span>
                     {/* La cifra en Big Shoulders y nunca partida; la subida baja entera si no cabe. */}
                     <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
                       <span className="whitespace-nowrap type-figure text-[34px] leading-none">{record.label}</span>
@@ -235,19 +236,19 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
             {best1Rm !== null && latest && (
               <div className="mt-4 grid shrink-0 grid-cols-2 pt-3 sep-t">
                 <div className="min-w-0 pr-3">
-                  <p className="type-footnote text-muted-foreground">1RM estimado</p>
-                  <p className="whitespace-nowrap type-title3 tabular-nums">{kgText(best1Rm)} kg</p>
+                  <p className="type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">1RM estimado</p>
+                  <p className="mt-1 whitespace-nowrap type-figure text-[26px] uppercase tabular-nums">{kgText(best1Rm)} kg</p>
                 </div>
                 <div className="min-w-0 pl-3 sep-l">
-                  <p className="type-footnote text-muted-foreground">Última sesión</p>
-                  <p className="whitespace-nowrap type-title3 tabular-nums">{latest.sessionLabel}</p>
+                  <p className="type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">Última sesión</p>
+                  <p className="mt-1 whitespace-nowrap type-figure text-[26px] uppercase tabular-nums">{latest.sessionLabel}</p>
                 </div>
               </div>
             )}
           </div>
 
           {visibleOthers.length > 0 && (
-            <ul aria-label="Otros ejercicios" className="mt-3 space-y-3">
+            <ul aria-label="Otros ejercicios" className="mt-6 border-t border-border">
               {visibleOthers.map((exercise) => {
                 const best = exerciseRecord(historyByExercise[exercise]);
                 return (
@@ -255,7 +256,7 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
                     <button
                       type="button"
                       onClick={() => pickExercise(exercise)}
-                      className="flex min-h-[72px] w-full items-center gap-3.5 rounded-[22px] bg-card px-3 py-3 pr-4 text-left transition-transform duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="flex min-h-[72px] w-full items-center gap-3.5 border-b border-border py-3 text-left transition-opacity duration-150 active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <ExerciseThumb image={exerciseImages[exercise]} name={exercise} size="md" />
                       <span className="min-w-0 flex-1">
@@ -288,7 +289,7 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
           )}
 
           {/* Constancia: kilos, entrenos y racha de las últimas semanas, debajo de la fuerza. */}
-          <h3 className="mb-2.5 mt-8 shrink-0 type-title3">Tu constancia</h3>
+          <h3 className="mb-2.5 mt-8 shrink-0 type-kicker text-muted-foreground">Tu constancia</h3>
           <TrainingOverviewCard overview={overview} />
         </>
       )}

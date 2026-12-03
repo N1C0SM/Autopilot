@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import athletePhoto from "@/shared/assets/landing/hero-athlete.jpg";
 import HomeOverview from "@/app/components/dashboard/HomeOverview";
-import { BRAND_PHOTOS } from "@/shared/lib/brandPhotos";
 
 const mocks = vi.hoisted(() => ({
   hapticTap: vi.fn(),
@@ -48,12 +48,12 @@ describe("dashboard home overview", () => {
 
     // La fecha pequeña, el nombre grande y una línea en gris; «Hoy» titula la tarjeta del día.
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Domingo, 4 de octubre");
-    expect(screen.getByText("Nicolás")).toBeVisible();
+    expect(screen.getByText("Hola, Nicolás")).toBeVisible();
     expect(screen.getByText("La constancia crea el cambio.")).toBeVisible();
     expect(screen.getByRole("heading", { level: 3, name: "Hoy" })).toBeVisible();
     const card = screen.getByRole("button", { name: "Ver la sesión Pull B · Espalda y bíceps" });
     expect(within(card).getByText("Pull B")).toBeVisible();
-    expect(within(card).getByText("Entrenamiento")).toBeVisible();
+    expect(within(card).getByText("Sesión de hoy")).toBeVisible();
     expect(within(card).getByText("Espalda y bíceps")).toBeVisible();
     expect(card).toHaveTextContent("5 min · 1 ejercicio");
     fireEvent.click(card);
@@ -166,7 +166,7 @@ describe("dashboard home overview", () => {
     // Miércoles: se hizo «Piernas» ese día, así que se ve hecha (y el lunes también, sin botón de empezar).
     fireEvent.click(pill("miércoles 30, entrenaste"));
     const done = screen.getByRole("button", { name: "Ver la sesión Piernas, hecha" });
-    expect(screen.getByText("Hecha")).toBeVisible();
+    expect(screen.getByText("Sesión hecha")).toBeVisible();
     fireEvent.click(done);
     expect(within(screen.getByRole("dialog")).getByText("Completado el miércoles 30")).toBeVisible();
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
@@ -210,15 +210,14 @@ describe("dashboard home overview", () => {
 
     const photo = container.querySelector("img");
     expect(photo).not.toBeNull();
-    expect(photo).toHaveAttribute("src", BRAND_PHOTOS.gym);
+    expect(photo).toHaveAttribute("src", athletePhoto);
     // Es decorativa: el texto ya dice todo lo que hace falta.
     expect(photo?.closest('[aria-hidden="true"]')).not.toBeNull();
   });
 
   it("prefers the session cover when there is one", () => {
-    mocks.cover = "https://cdn.example.com/cover.jpg";
     const { container } = render(
-      <HomeOverview dayPlans={[{ day: today, type: "gimnasio", exercises: [{ exercise_id: "row", name: "Remo", series: 3, reps: 8, weight: "", rest: "90 s" }] }]} onNavigate={vi.fn()} />,
+      <HomeOverview dayPlans={[{ day: today, type: "gimnasio", cover_url: "https://cdn.example.com/cover.jpg", exercises: [{ exercise_id: "row", name: "Remo", series: 3, reps: 8, weight: "", rest: "90 s" }] }]} onNavigate={vi.fn()} />,
     );
     expect(container.querySelector("img")).toHaveAttribute("src", "https://cdn.example.com/cover.jpg");
   });
@@ -233,7 +232,7 @@ describe("dashboard home overview", () => {
     expect(screen.queryByRole("button", { name: "Entrenar igualmente" })).not.toBeInTheDocument();
     const images = Array.from(container.querySelectorAll("img"));
     expect(images).toHaveLength(1);
-    expect(images[0]).toHaveAttribute("src", BRAND_PHOTOS.gym);
+    expect(images[0]).toHaveAttribute("src", athletePhoto);
     expect(images[0]).toHaveAttribute("aria-hidden", "true");
     expect(onStartWorkout).not.toHaveBeenCalled();
   });
@@ -267,13 +266,6 @@ describe("dashboard home overview", () => {
     expect(onOpenPlan).toHaveBeenCalledOnce();
   });
 
-  it("opens Entrenar from «Ver plan»", () => {
-    const onOpenPlan = vi.fn();
-    render(<HomeOverview dayPlans={[{ day: today, type: "gimnasio", routine_name: "Pull B", exercises: [] }]} onNavigate={vi.fn()} onOpenPlan={onOpenPlan} />);
-    fireEvent.click(screen.getByRole("button", { name: "Ver plan" }));
-    expect(onOpenPlan).toHaveBeenCalledOnce();
-  });
-
   it("marks today as done and opens what was logged before progress", () => {
     const onNavigate = vi.fn();
     const date = new Date();
@@ -290,7 +282,7 @@ describe("dashboard home overview", () => {
 
     const doneCard = screen.getByRole("button", { name: "Ver la sesión Pull B, hecha" });
     expect(doneCard).toHaveTextContent("Siguiente: Upper B.");
-    expect(screen.getByText("Hecha")).toBeVisible();
+    expect(screen.getByText("Sesión hecha")).toBeVisible();
     expect(screen.getByText("Buen trabajo hoy.")).toBeVisible();
     fireEvent.click(doneCard);
     expect(screen.getByText("Completado hoy")).toBeVisible();
@@ -301,7 +293,7 @@ describe("dashboard home overview", () => {
   it("says the session is logged even when the day's completion is not in the plan", () => {
     render(<HomeOverview dayPlans={[{ day: "Lunes", type: "gimnasio", exercises: [] }]} completedToday onNavigate={vi.fn()} />);
     expect(screen.getByText("Sesión completada")).toBeVisible();
-    expect(screen.getByText("Hecha")).toBeVisible();
+    expect(screen.getByText("Sesión hecha")).toBeVisible();
   });
 
   it("sums up the session with its exercises and an approximate length", () => {

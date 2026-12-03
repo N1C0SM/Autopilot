@@ -1,11 +1,9 @@
 import { useRef, useState, type ElementType, type ReactNode } from "react";
 import { buildWorkoutReview, type ReviewExercise } from "@/shared/lib/workoutReview";
 import { compareTag, durationParts, groupedInt, kgText, muscleLine } from "@/shared/lib/workoutSummaryFormat";
-import { Target, TrendingUp, Trophy } from "lucide-react";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
 import { CountUp } from "@/shared/components/ui/count-up";
-import { MuscleMapFigure } from "@/app/components/dashboard/MuscleMapFigure";
 import { WorkoutStoryShare } from "@/app/components/dashboard/WorkoutStoryShare";
 import { motion, useReducedMotion } from "framer-motion";
 import { parsePositiveWeight } from "@/shared/lib/weight";
@@ -64,7 +62,7 @@ export function WorkoutSummary({
   records,
   muscles,
   muscleSetCounts,
-  intensityFor,
+  intensityFor: _intensityFor,
   current,
   previous,
   extraAction,
@@ -84,9 +82,6 @@ export function WorkoutSummary({
     ? {}
     : { initial: { y: 12, opacity: 0 }, animate: { y: 0, opacity: 1 }, transition: { delay, duration: 0.3 } };
 
-  // Tarjetas compactas: en la hoja suben un tono sobre su fondo.
-  const tile = cn("min-w-0 rounded-card p-4", sheet ? "bg-secondary" : "bg-card");
-  const pageTitle = "type-title3";
 
   const stats: { label: string; value: string; unit?: string }[] = [
     { label: "Series", value: groupedInt(completedSets) },
@@ -97,7 +92,7 @@ export function WorkoutSummary({
     stats.push({ label: "Duración", value: d.value, unit: d.unit });
   }
   if (rpe !== null) stats.push({ label: "Esfuerzo", value: String(rpe), unit: "/10" });
-  if (stats.length % 2 === 1 && muscles.length > 0) stats.push({ label: "Músculos", value: String(muscles.length) });
+
 
   const musclesText = muscleLine(muscles, muscleSetCounts);
 
@@ -107,23 +102,23 @@ export function WorkoutSummary({
       label: "Resumen",
       body: (
         <>
-          <header className="text-center">
-            <Desc className="type-subhead text-muted-foreground">Completado · {dateLabel}</Desc>
-            <Title className={cn("mt-1 line-clamp-2", sheet ? "type-large-title" : "type-title1")}>{titleName}</Title>
-            {titleDetail && <p className="mt-0.5 truncate type-headline text-muted-foreground">{titleDetail}</p>}
+          {/* Rediseño 12-2026: como el resumen de la app nativa (a la izquierda, cifra protagonista y filos). */}
+          <header>
+            <Desc className="type-kicker text-muted-foreground">Completado · {dateLabel}</Desc>
+            <Title className="mt-1 line-clamp-2 type-large-title [font-size:52px]">{titleName}</Title>
+            {titleDetail && <p className="mt-0.5 truncate type-subhead text-muted-foreground">{titleDetail}</p>}
           </header>
 
           {/* Una cifra protagonista: el volumen de hoy (o las series, si es peso corporal). */}
-          <motion.div {...(reduced ? {} : { initial: { scale: 0.96, opacity: 0 }, animate: { scale: 1, opacity: 1 }, transition: { duration: 0.3 } })} className="relative mt-6 text-center">
-            <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-40 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,hsl(var(--primary)/0.14),transparent)]" />
-            <p className="relative type-footnote text-muted-foreground">{hasVolume ? "Volumen total" : "Series completadas"}</p>
-            <p className="relative mt-1 whitespace-nowrap type-figure text-[64px] leading-none tabular-nums text-primary">
-              <CountUp value={hasVolume ? totalVolume : completedSets} format={groupedInt} />
-              <span className="ml-1.5 type-title3 text-muted-foreground">{hasVolume ? "kg" : completedSets === 1 ? "serie" : "series"}</span>
+          <motion.div {...(reduced ? {} : { initial: { scale: 0.96, opacity: 0 }, animate: { scale: 1, opacity: 1 }, transition: { duration: 0.3 } })} className="relative mt-7">
+            <span aria-hidden="true" className="pointer-events-none absolute -left-16 -top-24 h-72 w-96 rounded-full bg-[radial-gradient(closest-side,hsl(var(--primary)/0.16),transparent)]" />
+            <p className="relative type-kicker text-muted-foreground">{hasVolume ? "Volumen total" : "Series completadas"}</p>
+            <p className="relative mt-1 whitespace-nowrap font-figure text-[104px] font-extrabold leading-[0.85] tabular-nums">
+              <span className="bg-gradient-to-b from-[hsl(41_78%_74%)] to-[hsl(37_66%_52%)] bg-clip-text text-transparent"><CountUp value={hasVolume ? totalVolume : completedSets} format={groupedInt} /></span>
+              <span className="ml-2 font-figure text-[28px] uppercase text-muted-foreground">{hasVolume ? "kg" : completedSets === 1 ? "serie" : "series"}</span>
             </p>
             {gain > 0 && (
-              <motion.p {...enter(0.2)} className="relative mt-3 inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-3 py-1 type-subhead font-semibold tabular-nums text-primary">
-                <TrendingUp className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              <motion.p {...enter(0.2)} className="relative mt-2 type-subhead font-semibold tabular-nums text-primary">
                 +{groupedInt(gain)} kg más que la última vez
               </motion.p>
             )}
@@ -131,9 +126,8 @@ export function WorkoutSummary({
 
           {/* Récords de la sesión: cada uno con su mejor peso y lo que sube. */}
           {records.length > 0 && (
-            <motion.section {...enter(0.3)} aria-label="Récords personales" className={cn(tile, "mt-6")}>
-              <h3 className="flex items-center gap-2 type-title3">
-                <Trophy className="h-5 w-5 shrink-0 text-primary" strokeWidth={2} aria-hidden="true" />
+            <motion.section {...enter(0.3)} aria-label="Récords personales" className="mt-7">
+              <h3 className="type-caption1 font-semibold uppercase tracking-[0.16em] text-primary">
                 {records.length === 1 ? "Nuevo récord personal" : `${records.length} récords personales`}
               </h3>
               <ul className="mt-2">
@@ -142,10 +136,10 @@ export function WorkoutSummary({
                   const before = bestWeight(previous.find((e) => e.name === exerciseName));
                   const up = now > 0 && before > 0 ? now - before : 0;
                   return (
-                    <li key={exerciseName} className="flex min-h-11 items-center gap-3 py-2 [&:not(:last-child)]:sep-b">
-                      <span className="min-w-0 flex-1 truncate type-body">{exerciseName}</span>
+                    <li key={exerciseName} className="flex min-h-[52px] items-center gap-3 border-t border-border py-2">
+                      <span className="min-w-0 flex-1 truncate type-body font-semibold">{exerciseName}</span>
                       <span className="shrink-0 text-right">
-                        {now > 0 && <span className="block whitespace-nowrap type-headline tabular-nums text-primary">{kgText(now)} kg</span>}
+                        {now > 0 && <span className="block whitespace-nowrap font-figure text-[22px] font-extrabold uppercase tabular-nums text-primary">{kgText(now)} kg</span>}
                         {up > 0 && <span className="block whitespace-nowrap type-footnote tabular-nums text-muted-foreground">+{kgText(up)} kg</span>}
                       </span>
                     </li>
@@ -155,13 +149,13 @@ export function WorkoutSummary({
             </motion.section>
           )}
 
-          <motion.dl {...enter(0.4)} className="mt-6 grid grid-cols-2 gap-3">
-            {stats.map((stat, i) => (
-              <div key={stat.label} className={cn(tile, "text-center", stats.length % 2 === 1 && i === stats.length - 1 && "col-span-2")}>
-                <dt className="type-footnote text-muted-foreground">{stat.label}</dt>
-                <dd className="mt-1.5 whitespace-nowrap type-figure text-[36px] leading-none tabular-nums">
+          <motion.dl {...enter(0.4)} className="mt-7 grid border-y border-border py-3.5" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
+            {stats.map((stat) => (
+              <div key={stat.label} className="min-w-0 border-l border-border pl-3 first:border-l-0 first:pl-0">
+                <dt className="truncate type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">{stat.label}</dt>
+                <dd className="mt-1 whitespace-nowrap type-figure text-[30px] leading-none tabular-nums">
                   {stat.value}
-                  {stat.unit && <span className="ml-0.5 type-headline text-muted-foreground">{stat.unit}</span>}
+                  {stat.unit && <span className="ml-0.5 type-footnote text-muted-foreground">{stat.unit}</span>}
                 </dd>
               </div>
             ))}
@@ -175,16 +169,27 @@ export function WorkoutSummary({
           label: "Músculos",
           body: (
             <>
-              <h3 className={pageTitle}>Músculos trabajados</h3>
-              {musclesText && <p className="mt-0.5 type-footnote text-muted-foreground">{musclesText}</p>}
-              {/* Una imagen vale más que una lista: el cuerpo llena la tarjeta. */}
-              <div className={cn(tile, "mt-4 grid min-h-[16rem] flex-1 grid-cols-2 gap-1 px-3 py-4")}>
-                {(["front", "back"] as const).map((side) => (
-                  <div key={side} className="flex h-full min-h-0 justify-center">
-                    <MuscleMapFigure side={side} muscles={muscles} intensityFor={intensityFor} />
-                  </div>
-                ))}
-              </div>
+              <p className="type-kicker text-muted-foreground">Músculos trabajados</p>
+              <h3 className="mt-1 type-large-title [font-size:34px]">{musclesText || "Sesión"}</h3>
+              {/* Barras de series (sin siluetas): el más trabajado manda la escala. */}
+              <ul className="mt-5">
+                {[...muscles].sort((a, b) => (muscleSetCounts[b] ?? 0) - (muscleSetCounts[a] ?? 0)).map((muscle) => {
+                  const count = muscleSetCounts[muscle] ?? 0;
+                  const top = Math.max(1, ...Object.values(muscleSetCounts));
+                  return (
+                    <li key={muscle} className="border-t border-border py-3">
+                      <div className="flex items-baseline gap-2">
+                        <span className="min-w-0 flex-1 truncate type-body font-semibold">{muscle}</span>
+                        <span className={cn("font-figure text-[20px] font-extrabold tabular-nums", count >= 3 ? "text-primary" : "text-muted-foreground")}>{groupedInt(count)}</span>
+                        <span className="type-footnote text-muted-foreground">{count === 1 ? "serie" : "series"}</span>
+                      </div>
+                      <div aria-hidden="true" className="mt-2 h-1 bg-secondary">
+                        <div className={cn("h-full", count >= 3 ? "bg-primary" : "bg-primary/45")} style={{ width: `${Math.round((count / top) * 100)}%` }} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
             </>
           ),
         }]
@@ -195,18 +200,19 @@ export function WorkoutSummary({
       label: "Comparar",
       body: (
         <>
-          <h3 className={pageTitle}>Frente a la última vez</h3>
+          <p className="type-kicker text-muted-foreground">Frente a la última vez</p>
+          <h3 className="mt-1 type-large-title [font-size:34px]">Comparativa</h3>
           {review.length ? (
-            <ul className={cn(tile, "mt-4 px-0 py-0")}>
+            <ul className="mt-5">
               {review.slice(0, 6).map((item) => {
                 const tag = compareTag(item);
                 return (
-                  <li key={item.name} className="flex min-h-11 items-center gap-3 px-4 py-2.5 [&:not(:last-child)]:sep-b">
-                    <span className="min-w-0 flex-1 truncate type-subhead">{item.name}</span>
+                  <li key={item.name} className="flex min-h-[52px] items-center gap-3 border-t border-border py-2.5">
+                    <span className="min-w-0 flex-1 truncate type-body font-semibold">{item.name}</span>
                     <span
                       className={cn(
-                        "shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 type-footnote font-semibold tabular-nums",
-                        tag.highlight ? "bg-primary/15 text-primary" : "bg-foreground/10 text-muted-foreground",
+                        "shrink-0 whitespace-nowrap type-footnote font-semibold uppercase tracking-[0.06em] tabular-nums",
+                        tag.highlight ? "text-primary" : "text-muted-foreground",
                       )}
                     >
                       {tag.text}
@@ -218,11 +224,11 @@ export function WorkoutSummary({
           ) : (
             <p className="mt-4 type-subhead text-muted-foreground">Esta sesión será tu referencia para la próxima.</p>
           )}
-          <div className={cn(tile, "mt-3 flex items-start gap-3")}>
-            <Target className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+          <div className="mt-7 flex items-stretch gap-3.5">
+            <span aria-hidden="true" className="w-[2px] shrink-0 bg-primary" />
             <div className="min-w-0">
-              <p className="type-headline">Próxima sesión</p>
-              <p className="mt-0.5 type-subhead text-muted-foreground">{nextStep}</p>
+              <p className="type-caption1 font-semibold uppercase tracking-[0.16em] text-primary">Próxima sesión</p>
+              <p className="mt-1 type-body">{nextStep}</p>
             </div>
           </div>
         </>
@@ -270,8 +276,8 @@ export function WorkoutSummary({
             aria-current={i === activePage || undefined}
             onClick={() => { void hapticSelection(); goTo(i); }}
             className={cn(
-              "relative h-[7px] rounded-full transition-[width,background-color] duration-200 before:absolute before:-inset-x-[6px] before:-inset-y-3 before:content-['']",
-              i === activePage ? "w-4 bg-primary" : "w-[7px] bg-foreground/25",
+              "relative h-[2px] transition-[width,background-color] duration-200 before:absolute before:-inset-x-[6px] before:-inset-y-3 before:content-['']",
+              i === activePage ? "w-5 bg-primary" : "w-2 bg-foreground/25",
             )}
           />
         ))}

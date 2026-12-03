@@ -1,4 +1,3 @@
-import { Check } from "lucide-react";
 import { hapticSelection } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
 
@@ -24,11 +23,11 @@ export function ChipGroup({ header, options, isOn, onToggle }: {
               aria-checked={on}
               onClick={() => { void hapticSelection(); onToggle(o); }}
               className={cn(
-                "flex h-10 items-center gap-1.5 rounded-full px-4 type-subhead font-medium transition-colors active:scale-[0.97]",
-                on ? "bg-primary/15 text-primary" : "bg-card text-foreground",
+                // Texto con la raya dorada (rediseño 12-2026), sin cápsulas.
+                "relative flex h-10 items-center gap-1.5 pr-3 type-subhead transition-colors after:absolute after:bottom-1.5 after:left-0 after:right-3 after:h-[2px] active:opacity-60",
+                on ? "font-semibold text-foreground after:bg-primary" : "font-medium text-muted-foreground after:bg-transparent",
               )}
             >
-              {on && <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />}
               {o}
             </button>
           );

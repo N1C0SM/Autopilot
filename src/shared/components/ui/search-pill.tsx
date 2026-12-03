@@ -13,7 +13,7 @@ export function SearchPill({ value, onChange, placeholder, className }: {
   className?: string;
 }) {
   return (
-    <label className={cn("flex h-11 shrink-0 items-center gap-2 rounded-full bg-card bg-none pl-4 pr-1 shadow-none", className)}>
+    <label className={cn("flex h-11 shrink-0 items-center gap-2 rounded-[10px] bg-card bg-none pl-4 pr-1 shadow-none", className)}>
       <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
       <input
         type="search"

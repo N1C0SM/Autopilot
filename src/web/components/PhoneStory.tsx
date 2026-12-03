@@ -29,7 +29,7 @@ export default function PhoneStory() {
   </div>;
 
   if (still) return <section ref={ref} aria-label="Así funciona la app" className="space-y-16 px-5 py-20 sm:px-8">
-    {scenes.map((s, i) => <div key={s.title} className="mx-auto max-w-sm text-center"><p className="type-subhead text-primary">{s.eyebrow}</p><h3 className="mt-2 type-title1">{s.title}</h3><p className="mt-2 type-body text-muted-foreground">{s.text}</p><div className="relative mt-6 h-[44rem]">{phone(i)}</div></div>)}
+    {scenes.map((s, i) => <div key={s.title} className="mx-auto max-w-sm text-center"><p className="type-kicker text-primary">{s.eyebrow}</p><h3 className="mt-2 type-poster text-[40px]">{s.title}</h3><p className="mt-2 type-body text-muted-foreground">{s.text}</p><div className="relative mt-6 h-[44rem]">{phone(i)}</div></div>)}
   </section>;
 
   return <section ref={ref} aria-label="Así funciona la app" data-pinned className="relative" style={{ height: `${SCREENS * 100}vh` }}>
@@ -44,8 +44,8 @@ export default function PhoneStory() {
             const local = t - i;
             const o = i === current ? Math.min(1, local * 5 + (i === 0 ? 1 : 0), (1 - local) * 5 + (i === scenes.length - 1 ? 1 : 0)) : 0;
             return <div key={s.title} className="absolute inset-0" style={{ opacity: o, transform: `translateY(${(1 - o) * 16}px)` }} aria-hidden={i !== current}>
-              <p className="type-subhead text-primary">{s.eyebrow}</p>
-              <h3 className="mt-2 text-[28px] font-bold leading-[1.1] tracking-tight md:text-[48px]">{s.title}</h3>
+              <p className="type-kicker text-primary">{s.eyebrow}</p>
+              <h3 className="mt-2 type-poster text-[34px] tracking-tight md:text-[48px]">{s.title}</h3>
               <p className="mx-auto mt-3 hidden max-w-sm type-body text-muted-foreground md:mx-0 md:block md:text-[19px] md:leading-[26px]">{s.text}</p>
             </div>;
           })}
@@ -61,7 +61,7 @@ export default function PhoneStory() {
         </div>
       </div>
       <div className="absolute bottom-8 left-1/2 flex -translate-x-1/2 gap-2" aria-hidden="true">
-        {scenes.map((s, i) => <span key={s.title} className={`h-1.5 rounded-full transition-all duration-300 ${i === current ? "w-8 bg-primary" : "w-1.5 bg-muted-foreground/30"}`} />)}
+        {scenes.map((s, i) => <span key={s.title} className={`h-[2px] transition-all duration-300 ${i === current ? "w-8 bg-primary" : "w-3 bg-muted-foreground/30"}`} />)}
       </div>
     </div>
   </section>;

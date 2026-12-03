@@ -33,17 +33,17 @@ export default function LandingWeekPlan() {
   return (
     <section aria-labelledby="semana-t" className="border-t border-border/40 px-5 py-16 sm:px-8 sm:py-24">
       <div className="mx-auto max-w-6xl">
-        <h2 id="semana-t" className="max-w-3xl text-[clamp(34px,5vw,54px)] font-bold leading-[1.03] tracking-[-0.04em]">Un plan estructurado, no una lista aleatoria.</h2>
-        <div role="tablist" aria-label="Tipo de rutina" className="mt-8 inline-flex flex-wrap gap-1 rounded-full bg-card p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+        <h2 id="semana-t" className="max-w-3xl type-poster text-[clamp(41px,6.1vw,66px)]">Un plan estructurado, no una lista aleatoria.</h2>
+        <div role="tablist" aria-label="Tipo de rutina" className="mt-8 inline-flex flex-wrap gap-1 rounded-[10px] bg-card p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
           {MODES.map(({ key, label }) => (
             <button key={key} type="button" role="tab" aria-selected={mode === key} aria-controls="semana-panel" onClick={() => setMode(key)}
-              className={cn("h-10 rounded-full px-4 type-subhead font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+              className={cn("h-10 rounded-[8px] px-4 type-subhead font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
                 mode === key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>{label}</button>
           ))}
         </div>
         <div id="semana-panel" role="tabpanel" key={mode} className="mt-10 grid gap-4 md:grid-cols-3 animate-in fade-in duration-300">
           {WEEKS[mode].map((d) => (
-            <article key={d.day} aria-label={`${d.day}: ${d.title}`} className={cn("rounded-[28px] p-5", d.items ? "bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_32px_-12px_rgba(0,0,0,0.5)]" : "bg-primary/8 ring-1 ring-primary/25")}>
+            <article key={d.day} aria-label={`${d.day}: ${d.title}`} className={cn("rounded-[14px] p-5", d.items ? "bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_32px_-12px_rgba(0,0,0,0.5)]" : "bg-primary/8 ring-1 ring-primary/25")}>
               <p className="type-footnote font-semibold uppercase tracking-[0.12em] text-muted-foreground">{d.day}</p>
               <h3 className={cn("mt-1 type-headline", !d.items && "text-primary")}>{d.title}</h3>
               {d.items ? (
@@ -52,7 +52,7 @@ export default function LandingWeekPlan() {
                     <li key={name} className={cn("flex items-center justify-between gap-3 py-3", i > 0 && "sep-t")}>
                       <span className="min-w-0">
                         <span className="block truncate type-subhead font-semibold">{name}</span>
-                        <span className={cn("mt-1 inline-block rounded-full px-2 py-0.5 type-caption1 font-semibold", modality === "Calistenia" ? "bg-primary/10 text-primary" : "bg-secondary text-muted-foreground")}>{modality}</span>
+                        <span className={cn("mt-1 inline-block rounded-[6px] px-2 py-0.5 type-caption1 font-semibold", modality === "Calistenia" ? "bg-primary/10 text-primary" : "bg-secondary text-muted-foreground")}>{modality}</span>
                       </span>
                       <span className="shrink-0 type-subhead tabular-nums text-foreground/60">{sets}</span>
                     </li>

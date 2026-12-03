@@ -1,5 +1,5 @@
 import { useState, type ComponentType, type ReactNode } from "react";
-import { AppIconMark } from "@/shared/components/ui/app-icon-mark";
+import { BrandMark } from "@/shared/components/ui/brand-mark";
 import { cn } from "@/shared/lib/utils";
 
 /**
@@ -10,9 +10,9 @@ import { cn } from "@/shared/lib/utils";
 
 /** Logo de la app: el icono y la palabra AUTOPILOT debajo (igual en iPhone y Mac). */
 export const AuthAppMark = ({ className }: { className?: string }) => (
-  <div className={cn("mx-auto flex flex-col items-center", className)}>
-    <AppIconMark size={64} />
-    <span className="mt-3.5 type-title3 font-bold tracking-[0.06em] text-foreground">AUTOPILOT</span>
+  // Rediseño 12-2026: el monograma dorado, como el acceso de la app nativa.
+  <div className={cn("flex flex-col items-start", className)}>
+    <BrandMark size={44} />
   </div>
 );
 
@@ -20,8 +20,8 @@ type IconComponent = ComponentType<{ className?: string; strokeWidth?: number | 
 
 /** Símbolo en squircle (recuperar, enviado, hecho): mismo tamaño que el icono de la app. */
 export const AuthSymbol = ({ icon: Icon }: { icon: IconComponent }) => (
-  <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-card">
-    <Icon className="h-9 w-9 text-primary" strokeWidth={1.75} />
+  <div className="flex h-12 w-12 items-center justify-start">
+    <Icon className="h-9 w-9 text-primary" strokeWidth={1.5} />
   </div>
 );
 
@@ -56,14 +56,13 @@ export const AuthHero = ({
   kicker?: boolean;
   children?: ReactNode;
 }) => (
-  <div className="relative text-center">
-    {/* Kicker — idéntico a la landing */}
-    {kicker ? <p className="kicker mb-6">AUTOPILOT</p> : null}
+  // Rediseño 12-2026: a la izquierda, como la app nativa (monograma, antetítulo y titular condensado).
+  <div className="relative text-left">
     {mark}
-    {/* Titular — mismo tracking que la landing */}
-    <h1 className="mt-6 type-title1 leading-tight">{title}</h1>
+    {kicker ? <p className="mt-7 type-kicker text-muted-foreground">Autopilot</p> : null}
+    <h1 className={cn("type-large-title [font-size:52px]", kicker ? "mt-1" : "mt-7")}>{title}</h1>
     {description ? (
-      <p className="mx-auto mt-2 max-w-[34ch] type-subhead text-foreground/75">{description}</p>
+      <p className="mt-2 max-w-[34ch] type-subhead text-muted-foreground">{description}</p>
     ) : null}
     {children}
   </div>
@@ -100,13 +99,13 @@ export const AuthFieldRow = ({
   trailing?: ReactNode;
   children: ReactNode;
 }) => (
-  <div className="group/field rounded-full border border-border bg-background/40 pl-5 transition-colors duration-150 focus-within:border-primary">
+  <div className="group/field rounded-[10px] border border-transparent bg-card pl-4 transition-colors duration-150 focus-within:border-primary/50">
     <label htmlFor={htmlFor} className="sr-only">
       {label}
     </label>
     <div className="flex min-h-14 items-center">
       {Icon ? (
-        <Icon aria-hidden="true" strokeWidth={1.75} className="mr-3 h-5 w-5 shrink-0 text-muted-foreground transition-colors group-focus-within/field:text-primary" />
+        <Icon aria-hidden="true" strokeWidth={1.75} className="hidden" />
       ) : null}
       {children}
       {trailing}
@@ -127,7 +126,7 @@ export const AuthFieldNote = ({
   <p
     id={id}
     role={tone === "error" ? "alert" : undefined}
-    className={cn("px-5 pt-2 type-footnote", tone === "error" ? "text-destructive" : "text-muted-foreground")}
+    className={cn("px-1 pt-2 type-footnote", tone === "error" ? "text-destructive" : "text-muted-foreground")}
   >
     {children}
   </p>

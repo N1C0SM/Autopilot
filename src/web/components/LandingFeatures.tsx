@@ -1,5 +1,4 @@
 import { Check, Dumbbell } from "lucide-react";
-import { MuscleMap } from "@/app/components/MuscleMap";
 import { usePlanAvailability } from "@/shared/lib/planCatalog";
 import { PublicRestProgressionScreen } from "@/web/components/PublicAppScreen";
 
@@ -70,7 +69,7 @@ export default function LandingFeatures() {
       <article aria-labelledby="live-training-title" className="border-t border-border/40 px-5 py-16 sm:px-8 sm:py-24">
         <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-20">
           <div className="max-w-xl">
-            <h2 id="live-training-title" className="text-[clamp(34px,5vw,54px)] font-bold leading-[1.03] tracking-[-0.04em]">
+            <h2 id="live-training-title" className="type-poster text-[clamp(41px,6.1vw,66px)]">
               Cada serie, con sus datos.
             </h2>
             <p className="mt-5 max-w-lg type-body text-foreground/70">
@@ -83,7 +82,7 @@ export default function LandingFeatures() {
 
       <article aria-labelledby="hybrid-title" className="border-t border-border/40 bg-card/20 px-5 py-16 sm:px-8 sm:py-24">
         <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[390px_1fr] lg:gap-20">
-          <div role="group" aria-label="Ejemplo de rutina híbrida" className="order-2 overflow-hidden rounded-[28px] bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_20px_40px_-16px_rgba(0,0,0,0.6)] sm:p-6 lg:order-1">
+          <div role="group" aria-label="Ejemplo de rutina híbrida" className="order-2 overflow-hidden rounded-[14px] bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_20px_40px_-16px_rgba(0,0,0,0.6)] sm:p-6 lg:order-1">
             <div className="flex items-center justify-between border-b border-border/60 pb-4">
               <div>
                 <p className="type-footnote text-muted-foreground">Rutina · Torso y pierna</p>
@@ -98,7 +97,7 @@ export default function LandingFeatures() {
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="type-subhead font-semibold">{exercise.name}</span>
-                      <span className={`rounded-full px-2 py-0.5 type-caption1 font-semibold ${exercise.modality === "Calistenia" ? "bg-primary/10 text-primary" : "bg-secondary text-muted-foreground"}`}>
+                      <span className={`rounded-[6px] px-2 py-0.5 type-caption1 font-semibold ${exercise.modality === "Calistenia" ? "bg-primary/10 text-primary" : "bg-secondary text-muted-foreground"}`}>
                         {exercise.modality}
                       </span>
                     </span>
@@ -110,7 +109,7 @@ export default function LandingFeatures() {
             </ol>
           </div>
           <div className="order-1 max-w-xl lg:order-2">
-            <h2 id="hybrid-title" className="text-[clamp(34px,5vw,54px)] font-bold leading-[1.03] tracking-[-0.04em]">
+            <h2 id="hybrid-title" className="type-poster text-[clamp(41px,6.1vw,66px)]">
               Una rutina. Barra, anillas y lastre.
             </h2>
             <p className="mt-5 max-w-lg type-body text-foreground/70">
@@ -123,7 +122,7 @@ export default function LandingFeatures() {
       <article aria-labelledby="biomechanics-title" className="border-t border-border/40 px-5 py-16 sm:px-8 sm:py-24">
         <div className="mx-auto max-w-6xl">
           <div className="max-w-3xl">
-            <h2 id="biomechanics-title" className="text-[clamp(34px,5vw,54px)] font-bold leading-[1.03] tracking-[-0.04em]">
+            <h2 id="biomechanics-title" className="type-poster text-[clamp(41px,6.1vw,66px)]">
               Biomecánica sin dudas
             </h2>
             <p className="mt-5 max-w-2xl type-body text-foreground/70">
@@ -132,13 +131,12 @@ export default function LandingFeatures() {
           </div>
           <div className="mt-10 grid gap-4 sm:grid-cols-2">
             {biomechanicsExamples.map((example) => (
-              <article key={example.id} aria-labelledby={`${example.id}-title`} className="flex items-center gap-4 rounded-[28px] bg-card p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_32px_-12px_rgba(0,0,0,0.5)] sm:gap-5 sm:p-5">
-                <div className="flex h-[132px] w-[92px] shrink-0 items-center justify-center rounded-[22px] bg-background">
-                  <MuscleMap primary={[...example.primary]} synergists={[...example.synergists]} size={68} />
-                </div>
+              <article key={example.id} aria-labelledby={`${example.id}-title`} className="flex items-center gap-4 rounded-[14px] bg-card p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_32px_-12px_rgba(0,0,0,0.5)] sm:gap-5 sm:p-5">
+                {/* Sin silueta muscular (rediseño 12-2026): la raya dorada de la app. */}
+                <span aria-hidden="true" className="w-[2px] self-stretch bg-primary" />
                 <div className="min-w-0">
                   <p className="type-footnote font-semibold uppercase tracking-[0.12em] text-primary">Músculo diana · {example.target}</p>
-                  <h3 id={`${example.id}-title`} className="mt-1.5 type-headline">{example.exercise}</h3>
+                  <h3 id={`${example.id}-title`} className="mt-1.5 type-poster text-[28px]">{example.exercise}</h3>
                   <div className="mt-3 space-y-1.5 type-footnote leading-relaxed text-foreground/65">
                     {example.lines.map((line) => <p key={line}>{line}</p>)}
                   </div>
@@ -151,10 +149,10 @@ export default function LandingFeatures() {
 
       <article aria-labelledby="comparison-title" className="border-y border-border/40 px-5 py-16 sm:px-8 sm:py-24">
         <div className="mx-auto max-w-6xl">
-          <h2 id="comparison-title" className="max-w-3xl text-[clamp(34px,5vw,54px)] font-bold leading-[1.03] tracking-[-0.04em]">
+          <h2 id="comparison-title" className="max-w-3xl type-poster text-[clamp(41px,6.1vw,66px)]">
             No solo registres. Decide la carga.
           </h2>
-          <div role="region" aria-label="Comparativa desplazable entre Hevy y Autopilot" tabIndex={0} className="mt-10 overflow-x-auto overscroll-x-contain rounded-[28px] bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
+          <div role="region" aria-label="Comparativa desplazable entre Hevy y Autopilot" tabIndex={0} className="mt-10 overflow-x-auto overscroll-x-contain rounded-[14px] bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
             <table aria-label="Comparativa entre Hevy y Autopilot" className="min-w-[640px] w-full table-fixed text-left">
               <thead className="bg-secondary/30">
                 <tr>
@@ -171,7 +169,7 @@ export default function LandingFeatures() {
                     <td className="px-2.5 py-4 type-footnote leading-relaxed text-foreground/85 sm:px-5 sm:type-subhead">
                       {row.autopilot}
                       {"plus" in row && row.plus && plusPlan && (
-                        <span className="mt-2 block w-fit rounded-full bg-primary/10 px-2.5 py-1 type-caption1 font-semibold text-primary">{plusPlan.name}</span>
+                        <span className="mt-2 block w-fit rounded-[6px] bg-primary/10 px-2.5 py-1 type-caption1 font-semibold text-primary">{plusPlan.name}</span>
                       )}
                     </td>
                   </tr>

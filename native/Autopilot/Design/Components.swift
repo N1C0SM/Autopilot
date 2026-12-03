@@ -52,16 +52,35 @@ extension RestCard where Action == EmptyView {
 }
 
 /// «Hecha»: la marca tranquila de una sesión ya hecha, en el sitio del botón (check dorado, sin relleno dorado).
-struct DoneChip: View {
+/// Cabecera editorial de pantalla (rediseño 12-2026), la misma voz que «HOLA, NICOLAS» en Hoy: antetítulo
+/// pequeño con un dato real y el título condensado. Sustituye al título grande del sistema en las pestañas.
+struct ScreenHeader: View {
+    let kicker: String
+    let title: String
     var body: some View {
-        HStack(spacing: 6) {
-            Image("lu-check").renderingMode(.template).resizable().frame(width: 16, height: 16)
-                .foregroundStyle(Palette.gold)
-            Text("Hecha").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(kicker.uppercased()).font(.apFootnote.weight(.semibold)).tracking(1.6).foregroundStyle(Palette.muted)
+                .monospacedDigit()
+            Text(title.uppercased()).font(.figure(size: 44, relativeTo: .largeTitle))
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .accessibilityAddTraits(.isHeader)
         }
-        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 4).padding(.bottom, 8)
+    }
+}
+
+struct DoneChip: View {
+    // Rediseño 12-2026: el check cuadrado dorado de la app y «SESIÓN HECHA» como antetítulo, sin cápsula.
+    var body: some View {
+        HStack(spacing: 10) {
+            Image("lu-check").renderingMode(.template).resizable().frame(width: 13, height: 13)
+                .foregroundStyle(Palette.onGold)
+                .frame(width: 24, height: 24)
+                .background(Palette.gold, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            Text("SESIÓN HECHA").font(.figure(size: 22)).foregroundStyle(Palette.foreground)
+        }
         .frame(height: 44)
-        .background(Palette.secondary, in: Capsule())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Hecha")
     }
@@ -80,7 +99,7 @@ struct StarterRoutineCard: View {
             EmptyStateView(symbol: "dumbbell", title: "Prepara tu rutina inicial gratis",
                            message: "Te la preparamos en unos segundos.")
             Button { Task { await prepare() } } label: {
-                if preparing { BrandLoader(color: Palette.background).accessibilityHidden(true) } else { Text("Preparar mi rutina gratis") }
+                if preparing { BrandLoader(color: Palette.onGold).accessibilityHidden(true) } else { Text("Preparar mi rutina gratis") }
             }
             .buttonStyle(.pill)
             .disabled(preparing)
@@ -133,6 +152,7 @@ struct HeaderButtons: View {
                     }
                 }
                 .frame(width: 30, height: 30).clipShape(Circle())
+                .overlay(Circle().strokeBorder(Palette.foreground.opacity(0.14), lineWidth: 1))
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
@@ -157,39 +177,68 @@ extension Notification.Name {
 /// en la web: «Entreno vacío», «Nueva rutina», «Mis rutinas» y «Editar plan». En el iPhone va en la
 /// cabecera (`HeaderButtons`) y en el Mac y el iPad, en la barra de la ventana.
 struct HomeQuickMenu: View {
+    @State private var open = false
+
     var body: some View {
-        Menu {
-            Section {
-                item("Entreno vacío", symbol: "play.fill", .emptyWorkout)
-                item("Nueva rutina", symbol: "plus", .newRoutine)
-            }
-            Section {
-                item("Mis rutinas", symbol: "dumbbell", .myRoutines)
-                item("Editar plan", symbol: "pencil", .editPlan)
-            }
-        } label: {
-            Image("lu-plus").renderingMode(.template).resizable().frame(width: 17, height: 17)
+        // Rediseño 12-2026: una hoja con la voz de la app (no el menú del sistema).
+        Button { Haptics.tap(); open = true } label: {
+            // Icono suelto, del tamaño y grosor de la barra de pestañas, sin círculo.
+            Image("lu-plus").renderingMode(.template).resizable().frame(width: 22, height: 22)
                 .foregroundStyle(Palette.foreground)
-                .frame(width: 30, height: 30)
-                .background(RaisedFill(shape: Circle()))
                 .frame(width: 44, height: 44)
-                .contentShape(Circle())
+                .contentShape(Rectangle())
         }
-        .menuStyle(.button)
         .buttonStyle(.plain)
-        .menuIndicator(.hidden)
         .fixedSize()
         .accessibilityLabel("Entrenar y rutinas")
         .accessibilityHint("Entreno vacío, nueva rutina, mis rutinas y editar plan")
+        .sheet(isPresented: $open) { sheet }
     }
 
-    private func item(_ title: String, symbol: String, _ action: HomeQuickAction) -> some View {
+    private var sheet: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Entrenar").sectionKicker()
+                Text("¿QUÉ HACEMOS?").font(.figure(size: 34, relativeTo: .title)).accessibilityAddTraits(.isHeader)
+            }
+            .padding(.bottom, 16)
+            item("Entreno vacío", detail: "Empieza ya y elige los ejercicios sobre la marcha", .emptyWorkout, gold: true)
+            item("Nueva rutina", detail: "Crea una sesión para tu semana", .newRoutine)
+            item("Mis rutinas", detail: "Las que has guardado", .myRoutines)
+            item("Editar plan", detail: "Ejercicios, series y descansos de cada día", .editPlan)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 20).padding(.top, 28)
+        .presentationDetents([.height(420)])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(Palette.background)
+        .presentationCornerRadius(Radius.hero)
+    }
+
+    private func item(_ title: String, detail: String, _ action: HomeQuickAction, gold: Bool = false) -> some View {
         Button {
             Haptics.tap()
-            NotificationCenter.default.post(name: .homeQuickAction, object: action)
+            open = false
+            // La hoja se cierra antes de abrir la siguiente.
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(350))
+                NotificationCenter.default.post(name: .homeQuickAction, object: action)
+            }
         } label: {
-            Label(title, systemImage: symbol)
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title.uppercased()).font(.figure(size: 24, relativeTo: .title3))
+                        .foregroundStyle(gold ? Palette.gold : Palette.foreground)
+                    Text(detail).font(.apFootnote).foregroundStyle(Palette.muted)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
+            }
+            .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
+            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
     }
 }
 
@@ -224,14 +273,13 @@ struct FloatingTabBar: View {
                 .accessibilityAddTraits(active ? .isSelected : [])
             }
         }
-        .padding(4)
-        .frame(height: 68)
-        .frame(maxWidth: 480)
-        // Cristal oscuro con filo de luz y sombra larga (`.nav-chrome` en la web).
-        .background(LinearGradient(colors: [Palette.chromeTop, Palette.chromeBottom], startPoint: .top, endPoint: .bottom), in: Capsule())
-        .overlay(Capsule().strokeBorder(LinearGradient(colors: [Palette.edge, Palette.edge.opacity(0)], startPoint: .top, endPoint: .center), lineWidth: 1))
-        .shadow(color: .black.opacity(0.6), radius: 20, y: 12)
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 8)
+        .frame(height: 56)
+        .frame(maxWidth: 560)
+        .frame(maxWidth: .infinity)
+        // Barra plana pegada abajo, con un filo fino arriba (rediseño 12-2026): sin cápsula ni sombra.
+        .background(Palette.background.opacity(0.96).ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
         // La barra se lee como un grupo de pestañas (VoiceOver anuncia «pestaña, seleccionada»).
         .accessibilityElement(children: .contain)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
@@ -243,34 +291,29 @@ struct FloatingTabBar: View {
 struct SegmentedPill: View {
     let options: [String]
     @Binding var selection: Int
-    /// Sección activa en dorado (Progreso, como en la web); por defecto, gris.
+    /// Se mantiene por compatibilidad: la selección siempre va con la raya dorada.
     var gold = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var pill
+    @Namespace private var bar
 
+    /// Rediseño 12-2026: una sola forma de elegir en toda la app, la de los días de Hoy y los ejercicios del
+    /// tracker. Texto, la opción elegida en blanco con una raya dorada debajo que se desliza, y un filo.
     var body: some View {
-        let pillHeight: CGFloat = gold ? 36 : 32
         HStack(spacing: 0) {
             ForEach(options.indices, id: \.self) { i in
                 Button {
                     Haptics.selection()
-                    // Solo la cápsula se desliza (abajo); el contenido cambia sin fundidos.
                     selection = i
                 } label: {
-                    Text(options[i]).font(.inter(size: 13, weight: i == selection ? .semibold : .medium))
+                    Text(options[i]).font(.inter(size: 15, weight: i == selection ? .semibold : .medium))
                         .lineLimit(1).minimumScaleFactor(0.7)
-                        .foregroundStyle(i == selection ? (gold ? Palette.background : Palette.foreground) : Palette.muted)
+                        .foregroundStyle(i == selection ? Palette.foreground : Palette.muted)
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: 44)
-                        .background {
-                            // La cápsula activa se desliza a la opción tocada y sube como un botón (relieve
-                            // del dorado o del control, como el segmento activo en la web).
+                        .overlay(alignment: .bottom) {
                             if i == selection {
-                                Group {
-                                    if gold { GoldFill(shape: Capsule()) } else { RaisedFill(shape: Capsule(), fill: Palette.accent) }
-                                }
-                                .frame(height: pillHeight)
-                                .matchedGeometryEffect(id: "pill", in: pill)
+                                Rectangle().fill(Palette.gold).frame(height: 2)
+                                    .matchedGeometryEffect(id: "bar", in: bar)
                             }
                         }
                         .contentShape(Rectangle())
@@ -281,11 +324,9 @@ struct SegmentedPill: View {
             }
         }
         .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: selection)
-        .padding(.horizontal, 4)
-        .background { Capsule().fill(Palette.card).frame(height: pillHeight + 8) }
-        .frame(maxWidth: 448)
+        .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
+        .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
-        // Control de geometría fija: se limita el crecimiento del texto para que no se trunque.
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .accessibilityElement(children: .contain)
     }
@@ -473,7 +514,7 @@ final class ImageCache {
         if let fast = Self.fastURL(url, maxSide: maxSide),
            let (data, response) = try? await session.data(for: fast),
            (response as? HTTPURLResponse)?.statusCode ?? 200 < 400,
-           let image = await Self.decode(data, maxSide: maxSide) {
+           let image = await Self.decode(data, maxSide: maxSide, brand: ExerciseTint.applies(to: url)) {
             Self.toDisk(image, url, maxSide: maxSide)
             return image
         }
@@ -481,7 +522,7 @@ final class ImageCache {
         for attempt in 0..<3 {
             if let (data, response) = try? await session.data(from: url),
                (response as? HTTPURLResponse)?.statusCode ?? 200 < 400,
-               let image = await Self.decode(data, maxSide: maxSide) {
+               let image = await Self.decode(data, maxSide: maxSide, brand: ExerciseTint.applies(to: url)) {
                 Self.toDisk(image, url, maxSide: maxSide)
                 return image
             }
@@ -494,10 +535,11 @@ final class ImageCache {
     /// (por puntos) se borra una vez para no dejar fotos huérfanas ocupando espacio.
     private static let diskDirectory: URL? = {
         guard let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }
-        let dir = base.appendingPathComponent("images-alpha-v3", isDirectory: true)
+        let dir = base.appendingPathComponent("images-alpha-v6", isDirectory: true)
         if !FileManager.default.fileExists(atPath: dir.path) {
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            let old = base.appendingPathComponent("images-alpha-v2", isDirectory: true)
+            // v4 (12-2026): las fotos de ejercicio se guardan ya con el dorado de marca; v3 se borra.
+            let old = base.appendingPathComponent("images-alpha-v5", isDirectory: true)
             Task.detached(priority: .background) { try? FileManager.default.removeItem(at: old) }
         }
         return dir
@@ -545,11 +587,12 @@ final class ImageCache {
     }
 
     /// Reduce fuera del hilo principal: las fotos originales son muy grandes.
-    private static func decode(_ data: Data, maxSide: CGFloat) async -> PlatformImage? {
+    private static func decode(_ data: Data, maxSide: CGFloat, brand: Bool = false) async -> PlatformImage? {
         await Task.detached(priority: .userInitiated) { () -> PlatformImage? in
             guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
             let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: MediaSizing.pixels(maxSide), kCGImageSourceCreateThumbnailWithTransform: true]
-            guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, opts as CFDictionary) else { return nil }
+            guard var cg = CGImageSourceCreateThumbnailAtIndex(source, 0, opts as CFDictionary) else { return nil }
+            if brand, let tinted = ExerciseTint.apply(cg) { cg = tinted }
             #if os(iOS)
             return UIImage(cgImage: cg)
             #else
@@ -823,7 +866,7 @@ struct SearchPill: View {
             }
         }
         .padding(.leading, 16).padding(.trailing, text.isEmpty ? 16 : 4).frame(minHeight: 44)
-        .background(Palette.card, in: Capsule())
+        .background(Palette.card, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
     }
 }
 
@@ -882,3 +925,81 @@ enum MacroEstimate {
         return (kcal, p, max(0, ((kcal - p * 4 - f * 9) / 4).rounded()), f)
     }
 }
+
+
+/// Fotos de ejercicio dentro de la paleta (rediseño 12-2026): el amarillo del músculo pasa al dorado de
+/// marca conservando su sombreado, y los casi negros del fondo se funden con el negro de la app. La figura
+/// no cambia. Solo para `site-assets/exercise-images/`; nunca fotos de personas, comidas ni portadas.
+enum ExerciseTint {
+    static func applies(to url: URL) -> Bool { url.path.contains("/exercise-images/") }
+
+    static func apply(_ image: CGImage) -> CGImage? {
+        let w = image.width, h = image.height
+        guard w > 0, h > 0,
+              let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        guard let data = ctx.data else { return nil }
+        let px = data.bindMemory(to: UInt8.self, capacity: w * h * 4)
+        // Dorado de marca (#D6B45B) y su luminancia, para teñir sin aplanar el volumen.
+        let gold: (Float, Float, Float) = (0.839, 0.706, 0.357)
+        let goldLum: Float = 0.299 * gold.0 + 0.587 * gold.1 + 0.114 * gold.2
+        for i in stride(from: 0, to: w * h * 4, by: 4) {
+            var r = Float(px[i]) / 255, g = Float(px[i + 1]) / 255, b = Float(px[i + 2]) / 255
+            let a = Float(px[i + 3]) / 255
+            // Cuánto es «amarillo pintado»: rojo y verde altos, azul bajo.
+            let m = min(1, max(0, ((r + g) / 2 - b - 0.2 * a) * 4))
+            if m > 0 {
+                let lum = 0.299 * r + 0.587 * g + 0.114 * b
+                let k = min(1.25, lum / goldLum) * 0.85
+                r += (gold.0 * k - r) * m; g += (gold.1 * k - g) * m; b += (gold.2 * k - b) * m
+            }
+            px[i] = UInt8(min(a, r) * 255); px[i + 1] = UInt8(min(a, g) * 255); px[i + 2] = UInt8(min(a, b) * 255)
+        }
+        return ctx.makeImage()
+    }
+}
+
+
+/// «‹» suelto (rediseño 12-2026): sin la burbuja de cristal de iOS 26, como el resto de iconos.
+struct PlainBackButton: ViewModifier {
+    @Environment(\.dismiss) private var dismiss
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content
+            .navigationBarBackButtonHidden(true)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { Haptics.tap(); dismiss() } label: {
+                        Image(systemName: "chevron.left").font(.system(size: 19, weight: .semibold))
+                            .foregroundStyle(Palette.foreground)
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Atrás")
+                }.withoutGlass()
+            }
+        #else
+        content
+        #endif
+    }
+}
+
+extension View {
+    func plainBackButton() -> some View { modifier(PlainBackButton()) }
+}
+
+#if os(iOS)
+import UIKit
+/// Con «‹» propio, el gesto de deslizar desde el borde para volver sigue funcionando (nativo).
+extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
+    override open func viewDidLoad() {
+        super.viewDidLoad()
+        interactivePopGestureRecognizer?.delegate = self
+    }
+    public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        viewControllers.count > 1
+    }
+}
+#endif

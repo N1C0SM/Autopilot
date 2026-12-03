@@ -228,7 +228,7 @@ describe("routine navigation and saved session dates", () => {
     expect(weight).toHaveAttribute("inputmode", "decimal");
     expect(reps).toHaveAttribute("inputmode", "numeric");
     expect(reps).toHaveAttribute("pattern", "[0-9]*");
-    for (const field of [weight, reps]) expect(field.className).toMatch(/\btype-headline\b/);
+    for (const field of [weight, reps]) expect(field.className).toMatch(/\bfont-figure\b/);
   });
   it("pide confirmación antes de terminar con series pendientes", async () => {
     const twoSets: DayPlan = { ...plan("Viernes", "Press banca"), exercises: [{ exercise_id: "press", name: "Press banca", series: 2, reps: 8, weight: "20", rest: "60 s" }] };

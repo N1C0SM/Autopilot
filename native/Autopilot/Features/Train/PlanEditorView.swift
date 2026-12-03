@@ -25,6 +25,7 @@ struct PlanEditorView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    ScreenHeader(kicker: "Tu semana", title: "Editar rutina")
                     dayChips
                     if plan?.type == "actividad" {
                         VStack(alignment: .leading, spacing: 12) {
@@ -34,33 +35,31 @@ struct PlanEditorView: View {
                             Button("Convertir en día de fuerza") { setDay { _ in DayPlan(day: day, type: "gimnasio", routine_name: "", exercises: []) } }
                                 .buttonStyle(.pillSecondary)
                         }
-                        .padding(18).frame(maxWidth: .infinity, alignment: .leading)
-                        .surface()
+                        .padding(.vertical, 16).frame(maxWidth: .infinity, alignment: .leading)
+                        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
                     } else {
                         TextField("Nombre del \(day.lowercased()) (p. ej. Torso A)", text: Binding(
                             get: { plan?.routine_name ?? "" },
                             set: { name in setDay { var p = $0; p.routine_name = name; return p } }))
-                            .font(.apBody).padding(.horizontal, 18).frame(height: 44)
-                            .background(Palette.card, in: Capsule())
+                            .font(.figure(size: 28, relativeTo: .title2)).frame(height: 48)
+                            .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
                             .accessibilityLabel("Nombre de la sesión")
                         if exercises.isEmpty {
                             // Día sin ejercicios: una tarjeta grande que invita a añadirlos (como la web).
                             Button { picking = true } label: {
-                                VStack(spacing: 8) {
-                                    Image("lu-plus").renderingMode(.template).resizable().frame(width: 24, height: 24).foregroundStyle(Palette.gold)
-                                        .frame(width: 48, height: 48).background(Palette.gold.opacity(0.15), in: Circle())
-                                        .padding(.bottom, 4)
-                                    Text("Día de descanso").font(.apHeadline)
-                                    Text("Añade ejercicios para entrenar el \(day.lowercased())").font(.apFootnote).foregroundStyle(Palette.muted)
-                                        .multilineTextAlignment(.center)
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text("Día de descanso").sectionKicker()
+                                    Text("+ AÑADIR EJERCICIOS").font(.figure(size: 28, relativeTo: .title2)).foregroundStyle(Palette.gold)
+                                    Text("Para entrenar el \(day.lowercased())").font(.apSubhead).foregroundStyle(Palette.muted)
                                 }
-                                .padding(.horizontal, 24)
-                                .frame(maxWidth: .infinity, minHeight: 200)
-                                .surface(Radius.hero)
+                                .padding(.vertical, 24)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+                                .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
                             }
                             .buttonStyle(.pressableCard)
                         } else {
-                            VStack(spacing: 12) {
+                            VStack(spacing: 0) {
                                 // Clave por ejercicio, no por posición: al subir o bajar una fila abierta, sigue abierta.
                                 ForEach(PlanEditorValues.keyed(exercises)) { row in
                                     let index = row.index, ex = row.exercise
@@ -73,30 +72,37 @@ struct PlanEditorView: View {
                                                     onRemove: { editExercises { $0.remove(at: index) } })
                                 }
                             }
-                            Button { picking = true } label: { Label("Añadir ejercicios", systemImage: "plus") }
-                                .buttonStyle(.pillSecondary)
+                            Button { picking = true } label: {
+                                Text("+ Añadir ejercicios").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.gold)
+                                    .frame(minHeight: 44)
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
                     if let error { Text(error).font(.apFootnote).foregroundStyle(Palette.destructive) }
                 }
-                .padding(16)
+                .padding(.horizontal, 20).padding(.vertical, 8)
                 .frame(maxWidth: 680)
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
             .screenBackground()
-            .navigationTitle("Editar mi rutina")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cerrar") { if dirty { confirmDiscard = true } else { dismiss() } }
-                }
+                    Button { if dirty { confirmDiscard = true } else { dismiss() } } label: {
+                        Text("Cerrar").font(.apSubhead).foregroundStyle(Palette.muted)
+                    }
+                }.withoutGlass()
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(saving ? "Guardando…" : "Guardar") { Task { await save() } }
-                        .disabled(saving || !dirty).fontWeight(.semibold)
-                }
+                    Button { Task { await save() } } label: {
+                        Text(saving ? "Guardando…" : "Guardar").font(.apSubhead.weight(.semibold))
+                            .foregroundStyle(saving || !dirty ? Palette.muted : Palette.gold)
+                    }
+                    .disabled(saving || !dirty)
+                }.withoutGlass()
             }
             .confirmationDialog("Tienes cambios sin guardar en tu rutina.", isPresented: $confirmDiscard, titleVisibility: .visible) {
                 Button("Descartar cambios", role: .destructive) { dismiss() }
@@ -111,18 +117,20 @@ struct PlanEditorView: View {
     }
 
     private var dayChips: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 0) {
             ForEach(DayNames.all, id: \.self) { d in
                 let p = draft.first { $0.day == d }
                 let has = p != nil && (p?.type == "actividad" || !(p?.exercises ?? []).isEmpty)
                 Button { Haptics.selection(); day = d } label: {
-                    VStack(spacing: 4) {
-                        Text(String(d.prefix(3))).font(.apFootnote.weight(.semibold))
-                        Circle().fill(has ? Palette.gold : Palette.border).frame(width: 6, height: 6)
+                    // Como la semana de Hoy: letra, punto si hay sesión y la raya dorada del elegido.
+                    VStack(spacing: 6) {
+                        Text(d.hasPrefix("Mi") ? "X" : String(d.prefix(1))).font(.apFootnote.weight(.semibold)).tracking(1)
+                        Circle().fill(has ? Palette.gold : .clear).frame(width: 4, height: 4)
+                        Rectangle().fill(day == d ? Palette.gold : .clear).frame(width: 18, height: 2)
                     }
-                    .frame(maxWidth: .infinity, minHeight: 44).padding(.vertical, 4)
+                    .frame(maxWidth: .infinity, minHeight: 52)
                     .foregroundStyle(day == d ? Palette.foreground : Palette.muted)
-                    .background(day == d ? Palette.gold.opacity(0.15) : Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.media, style: .continuous))
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(has ? "\(d): \(Self.daySummary(p))" : "\(d), sin sesión")
@@ -215,7 +223,7 @@ struct PlanExerciseRow: View {
                 HStack(spacing: 12) {
                     ExerciseThumb(url: exercise.image_url, size: 48, name: exercise.name, muscleGroup: exercise.muscle_group, video: exercise.video_url)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(exercise.name).font(.apHeadline).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                        Text(exercise.name).font(.apBody.weight(.semibold)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                         Text(PlanEditorValues.summary(exercise)).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted).lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -224,7 +232,7 @@ struct PlanExerciseRow: View {
                         .rotationEffect(.degrees(open ? 180 : 0))
                         .accessibilityHidden(true)
                 }
-                .padding(.leading, 12).padding(.trailing, 16).padding(.vertical, 12)
+                .padding(.trailing, 4).padding(.vertical, 12)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -232,10 +240,12 @@ struct PlanExerciseRow: View {
             .accessibilityAddTraits(open ? .isSelected : [])
             if open { editor }
         }
-        .clipShape(shape)
-        .surface()
-        // Abierta: el filo dorado tenue de «activo» (tokens.md).
-        .overlay(shape.strokeBorder(Palette.gold.opacity(open ? 0.3 : 0), lineWidth: 1))
+        // Rediseño 12-2026: filas con filo, sin tarjeta; abierta, la raya dorada a la izquierda.
+        .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
+        .overlay(alignment: .leading) {
+            if open { Rectangle().fill(Palette.gold).frame(width: 2).padding(.vertical, 12).offset(x: -10) }
+        }
+        .contentShape(shape)
     }
 
     private var editor: some View {
@@ -262,12 +272,12 @@ struct PlanExerciseRow: View {
             .padding(.top, 8)
             .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 0.5) }
         }
-        .padding(.horizontal, 12).padding(.bottom, 12).padding(.top, 4)
+        .padding(.bottom, 16).padding(.top, 4)
     }
 
     /// Etiqueta pequeña sobre cada control (Footnote gris, nunca en mayúsculas).
     private func fieldLabel(_ text: String) -> some View {
-        Text(text).font(.apFootnote).foregroundStyle(Palette.muted).padding(.leading, 4).accessibilityHidden(true)
+        Text(text).sectionKicker().accessibilityHidden(true)
     }
 
     /// Peso con coma decimal en pantalla y punto al guardarlo («62,5» ↔ «62.5»).
@@ -284,15 +294,15 @@ struct PlanExerciseRow: View {
                         e.weight = PlanEditorValues.typedWeight(v)
                         onChange(e)
                     }))
-                    .font(.apHeadline.monospacedDigit()).textFieldStyle(.plain)
+                    .font(.figure(size: 22)).monospacedDigit().textFieldStyle(.plain)
                     #if os(iOS)
                     .keyboardType(.decimalPad)
                     #endif
                     .accessibilityLabel("Peso en kilos")
                 Text("kg").font(.apSubhead).foregroundStyle(Palette.muted).accessibilityHidden(true)
             }
-            .padding(.horizontal, 16).frame(height: 44)
-            .background(Palette.secondary, in: Capsule())
+            .padding(.horizontal, 14).frame(height: 44)
+            .background(Palette.fieldSurface, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
         }
         .frame(maxWidth: .infinity)
     }
@@ -382,13 +392,14 @@ struct PlanExerciseRow: View {
     /// Opción del descanso en píldora (44 pt): dorado tenue la elegida.
     private func restChip(_ title: String, on: Bool, spoken: String, action: @escaping () -> Void) -> some View {
         Button { Haptics.selection(); action() } label: {
-            Text(title).font(.apFootnote.weight(.semibold).monospacedDigit())
+            Text(title).font(.apSubhead.weight(on ? .semibold : .medium).monospacedDigit())
                 .lineLimit(1).minimumScaleFactor(0.8)
-                .foregroundStyle(on ? Palette.gold : Palette.foreground)
-                .padding(.horizontal, 4)
+                .foregroundStyle(on ? Palette.foreground : Palette.muted)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(on ? Palette.gold.opacity(0.15) : Palette.secondary, in: Capsule())
-                .contentShape(Capsule())
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(on ? Palette.gold : .clear).frame(height: 2).padding(.horizontal, 10).padding(.bottom, 6)
+                }
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(spoken)
@@ -665,7 +676,7 @@ struct PlanStepper: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let label {
-                Text(label).font(.apFootnote).foregroundStyle(Palette.muted).padding(.leading, 4)
+                Text(label).sectionKicker()
                     .accessibilityHidden(true)
             }
             HStack(spacing: 0) {
@@ -681,7 +692,7 @@ struct PlanStepper: View {
                 stepButton("plus", "Aumentar \(name.lowercased())", disabled: value >= range.upperBound) { commit(value + step) }
             }
             .frame(height: 44)
-            .background(Palette.secondary, in: Capsule())
+            .background(Palette.fieldSurface, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
         }
         .frame(maxWidth: .infinity)
         .onChange(of: focused) { _, isFocused in
@@ -831,9 +842,7 @@ struct ExercisePickerView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Toca todos los que quieras y añádelos de una vez.")
-                        .font(.apSubhead).foregroundStyle(Palette.muted)
-                        .fixedSize(horizontal: false, vertical: true)
+                    ScreenHeader(kicker: "Toca todos los que quieras", title: "Añadir ejercicios")
                     SearchPill(prompt: "Buscar por nombre o músculo", text: $query)
                     chips
                     if offline {
@@ -849,12 +858,13 @@ struct ExercisePickerView: View {
             .scrollDismissesKeyboard(.interactively)
             .screenBackground()
             .safeAreaInset(edge: .bottom) { footer }
-            .navigationTitle("Añadir ejercicios")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { dismiss() } label: { Text("Cancelar").font(.apSubhead).foregroundStyle(Palette.muted) }
+                }.withoutGlass()
             }
         }
         #if os(macOS)
@@ -885,9 +895,9 @@ struct ExercisePickerView: View {
     /// Modalidad | grupo, en una fila que se desliza (como la web).
     private var chips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: 0) {
                 ForEach(Self.types, id: \.self) { t in chip(t, active: type == t) { type = t } }
-                Rectangle().fill(Palette.separator).frame(width: 1, height: 24).padding(.horizontal, 2)
+                Rectangle().fill(Palette.separator).frame(width: 1, height: 18).padding(.trailing, 16)
                     .accessibilityHidden(true)
                 ForEach(Self.groups, id: \.self) { g in chip(g, active: group == g) { group = g } }
             }
@@ -921,8 +931,7 @@ struct ExercisePickerView: View {
                     pickerRow(row, separator: index < rows.count - 1)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            .surface()
+            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
         }
     }
 
@@ -934,17 +943,19 @@ struct ExercisePickerView: View {
             .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
         return Button { toggle(row) } label: {
             HStack(spacing: 12) {
-                ExerciseThumb(url: row.image_url, size: 48, name: row.name, muscleGroup: row.muscle_group,
+                ExerciseThumb(url: row.image_url, size: 52, name: row.name, muscleGroup: row.muscle_group,
                               pattern: row.movement_pattern, stimulus: row.stimulus_type, load: row.load_level, video: row.video_url)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(row.name).font(.apHeadline).lineLimit(1)
+                    Text(row.name).font(.apBody.weight(.semibold)).lineLimit(1)
                     if !info.isEmpty { Text(info).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 selectionMark(order)
             }
-            .padding(.horizontal, 12).padding(.vertical, 10)
-            .background(order != nil ? Palette.gold.opacity(0.10) : Color.clear)
+            .padding(.vertical, 10)
+            .overlay(alignment: .leading) {
+                if order != nil { Rectangle().fill(Palette.gold).frame(width: 2).padding(.vertical, 8).offset(x: -16) }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -952,7 +963,7 @@ struct ExercisePickerView: View {
         .opacity(inSession ? 0.5 : 1)
         .overlay(alignment: .bottom) {
             // El separador nace donde empieza el texto (12 + 48 + 12).
-            if separator { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 72) }
+            if separator { Rectangle().fill(Palette.separator).frame(height: 1) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(info.isEmpty ? row.name : "\(row.name), \(info)")
@@ -964,13 +975,13 @@ struct ExercisePickerView: View {
     private func selectionMark(_ order: Int?) -> some View {
         ZStack {
             if let order {
-                Circle().fill(Palette.gold)
-                Text("\(order + 1)").font(.apFootnote.weight(.bold).monospacedDigit()).foregroundStyle(Palette.background)
+                RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Palette.gold)
+                Text("\(order + 1)").font(.figure(size: 16)).monospacedDigit().foregroundStyle(Palette.onGold)
             } else {
-                Circle().strokeBorder(Palette.muted.opacity(0.4), lineWidth: 1.5)
+                RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Palette.muted.opacity(0.4), lineWidth: 1.5)
             }
         }
-        .frame(width: 28, height: 28)
+        .frame(width: 26, height: 26)
         .accessibilityHidden(true)
     }
 
@@ -1060,10 +1071,13 @@ struct ExercisePickerView: View {
 
     private func chip(_ label: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button { Haptics.selection(); action() } label: {
-            Text(label).font(.apFootnote.weight(.semibold))
-                .padding(.horizontal, 16).frame(height: 40)
-                .foregroundStyle(active ? Palette.gold : Palette.foreground)
-                .background(active ? Palette.gold.opacity(0.15) : Palette.secondary, in: Capsule())
+            // Texto con la raya dorada (como los filtros de la biblioteca), sin cápsulas.
+            Text(label).font(.apSubhead.weight(active ? .semibold : .medium))
+                .foregroundStyle(active ? Palette.foreground : Palette.muted)
+                .padding(.trailing, 16).frame(height: 40)
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(active ? Palette.gold : .clear).frame(height: 2).padding(.trailing, 16).padding(.bottom, 6)
+                }
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(active ? .isSelected : [])

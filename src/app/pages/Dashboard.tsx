@@ -1065,9 +1065,10 @@ const Dashboard = () => {
           className="mx-auto w-full min-w-0 max-w-[680px] space-y-4"
         >
           {/* Control segmentado del rediseño: 44 px, fondo de tarjeta y la sección activa en dorado (igual que `SegmentedPill(gold:)` en nativo). */}
-          <TabsList aria-label="Tu progreso" className="mx-auto mb-4 flex h-11 w-full max-w-md border-0 bg-card lg:max-w-lg">
+          {/* Rediseño 12-2026: pestañas de texto con la raya dorada, como Progreso en la app nativa. */}
+          <TabsList aria-label="Tu progreso" className="mb-4 flex h-11 w-full">
             {([["evolution", "Fuerza"], ["photos", "Físico"], ["records", "Récords"], ["scan", "Scan"]] as const).map(([value, label]) => (
-              <TabsTrigger key={value} value={value} className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">{label}</TabsTrigger>
+              <TabsTrigger key={value} value={value}>{label}</TabsTrigger>
             ))}
           </TabsList>
           {/* Deslizar a los lados cambia de sección, como las páginas nativas. */}

@@ -31,10 +31,11 @@ export function IconTile({
       className={cn(
         "flex shrink-0 items-center justify-center",
         s.box,
-        tone === "primary" && "bg-primary/15 text-primary",
-        tone === "success" && "bg-success/15 text-success",
-        tone === "destructive" && "bg-destructive/15 text-destructive",
-        tone === "muted" && "bg-foreground/10 text-muted-foreground",
+        // Rediseño 12-2026: el icono suelto, sin losa de color (como la app nativa).
+        tone === "primary" && "text-primary",
+        tone === "success" && "text-success",
+        tone === "destructive" && "text-destructive",
+        tone === "muted" && "text-muted-foreground",
         className,
       )}
     >

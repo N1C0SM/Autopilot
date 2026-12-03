@@ -80,12 +80,11 @@ const QuietNotice = ({ icon: Icon, title, role, action, children }: {
   action?: ReactNode;
   children: ReactNode;
 }) => (
-  <div role={role} className="flex items-start gap-3.5 rounded-card bg-card p-4">
-    <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-secondary">
-      <Icon className="h-[18px] w-[18px] text-muted-foreground" strokeWidth={1.75} />
-    </span>
+  <div role={role} className="flex items-stretch gap-3.5 border-y border-border py-4">
+    <span aria-hidden="true" className="w-[2px] shrink-0 bg-primary" />
+    <span className="sr-only"><Icon /></span>
     <div className="min-w-0 flex-1">
-      <p className="type-headline">{title}</p>
+      <p className="type-figure text-[22px] uppercase">{title}</p>
       <p className="mt-0.5 type-footnote text-muted-foreground">{children}</p>
       {action}
     </div>
@@ -189,7 +188,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
           <EmptyState
             photo={emptyMealPhoto ?? undefined}
             card
-            className="rounded-[28px] border-0"
+            className="rounded-[12px] border-0"
             icon={Clock}
             title="Tu plan de comidas, en camino"
             description="En cuanto tengamos tus macros, verás aquí tus calorías y tus comidas del día."
@@ -220,7 +219,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
           {estimate && <NutritionEstimateNote onEdit={onOpenProfile} />}
         </div>
       ) : hasMeals && (
-        <section aria-label="Resumen de hoy" className="flex flex-wrap items-center gap-5 rounded-[28px] bg-card p-5">
+        <section aria-label="Resumen de hoy" className="flex flex-wrap items-center gap-5 border-y border-border py-5">
           <ProgressRing value={ratio * 100} size={136} stroke={12} label={`${doneCount} de ${meals.length} comidas hechas hoy`}>
             <span className="flex flex-col items-center">
               <span className="type-figure text-[40px] font-bold leading-none tabular-nums text-foreground">{doneCount}</span>
@@ -263,7 +262,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
           <EmptyState
             photo={emptyMealPhoto ?? undefined}
             card
-            className="rounded-[28px] border-0"
+            className="rounded-[12px] border-0"
             title={MEALS_COPY.preparingTitle}
             description={MEALS_COPY.preparingDetail}
             action={<Spinner size="lg" label={MEALS_COPY.preparingTitle} />}
@@ -272,7 +271,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
           <EmptyState
             photo={emptyMealPhoto ?? undefined}
             card
-            className="rounded-[28px] border-0"
+            className="rounded-[12px] border-0"
             title={MEALS_COPY.readyTitle}
             description={MEALS_COPY.readyDetail}
             action={<Button variant="secondary" size="lg" onClick={() => { void hapticTap(); void generate(); }}>{MEALS_COPY.readyAction}</Button>}
@@ -282,7 +281,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
         // «Comidas de hoy»: título en Title 3, «···» con lo secundario y las filas en un grupo sin borde.
         <section aria-labelledby="meals-today-title" className="space-y-3">
           <div className="flex min-h-11 items-center justify-between gap-3">
-            <h2 id="meals-today-title" className="type-title3">Comidas de hoy</h2>
+            <h2 id="meals-today-title" className="type-kicker text-muted-foreground">Comidas de hoy</h2>
             {generating ? (
               <span role="status" className="flex items-center gap-2 type-footnote text-muted-foreground">
                 <Spinner size="sm" label="Regenerando…" />
@@ -313,7 +312,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
               </DropdownMenu>
             )}
           </div>
-          <ul className="overflow-hidden rounded-card bg-card">
+          <ul className="border-t border-border">
             {meals.map((meal, i) => {
               const isDone = done.has(meal.name);
               const own = perMeal[i];
@@ -325,19 +324,20 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
                     type="button"
                     onClick={() => toggle(meal.name)}
                     aria-pressed={isDone}
-                    className="flex min-h-[72px] w-full items-center gap-3 pl-4 text-left transition-colors duration-150 active:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+                    className="flex min-h-[72px] w-full items-center gap-3 border-b border-border text-left transition-opacity duration-150 active:opacity-70 focus-visible:bg-accent focus-visible:outline-none"
                   >
                     {/* El separador nace donde empieza el texto, como en ListRow. */}
-                    <span className="flex min-w-0 flex-1 items-center gap-3 self-stretch py-3 pr-4 group-[:not(:last-child)]/row:sep-b">
+                    <span className="flex min-w-0 flex-1 items-center gap-3 self-stretch py-3.5">
                       <span className={cn("min-w-0 flex-1 transition-colors duration-150", isDone && "text-muted-foreground")}>
-                        <span className="block break-words type-headline">{meal.name}</span>
+                        {/* Rediseño 12-2026: el momento como antetítulo, el plato y la cifra condensada. */}
+                        <span className="block break-words type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">{meal.name}</span>
                         {meal.description && (
-                          <span className="mt-0.5 line-clamp-2 block type-footnote text-muted-foreground">{meal.description}</span>
+                          <span className="mt-1 line-clamp-2 block type-subhead text-foreground">{meal.description}</span>
                         )}
                         {own && (
                           <span className="mt-1 block type-footnote tabular-nums text-muted-foreground">
                             <span aria-hidden="true">
-                              <span className={cn("font-semibold", isDone ? "text-muted-foreground" : "text-foreground")}>{fmt(own.kcal)} kcal</span>
+                              <span className={cn("font-figure text-[18px] font-extrabold uppercase", isDone ? "text-muted-foreground" : "text-foreground")}>{fmt(own.kcal)} kcal</span>
                               {" · "}{mealMacroDetail(own)}
                             </span>
                             <span className="sr-only">{mealMacroLabel(own)}</span>
@@ -347,7 +347,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
                       <span
                         aria-hidden="true"
                         className={cn(
-                          "flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full transition-[background-color,transform] duration-150 ease-out group-active/row:scale-90",
+                          "flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-[7px] transition-[background-color,transform] duration-150 ease-out group-active/row:scale-90",
                           isDone ? "bg-primary" : "border-[1.5px] border-muted-foreground/50",
                         )}
                       >

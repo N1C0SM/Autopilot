@@ -86,7 +86,7 @@ function useSheetDrag(onDismiss: () => void) {
 }
 
 const closeButtonClass =
-  "absolute right-3 top-3 z-20 inline-flex h-[30px] w-[30px] items-center justify-center rounded-full bg-secondary text-muted-foreground transition-opacity before:absolute before:-inset-[7px] before:content-[''] active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none";
+  "absolute right-3 top-3 z-20 inline-flex h-[30px] w-[30px] items-center justify-center rounded-full text-muted-foreground transition-opacity before:absolute before:-inset-[7px] before:content-[''] active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none";
 
 interface DialogContentProps extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
   /** En móvil, permite cerrar la hoja arrastrando el tirador. Por defecto, sí. */
@@ -109,8 +109,8 @@ const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.C
           className={cn(
             // `auto-rows-max`: con contenido más alto que la pantalla, la rejilla encogía las filas
             // con `overflow-hidden` (fotos y vídeos) y el formulario se pintaba encima de la imagen.
-            "fixed inset-x-0 bottom-0 z-50 grid auto-rows-max max-h-[calc(100dvh-var(--safe-top)-10px)] w-full gap-4 overflow-y-auto overscroll-contain rounded-t-[28px] bg-card px-4 pb-[max(1rem,var(--safe-bottom))] pt-3 shadow-[0_-8px_40px_rgba(0,0,0,0.45)] outline-none data-[state=open]:animate-sheet-up data-[state=closed]:animate-sheet-down",
-            "sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[calc(100dvh-2rem)] sm:max-w-lg sm:rounded-card sm:p-6 sm:shadow-2xl sm:duration-200 sm:data-[state=open]:animate-in sm:data-[state=closed]:animate-out sm:data-[state=closed]:fade-out-0 sm:data-[state=open]:fade-in-0 sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95",
+            "fixed inset-x-0 bottom-0 z-50 grid auto-rows-max max-h-[calc(100dvh-var(--safe-top)-10px)] w-full gap-4 overflow-y-auto overscroll-contain rounded-t-sheet border-t border-border bg-background px-5 pb-[max(1rem,var(--safe-bottom))] pt-3 shadow-[0_-8px_40px_rgba(0,0,0,0.45)] outline-none data-[state=open]:animate-sheet-up data-[state=closed]:animate-sheet-down",
+            "sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[calc(100dvh-2rem)] sm:max-w-lg sm:rounded-sheet sm:border sm:p-6 sm:shadow-2xl sm:duration-200 sm:data-[state=open]:animate-in sm:data-[state=closed]:animate-out sm:data-[state=closed]:fade-out-0 sm:data-[state=open]:fade-in-0 sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95",
             className,
           )}
           style={{ ...drag.style, ...style }}
@@ -119,7 +119,7 @@ const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.C
           {dismissible ? (
             <div
               aria-hidden="true"
-              className="sticky -top-3 z-10 -mx-4 -mb-2 -mt-3 flex h-7 cursor-grab touch-none items-start justify-center bg-card pt-2 active:cursor-grabbing sm:hidden"
+              className="sticky -top-3 z-10 -mx-5 -mb-2 -mt-3 flex h-7 cursor-grab touch-none items-start justify-center bg-background pt-2 active:cursor-grabbing sm:hidden"
               {...drag.handleProps}
             >
               <span className="h-[5px] w-9 rounded-full bg-muted-foreground/40" />
@@ -127,7 +127,7 @@ const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.C
           ) : null}
           {children}
           <DialogPrimitive.Close ref={closeRef} className={closeButtonClass}>
-            <X className="h-3.5 w-3.5" strokeWidth={2.5} />
+            <X className="h-5 w-5" strokeWidth={2} />
             <span className="sr-only">Cerrar</span>
           </DialogPrimitive.Close>
         </DialogPrimitive.Content>

@@ -163,14 +163,14 @@ export function MacrosWeightCard({ userId, onSaved }: {
   };
 
   return (
-    <form aria-labelledby="macros-weight-title" className="space-y-4 rounded-[28px] bg-card p-5" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+    <form aria-labelledby="macros-weight-title" className="space-y-4 rounded-sheet bg-card p-5" onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <div>
         <h2 id="macros-weight-title" className="type-title2">{MACROS_WEIGHT_COPY.title}</h2>
         <p className="mt-1 type-subhead text-muted-foreground">{MACROS_WEIGHT_COPY.description}</p>
       </div>
       <Input type="text" inputMode="decimal" enterKeyHint="done" autoComplete="off" aria-label="Tu peso en kg" placeholder="Tu peso en kg"
         value={weight} onChange={(e) => setWeight(e.target.value.replace(/[^\d.,]/g, ""))} />
-      <Button type="submit" size="lg" className="w-full rounded-full" disabled={!valid || saving}>
+      <Button type="submit" size="lg" className="w-full" disabled={!valid || saving}>
         {saving ? <Spinner size="sm" className="text-primary-foreground" label="Calculando" /> : "Calcular mis macros"}
       </Button>
       {failed && <p role="alert" className="type-footnote text-destructive">No se pudo guardar tu peso. Vuelve a intentarlo.</p>}

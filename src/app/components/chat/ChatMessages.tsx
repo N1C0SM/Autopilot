@@ -58,7 +58,7 @@ const ChatMessages = ({ messages, onViewMedia, emptyMessage = "Escribe aquí tus
         return (
           <div key={msg.id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
             <div
-              className={`min-w-0 max-w-[78%] break-words rounded-[20px] px-3.5 py-2 type-body ${
+              className={`min-w-0 max-w-[78%] break-words rounded-card px-3.5 py-2 type-body ${
                 isMine
                   ? "bg-primary/15 text-foreground rounded-br-[6px]"
                   : "bg-secondary text-foreground rounded-bl-[6px]"

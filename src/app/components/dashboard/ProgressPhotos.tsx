@@ -677,7 +677,7 @@ const ProgressPhotos = ({ userId, onGoScan }: Props) => {
         const latest = photos[0];
         const latestUrl = signed.get(latest.photo_url);
         return (
-          <section className="flex gap-4 rounded-[22px] bg-card p-4">
+          <section className="flex gap-4 rounded-card bg-card p-4">
             <button
               type="button"
               onClick={() => {
@@ -685,7 +685,7 @@ const ProgressPhotos = ({ userId, onGoScan }: Props) => {
                 setViewingPhoto(0);
               }}
               aria-label={`Ver tu último scan, del ${formatDate(latest.taken_at)}`}
-              className="relative aspect-[3/4] w-28 shrink-0 overflow-hidden rounded-[16px] bg-secondary transition-opacity duration-150 active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="relative aspect-[3/4] w-28 shrink-0 overflow-hidden rounded-media bg-secondary transition-opacity duration-150 active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {latestUrl && !broken.has(latest.photo_url)
                 ? <img src={latestUrl} alt="" decoding="async" onError={() => onImageError(latest)} className="h-full w-full object-cover" />

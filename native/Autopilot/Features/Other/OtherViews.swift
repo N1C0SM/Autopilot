@@ -14,6 +14,31 @@ struct NutritionView: View {
     @State private var macros: Macros?
     @State private var meals: [Meal] = []
     @State private var loaded = false
+
+    /// Lo último que se pintó (en memoria, por usuario). La pestaña se vuelve a crear al entrar: con esto el
+    /// primer fotograma ya sale relleno, sin el «0 kcal» que luego se rellenaba con animación (parecía un reinicio).
+    private struct Memory: Codable { let user: String; let macros: Macros?; let meals: [Meal]; let done: Set<String>; let hasAccess: Bool? }
+    @MainActor private static var memory: Memory?
+
+    init() {
+        // En memoria o, en frío, la última copia del disco: la pestaña nunca abre con esqueleto.
+        let mem = MainActor.assumeIsolated({ Self.memory })
+        if let m = mem ?? Snapshots.load(Memory.self, "nutrition-memory") {
+            if mem == nil { MainActor.assumeIsolated { Self.memory = m } }
+            _macros = State(initialValue: m.macros)
+            _meals = State(initialValue: m.meals)
+            _done = State(initialValue: mem == nil ? [] : m.done)
+            _hasAccess = State(initialValue: m.hasAccess)
+            _loaded = State(initialValue: true)
+        }
+    }
+
+    private func remember() {
+        guard let user = session.userIdString else { return }
+        let m = Memory(user: user, macros: macros, meals: meals, done: done, hasAccess: hasAccess)
+        Self.memory = m
+        Snapshots.save(m, "nutrition-memory")
+    }
     /// La red ha fallado en todos los intentos: se ofrece reintentar en vez de un vacío falso.
     @State private var failed = false
     /// En Mac el padding horizontal lo pone `RootView` (el `<main>` de la web): aquí 0.
@@ -73,6 +98,9 @@ struct NutritionView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 32) {
+                #if os(iOS)
+                ScreenHeader(kicker: "Tu plan de hoy", title: "Nutrición").padding(.bottom, -16)
+                #endif
                 if failed {
                     retryCard
                 } else if loaded {
@@ -112,6 +140,12 @@ struct NutritionView: View {
     /// Lo que Plus añade a Nutrición, en una sola fila (`NUTRITION_PLUS_ROW` de la web): solo funciones reales.
     static let plusRowTitle = "Comidas de cada día"
     static let plusRowDetail = "Ajustadas a tus macros y a lo que te gusta."
+    /// Vista previa de Plus en Gratis: platos de ejemplo (se marcan como «Ejemplo», nunca como suyos).
+    static let plusPreview: [(String, String, String)] = [
+        ("Desayuno", "Avena con yogur griego, arándanos y almendras", "580"),
+        ("Comida", "Pollo a la plancha con arroz integral y verduras", "720"),
+        ("Cena", "Salmón al horno con patata y ensalada", "640"),
+    ]
     /// Aviso de los objetivos estimados, bajo el anillo (`NUTRITION_ESTIMATE_NOTE` de la web).
     static let estimateNote = "Estimación según tus datos y objetivo. No sustituye una valoración nutricional individual."
     /// Error de red (`NUTRITION_LOAD_ERROR` de la web).
@@ -137,22 +171,41 @@ struct NutritionView: View {
     /// título, una línea y la insignia Plus), como `NutritionPlusSection` en la web. En la app no
     /// enlaza a pagos externos (normas de la App Store).
     private var plusRow: some View {
-        HStack(spacing: 14) {
-            Image(systemName: "fork.knife").font(.system(size: 15, weight: .medium)).foregroundStyle(Palette.muted)
-                .frame(width: 32, height: 32)
-                .background(Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(Self.plusRowTitle).font(.apHeadline)
-                Text(Self.plusRowDetail).font(.apFootnote).foregroundStyle(Palette.muted)
+        // Rediseño 12-2026: lo que da Plus, enseñado con su propio diseño. «INCLUIDO EN PLUS», el titular y
+        // tres filas de ejemplo (marcadas como tal) que se funden hacia abajo. Sin enlace a pagos externos.
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Incluido en Plus").font(.apFootnote.weight(.bold)).tracking(1.6).textCase(.uppercase)
+                    .foregroundStyle(Palette.gold)
+                Text(Self.plusRowTitle.uppercased()).font(.figure(size: 30, relativeTo: .title))
+                Text(Self.plusRowDetail).font(.apSubhead).foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            PlusBadge()
+            Text("Ejemplo de un día").sectionKicker().padding(.top, 4).accessibilityHidden(true)
+            VStack(spacing: 0) {
+                ForEach(Self.plusPreview, id: \.0) { moment, dish, kcal in
+                    HStack(alignment: .top, spacing: 14) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(moment.uppercased()).font(.apFootnote.weight(.bold)).tracking(1.6).foregroundStyle(Palette.muted)
+                            Text(dish).font(.apSubhead).foregroundStyle(Palette.foreground.opacity(0.9)).lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        VStack(alignment: .trailing, spacing: 0) {
+                            Text(kcal).font(.figure(size: 26)).monospacedDigit()
+                            Text("kcal").font(.apFootnote).foregroundStyle(Palette.muted)
+                        }
+                    }
+                    .padding(.vertical, 12)
+                    .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+                }
+            }
+            .mask(LinearGradient(colors: [.black, .black.opacity(0.6), .clear], startPoint: .top, endPoint: .bottom))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
         }
-        .padding(.horizontal, 16).padding(.vertical, 12)
-        .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-        .surface()
+        .padding(.top, 18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(Self.plusRowTitle), incluido en Plus. \(Self.plusRowDetail)")
     }
@@ -229,12 +282,8 @@ struct NutritionView: View {
     /// Comidas sin macros personalizados: aviso tranquilo con «Añadir peso» (como `QuietNotice` en la web).
     private var macroNotice: some View {
         HStack(alignment: .top, spacing: 14) {
-            Image(systemName: "person").font(.system(size: 15, weight: .medium)).foregroundStyle(Palette.muted)
-                .frame(width: 32, height: 32)
-                .background(Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
-                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(Self.weightTitle).font(.apHeadline)
+                Text(Self.weightTitle.uppercased()).font(.figure(size: 24, relativeTo: .title2))
                 Text(Self.weightDetail).font(.apFootnote).foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Añadir peso") { openSettings() }
@@ -244,9 +293,9 @@ struct NutritionView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(16)
+        .padding(.vertical, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .surface()
+        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
     }
 
     /// «Comidas de hoy»: título en Title 3, «···» con «Regenerar comidas» y «Actualizar mis datos», y
@@ -254,7 +303,7 @@ struct NutritionView: View {
     private var mealsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center) {
-                Text("Comidas de hoy").font(.apTitle3)
+                Text("Comidas de hoy").sectionKicker()
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
                 if generating {
@@ -289,7 +338,8 @@ struct NutritionView: View {
                     mealRow(meal, own: split.indices.contains(i) ? split[i] : nil, last: i == meals.count - 1)
                 }
             }
-            .surface()
+            // Lista entre filos, sin tarjeta (rediseño 12-2026).
+            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
             if generateFailed && !generating {
                 Text(Self.regenerateFailed)
                     .font(.apFootnote).foregroundStyle(Palette.muted)
@@ -341,9 +391,11 @@ struct NutritionView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(20)
+        // Sin caja (rediseño 12-2026): el anillo y los macros entre filos, como las cifras de Hoy.
+        .padding(.vertical, 20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .surface(Radius.hero)
+        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Resumen de hoy")
     }
@@ -418,10 +470,10 @@ struct NutritionView: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 HStack(spacing: 6) {
                     if eaten == nil { Circle().fill(shade).frame(width: 8, height: 8) }
-                    Text(label).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
+                    Text(label).sectionKicker().lineLimit(1)
                 }
                 Spacer(minLength: 4)
-                figure.font(.apSubhead.weight(.semibold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
+                figure.font(.figure(size: 20)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
             }
             GeometryReader { geo in
                 Capsule().fill(Palette.gold.opacity(0.2))
@@ -494,48 +546,49 @@ struct NutritionView: View {
         let name = meal.name ?? "Comida"
         let isDone = done.contains(name)
         return Button { toggle(name) } label: {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(name).font(.apHeadline).foregroundStyle(isDone ? Palette.muted : Palette.foreground)
-                        .fixedSize(horizontal: false, vertical: true)
+            // Rediseño 12-2026, la voz de Hoy: el momento como antetítulo, el plato como titular, las kcal
+            // como cifra en Big Shoulders a la derecha y el check cuadrado del tracker.
+            HStack(alignment: .top, spacing: 14) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(name.uppercased()).font(.apFootnote.weight(.bold)).tracking(1.6)
+                        .foregroundStyle(isDone ? Palette.gold : Palette.muted)
                     if let d = meal.description, !d.isEmpty {
-                        Text(d).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(2)
+                        Text(d).font(.apSubhead).foregroundStyle(Palette.foreground.opacity(0.9)).lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if let own {
-                        (Text("\(NumberText.grouped(Double(own.kcal))) kcal").fontWeight(.semibold)
-                            .foregroundColor(isDone ? Palette.muted : Palette.foreground)
-                         + Text(" · \(Self.macroDetail(own))"))
-                            .font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 2)
+                        Text(Self.macroDetail(own)).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
                             .accessibilityLabel(Self.macroLabel(own))
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                if let own {
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Text(NumberText.grouped(Double(own.kcal))).font(.figure(size: 26)).monospacedDigit()
+                            .foregroundStyle(Palette.foreground)
+                        Text("kcal").font(.apFootnote).foregroundStyle(Palette.muted)
+                    }
+                    .accessibilityHidden(true)
+                }
                 ZStack {
                     if isDone {
-                        Circle().fill(Palette.gold)
+                        RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Palette.gold)
                         Image("lu-check").renderingMode(.template).resizable().frame(width: 14, height: 14)
-                            .foregroundStyle(Palette.background)
+                            .foregroundStyle(Palette.onGold)
                     } else {
-                        Circle().strokeBorder(Palette.muted.opacity(0.5), lineWidth: 1.5)
+                        RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Palette.muted.opacity(0.5), lineWidth: 1.5)
                     }
                 }
-                .frame(width: 26, height: 26)
+                .frame(width: 30, height: 30)
+                .padding(.top, 4)
                 .accessibilityHidden(true)
             }
-            .padding(.leading, 16).padding(.trailing, 16)
-            .padding(.vertical, 12)
+            .opacity(isDone ? 0.6 : 1)
+            .padding(.vertical, 14)
             .frame(minHeight: 72)
             .contentShape(Rectangle())
-            .overlay(alignment: .bottom) {
-                if !last {
-                    // El separador arranca donde el texto.
-                    Rectangle().fill(Palette.separator).frame(height: 0.5)
-                        .padding(.leading, 16)
-                }
-            }
+            // Fila a todo el ancho con su filo debajo (sin tarjeta, rediseño 12-2026).
+            .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -555,6 +608,7 @@ struct NutritionView: View {
             if !meals.isEmpty && done.count == meals.count { Haptics.success() } else { Haptics.tap() }
         }
         if let data = try? JSONEncoder().encode(Array(done)) { UserDefaults.standard.set(data, forKey: doneKey) }
+        remember()
     }
 
     private func load() async {
@@ -562,8 +616,12 @@ struct NutritionView: View {
         loading = true
         defer { loading = false }
 
+        // La memoria es de otra cuenta: se descarta y se carga como la primera vez.
+        if let m = Self.memory, m.user != session.userIdString {
+            Self.memory = nil; macros = nil; meals = []; done = []; loaded = false
+        }
         // Lo marcado del día es local: se pinta de inmediato y no depende de la red.
-        if let data = UserDefaults.standard.data(forKey: doneKey), let arr = try? JSONDecoder().decode([String].self, from: data) { done = Set(arr) }
+        if let data = UserDefaults.standard.data(forKey: doneKey), let arr = try? JSONDecoder().decode([String].self, from: data) { done = Set(arr) } else { done = [] }
         guard let id = session.userId else { loaded = true; failed = false; return }
         if hasAccess == nil { hasAccess = UserDefaults.standard.object(forKey: Self.accessKey(id)) as? Bool }
 
@@ -586,6 +644,9 @@ struct NutritionView: View {
             if fresh?.protein == nil && fresh?.calories == nil { fresh = await estimatedMacros(id) }
             macros = fresh
             meals = row?.meals_json ?? []
+            // Si el servidor devuelve comidas, la RLS ya confirmó Plus: se recuerda, así nunca más
+            // asoma el aviso de «sin Plus» mientras carga (antes solo se guardaba al generarlas).
+            if !meals.isEmpty { setAccess(true) }
             // La copia en disco es lo que se ve ahora, también sin fila: así no reaparecen al
             // abrir comidas viejas (de cuando había Plus) que el servidor ya no devuelve.
             Snapshots.save(Row(macros_json: macros, meals_json: meals), Self.cacheKey(id))
@@ -593,9 +654,9 @@ struct NutritionView: View {
             photos = Self.cachedPhotos(meals)
             loaded = true
             failed = false
+            remember()
             if !meals.isEmpty {
                 // Fotos de todas las comidas en paralelo; la lista ya está pintada.
-                await prefetchPhotos()
             } else if !accessChecked {
                 // Sin comidas: con Plus se generan solas (el servidor vuelve a comprobar el acceso).
                 // Lo decide el servidor: si responde «no_access», toca el aviso de Plus.
@@ -670,7 +731,6 @@ struct NutritionView: View {
         macros = row.macros_json
         meals = row.meals_json ?? []
         photos = Self.cachedPhotos(meals)
-        if !meals.isEmpty { await prefetchPhotos() }
     }
 
     /// Objetivo estimado con peso, sexo y objetivo del onboarding: kcal y proteína como la web;
@@ -894,7 +954,7 @@ private struct MacrosWeightCard: View {
             }
             PillField(label: "Tu peso en kg", text: $weight).decimalKeyboard()
             Button { Task { await save() } } label: {
-                if saving { BrandLoader(color: Palette.background).accessibilityHidden(true) } else { Text("Calcular mis macros") }
+                if saving { BrandLoader(color: Palette.onGold).accessibilityHidden(true) } else { Text("Calcular mis macros") }
             }
             .buttonStyle(.pill)
             .disabled(saving || value == nil)
@@ -952,7 +1012,7 @@ private struct MealsStateCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Title 1, como el título de `EmptyState` con foto en la web (`type-title1`).
-            Text(title).font(.apTitle1)
+            Text(title.uppercased()).font(.figure(size: 34, relativeTo: .title))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Text(message).font(.apSubhead).foregroundStyle(Palette.muted).padding(.top, 4)

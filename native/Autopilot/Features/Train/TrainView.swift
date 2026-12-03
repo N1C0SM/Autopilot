@@ -107,11 +107,16 @@ struct TrainView: View {
                 }
                 if !templates.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
-                    Text("Rutinas de la comunidad").font(.apTitle3).accessibilityAddTraits(.isHeader)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Plantillas").sectionKicker()
+                        Text("COMUNIDAD").font(.figure(size: 30, relativeTo: .title2))
+                    }
+                    .padding(.top, 16)
+                    .accessibilityAddTraits(.isHeader)
                     ForEach(templates) { t in
                         VStack(alignment: .leading, spacing: 8) {
                             HStack(alignment: .center, spacing: 8) {
-                                Text(t.name).font(.apHeadline).lineLimit(1)
+                                Text(t.name.uppercased()).font(.figure(size: 24, relativeTo: .title3)).lineLimit(1)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 Menu {
                                     Button {
@@ -145,11 +150,10 @@ struct TrainView: View {
                             FlowRow(spacing: 6) {
                                 ForEach(t.days, id: \.day) { d in
                                     VStack(spacing: 2) {
-                                        Text(String(d.day.prefix(1)))
-                                            .font(.apFootnote.weight(.semibold))
-                                            .foregroundStyle(Palette.foreground)
-                                            .frame(width: 28, height: 28)
-                                            .background(Palette.secondary, in: Circle())
+                                        Text(d.day.hasPrefix("Mi") ? "X" : String(d.day.prefix(1)))
+                                            .font(.apFootnote.weight(.semibold)).tracking(1)
+                                            .foregroundStyle(Palette.gold)
+                                            .frame(width: 22, height: 22)
                                         if let title = d.day_title, !title.isEmpty {
                                             Text(title).font(.apCaption).foregroundStyle(Palette.muted).lineLimit(1)
                                         }
@@ -158,7 +162,8 @@ struct TrainView: View {
                             }
                             .accessibilityHidden(true)
                         }
-                        .padding(12).surface()
+                        .padding(.vertical, 14)
+                        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
                     }
                 }
             }

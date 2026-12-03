@@ -113,7 +113,7 @@ const decimalComma = (text: string) => text.replace(/(\d)\.(\d)/g, "$1,$2");
 // Tabla de series como Hevy, igual en la app: Serie · Anterior · kg · Reps · ✓, con la misma
 // rejilla para la cabecera, las series y sus bajadas. Celdas de 44 pt (redondeo de celda, 14).
 const SET_GRID = "grid grid-cols-[32px_64px_minmax(0,1fr)_minmax(0,1fr)_44px] items-center gap-2";
-const NUMBER_FIELD = "scroll-mb-48 h-11 w-full min-w-0 rounded-chip border-0 bg-secondary px-1 text-center type-headline tabular-nums outline-none transition-colors duration-150 placeholder:font-normal placeholder:text-muted-foreground/60 focus:bg-accent focus:ring-1 focus:ring-inset focus:ring-primary/40 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-inset aria-[invalid=true]:ring-destructive";
+const NUMBER_FIELD = "scroll-mb-48 h-11 w-full min-w-0 rounded-chip border-0 bg-secondary px-1 text-center font-figure text-[22px] font-extrabold tabular-nums outline-none transition-colors duration-150 placeholder:font-normal placeholder:text-muted-foreground/60 focus:bg-accent focus:ring-1 focus:ring-inset focus:ring-primary/40 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-inset aria-[invalid=true]:ring-destructive";
 // Serie hecha: la fila entera se tiñe de dorado y las cifras quedan sobre el tinte, sin caja.
 const DONE_FIELD = "bg-transparent";
 /** «62,5 × 10» con espacios finos que no se parten. */
@@ -1374,9 +1374,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                       disabled={saving}
                       className="inline-flex h-11 w-11 items-center justify-center transition-opacity active:opacity-60 disabled:opacity-40 [touch-action:manipulation]"
                     >
-                      <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-secondary text-foreground">
-                        <MoreHorizontal className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
-                      </span>
+                      <MoreHorizontal className="h-6 w-6 text-foreground" strokeWidth={1.75} aria-hidden="true" />
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
@@ -1614,7 +1612,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                 {/* Carrusel numerado: el que ves con aro dorado, los hechos con su check y el resto en gris.
                     Tocar un número abre ese ejercicio; deslizar la foto hace lo mismo. */}
                 <div className="no-scrollbar -mx-4 overflow-x-auto px-4">
-                  <div role="tablist" aria-label="Ejercicios de la sesión" className="flex w-max gap-2 py-0.5">
+                  <div role="tablist" aria-label="Ejercicios de la sesión" className="flex w-max gap-1 py-0.5">
                     {(currentPlan.exercises || []).map((item, idx) => {
                       const itemSets = exerciseLogs[item.name] || [];
                       const done = itemSets.length > 0 && itemSets.every((set) => set.done);
@@ -1628,12 +1626,15 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                           aria-selected={isActive}
                           aria-label={`${idx + 1}. ${swaps[item.name] || item.name}${done ? ", hecho" : ""}`}
                           onClick={() => { if (!isActive) { setExpandedExercise(idx); void hapticSelection(); } }}
+                          // Rediseño 12-2026: tira fina como la semana de Hoy; el activo con la raya dorada,
+                          // los hechos con su número en dorado (sin check encima).
                           className={cn(
-                            "flex h-11 w-11 shrink-0 items-center justify-center rounded-full type-headline tabular-nums transition-[transform,background-color,color] duration-200 active:scale-95 [touch-action:manipulation]",
-                            isActive ? "bg-card text-primary ring-2 ring-inset ring-primary" : done ? "bg-primary/15 text-primary" : "bg-card text-muted-foreground",
+                            "relative flex h-11 w-11 shrink-0 items-center justify-center font-figure text-[24px] font-extrabold tabular-nums transition-opacity duration-200 active:opacity-60 [touch-action:manipulation]",
+                            isActive ? "text-foreground" : done ? "text-primary" : "text-muted-foreground",
                           )}
                         >
-                          {done && !isActive ? <Check className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" /> : idx + 1}
+                          {idx + 1}
+                          <span aria-hidden="true" className={cn("absolute bottom-0 h-[2px] w-[22px]", isActive ? "bg-primary" : "bg-transparent")} />
                         </button>
                       );
                     })}
@@ -1672,9 +1673,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                     onClick={() => { void hapticTap(); setTechnique({ name: active.name, image: img, video: vid, series: active.series != null ? String(active.series) : undefined, reps: active.reps != null ? String(active.reps) : undefined, rest: active.rest, category: active.muscle_group || meta?.muscle_group, type: active.exercise_type || meta?.exercise_type, pattern: meta?.movement_pattern || inferMotionPattern(active.name, active.muscle_group || meta?.muscle_group), stimulus: meta?.stimulus_type, load: meta?.load_level }); }}
                     className="absolute right-1.5 top-1.5 flex h-11 w-11 items-center justify-center transition-opacity active:opacity-60"
                   >
-                    <span className="material flex h-9 w-9 items-center justify-center rounded-full text-foreground">
-                      <Info className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-                    </span>
+                    <Info className="h-5 w-5 text-white drop-shadow" strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 </motion.div>
               </div>
@@ -1687,9 +1686,9 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
           {listMode && (
             // Toda la sesión: el nombre grande y el avance por ejercicios; el tiempo y «Pausar», abajo.
             <header className="px-1 pb-4">
-              <h1 className="line-clamp-2 type-title1">{sessionName}</h1>
+              <h1 className="line-clamp-2 type-large-title">{sessionName}</h1>
               <div className="mt-3 flex items-center gap-3">
-                <Progress value={progressPercent} aria-valuenow={Math.round(progressPercent)} aria-label="Avance de la sesión" className="h-1.5 flex-1 [&>div]:bg-primary" />
+                <Progress value={progressPercent} aria-valuenow={Math.round(progressPercent)} aria-label="Avance de la sesión" className="h-[2px] flex-1 rounded-none bg-border [&>div]:bg-primary" />
                 <span className="shrink-0 type-footnote tabular-nums text-muted-foreground">{completedExercises} de {plural(exerciseCount, "ejercicio", "ejercicios")}</span>
               </div>
             </header>
@@ -1793,14 +1792,14 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
             const NameTag = focused ? "h2" : "span";
             const exerciseText = (
               <TextBox className="min-w-0 flex-1 text-left">
-                <NameTag className={cn("block", focused ? "line-clamp-2 type-title1" : `line-clamp-2 type-headline ${allDone ? "text-muted-foreground" : ""}`)}>
+                <NameTag className={cn("block", focused ? "line-clamp-2 type-large-title [font-size:38px]" : `line-clamp-2 type-headline ${allDone ? "text-muted-foreground" : ""}`)}>
                   {displayName}
                 </NameTag>
                 {swaps[ex.name] && <span className="block truncate type-footnote text-muted-foreground">En lugar de {ex.name}</span>}
                 <span className={cn("mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums text-muted-foreground", focused ? "type-subhead" : "type-footnote")}>
                   <span>{exerciseMeta}</span>
                   {isInSuperset && (
-                    <span className="shrink-0 rounded-full bg-secondary px-2.5 py-0.5 type-footnote font-medium text-muted-foreground">
+                    <span className="shrink-0 type-caption1 font-semibold uppercase tracking-[0.14em] text-primary">
                       Superserie {supersetPosition}/{supersetChain.length}
                     </span>
                   )}
@@ -1818,9 +1817,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                     onClick={() => void hapticTap()}
                     className={cn("inline-flex h-11 w-11 shrink-0 items-center justify-center transition-opacity active:opacity-60 [touch-action:manipulation]", focused && "-mr-2.5 -mt-1.5")}
                   >
-                    <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-secondary text-foreground">
-                      <MoreHorizontal className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
-                    </span>
+                    <MoreHorizontal className="h-6 w-6 text-foreground" strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="max-w-[min(20rem,calc(100vw-2rem))]">
@@ -1842,7 +1839,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
             );
 
             return (
-              <div key={`${selectedDay}-${i}`} className={focused ? "" : "overflow-hidden rounded-card bg-card"}>
+              <div key={`${selectedDay}-${i}`} className={focused ? "" : "border-t border-border"}>
                 {focused ? (
                   <div className="flex items-start gap-2 pt-4">
                     {exerciseText}
@@ -1855,14 +1852,11 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                       type="button"
                       aria-expanded={isExpanded}
                       onClick={toggleList}
-                      className="flex min-h-[72px] min-w-0 flex-1 items-center gap-3 py-2.5 pl-3 text-left transition-opacity active:opacity-70 [touch-action:manipulation]"
+                      className="flex min-h-[72px] min-w-0 flex-1 items-center gap-3 py-2.5 text-left transition-opacity active:opacity-70 [touch-action:manipulation]"
                     >
                       <span className="relative shrink-0">
-                        <ExerciseThumb image={metadata?.image_url || ex.image_url} video={exerciseVideo} name={ex.name} pattern={exerciseMotionPattern} stimulus={exerciseStimulus} load={exerciseLoad} muscleGroup={exerciseCategory} completed={allDone} />
-                        {/* Número de orden en la esquina: dorado el que toca ahora y los hechos. */}
-                        <span aria-hidden="true" className={`absolute -left-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full type-footnote font-bold tabular-nums ring-2 ring-card ${allDone || i === currentExerciseIndex ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"}`}>
-                          {i + 1}
-                        </span>
+                        {/* Sin check ni chapa encima (rediseño 12-2026). */}
+                        <ExerciseThumb image={metadata?.image_url || ex.image_url} video={exerciseVideo} name={ex.name} pattern={exerciseMotionPattern} stimulus={exerciseStimulus} load={exerciseLoad} muscleGroup={exerciseCategory} completed={false} />
                       </span>
                       {exerciseText}
                     </button>
@@ -1929,7 +1923,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                         </div>
 
                         {/* En foco la tabla es la tarjeta; en la lista ya va dentro de la del ejercicio. */}
-                        <div className={cn("flex flex-col gap-1", focused && "rounded-card bg-card p-1.5")}>
+                        <div className={cn("flex flex-col border-t border-border")}>
                         {sets.map((set, si) => {
                           const mainError = !set.done ? getWorkoutSetInputError(set) : null;
                           const dropsError = !set.done ? getWorkoutSetDropsInputError(set) : null;
@@ -1967,15 +1961,17 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                           <div
                             key={si}
                             aria-current={isCurrent ? "step" : undefined}
+                            // Filas con filo; la actual con la raya dorada a la izquierda y la hecha con un tinte tenue.
                             className={cn(
-                              "rounded-chip px-1.5 py-1.5 transition-colors duration-300",
-                              set.done && !isWarmup ? "bg-primary/15" : isCurrent ? "ring-1 ring-inset ring-primary/30" : "",
+                              "relative border-b border-border px-1.5 py-1.5 transition-colors duration-300",
+                              set.done && !isWarmup ? "bg-primary/[0.07]" : "",
+                              isCurrent && "before:absolute before:inset-y-1.5 before:left-0 before:w-[2px] before:bg-primary",
                             )}
                           >
                             {/* Segmento principal de la serie */}
                             <div className={SET_GRID}>
                               {/* Número de serie; «C» en las de calentamiento */}
-                              <span className={cn("text-center type-headline tabular-nums", isCurrent ? "text-primary" : "text-muted-foreground")}>
+                              <span className={cn("text-center font-figure text-[20px] font-extrabold tabular-nums", isCurrent ? "text-primary" : "text-muted-foreground")}>
                                 {isWarmup ? <><span aria-hidden="true">C</span><span className="sr-only">Calentamiento</span></> : si + 1}
                               </span>
                               <span className="truncate text-center type-caption1 tabular-nums text-muted-foreground">
@@ -2036,7 +2032,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                                   initial={set.done && !prefersReducedMotion ? { scale: 0.6 } : { opacity: 0.7 }}
                                   animate={prefersReducedMotion ? { opacity: 1 } : { scale: 1, opacity: 1 }}
                                   transition={prefersReducedMotion ? { duration: 0.15 } : { type: "spring", stiffness: 520, damping: 17 }}
-                                  className={cn("flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-150", checkClass)}
+                                  className={cn("flex h-8 w-8 items-center justify-center rounded-[8px] transition-colors duration-150", checkClass)}
                                 >
                                   <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
                                 </motion.span>
@@ -2048,7 +2044,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                                 initial={{ opacity: 0, y: 2 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ duration: 0.25, ease: "easeOut" }}
-                                className="ml-10 mt-1.5 flex w-fit origin-left items-center gap-1.5 rounded-full bg-primary/15 px-2.5 py-0.5 type-footnote font-semibold tabular-nums text-primary">
+                                className="ml-10 mt-1.5 flex w-fit origin-left items-center gap-1.5 type-caption1 font-semibold uppercase tracking-[0.12em] tabular-nums text-primary">
                                 <span>Récord personal · {decimalComma(livePR)}</span>
                               </motion.div>
                             )}
@@ -2148,7 +2144,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                           );
                         })}
                         </div>
-                        <Button type="button" variant="secondary" className="mt-3 w-full" onClick={() => {
+                        <Button type="button" variant="plain" className="mt-1 h-11 justify-start px-1 text-primary" onClick={() => {
                           const last = sets[sets.length - 1];
                           setExerciseLogs((logs) => ({ ...logs, [ex.name]: [...(logs[ex.name] || []), {
                             weight: last?.weight ?? ex.weight ?? "", reps: last?.reps ?? ex.reps, done: false,
@@ -2167,7 +2163,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
             <>
               {/* En la lista, «Añadir ejercicio» también va al final; en foco, en «···». */}
               {!focusMode && (
-                <Button type="button" variant="secondary" size="lg" disabled={paused} className="mt-3 w-full" onClick={() => { void hapticTap(); setExtraPickerOpen(true); }}>
+                <Button type="button" variant="plain" size="lg" disabled={paused} className="mt-3 w-full border-y border-border" onClick={() => { void hapticTap(); setExtraPickerOpen(true); }}>
                   <Plus aria-hidden="true" />Añadir ejercicio a esta sesión
                 </Button>
               )}
@@ -2205,44 +2201,40 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                 animate={{ y: 0, opacity: 1 }}
                 exit={{ y: 120, opacity: 0 }}
                 transition={prefersReducedMotion ? { duration: 0.2 } : { type: "spring", stiffness: 340, damping: 34 }}
-                className="app-chrome sticky bottom-0 z-20 -mx-4 mt-auto border-t-[0.5px] px-4 pb-[max(0.75rem,var(--safe-bottom))] pt-3"
+                className="sticky bottom-0 z-20 -mx-4 mt-auto border-t border-border bg-background px-4 pb-[max(0.75rem,var(--safe-bottom))] pt-3"
               >
                 <div className="mx-auto w-full max-w-[680px]">
-                {restTimer !== null && (
-                  <div role="timer" aria-label="Descanso entre series" aria-disabled={paused || undefined} className={cn("mb-3 flex items-center gap-1.5 transition-opacity", paused && "pointer-events-none opacity-40")}>
-                    <div className="mr-1 min-w-0 flex-1">
+                {/* Una sola barra (rediseño 12-2026): a la izquierda el tiempo o, en el descanso, su cuenta
+                    atrás con «Saltar»; «Finalizar» siempre a la derecha. */}
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    aria-label={paused ? "Reanudar" : "Pausar"}
+                    onClick={() => { void hapticTap(); if (paused) resumeWorkout(); else pauseWorkout(); }}
+                    className="flex h-12 w-8 shrink-0 items-center text-foreground transition-opacity active:opacity-60 [&_svg]:size-5"
+                  >
+                    {paused ? <Play className="fill-current" aria-hidden="true" /> : <Pause className="fill-current" aria-hidden="true" />}
+                  </button>
+                  {restTimer !== null && (
+                  <div role="timer" aria-label="Descanso entre series" aria-disabled={paused || undefined} className={cn("flex min-w-0 flex-1 items-center gap-2 transition-opacity", paused && "pointer-events-none opacity-40")}>
+                    <div className="min-w-0 flex-1">
                       <div className="flex items-baseline gap-1.5">
-                        <span className="type-figure text-[30px] leading-none text-foreground">{restClock(restTimer)}</span>
-                        <span className="truncate type-footnote text-muted-foreground">Descanso</span>
+                        <span className="type-figure text-[34px] leading-none text-primary">{restClock(restTimer)}</span>
+                        <span className="truncate type-caption1 font-semibold uppercase tracking-[0.12em] text-muted-foreground">Descanso</span>
                       </div>
-                      {/* Una barra tranquila que se vacía; nada de anillos que salten. */}
-                      <div aria-hidden="true" className="mt-2 h-1 overflow-hidden rounded-full bg-secondary">
+                      <div aria-hidden="true" className="mt-2 h-[2px] overflow-hidden bg-border">
                         <div
-                          className="h-full rounded-full bg-primary transition-[width] duration-1000 ease-linear motion-reduce:transition-none"
+                          className="h-full bg-primary transition-[width] duration-1000 ease-linear motion-reduce:transition-none"
                           style={{ width: `${Math.round(Math.min(1, restTimer / Math.max(restTarget, 1)) * 100)}%` }}
                         />
                       </div>
                     </div>
-                    <Button type="button" variant="secondary" size="sm" aria-label="Restar 15 segundos" onClick={() => { void hapticSelection(); adjustRest(-15); }} className="h-11 shrink-0 px-3 tabular-nums [touch-action:manipulation]">−15 s</Button>
-                    <Button type="button" variant="secondary" size="sm" aria-label="Sumar 15 segundos" onClick={() => { void hapticSelection(); adjustRest(15); }} className="h-11 shrink-0 px-3 tabular-nums [touch-action:manipulation]">+15 s</Button>
-                    <Button type="button" variant="secondary" size="sm" aria-label="Saltar descanso" onClick={() => { void hapticTap(); skipRest(); }} className="h-11 shrink-0 px-3.5 [touch-action:manipulation]">Saltar</Button>
+                    <Button type="button" variant="plain" size="sm" aria-label="Saltar descanso" onClick={() => { void hapticTap(); skipRest(); }} className="h-11 shrink-0 px-2 text-foreground [touch-action:manipulation]">Saltar</Button>
                   </div>
-                )}
-                <div className="flex items-center gap-3">
-                  {/* Pausa real: congela el tiempo y el descanso, y se guarda en el borrador. */}
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="icon"
-                    aria-label={paused ? "Reanudar" : "Pausar"}
-                    onClick={() => { void hapticTap(); if (paused) resumeWorkout(); else pauseWorkout(); }}
-                    className="h-12 w-12 shrink-0 [&_svg]:size-5"
-                  >
-                    {paused ? <Play className="fill-current" aria-hidden="true" /> : <Pause className="fill-current" aria-hidden="true" />}
-                  </Button>
-                  <div className="flex min-w-0 flex-1 flex-col items-center">
-                    <span aria-label="Tiempo de sesión" className="type-figure text-[28px] leading-none text-foreground">{formatElapsed(sessionElapsedMs)}</span>
-                    {/* Avance discreto: «3 de 12 series»; en pausa, «En pausa». */}
+                  )}
+                  {/* En el descanso el tiempo de sesión sigue ahí para VoiceOver, pero no ocupa la barra. */}
+                  <div className={cn("flex min-w-0 flex-1 flex-col items-start", restTimer !== null && "sr-only")}>
+                    <span aria-label="Tiempo de sesión" className="type-figure text-[30px] leading-none text-foreground">{formatElapsed(sessionElapsedMs)}</span>
                     <span className={cn("mt-1 max-w-full truncate type-footnote tabular-nums", paused ? "font-semibold text-foreground" : "text-muted-foreground")}>
                       {paused ? "En pausa" : seriesProgress}
                     </span>
@@ -2255,7 +2247,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                     aria-label="Finalizar"
                     className="shrink-0 px-5"
                   >
-                    {saving ? <Spinner size="sm" className="text-primary-foreground" label="Guardando" /> : <Check strokeWidth={2.5} aria-hidden="true" />}
+                    {saving && <Spinner size="sm" className="text-primary-foreground" label="Guardando" />}
                     Finalizar
                   </Button>
                 </div>

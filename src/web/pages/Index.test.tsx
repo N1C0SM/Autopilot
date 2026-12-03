@@ -56,8 +56,6 @@ describe("short public home", () => {
     expect(within(main).getByRole("heading", { name: "Biomecánica sin dudas" })).toBeInTheDocument();
     expect(within(main).getByRole("heading", { name: "Dominadas lastradas" })).toBeInTheDocument();
     expect(within(main).getByRole("heading", { name: "Press militar" })).toBeInTheDocument();
-    expect(within(main).getByRole("img", { name: /Espalda \(Vista trasera\)/ })).toBeInTheDocument();
-    expect(within(main).getByRole("img", { name: /Hombros \(Vista frontal\)/ })).toBeInTheDocument();
 
     const comparisonRegion = within(main).getByRole("region", { name: "Comparativa desplazable entre Hevy y Autopilot" });
     expect(comparisonRegion).toHaveAttribute("tabindex", "0");

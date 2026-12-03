@@ -9,7 +9,7 @@ describe("workout effort check-in", () => {
     const onConfirm = vi.fn();
     render(<RPEDialog open onConfirm={onConfirm} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Completar sin valorar esfuerzo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Completar sin valorar" }));
 
     expect(onConfirm).toHaveBeenCalledWith(null);
   });
@@ -22,7 +22,7 @@ describe("workout effort check-in", () => {
     fireEvent.click(nine);
     expect(nine).toHaveAttribute("aria-checked", "true");
 
-    fireEvent.click(screen.getByRole("button", { name: "Guardar esfuerzo y completar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar y completar" }));
 
     expect(onConfirm).toHaveBeenCalledWith(9);
   });

@@ -28,13 +28,13 @@ export function ProgressHero({ photo, eyebrow, title, message, perks, action, ph
   const titleId = `progress-hero-${eyebrow.toLowerCase().replace(/\s+/g, "-")}`;
   return (
     // Portada sin borde: la tarjeta se separa del fondo por su luz y su sombra (tokens de profundidad).
-    <section aria-labelledby={titleId} className="overflow-hidden rounded-[28px] bg-card">
+    <section aria-labelledby={titleId} className="overflow-hidden rounded-sheet bg-card">
       <div className="relative h-52">
         <img src={photo} alt="" decoding="async" style={{ objectPosition: photoPosition }} className="absolute inset-0 h-full w-full object-cover" />
         <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-card via-black/45 to-black/10" />
         <div className="absolute inset-x-5 bottom-3">
           {/* Antetítulo en minúsculas y sin espaciado: nunca en mayúsculas (igual que `progressHero` en la app). */}
-          <p className="type-footnote font-semibold text-primary">{eyebrow}</p>
+          <p className="type-kicker text-primary">{eyebrow}</p>
           <h2 id={titleId} className="mt-1 type-title1 text-white">{title}</h2>
         </div>
       </div>
@@ -43,7 +43,7 @@ export function ProgressHero({ photo, eyebrow, title, message, perks, action, ph
         <ul className="mt-4 space-y-3">
           {perks.map(({ icon: Icon, text }) => (
             <li key={text} className="flex items-center gap-3 type-subhead">
-              <Icon className="h-5 w-5 shrink-0 text-primary" strokeWidth={1.75} aria-hidden="true" />{text}
+              <span aria-hidden="true" className="h-[2px] w-3 shrink-0 bg-primary" /><span className="sr-only"><Icon /></span>{text}
             </li>
           ))}
         </ul>

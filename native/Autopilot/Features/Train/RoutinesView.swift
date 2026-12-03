@@ -330,20 +330,19 @@ struct MyRoutinesSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 12) {
-                Text("Rutinas propias").font(.apTitle3).accessibilityAddTraits(.isHeader)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Guardadas").sectionKicker()
+                    Text("RUTINAS PROPIAS").font(.figure(size: 30, relativeTo: .title2))
+                }
+                .accessibilityAddTraits(.isHeader)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 // Con rutinas, «Nueva rutina» es una píldora tranquila; sin ninguna, la tarjeta de abajo ya la ofrece.
                 if !routines.isEmpty {
                     Button { Haptics.tap(); onNew() } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "plus").font(.system(size: 13, weight: .bold))
-                            Text("Nueva rutina").font(.apSubhead.weight(.semibold))
-                        }
-                        .foregroundStyle(Palette.foreground)
+                        Text("+ Nueva").font(.apSubhead.weight(.semibold))
+                        .foregroundStyle(Palette.gold)
                         .lineLimit(1)
-                        .padding(.horizontal, 14)
                         .frame(height: 36)
-                        .background(RaisedFill(shape: Capsule()))
                         // Se ve compacta (36) pero su zona táctil mide 44, como `.btn-sm` en la web.
                         .padding(.vertical, 4)
                         .contentShape(Rectangle())
@@ -360,18 +359,21 @@ struct MyRoutinesSection: View {
             }
             if routines.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Crea tu primera rutina").font(.apHeadline)
+                    Text("Crea tu primera rutina").font(.apBody.weight(.semibold))
                     Text("Elige tus ejercicios, series y descansos, y empiézala cuando quieras.")
                         .font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
-                    Button { Haptics.tap(); onNew() } label: { Label("Nueva rutina", systemImage: "plus") }
-                        .buttonStyle(PillButtonStyle(kind: .secondary, height: 44)).fixedSize().padding(.top, 12)
+                    Button { Haptics.tap(); onNew() } label: {
+                        Text("+ NUEVA RUTINA").font(.figure(size: 24, relativeTo: .title3)).foregroundStyle(Palette.gold)
+                            .frame(minHeight: 44)
+                    }
+                        .buttonStyle(.plain).padding(.top, 4)
                         .accessibilityHint(limitReached ? CustomRoutines.limitMessage : "Crea una rutina con tus ejercicios")
                 }
-                .padding(20)
+                .padding(.vertical, 16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .surface()
+                .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
             } else {
-                VStack(spacing: 8) {
+                VStack(spacing: 0) {
                     ForEach(grouped, id: \.name) { group in card(name: group.name, days: group.days) }
                 }
             }
@@ -507,13 +509,11 @@ struct MyRoutinesSection: View {
         let isApplied = first.map { appliedKey == CustomRoutines.routineKey($0) } ?? false
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 8) {
-                Text(name).font(.apHeadline).lineLimit(1)
+                Text(name.uppercased()).font(.figure(size: 24, relativeTo: .title3)).lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if isApplied {
-                    Text("Predeterminada")
-                        .font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.gold)
-                        .padding(.horizontal, 10).frame(height: 24)
-                        .background(Palette.gold.opacity(0.12), in: Capsule())
+                    Text("En tu plan")
+                        .font(.apCaption.weight(.bold)).tracking(1.2).textCase(.uppercase).foregroundStyle(Palette.gold)
                 }
                 Menu {
                     Button { Haptics.selection(); onEdit(first!.day) } label: { Label("Editar", systemImage: "pencil") }
@@ -538,10 +538,9 @@ struct MyRoutinesSection: View {
                 ForEach(days, id: \.day) { d in
                     VStack(spacing: 2) {
                         Text(shortDay(d.day))
-                            .font(.apFootnote.weight(.semibold))
-                            .foregroundStyle(Palette.foreground)
-                            .frame(width: 28, height: 28)
-                            .background(Palette.secondary, in: Circle())
+                            .font(.apFootnote.weight(.semibold)).tracking(1)
+                            .foregroundStyle(Palette.gold)
+                            .frame(width: 22, height: 22)
                         if let t = d.day_title, !t.isEmpty {
                             Text(t).font(.apCaption).foregroundStyle(Palette.muted).lineLimit(1)
                         }
@@ -550,9 +549,9 @@ struct MyRoutinesSection: View {
             }
             .accessibilityHidden(true)
         }
-        .padding(12)
+        .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .surface()
+        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
     }
 }
 

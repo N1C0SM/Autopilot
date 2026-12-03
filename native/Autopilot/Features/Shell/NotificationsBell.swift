@@ -76,14 +76,14 @@ struct NotificationsBell: View {
                 Task { await NoticesRepo.markRead(ids) }
             }
         } label: {
-            Image("lu-bell").renderingMode(.template).resizable().frame(width: 17, height: 17)
+            Image("lu-bell").renderingMode(.template).resizable().frame(width: 22, height: 22)
                 .frame(width: 30, height: 30)
                 .frame(width: 44, height: 44)
                 .overlay(alignment: .topTrailing) {
                     if unread > 0 {
                         Text(unread > 9 ? "9+" : "\(unread)")
                             .font(.inter(size: 11, weight: .bold)).monospacedDigit()
-                            .foregroundStyle(Palette.background)
+                            .foregroundStyle(Palette.onGold)
                             .padding(.horizontal, 4)
                             .frame(minWidth: 16, minHeight: 16)
                             .background(Palette.gold, in: Capsule())

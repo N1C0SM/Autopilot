@@ -1,4 +1,3 @@
-import { Check, X } from "lucide-react";
 import { getExerciseGuide } from "@/shared/lib/exerciseGuide";
 
 /**
@@ -18,33 +17,33 @@ const ExerciseTechnique = ({
 
   return (
     <section className="mt-8" aria-label="Técnica">
-      <h3 className="type-title3">Cómo se hace</h3>
-      <ol className="mt-3 space-y-3 rounded-media bg-secondary p-4">
+      <h3 className="type-kicker text-muted-foreground">Cómo se hace</h3>
+      <ol className="mt-3 space-y-3">
         {guide.steps.map((step, i) => (
           <li key={step} className="flex items-start gap-3">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/20 type-subhead font-semibold tabular-nums text-primary">
-              {i + 1}
+            <span className="w-7 shrink-0 pt-0.5 font-figure text-[18px] font-extrabold tabular-nums text-primary">
+              {String(i + 1).padStart(2, "0")}
             </span>
             <p className="min-w-0 pt-0.5 type-body">{step}</p>
           </li>
         ))}
       </ol>
 
-      <h3 className="mt-7 type-title3">En qué fijarte</h3>
-      <ul className="mt-3 space-y-2.5 rounded-media bg-secondary p-4">
+      <h3 className="mt-7 type-kicker text-muted-foreground">En qué fijarte</h3>
+      <ul className="mt-3 space-y-2.5">
         {guide.cues.map((cue) => (
           <li key={cue} className="flex items-start gap-3">
-            <Check className="mt-0.5 h-5 w-5 shrink-0 text-primary" strokeWidth={2.5} aria-hidden="true" />
+            <span aria-hidden="true" className="mt-2.5 h-[2px] w-3 shrink-0 bg-primary" />
             <p className="min-w-0 type-body">{cue}</p>
           </li>
         ))}
       </ul>
 
-      <h3 className="mt-7 type-title3">Evita</h3>
-      <ul className="mt-3 space-y-2.5 rounded-media bg-secondary p-4">
+      <h3 className="mt-7 type-kicker text-muted-foreground">Evita</h3>
+      <ul className="mt-3 space-y-2.5">
         {guide.mistakes.map((mistake) => (
           <li key={mistake} className="flex items-start gap-3">
-            <X className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={2.5} aria-hidden="true" />
+            <span aria-hidden="true" className="mt-2.5 h-[2px] w-3 shrink-0 bg-muted-foreground/50" />
             <p className="min-w-0 type-body text-muted-foreground">{mistake}</p>
           </li>
         ))}

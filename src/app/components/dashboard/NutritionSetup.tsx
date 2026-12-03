@@ -72,7 +72,7 @@ export default function NutritionSetup({ userId, onDone }: { userId: string; onD
       </Group>
 
       <Group title="¿Te gusta cocinar?">
-        <div role="radiogroup" aria-label="¿Te gusta cocinar?" className="overflow-hidden rounded-[22px] bg-card">
+        <div role="radiogroup" aria-label="¿Te gusta cocinar?" className="overflow-hidden rounded-card bg-card">
           {COOKING.map((o) => {
             const on = o.v === cooking;
             return (

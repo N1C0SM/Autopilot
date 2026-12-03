@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Target } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -8,7 +7,6 @@ import {
   DialogDescription,
 } from "@/shared/components/ui/dialog";
 import { Button } from "@/shared/components/ui/button";
-import { FeatureRow } from "@/app/components/workout-parts/FeatureRow";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
 import { skipAutoFocusOnTouch } from "@/app/components/user-core/skipAutoFocusOnTouch";
 import { cn } from "@/shared/lib/utils";
@@ -57,23 +55,20 @@ const RPEDialog = ({ open, onConfirm }: Props) => {
         onPointerDownOutside={(e) => e.preventDefault()}
         onEscapeKeyDown={(e) => e.preventDefault()}
       >
-        <DialogHeader className="px-2 sm:pr-0 sm:text-center">
-          <DialogTitle className="type-title2 sm:type-title2">¿Cómo de duro fue?</DialogTitle>
-          <DialogDescription>
-            Marca tu esfuerzo percibido del 1 al 10. Así ajustamos tu próximo plan.
-          </DialogDescription>
+        {/* Rediseño 12-2026: como la hoja de la app nativa. Cifra protagonista, la escala como una regla
+            del 1 al 10 y el consejo con la raya dorada. */}
+        <DialogHeader className="px-1 text-left sm:text-left">
+          <p className="type-kicker text-muted-foreground">Esfuerzo</p>
+          <DialogTitle className="type-large-title [font-size:40px]">¿Cómo de duro fue?</DialogTitle>
+          <DialogDescription>Del 1 al 10. Así ajustamos tu próximo plan.</DialogDescription>
         </DialogHeader>
 
-        <div className="text-center" aria-live="polite">
-          <p className="type-figure text-[64px] font-bold leading-none tabular-nums text-primary">{rpe}</p>
-          <p className="mt-2 type-headline text-primary">{RPE_LABELS[rpe]}</p>
+        <div className="flex items-baseline gap-3 px-1" aria-live="polite">
+          <p className="bg-gradient-to-b from-[hsl(41_78%_74%)] to-[hsl(37_66%_52%)] bg-clip-text font-figure text-[120px] font-extrabold leading-[0.85] tabular-nums text-transparent">{rpe}</p>
+          <p className="type-figure text-[28px] uppercase text-foreground">{RPE_LABELS[rpe]}</p>
         </div>
 
-        <div
-          role="radiogroup"
-          aria-label="Esfuerzo percibido"
-          className="mx-auto grid w-full max-w-sm grid-cols-5 justify-items-center gap-y-3"
-        >
+        <div role="radiogroup" aria-label="Esfuerzo percibido" className="grid w-full grid-cols-10 px-1">
           {SCALE.map((value) => {
             const selected = value === rpe;
             return (
@@ -84,31 +79,29 @@ const RPEDialog = ({ open, onConfirm }: Props) => {
                 aria-checked={selected}
                 aria-label={`${value}, ${RPE_LABELS[value].toLowerCase()}`}
                 onClick={() => choose(value)}
-                className={cn(
-                  "flex h-[52px] w-[52px] items-center justify-center rounded-full type-headline tabular-nums transition-[background-color,color,transform] duration-150 ease-out active:scale-95",
-                  selected
-                    ? "bg-primary/15 text-primary ring-2 ring-inset ring-primary"
-                    : "bg-secondary text-foreground active:bg-accent",
-                )}
+                className="flex min-h-16 flex-col items-center justify-end gap-2 px-[3px] transition-opacity active:opacity-60"
               >
-                {value}
+                <span aria-hidden="true" className={cn("w-full transition-[height,background-color] duration-200", selected ? "h-7 bg-primary" : value <= rpe ? "h-[18px] bg-primary/35" : "h-[18px] bg-border")} />
+                <span className={cn("font-figure text-[20px] font-extrabold tabular-nums", selected ? "text-primary" : "text-muted-foreground")}>{value}</span>
               </button>
             );
           })}
         </div>
 
-        <FeatureRow
-          icon={Target}
-          title="Apunta a un 7 u 8"
-          description="Es lo ideal en la mayoría de sesiones. Si llevas tres días seguidos en 9 o 10, tu próximo plan bajará un poco la intensidad."
-        />
+        <div className="flex gap-3.5 px-1">
+          <span aria-hidden="true" className="w-[2px] shrink-0 bg-primary" />
+          <div>
+            <p className="type-caption1 font-semibold uppercase tracking-[0.16em] text-primary">Apunta a un 7 u 8</p>
+            <p className="mt-1 type-subhead text-muted-foreground">Es lo ideal en la mayoría de sesiones. Si llevas tres días seguidos en 9 o 10, tu próximo plan bajará un poco la intensidad.</p>
+          </div>
+        </div>
 
-        <div className="grid gap-2">
+        <div className="grid gap-1">
           <Button size="lg" className="w-full" onClick={() => confirm(rpe)}>
-            Guardar esfuerzo y completar
+            Guardar y completar
           </Button>
-          <Button variant="plain" className="w-full" onClick={() => confirm(null)}>
-            Completar sin valorar esfuerzo
+          <Button variant="plain" className="w-full text-muted-foreground" onClick={() => confirm(null)}>
+            Completar sin valorar
           </Button>
         </div>
       </DialogContent>

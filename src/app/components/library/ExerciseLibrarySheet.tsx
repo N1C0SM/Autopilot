@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Heart, Search, WifiOff } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Heart, Search, WifiOff } from "lucide-react";
 import { supabase } from "@/shared/integrations/supabase/client";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
 import ExerciseMedia, { ExerciseThumb } from "@/app/components/ExerciseMedia";
-import { MuscleMap } from "@/app/components/MuscleMap";
 import { Button } from "@/shared/components/ui/button";
 import { ChipGroup } from "@/shared/components/ui/chip-group";
 import { EmptyState } from "@/shared/components/ui/empty-state";
@@ -84,11 +83,12 @@ const ExerciseLibraryBody = ({ open, userId, page }: { open: boolean; userId: st
                   aria-label={facetLabel(label, count)}
                   onClick={() => { void hapticSelection(); setFacet((f) => (f === key ? null : key)); }}
                   className={cn(
-                    "flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 type-footnote font-semibold tabular-nums transition active:opacity-60",
-                    count ? "bg-primary/15 text-primary" : "bg-secondary text-foreground",
+                    // Rediseño 12-2026: filtros como texto con chevron (la app nativa), sin cápsulas.
+                    "flex h-10 shrink-0 items-center gap-1 pr-4 type-subhead tabular-nums transition active:opacity-60",
+                    count ? "font-semibold text-primary" : "font-medium text-foreground",
                   )}
                 >
-                  {label}{count ? ` · ${count}` : ""}
+                  {label}{count ? ` · ${count}` : ""}<ChevronDown className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
                 </button>
               );
             })}
@@ -178,15 +178,15 @@ const ExerciseList = ({ items, favorites, onOpen }: {
   favorites?: Set<string>;
   onOpen: (e: LibraryExercise) => void;
 }) => (
-  <ul className="overflow-hidden rounded-[22px]">
+  <ul className="border-t border-border">
     {items.map((e) => (
       <li key={e.id} className="group/row">
-        <button type="button" onClick={() => onOpen(e)} className="flex w-full items-center gap-3 pl-3 text-left transition-colors duration-150 active:bg-accent">
+        <button type="button" onClick={() => onOpen(e)} className="flex w-full items-center gap-3 border-b border-border text-left transition-opacity duration-150 active:opacity-70">
           <span className="py-2.5"><ExerciseThumb image={e.image} video={e.video} name={e.name} pattern={e.pattern} stimulus={e.stimulus} load={e.load} muscleGroup={e.groups[0]} size="md" /></span>
           {/* El separador nace donde empieza el texto, como en ListRow. */}
-          <span className="flex min-w-0 flex-1 items-center gap-2 self-stretch py-2.5 pr-3 group-[:not(:last-child)]/row:sep-b">
+          <span className="flex min-w-0 flex-1 items-center gap-2 self-stretch py-2.5">
             <span className="min-w-0 flex-1">
-              <span className="block truncate type-headline">{e.name}</span>
+              <span className="block truncate type-body font-semibold">{e.name}</span>
               <span className="block truncate type-footnote text-muted-foreground">{subtitle(e)}</span>
             </span>
             {favorites?.has(e.id) && <Heart className="h-4 w-4 shrink-0 fill-primary text-primary" aria-label="Favorito" />}
@@ -199,7 +199,7 @@ const ExerciseList = ({ items, favorites, onOpen }: {
 );
 
 const SectionTitle = ({ children }: { children: string }) => (
-  <h3 className="mb-3 type-title3">{children}</h3>
+  <h3 className="mb-3 type-kicker text-muted-foreground">{children}</h3>
 );
 
 /**
@@ -210,27 +210,22 @@ const SectionTitle = ({ children }: { children: string }) => (
 const GroupTile = ({ group, count, image, onSelect }: { group: string; count: number; image: string | null; onSelect: () => void }) => {
   const [broken, setBroken] = useState(false);
   const photo = image && !broken ? image : null;
+  // Rediseño 12-2026: lista editorial como la biblioteca nativa (nombre condensado, recuento y miniatura).
   return (
     <button
       type="button"
       onClick={onSelect}
       aria-label={`${group}, ${exerciseCount(count)}`}
-      className="relative aspect-[4/3] overflow-hidden rounded-[22px] text-left transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="flex w-full items-center gap-4 border-b border-border py-3 text-left transition-opacity duration-150 active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      {photo ? (
-        <>
-          <img src={fastImage(photo, 500)} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} className="absolute inset-0 h-full w-full object-cover opacity-70" />
-          <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" aria-hidden />
-        </>
-      ) : (
-        <span aria-hidden className="absolute inset-x-0 top-0 bottom-12 flex items-center justify-center">
-          <MuscleMap primary={[group]} size={40} dots={false} />
-        </span>
-      )}
-      <span aria-hidden className="absolute bottom-3 left-3 right-3">
-        <span className={cn("block truncate type-headline", photo ? "text-white" : "text-foreground")}>{group}</span>
-        <span className={cn("block truncate type-footnote tabular-nums", photo ? "text-white/75" : "text-muted-foreground")}>{exerciseCount(count)}</span>
+      <span aria-hidden className="min-w-0 flex-1">
+        <span className="block truncate type-figure text-[26px] uppercase">{group}</span>
+        <span className="mt-0.5 block truncate type-footnote tabular-nums text-muted-foreground">{exerciseCount(count)}</span>
       </span>
+      <span aria-hidden className="relative h-14 w-[76px] shrink-0 overflow-hidden rounded-media bg-card">
+        {photo && <img src={fastImage(photo, 300)} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} className="h-full w-full object-cover" />}
+      </span>
+      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" aria-hidden />
     </button>
   );
 };
@@ -270,7 +265,7 @@ const Browse = ({ items, recent, favorites, onOpen, onGroup }: {
       )}
       <section>
         <SectionTitle>Grupos musculares</SectionTitle>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="border-t border-border">
           {groups.map(({ g, count, image }) => (
             <GroupTile key={g} group={g} count={count} image={image} onSelect={() => onGroup(g)} />
           ))}
@@ -284,12 +279,12 @@ const Browse = ({ items, recent, favorites, onOpen, onGroup }: {
 const Bullets = ({ items, numbered }: { items: string[]; numbered?: boolean }) => {
   const List = numbered ? "ol" : "ul";
   return (
-    <List className="space-y-3 rounded-[22px] p-4">
+    <List className="space-y-3 rounded-card p-4">
       {items.map((t, i) => (
         <li key={i} className="flex gap-3 type-subhead">
           {numbered
-            ? <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15 type-footnote font-bold tabular-nums text-primary">{i + 1}</span>
-            : <span aria-hidden className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />}
+            ? <span aria-hidden className="w-6 shrink-0 font-figure text-[18px] font-extrabold tabular-nums text-primary">{String(i + 1).padStart(2, "0")}</span>
+            : <span aria-hidden className="mt-[9px] h-[2px] w-3 shrink-0 bg-primary" />}
           <span className={cn("min-w-0 flex-1", numbered && "pt-0.5")}>{t}</span>
         </li>
       ))}
@@ -337,12 +332,12 @@ const ExerciseDetail = ({ exercise: e, all, byId, favorites, favorite, canFavori
       <ExerciseMedia key={e.id} video={e.video} image={e.image} name={e.name} pattern={e.pattern} stimulus={e.stimulus} load={e.load} muscleGroup={e.groups[0]} className="rounded-sheet" />
       {/* Nombre grande (Title 1 que crece con el tamaño de letra, como `.apTitle1` en la app) y sus datos clave. */}
       <div className="mt-5">
-        <h2 className="break-words type-title1">{e.name}</h2>
+        <h2 className="break-words type-large-title [font-size:38px]">{e.name}</h2>
         {e.altNames.length > 0 && <p className="mt-1 type-subhead text-muted-foreground">{e.altNames.join(" · ")}</p>}
       </div>
       {chips.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
-          {chips.map((c) => <span key={c} className="rounded-full bg-secondary px-3 py-1.5 type-footnote font-medium">{c}</span>)}
+          {chips.map((c) => <span key={c} className="type-caption1 font-semibold uppercase tracking-[0.14em] text-muted-foreground">{c}</span>)}
         </div>
       )}
 
@@ -352,13 +347,13 @@ const ExerciseDetail = ({ exercise: e, all, byId, favorites, favorite, canFavori
             <SectionTitle>Cómo se hace</SectionTitle>
             {e.instructions.length > 0
               ? <Bullets items={e.instructions} numbered />
-              : <p className="rounded-[22px] p-4 type-subhead">{e.description}</p>}
+              : <p className="rounded-card p-4 type-subhead">{e.description}</p>}
           </section>
         )}
         {(e.primaryMuscles.length > 0 || e.groups.length > 0) && (
           <section>
             <SectionTitle>Músculos</SectionTitle>
-            <dl className="overflow-hidden rounded-[22px] px-4">
+            <dl className="border-y border-border">
               <div className="py-3">
                 <dt className="type-footnote text-muted-foreground">Principal</dt>
                 <dd className="mt-0.5 type-headline">{(e.primaryMuscles.length ? e.primaryMuscles : e.groups).join(", ")}</dd>

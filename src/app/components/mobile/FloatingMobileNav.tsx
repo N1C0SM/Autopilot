@@ -29,9 +29,10 @@ const FloatingMobileNav = ({ active, items, label, layoutId, onChange, className
     className={`${className} fixed z-50 md:hidden`}
     style={{
       position: "fixed",
-      left: "max(0.75rem, env(safe-area-inset-left, 0px))",
-      right: "max(0.75rem, env(safe-area-inset-right, 0px))",
-      bottom: "calc(0.75rem + env(safe-area-inset-bottom, 0px))",
+      left: 0,
+      right: 0,
+      bottom: 0,
+      paddingBottom: "env(safe-area-inset-bottom, 0px)",
       // Capa GPU propia: iOS la mantiene clavada durante el scroll inercial
       transform: "translate3d(0,0,0)",
       WebkitTransform: "translate3d(0,0,0)",
@@ -41,13 +42,9 @@ const FloatingMobileNav = ({ active, items, label, layoutId, onChange, className
     }}
     aria-label={label}
   >
-    {/* Fondo que tapa el contenido entre la barra y el borde inferior: nada asoma por debajo ni a través de ella. */}
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute -inset-x-3 -top-6 bg-gradient-to-t from-background via-background/95 to-transparent"
-      style={{ bottom: "calc(-0.75rem - env(safe-area-inset-bottom, 0px))" }}
-    />
-    <ul className="relative mx-auto flex h-[var(--mobile-nav-height)] max-w-[30rem] items-stretch gap-0.5 nav-chrome rounded-full bg-card/90 p-1 backdrop-blur-xl">
+    {/* Rediseño 12-2026: barra plana a todo el ancho con su filo, como las pestañas de la app nativa. */}
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 border-t border-border bg-background" />
+    <ul className="relative mx-auto flex h-[var(--mobile-nav-height)] max-w-[30rem] items-stretch">
       {items.map(({ key, label: itemLabel, icon: Icon, activeIcon: ActiveIcon, locked }) => {
         const isActive = active === key;
         return (
@@ -61,7 +58,7 @@ const FloatingMobileNav = ({ active, items, label, layoutId, onChange, className
               }}
               aria-current={isActive ? "page" : undefined}
               aria-label={itemLabel}
-              className={`relative flex h-full w-full flex-col items-center justify-center gap-0.5 rounded-full px-0.5 transition-transform duration-150 ease-out active:scale-[0.94] ${
+              className={`relative flex h-full w-full flex-col items-center justify-center gap-0.5 px-0.5 transition-transform duration-150 ease-out active:scale-[0.94] ${
                 isActive ? "text-primary" : "text-muted-foreground"
               }`}
             >

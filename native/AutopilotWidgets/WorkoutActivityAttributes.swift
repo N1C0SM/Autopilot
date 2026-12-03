@@ -1,5 +1,6 @@
 #if os(iOS)
 import ActivityKit
+import AppIntents
 import Foundation
 
 /// Live Activity del entreno (pantalla de bloqueo e isla dinámica del iPhone). Este archivo se
@@ -116,9 +117,12 @@ public enum WorkoutActivityThumbnail {
 // El intent (extensión) escribe, la app lee al volver al primer plano.
 
 public enum LiveActivityCommand: String {
-    case skipRest   = "skipRest"
-    case restMinus  = "restMinus"
-    case pause      = "pause"
+    case skipRest    = "skipRest"
+    case restPlus    = "restPlus"
+    case completeSet = "completeSet"
+
+    /// La app lo escucha y aplica el comando en cuanto llega (también en segundo plano).
+    public static let notification = Notification.Name("autopilot.liveActivityCommand")
 
     private static let key = "la_pending_command"
     private static var defaults: UserDefaults? {
@@ -169,6 +173,40 @@ public extension WorkoutActivityAttributes.WorkoutState {
         let w = currentSetWeight.trimmingCharacters(in: .whitespaces)
         guard !w.isEmpty else { return nil }
         return "\(w) kg"
+    }
+}
+// MARK: - Botones de la Live Activity (rediseño 12-2026)
+// `LiveActivityIntent` y en los dos objetivos (app y extensión): iOS ejecuta `perform()` en la app, en
+// segundo plano y sin desbloquear, y la actividad se actualiza al momento. Útil en el gimnasio: marcar la
+// serie, sumar descanso o saltarlo sin tocar la app.
+
+public struct CompleteSetIntent: LiveActivityIntent {
+    public static var title: LocalizedStringResource = "Serie hecha"
+    public init() {}
+    public func perform() async throws -> some IntentResult {
+        LiveActivityCommand.completeSet.enqueue()
+        await MainActor.run { NotificationCenter.default.post(name: LiveActivityCommand.notification, object: nil) }
+        return .result()
+    }
+}
+
+public struct RestPlusIntent: LiveActivityIntent {
+    public static var title: LocalizedStringResource = "+15 s de descanso"
+    public init() {}
+    public func perform() async throws -> some IntentResult {
+        LiveActivityCommand.restPlus.enqueue()
+        await MainActor.run { NotificationCenter.default.post(name: LiveActivityCommand.notification, object: nil) }
+        return .result()
+    }
+}
+
+public struct SkipRestIntent: LiveActivityIntent {
+    public static var title: LocalizedStringResource = "Saltar descanso"
+    public init() {}
+    public func perform() async throws -> some IntentResult {
+        LiveActivityCommand.skipRest.enqueue()
+        await MainActor.run { NotificationCenter.default.post(name: LiveActivityCommand.notification, object: nil) }
+        return .result()
     }
 }
 #endif
