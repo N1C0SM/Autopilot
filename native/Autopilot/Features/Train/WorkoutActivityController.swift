@@ -225,7 +225,9 @@ final class WorkoutActivityController {
         let index = currentExerciseIndex(workout)
         guard exercises.indices.contains(index) else { return nil }
         let exercise = exercises[index]
-        let raw = ExerciseLoops.shared.images[exercise.name] ?? exercise.image_url
+        // La figura 3D propia (como en la ficha y el visor); si no hay, la foto de la biblioteca.
+        let raw = ExerciseFigure.image(name: exercise.name, muscleGroup: exercise.muscle_group)
+            ?? ExerciseLoops.shared.images[exercise.name] ?? exercise.image_url
         return raw.flatMap(URL.init(string:))
     }
 

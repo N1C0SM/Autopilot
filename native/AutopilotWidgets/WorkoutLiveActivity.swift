@@ -31,9 +31,10 @@ private enum LA {
     static let sepDark     = Color(white: 1, opacity: 0.08)
     static let sepLight   = Color(white: 0, opacity: 0.07)
 
+    /// SF Pro, como toda la app (rediseño 12-2026): el nombre se mantiene por compatibilidad.
     static func inter(_ size: CGFloat, _ weight: Font.Weight = .regular,
                       relativeTo style: Font.TextStyle = .body) -> Font {
-        .custom("Inter", size: size, relativeTo: style).weight(weight)
+        .system(size: size, weight: weight)
     }
     static func figure(_ size: CGFloat, relativeTo style: Font.TextStyle = .title) -> Font {
         .system(size: (size * 0.82).rounded(), weight: .bold, design: .rounded).monospacedDigit()
@@ -190,7 +191,7 @@ private struct IslandBottom: View {
         HStack(spacing: 6) {
             if display.showsRest, let range = state.restRange {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Descanso").font(LA.inter(9, .bold)).foregroundStyle(Color.white.opacity(0.4)).kerning(1.2)
+                    Text("Descanso").font(LA.inter(10, .semibold)).foregroundStyle(Color.white.opacity(0.5))
                     ProgressView(timerInterval: range, countsDown: true) { EmptyView() } currentValueLabel: { EmptyView() }
                         .progressViewStyle(.linear).tint(LA.gold).frame(maxWidth: 56).accessibilityHidden(true)
                 }
@@ -204,23 +205,23 @@ private struct IslandBottom: View {
                 Button(intent: SkipRestIntent()) {
                     Text("Saltar").font(LA.inter(12, .bold))
                     .foregroundStyle(Color.black)
-                    .frame(height: 32).padding(.horizontal, 12)
-                    .background(LA.gold, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .frame(height: 32).padding(.horizontal, 14)
+                    .background(LA.gold, in: Capsule())
                 }.buttonStyle(.plain)
             } else {
                 if let w = state.weightLabel {
-                    Text(w).font(LA.figure(17)).foregroundStyle(LA.gold).monospacedDigit()
-                    Text("ANT.").font(LA.inter(9, .medium)).foregroundStyle(Color.white.opacity(0.4))
+                    Text(w).font(LA.figure(17)).foregroundStyle(Color.white).monospacedDigit()
+                    Text("Anterior").font(LA.inter(9, .medium)).foregroundStyle(Color.white.opacity(0.4))
                     Divider().frame(height: 16).opacity(0.15)
                 }
                 Text("\(state.currentSetReps) reps").font(LA.figure(17)).foregroundStyle(Color.white).monospacedDigit()
                 Divider().frame(height: 16).opacity(0.15)
-                Text("S \(state.setNumber)/\(state.setCount)").font(LA.figure(17)).foregroundStyle(Color.white).monospacedDigit()
+                Text("Serie \(state.setNumber)/\(state.setCount)").font(LA.figure(17)).foregroundStyle(Color.white).monospacedDigit()
                 Spacer(minLength: 2)
                 Button(intent: CompleteSetIntent()) {
                     Text("Serie hecha").font(LA.inter(12, .bold)).foregroundStyle(Color.black)
-                        .frame(height: 32).padding(.horizontal, 12)
-                        .background(LA.gold, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .frame(height: 32).padding(.horizontal, 14)
+                        .background(LA.gold, in: Capsule())
                 }.buttonStyle(.plain)
             }
         }
@@ -269,16 +270,18 @@ private struct LockScreenView: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                         Spacer(minLength: 4)
-                        // Serie actual en dorado — dato más útil
-                        Text("S\(state.setNumber)/\(state.setCount)")
-                            .font(LA.figure(17))
-                            .foregroundStyle(LA.gold)
-                            .monospacedDigit()
+                        // Serie actual: solo mientras se entrena (al terminar lo dice la fila de abajo).
+                        if !d.finished {
+                            Text("\(state.setNumber)/\(state.setCount)")
+                                .font(LA.figure(17))
+                                .foregroundStyle(ink.opacity(0.85))
+                                .monospacedDigit()
+                        }
                     }
-                    // Sesión + siguiente ejercicio
+                    // Siguiente ejercicio (al terminar, la sesión ya está en la fila de abajo).
                     Text(d.finished
-                         ? WorkoutActivityText.progress(state)
-                         : state.nextExerciseName.map { "Sig: \($0)" } ?? d.statusShort)
+                         ? "Buen trabajo"
+                         : state.nextExerciseName.map { "Después: \($0)" } ?? d.statusShort)
                         .font(LA.inter(11))
                         .foregroundStyle(sec)
                         .lineLimit(1)
@@ -314,9 +317,8 @@ private struct LockScreenView: View {
                     // Barra bajo el número
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Descanso")
-                            .font(LA.inter(10, .bold))
+                            .font(LA.inter(11, .semibold))
                             .foregroundStyle(sec)
-                            .kerning(1.2)
                         ProgressView(timerInterval: range, countsDown: true) {
                             EmptyView()
                         } currentValueLabel: {
@@ -338,8 +340,8 @@ private struct LockScreenView: View {
                                 .font(LA.figure(15))
                                 .foregroundStyle(ink)
                                 .monospacedDigit()
-                            Text("ANT.")
-                                .font(LA.inter(10, .bold)).kerning(0.8)
+                            Text("Anterior")
+                                .font(LA.inter(11, .semibold))
                                 .foregroundStyle(sec)
                         }
                         sep.frame(width: 1, height: 22).padding(.horizontal, 8)
@@ -351,8 +353,8 @@ private struct LockScreenView: View {
                             .font(LA.figure(15))
                             .foregroundStyle(ink)
                             .monospacedDigit()
-                        Text("REPS")
-                            .font(LA.inter(10, .bold)).kerning(0.8)
+                        Text("Reps")
+                            .font(LA.inter(11, .semibold))
                             .foregroundStyle(sec)
                     }
 
@@ -372,8 +374,8 @@ private struct LockScreenView: View {
                             Text("Saltar")
                                 .font(LA.inter(12, .bold))
                                 .foregroundStyle(dark ? Color.black : Color.white)
-                                .frame(height: 32).padding(.horizontal, 12)
-                                .background(LA.gold, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                .frame(height: 32).padding(.horizontal, 14)
+                                .background(LA.gold, in: Capsule())
                         }.buttonStyle(.plain)
                     }
                     .padding(.trailing, 14)
@@ -404,20 +406,20 @@ private struct LockScreenView: View {
                     Group {
                         if let w = state.weightLabel {
                             VStack(spacing: 1) {
-                                Text(w).font(LA.figure(16)).foregroundStyle(LA.gold).monospacedDigit()
-                                Text("ANT.").font(LA.inter(10, .bold)).kerning(0.8).foregroundStyle(sec)
+                                Text(w).font(LA.figure(16)).foregroundStyle(ink).monospacedDigit()
+                                Text("Anterior").font(LA.inter(11, .semibold)).foregroundStyle(sec)
                             }
                             .padding(.leading, 14)
                             sep.frame(width: 1, height: 22).padding(.horizontal, 8)
                         }
                         VStack(spacing: 1) {
                             Text("\(state.currentSetReps)").font(LA.figure(16)).foregroundStyle(ink).monospacedDigit()
-                            Text("REPS").font(LA.inter(10, .bold)).kerning(0.8).foregroundStyle(sec)
+                            Text("Reps").font(LA.inter(11, .semibold)).foregroundStyle(sec)
                         }
                         sep.frame(width: 1, height: 22).padding(.horizontal, 8)
                         VStack(spacing: 1) {
                             Text("\(state.setNumber)/\(state.setCount)").font(LA.figure(16)).foregroundStyle(ink).monospacedDigit()
-                            Text("SERIE").font(LA.inter(10, .bold)).kerning(0.8).foregroundStyle(sec)
+                            Text("Serie").font(LA.inter(11, .semibold)).foregroundStyle(sec)
                         }
 
                     }
@@ -430,8 +432,8 @@ private struct LockScreenView: View {
                             Text("Serie hecha")
                                 .font(LA.inter(12, .bold))
                                 .foregroundStyle(Color.black)
-                                .frame(height: 36).padding(.horizontal, 12)
-                                .background(LA.gold, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                .frame(height: 36).padding(.horizontal, 16)
+                                .background(LA.gold, in: Capsule())
                         }.buttonStyle(.plain)
 
                     }
