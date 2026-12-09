@@ -90,7 +90,7 @@ function DevicesMockup() {
     <div className="absolute bottom-0 right-0 w-[27%] drop-shadow-[0_20px_30px_rgba(0,0,0,0.6)]">
       <Scaled width={352} height={710}>
         <PhoneFrame screenClassName="h-[44rem]">
-          <PhoneAppBar avatar={DEMO_NAME[0]} />
+          <PhoneAppBar avatar={DEMO_NAME[0]} quickMenu />
           <div className="flex-1 overflow-hidden px-4 pb-24 pt-3"><PhoneHome plans={plans} name={DEMO_NAME} /></div>
           <PhoneTabBar tabs={PHONE_TABS} active="home" onSelect={() => undefined} />
         </PhoneFrame>

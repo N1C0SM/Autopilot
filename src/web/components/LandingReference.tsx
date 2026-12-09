@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from "react";
+import { useState, type PointerEvent, type Ref } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Check } from "lucide-react";
 import { AppLink } from "@/shared/ui/AppLink";
@@ -9,8 +9,9 @@ import { hapticTap } from "@/shared/lib/native";
 import { usePlanAvailability } from "@/shared/lib/planCatalog";
 import type { PlanKey } from "@/shared/config/tiers";
 import { pillGold, pillLine } from "@/web/components/LandingSections";
-import { PhoneAppBar, PhoneFrame } from "@/web/components/PublicPhone";
-import { PublicLiveWorkoutScreen } from "@/web/components/PublicAppScreen";
+import { PhoneAppBar, PhoneFrame, PhoneHome, PhoneTabBar } from "@/web/components/PublicPhone";
+import { TABS } from "@/app/components/mobile/MobileTabBar";
+import { PublicBasicNutrition, PublicExerciseLibraryScreen, PublicProgressScreen, PublicTrainingScreen } from "@/web/components/PublicAppScreen";
 
 import heroAthleteImg from "@/shared/assets/landing/hero-athlete.jpg";
 
@@ -18,58 +19,67 @@ const cta = (source: string) => () => { void hapticTap(); track("cta_click", { c
 const price = (n: number) => Number.isInteger(n) ? String(n) : n.toFixed(2).replace(".", ",");
 
 // ─── HERO ─────────────────────────────────────────────────────────────────────
-// Foto a sangre. El atleta a la derecha, luz ámbar. Texto encima del negro.
+// Composición editorial: propuesta clara a la izquierda; la pantalla «Hoy» de iOS en volumen a la derecha.
 
 export function RefHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
+  const plans = usePlanAvailability();
+  const [previewTab, setPreviewTab] = useState("home");
+  const resetTilt = (event: PointerEvent<HTMLDivElement>) => {
+    event.currentTarget.style.setProperty("--phone-rotate-y", "-7deg");
+    event.currentTarget.style.setProperty("--phone-rotate-x", "1deg");
+  };
+  const tiltPhone = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "mouse") return;
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width - 0.5;
+    const y = (event.clientY - box.top) / box.height - 0.5;
+    event.currentTarget.style.setProperty("--phone-rotate-y", `${-7 + x * 8}deg`);
+    event.currentTarget.style.setProperty("--phone-rotate-x", `${1 - y * 5}deg`);
+  };
   return (
     <section aria-labelledby="hero-t" className="relative isolate overflow-hidden bg-background">
-      {/* Foto a sangre */}
-      <img
-        src={heroAthleteImg}
-        alt=""
-        aria-hidden="true"
-        className="absolute inset-0 h-full w-full object-cover object-[70%_center]"
-        fetchPriority="high"
-        decoding="async"
-      />
-      {/* Gradiente: negro total izquierda → transparente derecha */}
-      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-background via-background/90 to-background/10" />
-      {/* Velo inferior */}
-      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-background to-transparent" />
-
-      <div className="relative mx-auto grid min-h-[min(860px,92svh)] max-w-7xl items-center gap-8 px-5 pb-12 pt-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(340px,0.85fr)] lg:gap-6 lg:px-12">
-        <div className="max-w-[580px] min-w-0">
-          <p className="type-kicker text-primary sm:tracking-[0.2em]">Gimnasio + Calistenia · Un solo tracker</p>
-          <h1 id="hero-t" className="mt-4 type-poster text-[clamp(41px,6.3vw,74px)]">
-            El tracker híbrido:<br />gimnasio y<br />calistenia juntos.
-          </h1>
-          <p className="mt-6 max-w-[480px] text-[17px] leading-[26px] text-foreground/75 sm:text-[19px] sm:leading-[27px]">
-            Registra series, calcula sobrecarga progresiva y domina básicos con lastre y pesas. Sin elegir.
-          </p>
-          <div ref={ctaRef} className="mt-8 flex flex-wrap items-center gap-3">
-            <AppLink to="/signup" onClick={cta("hero")} className={`${pillGold} h-12 px-8 text-[16px]`}>
-              Empezar gratis <ArrowRight className="h-4 w-4" />
-            </AppLink>
-            <Link to="#funciones" className={`${pillLine} h-12 px-8 text-[16px]`}>
-              Ver cómo funciona
-            </Link>
+      <div className="mx-auto grid max-w-[1600px] lg:min-h-[min(850px,calc(100svh-4rem))] lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]">
+        <div className="flex items-center px-5 py-12 sm:px-8 sm:py-16 lg:justify-end lg:px-12 xl:px-20">
+          <div className="landing-hero-copy w-full max-w-[590px] min-w-0">
+            <p className="type-kicker text-muted-foreground">Para entrenar a tu manera</p>
+            <h1 id="hero-t" className="mt-5 type-display text-[clamp(48px,6.4vw,86px)] leading-[0.94] tracking-[-0.055em]">
+              Gimnasio y<br /><span className="text-primary">calistenia.</span>
+            </h1>
+            <p className="mt-6 max-w-[430px] type-body text-muted-foreground sm:text-[19px] sm:leading-[28px]">
+              Una sola rutina para pesas, barra y anillas. Registra cada serie y consulta lo que hiciste la última vez.
+            </p>
+            <div ref={ctaRef} className="mt-8 flex flex-wrap items-center gap-3">
+              <AppLink to="/signup" onClick={cta("hero")} className={`${pillGold} h-12 rounded-full px-8 type-headline`}>
+                Crear mi rutina <ArrowRight className="h-4 w-4" />
+              </AppLink>
+              <Link to="#funciones" className={`${pillLine} h-12 rounded-full px-7 type-headline`}>
+                Ver la app
+              </Link>
+            </div>
+            <p className="mt-4 type-footnote text-muted-foreground">Plan Free disponible · Sin tarjeta</p>
           </div>
-          <p className="mt-4 type-footnote text-foreground/40">Gratis para empezar · Sin tarjeta</p>
         </div>
 
-        <div className="relative mx-auto w-full max-w-[340px] lg:justify-self-end">
-          {/* Halo dorado detrás del teléfono en desktop — mismo token que RefFinal y los planes. */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -inset-20 hidden rounded-full bg-[radial-gradient(closest-side,hsl(var(--primary)/0.13),transparent)] blur-3xl lg:block"
-          />
-          <PhoneFrame className="relative z-10 mx-auto max-w-[340px]" screenClassName="h-[40rem] lg:h-[46rem]">
-            <PhoneAppBar avatar="A" />
-            <div className="min-h-0 flex-1 overflow-hidden">
-              <PublicLiveWorkoutScreen />
-            </div>
-          </PhoneFrame>
-          <p className="sr-only">Vista de ejemplo: press inclinado con mancuernas, serie activa de 36 kg por 8 repeticiones y descanso de 1 minuto y 45 segundos.</p>
+        <div onPointerMove={tiltPhone} onPointerLeave={resetTilt} className="landing-hero-visual relative flex h-[min(90svh,48rem)] min-h-[46rem] items-center justify-center overflow-hidden bg-card lg:h-auto lg:min-h-[min(850px,calc(100svh-4rem))]">
+          <div className="landing-hero-photo absolute inset-0">
+            <img src={heroAthleteImg} alt="" aria-hidden="true" loading="eager" decoding="async" className="h-full w-full object-cover object-[66%_center]" />
+            <span aria-hidden="true" className="absolute inset-0 bg-black/35" />
+          </div>
+          <div className="landing-hero-phone relative z-10 w-[min(82%,20rem)] lg:ml-[10%]" style={{ transform: "perspective(1200px) rotateY(var(--phone-rotate-y, -7deg)) rotateX(var(--phone-rotate-x, 1deg))", transformStyle: "preserve-3d" }}>
+            <PhoneFrame screenClassName="h-[44rem]">
+              <PhoneAppBar avatar="A" quickMenu />
+              <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-24 pt-3">
+                {previewTab === "home" && <PhoneHome plans={plans} name="Álex" onSession={() => setPreviewTab("workout")} />}
+                {previewTab === "workout" && <><button type="button" onClick={() => setPreviewTab("home")} className="mb-3 min-h-11 type-subhead text-primary">← Volver a Hoy</button><PublicTrainingScreen active /></>}
+                {previewTab === "library" && <PublicExerciseLibraryScreen />}
+                {previewTab === "nutrition" && <PublicBasicNutrition plus={plans.plus} plusName={plans.plusName} />}
+                {previewTab === "progress" && <PublicProgressScreen />}
+              </div>
+              {previewTab !== "workout" && <PhoneTabBar tabs={TABS} active={previewTab} onSelect={setPreviewTab} />}
+            </PhoneFrame>
+          </div>
+          <p aria-hidden="true" className="absolute bottom-5 left-5 type-footnote font-medium text-white/85 sm:bottom-7 sm:left-7">Pantalla «Hoy» · Vista de ejemplo</p>
+          <p className="sr-only">Vista de ejemplo de la app iOS: saludo, semana de entrenamiento, sesión de hoy, cifras del día y navegación inferior.</p>
         </div>
       </div>
     </section>
@@ -104,46 +114,44 @@ export function RefPlans({ onSelect, innerRef }: { onSelect: (plan: PlanKey) => 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch lg:max-w-2xl">
 
           {free && (
-            <div className="flex flex-1 flex-col rounded-sheet border border-border/40 bg-card/50 p-8">
-              <p className="type-kicker text-foreground/30">{free.name}</p>
+            <div className="flex flex-1 flex-col rounded-sheet bg-card p-7 sm:p-8">
+              <p className="type-kicker text-muted-foreground">{free.name}</p>
               <div className="mt-4 flex items-baseline gap-2">
-                <span className="font-figure text-[51px] font-bold leading-none tracking-[-0.03em] tabular-nums">0</span>
-                <span className="text-[20px] font-semibold text-foreground/35">€</span>
+                <span className="type-figure text-[51px] text-foreground">0</span>
+                <span className="type-title3 text-muted-foreground">€</span>
               </div>
-              <p className="mt-1 text-[13px] text-foreground/30">Para siempre</p>
-              <ul className="mt-8 flex-1 space-y-3 border-t border-border/30 pt-6">
+              <p className="mt-1 type-footnote text-muted-foreground">Para siempre</p>
+              <ul className="mt-8 flex-1 space-y-3 sep-t pt-6">
                 {free.features.slice(0, 5).map((f) => (
-                  <li key={f} className="flex gap-3 text-[14px] text-foreground/50">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-foreground/30" />{f}
+                  <li key={f} className="flex gap-3 type-subhead text-muted-foreground">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />{f}
                   </li>
                 ))}
               </ul>
-              <button type="button" onClick={() => onSelect("free")} className={`${pillLine} mt-8 h-12 w-full text-[15px] opacity-60`}>
+              <button type="button" onClick={() => onSelect("free")} className={`${pillLine} mt-8 h-12 w-full rounded-full type-headline`}>
                 Crear cuenta
               </button>
             </div>
           )}
 
           {plus && (
-            <div className="relative flex flex-1 flex-col rounded-sheet border border-primary/40 bg-card p-8 shadow-[0_0_0_1px_hsl(var(--primary)/0.12),0_20px_60px_-20px_hsl(var(--primary)/0.2)]">
-              {/* Halo dorado detrás — sutil */}
-              <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-sheet bg-[radial-gradient(ellipse_at_top,hsl(var(--primary)/0.06),transparent_60%)]" />
-              <p className="relative type-kicker text-primary">{plus.name}</p>
-              <div className="relative mt-4 flex items-baseline gap-2">
-                <span className="font-figure text-[58px] font-bold leading-none tracking-[-0.03em] tabular-nums">{price(plus.price)}</span>
-                <span className="text-[22px] font-semibold text-foreground/40">€</span>
+            <div className="flex flex-1 flex-col rounded-sheet bg-card p-7 sm:p-8">
+              <p className="type-kicker text-muted-foreground">{plus.name}</p>
+              <div className="mt-4 flex items-baseline gap-2">
+                <span className="type-figure text-[58px] text-foreground">{price(plus.price)}</span>
+                <span className="type-title2 text-muted-foreground">€</span>
               </div>
-              <p className="relative mt-1 text-[13px] text-foreground/50">
+              <p className="mt-1 type-footnote text-muted-foreground">
                 al mes{plus.trial_days > 0 ? ` · ${plus.trial_days} días de prueba` : ""}
               </p>
-              <ul className="relative mt-8 flex-1 space-y-3 border-t border-border/40 pt-6">
+              <ul className="mt-8 flex-1 space-y-3 sep-t pt-6">
                 {plus.features.slice(0, 5).map((f) => (
-                  <li key={f} className="flex gap-3 text-[14px] text-foreground/80">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{f}
+                  <li key={f} className="flex gap-3 type-subhead text-foreground">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />{f}
                   </li>
                 ))}
               </ul>
-              <button type="button" onClick={() => onSelect("training")} className={`${pillGold} relative mt-8 h-12 w-full text-[15px]`}>
+              <button type="button" onClick={() => onSelect("training")} className={`${pillGold} mt-8 h-12 w-full rounded-full type-headline`}>
                 Probar {plus.name} <ArrowRight className="h-4 w-4" />
               </button>
             </div>
@@ -200,37 +208,27 @@ export function RefFounder() {
 
 export function RefFinal({ innerRef }: { innerRef: Ref<HTMLDivElement> }) {
   return (
-    <section aria-labelledby="final-t" className="relative isolate overflow-hidden bg-background">
-
-      {/* Glow dorado centrado — luz física, no decoración */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[700px] w-[700px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,hsl(var(--primary)/0.11),transparent)] blur-3xl"
-      />
-
-      <div ref={innerRef} className="mx-auto flex min-h-[65svh] max-w-5xl flex-col items-center justify-center px-6 py-24 text-center sm:px-10">
-        <BrandMark
-          size={68}
-          className="text-primary drop-shadow-[0_0_48px_hsl(var(--primary)/0.45)]"
-          label="Autopilot"
-        />
-
-        <h2 id="final-t" className="mt-10 type-poster text-[clamp(39px,6.5vw,67px)]">
-          Registra tu próxima sesión.
-        </h2>
-
-        <p className="mt-6 max-w-xl text-[18px] text-foreground/65">
-          Empieza gratis. Guarda tus series y consulta cómo avanzas.
-        </p>
-
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-          <AppLink to="/onboarding" onClick={cta("final")} className={`${pillGold} h-14 px-11 text-[16px]`}>
-            Empezar gratis <ArrowRight className="h-4 w-4" />
-          </AppLink>
-          <AppStoreBadges size="compact" align="center" />
+    <section aria-labelledby="final-t" className="border-t border-border/40 bg-background">
+      <div ref={innerRef} className="mx-auto grid min-h-[60svh] max-w-6xl items-center gap-10 px-5 py-16 sm:px-8 sm:py-24 md:grid-cols-[1.05fr_0.95fr]">
+        <div>
+          <BrandMark size={42} className="text-primary" label="Autopilot" />
+          <h2 id="final-t" className="mt-7 max-w-[12ch] type-display text-[clamp(38px,5.5vw,68px)] leading-[1.02] tracking-[-0.04em]">
+            Tu próxima sesión empieza aquí.
+          </h2>
+          <p className="mt-5 max-w-xl type-body text-muted-foreground">
+            Junta gimnasio y calistenia en tu plan. Registra la sesión y vuelve a ver lo que hiciste.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-4">
+            <AppLink to="/onboarding" onClick={cta("final")} className={`${pillGold} h-12 rounded-full px-8 type-headline`}>
+              Crear mi rutina gratis <ArrowRight className="h-4 w-4" />
+            </AppLink>
+            <AppStoreBadges size="compact" align="start" />
+          </div>
+          <p className="mt-4 type-footnote text-muted-foreground">Gratis para empezar · Sin tarjeta</p>
         </div>
-
-        <p className="mt-5 text-[13px] text-foreground/25">Gratis para siempre · Sin tarjeta</p>
+        <div className="h-[min(58vh,30rem)] min-h-64 overflow-hidden rounded-sheet bg-card">
+          <img src={heroAthleteImg} alt="Persona entrenando con pesas" loading="lazy" decoding="async" className="h-full w-full object-cover object-[60%_center]" />
+        </div>
       </div>
     </section>
   );

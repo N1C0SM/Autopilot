@@ -1,8 +1,7 @@
 import { useBrandPhotos } from "@/shared/lib/brandPhotos";
 import athletePhoto from "@/shared/assets/landing/hero-athlete.jpg";
-import { BrandMark } from "@/shared/components/ui/brand-mark";
 import { useState, type ReactNode } from "react";
-import { Bell, Play, type LucideIcon } from "lucide-react";
+import { Bell, Play, Plus, type LucideIcon } from "lucide-react";
 import type { PlanAvailability } from "@/shared/lib/planCatalogCore";
 import { TABS as APP_TABS } from "@/app/components/mobile/MobileTabBar";
 import { cn } from "@/shared/lib/utils";
@@ -37,10 +36,11 @@ export function PhoneFrame({ children, className, screenClassName, chrome = true
 }
 
 /** Campana y avatar arriba a la derecha, como la cabecera de la app (`MobileHeader`). */
-export function PhoneAppBar({ avatar }: { avatar: ReactNode }) {
+export function PhoneAppBar({ avatar, quickMenu = false }: { avatar: ReactNode; quickMenu?: boolean }) {
   return (
     <div aria-hidden className="flex h-11 shrink-0 items-center justify-end px-3">
-      <span className="mr-auto flex items-center px-2"><BrandMark size={26} /></span>
+      <span className="mr-auto" />
+      {quickMenu && <span className="flex h-11 w-11 items-center justify-center"><Plus className="h-[18px] w-[18px]" strokeWidth={1.6} /></span>}
       <span className="flex h-11 w-11 items-center justify-center"><Bell className="h-[17px] w-[17px]" strokeWidth={1.5} /></span>
       <span className="flex h-11 w-11 items-center justify-center">
         <span className="flex h-[30px] w-[30px] items-center justify-center overflow-hidden rounded-full bg-secondary type-footnote font-semibold ring-1 ring-foreground/15">{avatar}</span>
@@ -51,11 +51,11 @@ export function PhoneAppBar({ avatar }: { avatar: ReactNode }) {
 
 export type PhoneTab = { key: string; label: string; icon: LucideIcon };
 
-/** Barra flotante de la app (`FloatingMobileNav`): mismos iconos, la activa en dorado y rellena, sin píldora. */
+/** Navegación del mock con las mismas pestañas y el mismo realce que la app móvil. */
 export function PhoneTabBar({ tabs, active, onSelect, label = "Secciones de la demo", disabled = false }: { tabs: readonly PhoneTab[]; active: string; onSelect: (key: string) => void; label?: string; disabled?: boolean }) {
   return (
-    <nav className="absolute inset-x-0 bottom-0 z-10 border-t border-border bg-background pb-5" role="group" aria-label={label}>
-      <ul className="flex h-[56px] items-stretch">
+    <nav className="absolute inset-x-0 bottom-2 z-10 px-3" role="group" aria-label={label}>
+      <ul className="mx-auto flex h-[58px] max-w-[32.5rem] items-stretch rounded-full border border-white/[0.08] bg-[hsl(var(--card)/0.82)] px-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.38)] backdrop-blur-xl">
         {tabs.map(({ key, label: text, icon }) => {
           const isActive = active === key;
           const app = APP_TABS.find((tab) => tab.key === key);

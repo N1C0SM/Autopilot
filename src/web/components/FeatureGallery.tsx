@@ -1,12 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Apple, BookOpen, Dumbbell, LineChart, SlidersHorizontal, type LucideIcon } from "lucide-react";
-import { useScrollProgress } from "@/shared/hooks/useScrollProgress";
+import type { ReactNode } from "react";
 import { usePlanAvailability } from "@/shared/lib/planCatalog";
 import { usePublicBooks } from "@/shared/hooks/usePublicBooks";
 import { BRAND_PHOTOS, useBrandPhotos } from "@/shared/lib/brandPhotos";
 import BookCover from "@/web/components/BookCover";
 
-type Card = { icon: LucideIcon; title: string; text: string; tag?: string; photo?: string; visual?: ReactNode };
+type Card = { title: string; text: string; tag?: string; photo?: string; visual?: ReactNode };
 
 // Fotos reales de ejercicios de la biblioteca de la app (las mismas que usa la demo).
 const PHOTOS = {
@@ -16,75 +14,37 @@ const PHOTOS = {
   meal: BRAND_PHOTOS.meal,
 };
 
-/**
- * Galería horizontal fija: el scroll vertical la desplaza en horizontal. La distancia
- * sale del ancho real de la fila; solo se mide al cargar y al cambiar el tamaño.
- * Sin movimiento queda como fila deslizable normal.
- */
+/** Galería editorial en flujo normal: imágenes reales, copy claro y relieve al pasar el ratón. */
 export default function FeatureGallery() {
   useBrandPhotos(); // repinta las fotos de marca cuando llega su URL actual
   const plans = usePlanAvailability();
   const books = usePublicBooks();
   const pack = books?.find((b) => b.is_pack) ?? books?.[0];
-  const hasPack = !!pack;
   // La portada real del pack, la misma que en el escaparate de guías.
   const guide = pack ? <div className="w-[52%] -rotate-3 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)]"><BookCover title={pack.title} src={pack.cover} /></div> : undefined;
   // Solo funciones que existen; las de pago dicen en qué plan están.
   const paid = plans.campaign ? undefined : plans.plus ? `En ${plans.plusName}` : null;
   const cards: Card[] = [
-    { icon: SlidersHorizontal, title: "Entrenamiento personalizado.", text: "Según tu objetivo, nivel, días, lesiones y material.", photo: PHOTOS.squat },
-    { icon: Dumbbell, title: "Cada serie, registrada.", text: "Peso y repeticiones de cada serie, con lo que hiciste la última vez.", photo: PHOTOS.row },
+    { title: "Entrena con lo que tienes.", text: "La rutina tiene en cuenta tu objetivo, nivel, días y material.", photo: PHOTOS.squat },
+    { title: "Cada serie queda guardada.", text: "Consulta el peso y las repeticiones de sesiones anteriores.", photo: PHOTOS.row },
     ...(paid !== null ? [
-      { icon: LineChart, title: "Progresión de cargas.", text: "La siguiente carga se calcula con tus registros.", tag: paid, photo: PHOTOS.press },
-      { icon: Apple, title: "Nutrición guiada.", text: "Calorías y macros del día, ajustados a ti.", tag: paid, photo: PHOTOS.meal },
+      { title: "Decide la próxima carga.", text: "La propuesta de progresión usa lo que has registrado.", tag: paid, photo: PHOTOS.press },
+      { title: "Entrenamiento y nutrición.", text: "Consulta tus calorías y macros del día.", tag: paid, photo: PHOTOS.meal },
     ] : []),
-    { icon: BookOpen, title: "Guías en PDF.", text: "Fuerza, calistenia, nutrición y periodización. Pago único.", visual: guide },
+    ...(guide ? [{ title: "Guías para profundizar.", text: "Fuerza, calistenia, nutrición y periodización.", visual: guide }] : []),
   ];
 
-  const [ref, p] = useScrollProgress<HTMLElement>(-1);
-  const rowRef = useRef<HTMLDivElement>(null);
-  const [distance, setDistance] = useState(0);
-  useEffect(() => {
-    const measure = () => { const row = rowRef.current; if (row) setDistance(Math.max(0, row.scrollWidth - window.innerWidth)); };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [cards.length, hasPack]);
-  const still = p < 0;
-  // Alto = una pantalla + el recorrido horizontal, así 1 px de scroll ≈ 1 px de galería.
-  const height = `calc(100vh + ${distance}px)`;
-  const el = ref.current;
-  const pinned = el && !still ? Math.min(1, Math.max(0, -el.getBoundingClientRect().top / Math.max(1, distance))) : 0;
-
-  const row = <div ref={rowRef} className={`flex w-max gap-5 px-5 sm:px-8 md:gap-8 md:px-[8vw] ${still ? "" : "will-change-transform"}`} style={still ? undefined : { transform: `translate3d(${-pinned * distance}px,0,0)` }}>
-    {cards.map(({ icon: I, title, text, tag, photo, visual }, i) => photo ? <article key={title} className="relative flex h-[min(20rem,48vh)] w-[min(80vw,26rem)] shrink-0 flex-col justify-end overflow-hidden rounded-sheet bg-card p-7 md:p-10">
-      {/* Foto a sangre con un degradado hacia abajo para que el texto se lea. */}
-      <img src={photo} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[50%_35%]" />
-      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
-      <div className="relative">
-        {tag && <p className="type-footnote font-semibold text-white/70">{tag}</p>}
-        <h3 className="mt-1 type-poster text-[30px] tracking-tight text-white md:text-[33px]">{title}</h3>
-        <p className="mt-3 type-body text-white/75">{text}</p>
-      </div>
-    </article> : <article key={title} className={`relative flex h-[min(20rem,48vh)] w-[min(80vw,26rem)] shrink-0 flex-col overflow-hidden rounded-sheet p-7 md:p-10 ${i % 2 ? "bg-primary text-primary-foreground" : "bg-card"}`}>
-      {/* Sin foto, el icono es la imagen de la tarjeta, en proporción con la caja. */}
-      <div className="flex min-h-0 flex-1 items-center justify-center" aria-hidden="true">
-        {visual ?? <div className={`flex aspect-square w-[46%] items-center justify-center rounded-[28%] ${i % 2 ? "bg-primary-foreground/10" : "bg-primary/10"}`}>
-          <I className={`h-1/2 w-1/2 ${i % 2 ? "" : "text-primary"}`} strokeWidth={1.5} />
-        </div>}
-      </div>
-      <div>
-        {tag && <p className={`type-footnote font-semibold ${i % 2 ? "opacity-70" : "text-muted-foreground"}`}>{tag}</p>}
-        <h3 className="mt-1 type-poster text-[30px] tracking-tight md:text-[33px]">{title}</h3>
-        <p className={`mt-3 type-body ${i % 2 ? "opacity-80" : "text-muted-foreground"}`}>{text}</p>
+  return <section aria-label="Descubre Autopilot" className="py-20 sm:py-28">
+    <div className="mx-auto max-w-6xl px-5 pb-8 sm:px-8"><p className="type-kicker text-muted-foreground">La experiencia</p><h2 className="mt-2 type-display text-[clamp(34px,4.8vw,58px)] tracking-tight">Todo tu entreno, en un sitio.</h2></div>
+    <div className="mx-auto grid max-w-6xl gap-5 px-5 sm:grid-cols-2 sm:px-8 lg:grid-cols-3">
+    {cards.map(({ title, text, tag, photo, visual }) => <article key={title} className="landing-depth-card group flex min-h-[22rem] flex-col overflow-hidden rounded-sheet bg-card">
+      {photo ? <div className="h-[13rem] shrink-0 overflow-hidden bg-secondary"><img src={photo} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-[50%_35%] transition-transform duration-500 group-hover:scale-[1.035] motion-reduce:transform-none motion-reduce:transition-none" /></div> : <div aria-hidden="true" className="flex h-[13rem] shrink-0 items-center justify-center overflow-hidden bg-secondary p-5">{visual}</div>}
+      <div className="flex min-h-0 flex-1 flex-col justify-center px-6 py-5 md:px-7">
+        {tag && <p className="type-footnote font-semibold text-muted-foreground">{tag}</p>}
+        <h3 className="mt-1 type-title2 tracking-tight">{title}</h3>
+        <p className="mt-2 type-subhead text-muted-foreground">{text}</p>
       </div>
     </article>)}
-  </div>;
-
-  const heading = <div className="mx-auto max-w-4xl px-5 pb-10 text-center sm:px-8"><p className="type-kicker text-primary">Descubre Autopilot</p><h2 className="mt-2 type-poster text-[37px] sm:text-[52px]">Todo en un sitio.</h2></div>;
-
-  if (still) return <section ref={ref} aria-label="Descubre Autopilot" className="py-20">{heading}<div className="overflow-x-auto pb-4">{row}</div></section>;
-  return <section ref={ref} aria-label="Descubre Autopilot" data-pinned className="relative" style={{ height }}>
-    <div className="sticky top-0 flex h-screen flex-col justify-center overflow-hidden">{heading}{row}</div>
+    </div>
   </section>;
 }

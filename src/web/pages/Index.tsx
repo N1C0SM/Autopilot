@@ -53,9 +53,9 @@ export default function Index() {
   const [stickySuppressedInView, setStickySuppressedInView] = useState(false);
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
-    // Suprime la CTA fija cuando hay teléfonos interactivos o galerías en pantalla.
-    const targets = ["guias", "funciones"].map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
-    // PhoneStory y FeatureGallery usan data-pinned: se detectan por ese atributo.
+    // Suprime la CTA fija cuando el teléfono interactivo o sus controles están en pantalla.
+    const targets = ["demo", "guias", "funciones"].map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
+    // Otras escenas fijadas, si existen en esta página, también suspenden la CTA.
     const pinnedSections = Array.from(document.querySelectorAll<HTMLElement>("[data-pinned]"));
     const all = [...targets, ...pinnedSections];
     if (!all.length) return;
@@ -126,7 +126,7 @@ export default function Index() {
         })}</script>
     </Helmet>
     <RefHero ctaRef={heroCtaRef} />
-    {/* Teléfono fijo con scroll narrativo: Hoy → Entrenar → Progreso */}
+    {/* Demo de la app con controles propios y scroll normal. */}
     <PhoneStory />
     {/* Ventajas editoriales con foto real: material y memoria de sesión */}
     <Benefits />
@@ -136,7 +136,7 @@ export default function Index() {
     <LandingProgression />
     {/* Muestras de producto con datos de ejemplo, sin acceso a cuentas reales. */}
     <LandingFeatures />
-    {/* Galería horizontal de todas las funciones */}
+    {/* Funciones en una cuadrícula con profundidad al pasar el ratón. */}
     <FeatureGallery />
     <RefPlans onSelect={selectPlan} innerRef={pricingRef} />
     <div id="faq" className="scroll-mt-20"><LandingFaq faqs={faqs.slice(0, 3)} /></div>

@@ -33,18 +33,22 @@ describe("short public home", () => {
   it("shows the product-first landing and takes its primary action to signup", async () => {
     open();
     const main = await screen.findByRole("main");
-    expect(within(main).getByRole("heading", { level: 1 })).toHaveTextContent(/El tracker híbrido/);
+    expect(within(main).getByRole("heading", { level: 1 })).toHaveTextContent(/Gimnasio y\s*calistenia\./);
     expect(within(main).getByRole("heading", { name: /Cada serie, con sus datos/ })).toBeInTheDocument();
     expect(within(main).getByRole("heading", { name: /Una rutina. Barra, anillas y lastre/ })).toBeInTheDocument();
     expect(within(main).getByRole("heading", { name: /No solo registres. Decide la carga/ })).toBeInTheDocument();
-    expect(within(main).getAllByRole("region", { name: "Registro de press inclinado en directo" })).toHaveLength(1);
-    expect(within(main).getAllByText("36", { selector: "span" })).toHaveLength(2);
+    expect(within(main).getAllByText("Hola, Álex")).toHaveLength(2);
+    expect(within(main).getAllByRole("group", { name: "Secciones de la demo" })).toHaveLength(2);
+    const startButtons = within(main).getAllByRole("button", { name: "Empezar Cuerpo completo" });
+    expect(startButtons).toHaveLength(2);
+    fireEvent.click(startButtons[0]);
+    expect(within(main).getByRole("button", { name: "Volver a Hoy" })).toBeInTheDocument();
+    expect(within(main).getByRole("heading", { name: "Sentadilla goblet" })).toBeInTheDocument();
     expect(within(main).getAllByText("01:45")).toHaveLength(1);
-    expect(within(main).getAllByText("1:45")).toHaveLength(1);
     const progression = within(main).getByRole("region", { name: "Descanso y sugerencia de progresión" });
     fireEvent.click(within(progression).getByRole("button", { name: "+1 rep" }));
     expect(within(progression).getByText("36 kg × 9")).toBeInTheDocument();
-    fireEvent.click(within(main).getAllByRole("link", { name: /Empezar gratis/ })[0]);
+    fireEvent.click(within(main).getByRole("link", { name: /Empieza gratis/ }));
     expect(screen.getByTestId("destination")).toHaveTextContent("/signup");
   });
 

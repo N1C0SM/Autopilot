@@ -37,7 +37,7 @@ export default function LandingAppTabs() {
         </div>
         <div id="pilares-panel" role="tabpanel" aria-label={current.label} className="mx-auto w-full max-w-[340px]">
           <PhoneFrame screenClassName="h-[40rem]">
-            <PhoneAppBar avatar="A" />
+            <PhoneAppBar avatar="A" quickMenu={active === "home"} />
             <div key={active} className="min-h-0 flex-1 overflow-hidden px-4 pt-2 animate-in fade-in duration-300">
               {active === "home" && <PhoneHome plans={plans} name="Álex" />}
               {active === "training" && <PublicLiveWorkoutScreen />}

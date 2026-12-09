@@ -41,7 +41,7 @@ export default function PublicHeroPhone() {
       className="relative mx-auto h-[31rem] w-full max-w-[22rem] overflow-hidden select-none"
     >
       <PhoneFrame screenClassName="h-[44rem]">
-        <PhoneAppBar avatar={<OwnerAvatar photo={owner.photo} initial={ownerInitial} />} />
+        <PhoneAppBar avatar={<OwnerAvatar photo={owner.photo} initial={ownerInitial} />} quickMenu />
         <div className="flex-1 overflow-hidden px-4 pb-24 pt-3">
           <PhoneHome plans={plans} />
         </div>

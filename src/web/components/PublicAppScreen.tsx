@@ -126,6 +126,23 @@ function RoutineList() {
   </div>;
 }
 
+/** Exercise library preview for the public iPhone mockup; static isolated examples only. */
+export function PublicExerciseLibraryScreen() {
+  useBrandPhotos();
+  return <div className="pb-4">
+    <p className="type-kicker text-muted-foreground">Biblioteca</p>
+    <h2 className="mt-1 text-[30px] font-bold leading-[1.1] tracking-[-0.025em]">Ejercicios</h2>
+    <p className="mt-2 type-subhead text-muted-foreground">Fotos y nombres para consultar cada movimiento.</p>
+    <ul className="mt-5 divide-y divide-border overflow-hidden rounded-[22px] bg-card">
+      {previewExercises.map((exercise) => <li key={exercise.name} className="flex min-h-[76px] items-center gap-3 p-3">
+        <img src={exercise.image} alt="" loading="lazy" decoding="async" className="h-12 w-12 shrink-0 rounded-xl bg-secondary object-cover" />
+        <span className="min-w-0 flex-1 truncate type-subhead font-semibold">{exercise.name}</span>
+      </li>)}
+    </ul>
+    <p className="mt-3 type-footnote text-muted-foreground">Ejercicios de ejemplo</p>
+  </div>;
+}
+
 /** `done`: series ya marcadas del primer ejercicio (la historia de la portada las marca con el scroll). */
 export function PublicTrainingScreen({ active = false, done }: { active?: boolean; done?: number }) {
   return active ? <ActiveWorkout done={done} /> : <RoutineList />;

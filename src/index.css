@@ -640,8 +640,40 @@ body.keyboard-open main {
   }
 }
 
+@keyframes landing-copy-in {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes landing-photo-in {
+  from { opacity: 0; transform: translateY(14px) scale(1.015); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes landing-phone-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing-hero-copy > * { animation: landing-copy-in 650ms cubic-bezier(.2,.7,.2,1) both; }
+  .landing-hero-copy > *:nth-child(1) { animation-delay: 80ms; }
+  .landing-hero-copy > *:nth-child(2) { animation-delay: 160ms; }
+  .landing-hero-copy > *:nth-child(3) { animation-delay: 240ms; }
+  .landing-hero-copy > *:nth-child(4) { animation-delay: 320ms; }
+  .landing-hero-copy > *:nth-child(5) { animation-delay: 380ms; }
+  .landing-hero-photo { animation: landing-photo-in 900ms cubic-bezier(.2,.7,.2,1) 120ms both; }
+  .landing-hero-phone { animation: landing-phone-in 850ms ease-out 280ms both; }
+  .landing-hero-phone { transition: transform 180ms cubic-bezier(.2,.7,.2,1); transform-style: preserve-3d; }
+  .landing-demo-phone { transform: perspective(1200px) rotateY(-7deg) rotateX(1deg); transform-style: preserve-3d; transition: transform 420ms cubic-bezier(.2,.7,.2,1); }
+  .landing-demo-phone:hover { transform: perspective(1200px) rotateY(-1deg) rotateX(0deg) translateZ(8px); }
+}
+.landing-depth-card { transform: perspective(1000px) translateZ(0); transform-style: preserve-3d; transition: transform 280ms cubic-bezier(.2,.7,.2,1); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .landing-depth-card:hover { transform: perspective(1000px) rotateY(-1.5deg) rotateX(1deg) translateY(-4px) translateZ(8px); }
+}
+
 /* HIG · Reducir movimiento: las entradas de tailwindcss-animate quedan en fundidos, sin desplazamiento ni zoom. */
 @media (prefers-reduced-motion: reduce) {
+  .landing-hero-phone { transition: none !important; }
+  .landing-demo-phone, .landing-depth-card { transition: none !important; transform: none !important; }
   .animate-in { --tw-enter-translate-x: 0 !important; --tw-enter-translate-y: 0 !important; --tw-enter-scale: 1 !important; }
 }
 

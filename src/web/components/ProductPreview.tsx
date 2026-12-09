@@ -241,7 +241,7 @@ function ProductPreviewContent({ onPlans, onFree }: { onPlans: () => void; onFre
 
           <div className="order-1 mx-auto flex w-full max-w-[22rem] flex-col md:order-2">
             <PhoneFrame screenClassName="aspect-[738/1645]">
-              <PhoneAppBar avatar={<OwnerAvatar photo={owner.photo} initial={ownerInitial} />} />
+              <PhoneAppBar avatar={<OwnerAvatar photo={owner.photo} initial={ownerInitial} />} quickMenu={view === "home"} />
               <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-24 pt-2">
                 {view === "home" && <PhoneHome plans={plans} heading name={ownerFirst} onSession={() => changeView("training")} onNutrition={() => changeView("nutrition")} onProgress={() => changeView("progress")} />}
                 {view === "training" && <PublicTrainingScreen active />}
