@@ -232,7 +232,7 @@ const WeeklyProgress = ({ userId, dayPlans, compact = false }: Props) => {
                 compact ? "md:h-8" : "md:h-10"
               } ${
                 isCompleted
-                  ? "bg-primary text-primary-foreground"
+                  ? "gold-glass text-foreground"
                   : `${hasPlan ? "bg-secondary" : ""} ${isToday ? "text-primary" : hasPlan ? "text-muted-foreground" : "text-muted-foreground/60"}`
               } ${canSelfReport ? "active:opacity-60" : "cursor-default"}`}
             >

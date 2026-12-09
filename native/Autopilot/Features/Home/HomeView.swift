@@ -257,15 +257,15 @@ struct HomeView: View {
                 Button { select(day) } label: {
                     VStack(spacing: 3) {
                         Text(day.letter).font(.apCaption.weight(.semibold))
-                            .foregroundStyle(isSelected ? Palette.onGold.opacity(0.75) : (day.isToday ? Palette.gold : Palette.muted))
+                            .foregroundStyle(isSelected ? Palette.foreground.opacity(0.75) : (day.isToday ? Palette.gold : Palette.muted))
                         Text("\(day.day)").font(.figure(size: 22)).monospacedDigit()
-                            .foregroundStyle(isSelected ? Palette.onGold : Palette.foreground)
-                        Circle().fill(done ? (isSelected ? Palette.onGold : Palette.gold) : Color.clear).frame(width: 4, height: 4)
+                            .foregroundStyle(Palette.foreground)
+                        Circle().fill(done ? (isSelected ? Palette.foreground : Palette.gold) : Color.clear).frame(width: 4, height: 4)
                     }
                     .frame(maxWidth: .infinity, minHeight: 64)
                     .background {
                         if isSelected {
-                            RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.gold)
+                            GoldGlass(cornerRadius: 16)
                         }
                     }
                     .contentShape(Rectangle())

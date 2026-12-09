@@ -10,9 +10,9 @@ const STEPS = [
 export default function LandingProgression() {
   const a = usePlanAvailability();
   return (
-    <section aria-labelledby="motor-t" className="border-t border-border/40 bg-card/15 px-5 py-16 sm:px-8 sm:py-24">
+    <section aria-labelledby="motor-t" className="border-t border-border/40 bg-card/15 px-5 py-24 sm:px-8 sm:py-36">
       <div className="mx-auto max-w-6xl">
-        <h2 id="motor-t" className="max-w-3xl type-poster text-[clamp(31px,4.6vw,50px)]">Aprende de lo que registras.</h2>
+        <h2 id="motor-t" className="apple-title mx-auto max-w-[16ch] text-center">Aprende de lo que registras.</h2>
         <ol className="mt-12 grid gap-4 md:grid-cols-3">
           {STEPS.map((s, i) => (
             <li key={s.n} className="flex flex-col border-t border-border pt-5 md:border-l md:border-t-0 md:pl-6 md:pt-0 md:first:border-l-0 md:first:pl-0">

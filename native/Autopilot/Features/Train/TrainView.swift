@@ -545,9 +545,10 @@ struct ExerciseThumb: View {
     var fresh = false
     @ObservedObject private var loops = ExerciseLoops.shared
 
-    private var photo: String? { fresh || name.isEmpty ? url : loops.images[name] ?? url }
+    private var figure: String? { fresh ? nil : ExerciseFigure.image(name: name, pattern: pattern, muscleGroup: muscleGroup) }
+    private var photo: String? { figure ?? (fresh || name.isEmpty ? url : loops.images[name] ?? url) }
     private var clip: URL? {
-        guard moves, !name.isEmpty else { return nil }
+        guard moves, !name.isEmpty, figure == nil else { return nil }
         if let p = photo, let u = URL(string: p), AnimatedFrames.isAnimated(u) { return nil }
         return fresh ? LoopRules.url(video) : loops.video(name, plan: video)
     }
@@ -557,7 +558,7 @@ struct ExerciseThumb: View {
             RoundedRectangle(cornerRadius: Radius.chip, style: .continuous).fill(Palette.secondary)
             ExerciseLoopView(url: clip, paused: completed) {
                 if let photo, !photo.isEmpty, let u = URL(string: photo) {
-                    CachedAsyncImage(url: u, maxSide: MediaSizing.thumbSide(size)) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
+                    CachedAsyncImage(url: u, maxSide: MediaSizing.thumbSide(size)) { $0.resizable().scaledToFill().scaleEffect(figure == nil ? 1 : 1.35) } placeholder: { Color.clear }
                 } else {
                     silhouette
                 }
@@ -1181,5 +1182,64 @@ struct SessionIdentitySheet: View {
         .buttonStyle(.plain)
         .accessibilityLabel(value.map { $0 == suggestedIcon ? "\($0), sugerido" : $0 } ?? (plan.isGym ? "Foto de la sesión" : "Icono de actividad"))
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// Figura 3D propia de cada ejercicio (Blender, músculo trabajado en dorado), como
+/// `exerciseFigure` / `exerciseFigureKey` en la web: mismas reglas por nombre, patrón y grupo muscular.
+enum ExerciseFigure {
+    static let base = "https://autopilotplan.com/exercise-3d/"
+    private static let nameRules: [(String, String)] = [
+        ("hip thrust|puente de gluteo|glute bridge", "hipThrust"),
+        ("rumano|\\brdl\\b|romanian", "romanianDeadlift"),
+        ("peso muerto|deadlift", "deadlift"),
+        ("bulgar|split squat", "splitSquat"),
+        ("zancada|estocada|lunge", "lunge"),
+        ("goblet", "gobletSquat"),
+        ("prensa|leg press", "legPress"),
+        ("lever|planche|plancha (tuck|straddle|completa|full|lean)|muscle.?up|handstand|\\bpino\\b|l-sit|\\bl sit\\b|bandera|human flag", "skill"),
+        ("sentadilla|squat", "squat"),
+        ("press (de )?banca|bench", "benchPress"),
+        ("press militar|press (de )?hombros?|overhead|press arnold", "overheadPress"),
+        ("fondos|\\bdips?\\b", "dips"),
+        ("flexion(es)? de brazos|flexiones|push.?ups?", "pushUp"),
+        ("dominada|pull.?ups?|chin.?ups?", "pullUp"),
+        ("triceps|press frances|pushdown|skull", "triceps"),
+        ("jalon|pulldown", "latPulldown"),
+        ("face pull", "facePull"),
+        ("\\bremo\\b|\\brow\\b", "row"),
+        ("elevaci(on|ones) laterale?s?|lateral raise", "lateralRaise"),
+        ("curl femoral|femoral|leg curl|hamstring curl", "legCurl"),
+        ("extensi(on|ones) de (cuadriceps|pierna)|leg extension", "legExtension"),
+        ("\\bcurl\\b", "bicepsCurl"),
+        ("apertura|cruce de polea|pec deck|contractora|\\bfly\\b|\\bflyes?\\b", "chestFly"),
+        ("rueda|ab wheel|rollout", "rollout"),
+        ("elevaci(on|ones) de piernas|leg raise|rodillas al pecho", "legRaise"),
+        ("plancha|plank", "plank"),
+        ("abdominal|crunch|encogimiento", "crunch"),
+        ("gemelo|pantorrilla|calf", "calfRaise"),
+    ]
+    private static let patterns = ["empuje": "push", "tiron": "pull", "sentadilla": "squat", "bisagra": "hinge", "core": "core"]
+    private static let muscles = ["pecho": "push", "hombros": "push", "triceps": "push", "espalda": "pull", "biceps": "pull",
+                                  "romboides": "pull", "trapecios": "pull", "antebrazos": "pull", "piernas": "squat",
+                                  "aductores": "squat", "abductores": "squat", "gluteos": "hinge", "isquiotibiales": "hinge",
+                                  "lumbares": "hinge", "core": "core", "serrato": "core"]
+    private static func norm(_ s: String?) -> String {
+        (s ?? "").folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es"))
+            .lowercased().split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+    }
+    static func key(name: String?, pattern: String? = nil, muscleGroup: String? = nil) -> String? {
+        let n = norm(name)
+        if !n.isEmpty {
+            for (pat, key) in nameRules where n.range(of: pat, options: .regularExpression) != nil { return key }
+        }
+        if let k = patterns[norm(pattern)] { return k }
+        return muscles[norm(muscleGroup)]
+    }
+    static func image(name: String?, pattern: String? = nil, muscleGroup: String? = nil) -> String? {
+        key(name: name, pattern: pattern, muscleGroup: muscleGroup).map { base + $0 + ".webp" }
+    }
+    static func video(name: String?, pattern: String? = nil, muscleGroup: String? = nil) -> URL? {
+        key(name: name, pattern: pattern, muscleGroup: muscleGroup).flatMap { URL(string: base + $0 + ".mp4") }
     }
 }

@@ -310,7 +310,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("src/app/components/mobile/FloatingMobileNav.tsx")).toContain('isActive ? "text-foreground" : "text-foreground/70"');
     expect(read("src/app/components/mobile/FloatingMobileNav.tsx")).toContain("tabbar-active");
     expect(read("native/Autopilot/Design/Components.swift")).toContain(".foregroundStyle(active ? Palette.foreground : Palette.foreground.opacity(0.7))");
-    expect(read("native/Autopilot/Design/Components.swift")).toContain("TabBarActive()");
+    expect(read("native/Autopilot/Design/Components.swift")).toContain("GoldGlass().padding(.horizontal, 8)");
     // Hoy minimalista (26-11-2026): la fecha, el nombre grande y una línea; la semana en píldoras que se
     // tocan (la elegida en dorado, hoy con un aro discreto y un punto en los días entrenados); la tarjeta
     // del día con su píldora dorada y tres cifras (kcal, proteína y sesiones). Nada más.
@@ -899,7 +899,10 @@ describe("paridad web ↔ apps nativas", () => {
     // Ficha (biblioteca y técnica desde Entrenar): el clip en bucle sobre su foto, sin controles; con la foto
     // fija, «Ver vídeo» / «Parar vídeo», en la web y en la app.
     const hero = read("native/Autopilot/Features/Train/ExerciseLibraryView.swift");
-    expect(thumbWeb).toContain("{clip && <ExerciseLoop src={clip} poster={still} priority force={manual} />}");
+    expect(thumbWeb).toContain("{clip && <ExerciseLoop src={clip} poster={still} priority force={manual}");
+    // La figura 3D propia (Blender) manda sobre la foto, igual en la web y en la app.
+    expect(thumbWeb).toContain("exerciseFigure({ name, pattern, muscleGroup })");
+    expect(hero).toContain("ExerciseFigure.image(name: name, muscleGroup: muscleGroup)");
     expect(hero).toContain("ExerciseLoopView(url: videoURL, hero: true, force: playVideo) { still }");
     expect(read("native/Autopilot/Features/Train/WorkoutView.swift")).toMatch(/struct TechniqueSheet[\s\S]*?ExerciseHeroMedia\(/);
     expect(read("src/app/components/ExerciseFocus.tsx")).toContain("<ExerciseMedia key={name} video={exercise?.video}");

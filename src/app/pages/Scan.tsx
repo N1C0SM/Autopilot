@@ -508,8 +508,13 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
 
   // Foto elegida: HEIC a JPEG y reducida a 1600 px; si no se puede abrir, se dice (sin dejar la anterior).
   const pickPhoto = async (file: File, set: (v: string | null) => void) => {
+    // Vista previa al instante (la foto tal cual) y, en cuanto está lista, la reducida que se envía.
+    const instant = /^image\/(jpeg|png|webp)$/.test(file.type) ? URL.createObjectURL(file) : null;
+    if (instant) set(instant);
+    void hapticTap();
     try {
       set(await fileToDataUrl(file));
+      if (instant) setTimeout(() => URL.revokeObjectURL(instant), 1000);
       setScanError(null);
     } catch {
       setScanError("No se pudo abrir esa foto. Prueba con otra.");
@@ -1298,7 +1303,7 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
                   size="lg"
                   className="h-14 w-full"
                   onClick={() => { void hapticTap(); setPhase("analyzing"); }}
-                  disabled={!currentImg && !backImg}
+                  disabled={(!currentImg && !backImg) || [currentImg, backImg].some((v) => v?.startsWith("blob:"))}
                 >
                   Analizar mi físico
                   <ArrowRight className="h-5 w-5" aria-hidden="true" />

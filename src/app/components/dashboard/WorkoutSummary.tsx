@@ -1,3 +1,4 @@
+import { BrandMark } from "@/shared/components/ui/brand-mark";
 import { useRef, useState, type ElementType, type ReactNode } from "react";
 import { buildWorkoutReview, type ReviewExercise } from "@/shared/lib/workoutReview";
 import { compareTag, durationParts, groupedInt, kgText, muscleLine } from "@/shared/lib/workoutSummaryFormat";
@@ -102,23 +103,31 @@ export function WorkoutSummary({
       label: "Resumen",
       body: (
         <>
-          {/* Rediseño 12-2026: como el resumen de la app nativa (a la izquierda, cifra protagonista y filos). */}
-          <header>
-            <Desc className="type-kicker text-muted-foreground">Completado · {dateLabel}</Desc>
-            <Title className="mt-1 line-clamp-2 type-large-title [font-size:52px]">{titleName}</Title>
-            {titleDetail && <p className="mt-0.5 truncate type-subhead text-muted-foreground">{titleDetail}</p>}
-          </header>
-
-          {/* Una cifra protagonista: el volumen de hoy (o las series, si es peso corporal). */}
-          <motion.div {...(reduced ? {} : { initial: { scale: 0.96, opacity: 0 }, animate: { scale: 1, opacity: 1 }, transition: { duration: 0.3 } })} className="relative mt-7">
-            <span aria-hidden="true" className="pointer-events-none absolute -left-16 -top-24 h-72 w-96 rounded-full bg-[radial-gradient(closest-side,hsl(var(--primary)/0.16),transparent)]" />
-            <p className="relative type-kicker text-muted-foreground">{hasVolume ? "Volumen total" : "Series completadas"}</p>
-            <p className="relative mt-1 whitespace-nowrap font-figure text-[83px] font-bold leading-[0.85] tabular-nums">
-              <span className="text-foreground"><CountUp value={hasVolume ? totalVolume : completedSets} format={groupedInt} /></span>
-              <span className="ml-2 font-figure text-[22px] text-muted-foreground">{hasVolume ? "kg" : completedSets === 1 ? "serie" : "series"}</span>
+          {/* Rediseño 12-2026: la misma tarjeta que la historia que se comparte (foto del entreno a sangre,
+              degradado a negro, la marca arriba y la cifra protagonista centrada). */}
+          <motion.div
+            {...(reduced ? {} : { initial: { scale: 0.97, opacity: 0 }, animate: { scale: 1, opacity: 1 }, transition: { type: "spring", stiffness: 320, damping: 30 } })}
+            className="relative isolate flex min-h-[380px] flex-col items-center justify-end overflow-hidden rounded-[28px] bg-card px-5 pb-7 pt-6 text-center"
+          >
+            {sharePhoto && (
+              <img src={sharePhoto} alt="" aria-hidden="true" loading="eager" decoding="async"
+                className="absolute inset-0 -z-10 h-full w-full object-cover [filter:brightness(1.05)_contrast(0.92)_saturate(1.05)]" />
+            )}
+            <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(0_0_0/0.94)_0%,rgb(0_0_0/0.7)_45%,rgb(0_0_0/0.15)_100%)]" />
+            <span aria-hidden="true" className="pointer-events-none absolute -bottom-24 left-1/2 -z-10 h-72 w-96 -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,hsl(var(--primary)/0.22),transparent)]" />
+            <BrandMark size={26} className="absolute left-1/2 top-5 -translate-x-1/2 text-primary" label="Autopilot" />
+            <header>
+              <Desc className="type-footnote font-semibold text-white/75">Completado · {dateLabel}</Desc>
+              <Title className="mt-1 line-clamp-2 text-[30px] font-semibold leading-[1.1] tracking-[-0.02em] text-white">{titleName}</Title>
+              {titleDetail && <p className="mt-0.5 truncate type-subhead text-white/70">{titleDetail}</p>}
+            </header>
+            <p className="mt-6 type-footnote font-semibold text-white/70">{hasVolume ? "Volumen total" : "Series completadas"}</p>
+            <p className="mt-1 whitespace-nowrap font-figure text-[76px] font-bold leading-[0.9] tabular-nums text-white">
+              <CountUp value={hasVolume ? totalVolume : completedSets} format={groupedInt} />
+              <span className="ml-2 font-figure text-[22px] text-white/70">{hasVolume ? "kg" : completedSets === 1 ? "serie" : "series"}</span>
             </p>
             {gain > 0 && (
-              <motion.p {...enter(0.2)} className="relative mt-2 type-subhead font-semibold tabular-nums text-primary">
+              <motion.p {...enter(0.2)} className="mt-2 type-subhead font-semibold tabular-nums text-primary">
                 +{groupedInt(gain)} kg más que la última vez
               </motion.p>
             )}

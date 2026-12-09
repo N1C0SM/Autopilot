@@ -916,14 +916,18 @@ struct ExerciseHeroMedia: View {
     @ObservedObject private var policy = LoopPolicy.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// La figura 3D propia manda sobre la foto y el clip de la biblioteca (como `ExerciseMedia` en la web).
+    private var figureImage: String? { ExerciseFigure.image(name: name, muscleGroup: muscleGroup) }
+    private var shownImage: String? { figureImage ?? image }
+
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Radius.hero, style: .continuous)
-        let videoURL = LoopRules.clip(video, image: image)
+        let videoURL = figureImage != nil ? ExerciseFigure.video(name: name, muscleGroup: muscleGroup) : LoopRules.clip(video, image: image)
         let moving = videoURL != nil && policy.allows(reduceMotion: reduceMotion)
         ZStack(alignment: .bottomLeading) {
-            Palette.card
+            figureImage != nil ? Color.black : Palette.card
             ExerciseLoopView(url: videoURL, hero: true, force: playVideo) { still }
-            if videoURL != nil {
+            if videoURL != nil, figureImage == nil {
                 BrandMark(size: 18).opacity(0.6)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                     .padding(12)
@@ -958,8 +962,10 @@ struct ExerciseHeroMedia: View {
     /// Lo que hay debajo del clip (o sin él): la foto a tamaño de portada (la misma petición que el
     /// visor del entreno) o, sin foto, la silueta con su músculo. Mientras la foto llega, la tarjeta.
     @ViewBuilder private var still: some View {
-        if let image, !image.isEmpty, let url = URL(string: image) {
-            CachedAsyncImage(url: url, maxSide: MediaSizing.hero) { $0.resizable().scaledToFill() } placeholder: { Palette.card }
+        if let image = shownImage, !image.isEmpty, let url = URL(string: image) {
+            CachedAsyncImage(url: url, maxSide: MediaSizing.hero) { img in
+                if figureImage != nil { img.resizable().scaledToFit() } else { img.resizable().scaledToFill() }
+            } placeholder: { Palette.card }
         } else {
             // Sin foto: el monograma en calma, nunca una silueta (rediseño 12-2026).
             BrandMark(size: 44).opacity(0.35)

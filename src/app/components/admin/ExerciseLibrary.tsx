@@ -381,7 +381,7 @@ const ExerciseFormDialog = ({
         {/* Vídeo del ejercicio arriba del todo, o su imagen si aún no tiene vídeo */}
         <div className="min-w-0 w-full">
           <WithImageFallback image={form.image_url}>
-            {(image) => <ExerciseMedia video={form.video_url} image={image} name={form.name} className="rounded-sheet" />}
+            {(image) => <ExerciseMedia own video={form.video_url} image={image} name={form.name} className="rounded-sheet" />}
           </WithImageFallback>
         </div>
 
@@ -526,7 +526,7 @@ const ExerciseFormDialog = ({
             <div className="space-y-3">
               <div className="flex items-center gap-3">
                 <WithImageFallback image={form.image_url}>
-                  {(image) => <ExerciseThumb image={image} name={form.name} size="lg" />}
+                  {(image) => <ExerciseThumb own image={image} name={form.name} size="lg" />}
                 </WithImageFallback>
                 <p className="min-w-0 flex-1 type-footnote text-muted-foreground">
                   Se mostrará al usuario en su plan. Las fotos generadas con IA usan siempre el mismo estilo que los vídeos.
@@ -1438,7 +1438,7 @@ const ExerciseLibrary = () => {
                     </button>
                   )}
                   <WithImageFallback image={ex.image_url}>
-                    {(image) => <ExerciseThumb image={image} video={ex.video_url} name={ex.name} pattern={ex.movement_pattern} stimulus={ex.stimulus_type} load={ex.load_level} muscleGroup={ex.muscle_group} />}
+                    {(image) => <ExerciseThumb own image={image} video={ex.video_url} name={ex.name} pattern={ex.movement_pattern} stimulus={ex.stimulus_type} load={ex.load_level} muscleGroup={ex.muscle_group} />}
                   </WithImageFallback>
                 </div>
               }

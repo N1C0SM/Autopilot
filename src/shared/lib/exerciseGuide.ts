@@ -450,3 +450,20 @@ export function getExerciseGuide(input: {
   if (byMuscle) return PATTERN_GUIDES[byMuscle];
   return GENERIC_GUIDE;
 }
+
+/**
+ * Qué figura 3D enseña el ejercicio (`public/exercise-3d/<clave>.mp4|webp`, renderizadas en Blender
+ * con el músculo que trabaja en dorado). Mismas reglas que la técnica: nombre, patrón y grupo
+ * muscular. `null` si no hay figura para él. La app lo replica en `ExerciseFigure.swift`.
+ */
+export function exerciseFigureKey(input: {
+  name?: string | null;
+  movementPattern?: string | null;
+  muscleGroup?: string | null;
+}): string | null {
+  const guide = getExerciseGuide(input);
+  if (guide === GENERIC_GUIDE) return null;
+  for (const [key, value] of Object.entries(GUIDES)) if (value === guide) return key;
+  for (const [key, value] of Object.entries(PATTERN_GUIDES)) if (value === guide) return key;
+  return null;
+}

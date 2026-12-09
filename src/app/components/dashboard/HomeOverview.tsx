@@ -384,12 +384,12 @@ const HomeOverview = ({
                 aria-label={`${day.name} ${day.day}${day.isToday ? ", hoy" : ""}${done ? ", entrenaste" : ""}`}
                 className={cn(
                   "relative flex h-16 w-full min-w-11 flex-col items-center justify-center gap-[3px] rounded-[16px] transition-[transform,background-color] duration-200 ease-out active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  isSelected ? "bg-primary text-primary-foreground" : "text-foreground",
+                  isSelected ? "gold-glass text-foreground" : "text-foreground",
                 )}
               >
-                <span aria-hidden="true" className={cn("type-caption2 font-semibold", isSelected ? "text-primary-foreground/75" : day.isToday ? "text-primary" : "text-muted-foreground")}>{day.letter}</span>
+                <span aria-hidden="true" className={cn("type-caption2 font-semibold", isSelected ? "text-foreground/75" : day.isToday ? "text-primary" : "text-muted-foreground")}>{day.letter}</span>
                 <span aria-hidden="true" className="type-figure text-[18px] leading-none">{day.day}</span>
-                <span aria-hidden="true" className={cn("h-1 w-1 rounded-full", done ? (isSelected ? "bg-primary-foreground" : "bg-primary") : "bg-transparent")} />
+                <span aria-hidden="true" className={cn("h-1 w-1 rounded-full", done ? (isSelected ? "bg-foreground" : "bg-primary") : "bg-transparent")} />
               </button>
             </li>
           );

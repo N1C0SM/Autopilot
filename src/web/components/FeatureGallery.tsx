@@ -35,7 +35,7 @@ export default function FeatureGallery() {
   ];
 
   return <section aria-label="Descubre Autopilot" className="py-20 sm:py-28">
-    <div className="mx-auto max-w-6xl px-5 pb-8 sm:px-8"><p className="type-kicker text-muted-foreground">La experiencia</p><h2 className="mt-2 type-display text-[clamp(34px,4.8vw,58px)] tracking-tight">Todo tu entreno, en un sitio.</h2></div>
+    <div className="mx-auto max-w-6xl px-5 pb-8 sm:px-8"><p className="type-kicker text-muted-foreground">La experiencia</p><h2 className="mt-2 apple-title">Todo tu entreno, en un sitio.</h2></div>
     <div className="mx-auto grid max-w-6xl gap-5 px-5 sm:grid-cols-2 sm:px-8 lg:grid-cols-3">
     {cards.map(({ title, text, tag, photo, visual }) => <article key={title} className="landing-depth-card group flex min-h-[22rem] flex-col overflow-hidden rounded-sheet bg-card">
       {photo ? <div className="h-[13rem] shrink-0 overflow-hidden bg-secondary"><img src={photo} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-[50%_35%] transition-transform duration-500 group-hover:scale-[1.035] motion-reduce:transform-none motion-reduce:transition-none" /></div> : <div aria-hidden="true" className="flex h-[13rem] shrink-0 items-center justify-center overflow-hidden bg-secondary p-5">{visual}</div>}

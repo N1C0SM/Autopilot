@@ -31,9 +31,9 @@ const WEEKS: Record<Mode, Day[]> = {
 export default function LandingWeekPlan() {
   const [mode, setMode] = useState<Mode>("hybrid");
   return (
-    <section aria-labelledby="semana-t" className="border-t border-border/40 px-5 py-16 sm:px-8 sm:py-24">
+    <section aria-labelledby="semana-t" className="border-t border-border/40 px-5 py-24 sm:px-8 sm:py-36">
       <div className="mx-auto max-w-6xl">
-        <h2 id="semana-t" className="max-w-3xl type-poster text-[clamp(31px,4.6vw,50px)]">Un plan estructurado, no una lista aleatoria.</h2>
+        <h2 id="semana-t" className="apple-title mx-auto max-w-[16ch] text-center">Un plan estructurado, no una lista aleatoria.</h2>
         <div role="tablist" aria-label="Tipo de rutina" className="mt-8 flex flex-wrap gap-6 border-b border-border">
           {MODES.map(({ key, label }) => (
             <button key={key} type="button" role="tab" aria-selected={mode === key} aria-controls="semana-panel" onClick={() => setMode(key)}

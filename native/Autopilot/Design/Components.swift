@@ -275,10 +275,12 @@ struct HomeQuickMenu: View {
     }
 }
 
-/// Pestaña activa: cristal con brillo dorado (como `.tabbar-active` en la web).
-struct TabBarActive: View {
+/// Lo elegido en toda la app (pestaña, día, opción): cristal con brillo dorado, como `.gold-glass` en la
+/// web. El dorado macizo queda para las acciones.
+struct GoldGlass: View {
+    var cornerRadius: CGFloat = 22
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         shape
             .fill(LinearGradient(stops: [.init(color: Palette.brandGold.opacity(0.34), location: 0),
                                          .init(color: Palette.brandGold.opacity(0.14), location: 0.7),
@@ -321,7 +323,7 @@ struct FloatingTabBar: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background {
                         if active {
-                            TabBarActive().padding(.horizontal, 8)
+                            GoldGlass().padding(.horizontal, 8)
                                 .matchedGeometryEffect(id: "active", in: activeTab)
                         }
                     }

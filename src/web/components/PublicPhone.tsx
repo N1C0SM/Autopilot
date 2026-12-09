@@ -55,7 +55,7 @@ export type PhoneTab = { key: string; label: string; icon: import("react").Compo
 export function PhoneTabBar({ tabs, active, onSelect, label = "Secciones de la demo", disabled = false }: { tabs: readonly PhoneTab[]; active: string; onSelect: (key: string) => void; label?: string; disabled?: boolean }) {
   return (
     <nav className="absolute inset-x-0 bottom-2 z-10 px-3" role="group" aria-label={label}>
-      <ul className="mx-auto flex h-[58px] max-w-[32.5rem] items-stretch rounded-full border border-white/[0.08] bg-[hsl(var(--card)/0.82)] px-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.38)] backdrop-blur-xl">
+      <ul className="mx-auto flex h-[62px] max-w-[32.5rem] items-stretch rounded-full border border-white/[0.1] bg-[hsl(var(--card)/0.82)] p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.38)] backdrop-blur-xl">
         {tabs.map(({ key, label: text, icon }) => {
           const isActive = active === key;
           const app = APP_TABS.find((tab) => tab.key === key);
@@ -64,11 +64,12 @@ export function PhoneTabBar({ tabs, active, onSelect, label = "Secciones de la d
           return (
             <li key={key} className="min-w-0 flex-1">
               <button type="button" aria-pressed={isActive} onClick={() => onSelect(key)} disabled={disabled}
-                className={cn("flex h-full w-full flex-col items-center justify-center gap-0.5 px-0.5 transition-transform duration-150 ease-out active:scale-[0.94]", isActive ? "text-primary" : "text-muted-foreground")}>
-                <span className="flex h-7 items-center justify-center">
+                className={cn("relative flex h-full w-full flex-col items-center justify-center gap-0.5 px-0.5 transition-transform duration-150 ease-out active:scale-[0.94]", isActive ? "text-foreground" : "text-foreground/70")}>
+                {isActive && <span aria-hidden="true" className="gold-glass absolute inset-y-0 inset-x-1.5 rounded-[20px]" />}
+                <span className="relative flex h-7 items-center justify-center">
                   {isActive && ActiveIcon ? <ActiveIcon className="h-[22px] w-[22px]" /> : <Icon className="h-[22px] w-[22px]" strokeWidth={1.5} aria-hidden="true" />}
                 </span>
-                <span className="max-w-full truncate px-0.5 text-[10.5px] font-medium tracking-[0.01em]">{text}</span>
+                <span className="relative max-w-full truncate px-0.5 text-[10.5px] font-medium tracking-[0.01em]">{text}</span>
               </button>
             </li>
           );
@@ -164,10 +165,10 @@ export function PhoneHome({ heading, onSession, onNutrition, name, wide = false 
       {/* La semana como en la app: el día de hoy en una tesela dorada plana, como el icono. */}
       <ol aria-hidden="true" className="grid grid-cols-7 gap-1">
         {demoWeek().map((day) => (
-          <li key={day.letter} className={cn("flex h-16 min-w-0 flex-col items-center justify-center gap-[3px] rounded-[16px]", day.isToday ? "bg-primary text-primary-foreground" : "text-foreground")}>
-            <span className={cn("text-[11px] font-semibold", day.isToday ? "text-primary-foreground/75" : "text-muted-foreground")}>{day.letter}</span>
+          <li key={day.letter} className={cn("flex h-16 min-w-0 flex-col items-center justify-center gap-[3px] rounded-[16px]", day.isToday ? "gold-glass text-foreground" : "text-foreground")}>
+            <span className={cn("text-[11px] font-semibold", day.isToday ? "text-foreground/75" : "text-muted-foreground")}>{day.letter}</span>
             <span className="font-figure text-[18px] font-bold leading-none tabular-nums">{day.day}</span>
-            <span className={cn("h-1 w-1 rounded-full", day.trained ? (day.isToday ? "bg-primary-foreground" : "bg-primary") : "bg-transparent")} />
+            <span className={cn("h-1 w-1 rounded-full", day.trained ? (day.isToday ? "bg-foreground" : "bg-primary") : "bg-transparent")} />
           </li>
         ))}
       </ol>

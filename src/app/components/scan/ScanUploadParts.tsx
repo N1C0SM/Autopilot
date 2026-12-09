@@ -55,7 +55,7 @@ export function ScanPhotoTile({ title, hint, badge, image, onFile, onClear }: {
           }}
         />
         {image ? (
-          <img src={image} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+          <img src={image} alt="" decoding="async" className="scan-photo-in absolute inset-0 h-full w-full object-cover" />
         ) : (
           // Guía de encuadre (como `photoTileLabel` en la app): la silueta de la pose, tenue, y el texto abajo.
           <>
@@ -144,7 +144,7 @@ export function ScanObjectivePicker({ presets, objective, presetId, onPick, onPr
         <label className={cn("relative flex h-28 w-20 shrink-0 cursor-pointer flex-col items-center justify-center gap-1.5 overflow-hidden rounded-chip bg-card text-center transition-transform duration-150 active:scale-[0.97] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
           own && "ring-2 ring-primary")}>
           {own ? (
-            <img src={objective!} alt="Tu objetivo" className="absolute inset-0 h-full w-full object-cover" />
+            <img src={objective!} alt="Tu objetivo" className="scan-photo-in absolute inset-0 h-full w-full object-cover" />
           ) : (
             <>
               <span className="flex h-9 w-9 items-center justify-center rounded-media bg-primary/15 text-primary">

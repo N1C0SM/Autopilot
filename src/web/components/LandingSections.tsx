@@ -177,7 +177,7 @@ export function LandingFaq({ faqs }: { faqs: { q: string; a: string }[] }) {
     <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
       <div>
         <Kicker>Dudas</Kicker>
-        <h2 id="faq-t" className="mt-3 type-poster text-[28px] sm:text-[33px]">Sin letra pequeña.</h2>
+        <h2 id="faq-t" className="mt-3 apple-title">Sin letra pequeña.</h2>
         <p className="mt-4"><Link to="/preguntas-frecuentes" className="text-[14px] font-medium text-primary active:opacity-60">Ver todas las preguntas</Link></p>
       </div>
       <div className="divide-y divide-border border-y border-border">

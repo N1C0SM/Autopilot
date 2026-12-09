@@ -2146,38 +2146,58 @@ struct WorkoutSummaryView: View {
 
     private func hairline() -> some View { Rectangle().fill(Palette.separator).frame(height: 1) }
 
+    /// La misma tarjeta que la historia que se comparte (como `WorkoutSummary.tsx`): la foto del entreno a
+    /// sangre con degradado a negro, la marca arriba y la cifra protagonista centrada.
+    private var summaryHero: some View {
+        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+        return VStack(spacing: 0) {
+            Spacer(minLength: 56)
+            Text("Completado · \(dateLabel)").font(.apFootnote.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
+            Text(title.0).font(.system(size: 30, weight: .semibold)).foregroundStyle(.white)
+                .lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center).padding(.top, 4)
+                .accessibilityAddTraits(.isHeader)
+            if !title.1.isEmpty {
+                Text(title.1).font(.apSubhead).foregroundStyle(.white.opacity(0.7)).lineLimit(1).padding(.top, 2)
+            }
+            Text(hasVolume ? "Volumen total" : "Series completadas").font(.apFootnote.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.7)).padding(.top, 22)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(hasVolume ? NumberText.grouped(volume) : NumberText.integer(workout.doneSets))
+                    .font(.figure(size: 76)).foregroundStyle(.white)
+                Text(hasVolume ? "kg" : (workout.doneSets == 1 ? "serie" : "series"))
+                    .font(.figure(size: 22)).foregroundStyle(.white.opacity(0.7))
+            }
+            .lineLimit(1).minimumScaleFactor(0.5).padding(.top, 2)
+            if gain > 0 {
+                Text("+\(NumberText.grouped(gain)) kg más que la última vez")
+                    .font(.apSubhead.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(Palette.gold).padding(.top, 6)
+            }
+        }
+        .padding(.horizontal, 20).padding(.bottom, 26)
+        .frame(maxWidth: .infinity, minHeight: 380)
+        .background {
+            ZStack {
+                Palette.card
+                if let url = sharePhotoURL() {
+                    CachedAsyncImage(url: url, maxSide: MediaSizing.hero) { $0.resizable().scaledToFill() } placeholder: { Palette.card }
+                }
+                LinearGradient(stops: [.init(color: .black.opacity(0.15), location: 0), .init(color: .black.opacity(0.7), location: 0.55),
+                                       .init(color: .black.opacity(0.94), location: 1)], startPoint: .top, endPoint: .bottom)
+                RadialGradient(colors: [Palette.brandGold.opacity(0.22), .clear], center: .bottom, startRadius: 0, endRadius: 220)
+            }
+        }
+        .overlay(alignment: .top) { BrandMark(size: 26).padding(.top, 20).accessibilityHidden(true) }
+        .clipShape(shape)
+        .accessibilityElement(children: .combine)
+    }
+
+
     // Rediseño 12-2026: la voz de Hoy (antetítulo, titular condensado, cifras grandes y filos)
     // con profundidad: un halo dorado arriba, una cifra protagonista y todo lo demás supeditado.
     private var summaryPage: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Completado · \(dateLabel)").eyebrow()
-            Text(title.0).font(.heading(52, relativeTo: .largeTitle))
-                .lineLimit(2).minimumScaleFactor(0.6).padding(.top, 4)
-                .accessibilityAddTraits(.isHeader)
-            if !title.1.isEmpty {
-                Text(title.1).font(.apSubhead).foregroundStyle(Palette.muted).lineLimit(1).padding(.top, 2)
-            }
-
-            // La cifra protagonista: el volumen de hoy (o las series, si es peso corporal).
-            VStack(alignment: .leading, spacing: 2) {
-                Text(hasVolume ? "Volumen total" : "Series completadas").eyebrow()
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(hasVolume ? NumberText.grouped(volume) : NumberText.integer(workout.doneSets))
-                        .font(.figure(size: 104))
-                        .foregroundStyle(Palette.foreground)
-                    Text(hasVolume ? "KG" : (workout.doneSets == 1 ? "SERIE" : "SERIES"))
-                        .font(.figure(size: 28)).foregroundStyle(Palette.muted)
-                }
-                .lineLimit(1).minimumScaleFactor(0.5)
-                if gain > 0 {
-                    Text("+\(NumberText.grouped(gain)) kg más que la última vez")
-                        .font(.apSubhead.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(Palette.gold)
-                }
-            }
-            .padding(.top, 28)
-            .accessibilityElement(children: .combine)
-
+            summaryHero
             statsGrid.padding(.top, 28)
 
             if !workout.records.isEmpty { recordsBlock.padding(.top, 28) }

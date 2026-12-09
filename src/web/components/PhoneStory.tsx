@@ -19,12 +19,12 @@ export default function PhoneStory() {
   const copy = active === "nutrition" && plans.plus
     ? { ...descriptions.nutrition, text: `Revisa calorías y macros. ${plans.plusName} también incluye el plan de nutrición y las comidas.` }
     : descriptions[active];
-  return <section id="demo" aria-labelledby="story-title" className="scroll-mt-20 px-5 py-16 sm:px-8 sm:py-24">
+  return <section id="demo" aria-labelledby="story-title" className="scroll-mt-20 px-5 py-24 sm:px-8 sm:py-36">
     <div className="mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-[minmax(0,1fr)_minmax(20rem,0.82fr)] md:gap-16">
       <div className="max-w-xl">
         <p className="type-kicker text-muted-foreground">Mira la app por dentro</p>
-        <h2 id="story-title" className="mt-3 type-display text-[clamp(34px,4.7vw,58px)] leading-[1.02] tracking-tight">Una sola rutina para anillas, barra y pesas.</h2>
-        <p className="mt-4 max-w-md type-body text-muted-foreground">Prueba Hoy, Ejercicios, Nutrición y Progreso. Pulsa «Empezar» para ver un entreno.</p>
+        <h2 id="story-title" className="mt-3 apple-title">Una sola rutina para anillas, barra y pesas.</h2>
+        <p className="mt-5 max-w-md apple-lede">Prueba Hoy, Ejercicios, Nutrición y Progreso. Pulsa «Empezar» para ver un entreno.</p>
         <div aria-live="polite" className="mt-8 border-l-2 border-primary pl-5">
           <p className="type-kicker text-primary">{copy.eyebrow}</p>
           <h3 className="mt-2 type-title2">{copy.title}</h3>

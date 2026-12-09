@@ -131,7 +131,7 @@ export function FreeWorkoutPicker({ open, onClose, onAdd, added = [] }: Props) {
             type="button"
             onClick={() => { void hapticSelection(); setMuscle(null); }}
             className={`shrink-0 rounded-full px-3 py-1.5 type-footnote font-medium transition-colors ${
-              !muscle ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"
+              !muscle ? "gold-glass text-foreground" : "bg-secondary text-muted-foreground"
             }`}
           >
             Todos
@@ -142,7 +142,7 @@ export function FreeWorkoutPicker({ open, onClose, onAdd, added = [] }: Props) {
               type="button"
               onClick={() => { void hapticSelection(); setMuscle(muscle === g ? null : g); }}
               className={`shrink-0 rounded-full px-3 py-1.5 type-footnote font-medium transition-colors ${
-                muscle === g ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"
+                muscle === g ? "gold-glass text-foreground" : "bg-secondary text-muted-foreground"
               }`}
             >
               {g}

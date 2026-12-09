@@ -8,6 +8,7 @@ import { loopUrl } from "@/shared/lib/exerciseLoop";
 import { animationThumb, isAnimatedImage } from "@/shared/lib/exerciseDrive";
 import { MuscleMap } from "@/app/components/MuscleMap";
 import ExerciseLoop, { useLoopsAllowed } from "@/app/components/ExerciseLoop";
+import { exerciseFigure } from "@/shared/lib/exerciseFigure";
 
 export const isDirectFile = (url: string) => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url);
 
@@ -39,6 +40,8 @@ type ThumbProps = MotionProps & {
   aspect?: "square" | "video";
   completed?: boolean;
   className?: string;
+  /** Admin: enseña la foto y el clip propios del ejercicio, no la figura 3D. */
+  own?: boolean;
 };
 
 /**
@@ -47,21 +50,27 @@ type ThumbProps = MotionProps & {
  * de caché (instantáneo) como de red (suave, 200ms). Sin foto: el músculo solo.
  */
 export const ExerciseThumb = memo(function ExerciseThumb({
-  image,
-  video,
+  image: ownImage,
+  video: ownVideo,
   name,
+  pattern,
   muscleGroup,
   size = "md",
   aspect = "square",
   completed = false,
   className = "",
+  own = false,
 }: ThumbProps) {
+  // La figura 3D propia manda sobre la foto: todas las miniaturas, del mismo estudio.
+  const figure = own ? null : exerciseFigure({ name, pattern, muscleGroup });
+  const image = figure?.image ?? ownImage;
+  const video = figure ? null : ownVideo;
   const box = aspect === "video" ? "aspect-video w-28" : THUMB_SIZES[size];
   const [broken, setBroken] = useState<string | null>(null);
   // loaded: true en cuanto el navegador ha decodificado la imagen (onLoad).
   const [loaded, setLoaded] = useState(false);
   // Listas: la animación pequeña (`-thumb.apng`); si falla, la grande; si falla también, la silueta.
-  const small = animationThumb(image);
+  const small = figure ? null : animationThumb(image);
   const source = small && broken !== small ? small : image && broken !== image ? image : null;
   const photo = source ? fastImage(source, THUMB_SIDE) : null;
 
@@ -84,6 +93,7 @@ export const ExerciseThumb = memo(function ExerciseThumb({
           onError={() => setBroken(source)}
           className={cn(
             "absolute inset-0 h-full w-full object-cover transition-opacity duration-200",
+            figure && "scale-[1.35]",
             loaded ? "opacity-100" : "opacity-0",
             completed && "opacity-70",
           )}
@@ -107,13 +117,18 @@ type Props = MotionProps & {
   image?: string | null;
   name?: string | null;
   className?: string;
+  /** Admin: la foto y el clip propios, no la figura 3D. */
+  own?: boolean;
 };
 
 /**
  * Media principal 16:9. El MuscleMap es siempre visible — nunca fondo gris vacío.
  * La foto aparece con fade-in cuando llega, el vídeo sobre ella sin parpadeo.
  */
-const ExerciseMedia = ({ video, image, name, muscleGroup, className = "" }: Props) => {
+const ExerciseMedia = ({ video: ownVideo, image: ownImage, name, pattern, muscleGroup, className = "", own = false }: Props) => {
+  const figure = own ? null : exerciseFigure({ name, pattern, muscleGroup });
+  const image = figure?.image ?? ownImage;
+  const video = figure?.video ?? ownVideo;
   const loopsAllowed = useLoopsAllowed();
   const [broken, setBroken] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -126,7 +141,7 @@ const ExerciseMedia = ({ video, image, name, muscleGroup, className = "" }: Prop
   const still = usable ? fastImage(usable, HERO_SIDE) : null;
 
   return (
-    <div className={cn("relative aspect-video w-full overflow-hidden rounded-media", className)}>
+    <div className={cn("relative aspect-video w-full overflow-hidden rounded-media", figure && "bg-black", className)}>
       {/* Base siempre visible: MuscleMap centrado. Nunca fondo vacío. */}
       <div className={cn("absolute inset-0 flex items-center justify-center py-3", still && loaded && "opacity-0")}>
         <MuscleMap primary={musclesOf(muscleGroup)} size={84} />
@@ -142,14 +157,15 @@ const ExerciseMedia = ({ video, image, name, muscleGroup, className = "" }: Prop
           onLoad={() => setLoaded(true)}
           onError={() => setBroken(usable)}
           className={cn(
-            "absolute inset-0 h-full w-full object-cover transition-opacity duration-200",
+            "absolute inset-0 h-full w-full transition-opacity duration-200",
+            figure ? "object-contain" : "object-cover",
             loaded ? "opacity-100" : "opacity-0",
           )}
         />
       )}
 
-      {clip && <ExerciseLoop src={clip} poster={still} priority force={manual} />}
-      {clip && <BrandMark size={18} className="pointer-events-none absolute bottom-3 right-3 opacity-60" />}
+      {clip && <ExerciseLoop src={clip} poster={still} priority force={manual} className={figure ? "[&_video]:object-contain" : undefined} />}
+      {clip && !figure && <BrandMark size={18} className="pointer-events-none absolute bottom-3 right-3 opacity-60" />}
       {clip && !loopsAllowed && (
         <button
           type="button"

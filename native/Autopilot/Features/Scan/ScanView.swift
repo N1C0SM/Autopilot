@@ -331,8 +331,9 @@ struct ScanView: View {
             photoTileLabel(title: title, hint: hint, badge: badge, image: image)
                 .overlay {
                     if loadingPhotos.contains(target) {
-                        ZStack { Color.black.opacity(0.45); BrandLoader() }
+                        ZStack { Rectangle().fill(.ultraThinMaterial); BrandLoader() }
                             .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
+                            .transition(.opacity)
                     }
                 }
         }
@@ -348,8 +349,11 @@ struct ScanView: View {
         ZStack {
             Color.clear.surface(Radius.hero)
             if let image {
+                // La foto entra con un muelle suave (fundido y un leve acercamiento), sin saltos.
                 Color.clear.overlay { Image(platformImage: image).resizable().scaledToFill() }
                     .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
+                    .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: 1.06)), removal: .opacity))
+                    .id(ObjectIdentifier(image))
             } else {
                 // Guía de encuadre (rediseño 12-2026): la silueta de la pose, tenue, y el texto abajo.
                 Image("pose-front").renderingMode(.template)
@@ -453,12 +457,15 @@ struct ScanView: View {
     private func pick(_ item: PhotosPickerItem?, target: ImportTarget) async {
         // Mientras carga, la tarjeta lo dice (una foto grande de iCloud tarda) y, si eliges otra antes
         // de que termine, solo cuenta la última: nunca aparece una foto que ya no habías elegido.
-        if item != nil { loadingPhotos.insert(target) }
+        if item != nil { _ = withAnimation(.easeOut(duration: 0.2)) { loadingPhotos.insert(target) } }
         let picked = await Self.picked(item)
         let current: PhotosPickerItem? = target == .front ? frontItem : target == .back ? backItem : objectiveItem
         guard current == item else { return }
-        loadingPhotos.remove(target)
-        show(picked, target: target, requested: item != nil)
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.86)) {
+            loadingPhotos.remove(target)
+            show(picked, target: target, requested: item != nil)
+        }
+        if picked != nil { Haptics.selection() }
         // Se suelta la selección: así volver a elegir la misma foto (tras un error) también funciona.
         if picked == nil {
             switch target { case .front: frontItem = nil; case .back: backItem = nil; case .objective: objectiveItem = nil }
