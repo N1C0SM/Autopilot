@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 @main
 struct AutopilotApp: App {
@@ -50,11 +51,13 @@ struct AutopilotApp: App {
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
                     handleLiveActivityCommand()
                 }
-                .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+                // Guardar el entreno escribe en `UserDefaults` fuera del hilo principal: el aviso se recoge
+                // en el principal (antes, aviso morado «Publishing changes from background threads»).
+                .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: DispatchQueue.main)) { _ in
                     handleLiveActivityCommand()
                 }
                 // El botón de la Live Activity se ejecuta en la app (en segundo plano): se aplica ya.
-                .onReceive(NotificationCenter.default.publisher(for: LiveActivityCommand.notification)) { _ in
+                .onReceive(NotificationCenter.default.publisher(for: LiveActivityCommand.notification).receive(on: DispatchQueue.main)) { _ in
                     handleLiveActivityCommand()
                 }
                 #endif
