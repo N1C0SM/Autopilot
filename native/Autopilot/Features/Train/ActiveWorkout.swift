@@ -219,25 +219,43 @@ final class ActiveWorkout: ObservableObject {
         persist()
     }
 
-    /// Botones de la Live Activity (como Symmetry): ajusta peso o repeticiones de la serie pendiente
-    /// (la misma que marcaría «Serie hecha») sin abrir la app.
-    func nudgePendingSet(weightBy dw: Double = 0, repsBy dr: Int = 0) {
-        for ex in exercises {
-            guard let i = (draft.logs[ex.name] ?? []).firstIndex(where: { !$0.done }) else { continue }
-            update(ex.name, set: i) { s in
-                if dr != 0 { s.reps = max(1, s.reps + dr) }
-                if dw != 0 {
-                    let comma = s.weight.contains(",")
-                    let value = Double(s.weight.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces)) ?? 0
-                    let next = max(0, value + dw)
-                    var text = next == next.rounded() ? String(Int(next)) : String(format: "%.1f", next)
-                    if comma { text = text.replacingOccurrences(of: ".", with: ",") }
-                    s.weight = text
-                }
-            }
-            Haptics.selection()
-            return
+    /// La serie a la que apuntan la Live Activity y sus botones: el ejercicio que estás viendo si le
+    /// quedan series (si no, el primero con series pendientes) y su primera serie sin hacer que no sea
+    /// de calentamiento. Una sola regla para lo que se ve y lo que se toca: nunca se marca ni se ajusta
+    /// otra serie distinta de la que enseña la pantalla de bloqueo.
+    func liveTarget() -> (exercise: GymExercise, set: Int)? {
+        let list = exercises
+        let pendingIndex: (Int) -> Int? = { i in
+            guard list.indices.contains(i) else { return nil }
+            return (self.draft.logs[list[i].name] ?? []).firstIndex { !$0.done && $0.isWarmup != true }
         }
+        let viewing = min(max(draft.currentExercise, 0), max(list.count - 1, 0))
+        if let set = pendingIndex(viewing) { return (list[viewing], set) }
+        for i in list.indices { if let set = pendingIndex(i) { return (list[i], set) } }
+        return nil
+    }
+
+    /// «Serie hecha» desde la Live Activity: la serie que enseña (arranca el descanso como en la app).
+    func completeLiveTarget() {
+        guard let target = liveTarget() else { return }
+        toggleDone(target.exercise, set: target.set)
+    }
+
+    /// −/+ de peso (2,5 kg) y de repeticiones desde la Live Activity (como Symmetry), sobre esa serie.
+    func nudgePendingSet(weightBy dw: Double = 0, repsBy dr: Int = 0) {
+        guard let target = liveTarget() else { return }
+        update(target.exercise.name, set: target.set) { s in
+            if dr != 0 { s.reps = min(99, max(1, s.reps + dr)) }
+            if dw != 0 {
+                let comma = s.weight.contains(",")
+                let value = Double(s.weight.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces)) ?? 0
+                let next = min(999, max(0, value + dw))
+                var text = next == next.rounded() ? String(Int(next)) : String(format: "%.1f", next)
+                if comma { text = text.replacingOccurrences(of: ".", with: ",") }
+                s.weight = text
+            }
+        }
+        Haptics.selection()
     }
 
     func toggleDone(_ exercise: GymExercise, set index: Int) {

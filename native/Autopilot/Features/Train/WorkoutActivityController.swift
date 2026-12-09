@@ -183,13 +183,7 @@ final class WorkoutActivityController {
               Self.sessionID(draft) == running.attributes.sessionID else { return false }
         let workout = ActiveWorkout(draft: draft)
         switch command {
-        case .completeSet:
-            outer: for ex in workout.exercises {
-                if let i = (workout.draft.logs[ex.name] ?? []).firstIndex(where: { !$0.done }) {
-                    workout.toggleDone(ex, set: i)
-                    break outer
-                }
-            }
+        case .completeSet: workout.completeLiveTarget()
         case .restPlus: workout.adjustRest(by: 15)
         case .skipRest: workout.skipRest()
         case .weightUp: workout.nudgePendingSet(weightBy: 2.5)
@@ -250,8 +244,12 @@ final class WorkoutActivityController {
 
         // La serie que toca ahora: peso (lo que el atleta puso o lo que trae de la sesión anterior)
         // y reps objetivo. Es el dato más útil de la isla: sin abrir la app.
-        let currentSetIndex = min(doneInExercise, setCount - 1)
-        let currentSet = sets.indices.contains(currentSetIndex) ? sets[currentSetIndex] : nil
+        // La misma serie que tocan los botones (`liveTarget`): lo que se ve es lo que se ajusta.
+        let target = workout.liveTarget()
+        let currentSet: SetLog? = {
+            if let target, target.exercise.name == exercise?.name { return draft.logs[target.exercise.name]?[target.set] }
+            return sets.indices.contains(min(doneInExercise, setCount - 1)) ? sets[min(doneInExercise, setCount - 1)] : nil
+        }()
         let currentWeight = currentSet?.weight ?? exercise?.weight ?? ""
         let currentReps   = currentSet?.reps   ?? exercise?.repsTarget ?? 10
 

@@ -80,15 +80,7 @@ struct WorkoutView: View {
         default: break
         }
     }
-    private func handleLiveCompleteSet(_ n: Notification) {
-        for ex in workout.exercises {
-            if let i = (workout.draft.logs[ex.name] ?? []).firstIndex(where: { !$0.done }) {
-                workout.toggleDone(ex, set: i)
-                Haptics.signature()
-                return
-            }
-        }
-    }
+    private func handleLiveCompleteSet(_ n: Notification) { workout.completeLiveTarget() }
 
     private var sessionScrollView: some View {
         ScrollView {
