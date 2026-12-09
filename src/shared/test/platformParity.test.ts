@@ -589,7 +589,7 @@ describe("paridad web ↔ apps nativas", () => {
     // Carrusel numerado antes que la foto, y la foto rellena el hueco.
     const webFocus = web.slice(web.indexOf("Carrusel numerado"));
     expect(webFocus.indexOf('role="tablist"')).toBeLessThan(webFocus.indexOf("fetchpriority"));
-    expect(webFocus).toContain('loading="eager" className="h-full w-full object-cover"');
+    expect(webFocus).toContain('loading="eager" className={cn("h-full w-full", figure ? "bg-black object-contain" : "object-cover")}');
     const appFocus = app.slice(app.indexOf("struct FocusViewer"));
     expect(appFocus.indexOf("ScrollView(.horizontal")).toBeLessThan(appFocus.indexOf("CachedAsyncImage"));
     // El ejercicio en grande: 16:10 hasta un tercio de la pantalla en el móvil y 340 en ancho.
@@ -803,7 +803,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(loopApp).toContain("AVPlayerLooper(player: player, templateItem: item)");
     expect(loopApp).toContain(".allowsHitTesting(false)");
     // El visor del entreno usa la pieza común sobre la foto, nunca un <video> propio.
-    expect(web).toContain("<ExerciseLoop key={vid ?? active.name} src={vid} poster={img} priority />");
+    expect(web).toContain("<ExerciseLoop key={vid ?? active.name} src={vid} poster={img} priority className={figure");
     expect(web).not.toContain("<video");
     expect(app).toContain("ExerciseLoopView(url: current ? clip : nil, hero: true) {");
     expect(app).not.toContain("LoopingVideo(");
@@ -1060,8 +1060,8 @@ describe("paridad web ↔ apps nativas", () => {
     expect(thumb).toContain('<Check className="!size-5 text-primary"');
     expect(app).toContain('Image(systemName: "checkmark").font(.inter(.headline).weight(.bold)).foregroundStyle(Palette.gold)');
     // La foto del visor se recorta a su página: «rellenar» no invade la foto vecina del carrusel.
-    const photoPage = app.slice(app.indexOf("private func photoPage"), app.indexOf("private func photoPage") + 1600);
-    expect(photoPage).toMatch(/^private func photoPage\(_ item: GymExercise, current: Bool\) -> some View \{[\s\S]*?Palette\.card\s*\.overlay \{[\s\S]*?scaledToFill\(\)[\s\S]*?\n {12}\}[\s\S]*?\.clipped\(\)/);
+    const photoPage = app.slice(app.indexOf("private func photoPage"), app.indexOf("private func photoPage") + 2600);
+    expect(photoPage).toMatch(/^private func photoPage\(_ item: GymExercise, current: Bool\) -> some View \{[\s\S]*?Palette\.card\)\s*\.overlay \{[\s\S]*?scaledToFill\(\)[\s\S]*?\.clipped\(\)/);
   });
 
   it("Entreno activo profesional (como Hevy y Fitness): un foco por pantalla, tabla Serie · Anterior · kg · Reps · ✓, descanso tranquilo con «Saltar» y lo secundario en «···», igual en la web y en la app", () => {

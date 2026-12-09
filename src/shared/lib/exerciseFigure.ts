@@ -5,11 +5,12 @@ import { exerciseFigureKey } from "@/shared/lib/exerciseGuide";
  * un fotograma fijo para las listas y un bucle corto para la ficha y el entreno. Sustituye a las
  * fotos de stock: todas las fichas se ven del mismo estudio.
  */
-export const FIGURE_BASE = "/exercise-3d";
+// Servidas desde el repositorio (public/exercise-3d) por la CDN de jsDelivr: llegan igual a la web,
+// al iPhone y al Mac sin depender de cuándo se publique la web.
+export const FIGURE_BASE = "https://cdn.jsdelivr.net/gh/N1C0SM/Autopilot@main/public/exercise-3d";
 
 export function exerciseFigure(input: { name?: string | null; pattern?: string | null; muscleGroup?: string | null }): { image: string; video: string } | null {
   const key = exerciseFigureKey({ name: input.name, movementPattern: input.pattern, muscleGroup: input.muscleGroup });
   if (!key) return null;
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://autopilotplan.com";
-  return { image: `${origin}${FIGURE_BASE}/${key}.webp`, video: `${origin}${FIGURE_BASE}/${key}.mp4` };
+  return { image: `${FIGURE_BASE}/${key}.webp`, video: `${FIGURE_BASE}/${key}.mp4` };
 }

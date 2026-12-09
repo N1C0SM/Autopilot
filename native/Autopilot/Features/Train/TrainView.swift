@@ -1188,7 +1188,7 @@ struct SessionIdentitySheet: View {
 /// Figura 3D propia de cada ejercicio (Blender, músculo trabajado en dorado), como
 /// `exerciseFigure` / `exerciseFigureKey` en la web: mismas reglas por nombre, patrón y grupo muscular.
 enum ExerciseFigure {
-    static let base = "https://autopilotplan.com/exercise-3d/"
+    static let base = "https://cdn.jsdelivr.net/gh/N1C0SM/Autopilot@main/public/exercise-3d/"
     private static let nameRules: [(String, String)] = [
         ("hip thrust|puente de gluteo|glute bridge", "hipThrust"),
         ("rumano|\\brdl\\b|romanian", "romanianDeadlift"),
