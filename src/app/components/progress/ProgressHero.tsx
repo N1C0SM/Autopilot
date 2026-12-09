@@ -34,7 +34,7 @@ export function ProgressHero({ photo, eyebrow, title, message, perks, action, ph
         <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-card via-black/45 to-black/10" />
         <div className="absolute inset-x-5 bottom-3">
           {/* Antetítulo en minúsculas y sin espaciado: nunca en mayúsculas (igual que `progressHero` en la app). */}
-          <p className="type-kicker text-primary">{eyebrow}</p>
+          <p className="type-kicker text-muted-foreground">{eyebrow}</p>
           <h2 id={titleId} className="mt-1 type-title1 text-white">{title}</h2>
         </div>
       </div>

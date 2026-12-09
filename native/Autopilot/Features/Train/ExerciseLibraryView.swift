@@ -800,7 +800,7 @@ struct ExerciseDetailView: View {
                 HStack(alignment: .top, spacing: 12) {
                     // Rediseño 12-2026: pasos 01, 02… en Big Shoulders dorado; el resto con un guion dorado.
                     if numbered {
-                        Text(String(format: "%02d", i + 1)).font(.figure(size: 20)).monospacedDigit().foregroundStyle(Palette.gold)
+                        Text(String(format: "%02d", i + 1)).font(.figure(size: 20)).monospacedDigit().foregroundStyle(Palette.muted)
                             .frame(width: 28, alignment: .leading)
                             .accessibilityHidden(true)
                     } else {

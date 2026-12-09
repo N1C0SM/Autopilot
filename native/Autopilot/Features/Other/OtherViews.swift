@@ -410,7 +410,8 @@ struct NutritionView: View {
     }
 
     /// Oro, oro 60 % y oro 32 %: el mismo reparto en el anillo y en las barras (como la web).
-    static let splitShades = [Palette.gold, Palette.gold.opacity(0.6), Palette.gold.opacity(0.32)]
+    // 12-2026: el reparto de macros en el color del texto (tres tonos); el dorado queda para lo comido.
+    static let splitShades = [Palette.foreground.opacity(0.85), Palette.foreground.opacity(0.5), Palette.foreground.opacity(0.25)]
 
     /// Cifra del centro del anillo y su pie.
     private func ringCenter(value: Int, caption: String) -> some View {

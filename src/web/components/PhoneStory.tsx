@@ -38,7 +38,7 @@ export default function PhoneStory() {
             <PhoneAppBar avatar="A" quickMenu={active === "home"} />
             <div key={active} className="min-h-0 flex-1 overflow-y-auto px-4 pb-24 pt-3">
               {active === "home" && <PhoneHome plans={plans} name="Álex" onSession={() => setActive("workout")} />}
-              {active === "workout" && <><button type="button" onClick={() => setActive("home")} className="mb-3 min-h-11 type-subhead text-primary">← Volver a Hoy</button><PublicTrainingScreen active /></>}
+              {active === "workout" && <><button type="button" onClick={() => setActive("home")} className="mb-3 min-h-11 type-subhead text-primary"><span aria-hidden="true">← </span>Volver a Hoy</button><PublicTrainingScreen active /></>}
               {active === "library" && <PublicExerciseLibraryScreen />}
               {active === "nutrition" && <PublicBasicNutrition plus={plans.plus} plusName={plans.plusName} />}
               {active === "progress" && <PublicProgressScreen />}

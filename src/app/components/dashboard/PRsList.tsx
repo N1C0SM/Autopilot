@@ -168,7 +168,7 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
           <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-card via-card/40 to-transparent" />
         </>}
         <div className={`relative flex flex-col justify-end p-5 ${topImage ? "min-h-[16rem]" : ""}`}>
-          <p className="type-kicker text-primary">
+          <p className="type-kicker text-white/70">
             Tu mejor marca
           </p>
           <p className={`mt-2 whitespace-nowrap text-foreground`}>

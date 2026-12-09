@@ -48,7 +48,7 @@ describe("short public home", () => {
     const progression = within(main).getByRole("region", { name: "Descanso y sugerencia de progresión" });
     fireEvent.click(within(progression).getByRole("button", { name: "+1 rep" }));
     expect(within(progression).getByText("36 kg × 9")).toBeInTheDocument();
-    fireEvent.click(within(main).getByRole("link", { name: /Empieza gratis/ }));
+    fireEvent.click(within(main).getAllByRole("link", { name: /Crear mi rutina/ })[0]);
     expect(screen.getByTestId("destination")).toHaveTextContent("/signup");
   });
 

@@ -64,7 +64,7 @@ export default function ScanResultView({ result, photo, objectivePhoto, objectiv
                 <dt className="type-footnote text-muted-foreground">{row.label}</dt>
                 <dd className="mt-1.5 grid grid-cols-2 gap-2.5 tabular-nums">
                   <span className="type-figure text-[24px] leading-none">{row.mine}</span>
-                  <span className="type-figure text-[24px] leading-none text-primary">{row.theirs}</span>
+                  <span className="type-figure text-[24px] leading-none text-muted-foreground">{row.theirs}</span>
                 </dd>
               </div>
             ))}

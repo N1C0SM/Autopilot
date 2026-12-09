@@ -9,7 +9,8 @@ export type NutritionTotals = { kcal: number; protein: number; carbs: number; fa
 const fmt = groupedInt;
 
 /** Reparto de la energía del día en el anillo cuando aún no se marca nada (oro, oro 60 %, oro 32 %). */
-const SPLIT_SHADES = ["hsl(var(--primary))", "hsl(var(--primary) / 0.6)", "hsl(var(--primary) / 0.32)"];
+// 12-2026: el reparto de macros en el color del texto (tres tonos); el dorado queda para lo comido.
+const SPLIT_SHADES = ["hsl(var(--foreground) / 0.85)", "hsl(var(--foreground) / 0.5)", "hsl(var(--foreground) / 0.25)"];
 
 /** Aviso de los objetivos estimados, bajo el anillo (el mismo texto en la app). */
 export const NUTRITION_ESTIMATE_NOTE = "Estimación según tus datos y objetivo. No sustituye una valoración nutricional individual.";

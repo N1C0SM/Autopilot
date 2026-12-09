@@ -227,7 +227,7 @@ export function WorkoutSummary({
           <div className="mt-7 flex items-stretch gap-3.5">
             <span aria-hidden="true" className="w-[2px] shrink-0 bg-primary" />
             <div className="min-w-0">
-              <p className="type-kicker text-primary">Próxima sesión</p>
+              <p className="type-kicker text-muted-foreground">Próxima sesión</p>
               <p className="mt-1 type-body">{nextStep}</p>
             </div>
           </div>

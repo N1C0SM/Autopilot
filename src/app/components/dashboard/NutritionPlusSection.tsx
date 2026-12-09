@@ -24,7 +24,7 @@ export default function NutritionPlusSection({ onUpgrade }: { onUpgrade?: () => 
   const canUpgrade = Boolean(onUpgrade) && !isIOSNative();
   return (
     <section aria-label={`${NUTRITION_PLUS_ROW.title}, incluido en Plus. ${NUTRITION_PLUS_ROW.detail}`} className="border-t border-border pt-[18px]">
-      <p className="type-kicker text-primary">Incluido en Plus</p>
+      <p className="type-kicker text-muted-foreground">Incluido en Plus</p>
       <h3 className="mt-1.5 text-[24px] font-bold leading-tight">{NUTRITION_PLUS_ROW.title}</h3>
       <p className="mt-1.5 type-subhead text-muted-foreground">{NUTRITION_PLUS_ROW.detail}</p>
       <p aria-hidden="true" className="type-section mt-5">Ejemplo de un día</p>

@@ -679,7 +679,7 @@ private struct ResumeWorkoutBar: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Descartar entreno")
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Entreno a medias").font(.apCaption.weight(.bold)).foregroundStyle(Palette.gold)
+                    Text("Entreno a medias").font(.apCaption.weight(.semibold)).foregroundStyle(Palette.muted)
                     Text((draft.day.routine_name?.isEmpty == false ? draft.day.routine_name! : "Entreno"))
                         .font(.heading(20)).foregroundStyle(Palette.foreground).lineLimit(1)
                 }

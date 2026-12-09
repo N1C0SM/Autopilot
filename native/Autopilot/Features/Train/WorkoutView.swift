@@ -695,7 +695,7 @@ struct WorkoutView: View {
                     Rectangle().fill(Palette.gold).frame(width: 2)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Apunta a un 7 u 8").font(.apFootnote.weight(.semibold))
-                            .foregroundStyle(Palette.gold)
+                            .foregroundStyle(Palette.muted)
                         Text("Es lo ideal en la mayoría de sesiones. Si llevas tres días seguidos en 9 o 10, tu próximo plan bajará un poco la intensidad.")
                             .font(.apSubhead).foregroundStyle(Palette.muted)
                             .fixedSize(horizontal: false, vertical: true)
@@ -948,8 +948,8 @@ struct SessionExerciseCard: View {
                 if let pos = workout.supersetPosition(of: exercise.name) {
                     // Rediseño 12-2026: la superserie como etiqueta dorada, sin cápsula.
                     Text("Superserie \((pos.members.firstIndex(of: exercise.name) ?? 0) + 1)/\(pos.members.count)")
-                        .font(.apFootnote.weight(.bold).monospacedDigit())
-                        .foregroundStyle(Palette.gold)
+                        .font(.apFootnote.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(Palette.muted)
                         .fixedSize()
                 }
             }
@@ -2200,7 +2200,7 @@ struct WorkoutSummaryView: View {
                     if now > 0, before > 0, now > before {
                         Text("+\(fmt(now - before))").font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
                     }
-                    if now > 0 { Text("\(fmt(now)) KG").font(.figure(size: 22)).monospacedDigit().foregroundStyle(Palette.gold) }
+                    if now > 0 { Text("\(fmt(now)) kg").font(.figure(size: 22)).monospacedDigit().foregroundStyle(Palette.foreground) }
                 }
                 .frame(minHeight: 52)
                 .overlay(alignment: .top) { hairline() }
@@ -2310,7 +2310,7 @@ struct WorkoutSummaryView: View {
                 Rectangle().fill(Palette.gold).frame(width: 2)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Próxima sesión").font(.apFootnote.weight(.semibold))
-                        .foregroundStyle(Palette.gold)
+                        .foregroundStyle(Palette.muted)
                     Text(items.first?.proposal ?? "Mantén tu plan como referencia para la próxima sesión.")
                         .font(.apBody).fixedSize(horizontal: false, vertical: true)
                 }

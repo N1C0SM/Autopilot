@@ -49,7 +49,7 @@ struct PlanEditorView: View {
                             Button { picking = true } label: {
                                 VStack(alignment: .leading, spacing: 6) {
                                     Text("Día de descanso").eyebrow()
-                                    Text("+ AÑADIR EJERCICIOS").font(.figure(size: 28, relativeTo: .title2)).foregroundStyle(Palette.gold)
+                                    Label("Añadir ejercicios", systemImage: "plus").font(.apHeadline).foregroundStyle(Palette.gold)
                                     Text("Para entrenar el \(day.lowercased())").font(.apSubhead).foregroundStyle(Palette.muted)
                                 }
                                 .padding(.vertical, 24)

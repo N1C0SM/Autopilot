@@ -805,7 +805,7 @@ struct ScanAnalyzingView: View {
                 LinearGradient(stops: [.init(color: .clear, location: 0.35), .init(color: Palette.background.opacity(0.85), location: 0.75),
                                        .init(color: Palette.background, location: 1)], startPoint: .top, endPoint: .bottom)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Scan").font(.apFootnote.weight(.bold)).foregroundStyle(Palette.gold)
+                    Text("Scan").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
                     Text(comparing ? "Comparando con \(objectiveName ?? "tu objetivo")" : "Analizando tu físico")
                         .font(.heading(32, relativeTo: .title)).lineLimit(2).minimumScaleFactor(0.7)
                         .accessibilityAddTraits(.isHeader)
@@ -1218,7 +1218,7 @@ struct ScanResultView: View {
                         Text(row.label).font(.apFootnote).foregroundStyle(Palette.muted)
                         HStack(spacing: 10) {
                             Text(row.mine).font(.figure(size: 30)).frame(maxWidth: .infinity)
-                            Text(row.theirs).font(.figure(size: 30)).foregroundStyle(Palette.gold).frame(maxWidth: .infinity)
+                            Text(row.theirs).font(.figure(size: 30)).foregroundStyle(Palette.muted).frame(maxWidth: .infinity)
                         }
                         .monospacedDigit()
                     }
@@ -1376,7 +1376,7 @@ struct ScanResultView: View {
                 }
             }
             .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
-            Text("Incluido en Plus").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.gold)
+            Text("Incluido en Plus").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

@@ -353,7 +353,7 @@ struct MyRoutinesSection: View {
                     Text("Elige tus ejercicios, series y descansos, y empiézala cuando quieras.")
                         .font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
                     Button { Haptics.tap(); onNew() } label: {
-                        Text("+ NUEVA RUTINA").font(.figure(size: 24, relativeTo: .title3)).foregroundStyle(Palette.gold)
+                        Label("Nueva rutina", systemImage: "plus").font(.apHeadline).foregroundStyle(Palette.gold)
                             .frame(minHeight: 44)
                     }
                         .buttonStyle(.plain).padding(.top, 4)

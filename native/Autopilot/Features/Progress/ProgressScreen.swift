@@ -307,7 +307,7 @@ struct ProgressScreen: View {
                 .overlay(alignment: .bottomLeading) {
                     VStack(alignment: .leading, spacing: 4) {
                         // Antetítulo en minúsculas y sin espaciado (nunca en mayúsculas), como `ProgressHero` en la web.
-                        Text(eyebrow).font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.gold)
+                        Text(eyebrow).font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
                         Text(title).font(.apTitle1).foregroundStyle(.white)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)
@@ -496,8 +496,8 @@ struct ProgressScreen: View {
     private func recordsHeroText(_ best: ProgressModel.Record, onPhoto: Bool) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             // Kicker dorado sin trofeo (rediseño 12-2026), como «SESIÓN DE HOY».
-            Text("Tu mejor marca").font(.apFootnote.weight(.bold))
-                .foregroundStyle(Palette.gold)
+            Text("Tu mejor marca").font(.apFootnote.weight(.semibold))
+                .foregroundStyle(Palette.foreground.opacity(0.7))
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(best.e1rmText)
                     .font(.figure(size: 64))
@@ -788,7 +788,7 @@ struct ProgressPhotoViewer: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.label ?? "").font(.apSubhead).fixedSize(horizontal: false, vertical: true)
                                 if let priority = item.priority, !priority.isEmpty {
-                                    Text("Prioridad \(priority.lowercased())").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.gold)
+                                    Text("Prioridad \(priority.lowercased())").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
                                 }
                             }
                         }
@@ -2077,7 +2077,7 @@ private struct CompareSummary: View {
                 }
                 ForEach(Array(tips.enumerated()), id: \.offset) { i, t in
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text("\(i + 1)").font(.figure(size: 18)).foregroundStyle(Palette.gold).frame(width: 16)
+                        Text("\(i + 1)").font(.figure(size: 18)).foregroundStyle(Palette.muted).frame(width: 16)
                         Text(t).font(.apBody).fixedSize(horizontal: false, vertical: true)
                     }
                 }

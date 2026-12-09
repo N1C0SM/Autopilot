@@ -1803,7 +1803,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                 <span className={cn("mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums text-muted-foreground", focused ? "type-subhead" : "type-footnote")}>
                   <span>{exerciseMeta}</span>
                   {isInSuperset && (
-                    <span className="shrink-0 type-kicker text-primary">
+                    <span className="shrink-0 type-kicker text-muted-foreground">
                       Superserie {supersetPosition}/{supersetChain.length}
                     </span>
                   )}

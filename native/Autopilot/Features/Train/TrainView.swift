@@ -795,7 +795,7 @@ struct RoutineListView: View {
                 Image(systemName: "checkmark").font(.system(size: 12, weight: .bold))
                 Text("Hecha")
             }
-            .font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.gold)
+            .font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
             .fixedSize()
             .accessibilityHidden(true)
         case .today:

@@ -70,7 +70,7 @@ export function RefHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
               <PhoneAppBar avatar="A" quickMenu />
               <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-24 pt-3">
                 {previewTab === "home" && <PhoneHome plans={plans} name="Álex" onSession={() => setPreviewTab("workout")} />}
-                {previewTab === "workout" && <><button type="button" onClick={() => setPreviewTab("home")} className="mb-3 min-h-11 type-subhead text-primary">← Volver a Hoy</button><PublicTrainingScreen active /></>}
+                {previewTab === "workout" && <><button type="button" onClick={() => setPreviewTab("home")} className="mb-3 min-h-11 type-subhead text-primary"><span aria-hidden="true">← </span>Volver a Hoy</button><PublicTrainingScreen active /></>}
                 {previewTab === "library" && <PublicExerciseLibraryScreen />}
                 {previewTab === "nutrition" && <PublicBasicNutrition plus={plans.plus} plusName={plans.plusName} />}
                 {previewTab === "progress" && <PublicProgressScreen />}
