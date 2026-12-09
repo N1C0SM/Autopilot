@@ -804,7 +804,7 @@ struct ExerciseDetailView: View {
                             .frame(width: 28, alignment: .leading)
                             .accessibilityHidden(true)
                     } else {
-                        Rectangle().fill(Palette.gold).frame(width: 10, height: 2).padding(.top, 9).accessibilityHidden(true)
+                        Rectangle().fill(Palette.foreground.opacity(0.3)).frame(width: 10, height: 2).padding(.top, 9).accessibilityHidden(true)
                     }
                     Text(t).font(.apSubhead).padding(.top, numbered ? 2 : 0)
                         .frame(maxWidth: .infinity, alignment: .leading)

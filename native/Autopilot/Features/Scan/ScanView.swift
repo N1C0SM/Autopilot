@@ -1859,7 +1859,7 @@ struct ScanApplyCard: View {
                 .accessibilityAddTraits(.isHeader)
             ForEach(summaryLines, id: \.self) { line in
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Rectangle().fill(Palette.gold).frame(width: 10, height: 2).offset(y: -4)
+                    Rectangle().fill(Palette.foreground.opacity(0.3)).frame(width: 10, height: 2).offset(y: -4)
                     Text(line).font(.apSubhead).fixedSize(horizontal: false, vertical: true)
                 }
             }

@@ -86,7 +86,7 @@ function useSheetDrag(onDismiss: () => void) {
 }
 
 const closeButtonClass =
-  "absolute right-3 top-3 z-20 inline-flex h-[30px] w-[30px] items-center justify-center rounded-full text-muted-foreground transition-opacity before:absolute before:-inset-[7px] before:content-[''] active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none";
+  "absolute right-3 top-3 z-20 inline-flex h-[30px] w-[30px] items-center justify-center rounded-full bg-secondary text-muted-foreground transition-opacity before:absolute before:-inset-[7px] before:content-[''] active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none";
 
 interface DialogContentProps extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
   /** En móvil, permite cerrar la hoja arrastrando el tirador. Por defecto, sí. */
@@ -127,7 +127,7 @@ const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.C
           ) : null}
           {children}
           <DialogPrimitive.Close ref={closeRef} className={closeButtonClass}>
-            <X className="h-5 w-5" strokeWidth={2} />
+            <X className="h-4 w-4" strokeWidth={2.5} />
             <span className="sr-only">Cerrar</span>
           </DialogPrimitive.Close>
         </DialogPrimitive.Content>

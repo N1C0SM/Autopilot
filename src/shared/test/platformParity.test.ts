@@ -435,12 +435,12 @@ describe("paridad web ↔ apps nativas", () => {
     expect(nutritionWeb).toContain("Boolean(onUpgrade) && !isIOSNative()");
     expect(nutritionWeb).toContain("carbs: targets.carbs");
     expect(nutritionWeb).toContain("fats: targets.fats");
-    // La misma cabecera en las dos: anillo de 136 con trazo 12 (reparto en oro, oro 60 % y oro 32 %, o lo marcado), tarjeta de 28 y nada más dentro.
+    // La misma cabecera en las dos: anillo de 136 con trazo 12 (reparto en tonos del texto: 85 %, 50 % y 25 %, o lo marcado), tarjeta de 28 y nada más dentro.
     const hero = read("src/app/components/dashboard/NutritionHero.tsx");
     expect(hero).toMatch(/size=\{136\} stroke=\{12\}/);
-    expect(hero).toContain('"hsl(var(--primary) / 0.6)", "hsl(var(--primary) / 0.32)"');
+    expect(hero).toContain('"hsl(var(--foreground) / 0.5)", "hsl(var(--foreground) / 0.25)"');
     expect(hero).not.toMatch(/footnote:|children\?: ReactNode;\n\}\) \{/);
-    expect(nutritionApp).toContain("[Palette.gold, Palette.gold.opacity(0.6), Palette.gold.opacity(0.32)]");
+    expect(nutritionApp).toContain("[Palette.foreground.opacity(0.85), Palette.foreground.opacity(0.5), Palette.foreground.opacity(0.25)]");
     expect(nutritionApp).toMatch(/\.frame\(width: 136, height: 136\)/);
     expect(nutritionApp).toContain(".surface(Radius.hero)");
     expect(nutritionApp).toContain("private func nutritionHero(kcal: Double, p: Double, c: Double, f: Double, eaten: MealMacros?) -> some View");

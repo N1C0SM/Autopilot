@@ -21,7 +21,7 @@ const ExerciseTechnique = ({
       <ol className="mt-3 space-y-3">
         {guide.steps.map((step, i) => (
           <li key={step} className="flex items-start gap-3">
-            <span className="w-7 shrink-0 pt-0.5 font-figure text-[14px] font-bold tabular-nums text-primary">
+            <span className="w-7 shrink-0 pt-0.5 font-figure text-[14px] font-bold tabular-nums text-muted-foreground">
               {String(i + 1).padStart(2, "0")}
             </span>
             <p className="min-w-0 pt-0.5 type-body">{step}</p>
@@ -33,7 +33,7 @@ const ExerciseTechnique = ({
       <ul className="mt-3 space-y-2.5">
         {guide.cues.map((cue) => (
           <li key={cue} className="flex items-start gap-3">
-            <span aria-hidden="true" className="mt-2.5 h-[2px] w-3 shrink-0 bg-primary" />
+            <span aria-hidden="true" className="mt-2.5 h-[2px] w-3 shrink-0 bg-foreground/30" />
             <p className="min-w-0 type-body">{cue}</p>
           </li>
         ))}

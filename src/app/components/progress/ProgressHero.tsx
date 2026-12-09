@@ -43,7 +43,7 @@ export function ProgressHero({ photo, eyebrow, title, message, perks, action, ph
         <ul className="mt-4 space-y-3">
           {perks.map(({ icon: Icon, text }) => (
             <li key={text} className="flex items-center gap-3 type-subhead">
-              <span aria-hidden="true" className="h-[2px] w-3 shrink-0 bg-primary" /><span className="sr-only"><Icon /></span>{text}
+              <span aria-hidden="true" className="h-[2px] w-3 shrink-0 bg-foreground/30" /><span className="sr-only"><Icon /></span>{text}
             </li>
           ))}
         </ul>

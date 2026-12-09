@@ -54,7 +54,7 @@ const ResumeWorkoutBar = ({ userId, onResume }: Props) => {
           <X className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
         </button>
         <div className="min-w-0 flex-1">
-          <p className="type-caption1 font-bold text-primary">Entreno a medias</p>
+          <p className="type-caption1 font-semibold text-muted-foreground">Entreno a medias</p>
           <p className="truncate text-[17px] font-bold leading-tight">{name}</p>
         </div>
         <span className="type-figure text-[16px] tabular-nums text-muted-foreground">{done}/{sets.length}</span>

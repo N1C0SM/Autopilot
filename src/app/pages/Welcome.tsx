@@ -62,7 +62,7 @@ const Welcome = () => {
         <ul className="mt-[18px] grid grid-cols-1 gap-[10px] pb-8">
           {features.map(({ icon: Icon, text }) => (
             <li key={text} className="flex min-h-7 items-center gap-3">
-              <span aria-hidden="true" className="h-[2px] w-3 shrink-0 bg-primary" />
+              <span aria-hidden="true" className="h-[2px] w-3 shrink-0 bg-foreground/30" />
               <span className="sr-only"><Icon /></span>
               <p className="type-subhead text-white/75">{text}</p>
             </li>

@@ -130,7 +130,7 @@ struct WelcomeView: View {
 
     private func featureRow(_ symbol: String, _ text: String) -> some View {
         HStack(alignment: .center, spacing: 12) {
-            Rectangle().fill(Palette.gold).frame(width: 12, height: 2)
+            Rectangle().fill(Palette.foreground.opacity(0.3)).frame(width: 12, height: 2)
                 .accessibilityHidden(true)
             Text(text)
                 .font(.apSubhead)

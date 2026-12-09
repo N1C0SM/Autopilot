@@ -321,7 +321,7 @@ struct ProgressScreen: View {
                     Label {
                         Text(perk.text).font(.apSubhead)
                     } icon: {
-                        Image(systemName: perk.symbol).foregroundStyle(Palette.gold)
+                        Image(systemName: perk.symbol).foregroundStyle(Palette.muted)
                     }
                 }
                 Button(button) { Haptics.tap(); action() }
