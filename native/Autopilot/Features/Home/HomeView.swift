@@ -396,9 +396,15 @@ struct HomeView: View {
                 .surface(Radius.hero)
         case .empty:
             RestCard(title: "Sin sesiones", message: "Edita tu rutina para añadir tus sesiones.", wide: wideLayout, kicker: "Tu plan") {
-                Button("Editar plan") { Haptics.tap(); planEditorOpen = true }
-                    .buttonStyle(PillButtonStyle(kind: .secondary, height: 44))
-                    .fixedSize()
+                // El mismo botón dorado a todo el ancho que «Empezar» en la sesión.
+                Button { Haptics.tap(); planEditorOpen = true } label: {
+                    Text("Editar plan").font(.apHeadline)
+                        .foregroundStyle(Palette.onGold)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(GoldFill(shape: RoundedRectangle(cornerRadius: 10, style: .continuous)))
+                        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+                .buttonStyle(.pressableCard(scale: 0.95))
             }
         case let .rest(title, line):
             RestCard(title: title, message: line, wide: wideLayout, kicker: dayKicker)

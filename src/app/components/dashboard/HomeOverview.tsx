@@ -443,9 +443,10 @@ const HomeOverview = ({
               line={card.kind === "empty" ? "Edita tu rutina para añadir tus sesiones." : card.line}
               done={card.kind === "trained"}
               action={card.kind === "empty" && onEditRoutine ? (
-                <Button type="button" variant="secondary" size="lg" onClick={() => { void hapticTap(); onEditRoutine(); }}>
+                <button type="button" onClick={() => { void hapticTap(); onEditRoutine(); }}
+                  className="btn-gold flex h-12 flex-1 items-center justify-center gap-2 rounded-[10px] bg-primary type-headline text-primary-foreground transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   Editar plan
-                </Button>
+                </button>
               ) : undefined}
             />
           )}
@@ -627,17 +628,19 @@ const SessionCard = ({ plan, status, detail, photo, video, metaMuscle, onOpen, o
  * día la pantalla no salta.
  */
 const CalmCard = ({ title, line, done = false, action, kicker = "Hoy" }: { title: string; line: string; done?: boolean; action?: ReactNode; kicker?: string }) => (
-  <div className="dark relative flex min-h-[296px] flex-col justify-end overflow-hidden rounded-sheet bg-black p-5 text-white sm:p-7">
-    {/* Distinta de la sesión: atardecer cálido de alguien descansando (como la app). */}
-    <img src={restPhoto} alt="" aria-hidden="true" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[30%_40%]" />
-    <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/5" />
-    {/* Misma tarjeta que la sesión: antetítulo dorado y título condensado en mayúsculas. */}
-    <div className="relative">
+  // Misma estructura que la tarjeta de la sesión (foto a sangre con el mismo tratamiento y degradado,
+  // antetítulo, nombre grande, línea y la acción abajo a todo el ancho); solo cambia el contenido.
+  <div className="dark relative overflow-hidden rounded-sheet bg-black text-white">
+    <span aria-hidden="true" className="absolute inset-0">
+      <img src={restPhoto} alt="" aria-hidden="true" decoding="async" className="h-full w-full object-cover object-[30%_40%] [filter:brightness(1.05)_contrast(0.92)_saturate(1.05)]" />
+      <span className="absolute inset-0 bg-[linear-gradient(to_top,rgb(0_0_0/0.92)_0%,rgb(0_0_0/0.55)_35%,transparent_65%)]" />
+    </span>
+    <div className={`relative flex min-h-[296px] w-full flex-col justify-end px-5 pt-6 ${action && !done ? "pb-[88px]" : "pb-6"} sm:px-7`}>
       <span className="flex items-center gap-2 type-kicker text-white/80">{done && <DoneTick />}{done ? "Hecho" : kicker}</span>
       <h4 className="mt-2 line-clamp-2 break-words type-figure text-[38px] leading-[1.05] text-white">{title}</h4>
-      <p className="mt-1 type-subhead text-white/75">{line}</p>
+      <p className="mt-1 line-clamp-2 type-subhead text-white/75">{line}</p>
     </div>
-    {action && !done && <div className="relative pt-4">{action}</div>}
+    {action && !done && <div className="absolute inset-x-5 bottom-5 flex items-center gap-4 sm:inset-x-7">{action}</div>}
   </div>
 );
 

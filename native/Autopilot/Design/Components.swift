@@ -21,15 +21,14 @@ struct RestCard<Action: View>: View {
         // antetítulo dorado y título condensado en mayúsculas. Descansar se ve tan de la app como entrenar.
         let shape = RoundedRectangle(cornerRadius: Radius.hero, style: .continuous)
         VStack(alignment: .leading, spacing: 0) {
+            // Misma estructura que la sesión del día (`sessionCard`): solo cambia el contenido.
             HStack(spacing: 8) {
                 if done {
-                    Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 10, height: 10)
-                        .foregroundStyle(Palette.onGold)
-                        .frame(width: 18, height: 18)
-                        .background(Palette.gold, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                    Image(systemName: "checkmark.circle.fill").font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Palette.foreground.opacity(0.85))
                 }
-                Text((done ? "Hecho" : kicker)).font(.apFootnote.weight(.bold))
-                    .foregroundStyle(Palette.gold)
+                Text((done ? "Hecho" : kicker)).font(.apFootnote.weight(.semibold))
+                    .foregroundStyle(Palette.foreground.opacity(0.8))
             }
             Text(title)
                 .font(.figure(size: wide ? 64 : 48, relativeTo: .largeTitle))
@@ -42,7 +41,7 @@ struct RestCard<Action: View>: View {
             if !done { action.padding(.top, 16) }
         }
         .padding(wide ? 28 : 20)
-        .frame(maxWidth: .infinity, minHeight: wide ? 380 : 322, alignment: .bottomLeading)
+        .frame(maxWidth: .infinity, minHeight: wide ? 360 : 296, alignment: .bottomLeading)
         .background {
             // Distinta de la sesión: atardecer cálido de alguien descansando, fundido a negro abajo
             // como la portada de la sesión. Mismo tamaño, antetítulo y título.
@@ -50,10 +49,11 @@ struct RestCard<Action: View>: View {
                 Palette.card
                 Color.clear.overlay {
                     Image("rest-sunset").resizable().scaledToFill()
+                        .brightness(0.05).contrast(0.92).saturation(1.05)
                 }.clipped()
-                LinearGradient(stops: [.init(color: .black.opacity(0), location: 0.25),
-                                       .init(color: .black.opacity(0.65), location: 0.6),
-                                       .init(color: Palette.background, location: 1)],
+                LinearGradient(stops: [.init(color: .black.opacity(0), location: 0.35),
+                                       .init(color: .black.opacity(0.55), location: 0.65),
+                                       .init(color: Palette.background.opacity(0.92), location: 1)],
                                startPoint: .top, endPoint: .bottom)
             }
             .allowsHitTesting(false)
