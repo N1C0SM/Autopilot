@@ -192,6 +192,10 @@ final class WorkoutActivityController {
             }
         case .restPlus: workout.adjustRest(by: 15)
         case .skipRest: workout.skipRest()
+        case .weightUp: workout.nudgePendingSet(weightBy: 2.5)
+        case .weightDown: workout.nudgePendingSet(weightBy: -2.5)
+        case .repsUp: workout.nudgePendingSet(repsBy: 1)
+        case .repsDown: workout.nudgePendingSet(repsBy: -1)
         }
         workout.persistNow()
         activity = running

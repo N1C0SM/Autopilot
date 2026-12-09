@@ -70,6 +70,16 @@ struct WorkoutView: View {
     private func handleRestMinus(_ n: Notification) { workout.adjustRest(by: -30) }
     /// Live Activity: +15 s y «Serie hecha» (la primera serie pendiente, en orden).
     private func handleLiveRestPlus(_ n: Notification) { workout.adjustRest(by: 15) }
+    private func handleLiveNudge(_ n: Notification) {
+        // El nombre del botón de la Live Activity (`LiveActivityCommand.rawValue`).
+        switch n.object as? String {
+        case "weightUp": workout.nudgePendingSet(weightBy: 2.5)
+        case "weightDown": workout.nudgePendingSet(weightBy: -2.5)
+        case "repsUp": workout.nudgePendingSet(repsBy: 1)
+        case "repsDown": workout.nudgePendingSet(repsBy: -1)
+        default: break
+        }
+    }
     private func handleLiveCompleteSet(_ n: Notification) {
         for ex in workout.exercises {
             if let i = (workout.draft.logs[ex.name] ?? []).firstIndex(where: { !$0.done }) {
@@ -231,6 +241,7 @@ struct WorkoutView: View {
         .onReceive(NotificationCenter.default.publisher(for: .restMinus), perform: handleRestMinus)
         .onReceive(NotificationCenter.default.publisher(for: .liveRestPlus), perform: handleLiveRestPlus)
         .onReceive(NotificationCenter.default.publisher(for: .liveCompleteSet), perform: handleLiveCompleteSet)
+        .onReceive(NotificationCenter.default.publisher(for: .liveNudge), perform: handleLiveNudge)
     }
 
     /// «05:12» o «1:05:12», como `formatElapsed` en la web; en pausa se queda quieto.

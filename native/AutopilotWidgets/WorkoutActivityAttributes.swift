@@ -120,6 +120,11 @@ public enum LiveActivityCommand: String {
     case skipRest    = "skipRest"
     case restPlus    = "restPlus"
     case completeSet = "completeSet"
+    // Ajustar la serie pendiente sin desbloquear (como Symmetry): ±2,5 kg y ±1 rep.
+    case weightUp    = "weightUp"
+    case weightDown  = "weightDown"
+    case repsUp      = "repsUp"
+    case repsDown    = "repsDown"
 
     /// La app lo escucha y aplica el comando en cuanto llega (también en segundo plano).
     public static let notification = Notification.Name("autopilot.liveActivityCommand")
@@ -197,6 +202,42 @@ public struct CompleteSetIntent: LiveActivityIntent {
     public init() {}
     public func perform() async throws -> some IntentResult {
         await LiveActivityCommand.dispatch(.completeSet)
+        return .result()
+    }
+}
+
+public struct WeightUpIntent: LiveActivityIntent {
+    public static var title: LocalizedStringResource = "+2,5 kg"
+    public init() {}
+    public func perform() async throws -> some IntentResult {
+        await LiveActivityCommand.dispatch(.weightUp)
+        return .result()
+    }
+}
+
+public struct WeightDownIntent: LiveActivityIntent {
+    public static var title: LocalizedStringResource = "−2,5 kg"
+    public init() {}
+    public func perform() async throws -> some IntentResult {
+        await LiveActivityCommand.dispatch(.weightDown)
+        return .result()
+    }
+}
+
+public struct RepsUpIntent: LiveActivityIntent {
+    public static var title: LocalizedStringResource = "+1 repetición"
+    public init() {}
+    public func perform() async throws -> some IntentResult {
+        await LiveActivityCommand.dispatch(.repsUp)
+        return .result()
+    }
+}
+
+public struct RepsDownIntent: LiveActivityIntent {
+    public static var title: LocalizedStringResource = "−1 repetición"
+    public init() {}
+    public func perform() async throws -> some IntentResult {
+        await LiveActivityCommand.dispatch(.repsDown)
         return .result()
     }
 }

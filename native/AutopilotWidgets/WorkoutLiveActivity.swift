@@ -183,6 +183,42 @@ private struct ElapsedTimer: View {
     }
 }
 
+// MARK: - Ajuste de una cifra con −/+ (Live Activity interactiva)
+
+private struct StepperCell<Minus: LiveActivityIntent, Plus: LiveActivityIntent>: View {
+    let value: String
+    let unit: String
+    let minus: Minus
+    let plus: Plus
+    let ink: Color
+    let sec: Color
+
+    var body: some View {
+        HStack(spacing: 8) {
+            step("minus", minus)
+            VStack(spacing: 0) {
+                Text(value).font(LA.figure(20)).foregroundStyle(ink).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                Text(unit).font(LA.inter(11, .semibold)).foregroundStyle(sec)
+            }
+            .frame(minWidth: 34)
+            step("plus", plus)
+        }
+    }
+
+    private func step<I: LiveActivityIntent>(_ symbol: String, _ intent: I) -> some View {
+        Button(intent: intent) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(ink)
+                .frame(width: 30, height: 30)
+                .background(Color.white.opacity(0.14), in: Circle())
+                .overlay(Circle().stroke(Color.white.opacity(0.12), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 // MARK: - Isla: fila inferior
 
 private struct IslandBottom: View {
@@ -404,42 +440,26 @@ private struct LockScreenView: View {
                     .padding(.horizontal, 14)
 
                 } else {
-                    // Trabajando — peso · reps · serie, con su margen (un `Group` lo repartía a cada cifra).
-                    HStack(spacing: 0) {
-                        if let w = state.weightLabel {
-                            VStack(spacing: 1) {
-                                Text(w).font(LA.figure(16)).foregroundStyle(ink).monospacedDigit()
-                                Text("Anterior").font(LA.inter(11, .semibold)).foregroundStyle(sec)
-                            }
-                            sep.frame(width: 1, height: 22).padding(.horizontal, 10)
-                        }
-                        VStack(spacing: 1) {
-                            Text("\(state.currentSetReps)").font(LA.figure(16)).foregroundStyle(ink).monospacedDigit()
-                            Text("Reps").font(LA.inter(11, .semibold)).foregroundStyle(sec)
-                        }
-                        sep.frame(width: 1, height: 22).padding(.horizontal, 12)
-                        VStack(spacing: 1) {
-                            Text("\(state.setNumber)/\(state.setCount)").font(LA.figure(16)).foregroundStyle(ink).monospacedDigit()
-                            Text("Serie").font(LA.inter(11, .semibold)).foregroundStyle(sec)
-                        }
-
-                    }
-                    .padding(.leading, 16)
-
-                    Spacer(minLength: 6)
-
-                    HStack(spacing: 6) {
-                        // Lo útil en el gimnasio: marcar la serie sin desbloquear (arranca el descanso).
+                    // Trabajando, como Symmetry: peso y repeticiones de la serie que toca con −/+ a un
+                    // toque y «Serie hecha» grande, sin desbloquear ni abrir la app.
+                    HStack(spacing: 14) {
+                        StepperCell(value: state.currentSetWeight.isEmpty ? "—" : state.currentSetWeight, unit: "kg",
+                                    minus: WeightDownIntent(), plus: WeightUpIntent(), ink: ink, sec: sec)
+                        sep.frame(width: 1, height: 30)
+                        StepperCell(value: "\(state.currentSetReps)", unit: "reps",
+                                    minus: RepsDownIntent(), plus: RepsUpIntent(), ink: ink, sec: sec)
+                        Spacer(minLength: 4)
                         Button(intent: CompleteSetIntent()) {
-                            Text("Serie hecha")
-                                .font(LA.inter(12, .bold))
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 18, weight: .bold))
                                 .foregroundStyle(Color.black)
-                                .frame(height: 36).padding(.horizontal, 16)
-                                .background(LA.gold, in: Capsule())
-                        }.buttonStyle(.plain)
-
+                                .frame(width: 48, height: 48)
+                                .background(LA.gold, in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Serie hecha")
                     }
-                    .padding(.trailing, 14)
+                    .padding(.horizontal, 16)
                 }
             }
             .frame(minHeight: 52)

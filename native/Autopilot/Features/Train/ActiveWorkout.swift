@@ -219,6 +219,27 @@ final class ActiveWorkout: ObservableObject {
         persist()
     }
 
+    /// Botones de la Live Activity (como Symmetry): ajusta peso o repeticiones de la serie pendiente
+    /// (la misma que marcaría «Serie hecha») sin abrir la app.
+    func nudgePendingSet(weightBy dw: Double = 0, repsBy dr: Int = 0) {
+        for ex in exercises {
+            guard let i = (draft.logs[ex.name] ?? []).firstIndex(where: { !$0.done }) else { continue }
+            update(ex.name, set: i) { s in
+                if dr != 0 { s.reps = max(1, s.reps + dr) }
+                if dw != 0 {
+                    let comma = s.weight.contains(",")
+                    let value = Double(s.weight.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces)) ?? 0
+                    let next = max(0, value + dw)
+                    var text = next == next.rounded() ? String(Int(next)) : String(format: "%.1f", next)
+                    if comma { text = text.replacingOccurrences(of: ".", with: ",") }
+                    s.weight = text
+                }
+            }
+            Haptics.selection()
+            return
+        }
+    }
+
     func toggleDone(_ exercise: GymExercise, set index: Int) {
         var nowDone = false
         update(exercise.name, set: index) { $0.done.toggle(); nowDone = $0.done }

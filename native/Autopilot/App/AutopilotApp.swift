@@ -20,6 +20,8 @@ struct AutopilotApp: App {
         case .skipRest:    NotificationCenter.default.post(name: .skipRest, object: nil)
         case .restPlus:    NotificationCenter.default.post(name: .liveRestPlus, object: nil)
         case .completeSet: NotificationCenter.default.post(name: .liveCompleteSet, object: nil)
+        case .weightUp, .weightDown, .repsUp, .repsDown:
+            NotificationCenter.default.post(name: .liveNudge, object: cmd.rawValue)
         }
     }
     #endif
@@ -169,5 +171,6 @@ extension Notification.Name {
     static let restMinus = Notification.Name("autopilot.restMinus")
     /// Desde la Live Activity: +15 s de descanso y marcar la siguiente serie.
     static let liveRestPlus = Notification.Name("autopilot.liveRestPlus")
+    static let liveNudge = Notification.Name("autopilot.liveNudge")
     static let liveCompleteSet = Notification.Name("autopilot.liveCompleteSet")
 }
