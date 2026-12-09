@@ -72,10 +72,10 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
 
     var symbol: String {
         switch self {
-        case .home: "house.fill"
+        case .home: "house"
         case .train: "figure.strengthtraining.traditional"
         case .library: "dumbbell.fill"
-        case .progress: "chart.line.uptrend.xyaxis"
+        case .progress: "cellularbars"
         case .nutrition: "fork.knife"
         case .scan: "figure.stand"
         case .settings: "gearshape.fill"
@@ -625,7 +625,7 @@ extension AppSection {
         case .train: "dumbbell"
         case .library: "dumbbell"
         case .nutrition: "fork.knife"
-        case .progress: "chart.line.uptrend.xyaxis"
+        case .progress: "cellularbars"
         case .settings: "gearshape"
         default: nil
         }

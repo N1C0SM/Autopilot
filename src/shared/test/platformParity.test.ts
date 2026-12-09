@@ -306,9 +306,11 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("native/Autopilot/Features/Train/TrainView.swift")).toContain("Capsule().fill(doneThisWeek.contains(plan.day) ? Palette.gold : Palette.secondary)");
     // Progreso: control segmentado con la sección activa en dorado.
     expect(read("native/Autopilot/Features/Progress/ProgressScreen.swift")).toContain("selection: $tab, gold: true)");
-    // Barra de pestañas con la activa en dorado, sin píldora.
-    expect(read("src/app/components/mobile/FloatingMobileNav.tsx")).toContain('isActive ? "text-primary" : "text-foreground/85"');
-    expect(read("native/Autopilot/Design/Components.swift")).toContain(".foregroundStyle(active ? Palette.gold : Palette.foreground.opacity(0.85))");
+    // Barra de pestañas: la activa en blanco sobre cristal con brillo dorado; las demás en gris claro.
+    expect(read("src/app/components/mobile/FloatingMobileNav.tsx")).toContain('isActive ? "text-foreground" : "text-foreground/70"');
+    expect(read("src/app/components/mobile/FloatingMobileNav.tsx")).toContain("tabbar-active");
+    expect(read("native/Autopilot/Design/Components.swift")).toContain(".foregroundStyle(active ? Palette.foreground : Palette.foreground.opacity(0.7))");
+    expect(read("native/Autopilot/Design/Components.swift")).toContain("TabBarActive()");
     // Hoy minimalista (26-11-2026): la fecha, el nombre grande y una línea; la semana en píldoras que se
     // tocan (la elegida en dorado, hoy con un aro discreto y un punto en los días entrenados); la tarjeta
     // del día con su píldora dorada y tres cifras (kcal, proteína y sesiones). Nada más.

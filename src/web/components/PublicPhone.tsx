@@ -49,7 +49,7 @@ export function PhoneAppBar({ avatar, quickMenu = false }: { avatar: ReactNode; 
   );
 }
 
-export type PhoneTab = { key: string; label: string; icon: LucideIcon };
+export type PhoneTab = { key: string; label: string; icon: import("react").ComponentType<{ className?: string; strokeWidth?: number | string }> };
 
 /** Navegación del mock con las mismas pestañas y el mismo realce que la app móvil. */
 export function PhoneTabBar({ tabs, active, onSelect, label = "Secciones de la demo", disabled = false }: { tabs: readonly PhoneTab[]; active: string; onSelect: (key: string) => void; label?: string; disabled?: boolean }) {

@@ -275,11 +275,31 @@ struct HomeQuickMenu: View {
     }
 }
 
+/// Pestaña activa: cristal con brillo dorado (como `.tabbar-active` en la web).
+struct TabBarActive: View {
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        shape
+            .fill(LinearGradient(stops: [.init(color: Palette.brandGold.opacity(0.34), location: 0),
+                                         .init(color: Palette.brandGold.opacity(0.14), location: 0.7),
+                                         .init(color: Palette.brandGold.opacity(0.24), location: 1)],
+                                 startPoint: .top, endPoint: .bottom))
+            .overlay(alignment: .bottom) {
+                shape.fill(RadialGradient(colors: [Palette.brandGold.opacity(0.55), .clear], center: .bottom, startRadius: 0, endRadius: 46))
+                    .blendMode(.plusLighter).opacity(0.7)
+            }
+            .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.18), .white.opacity(0.04)], startPoint: .top, endPoint: .bottom), lineWidth: 1))
+            .shadow(color: Palette.brandGold.opacity(0.35), radius: 10, y: 4)
+            .accessibilityHidden(true)
+    }
+}
+
 /// Barra de pestañas (como `FloatingMobileNav` en la web): negro puro con los iconos Phosphor
 /// (normal / relleno), la pestaña activa con icono y texto en dorado e inactivas en gris.
 struct FloatingTabBar: View {
     let tabs: [AppSection]
     @Binding var selection: AppSection
+    @Namespace private var activeTab
 
     var body: some View {
         HStack(spacing: 0) {
@@ -289,16 +309,22 @@ struct FloatingTabBar: View {
                     if active { Haptics.tap() } else { Haptics.selection() }
                     // Sin animación: la pantalla nueva aparece entera en el mismo fotograma (como la
                     // barra de pestañas de iOS), sin fundido con la anterior.
-                    selection = tab
+                    withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { selection = tab }
                 } label: {
                     VStack(spacing: 3) {
                         Image(systemName: tab.tabSymbol(active: active))
-                            .font(.system(size: 19, weight: active ? .semibold : .regular))
+                            .font(.system(size: 19, weight: .semibold))
                             .frame(height: 24)
-                        Text(tab.tabTitle).font(.system(size: 10, weight: .medium)).lineLimit(1)
+                        Text(tab.tabTitle).font(.system(size: 10, weight: active ? .semibold : .medium)).lineLimit(1)
                     }
-                    .foregroundStyle(active ? Palette.gold : Palette.foreground.opacity(0.85))
+                    .foregroundStyle(active ? Palette.foreground : Palette.foreground.opacity(0.7))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background {
+                        if active {
+                            TabBarActive().padding(.horizontal, 8)
+                                .matchedGeometryEffect(id: "active", in: activeTab)
+                        }
+                    }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -306,8 +332,8 @@ struct FloatingTabBar: View {
                 .accessibilityAddTraits(active ? .isSelected : [])
             }
         }
-        .padding(.horizontal, 8)
-        .frame(height: 62)
+        .padding(6)
+        .frame(height: 68)
         // Rediseño 12-2026, como la barra de pestañas de iOS 26: una cápsula de cristal (Liquid Glass)
         // que flota sobre el contenido, con SF Symbols; el contenido pasa por debajo.
         .modifier(TabBarGlass())
@@ -421,10 +447,10 @@ extension AppSection {
     /// Icono Phosphor de la pestaña (los mismos de MobileTabBar).
     func tabSymbol(active: Bool) -> String {
         switch self {
-        case .home: active ? "house.fill" : "house"
+        case .home: "house"
         case .library: "dumbbell.fill"
         case .nutrition: "fork.knife"
-        case .progress: "chart.line.uptrend.xyaxis"
+        case .progress: "cellularbars"
         default: symbol
         }
     }

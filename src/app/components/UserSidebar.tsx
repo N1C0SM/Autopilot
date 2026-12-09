@@ -10,7 +10,8 @@ import {
   SidebarFooter,
   useSidebar,
 } from "@/shared/components/ui/sidebar";
-import { Home, Dumbbell, Flame as Apple, MessageCircle, Settings, LogOut, TrendingUp as Sparkles, Lock, ArrowLeftRight } from "lucide-react";
+import { NutritionIcon, ProgressIcon, StrengthIcon, TodayIcon } from "@/app/components/mobile/tabIcons";
+import { MessageCircle, Settings, LogOut, Lock, ArrowLeftRight } from "lucide-react";
 import { openAccountPicker } from "@/shared/lib/accounts";
 import { supportsMultipleAccounts } from "@/shared/lib/platform";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
@@ -40,11 +41,11 @@ interface Props {
   hiddenSections?: UserSection[];
 }
 
-const NAV_ITEMS: { title: string; section: UserSection; icon: typeof Home }[] = [
-  { title: "Inicio",        section: "home",       icon: Home },
-  { title: "Ejercicios",    section: "library",    icon: Dumbbell },
-  { title: "Nutrición",     section: "nutrition",  icon: Apple },
-  { title: "Mi progreso",   section: "progress",   icon: Sparkles },
+const NAV_ITEMS: { title: string; section: UserSection; icon: import("react").ComponentType<{ className?: string; strokeWidth?: number | string }> }[] = [
+  { title: "Inicio",        section: "home",       icon: TodayIcon },
+  { title: "Ejercicios",    section: "library",    icon: StrengthIcon },
+  { title: "Nutrición",     section: "nutrition",  icon: NutritionIcon },
+  { title: "Mi progreso",   section: "progress",   icon: ProgressIcon },
   { title: "Chat",          section: "chat",       icon: MessageCircle },
   { title: "Ajustes",       section: "settings",   icon: Settings },
 ];

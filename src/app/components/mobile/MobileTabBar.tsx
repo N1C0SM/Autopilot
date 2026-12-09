@@ -1,4 +1,5 @@
-import { Home, Dumbbell, UtensilsCrossed, ChartLine, type LucideIcon } from "lucide-react";
+import type { ComponentType } from "react";
+import { NutritionIcon, NutritionIconFill, ProgressIcon, ProgressIconFill, StrengthIcon, StrengthIconFill, TodayIcon, TodayIconFill } from "@/app/components/mobile/tabIcons";
 import type { UserSection } from "@/app/components/UserSidebar";
 import FloatingMobileNav from "@/app/components/mobile/FloatingMobileNav";
 
@@ -12,19 +13,14 @@ interface Props {
   hiddenTabs?: MobileTab[];
 }
 
-const HomeFill = ({ className }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
-  </svg>
-);
-
 /** Navegación móvil web; Entrenar se abre desde Inicio, no como pestaña. */
-export const TABS: { key: MobileTab; label: string; icon: LucideIcon; activeIcon?: typeof HomeFill }[] = [
-  { key: "home", label: "Hoy", icon: Home, activeIcon: HomeFill },
-  { key: "library", label: "Ejercicios", icon: Dumbbell },
-  // Los mismos símbolos que la app (SF Symbols fork.knife y chart.line.uptrend.xyaxis).
-  { key: "nutrition", label: "Nutrición", icon: UtensilsCrossed },
-  { key: "progress", label: "Progreso", icon: ChartLine },
+type TabIcon = ComponentType<{ className?: string; strokeWidth?: number | string }>;
+// Los mismos símbolos que la app (sun.max, figure.strengthtraining.traditional, fork.knife, chart.bar).
+export const TABS: { key: MobileTab; label: string; icon: TabIcon; activeIcon?: TabIcon }[] = [
+  { key: "home", label: "Hoy", icon: TodayIcon, activeIcon: TodayIconFill },
+  { key: "library", label: "Ejercicios", icon: StrengthIcon, activeIcon: StrengthIconFill },
+  { key: "nutrition", label: "Nutrición", icon: NutritionIcon, activeIcon: NutritionIconFill },
+  { key: "progress", label: "Progreso", icon: ProgressIcon, activeIcon: ProgressIconFill },
 ];
 
 const ITEMS = TABS.map((tab) => ({ ...tab }));

@@ -2,12 +2,13 @@ import { createPortal } from "react-dom";
 import type { ComponentType } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Lock } from "lucide-react";
+import { motion } from "framer-motion";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
 
 export interface FloatingMobileNavItem {
   key: string;
   label: string;
-  icon: LucideIcon | ComponentType<{ className?: string; strokeWidth?: number }>;
+  icon: LucideIcon | ComponentType<{ className?: string; strokeWidth?: number | string }>;
   /** Variante rellena para la pestaña activa (como los SF Symbols «.fill» de iOS). */
   activeIcon?: ComponentType<{ className?: string }>;
   locked?: boolean;
@@ -48,7 +49,7 @@ const FloatingMobileNav = ({ active, items, label, layoutId, onChange, className
         flota sobre el contenido; el contenido pasa por debajo, desenfocado. */}
     {/* Borde suave: el contenido se funde en el fondo antes de pasar bajo el cristal. */}
     <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-10 bottom-0 bg-gradient-to-b from-transparent via-background/85 to-background" />
-    <ul className="relative mx-auto flex h-[var(--mobile-nav-height)] max-w-[32.5rem] items-stretch rounded-full border border-white/[0.08] bg-[hsl(var(--card)/0.72)] px-2 shadow-[0_8px_30px_rgba(0,0,0,0.35)] backdrop-blur-2xl backdrop-saturate-150">
+    <ul className="relative mx-auto flex h-[var(--mobile-nav-height)] max-w-[32.5rem] items-stretch rounded-full border border-white/[0.1] bg-[hsl(var(--card)/0.72)] px-1.5 py-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.35)] backdrop-blur-2xl backdrop-saturate-150">
       {items.map(({ key, label: itemLabel, icon: Icon, activeIcon: ActiveIcon, locked }) => {
         const isActive = active === key;
         return (
@@ -63,9 +64,17 @@ const FloatingMobileNav = ({ active, items, label, layoutId, onChange, className
               aria-current={isActive ? "page" : undefined}
               aria-label={itemLabel}
               className={`relative flex h-full w-full flex-col items-center justify-center gap-0.5 px-0.5 transition-transform duration-150 ease-out active:scale-[0.94] ${
-                isActive ? "text-primary" : "text-foreground/85"
+                isActive ? "text-foreground" : "text-foreground/70"
               }`}
             >
+              {isActive && (
+                <motion.span
+                  layoutId={layoutId}
+                  aria-hidden="true"
+                  transition={{ type: "spring", stiffness: 520, damping: 40, mass: 0.8 }}
+                  className="tabbar-active absolute inset-y-0 inset-x-2 rounded-[22px]"
+                />
+              )}
               <span className="relative z-10 flex h-7 items-center justify-center">
                 {isActive && ActiveIcon ? <ActiveIcon className="h-[22px] w-[22px]" /> : <Icon className="h-[22px] w-[22px]" strokeWidth={1.5} />}
                 {locked && (
