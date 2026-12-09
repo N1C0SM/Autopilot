@@ -23,7 +23,14 @@ struct HomeView: View {
     /// Hacia dónde entra la tarjeta nueva al cambiar de día (de la derecha si el día es posterior).
     @State private var slideForward = true
     /// Hoja de la sesión: la sesión que se ve, si ya está hecha y su título («Sesión de hoy»…).
-    @State private var sheetOpen = false
+    /// La hoja se presenta con su contenido ya decidido (`sheet(item:)`): con `isPresented` y el plan en
+    /// otro estado, la primera vez salía la hoja vacía («Actividad de hoy · Sesión completada»).
+    private struct SheetRequest: Identifiable { let id = UUID(); let plan: DayPlan?; let done: Bool; let title: String }
+    @State private var sheetRequest: SheetRequest?
+    private var sheetOpen: Bool {
+        get { sheetRequest != nil }
+        nonmutating set { if !newValue { sheetRequest = nil } }
+    }
     @State private var sheetPlan: DayPlan?
     @State private var sheetDone = false
     @State private var sheetTitle = ""
@@ -752,11 +759,11 @@ struct HomeView: View {
             }
         }
         .onChange(of: snapshot?.completedToday ?? false) { _, done in if done { celebrateIfNeeded() } }
-        .sheet(isPresented: $sheetOpen, onDismiss: {
+        .sheet(item: $sheetRequest, onDismiss: {
             guard startAfterDismiss else { return }
             startAfterDismiss = false
             if let plan = sheetPlan { Task { await startRoutine(plan) } }
-        }) { sheetView }
+        }) { request in sheetView(request) }
         .sheet(isPresented: $pickingEmpty) {
             ExercisePickerView(existing: []) { picked in Task { await startEmptyWorkout(picked) } }
                 .presentationBackground(Palette.background)
@@ -822,10 +829,10 @@ struct HomeView: View {
 
     // MARK: Hoja de la sesión
 
-    @ViewBuilder private var sheetView: some View {
-        let content = TodaySessionSheet(plan: sheetPlan, completed: sheetDone, result: nil,
-                                        resumable: !sheetDone && snapshot?.resumable == true && sheetPlan?.day == snapshot?.plan?.day,
-                                        eyebrow: sheetTitle,
+    @ViewBuilder private func sheetView(_ request: SheetRequest) -> some View {
+        let content = TodaySessionSheet(plan: request.plan, completed: request.done, result: nil,
+                                        resumable: !request.done && snapshot?.resumable == true && request.plan?.day == snapshot?.plan?.day,
+                                        eyebrow: request.title,
                                         onStart: startToday,
                                         onActivityDone: markActivityDone,
                                         onProgress: openProgress,
@@ -852,7 +859,7 @@ struct HomeView: View {
         sheetPlan = plan
         sheetDone = done
         sheetTitle = done ? "Completado \(dayPhrase(doneDay))" : "\(plan?.isGym == false ? "Actividad" : "Sesión") \(ofDay(day))"
-        sheetOpen = true
+        sheetRequest = SheetRequest(plan: plan, done: done, title: sheetTitle)
     }
 
     private func closeSheet() { sheetOpen = false }
