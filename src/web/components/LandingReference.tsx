@@ -65,7 +65,7 @@ export function RefHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
             <img src={heroAthleteImg} alt="" aria-hidden="true" loading="eager" decoding="async" className="h-full w-full object-cover object-[66%_center]" />
             <span aria-hidden="true" className="absolute inset-0 bg-black/35" />
           </div>
-          <div className="landing-hero-phone landing-ios-preview relative z-10 w-[min(82%,20rem)] lg:ml-[10%]" style={{ transform: "perspective(1200px) rotateY(var(--phone-rotate-y, -7deg)) rotateX(var(--phone-rotate-x, 1deg))", transformStyle: "preserve-3d" }}>
+          <div className="landing-hero-phone relative z-10 w-[min(82%,20rem)] lg:ml-[10%]" style={{ transform: "perspective(1200px) rotateY(var(--phone-rotate-y, -7deg)) rotateX(var(--phone-rotate-x, 1deg))", transformStyle: "preserve-3d" }}>
             <PhoneFrame screenClassName="h-[44rem]">
               <PhoneAppBar avatar="A" quickMenu />
               <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-24 pt-3">

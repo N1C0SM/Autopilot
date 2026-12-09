@@ -648,7 +648,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(markGeometry).not.toContain("BRAND_BOLT");
     for (const anchor of ["382 50", "396 34", "775 378", "770 148"]) expect(markGeometry, anchor).toContain(anchor);
     for (const anchor of ["pt(382, 50)", "pt(396, 34)", "pt(775, 211.5)", "pt(770, 210)"]) expect(nativeMark, anchor).toContain(anchor);
-    expect(icons).toContain('const YELLOW = "#FFC93C"');
+    expect(icons).toContain('const GOLD = "#D8B25E"');
     expect(read("native/Autopilot/Assets.xcassets/LaunchBackground.colorset/Contents.json")).toContain('"red":"0.042"');
     // El icono de las pantallas sale del mismo generador en los dos lados, con las
     // esquinas del iPhone; la bienvenida lo usa a 52 y el arranque, en el sitio del splash (110 de 240).

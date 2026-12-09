@@ -33,7 +33,7 @@ export default function PhoneStory() {
         <p className="mt-5 type-footnote text-muted-foreground">La vista del teléfono usa datos de ejemplo.</p>
       </div>
       <div className="relative mx-auto w-full max-w-[22rem] [perspective:1200px]">
-        <div className="landing-demo-phone landing-ios-preview">
+        <div className="landing-demo-phone">
           <PhoneFrame screenClassName="h-[44rem]">
             <PhoneAppBar avatar="A" quickMenu={active === "home"} />
             <div key={active} className="min-h-0 flex-1 overflow-y-auto px-4 pb-24 pt-3">

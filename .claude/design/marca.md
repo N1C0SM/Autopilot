@@ -7,7 +7,7 @@ Objetivo: Autopilot se reconoce **sin logo**. Si tapas la marca en una pantalla,
 | Pieza | Regla | Dónde vive |
 |---|---|---|
 | **Símbolo** | Monograma AP amarillo (#FFC93C) sobre transparencia; la pata derecha de la «A» hace de palo de la «P». Se conserva la geometría única: `BRAND_A` y `BRAND_P` (caja `BRAND_VIEWBOX`, 916 × 500); `size` es el ancho. **Una sola por vista.** | `BrandMark` (`src/shared/components/ui/brand-mark.tsx`, `native/Autopilot/Design/Components.swift`) |
-| **Icono** | Cuadro grafito (#282D31) con el AP amarillo (#FFC93C), plano y sin bisel. Mismo icono en iPhone, Mac, web, PWA, Android y el splash. | `scripts/gen-icon.mjs` (único origen), `AppIconMark` (`src/shared/components/ui/app-icon-mark.tsx`, `Components.swift`) |
+| **Icono** | Cuadro en el dorado de la marca con luz arriba y el AP en negro, levantado con una sombra corta; sin brillos ni bisel. Mismo icono en iPhone, Mac, web, PWA, Android y el splash. | `scripts/gen-icon.mjs` (único origen), `AppIconMark` (`src/shared/components/ui/app-icon-mark.tsx`, `Components.swift`) |
 | **Carga** | Siempre el AP con la «P» latiendo, nunca las aspas de iOS ni `ProgressView`. Dentro de un botón dorado, en el color de su texto (`text-primary-foreground` / `BrandLoader(color: Palette.background)`; `.tint` no lo cambia). | `Spinner` (web), `BrandLoader` (nativo) |
 | **Cifras** | Las cifras protagonistas (kg, %, récords, kcal) van en la letra redondeada del sistema (SF Pro Rounded) y `tabular-nums`. El resto del texto, en SF Pro. | `.type-figure`, `font-figure` / `Font.figure(size:)` |
 | **Movimiento** | `cubic-bezier(.34,1.56,.64,1)` durante 360 ms (`--ease-brand`, `--dur-brand`), con un ligero rebote de muelle. | `src/index.css` |

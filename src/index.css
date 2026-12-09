@@ -206,50 +206,27 @@ body.keyboard-open main {
 }
 
 @layer base {
-  /* Portada pública: grafito, plata y amarillo de alto contraste. */
+  /* Portada pública: conserva la identidad anterior (negro y dorado), que es la que
+     se veía antes del cambio de paleta de la app. Mismos valores que el tema base. */
   .public-landing {
-    --background: 204 10% 17%; /* #282D31 */
-    --foreground: 61 36% 77%; /* #D9DAAD */
-    --card: 204 9% 20%;
-    --card-foreground: 61 36% 77%;
-    --popover: 204 9% 20%;
-    --popover-foreground: 61 36% 77%;
-    --primary: 43 100% 62%; /* #FFC93C */
-    --primary-foreground: 204 10% 17%;
-    --secondary: 204 8% 23%;
-    --secondary-foreground: 61 36% 77%;
-    --muted: 204 8% 23%;
-    --muted-foreground: 61 16% 68%;
-    --accent: 204 7% 27%;
-    --accent-foreground: 61 36% 77%;
-    --border: 204 7% 30%;
-    --input: 204 7% 30%;
-    --ring: 43 100% 62%;
-    --chrome-sheen: linear-gradient(180deg, hsl(204 10% 19% / 0.92), hsl(204 10% 17% / 0.92));
-    --chrome-shadow: 0 1px 0 hsl(0 0% 100% / 0.05) inset, 0 10px 24px -16px rgb(0 0 0 / 0.75);
+    --background: 0 0% 0%;
+    --foreground: 0 0% 95%;
+    --card: 240 3.5% 11.4%;
+    --card-foreground: 0 0% 95%;
+    --popover: 240 3.5% 11.4%;
+    --popover-foreground: 0 0% 95%;
+    --primary: 39.25 48.42% 56.67%; /* #C6A15B */
+    --primary-foreground: 0 0% 0%;
+    --secondary: 240 2% 17.6%;
+    --secondary-foreground: 0 0% 95%;
+    --muted: 240 2% 17.6%;
+    --muted-foreground: 240 2.2% 56.7%;
+    --accent: 240 1.6% 22.4%;
+    --accent-foreground: 0 0% 95%;
+    --border: 240 1.6% 22.4%;
+    --input: 240 1.6% 22.4%;
+    --ring: 38 40% 57%;
   }
-
-  /* Mockup con los mismos tokens que iOS en modo oscuro. */
-  .landing-ios-preview {
-    --background: 204 10% 17%;
-    --foreground: 61 36% 77%;
-    --card: 204 9% 20%;
-    --card-foreground: 61 36% 77%;
-    --popover: 204 9% 20%;
-    --popover-foreground: 61 36% 77%;
-    --primary: 43 100% 62%;
-    --primary-foreground: 204 10% 17%;
-    --secondary: 204 8% 23%;
-    --secondary-foreground: 61 36% 77%;
-    --muted: 204 8% 23%;
-    --muted-foreground: 61 16% 68%;
-    --accent: 204 7% 27%;
-    --accent-foreground: 61 36% 77%;
-    --border: 204 7% 30%;
-    --input: 204 7% 30%;
-    --ring: 43 100% 62%;
-  }
-
 
   :root {
     /* Paleta Autopilot compartida con iOS: grafito, plata y amarillo. */

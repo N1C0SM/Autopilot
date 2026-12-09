@@ -4,7 +4,7 @@ import { cn } from "@/shared/lib/utils";
 
 /**
  * El icono de la app dibujado en vector desde la geometría única de la marca (`BRAND_A`/`BRAND_P`):
- * cuadro grafito (#282D31) con el monograma AP amarillo (#FFC93C), igual que scripts/gen-icon.mjs. Esquinas del
+ * cuadro dorado con luz arriba y el monograma AP negro, igual que scripts/gen-icon.mjs. Esquinas del
  * iPhone (size * 0.2237) y sombra suave; igual que `AppIconMark` en la app nativa.
  */
 export const AppIconMark = ({ size = 64, className }: { size?: number; className?: string }) => {
@@ -24,8 +24,17 @@ export const AppIconMark = ({ size = 64, className }: { size?: number; className
       className={cn("shrink-0 select-none shadow-[0_10px_24px_-8px_rgba(0,0,0,0.8)]", className)}
       style={{ width: size, height: size, borderRadius: size * 0.2237 }}
     >
-      <rect width="1024" height="1024" fill="#282D31" />
-      <g transform={`translate(${tx} ${ty}) scale(${scale})`} fill="#FFC93C">
+      <defs>
+        <linearGradient id={`${id}t`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#E6C574" /><stop offset=".5" stopColor="#D8B25E" /><stop offset="1" stopColor="#C9A04E" />
+        </linearGradient>
+        <linearGradient id={`${id}l`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity=".22" /><stop offset=".3" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <rect width="1024" height="1024" fill={`url(#${id}t)`} />
+      <rect width="1024" height="1024" fill={`url(#${id}l)`} />
+      <g transform={`translate(${tx} ${ty}) scale(${scale})`} fill="#0B0A0A">
         <path d={BRAND_A} />
         <path d={BRAND_P} />
       </g>
