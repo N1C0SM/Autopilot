@@ -1322,16 +1322,18 @@ struct FocusViewer: View {
     /// invade la foto vecina del carrusel.
     @ViewBuilder private func photoPage(_ item: GymExercise, current: Bool) -> some View {
         // La figura 3D propia (músculo en dorado, en movimiento) manda sobre la foto, como en la web.
-        let figure = ExerciseFigure.image(name: item.name, muscleGroup: item.muscle_group)
-        let photo = (figure ?? loops.images[item.name] ?? item.image_url).flatMap(URL.init(string:))
+        let own = loops.images[item.name] ?? item.image_url
+        let licensed = GymVisual.isLicensed(own)
+        let figure = licensed ? nil : ExerciseFigure.image(name: item.name, muscleGroup: item.muscle_group)
+        let photo = (figure ?? own).flatMap(URL.init(string:))
         let clip = figure != nil ? ExerciseFigure.video(name: item.name, muscleGroup: item.muscle_group)
             : photo.map(AnimatedFrames.isAnimated) == true ? nil : loops.video(item.name, plan: item.video_url)
-        (figure != nil ? Color.black : Palette.card)
+        (figure != nil || licensed ? Color.black : Palette.card)
             .overlay {
                 ExerciseLoopView(url: current ? clip : nil, hero: true) {
                     if let url = photo {
                         CachedAsyncImage(url: url, maxSide: MediaSizing.hero) { img in
-                            if figure != nil { img.resizable().scaledToFit() } else { img.resizable().scaledToFill() }
+                            if figure != nil || licensed { img.resizable().scaledToFit() } else { img.resizable().scaledToFill() }
                         } placeholder: { Palette.card }
                     } else {
                         // Mismo tratamiento que `groupTile` en ExerciseLibraryView: un tamaño fijo

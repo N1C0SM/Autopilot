@@ -9,6 +9,7 @@ import { animationThumb, isAnimatedImage } from "@/shared/lib/exerciseDrive";
 import { MuscleMap } from "@/app/components/MuscleMap";
 import ExerciseLoop, { useLoopsAllowed } from "@/app/components/ExerciseLoop";
 import { exerciseFigure } from "@/shared/lib/exerciseFigure";
+import { GYM_VISUAL_CREDIT, isGymVisual } from "@/shared/lib/gymVisual";
 
 export const isDirectFile = (url: string) => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url);
 
@@ -62,7 +63,8 @@ export const ExerciseThumb = memo(function ExerciseThumb({
   own = false,
 }: ThumbProps) {
   // La figura 3D propia manda sobre la foto: todas las miniaturas, del mismo estudio.
-  const figure = own ? null : exerciseFigure({ name, pattern, muscleGroup });
+  // Mandan las animaciones de Gym Visual con licencia; si no hay, la figura 3D propia; si no, la foto.
+  const figure = own || isGymVisual(ownImage) ? null : exerciseFigure({ name, pattern, muscleGroup });
   const image = figure?.image ?? ownImage;
   const video = figure ? null : ownVideo;
   const box = aspect === "video" ? "aspect-video w-28" : THUMB_SIZES[size];
@@ -126,7 +128,8 @@ type Props = MotionProps & {
  * La foto aparece con fade-in cuando llega, el vídeo sobre ella sin parpadeo.
  */
 const ExerciseMedia = ({ video: ownVideo, image: ownImage, name, pattern, muscleGroup, className = "", own = false }: Props) => {
-  const figure = own ? null : exerciseFigure({ name, pattern, muscleGroup });
+  const licensed = isGymVisual(ownImage);
+  const figure = own || licensed ? null : exerciseFigure({ name, pattern, muscleGroup });
   const image = figure?.image ?? ownImage;
   const video = figure?.video ?? ownVideo;
   const loopsAllowed = useLoopsAllowed();
@@ -141,7 +144,7 @@ const ExerciseMedia = ({ video: ownVideo, image: ownImage, name, pattern, muscle
   const still = usable ? fastImage(usable, HERO_SIDE) : null;
 
   return (
-    <div className={cn("relative aspect-video w-full overflow-hidden rounded-media", figure && "bg-black", className)}>
+    <div className={cn("relative aspect-video w-full overflow-hidden rounded-media", (figure || licensed) && "bg-black", className)}>
       {/* Base siempre visible: MuscleMap centrado. Nunca fondo vacío. */}
       <div className={cn("absolute inset-0 flex items-center justify-center py-3", still && loaded && "opacity-0")}>
         <MuscleMap primary={musclesOf(muscleGroup)} size={84} />
@@ -158,14 +161,15 @@ const ExerciseMedia = ({ video: ownVideo, image: ownImage, name, pattern, muscle
           onError={() => setBroken(usable)}
           className={cn(
             "absolute inset-0 h-full w-full transition-opacity duration-200",
-            figure ? "object-contain" : "object-cover",
+            figure || licensed ? "object-contain" : "object-cover",
             loaded ? "opacity-100" : "opacity-0",
           )}
         />
       )}
 
       {clip && <ExerciseLoop src={clip} poster={still} priority force={manual} className={figure ? "[&_video]:object-contain" : undefined} />}
-      {clip && !figure && <BrandMark size={18} className="pointer-events-none absolute bottom-3 right-3 opacity-60" />}
+      {licensed && <span className="pointer-events-none absolute bottom-2 right-3 text-[11px] font-medium text-white/60">{GYM_VISUAL_CREDIT}</span>}
+      {clip && !figure && !licensed && <BrandMark size={18} className="pointer-events-none absolute bottom-3 right-3 opacity-60" />}
       {clip && !loopsAllowed && (
         <button
           type="button"

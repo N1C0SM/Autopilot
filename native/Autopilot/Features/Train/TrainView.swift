@@ -545,8 +545,10 @@ struct ExerciseThumb: View {
     var fresh = false
     @ObservedObject private var loops = ExerciseLoops.shared
 
-    private var figure: String? { fresh ? nil : ExerciseFigure.image(name: name, pattern: pattern, muscleGroup: muscleGroup) }
-    private var photo: String? { figure ?? (fresh || name.isEmpty ? url : loops.images[name] ?? url) }
+    private var ownPhoto: String? { fresh || name.isEmpty ? url : loops.images[name] ?? url }
+    /// Mandan las animaciones de Gym Visual con licencia; si no hay, la figura 3D propia; si no, la foto.
+    private var figure: String? { fresh || GymVisual.isLicensed(ownPhoto) ? nil : ExerciseFigure.image(name: name, pattern: pattern, muscleGroup: muscleGroup) }
+    private var photo: String? { figure ?? ownPhoto }
     private var clip: URL? {
         guard moves, !name.isEmpty, figure == nil else { return nil }
         if let p = photo, let u = URL(string: p), AnimatedFrames.isAnimated(u) { return nil }
@@ -559,6 +561,7 @@ struct ExerciseThumb: View {
             ExerciseLoopView(url: clip, paused: completed) {
                 if let photo, !photo.isEmpty, let u = URL(string: photo) {
                     CachedAsyncImage(url: u, maxSide: MediaSizing.thumbSide(size)) { $0.resizable().scaledToFill().scaleEffect(figure == nil ? 1 : 1.35) } placeholder: { Color.clear }
+                        .background(GymVisual.isLicensed(photo) ? Color.black : Color.clear)
                 } else {
                     silhouette
                 }
@@ -1242,4 +1245,13 @@ enum ExerciseFigure {
     static func video(name: String?, pattern: String? = nil, muscleGroup: String? = nil) -> URL? {
         key(name: name, pattern: pattern, muscleGroup: muscleGroup).flatMap { URL(string: base + $0 + ".mp4") }
     }
+}
+
+/// Animaciones de Gym Visual con licencia (como `gymVisual.ts` en la web): subidas desde Admin →
+/// Biblioteca a `site-assets/exercise-images/gymvisual/`; mandan sobre la figura 3D y la ficha
+/// muestra «© Gym visual».
+enum GymVisual {
+    static let folder = "exercise-images/gymvisual/"
+    static let credit = "© Gym visual"
+    static func isLicensed(_ url: String?) -> Bool { url?.contains("/" + folder) == true }
 }

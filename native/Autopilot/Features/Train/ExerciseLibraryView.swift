@@ -917,7 +917,8 @@ struct ExerciseHeroMedia: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// La figura 3D propia manda sobre la foto y el clip de la biblioteca (como `ExerciseMedia` en la web).
-    private var figureImage: String? { ExerciseFigure.image(name: name, muscleGroup: muscleGroup) }
+    private var licensed: Bool { GymVisual.isLicensed(image) }
+    private var figureImage: String? { licensed ? nil : ExerciseFigure.image(name: name, muscleGroup: muscleGroup) }
     private var shownImage: String? { figureImage ?? image }
 
     var body: some View {
@@ -925,9 +926,14 @@ struct ExerciseHeroMedia: View {
         let videoURL = figureImage != nil ? ExerciseFigure.video(name: name, muscleGroup: muscleGroup) : LoopRules.clip(video, image: image)
         let moving = videoURL != nil && policy.allows(reduceMotion: reduceMotion)
         ZStack(alignment: .bottomLeading) {
-            figureImage != nil ? Color.black : Palette.card
+            figureImage != nil || licensed ? Color.black : Palette.card
             ExerciseLoopView(url: videoURL, hero: true, force: playVideo) { still }
-            if videoURL != nil, figureImage == nil {
+            if licensed {
+                Text(GymVisual.credit).font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.6))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                    .padding(10).allowsHitTesting(false)
+            }
+            if videoURL != nil, figureImage == nil, !licensed {
                 BrandMark(size: 18).opacity(0.6)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                     .padding(12)
@@ -964,7 +970,7 @@ struct ExerciseHeroMedia: View {
     @ViewBuilder private var still: some View {
         if let image = shownImage, !image.isEmpty, let url = URL(string: image) {
             CachedAsyncImage(url: url, maxSide: MediaSizing.hero) { img in
-                if figureImage != nil { img.resizable().scaledToFit() } else { img.resizable().scaledToFill() }
+                if figureImage != nil || licensed { img.resizable().scaledToFit() } else { img.resizable().scaledToFill() }
             } placeholder: { Palette.card }
         } else {
             // Sin foto: el monograma en calma, nunca una silueta (rediseño 12-2026).
