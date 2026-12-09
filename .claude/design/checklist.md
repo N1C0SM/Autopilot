@@ -4,7 +4,7 @@ Pásala en cada pantalla nueva o cambiada. Si algo falla, no se publica.
 
 ## Identidad
 
-- [ ] Fondo grafito (#282D31), plata (#D9DAAD) para texto y amarillo (#FFC93C) solo en lo importante.
+- [ ] Fondo negro, dorado solo en lo importante (una acción dorada por pantalla).
 - [ ] Tarjetas sin bordes, con radios del sistema (22 / 28 px); botones y campos en píldora.
 - [ ] Lo primero que se lee es una cifra grande, una foto real o un titular redondeado.
 - [ ] Fotos reales o de marca; ninguna ilustración, emoji ni icono suelto como protagonista.

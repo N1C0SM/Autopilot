@@ -4,8 +4,8 @@ import { STORY, STORY_URL } from "@/shared/lib/shareStory";
 
 /**
  * Piezas de dibujo de las historias para compartir (entreno y scan), comunes a las dos para que
- * salgan iguales: fondo, foto real fundida a grafito, textos que caben en una línea, la cápsula
- * amarilla, las cifras de apoyo y la firma (el AP y autopilotplan.com). Su gemelo en la app es
+ * salgan iguales: fondo, foto real fundida a negro, textos que caben en una línea, la cápsula
+ * dorada, las cifras de apoyo y la firma (el AP y autopilotplan.com). Su gemelo en la app es
  * `ShareStory.swift`. La letra del sistema para el texto y cifras redondeadas (Nunito, como SF Rounded en la app).
  */
 export const STORY_FONT = `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", "Inter", system-ui, sans-serif`;
@@ -35,13 +35,13 @@ export function drawBrandA(ctx: CanvasRenderingContext2D, x: number, y: number, 
   ctx.restore();
 }
 
-/** Grafito de marca con un halo amarillo muy tenue arriba (≈12 %), detrás del visual. */
+/** Negro de la marca con un halo dorado muy tenue arriba (≈12 %), detrás del visual. */
 export function drawBackdrop(ctx: CanvasRenderingContext2D) {
   ctx.fillStyle = INK.base;
   ctx.fillRect(0, 0, W, H);
   const glow = ctx.createRadialGradient(W / 2, 470, 0, W / 2, 470, 640);
-  glow.addColorStop(0, "rgba(255, 201, 60, 0.12)");
-  glow.addColorStop(1, "rgba(255, 201, 60, 0)");
+  glow.addColorStop(0, "rgba(216, 178, 94, 0.12)");
+  glow.addColorStop(1, "rgba(216, 178, 94, 0)");
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
 }

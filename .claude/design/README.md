@@ -15,9 +15,9 @@ Documentos:
 Fuentes: guías de Apple y sesiones de la WWDC 2025 («Meet Liquid Glass» y «Get to know the new design system»), resumidas en el documento de la fase 1 del rediseño.
 
 1. **El producto es el protagonista.** Fotos reales de ejercicios, el teléfono con la interfaz real, cifras de verdad. Nada de ilustraciones infantiles ni iconos sueltos donde cabe una imagen.
-2. **La paleta de Autopilot.** Grafito (#282D31), plata (#D9DAAD) y amarillo (#FFC93C). Se comparte entre la landing, la app iOS y la marca; en modo claro se usan sus roles con contraste accesible.
-3. **Superficies planas.** Sin brillos, filos de luz, degradados ni sombras en tarjetas y botones. La profundidad sale del contraste entre el grafito base y las superficies elevadas. Solo lo que flota (barra de pestañas, avisos, hojas) lleva cristal o sombra.
-4. **Un solo acento, plano y escaso.** El amarillo (#FFC93C), sin degradado ni halo, solo en la acción principal, lo elegido y los logros. Las cifras grandes van en plata.
+2. **La paleta de Apple.** Fondo negro puro (#000; en claro #F2F2F7), tarjetas planas #1C1C1E (en claro, blancas), controles #2C2C2E, texto secundario #8E8E93 y separadores #38383A. Ningún otro gris.
+3. **Superficies planas.** Sin brillos, filos de luz, degradados ni sombras en tarjetas y botones. La profundidad sale del contraste negro/#1C1C1E y del espacio. Solo lo que flota (barra de pestañas, avisos, hojas) lleva cristal o sombra.
+4. **Un solo acento, plano y escaso.** El dorado del icono (#C6A15B), sin degradado ni halo, solo en la acción principal, lo elegido y los logros: como mucho dos cosas doradas por pantalla. Las cifras grandes van en blanco.
 5. **La letra del sistema.** SF Pro para todo (en la web, `-apple-system` con Inter de respaldo) y SF Pro Rounded para las cifras. Escala de iOS: 34 / 28 / 22 / 20 / 17 / 15 / 13, títulos en negrita y alineados a la izquierda.
 6. **Sin mayúsculas.** Títulos y etiquetas en minúsculas normales. La etiqueta pequeña encima de un título es una línea de 13 pt en gris (`.eyebrow()` / `type-kicker`), nunca en mayúsculas espaciadas.
 7. **Formas de iOS.** Tarjetas de 20, portadas y hojas de 24, cápsula en botones, campos y barra de pestañas, y radios concéntricos dentro de las tarjetas.
@@ -46,4 +46,4 @@ Si algo de esta tabla no sirve, se amplía el componente común. No se copia y s
 
 ## Firma de marca
 
-Lee `marca.md`. La regla es que **Autopilot se reconozca sin logo**: el monograma AP, las cifras redondeadas, el amarillo único, el loader con el AP y la háptica 2-1-2.
+Lee `marca.md`. La regla es que **Autopilot se reconozca sin logo**: el monograma AP, las cifras redondeadas, el dorado único, el loader con el AP y la háptica 2-1-2.

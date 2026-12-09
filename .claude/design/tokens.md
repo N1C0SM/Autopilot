@@ -4,20 +4,20 @@ Los valores viven en `src/index.css` (variables CSS y clases `type-*`, `btn-*`) 
 
 ## Color
 
-Escala de superficies: grafito de marca con pasos próximos de plata. Una tarjeta no lleva borde; lo que la separa es el escalón de color.
+Escala de superficies: cuatro pasos sobre negro, ni uno más. Una tarjeta no lleva borde; lo que la separa es el escalón de color.
 
 | Token | Valor | Uso |
 |---|---|---|
-| `bg-background` | `#282D31` | Fondo grafito compartido. |
-| `bg-card` | `204 9% 20%` (`#30363B`) | Tarjetas, grupos de ajustes, filas. |
-| `bg-secondary` | `204 8% 23%` | Superficie dentro de tarjeta: campos, chips, botón secundario. |
-| `bg-accent` | `204 7% 27%` | Solo pulsado / fila resaltada. |
-| `border` / `bg-border` | `204 7% 30%` | Separadores (`sep-b`, `sep-t`). **Nunca borde de tarjeta.** |
-| `text-foreground` | plata `#D9DAAD` | Texto principal. |
-| `text-muted-foreground` | `61 16% 68%` | Texto secundario con contraste legible. Nunca más pequeño que `type-footnote`. |
-| `bg-primary` / `text-primary` | amarillo `43 100% 62%` (`#FFC93C`) | Acción principal, palabra destacada y estado activo. |
-| `bg-primary/15` | amarillo al 15 % | Etiquetas, fichas activas, fila «hecha». |
-| `border-primary/30` | amarillo al 30 % | Borde de la fila o campo activo. |
+| `bg-background` | `#000` | Fondo de toda pantalla. |
+| `bg-card` | `240 5% 8%` (`#141416`) | Tarjetas, grupos de ajustes, filas. |
+| `bg-secondary` | `240 5% 16%` (`#29292C`) | Superficie dentro de tarjeta: campos, chips, botón secundario. |
+| `bg-accent` | `240 5% 21%` (`#333338`) | Solo pulsado / fila resaltada. |
+| `border` / `bg-border` | `240 4% 15%` (`#262629`) | Separadores (`sep-b`, `sep-t`). **Nunca borde de tarjeta.** |
+| `text-foreground` | blanco | Texto principal. |
+| `text-muted-foreground` | `240 4% 67%` (`#A8A8AE`) | Texto secundario (AA sobre las tres superficies). Nunca más pequeño que `type-footnote`. |
+| `bg-primary` / `text-primary` | dorado `41 61% 61%` (`#D8B25E`) | Idéntico al `pillGold` de la landing. Acción principal, cifra protagonista, palabra destacada, estado activo. |
+| `bg-primary/15` | dorado al 15 % | Etiquetas, fichas activas, fila «hecha». |
+| `border-primary/30` | dorado al 30 % | Borde de la fila o campo activo. |
 | `text-destructive` | `#FF453A` | Solo borrar, cerrar sesión o error. **Nunca el número de serie ni el fondo de una fila.** |
 | `text-success` | verde | Solo confirmación real (pago, guardado). El entrenamiento no usa verde: su estado es dorado. |
 
@@ -36,7 +36,7 @@ Halo de marca (detrás del elemento principal):
 <span aria-hidden className="pointer-events-none absolute … rounded-full bg-[radial-gradient(closest-side,hsl(var(--primary)/0.14),transparent)]" />
 ```
 
-Prohibido: hex sueltos, otros acentos (azul, morado, verde decorativo), degradados de varios colores y halos de color.
+Prohibido: hex sueltos, otros acentos (azul, morado, verde decorativo), degradados de varios colores, sombras de color salvo el resplandor dorado del avatar, el icono de app y el botón dorado.
 
 ## Profundidad
 
@@ -116,7 +116,7 @@ import { Kicker } from "@/shared/components/ui/kicker";
 <div className="rounded-card border border-border bg-card p-5">...</div>
 ```
 
-### Botón primario — pill amarillo h-12
+### Botón primario — pill dorado h-12
 ```tsx
 <Button variant="hero" size="lg">Empezar gratis <ArrowRight /></Button>
 // → rounded-full h-12 bg-primary text-primary-foreground
