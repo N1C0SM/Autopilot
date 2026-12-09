@@ -103,7 +103,9 @@ struct WorkoutLiveActivity: Widget {
                            isStale: context.isStale)
                 // Negro de marca en los dos modos del sistema: los colores se resuelven en oscuro.
                 .environment(\.colorScheme, .dark)
-                .activityBackgroundTint(.black)
+                // Cristal, como las Live Activities de Apple: el sistema desenfoca el fondo de pantalla
+                // detrás de un tinte negro translúcido (antes, negro macizo con filo).
+                .activityBackgroundTint(Color.black.opacity(0.42))
         } dynamicIsland: { context in
             let s = context.state
             let d = Display(state: s, isStale: context.isStale)
@@ -443,9 +445,11 @@ private struct LockScreenView: View {
             .frame(minHeight: 52)
             .padding(.vertical, 9)
         }
-        // Siempre oscura (rediseño 12-2026): negro de marca con filo de luz, también con el iPhone en claro.
-        .background(Color.black, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Color.white.opacity(0.10), lineWidth: 1))
+        // Cristal oscuro (rediseño 12-2026): sin fondo propio, el tinte translúcido de la actividad y un
+        // brillo dorado muy tenue abajo, como la pestaña activa de la barra.
+        .background {
+            RadialGradient(colors: [LA.gold.opacity(0.16), .clear], center: .bottom, startRadius: 0, endRadius: 220)
+        }
         .dynamicTypeSize(...DynamicTypeSize.large)
         .accessibilityElement(children: .combine)
     }
