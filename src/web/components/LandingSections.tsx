@@ -173,19 +173,16 @@ export function LandingOrigin() {
 /** Dudas que frenan el registro, con las mismas respuestas que /preguntas-frecuentes. */
 export function LandingFaq({ faqs }: { faqs: { q: string; a: string }[] }) {
   if (!faqs.length) return null;
-  return <section aria-labelledby="faq-t" className="border-t border-border px-5 py-14 sm:px-8 sm:py-20">
-    <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
-      <div>
-        <Kicker>Dudas</Kicker>
-        <h2 id="faq-t" className="mt-3 apple-title">Sin letra pequeña.</h2>
-        <p className="mt-4"><Link to="/preguntas-frecuentes" className="text-[14px] font-medium text-primary active:opacity-60">Ver todas las preguntas</Link></p>
-      </div>
-      <div className="divide-y divide-border border-y border-border">
-        {faqs.map((f) => <details key={f.q} className="group py-5">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-semibold [&::-webkit-details-marker]:hidden">{f.q}<span aria-hidden="true" className="text-[20px] font-normal text-foreground/60 transition-transform group-open:rotate-45">+</span></summary>
-          <p className="mt-3 max-w-[600px] text-[15px] leading-[22px] text-foreground/80">{f.a}</p>
+  return <section aria-labelledby="faq-t" className="px-5 py-24 sm:px-8 sm:py-36">
+    <div className="mx-auto max-w-3xl">
+      <h2 id="faq-t" className="apple-title text-center">Sin letra pequeña.</h2>
+      <div className="mt-12 divide-y divide-border border-y border-border">
+        {faqs.map((f) => <details key={f.q} className="group py-6">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[19px] font-semibold tracking-[-0.01em] [&::-webkit-details-marker]:hidden">{f.q}<span aria-hidden="true" className="text-[24px] font-normal text-foreground/60 transition-transform duration-300 group-open:rotate-45">+</span></summary>
+          <p className="mt-3 max-w-[640px] text-[17px] leading-[1.5] text-muted-foreground">{f.a}</p>
         </details>)}
       </div>
+      <p className="mt-8 text-center"><Link to="/preguntas-frecuentes" className="inline-flex min-h-11 items-center gap-1 text-[17px] font-medium text-primary transition-opacity hover:opacity-80">Ver todas las preguntas <span aria-hidden="true">›</span></Link></p>
     </div>
   </section>;
 }

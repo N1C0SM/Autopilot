@@ -88,23 +88,20 @@ export function RefPlans({ onSelect, innerRef }: { onSelect: (plan: PlanKey) => 
   const plus = a.plus ? a.plans.find((p) => p.key === "training") : undefined;
 
   return (
-    <section id="precios" ref={innerRef} aria-labelledby="precios-t" className="scroll-mt-20 px-6 py-24 sm:px-10 sm:py-32">
+    <section id="precios" ref={innerRef} aria-labelledby="precios-t" className="scroll-mt-20 px-6 py-24 sm:px-10 sm:py-36">
       <div className="mx-auto max-w-6xl">
 
         {/* Cabecera — asimétrica, sin centrar */}
-        <div className="mb-16 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mb-14 text-center">
           <h2 id="precios-t" className="apple-title">
             Free para registrar.
             <br />
-            <span className="text-foreground/65">Plus para progresar.</span>
+            <span className="text-foreground/55">Plus para progresar.</span>
           </h2>
-          <p className="max-w-[260px] text-[14px] leading-[22px] text-foreground/65 sm:text-right">
-            Dos planes. Sin extras ni precios ambiguos.
-          </p>
+          <p className="mx-auto mt-5 max-w-md apple-lede">Dos planes. Sin extras ni precios ambiguos.</p>
         </div>
 
-        {/* Free apagada + Plus elevada con borde dorado completo */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch lg:max-w-2xl">
+        <div className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-2">
 
           {free && (
             <div className="flex flex-1 flex-col rounded-sheet bg-card p-7 sm:p-8">
@@ -128,8 +125,9 @@ export function RefPlans({ onSelect, innerRef }: { onSelect: (plan: PlanKey) => 
           )}
 
           {plus && (
-            <div className="flex flex-1 flex-col rounded-sheet bg-card p-7 sm:p-8">
-              <p className="type-kicker text-muted-foreground">{plus.name}</p>
+            <div className="relative flex flex-1 flex-col overflow-hidden rounded-sheet bg-card p-7 ring-1 ring-primary/30 sm:p-8">
+              <span aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[radial-gradient(closest-side,hsl(var(--primary)/0.18),transparent)]" />
+              <p className="type-kicker text-primary">{plus.name}</p>
               <div className="mt-4 flex items-baseline gap-2">
                 <span className="type-figure text-[58px] text-foreground">{price(plus.price)}</span>
                 <span className="type-title2 text-muted-foreground">€</span>
@@ -201,27 +199,25 @@ export function RefFounder() {
 
 export function RefFinal({ innerRef }: { innerRef: Ref<HTMLDivElement> }) {
   return (
-    <section aria-labelledby="final-t" className="border-t border-border/40 bg-background">
-      <div ref={innerRef} className="mx-auto grid min-h-[60svh] max-w-6xl items-center gap-10 px-5 py-24 sm:px-8 sm:py-36 md:grid-cols-[1.05fr_0.95fr]">
-        <div>
-          <BrandMark size={42} className="text-primary" label="Autopilot" />
-          <h2 id="final-t" className="mt-7 max-w-[12ch] apple-title">
-            Tu próxima sesión empieza aquí.
-          </h2>
-          <p className="mt-5 max-w-xl type-body text-muted-foreground">
-            Junta gimnasio y calistenia en tu plan. Registra la sesión y vuelve a ver lo que hiciste.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <AppLink to="/onboarding" onClick={cta("final")} className={`${pillGold} h-12 rounded-full px-8 type-headline`}>
-              Crear mi rutina gratis <ArrowRight className="h-4 w-4" />
-            </AppLink>
-            <AppStoreBadges size="compact" align="start" />
-          </div>
-          <p className="mt-4 type-footnote text-muted-foreground">Gratis para empezar · Sin tarjeta</p>
+    <section aria-labelledby="final-t" className="bg-background px-4 pb-24 sm:px-8 sm:pb-36">
+      {/* Cierre como en apple.com: la foto a sangre en una gran tarjeta y todo centrado encima. */}
+      <div ref={innerRef} className="relative isolate mx-auto flex min-h-[min(80svh,46rem)] max-w-6xl flex-col items-center justify-end overflow-hidden rounded-[28px] bg-card px-6 pb-14 pt-24 text-center sm:pb-20">
+        <img src={heroAthleteImg} alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 -z-10 h-full w-full object-cover object-[60%_30%] [filter:brightness(1.05)_contrast(0.92)_saturate(1.05)]" />
+        <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(0_0_0/0.95)_0%,rgb(0_0_0/0.7)_40%,rgb(0_0_0/0.1)_80%)]" />
+        <BrandMark size={40} className="text-primary" label="Autopilot" />
+        <h2 id="final-t" className="mt-6 max-w-[14ch] apple-title text-white">
+          Tu próxima sesión empieza aquí.
+        </h2>
+        <p className="mx-auto mt-5 max-w-xl apple-lede text-white/75">
+          Junta gimnasio y calistenia en tu plan. Registra la sesión y vuelve a ver lo que hiciste.
+        </p>
+        <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
+          <AppLink to="/onboarding" onClick={cta("final")} className={`${pillGold} h-12 rounded-full px-8 text-[17px] font-semibold`}>
+            Crear mi rutina gratis
+          </AppLink>
+          <AppStoreBadges size="compact" align="center" />
         </div>
-        <div className="h-[min(58vh,30rem)] min-h-64 overflow-hidden rounded-sheet bg-card">
-          <img src={heroAthleteImg} alt="Persona entrenando con pesas" loading="lazy" decoding="async" className="h-full w-full object-cover object-[60%_center]" />
-        </div>
+        <p className="mt-4 text-[14px] text-white/60">Gratis para empezar · Sin tarjeta</p>
       </div>
     </section>
   );

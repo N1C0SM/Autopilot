@@ -34,15 +34,22 @@ export default function FeatureGallery() {
     ...(guide ? [{ title: "Guías para profundizar.", text: "Fuerza, calistenia, nutrición y periodización.", visual: guide }] : []),
   ];
 
-  return <section aria-label="Descubre Autopilot" className="py-20 sm:py-28">
-    <div className="mx-auto max-w-6xl px-5 pb-8 sm:px-8"><p className="type-kicker text-muted-foreground">La experiencia</p><h2 className="mt-2 apple-title">Todo tu entreno, en un sitio.</h2></div>
-    <div className="mx-auto grid max-w-6xl gap-5 px-5 sm:grid-cols-2 sm:px-8 lg:grid-cols-3">
-    {cards.map(({ title, text, tag, photo, visual }) => <article key={title} className="landing-depth-card group flex min-h-[22rem] flex-col overflow-hidden rounded-sheet bg-card">
-      {photo ? <div className="h-[13rem] shrink-0 overflow-hidden bg-secondary"><img src={photo} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-[50%_35%] transition-transform duration-500 group-hover:scale-[1.035] motion-reduce:transform-none motion-reduce:transition-none" /></div> : <div aria-hidden="true" className="flex h-[13rem] shrink-0 items-center justify-center overflow-hidden bg-secondary p-5">{visual}</div>}
-      <div className="flex min-h-0 flex-1 flex-col justify-center px-6 py-5 md:px-7">
-        {tag && <p className="type-footnote font-semibold text-muted-foreground">{tag}</p>}
-        <h3 className="mt-1 type-title2 tracking-tight">{title}</h3>
-        <p className="mt-2 type-subhead text-muted-foreground">{text}</p>
+  // Rejilla tipo bento de apple.com: las dos primeras grandes y el resto en tres columnas, sin huecos.
+  const spans = cards.length === 5 ? [3, 3, 2, 2, 2] : cards.length === 4 ? [3, 3, 3, 3] : cards.length === 3 ? [2, 2, 2] : cards.map(() => 3);
+  const SPAN: Record<number, string> = { 2: "lg:col-span-2", 3: "lg:col-span-3" };
+
+  return <section aria-label="Descubre Autopilot" className="py-24 sm:py-36">
+    <div className="mx-auto max-w-6xl px-5 pb-12 text-center sm:px-8"><h2 className="apple-title">Todo tu entreno, en un sitio.</h2></div>
+    <div className="mx-auto grid max-w-6xl gap-4 px-5 sm:grid-cols-2 sm:px-8 lg:grid-cols-6">
+    {cards.map(({ title, text, tag, photo, visual }, i) => <article key={title} className={`landing-depth-card group relative isolate flex flex-col justify-end overflow-hidden rounded-[28px] bg-card ${SPAN[spans[i]] ?? ""} ${spans[i] === 3 ? "min-h-[28rem]" : "min-h-[24rem]"}`}>
+      {photo
+        ? <img src={photo} alt="" loading="lazy" decoding="async" className="absolute inset-0 -z-10 h-full w-full object-cover object-[50%_35%] transition-transform duration-700 ease-out group-hover:scale-[1.035] motion-reduce:transform-none motion-reduce:transition-none" />
+        : <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 flex h-[65%] items-center justify-center p-6">{visual}</div>}
+      <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(0_0_0/0.92)_0%,rgb(0_0_0/0.5)_35%,transparent_65%)]" />
+      <div className="px-7 pb-7 sm:px-8 sm:pb-8">
+        {tag && <p className="type-footnote font-semibold text-primary">{tag}</p>}
+        <h3 className="mt-1 text-[26px] font-semibold leading-[1.15] tracking-[-0.02em] text-white">{title}</h3>
+        <p className="mt-2 text-[17px] leading-[1.4] text-white/70">{text}</p>
       </div>
     </article>)}
     </div>
