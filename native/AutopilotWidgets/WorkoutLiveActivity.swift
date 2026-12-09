@@ -404,27 +404,27 @@ private struct LockScreenView: View {
                     .padding(.horizontal, 14)
 
                 } else {
-                    // Trabajando — peso · reps · serie · progreso · pausa/abrir
-                    Group {
+                    // Trabajando — peso · reps · serie, con su margen (un `Group` lo repartía a cada cifra).
+                    HStack(spacing: 0) {
                         if let w = state.weightLabel {
                             VStack(spacing: 1) {
                                 Text(w).font(LA.figure(16)).foregroundStyle(ink).monospacedDigit()
                                 Text("Anterior").font(LA.inter(11, .semibold)).foregroundStyle(sec)
                             }
-                            .padding(.leading, 14)
-                            sep.frame(width: 1, height: 22).padding(.horizontal, 8)
+                            sep.frame(width: 1, height: 22).padding(.horizontal, 10)
                         }
                         VStack(spacing: 1) {
                             Text("\(state.currentSetReps)").font(LA.figure(16)).foregroundStyle(ink).monospacedDigit()
                             Text("Reps").font(LA.inter(11, .semibold)).foregroundStyle(sec)
                         }
-                        sep.frame(width: 1, height: 22).padding(.horizontal, 8)
+                        sep.frame(width: 1, height: 22).padding(.horizontal, 12)
                         VStack(spacing: 1) {
                             Text("\(state.setNumber)/\(state.setCount)").font(LA.figure(16)).foregroundStyle(ink).monospacedDigit()
                             Text("Serie").font(LA.inter(11, .semibold)).foregroundStyle(sec)
                         }
 
                     }
+                    .padding(.leading, 16)
 
                     Spacer(minLength: 6)
 
