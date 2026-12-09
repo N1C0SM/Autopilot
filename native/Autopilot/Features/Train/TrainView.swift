@@ -1248,10 +1248,9 @@ enum ExerciseFigure {
 }
 
 /// Animaciones de Gym Visual con licencia (como `gymVisual.ts` en la web): subidas desde Admin →
-/// Biblioteca a `site-assets/exercise-images/gymvisual/`; mandan sobre la figura 3D y la ficha
-/// muestra «© Gym visual».
+/// Biblioteca a `site-assets/exercise-images/gymvisual/`; mandan sobre la figura 3D, sin crédito en
+/// pantalla (lo decide la licencia del dueño).
 enum GymVisual {
     static let folder = "exercise-images/gymvisual/"
-    static let credit = "© Gym visual"
     static func isLicensed(_ url: String?) -> Bool { url?.contains("/" + folder) == true }
 }

@@ -928,11 +928,6 @@ struct ExerciseHeroMedia: View {
         ZStack(alignment: .bottomLeading) {
             figureImage != nil || licensed ? Color.black : Palette.card
             ExerciseLoopView(url: videoURL, hero: true, force: playVideo) { still }
-            if licensed {
-                Text(GymVisual.credit).font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.6))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                    .padding(10).allowsHitTesting(false)
-            }
             if videoURL != nil, figureImage == nil, !licensed {
                 BrandMark(size: 18).opacity(0.6)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)

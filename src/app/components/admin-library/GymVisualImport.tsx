@@ -12,7 +12,7 @@ type Row = { id: string; source_ref: string | null; image_url: string | null };
  * Admin → Biblioteca: animaciones de Gym Visual con licencia (las de `exercises-dataset`, en el dorado
  * de la marca). Se elige la carpeta y cada archivo `0001-xxxx.gif` va al ejercicio importado con ese
  * `source_ref`: se sube a `site-assets/exercise-images/gymvisual/` y pasa a ser su imagen (animada).
- * Los ejercicios que no salen del catálogo base no se tocan. La ficha muestra «© Gym visual».
+ * Los ejercicios que no salen del catálogo base no se tocan.
  */
 export default function GymVisualImport({ onChanged }: { onChanged: () => void }) {
   const input = useRef<HTMLInputElement>(null);
@@ -59,7 +59,7 @@ export default function GymVisualImport({ onChanged }: { onChanged: () => void }
     <section aria-labelledby="gymvisual-title" className="space-y-3 rounded-[22px] bg-card p-5">
       <h2 id="gymvisual-title" className="type-headline">Animaciones de Gym Visual</h2>
       <p className="type-footnote text-muted-foreground">
-        Con licencia. Elige la carpeta con las animaciones en dorado (0001-xxxx.gif…): cada una va al ejercicio del catálogo base con ese número y sustituye su imagen. La ficha muestra «© Gym visual».
+        Con licencia. Elige la carpeta con las animaciones en dorado (0001-xxxx.gif…): cada una va al ejercicio del catálogo base con ese número y sustituye su imagen.
       </p>
       {progress && (
         <div className="space-y-2">

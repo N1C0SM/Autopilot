@@ -9,7 +9,7 @@ import { animationThumb, isAnimatedImage } from "@/shared/lib/exerciseDrive";
 import { MuscleMap } from "@/app/components/MuscleMap";
 import ExerciseLoop, { useLoopsAllowed } from "@/app/components/ExerciseLoop";
 import { exerciseFigure } from "@/shared/lib/exerciseFigure";
-import { GYM_VISUAL_CREDIT, isGymVisual } from "@/shared/lib/gymVisual";
+import { isGymVisual } from "@/shared/lib/gymVisual";
 
 export const isDirectFile = (url: string) => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url);
 
@@ -168,7 +168,6 @@ const ExerciseMedia = ({ video: ownVideo, image: ownImage, name, pattern, muscle
       )}
 
       {clip && <ExerciseLoop src={clip} poster={still} priority force={manual} className={figure ? "[&_video]:object-contain" : undefined} />}
-      {licensed && <span className="pointer-events-none absolute bottom-2 right-3 text-[11px] font-medium text-white/60">{GYM_VISUAL_CREDIT}</span>}
       {clip && !figure && !licensed && <BrandMark size={18} className="pointer-events-none absolute bottom-3 right-3 opacity-60" />}
       {clip && !loopsAllowed && (
         <button
