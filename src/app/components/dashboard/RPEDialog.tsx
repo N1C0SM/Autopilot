@@ -79,9 +79,9 @@ const RPEDialog = ({ open, onConfirm }: Props) => {
                 aria-checked={selected}
                 aria-label={`${value}, ${RPE_LABELS[value].toLowerCase()}`}
                 onClick={() => choose(value)}
-                className="flex min-h-16 flex-col items-center justify-end gap-2 px-[3px] transition-opacity active:opacity-60"
+                className="flex min-h-16 flex-col items-center justify-end gap-2 rounded-[10px] px-[3px] transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <span aria-hidden="true" className={cn("w-full transition-[height,background-color] duration-200", selected ? "h-7 bg-primary" : value <= rpe ? "h-[18px] bg-primary/35" : "h-[18px] bg-border")} />
+                <span aria-hidden="true" className={cn("w-full transition-[height,background-color] duration-200", selected ? "h-7 bg-primary" : value <= rpe ? "h-[18px] bg-foreground/40" : "h-[18px] bg-foreground/12", "rounded-full")} />
                 <span className={cn("font-figure text-[13px] font-bold tabular-nums", selected ? "text-primary" : "text-muted-foreground")}>{value}</span>
               </button>
             );
@@ -89,7 +89,7 @@ const RPEDialog = ({ open, onConfirm }: Props) => {
         </div>
 
         <div className="flex gap-3.5 px-1">
-          <span aria-hidden="true" className="w-[2px] shrink-0 bg-primary" />
+          <span aria-hidden="true" className="w-[2px] shrink-0 rounded-full bg-foreground/20" />
           <div>
             <p className="type-kicker text-muted-foreground">Apunta a un 7 u 8</p>
             <p className="mt-1 type-subhead text-muted-foreground">Es lo ideal en la mayoría de sesiones. Si llevas tres días seguidos en 9 o 10, tu próximo plan bajará un poco la intensidad.</p>

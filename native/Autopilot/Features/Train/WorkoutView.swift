@@ -677,8 +677,9 @@ struct WorkoutView: View {
                         let selected = value == rpe
                         Button { if !selected { Haptics.selection(); withAnimation(.snappy) { rpe = value } } } label: {
                             VStack(spacing: 8) {
-                                Rectangle().fill(selected ? Palette.gold : value <= rpe ? Palette.gold.opacity(0.35) : Palette.separator)
+                                Capsule().fill(selected ? Palette.gold : value <= rpe ? Palette.foreground.opacity(0.4) : Palette.foreground.opacity(0.12))
                                     .frame(height: selected ? 28 : 18)
+                                    .padding(.horizontal, 3)
                                     .frame(height: 28, alignment: .bottom)
                                 Text("\(value)").font(.figure(size: 20)).monospacedDigit()
                                     .foregroundStyle(selected ? Palette.gold : Palette.muted)
