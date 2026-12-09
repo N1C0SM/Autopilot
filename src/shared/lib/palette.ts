@@ -10,19 +10,19 @@
  * fuera del CSS: si mañana cambia el dorado, se cambia en un sitio.
  */
 
-/** Dorado de marca (token `--primary` = hsl(41 61% 61%) = #D8B25E). Mismo en web, app y canvas. */
-export const BRAND_GOLD = "#D8B25E";
+/** Amarillo de marca (token `--primary` = #FFC93C). Mismo en web, app y canvas. */
+export const BRAND_GOLD = "#FFC93C";
 
 /** Lienzo de las imágenes exportadas (historia de entrenamiento, scan). */
 export const INK = {
-  base: "#000000",
-  mid: "#000000",
-  deep: "#000000",
-  card: "#111113",
-  line: "#1C1C1E",
+  base: "#282D31",
+  mid: "#282D31",
+  deep: "#282D31",
+  card: "#30363B",
+  line: "#41474D",
   silhouette: "#3d3d40",
   /** Fondo del lienzo que captura html2canvas en el scan. */
-  scanCanvas: "#000000",
+  scanCanvas: "#282D31",
 } as const;
 
 /** Sombreado del mapa muscular: luces y sombras sobre la silueta (no son color de marca). */
@@ -36,11 +36,11 @@ export const MASK_OPAQUE = "#000";
 
 /** Texto sobre esas imágenes: mismos pasos que `foreground` y `muted-foreground`. */
 export const INK_TEXT = {
-  primary: "#FFFFFF",
-  body: "#F5F5F7",
-  secondary: "#A8A8AE",
-  tertiary: "#A8A8AE",
-  faint: "#A8A8AE",
+  primary: "#D9DAAD",
+  body: "#D9DAAD",
+  secondary: "#B8B99D",
+  tertiary: "#B8B99D",
+  faint: "#B8B99D",
 } as const;
 
 /** Mapa muscular: de «poco trabajado» a «mucho» en la sesión. */
@@ -59,8 +59,8 @@ export const MUSCLE_HEAT = {
 export const SHARE_MUSCLE = {
   none: "#1E1E22",
   strong: BRAND_GOLD,
-  light: "rgba(216, 178, 94, 0.45)",
-  glow: "rgba(216, 178, 94, 0.7)",
+  light: "rgba(255, 201, 60, 0.45)",
+  glow: "rgba(255, 201, 60, 0.7)",
 } as const;
 
 /**

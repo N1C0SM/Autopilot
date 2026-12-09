@@ -7,20 +7,20 @@ import UIKit
 // MARK: - Tokens de marca
 
 private enum LA {
-    // Dorado: más brillante en oscuro, más sobrio en claro.
+    // Amarillo de marca en oscuro; dorado profundo en claro para mantener contraste.
     static let gold = Color(uiColor: UIColor { trait in
         trait.userInterfaceStyle == .dark
-            ? UIColor(red: 0.776, green: 0.631, blue: 0.357, alpha: 1)
+            ? UIColor(red: 1.0, green: 0.788, blue: 0.235, alpha: 1)
             : UIColor(red: 0.580, green: 0.420, blue: 0.110, alpha: 1)
     })
 
     // Superficies sólidas — sin transparencia para que se lean bien sobre cualquier fondo de pantalla.
-    static let cardDark  = Color(red: 0.082, green: 0.082, blue: 0.090)   // #151517
+    static let cardDark  = Color(red: 0.188, green: 0.212, blue: 0.231)   // #30363B
     static let cardLight = Color(red: 0.980, green: 0.980, blue: 0.984)   // #FAFAFA
 
-    static let inkDark       = Color.white
+    static let inkDark       = Color(red: 0.851, green: 0.855, blue: 0.678) // #D9DAAD
     static let inkLight      = Color(red: 0.055, green: 0.055, blue: 0.067)
-    static let secondaryDark  = Color(white: 0.52)
+    static let secondaryDark  = Color(red: 0.69, green: 0.70, blue: 0.61)
     static let secondaryLight = Color(white: 0.52)
 
     // Chips / separadores

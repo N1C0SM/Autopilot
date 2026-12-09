@@ -224,7 +224,7 @@ const Admin = () => {
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full">
+      <div className="min-h-screen flex w-full bg-background">
         {!isMobile && (
           <AdminSidebar
             section={section}
@@ -234,7 +234,7 @@ const Admin = () => {
           />
         )}
 
-        <div className="flex-1 flex flex-col min-w-0">
+        <div className="flex min-w-0 flex-1 flex-col bg-background">
           <AdminMobileHeader
             title={sectionTitle}
             section={section}
@@ -246,22 +246,20 @@ const Admin = () => {
             backLabel="Usuarios"
           />
 
-          <header className="app-chrome hidden md:flex h-14 border-b sticky top-0 z-50 items-center px-4 gap-3">
+          <header className="app-chrome sticky top-0 z-50 hidden h-16 items-center gap-3 border-b px-5 md:flex lg:px-7">
             <SidebarTrigger />
-            <h1 className="type-headline truncate">
-              {sectionTitle}
-            </h1>
+            <p className="type-footnote font-medium text-muted-foreground">Autopilot <span aria-hidden="true" className="mx-1.5 text-foreground/30">/</span> Administración</p>
           </header>
 
           <main
             ref={contentRef}
-            className="flex-1 min-w-0 overflow-x-hidden pt-2 md:pt-6 lg:pt-8 pl-[max(1rem,var(--safe-left,0px))] pr-[max(1rem,var(--safe-right,0px))] sm:pl-[max(1.25rem,var(--safe-left,0px))] sm:pr-[max(1.25rem,var(--safe-right,0px))] md:pl-6 md:pr-6 lg:pl-8 lg:pr-8 pb-[var(--mobile-nav-content-padding)] md:pb-8"
+            className="mx-auto w-full max-w-[1680px] min-w-0 flex-1 overflow-x-hidden pl-[max(1rem,var(--safe-left,0px))] pr-[max(1rem,var(--safe-right,0px))] pb-[var(--mobile-nav-content-padding)] pt-2 sm:pl-[max(1.25rem,var(--safe-left,0px))] sm:pr-[max(1.25rem,var(--safe-right,0px))] md:px-7 md:pb-8 md:pt-7 lg:px-10 lg:pt-8"
           >
             {!detailUser && (
               // Rediseño 12-2026: la cabecera de la app (antetítulo y titular condensado), también en escritorio.
               <div className="pb-6 pt-1">
                 <p className="type-kicker text-muted-foreground">Admin</p>
-                <h1 data-nav-title className="type-large-title mt-1 md:[font-size:56px]">{sectionTitle}</h1>
+                <h1 data-nav-title className="type-large-title mt-1 md:[font-size:44px]">{sectionTitle}</h1>
               </div>
             )}
             <Suspense fallback={<div className="flex min-h-40 items-center justify-center" aria-hidden><Spinner /></div>}>

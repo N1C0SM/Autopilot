@@ -65,7 +65,7 @@ export function RefHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
             <img src={heroAthleteImg} alt="" aria-hidden="true" loading="eager" decoding="async" className="h-full w-full object-cover object-[66%_center]" />
             <span aria-hidden="true" className="absolute inset-0 bg-black/35" />
           </div>
-          <div className="landing-hero-phone relative z-10 w-[min(82%,20rem)] lg:ml-[10%]" style={{ transform: "perspective(1200px) rotateY(var(--phone-rotate-y, -7deg)) rotateX(var(--phone-rotate-x, 1deg))", transformStyle: "preserve-3d" }}>
+          <div className="landing-hero-phone landing-ios-preview relative z-10 w-[min(82%,20rem)] lg:ml-[10%]" style={{ transform: "perspective(1200px) rotateY(var(--phone-rotate-y, -7deg)) rotateX(var(--phone-rotate-x, 1deg))", transformStyle: "preserve-3d" }}>
             <PhoneFrame screenClassName="h-[44rem]">
               <PhoneAppBar avatar="A" quickMenu />
               <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-24 pt-3">
@@ -103,9 +103,9 @@ export function RefPlans({ onSelect, innerRef }: { onSelect: (plan: PlanKey) => 
           <h2 id="precios-t" className="type-poster text-[clamp(39px,5.1vw,63px)]">
             Free para registrar.
             <br />
-            <span className="text-foreground/30">Plus para progresar.</span>
+            <span className="text-foreground/65">Plus para progresar.</span>
           </h2>
-          <p className="max-w-[260px] text-[14px] leading-[22px] text-foreground/35 sm:text-right">
+          <p className="max-w-[260px] text-[14px] leading-[22px] text-foreground/65 sm:text-right">
             Dos planes. Sin extras ni precios ambiguos.
           </p>
         </div>
@@ -175,9 +175,9 @@ export function RefFounder() {
         <blockquote id="historia-t">
           <p className="max-w-5xl type-poster text-[clamp(26px,3.9vw,52px)]">
             "Empecé con una barra de dominadas en casa.{" "}
-            <span className="text-foreground/35">A los 14 llegué al gimnasio.</span>{" "}
+            <span className="text-foreground/65">A los 14 llegué al gimnasio.</span>{" "}
             Las apps me obligaban a elegir.{" "}
-            <span className="text-foreground/35">Así que me lo programé yo.</span>"
+            <span className="text-foreground/65">Así que me lo programé yo.</span>"
           </p>
         </blockquote>
 
@@ -185,14 +185,14 @@ export function RefFounder() {
         <div className="mt-14 grid gap-10 border-t border-border/40 pt-10 sm:grid-cols-[180px_1fr_1fr] sm:items-start sm:gap-12">
           <div>
             <p className="text-[14px] font-semibold">Nicolás San Marcos</p>
-            <p className="mt-1 text-[13px] text-foreground/35">Fundador · Autopilot</p>
+            <p className="mt-1 text-[13px] text-foreground/65">Fundador · Autopilot</p>
           </div>
-          <p className="text-[16px] leading-[27px] text-foreground/50">
+          <p className="text-[16px] leading-[27px] text-foreground/70">
             Autopilot nace de años entrenando calistenia y peso libre sin encontrar
             una app que los entendiera juntos. Quería un sistema que lo gestionara
             todo, adaptado a cómo entreno yo — no uno que me obligara a elegir estilo.
           </p>
-          <p className="text-[16px] leading-[27px] text-foreground/50">
+          <p className="text-[16px] leading-[27px] text-foreground/70">
             Aprendí a programar para construirla. Hoy es la herramienta
             que yo mismo uso cada día. Un producto, una persona detrás.
             Sin inversores, sin equipo de marketing, sin atajos.

@@ -648,7 +648,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(markGeometry).not.toContain("BRAND_BOLT");
     for (const anchor of ["382 50", "396 34", "775 378", "770 148"]) expect(markGeometry, anchor).toContain(anchor);
     for (const anchor of ["pt(382, 50)", "pt(396, 34)", "pt(775, 211.5)", "pt(770, 210)"]) expect(nativeMark, anchor).toContain(anchor);
-    expect(icons).toContain('const GOLD = "#D8B25E"');
+    expect(icons).toContain('const YELLOW = "#FFC93C"');
     expect(read("native/Autopilot/Assets.xcassets/LaunchBackground.colorset/Contents.json")).toContain('"red":"0.042"');
     // El icono de las pantallas sale del mismo generador en los dos lados, con las
     // esquinas del iPhone; la bienvenida lo usa a 52 y el arranque, en el sitio del splash (110 de 240).
@@ -1333,7 +1333,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain(".saturation(0.85).contrast(1.04)");
     expect(canvas).toContain('fade.addColorStop(0.55, "rgba(0,0,0,0.62)");');
     expect(app).toContain(".init(color: .black.opacity(0.62), location: 0.55)");
-    expect(read("src/shared/lib/palette.ts")).toContain('light: "rgba(216, 178, 94, 0.45)"');
+    expect(read("src/shared/lib/palette.ts")).toContain('light: "rgba(255, 201, 60, 0.45)"');
     const story = read("src/app/components/dashboard/WorkoutStoryShare.tsx");
     expect(story).toContain("n >= 3 ? SHARE_MUSCLE.strong : SHARE_MUSCLE.light");
     expect(story).not.toContain("MUSCLE_HEAT");
@@ -1393,8 +1393,8 @@ describe("paridad web ↔ apps nativas", () => {
     // Un entreno ya guardado no empieza otra actividad.
     expect(controller).toContain("guard workout.finishedAt == nil, ActivityAuthorizationInfo().areActivitiesEnabled else { return }");
     // Solo el dorado de la marca como acento, cifra redondeada en las cifras.
-    expect(widget).toContain("static let gold = Color(red: 0.776, green: 0.631, blue: 0.357)");
-    expect(read("native/Autopilot/Design/Theme.swift")).toContain("static let gold = dynamic(dark: (0.776, 0.631, 0.357)");
+    expect(widget).toContain("UIColor(red: 1.0, green: 0.788, blue: 0.235, alpha: 1)");
+    expect(read("native/Autopilot/Design/Theme.swift")).toContain("static let gold = dynamic(dark: (1.0, 0.788, 0.235)");
     expect(widget).not.toMatch(/Color\.(orange|red|green|blue|yellow)|systemImage: "dumbbell/);
     expect(widget).toContain('.custom("BigShoulders-Bold", size: size, relativeTo: style).weight(.heavy).monospacedDigit()');
     expect(widget).toContain(".keylineTint(LA.gold)");

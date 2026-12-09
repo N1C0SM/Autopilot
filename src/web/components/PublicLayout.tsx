@@ -66,7 +66,7 @@ export default function PublicLayout({ title, description, children }: { title: 
     return () => { cancelAnimationFrame(frame); observer?.disconnect(); };
   }, [pathname, hash]);
 
-  return <div className="min-h-screen bg-background text-foreground">
+  return <div className={`min-h-screen bg-background text-foreground${pathname === "/" ? " public-landing" : ""}`}>
     <Helmet>
       <title>{title} · Autopilot</title>
       <meta name="description" content={description} />

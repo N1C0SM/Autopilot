@@ -1260,7 +1260,7 @@ const Dashboard = () => {
         path="/dashboard"
         noindex
       />
-      <div className="min-h-screen flex w-full">
+      <div className="min-h-screen flex w-full bg-background">
         <div className={workoutMode ? "hidden" : ""}>
           <UserSidebar
             section={section as UserSection}
@@ -1302,7 +1302,7 @@ const Dashboard = () => {
             {user && <NotificationsBell userId={user.id} />}
           </header>
 
-          <main className={`min-w-0 flex-1 overflow-y-auto ${workoutMode ? "h-dvh p-0" : "p-4 md:p-8 lg:p-10 lg:pt-8"}`}>
+          <main className={`min-w-0 flex-1 overflow-y-auto bg-background ${workoutMode ? "h-dvh p-0" : "p-4 md:p-8 lg:p-10 lg:pt-8"}`}>
             <div className={`${workoutMode ? "h-full w-full" : "w-full"}`}>
               {pageContent}
             </div>

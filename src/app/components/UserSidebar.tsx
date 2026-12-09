@@ -94,7 +94,7 @@ const UserSidebar = ({
                     tooltip={hint}
                     onClick={() => { void hapticTap(); onNavigate(item.section); }}
                     aria-current={isActive ? "page" : undefined}
-                    className="data-[active=true]:bg-transparent data-[active=true]:text-primary data-[active=true]:font-semibold [&_svg]:stroke-[1.5]"
+                    className="rounded-media data-[active=true]:bg-primary/15 data-[active=true]:text-primary data-[active=true]:font-semibold [&_svg]:stroke-[1.5]"
                   >
                     <item.icon aria-hidden="true" />
                     {!collapsed && (

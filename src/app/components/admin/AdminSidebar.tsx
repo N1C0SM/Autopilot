@@ -39,7 +39,7 @@ const AdminSidebar = ({ section, onNavigate, userCount, onSignOut }: Props) => {
         isActive={section === item.section}
         aria-current={section === item.section ? "page" : undefined}
         tooltip={item.title}
-        className="relative rounded-[8px] data-[active=true]:bg-transparent data-[active=true]:font-semibold data-[active=true]:text-foreground data-[active=true]:before:absolute data-[active=true]:before:inset-y-2 data-[active=true]:before:left-0 data-[active=true]:before:w-[2px] data-[active=true]:before:bg-primary data-[active=true]:hover:bg-secondary"
+        className="rounded-media data-[active=true]:bg-primary/15 data-[active=true]:font-semibold data-[active=true]:text-primary"
         onClick={() => { void hapticTap(); onNavigate(item.section); }}
       >
         <item.icon aria-hidden="true" />
@@ -57,13 +57,14 @@ const AdminSidebar = ({ section, onNavigate, userCount, onSignOut }: Props) => {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="px-4 pb-1 pt-4 group-data-[collapsible=icon]:px-2">
+      <SidebarHeader className="px-4 pb-3 pt-5 group-data-[collapsible=icon]:px-2">
         {collapsed ? (
           <span className="flex justify-center"><BrandMark size={24} label="Autopilot" /></span>
         ) : (
-          <div className="flex items-center gap-3">
-            <BrandMark size={28} />
-            <span className="type-kicker text-muted-foreground">Admin</span>
+          <div className="flex items-center gap-2.5">
+            <BrandMark size={26} />
+            <span className="type-headline tracking-tight">Autopilot</span>
+            <span className="ml-auto rounded-full bg-secondary px-2 py-1 type-caption2 text-muted-foreground">Admin</span>
           </div>
         )}
       </SidebarHeader>

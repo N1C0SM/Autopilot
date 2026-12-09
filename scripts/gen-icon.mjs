@@ -1,6 +1,6 @@
 // Iconos de Autopilot desde la geometría única de la marca (`BRAND_A` y `BRAND_P` de
 // src/shared/components/ui/brand-mark.tsx, .claude/design/marca.md): desde el 12-11-2026, cuadro
-// dorado con relieve suave y el monograma AP en negro (la propuesta de ChatGPT).
+// grafito y el monograma AP amarillo (#FFC93C), sin alterar la geometría.
 //
 //   node scripts/gen-icon.mjs
 //
@@ -21,27 +21,22 @@ const A = path("BRAND_A");
 const P = path("BRAND_P");
 
 // `Palette.background` / `--background` y `Palette.gold` / `--primary`.
-const BLACK = "#0B0A0A";
-const GOLD = "#D8B25E";
+const GRAPHITE = "#282D31";
+const YELLOW = "#FFC93C";
 
 // Todo se dibuja en un lienzo de 1024 y se escala. El radio 229 es la máscara del iPhone (22,37 %).
-// Relieve suave: el cuadro en el dorado de la marca (`GOLD` en el centro de un degradado con luz
-// arriba) y el AP negro, levantado con una sombra corta. Sin brillos ni bisel.
+// Icono plano de grafito con AP amarillo; sin degradados ni bisel.
 const DEFS = `<defs>
   <clipPath id="round"><rect width="1024" height="1024" rx="229"/></clipPath>
-  <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E6C574"/><stop offset=".5" stop-color="${GOLD}"/><stop offset="1" stop-color="#C9A04E"/></linearGradient>
-  <linearGradient id="light" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/></linearGradient>
-  <linearGradient id="mark" x1="0" y1="34" x2="0" y2="520" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#26221C"/><stop offset="1" stop-color="${BLACK}"/></linearGradient>
-  <filter id="lift" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#5A3F10" flood-opacity=".45"/></filter>
 </defs>`;
 
-/** El cuadro dorado con luz arriba. */
-const tile = () => `<rect width="1024" height="1024" fill="url(#tile)"/><rect width="1024" height="1024" fill="url(#light)"/>`;
+/** Fondo grafito del icono. */
+const tile = () => `<rect width="1024" height="1024" fill="${GRAPHITE}"/>`;
 
 /** El AP con su caja (x 35–941,5, y 41–520) centrado en (cx, cy) y `width` de ancho. */
 const glyph = (cx, cy, width) => {
   const k = width / 906.5;
-  return `<g transform="translate(${cx - 488.25 * k} ${cy - 280.5 * k}) scale(${k})" filter="url(#lift)" fill="url(#mark)"><path d="${A}"/><path d="${P}"/></g>`;
+  return `<g transform="translate(${cx - 488.25 * k} ${cy - 280.5 * k}) scale(${k})" fill="${YELLOW}"><path d="${A}"/><path d="${P}"/></g>`;
 };
 
 const svg = (size, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1024 1024">${DEFS}${body}</svg>`;
@@ -166,8 +161,8 @@ console.log("Escrito public/favicon.ico");
 await write(square(1024), "resources/icon.png", 1024, "flat");
 await write(svg(1024, glyph(512, 507, 1024 * 0.5)), "resources/icon-foreground.png", 1024);
 await write(svg(1024, tile()), "resources/icon-background.png", 1024, "flat");
-// Splash de Android: el icono centrado sobre el negro, como el arranque del iPhone.
-const splash = svg(2732, `<rect width="1024" height="1024" fill="${BLACK}"/><g transform="translate(${512 - 67} ${512 - 67}) scale(${134 / 1024})"><g clip-path="url(#round)">${icon()}</g></g>`);
+// Splash de Android: el icono centrado sobre el grafito, como el arranque del iPhone.
+const splash = svg(2732, `<rect width="1024" height="1024" fill="${GRAPHITE}"/><g transform="translate(${512 - 67} ${512 - 67}) scale(${134 / 1024})"><g clip-path="url(#round)">${icon()}</g></g>`);
 await write(splash, "resources/splash.png", 2732);
 await write(splash, "resources/splash-dark.png", 2732);
 
