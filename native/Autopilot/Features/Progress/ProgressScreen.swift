@@ -303,11 +303,11 @@ struct ProgressScreen: View {
                     CachedAsyncImage(url: URL(string: photo)) { $0.resizable().scaledToFill() } placeholder: { Palette.secondary }
                 }
                 .clipped()
-                .overlay { LinearGradient(colors: [.black.opacity(0.1), .black.opacity(0.45), Palette.card], startPoint: .top, endPoint: .bottom) }
+                .overlay { LinearGradient(colors: [.black.opacity(0.1), .black.opacity(0.45), .black.opacity(0.85)], startPoint: .top, endPoint: .bottom) }
                 .overlay(alignment: .bottomLeading) {
                     VStack(alignment: .leading, spacing: 4) {
                         // Antetítulo en minúsculas y sin espaciado (nunca en mayúsculas), como `ProgressHero` en la web.
-                        Text(eyebrow).font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
+                        Text(eyebrow).font(.apFootnote.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
                         Text(title).font(.apTitle1).foregroundStyle(.white)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)
