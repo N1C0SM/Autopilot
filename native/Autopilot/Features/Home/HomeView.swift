@@ -410,8 +410,8 @@ struct HomeView: View {
                     Text("Editar plan").font(.apHeadline)
                         .foregroundStyle(Palette.onGold)
                         .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(GoldFill(shape: RoundedRectangle(cornerRadius: 10, style: .continuous)))
-                        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(GoldFill(shape: Capsule(style: .continuous)))
+                        .contentShape(Capsule(style: .continuous))
                 }
                 .buttonStyle(.pressableCard(scale: 0.95))
             }
@@ -511,8 +511,8 @@ struct HomeView: View {
                     .foregroundStyle(Palette.onGold)
                     .frame(maxWidth: .infinity)
                     .frame(height: 50)
-                    .background(GoldFill(shape: RoundedRectangle(cornerRadius: 10, style: .continuous)))
-                    .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background(GoldFill(shape: Capsule(style: .continuous)))
+                    .contentShape(Capsule(style: .continuous))
                 }
                 .buttonStyle(.pressableCard(scale: 0.95))
                 .accessibilityLabel("\(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver la actividad") \(name)")

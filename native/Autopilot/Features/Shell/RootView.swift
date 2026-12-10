@@ -694,7 +694,7 @@ private struct ResumeWorkoutBar: View {
                 Text("\(done)/\(total)").font(.figure(size: 20)).monospacedDigit().foregroundStyle(Palette.muted)
                 Text("Continuar").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.onGold)
                     .padding(.horizontal, 14).frame(height: 36)
-                    .background(GoldFill(shape: RoundedRectangle(cornerRadius: 10, style: .continuous)))
+                    .background(GoldFill(shape: Capsule(style: .continuous)))
             }
             .padding(.leading, 10).padding(.trailing, 10).padding(.vertical, 10)
             // Tarjeta flotante (como un aviso emergente): separada del borde, con sombra, encima de las pestañas.

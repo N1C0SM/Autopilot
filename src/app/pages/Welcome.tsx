@@ -73,7 +73,7 @@ const Welcome = () => {
           <button
             type="button"
             onClick={() => { void hapticTap(); navigate("/onboarding"); }}
-            className="btn-gold inline-flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-primary type-headline text-primary-foreground transition-transform duration-150 active:scale-[0.98]"
+            className="btn-gold inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary type-headline text-primary-foreground transition-transform duration-150 active:scale-[0.98]"
           >
             Crear mi rutina gratis <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>

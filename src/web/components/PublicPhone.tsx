@@ -137,7 +137,7 @@ export function PhoneHome({ heading, onSession, onNutrition, name, wide = false 
         <span className="mt-1 line-clamp-2 type-subhead text-white/75">{DEMO_SESSION.focus}</span>
         <span className="mt-1 type-footnote tabular-nums text-white/60">{`${DEMO_SESSION.minutes} min · ${DEMO_SESSION.exercises} ejercicios`}</span>
       </span>
-      <span aria-hidden="true" className={cn("btn-gold absolute inset-x-5 bottom-5 flex h-12 items-center justify-center gap-2 rounded-[10px] bg-primary type-headline text-primary-foreground", wide && "inset-x-7")}>
+      <span aria-hidden="true" className={cn("btn-gold absolute inset-x-5 bottom-5 flex h-12 items-center justify-center gap-2 rounded-full bg-primary type-headline text-primary-foreground", wide && "inset-x-7")}>
         <Play className="h-4 w-4 fill-current" strokeWidth={0} />
         Empezar
       </span>

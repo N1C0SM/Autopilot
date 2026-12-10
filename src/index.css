@@ -453,11 +453,11 @@ body.keyboard-open main {
      the components layer so a utility at the call site (h-8, text-xs, rounded-lg)
      still wins on every breakpoint. La etiqueta crece con Dynamic Type; la altura
      se mantiene en los 44 pt táctiles de la HIG. */
-  .btn-md   { height: 44px; padding-inline: 18px; border-radius: 10px; font-size: calc(17px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); }
-  .btn-sm   { position: relative; height: 34px; padding-inline: 14px; border-radius: 8px; font-size: calc(15px * var(--type-scale)); line-height: calc(20px * var(--type-scale)); }
+  .btn-md   { height: 44px; padding-inline: 20px; border-radius: 9999px; font-size: calc(17px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); }
+  .btn-sm   { position: relative; height: 34px; padding-inline: 16px; border-radius: 9999px; font-size: calc(15px * var(--type-scale)); line-height: calc(20px * var(--type-scale)); }
   /* El botón pequeño se ve compacto pero su zona táctil mide 44 pt. */
   .btn-sm::before { content: ""; position: absolute; inset: -6px 0; }
-  .btn-lg   { height: 48px; padding-inline: 28px; border-radius: 10px; font-size: calc(16px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); font-weight: 600; letter-spacing: -0.01em; }
+  .btn-lg   { height: 48px; padding-inline: 28px; border-radius: 9999px; font-size: calc(16px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); font-weight: 600; letter-spacing: -0.01em; }
   /* Kicker — etiqueta de sección igual que la landing: 11px bold uppercase tracking-[0.2em] dorado */
   .kicker { font-size: 13px; line-height: 18px; font-weight: 600; color: hsl(var(--primary)); }
   .btn-icon { height: 44px; width: 44px; border-radius: 9999px; }

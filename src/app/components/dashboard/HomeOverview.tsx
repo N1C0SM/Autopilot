@@ -444,7 +444,7 @@ const HomeOverview = ({
               done={card.kind === "trained"}
               action={card.kind === "empty" && onEditRoutine ? (
                 <button type="button" onClick={() => { void hapticTap(); onEditRoutine(); }}
-                  className="btn-gold flex h-12 flex-1 items-center justify-center gap-2 rounded-[10px] bg-primary type-headline text-primary-foreground transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  className="btn-gold flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary type-headline text-primary-foreground transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   Editar plan
                 </button>
               ) : undefined}
@@ -606,7 +606,7 @@ const SessionCard = ({ plan, status, detail, photo, video, metaMuscle, onOpen, o
             type="button"
             onClick={onAction}
             aria-label={`${status === "resume" ? "Continuar" : gym ? "Empezar" : "Ver la actividad"} ${name}`}
-            className="btn-gold flex h-12 flex-1 items-center justify-center gap-2 rounded-[10px] bg-primary type-headline text-primary-foreground transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="btn-gold flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary type-headline text-primary-foreground transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {gym && <Play aria-hidden="true" className="h-4 w-4" fill="currentColor" strokeWidth={0} />}
             {actionLabel}

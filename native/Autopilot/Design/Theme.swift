@@ -251,23 +251,23 @@ struct PillButtonStyle: ButtonStyle {
             .foregroundStyle(kind == .primary ? (isEnabled ? Palette.onGold : Palette.muted) : Palette.foreground)
             .background { fill }
             // Contorno claro de la portada («Ver demo», «Iniciar sesión»): acción secundaria sin relleno.
-            .overlay { if kind == .outline { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Palette.foreground.opacity(0.3), lineWidth: 1) } }
+            .overlay { if kind == .outline { Capsule(style: .continuous).strokeBorder(Palette.foreground.opacity(0.3), lineWidth: 1) } }
             .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : (kind == .primary ? 1 : 0.4))
             // Microinteracción: la píldora se hunde un punto al pulsarla. Con «Reducir
             // movimiento» solo cambia la opacidad (que ya es instantánea, sin animación).
             .scaleEffect(configuration.isPressed && !A11y.reduceMotion ? 0.97 : 1)
             .animation(A11y.reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.72), value: configuration.isPressed)
-            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .contentShape(Capsule(style: .continuous))
     }
 
     /// Dorado y secundario con relieve, como `.btn-gold` y `.btn-raised` en la web.
     @ViewBuilder private var fill: some View {
         switch kind {
         case .primary:
-            if isEnabled { GoldFill(shape: RoundedRectangle(cornerRadius: 10, style: .continuous)) }
-            else { RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Palette.secondary) }
-        case .secondary: RaisedFill(shape: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        case .destructive: RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Palette.destructive)
+            if isEnabled { GoldFill(shape: Capsule(style: .continuous)) }
+            else { Capsule(style: .continuous).fill(Palette.secondary) }
+        case .secondary: RaisedFill(shape: Capsule(style: .continuous))
+        case .destructive: Capsule(style: .continuous).fill(Palette.destructive)
         case .outline: Color.clear
         }
     }

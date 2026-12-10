@@ -58,7 +58,7 @@ const ResumeWorkoutBar = ({ userId, onResume }: Props) => {
           <p className="truncate text-[17px] font-bold leading-tight">{name}</p>
         </div>
         <span className="type-figure text-[16px] tabular-nums text-muted-foreground">{done}/{sets.length}</span>
-        <span className="btn-gold flex h-9 items-center rounded-[10px] bg-primary px-3.5 type-subhead font-semibold text-primary-foreground">
+        <span className="btn-gold flex h-9 items-center rounded-full bg-primary px-3.5 type-subhead font-semibold text-primary-foreground">
           Continuar
         </span>
       </div>

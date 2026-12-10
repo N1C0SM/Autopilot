@@ -70,7 +70,7 @@ function ActiveWorkout({ done = 2 }: { done?: number }) {
     <div aria-hidden="true" className="-mx-4 mt-auto flex items-center gap-3 border-t border-border px-4 pb-6 pt-3">
       <Pause className="h-5 w-5 fill-current" />
       <span className="flex-1"><span className="block font-figure text-[22px] font-bold leading-none tabular-nums">12:48</span><span className="type-footnote tabular-nums text-muted-foreground">{`${done} de ${DEMO_SESSION.series} series`}</span></span>
-      <span className="btn-gold flex h-11 items-center rounded-[10px] bg-primary px-5 type-subhead font-semibold text-primary-foreground">Finalizar</span>
+      <span className="btn-gold flex h-11 items-center rounded-full bg-primary px-5 type-subhead font-semibold text-primary-foreground">Finalizar</span>
     </div>
   </div>;
 }
@@ -189,7 +189,7 @@ export function PublicLiveWorkoutScreen() {
           <span className="mt-2 block h-[2px] bg-border"><span className="block h-full w-[70%] bg-primary" /></span>
         </span>
         <span className="type-subhead font-semibold">Saltar</span>
-        <span className="btn-gold flex h-11 items-center rounded-[10px] bg-primary px-4 type-subhead font-semibold text-primary-foreground">Finalizar</span>
+        <span className="btn-gold flex h-11 items-center rounded-full bg-primary px-4 type-subhead font-semibold text-primary-foreground">Finalizar</span>
       </div>
     </section>
   );
