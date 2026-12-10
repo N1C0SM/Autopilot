@@ -279,8 +279,24 @@ struct HomeQuickMenu: View {
 /// web. El dorado macizo queda para las acciones.
 struct GoldGlass: View {
     var cornerRadius: CGFloat = 22
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        if reduceTransparency || contrast == .increased {
+            // Reducir transparencia / Aumentar contraste: la selección se ve por su forma y su borde,
+            // sin brillos ni cristal (opaca y con un filo dorado nítido).
+            shape.fill(Palette.brandGold.opacity(reduceTransparency ? 0.28 : 0.22))
+                .background(shape.fill(Palette.card))
+                .overlay(shape.strokeBorder(Palette.brandGold, lineWidth: contrast == .increased ? 2 : 1))
+                .accessibilityHidden(true)
+        } else {
+            glass(shape)
+        }
+    }
+
+    private func glass(_ shape: RoundedRectangle) -> some View {
         shape
             .fill(LinearGradient(stops: [.init(color: Palette.brandGold.opacity(0.34), location: 0),
                                          .init(color: Palette.brandGold.opacity(0.14), location: 0.7),
