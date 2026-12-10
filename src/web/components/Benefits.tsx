@@ -42,7 +42,7 @@ const BENEFITS: Benefit[] = [
 function Row({ b, i }: { b: Benefit; i: number }) {
   const [ref, p] = useScrollProgress<HTMLDivElement>(0.5);
   const s = 0.92 + Math.min(1, p / 0.5) * 0.08;
-  return <div ref={ref} className="mx-auto grid min-h-[80vh] max-w-6xl items-center gap-10 py-16 md:grid-cols-2 md:gap-20">
+  return <div ref={ref} className="mx-auto grid max-w-6xl md:min-h-[64vh] items-center gap-10 py-16 md:grid-cols-2 md:gap-20">
     <ScrollReveal className={i % 2 ? "md:order-2" : ""}>
       <p className="type-kicker text-primary">{b.eyebrow}</p>
       <h3 className="mt-3 apple-title">{b.title}</h3>
