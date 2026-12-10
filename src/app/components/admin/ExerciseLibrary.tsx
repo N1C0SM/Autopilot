@@ -37,6 +37,7 @@ import { cn } from "@/shared/lib/utils";
 import { skipAutoFocusOnTouch } from "@/app/components/admin-library/touchAutoFocus";
 import { WithImageFallback } from "@/app/components/admin-library/WithImageFallback";
 import GymVisualImport from "@/app/components/admin-library/GymVisualImport";
+import ThemeFolderImport from "@/app/components/admin-library/ThemeFolderImport";
 import CatalogImport from "@/app/components/admin-library/CatalogImport";
 import PlanVideos from "@/app/components/admin-library/PlanVideos";
 import ClipUpload from "@/app/components/admin-library/ClipUpload";
@@ -1314,6 +1315,7 @@ const ExerciseLibrary = () => {
 
       <CatalogImport onChanged={() => void fetchExercises()} />
       <GymVisualImport onChanged={() => void fetchExercises()} />
+      <ThemeFolderImport />
 
       {/* Vídeos de los ejercicios que usan los planes: cuenta, coste, confirmación y uno a uno. */}
       {fetched && <PlanVideos onChanged={() => void fetchExercises()} />}
