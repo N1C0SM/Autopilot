@@ -197,17 +197,13 @@ struct WorkoutView: View {
         }
         .screenBackground()
         .task {
-            // Live Activity + precarga en paralelo: ninguno espera al otro.
-            // La Live Activity arranca inmediatamente; las fotos se piden antes
-            // de que el usuario llegue al primer ejercicio.
-            async let _track: Void = { WorkoutActivityController.shared.track(workout, title: sessionTitle) }()
-            async let _prefetch: Void = {
-                MediaTiming.begin("Entreno")
-                prefetchWorkout()                                   // fotos del plan ya en memoria
-                await ExerciseLoops.shared.load(workout.exercises.map(\.name)) // biblioteca
-                prefetchWorkout()                                   // reemplaza con URLs mejores
-            }()
-            _ = await (_track, _prefetch)
+            // En el hilo principal (sin `async let`, que corría fuera de él): la Live Activity arranca
+            // al instante (no espera a nada) y las fotos se piden antes de llegar al primer ejercicio.
+            WorkoutActivityController.shared.track(workout, title: sessionTitle)
+            MediaTiming.begin("Entreno")
+            prefetchWorkout()                                       // fotos del plan ya en memoria
+            await ExerciseLoops.shared.load(workout.exercises.map(\.name)) // biblioteca
+            prefetchWorkout()                                       // reemplaza con URLs mejores
         }
         .navigationTitle(workout.draft.day.routine_name?.trimmingCharacters(in: .whitespaces).nilIfEmpty ?? workout.draft.day.title)
         #if os(iOS)

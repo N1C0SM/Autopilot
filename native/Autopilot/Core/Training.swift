@@ -376,8 +376,7 @@ enum CustomRoutines {
         // Delete all days sharing the routine_id (or name) of this day.
         guard let target = routines.first(where: { $0.day == day }) else { return false }
         let key = target.routine_id ?? clean(target.routine_name)
-        let filtered = routines.filter { (routines.first(where: { $0.day == $0.day }) != nil) && (($0.routine_id ?? clean($0.routine_name)) != key || $0.day == day) ? false : true }
-        // Simpler: remove target and siblings with same key.
+        // Se borran el día y sus hermanos de la misma rutina.
         let toRemove = Set(routines.filter { ($0.routine_id ?? clean($0.routine_name)) == key }.map(\.day))
         let remaining = routines.filter { !toRemove.contains($0.day) }
         saveRoutines(userId: userId, remaining)
