@@ -718,7 +718,7 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
                 if reduceMotion, let first = frames.images.first {
                     content(Image(platformImage: first))
                 } else {
-                    TimelineView(.animation) { ctx in
+                    TimelineView(.animation(minimumInterval: frames.step)) { ctx in
                         content(Image(platformImage: frames.frame(at: ctx.date)))
                     }
                 }
@@ -763,9 +763,12 @@ final class AnimatedFrames {
     let images: [PlatformImage]
     let delays: [Double]
     let total: Double
+    /// El fotograma más corto: el ritmo al que hace falta redibujar (no 120 veces por segundo).
+    let step: Double
     init(url: URL, images: [PlatformImage], delays: [Double]) {
         self.url = url; self.images = images; self.delays = delays
         self.total = max(delays.reduce(0, +), 0.01)
+        self.step = max(delays.min() ?? 0.1, 1.0 / 60)
     }
     private static let cache = NSCache<NSURL, AnimatedFrames>()
 
