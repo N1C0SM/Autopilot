@@ -39,6 +39,8 @@ final class LightMedia: ObservableObject {
             }
             if nextLight != light { light = nextLight }
             if nextDark != dark { dark = nextDark }
+            // Vacío = la sesión aún no estaba lista (RLS): se reintenta en la próxima pantalla.
+            if rows.isEmpty { loaded = false }
         } catch {
             loaded = false
         }

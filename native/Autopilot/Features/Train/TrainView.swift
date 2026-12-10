@@ -577,7 +577,7 @@ struct ExerciseThumb: View {
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
         .accessibilityHidden(true)
-        .task(id: name) { if moves, !fresh { loops.want(name) } }
+        .task(id: name) { if moves, !fresh { loops.want(name) }; await light.load() }
     }
 
     private var silhouette: some View {

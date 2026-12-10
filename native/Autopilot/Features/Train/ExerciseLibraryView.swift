@@ -690,6 +690,7 @@ private struct ExerciseThumbView: View {
         .background(tile)
         .clipShape(RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
         .accessibilityHidden(true)
+        .task { await light.load() }  // por si la carga al abrir la app llegó antes que la sesión
     }
 
     /// Con foto de su apariencia, el hueco es del mismo color que su fondo (blanco en claro, negro en
