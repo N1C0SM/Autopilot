@@ -1,0 +1,402 @@
+import SwiftUI
+import Supabase
+
+/// Cifras del entrenamiento completado en filas equilibradas: 3 columnas iguales o 2, sin huecos.
+struct ResultMetrics: View {
+    let result: TodayResult
+    /// Dentro de una tarjeta (Inicio) el tile va en gris secundario: sobre `Palette.card` se
+    /// fundiría con el fondo. Suelto sobre el negro de la hoja, va en el gris de tarjeta.
+    var onCard = false
+    /// Alto común de los tres tiles, escalado con el texto: las cifras quedan siempre alineadas,
+    /// aunque una etiqueta ocupe dos líneas con Dynamic Type grande.
+    @ScaledMetric(relativeTo: .footnote) private var tileHeight: CGFloat = 78
+
+    private struct Item: Identifiable {
+        let label: String
+        let value: String
+        var unit: String?
+        var accent = false
+        var id: String { label }
+    }
+
+    private var items: [Item] {
+        var out: [Item] = []
+        if result.volume > 0 {
+            out.append(Item(label: "Volumen", value: NumberText.integer(Int(result.volume.rounded())), unit: "kg", accent: true))
+        }
+        out.append(Item(label: "Series", value: "\(result.sets)"))
+        out.append(Item(label: "Ejercicios", value: "\(result.exercises)"))
+        return out
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            ForEach(items) { item in tile(item) }
+        }
+    }
+
+    /// Cifra compacta, con el lenguaje de las tarjetas del resumen de `WorkoutView`.
+    /// El valor va a 24 pt (no `apFigureSmall`) para que «12.345 kg» y «12» tengan el mismo
+    /// tamaño en columnas estrechas y no salten escalados distintos en cada tile.
+    private func tile(_ item: Item) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(item.label).font(.apFootnote.weight(.semibold))
+                .foregroundStyle(item.accent ? Palette.gold : Palette.muted)
+                .lineLimit(1).minimumScaleFactor(0.6)
+            (Text(item.value).foregroundColor(item.accent ? Palette.gold : Palette.foreground)
+                + Text(item.unit.map { " \($0)" } ?? "").font(.inter(size: 13, weight: .semibold)).foregroundColor(Palette.muted))
+                .font(.inter(size: 24, weight: .bold).monospacedDigit())
+                .lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // Alto común (escalado con el texto) y contenido centrado: los tres tiles quedan
+        // perfectamente alineados y con el mismo aire arriba y abajo.
+        .frame(height: tileHeight)
+        .background(onCard ? Palette.secondary : Palette.card, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Récords batidos hoy (como la tarjeta del resumen de `WorkoutView`).
+struct RecordsCard: View {
+    let names: [String]
+    /// Igual que en `ResultMetrics`: dentro de la tarjeta de resultados necesita el gris
+    /// secundario para no desaparecer sobre `Palette.card`.
+    var onCard = false
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "trophy.fill").resizable().scaledToFit().frame(width: 20, height: 20)
+                .foregroundStyle(Palette.gold).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(names.count == 1 ? "Nuevo récord" : "\(names.count) récords nuevos")
+                    .font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.gold)
+                Text(names.joined(separator: " · ")).font(.apSubhead).lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(onCard ? Palette.secondary : Palette.card, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Hoja de detalle de la sesión de hoy
+
+/// Detalle de la sesión de hoy en una hoja (estilo Hevy, con nuestra identidad): cabecera,
+/// ejercicios con sus fotos, los resultados si ya está hecho y la acción principal abajo.
+struct TodaySessionSheet: View {
+    let plan: DayPlan?
+    let completed: Bool
+    let result: TodayResult?
+    let resumable: Bool
+    /// «Sesión de hoy», «Sesión del lunes 24», «Completado hoy»… (como el título de la hoja en la web).
+    var eyebrow = ""
+    var onStart: () -> Void = {}
+    var onActivityDone: () -> Void = {}
+    var onProgress: () -> Void = {}
+    var onClose: () -> Void = {}
+
+    private var parts: [String] { (plan?.title ?? "Sesión completada").components(separatedBy: " · ") }
+    /// «1 ejercicio · 3 series» / «6 ejercicios · 18 series».
+    private var summary: String {
+        "\(exercises.count)\u{00A0}\(exercises.count == 1 ? "ejercicio" : "ejercicios") · \(totalSets)\u{00A0}\(totalSets == 1 ? "serie" : "series")"
+    }
+    private var exercises: [GymExercise] { plan?.exercises ?? [] }
+    private var totalSets: Int { exercises.reduce(0) { $0 + max($1.series, 1) } }
+    private var activityDetail: String {
+        guard let plan, !plan.isGym else { return "" }
+        return [plan.intensity, plan.duration].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header.padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 12)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    if completed {
+                        resultsSection
+                    } else if plan?.isGym == true {
+                        if exercises.isEmpty {
+                            Text("Añade ejercicios a esta sesión desde Entrenar.")
+                                .font(.apSubhead).foregroundStyle(Palette.muted)
+                        } else {
+                            exerciseList
+                        }
+                    } else {
+                        activityRows
+                    }
+                }
+                .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            actionBar
+        }
+        .background(Palette.background)
+    }
+
+    private var header: some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(eyebrow.isEmpty ? (completed ? "Completado hoy" : plan?.isGym == true ? "Sesión de hoy" : "Actividad de hoy") : eyebrow)
+                    .font(.apFootnote.weight(.semibold))
+                    .foregroundStyle(Palette.muted)
+                Text(parts[0]).font(.apTitle1).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                if parts.count > 1 {
+                    Text(parts.dropFirst().joined(separator: " · ")).font(.apSubhead).foregroundStyle(Palette.muted).lineLimit(2)
+                }
+                if plan?.isGym == true, !exercises.isEmpty {
+                    Text(summary)
+                        .font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
+                } else if !activityDetail.isEmpty {
+                    Text(activityDetail).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
+                }
+            }
+            Spacer(minLength: 8)
+            Button(action: onClose) {
+                Image(systemName: "xmark").font(.inter(size: 12, weight: .bold))
+                    .foregroundStyle(Palette.muted)
+                    .frame(width: 32, height: 32)
+                    .background(Palette.secondary, in: Circle())
+                    // Área táctil de 44 pt (mínimo de Apple) alrededor del círculo visual de 32.
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Cerrar")
+            .accessibilityHint("Cierra el detalle de la sesión")
+        }
+    }
+
+    /// Lista de ejercicios con su foto y sus series × reps. Filas de altura y márgenes idénticos
+    /// (miniatura de 48, padding 16 · 10) y separador alineado con el texto, no con la foto.
+    private var exerciseList: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(exercises.enumerated()), id: \.offset) { i, ex in
+                HStack(spacing: 12) {
+                    ExerciseThumb(url: ex.image_url, size: 48, name: ex.name, muscleGroup: ex.muscle_group, video: ex.video_url)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(ex.name).font(.apHeadline).lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                        let info = [ex.rest, ex.muscle_group].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+                        if !info.isEmpty {
+                            Text(info).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(2)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    // Columna de series × reps con ancho propio: los números quedan alineados a la
+                    // derecha en todas las filas y nunca se parten.
+                    Text("\(ex.series) × \(ex.reps)")
+                        .font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
+                        .lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                }
+                .padding(.horizontal, 16).padding(.vertical, 10)
+                .frame(minHeight: 68)
+                .overlay(alignment: .bottom) {
+                    // 16 + 48 (foto) + 12: el separador arranca donde arranca el texto.
+                    if i < exercises.count - 1 {
+                        Rectangle().fill(Palette.separator).frame(height: 0.5)
+                            .padding(.leading, 76).padding(.trailing, 16)
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                // Se lee como una ficha: nombre y, después, series × reps y descanso.
+                .accessibilityLabel(accessibilityLabel(for: ex))
+            }
+        }
+        .surface()
+        .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+    }
+
+    /// Lectura de VoiceOver de una fila: «Press banca, 4 series de 10 repeticiones, 90s, Pecho».
+    private func accessibilityLabel(for ex: GymExercise) -> String {
+        var parts = ["\(ex.name), \(ex.series) \(ex.series == 1 ? "serie" : "series") de \(ex.reps) repeticiones"]
+        let info = [ex.rest, ex.muscle_group].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+        if !info.isEmpty { parts.append(info) }
+        return parts.joined(separator: ". ")
+    }
+
+    private var activityRows: some View {
+        VStack(spacing: 0) {
+            sheetInfoRow("flame", "Intensidad", plan?.intensity ?? "Libre", last: false)
+            sheetInfoRow("clock", "Duración", planDuration, last: true)
+        }
+        .surface()
+    }
+
+    /// Duración: la del plan o, si falta, estimada por series y descansos.
+    private var planDuration: String {
+        if let d = plan?.duration?.trimmingCharacters(in: .whitespaces), !d.isEmpty { return d }
+        let exercises = plan?.exercises ?? []
+        guard !exercises.isEmpty else { return "Libre" }
+        let seconds = exercises.reduce(0.0) { total, e in
+            let rest = Double(e.rest.filter { $0.isNumber }) ?? 60
+            return total + Double(max(e.series, 1)) * (rest + 40)
+        }
+        return "≈ \(Int((seconds / 60).rounded())) min"
+    }
+
+    private func sheetInfoRow(_ icon: String, _ title: String, _ value: String, last: Bool) -> some View {
+        HStack(spacing: 12) {
+            Image(icon).renderingMode(.template).resizable().frame(width: 20, height: 20)
+                .foregroundStyle(Palette.muted).frame(width: 28)
+                .accessibilityHidden(true)
+            Text(title).font(.apBody)
+            Spacer(minLength: 8)
+            Text(value).font(.apBody).foregroundStyle(Palette.muted)
+                .lineLimit(1).fixedSize(horizontal: true, vertical: false)
+        }
+        .frame(minHeight: 48)
+        .padding(.horizontal, 16)
+        .overlay(alignment: .bottom) {
+            // 16 + 28 (icono) + 12: el separador empieza donde empieza el texto.
+            if !last {
+                Rectangle().fill(Palette.separator).frame(height: 0.5)
+                    .padding(.leading, 56).padding(.trailing, 16)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var resultsSection: some View {
+        if let r = result, r.sets > 0 {
+            ResultMetrics(result: r)
+            if !r.records.isEmpty { RecordsCard(names: r.records) }
+        } else {
+            Text(completedNote).font(.apSubhead).foregroundStyle(Palette.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var completedNote: String {
+        guard let plan else { return "Tu sesión de hoy ya está registrada." }
+        let summary = plan.isGym
+            ? (exercises.isEmpty ? "" : self.summary)
+            : activityDetail
+        let label = plan.isGym ? "Sesión completada" : "Actividad completada"
+        return summary.isEmpty ? "\(label)." : "\(label) · \(summary)"
+    }
+
+    /// Barra inferior fija de la hoja: misma altura y mismos márgenes en los tres estados y con
+    /// un filete superior, para que el contenido que se desplaza no se corte «a hueso».
+    @ViewBuilder private var actionBar: some View {
+        if completed || plan != nil {
+            VStack(spacing: 0) {
+                Rectangle().fill(Palette.separator).frame(height: 0.5)
+                Group {
+                    if completed {
+                        Button("Ver mi progreso", action: onProgress)
+                            .buttonStyle(PillButtonStyle(kind: .primary, height: 54))
+                            .accessibilityHint("Abre el histórico de tus entrenamientos")
+                    } else if plan?.isGym == true {
+                        Button(action: onStart) {
+                            Label(resumable ? "Continuar entreno" : "Empezar entrenamiento", systemImage: "play.fill")
+                        }
+                        .buttonStyle(PillButtonStyle(kind: .primary, height: 54))
+                        .accessibilityHint(resumable ? "Retoma el entreno que dejaste a medias" : "Abre el entreno de hoy para registrar series")
+                    } else {
+                        Button("Marcar actividad como hecha", action: onActivityDone)
+                            .buttonStyle(PillButtonStyle(kind: .primary, height: 54))
+                            .accessibilityHint("Marca la actividad de hoy como completada")
+                    }
+                }
+                .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 20)
+            }
+            .background(Palette.background)
+        }
+    }
+}
+
+extension String {
+    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
+}
+
+// MARK: - Celebración
+
+/// Confeti ligero de «día completado»: SwiftUI puro (`Canvas` + `TimelineView`), sin dependencias
+/// ni archivos nuevos. Las partículas se calculan a partir de su índice con ruido determinista,
+/// así que no hace falta `@State` por partícula ni `Random` (que daría valores distintos en cada
+/// frame). El llamador lo retira de la jerarquía a los 2,6 s y nunca lo lanza con «Reducir
+/// movimiento» activado.
+struct ConfettiView: View {
+    /// Caída máxima de una partícula.
+    private static let lifetime: Double = 2.2
+    private static let pieceCount = 44
+    private static let colors: [Color] = [Palette.gold, .white, Palette.gold.opacity(0.65), Palette.gold.opacity(0.4)]
+    /// Lo fija quien lo lanza: así los redibujados de la pantalla no reinician la caída.
+    let start: Date
+
+    /// Ruido determinista en 0…1 por partícula (hash entero): idéntico en cada frame.
+    private static func noise(_ index: Int, _ salt: Int) -> Double {
+        var h = UInt64(truncatingIfNeeded: index &* 2_654_435_761 &+ salt &* 40_503)
+        h ^= h >> 33
+        h = h &* 0xff51_afd7_ed55_8ccd
+        h ^= h >> 33
+        h = h &* 0xc4ce_b9fe_1a85_ec53
+        h ^= h >> 33
+        return Double(h % 10_000) / 10_000
+    }
+
+    var body: some View {
+        TimelineView(.animation) { context in
+            Canvas { ctx, size in
+                let t = context.date.timeIntervalSince(start)
+                guard t >= 0, t <= Self.lifetime else { return }
+                for i in 0..<Self.pieceCount {
+                    let delay = Self.noise(i, 1) * 0.45
+                    let local = t - delay
+                    guard local > 0 else { continue }
+                    let fall = 1.25 + Self.noise(i, 2) * 0.75
+                    let p = min(local / fall, 1)
+                    // Cae acelerando y con una deriva lateral muy leve.
+                    let x = size.width * (0.06 + 0.88 * Self.noise(i, 3))
+                        + (Self.noise(i, 4) - 0.5) * 120 * p
+                    let y = -18 + (size.height + 48) * (p * p * 0.82 + p * 0.18)
+                    let w = 5 + Self.noise(i, 5) * 6
+                    let h = w * (0.5 + Self.noise(i, 6) * 0.7)
+                    let spin = Self.noise(i, 7) * 360 + p * 540
+                    // Se desvanecen en el último cuarto del recorrido.
+                    ctx.opacity = 1 - max(0, (p - 0.78) / 0.22)
+                    let piece = Path(roundedRect: CGRect(x: -w / 2, y: -h / 2, width: w, height: h), cornerRadius: 1.5)
+                        .applying(CGAffineTransform(rotationAngle: spin * .pi / 180))
+                        .offsetBy(dx: x, dy: y)
+                    ctx.fill(piece, with: .color(Self.colors[i % Self.colors.count]))
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// «Descartar» junto a «Continuar» en la tarjeta del día cuando hay un entreno a medias (rediseño 12-2026).
+struct ResumeDiscard: ViewModifier {
+    let show: Bool
+    let onDiscard: () -> Void
+    func body(content: Content) -> some View {
+        if show {
+            HStack(spacing: 12) {
+                content
+                Button(action: onDiscard) {
+                    Text("Descartar").font(.apHeadline).foregroundStyle(Palette.foreground.opacity(0.8))
+                        .padding(.horizontal, 12).frame(height: 50).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Borra el entreno a medias sin guardarlo")
+            }
+        } else {
+            content
+        }
+    }
+}
+
+/// Tratamiento amable de la portada (12-2026): un punto más clara, cálida y con menos contraste, para que
+/// acompañe al tono del icono en vez de ir «a lo gimnasio duro».
+struct SoftCover: ViewModifier {
+    func body(content: Content) -> some View {
+        content.brightness(0.05).contrast(0.92).saturation(1.05)
+    }
+}

@@ -77,7 +77,7 @@ struct TrainView: View {
                     .accessibilityElement(children: .combine)
                 } else if let error = model.error, model.days.isEmpty {
                     // Sin conexión: el aviso común con «Reintentar» (en Mac no hay «deslizar para recargar»).
-                    RetryStateView(title: error, hint: "Vuelve a pedir tu rutina") { Task { await load() } }
+                    RetryStateView(title: error, message: "Revisa tu conexión y vuelve a intentarlo.", hint: "Vuelve a pedir tu rutina") { Task { await load() } }
                 } else if model.days.isEmpty {
                     // Sin rutina: la misma invitación que Inicio y la web, con su botón, y la tuya desde cero.
                     VStack(spacing: 12) {

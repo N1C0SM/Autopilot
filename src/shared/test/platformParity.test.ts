@@ -10,7 +10,21 @@ import { DETAIL_SECTIONS, EQUIPMENT, FILTER_GROUPS, MODALITIES, exerciseCount } 
  * solo Hoy, Nutrición y Progreso. Entrenar se abre desde Inicio.
  */
 const root = resolve(__dirname, "../../..");
-const read = (p: string) => readFileSync(resolve(root, p), "utf8");
+const readFile = (p: string) => readFileSync(resolve(root, p), "utf8");
+/** El entreno nativo vive en cuatro archivos (vista, tarjeta de ejercicio, filas de series y resumen): se leen juntos. */
+const WORKOUT_PARTS = ["WorkoutView", "WorkoutExerciseCard", "WorkoutSetRows", "WorkoutSummaryView"]
+  .map((name) => `native/Autopilot/Features/Train/${name}.swift`);
+/** Pantallas nativas grandes divididas en varios archivos (Fase 4): se leen juntas, en este orden. */
+const NATIVE_PARTS: Record<string, string[]> = {
+  "native/Autopilot/Features/Train/WorkoutView.swift": WORKOUT_PARTS,
+  "native/Autopilot/Features/Progress/ProgressScreen.swift": ["ProgressScreen", "ProgressModel", "ProgressExerciseSection", "ProgressCompare"]
+    .map((name) => `native/Autopilot/Features/Progress/${name}.swift`),
+  "native/Autopilot/Features/Scan/ScanView.swift": ["ScanView", "ScanComponents", "ScanResultView"]
+    .map((name) => `native/Autopilot/Features/Scan/${name}.swift`),
+  "native/Autopilot/Features/Home/HomeView.swift": ["HomeView", "HomeTodayData", "HomeComponents"]
+    .map((name) => `native/Autopilot/Features/Home/${name}.swift`),
+};
+const read = (p: string) => (NATIVE_PARTS[p] ? NATIVE_PARTS[p].map(readFile).join("\n") : readFile(p));
 const swift = read("native/Autopilot/Features/Shell/RootView.swift");
 
 /** `case .x: "Título"` de un `switch` concreto de RootView.swift. */
@@ -1103,7 +1117,7 @@ describe("paridad web ↔ apps nativas", () => {
     }
     const restWeb = web.slice(web.indexOf('role="timer"'), web.indexOf('aria-label={paused ? "Reanudar" : "Pausar"}'));
     expect(restWeb).not.toContain("<circle");
-    const restApp = app.slice(app.indexOf("struct RestTimerRow"), app.indexOf("extension Array {"));
+    const restApp = app.slice(app.indexOf("struct RestTimerRow"), app.indexOf("struct WorkoutSummaryView"));
     expect(restApp).not.toContain(".trim(from:");
     expect(restApp).toContain("workout.skipRest()");
     expect(restApp).toContain("Haptics.success(); workout.skipRest()");
@@ -2408,7 +2422,7 @@ describe("paridad web ↔ apps nativas", () => {
       expect(web, text).toContain(text);
       expect(app, text).toContain(text);
     }
-    expect(app).toContain('EmptyStateView(symbol: "wifi.exclamationmark", title: title, message: message)');
+    expect(app).toContain("RetryStateView(title: title, message: message");
     // Tarjetas sin borde: profundidad de los tokens, ni filos dorados ni blancos.
     expect(strengthWeb + overviewWeb + recordsWeb + heroWeb).not.toMatch(/border border-border|ring-1 ring-primary/);
     expect(photosWeb).not.toContain("rounded-[22px] border border-border");
@@ -2721,7 +2735,7 @@ describe("paridad web ↔ apps nativas", () => {
       expect(app + core, gone).not.toContain(gone);
     }
     // Sin conexión: el aviso común con «Reintentar» (en Mac no hay «deslizar para recargar»).
-    expect(app).toMatch(/message: "Revisa tu conexión y vuelve a intentarlo\."\)\s*Button\("Reintentar"\)/);
+    expect(app).toMatch(/RetryStateView\(title: error, message: "Revisa tu conexión y vuelve a intentarlo\."/);
     // Mis rutinas: «Nueva rutina» como píldora tranquila junto al título (y una sola sin rutinas), tarjetas
     // compactas con tres miniaturas de 40, «+N» y una sola acción secundaria; el resto en «···».
     expect(routinesWeb).toMatch(/\{count > 0 && \(\s*<Button\s+type="button"\s+variant="secondary"\s+size="sm"/);

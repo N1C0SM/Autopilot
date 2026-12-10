@@ -909,7 +909,7 @@ struct ExercisePickerView: View {
 
     @ViewBuilder private var content: some View {
         if failed {
-            RetryStateView(title: "No hemos podido cargar los ejercicios", hint: "Vuelve a pedir los ejercicios") {
+            RetryStateView(title: "No hemos podido cargar los ejercicios", message: "Revisa tu conexión y vuelve a intentarlo.", hint: "Vuelve a pedir los ejercicios", button: "Reintentar") {
                 Task { await load() }
             }
         } else if loading && rows.isEmpty {

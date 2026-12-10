@@ -453,12 +453,14 @@ struct RetryStateView: View {
     let title: String
     var message = "Revisa tu conexión y vuelve a intentarlo."
     var hint: String? = nil
+    /// El texto del botón (siempre «Reintentar», como en la web).
+    var button = "Reintentar"
     let retry: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
             EmptyStateView(symbol: symbol, title: title, message: message)
-            Button("Reintentar") { Haptics.tap(); retry() }
+            Button(button) { Haptics.tap(); retry() }
                 .buttonStyle(.pillSecondary).fixedSize()
                 .accessibilityHint(hint ?? "Vuelve a cargar")
         }

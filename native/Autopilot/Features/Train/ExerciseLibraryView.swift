@@ -474,7 +474,7 @@ struct ExerciseLibraryView: View {
     @ViewBuilder private var content: some View {
         // Sin conexión o sin nada que leer (lista vacía): el mismo aviso con «Reintentar», nunca un título sin tarjetas.
         if model.failed || model.items?.isEmpty == true {
-            RetryStateView(title: "No hemos podido cargar los ejercicios", hint: "Vuelve a pedir la biblioteca") {
+            RetryStateView(title: "No hemos podido cargar los ejercicios", message: "Revisa tu conexión y vuelve a intentarlo.", hint: "Vuelve a pedir la biblioteca", button: "Reintentar") {
                 Task { await model.retry(userId: userId) }
             }
             .padding(.bottom, 24)
