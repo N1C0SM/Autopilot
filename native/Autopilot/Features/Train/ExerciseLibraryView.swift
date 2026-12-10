@@ -988,7 +988,7 @@ struct ExerciseHeroMedia: View {
                     img.resizable().scaledToFit().padding(licensed && !themed ? 10 : 0)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else { img.resizable().scaledToFill() }
-            } placeholder: { Palette.card }
+            } placeholder: { themed ? Color.clear : Palette.card }  // con foto de su apariencia, sin destello gris al cargar
         } else {
             // Sin foto: el monograma en calma, nunca una silueta (rediseño 12-2026).
             BrandMark(size: 44).opacity(0.35)
