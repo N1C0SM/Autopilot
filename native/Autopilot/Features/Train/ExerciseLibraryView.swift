@@ -671,11 +671,15 @@ private struct ExerciseThumbView: View {
     var height: CGFloat = 48
     /// `false` (por defecto) deja la miniatura quieta: son listas/tarjetas, no el foco de la pantalla.
     var moves: Bool = false
+    @ObservedObject private var light = LightMedia.shared
+    @Environment(\.colorScheme) private var scheme
+    /// La miniatura de su apariencia (modo claro u oscuro) si la tiene; si no, la de la biblioteca.
+    private var shown: String? { name.isEmpty ? url : light.pick(name, fallback: url, scheme: scheme, hero: false) }
     var body: some View {
-        ExerciseLoopView(url: LoopRules.clip(video, image: url), paused: !moves) {
+        ExerciseLoopView(url: LoopRules.clip(video, image: shown), paused: !moves) {
             // Igual que `ExerciseThumb` en la web: la foto del ejercicio (192 px, la misma petición en
             // toda la app) y, sin foto, la silueta con su músculo. Mientras carga, el fondo.
-            if let url, let u = URL(string: url) {
+            if let url = shown, let u = URL(string: url) {
                 CachedAsyncImage(url: u, maxSide: MediaSizing.thumbSide(max(width, height))) { $0.resizable().scaledToFill() } placeholder: { Palette.secondary }
             } else {
                 fallback
