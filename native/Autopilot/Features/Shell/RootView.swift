@@ -1,5 +1,6 @@
 import SwiftUI
 import Foundation
+import Combine
 
 /// Secciones de la app. Admin usa los mismos grupos que `src/app/components/admin/adminNav.ts`.
 enum AppSection: String, CaseIterable, Identifiable, Hashable {
@@ -347,6 +348,12 @@ struct MainShell: View {
             }
         }
         #endif
+        // «Entreno a medias» aparece en cuanto sales del entreno: el borrador se guarda en `UserDefaults`
+        // fuera del hilo principal, así que la barra se vuelve a leer cuando cambia (agrupado, sin parpadeos).
+        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
+            .debounce(for: .milliseconds(250), scheduler: DispatchQueue.main)) { _ in
+            withAnimation(.snappy) { draftTick += 1 }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .goToSection)) { note in
             if let s = note.object as? AppSection { selection = s }
         }
