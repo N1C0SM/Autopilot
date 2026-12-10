@@ -86,7 +86,12 @@ extension Font {
     /// 60 pt ya no cabe en su tarjeta, y a esos tamaños el texto que la acompaña ya la explica.
     static func figure(size: CGFloat, relativeTo style: Font.TextStyle = .largeTitle) -> Font {
         let base = (size * 0.8).rounded()
+        #if canImport(UIKit)
         let scaled = UIFontMetrics(forTextStyle: style.uiTextStyle).scaledValue(for: base)
+        #else
+        // En el Mac no hay Dynamic Type: la cifra va a su tamaño base.
+        let scaled = base
+        #endif
         return .system(size: min(scaled, base * 1.5).rounded(), weight: .bold, design: .rounded).monospacedDigit()
     }
 }

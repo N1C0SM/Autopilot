@@ -62,7 +62,9 @@ struct RoutineEditorView: View {
                         Text(editing ? "Editar rutina" : "Nueva rutina").eyebrow()
                         TextField("", text: $name, prompt: Text("Nombre").foregroundStyle(Palette.muted.opacity(0.6)))
                             .font(.heading(36, relativeTo: .largeTitle))
+                            #if os(iOS)
                             .textInputAutocapitalization(.words)
+                            #endif
                             .submitLabel(.done)
                             .accessibilityLabel("Nombre de la rutina")
                         Rectangle().fill(trimmedName.isEmpty ? Palette.separator : Palette.gold).frame(height: 1)
