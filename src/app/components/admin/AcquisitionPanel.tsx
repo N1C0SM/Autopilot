@@ -120,9 +120,8 @@ const AcquisitionPanel = () => {
         <div className="flex items-center justify-center py-20"><Spinner size="lg" /></div>
       ) : data && total ? (
         <>
-          <section aria-label="Resumen" className={cn("grid grid-cols-2 gap-3 lg:grid-cols-5 lg:gap-4", loading && "opacity-60")}>
+          <section aria-label="Resumen" className={cn("grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4", loading && "opacity-60")}>
             <Kpi label="Visitantes nuevos" value={tracking ? total.visits : "—"} hint={tracking ? "Primer contacto" : "Aún sin medir"} />
-            <Kpi label="Scans" value={tracking ? total.scans : "—"} hint={tracking ? "Hechos en la web" : "Aún sin medir"} />
             <Kpi label="Cuentas creadas" value={total.signups} hint={tracking && total.visits > 0 ? `${pct(total.signups, total.visits)} de las visitas` : "En el rango"} accent />
             <Kpi
               label="Activos 2ª semana"
