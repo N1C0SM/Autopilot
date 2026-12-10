@@ -235,7 +235,7 @@ struct SessionExerciseCard: View {
     @ViewBuilder private var progressionLine: some View {
         if let hint = progressionHint, !allDone {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Image(systemName: hint.canApply ? "arrow.up.right" : "equal")
+                Image(systemName: hint.canApply ? "arrow.up.right" : "scope")
                     .font(.footnote.weight(.bold))
                     .foregroundStyle(hint.canApply ? Palette.gold : Palette.muted)
                     .accessibilityHidden(true)
