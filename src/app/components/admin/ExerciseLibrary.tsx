@@ -23,7 +23,7 @@ import {
 } from "@/shared/components/ui/alert-dialog";
 import { toast } from "sonner";
 import {
-  Check, Dumbbell, Play, Search, X, Trash2, CheckSquare, Square,
+  Check, ChevronRight, Dumbbell, Play, Search, X, Trash2, CheckSquare, Square,
 } from "lucide-react";
 import type { Exercise } from "@/shared/types/training";
 import {
@@ -750,6 +750,8 @@ const ExerciseLibrary = () => {
 
   // Selección múltiple para borrado masivo
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // Importación y medios plegados (12-2026): la pantalla abre con la lista, no con cinco bloques.
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [bulkDeleteAll, setBulkDeleteAll] = useState(false);
@@ -1313,15 +1315,32 @@ const ExerciseLibrary = () => {
         </div>
       )}
 
-      <CatalogImport onChanged={() => void fetchExercises()} />
-      <GymVisualImport onChanged={() => void fetchExercises()} />
-      <ThemeFolderImport />
+      {/* Una sola fila, como en Ajustes de iOS: al tocarla se despliegan las herramientas. */}
+      <button
+        type="button"
+        aria-expanded={toolsOpen}
+        aria-controls="library-tools"
+        onClick={() => { void hapticTap(); setToolsOpen((v) => !v); }}
+        className="flex min-h-14 w-full items-center gap-3 rounded-[22px] bg-card px-5 py-3 text-left transition-colors hover:bg-card/80"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block type-headline">Importar y medios</span>
+          <span className="block truncate type-footnote text-muted-foreground">Catálogo base, Gym Visual, fotos por apariencia, vídeos y clips</span>
+        </span>
+        <ChevronRight aria-hidden="true" className={`h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-200 ${toolsOpen ? "rotate-90" : ""}`} />
+      </button>
 
-      {/* Vídeos de los ejercicios que usan los planes: cuenta, coste, confirmación y uno a uno. */}
-      {fetched && <PlanVideos onChanged={() => void fetchExercises()} />}
-
-      {/* Clips propios: un .zip o una carpeta con un vídeo por ejercicio. */}
-      {fetched && <ClipUpload exercises={exercises} mediaColumns={mediaColumnsReady} onChanged={() => void fetchExercises()} />}
+      {toolsOpen && (
+        <div id="library-tools" className="space-y-4 animate-in fade-in-0 duration-200">
+          <CatalogImport onChanged={() => void fetchExercises()} />
+          <GymVisualImport onChanged={() => void fetchExercises()} />
+          <ThemeFolderImport />
+          {/* Vídeos de los ejercicios que usan los planes: cuenta, coste, confirmación y uno a uno. */}
+          {fetched && <PlanVideos onChanged={() => void fetchExercises()} />}
+          {/* Clips propios: un .zip o una carpeta con un vídeo por ejercicio. */}
+          {fetched && <ClipUpload exercises={exercises} mediaColumns={mediaColumnsReady} onChanged={() => void fetchExercises()} />}
+        </div>
+      )}
 
       {!mediaColumnsReady && (
         <p role="status" className="type-footnote text-muted-foreground">
