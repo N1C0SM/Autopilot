@@ -227,9 +227,36 @@ struct SessionExerciseCard: View {
         }
     }
 
+    /// Qué toca hoy y por qué (sobrecarga progresiva, `Progression.suggestion`): el plan se explica solo.
+    private var progressionHint: ProgressionSuggestion? {
+        Progression.suggestion(exercise, previous: workout.previous[exercise.name], previousRpe: nil)
+    }
+
+    @ViewBuilder private var progressionLine: some View {
+        if let hint = progressionHint, !allDone {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: hint.canApply ? "arrow.up.right" : "equal")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(hint.canApply ? Palette.gold : Palette.muted)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(hint.headline).font(.apSubhead.weight(.semibold))
+                        .foregroundStyle(hint.canApply ? Palette.gold : Palette.foreground)
+                    Text(hint.reason).font(.apFootnote).foregroundStyle(Palette.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, focused ? 12 : 6)
+            .padding(.bottom, 4)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
     /// Tabla de series (Serie · Anterior · kg · Reps · ✓) y «Añadir serie».
     private var setTable: some View {
         VStack(spacing: 6) {
+            progressionLine
             SetTableHeader(advanced: advanced, inset: focused ? 12 : 6)
             VStack(spacing: 4) {
                 ForEach(sets.indices, id: \.self) { si in

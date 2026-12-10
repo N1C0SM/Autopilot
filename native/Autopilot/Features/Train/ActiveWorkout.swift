@@ -63,9 +63,12 @@ final class ActiveWorkout: ObservableObject {
         var logs: [String: [SetLog]] = [:]
         for ex in day.exercises ?? [] {
             let last = previous[ex.name]?.filter { $0.isWarmup != true && $0.done } ?? []
+            // Sobrecarga progresiva (como la web): si la última vez completaste todo, hoy ya viene la carga nueva.
+            let next = Progression.suggestion(ex, previous: last, previousRpe: nil)
+            let raised = next?.label == .up && !(next?.weight.isEmpty ?? true) ? next?.weight : nil
             logs[ex.name] = (0..<max(ex.series, 1)).map { i in
                 let prev = i < last.count ? last[i] : last.last
-                return SetLog(reps: prev?.reps ?? ex.repsTarget, weight: prev?.weight ?? ex.weight, done: false, isWarmup: nil)
+                return SetLog(reps: prev?.reps ?? ex.repsTarget, weight: raised ?? prev?.weight ?? ex.weight, done: false, isWarmup: nil)
             }
         }
         self.init(draft: WorkoutDraft(userId: userId, day: day, date: LocalDate.string(), logs: logs,

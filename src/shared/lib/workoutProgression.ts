@@ -13,6 +13,21 @@ export interface ProgressionSuggestion {
   reason: string;
 }
 
+/** Titular de la sugerencia («Hoy: 62,5 kg»), igual que `ProgressionSuggestion.headline` en la app. */
+export const progressionHeadline = (s: ProgressionSuggestion): string => {
+  const n = Number(s.weight);
+  const kg = s.weight && Number.isFinite(n) ? `${n.toLocaleString("es-ES", { maximumFractionDigits: 2 })} kg` : "";
+  switch (s.label) {
+    case "Subir": return `Hoy: ${kg}`;
+    case "Añadir rep": return "Hoy: +1 rep por serie";
+    case "Mantener": return kg ? `Hoy: mantén ${kg}` : "Hoy: mantén la carga";
+    default: return kg ? `Hoy: repite ${kg}` : "Hoy: repite el objetivo";
+  }
+};
+
+/** ¿La sugerencia sube algo (carga o repeticiones)? Va en dorado y con flecha. */
+export const progressionRaises = (s: ProgressionSuggestion): boolean => s.label === "Subir" || s.label === "Añadir rep";
+
 export interface ProgressionSet {
   reps: number;
   weight: string;

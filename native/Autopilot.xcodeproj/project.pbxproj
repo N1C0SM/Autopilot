@@ -87,6 +87,7 @@
 		EE5E7A661E85D7347DAA3162 /* AdminBlog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18F52B91A212936EB6B6D716 /* AdminBlog.swift */; };
 		FCFFD3603C60F4F778EE1911 /* AdminCatalogImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39B292B7E4F06B3F6E1B0BBA /* AdminCatalogImport.swift */; };
 		FE5FFFEBFADDA7C63208E610 /* AutopilotApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74B2604636425A7A76330A3C /* AutopilotApp.swift */; };
+		CF98383280FD1F52ED9F1587 /* AutopilotIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11063611584BC2C62AA917D /* AutopilotIntents.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -152,6 +153,7 @@
 		6AB2F8559DD0B658B4DA48C0 /* AdminTrainers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminTrainers.swift; sourceTree = "<group>"; };
 		736261749DDF4F29B5E99A13 /* MuscleMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuscleMapView.swift; sourceTree = "<group>"; };
 		74B2604636425A7A76330A3C /* AutopilotApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutopilotApp.swift; sourceTree = "<group>"; };
+		F11063611584BC2C62AA917D /* AutopilotIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutopilotIntents.swift; sourceTree = "<group>"; };
 		78CAA41A1F20BD34ED3CA4C3 /* BrandPhotos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandPhotos.swift; sourceTree = "<group>"; };
 		80424D4030A49FC7F8638EEF /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		833844952D3321A1BE6A4ADD /* BigShoulders-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BigShoulders-Bold.ttf"; sourceTree = "<group>"; };
@@ -399,6 +401,7 @@
 			isa = PBXGroup;
 			children = (
 				74B2604636425A7A76330A3C /* AutopilotApp.swift */,
+				F11063611584BC2C62AA917D /* AutopilotIntents.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -507,11 +510,11 @@
 				};
 			};
 			buildConfigurationList = 7723E56CC96E8CD965482C5C /* Build configuration list for PBXProject "Autopilot" */;
-			developmentRegion = en;
+			developmentRegion = es;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
-				en,
+				es,
 			);
 			mainGroup = 072EF3A50C789015EDACA542;
 			minimizedProjectReferenceProxies = 1;
@@ -589,6 +592,7 @@
 				5083B9495BA08DC47D3AF36B /* AdminUserDetail.swift in Sources */,
 				39012991BB9D556B10C68E0C /* AdminViews.swift in Sources */,
 				FE5FFFEBFADDA7C63208E610 /* AutopilotApp.swift in Sources */,
+				CF98383280FD1F52ED9F1587 /* AutopilotIntents.swift in Sources */,
 				E3C379D882AD856AB8A82CA5 /* Backend.swift in Sources */,
 				DF8BBEBB678636895C8BB363 /* BrandPhotos.swift in Sources */,
 				37116F382532E41D775D8EA2 /* BrandShape.swift in Sources */,
@@ -784,6 +788,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 1.0;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -856,6 +861,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 1.0;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

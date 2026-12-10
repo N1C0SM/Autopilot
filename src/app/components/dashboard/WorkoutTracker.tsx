@@ -33,7 +33,7 @@ import { useExerciseMetadata } from "@/shared/hooks/useExerciseMetadata";
 import { getWorkoutAdvanced, getWorkoutLayout, getWorkoutRestPreference, getWorkoutView, setWorkoutAdvanced, setWorkoutView, WORKOUT_VIEW_EVENT, type WorkoutLayout } from "@/shared/lib/workoutPreferences";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import { readActiveWorkout, saveActiveWorkout, clearActiveWorkout, clearPendingOfflineSeries, remainingRestSeconds, playRestBeep, formatElapsed } from "@/shared/lib/activeWorkout";
-import { getProgressionSuggestion } from "@/shared/lib/workoutProgression";
+import { getProgressionSuggestion, progressionHeadline, progressionRaises } from "@/shared/lib/workoutProgression";
 import { parsePositiveWeight } from "@/shared/lib/weight";
 import { WorkoutSummary } from "@/app/components/dashboard/WorkoutSummary";
 import { ExerciseSwap } from "@/app/components/dashboard/ExerciseSwap";
@@ -1919,6 +1919,18 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                       className="overflow-hidden"
                     >
                       <div className={focused ? "pt-4" : "px-2 pb-3"}>
+                        {/* Qué toca hoy y por qué (sobrecarga progresiva): el plan se explica solo, como en la app. */}
+                        {progression && !allDone && (
+                          <div className={cn("mb-2 flex items-baseline gap-2", focused ? "px-3" : "px-1.5")}>
+                            <span aria-hidden="true" className={cn("type-footnote font-bold", progressionRaises(progression) ? "text-primary" : "text-muted-foreground")}>
+                              {progressionRaises(progression) ? "↗" : "="}
+                            </span>
+                            <span className="min-w-0">
+                              <span className={cn("block type-subhead font-semibold", progressionRaises(progression) ? "text-primary" : "text-foreground")}>{progressionHeadline(progression)}</span>
+                              <span className="block type-footnote text-muted-foreground">{progression.reason}</span>
+                            </span>
+                          </div>
+                        )}
                         {/* Cabecera de columnas: Serie · Anterior · kg · Reps · ✓ */}
                         {/* Alineada con las filas: el margen de la tarjeta (en foco) más el de cada fila. */}
                         <div aria-hidden="true" className={cn(SET_GRID, "pb-1.5 type-caption1 font-medium text-muted-foreground", focused ? "px-3" : "px-1.5")}>
