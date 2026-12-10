@@ -1329,7 +1329,7 @@ struct FocusViewer: View {
         let photo = (figure ?? own).flatMap(URL.init(string:))
         let clip = figure != nil ? ExerciseFigure.video(name: item.name, muscleGroup: item.muscle_group)
             : photo.map(AnimatedFrames.isAnimated) == true ? nil : loops.video(item.name, plan: item.video_url)
-        (licensed ? Color.white : figure != nil ? Color.black : Palette.card)
+        (figure != nil && !licensed ? Color.black : Palette.card)
             .overlay {
                 ExerciseLoopView(url: current ? clip : nil, hero: true) {
                     if let url = photo {
@@ -2160,28 +2160,36 @@ struct WorkoutSummaryView: View {
     /// La misma tarjeta que la historia que se comparte (como `WorkoutSummary.tsx`): la foto del entreno a
     /// sangre con degradado a negro, la marca arriba y la cifra protagonista centrada.
     private var summaryHero: some View {
+        heroCard(focus: UnitPoint(x: 0.5, y: 0.3), kicker: "Completado · \(dateLabel)", title: title.0, detail: title.1,
+                 label: hasVolume ? "Volumen total" : "Series completadas",
+                 value: hasVolume ? NumberText.grouped(volume) : NumberText.integer(workout.doneSets),
+                 unit: hasVolume ? "kg" : (workout.doneSets == 1 ? "serie" : "series"),
+                 note: gain > 0 ? "+\(NumberText.grouped(gain)) kg más que la última vez" : nil)
+    }
+
+    /// Las tres páginas abren con la misma tarjeta (como `WorkoutSummary.tsx`): la foto del entreno a sangre
+    /// con degradado a negro, la marca arriba y una cifra protagonista. Cambia el encuadre y el contenido.
+    private func heroCard(focus: UnitPoint, kicker: String, title: String, detail: String = "",
+                          label: String, value: String, unit: String, note: String?) -> some View {
         let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
         return VStack(spacing: 0) {
             Spacer(minLength: 56)
-            Text("Completado · \(dateLabel)").font(.apFootnote.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
-            Text(title.0).font(.system(size: 30, weight: .semibold)).foregroundStyle(.white)
+            Text(kicker).font(.apFootnote.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
+            Text(title).font(.system(size: 30, weight: .semibold)).foregroundStyle(.white)
                 .lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center).padding(.top, 4)
                 .accessibilityAddTraits(.isHeader)
-            if !title.1.isEmpty {
-                Text(title.1).font(.apSubhead).foregroundStyle(.white.opacity(0.7)).lineLimit(1).padding(.top, 2)
+            if !detail.isEmpty {
+                Text(detail).font(.apSubhead).foregroundStyle(.white.opacity(0.7)).lineLimit(1).padding(.top, 2)
             }
-            Text(hasVolume ? "Volumen total" : "Series completadas").font(.apFootnote.weight(.semibold))
+            Text(label).font(.apFootnote.weight(.semibold))
                 .foregroundStyle(.white.opacity(0.7)).padding(.top, 22)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(hasVolume ? NumberText.grouped(volume) : NumberText.integer(workout.doneSets))
-                    .font(.figure(size: 76)).foregroundStyle(.white)
-                Text(hasVolume ? "kg" : (workout.doneSets == 1 ? "serie" : "series"))
-                    .font(.figure(size: 22)).foregroundStyle(.white.opacity(0.7))
+                Text(value).font(.figure(size: 76)).foregroundStyle(.white)
+                Text(unit).font(.figure(size: 22)).foregroundStyle(.white.opacity(0.7))
             }
             .lineLimit(1).minimumScaleFactor(0.5).padding(.top, 2)
-            if gain > 0 {
-                Text("+\(NumberText.grouped(gain)) kg más que la última vez")
-                    .font(.apSubhead.weight(.semibold).monospacedDigit())
+            if let note {
+                Text(note).font(.apSubhead.weight(.semibold).monospacedDigit())
                     .foregroundStyle(Palette.gold).padding(.top, 6)
             }
         }
@@ -2191,7 +2199,11 @@ struct WorkoutSummaryView: View {
             ZStack {
                 Palette.card
                 if let url = sharePhotoURL() {
-                    CachedAsyncImage(url: url, maxSide: MediaSizing.hero) { $0.resizable().scaledToFill() } placeholder: { Palette.card }
+                    GeometryReader { geo in
+                        CachedAsyncImage(url: url, maxSide: MediaSizing.hero) { $0.resizable().scaledToFill() } placeholder: { Palette.card }
+                            .frame(width: geo.size.width, height: geo.size.height, alignment: Alignment(horizontal: focus.x < 0.4 ? .leading : focus.x > 0.6 ? .trailing : .center, vertical: .center))
+                            .clipped()
+                    }
                 }
                 LinearGradient(stops: [.init(color: .black.opacity(0.15), location: 0), .init(color: .black.opacity(0.7), location: 0.55),
                                        .init(color: .black.opacity(0.94), location: 1)], startPoint: .top, endPoint: .bottom)
@@ -2283,12 +2295,14 @@ struct WorkoutSummaryView: View {
     private var musclesPage: some View {
         let counts = muscleCounts
         let top = max(counts.values.max() ?? 1, 1)
+        let total = muscles.reduce(0.0) { $0 + (counts[$1] ?? 0) }
+        let order = muscles.sorted { (counts[$0] ?? 0) > (counts[$1] ?? 0) }
         return VStack(alignment: .leading, spacing: 0) {
-            Text("Músculos trabajados").eyebrow()
-            Text((muscleLine.isEmpty ? "Sesión" : muscleLine)).font(.heading(34, relativeTo: .title))
-                .lineLimit(2).minimumScaleFactor(0.6).padding(.top, 4).padding(.bottom, 20)
-                .accessibilityAddTraits(.isHeader)
-            ForEach(muscles, id: \.self) { m in
+            heroCard(focus: UnitPoint(x: 0.3, y: 0.25), kicker: "Músculos trabajados", title: muscleLine.isEmpty ? "Sesión" : muscleLine,
+                     label: "Series efectivas", value: fmt(total), unit: total == 1 ? "serie" : "series",
+                     note: order.first.map { "Más trabajado: \($0)" })
+                .padding(.bottom, 28)
+            ForEach(order, id: \.self) { m in
                 let v = counts[m] ?? 0
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .firstTextBaseline) {
@@ -2316,10 +2330,14 @@ struct WorkoutSummaryView: View {
 
     private var comparePage: some View {
         let items = Array(review.prefix(6))
+        let improved = review.filter { Self.compareTag($0).highlight }.count
         return VStack(alignment: .leading, spacing: 0) {
-            Text("Frente a la última vez").eyebrow()
-            Text("Comparativa").font(.heading(34, relativeTo: .title)).padding(.top, 4).padding(.bottom, 20)
-                .accessibilityAddTraits(.isHeader)
+            heroCard(focus: UnitPoint(x: 0.7, y: 0.3), kicker: "Frente a la última vez", title: "Comparativa",
+                     label: review.isEmpty ? "Ejercicios de referencia" : "Ejercicios que mejoran",
+                     value: review.isEmpty ? "\(completedExercises)" : "\(improved)",
+                     unit: review.isEmpty ? (completedExercises == 1 ? "ejercicio" : "ejercicios") : "/\(review.count)",
+                     note: gain > 0 ? "+\(NumberText.grouped(gain)) kg de volumen" : nil)
+                .padding(.bottom, 28)
             if items.isEmpty {
                 Text("Esta sesión será tu referencia para la próxima.")
                     .font(.apSubhead).foregroundStyle(Palette.muted)

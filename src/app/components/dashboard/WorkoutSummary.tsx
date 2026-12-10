@@ -97,6 +97,39 @@ export function WorkoutSummary({
 
   const musclesText = muscleLine(muscles, muscleSetCounts);
 
+  // Las tres páginas abren con la misma tarjeta (rediseño 12-2026): la foto del entreno a sangre,
+  // degradado a negro, la marca arriba y una cifra protagonista. Cambia solo el encuadre y el contenido.
+  const hero = (h: { position: string; kicker: ReactNode; title: ReactNode; detail?: string; label: string; value: ReactNode; unit: string; note?: string | null }) => (
+    <motion.div
+      {...(reduced ? {} : { initial: { scale: 0.97, opacity: 0 }, animate: { scale: 1, opacity: 1 }, transition: { type: "spring", stiffness: 320, damping: 30 } })}
+      className="relative isolate flex min-h-[380px] flex-col items-center justify-end overflow-hidden rounded-[28px] bg-card px-5 pb-7 pt-6 text-center"
+    >
+      {sharePhoto && (
+        <img src={sharePhoto} alt="" aria-hidden="true" loading="eager" decoding="async" style={{ objectPosition: h.position }}
+          className="absolute inset-0 -z-10 h-full w-full object-cover [filter:brightness(1.05)_contrast(0.92)_saturate(1.05)]" />
+      )}
+      <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(0_0_0/0.94)_0%,rgb(0_0_0/0.7)_45%,rgb(0_0_0/0.15)_100%)]" />
+      <span aria-hidden="true" className="pointer-events-none absolute -bottom-24 left-1/2 -z-10 h-72 w-96 -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,hsl(var(--primary)/0.22),transparent)]" />
+      <BrandMark size={26} className="absolute left-1/2 top-5 -translate-x-1/2 text-primary" label="Autopilot" />
+      <header>
+        {h.kicker}
+        {h.title}
+        {h.detail && <p className="mt-0.5 truncate type-subhead text-white/70">{h.detail}</p>}
+      </header>
+      <p className="mt-6 type-footnote font-semibold text-white/70">{h.label}</p>
+      <p className="mt-1 whitespace-nowrap font-figure text-[76px] font-bold leading-[0.9] tabular-nums text-white">
+        {h.value}
+        <span className="ml-2 font-figure text-[22px] text-white/70">{h.unit}</span>
+      </p>
+      {h.note && (
+        <motion.p {...enter(0.2)} className="mt-2 type-subhead font-semibold tabular-nums text-primary">{h.note}</motion.p>
+      )}
+    </motion.div>
+  );
+  const muscleOrder = [...muscles].sort((a, b) => (muscleSetCounts[b] ?? 0) - (muscleSetCounts[a] ?? 0));
+  const muscleSets = muscles.reduce((sum, m) => sum + (muscleSetCounts[m] ?? 0), 0);
+  const improved = review.filter((item) => compareTag(item).highlight).length;
+
   const pages: { key: string; label: string; body: ReactNode }[] = [
     {
       key: "summary",
@@ -105,33 +138,16 @@ export function WorkoutSummary({
         <>
           {/* Rediseño 12-2026: la misma tarjeta que la historia que se comparte (foto del entreno a sangre,
               degradado a negro, la marca arriba y la cifra protagonista centrada). */}
-          <motion.div
-            {...(reduced ? {} : { initial: { scale: 0.97, opacity: 0 }, animate: { scale: 1, opacity: 1 }, transition: { type: "spring", stiffness: 320, damping: 30 } })}
-            className="relative isolate flex min-h-[380px] flex-col items-center justify-end overflow-hidden rounded-[28px] bg-card px-5 pb-7 pt-6 text-center"
-          >
-            {sharePhoto && (
-              <img src={sharePhoto} alt="" aria-hidden="true" loading="eager" decoding="async"
-                className="absolute inset-0 -z-10 h-full w-full object-cover [filter:brightness(1.05)_contrast(0.92)_saturate(1.05)]" />
-            )}
-            <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(0_0_0/0.94)_0%,rgb(0_0_0/0.7)_45%,rgb(0_0_0/0.15)_100%)]" />
-            <span aria-hidden="true" className="pointer-events-none absolute -bottom-24 left-1/2 -z-10 h-72 w-96 -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,hsl(var(--primary)/0.22),transparent)]" />
-            <BrandMark size={26} className="absolute left-1/2 top-5 -translate-x-1/2 text-primary" label="Autopilot" />
-            <header>
-              <Desc className="type-footnote font-semibold text-white/75">Completado · {dateLabel}</Desc>
-              <Title className="mt-1 line-clamp-2 text-[30px] font-semibold leading-[1.1] tracking-[-0.02em] text-white">{titleName}</Title>
-              {titleDetail && <p className="mt-0.5 truncate type-subhead text-white/70">{titleDetail}</p>}
-            </header>
-            <p className="mt-6 type-footnote font-semibold text-white/70">{hasVolume ? "Volumen total" : "Series completadas"}</p>
-            <p className="mt-1 whitespace-nowrap font-figure text-[76px] font-bold leading-[0.9] tabular-nums text-white">
-              <CountUp value={hasVolume ? totalVolume : completedSets} format={groupedInt} />
-              <span className="ml-2 font-figure text-[22px] text-white/70">{hasVolume ? "kg" : completedSets === 1 ? "serie" : "series"}</span>
-            </p>
-            {gain > 0 && (
-              <motion.p {...enter(0.2)} className="mt-2 type-subhead font-semibold tabular-nums text-primary">
-                +{groupedInt(gain)} kg más que la última vez
-              </motion.p>
-            )}
-          </motion.div>
+          {hero({
+            position: "50% 30%",
+            kicker: <Desc className="type-footnote font-semibold text-white/75">Completado · {dateLabel}</Desc>,
+            title: <Title className="mt-1 line-clamp-2 text-[30px] font-semibold leading-[1.1] tracking-[-0.02em] text-white">{titleName}</Title>,
+            detail: titleDetail,
+            label: hasVolume ? "Volumen total" : "Series completadas",
+            value: <CountUp value={hasVolume ? totalVolume : completedSets} format={groupedInt} />,
+            unit: hasVolume ? "kg" : completedSets === 1 ? "serie" : "series",
+            note: gain > 0 ? `+${groupedInt(gain)} kg más que la última vez` : null,
+          })}
 
           {/* Récords de la sesión: cada uno con su mejor peso y lo que sube. */}
           {records.length > 0 && (
@@ -178,11 +194,18 @@ export function WorkoutSummary({
           label: "Músculos",
           body: (
             <>
-              <p className="type-section">Músculos trabajados</p>
-              <h3 className="mt-1 type-large-title [font-size:34px]">{musclesText || "Sesión"}</h3>
+              {hero({
+                position: "30% 25%",
+                kicker: <p className="type-footnote font-semibold text-white/75">Músculos trabajados</p>,
+                title: <h3 className="mt-1 line-clamp-2 text-[30px] font-semibold leading-[1.1] tracking-[-0.02em] text-white">{musclesText || "Sesión"}</h3>,
+                label: "Series efectivas",
+                value: <CountUp value={muscleSets} format={groupedInt} />,
+                unit: muscleSets === 1 ? "serie" : "series",
+                note: muscleOrder[0] ? `Más trabajado: ${muscleOrder[0]}` : null,
+              })}
               {/* Barras de series (sin siluetas): el más trabajado manda la escala. */}
-              <ul className="mt-5">
-                {[...muscles].sort((a, b) => (muscleSetCounts[b] ?? 0) - (muscleSetCounts[a] ?? 0)).map((muscle) => {
+              <ul className="mt-7">
+                {muscleOrder.map((muscle) => {
                   const count = muscleSetCounts[muscle] ?? 0;
                   const top = Math.max(1, ...Object.values(muscleSetCounts));
                   return (
@@ -209,10 +232,17 @@ export function WorkoutSummary({
       label: "Comparar",
       body: (
         <>
-          <p className="type-section">Frente a la última vez</p>
-          <h3 className="mt-1 type-large-title [font-size:34px]">Comparativa</h3>
+          {hero({
+            position: "70% 30%",
+            kicker: <p className="type-footnote font-semibold text-white/75">Frente a la última vez</p>,
+            title: <h3 className="mt-1 text-[30px] font-semibold leading-[1.1] tracking-[-0.02em] text-white">Comparativa</h3>,
+            label: review.length ? "Ejercicios que mejoran" : "Ejercicios de referencia",
+            value: <CountUp value={review.length ? improved : completedExercises} format={groupedInt} />,
+            unit: review.length ? `/${review.length}` : completedExercises === 1 ? "ejercicio" : "ejercicios",
+            note: gain > 0 ? `+${groupedInt(gain)} kg de volumen` : null,
+          })}
           {review.length ? (
-            <ul className="mt-5">
+            <ul className="mt-7">
               {review.slice(0, 6).map((item) => {
                 const tag = compareTag(item);
                 return (

@@ -1668,7 +1668,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                   // músculo en la silueta (nunca un hueco). Portada de 28, como las de Hoy.
                   className="relative mt-3 aspect-[16/10] max-h-[32dvh] w-full overflow-hidden rounded-sheet bg-card md:max-h-[340px] md:cursor-grab md:active:cursor-grabbing">
                   {img ? (
-                    <img src={img} alt={activeName} draggable={false} decoding="async" onLoad={noteImageShown} {...{ fetchpriority: "high" }} loading="eager" className={cn("h-full w-full", figure ? "bg-black object-contain" : isGymVisual(ownImage) ? "bg-white object-contain" : "object-cover")} />
+                    <img src={img} alt={activeName} draggable={false} decoding="async" onLoad={noteImageShown} {...{ fetchpriority: "high" }} loading="eager" className={cn("h-full w-full", figure ? "bg-black object-contain" : isGymVisual(ownImage) ? "object-contain" : "object-cover")} />
                   ) : (
                     <div className="pointer-events-none flex h-full w-full items-center justify-center px-6 py-4">
                       <MuscleMap primary={activeMuscle ? [activeMuscle] : []} size={84} dots={false} />

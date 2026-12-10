@@ -926,7 +926,7 @@ struct ExerciseHeroMedia: View {
         let videoURL = figureImage != nil ? ExerciseFigure.video(name: name, muscleGroup: muscleGroup) : LoopRules.clip(video, image: image)
         let moving = videoURL != nil && policy.allows(reduceMotion: reduceMotion)
         ZStack(alignment: .bottomLeading) {
-            licensed ? Color.white : figureImage != nil ? Color.black : Palette.card
+            figureImage != nil && !licensed ? Color.black : Palette.card
             ExerciseLoopView(url: videoURL, hero: true, force: playVideo) { still }
             if videoURL != nil, figureImage == nil, !licensed {
                 BrandMark(size: 18).opacity(0.6)
