@@ -7,6 +7,7 @@ import { cn } from "@/shared/lib/utils";
 import { CountUp } from "@/shared/components/ui/count-up";
 import { WorkoutStoryShare } from "@/app/components/dashboard/WorkoutStoryShare";
 import { motion, useReducedMotion } from "framer-motion";
+import { ArrowUpRight } from "lucide-react";
 import { parsePositiveWeight } from "@/shared/lib/weight";
 import { isWorkoutSetWarmup } from "@/shared/lib/workoutSet";
 
@@ -248,12 +249,15 @@ export function WorkoutSummary({
                 return (
                   <li key={item.name} className="flex min-h-[52px] items-center gap-3 border-t border-border py-2.5">
                     <span className="min-w-0 flex-1 truncate type-body font-semibold">{item.name}</span>
+                    {/* La mejora no depende solo del dorado: lleva su flecha (como en la app). */}
                     <span
                       className={cn(
-                        "shrink-0 whitespace-nowrap type-kicker tabular-nums",
+                        "inline-flex shrink-0 items-center gap-1 whitespace-nowrap type-kicker tabular-nums",
                         tag.highlight ? "text-primary" : "text-muted-foreground",
                       )}
                     >
+                      {tag.highlight && <ArrowUpRight aria-hidden="true" className="h-3 w-3" strokeWidth={2.5} />}
+                      {tag.highlight && <span className="sr-only">Mejora: </span>}
                       {tag.text}
                     </span>
                   </li>

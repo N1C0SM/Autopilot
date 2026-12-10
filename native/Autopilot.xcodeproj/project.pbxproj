@@ -733,7 +733,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Para hacer las fotos de progreso y del escáner.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Para leer tu peso corporal y calibrar automáticamente tu progreso y requerimientos nutricionales.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Para guardar tus entrenamientos y gasto calórico completados en Apple Salud.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Para guardar en Apple Salud los entrenamientos que completas.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Para elegir fotos de progreso y del escáner.";
 				INFOPLIST_KEY_UILaunchScreen = "{UIImageName = LaunchLogo; UIColorName = LaunchBackground; UIImageRespectsSafeAreaInsets = YES;}";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -805,7 +805,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Para hacer las fotos de progreso y del escáner.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Para leer tu peso corporal y calibrar automáticamente tu progreso y requerimientos nutricionales.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Para guardar tus entrenamientos y gasto calórico completados en Apple Salud.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Para guardar en Apple Salud los entrenamientos que completas.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Para elegir fotos de progreso y del escáner.";
 				INFOPLIST_KEY_UILaunchScreen = "{UIImageName = LaunchLogo; UIColorName = LaunchBackground; UIImageRespectsSafeAreaInsets = YES;}";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

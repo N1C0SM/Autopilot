@@ -2342,12 +2342,18 @@ struct WorkoutSummaryView: View {
                     let tag = Self.compareTag(it)
                     HStack(spacing: 12) {
                         Text(it.name).font(.apBody.weight(.semibold)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                        Text(tag.text)
-                            .font(.apFootnote.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(tag.highlight ? Palette.gold : Palette.muted)
-                            .fixedSize()
+                        // La mejora no depende solo del dorado: lleva su flecha (Diferenciar sin color).
+                        HStack(spacing: 4) {
+                            if tag.highlight { Image(systemName: "arrow.up.right").font(.caption2.weight(.bold)) }
+                            Text(tag.text)
+                        }
+                        .font(.apFootnote.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(tag.highlight ? Palette.gold : Palette.muted)
+                        .fixedSize()
                     }
                     .frame(minHeight: 52)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityValue(tag.highlight ? "Mejora" : "")
                     .overlay(alignment: .top) { hairline() }
                 }
             }

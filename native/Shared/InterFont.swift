@@ -82,7 +82,11 @@ extension Font {
     /// Cifras protagonistas (identidad 12-2026): la letra redondeada del sistema, la de Fitness y el reloj,
     /// que acompaña al AP redondeado del icono en vez de competir con él (antes, Big Shoulders estrecha).
     /// Recibe el tamaño que tenía en la estrecha y lo ajusta, porque la redondeada es más ancha.
+    /// Crece con el tamaño de texto (Dynamic Type) como el resto, hasta 1,5 veces: más allá, una cifra de
+    /// 60 pt ya no cabe en su tarjeta, y a esos tamaños el texto que la acompaña ya la explica.
     static func figure(size: CGFloat, relativeTo style: Font.TextStyle = .largeTitle) -> Font {
-        .system(size: (size * 0.8).rounded(), weight: .bold, design: .rounded).monospacedDigit()
+        let base = (size * 0.8).rounded()
+        let scaled = UIFontMetrics(forTextStyle: style.uiTextStyle).scaledValue(for: base)
+        return .system(size: min(scaled, base * 1.5).rounded(), weight: .bold, design: .rounded).monospacedDigit()
     }
 }

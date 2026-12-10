@@ -29,15 +29,10 @@ public final class HealthKitManager: ObservableObject {
     public func requestAuthorization() async -> Bool {
         guard isHealthKitAvailable else { return false }
 
-        guard let bodyMass = HKQuantityType.quantityType(forIdentifier: .bodyMass),
-              let activeEnergy = HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned) else {
-            return false
-        }
+        guard let bodyMass = HKQuantityType.quantityType(forIdentifier: .bodyMass) else { return false }
 
-        let typesToShare: Set<HKSampleType> = [
-            HKObjectType.workoutType(),
-            activeEnergy
-        ]
+        // Solo se escribe el entreno: la app no mide calorías, así que no pide permiso para ellas.
+        let typesToShare: Set<HKSampleType> = [HKObjectType.workoutType()]
 
         let typesToRead: Set<HKObjectType> = [
             bodyMass,
