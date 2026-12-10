@@ -226,41 +226,34 @@ private struct IslandBottom: View {
     let display: Display
 
     var body: some View {
-        HStack(spacing: 6) {
+        // El mismo diseño que la pantalla de bloqueo: −/+ de kilos y reps y, a la derecha, «Serie hecha»
+        // o la cuenta atrás del descanso (tocarla lo salta).
+        HStack(spacing: 10) {
+            StepperCell(value: state.currentSetWeight.isEmpty ? "—" : state.currentSetWeight, unit: "kg",
+                        minus: WeightDownIntent(), plus: WeightUpIntent(), ink: .white, sec: Color.white.opacity(0.5))
+            StepperCell(value: "\(state.currentSetReps)", unit: "reps",
+                        minus: RepsDownIntent(), plus: RepsUpIntent(), ink: .white, sec: Color.white.opacity(0.5))
+            Spacer(minLength: 2)
             if display.showsRest, let range = state.restRange {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Descanso").font(LA.inter(10, .semibold)).foregroundStyle(Color.white.opacity(0.5))
-                    ProgressView(timerInterval: range, countsDown: true) { EmptyView() } currentValueLabel: { EmptyView() }
-                        .progressViewStyle(.linear).tint(LA.gold).frame(maxWidth: 56).accessibilityHidden(true)
-                }
-                Text(timerInterval: range, pauseTime: state.pausedAt, countsDown: true, showsHours: false)
-                    .font(LA.figure(22)).foregroundStyle(LA.gold).monospacedDigit()
-                Spacer(minLength: 2)
-                Button(intent: RestPlusIntent()) {
-                    Text("+15 s").font(LA.inter(12, .bold)).foregroundStyle(Color.white)
-                        .frame(height: 32).padding(.horizontal, 8)
-                }.buttonStyle(.plain)
                 Button(intent: SkipRestIntent()) {
-                    Text("Saltar").font(LA.inter(12, .bold))
-                    .foregroundStyle(Color.black)
-                    .frame(height: 32).padding(.horizontal, 14)
-                    .background(LA.gold, in: Capsule())
-                }.buttonStyle(.plain)
-            } else {
-                if let w = state.weightLabel {
-                    Text(w).font(LA.figure(17)).foregroundStyle(Color.white).monospacedDigit()
-                    Text("Anterior").font(LA.inter(9, .medium)).foregroundStyle(Color.white.opacity(0.4))
-                    Divider().frame(height: 16).opacity(0.15)
+                    Text(timerInterval: range, pauseTime: state.pausedAt, countsDown: true, showsHours: false)
+                        .font(LA.figure(14)).foregroundStyle(LA.gold).monospacedDigit()
+                        .multilineTextAlignment(.center)
+                        .frame(width: 44, height: 44)
+                        .background(LA.gold.opacity(0.16), in: Circle())
+                        .overlay(Circle().stroke(LA.gold.opacity(0.55), lineWidth: 1.5))
                 }
-                Text("\(state.currentSetReps) reps").font(LA.figure(17)).foregroundStyle(Color.white).monospacedDigit()
-                Divider().frame(height: 16).opacity(0.15)
-                Text("Serie \(state.setNumber)/\(state.setCount)").font(LA.figure(17)).foregroundStyle(Color.white).monospacedDigit()
-                Spacer(minLength: 2)
+                .buttonStyle(.plain)
+                .accessibilityLabel("Saltar descanso")
+            } else {
                 Button(intent: CompleteSetIntent()) {
-                    Text("Serie hecha").font(LA.inter(12, .bold)).foregroundStyle(Color.black)
-                        .frame(height: 32).padding(.horizontal, 14)
-                        .background(LA.gold, in: Capsule())
-                }.buttonStyle(.plain)
+                    Image(systemName: "checkmark").font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(Color.black)
+                        .frame(width: 44, height: 44)
+                        .background(LA.gold, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Serie hecha")
             }
         }
     }
@@ -344,79 +337,36 @@ private struct LockScreenView: View {
             HStack(alignment: .center, spacing: 0) {
 
                 if d.showsRest, let range = state.restRange {
-                    // Timer dorado grande — protagonista visual
-                    Text(timerInterval: range, pauseTime: state.pausedAt,
-                         countsDown: true, showsHours: false)
-                        .font(LA.figure(28))
-                        .foregroundStyle(LA.gold)
-                        .monospacedDigit()
-                        .padding(.leading, 14)
-
-                    // Barra bajo el número
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Descanso")
-                            .font(LA.inter(11, .semibold))
-                            .foregroundStyle(sec)
-                        ProgressView(timerInterval: range, countsDown: true) {
-                            EmptyView()
-                        } currentValueLabel: {
-                            EmptyView()
+                    // Descansando: el mismo diseño que trabajando (siempre el nuevo). Se puede preparar la
+                    // siguiente serie con −/+ y, en lugar de «Serie hecha», la cuenta atrás en dorado:
+                    // tocarla salta el descanso y «+15 s» lo alarga.
+                    HStack(spacing: 14) {
+                        StepperCell(value: state.currentSetWeight.isEmpty ? "—" : state.currentSetWeight, unit: "kg",
+                                    minus: WeightDownIntent(), plus: WeightUpIntent(), ink: ink, sec: sec)
+                        sep.frame(width: 1, height: 30)
+                        StepperCell(value: "\(state.currentSetReps)", unit: "reps",
+                                    minus: RepsDownIntent(), plus: RepsUpIntent(), ink: ink, sec: sec)
+                        Spacer(minLength: 4)
+                        VStack(spacing: 3) {
+                            Button(intent: SkipRestIntent()) {
+                                Text(timerInterval: range, pauseTime: state.pausedAt, countsDown: true, showsHours: false)
+                                    .font(LA.figure(15))
+                                    .foregroundStyle(LA.gold)
+                                    .monospacedDigit()
+                                    .multilineTextAlignment(.center)
+                                    .frame(width: 48, height: 48)
+                                    .background(LA.gold.opacity(0.16), in: Circle())
+                                    .overlay(Circle().stroke(LA.gold.opacity(0.55), lineWidth: 1.5))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Saltar descanso")
+                            Button(intent: RestPlusIntent()) {
+                                Text("+15 s").font(LA.inter(11, .semibold)).foregroundStyle(sec)
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .progressViewStyle(.linear)
-                        .tint(LA.gold)
-                        .frame(maxWidth: 60)
-                        .accessibilityHidden(true)
                     }
-                    .padding(.leading, 8)
-
-                    Spacer(minLength: 6)
-
-                    // Peso anterior — el dato diferenciador
-                    if let w = state.weightLabel {
-                        VStack(spacing: 1) {
-                            Text(w)
-                                .font(LA.figure(15))
-                                .foregroundStyle(ink)
-                                .monospacedDigit()
-                            Text("Anterior")
-                                .font(LA.inter(11, .semibold))
-                                .foregroundStyle(sec)
-                        }
-                        sep.frame(width: 1, height: 22).padding(.horizontal, 8)
-                    }
-
-                    // Reps objetivo
-                    VStack(spacing: 1) {
-                        Text("\(state.currentSetReps)")
-                            .font(LA.figure(15))
-                            .foregroundStyle(ink)
-                            .monospacedDigit()
-                        Text("Reps")
-                            .font(LA.inter(11, .semibold))
-                            .foregroundStyle(sec)
-                    }
-
-                    sep.frame(width: 1, height: 22).padding(.horizontal, 8)
-
-                    // Botones de acción — compactos
-                    HStack(spacing: 6) {
-                        Button(intent: RestPlusIntent()) {
-                            // Texto suelto, como en el tracker (rediseño 12-2026).
-                            Text("+15 s")
-                                .font(LA.inter(12, .bold))
-                                .foregroundStyle(ink)
-                                .frame(height: 32).padding(.horizontal, 6)
-                        }.buttonStyle(.plain)
-
-                        Button(intent: SkipRestIntent()) {
-                            Text("Saltar")
-                                .font(LA.inter(12, .bold))
-                                .foregroundStyle(dark ? Color.black : Color.white)
-                                .frame(height: 32).padding(.horizontal, 14)
-                                .background(LA.gold, in: Capsule())
-                        }.buttonStyle(.plain)
-                    }
-                    .padding(.trailing, 14)
+                    .padding(.horizontal, 16)
 
                 } else if d.finished {
                     // Resumen final
