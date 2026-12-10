@@ -5,6 +5,9 @@ import UniformTypeIdentifiers
 import Supabase
 #if os(iOS)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// Caché en memoria de los datos de onboarding que usa el scan (altura, peso, edad y objetivo).
 final class ScanCache: @unchecked Sendable {

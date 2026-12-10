@@ -5,6 +5,9 @@ import UniformTypeIdentifiers
 import Supabase
 #if os(iOS)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// Resultado, calcado en la web por `ScanResultView.tsx` y en el mismo orden: tu foto con la nota
 /// de físico, Atractivo · Potencial · Estilo, el objetivo (si lo hay), el resumen, «Qué mejorar»,
