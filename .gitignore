@@ -47,3 +47,7 @@ android/app/build/
 android/local.properties
 native/build/
 native/build-mac/
+
+# Índices de Xcode (se regeneran al compilar)
+native/Autopilot.xcodeproj/-Xcc/
+xcuserdata/
