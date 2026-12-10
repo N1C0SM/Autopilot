@@ -153,25 +153,26 @@ export default function LandingFeatures() {
             No solo registres. Decide la carga.
           </h2>
           <div role="region" aria-label="Comparativa desplazable entre Hevy y Autopilot" tabIndex={0} className="mt-10 overflow-x-auto overscroll-x-contain border-y border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
-            <table aria-label="Comparativa entre Hevy y Autopilot" className="min-w-[640px] w-full table-fixed text-left">
+            <table aria-label="Comparativa entre Hevy y Autopilot" className="w-full table-fixed text-left sm:min-w-[640px]">
               <thead className="bg-secondary/30">
                 <tr>
-                  <th scope="col" className="w-[28%] px-2.5 py-3 type-footnote font-semibold text-muted-foreground sm:px-5">Área</th>
-                  <th scope="col" className="w-[36%] px-2.5 py-3 type-footnote font-semibold text-muted-foreground sm:px-5">Hevy</th>
-                  <th scope="col" className="w-[36%] px-2.5 py-3 type-footnote font-semibold text-primary sm:px-5">Autopilot</th>
+                  {/* Autopilot antes que Hevy (12-2026): en el iPhone se ve sin desplazar la tabla. */}
+                  <th scope="col" className="w-[26%] px-2.5 py-3 type-footnote font-semibold text-muted-foreground sm:px-5">Área</th>
+                  <th scope="col" className="w-[40%] px-2.5 py-3 type-footnote font-semibold text-primary sm:px-5">Autopilot</th>
+                  <th scope="col" className="w-[34%] px-2.5 py-3 type-footnote font-semibold text-muted-foreground sm:px-5">Hevy</th>
                 </tr>
               </thead>
               <tbody>
                 {comparisonRows.map((row) => (
                   <tr key={row.category} className="border-t border-border/50 align-top">
                     <th scope="row" className="px-2.5 py-4 type-footnote font-semibold sm:px-5 sm:type-subhead">{row.category}</th>
-                    <td className="px-2.5 py-4 type-footnote leading-relaxed text-foreground/50 sm:px-5 sm:type-subhead">{row.hevy}</td>
                     <td className="px-2.5 py-4 type-footnote leading-relaxed text-foreground/85 sm:px-5 sm:type-subhead">
                       {row.autopilot}
                       {"plus" in row && row.plus && plusPlan && (
                         <span className="mt-2 block w-fit rounded-[6px] bg-primary/10 px-2.5 py-1 type-caption1 font-semibold text-primary">{plusPlan.name}</span>
                       )}
                     </td>
+                    <td className="px-2.5 py-4 type-footnote leading-relaxed text-foreground/50 sm:px-5 sm:type-subhead">{row.hevy}</td>
                   </tr>
                 ))}
               </tbody>
