@@ -453,8 +453,8 @@ const HomeOverview = ({
         </div>
       </section>
 
-      {/* Tu día: accesos rápidos a lo más común */}
-      <section aria-label="Tu día" className="flex flex-wrap gap-2.5 lg:flex-col lg:self-start">
+      {/* Tu día en tres cifras: objetivo de kcal y de proteína y las sesiones de la semana */}
+      <section aria-label="Tu día" className="grid grid-cols-3 gap-2.5 lg:grid-cols-1 lg:self-start">
         <DayFigure
           label="Calorías"
           value={calorieTarget ? groupedInt(calorieTarget) : null}
@@ -669,23 +669,22 @@ const DayFigure = ({ label, value, unit, progress, detail, spoken, empty = "Por 
   <button
     type="button"
     onClick={() => { void hapticTap(); onClick(); }}
-    // Tarjeta compacta horizontal: valor a la derecha, etiqueta a la izquierda; se ajusta en flex-wrap.
-    className="surface-card flex min-w-[10.5rem] flex-1 flex-col justify-center gap-2 px-4 py-3.5 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    // Cada cifra en su tarjeta (profundidad 12-2026), como las cifras de Hoy en la app nativa.
+    className="surface-card flex min-h-[116px] min-w-0 flex-col items-start px-3 py-3.5 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-[136px] sm:px-5 sm:py-5"
     aria-label={value ? `${label}: ${spoken ?? `${value} ${unit}`}${detail ? `, ${detail}` : ""}` : `${label}: ${empty.toLocaleLowerCase("es")}`}
   >
-    <div className="flex items-start justify-between gap-3">
-      <span className="min-w-0">
-        <span aria-hidden="true" className="block truncate type-footnote font-semibold text-muted-foreground">{label}</span>
-        <span aria-hidden="true" className="mt-0.5 block truncate type-caption1 text-muted-foreground">{value ? unit : empty}</span>
-      </span>
-      {value ? (
-        <span aria-hidden="true" className="shrink-0 whitespace-nowrap type-title3 tabular-nums text-foreground">{value}</span>
-      ) : (
-        <span aria-hidden="true" className="shrink-0 type-footnote font-semibold text-muted-foreground">—</span>
-      )}
-    </div>
+    <span aria-hidden="true" className="max-w-full truncate type-footnote font-semibold text-muted-foreground">{label}</span>
+    <span aria-hidden="true" className="mt-2 flex h-9 max-w-full items-end sm:h-11">
+      {value
+        // Nunca «2.3…»: la cifra va entera y, si es larga, baja un poco en pantallas estrechas
+        // (como `minimumScaleFactor` en la app).
+        ? <span className={cn("whitespace-nowrap type-figure text-foreground sm:text-[28px]", value.length >= 5 ? "text-[clamp(19.2px,6.9vw,27.2px)]" : "text-[27px]")}>{value}</span>
+        : <span className="type-subhead font-semibold text-muted-foreground">{empty}</span>}
+    </span>
+    {/* La unidad baja de línea con la letra grande (nunca «kcal al…»). */}
+    {value && <span aria-hidden="true" className="mt-1 line-clamp-2 max-w-full break-words type-footnote text-muted-foreground">{unit}</span>}
     {progress != null && (
-      <span aria-hidden="true" className="block h-[2px] w-full overflow-hidden bg-border">
+      <span aria-hidden="true" className="mt-auto block h-[2px] w-full overflow-hidden bg-border">
         <span className="block h-full bg-foreground/85 transition-[width] duration-500" style={{ width: `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%` }} />
       </span>
     )}

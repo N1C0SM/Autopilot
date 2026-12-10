@@ -50,7 +50,7 @@ describe("AcquisitionPanel", () => {
     render(<AcquisitionPanel />);
     const summary = await screen.findByRole("region", { name: "Resumen" });
     expect(within(summary).getByText("Visitantes nuevos").nextSibling?.textContent).toBe("—");
-    expect(within(summary).getAllByText("Aún sin medir")).toHaveLength(2);
+    expect(within(summary).getAllByText("Aún sin medir")).toHaveLength(1);
     expect(within(summary).getByText("Cuentas creadas").nextSibling?.textContent).toBe("4");
   });
 

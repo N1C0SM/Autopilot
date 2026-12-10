@@ -303,7 +303,7 @@ const Admin = () => {
                         <h2 className="type-title3 mt-1">Usuarios recientes</h2>
                       </div>
                       <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
-                        <ChipBar options={planFilters} value={dashboardPlan} onChange={setDashboardPlan} aria-label="Filtrar por plan" className="min-w-0" />
+                        <ChipBar options={planFilters} value={dashboardPlan} onChange={(v) => setDashboardPlan(v as "all" | ConsumerPlan)} aria-label="Filtrar por plan" className="min-w-0" />
                         <Button variant="ghost" size="sm" className="shrink-0 text-primary" onClick={() => setSection("users")}>Ver todos</Button>
                       </div>
                     </div>

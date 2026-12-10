@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "@/shared/lib/utils";
 import type { Profile } from "@/app/pages/Admin";
 import { summarizeClientPlans } from "@/shared/lib/adminMetrics";
 import { getConsumerPlan } from "@/shared/lib/entitlements";
