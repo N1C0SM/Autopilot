@@ -37,7 +37,7 @@ final class AdminData: ObservableObject {
 
     static let testEmails: Set<String> = ["nikosanmarcos4@gmail.com", "nicolassanmarcos4@gmail.com", "nicolasmr2026@gmail.com"]
     static let price = (plus: 14.99, coach: 49.0)
-    static let estimateNote = "Estimación por tarifas de los planes activos, incluidas pruebas y accesos manuales. No representa cobros ni ingresos confirmados de Stripe. Solo se cuentan clientes; se excluyen administradores, entrenadores y tus cuentas de prueba."
+    static let estimateNote = "Según las tarifas de los planes activos, no cobros de Stripe. Solo clientes; sin admins, entrenadores ni cuentas de prueba."
 
     @Published var profiles: [Profile] = []
     @Published var clients: [Profile] = []

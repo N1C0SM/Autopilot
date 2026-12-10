@@ -49,4 +49,4 @@ export function countCompletedWorkSets(sets: unknown): number {
     && set.done === true && set.isWarmup !== true).length;
 }
 
-export const MONTHLY_ESTIMATE_NOTE = "Estimación por tarifas de los planes activos, incluidas pruebas y accesos manuales. No representa cobros ni ingresos confirmados de Stripe. Solo se cuentan clientes; se excluyen administradores, entrenadores y tus cuentas de prueba.";
+export const MONTHLY_ESTIMATE_NOTE = "Según las tarifas de los planes activos, no cobros de Stripe. Solo clientes; sin admins, entrenadores ni cuentas de prueba.";
