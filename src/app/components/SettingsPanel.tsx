@@ -1279,17 +1279,18 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
           destructive
           onClick={async () => { sessionStorage.removeItem("autopilot_section"); await signOut(); navigate("/login", { replace: true }); }}
         />
-      </ListGroup>
-
-      {/* Delete account */}
-      <div className={`order-10${hideForAdmin}${onHub}`}>
-        <ListGroup>
+        {/* Eliminar cuenta en la misma tarjeta que «Cerrar sesión», como en Ajustes de iOS y en el iPhone. */}
+        {!hideForAdmin && (
           <ListRow
             title="Eliminar cuenta"
             destructive
             onClick={() => { void hapticNotify("warning"); setConfirmingDelete(true); }}
           />
-        </ListGroup>
+        )}
+      </ListGroup>
+
+      {/* Delete account: confirmación */}
+      <div className={`order-10${hideForAdmin}${onHub}`}>
         <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
           <AlertDialogContent>
             <AlertDialogHeader>

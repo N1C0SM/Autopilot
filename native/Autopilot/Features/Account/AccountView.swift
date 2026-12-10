@@ -530,8 +530,7 @@ struct AccountView: View {
                         Text("Cerrar sesión").font(.apBody).foregroundStyle(Palette.destructive).frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .buttonStyle(.plain)
-                }
-                VStack(spacing: 0) {
+                    // En la misma tarjeta, como en Ajustes de iOS (antes iba suelto con un filo debajo).
                     Button { Haptics.warning(); confirmDelete = true } label: {
                         Text("Eliminar cuenta").font(.apBody).foregroundStyle(Palette.destructive).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
@@ -539,7 +538,6 @@ struct AccountView: View {
                     .buttonStyle(.plain)
                     .accessibilityHint("Pide confirmación y borra tu cuenta y tus datos")
                 }
-                .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
     }
 
     /// Contenido de una pantalla de Ajustes.
