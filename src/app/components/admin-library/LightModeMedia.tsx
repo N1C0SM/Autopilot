@@ -3,6 +3,7 @@ import { supabase } from "@/shared/integrations/supabase/client";
 import { ListGroup, ListRow } from "@/shared/components/ui/list";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { toast } from "sonner";
+import { Dialog, DialogContent, DialogTitle } from "@/shared/components/ui/dialog";
 import { errorMessage } from "@/shared/lib/runtimeValues";
 import { hapticNotify } from "@/shared/lib/native";
 import { MEDIA_SOURCE, reloadLightMedia, type Appearance } from "@/shared/lib/exerciseLightMedia";
@@ -22,6 +23,8 @@ export const LightModeMedia = ({ exerciseId, mode }: { exerciseId: string; mode:
   const source = MEDIA_SOURCE[mode];
   const [urls, setUrls] = useState<Partial<Record<Kind, string>>>({});
   const [busy, setBusy] = useState<Kind | null>(null);
+  const [preview, setPreview] = useState<Kind | null>(null);
+  const bg = mode === "light" ? "bg-white" : "bg-black";
   const inputs = { image: useRef<HTMLInputElement>(null), loop: useRef<HTMLInputElement>(null) };
 
   useEffect(() => {
@@ -99,8 +102,14 @@ export const LightModeMedia = ({ exerciseId, mode }: { exerciseId: string; mode:
                 e.target.value = "";
               }}
             />
+            {urls[kind] && (
+              <ListRow
+                leading={<img src={urls[kind]} alt="" className={`h-10 w-10 rounded-[10px] object-contain ${bg}`} />}
+                title={`Ver ${LABEL[kind].title.toLowerCase()}`}
+                onClick={() => setPreview(kind)}
+              />
+            )}
             <ListRow
-              leading={urls[kind] ? <img src={urls[kind]} alt="" className={`h-10 w-10 rounded-[10px] object-contain ${mode === "light" ? "bg-white" : "bg-black"}`} /> : undefined}
               title={<span className="text-primary">{urls[kind] ? `Cambiar ${LABEL[kind].title.toLowerCase()}` : `Subir ${LABEL[kind].title.toLowerCase()}`}</span>}
               trailing={busy === kind ? <Spinner size="sm" /> : undefined}
               disabled={busy !== null}
@@ -116,6 +125,14 @@ export const LightModeMedia = ({ exerciseId, mode }: { exerciseId: string; mode:
           </div>
         ))}
       </ListGroup>
+      <Dialog open={preview !== null} onOpenChange={(o) => !o && setPreview(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogTitle>{preview ? `${LABEL[preview].title} · modo ${mode === "light" ? "claro" : "oscuro"}` : ""}</DialogTitle>
+          {preview && urls[preview] && (
+            <img src={urls[preview]} alt={`${LABEL[preview].title} del modo ${mode === "light" ? "claro" : "oscuro"}`} className={`aspect-square w-full rounded-[22px] object-contain ${bg}`} />
+          )}
+        </DialogContent>
+      </Dialog>
     </section>
   );
 };
