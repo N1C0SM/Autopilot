@@ -1,5 +1,6 @@
 import SwiftUI
 import Charts
+import Accessibility
 import ImageIO
 import Supabase
 
@@ -1767,6 +1768,10 @@ struct ExerciseProgressSection: View {
                 .frame(height: 256)
                 .accessibilityLabel("Gráfica de \(name)")
                 .accessibilityValue(latest.map { "Último: \(r($0)) \(unit) en \(sessions)" } ?? "Sin datos")
+                // Gráficos de audio de VoiceOver: cada sesión se puede recorrer y oír como tono.
+                .accessibilityChartDescriptor(ProgressChartDescriptor(
+                    title: name, unit: unit,
+                    points: data.compactMap { e in value(e).map { (e.label, $0) } }))
             } else if values.isEmpty && !history.isEmpty && metric != 0 {
                 // Mismo estado que `ProgressInlineState` en la web: icono en su losa, Title 3 y una línea.
                 VStack(spacing: 0) {
@@ -2083,5 +2088,33 @@ private struct CompareSummary: View {
                 }
             }
         }
+    }
+}
+
+
+/// Descripción de la gráfica de un ejercicio para VoiceOver (Gráficos de audio): sesiones en el eje X,
+/// la métrica elegida en el Y, una sola serie.
+struct ProgressChartDescriptor: AXChartDescriptorRepresentable {
+    let title: String
+    let unit: String
+    let points: [(String, Double)]
+
+    func makeChartDescriptor() -> AXChartDescriptor {
+        let values = points.map(\.1)
+        let lo = values.min() ?? 0, hi = values.max() ?? 1
+        let x = AXCategoricalDataAxisDescriptor(title: "Sesión", categoryOrder: points.map(\.0))
+        let y = AXNumericDataAxisDescriptor(title: unit, range: lo...max(hi, lo + 1), gridlinePositions: []) { "\(NumberText.decimal($0, digits: 1)) \(unit)" }
+        let series = AXDataSeriesDescriptor(name: title, isContinuous: true,
+                                            dataPoints: points.map { AXDataPoint(x: $0.0, y: $0.1) })
+        let summary: String
+        if let first = values.first, let last = values.last, values.count > 1 {
+            let diff = last - first
+            summary = diff == 0 ? "Estable en \(points.count) sesiones." :
+                "\(diff > 0 ? "Sube" : "Baja") \(NumberText.decimal(abs(diff), digits: 1)) \(unit) en \(points.count) sesiones."
+        } else {
+            summary = "Una sesión registrada."
+        }
+        return AXChartDescriptor(title: "Gráfica de \(title)", summary: summary, xAxis: x, yAxis: y,
+                                 additionalAxes: [], series: [series])
     }
 }
