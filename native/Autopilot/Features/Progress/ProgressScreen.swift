@@ -187,13 +187,8 @@ struct ProgressScreen: View {
 
     /// Error de red con «Reintentar» en píldora secundaria: el estado común (`EmptyState` en la web).
     private func retryState(title: String, message: String, retry: @escaping () -> Void) -> some View {
-        VStack(spacing: 0) {
-            EmptyStateView(symbol: "wifi.exclamationmark", title: title, message: message)
-            Button("Reintentar") { Haptics.tap(); retry() }
-                .buttonStyle(.pillSecondary).fixedSize()
-                .accessibilityHint("Vuelve a pedir tus datos de progreso")
-        }
-        .frame(maxWidth: .infinity).padding(.bottom, 24)
+        RetryStateView(title: title, message: message, hint: "Vuelve a pedir tus datos de progreso", retry: retry)
+            .padding(.bottom, 24)
     }
 
     /// Carga con el AP latiendo, centrada (`Spinner` en la web).

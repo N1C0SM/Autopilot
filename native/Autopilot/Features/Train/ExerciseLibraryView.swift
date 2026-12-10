@@ -474,13 +474,10 @@ struct ExerciseLibraryView: View {
     @ViewBuilder private var content: some View {
         // Sin conexión o sin nada que leer (lista vacía): el mismo aviso con «Reintentar», nunca un título sin tarjetas.
         if model.failed || model.items?.isEmpty == true {
-            VStack(spacing: 0) {
-                EmptyStateView(symbol: "wifi.exclamationmark", title: "No hemos podido cargar los ejercicios",
-                               message: "Revisa tu conexión y vuelve a intentarlo.")
-                Button("Reintentar") { Task { await model.retry(userId: userId) } }
-                    .buttonStyle(.pillSecondary).fixedSize()
+            RetryStateView(title: "No hemos podido cargar los ejercicios", hint: "Vuelve a pedir la biblioteca") {
+                Task { await model.retry(userId: userId) }
             }
-            .frame(maxWidth: .infinity).padding(.bottom, 24)
+            .padding(.bottom, 24)
         } else if model.items == nil {
             // Carga con la firma de marca (el AP latiendo), nunca bloques grises.
             BrandLoader(size: 28).accessibilityLabel("Cargando ejercicios")

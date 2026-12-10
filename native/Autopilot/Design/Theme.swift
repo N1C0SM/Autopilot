@@ -446,6 +446,26 @@ struct EmptyStateView: View {
     }
 }
 
+/// Error de red común (`EmptyState` + «Reintentar» en la web): qué ha pasado, qué hacer y un único botón.
+/// Lo usan todas las pantallas que cargan datos, para que el error se vea y se lea igual en toda la app.
+struct RetryStateView: View {
+    var symbol = "wifi.exclamationmark"
+    let title: String
+    var message = "Revisa tu conexión y vuelve a intentarlo."
+    var hint: String? = nil
+    let retry: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            EmptyStateView(symbol: symbol, title: title, message: message)
+            Button("Reintentar") { Haptics.tap(); retry() }
+                .buttonStyle(.pillSecondary).fixedSize()
+                .accessibilityHint(hint ?? "Vuelve a cargar")
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
 /// Números en español: 49,6 · 2.366
 enum NumberText {
     static func decimal(_ value: Double, digits: Int = 1) -> String {

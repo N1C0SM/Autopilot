@@ -909,12 +909,9 @@ struct ExercisePickerView: View {
 
     @ViewBuilder private var content: some View {
         if failed {
-            VStack(spacing: 0) {
-                EmptyStateView(symbol: "wifi.exclamationmark", title: "No hemos podido cargar los ejercicios",
-                               message: "Revisa tu conexión y vuelve a intentarlo.")
-                Button("Reintentar") { Task { await load() } }.buttonStyle(.pillSecondary).fixedSize()
+            RetryStateView(title: "No hemos podido cargar los ejercicios", hint: "Vuelve a pedir los ejercicios") {
+                Task { await load() }
             }
-            .frame(maxWidth: .infinity)
         } else if loading && rows.isEmpty {
             // La firma de marca (el AP latiendo), nunca la rueda del sistema.
             VStack(spacing: 12) {
