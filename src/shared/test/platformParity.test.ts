@@ -1920,9 +1920,9 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("src/app/pages/Dashboard.tsx")).not.toContain("<CoachingOffer");
     // Cada píldora es un botón de 44 o más que cambia el día elegido (vibración de selección en la app).
     expect(web).toMatch(/<button\s+type="button"\s+onClick=\{\(\) => selectDay\(day\)\}\s+aria-pressed=\{isSelected\}/);
-    expect(web).toContain("flex h-16 w-full min-w-11");
+    expect(web).toContain("flex h-14 w-full min-w-11");
     expect(web).toMatch(/const selectDay = \(day: WeekDay\) => \{[\s\S]{0,120}void hapticSelection\(\);/);
-    expect(app).toMatch(/Button \{ select\(day\) \}[\s\S]{0,1200}\.frame\(maxWidth: 64, minHeight: 64\)/);
+    expect(app).toMatch(/Button \{ select\(day\) \}[\s\S]{0,1200}\.frame\(maxWidth: 60, minHeight: 56\)/);
     expect(app).toContain("isSelected ? [.isButton, .isSelected] : .isButton");
     expect(app).toMatch(/private func select\(_ day: WeekDay\) \{[\s\S]{0,160}Haptics\.selection\(\)/);
     // Cambiar de día no pide nada a la red: solo cambia la tarjeta, con un fundido corto (quieto con «reducir movimiento»).

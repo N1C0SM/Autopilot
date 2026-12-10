@@ -270,7 +270,7 @@ struct HomeView: View {
                         Circle().fill(done ? (isSelected ? Palette.foreground : Palette.gold) : Color.clear).frame(width: 4, height: 4)
                     }
                     // El día elegido no crece con la pantalla (Mac, iPad): máximo 64 pt, centrado en su hueco.
-                    .frame(maxWidth: 64, minHeight: 64)
+                    .frame(maxWidth: 60, minHeight: 56)
                     .background {
                         if isSelected {
                             GoldGlass(cornerRadius: 16)

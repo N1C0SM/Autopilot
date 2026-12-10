@@ -681,6 +681,7 @@ private struct ExerciseThumbView: View {
             // toda la app) y, sin foto, la silueta con su músculo. Mientras carga, el fondo.
             if let url = shown, let u = URL(string: url) {
                 CachedAsyncImage(url: u, maxSide: MediaSizing.thumbSide(max(width, height))) { $0.resizable().scaledToFill() } placeholder: { tile }
+                    .id(u)  // al cambiar de modo claro/oscuro cambia la URL: se vuelve a cargar
             } else {
                 fallback
             }

@@ -563,6 +563,7 @@ struct ExerciseThumb: View {
             ExerciseLoopView(url: clip, paused: completed) {
                 if let photo, !photo.isEmpty, let u = URL(string: photo) {
                     CachedAsyncImage(url: u, maxSide: MediaSizing.thumbSide(size)) { $0.resizable().scaledToFill().scaleEffect(figure == nil ? 1 : 1.35) } placeholder: { Color.clear }
+                        .id(u)  // nueva URL al cambiar de apariencia: se recarga
                         .background(Color.clear)
                 } else {
                     silhouette
