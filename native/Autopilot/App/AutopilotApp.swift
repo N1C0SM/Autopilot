@@ -50,6 +50,13 @@ struct AutopilotApp: App {
                 // para que los botones de la isla funcionen aunque la app ya esté abierta.
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
                     handleLiveActivityCommand()
+                    WorkoutActivityController.shared.reconcile(userId: session.userIdString)
+                }
+                // Sin Live Activities fantasma: al arrancar y al cambiar de cuenta se cierran las que ya
+                // no tienen un entreno a medias detrás.
+                .task(id: session.userId) {
+                    guard session.userId != nil else { return }
+                    WorkoutActivityController.shared.reconcile(userId: session.userIdString)
                 }
                 // Guardar el entreno escribe en `UserDefaults` fuera del hilo principal: el aviso se recoge
                 // en el principal (antes, aviso morado «Publishing changes from background threads»).

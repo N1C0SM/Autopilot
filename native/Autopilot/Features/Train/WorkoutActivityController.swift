@@ -107,6 +107,21 @@ final class WorkoutActivityController {
         #endif
     }
 
+    /// Al abrir la app: cierra las Live Activities que ya no tienen entreno detrás (descartado en otro
+    /// dispositivo, app reinstalada o cerrada a mitad, cuenta cambiada). Las de «Entreno completado»
+    /// se dejan, que se van solas; la del entreno a medias de esta cuenta se queda.
+    func reconcile(userId: String?) {
+        #if os(iOS)
+        let current = userId.flatMap { ActiveWorkout.restore(userId: $0) }.map(Self.sessionID)
+        for running in Activity<WorkoutActivityAttributes>.activities where running.activityState == .active {
+            if running.content.state.finishedAt != nil { continue }
+            if running.attributes.sessionID == current { continue }
+            if activity?.id == running.id { activity = nil; lastState = nil }
+            Task { await running.end(nil, dismissalPolicy: .immediate) }
+        }
+        #endif
+    }
+
     /// Entreno descartado: la actividad desaparece al momento.
     func discard(sessionID: String) {
         #if os(iOS)
