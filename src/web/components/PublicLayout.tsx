@@ -12,6 +12,7 @@ import { supabase } from "@/shared/integrations/supabase/client";
 import { socialLinkList } from "@/shared/lib/socialLinks";
 import { BrandMark } from "@/shared/components/ui/brand-mark";
 import AppStoreBadges from "@/web/components/AppStoreBadges";
+import { usePlanAvailability } from "@/shared/lib/planCatalog";
 
 const navigation = [
   ["/como-funciona", "Producto"], ["/recursos", "Academia"], ["/planes", "Planes"],
@@ -25,6 +26,8 @@ export default function PublicLayout({ title, description, children }: { title: 
   /** El producto B2B está apagado por defecto: si no hay plan público, no se anuncia. */
   const [showTrainers, setShowTrainers] = useState(false);
   const [socials, setSocials] = useState<ReturnType<typeof socialLinkList>>([]);
+  const { coach } = usePlanAvailability();
+  const visibleSocials = socials.filter((s) => coach || s.key !== "whatsapp");
   useEffect(() => {
     let alive = true;
     void supabase.rpc("get_trainer_plan_public").then(({ data }) => {
@@ -148,7 +151,7 @@ export default function PublicLayout({ title, description, children }: { title: 
           <div className="col-span-2 sm:col-span-1">
             <p className="type-footnote font-semibold text-foreground">Síguenos</p>
             <ul className="mt-1 flex flex-wrap gap-x-5 sm:mt-2 sm:block">
-              {socials.map((l) => <li key={l.key}><a href={l.url} target="_blank" rel="noopener noreferrer me" className="inline-flex min-h-11 items-center type-subhead text-muted-foreground transition-colors hover:text-foreground active:opacity-60">{l.label}</a></li>)}
+              {visibleSocials.map((l) => <li key={l.key}><a href={l.url} target="_blank" rel="noopener noreferrer me" className="inline-flex min-h-11 items-center type-subhead text-muted-foreground transition-colors hover:text-foreground active:opacity-60">{l.label}</a></li>)}
               <li><Link to="/connect" className="inline-flex min-h-11 items-center type-subhead text-muted-foreground transition-colors hover:text-foreground active:opacity-60">Conectar con IA</Link></li>
             </ul>
           </div>

@@ -359,18 +359,18 @@ const HomeOverview = ({
     // La misma columna en el móvil y, más grande y centrada, en la web ancha (como el iPhone).
     // Escritorio (rediseño 12-2026): todo el ancho; la tarjeta del día a la izquierda y las cifras
     // del día en columna a la derecha.
-    <div className="mx-auto flex w-full max-w-[680px] flex-col gap-5 pb-4 lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-x-10 lg:gap-y-6">
+    <div className="mx-auto flex w-full max-w-[680px] flex-col gap-4 pb-2 lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-x-8 lg:gap-y-5">
       {/* Saludo: la fecha, el nombre grande y una línea en gris */}
       {/* Rediseño 12-2026: la cabecera de la app nativa (fecha pequeña, «Hola, Nicolás» y su línea). */}
       <header className="lg:col-span-2">
         <h2 data-nav-title className="type-kicker text-muted-foreground">{dateLabel}</h2>
-        <p className="mt-1 truncate type-large-title text-foreground">{firstName ? `Hola, ${firstName}` : "Hola"}</p>
-        {headline && <p className="mt-0.5 type-subhead text-muted-foreground">{headline}</p>}
+        <p className="mt-1 truncate type-title1 text-foreground sm:type-large-title">{firstName ? `Hola, ${firstName}` : "Hola"}</p>
+        {headline && <p className="mt-0.5 type-footnote text-muted-foreground">{headline}</p>}
       </header>
 
       {/* La semana (rediseño 12-2026, que acompañe al logo): el día elegido es una tesela dorada
           plana (sin brillo) como el icono de la app; hoy con la letra en dorado y un punto si entrenaste. Sin filos. */}
-      <ol aria-label="Esta semana" className="grid grid-cols-7 gap-1 lg:col-span-2">
+      <ol aria-label="Esta semana" className="grid grid-cols-7 gap-0.5 lg:col-span-2">
         {week.map((day) => {
           const done = trained.has(day.key);
           const isSelected = day.key === selected.key;
@@ -383,12 +383,12 @@ const HomeOverview = ({
                 aria-current={day.isToday ? "date" : undefined}
                 aria-label={`${day.name} ${day.day}${day.isToday ? ", hoy" : ""}${done ? ", entrenaste" : ""}`}
                 className={cn(
-                  "relative mx-auto flex h-16 w-full min-w-11 max-w-[64px] flex-col items-center justify-center gap-[3px] rounded-[16px] transition-[transform,background-color] duration-200 ease-out active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "relative mx-auto flex h-14 w-full min-w-11 max-w-[60px] flex-col items-center justify-center gap-[2px] rounded-[14px] transition-[transform,background-color] duration-200 ease-out active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isSelected ? "gold-glass text-foreground" : "text-foreground",
                 )}
               >
                 <span aria-hidden="true" className={cn("type-caption2 font-semibold", isSelected ? "text-foreground/75" : day.isToday ? "text-primary" : "text-muted-foreground")}>{day.letter}</span>
-                <span aria-hidden="true" className="type-figure text-[18px] leading-none">{day.day}</span>
+                <span aria-hidden="true" className="type-figure text-[17px] leading-none">{day.day}</span>
                 <span aria-hidden="true" className={cn("h-1 w-1 rounded-full", done ? (isSelected ? "bg-foreground" : "bg-primary") : "bg-transparent")} />
               </button>
             </li>
@@ -453,8 +453,8 @@ const HomeOverview = ({
         </div>
       </section>
 
-      {/* Tu día en tres cifras: objetivo de kcal y de proteína y las sesiones de la semana */}
-      <section aria-label="Tu día" className="grid grid-cols-3 gap-2.5 lg:grid-cols-1 lg:self-start">
+      {/* Tu día: accesos rápidos a lo más común */}
+      <section aria-label="Tu día" className="flex flex-wrap gap-2.5 lg:flex-col lg:self-start">
         <DayFigure
           label="Calorías"
           value={calorieTarget ? groupedInt(calorieTarget) : null}
@@ -669,22 +669,23 @@ const DayFigure = ({ label, value, unit, progress, detail, spoken, empty = "Por 
   <button
     type="button"
     onClick={() => { void hapticTap(); onClick(); }}
-    // Cada cifra en su tarjeta (profundidad 12-2026), como las cifras de Hoy en la app nativa.
-    className="surface-card flex min-h-[116px] min-w-0 flex-col items-start px-3 py-3.5 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-[136px] sm:px-5 sm:py-5"
+    // Tarjeta compacta horizontal: valor a la derecha, etiqueta a la izquierda; se ajusta en flex-wrap.
+    className="surface-card flex min-w-[10.5rem] flex-1 flex-col justify-center gap-2 px-4 py-3.5 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     aria-label={value ? `${label}: ${spoken ?? `${value} ${unit}`}${detail ? `, ${detail}` : ""}` : `${label}: ${empty.toLocaleLowerCase("es")}`}
   >
-    <span aria-hidden="true" className="max-w-full truncate type-footnote font-semibold text-muted-foreground">{label}</span>
-    <span aria-hidden="true" className="mt-2 flex h-9 max-w-full items-end sm:h-11">
-      {value
-        // Nunca «2.3…»: la cifra va entera y, si es larga, baja un poco en pantallas estrechas
-        // (como `minimumScaleFactor` en la app).
-        ? <span className={cn("whitespace-nowrap type-figure text-foreground sm:text-[28px]", value.length >= 5 ? "text-[clamp(19.2px,6.9vw,27.2px)]" : "text-[27px]")}>{value}</span>
-        : <span className="type-subhead font-semibold text-muted-foreground">{empty}</span>}
-    </span>
-    {/* La unidad baja de línea con la letra grande (nunca «kcal al…»). */}
-    {value && <span aria-hidden="true" className="mt-1 line-clamp-2 max-w-full break-words type-footnote text-muted-foreground">{unit}</span>}
+    <div className="flex items-start justify-between gap-3">
+      <span className="min-w-0">
+        <span aria-hidden="true" className="block truncate type-footnote font-semibold text-muted-foreground">{label}</span>
+        <span aria-hidden="true" className="mt-0.5 block truncate type-caption1 text-muted-foreground">{value ? unit : empty}</span>
+      </span>
+      {value ? (
+        <span aria-hidden="true" className="shrink-0 whitespace-nowrap type-title3 tabular-nums text-foreground">{value}</span>
+      ) : (
+        <span aria-hidden="true" className="shrink-0 type-footnote font-semibold text-muted-foreground">—</span>
+      )}
+    </div>
     {progress != null && (
-      <span aria-hidden="true" className="mt-auto block h-[2px] w-full overflow-hidden bg-border">
+      <span aria-hidden="true" className="block h-[2px] w-full overflow-hidden bg-border">
         <span className="block h-full bg-foreground/85 transition-[width] duration-500" style={{ width: `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%` }} />
       </span>
     )}

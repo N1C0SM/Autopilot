@@ -475,7 +475,7 @@ export default function EmailTemplatesEditor() {
 
             <div className="space-y-3">
               <Tabs value={activeTab} onValueChange={(v) => { void hapticSelection(); setActiveTab(v as "html" | "css"); }}>
-                <TabsList className="w-full sm:w-56">
+                <TabsList className="w-full">
                   <TabsTrigger value="html">HTML</TabsTrigger>
                   <TabsTrigger value="css">CSS</TabsTrigger>
                 </TabsList>

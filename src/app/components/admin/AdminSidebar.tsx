@@ -19,6 +19,7 @@ import { LogOut } from "lucide-react";
 import { ADMIN_NAV_GROUPS, type AdminNavItem } from "@/app/components/admin/adminNav";
 import type { AdminSection } from "@/app/pages/Admin";
 import { hapticTap } from "@/shared/lib/native";
+import { usePlanAvailability } from "@/shared/lib/planCatalog";
 
 interface Props {
   section: AdminSection;
@@ -32,6 +33,13 @@ type NavItem = AdminNavItem;
 const AdminSidebar = ({ section, onNavigate, userCount, onSignOut }: Props) => {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
+  const { coach } = usePlanAvailability();
+  const navGroups = ADMIN_NAV_GROUPS
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => coach || item.section !== "trainers"),
+    }))
+    .filter((group) => group.items.length > 0);
 
   const navButton = (item: NavItem) => (
     <SidebarMenuItem key={item.section}>
@@ -70,7 +78,7 @@ const AdminSidebar = ({ section, onNavigate, userCount, onSignOut }: Props) => {
       </SidebarHeader>
 
       <SidebarContent>
-        {ADMIN_NAV_GROUPS.map((group) => (
+        {navGroups.map((group) => (
           <SidebarGroup key={group.label} className="py-1">
             <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
             <SidebarGroupContent>

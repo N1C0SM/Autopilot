@@ -2,8 +2,6 @@
 export const SOCIAL_NETWORKS = [
   { key: "instagram", label: "Instagram", base: "https://instagram.com/" },
   { key: "tiktok", label: "TikTok", base: "https://www.tiktok.com/@" },
-  { key: "youtube", label: "YouTube", base: "https://www.youtube.com/@" },
-  { key: "x", label: "X", base: "https://x.com/" },
   { key: "whatsapp", label: "WhatsApp", base: "https://wa.me/" },
 ] as const;
 

@@ -6,12 +6,15 @@ import { ListGroup } from "@/shared/components/ui/list";
 import { toast } from "sonner";
 import { FieldRow } from "@/app/components/admin/AdminOpsParts";
 import { SOCIAL_NETWORKS } from "@/shared/lib/socialLinks";
+import { usePlanAvailability } from "@/shared/lib/planCatalog";
 
 /** Admin editor for public social links; empty fields stay hidden on the web. */
 export default function SocialLinksAdmin() {
   const [id, setId] = useState<string | null>(null);
   const [links, setLinks] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const { coach } = usePlanAvailability();
+  const networks = SOCIAL_NETWORKS.filter((n) => coach || n.key !== "whatsapp");
 
   useEffect(() => {
     void supabase.from("settings").select("id, social_links").limit(1).maybeSingle().then(({ data }) => {
@@ -34,7 +37,7 @@ export default function SocialLinksAdmin() {
   return (
     <section className="space-y-3">
       <ListGroup header="Redes sociales" footer="Pon tu usuario (@tuusuario) o el enlace completo. Las que dejes vacías no se muestran en la web.">
-        {SOCIAL_NETWORKS.map((n) => (
+        {networks.map((n) => (
           <FieldRow key={n.key} label={n.label} htmlFor={`social-${n.key}`}>
             <Input
               id={`social-${n.key}`}

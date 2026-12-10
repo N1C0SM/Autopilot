@@ -4,14 +4,13 @@ import { supabase } from "@/shared/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { AlertCircle, Users as UsersIcon } from "lucide-react";
 import { Spinner } from "@/shared/components/ui/spinner";
-import { ListGroup, ListRow } from "@/shared/components/ui/list";
 import AdminSidebar from "@/app/components/admin/AdminSidebar";
 import AdminStats from "@/app/components/admin/AdminStats";
 import { SidebarProvider, SidebarTrigger } from "@/shared/components/ui/sidebar";
 import AdminMobileNav from "@/app/components/admin/AdminMobileNav";
 import AdminMobileHeader from "@/app/components/admin/AdminMobileHeader";
 import { useIsMobile } from "@/shared/hooks/use-mobile";
-import { PaymentDot, PlanStatusBadge } from "@/shared/components/ui/status-badge";
+import { PaymentDot } from "@/shared/components/ui/status-badge";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import type { TestAccountKind } from "@/app/components/admin/CreateTestAccountDialog";
 import { clientProfiles } from "@/shared/lib/adminMetrics";
@@ -22,6 +21,8 @@ import { hapticSelection } from "@/shared/lib/native";
 import { markStaffDevice } from "@/shared/lib/acquisition";
 import { toast } from "sonner";
 import { showsPaymentIndicator } from "@/shared/lib/paymentIndicator";
+import { getConsumerPlan, type ConsumerPlan } from "@/shared/lib/entitlements";
+import { ChipBar } from "@/app/components/admin/AdminOpsParts";
 
 const AdminMetrics = lazy(() => import("@/app/components/admin/AdminMetrics"));
 const UserList = lazy(() => import("@/app/components/admin/UserList"));
@@ -104,6 +105,9 @@ const Admin = () => {
   const [adminIds, setAdminIds] = useState<Set<string>>(new Set());
   const [trainerIds, setTrainerIds] = useState<Set<string>>(new Set());
   const [selectedUser, setSelectedUser] = useState<Profile | null>(null);
+  const [dashboardPlan, setDashboardPlan] = useState<"all" | ConsumerPlan>("all");
+  const [exerciseCount, setExerciseCount] = useState<number | null>(null);
+  const [roadmapCount, setRoadmapCount] = useState<number | null>(null);
   const [section, setSection] = useState<AdminSection>(() =>
     { const requested = new URLSearchParams(window.location.search).get("s"); if (requested === "metrics") return "acquisition"; return requested && Object.prototype.hasOwnProperty.call(SECTION_TITLES, requested) ? requested as AdminSection : "dashboard"; });
   // Crecimiento agrupa Captación (de dónde vienen) y Negocio (cuánto vale); «metrics» abre la pestaña Negocio.
@@ -133,6 +137,15 @@ const Admin = () => {
     return clientProfiles(profilesResult.data || [], new Set([...(rolesResult.data || []).map((role) => role.user_id), ...tests]));
   }, []);
 
+  const refreshDashboardCounts = useCallback(async () => {
+    const [exercisesResult, roadmapResult] = await Promise.all([
+      supabase.from("exercises").select("id", { count: "exact", head: true }),
+      supabase.from("roadmap_items").select("id", { count: "exact", head: true }),
+    ]);
+    if (!exercisesResult.error) setExerciseCount(exercisesResult.count ?? 0);
+    if (!roadmapResult.error) setRoadmapCount(roadmapResult.count ?? 0);
+  }, []);
+
   const clients = useMemo(() => clientProfiles(allUsers, new Set([...adminIds, ...trainerIds, ...testIds])), [allUsers, adminIds, trainerIds, testIds]);
 
   const loadAdmin = useCallback(async () => {
@@ -147,12 +160,13 @@ const Admin = () => {
       }
       setIsAdmin(true);
       await refreshUsers();
+      void refreshDashboardCounts();
     } catch {
       setLoadError(true);
     } finally {
       setLoading(false);
     }
-  }, [user, navigate, refreshUsers]);
+  }, [user, navigate, refreshUsers, refreshDashboardCounts]);
 
   useEffect(() => { void loadAdmin(); }, [loadAdmin]);
 
@@ -263,76 +277,70 @@ const Admin = () => {
               </div>
             )}
             <Suspense fallback={<div className="flex min-h-40 items-center justify-center" aria-hidden><Spinner /></div>}>
-            {section === "dashboard" && (
-              // Escritorio ancho: la cifra arriba y, debajo, las dos listas lado a lado (aprovecha el ancho).
-              <div className="w-full space-y-8 xl:grid xl:grid-cols-2 xl:gap-x-12 xl:space-y-0 xl:gap-y-10">
-                <div className="xl:col-span-2"><AdminStats users={clients} /></div>
+            {section === "dashboard" && (() => {
+              const planOf = (u: Profile) => getConsumerPlan(u);
+              const recent = [...clients].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+              const visibleUsers = dashboardPlan === "all" ? recent : recent.filter((u) => planOf(u) === dashboardPlan);
+              const counts = {
+                all: clients.length,
+                free: clients.filter((u) => planOf(u) === "free").length,
+                plus: clients.filter((u) => planOf(u) === "plus").length,
+                coach: clients.filter((u) => planOf(u) === "coach").length,
+              };
+              const planFilters = [
+                { value: "all" as const, label: `Todos (${counts.all})` },
+                { value: "free" as const, label: `Free (${counts.free})` },
+                { value: "plus" as const, label: `Plus (${counts.plus})` },
+                ...(counts.coach > 0 ? [{ value: "coach" as const, label: `Coach (${counts.coach})` }] : []),
+              ];
+              return (
+                <div className="w-full space-y-4">
+                  <AdminStats users={clients} exerciseCount={exerciseCount} roadmapCount={roadmapCount} />
 
-                <ListGroup header="Requiere atención">
-                  <QuickAction
-                    label="Planes pendientes"
-                    value={clients.filter(u => u.plan_status === "plan_pending").length}
-                    onClick={() => { setSection("users"); }}
-                  />
-                  <QuickAction
-                    label="Sin pagar"
-                    value={clients.filter(u => u.payment_status === "unpaid").length}
-                    danger
-                    onClick={() => { setSection("users"); }}
-                  />
-                  <QuickAction
-                    label="En viaje"
-                    value={clients.filter(u => u.travel_mode_until && new Date(u.travel_mode_until) >= new Date()).length}
-                    onClick={() => { setSection("users"); }}
-                  />
-                  <QuickAction
-                    label="Nuevos (hoy)"
-                    value={clients.filter(u => {
-                      const d = new Date(u.created_at);
-                      const today = new Date();
-                      return d.toDateString() === today.toDateString();
-                    }).length}
-                    onClick={() => { setSection("users"); }}
-                  />
-                </ListGroup>
-
-                {clients.length === 0 ? (
-                  <EmptyState
-                    icon={UsersIcon}
-                    title="Todavía no hay usuarios"
-                    description="Cuando alguien se registre aparecerá aquí."
-                  />
-                ) : (
-                  <ListGroup header="Usuarios recientes">
-                    {[...clients]
-                      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-                      .slice(0, 5)
-                      .map((u) => (
-                        <ListRow
-                          key={u.user_id}
-                          onClick={() => handleSelectUser(u)}
-                          leading={
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary type-subhead font-semibold text-muted-foreground">
+                  <section className="space-y-3">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="type-kicker text-muted-foreground">Usuarios</p>
+                        <h2 className="type-title3 mt-1">Usuarios recientes</h2>
+                      </div>
+                      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
+                        <ChipBar options={planFilters} value={dashboardPlan} onChange={setDashboardPlan} aria-label="Filtrar por plan" className="min-w-0" />
+                        <Button variant="ghost" size="sm" className="shrink-0 text-primary" onClick={() => setSection("users")}>Ver todos</Button>
+                      </div>
+                    </div>
+                    {clients.length === 0 ? (
+                      <EmptyState icon={UsersIcon} title="Todavía no hay usuarios" description="Cuando alguien se registre aparecerá aquí." />
+                    ) : visibleUsers.length === 0 ? (
+                      <EmptyState icon={UsersIcon} title="Sin usuarios en este plan" description="Prueba con otro filtro." />
+                    ) : (
+                      <div className="flex flex-wrap gap-3">
+                        {visibleUsers.slice(0, 6).map((u) => (
+                          <button
+                            key={u.user_id}
+                            type="button"
+                            onClick={() => handleSelectUser(u)}
+                            className="surface-card flex min-w-[15rem] flex-1 items-center gap-3 rounded-[20px] p-4 text-left transition-opacity active:opacity-70"
+                          >
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary type-subhead font-semibold text-muted-foreground">
                               {(u.name?.trim() || u.email).charAt(0).toUpperCase()}
                             </span>
-                          }
-                          title={u.name?.trim() || u.email}
-                          subtitle={new Date(u.created_at).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}
-                          trailing={
-                            <span className="flex items-center gap-2">
-                              <PlanStatusBadge
-                                planStatus={u.plan_status}
-                                traveling={!!u.travel_mode_until && new Date(u.travel_mode_until) >= new Date()}
-                              />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate type-subhead font-semibold text-foreground">{u.name?.trim() || u.email}</span>
+                              <span className="block truncate type-caption1 text-muted-foreground">
+                                {new Date(u.created_at).toLocaleDateString("es-ES", { day: "numeric", month: "short" })} · {planOf(u)}
+                              </span>
+                            </span>
+                            <span className="flex shrink-0 items-center gap-2">
                               {showsPaymentIndicator(u) && <PaymentDot status={u.payment_status} />}
                             </span>
-                          }
-                        />
-                      ))}
-                  </ListGroup>
-                )}
-              </div>
-            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                </div>
+              );
+            })()}
 
             {section === "users" && (
               <div className="w-full">
@@ -437,7 +445,7 @@ const Admin = () => {
             {section === "acquisition" && (
               <div className="w-full space-y-5">
                 <Tabs value={growthTab} onValueChange={(v) => { void hapticSelection(); setGrowthTab(v as "captacion" | "negocio"); }}>
-                  <TabsList className="w-full sm:w-80" aria-label="Crecimiento">
+                  <TabsList className="w-full" aria-label="Crecimiento">
                     <TabsTrigger value="captacion">Captación</TabsTrigger>
                     <TabsTrigger value="negocio">Negocio</TabsTrigger>
                   </TabsList>
@@ -457,19 +465,6 @@ const Admin = () => {
     </SidebarProvider>
   );
 };
-
-// ─── Small helper components ───
-
-function QuickAction({ label, value, danger, onClick }: { label: string; value: number; danger?: boolean; onClick: () => void }) {
-  return (
-    <ListRow
-      title={label}
-      value={<span className={` font-semibold tabular-nums ${danger && value > 0 ? "text-destructive" : ""}`}>{value}</span>}
-      chevron
-      onClick={onClick}
-    />
-  );
-}
 
 // Full-page exercise library (always open)
 function ExerciseLibraryFull() {

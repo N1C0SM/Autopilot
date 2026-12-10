@@ -136,7 +136,7 @@ const BlogPost = () => {
         <article className="max-w-3xl min-w-0">
           <nav aria-label="Migas de pan" className="type-footnote text-muted-foreground mb-8 flex items-center gap-1.5 flex-wrap">
             <Link to="/blog" className="inline-flex items-center gap-1 hover:text-foreground"><ArrowLeft className="w-3 h-3" /> Academia</Link>
-            {cat && <><span>/</span><span>{cat.name}</span></>}
+            {cat && <><span>/</span><Link to={`/blog?c=${cat.slug}`} className="hover:text-foreground">{cat.name}</Link></>}
           </nav>
 
           <header className="mb-10">

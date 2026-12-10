@@ -109,7 +109,7 @@ const AcquisitionPanel = () => {
           </div>
         </div>
         <Tabs value={range} onValueChange={(v) => { void hapticSelection(); setRange(v as RangeKey); }}>
-          <TabsList className="w-full sm:w-80" aria-label="Rango de fechas">
+          <TabsList className="w-full" aria-label="Rango de fechas">
             {RANGE_OPTIONS.map((o) => <TabsTrigger key={o.key} value={o.key}>{o.label}</TabsTrigger>)}
           </TabsList>
         </Tabs>

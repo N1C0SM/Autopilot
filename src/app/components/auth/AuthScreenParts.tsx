@@ -65,17 +65,17 @@ export const AuthHero = ({
   // sobre la misma foto del gimnasio que la bienvenida, fundida en negro (profundidad, no decoración).
   <div className="relative isolate text-left">
     {photo ? (
-      <div aria-hidden="true" className="pointer-events-none absolute -inset-x-6 -top-28 bottom-[-12px] -z-10 overflow-hidden">
-        <img src={BRAND_PHOTOS.gym} alt="" className="h-full w-full object-cover object-[50%_30%] opacity-60" />
-        <div className="absolute inset-0 bg-gradient-to-b from-background/70 via-background/40 to-background" />
-        <div className="absolute inset-0 bg-gradient-to-r from-background/80 to-transparent" />
+      <div aria-hidden="true" className="pointer-events-none absolute -inset-x-6 -top-28 bottom-[-24px] -z-10 overflow-hidden">
+        <img src={BRAND_PHOTOS.gym} alt="" className="h-full w-full object-cover object-[50%_28%] opacity-50" />
+        <div className="absolute inset-0 bg-gradient-to-b from-background/75 via-background/35 to-background" />
+        <div className="absolute inset-0 bg-gradient-to-r from-background/85 via-background/20 to-transparent" />
       </div>
     ) : null}
     {mark}
-    {kicker ? <p className="mt-7 type-kicker text-muted-foreground">{kickerText}</p> : null}
-    <h1 className={cn("type-large-title [font-size:52px]", kicker ? "mt-1" : "mt-7")}>{title}</h1>
+    {kicker ? <p className="mt-6 type-kicker text-muted-foreground">{kickerText}</p> : null}
+    <h1 className={cn("type-large-title text-[44px] leading-[0.95] tracking-tight sm:text-[52px]", kicker ? "mt-1.5" : "mt-6")}>{title}</h1>
     {description ? (
-      <p className="mt-2 max-w-[34ch] type-subhead text-muted-foreground">{description}</p>
+      <p className="mt-3 max-w-[30ch] type-subhead leading-relaxed text-muted-foreground">{description}</p>
     ) : null}
     {children}
   </div>

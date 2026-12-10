@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { Profile } from "@/app/pages/Admin";
-import { MONTHLY_ESTIMATE_NOTE, summarizeClientPlans } from "@/shared/lib/adminMetrics";
-import { cn } from "@/shared/lib/utils";
+import { summarizeClientPlans } from "@/shared/lib/adminMetrics";
+import { getConsumerPlan } from "@/shared/lib/entitlements";
 
 /** Cifra protagonista sobre negro: etiqueta, número grande y una línea de contexto. */
 export function HeroFigure({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
@@ -20,9 +20,6 @@ export interface StatItem {
   hint?: ReactNode;
 }
 
-// Con cuatro cifras la fila es 2 × 2 en estrecho. `fourUpAt` decide desde qué ancho de pantalla
-// pasa a cuatro columnas: en una columna a media pantalla hace falta más ancho para que ninguna etiqueta se corte.
-// Las clases van completas (y sin pisarse entre sí) para que Tailwind las genere.
 const FOUR_UP = {
   sm: {
     grid: "grid-cols-2 sm:grid-cols-4",
@@ -64,26 +61,34 @@ export function StatRow({
   );
 }
 
-interface Props {
-  users: Profile[];
+function MetricCard({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
+  return (
+    <div className="surface-card min-w-[10rem] flex-1 rounded-[20px] p-4">
+      <p className="type-footnote font-semibold text-muted-foreground">{label}</p>
+      <p className="mt-2 type-title1 tabular-nums leading-none text-foreground">{value}</p>
+      {hint ? <p className="mt-1.5 type-caption1 text-muted-foreground">{hint}</p> : null}
+    </div>
+  );
 }
 
-const AdminStats = ({ users }: Props) => {
-  const { total, counts, estimatedMonthly } = summarizeClientPlans(users);
+interface Props {
+  users: Profile[];
+  exerciseCount?: number | null;
+  roadmapCount?: number | null;
+}
+
+const AdminStats = ({ users, exerciseCount = null, roadmapCount = null }: Props) => {
+  const { estimatedMonthly } = summarizeClientPlans(users);
+  const freeClients = users.filter((u) => getConsumerPlan(u) === "free").length;
 
   return (
     <section aria-label="Resumen">
-      <HeroFigure label="Estimación mensual" value={estimatedMonthly.toLocaleString("es-ES") + " €"} />
-      <StatRow
-        className="mt-5"
-        items={[
-          { label: "Clientes", value: total },
-          { label: "Plus", value: counts.plus },
-          // Coach está retirado del catálogo: solo aparece si aún queda algún cliente en él.
-          ...(counts.coach > 0 ? [{ label: "Coach", value: counts.coach }] : []),
-        ]}
-      />
-      <p className="mt-3 type-footnote text-muted-foreground">{MONTHLY_ESTIMATE_NOTE}</p>
+      <div className="flex flex-wrap gap-3">
+        <MetricCard label="Estimación mensual" value={`${estimatedMonthly.toLocaleString("es-ES")} €`} hint="Este mes" />
+        <MetricCard label="Clientes normales" value={freeClients} hint="Gratis" />
+        <MetricCard label="Ejercicios" value={exerciseCount ?? "—"} hint="En biblioteca" />
+        <MetricCard label="Roadmap" value={roadmapCount ?? "—"} hint="Tareas" />
+      </div>
     </section>
   );
 };
