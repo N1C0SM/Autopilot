@@ -18,6 +18,8 @@ struct HomeView: View {
     @State private var startAfterDismiss = false
     /// Todo lo de hoy en un único valor: se publica de golpe y se cachea por usuario y día.
     @State private var todayState: TodaySnapshot?
+    /// Ya apareció una vez (la primera carga es de `.task`): `onAppear` solo refresca al volver.
+    @State private var hasAppeared = false
     /// Día elegido en la tira (yyyy-MM-dd): hoy al entrar. Cambiarlo no vuelve a pedir nada a la red.
     @State private var selectedDate = LocalDate.string()
     /// Hacia dónde entra la tarjeta nueva al cambiar de día (de la derecha si el día es posterior).
@@ -719,7 +721,13 @@ struct HomeView: View {
             .padding(.bottom, 40)
         }
         .screenBackground()
-        .onAppear { Task { await load(); if let uid = session.userIdString { appliedKey = CustomRoutines.applied(userId: uid) } } }
+        // La primera aparición la carga `.task`; `onAppear` solo refresca al volver a Hoy. Antes cargaban los dos a
+        // la vez al abrir la app y el perfil, la nutrición y el cuestionario se pedían dos veces (13 → 10 peticiones).
+        .onAppear {
+            if let uid = session.userIdString { appliedKey = CustomRoutines.applied(userId: uid) }
+            guard hasAppeared else { hasAppeared = true; return }
+            Task { await load() }
+        }
         .refreshable { await load() }
         .task {
             #if DEBUG
