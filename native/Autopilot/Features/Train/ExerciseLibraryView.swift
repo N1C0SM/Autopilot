@@ -680,14 +680,22 @@ private struct ExerciseThumbView: View {
             // Igual que `ExerciseThumb` en la web: la foto del ejercicio (192 px, la misma petición en
             // toda la app) y, sin foto, la silueta con su músculo. Mientras carga, el fondo.
             if let url = shown, let u = URL(string: url) {
-                CachedAsyncImage(url: u, maxSide: MediaSizing.thumbSide(max(width, height))) { $0.resizable().scaledToFill() } placeholder: { Palette.secondary }
+                CachedAsyncImage(url: u, maxSide: MediaSizing.thumbSide(max(width, height))) { $0.resizable().scaledToFill() } placeholder: { tile }
             } else {
                 fallback
             }
         }
         .frame(width: width, height: height)
+        .background(tile)
         .clipShape(RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
         .accessibilityHidden(true)
+    }
+
+    /// Con foto de su apariencia, el hueco es del mismo color que su fondo (blanco en claro, negro en
+    /// oscuro): la foto se funde y parece sin fondo. Sin ella, el gris de siempre.
+    private var tile: Color {
+        guard !name.isEmpty, light.hasThemed(name, scheme: scheme) else { return Palette.secondary }
+        return LightMedia.resolved(scheme) == .light ? .white : .black
     }
 
     private var fallback: some View {

@@ -557,7 +557,9 @@ struct ExerciseThumb: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: Radius.chip, style: .continuous).fill(Palette.secondary)
+            // Con foto de su apariencia, el hueco del color de su fondo (blanco/negro): se funde.
+            RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
+                .fill(light.hasThemed(name, scheme: scheme) ? (LightMedia.resolved(scheme) == .light ? Color.white : Color.black) : Palette.secondary)
             ExerciseLoopView(url: clip, paused: completed) {
                 if let photo, !photo.isEmpty, let u = URL(string: photo) {
                     CachedAsyncImage(url: u, maxSide: MediaSizing.thumbSide(size)) { $0.resizable().scaledToFill().scaleEffect(figure == nil ? 1 : 1.35) } placeholder: { Color.clear }

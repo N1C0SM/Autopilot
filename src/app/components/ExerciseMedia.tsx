@@ -11,6 +11,7 @@ import ExerciseLoop, { useLoopsAllowed } from "@/app/components/ExerciseLoop";
 import { exerciseFigure } from "@/shared/lib/exerciseFigure";
 import { isGymVisual } from "@/shared/lib/gymVisual";
 import { pickExerciseImage, useExerciseImage, useLightMedia } from "@/shared/lib/exerciseLightMedia";
+import { useTheme } from "next-themes";
 
 export const isDirectFile = (url: string) => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url);
 
@@ -66,6 +67,9 @@ export const ExerciseThumb = memo(function ExerciseThumb({
   // La miniatura del ejercicio para la apariencia actual (`exercise_media`, «modo-claro»/«modo-oscuro»).
   const lightImage = useExerciseImage(own ? null : name, libraryImage);
   const ownImage = own ? libraryImage : lightImage;
+  // Foto de su apariencia: el hueco del color de su fondo (blanco en claro, negro en oscuro) y se funde.
+  const { resolvedTheme } = useTheme();
+  const themedTile = !own && lightImage !== libraryImage ? (resolvedTheme === "light" ? "bg-white" : "bg-black") : null;
   // La figura 3D propia manda sobre la foto: todas las miniaturas, del mismo estudio.
   // Mandan las animaciones de Gym Visual con licencia; si no hay, la figura 3D propia; si no, la foto.
   const figure = own || isGymVisual(ownImage) || ownImage !== libraryImage ? null : exerciseFigure({ name, pattern, muscleGroup });
@@ -81,7 +85,7 @@ export const ExerciseThumb = memo(function ExerciseThumb({
   const photo = source ? fastImage(source, THUMB_SIDE) : null;
 
   return (
-    <div className={cn("relative shrink-0 overflow-hidden rounded-[12px]", box, className)}>
+    <div className={cn("relative shrink-0 overflow-hidden rounded-[12px]", box, themedTile, className)}>
       {/* Base siempre visible: MuscleMap o fondo neutro. Nunca un hueco. */}
       {/* Con la foto ya cargada se oculta: las fotos sin fondo dejarían ver la silueta detrás. */}
       <span className={cn("absolute inset-0 flex items-center justify-center", completed && "opacity-60", photo && loaded && "opacity-0")}>
