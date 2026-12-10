@@ -41,14 +41,25 @@ final class LightMedia: ObservableObject {
         }
     }
 
+    /// La apariencia que manda: la elegida en Ajustes de Autopilot («appearance»); solo con
+    /// «Sistema» se sigue al iPhone. El entorno puede traer la del sistema aunque la app fuerce
+    /// la oscura (visto en el iPhone 12-2026: fotos de fondo blanco sobre la interfaz negra).
+    static func resolved(_ scheme: ColorScheme) -> ColorScheme {
+        switch UserDefaults.standard.string(forKey: "appearance") ?? "dark" {
+        case "light": return .light
+        case "dark": return .dark
+        default: return scheme
+        }
+    }
+
     /// La imagen de `name` para esta apariencia: la animación en la ficha, la miniatura en listas.
     func pick(_ name: String, fallback: String?, scheme: ColorScheme, hero: Bool) -> String? {
-        guard let entry = (scheme == .light ? light : dark)[name] else { return fallback }
+        guard let entry = (Self.resolved(scheme) == .light ? light : dark)[name] else { return fallback }
         return (hero ? entry.loop ?? entry.image : entry.image ?? entry.loop) ?? fallback
     }
 
     /// ¿Hay versión propia de esta apariencia? (su fondo es negro o blanco: el hueco se pinta igual).
     func hasThemed(_ name: String, scheme: ColorScheme) -> Bool {
-        (scheme == .light ? light : dark)[name] != nil
+        (Self.resolved(scheme) == .light ? light : dark)[name] != nil
     }
 }
