@@ -189,6 +189,8 @@ struct ExerciseProgressSection: View {
             }
             if hasLine {
                 let lo = values.min() ?? 0, pad = max(1, ((best ?? 0) - lo) * 0.15)
+                // Con pocas sesiones la curva suavizada inventa un arco entre puntos: tramos rectos, como Salud.
+                let curve: InterpolationMethod = values.count < 5 ? .linear : .monotone
                 // Línea dorada sobre un degradado, rejilla tenue, solo la primera y la última fecha y el
                 // último punto resaltado (como la web).
                 Chart {
@@ -196,12 +198,12 @@ struct ExerciseProgressSection: View {
                         if let v = value(e) {
                             AreaMark(x: .value("Sesión", i), yStart: .value("Base", lo - pad), yEnd: .value(unit, v))
                                 .foregroundStyle(LinearGradient(colors: [Palette.gold.opacity(0.14), Palette.gold.opacity(0)], startPoint: .top, endPoint: .bottom))
-                                .interpolationMethod(.monotone)
+                                .interpolationMethod(curve)
                             LineMark(x: .value("Sesión", i), y: .value(unit, v))
-                                .foregroundStyle(Palette.gold).lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round)).interpolationMethod(.monotone)
+                                .foregroundStyle(Palette.gold).lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).interpolationMethod(curve)
                             // Un punto por sesión (rediseño 12-2026): se lee como datos, no como una mancha.
                             PointMark(x: .value("Sesión", i), y: .value(unit, v))
-                                .foregroundStyle(Palette.gold).symbolSize(22)
+                                .foregroundStyle(Palette.gold).symbolSize(34)
                         }
                     }
                     if let lastIndex, let v = value(data[lastIndex]) {

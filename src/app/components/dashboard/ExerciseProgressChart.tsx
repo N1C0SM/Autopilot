@@ -139,7 +139,8 @@ const ExerciseProgressChart = ({ exerciseName, history, metric, onMetricChange, 
                 labelFormatter={(_, payload) => payload?.[0]?.payload?.sessionLabel || ""}
               />
               <Area
-                type="monotone"
+                // Con pocas sesiones la curva suavizada inventa un arco: tramos rectos (igual que el iPhone).
+                type={values.length < 5 ? "linear" : "monotone"}
                 dataKey="metricValue"
                 connectNulls
                 stroke="hsl(var(--primary))"
