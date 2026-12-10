@@ -135,12 +135,17 @@ struct SessionExerciseCard: View {
     /// (descanso −15 s/+15 s/Saltar), para que el estilo sea uno solo en toda la pantalla.
     /// Rediseño 12-2026: acciones como las etiquetas de la app (mayúsculas pequeñas y espaciadas), sin
     /// iconos ni cajas; la activa (superserie puesta) en dorado. `spoken` es lo que oye VoiceOver.
+    /// Píldora con icono (rediseño 12-2026), como los botones secundarios de Fitness: antes era texto suelto.
     private func actionPill(_ title: String, spoken: String? = nil, active: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title)
-                .font(.apFootnote.weight(.bold))
-                .foregroundStyle(active ? Palette.gold : Palette.foreground.opacity(0.85))
+            Label(title, systemImage: Self.pillSymbol[title] ?? "circle")
+                .labelStyle(.titleAndIcon)
+                .font(.apFootnote.weight(.semibold))
+                .foregroundStyle(active ? Palette.gold : Palette.foreground)
                 .lineLimit(1)
+                .padding(.horizontal, 14)
+                .frame(height: 34)
+                .background(Capsule().fill(active ? Palette.gold.opacity(0.16) : Palette.secondary))
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -149,9 +154,11 @@ struct SessionExerciseCard: View {
         .accessibilityLabel(spoken ?? title)
     }
 
+    private static let pillSymbol = ["Técnica": "book", "Cambiar": "arrow.triangle.2.circlepath", "Superserie": "link"]
+
     private var actionPills: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 22) {
+            HStack(spacing: 8) {
                 actionPill("Técnica") { Haptics.tap(); technique = true }
                 if !allDone {
                     actionPill("Cambiar", spoken: "Cambiar ejercicio") { Task { await openSwapSheet() } }
