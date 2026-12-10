@@ -13,15 +13,15 @@ type Counts = Record<Appearance, Record<Kind, number>>;
 
 const empty = (): Counts => ({ light: { image: 0, loop: 0 }, dark: { image: 0, loop: 0 } });
 const FOLDERS: { mode: Appearance; title: string; folder: string }[] = [
-  { mode: "light", title: "Modo claro", folder: "fondo_blanco" },
-  { mode: "dark", title: "Modo oscuro", folder: "fondo_negro" },
+  { mode: "light", title: "Modo claro", folder: "fondo_claro" },
+  { mode: "dark", title: "Modo oscuro", folder: "fondo_oscuro" },
 ];
 
 /** Carpeta y tipo de un archivo por su ruta: fondo_blanco|fondo_negro / imagenes|gifs (o por extensión). */
 export function classifyThemeFile(path: string): { mode: Appearance; kind: Kind } | null {
   const p = path.toLowerCase();
-  const mode: Appearance | null = /fondo[_ -]?blanco|modo[_ -]?claro|(^|\/)claro(\/|$)|(^|\/)light(\/|$)/.test(p) ? "light"
-    : /fondo[_ -]?negro|modo[_ -]?oscuro|(^|\/)oscuro(\/|$)|(^|\/)dark(\/|$)/.test(p) ? "dark" : null;
+  const mode: Appearance | null = /fondo[_ -]?(blanco|claro)|modo[_ -]?claro|(^|\/)claro(\/|$)|(^|\/)light(\/|$)/.test(p) ? "light"
+    : /fondo[_ -]?(negro|oscuro)|modo[_ -]?oscuro|(^|\/)oscuro(\/|$)|(^|\/)dark(\/|$)/.test(p) ? "dark" : null;
   if (!mode) return null;
   const kind: Kind | null = /(^|\/)gifs?(\/|$)/.test(p) || /\.(gif|apng)$/.test(p) ? "loop"
     : /(^|\/)(imagenes|images|miniaturas)(\/|$)/.test(p) || /\.(jpe?g|png|webp)$/.test(p) ? "image" : null;
@@ -70,7 +70,7 @@ export default function ThemeFolderImport() {
     const idByRef = new Map<string, string>();
     for (const row of (data ?? []) as { id: string; source_ref: string | null }[]) if (row.source_ref) idByRef.set(row.source_ref.padStart(4, "0"), row.id);
     const queue = [...items.values()].filter((it) => idByRef.has(it.ref));
-    if (!queue.length) { toast.error("Ningún archivo de fondo_blanco/fondo_negro coincide con los ejercicios de la biblioteca"); return; }
+    if (!queue.length) { toast.error("Ningún archivo de fondo_claro/fondo_oscuro coincide con los ejercicios de la biblioteca"); return; }
     cancel.current = false;
     let errors = 0;
     setProgress({ done: 0, total: queue.length, errors });
@@ -106,7 +106,7 @@ export default function ThemeFolderImport() {
     <section aria-labelledby="theme-folders-title" className="space-y-3 rounded-[22px] bg-card p-5">
       <h2 id="theme-folders-title" className="type-headline">Fotos y GIF por apariencia</h2>
       <p className="type-footnote text-muted-foreground">
-        Elige la carpeta «fondos» (o solo una de dentro). fondo_blanco va al modo claro y fondo_negro al oscuro; imagenes son las miniaturas y gifs las animaciones. Cada 0001-xxxx va al ejercicio con ese número.
+        Elige la carpeta «fondos» (o solo una de dentro). fondo_claro (o fondo_blanco) va al modo claro y fondo_oscuro (o fondo_negro) al oscuro; imagenes son las miniaturas y gifs las animaciones. Cada 0001-xxxx va al ejercicio con ese número.
       </p>
       <ul className="grid gap-2 sm:grid-cols-2" aria-label="Carpetas">
         {FOLDERS.map((f) => (

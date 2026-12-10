@@ -726,7 +726,8 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
 
     /// Imágenes de ejercicio sin fondo: la figura es gris claro y en modo claro se perdía sobre el
     /// blanco. Se oscurece un poco (sin añadir fondo) para que se lea igual en claro y en oscuro.
-    private var ink: Bool { colorScheme == .light && (url.map(ExerciseTint.applies) ?? false) }
+    /// Las fotos de cada apariencia (`exercise-images/light|dark/`) ya traen su fondo blanco o negro: no se tocan.
+    private var ink: Bool { colorScheme == .light && (url.map { ExerciseTint.applies(to: $0) && !ExerciseTint.isThemed($0) } ?? false) }
 
     var body: some View {
         Group {
@@ -1051,6 +1052,8 @@ enum MacroEstimate {
 /// no cambia. Solo para `site-assets/exercise-images/`; nunca fotos de personas, comidas ni portadas.
 enum ExerciseTint {
     static func applies(to url: URL) -> Bool { url.path.contains("/exercise-images/") }
+    /// Versión de modo claro u oscuro (fondo blanco/negro propio).
+    static func isThemed(_ url: URL) -> Bool { url.path.contains("/exercise-images/light/") || url.path.contains("/exercise-images/dark/") }
 
     static func apply(_ image: CGImage) -> CGImage? {
         let w = image.width, h = image.height
