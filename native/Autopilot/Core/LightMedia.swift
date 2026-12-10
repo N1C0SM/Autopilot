@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
 /// Miniatura y animación de cada ejercicio POR APARIENCIA (12-2026), como
 /// `src/shared/lib/exerciseLightMedia.ts`. Viven en `exercise_media`: `source` = 'modo-claro' o
@@ -48,7 +51,14 @@ final class LightMedia: ObservableObject {
         switch UserDefaults.standard.string(forKey: "appearance") ?? "dark" {
         case "light": return .light
         case "dark": return .dark
-        default: return scheme
+        default:
+            // «Sistema»: la del iPhone de verdad. El entorno de SwiftUI a veces trae la contraria en
+            // listas y tarjetas (visto 12-2026: fotos de fondo blanco con el iPhone en oscuro).
+            #if os(iOS)
+            let style = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.traitCollection.userInterfaceStyle }.first
+            if let style, style != .unspecified { return style == .dark ? .dark : .light }
+            #endif
+            return scheme
         }
     }
 
