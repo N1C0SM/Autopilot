@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mealIngredients, mealMacroDetail, mealMacroLabel, mealMacros, splitExact, sumMacros } from "./mealMacros";
+import { mealIngredients, mealMacroDetail, mealMacroLabel, mealMacros, mealShare, splitExact, sumMacros } from "./mealMacros";
 
 const target = { kcal: 2366, protein: 154, carbs: 280, fats: 70 };
 const meals = ["Desayuno", "Almuerzo", "Merienda", "Cena"].map((name) => ({ name, description: name }));
@@ -21,8 +21,9 @@ describe("macros por comida", () => {
     expect(split[1].protein).toBeGreaterThan(split[2].protein);
   });
 
-  it("sin gramos de la IA, cada comida es una parte igual", () => {
-    expect(mealMacros(meals, target).map((m) => m.protein)).toEqual([39, 39, 38, 38]);
+  it("sin gramos de la IA, reparte según el tipo de comida (no todas iguales)", () => {
+    expect(mealMacros(meals, target).map((m) => m.protein)).toEqual([43, 51, 17, 43]);
+    expect(mealShare("Media mañana")).toBeLessThan(mealShare("Almuerzo"));
   });
 
   it("lista los ingredientes con su peso y descarta los incompletos", () => {

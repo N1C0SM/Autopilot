@@ -813,7 +813,18 @@ struct NutritionView: View {
 
     private static func weights(_ meals: [Meal], _ value: (Meal) -> Double?) -> [Double] {
         let own = meals.allSatisfy { value($0).map { $0.isFinite && $0 >= 0 } ?? false }
-        return meals.map { own ? value($0) ?? 1 : 1 }
+        return meals.map { own ? value($0) ?? 1 : mealShare($0.name ?? "") }
+    }
+
+    /// Peso de la comida en el día sin gramos de la IA (como `mealShare` en la web): desayuno,
+    /// comida y cena llevan más que los tentempiés; antes todas salían idénticas.
+    static func mealShare(_ name: String) -> Double {
+        let n = name.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es")).lowercased()
+        let has: (String) -> Bool = { n.range(of: $0, options: .regularExpression) != nil }
+        if has("media manana|merienda|snack|tentempie|picoteo|recena|pre.?entreno|post.?entreno|batido") { return 1 }
+        if has("almuerzo|comida") { return 3 }
+        if has("desayuno|cena") { return 2.5 }
+        return 1.5
     }
 
     /// Reparte `total` (redondeado) en enteros proporcionales a `weights` que suman exactamente `total`.

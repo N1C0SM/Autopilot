@@ -5,7 +5,7 @@ import { groupedInt } from "@/shared/lib/workoutSummaryFormat";
  * grasas y las kcal de todas las comidas suman exactamente lo que marca el resumen.
  *
  * Si la IA dio los gramos de cada comida, se reparten en esa proporción; si no (comidas
- * antiguas o de respaldo), cada comida cuenta como una parte igual del día. La app nativa
+ * antiguas o de respaldo), según el tipo de comida (`mealShare`). La app nativa
  * replica este cálculo en `NutritionView` (OtherViews.swift): mismas cifras en todas partes.
  */
 
@@ -48,9 +48,21 @@ export function splitExact(total: number, weights: number[]): number[] {
   return out;
 }
 
+/**
+ * Peso de cada comida en el día cuando la IA no dio sus gramos: desayuno, comida y cena llevan más
+ * que los tentempiés (antes todas pesaban igual y salían idénticas, p. ej. 372 kcal cada una).
+ */
+export function mealShare(name: string): number {
+  const n = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (/media manana|merienda|snack|tentempie|picoteo|recena|pre.?entreno|post.?entreno|batido/.test(n)) return 1;
+  if (/almuerzo|comida/.test(n)) return 3;
+  if (/desayuno|cena/.test(n)) return 2.5;
+  return 1.5;
+}
+
 const weightsOf = (meals: PlanMeal[], key: "protein" | "carbs" | "fats") => {
   const own = meals.every((m) => typeof m[key] === "number" && Number.isFinite(m[key]) && (m[key] as number) >= 0);
-  return meals.map((m) => (own ? (m[key] as number) : 1));
+  return meals.map((m) => (own ? (m[key] as number) : mealShare(m.name)));
 };
 
 export function mealMacros(meals: PlanMeal[], target: MealMacros): MealMacros[] {
