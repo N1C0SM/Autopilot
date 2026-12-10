@@ -23,6 +23,9 @@ final class WorkoutActivityController {
     private var subscription: AnyCancellable?
     private var lastState: WorkoutActivityAttributes.ContentState?
     private var trackedSessionID: String?
+    /// Cola de publicaciones de la actividad (una detrás de otra) y la última pedida.
+    private var updateTask: Task<Void, Never>?
+    private var updateGeneration = 0
     #endif
 
     private init() {}
@@ -56,8 +59,14 @@ final class WorkoutActivityController {
             lastState = state
             // La miniatura se escribe y después se redibuja la actividad para que la enseñe ya.
             if let created = activity {
-                Task {
-                    await writeThumbnail(for: workout)
+                // En la misma fila que el resto: si ya hay un estado más nuevo, este no lo pisa.
+                updateGeneration &+= 1
+                let generation = updateGeneration
+                let previous = updateTask
+                updateTask = Task { @MainActor [weak self] in
+                    await previous?.value
+                    await self?.writeThumbnail(for: workout)
+                    guard let self, generation == self.updateGeneration else { return }
                     await created.update(ActivityContent(state: state, staleDate: Self.staleDate(state)))
                 }
             }
@@ -161,8 +170,16 @@ final class WorkoutActivityController {
         let content = ActivityContent(state: state, staleDate: Self.staleDate(state))
         // Antes la foto se escribía en paralelo y la actividad podía redibujarse con la del ejercicio
         // anterior: ahora primero la foto y después el estado.
-        Task {
-            if exerciseChanged { await writeThumbnail(for: workout) }
+        // En fila y en orden: antes cada cambio iba en su propia tarea y una que esperaba la miniatura
+        // podía llegar después de otra más nueva, y la actividad «volvía a lo anterior».
+        let previous = updateTask
+        updateGeneration &+= 1
+        let generation = updateGeneration
+        updateTask = Task { @MainActor [weak self] in
+            await previous?.value
+            if exerciseChanged { await self?.writeThumbnail(for: workout) }
+            // Si mientras tanto llegó un estado más nuevo, se publica ese (nunca uno viejo encima).
+            guard let self, generation == self.updateGeneration else { return }
             await activity.update(content)
         }
     }
