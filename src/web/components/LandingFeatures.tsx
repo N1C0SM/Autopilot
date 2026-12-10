@@ -122,7 +122,7 @@ export default function LandingFeatures() {
       <article aria-labelledby="biomechanics-title" className="border-t border-border/40 px-5 py-24 sm:px-8 sm:py-36">
         <div className="mx-auto max-w-6xl">
           <div className="max-w-3xl">
-            <h2 id="biomechanics-title" className="apple-title mx-auto max-w-[16ch] text-center">
+            <h2 id="biomechanics-title" className="apple-title max-w-[16ch]">
               Biomecánica sin dudas
             </h2>
             <p className="mt-5 max-w-2xl type-body text-foreground/70">

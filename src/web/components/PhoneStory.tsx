@@ -12,10 +12,10 @@ const descriptions: Record<string, { eyebrow: string; title: string; text: strin
   workout: { eyebrow: "Durante el entreno", title: "Registra peso y repeticiones.", text: "Cada ejercicio muestra tus series y el registro anterior." },
 };
 
-/** Demo de la app iOS: el usuario elige una pestaña; la página continúa con scroll normal. */
+/** Demo de la app iOS: el usuario elige una pestaña; empieza en Ejercicios para no repetir la pantalla Hoy del hero. */
 export default function PhoneStory() {
   const plans = usePlanAvailability();
-  const [active, setActive] = useState("home");
+  const [active, setActive] = useState("library");
   const copy = active === "nutrition" && plans.plus
     ? { ...descriptions.nutrition, text: `Revisa calorías y macros. ${plans.plusName} también incluye el plan de nutrición y las comidas.` }
     : descriptions[active];
@@ -23,8 +23,8 @@ export default function PhoneStory() {
     <div className="mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-[minmax(0,1fr)_minmax(20rem,0.82fr)] md:gap-16">
       <div className="max-w-xl">
         <p className="type-kicker text-muted-foreground">Mira la app por dentro</p>
-        <h2 id="story-title" className="mt-3 apple-title">Una sola rutina para anillas, barra y pesas.</h2>
-        <p className="mt-5 max-w-md apple-lede">Prueba Hoy, Ejercicios, Nutrición y Progreso. Pulsa «Empezar» para ver un entreno.</p>
+        <h2 id="story-title" className="mt-3 apple-title">Tócala antes de instalarla.</h2>
+        <p className="mt-5 max-w-md apple-lede">Toca las pestañas. En Hoy, pulsa «Empezar» para ver un entreno.</p>
         <div aria-live="polite" className="mt-8 border-l-2 border-primary pl-5">
           <p className="type-kicker text-primary">{copy.eyebrow}</p>
           <h3 className="mt-2 type-title2">{copy.title}</h3>

@@ -37,10 +37,10 @@ describe("short public home", () => {
     expect(within(main).getByRole("heading", { name: /Cada serie, con sus datos/ })).toBeInTheDocument();
     expect(within(main).getByRole("heading", { name: /Una rutina. Barra, anillas y lastre/ })).toBeInTheDocument();
     expect(within(main).getByRole("heading", { name: /No solo registres. Decide la carga/ })).toBeInTheDocument();
-    expect(within(main).getAllByText("Hola, Álex")).toHaveLength(2);
+    expect(within(main).getAllByText("Hola, Álex")).toHaveLength(1);
     expect(within(main).getAllByRole("group", { name: "Secciones de la demo" })).toHaveLength(2);
     const startButtons = within(main).getAllByRole("button", { name: "Empezar Cuerpo completo" });
-    expect(startButtons).toHaveLength(2);
+    expect(startButtons).toHaveLength(1);
     fireEvent.click(startButtons[0]);
     expect(within(main).getByRole("button", { name: "Volver a Hoy" })).toBeInTheDocument();
     expect(within(main).getByRole("heading", { name: "Sentadilla goblet" })).toBeInTheDocument();
