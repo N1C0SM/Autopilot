@@ -41,6 +41,8 @@ struct AutopilotApp: App {
                     InterFont.register()
                     FigureFont.register()
                     await session.start()
+                    // Entrenos terminados sin conexión: se suben al abrir (y al volver la red, solos).
+                    await PendingWorkouts.shared.flush()
                 }
                 // Fotos de marca: se piden al arrancar y otra vez al entrar con otra cuenta.
                 .task(id: session.userId) { await BrandPhotos.shared.refresh(force: session.userId != nil) }

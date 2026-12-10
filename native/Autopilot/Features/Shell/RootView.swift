@@ -201,7 +201,24 @@ struct MainShell: View {
     @State private var selection: AppSection?
     @State private var showSettings = false
     /// Se incrementa al descartar el entreno a medias, para que la barra desaparezca al momento.
-    @State private var draftTick = 0
+    /// Vuelve a leer el borrador solo si sus bytes cambiaron; anima únicamente cuando la barra aparece o se va.
+    private func refreshResumeDraft() {
+        let data = session.userIdString.flatMap { ActiveWorkout.storedData(userId: $0) }
+        guard data != resumeDraftData else { return }
+        resumeDraftData = data
+        let next = data.flatMap { try? JSONDecoder().decode(WorkoutDraft.self, from: $0) }
+        if (next == nil) != (resumeDraft == nil) {
+            withAnimation(.snappy) { resumeDraft = next }
+        } else {
+            resumeDraft = next
+        }
+    }
+
+    /// Entreno a medias: se guarda aquí y solo cambia cuando cambia el borrador de verdad. Antes se
+    /// descodificaba en cada redibujado y cualquier ajuste guardado (de cualquier pantalla) animaba la
+    /// raíz entera 250 ms después de entrar: el tirón al abrir pantallas.
+    @State private var resumeDraft: WorkoutDraft?
+    @State private var resumeDraftData: Data?
     @EnvironmentObject private var accounts: AccountStore
     /// Sección visible del panel de Admin en iPhone y estado del cajón lateral.
     @State private var adminSection: AppSection = .adminDashboard
@@ -284,8 +301,7 @@ struct MainShell: View {
                             VStack(spacing: 0) {
                             // Entreno a medias: un solo aviso, siempre abajo y en todas las pestañas (también Hoy),
                             // flotando encima de las pestañas como una tarjeta, con Continuar y Descartar.
-                            let _ = draftTick
-                            if let id = session.userIdString, let draft = ActiveWorkout.restore(userId: id) {
+                            if let draft = resumeDraft {
                                 ResumeWorkoutBar(draft: draft, onResume: {
                                     Haptics.tap()
                                     selection = .home
@@ -300,11 +316,11 @@ struct MainShell: View {
                                     WorkoutActivityController.shared.discard(sessionID: WorkoutActivityController.sessionID(draft))
                                     ActiveWorkout(draft: draft).discard()
                                     Haptics.warning()
-                                    withAnimation(.snappy) { draftTick += 1 }
+                                    refreshResumeDraft()
                                     NotificationCenter.default.post(name: .refreshSection, object: nil)
                                     UndoCenter.shared.show("Entreno descartado") {
                                         ActiveWorkout(draft: saved).persistNow()
-                                        withAnimation(.snappy) { draftTick += 1 }
+                                        refreshResumeDraft()
                                         NotificationCenter.default.post(name: .refreshSection, object: nil)
                                     }
                                 })
@@ -352,8 +368,9 @@ struct MainShell: View {
         // fuera del hilo principal, así que la barra se vuelve a leer cuando cambia (agrupado, sin parpadeos).
         .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
             .debounce(for: .milliseconds(250), scheduler: DispatchQueue.main)) { _ in
-            withAnimation(.snappy) { draftTick += 1 }
+            refreshResumeDraft()
         }
+        .task(id: session.userIdString) { refreshResumeDraft() }
         .onReceive(NotificationCenter.default.publisher(for: .goToSection)) { note in
             if let s = note.object as? AppSection { selection = s }
         }

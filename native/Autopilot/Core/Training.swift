@@ -1220,7 +1220,12 @@ enum TrainingRepo {
         // Inicio, Entrenar, Progreso y la racha leen esto: se invalida para que la siguiente
         // carga sea fresca (y para que la caché nunca oculte el entreno recién terminado).
         TrainingCache.shared.invalidateCompletions(userId: userId)
-        // La copia en disco ya la incluye: Inicio y Entrenar la pintan hecha sin esperar a la red.
+        rememberCompletionLocally(userId: userId, day: day, date: date)
+    }
+
+    /// Marca el día como hecho en la copia del dispositivo: Inicio y Entrenar lo pintan hecho sin esperar
+    /// a la red (también cuando el entreno queda en cola por falta de conexión).
+    static func rememberCompletionLocally(userId: UUID, day: String, date: String) {
         var rows = (Snapshots.load([[String]].self, completionsKey(userId)) ?? []).filter { $0 != [day, date] }
         rows.append([day, date])
         Snapshots.save(rows, completionsKey(userId))

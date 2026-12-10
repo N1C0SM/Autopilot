@@ -23,6 +23,8 @@ final class ActiveWorkout: ObservableObject {
     @Published var draft: WorkoutDraft
     @Published var saving = false
     @Published var saveError: String?
+    /// Terminado sin conexión: guardado en el dispositivo y en cola para subirse solo (`PendingWorkouts`).
+    @Published var savedOffline = false
     /// Ejercicios abiertos en la vista de lista (como `openExercises` en la web).
     @Published var openExercises: Set<Int> = [0]
     /// En la lista todos nacen abiertos; se guardan los que el usuario pliega (como `closedExercises`).
@@ -51,6 +53,9 @@ final class ActiveWorkout: ObservableObject {
     }
 
     static func clear(userId: String) { UserDefaults.standard.removeObject(forKey: key(userId)) }
+
+    /// Los bytes guardados del borrador, sin descodificar: para saber barato si ha cambiado.
+    static func storedData(userId: String) -> Data? { UserDefaults.standard.data(forKey: key(userId)) }
 
     init(draft: WorkoutDraft) { self.draft = draft }
 
@@ -485,6 +490,22 @@ final class ActiveWorkout: ObservableObject {
                 )
             }
 
+            Haptics.success()
+            return true
+        } catch where PendingWorkouts.isConnectivityError(error) {
+            // Sin conexión (sótano del gimnasio): no se pide reintentar. El entreno se guarda en el
+            // dispositivo, el día queda hecho y se sube solo en cuanto vuelve la red.
+            PendingWorkouts.shared.enqueue(PendingWorkout(userId: userId, day: draft.day.day, date: draft.date,
+                                                          logs: done, rpe: rpe, queuedAt: Date()))
+            TrainingRepo.rememberCompletionLocally(userId: userId, day: draft.day.day, date: draft.date)
+            finishedAt = Date()
+            savedOffline = true
+            skipRest()
+            cancelPersist()
+            Self.clear(userId: draft.userId)
+            Task {
+                _ = await HealthKitManager.shared.saveWorkout(title: draft.day.title, startedAt: draft.startedAt, endedAt: Date())
+            }
             Haptics.success()
             return true
         } catch {

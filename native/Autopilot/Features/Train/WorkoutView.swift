@@ -2217,6 +2217,13 @@ struct WorkoutSummaryView: View {
     private var summaryPage: some View {
         VStack(alignment: .leading, spacing: 0) {
             summaryHero
+            if workout.savedOffline {
+                // Sin conexión al terminar: nada se ha perdido y no hay que hacer nada.
+                Label("Guardado en este iPhone. Se subirá solo cuando vuelva la conexión.", systemImage: "icloud.and.arrow.up")
+                    .font(.apFootnote).foregroundStyle(Palette.muted)
+                    .padding(.top, 14)
+                    .accessibilityElement(children: .combine)
+            }
             statsGrid.padding(.top, 28)
 
             if !workout.records.isEmpty { recordsBlock.padding(.top, 28) }
