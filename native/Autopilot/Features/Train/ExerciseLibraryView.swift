@@ -965,7 +965,10 @@ struct ExerciseHeroMedia: View {
     @ViewBuilder private var still: some View {
         if let image = shownImage, !image.isEmpty, let url = URL(string: image) {
             CachedAsyncImage(url: url, maxSide: MediaSizing.hero) { img in
-                if figureImage != nil || licensed { img.resizable().scaledToFit() } else { img.resizable().scaledToFill() }
+                if figureImage != nil || licensed {
+                    img.resizable().scaledToFit().padding(licensed ? 10 : 0)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else { img.resizable().scaledToFill() }
             } placeholder: { Palette.card }
         } else {
             // Sin foto: el monograma en calma, nunca una silueta (rediseño 12-2026).
