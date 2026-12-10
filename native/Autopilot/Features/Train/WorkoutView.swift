@@ -1329,7 +1329,7 @@ struct FocusViewer: View {
         let photo = (figure ?? own).flatMap(URL.init(string:))
         let clip = figure != nil ? ExerciseFigure.video(name: item.name, muscleGroup: item.muscle_group)
             : photo.map(AnimatedFrames.isAnimated) == true ? nil : loops.video(item.name, plan: item.video_url)
-        (figure != nil || licensed ? Color.black : Palette.card)
+        (licensed ? Color.white : figure != nil ? Color.black : Palette.card)
             .overlay {
                 ExerciseLoopView(url: current ? clip : nil, hero: true) {
                     if let url = photo {

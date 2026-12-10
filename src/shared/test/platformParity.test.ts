@@ -589,7 +589,7 @@ describe("paridad web ↔ apps nativas", () => {
     // Carrusel numerado antes que la foto, y la foto rellena el hueco.
     const webFocus = web.slice(web.indexOf("Carrusel numerado"));
     expect(webFocus.indexOf('role="tablist"')).toBeLessThan(webFocus.indexOf("fetchpriority"));
-    expect(webFocus).toContain('loading="eager" className={cn("h-full w-full", figure || isGymVisual(ownImage) ? "bg-black object-contain" : "object-cover")}');
+    expect(webFocus).toContain('loading="eager" className={cn("h-full w-full", figure ? "bg-black object-contain" : isGymVisual(ownImage) ? "bg-white object-contain" : "object-cover")}');
     const appFocus = app.slice(app.indexOf("struct FocusViewer"));
     expect(appFocus.indexOf("ScrollView(.horizontal")).toBeLessThan(appFocus.indexOf("CachedAsyncImage"));
     // El ejercicio en grande: 16:10 hasta un tercio de la pantalla en el móvil y 340 en ancho.
@@ -1080,7 +1080,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(web).toContain(': "Reps",');
     for (const column of ["Serie", "Anterior", "kg", "Reps"]) expect(app, column).toContain(`Text("${column}")`);
     expect(web).toContain("{columns.load}");
-    expect(web).toContain('"grid grid-cols-[32px_64px_minmax(0,1fr)_minmax(0,1fr)_44px] items-center gap-2"');
+    expect(web).toContain('"grid grid-cols-[32px_64px_minmax(0,160px)_minmax(0,160px)_44px] justify-between sm:justify-start items-center gap-2"');
     expect(app).toContain("static let number: CGFloat = 32");
     expect(app).toContain("static let previous: CGFloat = 64");
     expect(app).toContain("static let check: CGFloat = 44");
@@ -1908,7 +1908,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(web).toMatch(/<button\s+type="button"\s+onClick=\{\(\) => selectDay\(day\)\}\s+aria-pressed=\{isSelected\}/);
     expect(web).toContain("flex h-16 w-full min-w-11");
     expect(web).toMatch(/const selectDay = \(day: WeekDay\) => \{[\s\S]{0,120}void hapticSelection\(\);/);
-    expect(app).toMatch(/Button \{ select\(day\) \}[\s\S]{0,1200}\.frame\(maxWidth: \.infinity, minHeight: 64\)/);
+    expect(app).toMatch(/Button \{ select\(day\) \}[\s\S]{0,1200}\.frame\(maxWidth: 64, minHeight: 64\)/);
     expect(app).toContain("isSelected ? [.isButton, .isSelected] : .isButton");
     expect(app).toMatch(/private func select\(_ day: WeekDay\) \{[\s\S]{0,160}Haptics\.selection\(\)/);
     // Cambiar de día no pide nada a la red: solo cambia la tarjeta, con un fundido corto (quieto con «reducir movimiento»).

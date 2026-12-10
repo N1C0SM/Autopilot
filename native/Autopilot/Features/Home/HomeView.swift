@@ -269,12 +269,14 @@ struct HomeView: View {
                             .foregroundStyle(Palette.foreground)
                         Circle().fill(done ? (isSelected ? Palette.foreground : Palette.gold) : Color.clear).frame(width: 4, height: 4)
                     }
-                    .frame(maxWidth: .infinity, minHeight: 64)
+                    // El día elegido no crece con la pantalla (Mac, iPad): máximo 64 pt, centrado en su hueco.
+                    .frame(maxWidth: 64, minHeight: 64)
                     .background {
                         if isSelected {
                             GoldGlass(cornerRadius: 16)
                         }
                     }
+                    .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.pressableCard(scale: 0.95))

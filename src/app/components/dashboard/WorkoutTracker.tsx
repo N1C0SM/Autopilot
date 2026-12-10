@@ -114,7 +114,7 @@ const decimalComma = (text: string) => text.replace(/(\d)\.(\d)/g, "$1,$2");
 
 // Tabla de series como Hevy, igual en la app: Serie · Anterior · kg · Reps · ✓, con la misma
 // rejilla para la cabecera, las series y sus bajadas. Celdas de 44 pt (redondeo de celda, 14).
-const SET_GRID = "grid grid-cols-[32px_64px_minmax(0,1fr)_minmax(0,1fr)_44px] items-center gap-2";
+const SET_GRID = "grid grid-cols-[32px_64px_minmax(0,160px)_minmax(0,160px)_44px] justify-between sm:justify-start items-center gap-2";
 const NUMBER_FIELD = "scroll-mb-48 h-11 w-full min-w-0 rounded-chip border-0 bg-secondary px-1 text-center font-figure text-[22px] font-extrabold tabular-nums outline-none transition-colors duration-150 placeholder:font-normal placeholder:text-muted-foreground/60 focus:bg-accent focus:ring-1 focus:ring-inset focus:ring-primary/40 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-inset aria-[invalid=true]:ring-destructive";
 // Serie hecha: la fila entera se tiñe de dorado y las cifras quedan sobre el tinte, sin caja.
 const DONE_FIELD = "bg-transparent";
@@ -1668,7 +1668,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                   // músculo en la silueta (nunca un hueco). Portada de 28, como las de Hoy.
                   className="relative mt-3 aspect-[16/10] max-h-[32dvh] w-full overflow-hidden rounded-sheet bg-card md:max-h-[340px] md:cursor-grab md:active:cursor-grabbing">
                   {img ? (
-                    <img src={img} alt={activeName} draggable={false} decoding="async" onLoad={noteImageShown} {...{ fetchpriority: "high" }} loading="eager" className={cn("h-full w-full", figure || isGymVisual(ownImage) ? "bg-black object-contain" : "object-cover")} />
+                    <img src={img} alt={activeName} draggable={false} decoding="async" onLoad={noteImageShown} {...{ fetchpriority: "high" }} loading="eager" className={cn("h-full w-full", figure ? "bg-black object-contain" : isGymVisual(ownImage) ? "bg-white object-contain" : "object-cover")} />
                   ) : (
                     <div className="pointer-events-none flex h-full w-full items-center justify-center px-6 py-4">
                       <MuscleMap primary={activeMuscle ? [activeMuscle] : []} size={84} dots={false} />

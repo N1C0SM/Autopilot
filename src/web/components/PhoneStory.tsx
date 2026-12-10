@@ -32,9 +32,9 @@ export default function PhoneStory() {
         </div>
         <p className="mt-5 type-footnote text-muted-foreground">La vista del teléfono usa datos de ejemplo.</p>
       </div>
-      <div className="relative mx-auto w-full max-w-[22rem] [perspective:1200px]">
+      <div className="relative mx-auto w-full max-w-[22rem] [perspective:1200px] lg:max-w-[min(22rem,calc((100svh-7rem)*0.48))]">
         <div className="landing-demo-phone">
-          <PhoneFrame screenClassName="h-[44rem]">
+          <PhoneFrame screenClassName="h-[44rem] lg:h-[min(44rem,calc(100svh-9rem))]">
             <PhoneAppBar avatar="A" quickMenu={active === "home"} />
             <div key={active} className="min-h-0 flex-1 overflow-y-auto px-4 pb-24 pt-3">
               {active === "home" && <PhoneHome plans={plans} name="Álex" onSession={() => setActive("workout")} />}

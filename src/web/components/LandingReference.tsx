@@ -38,16 +38,19 @@ export function RefHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
   };
   return (
     <section aria-labelledby="hero-t" className="relative isolate overflow-hidden bg-background">
-      {/* Como una página de producto de Apple: titular enorme centrado, dos acciones y el producto debajo. */}
-      <div className="landing-hero-copy mx-auto max-w-[980px] px-6 pt-16 text-center sm:pt-24">
+      {/* Como una página de producto de Apple: titular enorme, dos acciones y el producto. En el móvil, el
+          iPhone debajo; en el ordenador (Mac), texto a la izquierda y el iPhone a la derecha, todo dentro
+          de la primera pantalla. */}
+      <div className="mx-auto lg:grid lg:min-h-[calc(100svh-4rem)] lg:max-w-[1240px] lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-16 lg:px-10 xl:gap-24">
+      <div className="landing-hero-copy mx-auto max-w-[980px] px-6 pt-16 text-center sm:pt-24 lg:mx-0 lg:px-0 lg:pt-0 lg:text-left">
         <p className="text-[19px] font-semibold tracking-[-0.01em] text-foreground sm:text-[21px]">Autopilot</p>
-        <h1 id="hero-t" className="mt-2 text-[clamp(52px,9.2vw,112px)] font-semibold leading-[1.0] tracking-[-0.045em]">
+        <h1 id="hero-t" className="mt-2 text-[clamp(52px,9.2vw,112px)] font-semibold leading-[1.0] tracking-[-0.045em] lg:text-[clamp(64px,6.4vw,104px)]">
           Gimnasio y <span className="apple-gold-text">calistenia.</span>
         </h1>
-        <p className="mx-auto mt-6 max-w-[620px] text-[19px] leading-[1.45] text-muted-foreground sm:text-[24px] sm:leading-[1.35]">
+        <p className="mx-auto mt-6 max-w-[620px] text-[19px] leading-[1.45] text-muted-foreground sm:text-[24px] sm:leading-[1.35] lg:mx-0 lg:max-w-[520px]">
           Una sola rutina para pesas, barra y anillas. Registra cada serie y consulta lo que hiciste la última vez.
         </p>
-        <div ref={ctaRef} className="mt-9 flex flex-wrap items-center justify-center gap-x-7 gap-y-4">
+        <div ref={ctaRef} className="mt-9 flex flex-wrap items-center justify-center gap-x-7 gap-y-4 lg:justify-start">
           <AppLink to="/signup" onClick={cta("hero")} className={`${pillGold} h-12 rounded-full px-8 text-[17px] font-semibold`}>
             Crear mi rutina
           </AppLink>
@@ -58,10 +61,10 @@ export function RefHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
         <p className="mt-4 text-[14px] text-muted-foreground">Plan Free disponible · Sin tarjeta</p>
       </div>
 
-      <div onPointerMove={tiltPhone} onPointerLeave={resetTilt} className="landing-hero-visual relative mx-auto mt-14 flex max-w-[1200px] justify-center px-6 pb-20 sm:mt-20 sm:pb-28">
+      <div onPointerMove={tiltPhone} onPointerLeave={resetTilt} className="landing-hero-visual relative mx-auto mt-14 flex max-w-[1200px] justify-center px-6 pb-20 sm:mt-20 sm:pb-28 lg:m-0 lg:px-0 lg:py-10">
         <div aria-hidden="true" className="apple-hero-glow pointer-events-none absolute left-1/2 top-[18%] h-[70%] w-[min(900px,120%)] -translate-x-1/2" />
-        <div className="landing-hero-phone relative z-10 w-[min(86%,21rem)]" style={{ transform: "perspective(1400px) rotateY(var(--phone-rotate-y, 0deg)) rotateX(var(--phone-rotate-x, 0deg))", transformStyle: "preserve-3d" }}>
-          <PhoneFrame screenClassName="h-[44rem]">
+        <div className="landing-hero-phone relative z-10 w-[min(86%,21rem)] lg:w-[min(21rem,calc((100svh-9rem)*0.48))]" style={{ transform: "perspective(1400px) rotateY(var(--phone-rotate-y, 0deg)) rotateX(var(--phone-rotate-x, 0deg))", transformStyle: "preserve-3d" }}>
+          <PhoneFrame screenClassName="h-[44rem] lg:h-[min(44rem,calc(100svh-11rem))]">
             <PhoneAppBar avatar="A" quickMenu />
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-24 pt-3">
               {previewTab === "home" && <PhoneHome plans={plans} name="Álex" onSession={() => setPreviewTab("workout")} />}
@@ -74,6 +77,7 @@ export function RefHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
           </PhoneFrame>
         </div>
         <p className="sr-only">Vista de ejemplo de la app iOS: saludo, semana de entrenamiento, sesión de hoy, cifras del día y navegación inferior.</p>
+      </div>
       </div>
     </section>
   );

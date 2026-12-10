@@ -144,7 +144,7 @@ const ExerciseMedia = ({ video: ownVideo, image: ownImage, name, pattern, muscle
   const still = usable ? fastImage(usable, HERO_SIDE) : null;
 
   return (
-    <div className={cn("relative aspect-video w-full overflow-hidden rounded-media", (figure || licensed) && "bg-black", className)}>
+    <div className={cn("relative aspect-video w-full overflow-hidden rounded-media", figure && "bg-black", licensed && "bg-white", className)}>
       {/* Base siempre visible: MuscleMap centrado. Nunca fondo vacío. */}
       <div className={cn("absolute inset-0 flex items-center justify-center py-3", still && loaded && "opacity-0")}>
         <MuscleMap primary={musclesOf(muscleGroup)} size={84} />
