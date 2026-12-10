@@ -134,11 +134,6 @@ const BlogPost = () => {
 
       <div className="container mx-auto max-w-6xl px-4 py-12 sm:py-16 lg:grid lg:grid-cols-[1fr_220px] lg:gap-16">
         <article className="max-w-3xl min-w-0">
-          <nav aria-label="Migas de pan" className="type-footnote text-muted-foreground mb-8 flex items-center gap-1.5 flex-wrap">
-            <Link to="/blog" className="inline-flex items-center gap-1 hover:text-foreground"><ArrowLeft className="w-3 h-3" /> Academia</Link>
-            {cat && <><span>/</span><Link to={`/blog?c=${cat.slug}`} className="hover:text-foreground">{cat.name}</Link></>}
-          </nav>
-
           <header className="mb-10">
             <div className="flex flex-wrap gap-2 mb-5">
               {post.level && <span className="type-footnote px-3 py-1 rounded-full bg-secondary text-foreground">{LEVEL_LABEL[post.level as Level]}</span>}

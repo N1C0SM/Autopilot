@@ -262,7 +262,6 @@ const Admin = () => {
 
           <header className="app-chrome sticky top-0 z-50 hidden h-16 items-center gap-3 border-b px-5 md:flex lg:px-7">
             <SidebarTrigger />
-            <p className="type-footnote font-medium text-muted-foreground">Autopilot <span aria-hidden="true" className="mx-1.5 text-foreground/30">/</span> Administración</p>
           </header>
 
           <main
