@@ -662,8 +662,9 @@ body.keyboard-open main {
   .landing-hero-photo { animation: landing-photo-in 900ms cubic-bezier(.2,.7,.2,1) 120ms both; }
   .landing-hero-phone { animation: landing-phone-in 850ms ease-out 280ms both; }
   .landing-hero-phone { transition: transform 180ms cubic-bezier(.2,.7,.2,1); transform-style: preserve-3d; }
-  .landing-demo-phone { transform: perspective(1200px) rotateY(-7deg) rotateX(1deg); transform-style: preserve-3d; transition: transform 420ms cubic-bezier(.2,.7,.2,1); }
-  .landing-demo-phone:hover { transform: perspective(1200px) rotateY(-1deg) rotateX(0deg) translateZ(8px); }
+  /* Teléfono de la demo recto, como en las páginas de producto de Apple: la pantalla se lee sin deformar. */
+  .landing-demo-phone { transform: translateY(0); transition: transform 420ms cubic-bezier(.2,.7,.2,1); }
+  .landing-demo-phone:hover { transform: translateY(-4px); }
 }
 .landing-depth-card { transform: perspective(1000px) translateZ(0); transform-style: preserve-3d; transition: transform 280ms cubic-bezier(.2,.7,.2,1); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
