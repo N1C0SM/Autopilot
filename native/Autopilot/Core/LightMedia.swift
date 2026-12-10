@@ -1,0 +1,54 @@
+import SwiftUI
+
+/// Miniatura y animación de cada ejercicio POR APARIENCIA (12-2026), como
+/// `src/shared/lib/exerciseLightMedia.ts`. Viven en `exercise_media`: `source` = 'modo-claro' o
+/// 'modo-oscuro'; `kind = 'image'` es la miniatura fija (listas) y `kind = 'loop'` la animación
+/// GIF/APNG (ficha y entreno). Sin versión para el modo actual se usa `exercises.image_url`.
+@MainActor
+final class LightMedia: ObservableObject {
+    static let shared = LightMedia()
+    static let lightSource = "modo-claro"
+    static let darkSource = "modo-oscuro"
+
+    struct Entry: Equatable { var image: String?; var loop: String? }
+    @Published private(set) var light: [String: Entry] = [:]
+    @Published private(set) var dark: [String: Entry] = [:]
+    private var loaded = false
+
+    /// Una sola consulta por sesión; sin red se reintenta en la siguiente llamada.
+    func load() async {
+        guard !loaded else { return }
+        loaded = true
+        struct Ex: Decodable { let name: String }
+        struct Row: Decodable { let kind: String; let url: String; let source: String; let exercises: Ex? }
+        do {
+            let rows: [Row] = try await Backend.client.from("exercise_media")
+                .select("kind, url, source, exercises(name)")
+                .in("source", values: [Self.lightSource, Self.darkSource])
+                .eq("status", value: "approved")
+                .execute().value
+            var nextLight: [String: Entry] = [:], nextDark: [String: Entry] = [:]
+            for row in rows {
+                guard let name = row.exercises?.name, !row.url.isEmpty else { continue }
+                var entry = (row.source == Self.lightSource ? nextLight[name] : nextDark[name]) ?? Entry()
+                if row.kind == "loop" { entry.loop = row.url } else if row.kind == "image" { entry.image = row.url } else { continue }
+                if row.source == Self.lightSource { nextLight[name] = entry } else { nextDark[name] = entry }
+            }
+            if nextLight != light { light = nextLight }
+            if nextDark != dark { dark = nextDark }
+        } catch {
+            loaded = false
+        }
+    }
+
+    /// La imagen de `name` para esta apariencia: la animación en la ficha, la miniatura en listas.
+    func pick(_ name: String, fallback: String?, scheme: ColorScheme, hero: Bool) -> String? {
+        guard let entry = (scheme == .light ? light : dark)[name] else { return fallback }
+        return (hero ? entry.loop ?? entry.image : entry.image ?? entry.loop) ?? fallback
+    }
+
+    /// ¿Hay versión propia de esta apariencia? (su fondo es negro o blanco: el hueco se pinta igual).
+    func hasThemed(_ name: String, scheme: ColorScheme) -> Bool {
+        (scheme == .light ? light : dark)[name] != nil
+    }
+}

@@ -34,6 +34,7 @@ import { getWorkoutAdvanced, getWorkoutLayout, getWorkoutRestPreference, getWork
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import { readActiveWorkout, saveActiveWorkout, clearActiveWorkout, clearPendingOfflineSeries, remainingRestSeconds, playRestBeep, formatElapsed } from "@/shared/lib/activeWorkout";
 import { getProgressionSuggestion, progressionHeadline, progressionRaises } from "@/shared/lib/workoutProgression";
+import { pickExerciseImage, useLightMedia } from "@/shared/lib/exerciseLightMedia";
 import { parsePositiveWeight } from "@/shared/lib/weight";
 import { WorkoutSummary } from "@/app/components/dashboard/WorkoutSummary";
 import { ExerciseSwap } from "@/app/components/dashboard/ExerciseSwap";
@@ -148,6 +149,7 @@ function focusSetField(e: { currentTarget: HTMLInputElement }) {
 
 const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resume = false, onAutoStartConsumed, onExit, onCancel, onSessionModeChange, onSaveAsRoutine, routineLimitReached = false }: Props) => {
   const [resumeDraft] = useState(() => resume ? readActiveWorkout(userId) : null);
+  const lightMedia = useLightMedia();
   const [workoutView, setWorkoutViewState] = useState(() => getWorkoutView(userId));
   const [workoutLayout, setWorkoutLayoutState] = useState<WorkoutLayout>(() => getWorkoutLayout(userId));
   const [advanced, setAdvancedState] = useState(() => getWorkoutAdvanced(userId));
@@ -1609,9 +1611,10 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
             const meta = exerciseMetadata.byId[active.exercise_id] || exerciseMetadata.byName[active.name];
             // Siempre a tamaño de visor (1000 px): la foto del plan puede ser la original de ~2 MB.
             // La figura 3D propia (músculo en dorado, en movimiento) manda sobre la foto, como en la ficha.
-            const ownImage = meta?.image_url || active.image_url;
-            const figure = isGymVisual(ownImage) ? null : exerciseFigure({ name: active.name, muscleGroup: active.muscle_group });
-            const img = figure?.image ?? fastImage(meta?.image_url || active.image_url, HERO_SIDE);
+            // La animación para la apariencia actual (`exercise_media`, «modo-claro»/«modo-oscuro»).
+            const ownImage = pickExerciseImage(lightMedia.map, active.name, meta?.image_url || active.image_url, lightMedia.light, true);
+            const figure = isGymVisual(ownImage) || ownImage !== (meta?.image_url || active.image_url) ? null : exerciseFigure({ name: active.name, muscleGroup: active.muscle_group });
+            const img = figure?.image ?? fastImage(ownImage, HERO_SIDE);
             const vid = figure?.video ?? (meta?.video_url || active.video_url);
             const total = currentPlan.exercises?.length ?? 0;
             const activeName = swaps[active.name] || active.name;
@@ -1668,7 +1671,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                   // músculo en la silueta (nunca un hueco). Portada de 28, como las de Hoy.
                   className="relative mt-3 aspect-[16/10] max-h-[32dvh] w-full overflow-hidden rounded-sheet bg-card md:max-h-[340px] md:cursor-grab md:active:cursor-grabbing">
                   {img ? (
-                    <img src={img} alt={activeName} draggable={false} decoding="async" onLoad={noteImageShown} {...{ fetchpriority: "high" }} loading="eager" className={cn("h-full w-full", figure ? "bg-black object-contain" : isGymVisual(ownImage) ? "object-contain" : "object-cover")} />
+                    <img src={img} alt={activeName} draggable={false} decoding="async" onLoad={noteImageShown} {...{ fetchpriority: "high" }} loading="eager" className={cn("h-full w-full", figure ? "bg-black object-contain" : isGymVisual(ownImage) || ownImage !== (meta?.image_url || active.image_url) ? cn("object-contain", ownImage !== (meta?.image_url || active.image_url) && (lightMedia.light ? "bg-white" : "bg-black")) : "object-cover")} />
                   ) : (
                     <div className="pointer-events-none flex h-full w-full items-center justify-center px-6 py-4">
                       <MuscleMap primary={activeMuscle ? [activeMuscle] : []} size={84} dots={false} />

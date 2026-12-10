@@ -370,7 +370,11 @@ struct MainShell: View {
             .debounce(for: .milliseconds(250), scheduler: DispatchQueue.main)) { _ in
             refreshResumeDraft()
         }
-        .task(id: session.userIdString) { refreshResumeDraft() }
+        .task(id: session.userIdString) {
+            refreshResumeDraft()
+            // Versiones de modo claro de las imágenes de ejercicio (una consulta por sesión).
+            if session.userIdString != nil { await LightMedia.shared.load() }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .goToSection)) { note in
             if let s = note.object as? AppSection { selection = s }
         }

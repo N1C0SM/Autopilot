@@ -538,10 +538,16 @@ struct ExerciseThumb: View {
     /// La foto y el clip que se pasan ya están al día (Admin): no se buscan por nombre en la biblioteca.
     var fresh = false
     @ObservedObject private var loops = ExerciseLoops.shared
+    @ObservedObject private var light = LightMedia.shared
+    @Environment(\.colorScheme) private var scheme
 
-    private var ownPhoto: String? { fresh || name.isEmpty ? url : loops.images[name] ?? url }
+    /// La de la biblioteca (o la del plan); en modo claro, su versión clara si la tiene.
+    private var ownPhoto: String? {
+        let base = fresh || name.isEmpty ? url : loops.images[name] ?? url
+        return fresh || name.isEmpty ? base : light.pick(name, fallback: base, scheme: scheme, hero: false)
+    }
     /// Mandan las animaciones de Gym Visual con licencia; si no hay, la figura 3D propia; si no, la foto.
-    private var figure: String? { fresh || GymVisual.isLicensed(ownPhoto) ? nil : ExerciseFigure.image(name: name, pattern: pattern, muscleGroup: muscleGroup) }
+    private var figure: String? { fresh || GymVisual.isLicensed(ownPhoto) || light.hasThemed(name, scheme: scheme) ? nil : ExerciseFigure.image(name: name, pattern: pattern, muscleGroup: muscleGroup) }
     private var photo: String? { figure ?? ownPhoto }
     private var clip: URL? {
         guard moves, !name.isEmpty, figure == nil else { return nil }

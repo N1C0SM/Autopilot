@@ -603,7 +603,7 @@ describe("paridad web ↔ apps nativas", () => {
     // Carrusel numerado antes que la foto, y la foto rellena el hueco.
     const webFocus = web.slice(web.indexOf("Carrusel numerado"));
     expect(webFocus.indexOf('role="tablist"')).toBeLessThan(webFocus.indexOf("fetchpriority"));
-    expect(webFocus).toContain('loading="eager" className={cn("h-full w-full", figure ? "bg-black object-contain" : isGymVisual(ownImage) ? "object-contain" : "object-cover")}');
+    expect(webFocus).toContain('loading="eager" className={cn("h-full w-full", figure ? "bg-black object-contain" : isGymVisual(ownImage) ||');
     const appFocus = app.slice(app.indexOf("struct FocusViewer"));
     expect(appFocus.indexOf("ScrollView(.horizontal")).toBeLessThan(appFocus.indexOf("CachedAsyncImage"));
     // El ejercicio en grande: 16:10 hasta un tercio de la pantalla en el móvil y 340 en ancho.

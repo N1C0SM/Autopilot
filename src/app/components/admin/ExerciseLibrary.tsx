@@ -41,6 +41,7 @@ import CatalogImport from "@/app/components/admin-library/CatalogImport";
 import PlanVideos from "@/app/components/admin-library/PlanVideos";
 import ClipUpload from "@/app/components/admin-library/ClipUpload";
 import { fetchAllRows } from "@/shared/lib/fetchAllRows";
+import { LightModeMedia } from "@/app/components/admin-library/LightModeMedia";
 
 /**
  * Versión del estilo visual actual. Debe coincidir con MEDIA_STYLE_VERSION de la
@@ -612,6 +613,9 @@ const ExerciseFormDialog = ({
               )}
             </div>
           </section>
+
+          {initial?.id && <LightModeMedia exerciseId={initial.id} mode="dark" />}
+          {initial?.id && <LightModeMedia exerciseId={initial.id} mode="light" />}
 
           <FormSection title="Vídeo del ejercicio">
             <Input

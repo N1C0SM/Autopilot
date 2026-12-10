@@ -904,7 +904,11 @@ struct ExerciseDetailView: View {
 /// La huella dibujada del patrón se retiró (9964e3ea): ya no hay pestañas para cambiar foto y patrón.
 struct ExerciseHeroMedia: View {
     let name: String
-    let image: String?
+    /// La de la biblioteca; en modo claro manda su versión clara si existe (`LightMedia`).
+    private let baseImage: String?
+    @ObservedObject private var light = LightMedia.shared
+    @Environment(\.colorScheme) private var scheme
+    private var image: String? { light.pick(name, fallback: baseImage, scheme: scheme, hero: true) }
     let video: String?
     /// Grupo muscular: lo que se enseña, resaltado en la silueta, mientras no haya foto.
     var muscleGroup: String? = nil
@@ -913,8 +917,14 @@ struct ExerciseHeroMedia: View {
     @ObservedObject private var policy = LoopPolicy.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    init(name: String, image: String?, video: String?, muscleGroup: String? = nil) {
+        self.name = name; self.baseImage = image; self.video = video; self.muscleGroup = muscleGroup
+    }
+
     /// La figura 3D propia manda sobre la foto y el clip de la biblioteca (como `ExerciseMedia` en la web).
-    private var licensed: Bool { GymVisual.isLicensed(image) }
+    /// Versión propia de esta apariencia (fondo negro o blanco): el hueco se pinta del mismo color.
+    private var themed: Bool { light.hasThemed(name, scheme: scheme) }
+    private var licensed: Bool { GymVisual.isLicensed(image) || themed }
     private var figureImage: String? { licensed ? nil : ExerciseFigure.image(name: name, muscleGroup: muscleGroup) }
     private var shownImage: String? { figureImage ?? image }
 
@@ -923,7 +933,7 @@ struct ExerciseHeroMedia: View {
         let videoURL = figureImage != nil ? ExerciseFigure.video(name: name, muscleGroup: muscleGroup) : LoopRules.clip(video, image: image)
         let moving = videoURL != nil && policy.allows(reduceMotion: reduceMotion)
         ZStack(alignment: .bottomLeading) {
-            figureImage != nil && !licensed ? Color.black : Palette.card
+            themed ? (scheme == .light ? Color.white : Color.black) : figureImage != nil && !licensed ? Color.black : Palette.card
             ExerciseLoopView(url: videoURL, hero: true, force: playVideo) { still }
             if videoURL != nil, figureImage == nil, !licensed {
                 BrandMark(size: 18).opacity(0.6)
@@ -963,7 +973,7 @@ struct ExerciseHeroMedia: View {
         if let image = shownImage, !image.isEmpty, let url = URL(string: image) {
             CachedAsyncImage(url: url, maxSide: MediaSizing.hero) { img in
                 if figureImage != nil || licensed {
-                    img.resizable().scaledToFit().padding(licensed ? 10 : 0)
+                    img.resizable().scaledToFit().padding(licensed && !themed ? 10 : 0)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else { img.resizable().scaledToFill() }
             } placeholder: { Palette.card }

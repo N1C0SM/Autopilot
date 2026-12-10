@@ -466,6 +466,8 @@ struct FocusViewer: View {
     /// Abre el mismo selector que «Añadir ejercicio» del menú «···» (la miniatura «+» al final del carrusel).
     var onAddExercise: () -> Void
     @ObservedObject private var loops = ExerciseLoops.shared
+    @ObservedObject private var light = LightMedia.shared
+    @Environment(\.colorScheme) private var scheme
     @ObservedObject private var policy = LoopPolicy.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #if os(iOS)
@@ -617,13 +619,14 @@ struct FocusViewer: View {
     /// invade la foto vecina del carrusel.
     @ViewBuilder private func photoPage(_ item: GymExercise, current: Bool) -> some View {
         // La figura 3D propia (músculo en dorado, en movimiento) manda sobre la foto, como en la web.
-        let own = loops.images[item.name] ?? item.image_url
-        let licensed = GymVisual.isLicensed(own)
+        let own = light.pick(item.name, fallback: loops.images[item.name] ?? item.image_url, scheme: scheme, hero: true)
+        let themed = light.hasThemed(item.name, scheme: scheme)
+        let licensed = GymVisual.isLicensed(own) || themed
         let figure = licensed ? nil : ExerciseFigure.image(name: item.name, muscleGroup: item.muscle_group)
         let photo = (figure ?? own).flatMap(URL.init(string:))
         let clip = figure != nil ? ExerciseFigure.video(name: item.name, muscleGroup: item.muscle_group)
             : photo.map(AnimatedFrames.isAnimated) == true ? nil : loops.video(item.name, plan: item.video_url)
-        (figure != nil && !licensed ? Color.black : Palette.card)
+        (themed ? (scheme == .light ? Color.white : Color.black) : figure != nil && !licensed ? Color.black : Palette.card)
             .overlay {
                 ExerciseLoopView(url: current ? clip : nil, hero: true) {
                     if let url = photo {

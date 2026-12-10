@@ -10,6 +10,7 @@ import { MuscleMap } from "@/app/components/MuscleMap";
 import ExerciseLoop, { useLoopsAllowed } from "@/app/components/ExerciseLoop";
 import { exerciseFigure } from "@/shared/lib/exerciseFigure";
 import { isGymVisual } from "@/shared/lib/gymVisual";
+import { pickExerciseImage, useExerciseImage, useLightMedia } from "@/shared/lib/exerciseLightMedia";
 
 export const isDirectFile = (url: string) => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url);
 
@@ -51,7 +52,7 @@ type ThumbProps = MotionProps & {
  * de caché (instantáneo) como de red (suave, 200ms). Sin foto: el músculo solo.
  */
 export const ExerciseThumb = memo(function ExerciseThumb({
-  image: ownImage,
+  image: libraryImage,
   video: ownVideo,
   name,
   pattern,
@@ -62,9 +63,12 @@ export const ExerciseThumb = memo(function ExerciseThumb({
   className = "",
   own = false,
 }: ThumbProps) {
+  // La miniatura del ejercicio para la apariencia actual (`exercise_media`, «modo-claro»/«modo-oscuro»).
+  const lightImage = useExerciseImage(own ? null : name, libraryImage);
+  const ownImage = own ? libraryImage : lightImage;
   // La figura 3D propia manda sobre la foto: todas las miniaturas, del mismo estudio.
   // Mandan las animaciones de Gym Visual con licencia; si no hay, la figura 3D propia; si no, la foto.
-  const figure = own || isGymVisual(ownImage) ? null : exerciseFigure({ name, pattern, muscleGroup });
+  const figure = own || isGymVisual(ownImage) || ownImage !== libraryImage ? null : exerciseFigure({ name, pattern, muscleGroup });
   const image = figure?.image ?? ownImage;
   const video = figure ? null : ownVideo;
   const box = aspect === "video" ? "aspect-video w-28" : THUMB_SIZES[size];
@@ -127,8 +131,13 @@ type Props = MotionProps & {
  * Media principal 16:9. El MuscleMap es siempre visible — nunca fondo gris vacío.
  * La foto aparece con fade-in cuando llega, el vídeo sobre ella sin parpadeo.
  */
-const ExerciseMedia = ({ video: ownVideo, image: ownImage, name, pattern, muscleGroup, className = "", own = false }: Props) => {
-  const licensed = isGymVisual(ownImage);
+const ExerciseMedia = ({ video: ownVideo, image: libraryImage, name, pattern, muscleGroup, className = "", own = false }: Props) => {
+  // La animación del ejercicio para la apariencia actual (`exercise_media`, «modo-claro»/«modo-oscuro»).
+  const { map: themeMedia, light } = useLightMedia();
+  const themedImage = own ? libraryImage : pickExerciseImage(themeMedia, name, libraryImage, light, true);
+  const themed = themedImage !== libraryImage;
+  const ownImage = themedImage;
+  const licensed = isGymVisual(ownImage) || themed;
   const figure = own || licensed ? null : exerciseFigure({ name, pattern, muscleGroup });
   const image = figure?.image ?? ownImage;
   const video = figure?.video ?? ownVideo;
@@ -144,7 +153,7 @@ const ExerciseMedia = ({ video: ownVideo, image: ownImage, name, pattern, muscle
   const still = usable ? fastImage(usable, HERO_SIDE) : null;
 
   return (
-    <div className={cn("relative aspect-video w-full overflow-hidden rounded-media", figure && "bg-black", className)}>
+    <div className={cn("relative aspect-video w-full overflow-hidden rounded-media", figure && "bg-black", themed && (light ? "bg-white" : "bg-black"), className)}>
       {/* Base siempre visible: MuscleMap centrado. Nunca fondo vacío. */}
       <div className={cn("absolute inset-0 flex items-center justify-center py-3", still && loaded && "opacity-0")}>
         <MuscleMap primary={musclesOf(muscleGroup)} size={84} />
