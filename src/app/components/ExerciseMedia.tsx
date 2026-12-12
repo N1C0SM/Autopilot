@@ -73,7 +73,8 @@ export const ExerciseThumb = memo(function ExerciseThumb({
   const ownImage = own ? libraryImage : lightImage;
   // Foto de su apariencia: el hueco del color de su fondo (blanco en claro, negro en oscuro) y se funde.
   const { resolvedTheme } = useTheme();
-  const themedTile = !own && lightImage !== libraryImage ? (resolvedTheme === "light" ? "bg-white" : "bg-black") : null;
+  // GymVisual tiene fondo blanco propio; en modo oscuro el contenedor también va en blanco para que case.
+  const themedTile = !own && lightImage !== libraryImage ? (resolvedTheme === "light" ? "bg-white" : "bg-black") : isGymVisual(ownImage) ? "bg-white" : null;
   // La figura 3D propia manda sobre la foto: todas las miniaturas, del mismo estudio.
   // Mandan las animaciones de Gym Visual con licencia; si no hay, la figura 3D propia; si no, la foto.
   const figure = own || isGymVisual(ownImage) || ownImage !== libraryImage ? null : exerciseFigure({ name, pattern, muscleGroup });
@@ -162,8 +163,9 @@ const ExerciseMedia = ({ video: ownVideo, image: libraryImage, name, pattern, mu
   const usable = image && broken !== image ? image : null;
   const still = usable ? fastImage(usable, HERO_SIDE) : null;
 
+  const gymVisual = isGymVisual(ownImage);
   return (
-    <div className={cn("relative aspect-video w-full overflow-hidden rounded-media", figure && "bg-black", themed && (light ? "bg-white" : "bg-black"), className)}>
+    <div className={cn("relative aspect-video w-full overflow-hidden rounded-media", figure && "bg-black", gymVisual && "bg-white", themed && (light ? "bg-white" : "bg-black"), className)}>
       {/* Base siempre visible: MuscleMap centrado. Nunca fondo vacío. */}
       <div className={cn("absolute inset-0 flex items-center justify-center py-3", still && loaded && "opacity-0")}>
         <MuscleMap primary={musclesOf(muscleGroup)} size={84} />
