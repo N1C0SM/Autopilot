@@ -5,7 +5,7 @@ const corsHeaders = {
 };
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.95.0";
 
-const MUSCLE_GROUPS = ["Pecho","Espalda","Hombros","Bíceps","Tríceps","Piernas","Glúteos","Core","Cardio","Cuerpo completo","Isquiotibiales","Gemelos","Antebrazos","Trapecios","Romboides","Lumbares","Serrato","Aductores","Abductores","Cuello"];
+const MUSCLE_GROUPS = ["Pecho","Espalda","Hombros","Bíceps","Tríceps","Piernas","Glúteos","Core","Abdominales","Cardio","Cuerpo completo","Isquiotibiales","Gemelos","Antebrazos","Trapecios","Romboides","Lumbares","Serrato","Aductores","Abductores","Cuello"];
 const EXERCISE_TYPES = ["Calistenia","Gimnasio","Mixto"];
 const MOVEMENT_PATTERNS = ["Empuje","Tirón","Sentadilla","Bisagra","Core"];
 const STIMULUS_TYPES = ["Fuerza","Hipertrofia","Resistencia","Isométrico"];

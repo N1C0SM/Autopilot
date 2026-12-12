@@ -29,7 +29,7 @@ export const INTENSITIES = ["Baja", "Media", "Alta", "Muy Alta"] as const;
 
 export const MUSCLE_GROUPS = [
   "Pecho", "Espalda", "Hombros", "Bíceps", "Tríceps",
-  "Piernas", "Glúteos", "Core", "Cardio", "Cuerpo completo",
+  "Piernas", "Glúteos", "Core", "Abdominales", "Cardio", "Cuerpo completo",
   "Isquiotibiales", "Gemelos", "Antebrazos", "Trapecios", "Romboides",
   "Lumbares", "Serrato", "Aductores", "Abductores", "Cuello",
 ] as const;

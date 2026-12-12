@@ -15,7 +15,7 @@ enum ExerciseLibraryCatalog {
         "Pecho": ["Pecho"], "Serrato": ["Pecho"],
         "Espalda": ["Espalda"], "Trapecios": ["Espalda"], "Romboides": ["Espalda"], "Lumbares": ["Espalda"],
         "Hombros": ["Hombros"], "Bíceps": ["Bíceps"], "Tríceps": ["Tríceps"], "Antebrazos": ["Antebrazos"],
-        "Core": ["Abdomen"], "Abdomen": ["Abdomen"],
+        "Core": ["Abdomen"], "Abdomen": ["Abdomen"], "Abdominales": ["Abdomen"],
         "Piernas": ["Cuádriceps"], "Cuádriceps": ["Cuádriceps"], "Aductores": ["Cuádriceps"],
         "Isquiotibiales": ["Isquiotibiales"], "Glúteos": ["Glúteos"], "Abductores": ["Glúteos"], "Gemelos": ["Gemelos"],
         "Cuerpo completo": ["Cuerpo completo"], "Cardio": ["Cuerpo completo"],
@@ -696,7 +696,7 @@ private struct ExerciseThumbView: View {
     /// Con foto de su apariencia, el hueco es del mismo color que su fondo (blanco en claro, negro en
     /// oscuro): la foto se funde y parece sin fondo. Sin ella, el gris de siempre.
     private var tile: Color {
-        guard !name.isEmpty, light.hasThemed(name, scheme: scheme) else { return Palette.secondary }
+        guard !name.isEmpty, light.hasThemed(name, scheme: scheme) || light.hasPlain(name) else { return Palette.secondary }
         return LightMedia.resolved(scheme) == .light ? .white : .black
     }
 
@@ -937,7 +937,7 @@ struct ExerciseHeroMedia: View {
 
     /// La figura 3D propia manda sobre la foto y el clip de la biblioteca (como `ExerciseMedia` en la web).
     /// Versión propia de esta apariencia (fondo negro o blanco): el hueco se pinta del mismo color.
-    private var themed: Bool { light.hasThemed(name, scheme: scheme) }
+    private var themed: Bool { light.hasThemed(name, scheme: scheme) || light.hasPlain(name) }
     private var licensed: Bool { GymVisual.isLicensed(image) || themed }
     private var figureImage: String? { licensed ? nil : ExerciseFigure.image(name: name, muscleGroup: muscleGroup) }
     private var shownImage: String? { figureImage ?? image }

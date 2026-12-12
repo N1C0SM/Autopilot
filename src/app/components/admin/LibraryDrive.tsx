@@ -1,7 +1,7 @@
 import { errorMessage } from "@/shared/lib/runtimeValues";
 import { useEffect, useRef, useState } from "react";
 import { bulkImportExerciseFiles, assignDriveFileToExercise, ensureBaseExerciseFolders, onDriveDeleted, onDriveFileUploaded, onDriveRenamed, syncLibraryToDrive } from "@/shared/lib/exerciseDrive";
-import { MUSCLE_GROUPS } from "@/shared/types/training";
+import { useMuscleGroups } from "@/shared/lib/muscleGroups";
 import { supabase } from "@/shared/integrations/supabase/client";
 import JSZip from "jszip";
 import { fetchAllRows } from "@/shared/lib/fetchAllRows";
@@ -175,6 +175,7 @@ const slugify = (s: string) =>
     .replace(/^-|-$/g, "") || `libro-${Date.now()}`;
 
 const LibraryDrive = () => {
+  const { names: muscleGroupNames } = useMuscleGroups();
   const [loading, setLoading] = useState(true);
   const [books, setBooks] = useState<Book[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -1049,7 +1050,7 @@ const LibraryDrive = () => {
                   void hapticTap(); setBusy("sync");
                   try {
                     const { data } = await supabase.from("exercises").select("id, name, exercise_type, muscle_group, image_url");
-                    const r = await syncLibraryToDrive((data || []) as never, [...MUSCLE_GROUPS, "Otro"]);
+                    const r = await syncLibraryToDrive((data || []) as never, muscleGroupNames);
                     toast.success(`Sincronizado: ${r.copied} copiados, ${r.moved} actualizados${r.failed ? `, ${r.failed} con error` : ""}`);
                     await load();
                   } catch { toast.error("No se pudo sincronizar"); } finally { setBusy(null); }

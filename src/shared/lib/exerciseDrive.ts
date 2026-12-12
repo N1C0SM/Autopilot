@@ -242,6 +242,8 @@ export const onDriveDeleted = async (folders: (string | null | undefined)[]) => 
 /**
  * Drive → Biblioteca: subir un archivo dentro de «Ejercicios» lo vincula.
  * Si ya estaba ligado, reemplaza la imagen; si no, busca el ejercicio con el mismo nombre.
+ * Así cambiar el archivo en Drive actualiza el ejercicio en web, miniaturas, GIFs, biblioteca,
+ * isla dinámica, Live Activity y tracker (todo lee `exercises.image_url`).
  */
 export const onDriveFileUploaded = async (row: { id: string; title: string; folder: string; parent_id: string | null }, drivePath: string) => {
   if (!IMAGE.test(drivePath)) return null;
@@ -249,8 +251,11 @@ export const onDriveFileUploaded = async (row: { id: string; title: string; fold
   if (!row.parent_id || !exerciseTree(rows).ids.has(row.parent_id)) return null;
   let id = linkedId(row.folder);
   if (!id) {
-    const { data } = await supabase.from("exercises").select("id, name").ilike("name", row.title.trim()).limit(1);
-    id = (data?.[0] as { id: string } | undefined)?.id || null;
+    const wanted = norm(row.title.trim());
+    // Coincidencia exacta (ignorando mayúsculas/acentos) por nombre.
+    const { data } = await supabase.from("exercises").select("id, name");
+    const match = (data || []).find((e: { id: string; name: string }) => norm(e.name) === wanted);
+    id = match?.id || null;
   }
   if (!id) return null;
   await assignDriveFileToExercise(drivePath, id);

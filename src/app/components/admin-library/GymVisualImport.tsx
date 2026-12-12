@@ -38,14 +38,21 @@ export default function GymVisualImport({ onChanged }: { onChanged: () => void }
     for (let i = 0; i < queue.length && !cancel.current; i++) {
       const row = queue[i];
       const file = byRef.get(row.source_ref!.padStart(4, "0"))!;
-      const ext = file.name.split(".").pop()!.toLowerCase();
-      const path = `${GYM_VISUAL_FOLDER}${row.source_ref!.padStart(4, "0")}.${ext}`;
-      const type = ext === "gif" ? "image/gif" : ext === "png" || ext === "apng" ? "image/apng" : "image/jpeg";
-      const up = await supabase.storage.from("site-assets").upload(path, file, { contentType: type, upsert: true, cacheControl: "31536000" });
-      if (up.error) { errors++; } else {
-        const url = supabase.storage.from("site-assets").getPublicUrl(path).data.publicUrl;
-        const { error: updErr } = await supabase.from("exercises").update({ image_url: url }).eq("id", row.id);
-        if (updErr) errors++;
+      try {
+        // Sin fondo blanco: el atleta queda sobre el fondo de la app (GIF → APNG transparente).
+        const { removeWhiteBackground } = await import("@/shared/lib/removeBackground");
+        const cleaned = await removeWhiteBackground(file).catch(() => file);
+        const ext = (cleaned.name.split(".").pop() || "gif").toLowerCase();
+        const path = `${GYM_VISUAL_FOLDER}${row.source_ref!.padStart(4, "0")}.${ext}`;
+        const type = ext === "gif" ? "image/gif" : ext === "apng" ? "image/apng" : ext === "png" ? "image/png" : "image/jpeg";
+        const up = await supabase.storage.from("site-assets").upload(path, cleaned, { contentType: type, upsert: true, cacheControl: "31536000" });
+        if (up.error) { errors++; } else {
+          const url = supabase.storage.from("site-assets").getPublicUrl(path).data.publicUrl;
+          const { error: updErr } = await supabase.from("exercises").update({ image_url: url }).eq("id", row.id);
+          if (updErr) errors++;
+        }
+      } catch {
+        errors++;
       }
       setProgress({ done: i + 1, total: queue.length, errors });
     }

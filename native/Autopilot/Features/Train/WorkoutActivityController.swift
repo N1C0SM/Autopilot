@@ -184,9 +184,9 @@ final class WorkoutActivityController {
         }
     }
 
-    /// Lado (en puntos) de la miniatura de la Live Activity: pequeña a propósito, cabe en la isla
-    /// dinámica compacta y junto al título de la pantalla de bloqueo.
-    private static let thumbnailSide: CGFloat = 120
+    /// Lado (en puntos) de la miniatura de la Live Activity: grande para máxima fidelidad en la isla
+    /// dinámica y en la pantalla de bloqueo.
+    private static let thumbnailSide: CGFloat = 256
 
     /// Descarga (o lee de la caché ya decodificada por el resto de la app) la foto del ejercicio
     /// actual, la reescala a tamaño de miniatura y la escribe en el contenedor compartido con la
@@ -197,7 +197,7 @@ final class WorkoutActivityController {
         // Sin foto se borra la anterior: nunca la miniatura de otro ejercicio.
         guard let url = Self.currentExercisePhotoURL(for: workout),
               let image = await ImageCache.shared.load(url, maxSide: Self.thumbnailSide),
-              let data = image.jpegData(compressionQuality: 0.7) else {
+              let data = image.jpegData(compressionQuality: 0.92) else {
             try? FileManager.default.removeItem(at: file)
             return
         }

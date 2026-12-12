@@ -627,7 +627,7 @@ struct FocusViewer: View {
     @ViewBuilder private func photoPage(_ item: GymExercise, current: Bool) -> some View {
         // La figura 3D propia (músculo en dorado, en movimiento) manda sobre la foto, como en la web.
         let own = light.pick(item.name, fallback: loops.images[item.name] ?? item.image_url, scheme: scheme, hero: true)
-        let themed = light.hasThemed(item.name, scheme: scheme)
+        let themed = light.hasThemed(item.name, scheme: scheme) || light.hasPlain(item.name)
         let licensed = GymVisual.isLicensed(own) || themed
         let figure = licensed ? nil : ExerciseFigure.image(name: item.name, muscleGroup: item.muscle_group)
         let photo = (figure ?? own).flatMap(URL.init(string:))
@@ -805,10 +805,11 @@ private struct WorkoutThumb: View {
 
     var body: some View {
         ZStack {
+            // Fondo neutro y figura entera: máxima fidelidad (sin recorte).
             RoundedRectangle(cornerRadius: Radius.chip, style: .continuous).fill(Color.clear)
             ExerciseLoopView(url: video, paused: true) {
                 if let u = url.flatMap(URL.init(string:)) {
-                    CachedAsyncImage(url: u, maxSide: MediaSizing.thumbSide(size)) { $0.resizable().scaledToFill() } placeholder: { Palette.secondary }
+                    CachedAsyncImage(url: u, maxSide: MediaSizing.thumbSide(size)) { $0.resizable().scaledToFit() } placeholder: { Color.clear }
                 } else {
                     fallback
                 }

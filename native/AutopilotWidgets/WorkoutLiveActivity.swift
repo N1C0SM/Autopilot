@@ -69,9 +69,9 @@ private struct ActivityThumbnail<Fallback: View>: View {
     var body: some View {
         Group {
             if let img = image {
-                // Entera sobre negro (antes se recortaba la máquina al llenar el cuadrado).
+                // Máxima fidelidad: la figura entera, sin recorte ni fondo forzado (como la referencia).
                 Image(uiImage: img).resizable().scaledToFit()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.black)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 fallback()
             }

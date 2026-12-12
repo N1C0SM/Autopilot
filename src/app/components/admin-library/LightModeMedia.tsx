@@ -11,7 +11,7 @@ import { MEDIA_SOURCE, reloadLightMedia, type Appearance } from "@/shared/lib/ex
 type Kind = "image" | "loop";
 const LABEL: Record<Kind, { title: string; accept: string }> = {
   image: { title: "Miniatura", accept: "image/png,image/jpeg,image/webp,image/apng,.apng" },
-  loop: { title: "Animación (GIF o APNG)", accept: "image/gif,image/apng,.apng,image/webp" },
+  loop: { title: "Animación (GIF o APNG)", accept: "image/gif,image/apng,.apng,image/webp,image/png" },
 };
 
 /**
@@ -49,11 +49,14 @@ export const LightModeMedia = ({ exerciseId, mode }: { exerciseId: string; mode:
   const upload = async (kind: Kind, file: File) => {
     setBusy(kind);
     try {
-      const ext = (file.name.split(".").pop() || "png").toLowerCase();
+      // Sin fondo blanco: el atleta queda sobre el fondo de la app (GIF → APNG transparente).
+      const { removeWhiteBackground } = await import("@/shared/lib/removeBackground");
+      const cleaned = await removeWhiteBackground(file).catch(() => file);
+      const ext = (cleaned.name.split(".").pop() || "png").toLowerCase();
       // Nombre nuevo en cada subida: ninguna caché enseña la versión anterior.
       const path = `exercise-images/${mode}/${exerciseId}-${kind}-${Date.now()}.${ext}`;
-      const type = ext === "apng" ? "image/apng" : file.type || "application/octet-stream";
-      const { error: upErr } = await supabase.storage.from("site-assets").upload(path, file, { contentType: type, upsert: true, cacheControl: "31536000" });
+      const type = ext === "apng" ? "image/apng" : ext === "gif" ? "image/gif" : ext === "webp" ? "image/webp" : "image/png";
+      const { error: upErr } = await supabase.storage.from("site-assets").upload(path, cleaned, { contentType: type, upsert: true, cacheControl: "31536000" });
       if (upErr) throw upErr;
       const url = supabase.storage.from("site-assets").getPublicUrl(path).data.publicUrl;
       const { error: delErr } = await clear(kind);

@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import type { Exercise } from "@/shared/types/training";
 import {
-  MUSCLE_GROUPS, EXERCISE_TYPES, LEVELS,
+  EXERCISE_TYPES, LEVELS,
   PRIORITIES, STIMULUS_TYPES, LOAD_LEVELS, FATIGUE_LEVELS, RECOMMENDED_ORDERS, SKILL_TAGS,
 } from "@/shared/types/training";
 import ExerciseMedia, { ExerciseThumb } from "@/app/components/ExerciseMedia";
@@ -42,7 +42,9 @@ import CatalogImport from "@/app/components/admin-library/CatalogImport";
 import PlanVideos from "@/app/components/admin-library/PlanVideos";
 import ClipUpload from "@/app/components/admin-library/ClipUpload";
 import { fetchAllRows } from "@/shared/lib/fetchAllRows";
-import { LightModeMedia } from "@/app/components/admin-library/LightModeMedia";
+import { ExerciseMediaOptions } from "@/app/components/admin-library/ExerciseMediaOptions";
+import { MuscleGroupsEditor } from "@/app/components/admin-library/MuscleGroupsEditor";
+import { useMuscleGroups } from "@/shared/lib/muscleGroups";
 
 /**
  * Versión del estilo visual actual. Debe coincidir con MEDIA_STYLE_VERSION de la
@@ -84,8 +86,6 @@ const siteAssetPath = (url: string | null | undefined, prefix: string): string |
   const path = url.slice(index + marker.length).split("?")[0];
   return path.startsWith(prefix) ? path : null;
 };
-
-const ALL_MUSCLE_GROUPS = [...MUSCLE_GROUPS,"Otro"] as const;
 
 /* ── Helpers ── */
 
@@ -173,7 +173,7 @@ const ExerciseMeta = ({ exercise: ex }: { exercise: ExerciseRow }) => {
 /* ── Exercise Form Dialog ── */
 
 const ExerciseFormDialog = ({
-  open, onOpenChange, initial, onSave, onDelete, loading, allExercises, onMediaChange,
+  open, onOpenChange, initial, onSave, onDelete, loading, allExercises, onMediaChange, muscleGroups,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -183,6 +183,8 @@ const ExerciseFormDialog = ({
   loading: boolean;
   allExercises: Exercise[];
   onMediaChange?: () => void;
+  /** Catálogo editable de Admin → Grupos musculares (`muscle_groups`). */
+  muscleGroups: readonly string[];
 }) => {
   const [form, setForm] = useState<Partial<Exercise>>({});
   const [altSearch, setAltSearch] = useState("");
@@ -419,7 +421,14 @@ const ExerciseFormDialog = ({
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <FormField label="Grupo muscular">
-                <SmallSelect value={form.muscle_group || ""} onChange={(v) => set("muscle_group", v)} options={ALL_MUSCLE_GROUPS} placeholder="Seleccionar…" />
+                <SmallSelect
+                  value={form.muscle_group || ""}
+                  onChange={(v) => set("muscle_group", v)}
+                  options={form.muscle_group && !muscleGroups.includes(form.muscle_group)
+                    ? [form.muscle_group, ...muscleGroups]
+                    : muscleGroups}
+                  placeholder="Seleccionar…"
+                />
               </FormField>
               <FormField label="Tipo">
                 <SmallSelect value={form.exercise_type || ""} onChange={(v) => set("exercise_type", v)} options={EXERCISE_TYPES} placeholder="Tipo…" />
@@ -615,8 +624,7 @@ const ExerciseFormDialog = ({
             </div>
           </section>
 
-          {initial?.id && <LightModeMedia exerciseId={initial.id} mode="dark" />}
-          {initial?.id && <LightModeMedia exerciseId={initial.id} mode="light" />}
+          {initial?.id && <ExerciseMediaOptions exerciseId={initial.id} />}
 
           <FormSection title="Vídeo del ejercicio">
             <Input
@@ -738,6 +746,7 @@ const ExerciseFormDialog = ({
 /* ── Main Component ── */
 
 const ExerciseLibrary = () => {
+  const { names: muscleGroupNames } = useMuscleGroups();
   const [exercises, setExercises] = useState<ExerciseRow[]>([]);
   const [fetched, setFetched] = useState(false);
   const [preview, setPreview] = useState<ExercisePreviewData | null>(null);
@@ -752,6 +761,7 @@ const ExerciseLibrary = () => {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // Importación y medios plegados (12-2026): la pantalla abre con la lista, no con cinco bloques.
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [groupsOpen, setGroupsOpen] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [bulkDeleteAll, setBulkDeleteAll] = useState(false);
@@ -1073,6 +1083,12 @@ const ExerciseLibrary = () => {
     return counts;
   }, [exercises]);
 
+  // Filtro: el catálogo editable y, por si acaso, cualquier grupo antiguo que ya usen los ejercicios.
+  const groupOptions = useMemo(() => {
+    const names = new Set<string>([...muscleGroupNames, ...Object.keys(groupCounts)]);
+    return [...names].sort((a, b) => a.localeCompare(b, "es"));
+  }, [muscleGroupNames, groupCounts]);
+
   const handleSave = async (form: Partial<Exercise>) => {
     if (!(form.is_stable ?? true) || !(form.is_progressable ?? true) || !(form.high_tension ?? true)) {
       toast.error("El ejercicio debe ser estable, progresable y de alta tensión para añadirse a la biblioteca.");
@@ -1315,6 +1331,30 @@ const ExerciseLibrary = () => {
         </div>
       )}
 
+      {/* Grupos musculares: el catálogo que usa el formulario y el filtro. */}
+      <button
+        type="button"
+        aria-expanded={groupsOpen}
+        aria-controls="library-muscle-groups"
+        onClick={() => { void hapticTap(); setGroupsOpen((v) => !v); }}
+        className="flex min-h-14 w-full items-center gap-3 rounded-[22px] bg-card px-5 py-3 text-left transition-colors hover:bg-card/80"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block type-headline">Grupos musculares</span>
+          <span className="block truncate type-footnote text-muted-foreground">Añadir, renombrar, ordenar o eliminar grupos</span>
+        </span>
+        <span className="shrink-0 rounded-full bg-secondary px-2.5 py-1 type-caption1 font-semibold text-muted-foreground">
+          {muscleGroupNames.length}
+        </span>
+        <ChevronRight aria-hidden="true" className={`h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-200 ${groupsOpen ? "rotate-90" : ""}`} />
+      </button>
+
+      {groupsOpen && (
+        <div id="library-muscle-groups" className="animate-in fade-in-0 duration-200">
+          <MuscleGroupsEditor onChanged={fetchExercises} />
+        </div>
+      )}
+
       {/* Una sola fila, como en Ajustes de iOS: al tocarla se despliegan las herramientas. */}
       <button
         type="button"
@@ -1366,7 +1406,7 @@ const ExerciseLibrary = () => {
         onClick={async () => {
           setDriveSyncing(true);
           try {
-            const r = await syncLibraryToDrive(exercises, ALL_MUSCLE_GROUPS);
+            const r = await syncLibraryToDrive(exercises, muscleGroupNames);
             toast.success(`Drive sincronizado: ${r.copied} copiados, ${r.moved} movidos${r.failed ? `, ${r.failed} con error` : ""}`);
           } catch { toast.error("No se pudo sincronizar con el Drive"); }
           setDriveSyncing(false);
@@ -1415,8 +1455,10 @@ const ExerciseLibrary = () => {
             aria-label="Filtrar ejercicios por músculo"
           >
             <option value="">Todos</option>
-            {Object.keys(groupCounts).sort((a, b) => a.localeCompare(b, "es")).map((group) => (
-              <option key={group} value={group}>{group} · {groupCounts[group]}</option>
+            {groupOptions.map((group) => (
+              <option key={group} value={group}>
+                {groupCounts[group] ? `${group} · ${groupCounts[group]}` : group}
+              </option>
             ))}
           </select>
         </label>
@@ -1549,6 +1591,7 @@ const ExerciseLibrary = () => {
         loading={loading}
         allExercises={exercises}
         onMediaChange={fetchExercises}
+        muscleGroups={muscleGroupNames}
       />
       <AlertDialog open={mediaBatchOpen} onOpenChange={setMediaBatchOpen}>
         <AlertDialogContent>

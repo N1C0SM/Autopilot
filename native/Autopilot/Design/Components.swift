@@ -598,7 +598,9 @@ final class ImageCache {
               let root = base.components(separatedBy: "/storage/v1/").first else { return nil }
         // El escalón que cubre el tamaño pintado (máximo 1000 px), el mismo que pide la web.
         let side = Int(MediaSizing.pixels(maxSide))
-        guard let fast = URL(string: "\(root)\(render)\(path)?width=\(side)&height=\(side)&resize=contain&quality=55") else { return nil }
+        // Ejercicios: más calidad para fidelidad (la referencia es B/N de alta definición).
+        let quality = ExerciseTint.applies(to: url) ? 80 : 55
+        guard let fast = URL(string: "\(root)\(render)\(path)?width=\(side)&height=\(side)&resize=contain&quality=\(quality)") else { return nil }
         var request = URLRequest(url: fast)
         // Sin esta cabecera Supabase devuelve PNG (~500 KB) en vez de WebP.
         request.setValue("image/webp,image/*", forHTTPHeaderField: "Accept")
@@ -608,11 +610,13 @@ final class ImageCache {
     private func download(_ url: URL, maxSide: CGFloat) async -> PlatformImage? {
         // Ya descargada en otra sesión: no se vuelve a pedir a la red.
         if let disk = await Self.fromDisk(url, maxSide: maxSide) { return disk }
+        // Imágenes de ejercicio: sin tintar/recolorear (máxima fidelidad, como la referencia B/N).
+        let brand = false
         // Primero la versión reducida; si el render fallara, la original de siempre.
         if let fast = Self.fastURL(url, maxSide: maxSide),
            let (data, response) = try? await session.data(for: fast),
            (response as? HTTPURLResponse)?.statusCode ?? 200 < 400,
-           let image = await Self.decode(data, maxSide: maxSide, brand: ExerciseTint.applies(to: url)) {
+           let image = await Self.decode(data, maxSide: maxSide, brand: brand) {
             Self.toDisk(image, url, maxSide: maxSide)
             return image
         }
@@ -620,7 +624,7 @@ final class ImageCache {
         for attempt in 0..<3 {
             if let (data, response) = try? await session.data(from: url),
                (response as? HTTPURLResponse)?.statusCode ?? 200 < 400,
-               let image = await Self.decode(data, maxSide: maxSide, brand: ExerciseTint.applies(to: url)) {
+               let image = await Self.decode(data, maxSide: maxSide, brand: brand) {
                 Self.toDisk(image, url, maxSide: maxSide)
                 return image
             }
@@ -633,11 +637,11 @@ final class ImageCache {
     /// (por puntos) se borra una vez para no dejar fotos huérfanas ocupando espacio.
     private static let diskDirectory: URL? = {
         guard let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }
-        let dir = base.appendingPathComponent("images-alpha-v6", isDirectory: true)
+        let dir = base.appendingPathComponent("images-alpha-v7", isDirectory: true)
         if !FileManager.default.fileExists(atPath: dir.path) {
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            // v4 (12-2026): las fotos de ejercicio se guardan ya con el dorado de marca; v3 se borra.
-            let old = base.appendingPathComponent("images-alpha-v5", isDirectory: true)
+            // v7 (12-2026): ejercicio sin tinte para máxima fidelidad; se descartan copias recoloreadas.
+            let old = base.appendingPathComponent("images-alpha-v6", isDirectory: true)
             Task.detached(priority: .background) { try? FileManager.default.removeItem(at: old) }
         }
         return dir
@@ -724,11 +728,8 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
 
-    /// Imágenes de ejercicio sin fondo: la figura es gris claro y en modo claro se perdía sobre el
-    /// blanco. Se oscurece un poco (sin añadir fondo) para que se lea igual en claro y en oscuro.
-    /// Las fotos de cada apariencia (`exercise-images/light|dark/`) ya traen su fondo blanco o negro: no se tocan.
-    private var ink: Bool { colorScheme == .light && (url.map { ExerciseTint.applies(to: $0) && !ExerciseTint.isThemed($0) } ?? false) }
-
+    /// Imágenes de ejercicio: máxima fidelidad (sin tintes ni ajustes de contraste/brillo) para que
+    /// coincidan con la referencia y con la Live Activity.
     var body: some View {
         Group {
             if let frames {
@@ -748,8 +749,6 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
                 placeholder()
             }
         }
-        .brightness(ink ? -0.32 : 0)
-        .contrast(ink ? 1.18 : 1)
         .task(id: "\(url?.absoluteString ?? "")|\(Int(maxSide))") {
             guard let url else { image = nil; imageURL = nil; frames = nil; needsFade = false; return }
             if AnimatedFrames.isAnimated(url) {

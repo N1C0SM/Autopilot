@@ -77,12 +77,15 @@ export default function ThemeFolderImport() {
     for (let i = 0; i < queue.length && !cancel.current; i++) {
       const it = queue[i];
       const exerciseId = idByRef.get(it.ref)!;
-      const ext = (it.file.name.split(".").pop() || "jpg").toLowerCase();
-      // Nombre nuevo en cada subida: ninguna caché enseña la versión anterior.
-      const path = `exercise-images/${it.mode}/${it.ref}-${it.kind}-${Date.now()}.${ext}`;
-      const type = ext === "gif" ? "image/gif" : ext === "apng" ? "image/apng" : ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
       try {
-        const up = await supabase.storage.from("site-assets").upload(path, it.file, { contentType: type, upsert: true, cacheControl: "31536000" });
+        // Sin fondo blanco: el atleta queda sobre el fondo de la app (GIF → APNG transparente).
+        const { removeWhiteBackground } = await import("@/shared/lib/removeBackground");
+        const cleaned = await removeWhiteBackground(it.file).catch(() => it.file);
+        const ext = (cleaned.name.split(".").pop() || "jpg").toLowerCase();
+        // Nombre nuevo en cada subida: ninguna caché enseña la versión anterior.
+        const path = `exercise-images/${it.mode}/${it.ref}-${it.kind}-${Date.now()}.${ext}`;
+        const type = ext === "gif" ? "image/gif" : ext === "apng" ? "image/apng" : ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
+        const up = await supabase.storage.from("site-assets").upload(path, cleaned, { contentType: type, upsert: true, cacheControl: "31536000" });
         if (up.error) throw up.error;
         const url = supabase.storage.from("site-assets").getPublicUrl(path).data.publicUrl;
         const source = MEDIA_SOURCE[it.mode];

@@ -10,19 +10,30 @@ import { supabase } from "@/shared/integrations/supabase/client";
  */
 export const LIGHT_MEDIA_SOURCE = "modo-claro";
 export const DARK_MEDIA_SOURCE = "modo-oscuro";
+/**
+ * Versión única (imagen transparente + GIF) para las dos apariencias. Se guarda en
+ * `exercise_media` con `source = 'transparente'`; la miniatura sigue siendo
+ * `exercises.image_url` y aquí vive la animación compartida.
+ */
+export const PLAIN_MEDIA_SOURCE = "transparente";
 export type Appearance = "light" | "dark";
 export const MEDIA_SOURCE: Record<Appearance, string> = { light: LIGHT_MEDIA_SOURCE, dark: DARK_MEDIA_SOURCE };
 
 export type LightMediaEntry = { image?: string; loop?: string };
-export type LightMediaMap = Record<Appearance, Record<string, LightMediaEntry>>;
+export type LightMediaMap = Record<Appearance, Record<string, LightMediaEntry>> & {
+  /** Versión única: se usa en las dos apariencias cuando no hay versión propia de la actual. */
+  plain: Record<string, LightMediaEntry>;
+};
 
 type Row = { kind: string; url: string; source: string; exercises: { name: string } | null };
 
 export const buildLightMediaMap = (rows: Row[]): LightMediaMap => {
-  const map: LightMediaMap = { light: {}, dark: {} };
+  const map: LightMediaMap = { light: {}, dark: {}, plain: {} };
   for (const row of rows) {
     const name = row.exercises?.name;
-    const mode: Appearance | null = row.source === LIGHT_MEDIA_SOURCE ? "light" : row.source === DARK_MEDIA_SOURCE ? "dark" : null;
+    const mode: Appearance | "plain" | null = row.source === LIGHT_MEDIA_SOURCE ? "light"
+      : row.source === DARK_MEDIA_SOURCE ? "dark"
+      : row.source === PLAIN_MEDIA_SOURCE ? "plain" : null;
     if (!name || !row.url || !mode) continue;
     const entry = (map[mode][name] ??= {});
     if (row.kind === "loop") entry.loop = row.url;
@@ -31,7 +42,10 @@ export const buildLightMediaMap = (rows: Row[]): LightMediaMap => {
   return map;
 };
 
-/** La imagen a enseñar en este modo: la animación en la ficha, la miniatura en listas; si no hay, `fallback`. */
+/**
+ * La imagen a enseñar en este modo: la animación en la ficha, la miniatura en listas; si no hay
+ * versión de la apariencia actual, la versión única (su GIF manda en la ficha); si tampoco, `fallback`.
+ */
 export const pickExerciseImage = (
   map: LightMediaMap | undefined,
   name: string | null | undefined,
@@ -40,16 +54,19 @@ export const pickExerciseImage = (
   hero: boolean,
 ): string | null | undefined => {
   if (!name || !map) return fallback;
-  const entry = map[light ? "light" : "dark"][name];
-  if (!entry) return fallback;
-  return (hero ? entry.loop ?? entry.image : entry.image ?? entry.loop) ?? fallback;
+  const themed = map[light ? "light" : "dark"][name];
+  if (themed) return (hero ? themed.loop ?? themed.image : themed.image ?? themed.loop) ?? fallback;
+  const plain = map.plain[name];
+  // En listas manda la miniatura del ejercicio (la imagen transparente); el GIF es para la ficha.
+  if (!plain || !hero) return fallback;
+  return plain.loop ?? plain.image ?? fallback;
 };
 
 export const fetchLightMedia = async (): Promise<LightMediaMap> => {
   const { data, error } = await supabase
     .from("exercise_media")
     .select("kind, url, source, exercises(name)")
-    .in("source", [LIGHT_MEDIA_SOURCE, DARK_MEDIA_SOURCE])
+    .in("source", [LIGHT_MEDIA_SOURCE, DARK_MEDIA_SOURCE, PLAIN_MEDIA_SOURCE])
     .eq("status", "approved");
   if (error) throw error;
   return buildLightMediaMap((data ?? []) as unknown as Row[]);

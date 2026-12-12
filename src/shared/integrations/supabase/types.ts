@@ -1127,6 +1127,30 @@ export type Database = {
         }
         Relationships: []
       }
+      muscle_groups: {
+        Row: {
+          id: string
+          slug: string
+          name: string
+          sort: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          slug: string
+          name: string
+          sort?: number
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          slug?: string
+          name?: string
+          sort?: number
+          created_at?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           created_at: string

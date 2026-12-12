@@ -26,7 +26,7 @@ struct AdminExercisesView: View {
         init(id: String, name: String) { self.id = id; self.name = name }
     }
 
-    static let muscles = ["Pecho", "Espalda", "Hombros", "Bíceps", "Tríceps", "Piernas", "Glúteos", "Core", "Cardio", "Cuerpo completo", "Isquiotibiales", "Gemelos", "Antebrazos", "Trapecios", "Romboides", "Lumbares", "Serrato", "Aductores", "Abductores", "Cuello"]
+    static let muscles = ["Pecho", "Espalda", "Hombros", "Bíceps", "Tríceps", "Piernas", "Glúteos", "Core", "Abdominales", "Cardio", "Cuerpo completo", "Isquiotibiales", "Gemelos", "Antebrazos", "Trapecios", "Romboides", "Lumbares", "Serrato", "Aductores", "Abductores", "Cuello"]
     static let types = ["Calistenia", "Gimnasio", "Mixto"]
     static let stimuli = ["Fuerza", "Hipertrofia", "Resistencia", "Isométrico"]
     static let levels3 = ["Alta", "Media", "Baja"]
@@ -44,6 +44,9 @@ struct AdminExercisesView: View {
     @State private var batchConfirm = false
     @State private var batch: (current: Int, total: Int, name: String)?
     @State private var batchTask: Task<Void, Never>?
+    /// Catálogo editable de grupos (`muscle_groups`); `muscles` es el respaldo sin conexión.
+    @State private var muscleGroups: [String] = AdminExercisesView.muscles
+    @State private var groupsOpen = false
 
     private var base: [Exercise] {
         exercises.filter { e in
@@ -83,6 +86,8 @@ struct AdminExercisesView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             Button("Nuevo ejercicio") { editing = .blank() }
                                 .buttonStyle(.pill).frame(maxWidth: 260)
+                            Button { groupsOpen = true } label: { Label("Grupos musculares", systemImage: "figure.strengthtraining.traditional") }
+                                .buttonStyle(.pillSecondary).frame(maxWidth: 300)
                             Button { batchConfirm = true } label: { Label("Generar medios pendientes", systemImage: "sparkles") }
                                 .buttonStyle(.pillSecondary).frame(maxWidth: 300)
                                 .disabled(batch != nil || pending.isEmpty)
@@ -194,10 +199,13 @@ struct AdminExercisesView: View {
             Text("Se generará imagen y/o vídeo de técnica con IA para \(AdminExercisesView.countLabel(pending.count)) de los filtros actuales. Puede tardar bastante y consume créditos de IA. Se guarda a medida que se completa: si lo cancelas, podrás reanudarlo sin repetir los que ya estén listos.")
         }
         .sheet(item: $editing) { ex in
-            ExerciseEditor(exercise: ex, all: exercises) { changed in editing = nil; if changed { Task { await load() } } }
+            ExerciseEditor(exercise: ex, all: exercises, muscles: muscleGroups) { changed in editing = nil; if changed { Task { await load() } } }
         }
         .sheet(item: $preview) { ex in
             AdminExercisePreview(exercise: ex) { preview = nil }
+        }
+        .sheet(isPresented: $groupsOpen) {
+            MuscleGroupsSheet { names in muscleGroups = names }
         }
     }
 
@@ -213,7 +221,7 @@ struct AdminExercisesView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     @ViewBuilder private var filters: some View {
-        filterMenu("Músculo", $muscle, Self.muscles.filter { m in exercises.contains { $0.muscle_group == m } })
+        filterMenu("Músculo", $muscle, muscleGroups.filter { m in exercises.contains { $0.muscle_group == m } })
         filterMenu("Tipo", $type, Self.types)
     }
 
@@ -315,7 +323,220 @@ struct AdminExercisesView: View {
         } catch {
             failed = true
         }
+        await loadMuscleGroups()
         fetched = true
+    }
+
+    /// Grupos musculares del catálogo editable; sin migración o sin red se queda la lista de siempre.
+    private func loadMuscleGroups() async {
+        struct Row: Decodable { let name: String }
+        if let rows: [Row] = try? await Backend.client.from("muscle_groups")
+            .select("name").order("sort").execute().value, !rows.isEmpty {
+            muscleGroups = rows.map(\.name)
+        }
+    }
+}
+
+/// Admin → Ejercicios: catálogo editable de grupos musculares (`muscle_groups`), como la web.
+/// Añadir, renombrar, reordenar y eliminar. Renombrar o eliminar actualiza los ejercicios que lo
+/// usaban (quedan sin grupo al eliminar), así la biblioteca no se queda con grupos huérfanos.
+private struct MuscleGroupsSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    var onChanged: ([String]) -> Void
+
+    struct Group: Identifiable, Equatable {
+        let id: String
+        var name: String
+        var sort: Int
+    }
+
+    @State private var groups: [Group] = []
+    @State private var name = ""
+    @State private var busy = false
+    @State private var error: String?
+    @State private var renaming: Group?
+    @State private var newName = ""
+    @State private var deleting: Group?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(spacing: 8) {
+                        TextField("Nuevo grupo (p. ej. Abdominales)", text: $name)
+                            .font(.apBody).textFieldStyle(.plain)
+                            .padding(.horizontal, 16).frame(minHeight: 44)
+                            .background(Palette.card, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+                            .accessibilityLabel("Nombre del nuevo grupo muscular")
+                        Button("Añadir") { Task { await add() } }
+                            .buttonStyle(.pill)
+                            .disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty)
+                    }
+
+                    if let error {
+                        Text(error).font(.apFootnote).foregroundStyle(Palette.destructive)
+                    }
+
+                    if groups.isEmpty {
+                        Text("Aún no hay grupos. Añade el primero arriba.")
+                            .font(.apFootnote).foregroundStyle(Palette.muted)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 8)
+                    } else {
+                        AdminRows {
+                            ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
+                                AdminListRow(group.name) {
+                                    EmptyView()
+                                } trailing: {
+                                    HStack(spacing: 0) {
+                                        AdminIconButton(symbol: "chevron.up", label: "Subir \(group.name)") {
+                                            Task { await move(group, by: -1) }
+                                        }
+                                        .disabled(busy || index == 0)
+                                        AdminIconButton(symbol: "chevron.down", label: "Bajar \(group.name)") {
+                                            Task { await move(group, by: 1) }
+                                        }
+                                        .disabled(busy || index == groups.count - 1)
+                                        AdminIconButton(symbol: "pencil", label: "Renombrar \(group.name)") {
+                                            newName = group.name
+                                            renaming = group
+                                        }
+                                        .disabled(busy)
+                                        AdminIconButton(symbol: "trash", label: "Eliminar \(group.name)", tint: Palette.destructive) {
+                                            deleting = group
+                                        }
+                                        .disabled(busy)
+                                    }
+                                }
+                                .adminRowDivider(first: index == 0, leading: 16)
+                            }
+                        }
+                    }
+                }
+                .padding(20)
+            }
+            .screenBackground()
+            .navigationTitle("Grupos musculares")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Hecho") { dismiss() }
+                }
+            }
+            .task { await load() }
+            .onDisappear { if !groups.isEmpty { onChanged(groups.map(\.name)) } }
+            .alert("Renombrar grupo", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+                TextField("Nombre", text: $newName)
+                Button("Cancelar", role: .cancel) { renaming = nil }
+                Button("Guardar") { Task { await rename() } }
+            }
+            .alert("¿Eliminar «\(deleting?.name ?? "")»?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
+                Button("Cancelar", role: .cancel) { deleting = nil }
+                Button("Eliminar", role: .destructive) { Task { await remove() } }
+            } message: {
+                Text("Dejará de aparecer en el formulario y el filtro. Sus ejercicios quedan sin grupo; no se borra ningún ejercicio.")
+            }
+        }
+    }
+
+    private struct Row: Decodable { let id: String; let name: String; let sort: Int }
+    private struct NewGroup: Encodable { let slug: String; let name: String; let sort: Int }
+    private struct Patch: Encodable { let name: String; let slug: String }
+    private struct SortPatch: Encodable { let sort: Int }
+
+    private func load() async {
+        do {
+            let rows: [Row] = try await Backend.client.from("muscle_groups")
+                .select("id, name, sort").order("sort").execute().value
+            groups = rows.map { Group(id: $0.id, name: $0.name, sort: $0.sort) }
+            error = nil
+        } catch {
+            self.error = "No se pudieron cargar los grupos. Comprueba la conexión y que la migración esté aplicada."
+        }
+    }
+
+    private func add() async {
+        let clean = name.trimmingCharacters(in: .whitespaces)
+        guard !clean.isEmpty else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            let sort = (groups.map(\.sort).max() ?? 0) + 10
+            try await Backend.client.from("muscle_groups")
+                .insert(NewGroup(slug: Self.slug(clean), name: clean, sort: sort)).execute()
+            name = ""
+            await load()
+            onChanged(groups.map(\.name))
+        } catch {
+            self.error = "No se pudo añadir. ¿Ya existe un grupo con ese nombre?"
+        }
+    }
+
+    private func rename() async {
+        guard let group = renaming else { return }
+        let clean = newName.trimmingCharacters(in: .whitespaces)
+        renaming = nil
+        guard !clean.isEmpty, clean != group.name else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            try await Backend.client.from("muscle_groups")
+                .update(Patch(name: clean, slug: Self.slug(clean))).eq("id", value: group.id).execute()
+            // Los ejercicios que ya lo usaban pasan al nombre nuevo.
+            try await Backend.client.from("exercises")
+                .update(["muscle_group": clean]).eq("muscle_group", value: group.name).execute()
+            await load()
+            onChanged(groups.map(\.name))
+        } catch {
+            self.error = "No se pudo renombrar. ¿Ya existe un grupo con ese nombre?"
+        }
+    }
+
+    private func remove() async {
+        guard let group = deleting else { return }
+        deleting = nil
+        busy = true
+        defer { busy = false }
+        do {
+            try await Backend.client.from("muscle_groups").delete().eq("id", value: group.id).execute()
+            try await Backend.client.from("exercises")
+                .update(["muscle_group": AnyJSON.null]).eq("muscle_group", value: group.name).execute()
+            await load()
+            onChanged(groups.map(\.name))
+        } catch {
+            self.error = "No se pudo eliminar el grupo."
+        }
+    }
+
+    private func move(_ group: Group, by delta: Int) async {
+        guard let index = groups.firstIndex(where: { $0.id == group.id }) else { return }
+        let target = index + delta
+        guard groups.indices.contains(target) else { return }
+        groups.swapAt(index, target)
+        busy = true
+        defer { busy = false }
+        do {
+            for (position, item) in groups.enumerated() {
+                try await Backend.client.from("muscle_groups")
+                    .update(SortPatch(sort: (position + 1) * 10)).eq("id", value: item.id).execute()
+            }
+            await load()
+            onChanged(groups.map(\.name))
+        } catch {
+            self.error = "No se pudo guardar el orden."
+            await load()
+        }
+    }
+
+    /// «Bíceps» → «biceps», «Cuerpo completo» → «cuerpo-completo».
+    private static func slug(_ name: String) -> String {
+        let folded = name.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es"))
+        let slug = folded
+            .replacingOccurrences(of: "[^a-z0-9]+", with: "-", options: .regularExpression)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "-"))
+        return slug.isEmpty ? "grupo" : slug
     }
 }
 
@@ -375,6 +596,7 @@ private struct AdminExercisePreview: View {
 struct ExerciseEditor: View {
     @State var exercise: AdminExercisesView.Exercise
     let all: [AdminExercisesView.Exercise]
+    var muscles: [String] = AdminExercisesView.muscles
     var onDone: (Bool) -> Void
     @State private var photo: PhotosPickerItem?
     @State private var busy: String?
@@ -406,7 +628,7 @@ struct ExerciseEditor: View {
                             hint("Escribe el nombre y pulsa Clasificar para rellenar los campos con IA.")
                         }
                         group {
-                            picker("Grupo muscular", \.muscle_group, AdminExercisesView.muscles)
+                            picker("Grupo muscular", \.muscle_group, muscles)
                             divider
                             picker("Tipo", \.exercise_type, AdminExercisesView.types)
                         }
@@ -647,9 +869,12 @@ struct ExerciseEditor: View {
     }
 
     private func picker(_ label: String, _ key: WritableKeyPath<AdminExercisesView.Exercise, String?>, _ options: [String]) -> some View {
-        AdminPickerRow(label: label,
+        // Si el valor actual ya no está en el catálogo (grupo eliminado o renombrado), se conserva arriba.
+        let current = exercise[keyPath: key] ?? ""
+        let all = current.isEmpty || options.contains(current) ? options : [current] + options
+        return AdminPickerRow(label: label,
                        selection: Binding(get: { exercise[keyPath: key] ?? "" }, set: { exercise[keyPath: key] = $0.isEmpty ? nil : $0 }),
-                       options: [AdminOption(value: "", label: "—")] + options.map { AdminOption(value: $0, label: $0) })
+                       options: [AdminOption(value: "", label: "—")] + all.map { AdminOption(value: $0, label: $0) })
     }
 
     private func intPicker(_ label: String, _ key: WritableKeyPath<AdminExercisesView.Exercise, Int?>, _ options: [(Int, String)]) -> some View {

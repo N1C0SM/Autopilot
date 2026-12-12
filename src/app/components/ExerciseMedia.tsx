@@ -24,6 +24,10 @@ type MotionProps = {
 
 const musclesOf = (muscleGroup: string | null | undefined) => (muscleGroup?.trim() ? [muscleGroup.trim()] : []);
 
+/** Arte de ejercicio (GIF/APNG/PNG transparente): se ve entero, sin recortar, sobre el fondo del tema. */
+const isArtwork = (url?: string | null) =>
+  Boolean(url && (isGymVisual(url) || isAnimatedImage(url) || /\.(apng|gif|png)(\?|$)/i.test(url)));
+
 const THUMB_SIZES = {
   xs: "h-8 w-8",
   sm: "h-10 w-10",
@@ -83,6 +87,7 @@ export const ExerciseThumb = memo(function ExerciseThumb({
   const small = figure ? null : animationThumb(image);
   const source = small && broken !== small ? small : image && broken !== image ? image : null;
   const photo = source ? fastImage(source, THUMB_SIDE) : null;
+  const artwork = !figure && (isArtwork(image) || ownImage !== libraryImage);
 
   return (
     <div className={cn("relative shrink-0 overflow-hidden rounded-[12px]", box, themedTile, className)}>
@@ -102,8 +107,8 @@ export const ExerciseThumb = memo(function ExerciseThumb({
           onLoad={() => setLoaded(true)}
           onError={() => setBroken(source)}
           className={cn(
-            "absolute inset-0 h-full w-full object-cover transition-opacity duration-200",
-            figure && "scale-[1.35]",
+            "absolute inset-0 h-full w-full transition-opacity duration-200",
+            figure ? "scale-[1.35] object-cover" : artwork ? "object-contain" : "object-cover",
             loaded ? "opacity-100" : "opacity-0",
             completed && "opacity-70",
           )}
@@ -144,6 +149,7 @@ const ExerciseMedia = ({ video: ownVideo, image: libraryImage, name, pattern, mu
   const licensed = isGymVisual(ownImage) || themed;
   const figure = own || licensed ? null : exerciseFigure({ name, pattern, muscleGroup });
   const image = figure?.image ?? ownImage;
+  const artwork = !figure && isArtwork(ownImage);
   const video = figure?.video ?? ownVideo;
   const loopsAllowed = useLoopsAllowed();
   const [broken, setBroken] = useState<string | null>(null);
@@ -174,7 +180,7 @@ const ExerciseMedia = ({ video: ownVideo, image: libraryImage, name, pattern, mu
           onError={() => setBroken(usable)}
           className={cn(
             "absolute inset-0 h-full w-full transition-opacity duration-200",
-            figure || licensed ? "object-contain" : "object-cover",
+            figure || licensed || artwork ? "object-contain" : "object-cover",
             loaded ? "opacity-100" : "opacity-0",
           )}
         />

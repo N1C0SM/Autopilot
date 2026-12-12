@@ -12,10 +12,13 @@ final class LightMedia: ObservableObject {
     static let shared = LightMedia()
     static let lightSource = "modo-claro"
     static let darkSource = "modo-oscuro"
+    /// Versión única (imagen transparente + GIF) para las dos apariencias, como `PLAIN_MEDIA_SOURCE` en la web.
+    static let plainSource = "transparente"
 
     struct Entry: Equatable { var image: String?; var loop: String? }
     @Published private(set) var light: [String: Entry] = [:]
     @Published private(set) var dark: [String: Entry] = [:]
+    @Published private(set) var plain: [String: Entry] = [:]
     private var loaded = false
 
     /// Una sola consulta por sesión; sin red se reintenta en la siguiente llamada.
@@ -27,18 +30,25 @@ final class LightMedia: ObservableObject {
         do {
             let rows: [Row] = try await Backend.client.from("exercise_media")
                 .select("kind, url, source, exercises(name)")
-                .in("source", values: [Self.lightSource, Self.darkSource])
+                .in("source", values: [Self.lightSource, Self.darkSource, Self.plainSource])
                 .eq("status", value: "approved")
                 .execute().value
-            var nextLight: [String: Entry] = [:], nextDark: [String: Entry] = [:]
+            var nextLight: [String: Entry] = [:], nextDark: [String: Entry] = [:], nextPlain: [String: Entry] = [:]
             for row in rows {
                 guard let name = row.exercises?.name, !row.url.isEmpty else { continue }
+                if row.source == Self.plainSource {
+                    var entry = nextPlain[name] ?? Entry()
+                    if row.kind == "loop" { entry.loop = row.url } else if row.kind == "image" { entry.image = row.url } else { continue }
+                    nextPlain[name] = entry
+                    continue
+                }
                 var entry = (row.source == Self.lightSource ? nextLight[name] : nextDark[name]) ?? Entry()
                 if row.kind == "loop" { entry.loop = row.url } else if row.kind == "image" { entry.image = row.url } else { continue }
                 if row.source == Self.lightSource { nextLight[name] = entry } else { nextDark[name] = entry }
             }
             if nextLight != light { light = nextLight }
             if nextDark != dark { dark = nextDark }
+            if nextPlain != plain { plain = nextPlain }
             // Vacío = la sesión aún no estaba lista (RLS): se reintenta en la próxima pantalla.
             if rows.isEmpty { loaded = false }
         } catch {
@@ -66,12 +76,19 @@ final class LightMedia: ObservableObject {
 
     /// La imagen de `name` para esta apariencia: la animación en la ficha, la miniatura en listas.
     func pick(_ name: String, fallback: String?, scheme: ColorScheme, hero: Bool) -> String? {
-        guard let entry = (Self.resolved(scheme) == .light ? light : dark)[name] else { return fallback }
-        return (hero ? entry.loop ?? entry.image : entry.image ?? entry.loop) ?? fallback
+        if let entry = (Self.resolved(scheme) == .light ? light : dark)[name] {
+            return (hero ? entry.loop ?? entry.image : entry.image ?? entry.loop) ?? fallback
+        }
+        // Versión única: su GIF manda en la ficha; en listas se queda la miniatura del ejercicio.
+        if hero, let loop = plain[name]?.loop { return loop }
+        return fallback
     }
 
     /// ¿Hay versión propia de esta apariencia? (su fondo es negro o blanco: el hueco se pinta igual).
     func hasThemed(_ name: String, scheme: ColorScheme) -> Bool {
         (Self.resolved(scheme) == .light ? light : dark)[name] != nil
     }
+
+    /// ¿Tiene versión única (transparente)? En ese caso manda su GIF en la ficha y no la figura 3D.
+    func hasPlain(_ name: String) -> Bool { plain[name] != nil }
 }

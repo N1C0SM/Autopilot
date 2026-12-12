@@ -74,7 +74,7 @@ const LEGACY_GROUPS: Record<string, string[]> = {
   Pecho: ["Pecho"], Serrato: ["Pecho"],
   Espalda: ["Espalda"], Trapecios: ["Espalda"], Romboides: ["Espalda"], Lumbares: ["Espalda"],
   Hombros: ["Hombros"], Bíceps: ["Bíceps"], Tríceps: ["Tríceps"], Antebrazos: ["Antebrazos"],
-  Core: ["Abdomen"], Abdomen: ["Abdomen"],
+  Core: ["Abdomen"], Abdomen: ["Abdomen"], Abdominales: ["Abdomen"],
   Piernas: ["Cuádriceps"], Cuádriceps: ["Cuádriceps"], Aductores: ["Cuádriceps"],
   Isquiotibiales: ["Isquiotibiales"], Glúteos: ["Glúteos"], Abductores: ["Glúteos"], Gemelos: ["Gemelos"],
   "Cuerpo completo": ["Cuerpo completo"], Cardio: ["Cuerpo completo"],

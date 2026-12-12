@@ -560,10 +560,14 @@ describe("paridad web ↔ apps nativas", () => {
   it("Fotos: la web y la app piden a Supabase la versión reducida (WebP de pocos KB), nunca el PNG original", () => {
     const web = read("src/shared/lib/fastImage.ts");
     const app = read("native/Autopilot/Design/Components.swift");
-    for (const part of ["/storage/v1/render/image/public/", "resize=contain&quality=55", "1000"]) {
+    for (const part of ["/storage/v1/render/image/public/", "1000"]) {
       expect(web, part).toContain(part);
       expect(app, part).toContain(part);
     }
+    // La web pide 55; la app 55 salvo los ejercicios (80, más fidelidad), como su referencia B/N.
+    expect(web).toContain("resize=contain&quality=55");
+    expect(app).toContain("resize=contain&quality=\\(quality)");
+    expect(app).toContain("? 80 : 55");
     expect(app).toContain('"image/webp,image/*"');
     expect(read("native/Autopilot/Features/Scan/ScanView.swift")).toContain("ImageCache.fastURL(url, maxSide: maxSide)");
     expect(read("src/shared/lib/brandPhotos.ts")).toContain("fastImage(");

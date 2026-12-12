@@ -547,7 +547,7 @@ struct ExerciseThumb: View {
         return fresh || name.isEmpty ? base : light.pick(name, fallback: base, scheme: scheme, hero: false)
     }
     /// Mandan las animaciones de Gym Visual con licencia; si no hay, la figura 3D propia; si no, la foto.
-    private var figure: String? { fresh || GymVisual.isLicensed(ownPhoto) || light.hasThemed(name, scheme: scheme) ? nil : ExerciseFigure.image(name: name, pattern: pattern, muscleGroup: muscleGroup) }
+    private var figure: String? { fresh || GymVisual.isLicensed(ownPhoto) || light.hasThemed(name, scheme: scheme) || light.hasPlain(name) ? nil : ExerciseFigure.image(name: name, pattern: pattern, muscleGroup: muscleGroup) }
     private var photo: String? { figure ?? ownPhoto }
     private var clip: URL? {
         guard moves, !name.isEmpty, figure == nil else { return nil }
@@ -557,13 +557,14 @@ struct ExerciseThumb: View {
 
     var body: some View {
         ZStack {
-            // Con foto de su apariencia, el hueco del color de su fondo (blanco/negro): se funde.
+            // Fondo neutro; la imagen se muestra entera (máxima fidelidad, sin recorte ni zoom).
             RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
-                .fill(light.hasThemed(name, scheme: scheme) ? (LightMedia.resolved(scheme) == .light ? Color.white : Color.black) : Palette.secondary)
+                .fill(Color.clear)
             ExerciseLoopView(url: clip, paused: completed) {
                 if let photo, !photo.isEmpty, let u = URL(string: photo) {
-                    CachedAsyncImage(url: u, maxSide: MediaSizing.thumbSide(size)) { $0.resizable().scaledToFill().scaleEffect(figure == nil ? 1 : 1.35) } placeholder: { Color.clear }
+                    CachedAsyncImage(url: u, maxSide: MediaSizing.thumbSide(size)) { $0.resizable().scaledToFit() } placeholder: { Color.clear }
                         .id(u)  // nueva URL al cambiar de apariencia: se recarga
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(Color.clear)
                 } else {
                     silhouette
