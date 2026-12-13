@@ -21,6 +21,7 @@ import type { DayPlan, ExerciseTrackingMode, GymExerciseEntry } from "@/shared/t
 import ExercisePicker from "@/app/components/dashboard/ExercisePicker";
 import RPEDialog from "@/app/components/dashboard/RPEDialog";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
+import { isArtwork } from "@/shared/lib/exerciseArtwork";
 import ExerciseLoop, { prefetchMedia, preloadExerciseLoop, useLoopsAllowed } from "@/app/components/ExerciseLoop";
 import { fastImage, HERO_SIDE } from "@/shared/lib/fastImage";
 import { workoutMedia } from "@/shared/lib/mediaPrefetch";
@@ -1612,8 +1613,12 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
             // Siempre a tamaño de visor (1000 px): la foto del plan puede ser la original de ~2 MB.
             // La imagen del ejercicio manda (Admin → Ejercicios); la figura 3D propia solo rellena el
             // hueco de uno sin imagen. La animación, la de su apariencia (`exercise_media`).
-            const ownImage = pickExerciseImage(lightMedia.map, active.name, meta?.image_url || active.image_url, lightMedia.light, true);
+            const baseImage = meta?.image_url || active.image_url;
+            const ownImage = pickExerciseImage(lightMedia.map, active.name, baseImage, lightMedia.light, true);
             const figure = ownImage ? null : exerciseFigure({ name: active.name, muscleGroup: active.muscle_group });
+            const themed = ownImage !== baseImage;
+            // Ilustración o animación sin fondo: se ve entera (una foto normal sí rellena el marco).
+            const artwork = isArtwork(ownImage) || themed;
             const img = figure?.image ?? fastImage(ownImage, HERO_SIDE);
             const vid = figure?.video ?? (meta?.video_url || active.video_url);
             const total = currentPlan.exercises?.length ?? 0;
@@ -1671,13 +1676,13 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                   // músculo en la silueta (nunca un hueco). Portada de 28, como las de Hoy.
                   className="relative mt-3 aspect-[16/10] max-h-[32dvh] w-full overflow-hidden rounded-sheet bg-card md:max-h-[340px] md:cursor-grab md:active:cursor-grabbing">
                   {img ? (
-                    <img src={img} alt={activeName} draggable={false} decoding="async" onLoad={noteImageShown} {...{ fetchpriority: "high" }} loading="eager" className={cn("h-full w-full", figure ? "bg-black object-contain" : isGymVisual(ownImage) || ownImage !== (meta?.image_url || active.image_url) ? cn("object-contain", ownImage !== (meta?.image_url || active.image_url) && (lightMedia.light ? "bg-white" : "bg-black")) : "object-cover")} />
+                    <img src={img} alt={activeName} draggable={false} decoding="async" onLoad={noteImageShown} {...{ fetchpriority: "high" }} loading="eager" className={cn("h-full w-full", figure ? "bg-black object-contain" : artwork ? cn("object-contain", (isGymVisual(ownImage) || themed) && (lightMedia.light ? "bg-white" : "bg-black")) : "object-cover")} />
                   ) : (
                     <div className="pointer-events-none flex h-full w-full items-center justify-center px-6 py-4">
                       <MuscleMap primary={activeMuscle ? [activeMuscle] : []} size={84} dots={false} />
                     </div>
                   )}
-                  <ExerciseLoop key={vid ?? active.name} src={vid} poster={img} priority className={figure ? "bg-black [&_video]:object-contain" : undefined} />
+                  <ExerciseLoop key={vid ?? active.name} src={vid} poster={img} priority className={cn(figure && "bg-black", (figure || artwork) && "[&_video]:object-contain")} />
                   {/* La ficha de técnica, a un toque y sin tapar el ejercicio. */}
                   <button
                     type="button"

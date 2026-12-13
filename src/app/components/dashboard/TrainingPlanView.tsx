@@ -11,6 +11,7 @@ import { planModeLine } from "@/shared/lib/customRoutines";
 import { sessionLine, sessionMuscles, sessionName } from "@/shared/lib/sessionSummary";
 import AIDisclaimer from "@/shared/components/AIDisclaimer";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
+import { isArtwork } from "@/shared/lib/exerciseArtwork";
 import ExerciseFocus from "@/app/components/ExerciseFocus";
 import { useExerciseMetadata } from "@/shared/hooks/useExerciseMetadata";
 import { cachedSessionCover, useSessionCover } from "@/shared/hooks/useSessionCover";
@@ -99,7 +100,7 @@ const SessionRow = ({ number, plan, state, expanded, photo, muscles, onSelect }:
       ) : gym ? (
         <span aria-hidden className="relative h-14 w-14 shrink-0 overflow-hidden rounded-chip bg-secondary">
           {/* Miniatura de 56 px: 192 px, la misma que las de ejercicio (no la portada de 1000). */}
-          {cover && <img src={fastImage(cover, THUMB_SIDE)} alt="" decoding="async" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[50%_30%]" />}
+          {cover && <img src={fastImage(cover, THUMB_SIDE)} alt="" decoding="async" loading="lazy" className={cn("absolute inset-0 h-full w-full", isArtwork(cover) ? "object-contain" : "object-cover object-[50%_30%]")} />}
         </span>
       ) : (
         <span aria-hidden className="flex h-14 w-14 shrink-0 items-center justify-center rounded-chip bg-secondary text-primary">

@@ -631,6 +631,7 @@ struct FocusViewer: View {
         let themed = light.hasThemed(item.name, scheme: scheme) || light.hasPlain(item.name)
         let licensed = GymVisual.isLicensed(own) || themed
         let figure = (own ?? "").isEmpty ? ExerciseFigure.image(name: item.name, muscleGroup: item.muscle_group) : nil
+        let artwork = ExerciseArtwork.isArtwork(own)
         let photo = (figure ?? own).flatMap(URL.init(string:))
         let clip = figure != nil ? ExerciseFigure.video(name: item.name, muscleGroup: item.muscle_group)
             : photo.map(AnimatedFrames.isAnimated) == true ? nil : loops.video(item.name, plan: item.video_url)
@@ -639,7 +640,7 @@ struct FocusViewer: View {
                 ExerciseLoopView(url: current ? clip : nil, hero: true) {
                     if let url = photo {
                         CachedAsyncImage(url: url, maxSide: MediaSizing.hero) { img in
-                            if figure != nil || licensed { img.resizable().scaledToFit() } else { img.resizable().scaledToFill() }
+                            if figure != nil || licensed || artwork { img.resizable().scaledToFit() } else { img.resizable().scaledToFill() }
                         } placeholder: { Palette.card }
                     } else {
                         // Mismo tratamiento que `groupTile` en ExerciseLibraryView: un tamaño fijo

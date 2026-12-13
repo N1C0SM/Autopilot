@@ -772,6 +772,17 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
     }
 }
 
+/// Arte de ejercicio (ilustración con fondo quitado o animación): se enseña entero, sin recortar ni
+/// ampliar sobre el hueco, como `isArtwork` en la web (`ExerciseMedia.tsx`). Una foto normal sí se
+/// recorta para llenar el marco; estas se ven completas.
+enum ExerciseArtwork {
+    static func isArtwork(_ url: String?) -> Bool {
+        guard let raw = url, !raw.isEmpty, let parsed = URL(string: raw) else { return false }
+        if GymVisual.isLicensed(raw) { return true }
+        return ["apng", "gif", "png"].contains(parsed.pathExtension.lowercased())
+    }
+}
+
 /// Animación .apng/.gif decodificada a fotogramas (sin pasar por el render de Supabase,
 /// que la congelaría en el primer fotograma). Igual que `isAnimatedImage` en la web.
 final class AnimatedFrames {

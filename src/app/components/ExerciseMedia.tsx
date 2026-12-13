@@ -10,6 +10,7 @@ import { MuscleMap } from "@/app/components/MuscleMap";
 import ExerciseLoop, { useLoopsAllowed } from "@/app/components/ExerciseLoop";
 import { exerciseFigure } from "@/shared/lib/exerciseFigure";
 import { isGymVisual } from "@/shared/lib/gymVisual";
+import { isArtwork } from "@/shared/lib/exerciseArtwork";
 import { pickExerciseImage, useExerciseImage, useLightMedia } from "@/shared/lib/exerciseLightMedia";
 import { useTheme } from "next-themes";
 
@@ -23,10 +24,6 @@ type MotionProps = {
 };
 
 const musclesOf = (muscleGroup: string | null | undefined) => (muscleGroup?.trim() ? [muscleGroup.trim()] : []);
-
-/** Arte de ejercicio (GIF/APNG/PNG transparente): se ve entero, sin recortar, sobre el fondo del tema. */
-const isArtwork = (url?: string | null) =>
-  Boolean(url && (isGymVisual(url) || isAnimatedImage(url) || /\.(apng|gif|png)(\?|$)/i.test(url)));
 
 const THUMB_SIZES = {
   xs: "h-8 w-8",
@@ -189,7 +186,7 @@ const ExerciseMedia = ({ video: ownVideo, image: libraryImage, name, pattern, mu
         />
       )}
 
-      {clip && <ExerciseLoop src={clip} poster={still} priority force={manual} className={figure ? "[&_video]:object-contain" : undefined} />}
+      {clip && <ExerciseLoop src={clip} poster={still} priority force={manual} className={figure || artwork ? "[&_video]:object-contain" : undefined} />}
       {clip && !figure && !licensed && <BrandMark size={18} className="pointer-events-none absolute bottom-3 right-3 opacity-60" />}
       {clip && !loopsAllowed && (
         <button

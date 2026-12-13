@@ -680,7 +680,7 @@ private struct ExerciseThumbView: View {
             // Igual que `ExerciseThumb` en la web: la foto del ejercicio (192 px, la misma petición en
             // toda la app) y, sin foto, la silueta con su músculo. Mientras carga, el fondo.
             if let url = shown, let u = URL(string: url) {
-                CachedAsyncImage(url: u, maxSide: MediaSizing.thumbSide(max(width, height))) { $0.resizable().scaledToFill() } placeholder: { tile }
+                CachedAsyncImage(url: u, maxSide: MediaSizing.thumbSide(max(width, height))) { $0.resizable().aspectRatio(contentMode: ExerciseArtwork.isArtwork(shown) ? .fit : .fill) } placeholder: { tile }
                     .id(u)  // al cambiar de modo claro/oscuro cambia la URL: se vuelve a cargar
             } else {
                 fallback
@@ -987,7 +987,7 @@ struct ExerciseHeroMedia: View {
     @ViewBuilder private var still: some View {
         if let image = shownImage, !image.isEmpty, let url = URL(string: image) {
             CachedAsyncImage(url: url, maxSide: MediaSizing.hero) { img in
-                if figureImage != nil || licensed {
+                if figureImage != nil || licensed || ExerciseArtwork.isArtwork(shownImage) {
                     img.resizable().scaledToFit().padding(licensed && !themed ? 10 : 0)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else { img.resizable().scaledToFill() }

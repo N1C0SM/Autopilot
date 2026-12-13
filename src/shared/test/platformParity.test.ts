@@ -607,7 +607,9 @@ describe("paridad web ↔ apps nativas", () => {
     // Carrusel numerado antes que la foto, y la foto rellena el hueco.
     const webFocus = web.slice(web.indexOf("Carrusel numerado"));
     expect(webFocus.indexOf('role="tablist"')).toBeLessThan(webFocus.indexOf("fetchpriority"));
-    expect(webFocus).toContain('loading="eager" className={cn("h-full w-full", figure ? "bg-black object-contain" : isGymVisual(ownImage) ||');
+    // La figura 3D y el arte del ejercicio (GIF/APNG) se ven enteros; una foto normal rellena el marco.
+    expect(webFocus).toContain('loading="eager" className={cn("h-full w-full", figure ? "bg-black object-contain" : artwork ? cn("object-contain"');
+    expect(webFocus).toContain(': "object-cover")');
     const appFocus = app.slice(app.indexOf("struct FocusViewer"));
     expect(appFocus.indexOf("ScrollView(.horizontal")).toBeLessThan(appFocus.indexOf("CachedAsyncImage"));
     // El ejercicio en grande: 16:10 hasta un tercio de la pantalla en el móvil y 340 en ancho.
@@ -821,7 +823,16 @@ describe("paridad web ↔ apps nativas", () => {
     expect(loopApp).toContain("AVPlayerLooper(player: player, templateItem: item)");
     expect(loopApp).toContain(".allowsHitTesting(false)");
     // El visor del entreno usa la pieza común sobre la foto, nunca un <video> propio.
-    expect(web).toContain("<ExerciseLoop key={vid ?? active.name} src={vid} poster={img} priority className={figure");
+    expect(web).toContain("<ExerciseLoop key={vid ?? active.name} src={vid} poster={img} priority");
+    expect(web).toContain('(figure || artwork) && "[&_video]:object-contain"');
+    // Arte del ejercicio (GIF/APNG/PNG con fondo quitado): se ve entero, sin recortar ni ampliar,
+    // igual en la web (`exerciseArtwork`) y en la app (`ExerciseArtwork`).
+    expect(read("src/shared/lib/exerciseArtwork.ts")).toContain("export const isArtwork");
+    expect(read("native/Autopilot/Design/Components.swift")).toContain("enum ExerciseArtwork");
+    expect(web).toContain("const artwork = isArtwork(ownImage) || themed;");
+    expect(read("native/Autopilot/Features/Train/WorkoutExerciseCard.swift")).toContain("let artwork = ExerciseArtwork.isArtwork(own)");
+    expect(read("native/Autopilot/Features/Train/ExerciseLibraryView.swift")).toContain("ExerciseArtwork.isArtwork(shownImage)");
+    expect(read("native/Autopilot/Features/Train/ExerciseLibraryView.swift")).toContain("ExerciseArtwork.isArtwork(shown) ? .fit : .fill");
     expect(web).not.toContain("<video");
     expect(app).toContain("ExerciseLoopView(url: current ? clip : nil, hero: true) {");
     expect(app).not.toContain("LoopingVideo(");
