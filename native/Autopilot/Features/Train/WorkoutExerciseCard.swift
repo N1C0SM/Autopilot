@@ -625,11 +625,12 @@ struct FocusViewer: View {
     /// La foto va en un `overlay` del fondo: así «rellenar» se recorta al tamaño de la página y no
     /// invade la foto vecina del carrusel.
     @ViewBuilder private func photoPage(_ item: GymExercise, current: Bool) -> some View {
-        // La figura 3D propia (músculo en dorado, en movimiento) manda sobre la foto, como en la web.
+        // La imagen del ejercicio manda (la de la biblioteca o, mientras llega, la que guarda el plan);
+        // la figura 3D propia (músculo en dorado, en movimiento) solo si el ejercicio no tiene imagen.
         let own = light.pick(item.name, fallback: loops.images[item.name] ?? item.image_url, scheme: scheme, hero: true)
         let themed = light.hasThemed(item.name, scheme: scheme) || light.hasPlain(item.name)
         let licensed = GymVisual.isLicensed(own) || themed
-        let figure = licensed ? nil : ExerciseFigure.image(name: item.name, muscleGroup: item.muscle_group)
+        let figure = (own ?? "").isEmpty ? ExerciseFigure.image(name: item.name, muscleGroup: item.muscle_group) : nil
         let photo = (figure ?? own).flatMap(URL.init(string:))
         let clip = figure != nil ? ExerciseFigure.video(name: item.name, muscleGroup: item.muscle_group)
             : photo.map(AnimatedFrames.isAnimated) == true ? nil : loops.video(item.name, plan: item.video_url)

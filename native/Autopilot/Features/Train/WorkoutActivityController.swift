@@ -255,10 +255,10 @@ final class WorkoutActivityController {
         let index = currentExerciseIndex(workout)
         guard exercises.indices.contains(index) else { return nil }
         let exercise = exercises[index]
-        // La figura 3D propia (como en la ficha y el visor); si no hay, la foto de la biblioteca.
+        // La imagen del ejercicio manda (la de la biblioteca si ya llegó o, mientras tanto, la que
+        // guarda el plan); la figura 3D propia solo si el ejercicio no tiene ninguna imagen.
         let own = ExerciseLoops.shared.images[exercise.name] ?? exercise.image_url
-        let raw = GymVisual.isLicensed(own) ? own
-            : ExerciseFigure.image(name: exercise.name, muscleGroup: exercise.muscle_group) ?? own
+        let raw = (own ?? "").isEmpty ? ExerciseFigure.image(name: exercise.name, muscleGroup: exercise.muscle_group) : own
         return raw.flatMap(URL.init(string:))
     }
 

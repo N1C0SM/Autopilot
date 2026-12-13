@@ -1610,10 +1610,10 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
             if (!active) return null;
             const meta = exerciseMetadata.byId[active.exercise_id] || exerciseMetadata.byName[active.name];
             // Siempre a tamaño de visor (1000 px): la foto del plan puede ser la original de ~2 MB.
-            // La figura 3D propia (músculo en dorado, en movimiento) manda sobre la foto, como en la ficha.
-            // La animación para la apariencia actual (`exercise_media`, «modo-claro»/«modo-oscuro»).
+            // La imagen del ejercicio manda (Admin → Ejercicios); la figura 3D propia solo rellena el
+            // hueco de uno sin imagen. La animación, la de su apariencia (`exercise_media`).
             const ownImage = pickExerciseImage(lightMedia.map, active.name, meta?.image_url || active.image_url, lightMedia.light, true);
-            const figure = isGymVisual(ownImage) || ownImage !== (meta?.image_url || active.image_url) ? null : exerciseFigure({ name: active.name, muscleGroup: active.muscle_group });
+            const figure = ownImage ? null : exerciseFigure({ name: active.name, muscleGroup: active.muscle_group });
             const img = figure?.image ?? fastImage(ownImage, HERO_SIDE);
             const vid = figure?.video ?? (meta?.video_url || active.video_url);
             const total = currentPlan.exercises?.length ?? 0;

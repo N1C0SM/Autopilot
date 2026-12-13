@@ -546,8 +546,12 @@ struct ExerciseThumb: View {
         let base = fresh || name.isEmpty ? url : loops.images[name] ?? url
         return fresh || name.isEmpty ? base : light.pick(name, fallback: base, scheme: scheme, hero: false)
     }
-    /// Mandan las animaciones de Gym Visual con licencia; si no hay, la figura 3D propia; si no, la foto.
-    private var figure: String? { fresh || GymVisual.isLicensed(ownPhoto) || light.hasThemed(name, scheme: scheme) || light.hasPlain(name) ? nil : ExerciseFigure.image(name: name, pattern: pattern, muscleGroup: muscleGroup) }
+    /// La imagen del ejercicio manda (la de Admin → Ejercicios, por nombre: `exercise_media` o `image_url`).
+    /// La figura 3D propia solo rellena el hueco de un ejercicio que no tiene ninguna imagen.
+    private var figure: String? {
+        guard !fresh, (ownPhoto ?? "").isEmpty else { return nil }
+        return ExerciseFigure.image(name: name, pattern: pattern, muscleGroup: muscleGroup)
+    }
     private var photo: String? { figure ?? ownPhoto }
     private var clip: URL? {
         guard moves, !name.isEmpty, figure == nil else { return nil }

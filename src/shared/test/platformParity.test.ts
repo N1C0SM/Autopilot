@@ -918,7 +918,8 @@ describe("paridad web ↔ apps nativas", () => {
     // fija, «Ver vídeo» / «Parar vídeo», en la web y en la app.
     const hero = read("native/Autopilot/Features/Train/ExerciseLibraryView.swift");
     expect(thumbWeb).toContain("{clip && <ExerciseLoop src={clip} poster={still} priority force={manual}");
-    // La figura 3D propia (Blender) manda sobre la foto, igual en la web y en la app.
+    // La imagen del ejercicio (Admin → Ejercicios) manda; la figura 3D propia solo rellena el hueco
+    // de un ejercicio sin imagen, igual en la web y en la app.
     expect(thumbWeb).toContain("exerciseFigure({ name, pattern, muscleGroup })");
     expect(hero).toContain("ExerciseFigure.image(name: name, muscleGroup: muscleGroup)");
     expect(hero).toContain("ExerciseLoopView(url: videoURL, hero: true, force: playVideo) { still }");

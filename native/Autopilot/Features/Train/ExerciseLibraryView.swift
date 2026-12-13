@@ -935,11 +935,12 @@ struct ExerciseHeroMedia: View {
         self.name = name; self.baseImage = image; self.video = video; self.muscleGroup = muscleGroup
     }
 
-    /// La figura 3D propia manda sobre la foto y el clip de la biblioteca (como `ExerciseMedia` en la web).
-    /// Versión propia de esta apariencia (fondo negro o blanco): el hueco se pinta del mismo color.
+    /// La imagen del ejercicio manda; la figura 3D propia solo rellena el hueco de un ejercicio sin
+    /// imagen (como `ExerciseMedia` en la web). Versión propia de esta apariencia (fondo negro o blanco):
+    /// el hueco se pinta del mismo color.
     private var themed: Bool { light.hasThemed(name, scheme: scheme) || light.hasPlain(name) }
     private var licensed: Bool { GymVisual.isLicensed(image) || themed }
-    private var figureImage: String? { licensed ? nil : ExerciseFigure.image(name: name, muscleGroup: muscleGroup) }
+    private var figureImage: String? { (image ?? "").isEmpty ? ExerciseFigure.image(name: name, muscleGroup: muscleGroup) : nil }
     private var shownImage: String? { figureImage ?? image }
 
     var body: some View {

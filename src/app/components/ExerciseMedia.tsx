@@ -75,9 +75,9 @@ export const ExerciseThumb = memo(function ExerciseThumb({
   const { resolvedTheme } = useTheme();
   // GymVisual tiene fondo blanco propio; en modo oscuro el contenedor también va en blanco para que case.
   const themedTile = !own && lightImage !== libraryImage ? (resolvedTheme === "light" ? "bg-white" : "bg-black") : isGymVisual(ownImage) ? "bg-white" : null;
-  // La figura 3D propia manda sobre la foto: todas las miniaturas, del mismo estudio.
-  // Mandan las animaciones de Gym Visual con licencia; si no hay, la figura 3D propia; si no, la foto.
-  const figure = own || isGymVisual(ownImage) || ownImage !== libraryImage ? null : exerciseFigure({ name, pattern, muscleGroup });
+  // La imagen del ejercicio manda (la que se administra en Admin → Ejercicios: `exercise_media` o
+  // `image_url`); la figura 3D propia solo rellena el hueco de un ejercicio que no tiene ninguna.
+  const figure = own || ownImage ? null : exerciseFigure({ name, pattern, muscleGroup });
   const image = figure?.image ?? ownImage;
   const video = figure ? null : ownVideo;
   const box = aspect === "video" ? "aspect-video w-28" : THUMB_SIZES[size];
@@ -148,7 +148,8 @@ const ExerciseMedia = ({ video: ownVideo, image: libraryImage, name, pattern, mu
   const themed = themedImage !== libraryImage;
   const ownImage = themedImage;
   const licensed = isGymVisual(ownImage) || themed;
-  const figure = own || licensed ? null : exerciseFigure({ name, pattern, muscleGroup });
+  // La imagen del ejercicio manda; la figura 3D propia solo rellena el hueco de uno sin imagen.
+  const figure = own || ownImage ? null : exerciseFigure({ name, pattern, muscleGroup });
   const image = figure?.image ?? ownImage;
   const artwork = !figure && isArtwork(ownImage);
   const video = figure?.video ?? ownVideo;
