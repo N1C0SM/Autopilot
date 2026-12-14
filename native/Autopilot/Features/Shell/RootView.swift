@@ -706,21 +706,20 @@ private struct ResumeWorkoutBar: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Descartar entreno")
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text("Entreno a medias").font(.apCaption.weight(.semibold)).foregroundStyle(Palette.muted)
                     Text((draft.day.routine_name?.isEmpty == false ? draft.day.routine_name! : "Entreno"))
                         .font(.heading(20)).foregroundStyle(Palette.foreground).lineLimit(1)
+                    Text("\(done) de \(total) series").font(.apCaption.monospacedDigit()).foregroundStyle(Palette.muted)
                 }
                 Spacer(minLength: 8)
-                Text("\(done)/\(total)").font(.figure(size: 20)).monospacedDigit().foregroundStyle(Palette.muted)
-                Text("Continuar").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.onGold)
-                    .padding(.horizontal, 14).frame(height: 36)
-                    .background(GoldFill(shape: Capsule(style: .continuous)))
+                Text("Continuar").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.background)
+                    .padding(.horizontal, 16).frame(height: 40)
+                    .background(Palette.foreground, in: Capsule(style: .continuous))
             }
-            .padding(.leading, 10).padding(.trailing, 10).padding(.vertical, 10)
-            // Tarjeta flotante (como un aviso emergente): separada del borde, con sombra, encima de las pestañas.
+            .padding(.leading, 12).padding(.trailing, 10).padding(.vertical, 12)
+            // Tarjeta plana, separada del borde y encima de las pestañas (sin sombra: diseño plano).
             .surface(Radius.card + 4)
-            .shadow(color: .black.opacity(0.18), radius: 18, y: 6)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
