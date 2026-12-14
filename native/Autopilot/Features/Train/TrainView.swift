@@ -737,7 +737,7 @@ struct RoutineListView: View {
         return HStack(spacing: 12) {
             HStack(spacing: 6) {
                 ForEach(sessions, id: \.day) { plan in
-                    Capsule().fill(doneThisWeek.contains(plan.day) ? Palette.gold : Palette.secondary).frame(height: 6)
+                    Capsule().fill(doneThisWeek.contains(plan.day) ? Palette.foreground : Palette.secondary).frame(height: 6)
                 }
             }
             Text("\(done) de \(sessions.count)").font(.apFootnote.monospacedDigit())
@@ -790,7 +790,7 @@ struct RoutineListView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 stateBadge(state)
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(isExpanded ? Palette.gold : Palette.muted.opacity(0.6))
+                    .foregroundStyle(isExpanded ? Palette.foreground : Palette.muted.opacity(0.6))
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
                     .accessibilityHidden(true)
             }
