@@ -184,11 +184,11 @@ struct ScanAnalyzingView: View {
         switch state {
         case .done:
             Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 13, height: 13).foregroundStyle(Palette.onGold)
-                .frame(width: 24, height: 24).background(Palette.gold, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .frame(width: 24, height: 24).background(Palette.gold, in: Circle())
         case .active:
             BrandMark(size: 20, beat: true)
         case .pending:
-            RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Palette.muted.opacity(0.4), lineWidth: 1.5).frame(width: 24, height: 24)
+            Circle().strokeBorder(Palette.muted.opacity(0.4), lineWidth: 1.5).frame(width: 24, height: 24)
         }
     }
 }

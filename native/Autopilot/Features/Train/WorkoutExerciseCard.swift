@@ -421,7 +421,7 @@ struct SessionExerciseCard: View {
                 Spacer(minLength: 8)
                 if selected {
                     Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 13, height: 13).foregroundStyle(Palette.onGold)
-                        .frame(width: 24, height: 24).background(Palette.gold, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        .frame(width: 24, height: 24).background(Palette.gold, in: Circle())
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)

@@ -501,11 +501,11 @@ struct TrailingSwitchStyle: ToggleStyle {
                 configuration.label.frame(maxWidth: .infinity, alignment: .leading)
                 ZStack {
                     if configuration.isOn {
-                        RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Palette.gold)
+                        Circle().fill(Palette.gold)
                         Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 13, height: 13)
                             .foregroundStyle(Palette.onGold)
                     } else {
-                        RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Palette.muted.opacity(0.5), lineWidth: 1.5)
+                        Circle().strokeBorder(Palette.muted.opacity(0.5), lineWidth: 1.5)
                     }
                 }
                 .frame(width: 24, height: 24)

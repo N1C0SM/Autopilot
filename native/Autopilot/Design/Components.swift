@@ -98,7 +98,7 @@ struct DoneChip: View {
             Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 13, height: 13)
                 .foregroundStyle(Palette.onGold)
                 .frame(width: 24, height: 24)
-                .background(Palette.gold, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .background(Palette.gold, in: Circle())
             Text("Sesión hecha").font(.heading(22)).foregroundStyle(Palette.foreground)
         }
         .frame(height: 44)

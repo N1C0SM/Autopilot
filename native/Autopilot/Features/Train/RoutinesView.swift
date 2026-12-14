@@ -157,7 +157,7 @@ struct RoutineEditorView: View {
                             .foregroundStyle(on ? Palette.onGold : (taken ? Palette.muted.opacity(0.4) : Palette.foreground))
                             .frame(maxWidth: .infinity, minHeight: 44)
                             .background {
-                                if on { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.gold) }
+                                if on { Capsule().fill(Palette.gold) }
                             }
                             .contentShape(Rectangle())
                     }

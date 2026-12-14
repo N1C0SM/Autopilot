@@ -975,10 +975,10 @@ struct ExercisePickerView: View {
     private func selectionMark(_ order: Int?) -> some View {
         ZStack {
             if let order {
-                RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Palette.gold)
+                Circle().fill(Palette.gold)
                 Text("\(order + 1)").font(.figure(size: 16)).monospacedDigit().foregroundStyle(Palette.onGold)
             } else {
-                RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Palette.muted.opacity(0.4), lineWidth: 1.5)
+                Circle().strokeBorder(Palette.muted.opacity(0.4), lineWidth: 1.5)
             }
         }
         .frame(width: 26, height: 26)
