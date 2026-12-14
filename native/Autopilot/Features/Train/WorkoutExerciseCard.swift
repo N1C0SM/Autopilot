@@ -582,15 +582,13 @@ struct FocusViewer: View {
         let done = !sets.isEmpty && sets.allSatisfy(\.done)
         let active = i == index
         return Button { go(i) } label: {
-            Group {
-                // Hecho: su número en dorado, sin check encima.
-                Text("\(i + 1)").font(.figure(size: 24)).monospacedDigit()
-            }
-            // Rediseño 12-2026: tira fina como la semana de Hoy; el activo con raya dorada, sin burbujas.
-            .foregroundStyle(active ? Palette.foreground : done ? Palette.gold : Palette.muted)
-            .frame(width: 44, height: 44)
-            .overlay(alignment: .bottom) { Rectangle().fill(active ? Palette.gold : .clear).frame(width: 22, height: 2) }
-            .contentShape(Rectangle())
+            // Círculo con la figura del ejercicio (como Symmetry): el activo con aro dorado; el resto, atenuado.
+            WorkoutThumb(url: item.image_url, size: 44, muscleGroup: item.muscle_group)
+                .clipShape(Circle())
+                .overlay(Circle().strokeBorder(active ? Palette.gold : .clear, lineWidth: 2))
+                .opacity(active || done ? 1 : 0.5)
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(i + 1). \(workout.swaps[item.name] ?? item.name)\(done ? ", hecho" : "")")
