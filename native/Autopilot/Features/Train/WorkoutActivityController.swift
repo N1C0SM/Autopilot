@@ -200,9 +200,19 @@ final class WorkoutActivityController {
         // no la traiga: se pide antes de resolver, como hace la ficha.
         await LightMedia.shared.refresh()
         // Sin foto se borra la anterior: nunca la miniatura de otro ejercicio.
-        guard let url = Self.currentExercisePhotoURL(for: workout),
-              let image = await ImageCache.shared.load(url, maxSide: Self.thumbnailSide),
-              let data = image.pngData() ?? image.jpegData(compressionQuality: 0.92) else {
+        guard let url = Self.currentExercisePhotoURL(for: workout) else {
+            try? FileManager.default.removeItem(at: file)
+            return
+        }
+        // La caché de imágenes puede no decodificar la figura (WebP): si falla, se descarga y se decodifica
+        // directamente, para que la isla nunca se quede con el icono por un fallo de caché.
+        var image = await ImageCache.shared.load(url, maxSide: Self.thumbnailSide)
+        if image == nil,
+           let (raw, response) = try? await URLSession.shared.data(from: url),
+           (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? true {
+            image = UIImage(data: raw)
+        }
+        guard let image, let data = image.pngData() ?? image.jpegData(compressionQuality: 0.92) else {
             try? FileManager.default.removeItem(at: file)
             return
         }
