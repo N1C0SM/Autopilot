@@ -156,8 +156,8 @@ struct TrainView: View {
                             }
                             .accessibilityHidden(true)
                         }
-                        .padding(.vertical, 14)
-                        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+                        .padding(16)
+                        .surface(Radius.card)
                     }
                 }
             }
