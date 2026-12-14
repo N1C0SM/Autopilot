@@ -406,9 +406,8 @@ struct NutritionView: View {
             .reduce(MealMacros()) { s, m in MealMacros(kcal: s.kcal + m.1.kcal, protein: s.protein + m.1.protein, carbs: s.carbs + m.1.carbs, fats: s.fats + m.1.fats) }
     }
 
-    /// Oro, oro 60 % y oro 32 %: el mismo reparto en el anillo y en las barras (como la web).
-    // 12-2026: el reparto de macros en el color del texto (tres tonos); el dorado queda para lo comido.
-    static let splitShades = [Palette.foreground.opacity(0.85), Palette.foreground.opacity(0.5), Palette.foreground.opacity(0.25)]
+    /// Tres intensidades del dorado de marca para distinguir los macros sin competir con la cifra.
+    static let splitShades = [Palette.gold, Palette.gold.opacity(0.62), Palette.gold.opacity(0.32)]
 
     /// Cifra del centro del anillo y su pie.
     private func ringCenter(value: Int, caption: String) -> some View {

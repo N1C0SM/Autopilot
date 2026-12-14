@@ -4,12 +4,9 @@ import { getConsumerPlan, hasCoaching, resolveFeatures } from "../_shared/entitl
 import { calcNutritionMacros, detectDiet, parseBodyWeight, nutritionMacroError, type DietType } from "../_shared/nutrition.ts";
 import { parsePriorityMuscles } from "../_shared/scan-focus.ts";
 import { parseScanProtocol, type ScanProtocolPlan } from "../_shared/scan-protocol.ts";
-import { autopilotDays, customDays, hasAutopilotSessions, mergePlan, planAutopilotRun } from "../_shared/planMerge.ts";
-const GYM_EQUIPMENT_RE = /polea|cable|mancuerna|dumbbell|kettlebell|pesa rusa|goblet|barra ol[ií]mpica|press banca|m[aá]quina|prensa|smith|multipower|landmine|lastr|disco|barra t\b|trap bar|glute-ham|ghr|farmer/i;
-function isBodyweightOk(ex: { name?: string | null; exercise_type?: string | null }): boolean {
-  if (ex.exercise_type === "Gimnasio") return false;
-  return !GYM_EQUIPMENT_RE.test(ex.name || "");
-}
+import { autopilotDays, customDays, hasAutopilotSessions, hasRunnableSessions, mergePlan, planAutopilotRun } from "../_shared/planMerge.ts";
+import { fallbackExerciseCandidates, isBodyweightOk } from "../_shared/exercise-selection.ts";
+import { getGymSplit } from "../_shared/training-split.ts";
 import { applyWeightEstimation } from "../_shared/exercise-weight-estimation.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
@@ -250,8 +247,8 @@ function pickExercisesForSession(
   }
 
   if (allAvailable.length === 0) {
-    console.log(`[GENERATE-PLAN] No exercises available for muscles: ${boostedMuscles.join(", ")} (type: ${exerciseType})`);
-    return [];
+    // No se sale todavía: el respaldo global, más abajo, puede cubrir músculos aún sin catálogo.
+    console.log(`[GENERATE-PLAN] No direct matches for muscles: ${boostedMuscles.join(", ")} (type: ${exerciseType}); trying the approved library`);
   }
 
   const picked: PickedExercise[] = [];
@@ -442,12 +439,7 @@ function pickExercisesForSession(
   // tomar cualquier cosa de la lib filtrada por equipamiento.
   if (picked.length === 0) {
     console.log(`[GENERATE-PLAN] FALLBACK: no exercises matched. Using any available.`);
-    const fallback = Object.values(exerciseLib).flat()
-      .filter(ex => {
-        if (exerciseType === "Gimnasio" && ex.exercise_type === "Calistenia") return false;
-        if (exerciseType === "Calistenia" && !isBodyweightOk(ex)) return false;
-        return true;
-      })
+    const fallback = fallbackExerciseCandidates(exerciseLib, exerciseType, userLevel)
       .slice(0, MIN_EXERCISES);
     for (const ex of fallback) {
       const scheme = getRepScheme("Hipertrofia", 2, rules);
@@ -765,60 +757,6 @@ function getMeals(goal: string, diet: DietType, allergies?: string | null) {
   return meals;
 }
 
-// ─── Gym split ───
-
-interface RoutineDay { name: string; muscles: string[]; }
-
-function getGymSplit(daysAvailable: number, skillProfile: SkillProfile | null): RoutineDay[] {
-  const baseSplit = (() => {
-    if (daysAvailable >= 6) return [
-      { name: "Push A", muscles: ["Pecho", "Hombros", "Tríceps", "Serrato"] },
-      { name: "Pull A", muscles: ["Espalda", "Bíceps", "Romboides", "Trapecios"] },
-      { name: "Legs A", muscles: ["Piernas", "Glúteos", "Isquiotibiales", "Gemelos"] },
-      { name: "Push B", muscles: ["Pecho", "Hombros", "Tríceps"] },
-      { name: "Pull B", muscles: ["Espalda", "Bíceps", "Lumbares", "Antebrazos"] },
-      { name: "Legs B", muscles: ["Piernas", "Glúteos", "Isquiotibiales", "Aductores", "Abductores", "Core"] },
-    ];
-    if (daysAvailable >= 4) return [
-      { name: "Upper A", muscles: ["Pecho", "Espalda", "Hombros", "Romboides"] },
-      { name: "Lower A", muscles: ["Piernas", "Glúteos", "Isquiotibiales", "Gemelos", "Core"] },
-      { name: "Upper B", muscles: ["Pecho", "Espalda", "Bíceps", "Tríceps", "Trapecios"] },
-      { name: "Lower B", muscles: ["Piernas", "Glúteos", "Isquiotibiales", "Aductores", "Abductores", "Core"] },
-    ];
-    if (daysAvailable >= 3) return [
-      { name: "Full Body A", muscles: ["Pecho", "Espalda", "Piernas", "Gemelos"] },
-      { name: "Full Body B", muscles: ["Hombros", "Piernas", "Core"] },
-      { name: "Full Body C", muscles: ["Espalda", "Pecho", "Glúteos", "Isquiotibiales"] },
-    ];
-    return [
-      { name: "Full Body A", muscles: ["Pecho", "Espalda", "Piernas", "Core"] },
-      { name: "Full Body B", muscles: ["Hombros", "Piernas", "Glúteos", "Isquiotibiales", "Core"] },
-    ];
-  })();
-
-  // If skill profile, ensure priority muscles appear in the split
-  if (skillProfile) {
-    for (const day of baseSplit) {
-      for (const m of skillProfile.priorityMuscles) {
-        if (!day.muscles.includes(m)) {
-          // Add skill muscles to days that have related patterns
-          const hasRelated = day.muscles.some(dm => 
-            (dm === "Pecho" && m === "Tríceps") ||
-            (dm === "Espalda" && m === "Bíceps") ||
-            (dm === "Hombros" && (m === "Core" || m === "Tríceps")) ||
-            (dm === "Piernas" && (m === "Glúteos" || m === "Core"))
-          );
-          if (hasRelated && !day.muscles.includes(m)) {
-            day.muscles.push(m);
-          }
-        }
-      }
-    }
-  }
-
-  return baseSplit;
-}
-
 // ─── Build weekly plan ───
 
 const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
@@ -1082,6 +1020,7 @@ serve(async (req) => {
       typeof onb.availability === "object" && onb.availability !== null
         ? String(availabilityObj.days || "4") : "4"
     );
+    const requestedStructure = typeof availabilityObj.structure === "string" ? availabilityObj.structure : "coach";
     console.log(`[GENERATE-PLAN] chosen weekdays (0 = lunes): ${chosenDays.join(",") || "none"}`);
     console.log(`[GENERATE-PLAN] daysAvailable computed: ${daysAvailable} (scheduleDays: ${scheduleDays})`);
     if (scheduleDays) {
@@ -1207,7 +1146,7 @@ serve(async (req) => {
     const frequency = Number.isFinite(daysAvailable) ? Math.min(daysAvailable, 7) : 4;
     const run = planAutopilotRun(currentPlan.days, { frequency, chosenDays, force });
     console.log(`[GENERATE-PLAN] ${run.kept.length} custom routines kept; autopilot sessions: ${run.slots} on keys ${run.keys.join(",") || "none"}`);
-    const gymSplit = getGymSplit(Math.min(Math.max(run.slots, 1), 6), skillProfile);
+    const gymSplit = getGymSplit(Math.min(Math.max(run.slots, 1), 6), skillProfile, requestedStructure);
     const weeklyPlan = run.slots > 0
       ? buildWeeklyPlan(gymSplit, sports, run.slots, config, exerciseLib, rules, skillProfile, run.keys)
       : [];
@@ -1384,6 +1323,15 @@ serve(async (req) => {
       return existingResponse(latestPlan.days);
     }
     const mergedPlan = mergePlan(latestPlan.days, weeklyPlan as unknown as DayPlan[], frequency);
+    if (!hasRunnableSessions(mergedPlan)) {
+      const { error: pendingError } = await supabase.from("profiles")
+        .update({ plan_status: "plan_pending" }).eq("user_id", targetUserId);
+      if (pendingError) throw pendingError;
+      return new Response(JSON.stringify({
+        success: false,
+        error: "No encontramos ejercicios aprobados suficientes para preparar tu rutina. Vuelve a intentarlo en unos minutos.",
+      }), { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     const finalRun = planAutopilotRun(latestPlan.days, { frequency });
     const savedAt = new Date().toISOString();
     if (latestPlan.exists) {

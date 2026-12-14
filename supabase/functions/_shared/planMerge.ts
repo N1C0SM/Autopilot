@@ -25,6 +25,17 @@ export const isCustomDay = (day: unknown): day is DayPlan => isObject(day) && da
 const isSession = (day: unknown): day is DayPlan =>
   isObject(day) && (day.type === "gimnasio" || day.type === "actividad");
 
+/** Una actividad cuenta como sesión; un día de gimnasio solo si contiene ejercicios con nombre. */
+export const isRunnableSession = (day: unknown): day is DayPlan => {
+  if (!isSession(day)) return false;
+  if (day.type === "actividad") return true;
+  return Array.isArray(day.exercises) && day.exercises.some((exercise) =>
+    isObject(exercise) && typeof exercise.name === "string" && exercise.name.trim().length > 0
+  );
+};
+
+export const hasRunnableSessions = (plan: readonly unknown[]): boolean => plan.some(isRunnableSession);
+
 /** Posición de su clave (0 = lunes) o -1 si la entrada no usa una clave del plan. */
 export const keyIndex = (day: unknown): number =>
   isObject(day) && typeof day.day === "string" ? (PLAN_KEYS as readonly string[]).indexOf(day.day) : -1;
@@ -46,7 +57,7 @@ export const autopilotDays = (plan: readonly unknown[]): DayPlan[] =>
  * Cuenta gratis: su rutina inicial del piloto llega una sola vez. Un plan sin ninguna sesión del
  * piloto (vacío o solo con rutinas propias) aún no la tiene, así que se prepara alrededor de las suyas.
  */
-export const hasAutopilotSessions = (plan: readonly unknown[]): boolean => autopilotDays(plan).length > 0;
+export const hasAutopilotSessions = (plan: readonly unknown[]): boolean => autopilotDays(plan).some(isRunnableSession);
 
 /** Claves (0 = lunes) que ocupan las rutinas del usuario. */
 export const takenKeys = (custom: readonly unknown[]): Set<number> =>
@@ -116,7 +127,7 @@ export function mergePlan(current: readonly unknown[], generated: readonly DayPl
   const fresh: DayPlan[] = [];
   for (const day of [...generated].sort(byKey)) {
     const key = keyIndex(day);
-    if (fresh.length >= room || key < 0 || taken.has(key) || used.has(key) || !isSession(day)) continue;
+    if (fresh.length >= room || key < 0 || taken.has(key) || used.has(key) || !isRunnableSession(day)) continue;
     used.add(key);
     const { custom: _custom, ...session } = day;
     fresh.push(session);

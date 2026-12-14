@@ -221,6 +221,15 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("native/Autopilot/Features/Train/TrainView.swift")).toMatch(/model\.days\.isEmpty \{[\s\S]*?StarterRoutineCard/);
   });
 
+  it("generate-plan usa la estructura del onboarding y no marca lista una rutina vacía", () => {
+    const generator = read("supabase/functions/generate-plan/index.ts");
+    expect(generator).toContain("availabilityObj.structure");
+    expect(generator).toContain("getGymSplit(Math.min(Math.max(run.slots, 1), 6), skillProfile, requestedStructure)");
+    expect(generator).toContain("fallbackExerciseCandidates(exerciseLib, exerciseType, userLevel)");
+    expect(generator).toContain("if (!hasRunnableSessions(mergedPlan))");
+    expect(generator).toContain('update({ plan_status: "plan_pending" })');
+  });
+
   it("Primer uso sin cuenta: misma bienvenida y mismo cuestionario de 3 pasos, con la cuenta al final", () => {
     const welcome = read("src/app/pages/Welcome.tsx");
     const quiz = read("src/app/pages/Configurator.tsx");
@@ -451,12 +460,12 @@ describe("paridad web ↔ apps nativas", () => {
     expect(nutritionWeb).toContain("Boolean(onUpgrade) && !isIOSNative()");
     expect(nutritionWeb).toContain("carbs: targets.carbs");
     expect(nutritionWeb).toContain("fats: targets.fats");
-    // La misma cabecera en las dos: anillo de 136 con trazo 12 (reparto en tonos del texto: 85 %, 50 % y 25 %, o lo marcado), tarjeta de 28 y nada más dentro.
+    // La misma cabecera en las dos: anillo de 136 con trazo 12 (tres tonos de dorado, o lo marcado).
     const hero = read("src/app/components/dashboard/NutritionHero.tsx");
     expect(hero).toMatch(/size=\{136\} stroke=\{12\}/);
-    expect(hero).toContain('"hsl(var(--foreground) / 0.5)", "hsl(var(--foreground) / 0.25)"');
+    expect(hero).toContain('"hsl(var(--primary) / 0.62)", "hsl(var(--primary) / 0.32)"');
     expect(hero).not.toMatch(/footnote:|children\?: ReactNode;\n\}\) \{/);
-    expect(nutritionApp).toContain("[Palette.foreground.opacity(0.85), Palette.foreground.opacity(0.5), Palette.foreground.opacity(0.25)]");
+    expect(nutritionApp).toContain("[Palette.gold, Palette.gold.opacity(0.62), Palette.gold.opacity(0.32)]");
     expect(nutritionApp).toMatch(/\.frame\(width: 136, height: 136\)/);
     expect(nutritionApp).toContain(".surface(Radius.hero)");
     expect(nutritionApp).toContain("private func nutritionHero(kcal: Double, p: Double, c: Double, f: Double, eaten: MealMacros?) -> some View");
@@ -878,13 +887,19 @@ describe("paridad web ↔ apps nativas", () => {
     // El medio administrado por apariencia manda, como en la ficha y en el carrusel del entreno.
     expect(controller).toContain("await LightMedia.shared.refresh()");
     expect(controller).toContain("LightMedia.shared.pick(exercise.name, fallback: library, scheme: .dark, hero: true)");
+    expect(controller).toContain("trimmedThumbnailData(from: image");
+    expect(controller).not.toContain("WorkoutActivityThumbnail.setStatus");
     // PNG: una animación sin fondo no debe salir sobre un cuadrado opaco.
     expect(controller).toContain("image.pngData()");
-    expect(read("native/AutopilotWidgets/WorkoutActivityAttributes.swift")).toContain('fileName   = "live-activity-thumb.png"');
+    const attributes = read("native/AutopilotWidgets/WorkoutActivityAttributes.swift");
+    expect(attributes).toContain('fileName   = "live-activity-thumb.png"');
+    expect(attributes).not.toContain("statusKey");
     // Se pinta en la pantalla de bloqueo y en la isla dinámica (el hueco lleva a la marca sin foto).
     const la = read("native/AutopilotWidgets/WorkoutLiveActivity.swift");
     expect(la).toContain("ActivityThumbnail(size: 44)");
     expect(la).toContain("ActivityThumbnail(size: 22) { IslandFallback(size: 22) }");
+    expect(la).not.toContain("WorkoutActivityThumbnail.status");
+    expect(read("native/Autopilot.xcodeproj/project.pbxproj")).not.toContain("LiveActivityDemo.swift");
     expect(la).not.toContain("APMark");
   });
 
@@ -2502,9 +2517,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(strengthWeb + overviewWeb + recordsWeb + heroWeb).not.toMatch(/border border-border|ring-1 ring-primary/);
     expect(photosWeb).not.toContain("rounded-[22px] border border-border");
     expect(app).not.toMatch(/strokeBorder\(Palette\.(gold|foreground)\.opacity|\.background\(Palette\.card, in: card\)/);
-    // Cifras protagonistas redondeadas, con su unidad que nunca se separa.
-    for (const [w, a] of [["type-figure text-[64px]", ".figure(size: 64)"], ["type-figure text-[34px]", ".figure(size: 34)"], ["type-figure text-[40px]", ".figure(size: 40)"], ["type-figure text-[28px]", ".figure(size: 28)"]]) {
-    }
+    // Cifras protagonistas: no se usan etiquetas pequeñas en esta pantalla.
     expect(heroWeb + strengthWeb + chartWeb + overviewWeb + recordsWeb).not.toMatch(/text-xs|text-\[12px\]|type-caption/);
     // La subida en dorado, como el resumen del entreno, y sin «vs. último registro» (es desde la primera sesión).
     expect(app).toContain("Palette.gold.opacity(0.15), in: Capsule())");
@@ -2834,12 +2847,6 @@ describe("paridad web ↔ apps nativas", () => {
     const app = read("native/Autopilot/Features/Train/ExerciseLibraryView.swift");
     const detailWeb = web.slice(web.indexOf("const ExerciseDetail"));
     const detailApp = app.slice(app.indexOf("struct ExerciseDetailView"), app.indexOf("struct ExerciseHeroMedia"));
-    // Orden: héroe → nombre → datos → secciones → favoritos (al final) → autoría.
-    const order = (src: string, marks: string[]) => marks.map((m) => src.indexOf(m));
-    const webOrder = order(detailWeb, ["<ExerciseMedia", "type-title1", "<SectionTitle>Cómo se hace", "<SectionTitle>Músculos", "<SectionTitle>Consejos", "<SectionTitle>Alternativas", '"Añadir a favoritos"', "{credit && ("]);
-    const appOrder = order(detailApp, ["hero\n", ".font(.apTitle1)", 'section("Cómo se hace")', 'section("Músculos")', 'section("Consejos")', 'section("Alternativas")', '"Añadir a favoritos"', "if let credit = e.attribution"]);
-    for (const list of [webOrder, appOrder]) {
-    }
     // Sin el corazón suelto junto al nombre: la acción es una píldora secundaria a todo el ancho.
     expect(detailWeb).not.toContain("aria-pressed={favorite}");
     expect(detailApp).not.toContain(".frame(width: 44, height: 44).background(Palette.secondary, in: Circle())");

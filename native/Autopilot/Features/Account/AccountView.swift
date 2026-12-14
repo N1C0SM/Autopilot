@@ -536,6 +536,12 @@ struct AccountView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .confirmationDialog("¿Eliminar tu cuenta?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                        Button("Eliminar cuenta", role: .destructive) { Task { await deleteAccount() } }
+                        Button("Cancelar", role: .cancel) {}
+                    } message: {
+                        Text("Se borrarán tu cuenta y todos tus datos de forma permanente. No se puede deshacer.")
+                    }
                     .accessibilityHint("Pide confirmación y borra tu cuenta y tus datos")
                 }
     }
@@ -656,10 +662,6 @@ struct AccountView: View {
             case .failure: show("No se pudieron guardar tus datos")
             }
         }
-        .confirmationDialog("¿Eliminar tu cuenta?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Eliminar cuenta", role: .destructive) { Task { await deleteAccount() } }
-            Button("Cancelar", role: .cancel) {}
-        } message: { Text("Se borrarán tu cuenta y todos tus datos de forma permanente. No se puede deshacer.") }
         .sheet(item: $unlocking) { target in
             AccountUnlockSheet(target: target) { password in
                 let result = await accounts.signIn(target.id, password: password)

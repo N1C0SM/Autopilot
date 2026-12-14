@@ -2,6 +2,7 @@ import Foundation
 #if os(iOS)
 import ActivityKit
 import Combine
+import UIKit
 #endif
 
 /// Live Activity del entreno en curso (pantalla de bloqueo e isla dinámica del iPhone, pintada por
@@ -193,10 +194,7 @@ final class WorkoutActivityController {
     /// extensión de widgets. Sin foto (o sin App Group disponible) no se escribe nada: el widget cae
     /// a su fondo neutro sin romper el layout.
     private func writeThumbnail(for workout: ActiveWorkout) async {
-        guard let file = WorkoutActivityThumbnail.fileURL else {
-            WorkoutActivityThumbnail.setStatus("sin App Group")
-            return
-        }
+        guard let file = WorkoutActivityThumbnail.fileURL else { return }
         // La versión anterior era JPEG (sin transparencia): se retira para no dejar el cuadrado opaco.
         try? FileManager.default.removeItem(at: file.deletingLastPathComponent().appendingPathComponent("live-activity-thumb.jpg"))
         // El medio administrado por apariencia (`exercise_media`) puede tener la foto aunque el plan
@@ -204,11 +202,9 @@ final class WorkoutActivityController {
         await LightMedia.shared.refresh()
         // Sin foto se borra la anterior: nunca la miniatura de otro ejercicio.
         guard let url = Self.currentExercisePhotoURL(for: workout) else {
-            WorkoutActivityThumbnail.setStatus("sin URL de foto")
             try? FileManager.default.removeItem(at: file)
             return
         }
-        WorkoutActivityThumbnail.setStatus("descargando \(url.lastPathComponent)")
         // La caché de imágenes puede no decodificar la figura (WebP): si falla, se descarga y se decodifica
         // directamente, para que la isla nunca se quede con el icono por un fallo de caché.
         var image = await ImageCache.shared.load(url, maxSide: Self.thumbnailSide)
@@ -217,17 +213,67 @@ final class WorkoutActivityController {
            (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? true {
             image = PlatformImage(data: raw)
         }
-        guard let image, let data = image.pngData() ?? image.jpegData(compressionQuality: 0.92) else {
-            WorkoutActivityThumbnail.setStatus("no se decodificó la imagen")
+        guard let image,
+              let data = Self.trimmedThumbnailData(from: image, side: Int(Self.thumbnailSide))
+                ?? image.pngData() ?? image.jpegData(compressionQuality: 0.92) else {
             try? FileManager.default.removeItem(at: file)
             return
         }
         do {
             try data.write(to: file, options: .atomic)
-            WorkoutActivityThumbnail.setStatus("escrita \(data.count) bytes")
-        } catch {
-            WorkoutActivityThumbnail.setStatus("error al escribir: \(error.localizedDescription)")
+        } catch { try? FileManager.default.removeItem(at: file) }
+    }
+
+    /// Recorta solo el margen transparente del artwork: la figura completa queda visible y gana
+    /// tamaño en la isla compacta, donde el sistema solo reserva 22 puntos.
+    private static func trimmedThumbnailData(from image: UIImage, side: Int) -> Data? {
+        guard side > 0, let source = image.cgImage else { return nil }
+        let canvas = CGRect(x: 0, y: 0, width: side, height: side)
+        let scale = min(canvas.width / CGFloat(source.width), canvas.height / CGFloat(source.height))
+        let fitted = CGRect(
+            x: (canvas.width - CGFloat(source.width) * scale) / 2,
+            y: (canvas.height - CGFloat(source.height) * scale) / 2,
+            width: CGFloat(source.width) * scale,
+            height: CGFloat(source.height) * scale
+        )
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        let cropped = pixels.withUnsafeMutableBytes { buffer -> CGImage? in
+            guard let context = CGContext(
+                data: buffer.baseAddress,
+                width: side,
+                height: side,
+                bitsPerComponent: 8,
+                bytesPerRow: side * 4,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+            ) else { return nil }
+            context.clear(canvas)
+            context.draw(source, in: fitted)
+            context.flush()
+
+            var minX = side
+            var minY = side
+            var maxX = -1
+            var maxY = -1
+            for y in 0..<side {
+                for x in 0..<side where buffer[x * 4 + y * side * 4 + 3] > 8 {
+                    minX = min(minX, x)
+                    minY = min(minY, y)
+                    maxX = max(maxX, x)
+                    maxY = max(maxY, y)
+                }
+            }
+            guard maxX >= minX, maxY >= minY, let rendered = context.makeImage() else { return nil }
+
+            let padding = max(4, Int((CGFloat(max(maxX - minX + 1, maxY - minY + 1)) * 0.06).rounded(.up)))
+            let x = max(0, minX - padding)
+            let y = max(0, minY - padding)
+            let right = min(side, maxX + padding + 1)
+            let bottom = min(side, maxY + padding + 1)
+            return rendered.cropping(to: CGRect(x: x, y: y, width: right - x, height: bottom - y))
         }
+        guard let cropped else { return nil }
+        return UIImage(cgImage: cropped, scale: 1, orientation: .up).pngData()
     }
 
     /// Botón de la Live Activity con la pantalla del entreno cerrada (en Inicio, en otra app o con la

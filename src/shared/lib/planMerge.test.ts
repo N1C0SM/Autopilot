@@ -133,6 +133,13 @@ describe("generate-plan con rutinas propias (planMerge)", () => {
     expect(hasAutopilotSessions([null, { day: "Lunes" }])).toBe(false);
   });
 
+  it("un día de gimnasio sin ejercicios no cuenta como rutina inicial ni se guarda como sesión", () => {
+    const emptyGym = { day: "Lunes", type: "gimnasio", routine_name: "Vacía", exercises: [] } as unknown as DayPlan;
+    expect(hasAutopilotSessions([emptyGym])).toBe(false);
+    expect(mergePlan([], [emptyGym], 3)).toEqual([]);
+    expect(mergePlan([], [{ day: "Lunes", type: "actividad", sport: "Caminar" }], 3)).toHaveLength(1);
+  });
+
   it("claves: primero los días elegidos libres, luego el resto libre, nunca las tuyas", () => {
     const custom = [mine("Lunes", "A"), mine("Miércoles", "B")];
     expect(autopilotKeys(custom, [0, 2, 4], 3)).toEqual([1, 3, 4]);
