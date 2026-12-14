@@ -570,9 +570,9 @@ struct ProgressScreen: View {
                         HStack(spacing: 6) {
                             Text(pr.dateText).font(.apFootnote).foregroundStyle(Palette.muted)
                             if pr.day.hasPrefix(String(LocalDate.string().prefix(7))) {
-                                Text("Nuevo").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.gold)
+                                Text("Nuevo").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.foreground)
                                     .padding(.horizontal, 8).padding(.vertical, 1)
-                                    .background(Palette.gold.opacity(0.15), in: Capsule())
+                                    .background(Palette.secondary, in: Capsule())
                             }
                         }
                     }
