@@ -588,7 +588,7 @@ struct WorkoutView: View {
                     Button { Haptics.tap(); focus = nil } label: {
                         Text("Listo")
                             .font(.apSubhead.weight(.semibold))
-                            .foregroundStyle(Palette.gold)
+                            .foregroundStyle(Palette.foreground)
                             .padding(.horizontal, 16).frame(height: 40)
                             .background(RaisedFill(shape: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)))
                     }

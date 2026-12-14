@@ -68,14 +68,18 @@ struct SetLine: View {
                         .font(.apHeadline)
                         .foregroundStyle(isCurrent ? Palette.gold : Palette.muted)
                 } else {
-                    Text("\(index + 1)")
-                        .font(.apHeadline.monospacedDigit())
-                        .foregroundStyle(self.set.failure == true ? Palette.destructive : (isCurrent ? Palette.gold : Palette.muted))
-                        .overlay(alignment: .bottom) {
-                            if self.set.failure == true {
-                                Circle().fill(Palette.destructive).frame(width: 4, height: 4).offset(y: 5)
-                            }
+                    // El número nunca va en rojo (tokens.md): el fallo se dice con su etiqueta.
+                    VStack(spacing: 0) {
+                        Text("\(index + 1)")
+                            .font(.apHeadline.monospacedDigit())
+                            .foregroundStyle(isCurrent ? Palette.gold : Palette.muted)
+                        if self.set.failure == true {
+                            Text("Fallo")
+                                .font(.apCaption.weight(.semibold))
+                                .foregroundStyle(Palette.destructive)
+                                .lineLimit(1).minimumScaleFactor(0.6)
                         }
+                    }
                 }
             }
             .frame(width: SetGrid.number)
@@ -378,7 +382,6 @@ struct RestTimerRow: View {
                             .contentTransition(.numericText(countsDown: true))
                             .transaction { $0.animation = nil }
                         Text("Descanso").font(.apCaption.weight(.bold))
-                            
                             .foregroundStyle(Palette.muted)
                             .lineLimit(1).truncationMode(.tail)
                             .layoutPriority(-1)
