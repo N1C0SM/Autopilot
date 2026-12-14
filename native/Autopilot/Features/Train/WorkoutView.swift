@@ -605,9 +605,12 @@ struct WorkoutView: View {
         .frame(maxWidth: 680)
         .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 12)
         .frame(maxWidth: .infinity)
-        // Barra plana con filo, como las pestañas (sin cristal).
-        .background(Palette.background.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
+        // Sin banda ni filo: un degradado suave que se funde con el contenido, y los controles flotan encima.
+        .background {
+            LinearGradient(colors: [Palette.background.opacity(0), Palette.background],
+                           startPoint: .top, endPoint: .center)
+                .ignoresSafeArea(edges: .bottom)
+        }
         .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.9), value: workout.draft.restEndsAt)
     }
 
