@@ -338,6 +338,9 @@ final class ProgressModel: ObservableObject {
         let imageNames = Array(Set(detail.historyNames).union(detail.recordNames))
         if !imageNames.isEmpty { images = await Self.exerciseImages(names: imageNames) }
         guard !isStale(gen) else { return }
+        // La última foto conocida se conserva: si un ejercicio con historial se borra de la biblioteca o
+        // no hay conexión, su miniatura sigue (el archivo ya está en la caché de imágenes del disco).
+        images = snapshot.exerciseImages.filter { imageNames.contains($0.key) }.merging(images) { _, new in new }
 
         let records = await Task.detached(priority: .utility) {
             ProgressCompute.records(rows: recordRows, images: images)

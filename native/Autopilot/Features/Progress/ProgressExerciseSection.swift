@@ -87,7 +87,6 @@ struct ExerciseProgressSection: View {
             HStack(spacing: 0) {
                 statCell("1RM estimado", "\(r(e1rm)) kg")
                     .padding(.trailing, 12)
-                Rectangle().fill(Palette.separator).frame(width: 1)
                 statCell("Última sesión", last.label)
                     .padding(.leading, 12)
             }
@@ -199,17 +198,14 @@ struct ExerciseProgressSection: View {
                                 .foregroundStyle(LinearGradient(colors: [Palette.gold.opacity(0.14), Palette.gold.opacity(0)], startPoint: .top, endPoint: .bottom))
                                 .interpolationMethod(curve)
                             LineMark(x: .value("Sesión", i), y: .value(unit, v))
-                                .foregroundStyle(Palette.gold).lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).interpolationMethod(curve)
-                            // Un punto por sesión (rediseño 12-2026): se lee como datos, no como una mancha.
-                            PointMark(x: .value("Sesión", i), y: .value(unit, v))
-                                .foregroundStyle(Palette.gold).symbolSize(34)
+                                .foregroundStyle(Palette.gold).lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round)).interpolationMethod(curve)
                         }
                     }
                     if let lastIndex, let v = value(data[lastIndex]) {
                         PointMark(x: .value("Sesión", lastIndex), y: .value(unit, v))
-                            .symbolSize(260).foregroundStyle(Palette.gold.opacity(0.2))
+                            .symbolSize(220).foregroundStyle(Palette.gold.opacity(0.18))
                         PointMark(x: .value("Sesión", lastIndex), y: .value(unit, v))
-                            .symbolSize(70).foregroundStyle(Palette.gold)
+                            .symbolSize(60).foregroundStyle(Palette.gold)
                     }
                 }
                 .chartYScale(domain: (lo - pad)...((best ?? 1) + pad))
@@ -228,7 +224,7 @@ struct ExerciseProgressSection: View {
                             .font(.inter(.caption)).foregroundStyle(Palette.muted)
                     }
                 }
-                .frame(height: 256)
+                .frame(height: 190)
                 .accessibilityLabel("Gráfica de \(name)")
                 .accessibilityValue(latest.map { "Último: \(r($0)) \(unit) en \(sessions)" } ?? "Sin datos")
                 // Gráficos de audio de VoiceOver: cada sesión se puede recorrer y oír como tono.
@@ -248,22 +244,10 @@ struct ExerciseProgressSection: View {
                 .frame(maxWidth: .infinity).padding(.vertical, 24)
                 .accessibilityElement(children: .combine)
             } else {
-                VStack(alignment: .leading, spacing: 12) {
-                    Canvas { ctx, size in
-                        let sx = size.width / 300, sy = size.height / 120
-                        for y in [30.0, 60, 90] { var p = Path(); p.move(to: CGPoint(x: 0, y: y * sy)); p.addLine(to: CGPoint(x: size.width, y: y * sy)); ctx.stroke(p, with: .color(.white.opacity(0.07)), lineWidth: 1) }
-                        var c = Path(); c.move(to: CGPoint(x: 40 * sx, y: 80 * sy))
-                        c.addCurve(to: CGPoint(x: 260 * sx, y: 34 * sy), control1: CGPoint(x: 110 * sx, y: 76 * sy), control2: CGPoint(x: 170 * sx, y: 58 * sy))
-                        ctx.stroke(c, with: .color(Palette.gold.opacity(0.35)), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [2, 7]))
-                        let p0 = CGPoint(x: 40 * sx, y: 80 * sy)
-                        ctx.fill(Path(ellipseIn: CGRect(x: p0.x - 11, y: p0.y - 11, width: 22, height: 22)), with: .color(Palette.gold.opacity(0.2)))
-                        ctx.fill(Path(ellipseIn: CGRect(x: p0.x - 6, y: p0.y - 6, width: 12, height: 12)), with: .color(Palette.gold))
-                        let p1 = CGPoint(x: 260 * sx, y: 34 * sy)
-                        ctx.stroke(Path(ellipseIn: CGRect(x: p1.x - 6, y: p1.y - 6, width: 12, height: 12)), with: .color(Palette.gold.opacity(0.4)), style: StrokeStyle(lineWidth: 2, dash: [3, 3]))
-                    }
-                    .frame(height: 140).accessibilityHidden(true)
+                // Una sola sesión: sin curva inventada. El punto de partida, tranquilo, y qué falta para ver la línea.
+                VStack(alignment: .leading, spacing: 4) {
                     let start = (data.first { value($0) != nil } ?? history.last)?.label
-                    Text(start.map { "Punto de partida · \($0)" } ?? "Punto de partida").font(.apHeadline)
+                    Text(start.map { "Punto de partida · \($0)" } ?? "Punto de partida").font(.apHeadline).padding(.top, 4)
                     Text(history.count < 2 ? "Registra otra sesión de este ejercicio y aquí verás tu línea de progreso." : "Registra otra sesión con peso y aquí verás tu línea de progreso.")
                         .font(.apSubhead).foregroundStyle(Palette.muted)
                 }
