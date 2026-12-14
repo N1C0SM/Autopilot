@@ -299,7 +299,7 @@ struct WorkoutView: View {
     /// Pausar · tiempo · Finalizar, igual en las dos vistas; bajo el tiempo, el avance discreto
     /// («3 de 12 series») o «En pausa».
     private var controlBar: some View {
-        HStack(spacing: 12) {
+        HStack(alignment: .center, spacing: 14) {
             if let end = workout.draft.restEndsAt, !allSetsDone {
                 RestTimerRow(end: end, workout: workout)
                     .disabled(workout.isPaused)
@@ -313,13 +313,13 @@ struct WorkoutView: View {
     }
 
     private var sessionClock: some View {
-        HStack(spacing: 12) {
+        HStack(alignment: .center, spacing: 14) {
             pauseButton
             TimelineView(.periodic(from: elapsedClock, by: 1)) { context in
-                // Rediseño 12-2026: el tiempo a la izquierda, como las cifras de Hoy (cifra y su línea).
-                VStack(alignment: .leading, spacing: 0) {
+                // Tiempo grande, a la altura del botón de pausa: la cifra manda y la línea va debajo.
+                VStack(alignment: .leading, spacing: 2) {
                     Text(elapsed(context.date))
-                        .font(.figure(size: 30)).monospacedDigit()
+                        .font(.figure(size: 40)).monospacedDigit()
                         .foregroundStyle(Palette.foreground)
                         .lineLimit(1).minimumScaleFactor(0.7)
                     Text(workout.isPaused ? "En pausa" : seriesProgress)

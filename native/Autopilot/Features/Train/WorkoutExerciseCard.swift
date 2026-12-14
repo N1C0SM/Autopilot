@@ -485,9 +485,10 @@ struct FocusViewer: View {
     /// Alto del ejercicio en grande: como `aspect-[16/10] max-h-[32dvh]` (y 340 en ancho) de la web.
     private var mediaHeight: CGFloat {
         #if os(iOS)
-        sizeClass == .regular ? 340 : 230
+        // Más grande, como la figura de Symmetry: ocupa casi la mitad de la pantalla.
+        sizeClass == .regular ? 420 : 380
         #else
-        340
+        420
         #endif
     }
 
