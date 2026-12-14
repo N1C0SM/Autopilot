@@ -210,7 +210,7 @@ final class WorkoutActivityController {
         if image == nil,
            let (raw, response) = try? await URLSession.shared.data(from: url),
            (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? true {
-            image = UIImage(data: raw)
+            image = PlatformImage(data: raw)
         }
         guard let image, let data = image.pngData() ?? image.jpegData(compressionQuality: 0.92) else {
             try? FileManager.default.removeItem(at: file)
