@@ -111,9 +111,9 @@ struct WorkoutLiveActivity: Widget {
             let d = Display(state: s, isStale: context.isStale)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    APMark(width: 24)
-                        .frame(maxHeight: .infinity, alignment: .top)
-                        .padding(.leading, 4).padding(.top, 4)
+                    // Al mantener la isla abierta, la foto real del ejercicio (la misma de la app).
+                    ActivityThumbnail(size: 56) { APMark(width: 24) }
+                        .padding(.leading, 4).padding(.top, 2)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     ElapsedTimer(state: s)
