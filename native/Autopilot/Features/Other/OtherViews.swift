@@ -196,7 +196,6 @@ struct NutritionView: View {
                         }
                     }
                     .padding(.vertical, 12)
-                    .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
                 }
             }
             .mask(LinearGradient(colors: [.black, .black.opacity(0.6), .clear], startPoint: .top, endPoint: .bottom))
@@ -205,7 +204,6 @@ struct NutritionView: View {
         }
         .padding(.top, 18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(Self.plusRowTitle), incluido en Plus. \(Self.plusRowDetail)")
     }
@@ -295,7 +293,6 @@ struct NutritionView: View {
         }
         .padding(.vertical, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
     }
 
     /// «Comidas de hoy»: título en Title 3, «···» con «Regenerar comidas» y «Actualizar mis datos», y
@@ -589,7 +586,6 @@ struct NutritionView: View {
             .frame(minHeight: 72)
             .contentShape(Rectangle())
             // Fila a todo el ancho con su filo debajo (sin tarjeta, rediseño 12-2026).
-            .overlay(alignment: .bottom) { if !last { Rectangle().fill(Palette.separator).frame(height: 1) } }
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -908,7 +904,6 @@ private struct NutritionSkeleton: View {
                     .frame(minHeight: 72)
                     .overlay(alignment: .bottom) {
                         // 16 + 48 (foto) + 12: el separador arranca donde el texto.
-                        if i < 2 { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 76) }
                     }
                 }
             }

@@ -113,7 +113,6 @@ struct BeforeAfterView: View {
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-            .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 0.5) }
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(label): \(selection.wrappedValue.longDate)")
@@ -190,7 +189,6 @@ struct CompareSummary: View {
                         Text(value).font(.figure(size: 22)).foregroundStyle(good ? Palette.gold : Palette.muted)
                     }
                     .frame(minHeight: 44)
-                    .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 0.5) }
                 }
             }
         }

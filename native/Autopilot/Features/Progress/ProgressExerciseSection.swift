@@ -93,7 +93,6 @@ struct ExerciseProgressSection: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, 12)
-            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
         }
     }
 

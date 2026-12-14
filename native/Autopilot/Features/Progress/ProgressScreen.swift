@@ -588,7 +588,6 @@ struct ProgressScreen: View {
                 .fixedSize(horizontal: true, vertical: false)
             }
             .padding(.horizontal, 16).padding(.vertical, 14)
-            .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 82) } }
             .accessibilityElement(children: .combine)
         }
     }
