@@ -252,11 +252,12 @@ struct WorkoutView: View {
     /// El botón dorado de Hoy («Continuar»): mismo radio, misma letra. Sin series hechas, apagado
     /// en gris (nunca un dorado translúcido).
     private func barLabel(_ title: String, symbol: String, primary: Bool = false, enabled: Bool = true) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Radius.media, style: .continuous)
+        // Píldora completa, como los botones del resto de la app (no un rectángulo).
+        let shape = Capsule(style: .continuous)
         return Text(title).font(.apSubhead.weight(.semibold)).lineLimit(1)
         .foregroundStyle(!enabled ? Palette.muted : primary ? Palette.onGold : Palette.foreground)
-        .padding(.horizontal, 22)
-        .frame(height: 48)
+        .padding(.horizontal, 26)
+        .frame(height: 52)
         .background {
             if primary && enabled { GoldFill(shape: shape) } else { shape.fill(Palette.secondary) }
         }
@@ -269,7 +270,7 @@ struct WorkoutView: View {
             if workout.saving {
                 BrandLoader(color: Palette.onGold)
                     .frame(width: 120, height: 48)
-                    .background(GoldFill(shape: RoundedRectangle(cornerRadius: Radius.media, style: .continuous)))
+                    .background(GoldFill(shape: Capsule(style: .continuous)))
             } else {
                 barLabel("Finalizar", symbol: "checkmark", primary: true, enabled: workout.doneSets > 0)
             }
@@ -284,10 +285,11 @@ struct WorkoutView: View {
     private var pauseButton: some View {
         Button { Haptics.tap(); workout.togglePause() } label: {
             Image(systemName: workout.isPaused ? "play.fill" : "pause.fill")
-                .font(.system(size: 17, weight: .bold))
+                .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(Palette.foreground)
-                .frame(width: 36, height: 48, alignment: .leading)
-                .contentShape(Rectangle())
+                .frame(width: 52, height: 52)
+                .background(Palette.secondary, in: Circle())
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(workout.isPaused ? "Reanudar" : "Pausar")
