@@ -961,6 +961,11 @@ struct AccountView: View {
             // vez que se entraba en Ajustes la cabecera y «Mi plan» llegaban tarde y la lista se movía.
             // Guardar sigue bloqueado hasta que responda el servidor (`profileLoaded`).
             if let cached = CachedProfile.load(id) { apply(cached) }
+            // Tus datos de la última vez (modo avión): se ven igual; guardar espera a que responda el servidor.
+            if let body = Snapshots.load(CachedBody.self, "body|\(id.uuidString.lowercased())") {
+                age = body.age; height = body.height; weight = body.weight; days = body.days; minutes = body.minutes
+                goal = body.goal; sports = body.sports; nutritionPrefs = body.nutritionPrefs; allergies = body.allergies
+            }
         }
         struct P: Decodable { let name: String?; let avatar_url: String?; let name_public: Bool?; let avatar_public: Bool?; let subscription_tier: String?; let subscription_status: String?; let subscription_end: Date?; let payment_status: String?; let stripe_payment_id: String? }
         struct Avail: Decodable { let days: AnyJSON?; let hours: AnyJSON? }
@@ -988,7 +993,14 @@ struct AccountView: View {
             if let d = o.availability?.days { days = Self.text(d) }
             if let h = o.availability?.hours, let hours = Double(Self.text(h)) { minutes = String(Int((hours * 60).rounded())) }
             onboardingLoaded = true
+            Snapshots.save(CachedBody(age: age, height: height, weight: weight, days: days, minutes: minutes, goal: goal,
+                                      sports: sports, nutritionPrefs: nutritionPrefs, allergies: allergies), "body|\(id.uuidString.lowercased())")
         }
+    }
+
+    /// Copia en disco de tus datos (Snapshots: por cuenta y se borra al cerrar sesión).
+    private struct CachedBody: Codable {
+        let age, height, weight, days, minutes, goal, sports, nutritionPrefs, allergies: String
     }
 
     private static func text(_ json: AnyJSON) -> String {
