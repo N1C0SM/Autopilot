@@ -272,6 +272,7 @@ struct WorkoutView: View {
             }
         }
         .buttonStyle(.plain)
+        .fixedSize()
         .disabled(workout.saving || workout.doneSets == 0)
         .accessibilityLabel("Finalizar entrenamiento")
         .keyboardShortcut(.return, modifiers: .command)
@@ -291,6 +292,7 @@ struct WorkoutView: View {
                     }
                 }
                 .foregroundStyle(workout.isPaused ? Palette.muted : Palette.foreground)
+                .lineLimit(1).fixedSize()
                 .frame(minHeight: 44).contentShape(Rectangle())
             }
         }
@@ -312,6 +314,24 @@ struct WorkoutView: View {
     }
 
     private var resting: Bool { workout.draft.restEndsAt != nil && !allSetsDone }
+
+    /// «+ Añadir serie», abajo y centrado (ejercicio a ejercicio): una cápsula de cristal al alcance del pulgar.
+    private var addSetButton: some View {
+        Button {
+            guard let ex = workout.exercises[safe: min(workout.draft.currentExercise, max(workout.exercises.count - 1, 0))] else { return }
+            Haptics.selection(); workout.addSet(ex.name)
+        } label: {
+            Label("Añadir serie", systemImage: "plus")
+                .font(.apSubhead.weight(.semibold))
+                .foregroundStyle(Palette.foreground)
+                .padding(.horizontal, 22).frame(height: 48)
+                .capsuleGlass()
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity)
+        .transition(.opacity)
+    }
 
     // MARK: Teclado (‹ › y ±)
 
@@ -445,6 +465,8 @@ struct WorkoutView: View {
         }
         .withoutGlass()
         ToolbarItem(placement: .cancellationAction) { headerClock }.withoutGlass()
+        // Sin título en medio: el ejercicio ya se nombra en grande debajo y así nada se aprieta.
+        ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
         #if os(iOS)
         ToolbarItem(placement: .topBarTrailing) { finishButton }.withoutGlass()
         #else
@@ -467,9 +489,9 @@ struct WorkoutView: View {
 
     @ViewBuilder private var footer: some View {
         // Abajo no hay barra fija: solo el descanso (cuando toca) o, escribiendo, ‹ › y «Listo».
-        if (resting && !editingField) || focus != nil {
+        if (resting && !editingField) || focus != nil || focusMode {
         VStack(spacing: 12) {
-            if !editingField { controlBar }
+            if !editingField { if resting { controlBar } else if focusMode { addSetButton } }
             if focus != nil {
                 HStack(spacing: 8) {
                     Button { moveFocus(-1) } label: {

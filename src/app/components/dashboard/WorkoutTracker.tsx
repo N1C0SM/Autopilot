@@ -735,6 +735,16 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
     void hapticTap();
   };
 
+  // «Añadir serie»: copia el peso y las reps de la última (o los del plan).
+  const addSetTo = (name: string, ex: { weight?: string | null; reps: number }) => {
+    setExerciseLogs((logs) => {
+      const current = logs[name] || [];
+      const last = current[current.length - 1];
+      return { ...logs, [name]: [...current, { weight: last?.weight ?? ex.weight ?? "", reps: last?.reps ?? ex.reps, done: false }] };
+    });
+    void hapticTap();
+  };
+
   // Tipo de serie (como Hevy): tocar el número abre la hoja y un toque lo cambia.
   const [setTypeTarget, setSetTypeTarget] = useState<{ exercise: string; index: number } | null>(null);
   const chooseSetKind = (kind: WorkoutSetKind | null) => {
@@ -2176,13 +2186,10 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                           );
                         })}
                         </div>
-                        <Button type="button" variant="plain" className="mt-1 h-11 justify-start px-1 text-primary" onClick={() => {
-                          const last = sets[sets.length - 1];
-                          setExerciseLogs((logs) => ({ ...logs, [ex.name]: [...(logs[ex.name] || []), {
-                            weight: last?.weight ?? ex.weight ?? "", reps: last?.reps ?? ex.reps, done: false,
-                          }] }));
-                          void hapticTap();
-                        }}><Plus aria-hidden="true" />Añadir serie</Button>
+                        {/* En la lista, cada ejercicio con el suyo; en foco va abajo, centrado (como el iPhone). */}
+                        {!focusMode && (
+                        <Button type="button" variant="plain" className="mt-1 h-11 justify-start px-1 text-primary" onClick={() => addSetTo(ex.name, ex)}><Plus aria-hidden="true" />Añadir serie</Button>
+                        )}
                       </div>
                     </motion.div>
                   )}
@@ -2225,6 +2232,18 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                       : "Se guarda automáticamente"}
             </p>
           )}
+          {/* Ejercicio a ejercicio: «+ Añadir serie» abajo y centrado, en cristal (como el iPhone). */}
+          {started && !workoutCompleted && restTimer === null && focusMode && (() => {
+            const now = currentPlan.exercises?.[expandedExercise ?? 0];
+            return now ? (
+              <div className="sticky bottom-0 z-20 -mx-4 mt-auto flex justify-center px-4 pb-[max(0.75rem,var(--safe-bottom))] pt-3">
+                <button type="button" disabled={paused} onClick={() => addSetTo(now.name, now)}
+                  className="flex h-12 items-center gap-2 rounded-full bg-card/70 px-6 type-subhead font-semibold text-foreground shadow-[0_6px_24px_rgba(0,0,0,0.18)] backdrop-blur-2xl backdrop-saturate-150 transition-transform active:scale-[0.97] disabled:opacity-40 [touch-action:manipulation]">
+                  <Plus aria-hidden="true" className="size-4" />Añadir serie
+                </button>
+              </div>
+            ) : null;
+          })()}
           {/* Abajo no hay barra fija (como Symmetry): solo el descanso, cuando toca, en una cápsula de cristal. */}
           <AnimatePresence initial={false}>
             {started && !workoutCompleted && restTimer !== null && (

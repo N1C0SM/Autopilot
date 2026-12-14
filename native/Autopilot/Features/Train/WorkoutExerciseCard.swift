@@ -273,7 +273,8 @@ struct SessionExerciseCard: View {
                 }
             }
 
-            // Neutro, no dorado: el dorado de la pantalla es de la serie activa y de «Finalizar».
+            // En la lista, cada ejercicio con el suyo; en foco va abajo, centrado (`WorkoutView.addSetButton`).
+            if !focused {
             Button { Haptics.selection(); workout.addSet(exercise.name) } label: {
                 Label("Añadir serie", systemImage: "plus")
                     .font(.apSubhead.weight(.semibold))
@@ -283,6 +284,7 @@ struct SessionExerciseCard: View {
             }
             .buttonStyle(.plain)
             .padding(.top, 6)
+            }
         }
     }
 
