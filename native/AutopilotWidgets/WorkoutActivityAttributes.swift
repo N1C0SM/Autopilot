@@ -104,7 +104,8 @@ public enum WorkoutActivityText {
 
 public enum WorkoutActivityThumbnail {
     public static let appGroupID = "group.app.autopilotplan"
-    public static let fileName   = "live-activity-thumb.jpg"
+    /// PNG: conserva la transparencia de las animaciones (un JPEG la volvería un cuadrado).
+    public static let fileName   = "live-activity-thumb.png"
 
     public static var fileURL: URL? {
         FileManager.default

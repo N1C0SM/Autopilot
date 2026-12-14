@@ -194,10 +194,15 @@ final class WorkoutActivityController {
     /// a su fondo neutro sin romper el layout.
     private func writeThumbnail(for workout: ActiveWorkout) async {
         guard let file = WorkoutActivityThumbnail.fileURL else { return }
+        // La versión anterior era JPEG (sin transparencia): se retira para no dejar el cuadrado opaco.
+        try? FileManager.default.removeItem(at: file.deletingLastPathComponent().appendingPathComponent("live-activity-thumb.jpg"))
+        // El medio administrado por apariencia (`exercise_media`) puede tener la foto aunque el plan
+        // no la traiga: se pide antes de resolver, como hace la ficha.
+        await LightMedia.shared.refresh()
         // Sin foto se borra la anterior: nunca la miniatura de otro ejercicio.
         guard let url = Self.currentExercisePhotoURL(for: workout),
               let image = await ImageCache.shared.load(url, maxSide: Self.thumbnailSide),
-              let data = image.jpegData(compressionQuality: 0.92) else {
+              let data = image.pngData() ?? image.jpegData(compressionQuality: 0.92) else {
             try? FileManager.default.removeItem(at: file)
             return
         }
@@ -249,16 +254,16 @@ final class WorkoutActivityController {
     }
 
     /// Foto del ejercicio actual (la de la biblioteca si ya llegó o, mientras tanto, la que guarda el
-    /// plan): la misma que pinta el carrusel del entreno.
+    /// plan): la misma que pinta el carrusel del entreno, con el medio administrado por apariencia
+    /// (`exercise_media`) por delante; la figura 3D propia solo si no hay ninguna imagen.
     private static func currentExercisePhotoURL(for workout: ActiveWorkout) -> URL? {
         let exercises = workout.exercises
         let index = currentExerciseIndex(workout)
         guard exercises.indices.contains(index) else { return nil }
         let exercise = exercises[index]
-        // La imagen del ejercicio manda (la de la biblioteca si ya llegó o, mientras tanto, la que
-        // guarda el plan); la figura 3D propia solo si el ejercicio no tiene ninguna imagen.
-        let own = ExerciseLoops.shared.images[exercise.name] ?? exercise.image_url
-        let raw = (own ?? "").isEmpty ? ExerciseFigure.image(name: exercise.name, muscleGroup: exercise.muscle_group) : own
+        let library = ExerciseLoops.shared.images[exercise.name] ?? exercise.image_url
+        let shown = LightMedia.shared.pick(exercise.name, fallback: library, scheme: .dark, hero: true) ?? library
+        let raw = (shown ?? "").isEmpty ? ExerciseFigure.image(name: exercise.name, muscleGroup: exercise.muscle_group) : shown
         return raw.flatMap(URL.init(string:))
     }
 

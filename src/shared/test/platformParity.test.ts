@@ -858,11 +858,25 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("native/Autopilot/Features/Train/WorkoutExerciseCard.swift")).toContain("await loops.refreshIfStale()");
     // Web: la misma regla al volver a la pestaña, sin recargar la página.
     expect(read("src/shared/lib/exerciseLightMedia.ts")).toContain('document.addEventListener("visibilitychange"');
-    // Admin → Ejercicios: la miniatura enseña lo mismo que la ficha (el medio de la apariencia), no
-    // solo `image_url`; sin ninguno de los dos, la silueta.
-    expect(read("src/app/components/admin-library/AdminExerciseThumb.tsx")).toContain("useExerciseImage(name, image, true)");
+    // Admin → Ejercicios: la miniatura de la lista enseña el medio de la apariencia, no solo
+    // `image_url`; y la imagen de lista, no la animación de la ficha. Sin ninguno, la silueta.
+    expect(read("src/app/components/admin-library/AdminExerciseThumb.tsx")).toContain("useExerciseImage(name, image, false)");
     expect(read("src/app/components/admin/ExerciseLibrary.tsx")).toContain("<AdminExerciseThumb name={ex.name}");
-    expect(read("native/Autopilot/Features/Admin/AdminExercises.swift")).toContain("light.pick(ex.name, fallback: ex.image_url, scheme: scheme, hero: true)");
+    expect(read("native/Autopilot/Features/Admin/AdminExercises.swift")).toContain("light.pick(ex.name, fallback: ex.image_url, scheme: scheme, hero: false)");
+  });
+
+  it("Live Activity: la miniatura es la del ejercicio actual (medio por apariencia, PNG con transparencia)", () => {
+    const controller = read("native/Autopilot/Features/Train/WorkoutActivityController.swift");
+    // El medio administrado por apariencia manda, como en la ficha y en el carrusel del entreno.
+    expect(controller).toContain("await LightMedia.shared.refresh()");
+    expect(controller).toContain("LightMedia.shared.pick(exercise.name, fallback: library, scheme: .dark, hero: true)");
+    // PNG: una animación sin fondo no debe salir sobre un cuadrado opaco.
+    expect(controller).toContain("image.pngData()");
+    expect(read("native/AutopilotWidgets/WorkoutActivityAttributes.swift")).toContain('fileName   = "live-activity-thumb.png"');
+    // Se pinta en la pantalla de bloqueo y en la isla dinámica (el hueco lleva a la marca sin foto).
+    const la = read("native/AutopilotWidgets/WorkoutLiveActivity.swift");
+    expect(la).toContain("ActivityThumbnail(size: 44)");
+    expect(la).toContain("ActivityThumbnail(size: 22) { APMark(width: 22) }");
   });
 
   it("Ejercicio en movimiento: mismas reglas del bucle en la web y en la app (clip propio, foto debajo, solo en pantalla, seis vivos, foto fija con reducir movimiento, ahorro de datos o bajo consumo)", () => {

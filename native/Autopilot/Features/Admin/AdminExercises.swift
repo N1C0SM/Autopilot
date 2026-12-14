@@ -74,11 +74,12 @@ struct AdminExercisesView: View {
         return [("all", "Todos", b.count), ("noImage", "Sin imagen", noImage), ("noVideo", "Sin vídeo", noVideo), ("complete", "Completos", complete)]
     }
 
-    /// Miniatura de la lista: la misma imagen que la ficha (el medio de la apariencia actual, su
-    /// animación incluida, y si no `image_url`). Antes solo miraba `image_url`, así que un ejercicio
-    /// con su animación administrada pero sin foto fija salía con la silueta del músculo.
+    /// Miniatura de la lista: el medio de la apariencia actual (`exercise_media`) y, si no hay,
+    /// `image_url`. En una miniatura manda la imagen de lista, no la animación de la ficha (que solo
+    /// se usa si el ejercicio no tiene imagen). Antes solo miraba `image_url`, así que un ejercicio
+    /// con su medio administrado pero sin foto fija salía con la silueta del músculo.
     private func thumb(for ex: Exercise) -> some View {
-        let shown = light.pick(ex.name, fallback: ex.image_url, scheme: scheme, hero: true) ?? ex.image_url
+        let shown = light.pick(ex.name, fallback: ex.image_url, scheme: scheme, hero: false) ?? ex.image_url
         return ExerciseThumb(url: shown, size: 52, name: ex.name, muscleGroup: ex.muscle_group,
                              video: ex.video_url, fresh: true)
     }
