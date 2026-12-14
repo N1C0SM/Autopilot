@@ -614,9 +614,9 @@ describe("paridad web ↔ apps nativas", () => {
     expect(appFocus.indexOf("ScrollView(.horizontal")).toBeLessThan(appFocus.indexOf("CachedAsyncImage"));
     // El ejercicio en grande: 16:10 hasta un tercio de la pantalla en el móvil y 340 en ancho.
     expect(appFocus).toContain(".frame(height: mediaHeight)");
-    expect(appFocus).toContain("sizeClass == .regular ? 340 : 230");
-    expect(web).toContain("aspect-[16/10] max-h-[32dvh]");
-    expect(web).toContain("md:max-h-[340px]");
+    expect(appFocus).toContain("sizeClass == .regular ? 420 : 380");
+    expect(web).toContain("h-[44dvh]");
+    expect(web).toContain("md:h-[420px]");
     // La foto no se repite: sin miniatura en la cabecera del ejercicio en foco.
     expect(web).toMatch(/\{focused \? \(\s*<div className="flex items-start gap-2 pt-4">\s*\{exerciseText\}\s*\{exerciseMenu\}/);
     const focusedHeader = app.slice(app.indexOf("private var focusedHeader"), app.indexOf("private var listHeader"));
@@ -666,7 +666,8 @@ describe("paridad web ↔ apps nativas", () => {
     // Una sola geometría nativa, compartida por la app y la extensión de la Live Activity.
     const nativeMark = read("native/Shared/BrandShape.swift");
     expect(read("native/Autopilot/Design/Components.swift")).toContain("BrandShape(part: .a).fill(color)");
-    expect(read("native/AutopilotWidgets/WorkoutLiveActivity.swift")).toContain("BrandShape(part: .a).fill(LA.gold)");
+    // La isla nunca lleva el logo: la marca se reconoce por el estilo; sin foto, un icono neutro.
+    expect(read("native/AutopilotWidgets/WorkoutLiveActivity.swift")).not.toContain("BrandShape(part: .a)");
     expect(markGeometry).not.toContain("BRAND_BOLT");
     for (const anchor of ["382 50", "396 34", "775 378", "770 148"]) expect(markGeometry, anchor).toContain(anchor);
     for (const anchor of ["pt(382, 50)", "pt(396, 34)", "pt(775, 211.5)", "pt(770, 210)"]) expect(nativeMark, anchor).toContain(anchor);
@@ -876,7 +877,8 @@ describe("paridad web ↔ apps nativas", () => {
     // Se pinta en la pantalla de bloqueo y en la isla dinámica (el hueco lleva a la marca sin foto).
     const la = read("native/AutopilotWidgets/WorkoutLiveActivity.swift");
     expect(la).toContain("ActivityThumbnail(size: 44)");
-    expect(la).toContain("ActivityThumbnail(size: 22) { APMark(width: 22) }");
+    expect(la).toContain("ActivityThumbnail(size: 22) { IslandFallback(size: 22) }");
+    expect(la).not.toContain("APMark");
   });
 
   it("Ejercicio en movimiento: mismas reglas del bucle en la web y en la app (clip propio, foto debajo, solo en pantalla, seis vivos, foto fija con reducir movimiento, ahorro de datos o bajo consumo)", () => {
@@ -1132,7 +1134,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain('Image(systemName: "checkmark").font(.inter(.headline).weight(.bold)).foregroundStyle(Palette.gold)');
     // La foto del visor se recorta a su página: «rellenar» no invade la foto vecina del carrusel.
     const photoPage = app.slice(app.indexOf("private func photoPage"), app.indexOf("private func photoPage") + 2600);
-    expect(photoPage).toMatch(/^private func photoPage\(_ item: GymExercise, current: Bool\) -> some View \{[\s\S]*?Palette\.card\)\s*\.overlay \{[\s\S]*?scaledToFill\(\)[\s\S]*?\.clipped\(\)/);
+    expect(photoPage).toMatch(/^private func photoPage\(_ item: GymExercise, current: Bool\) -> some View \{[\s\S]*?Palette\.background\)\s*\.overlay \{[\s\S]*?scaledToFill\(\)[\s\S]*?\.clipped\(\)/);
   });
 
   it("Entreno activo profesional (como Hevy y Fitness): un foco por pantalla, tabla Serie · Anterior · kg · Reps · ✓, descanso tranquilo con «Saltar» y lo secundario en «···», igual en la web y en la app", () => {
@@ -1141,8 +1143,8 @@ describe("paridad web ↔ apps nativas", () => {
     const model = read("native/Autopilot/Features/Train/ActiveWorkout.swift");
     // Ejercicio a ejercicio: números arriba (44, aro dorado el que ves y check los hechos), el ejercicio
     // en una portada de 28 con la ficha a un toque, el nombre en Title 1 y solo su tabla.
-    expect(web).toMatch(/aspect-\[16\/10\][^"]*rounded-sheet/);
-    expect(app).toContain(".clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))");
+    // El ejercicio a sangre, sin recuadro (como Symmetry): ni esquinas ni tarjeta alrededor de la foto.
+    expect(web).toContain("h-[44dvh] w-full overflow-hidden bg-background");
     expect(web).toContain("aria-label={`Ver técnica de ${activeName}`}");
     // Tabla como Hevy: mismas columnas y mismos anchos (32 · 64 · 1fr · 1fr · 44), celdas de 44 con
     // radio 14 y la anterior en «62,5 × 10» con espacios finos.
@@ -1155,8 +1157,9 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain("static let number: CGFloat = 32");
     expect(app).toContain("static let previous: CGFloat = 64");
     expect(app).toContain("static let check: CGFloat = 44");
-    expect(web).toContain("h-11 w-full min-w-0 rounded-chip");
-    expect(app).toContain(".frame(maxWidth: .infinity, minHeight: 44)\n            .background(done && !focused ? Color.clear : (focused ? Palette.accent : Palette.fieldSurface),\n                        in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))");
+    expect(web).toContain("h-11 w-full min-w-0 rounded-full border-0 bg-transparent");
+    // Campos sin caja: la cifra flota y solo al escribir aparece la píldora (web y app).
+    expect(app).toContain(".frame(maxWidth: .infinity, minHeight: 44)\n            // Sin fondo en reposo: la cifra flota. Al escribir aparece una píldora suave con el filo dorado.\n            .background(focused ? Palette.accent.opacity(0.9) : Color.clear, in: Capsule())");
     expect(web).toContain('const TIMES = "\\u202F×\\u202F";');
     expect(app).toContain('"\\(weight)\\u{202F}×\\u{202F}\\(previous.reps)"');
     for (const text of ["Sin serie anterior", "Calentamiento: se guarda aparte de tus cifras.", "Calentamiento", "Bajada"]) {
@@ -1183,7 +1186,8 @@ describe("paridad web ↔ apps nativas", () => {
     expect(web).toContain('const seriesProgress = `${completedSets.toLocaleString("es-ES")} de ${plural(totalSets, "serie", "series")}`;');
     expect(web).toContain('{paused ? "En pausa" : seriesProgress}');
     expect(app).toContain('"\\(NumberText.integer(workout.doneSets)) de \\(plural(workout.totalSets, "serie", "series"))"');
-    expect(app).toContain('Text(workout.isPaused ? "En pausa" : seriesProgress)');
+    expect(app).toContain('Text(" · " + (workout.isPaused ? "En pausa" : seriesProgress))');
+    expect(web).toContain('{paused ? "En pausa" : seriesProgress}</span>');
     // Lo secundario, detrás de «···»: el del ejercicio (técnica, cambiar, superserie) y el de la sesión.
     for (const text of ["Opciones de ", "Ver técnica", "Cambiar ejercicio", "Quitar de la superserie", "Superserie con ", "Añadir ejercicio", "Toda la sesión", "Ejercicio a ejercicio", "Más opciones por serie", "Descartar entrenamiento"]) {
       expect(web, text).toContain(text);
@@ -1763,11 +1767,11 @@ describe("paridad web ↔ apps nativas", () => {
     // Filtros que se leen bien con VoiceOver: «Grupo: 2 filtros».
     expect(web).toContain('`${label}: ${count} ${count === 1 ? "filtro" : "filtros"}`');
     expect(app).toContain('"\\(f.label): \\(count) \\(count == 1 ? "filtro" : "filtros")"');
-    // Carga con el AP latiendo, nunca bloques grises ni la rueda del sistema.
-    expect(web).toContain('<Spinner size="lg" label="Cargando ejercicios" />');
-    expect(app).toContain('BrandLoader(size: 28).accessibilityLabel("Cargando ejercicios")');
+    // Solo la primera vez (luego abre desde disco, también sin conexión): indicador nativo y discreto.
+    expect(web).toContain('aria-label="Cargando ejercicios"><Loader2');
+    expect(app).toContain('ProgressView().controlSize(.regular).tint(Palette.muted).accessibilityLabel("Cargando ejercicios")');
     expect(web).not.toContain("animate-pulse");
-    expect(app).not.toMatch(/RoundedRectangle\(cornerRadius: 16\)\.fill\(Palette\.card\)\.frame\(height: 56\)|ProgressView/);
+    expect(app).not.toMatch(/RoundedRectangle\(cornerRadius: 16\)\.fill\(Palette\.card\)\.frame\(height: 56\)/);
     // Estados con el componente común de cada lado.
     expect(web).toContain("<EmptyState");
     expect(app).toContain("EmptyStateView(");
@@ -2042,7 +2046,7 @@ describe("paridad web ↔ apps nativas", () => {
     // Cifras redondeadas con punto de miles («2.230»), y la unidad debajo, nunca partida.
     // Entera y sin «2.3…»: si es larga, baja un poco en pantallas estrechas (como `minimumScaleFactor`).
     expect(web).not.toContain("truncate type-figure");
-    expect(app).toContain(".font(.figure(size: wideLayout ? 34 : 28))");
+    expect(app).toContain(".font(.figure(size: wideLayout ? 36 : 32))");
     // Con la letra grande la unidad baja de línea, nunca se corta («kcal al…»).
     expect(web).toContain('className="mt-1 line-clamp-2 max-w-full break-words type-footnote text-muted-foreground">{unit}');
     expect(app).toMatch(/Text\(unit\)\.font\(\.apFootnote\)\.foregroundStyle\(Palette\.muted\)\s*\.lineLimit\(2\)/);
@@ -2502,9 +2506,9 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).not.toContain('Text("Objetivo")');
     // Gráfica: línea dorada, rejilla tenue y el último punto resaltado.
     expect(chartWeb).toContain("strokeOpacity={0.07}");
-    expect(chartWeb).toContain("r={9}");
+    expect(chartWeb).toContain("r={8}");
     expect(app).toContain("AxisGridLine().foregroundStyle(Palette.foreground.opacity(0.07))");
-    expect(app).toContain(".symbolSize(260)");
+    expect(app).toContain(".symbolSize(220)");
     // Sin foto del ejercicio, su huella; nunca un cuadro gris.
     expect(strengthWeb).toContain("<ExerciseThumb image={exerciseImages[selectedExercise]} name={selectedExercise} size=\"lg\" />");
     expect(app).toContain("ExerciseThumb(url: images[name], size: size, name: name, moves: false)");

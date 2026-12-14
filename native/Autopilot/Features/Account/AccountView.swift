@@ -994,7 +994,7 @@ struct AccountView: View {
             if let h = o.availability?.hours, let hours = Double(Self.text(h)) { minutes = String(Int((hours * 60).rounded())) }
             onboardingLoaded = true
             Snapshots.save(CachedBody(age: age, height: height, weight: weight, days: days, minutes: minutes, goal: goal,
-                                      sports: sports, nutritionPrefs: nutritionPrefs, allergies: allergies), "body|\(id.uuidString.lowercased())")
+                                      sports: self.sports, nutritionPrefs: nutritionPrefs, allergies: allergies), "body|\(id.uuidString.lowercased())")
         }
     }
 

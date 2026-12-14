@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, Heart, Search, WifiOff } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Heart, Loader2, Search, WifiOff } from "lucide-react";
 import { supabase } from "@/shared/integrations/supabase/client";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
 import ExerciseMedia, { ExerciseThumb } from "@/app/components/ExerciseMedia";
@@ -7,7 +7,6 @@ import { Button } from "@/shared/components/ui/button";
 import { ChipGroup } from "@/shared/components/ui/chip-group";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { SearchPill } from "@/shared/components/ui/search-pill";
-import { Spinner } from "@/shared/components/ui/spinner";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { useExerciseLibrary } from "@/shared/hooks/useExerciseLibrary";
 import {
@@ -121,7 +120,7 @@ const ExerciseLibraryBody = ({ open, userId, page }: { open: boolean; userId: st
             ) : !lib.items ? (
               // El AP latiendo es la firma de carga — Spinner, nunca bloques grises (ver platformParity.test.ts).
               <div className="flex justify-center py-16" aria-busy="true">
-                <Spinner size="lg" label="Cargando ejercicios" />
+                <span role="status" aria-label="Cargando ejercicios"><Loader2 aria-hidden="true" className="h-6 w-6 animate-spin text-muted-foreground" /></span>
               </div>
             ) : browsing ? (
               <Browse

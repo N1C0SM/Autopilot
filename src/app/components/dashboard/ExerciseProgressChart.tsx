@@ -100,7 +100,7 @@ const ExerciseProgressChart = ({ exerciseName, history, metric, onMetricChange, 
             <AreaChart data={chartData} margin={{ top: 12, right: 0, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.28} />
+                  <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.14} />
                   <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
                 </linearGradient>
               </defs>
@@ -144,12 +144,12 @@ const ExerciseProgressChart = ({ exerciseName, history, metric, onMetricChange, 
                 dataKey="metricValue"
                 connectNulls
                 stroke="hsl(var(--primary))"
-                strokeWidth={2}
+                strokeWidth={2.5}
                 fill={`url(#${gradientId})`}
                 dot={(props: { cx?: number; cy?: number; index?: number }) =>
                   props.index === lastIndex && props.cx != null && props.cy != null ? (
                     <g key={`dot-${props.index}`}>
-                      <circle cx={props.cx} cy={props.cy} r={9} fill="hsl(var(--primary))" fillOpacity={0.2} />
+                      <circle cx={props.cx} cy={props.cy} r={8} fill="hsl(var(--primary))" fillOpacity={0.18} />
                       <circle cx={props.cx} cy={props.cy} r={4.5} fill="hsl(var(--primary))" />
                     </g>
                   ) : <g key={`dot-${props.index}`} />}
@@ -168,18 +168,8 @@ const ExerciseProgressChart = ({ exerciseName, history, metric, onMetricChange, 
           className={`mt-3 py-6 ${plotClass}`}
         />
       ) : (
-        // Vista previa en vez de un icono suelto: el primer punto real y la línea punteada
-        // hacia la próxima sesión, para que se entienda qué aparecerá aquí.
-        <div className={`mt-3 flex flex-col ${plotClass}`}>
-          <svg viewBox="0 0 300 120" className="h-full min-h-[120px] w-full flex-1" aria-hidden="true">
-            {[30, 60, 90].map((y) => (
-              <line key={y} x1="0" x2="300" y1={y} y2={y} stroke="hsl(var(--foreground))" strokeOpacity="0.07" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-            ))}
-            <path d="M40 80 C 110 76, 170 58, 260 34" fill="none" stroke="hsl(var(--primary))" strokeOpacity="0.35" strokeWidth="2.5" strokeDasharray="2 7" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-            <circle cx="40" cy="80" r="11" fill="hsl(var(--primary))" fillOpacity="0.2" />
-            <circle cx="40" cy="80" r="6" fill="hsl(var(--primary))" />
-            <circle cx="260" cy="34" r="6" fill="none" stroke="hsl(var(--primary))" strokeOpacity="0.4" strokeWidth="2" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
-          </svg>
+        // Una sola sesión: sin curva inventada (igual que el iPhone). El punto de partida y qué falta.
+        <div className="mt-3 flex flex-col">
           <div className="pt-3">
             <div className="min-w-0">
               <p className="type-headline">{startLabel ? `Punto de partida · ${startLabel}` : "Punto de partida"}</p>

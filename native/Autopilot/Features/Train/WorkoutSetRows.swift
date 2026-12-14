@@ -23,15 +23,16 @@ struct SetTableHeader: View {
 
     var body: some View {
         HStack(spacing: SetGrid.spacing) {
-            Text("SERIE").frame(width: SetGrid.number)
-            Text("ANTERIOR").frame(width: SetGrid.previous)
-            Text("KG").frame(maxWidth: .infinity)
-            Text("REPS").frame(maxWidth: .infinity)
+            Text("Serie").frame(width: SetGrid.number)
+            Text("Anterior").frame(width: SetGrid.previous)
+            Text("kg").frame(maxWidth: .infinity)
+            Text("Reps").frame(maxWidth: .infinity)
             if advanced { Text("RPE").frame(width: SetGrid.rpe) }
             Image(systemName: "checkmark").font(.inter(size: 12, weight: .semibold)).frame(width: SetGrid.check)
         }
         // Cabeceras pequeñas en mayúsculas espaciadas, como las de Symmetry y Hevy.
         .font(.apCaption.weight(.semibold))
+        .textCase(.uppercase)
         .tracking(0.6)
         .lineLimit(1).minimumScaleFactor(0.7)
         .foregroundStyle(Palette.muted)
@@ -270,8 +271,6 @@ struct NumberField: View {
             .font(.figure(size: 22)).monospacedDigit()
             .foregroundStyle(ghost && !focused ? Palette.muted : Palette.foreground)
             .frame(maxWidth: .infinity, minHeight: 44)
-            // En claro, la tarjeta es blanca: el campo va en gris de sistema para que se vea (en negro, el
-            // `fieldSurface` ya contrasta sobre la tarjeta #1C1C1E).
             // Sin fondo en reposo: la cifra flota. Al escribir aparece una píldora suave con el filo dorado.
             .background(focused ? Palette.accent.opacity(0.9) : Color.clear, in: Capsule())
             .overlay {

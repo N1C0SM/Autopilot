@@ -678,7 +678,7 @@ const DayFigure = ({ label, value, unit, progress, detail, spoken, empty = "Por 
       {value
         // Nunca «2.3…»: la cifra va entera y, si es larga, baja un poco en pantallas estrechas
         // (como `minimumScaleFactor` en la app).
-        ? <span className={cn("whitespace-nowrap type-figure text-foreground sm:text-[28px]", value.length >= 5 ? "text-[clamp(19.2px,6.9vw,27.2px)]" : "text-[27px]")}>{value}</span>
+        ? <span className={cn("whitespace-nowrap type-figure text-foreground sm:text-[36px]", value.length >= 5 ? "text-[clamp(22px,8vw,32px)]" : "text-[32px]")}>{value}</span>
         : <span className="type-subhead font-semibold text-muted-foreground">{empty}</span>}
     </span>
     {/* La unidad baja de línea con la letra grande (nunca «kcal al…»). */}

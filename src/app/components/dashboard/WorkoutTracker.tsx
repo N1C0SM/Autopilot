@@ -117,7 +117,7 @@ const decimalComma = (text: string) => text.replace(/(\d)\.(\d)/g, "$1,$2");
 // Tabla de series como Hevy, igual en la app: Serie · Anterior · kg · Reps · ✓, con la misma
 // rejilla para la cabecera, las series y sus bajadas. Celdas de 44 pt (redondeo de celda, 14).
 const SET_GRID = "grid grid-cols-[32px_64px_minmax(0,160px)_minmax(0,160px)_44px] justify-between sm:justify-start items-center gap-2";
-const NUMBER_FIELD = "scroll-mb-48 h-11 w-full min-w-0 rounded-chip border-0 bg-secondary px-1 text-center font-figure text-[22px] font-extrabold tabular-nums outline-none transition-colors duration-150 placeholder:font-normal placeholder:text-muted-foreground/60 focus:bg-accent focus:ring-1 focus:ring-inset focus:ring-primary/40 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-inset aria-[invalid=true]:ring-destructive";
+const NUMBER_FIELD = "scroll-mb-48 h-11 w-full min-w-0 rounded-full border-0 bg-transparent px-1 text-center font-figure text-[22px] font-extrabold tabular-nums outline-none transition-colors duration-150 placeholder:font-normal placeholder:text-muted-foreground/60 focus:bg-accent focus:ring-1 focus:ring-inset focus:ring-primary/40 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-inset aria-[invalid=true]:ring-destructive";
 // Serie hecha: la fila entera se tiñe de dorado y las cifras quedan sobre el tinte, sin caja.
 const DONE_FIELD = "bg-transparent";
 /** «62,5 × 10» con espacios finos que no se parten. */
@@ -1674,7 +1674,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                   aria-label="Desliza para cambiar de ejercicio"
                   // El ejercicio en grande: su clip en bucle sobre la foto; sin foto, el ejercicio por su
                   // músculo en la silueta (nunca un hueco). Portada de 28, como las de Hoy.
-                  className="relative mt-3 aspect-[16/10] max-h-[32dvh] w-full overflow-hidden rounded-sheet bg-card md:max-h-[340px] md:cursor-grab md:active:cursor-grabbing">
+                  className="relative mt-3 h-[44dvh] w-full overflow-hidden bg-background md:h-[420px] md:cursor-grab md:active:cursor-grabbing">
                   {img ? (
                     <img src={img} alt={activeName} draggable={false} decoding="async" onLoad={noteImageShown} {...{ fetchpriority: "high" }} loading="eager" className={cn("h-full w-full", figure ? "bg-black object-contain" : artwork ? cn("object-contain", (isGymVisual(ownImage) || themed) && (lightMedia.light ? "bg-white" : "bg-black")) : "object-cover")} />
                   ) : (
@@ -2230,30 +2230,29 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                 animate={{ y: 0, opacity: 1 }}
                 exit={{ y: 120, opacity: 0 }}
                 transition={prefersReducedMotion ? { duration: 0.2 } : { type: "spring", stiffness: 340, damping: 34 }}
-                className="sticky bottom-0 z-20 -mx-4 mt-auto border-t border-border bg-background px-4 pb-[max(0.75rem,var(--safe-bottom))] pt-3"
+                className="sticky bottom-0 z-20 -mx-4 mt-auto px-4 pb-[max(0.75rem,var(--safe-bottom))] pt-3"
               >
                 <div className="mx-auto w-full max-w-[680px] lg:max-w-none">
-                {/* Una sola barra (rediseño 12-2026): a la izquierda el tiempo o, en el descanso, su cuenta
-                    atrás con «Saltar»; «Finalizar» siempre a la derecha. */}
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    aria-label={paused ? "Reanudar" : "Pausar"}
-                    onClick={() => { void hapticTap(); if (paused) resumeWorkout(); else pauseWorkout(); }}
-                    className="flex h-12 w-8 shrink-0 items-center text-foreground transition-opacity active:opacity-60 [&_svg]:size-5"
-                  >
-                    {paused ? <Play className="fill-current" aria-hidden="true" /> : <Pause className="fill-current" aria-hidden="true" />}
-                  </button>
+                {/* Mini-reproductor de cristal (como el iPhone): carátula del ejercicio, su nombre con tiempo ·
+                    series (o el descanso con «Saltar»), pausa y «Finalizar», en una cápsula flotante. */}
+                <div className="flex items-center gap-2.5 rounded-full bg-card/70 p-2 shadow-[0_6px_24px_rgba(0,0,0,0.18)] backdrop-blur-2xl backdrop-saturate-150">
+                  {restTimer === null && (() => {
+                    const now = currentPlan.exercises?.[expandedExercise ?? 0];
+                    const meta = now ? exerciseMetadata.byId[now.exercise_id] || exerciseMetadata.byName[now.name] : undefined;
+                    return now ? (
+                      <ExerciseThumb image={meta?.image_url || now.image_url} name={now.name} muscleGroup={now.muscle_group || meta?.muscle_group} size="sm" />
+                    ) : null;
+                  })()}
                   {restTimer !== null && (
                   <div role="timer" aria-label="Descanso entre series" aria-disabled={paused || undefined} className={cn("flex min-w-0 flex-1 items-center gap-2 transition-opacity", paused && "pointer-events-none opacity-40")}>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline gap-1.5">
-                        <span className="type-figure text-[27px] leading-none text-primary">{restClock(restTimer)}</span>
+                        <span className="type-figure text-[24px] leading-none text-primary">{restClock(restTimer)}</span>
                         <span className="truncate type-kicker text-muted-foreground">Descanso</span>
                       </div>
-                      <div aria-hidden="true" className="mt-2 h-[2px] overflow-hidden bg-border">
+                      <div aria-hidden="true" className="mt-1.5 h-[3px] overflow-hidden rounded-full bg-secondary">
                         <div
-                          className="h-full bg-primary transition-[width] duration-1000 ease-linear motion-reduce:transition-none"
+                          className="h-full rounded-full bg-primary transition-[width] duration-1000 ease-linear motion-reduce:transition-none"
                           style={{ width: `${Math.round(Math.min(1, restTimer / Math.max(restTarget, 1)) * 100)}%` }}
                         />
                       </div>
@@ -2263,18 +2262,29 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                   )}
                   {/* En el descanso el tiempo de sesión sigue ahí para VoiceOver, pero no ocupa la barra. */}
                   <div className={cn("flex min-w-0 flex-1 flex-col items-start", restTimer !== null && "sr-only")}>
-                    <span aria-label="Tiempo de sesión" className="type-figure text-[24px] leading-none text-foreground">{formatElapsed(sessionElapsedMs)}</span>
-                    <span className={cn("mt-1 max-w-full truncate type-footnote tabular-nums", paused ? "font-semibold text-foreground" : "text-muted-foreground")}>
-                      {paused ? "En pausa" : seriesProgress}
+                    <span className="max-w-full truncate type-subhead font-semibold text-foreground">
+                      {currentPlan.exercises?.[expandedExercise ?? 0] ? (swaps[currentPlan.exercises[expandedExercise ?? 0].name] || currentPlan.exercises[expandedExercise ?? 0].name) : "Entrenamiento"}
+                    </span>
+                    <span className="max-w-full truncate type-caption font-medium tabular-nums">
+                      <span aria-label="Tiempo de sesión" className="text-foreground">{formatElapsed(sessionElapsedMs)}</span>
+                      <span aria-hidden="true" className="text-muted-foreground">{" · "}</span>
+                      <span className={paused ? "font-semibold text-foreground" : "text-muted-foreground"}>{paused ? "En pausa" : seriesProgress}</span>
                     </span>
                   </div>
+                  <button
+                    type="button"
+                    aria-label={paused ? "Reanudar" : "Pausar"}
+                    onClick={() => { void hapticTap(); if (paused) resumeWorkout(); else pauseWorkout(); }}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center text-foreground transition-opacity active:opacity-60 [&_svg]:size-5"
+                  >
+                    {paused ? <Play className="fill-current" aria-hidden="true" /> : <Pause className="fill-current" aria-hidden="true" />}
+                  </button>
                   <Button
                     type="button"
-                    size="lg"
                     onClick={() => { void hapticTap(); void finishWorkout(); }}
                     disabled={saving || completedSets === 0}
                     aria-label="Finalizar"
-                    className="shrink-0 px-5"
+                    className="h-11 shrink-0 rounded-full px-5"
                   >
                     {saving && <Spinner size="sm" className="text-primary-foreground" label="Guardando" />}
                     Finalizar

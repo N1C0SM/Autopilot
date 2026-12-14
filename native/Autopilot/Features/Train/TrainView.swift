@@ -1275,8 +1275,8 @@ enum GymVisual {
 }
 
 
-/// Tu semana (estilo Symmetry): tira L–D con lo hecho y lo previsto, la sesión que toca, el avance en
-/// rayitas y un solo botón dorado. Una tarjeta suave, sin líneas ni cajas dentro.
+/// Tu semana (estilo Symmetry): la sesión que toca, el avance en rayitas («2 de 4 entrenos») y un solo
+/// botón dorado. Sin días de la semana: las sesiones van en orden y se hacen el día que te venga bien.
 struct WeekPlanCard: View {
     let days: [DayPlan]
     let doneThisWeek: Set<String>
@@ -1284,14 +1284,12 @@ struct WeekPlanCard: View {
     let resumableDay: String?
     let onStart: (String) -> Void
 
-    private static let letters = ["L", "M", "X", "J", "V", "S", "D"]
     private var sessions: [DayPlan] { RoutineOrder.sessions(days) }
     private var next: DayPlan? { RoutineOrder.nextPending(sessions, done: doneThisWeek) }
     private var doneCount: Int { sessions.filter { doneThisWeek.contains($0.day) }.count }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            weekStrip
             VStack(alignment: .leading, spacing: 6) {
                 Text(next == nil ? "Semana completada" : (doneToday.isEmpty ? "Hoy toca" : "Siguiente")).eyebrow()
                 Text(next?.sessionName ?? "Buen trabajo")
@@ -1321,35 +1319,5 @@ struct WeekPlanCard: View {
         }
         .padding(20)
         .surface(Radius.hero)
-    }
-
-    /// L M X J V S D: hecho (círculo lleno con check), previsto (aro), descanso (punto). Hoy, en blanco.
-    private var weekStrip: some View {
-        HStack(spacing: 0) {
-            ForEach(Array(DayNames.all.enumerated()), id: \.offset) { i, key in
-                let isToday = key == DayNames.today
-                let planned = sessions.contains { $0.day == key }
-                let done = doneThisWeek.contains(key)
-                VStack(spacing: 8) {
-                    Text(Self.letters[i])
-                        .font(.apCaption.weight(isToday ? .bold : .semibold))
-                        .foregroundStyle(isToday ? Palette.foreground : Palette.muted)
-                    ZStack {
-                        if done {
-                            Circle().fill(Palette.foreground)
-                            Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Palette.background)
-                        } else if planned {
-                            Circle().strokeBorder(isToday ? Palette.foreground : Palette.muted.opacity(0.5), lineWidth: 2)
-                        } else {
-                            Circle().fill(Palette.muted.opacity(0.35)).frame(width: 5, height: 5)
-                        }
-                    }
-                    .frame(width: 30, height: 30)
-                }
-                .frame(maxWidth: .infinity)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(key)\(isToday ? ", hoy" : ""): \(done ? "hecho" : planned ? "previsto" : "descanso")")
-            }
-        }
     }
 }

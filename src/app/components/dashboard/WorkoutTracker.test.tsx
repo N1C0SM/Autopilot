@@ -253,7 +253,8 @@ describe("routine navigation and saved session dates", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Empezar entrenamiento" }));
     // Una sola tabla a la vista, con sus columnas, y el avance en la barra de abajo.
     for (const column of ["Serie", "Anterior", "kg", "Reps"]) expect(screen.getByText(column)).toBeInTheDocument();
-    const progress = () => screen.getByLabelText("Tiempo de sesión").nextElementSibling?.textContent;
+    // Tiempo · series en el mini-reproductor: el separador va entre los dos.
+    const progress = () => screen.getByLabelText("Tiempo de sesión").nextElementSibling?.nextElementSibling?.textContent;
     expect(progress()).toBe("0 de 2 series");
     expect(screen.queryByText("Tiempo transcurrido")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Marcar serie 1 de Remo" }));
