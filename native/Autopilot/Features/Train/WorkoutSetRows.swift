@@ -277,8 +277,8 @@ struct NumberField: View {
             .frame(maxWidth: .infinity, minHeight: 44)
             // En claro, la tarjeta es blanca: el campo va en gris de sistema para que se vea (en negro, el
             // `fieldSurface` ya contrasta sobre la tarjeta #1C1C1E).
-            .background(done && !focused ? Color.clear : (focused ? Palette.accent : (scheme == .light ? Palette.secondary : Palette.fieldSurface)),
-                        in: Capsule())
+            // Sin fondo en reposo: la cifra flota. Al escribir aparece una píldora suave con el filo dorado.
+            .background(focused ? Palette.accent.opacity(0.9) : Color.clear, in: Capsule())
             .overlay {
                 if focused {
                     Capsule().strokeBorder(Palette.gold.opacity(0.4), lineWidth: 1)
