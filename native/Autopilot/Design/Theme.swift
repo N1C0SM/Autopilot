@@ -151,11 +151,12 @@ extension ToolbarContent {
 }
 
 enum Radius {
-    // Geometría del monograma AP: esquinas contenidas, nada de burbujas (rediseño 12-2026).
-    static let chip: CGFloat = 10
-    static let media: CGFloat = 12
-    static let card: CGFloat = 20
-    static let hero: CGFloat = 24
+    // Esquinas suaves y uniformes en toda la app (web, iPhone, Android y Mac): 22/28 px de tarjeta, como
+    // en `.claude/design/README.md`. Un solo lenguaje de forma para que todas las pantallas encajen.
+    static let chip: CGFloat = 14
+    static let media: CGFloat = 16
+    static let card: CGFloat = 22
+    static let hero: CGFloat = 28
 }
 
 /// Preferencias de accesibilidad del sistema leídas de forma síncrona: `@Environment` solo
