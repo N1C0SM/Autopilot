@@ -36,6 +36,7 @@ import { hapticSelection, hapticTap } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
 import { skipAutoFocusOnTouch } from "@/app/components/admin-library/touchAutoFocus";
 import { WithImageFallback } from "@/app/components/admin-library/WithImageFallback";
+import { AdminExerciseThumb } from "@/app/components/admin-library/AdminExerciseThumb";
 import GymVisualImport from "@/app/components/admin-library/GymVisualImport";
 import ThemeFolderImport from "@/app/components/admin-library/ThemeFolderImport";
 import CatalogImport from "@/app/components/admin-library/CatalogImport";
@@ -1506,9 +1507,7 @@ const ExerciseLibrary = () => {
                         : <Square className="h-5 w-5 text-muted-foreground" />}
                     </button>
                   )}
-                  <WithImageFallback image={ex.image_url}>
-                    {(image) => <ExerciseThumb own image={image} video={ex.video_url} name={ex.name} pattern={ex.movement_pattern} stimulus={ex.stimulus_type} load={ex.load_level} muscleGroup={ex.muscle_group} />}
-                  </WithImageFallback>
+                  <AdminExerciseThumb name={ex.name} image={ex.image_url} video={ex.video_url} muscleGroup={ex.muscle_group} />
                 </div>
               }
               title={ex.name}

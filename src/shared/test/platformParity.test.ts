@@ -858,6 +858,11 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("native/Autopilot/Features/Train/WorkoutExerciseCard.swift")).toContain("await loops.refreshIfStale()");
     // Web: la misma regla al volver a la pestaña, sin recargar la página.
     expect(read("src/shared/lib/exerciseLightMedia.ts")).toContain('document.addEventListener("visibilitychange"');
+    // Admin → Ejercicios: la miniatura enseña lo mismo que la ficha (el medio de la apariencia), no
+    // solo `image_url`; sin ninguno de los dos, la silueta.
+    expect(read("src/app/components/admin-library/AdminExerciseThumb.tsx")).toContain("useExerciseImage(name, image, true)");
+    expect(read("src/app/components/admin/ExerciseLibrary.tsx")).toContain("<AdminExerciseThumb name={ex.name}");
+    expect(read("native/Autopilot/Features/Admin/AdminExercises.swift")).toContain("light.pick(ex.name, fallback: ex.image_url, scheme: scheme, hero: true)");
   });
 
   it("Ejercicio en movimiento: mismas reglas del bucle en la web y en la app (clip propio, foto debajo, solo en pantalla, seis vivos, foto fija con reducir movimiento, ahorro de datos o bajo consumo)", () => {

@@ -47,6 +47,10 @@ struct AdminExercisesView: View {
     /// Catálogo editable de grupos (`muscle_groups`); `muscles` es el respaldo sin conexión.
     @State private var muscleGroups: [String] = AdminExercisesView.muscles
     @State private var groupsOpen = false
+    /// El medio administrado de cada ejercicio (`exercise_media`): la miniatura enseña lo mismo que
+    /// la ficha, no solo `image_url`.
+    @ObservedObject private var light = LightMedia.shared
+    @Environment(\.colorScheme) private var scheme
 
     private var base: [Exercise] {
         exercises.filter { e in
@@ -68,6 +72,15 @@ struct AdminExercisesView: View {
         let noVideo = b.filter { ($0.video_url ?? "").isEmpty }.count
         let complete = b.filter { !($0.image_url ?? "").isEmpty && !($0.video_url ?? "").isEmpty }.count
         return [("all", "Todos", b.count), ("noImage", "Sin imagen", noImage), ("noVideo", "Sin vídeo", noVideo), ("complete", "Completos", complete)]
+    }
+
+    /// Miniatura de la lista: la misma imagen que la ficha (el medio de la apariencia actual, su
+    /// animación incluida, y si no `image_url`). Antes solo miraba `image_url`, así que un ejercicio
+    /// con su animación administrada pero sin foto fija salía con la silueta del músculo.
+    private func thumb(for ex: Exercise) -> some View {
+        let shown = light.pick(ex.name, fallback: ex.image_url, scheme: scheme, hero: true) ?? ex.image_url
+        return ExerciseThumb(url: shown, size: 52, name: ex.name, muscleGroup: ex.muscle_group,
+                             video: ex.video_url, fresh: true)
     }
 
     var body: some View {
@@ -163,8 +176,7 @@ struct AdminExercisesView: View {
                             ForEach(Array(filtered.prefix(visible).enumerated()), id: \.element.id) { i, ex in
                                 Button { editing = ex } label: {
                                     AdminListRow(ex.name, detail: AdminExercisesView.meta(ex)) {
-                                        ExerciseThumb(url: ex.image_url, size: 52, name: ex.name, muscleGroup: ex.muscle_group,
-                                                      video: ex.video_url, fresh: true)
+                                        thumb(for: ex)
                                     } trailing: {
                                         HStack(spacing: 2) {
                                             if !(ex.video_url ?? "").isEmpty || !(ex.image_url ?? "").isEmpty {
@@ -190,7 +202,10 @@ struct AdminExercisesView: View {
             }
         }
         .screenBackground()
-        .task { await load() }
+        .task {
+            await light.load()
+            await load()
+        }
         .refreshable { await load() }
         .confirmationDialog("Generar medios pendientes", isPresented: $batchConfirm, titleVisibility: .visible) {
             Button("Generar") { startBatch() }
