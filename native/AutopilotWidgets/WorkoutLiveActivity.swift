@@ -41,17 +41,16 @@ private enum LA {
     }
 }
 
-// MARK: - AP mark
+// MARK: - Respaldo sin foto (icono neutro, nunca la marca)
 
-private struct APMark: View {
-    var width: CGFloat
+private struct IslandFallback: View {
+    var size: CGFloat
     var body: some View {
-        ZStack {
-            BrandShape(part: .a).fill(LA.gold)
-            BrandShape(part: .p).fill(LA.gold)
-        }
-        .frame(width: width, height: width * 500 / 916)
-        .accessibilityHidden(true)
+        Image(systemName: "figure.strengthtraining.traditional")
+            .font(.system(size: size * 0.5, weight: .semibold))
+            .foregroundStyle(LA.gold)
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
     }
 }
 
@@ -112,7 +111,7 @@ struct WorkoutLiveActivity: Widget {
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     // Al mantener la isla abierta, la foto real del ejercicio (la misma de la app).
-                    ActivityThumbnail(size: 56) { APMark(width: 24) }
+                    ActivityThumbnail(size: 56) { IslandFallback(size: 56) }
                         .padding(.leading, 4).padding(.top, 2)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
@@ -132,7 +131,7 @@ struct WorkoutLiveActivity: Widget {
                     IslandBottom(state: s, display: d).padding(.horizontal, 8).padding(.bottom, 4)
                 }
             } compactLeading: {
-                ActivityThumbnail(size: 22) { APMark(width: 22) }
+                ActivityThumbnail(size: 22) { IslandFallback(size: 22) }
                     .padding(.leading, 2)
             } compactTrailing: {
                 Group {
@@ -146,7 +145,7 @@ struct WorkoutLiveActivity: Widget {
                 }
                 .font(LA.figure(15)).multilineTextAlignment(.trailing).frame(maxWidth: 52, alignment: .trailing)
             } minimal: {
-                APMark(width: 20)
+                ActivityThumbnail(size: 22) { IslandFallback(size: 22) }
             }
             .keylineTint(LA.gold)
         }
@@ -288,7 +287,7 @@ private struct LockScreenView: View {
                 ActivityThumbnail(size: 44) {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .fill(chip)
-                        .overlay(APMark(width: 16))
+                        .overlay(IslandFallback(size: 16))
                 }
 
                 // Info central
