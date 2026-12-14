@@ -53,12 +53,6 @@ struct SetLine: View {
     private var isWarmup: Bool { self.set.isWarmup == true }
     @AppStorage("workout-advanced") private var advanced = false
 
-    /// Fondo de la serie: dorado tenue si está hecha, gris de sistema si es la actual, nada si queda por hacer.
-    private var rowFill: Color {
-        if set.done && !isWarmup { return Palette.gold.opacity(0.14) }
-        return isCurrent ? Palette.secondary.opacity(0.6) : .clear
-    }
-
     /// «62,5 × 10» con espacios finos que no se parten, como la web.
     private var previousText: String {
         guard let previous, previous.done else { return "—" }
@@ -216,12 +210,10 @@ struct SetLine: View {
         }
         }
         .padding(.horizontal, 6).padding(.vertical, 8)
-        // Premium: cada serie es una pieza con su propia superficie. La activa, gris de sistema con raya
-        // dorada redondeada; la hecha, dorado tenue. En claro y en oscuro (tokens de Palette).
-        .background(rowFill, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+        // Sin cajas: la serie flota sobre el fondo. Solo la actual lleva una gota dorada a la izquierda.
         .overlay(alignment: .leading) {
             if isCurrent && !set.done {
-                Capsule().fill(Palette.gold).frame(width: 3).padding(.vertical, 12)
+                Capsule().fill(Palette.gold).frame(width: 3, height: 22).offset(x: -4)
             }
         }
         .animation(A11y.reduceMotion ? nil : .easeOut(duration: 0.3), value: set.done)
@@ -286,10 +278,10 @@ struct NumberField: View {
             // En claro, la tarjeta es blanca: el campo va en gris de sistema para que se vea (en negro, el
             // `fieldSurface` ya contrasta sobre la tarjeta #1C1C1E).
             .background(done && !focused ? Color.clear : (focused ? Palette.accent : (scheme == .light ? Palette.secondary : Palette.fieldSurface)),
-                        in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+                        in: Capsule())
             .overlay {
                 if focused {
-                    RoundedRectangle(cornerRadius: Radius.chip, style: .continuous).strokeBorder(Palette.gold.opacity(0.4), lineWidth: 1)
+                    Capsule().strokeBorder(Palette.gold.opacity(0.4), lineWidth: 1)
                 }
             }
             #if os(iOS)
