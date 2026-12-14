@@ -616,7 +616,7 @@ struct HomeView: View {
                     .lineLimit(1).minimumScaleFactor(0.8)
                 Group {
                     if let value {
-                        Text(value).font(.figure(size: wideLayout ? 34 : 28)).foregroundStyle(Palette.foreground)
+                        Text(value).font(.figure(size: wideLayout ? 36 : 32)).foregroundStyle(Palette.foreground)
                             .lineLimit(1).minimumScaleFactor(0.6)
                     } else {
                         Text(empty).font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted)
