@@ -109,9 +109,10 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
         }
-        .padding(.vertical, 8)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
-        .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
+        // Premium: una tarjeta propia con su superficie, separada de la barra de pestañas.
+        .padding(16)
+        .surface(Radius.card)
+        .padding(.bottom, 8)
     }
 
     private func discardDraft(_ workout: ActiveWorkout) {
