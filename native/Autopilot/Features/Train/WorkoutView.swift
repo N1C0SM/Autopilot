@@ -256,8 +256,8 @@ struct WorkoutView: View {
         let shape = Capsule(style: .continuous)
         return Text(title).font(.apSubhead.weight(.semibold)).lineLimit(1)
         .foregroundStyle(!enabled ? Palette.muted : primary ? Palette.onGold : Palette.foreground)
-        .padding(.horizontal, 26)
-        .frame(height: 52)
+        .padding(.horizontal, 22)
+        .frame(height: 44)
         .background {
             if primary && enabled { GoldFill(shape: shape) } else { shape.fill(Palette.secondary) }
         }
@@ -269,7 +269,7 @@ struct WorkoutView: View {
         Button { finish() } label: {
             if workout.saving {
                 BrandLoader(color: Palette.onGold)
-                    .frame(width: 120, height: 48)
+                    .frame(width: 112, height: 44)
                     .background(GoldFill(shape: Capsule(style: .continuous)))
             } else {
                 barLabel("Finalizar", symbol: "checkmark", primary: true, enabled: workout.doneSets > 0)
@@ -285,10 +285,11 @@ struct WorkoutView: View {
     private var pauseButton: some View {
         Button { Haptics.tap(); workout.togglePause() } label: {
             Image(systemName: workout.isPaused ? "play.fill" : "pause.fill")
-                .font(.system(size: 16, weight: .bold))
+                .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(Palette.foreground)
-                .frame(width: 52, height: 52)
+                .frame(width: 40, height: 40)
                 .background(Palette.secondary, in: Circle())
+                .frame(width: 44, height: 44)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -310,20 +311,24 @@ struct WorkoutView: View {
             }
             finishButton
         }
+        // Un solo objeto: cápsula flotante tipo mini-reproductor (Apple Music / Symmetry), no tres piezas sueltas.
+        .padding(.leading, 8).padding(.trailing, 8).padding(.vertical, 8)
+        .background(Palette.card, in: Capsule(style: .continuous))
+        .shadow(color: .black.opacity(0.18), radius: 18, y: 6)
     }
 
     private var sessionClock: some View {
-        HStack(alignment: .center, spacing: 14) {
+        HStack(alignment: .center, spacing: 10) {
             pauseButton
             TimelineView(.periodic(from: elapsedClock, by: 1)) { context in
                 // Tiempo grande, a la altura del botón de pausa: la cifra manda y la línea va debajo.
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 0) {
                     Text(elapsed(context.date))
-                        .font(.figure(size: 40)).monospacedDigit()
+                        .font(.figure(size: 24)).monospacedDigit()
                         .foregroundStyle(Palette.foreground)
                         .lineLimit(1).minimumScaleFactor(0.7)
                     Text(workout.isPaused ? "En pausa" : seriesProgress)
-                        .font(workout.isPaused ? .apFootnote.weight(.semibold) : .apFootnote.monospacedDigit())
+                        .font(workout.isPaused ? .apCaption.weight(.semibold) : .apCaption.monospacedDigit())
                         .foregroundStyle(workout.isPaused ? Palette.foreground : Palette.muted)
                         .contentTransition(.numericText())
                         .lineLimit(1).minimumScaleFactor(0.8)

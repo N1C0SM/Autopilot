@@ -373,10 +373,10 @@ struct RestTimerRow: View {
             let progress = min(1.0, Double(left) / Double(target))
 
             HStack(spacing: 6) {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 5) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text("\(left / 60):\(String(format: "%02d", left % 60))")
-                            .font(.figure(size: 34))
+                            .font(.figure(size: 24))
                             .foregroundStyle(Palette.gold)
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
@@ -389,15 +389,15 @@ struct RestTimerRow: View {
                     }
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
-                            Rectangle().fill(Palette.separator)
-                            Rectangle().fill(Palette.gold).frame(width: geo.size.width * progress)
+                            Capsule().fill(Palette.secondary)
+                            Capsule().fill(Palette.gold).frame(width: geo.size.width * progress)
                                 .animation(A11y.reduceMotion ? nil : .linear(duration: 1), value: progress)
                         }
                     }
-                    .frame(height: 2)
+                    .frame(height: 3)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.trailing, 2)
+                .padding(.leading, 12).padding(.trailing, 2)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(left == 1 ? "Descanso, queda 1 segundo" : "Descanso, quedan \(left) segundos")
 
