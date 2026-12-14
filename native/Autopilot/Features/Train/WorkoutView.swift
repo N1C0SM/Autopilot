@@ -555,6 +555,7 @@ struct WorkoutView: View {
     private var finishTopButton: some View {
         Button { finish() } label: {
             Text("Terminar").font(.apSubhead.weight(.semibold))
+                .lineLimit(1).fixedSize()
                 .foregroundStyle(Palette.background)
                 .padding(.horizontal, 14).frame(height: 34)
                 .background(Palette.foreground, in: Capsule())
