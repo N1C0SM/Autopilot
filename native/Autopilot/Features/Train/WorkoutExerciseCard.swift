@@ -582,11 +582,11 @@ struct FocusViewer: View {
         let active = i == index
         return Button { go(i) } label: {
             // Círculo con la figura del ejercicio (como Symmetry): el activo con aro dorado; el resto, atenuado.
-            WorkoutThumb(url: item.image_url, size: 62, muscleGroup: item.muscle_group, inset: 0.14)
+            // Como Symmetry: todos a color con su aro fino; el que ves, aro dorado; el hecho, su check.
+            WorkoutThumb(url: item.image_url, completed: done && !active, size: 64, muscleGroup: item.muscle_group, inset: 0.12)
                 .clipShape(Circle())
-                .overlay(Circle().strokeBorder(active ? Palette.gold : .clear, lineWidth: 2))
-                .opacity(active || done ? 1 : 0.5)
-                .frame(width: 62, height: 62)
+                .overlay(Circle().strokeBorder(active ? Palette.gold : Palette.muted.opacity(0.3), lineWidth: active ? 2 : 1))
+                .frame(width: 64, height: 64)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -600,7 +600,8 @@ struct FocusViewer: View {
         Button { Haptics.selection(); onAddExercise() } label: {
             Image(systemName: "plus").font(.inter(size: 20, weight: .bold))
                 .foregroundStyle(Palette.muted)
-                .frame(width: 62, height: 62)
+                .frame(width: 64, height: 64)
+                .overlay(Circle().strokeBorder(Palette.muted.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

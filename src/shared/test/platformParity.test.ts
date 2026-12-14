@@ -1192,12 +1192,14 @@ describe("paridad web ↔ apps nativas", () => {
     expect(restApp).toContain("workout.skipRest()");
     expect(restApp).toContain("Haptics.success(); workout.skipRest()");
     expect(model).toContain("if left > restTarget { restTarget = left }");
-    // Barra de abajo: Pausar · tiempo · Finalizar (la única dorada) y, bajo el tiempo, «3 de 12 series».
+    // Cabecera como Symmetry: minimizar y el tiempo (tocarlo pausa) a la izquierda, «Finalizar» (la única
+    // dorada) a la derecha; abajo solo el descanso. «3 de 12 series» queda para «¿Terminar con series pendientes?».
     expect(web).toContain('const seriesProgress = `${completedSets.toLocaleString("es-ES")} de ${plural(totalSets, "serie", "series")}`;');
-    expect(web).toContain('{paused ? "En pausa" : seriesProgress}');
     expect(app).toContain('"\\(NumberText.integer(workout.doneSets)) de \\(plural(workout.totalSets, "serie", "series"))"');
-    expect(app).toContain('Text(" · " + (workout.isPaused ? "En pausa" : seriesProgress))');
-    expect(web).toContain('{paused ? "En pausa" : seriesProgress}</span>');
+    expect(web).toContain('aria-label={paused ? "Tiempo en pausa. Reanudar" : "Tiempo de sesión. Pausar"}');
+    expect(app).toContain('.accessibilityLabel(workout.isPaused ? "Tiempo en pausa. Reanudar" : "Tiempo de sesión. Pausar")');
+    expect(app).toContain("ToolbarItem(placement: .topBarTrailing) { finishButton }");
+    expect(web).toContain("{started && !workoutCompleted && restTimer !== null && (");
     // Lo secundario, detrás de «···»: el del ejercicio (técnica, cambiar, superserie) y el de la sesión.
     for (const text of ["Opciones de ", "Ver técnica", "Cambiar ejercicio", "Quitar de la superserie", "Superserie con ", "Añadir ejercicio", "Descartar entrenamiento"]) {
       expect(web, text).toContain(text);

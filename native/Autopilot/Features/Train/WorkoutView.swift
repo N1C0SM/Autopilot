@@ -191,6 +191,7 @@ struct WorkoutView: View {
             sessionScrollView
             footer
         }
+        .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.9), value: workout.draft.restEndsAt)
         .screenBackground()
         .task {
             // En el hilo principal (sin `async let`, que corría fuera de él): la Live Activity arranca
@@ -246,28 +247,28 @@ struct WorkoutView: View {
     /// Píldora de la barra inferior con icono; la dorada es «Finalizar» (la única dorada de la pantalla).
     /// El botón dorado de Hoy («Continuar»): mismo radio, misma letra. Sin series hechas, apagado
     /// en gris (nunca un dorado translúcido).
-    private func barLabel(_ title: String, symbol: String, primary: Bool = false, enabled: Bool = true) -> some View {
+    private func barLabel(_ title: String, symbol: String, primary: Bool = false, enabled: Bool = true, height: CGFloat = 44) -> some View {
         // Píldora completa, como los botones del resto de la app (no un rectángulo).
         let shape = Capsule(style: .continuous)
         return Text(title).font(.apSubhead.weight(.semibold)).lineLimit(1)
         .foregroundStyle(!enabled ? Palette.muted : primary ? Palette.onGold : Palette.foreground)
-        .padding(.horizontal, 22)
-        .frame(height: 44)
+        .padding(.horizontal, height < 44 ? 16 : 22)
+        .frame(height: height)
         .background {
             if primary && enabled { GoldFill(shape: shape) } else { shape.fill(Palette.secondary) }
         }
         .contentShape(shape)
     }
 
-    /// «Finalizar» en la barra de abajo, a la derecha del tiempo (como la web).
+    /// «Finalizar» arriba a la derecha (como Symmetry): la única acción dorada de la pantalla.
     private var finishButton: some View {
         Button { finish() } label: {
             if workout.saving {
                 BrandLoader(color: Palette.onGold)
-                    .frame(width: 112, height: 44)
+                    .frame(width: 96, height: 34)
                     .background(GoldFill(shape: Capsule(style: .continuous)))
             } else {
-                barLabel("Finalizar", symbol: "checkmark", primary: true, enabled: workout.doneSets > 0)
+                barLabel("Finalizar", symbol: "checkmark", primary: true, enabled: workout.doneSets > 0, height: 34)
             }
         }
         .buttonStyle(.plain)
@@ -276,73 +277,41 @@ struct WorkoutView: View {
         .keyboardShortcut(.return, modifiers: .command)
     }
 
-    /// Pausa real: congela el tiempo y el descanso y se guarda en el borrador.
-    private var pauseButton: some View {
+    /// El tiempo arriba, junto a minimizar (como Symmetry). Tocarlo pausa de verdad: congela el tiempo
+    /// y el descanso y se guarda en el borrador; en pausa, el tiempo en gris con «▶».
+    private var headerClock: some View {
         Button { Haptics.tap(); workout.togglePause() } label: {
-            Image(systemName: workout.isPaused ? "play.fill" : "pause.fill")
-                .font(.system(size: 22, weight: .semibold))
-                .foregroundStyle(Palette.foreground)
-                .contentTransition(.symbolEffect(.replace))
-                .frame(width: 44, height: 44)
-                .contentShape(Circle())
+            TimelineView(.periodic(from: elapsedClock, by: 1)) { context in
+                HStack(spacing: 6) {
+                    Text(elapsed(context.date))
+                        .font(.apHeadline.monospacedDigit())
+                        .contentTransition(.numericText())
+                    if workout.isPaused {
+                        Image(systemName: "play.fill").font(.system(size: 12, weight: .bold))
+                    }
+                }
+                .foregroundStyle(workout.isPaused ? Palette.muted : Palette.foreground)
+                .frame(minHeight: 44).contentShape(Rectangle())
+            }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(workout.isPaused ? "Reanudar" : "Pausar")
+        .accessibilityLabel(workout.isPaused ? "Tiempo en pausa. Reanudar" : "Tiempo de sesión. Pausar")
         .accessibilityHint(workout.isPaused ? "Vuelven a correr el tiempo y el descanso" : "Se congelan el tiempo y el descanso")
     }
 
-    /// Pausar · tiempo · Finalizar, igual en las dos vistas; bajo el tiempo, el avance discreto
-    /// («3 de 12 series») o «En pausa».
-    private var controlBar: some View {
-        HStack(alignment: .center, spacing: 14) {
-            if let end = workout.draft.restEndsAt, !allSetsDone {
-                RestTimerRow(end: end, workout: workout)
-                    .disabled(workout.isPaused)
-                    .opacity(workout.isPaused ? 0.4 : 1)
-                    .transition(.opacity)
-            } else {
-                sessionClock.transition(.opacity)
-            }
-            finishButton
-        }
-        // Un solo objeto: mini-reproductor de cristal (Liquid Glass, como Apple Music y la barra de pestañas).
-        .padding(.leading, 8).padding(.trailing, 8).padding(.vertical, 8)
-        .capsuleGlass()
-    }
-
-    /// Ejercicio que se ve ahora: su foto hace de «carátula» del mini-reproductor.
-    private var nowExercise: GymExercise? {
-        workout.exercises[safe: min(workout.draft.currentExercise, max(workout.exercises.count - 1, 0))]
-    }
-
-    private var sessionClock: some View {
-        HStack(alignment: .center, spacing: 10) {
-            // Carátula, como Apple Music: la foto del ejercicio pone el color.
-            WorkoutThumb(url: nowExercise?.image_url, size: 44, muscleGroup: nowExercise?.muscle_group)
-                .frame(width: 44, height: 44)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .accessibilityHidden(true)
-            TimelineView(.periodic(from: elapsedClock, by: 1)) { context in
-                // Tiempo grande, a la altura del botón de pausa: la cifra manda y la línea va debajo.
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(nowExercise?.name ?? "Entrenamiento")
-                        .font(.apSubhead.weight(.semibold))
-                        .foregroundStyle(Palette.foreground)
-                        .lineLimit(1)
-                    (Text(elapsed(context.date)).foregroundStyle(Palette.foreground)
-                     + Text(" · " + (workout.isPaused ? "En pausa" : seriesProgress)).foregroundStyle(Palette.muted))
-                        .font(.apCaption.weight(.medium).monospacedDigit())
-                        .contentTransition(.numericText())
-                        .lineLimit(1).minimumScaleFactor(0.8)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Tiempo de sesión \(elapsed(context.date)), \(workout.isPaused ? "en pausa" : seriesProgress)")
-            }
-            pauseButton
+    /// Abajo solo el descanso, cuando toca: cápsula de cristal con la cuenta atrás y «Saltar».
+    @ViewBuilder private var controlBar: some View {
+        if let end = workout.draft.restEndsAt, !allSetsDone {
+            RestTimerRow(end: end, workout: workout)
+                .disabled(workout.isPaused)
+                .opacity(workout.isPaused ? 0.4 : 1)
+                .padding(.leading, 8).padding(.trailing, 8).padding(.vertical, 8)
+                .capsuleGlass()
+                .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 
+    private var resting: Bool { workout.draft.restEndsAt != nil && !allSetsDone }
 
     // MARK: Teclado (‹ › y ±)
 
@@ -460,8 +429,8 @@ struct WorkoutView: View {
     // MARK: Toolbar
 
     @ToolbarContentBuilder private var workoutToolbar: some ToolbarContent {
-        // Cabecera limpia (como Apple Music y Fitness): un círculo de cristal para minimizar y el nombre.
-        // Nada de líneas ni menús: la vista se elige en Mi cuenta y descartar va al final del entreno.
+        // Cabecera como Symmetry: minimizar y el tiempo a la izquierda, «Finalizar» a la derecha.
+        // Nada de líneas ni menús: la vista se elige en Ajustes y descartar va al final del entreno.
         ToolbarItem(placement: .cancellationAction) {
             Button { Haptics.tap(); workout.persistNow(); onClose(false) } label: {
                 Image(systemName: "chevron.down").font(.system(size: 15, weight: .bold))
@@ -475,10 +444,12 @@ struct WorkoutView: View {
             .accessibilityHint("El entrenamiento sigue guardado")
         }
         .withoutGlass()
-        ToolbarItem(placement: .principal) {
-            Text(sessionTitle).font(.apHeadline).lineLimit(1)
-                .accessibilityAddTraits(.isHeader)
-        }
+        ToolbarItem(placement: .cancellationAction) { headerClock }
+        #if os(iOS)
+        ToolbarItem(placement: .topBarTrailing) { finishButton }.withoutGlass()
+        #else
+        ToolbarItem(placement: .primaryAction) { finishButton }
+        #endif
     }
 
     // MARK: Pie fijo: descanso + Pausar · tiempo · Finalizar
@@ -495,9 +466,9 @@ struct WorkoutView: View {
     }
 
     @ViewBuilder private var footer: some View {
+        // Abajo no hay barra fija: solo el descanso (cuando toca) o, escribiendo, ‹ › y «Listo».
+        if (resting && !editingField) || focus != nil {
         VStack(spacing: 12) {
-            // Una sola barra (rediseño 12-2026): a la izquierda el tiempo o, en el descanso, la cuenta
-            // atrás con +15 s y Saltar; «Finalizar» siempre a la derecha.
             if !editingField { controlBar }
             if focus != nil {
                 HStack(spacing: 8) {
@@ -543,7 +514,7 @@ struct WorkoutView: View {
                 .offset(y: -28)
                 .allowsHitTesting(false)
         }
-        .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.9), value: workout.draft.restEndsAt)
+        }
     }
 
     // MARK: Resumen final (WorkoutSummary)

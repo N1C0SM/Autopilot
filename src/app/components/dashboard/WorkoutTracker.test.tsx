@@ -74,14 +74,14 @@ describe("routine navigation and saved session dates", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Empezar entrenamiento" }));
     fireEvent.click(screen.getByRole("button", { name: "Marcar serie 1 de Remo" }));
     vi.setSystemTime(new Date("2026-10-04T12:00:10"));
-    fireEvent.click(screen.getByRole("button", { name: "Pausar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tiempo de sesión. Pausar" }));
     expect(readActiveWorkout("user")?.pausedAt).toBe(new Date("2026-10-04T12:00:10").getTime());
     const frozen = screen.getByRole("timer").textContent;
     vi.setSystemTime(new Date("2026-10-04T12:05:00"));
     fireEvent(document, new Event("visibilitychange"));
     expect(screen.getByRole("timer").textContent).toBe(frozen);
-    expect(screen.getByText("En pausa")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Reanudar" }));
+    // En pausa, el tiempo de arriba se queda en gris y tocarlo reanuda.
+    fireEvent.click(screen.getByRole("button", { name: "Tiempo en pausa. Reanudar" }));
     expect(readActiveWorkout("user")?.pausedAt).toBeNull();
     expect(screen.getByRole("timer").textContent).toBe(frozen);
     expect(screen.getByLabelText("Tiempo de sesión")).toHaveTextContent("00:10");
@@ -251,17 +251,15 @@ describe("routine navigation and saved session dates", () => {
   it("entreno profesional: tabla Serie · Anterior · kg · Reps, avance discreto abajo y «Saltar» termina el descanso", async () => {
     render(<WorkoutTracker userId="user" dayPlans={[{ ...plan("Lunes", "Remo"), exercises: [...(plan("Lunes", "Remo").exercises || []), ...(plan("Lunes", "Press").exercises || [])] }]} initialDay="Lunes" />);
     fireEvent.click(await screen.findByRole("button", { name: "Empezar entrenamiento" }));
-    // Una sola tabla a la vista, con sus columnas, y el avance en la barra de abajo.
+    // Una sola tabla a la vista, con sus columnas; abajo nada fijo hasta que toca descansar.
     for (const column of ["Serie", "Anterior", "kg", "Reps"]) expect(screen.getByText(column)).toBeInTheDocument();
-    // Tiempo · series en el mini-reproductor: el separador va entre los dos.
-    const progress = () => screen.getByLabelText("Tiempo de sesión").nextElementSibling?.nextElementSibling?.textContent;
-    expect(progress()).toBe("0 de 2 series");
+    expect(screen.queryByRole("timer")).not.toBeInTheDocument();
     expect(screen.queryByText("Tiempo transcurrido")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Marcar serie 1 de Remo" }));
-    expect(progress()).toBe("1 de 2 series");
     expect(screen.getByRole("timer")).toHaveTextContent("1:00");
     fireEvent.click(screen.getByRole("button", { name: "Saltar descanso" }));
-    expect(screen.queryByRole("timer")).not.toBeInTheDocument();
+    // La cápsula del descanso se va con su animación de salida.
+    await waitFor(() => expect(screen.queryByRole("timer")).not.toBeInTheDocument());
     expect(readActiveWorkout("user")?.restEndsAt).toBeNull();
   });
   it("los ejercicios numerados abren cada ejercicio y el «···» del ejercicio enlaza la superserie", async () => {
