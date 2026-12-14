@@ -72,7 +72,6 @@ struct RoutineDetailSheet: View {
                             TextField("Nombre de la sesión", text: $name)
                                 .font(.apBody.weight(.semibold)).textFieldStyle(.plain)
                                 .frame(height: 44)
-                                .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
                                 .accessibilityLabel("Nombre de la sesión")
                         }
                     }
@@ -98,7 +97,6 @@ struct RoutineDetailSheet: View {
                                 Image(systemName: "chevron.up.chevron.down").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
                             }
                             .frame(height: 44)
-                            .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)

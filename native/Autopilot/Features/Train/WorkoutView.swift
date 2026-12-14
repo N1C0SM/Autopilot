@@ -373,7 +373,6 @@ struct WorkoutView: View {
             Button { moreOpen = false; discardOpen = true } label: {
                 Text("Descartar entrenamiento").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.destructive)
                     .frame(maxWidth: .infinity, minHeight: 48)
-                    .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -404,7 +403,6 @@ struct WorkoutView: View {
                 .frame(width: 24, height: 24)
             }
             .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
-            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

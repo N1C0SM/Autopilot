@@ -116,7 +116,6 @@ struct SessionExerciseCard: View {
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
             }
             .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -404,7 +403,6 @@ struct SessionExerciseCard: View {
                         .padding(.vertical, 20)
                     }
                 }
-                .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
                 .padding(.horizontal, 20).padding(.top, 16)
             }
             Button("Cerrar") { Haptics.tap(); swapSheet = false }.buttonStyle(.pillSecondary).padding(20)
@@ -426,7 +424,6 @@ struct SessionExerciseCard: View {
             }
             .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
             .contentShape(Rectangle())
-            .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -760,7 +757,6 @@ struct TechniqueSheet: View {
                         Spacer(minLength: 0)
                     }
                     .padding(.vertical, 14)
-                    .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
                 }
 
                 // Tres cifras en tarjetas, como las de Hoy (profundidad 12-2026).

@@ -36,13 +36,11 @@ struct PlanEditorView: View {
                                 .buttonStyle(.pillSecondary)
                         }
                         .padding(.vertical, 16).frame(maxWidth: .infinity, alignment: .leading)
-                        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
                     } else {
                         TextField("Nombre del \(day.lowercased()) (p. ej. Torso A)", text: Binding(
                             get: { plan?.routine_name ?? "" },
                             set: { name in setDay { var p = $0; p.routine_name = name; return p } }))
                             .font(.figure(size: 28, relativeTo: .title2)).frame(height: 48)
-                            .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
                             .accessibilityLabel("Nombre de la sesión")
                         if exercises.isEmpty {
                             // Día sin ejercicios: una tarjeta grande que invita a añadirlos (como la web).
@@ -54,8 +52,6 @@ struct PlanEditorView: View {
                                 }
                                 .padding(.vertical, 24)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
-                                .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
                             }
                             .buttonStyle(.pressableCard)
                         } else {
@@ -241,7 +237,6 @@ struct PlanExerciseRow: View {
             if open { editor }
         }
         // Rediseño 12-2026: filas con filo, sin tarjeta; abierta, la raya dorada a la izquierda.
-        .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
         .overlay(alignment: .leading) {
             if open { Rectangle().fill(Palette.gold).frame(width: 2).padding(.vertical, 12).offset(x: -10) }
         }
@@ -270,7 +265,6 @@ struct PlanExerciseRow: View {
                 .accessibilityLabel("Quitar \(exercise.name)")
             }
             .padding(.top, 8)
-            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 0.5) }
         }
         .padding(.bottom, 16).padding(.top, 4)
     }
@@ -931,7 +925,6 @@ struct ExercisePickerView: View {
                     pickerRow(row, separator: index < rows.count - 1)
                 }
             }
-            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
         }
     }
 
@@ -963,7 +956,6 @@ struct ExercisePickerView: View {
         .opacity(inSession ? 0.5 : 1)
         .overlay(alignment: .bottom) {
             // El separador nace donde empieza el texto (12 + 48 + 12).
-            if separator { Rectangle().fill(Palette.separator).frame(height: 1) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(info.isEmpty ? row.name : "\(row.name), \(info)")
@@ -995,7 +987,6 @@ struct ExercisePickerView: View {
             .frame(maxWidth: .infinity)
             .background(alignment: .top) {
                 Palette.background.opacity(0.92).ignoresSafeArea(edges: .bottom)
-                    .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 0.5) }
             }
     }
 

@@ -162,12 +162,10 @@ private struct NoticesSheet: View {
                                 }
                             }
                             .padding(.vertical, 14)
-                            .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 0.5) }
                             .accessibilityElement(children: .combine)
                             .accessibilityValue(isNew ? "Nueva" : "")
                         }
                     }
-                    .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 0.5) }
                 }
             }
             .padding(20)

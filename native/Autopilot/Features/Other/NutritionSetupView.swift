@@ -57,7 +57,6 @@ struct NutritionSetupView: View {
             group("¿Te gusta cocinar?") {
                 VStack(spacing: 0) {
                     ForEach(Array(Self.cooking.enumerated()), id: \.offset) { index, o in
-                        if index > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 16) }
                         Button { Haptics.selection(); cooking = o.v } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {

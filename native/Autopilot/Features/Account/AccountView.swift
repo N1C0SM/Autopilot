@@ -1093,7 +1093,6 @@ private struct SeparatedLayout: _VariadicView_MultiViewRoot {
             child
                 .padding(.vertical, 6).frame(minHeight: 52, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 1) } }
         }
     }
 }

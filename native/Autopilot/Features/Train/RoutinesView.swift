@@ -169,7 +169,6 @@ struct RoutineEditorView: View {
             TextField("", text: day.title, prompt: Text("Título (ej. Empuje)").foregroundStyle(Palette.muted))
                 .font(.apHeadline).textFieldStyle(.plain)
                 .frame(minHeight: 44)
-                .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 0.5) }
                 .accessibilityLabel("Título de la sesión \(index + 1)")
             VStack(spacing: 0) {
                 ForEach(Array(day.wrappedValue.exercises.enumerated()), id: \.offset) { idx, ex in
@@ -185,7 +184,6 @@ struct RoutineEditorView: View {
                         .accessibilityLabel("Quitar \(ex.name)")
                     }
                     .frame(minHeight: 48)
-                    .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 0.5) }
                 }
                 Button { Haptics.selection(); pickingFor = day.wrappedValue.id } label: {
                     Label("Añadir ejercicio", systemImage: "plus")
@@ -220,7 +218,6 @@ struct RoutineEditorView: View {
         .frame(maxWidth: .infinity)
         .background(alignment: .top) {
             Palette.background.opacity(0.92).ignoresSafeArea(edges: .bottom)
-                .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 0.5) }
         }
     }
 
@@ -363,7 +360,6 @@ struct MyRoutinesSection: View {
                 }
                 .padding(.vertical, 16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
             } else {
                 VStack(spacing: 0) {
                     ForEach(grouped, id: \.name) { group in card(name: group.name, days: group.days) }
@@ -554,7 +550,6 @@ struct MyRoutinesSection: View {
         }
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
         // Tocar la rutina la edita (antes estaba escondido en «···»).
         .contentShape(Rectangle())
         .onTapGesture { if let f = first { Haptics.selection(); onEdit(f.day) } }
@@ -597,7 +592,6 @@ struct RoutinesPreview: View {
                             .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
                             .contentShape(Rectangle())
                             .overlay(alignment: .top) {
-                                if index > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.horizontal, 14) }
                             }
                         }
                         .buttonStyle(.plain)

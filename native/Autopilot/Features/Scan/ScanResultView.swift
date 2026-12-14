@@ -146,7 +146,6 @@ struct ScanResultView: View {
         }
         .padding(.vertical, 20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Tu físico: \(has ? ScanFormat.score(result.physique) + " sobre 10" : "sin puntuación global"). \(headline ?? "")")
     }
@@ -193,7 +192,6 @@ struct ScanResultView: View {
                     }
                     .padding(.vertical, 12)
                     .frame(maxWidth: .infinity)
-                    .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(row.label): tú \(row.mine), \(name) \(row.theirs)")
                 }
@@ -209,7 +207,6 @@ struct ScanResultView: View {
             }
         }
         .padding(.vertical, 18)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
     }
 
     /// Lo que se lee de ti y de tu objetivo, bajo cada foto.
@@ -294,7 +291,6 @@ struct ScanResultView: View {
         }
         .padding(.vertical, 18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
     }
 
     @ViewBuilder private var objectiveThumb: some View {
@@ -339,12 +335,10 @@ struct ScanResultView: View {
                     .padding(.horizontal, 16).padding(.vertical, 12)
                     .frame(minHeight: 56)
                     .overlay(alignment: .top) {
-                        if index > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) }
                     }
                     .accessibilityElement(children: .combine)
                 }
             }
-            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
             Text("Incluido en Plus").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -510,13 +504,11 @@ struct ScanResultView: View {
                     }
                 }
                 .overlay(alignment: .top) {
-                    if index > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) }
                 }
             }
         }
         .padding(.horizontal, 18).padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
     }
 
     private func infoRow(_ label: String, _ value: String) -> some View {
@@ -574,7 +566,6 @@ struct ScanResultView: View {
                     }
                     .padding(.vertical, 16)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
                     .accessibilityElement(children: .combine)
                 }
                 if !list.isEmpty {
@@ -601,13 +592,11 @@ struct ScanResultView: View {
                             }
                             .padding(.horizontal, 16).padding(.vertical, 14)
                             .overlay(alignment: .top) {
-                                if index > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) }
                             }
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel("Mejora \(index + 1): \(ScanFormat.sentence(item.label))\(item.priority.map { ". Prioridad \($0.lowercased())" } ?? "")")
                         }
                     }
-                    .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
                 }
             }
         }
@@ -632,7 +621,6 @@ struct ScoreTile: View {
         }
         .padding(.vertical, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(label): \(value.map { NumberText.decimal($0) + " sobre 10" } ?? "sin datos")")
     }
@@ -657,7 +645,6 @@ struct UnitTile: View {
         }
         .padding(.vertical, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(label): \(NumberText.decimal(value)) \(unit)")
     }

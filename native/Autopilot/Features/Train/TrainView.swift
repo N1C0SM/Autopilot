@@ -508,7 +508,6 @@ struct ExerciseListRow: View {
                     .foregroundStyle(Palette.muted)
             }
             .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
-            .overlay(alignment: .top) { if separator { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
         }
         .padding(.leading, 12)
         .contentShape(Rectangle())

@@ -487,7 +487,6 @@ struct OnboardingQuizView: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 20).padding(.vertical, 14)
-        .overlay(alignment: .top) { if !first { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 20) } }
         .accessibilityElement(children: .combine)
     }
 

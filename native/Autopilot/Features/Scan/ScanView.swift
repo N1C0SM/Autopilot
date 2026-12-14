@@ -138,8 +138,6 @@ struct ScanView: View {
         }
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
-        .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
         .accessibilityElement(children: .combine)
     }
 
@@ -275,10 +273,8 @@ struct ScanView: View {
                     }
                     .padding(.vertical, 12)
                     .frame(minHeight: 48)
-                    .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
                 }
             }
-            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
         }
     }
 

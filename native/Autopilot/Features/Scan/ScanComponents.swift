@@ -142,12 +142,10 @@ struct ScanAnalyzingView: View {
                     }
                     .padding(.vertical, 12)
                     .frame(minHeight: 56)
-                    .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
                     .accessibilityElement(children: .combine)
                     .accessibilityValue(step.state == .done ? "hecho" : step.state == .active ? "en curso" : "pendiente")
                 }
             }
-            .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         // VoiceOver oye el paso cuando cambia, no cada mensaje que rota (como el `role="status"` de la web).
@@ -531,7 +529,6 @@ struct ScanApplyCard: View {
             .disabled(state == .running)
         }
         .padding(.vertical, 18)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
     }
 
     /// Lo que va a cambiar, en frases cortas.

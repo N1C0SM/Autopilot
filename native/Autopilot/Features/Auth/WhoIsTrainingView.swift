@@ -222,7 +222,6 @@ private extension View {
         // Rediseño 12-2026: filas con filo, sin tarjeta.
         padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
-            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
             .contentShape(Rectangle())
     }
 }

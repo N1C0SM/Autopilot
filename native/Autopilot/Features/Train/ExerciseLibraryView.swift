@@ -580,7 +580,6 @@ struct ExerciseLibraryView: View {
                     ForEach(Array(tiles.enumerated()), id: \.element.0) { i, tile in
                         Button { Haptics.selection(); filters.groups = [tile.0] } label: { groupRow(tile.0, count: tile.1, image: tile.2) }
                             .buttonStyle(.plain)
-                            .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 1) } }
                     }
                 }
                 // Profundidad (12-2026): los grupos en una tarjeta.
@@ -848,7 +847,6 @@ struct ExerciseDetailView: View {
             }
         }
         .padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
     }
 
     @ViewBuilder private var sections: some View {
@@ -859,7 +857,6 @@ struct ExerciseDetailView: View {
                     if !e.instructions.isEmpty { list(e.instructions, numbered: true) }
                     else if let d = e.description {
                         Text(d).font(.apSubhead).padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading)
-                            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
                     }
                 }
             }
@@ -874,7 +871,6 @@ struct ExerciseDetailView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
                 }
             }
             if !e.mistakes.isEmpty { section("Errores frecuentes") { list(e.mistakes) } }
