@@ -14,9 +14,9 @@ Leyenda: [HECHO] visto en el código · [OBS] conocimiento del mercado, no verif
 - (Negocio, fuera de la app) 3 Payment Links entregan el PDF sin verificar el pago (`ESTADO.md`).
 
 **P1 — experiencia**
-1. No se puede **sustituir un ejercicio** durante el entreno (0 coincidencias). Hevy, Strong y Fitbod lo tienen [OBS].
+1. ~~Sustituir ejercicio~~ — corregido: ya existe (`ActiveWorkout.swap`, recuerda la preferencia).
 2. No hay **detección de estancamiento ni descarga (deload)** (0 coincidencias): justo lo que debería hacer un «autopiloto».
-3. **HealthKit solo lee peso**: faltan sueño, FC en reposo, HRV y pasos, necesarios para la recuperación (WHOOP, Athlytic [OBS]).
+3. **HealthKit solo lee peso y energía activa**: faltan sueño, FC en reposo, HRV y pasos, necesarios para la recuperación (WHOOP, Athlytic [OBS]).
 4. ~~Estados y Dynamic Type~~ — corregido tras revisar: ya existen `EmptyStateView`, `RetryStateView` y `BrandLoader` compartidos, y la tipografía `ap*` escala con Dynamic Type (`relativeTo`); los `.system(size:)` son casi todos iconos. Sin trabajo pendiente.
 
 **P2 — diseño y arquitectura**
@@ -43,7 +43,6 @@ Autopilot = el entrenador que decide por ti y te explica por qué: plan, registr
 
 ## 5. Roadmap de implementación [PROP]
 Cada paso en Swift y en la web a la vez, con tests y build.
-1. Sustituir un ejercicio en el entreno activo (P1.1).
 3. HealthKit: sueño, FC en reposo, HRV y pasos → tarjeta de recuperación en Hoy (P1.3).
 4. Estancamiento y descarga en `Progression.swift` + aviso en Hoy (P1.2).
 5. Progreso: e1RM por ejercicio y volumen semanal por músculo (P2).
