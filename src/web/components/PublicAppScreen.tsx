@@ -58,7 +58,7 @@ function ActiveWorkout({ done = 2 }: { done?: number }) {
     {[0, 1, 2].map((i) => (
       <div key={i} className={cn("relative grid grid-cols-[28px_44px_minmax(0,1fr)_minmax(0,1fr)_34px] items-center gap-2 border-b border-border px-1 py-1.5", i < done && "bg-primary/[0.07]")}>
         {i === done && <span aria-hidden="true" className="absolute inset-y-1.5 left-0 w-[2px] bg-primary" />}
-        <span className={cn("text-center font-figure text-[11px] font-bold tabular-nums", i === done ? "text-primary" : "text-muted-foreground")}>{i + 1}</span>
+        <span className={cn("text-center font-figure text-[12px] font-bold tabular-nums", i === done ? "text-primary" : "text-muted-foreground")}>{i + 1}</span>
         <span className="type-caption2 tabular-nums text-muted-foreground">18×10</span>
         <span className={cn("rounded-[8px] py-2 text-center font-figure text-[13px] font-bold tabular-nums", i < done ? "bg-transparent" : "bg-secondary")}>20</span>
         <span className={cn("rounded-[8px] py-2 text-center font-figure text-[13px] font-bold tabular-nums", i < done ? "bg-transparent" : "bg-secondary")}>{exercise.reps}</span>

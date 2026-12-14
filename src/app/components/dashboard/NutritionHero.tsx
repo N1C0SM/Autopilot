@@ -63,7 +63,7 @@ export default function NutritionHero({ target, eaten }: {
   });
   const center = (
     <span className="flex max-w-[104px] flex-col items-center">
-      <span className="type-figure text-[26px] font-bold leading-none tabular-nums text-foreground">{fmt(eaten ? eaten.kcal : target.kcal)}</span>
+      <span className="type-figure text-[32px] font-bold leading-none tabular-nums text-foreground">{fmt(eaten ? eaten.kcal : target.kcal)}</span>
       <span className="mt-1 whitespace-nowrap type-footnote tabular-nums text-muted-foreground">{eaten ? `de ${fmt(target.kcal)} kcal` : "kcal al día"}</span>
     </span>
   );
@@ -94,11 +94,11 @@ export default function NutritionHero({ target, eaten }: {
                   {!eaten && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: SPLIT_SHADES[i] }} />}
                   {m.label}
                 </span>
-                <span className="shrink-0 whitespace-nowrap font-figure text-[16px] font-bold tabular-nums">
+                <span className="shrink-0 whitespace-nowrap font-figure text-[20px] font-bold tabular-nums">
                   {eaten ? <>{fmt(m.eaten)}<span className="text-muted-foreground">/{fmt(m.value)} g</span></> : `${fmt(m.value)} g`}
                 </span>
               </div>
-              <div aria-hidden="true" className="mt-1.5 h-1 overflow-hidden rounded-full bg-primary/20">
+              <div aria-hidden="true" className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-primary/20">
                 <div className="h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none"
                   style={{ width: `${m.bar}%`, background: eaten ? "hsl(var(--primary))" : SPLIT_SHADES[i] }} />
               </div>

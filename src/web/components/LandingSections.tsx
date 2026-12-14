@@ -207,7 +207,7 @@ export function LandingPlans({ onSelect, innerRef }: { onSelect: (plan: PlanKey)
         <button type="button" onClick={() => onSelect("free")} className={`${pillLine} mt-5 h-11 w-full text-[15px]`}>Crear cuenta gratis</button>
       </div>}
       {plus && <div className="flex h-full flex-col rounded-[12px] bg-card p-6">
-        <div className="flex items-start justify-between gap-2"><p className="text-[20px] font-bold">{plus.name} — {price(plus.price)} € <span className="text-[13px] font-medium">/mes</span></p><span className="rounded-[6px] bg-primary px-2.5 py-1 text-[10px] font-bold text-primary-foreground">Más completo</span></div>
+        <div className="flex items-start justify-between gap-2"><p className="text-[20px] font-bold">{plus.name} — {price(plus.price)} € <span className="text-[13px] font-medium">/mes</span></p><span className="rounded-[6px] bg-primary px-2.5 py-1 text-[12px] font-bold text-primary-foreground">Más completo</span></div>
         <ul className="mt-3 flex-1 space-y-1.5">{plus.features.slice(0, 5).map((f) => <li key={f} className="flex gap-3 text-[14px]"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{f}</li>)}</ul>
         <button type="button" onClick={() => onSelect("training")} className={`${pillGold} mt-5 h-11 w-full text-[15px]`}>Elegir {plus.name} <ArrowRight className="h-4 w-4" /></button>
       </div>}

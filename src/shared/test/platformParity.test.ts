@@ -2911,6 +2911,22 @@ describe("paridad web ↔ apps nativas", () => {
     expect(detailApp).toContain(".toolbar { ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) } }");
   });
 
+  it("Nutrición: el anillo y los macros con las mismas cifras, barras y pista que la app", () => {
+    const web = read("src/app/components/dashboard/NutritionHero.tsx");
+    const app = read("native/Autopilot/Features/Other/OtherViews.swift");
+    // Cifra del centro y de cada macro al mismo tamaño, y barras de 6 px en cápsula, en las dos.
+    expect(web).toContain("type-figure text-[32px] font-bold leading-none tabular-nums");
+    expect(app).toContain("ringCenter(value: Int(kcal.rounded()), caption: \"kcal al día\")");
+    expect(app).toContain(".font(.figure(size: 32))");
+    expect(web).toContain("font-figure text-[20px] font-bold tabular-nums");
+    expect(app).toContain("figure.font(.figure(size: 20)).monospacedDigit()");
+    expect(web).toContain("mt-1.5 h-1.5 overflow-hidden rounded-full bg-primary/20");
+    expect(app).toContain(".frame(height: 6)");
+    // La pista del anillo es el dorado al 20 %, nunca un gris.
+    expect(read("src/shared/components/ui/progress-ring.tsx")).toContain("strokeOpacity={0.2}");
+    expect(app).toContain("Palette.gold.opacity(0.2)");
+  });
+
   it("Inicio con más presencia: saludo en título grande, chips de cristal en la sesión, barra dorada al completar y rebote en la pestaña, igual en la web y en la app", () => {
     const web = read("src/app/components/dashboard/HomeOverview.tsx");
     const app = read("native/Autopilot/Features/Home/HomeView.swift");
