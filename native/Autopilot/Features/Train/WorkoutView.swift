@@ -605,11 +605,13 @@ struct WorkoutView: View {
         .frame(maxWidth: 680)
         .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 12)
         .frame(maxWidth: .infinity)
-        // Sin banda ni filo: un degradado suave que se funde con el contenido, y los controles flotan encima.
-        .background {
-            LinearGradient(colors: [Palette.background.opacity(0), Palette.background],
-                           startPoint: .top, endPoint: .center)
-                .ignoresSafeArea(edges: .bottom)
+        // Sin bloque: los controles flotan sobre el contenido, con solo un fundido corto encima.
+        .background(alignment: .top) {
+            LinearGradient(colors: [Palette.background.opacity(0), Palette.background.opacity(0.9)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: 28)
+                .offset(y: -28)
+                .allowsHitTesting(false)
         }
         .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.9), value: workout.draft.restEndsAt)
     }
