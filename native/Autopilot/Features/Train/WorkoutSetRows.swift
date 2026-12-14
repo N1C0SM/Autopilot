@@ -23,14 +23,16 @@ struct SetTableHeader: View {
 
     var body: some View {
         HStack(spacing: SetGrid.spacing) {
-            Text("Serie").frame(width: SetGrid.number)
-            Text("Anterior").frame(width: SetGrid.previous)
-            Text("kg").frame(maxWidth: .infinity)
-            Text("Reps").frame(maxWidth: .infinity)
+            Text("SERIE").frame(width: SetGrid.number)
+            Text("ANTERIOR").frame(width: SetGrid.previous)
+            Text("KG").frame(maxWidth: .infinity)
+            Text("REPS").frame(maxWidth: .infinity)
             if advanced { Text("RPE").frame(width: SetGrid.rpe) }
             Image(systemName: "checkmark").font(.inter(size: 12, weight: .semibold)).frame(width: SetGrid.check)
         }
-        .font(.apCaption.weight(.medium))
+        // Cabeceras pequeñas en mayúsculas espaciadas, como las de Symmetry y Hevy.
+        .font(.apCaption.weight(.semibold))
+        .tracking(0.6)
         .lineLimit(1).minimumScaleFactor(0.7)
         .foregroundStyle(Palette.muted)
         .padding(.horizontal, inset)
@@ -141,8 +143,8 @@ struct SetLine: View {
             // ✓: marca la serie (bajadas incluidas) y arranca el descanso.
             Button { workout.toggleDone(exercise, set: index) } label: {
                 ZStack {
-                    // El mismo check cuadrado que las comidas (rediseño 12-2026).
-                    RoundedRectangle(cornerRadius: 8, style: .continuous).fill(set.done ? (isWarmup ? Palette.muted : Palette.gold) : Palette.secondary)
+                    // Check redondo (como Symmetry y Hevy): lleno y dorado al hacerla, gris si no.
+                    Circle().fill(set.done ? (isWarmup ? Palette.muted : Palette.gold) : Palette.secondary)
                     Image(systemName: "checkmark").font(.inter(size: 16, weight: .bold))
                         .foregroundStyle(set.done ? Palette.onGold : Palette.muted)
                         .scaleEffect(set.done ? 1 : 0.85)
