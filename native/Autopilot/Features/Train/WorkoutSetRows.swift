@@ -51,6 +51,12 @@ struct SetLine: View {
     private var isWarmup: Bool { self.set.isWarmup == true }
     @AppStorage("workout-advanced") private var advanced = false
 
+    /// Fondo de la serie: dorado tenue si está hecha, gris de sistema si es la actual, nada si queda por hacer.
+    private var rowFill: Color {
+        if set.done && !isWarmup { return Palette.gold.opacity(0.14) }
+        return isCurrent ? Palette.secondary.opacity(0.6) : .clear
+    }
+
     /// «62,5 × 10» con espacios finos que no se parten, como la web.
     private var previousText: String {
         guard let previous, previous.done else { return "—" }
@@ -207,12 +213,15 @@ struct SetLine: View {
                 .padding(.leading, SetGrid.number + SetGrid.spacing)
         }
         }
-        .padding(.horizontal, 6).padding(.vertical, 6)
-        // Rediseño 12-2026: la serie activa con una raya dorada a la izquierda (no un recuadro) y la hecha
-        // con un dorado muy tenue; el filo de abajo como el resto de listas.
-        .background(set.done && !isWarmup ? Palette.gold.opacity(0.07) : .clear)
-        .overlay(alignment: .leading) { Rectangle().fill(isCurrent && !set.done ? Palette.gold : .clear).frame(width: 2) }
-        .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
+        .padding(.horizontal, 6).padding(.vertical, 8)
+        // Premium: cada serie es una pieza con su propia superficie. La activa, gris de sistema con raya
+        // dorada redondeada; la hecha, dorado tenue. En claro y en oscuro (tokens de Palette).
+        .background(rowFill, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+        .overlay(alignment: .leading) {
+            if isCurrent && !set.done {
+                Capsule().fill(Palette.gold).frame(width: 3).padding(.vertical, 12)
+            }
+        }
         .animation(A11y.reduceMotion ? nil : .easeOut(duration: 0.3), value: set.done)
         .accessibilityAction(named: "Quitar serie") { workout.removeSet(exercise.name, at: index) }
         .contextMenu {
@@ -253,6 +262,7 @@ struct NumberField: View {
     @State private var text: String
     @State private var commitTask: Task<Void, Never>?
     @FocusState private var focused: Bool
+    @Environment(\.colorScheme) private var scheme
 
     init(value: String, placeholder: String, decimal: Bool, done: Bool = false, ghost: Bool = false, onCommit: @escaping (String) -> Void) {
         self.value = value
@@ -271,7 +281,9 @@ struct NumberField: View {
             .font(.figure(size: 22)).monospacedDigit()
             .foregroundStyle(ghost && !focused ? Palette.muted : Palette.foreground)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background(done && !focused ? Color.clear : (focused ? Palette.accent : Palette.fieldSurface),
+            // En claro, la tarjeta es blanca: el campo va en gris de sistema para que se vea (en negro, el
+            // `fieldSurface` ya contrasta sobre la tarjeta #1C1C1E).
+            .background(done && !focused ? Color.clear : (focused ? Palette.accent : (scheme == .light ? Palette.secondary : Palette.fieldSurface)),
                         in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
             .overlay {
                 if focused {

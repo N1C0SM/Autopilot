@@ -272,8 +272,6 @@ struct SessionExerciseCard: View {
                             isCurrent: si == firstPending)
                 }
             }
-            // Rediseño 12-2026: las series entre filos, sin tarjeta.
-            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
 
             // Neutro, no dorado: el dorado de la pantalla es de la serie activa y de «Finalizar».
             Button { Haptics.selection(); workout.addSet(exercise.name) } label: {
