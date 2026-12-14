@@ -43,6 +43,7 @@ struct HomeView: View {
     /// Editor de la rutina («Editar plan» en el «+») y selector del entreno vacío.
     @State private var planEditorOpen = false
     @State private var pickingEmpty = false
+    @State private var restDayWarning: ScheduledRestWarningRequest?
     /// «Nueva rutina» en el «+»: crea una rutina propia (también sin plan todavía).
     @State private var newRoutineOpen = false
     /// Confeti de «día completado»: se enciende una sola vez al día (ver `celebrateIfNeeded`).
@@ -276,7 +277,7 @@ struct HomeView: View {
                     .frame(maxWidth: 60, minHeight: 56)
                     .background {
                         if isSelected {
-                            GoldGlass(cornerRadius: 16)
+                            GoldGlass(cornerRadius: Radius.media)
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -471,8 +472,15 @@ struct HomeView: View {
                             .lineLimit(2).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
                     }
                     if !line.isEmpty {
-                        Text(line).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
-                            .lineLimit(2).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+                        // Los datos de la sesión en chips de cristal sobre la foto (min, ejercicios o series hechas).
+                        HStack(spacing: 6) {
+                            ForEach(line.components(separatedBy: " · "), id: \.self) { part in
+                                Text(part).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.foreground.opacity(0.8))
+                                    .padding(.horizontal, 10).padding(.vertical, 5)
+                                    .background(Palette.foreground.opacity(0.1), in: Capsule())
+                            }
+                        }
+                        .padding(.top, 8)
                     }
                 }
                 .padding(cardPadding)
@@ -635,7 +643,7 @@ struct HomeView: View {
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Palette.foreground.opacity(0.08))
-                            Capsule().fill(Palette.foreground.opacity(0.85))
+                            Capsule().fill(progress >= 1 ? Palette.gold : Palette.foreground.opacity(0.85))
                                 .frame(width: geo.size.width * min(1, max(0, progress)))
                         }
                     }
@@ -813,6 +821,28 @@ struct HomeView: View {
                 }
             }
         }
+        .fullScreenCoverCompat(item: $restDayWarning) { request in
+            ScheduledRestWarningView(
+                day: request.day,
+                completedToday: request.completedToday,
+                nextSession: request.nextSession,
+                tomorrowSession: request.tomorrowSession,
+                onContinue: {
+                restDayWarning = nil
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(350))
+                    pickingEmpty = true
+                }
+            }, onEditPlan: {
+                restDayWarning = nil
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(350))
+                    planEditorOpen = true
+                }
+            }, onKeepRest: {
+                restDayWarning = nil
+            })
+        }
         .overlay(alignment: .top) {
             if celebrating {
                 ConfettiView(start: confettiStart)
@@ -912,7 +942,24 @@ struct HomeView: View {
         if let id = session.userIdString, let draft = ActiveWorkout.restore(userId: id) {
             activeWorkout = ActiveWorkout(draft: draft)
         } else {
-            pickingEmpty = true
+            let day = DayNames.today
+            let plans = snapshot?.scheduled ?? model.days
+            if RoutineOrder.isScheduledRestDay(plans, day: day) {
+                let tomorrow = RoutineOrder.nextDay(after: day)
+                let tomorrowSession = tomorrow.flatMap { key in
+                    plans.first {
+                        $0.day == key && ($0.type == "actividad" || ($0.type == "gimnasio" && !($0.exercises ?? []).isEmpty))
+                    }
+                }
+                restDayWarning = ScheduledRestWarningRequest(
+                    day: day,
+                    completedToday: snapshot?.completedToday ?? false,
+                    nextSession: snapshot?.plan,
+                    tomorrowSession: tomorrowSession
+                )
+            } else {
+                pickingEmpty = true
+            }
         }
     }
 

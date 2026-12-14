@@ -275,8 +275,7 @@ struct HomeQuickMenu: View {
     }
 }
 
-/// Lo elegido en toda la app (pestaña, día, opción): cristal con brillo dorado, como `.gold-glass` en la
-/// web. El dorado macizo queda para las acciones.
+/// Selección dorada y contenida, como `.gold-glass` en la web. El dorado macizo queda para las acciones.
 struct GoldGlass: View {
     var cornerRadius: CGFloat = 22
     @Environment(\.colorSchemeContrast) private var contrast
@@ -298,16 +297,9 @@ struct GoldGlass: View {
 
     private func glass(_ shape: RoundedRectangle) -> some View {
         shape
-            .fill(LinearGradient(stops: [.init(color: Palette.brandGold.opacity(0.34), location: 0),
-                                         .init(color: Palette.brandGold.opacity(0.14), location: 0.7),
-                                         .init(color: Palette.brandGold.opacity(0.24), location: 1)],
-                                 startPoint: .top, endPoint: .bottom))
-            .overlay(alignment: .bottom) {
-                shape.fill(RadialGradient(colors: [Palette.brandGold.opacity(0.55), .clear], center: .bottom, startRadius: 0, endRadius: 46))
-                    .blendMode(.plusLighter).opacity(0.7)
-            }
-            .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.18), .white.opacity(0.04)], startPoint: .top, endPoint: .bottom), lineWidth: 1))
-            .shadow(color: Palette.brandGold.opacity(0.35), radius: 10, y: 4)
+            .fill(Palette.brandGold.opacity(0.14))
+            .overlay(shape.fill(LinearGradient(colors: [.white.opacity(0.04), .clear], startPoint: .top, endPoint: .bottom)))
+            .overlay(shape.strokeBorder(Palette.brandGold.opacity(0.2), lineWidth: 1))
             .accessibilityHidden(true)
     }
 }
@@ -332,10 +324,11 @@ struct FloatingTabBar: View {
                     VStack(spacing: 3) {
                         Image(systemName: tab.tabSymbol(active: active))
                             .font(.system(size: 19, weight: .semibold))
+                            .symbolEffect(.bounce, value: active)
                             .frame(height: 24)
                         Text(tab.tabTitle).font(.system(size: 10, weight: active ? .semibold : .medium)).lineLimit(1)
                     }
-                    .foregroundStyle(active ? Palette.foreground : Palette.foreground.opacity(0.7))
+                    .foregroundStyle(active ? Palette.gold : Palette.foreground.opacity(0.7))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background {
                         if active {

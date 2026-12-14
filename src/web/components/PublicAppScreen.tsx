@@ -12,7 +12,7 @@ import { DEMO_ROUTINE, DEMO_SESSION } from "@/web/components/PublicPhone";
  * escriben datos de ningún cliente. La gráfica es la real (`ExerciseProgressChart`).
  */
 
-const card = "rounded-[12px] border border-border bg-card";
+const card = "rounded-media bg-card";
 
 /** Progreso con el diseño de la app (rediseño 12-2026): cabecera condensada, pestañas con raya dorada y la gráfica real. */
 export function PublicProgressScreen() {
@@ -99,7 +99,7 @@ function RoutineList() {
       {DEMO_ROUTINE.map((session, i) => (
         <li key={session.name} className="space-y-3">
           <div className={cn("flex min-h-[80px] items-center gap-3.5 rounded-[22px] border bg-card p-3 pr-4", i === nextIndex ? "border-primary/60" : "border-border")}>
-            <img src={previewExercises[i % previewExercises.length].image} alt="" loading="lazy" decoding="async" className="h-14 w-14 shrink-0 rounded-2xl bg-secondary object-cover" />
+            <img src={previewExercises[i % previewExercises.length].image} alt="" loading="lazy" decoding="async" className="h-14 w-14 shrink-0 rounded-chip bg-secondary object-cover" />
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1.5 type-footnote font-medium text-muted-foreground">
                 {`Sesión ${i + 1}`}

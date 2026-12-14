@@ -397,70 +397,78 @@ struct NumberField: View {
     }
 }
 
-
-/// Descanso, fijo encima de la barra de abajo y sin tapar las series (como la web): la cuenta atrás
-/// («1:24», en Big Shoulders) con «Descanso», una barra dorada tranquila que se vacía y −15 s, +15 s
-/// y «Saltar». Al llegar a cero, aviso háptico y fuera.
+/// Cápsula inferior del descanso: tiempo a la izquierda, ±15 s y saltar a la derecha.
 struct RestTimerRow: View {
     let end: Date
     @ObservedObject var workout: ActiveWorkout
 
-    private func stepButton(_ title: String, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+    private func adjustButton(_ title: String, delta: Int) -> some View {
+        Button {
+            Haptics.tap()
+            workout.adjustRest(by: delta)
+        } label: {
             Text(title)
-                .font(.apSubhead.weight(.semibold).monospacedDigit())
+                .font(.apFootnote.weight(.semibold).monospacedDigit())
                 .foregroundStyle(Palette.foreground)
-                .lineLimit(1)
-                .padding(.horizontal, 6)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+                .frame(width: 56, height: 56)
+                .background(Color.clear, in: Circle())
+                .overlay(Circle().strokeBorder(Palette.secondary, lineWidth: 1))
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .fixedSize()
-        .accessibilityLabel(label)
+        .disabled(workout.isPaused)
+        .accessibilityLabel(delta > 0 ? "Añadir 15 segundos al descanso" : "Reducir descanso 15 segundos")
     }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { ctx in
-            // En pausa el descanso se congela en la marca de pausa.
             let left = max(0, Int(end.timeIntervalSince(workout.draft.pausedAt ?? ctx.date).rounded(.up)))
-            let target = max(workout.restTarget, 1)
-            let progress = min(1.0, Double(left) / Double(target))
 
-            HStack(spacing: 6) {
-                VStack(alignment: .leading, spacing: 5) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text("\(left / 60):\(String(format: "%02d", left % 60))")
-                            .font(.figure(size: 24))
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "moon.fill")
+                            .font(.system(size: 14, weight: .medium))
                             .foregroundStyle(Palette.gold)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                            .contentTransition(.numericText(countsDown: true))
-                            .transaction { $0.animation = nil }
-                        Text("Descanso").font(.apCaption.weight(.bold))
+                        Text("Descanso")
+                            .font(.apFootnote.weight(.medium))
                             .foregroundStyle(Palette.muted)
-                            .lineLimit(1).truncationMode(.tail)
-                            .layoutPriority(-1)
                     }
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Palette.secondary)
-                            Capsule().fill(Palette.gold).frame(width: geo.size.width * progress)
-                                .animation(A11y.reduceMotion ? nil : .linear(duration: 1), value: progress)
-                        }
-                    }
-                    .frame(height: 3)
+                    Text(String(format: "%02d:%02d", left / 60, left % 60))
+                        .font(.figure(size: 32))
+                        .monospacedDigit()
+                        .foregroundStyle(Palette.foreground)
+                        .contentTransition(.numericText(countsDown: true))
+                        .transaction { $0.animation = nil }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.leading, 12).padding(.trailing, 2)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(left == 1 ? "Descanso, queda 1 segundo" : "Descanso, quedan \(left) segundos")
 
-                stepButton("Saltar", label: "Saltar descanso") { Haptics.tap(); workout.skipRest() }
+                adjustButton("−15s", delta: -15)
+                adjustButton("+15s", delta: 15)
+
+                Button {
+                    Haptics.tap()
+                    workout.skipRest()
+                } label: {
+                    HStack(spacing: -7) {
+                        Image(systemName: "chevron.right")
+                        Image(systemName: "chevron.right")
+                    }
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(Palette.background)
+                    .frame(width: 56, height: 56)
+                    .background(Palette.foreground, in: Circle())
+                    .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .disabled(workout.isPaused)
+                .accessibilityLabel("Saltar descanso")
             }
             .frame(maxWidth: .infinity)
             .onChange(of: left == 0) { _, done in if done { Haptics.success(); workout.skipRest() } }
-            // Un descanso que ya acabó (p. ej. al volver a la app) no se queda en «0:00».
+            // Si se vuelve después de que acabara el descanso, no dejar «0:00».
             .onAppear { if workout.draft.pausedAt == nil, end <= Date() { workout.skipRest() } }
         }
     }

@@ -91,7 +91,7 @@ const HomeQuickMenu = ({ onEmptyWorkout, onNewRoutine, onOpenRoutines, onEditPla
 
 const QuickTitle = ({ mobile }: { mobile: boolean }) => {
   const Title = mobile ? DrawerTitle : DialogTitle;
-  return <Title className="mt-1 text-left text-[28px] font-bold leading-tight">¿Qué hacemos?</Title>;
+  return <Title className="mt-1 text-left type-title1">¿Qué hacemos?</Title>;
 };
 const QuickDescription = ({ mobile }: { mobile: boolean }) => {
   const Desc = mobile ? DrawerDescription : DialogDescription;

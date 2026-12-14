@@ -701,6 +701,24 @@ enum RoutineOrder {
         DayNames.all.compactMap { key in days.first { $0.day == key && ($0.type == "gimnasio" || $0.type == "actividad") } }
     }
 
+    /// Día siguiente en el calendario semanal; domingo vuelve a lunes.
+    static func nextDay(after day: String) -> String? {
+        guard let index = DayNames.all.firstIndex(of: day) else { return nil }
+        return DayNames.all[(index + 1) % DayNames.all.count]
+    }
+
+    /// Día sin sesión en la distribución semanal. Solo se usa como aviso al abrir un entreno vacío;
+    /// una semana sin sesiones no se interpreta como siete descansos programados.
+    static func isScheduledRestDay(_ days: [DayPlan], day: String) -> Bool {
+        let hasTraining = days.contains {
+            $0.type == "actividad" || ($0.type == "gimnasio" && !($0.exercises ?? []).isEmpty)
+        }
+        guard hasTraining else { return false }
+        return !days.contains {
+            $0.day == day && ($0.type == "actividad" || ($0.type == "gimnasio" && !($0.exercises ?? []).isEmpty))
+        }
+    }
+
     /// La siguiente: la primera de la rutina que aún no se ha hecho esta semana (nil si están todas).
     static func nextPending(_ sessions: [DayPlan], done: Set<String>) -> DayPlan? {
         sessions.first { !done.contains($0.day) }

@@ -51,7 +51,7 @@ function ExplainerVideo() {
     return () => { active = false; };
   }, []);
   if (!video.url) return null;
-  return <div className="mx-auto max-w-5xl px-5 pb-16 sm:px-8"><video src={video.url} poster={video.poster || undefined} controls playsInline preload="metadata" aria-label="Presentación de Autopilot" className="aspect-video w-full rounded-2xl border border-border bg-card" /></div>;
+  return <div className="mx-auto max-w-5xl px-5 pb-16 sm:px-8"><video src={video.url} poster={video.poster || undefined} controls playsInline preload="metadata" aria-label="Presentación de Autopilot" className="aspect-video w-full rounded-card bg-card" /></div>;
 }
 
 const kicker = "type-kicker text-primary";

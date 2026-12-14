@@ -4,18 +4,18 @@ Los valores viven en `src/index.css` (variables CSS y clases `type-*`, `btn-*`) 
 
 ## Color
 
-Escala de superficies: cuatro pasos sobre negro, ni uno más. Una tarjeta no lleva borde; lo que la separa es el escalón de color.
+Escala de superficies: cuatro pasos sobre negro, ni uno más. La tarjeta no lleva borde; su reflejo y sombra corta son neutros y salen de los tokens compartidos.
 
 | Token | Valor | Uso |
 |---|---|---|
 | `bg-background` | `#000` | Fondo de toda pantalla. |
-| `bg-card` | `240 5% 8%` (`#141416`) | Tarjetas, grupos de ajustes, filas. |
-| `bg-secondary` | `240 5% 16%` (`#29292C`) | Superficie dentro de tarjeta: campos, chips, botón secundario. |
-| `bg-accent` | `240 5% 21%` (`#333338`) | Solo pulsado / fila resaltada. |
-| `border` / `bg-border` | `240 4% 15%` (`#262629`) | Separadores (`sep-b`, `sep-t`). **Nunca borde de tarjeta.** |
+| `bg-card` | `240 3.5% 11.4%` (`#1C1C1E`) | Tarjetas, grupos de ajustes, filas; microrelieve neutro compartido. |
+| `bg-secondary` | `240 2% 17.6%` (`#2C2C2E`) | Superficie dentro de tarjeta: campos, chips, botón secundario. |
+| `bg-accent` | `240 1.6% 22.4%` (`#39393B`) | Solo pulsado / fila resaltada. |
+| `border` / `bg-border` | `240 1.6% 22.4%` (`#39393B`) | Separadores (`sep-b`, `sep-t`). **Nunca borde de tarjeta.** |
 | `text-foreground` | blanco | Texto principal. |
-| `text-muted-foreground` | `240 4% 67%` (`#A8A8AE`) | Texto secundario (AA sobre las tres superficies). Nunca más pequeño que `type-footnote`. |
-| `bg-primary` / `text-primary` | dorado `41 61% 61%` (`#D8B25E`) | Idéntico al `pillGold` de la landing. Acción principal, cifra protagonista, palabra destacada, estado activo. |
+| `text-muted-foreground` | `240 2.2% 56.7%` (`#909092`) | Texto secundario (AA sobre las tres superficies). Nunca más pequeño que `type-footnote`. |
+| `bg-primary` / `text-primary` | dorado `39.25 48.42% 56.67%` (`#C6A15B`) | Firma de marca. Acción principal, cifra protagonista, palabra destacada, estado activo. |
 | `bg-primary/15` | dorado al 15 % | Etiquetas, fichas activas, fila «hecha». |
 | `border-primary/30` | dorado al 30 % | Borde de la fila o campo activo. |
 | `text-destructive` | `#FF453A` | Solo borrar, cerrar sesión o error. **Nunca el número de serie ni el fondo de una fila.** |
@@ -40,12 +40,12 @@ Prohibido: hex sueltos, otros acentos (azul, morado, verde decorativo), degradad
 
 ## Profundidad
 
-Desde el 12-11-2026 la app no es plana: la luz viene de arriba. Todo sale de estos tokens (`src/index.css`, con valores propios en modo claro) y de sus gemelos nativos en `Theme.swift`; no se escriben sombras ni degradados a mano.
+La profundidad se mantiene contenida y común a web y nativo. Todo sale de estos tokens (`src/index.css`, con valores propios en modo claro) y de sus gemelos nativos en `Theme.swift`; no se escriben sombras ni degradados a mano.
 
 | Pieza | Web | Nativo |
 |---|---|---|
-| Tarjeta | `bg-card` ya lleva `--surface-sheen` (5,5 % de blanco que se apaga en 140 px) y `--surface-shadow` (filo de 1 px arriba + sombra difusa) | `.surface(radio)` / `Card` (`SurfaceBackground`) |
-| Botón dorado | `Button` por defecto (`.btn-gold`: dorado plano, sin degradado ni halo) | `PillButtonStyle` `.primary` (`GoldFill`, plano) |
+| Tarjeta | `bg-card` / `.surface-card` usan `--surface-sheen` (3,5 % neutro) y `--surface-shadow` (filo neutro + sombra corta) | `.surface(radio)` / `Card` (`SurfaceBackground`) |
+| Botón dorado | `Button` por defecto (`.btn-gold`: dorado plano, sin halo) | `PillButtonStyle` `.primary` (`GoldFill`, plano) |
 | Botón secundario y segmento activo | `.btn-raised` / `TabsTrigger` activo (`--control-*`) | `.secondary` / `SegmentedPill` (`RaisedFill`) |
 | Barra de pestañas | `.nav-chrome` (`--chrome-*`) | `FloatingTabBar` (`Palette.chromeTop/Bottom`) |
 
@@ -109,11 +109,10 @@ import { Kicker } from "@/shared/components/ui/kicker";
 </h2>
 ```
 
-### Cards con borde fino (como la landing)
+### Tarjetas de la app (sin borde)
 ```tsx
-// Landing: rounded-[14px] border border-border bg-card
-// App: rounded-card border border-border bg-card  (rounded-card = 22px)
-<div className="rounded-card border border-border bg-card p-5">...</div>
+// App, Admin y web pública: el contraste y el microrelieve neutro separan la tarjeta.
+<div className="surface-card rounded-card p-5">...</div>
 ```
 
 ### Botón primario — pill dorado h-12

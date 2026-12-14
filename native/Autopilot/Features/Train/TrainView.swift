@@ -25,6 +25,7 @@ struct TrainView: View {
     @State private var editing = false
     @State private var library = false
     @State private var pickingEmpty = false
+    @State private var restDayWarning: ScheduledRestWarningRequest?
     /// «Nueva rutina» (`day == nil`) o «Editar» de una rutina de «Mis rutinas».
     @State private var routineEditor: RoutineEditorTarget?
     /// Tus días de entreno, contados como generate-plan; nil hasta leerlos (sin ellos no se ofrece
@@ -242,6 +243,28 @@ struct TrainView: View {
                 }
             }
         }
+        .fullScreenCoverCompat(item: $restDayWarning) { request in
+            ScheduledRestWarningView(
+                day: request.day,
+                completedToday: request.completedToday,
+                nextSession: request.nextSession,
+                tomorrowSession: request.tomorrowSession,
+                onContinue: {
+                restDayWarning = nil
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(350))
+                    pickingEmpty = true
+                }
+            }, onEditPlan: {
+                restDayWarning = nil
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(350))
+                    editing = true
+                }
+            }, onKeepRest: {
+                restDayWarning = nil
+            })
+        }
     }
 
     /// Cabecera de Entrenar (como la web): el modo del plan en una sola frase y, debajo, «Entreno vacío» y
@@ -259,6 +282,19 @@ struct TrainView: View {
             // Con un entreno a medias se continúa ese: empezar otro borraría sus series.
             if let id = session.userIdString, let draft = ActiveWorkout.restore(userId: id) {
                 active = ActiveWorkout(draft: draft)
+            } else if RoutineOrder.isScheduledRestDay(model.days, day: DayNames.today) {
+                let nextSession = RoutineOrder.nextPending(model.sessions, done: model.doneThisWeek)
+                let tomorrow = RoutineOrder.nextDay(after: DayNames.today)
+                let tomorrowSession = tomorrow.flatMap { key in model.sessions.first {
+                    $0.day == key && ($0.type == "actividad" || ($0.type == "gimnasio" && !($0.exercises ?? []).isEmpty))
+                } }
+                let completedToday = model.completions.contains { $0.date == LocalDate.string() }
+                restDayWarning = ScheduledRestWarningRequest(
+                    day: DayNames.today,
+                    completedToday: completedToday,
+                    nextSession: nextSession,
+                    tomorrowSession: tomorrowSession
+                )
             } else {
                 pickingEmpty = true
             }

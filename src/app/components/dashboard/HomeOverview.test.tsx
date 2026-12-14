@@ -56,7 +56,8 @@ describe("dashboard home overview", () => {
     expect(within(card).getByText("Pull B")).toBeVisible();
     expect(within(card).getByText("Sesión de hoy")).toBeVisible();
     expect(within(card).getByText("Espalda y bíceps")).toBeVisible();
-    expect(card).toHaveTextContent("5 min · 1 ejercicio");
+    expect(within(card).getByText("5 min")).toBeVisible();
+    expect(within(card).getByText("1 ejercicio")).toBeVisible();
     fireEvent.click(card);
     const sheet = screen.getByRole("dialog");
     expect(within(sheet).getByText("Sesión de hoy")).toBeVisible();
@@ -177,7 +178,9 @@ describe("dashboard home overview", () => {
     // Sábado: la actividad, con su intensidad y duración.
     fireEvent.click(pill("sábado 3"));
     expect(screen.getByRole("heading", { level: 3, name: "Ayer" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Ver la sesión Correr" })).toHaveTextContent("Media · 30 min");
+    const activity = screen.getByRole("button", { name: "Ver la sesión Correr" });
+    expect(within(activity).getByText("Media")).toBeVisible();
+    expect(within(activity).getByText("30 min")).toBeVisible();
     expect(screen.getByRole("button", { name: "Ver la actividad Correr" })).toHaveTextContent("Ver actividad");
 
     // Hoy vuelve a ser «Hoy».
@@ -314,7 +317,8 @@ describe("dashboard home overview", () => {
     );
 
     const card = screen.getByRole("button", { name: "Ver la sesión Pull B" });
-    expect(card).toHaveTextContent("20 min · 2 ejercicios");
+    expect(within(card).getByText("20 min")).toBeVisible();
+    expect(within(card).getByText("2 ejercicios")).toBeVisible();
     // Sin foco en el plan, los músculos salen de sus ejercicios.
     expect(within(card).getByText("Espalda y bíceps")).toBeVisible();
   });

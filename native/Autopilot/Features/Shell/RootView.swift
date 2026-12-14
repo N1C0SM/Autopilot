@@ -10,7 +10,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     // Entrenador
     case trainerClients, trainerProfile
     // Admin
-    case adminDashboard, adminMetrics, adminAcquisition, adminRoadmap, adminUsers, adminTrainers, adminReminders,
+    case adminDashboard, adminAlerts, adminMetrics, adminAcquisition, adminRoadmap, adminUsers, adminTrainers, adminReminders,
          adminExercises, adminRules, adminPhysiques, adminDrive, adminLanding, adminBlog, adminEmails,
          adminProducts, adminPayments, account
 
@@ -23,7 +23,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     static let trainerSections: [AppSection] = [.trainerClients, .trainerProfile, .settings]
 
     static let adminGroups: [(label: String, items: [AppSection])] = [
-        ("General", [.adminDashboard, .adminAcquisition, .adminRoadmap]),
+        ("General", [.adminDashboard, .adminAlerts, .adminAcquisition, .adminRoadmap]),
         ("Personas", [.adminUsers, .adminTrainers, .adminReminders]),
         ("Entrenamiento", [.adminExercises, .adminRules, .adminPhysiques, .adminDrive]),
         ("Contenido", [.adminLanding, .adminBlog, .adminEmails]),
@@ -52,6 +52,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .trainerClients: "Clientes"
         case .trainerProfile: "Mi perfil"
         case .adminDashboard: "Dashboard"
+        case .adminAlerts: "Avisos"
         case .adminMetrics: "Negocio"
         case .adminAcquisition: "Crecimiento"
         case .adminRoadmap: "Roadmap"
@@ -83,6 +84,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .trainerClients: "person.2.fill"
         case .trainerProfile: "person.crop.circle"
         case .adminDashboard: "square.grid.2x2"
+        case .adminAlerts: "bell"
         case .adminMetrics: "chart.bar.xaxis"
         case .adminAcquisition: "chart.line.uptrend.xyaxis"
         case .adminRoadmap: "point.topleft.down.to.point.bottomright.curvepath"
@@ -613,6 +615,7 @@ struct SectionView: View {
             case .trainerClients: TrainerClientsView()
             case .trainerProfile: TrainerProfileView()
             case .adminDashboard: AdminDashboardView(onNavigate: onNavigate)
+            case .adminAlerts: AdminNotificationsView()
             case .adminMetrics: AdminMetricsWebView()
             case .adminAcquisition: AdminGrowthView()
             case .adminUsers: AdminUsersView()
@@ -688,45 +691,100 @@ extension AppSection {
 }
 
 
-/// Barra «Entreno en curso» (rediseño 12-2026): plana, con filo y la raya dorada, sobre las pestañas.
+/// Entreno minimizado: descartar a la izquierda, ejercicio y serie pendiente en el centro y reanudar a la derecha.
 private struct ResumeWorkoutBar: View {
     let draft: WorkoutDraft
     var onResume: () -> Void
     var onDiscard: () -> Void = {}
 
-    var body: some View {
-        let sets = draft.logs.values.flatMap { $0 }
-        let done = sets.filter { $0.done && $0.isWarmup != true }.count
-        let total = sets.filter { $0.isWarmup != true }.count
-        Button(action: onResume) {
-            HStack(spacing: 12) {
-                Button(action: onDiscard) {
-                    Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(Palette.muted)
-                        .frame(width: 32, height: 32).background(Palette.foreground.opacity(0.06), in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Descartar entreno")
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Entreno a medias").font(.apCaption.weight(.semibold)).foregroundStyle(Palette.muted)
-                    Text((draft.day.routine_name?.isEmpty == false ? draft.day.routine_name! : "Entreno"))
-                        .font(.heading(20)).foregroundStyle(Palette.foreground).lineLimit(1)
-                    Text("\(done) de \(total) series").font(.apCaption.monospacedDigit()).foregroundStyle(Palette.muted)
-                }
-                Spacer(minLength: 8)
-                Text("Continuar").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.background)
-                    .padding(.horizontal, 16).frame(height: 40)
-                    .background(Palette.foreground, in: Capsule(style: .continuous))
+    private var sets: [SetLog] { draft.logs.values.flatMap { $0 } }
+    private var workingSets: [SetLog] { sets.filter { $0.isWarmup != true } }
+    private var done: Int { workingSets.filter(\.done).count }
+    private var total: Int { workingSets.count }
+
+    private var currentExercise: GymExercise? {
+        let exercises = draft.day.exercises ?? []
+        if exercises.indices.contains(draft.currentExercise) {
+            let preferred = exercises[draft.currentExercise]
+            if (draft.logs[preferred.name] ?? []).contains(where: { !$0.done && $0.isWarmup != true }) {
+                return preferred
             }
-            .padding(.leading, 12).padding(.trailing, 10).padding(.vertical, 12)
-            // Tarjeta plana, separada del borde y encima de las pestañas (sin sombra: diseño plano).
-            .surface(Radius.card + 4)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        return exercises.first { exercise in
+            (draft.logs[exercise.name] ?? []).contains(where: { !$0.done && $0.isWarmup != true })
+        } ?? exercises.first
+    }
+
+    private var currentSet: SetLog? {
+        guard let currentExercise else { return nil }
+        return (draft.logs[currentExercise.name] ?? []).first { !$0.done && $0.isWarmup != true }
+    }
+
+    private var title: String {
+        if let currentExercise { return currentExercise.name }
+        return draft.day.routine_name?.isEmpty == false ? draft.day.routine_name! : "Entreno"
+    }
+
+    private func nonempty(_ value: String?) -> String? {
+        guard let value else { return nil }
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    private var weight: String {
+        nonempty(currentSet?.weight) ?? nonempty(currentExercise?.weight) ?? "0"
+    }
+
+    private var reps: String {
+        if let currentSet { return String(currentSet.reps) }
+        return currentExercise?.reps ?? "—"
+    }
+
+    private var detail: String {
+        guard currentExercise != nil else { return "\(done) de \(total) series" }
+        return "\(weight) kg × \(reps)"
+    }
+
+    var body: some View {
+
+        HStack(spacing: 10) {
+            Button(action: onResume) {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Label("Entreno", systemImage: "dumbbell")
+                            .font(.apFootnote.weight(.semibold))
+                            .foregroundStyle(Palette.gold)
+                        Text(title)
+                            .font(.apHeadline)
+                            .foregroundStyle(Palette.foreground)
+                            .lineLimit(1)
+                        Text(detail)
+                            .font(.apSubhead.monospacedDigit())
+                            .foregroundStyle(Palette.muted)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 4)
+                }
+                .frame(minHeight: 64)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Reanudar entrenamiento. \(title), \(detail)")
+            .accessibilityHint("Abre el entreno donde lo dejaste")
+
+            Button(action: onDiscard) {
+                Image(systemName: "trash")
+                    .font(.system(size: 20, weight: .regular))
+                    .foregroundStyle(Palette.destructive)
+                    .frame(width: 56, height: 56)
+                    .overlay(Circle().strokeBorder(Palette.destructive.opacity(0.8), lineWidth: 1))
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Descartar entreno")
+        }
+        .padding(10)
+        .surface(Radius.card + 4)
         .padding(.horizontal, 12).padding(.bottom, 8)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Entreno en curso, \(done) de \(total) series")
-        .accessibilityHint("Continúa el entreno")
-        .accessibilityAddTraits(.isButton)
     }
 }

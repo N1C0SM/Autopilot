@@ -291,14 +291,12 @@ body.keyboard-open main {
     --shadow-card: none;
     --shadow-premium: 0 0 0 1px hsl(41 58% 54% / 0.3);
 
-    /* Profundidad (desde el 12-11-2026, .claude/design/tokens.md): la superficie recibe luz
-       desde arriba (brillo que se apaga en 140 px y un filo de 1 px) y flota con una sombra
-       difusa; el dorado lleva el mismo relieve que el icono. Igual que `Surface` y
-       `PillButtonStyle` en la app nativa. */
-    --surface-sheen: none;
-    --surface-shadow: none;
-    --control-sheen: none;
-    --control-shadow: none;
+    /* Profundidad premium y contenida: un reflejo neutro casi imperceptible y
+       una sombra corta separan las superficies sin convertirlas en cajas. */
+    --surface-sheen: linear-gradient(180deg, hsl(var(--foreground) / 0.035), transparent 140px);
+    --surface-shadow: inset 0 1px 0 hsl(var(--foreground) / 0.04), 0 8px 18px -12px rgb(0 0 0 / 0.68);
+    --control-sheen: linear-gradient(180deg, hsl(var(--foreground) / 0.04), transparent 90%);
+    --control-shadow: inset 0 1px 0 hsl(var(--foreground) / 0.04), 0 4px 12px -10px rgb(0 0 0 / 0.85);
     --gold-sheen: none;
     --gold-shadow: none;
     --chrome-sheen: linear-gradient(180deg, hsl(240 5% 13% / 0.92), hsl(240 5% 7% / 0.92));
@@ -335,10 +333,10 @@ body.keyboard-open main {
     --sidebar-accent-foreground: 240 6% 9%;
     --sidebar-border: 240 4% 90%;
     --sidebar-ring: 41 82% 32%;
-    --surface-sheen: none;
-    --surface-shadow: none;
-    --control-sheen: none;
-    --control-shadow: none;
+    --surface-sheen: linear-gradient(180deg, hsl(var(--foreground) / 0.025), transparent 140px);
+    --surface-shadow: inset 0 1px 0 hsl(var(--foreground) / 0.025), 0 8px 18px -12px rgb(0 0 0 / 0.2);
+    --control-sheen: linear-gradient(180deg, hsl(var(--foreground) / 0.025), transparent 90%);
+    --control-shadow: inset 0 1px 0 hsl(var(--foreground) / 0.025), 0 4px 12px -10px rgb(0 0 0 / 0.18);
     --gold-sheen: none;
     --gold-shadow: none;
     --chrome-sheen: linear-gradient(180deg, hsl(0 0% 100% / 0.94), hsl(240 5% 96% / 0.94));
@@ -383,7 +381,7 @@ body.keyboard-open main {
     outline-offset: 3px;
   }
 
-  /* Superficie con luz arriba y sombra difusa (tokens de profundidad). Está en la capa base,
+  /* Superficie compartida con reflejo neutro y sombra corta (tokens de profundidad). Está en la capa base,
      así cualquier utilidad (`shadow-none`, `bg-none`, `ring-*`) sigue mandando. */
   .bg-card {
     background-image: var(--surface-sheen);
@@ -698,12 +696,15 @@ body.keyboard-open main {
 /* Título de sección (jerarquía 12-2026, como `sectionKicker` en la app): 20 px en negrita y en el color
    del texto, para que cada bloque se lea de un vistazo. La etiqueta pequeña (`type-kicker`) queda solo
    como antetítulo encima de un título grande. */
-/* Profundidad (12-2026, como `.surface` en la app): tarjeta un punto más clara que el fondo, filo de luz
-   arriba y sombra suave. Agrupa cada bloque (cifras del día, resumen de nutrición, comidas, ajustes). */
-.surface-card {
-  border-radius: 20px;
-  background-color: hsl(var(--card));
-  /* 12-2026: plana como las tarjetas de iOS (#1C1C1E sobre negro); sin brillo, filo ni sombra. */
+/* Superficie compartida: contraste primero, microrelieve neutro después.
+   No añade bordes ni acentos de color; se usa igual en app, Admin y web pública. */
+@layer components {
+  .surface-card {
+    border-radius: 22px;
+    background-color: hsl(var(--card));
+    background-image: var(--surface-sheen);
+    box-shadow: var(--surface-shadow);
+  }
 }
 .type-section {
   font-size: calc(20px * var(--type-scale));
@@ -727,11 +728,11 @@ body.keyboard-open main {
   filter: brightness(0.68) contrast(1.18);
 }
 
-/* Lo elegido en toda la app (pestaña, día, opción): cristal con brillo dorado, como `GoldGlass` en la app.
-   El dorado macizo queda para las acciones (Empezar, Crear). */
+/* Selección premium: tinte dorado discreto y filo interior; el dorado macizo
+   queda para las acciones principales. */
 .tabbar-active, .gold-glass {
-  background: linear-gradient(180deg, hsl(var(--primary) / 0.34) 0%, hsl(var(--primary) / 0.14) 70%, hsl(var(--primary) / 0.22) 100%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 0 1px rgb(255 255 255 / 0.07), inset 0 -10px 16px -10px hsl(var(--primary) / 0.9), 0 6px 20px -8px hsl(var(--primary) / 0.55);
+  background: hsl(var(--primary) / 0.14);
+  box-shadow: inset 0 1px 0 hsl(var(--foreground) / 0.06), inset 0 0 0 1px hsl(var(--primary) / 0.2);
 }
 
 /* Landing al estilo de las páginas de producto de Apple. */

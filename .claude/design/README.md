@@ -15,8 +15,8 @@ Documentos:
 Fuentes: guías de Apple y sesiones de la WWDC 2025 («Meet Liquid Glass» y «Get to know the new design system»), resumidas en el documento de la fase 1 del rediseño.
 
 1. **El producto es el protagonista.** Fotos reales de ejercicios, el teléfono con la interfaz real, cifras de verdad. Nada de ilustraciones infantiles ni iconos sueltos donde cabe una imagen.
-2. **La paleta de Apple.** Fondo negro puro (#000; en claro #F2F2F7), tarjetas planas #1C1C1E (en claro, blancas), controles #2C2C2E, texto secundario #8E8E93 y separadores #38383A. Ningún otro gris.
-3. **Superficies planas.** Sin brillos, filos de luz, degradados ni sombras en tarjetas y botones. La profundidad sale del contraste negro/#1C1C1E y del espacio. Solo lo que flota (barra de pestañas, avisos, hojas) lleva cristal o sombra.
+2. **La paleta de Autopilot.** Fondo negro puro (#000; en claro, gris cálido muy claro), tarjetas antracita #1C1C1E, controles #2C2C2E y texto secundario de alto contraste. El dorado de marca (#C6A15B) es el único acento.
+3. **Superficies con microrelieve.** Tarjetas sin borde, con un reflejo neutro casi imperceptible y sombra corta; controles ligeramente elevados. Nada de filos dorados, brillos de color ni sombras difusas grandes. La profundidad sigue viniendo del contraste y del espacio.
 4. **Un solo acento, plano y escaso.** El dorado del icono (#C6A15B), sin degradado ni halo, solo en la acción principal, lo elegido y los logros: como mucho dos cosas doradas por pantalla. Las cifras grandes van en blanco.
 5. **La letra del sistema.** SF Pro para todo (en la web, `-apple-system` con Inter de respaldo) y SF Pro Rounded para las cifras. Escala de iOS: 34 / 28 / 22 / 20 / 17 / 15 / 13, títulos en negrita y alineados a la izquierda.
 6. **Sin mayúsculas.** Títulos y etiquetas en minúsculas normales. La etiqueta pequeña encima de un título es una línea de 13 pt en gris (`.eyebrow()` / `type-kicker`), nunca en mayúsculas espaciadas.

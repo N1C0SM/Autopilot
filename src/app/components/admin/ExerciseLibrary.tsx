@@ -608,7 +608,7 @@ const ExerciseFormDialog = ({
                             type="button"
                             disabled={drivePicking !== null}
                             onClick={() => pickFromDrive(f)}
-                            className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-2xl bg-secondary px-4 py-2 text-left active:opacity-60"
+                            className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-card bg-secondary px-4 py-2 text-left active:opacity-60"
                           >
                             <span className="min-w-0">
                               <span className="block truncate type-body">{f.title}</span>
@@ -1271,7 +1271,7 @@ const ExerciseLibrary = () => {
 
       {/* Barra flotante de selección */}
       {selectMode && (
-        <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 rounded-[16px] bg-card px-4 py-3 shadow-lg">
+        <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 rounded-card bg-card px-4 py-3 shadow-[0_8px_18px_-12px_rgba(0,0,0,0.35)]">
           <button
             type="button"
             className="flex items-center gap-1.5 type-subhead font-medium text-muted-foreground"

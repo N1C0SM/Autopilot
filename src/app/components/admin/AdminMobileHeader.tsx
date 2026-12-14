@@ -13,6 +13,7 @@ import {
   FolderOpen,
   ChevronLeft,
   Route,
+  Bell,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/shared/components/ui/sheet";
 import NavBar from "@/shared/components/native/NavBar";
@@ -37,6 +38,7 @@ interface Props {
   layoutKey: string;
   onBack?: () => void;
   backLabel?: string;
+  notificationsCount?: number;
 }
 
 
@@ -92,7 +94,17 @@ const menuRow =
   "flex min-h-[44px] w-full items-center gap-3 rounded-media px-3 text-left type-body transition-colors duration-150 active:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
 /** Barra de navegación del panel admin en pantallas estrechas, con el menú de secciones. */
-const AdminMobileHeader = ({ title, section, onNavigate, onSignOut, contentRef, layoutKey, onBack, backLabel = "Atrás" }: Props) => {
+const AdminMobileHeader = ({
+  title,
+  section,
+  onNavigate,
+  onSignOut,
+  contentRef,
+  layoutKey,
+  onBack,
+  backLabel = "Atrás",
+  notificationsCount = 0,
+}: Props) => {
   const longPress = useAccountLongPress();
   const [open, setOpen] = useState(false);
   const barRef = useRef<HTMLElement>(null);
@@ -135,6 +147,20 @@ const AdminMobileHeader = ({ title, section, onNavigate, onSignOut, contentRef, 
         ) : null
       }
       trailing={
+        <div className="flex items-center gap-1">
+        <button
+          type="button"
+          aria-label={notificationsCount > 0 ? `Avisos, ${notificationsCount} sin leer` : "Avisos"}
+          onClick={() => { void hapticTap(); onNavigate("alerts"); }}
+          className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center transition-opacity active:opacity-60"
+        >
+          <Bell className="h-[20px] w-[20px]" strokeWidth={1.6} aria-hidden="true" />
+          {notificationsCount > 0 && (
+            <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 type-caption2 font-bold tabular-nums text-primary-foreground">
+              {notificationsCount > 9 ? "9+" : notificationsCount}
+            </span>
+          )}
+        </button>
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
             <button
@@ -208,6 +234,7 @@ const AdminMobileHeader = ({ title, section, onNavigate, onSignOut, contentRef, 
             </nav>
           </SheetContent>
         </Sheet>
+        </div>
       }
     />
   );

@@ -98,8 +98,8 @@ export default function NutritionHero({ target, eaten }: {
                   {eaten ? <>{fmt(m.eaten)}<span className="text-muted-foreground">/{fmt(m.value)} g</span></> : `${fmt(m.value)} g`}
                 </span>
               </div>
-              <div aria-hidden="true" className="mt-1.5 h-[3px] overflow-hidden bg-primary/20">
-                <div className="h-full transition-[width] duration-500 ease-out motion-reduce:transition-none"
+              <div aria-hidden="true" className="mt-1.5 h-1 overflow-hidden rounded-full bg-primary/20">
+                <div className="h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none"
                   style={{ width: `${m.bar}%`, background: eaten ? "hsl(var(--primary))" : SPLIT_SHADES[i] }} />
               </div>
             </li>

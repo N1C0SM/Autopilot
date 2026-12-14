@@ -14,6 +14,7 @@ import {
   similarExercises, subtitle, type LibraryExercise, type LibraryFilters,
 } from "@/shared/lib/exerciseLibrary";
 import { fastImage } from "@/shared/lib/fastImage";
+import { getExerciseGuide } from "@/shared/lib/exerciseGuide";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
 import { LEVELS } from "@/shared/types/training";
@@ -283,7 +284,7 @@ const Bullets = ({ items, numbered }: { items: string[]; numbered?: boolean }) =
       {items.map((t, i) => (
         <li key={i} className="flex gap-3 type-subhead">
           {numbered
-            ? <span aria-hidden className="w-6 shrink-0 font-figure text-[14px] font-bold tabular-nums text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
+            ? <span aria-hidden className="w-6 shrink-0 font-figure text-[14px] font-bold tabular-nums text-muted-foreground">{`${i + 1}.`}</span>
             : <span aria-hidden className="mt-[9px] h-[2px] w-3 shrink-0 bg-foreground/30" />}
           <span className={cn("min-w-0 flex-1", numbered && "pt-0.5")}>{t}</span>
         </li>
@@ -339,14 +340,12 @@ const ExerciseDetail = ({ exercise: e, all, byId, favorites, favorite, canFavori
       {chips.length > 0 && <p className="mt-3 type-kicker text-muted-foreground">{chips.join(" · ")}</p>}
 
       <div className="mt-8 space-y-8">
-        {(e.instructions.length > 0 || e.description) && (
-          <section>
-            <SectionTitle>Cómo se hace</SectionTitle>
-            {e.instructions.length > 0
-              ? <Bullets items={e.instructions} numbered />
-              : <p className="rounded-card p-4 type-subhead">{e.description}</p>}
-          </section>
-        )}
+        {/* Siempre hay pasos: los de la biblioteca o, si el ejercicio no trae, los de la guía (como la app). */}
+        <section>
+          <SectionTitle>Cómo se hace</SectionTitle>
+          <Bullets items={e.instructions.length > 0 ? e.instructions : getExerciseGuide({ name: e.name, movementPattern: e.pattern, muscleGroup: e.groups[0] }).steps} numbered />
+          {e.instructions.length === 0 && e.description && <p className="mt-3 rounded-card p-4 type-subhead">{e.description}</p>}
+        </section>
         {(e.primaryMuscles.length > 0 || e.groups.length > 0) && (
           <section>
             <SectionTitle>Músculos</SectionTitle>

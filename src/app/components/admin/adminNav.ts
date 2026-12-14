@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, UserCog, Dumbbell, SlidersHorizontal, Mail, Globe, CreditCard, MailOpen, Target, FileText, FolderOpen, Layers, UserCircle, Route, TrendingUp } from "lucide-react";
+import { LayoutDashboard, Users, UserCog, Dumbbell, SlidersHorizontal, Mail, Globe, CreditCard, MailOpen, Target, FileText, FolderOpen, Layers, UserCircle, Route, TrendingUp, Bell } from "lucide-react";
 import type { AdminSection } from "@/app/pages/Admin";
 
 export type AdminNavItem = { title: string; section: AdminSection; icon: typeof LayoutDashboard };
@@ -7,6 +7,7 @@ export type AdminNavItem = { title: string; section: AdminSection; icon: typeof 
 export const ADMIN_NAV_GROUPS: { label: string; items: AdminNavItem[] }[] = [
   { label: "General", items: [
     { title: "Dashboard", section: "dashboard", icon: LayoutDashboard },
+    { title: "Avisos", section: "alerts", icon: Bell },
     { title: "Crecimiento", section: "acquisition", icon: TrendingUp },
     { title: "Roadmap", section: "roadmap", icon: Route },
   ] },

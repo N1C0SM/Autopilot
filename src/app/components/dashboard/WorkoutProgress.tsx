@@ -191,7 +191,7 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
           {/* Ejercicio principal: foto (o su huella), mejor marca (la serie de más 1RM) y su subida, con la gráfica en la misma tarjeta. */}
           {/* Rediseño 12-2026: sin tarjeta, entre filos (como Fuerza en la app nativa). */}
           <div className={compact ? "surface-card flex flex-1 flex-col p-4" : "surface-card p-4"}>
-            <div className="relative flex items-start gap-3.5 rounded-2xl transition-opacity duration-150 active:opacity-70 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
+            <div className="relative flex items-start gap-3.5 rounded-card transition-opacity duration-150 active:opacity-70 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
               <ExerciseThumb image={exerciseImages[selectedExercise]} name={selectedExercise} size="lg" />
               <span className="min-w-0 flex-1">
                 <span className="flex items-start gap-2">

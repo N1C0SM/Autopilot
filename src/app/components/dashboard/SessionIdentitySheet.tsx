@@ -43,7 +43,7 @@ const SessionIdentitySheet = ({ plan, number, onOpenChange, onSave }: Props) => 
     if (ok) onOpenChange(false);
   };
 
-  const tile = "flex h-12 w-12 items-center justify-center rounded-2xl text-[24px] transition-[transform,box-shadow] duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  const tile = "flex h-12 w-12 items-center justify-center rounded-chip text-[24px] transition-[transform,box-shadow] duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
   return (
     <ResponsiveSheet

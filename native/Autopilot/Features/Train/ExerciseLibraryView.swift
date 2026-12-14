@@ -832,7 +832,7 @@ struct ExerciseDetailView: View {
         .task(id: exercise.id) { variantIds = await model.variants(of: exercise.id) }
     }
 
-    /// Héroe 16:9: el mismo que la técnica desde Entrenar (`ExerciseHeroMedia`).
+    /// Héroe ~1.25 (ratio 5:4): el mismo que la técnica desde Entrenar (`ExerciseHeroMedia`).
     private var hero: some View {
         ExerciseHeroMedia(name: exercise.name, image: exercise.image, video: exercise.video, muscleGroup: exercise.groups.first)
             .id(exercise.id)
@@ -843,9 +843,9 @@ struct ExerciseDetailView: View {
         VStack(alignment: .leading, spacing: 12) {
             ForEach(Array(items.enumerated()), id: \.offset) { i, t in
                 HStack(alignment: .top, spacing: 12) {
-                    // Rediseño 12-2026: pasos 01, 02… en Big Shoulders dorado; el resto con un guion dorado.
+                    // Rediseño 12-2026: pasos 1., 2., 3… en Big Shoulders dorado; el resto con un guion dorado.
                     if numbered {
-                        Text(String(format: "%02d", i + 1)).font(.figure(size: 20)).monospacedDigit().foregroundStyle(Palette.muted)
+                        Text(String(format: "%d.", i + 1)).font(.figure(size: 20)).monospacedDigit().foregroundStyle(Palette.muted)
                             .frame(width: 28, alignment: .leading)
                             .accessibilityHidden(true)
                     } else {
@@ -863,12 +863,12 @@ struct ExerciseDetailView: View {
     @ViewBuilder private var sections: some View {
         let e = exercise
         VStack(alignment: .leading, spacing: 32) {
-            if !e.instructions.isEmpty || e.description != nil {
-                section("Cómo se hace") {
-                    if !e.instructions.isEmpty { list(e.instructions, numbered: true) }
-                    else if let d = e.description {
-                        Text(d).font(.apSubhead).padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading)
-                    }
+            // Siempre hay pasos: los de la biblioteca o, si el ejercicio no trae, los de la guía (como la web).
+            section("Cómo se hace") {
+                let guide = ExerciseGuide.content(name: e.name, pattern: e.pattern, muscleGroup: e.groups.first)
+                list(e.instructions.isEmpty ? guide.steps : e.instructions, numbered: true)
+                if e.instructions.isEmpty, let d = e.description {
+                    Text(d).font(.apSubhead).padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             if !e.primaryMuscles.isEmpty || !e.groups.isEmpty {
@@ -942,7 +942,7 @@ struct ExerciseDetailView: View {
     }
 }
 
-/// Héroe 16:9 de un ejercicio (ficha de la biblioteca, técnica desde Entrenar y Admin), igual que
+/// Héroe ~1.25 (ratio 5:4) de un ejercicio (ficha de la biblioteca, técnica desde Entrenar y Admin), igual que
 /// `ExerciseMedia` en la web: el clip en bucle (mudo y sin controles) sobre su foto → la foto → sin
 /// foto ni vídeo, la silueta con su músculo en dorado; nunca un cuadro de «próximamente» ni un hueco.
 /// Con la foto fija (reducir movimiento, bajo consumo o datos reducidos), «Ver vídeo» / «Parar vídeo».
@@ -1006,7 +1006,7 @@ struct ExerciseHeroMedia: View {
                 .accessibilityLabel(playVideo ? "Parar vídeo de técnica de \(name)" : "Ver vídeo de técnica de \(name)")
             }
         }
-        .aspectRatio(16 / 9, contentMode: .fit)
+        .aspectRatio(1.25, contentMode: .fit)
         .clipShape(shape)
         .surface(Radius.hero)
         .accessibilityElement(children: .contain)

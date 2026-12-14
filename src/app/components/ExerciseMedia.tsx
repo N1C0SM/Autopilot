@@ -139,7 +139,7 @@ type Props = MotionProps & {
 };
 
 /**
- * Media principal 16:9. El MuscleMap es siempre visible — nunca fondo gris vacío.
+ * Media principal ~1.25 (ratio 5:4). El MuscleMap es siempre visible — nunca fondo gris vacío.
  * La foto aparece con fade-in cuando llega, el vídeo sobre ella sin parpadeo.
  */
 const ExerciseMedia = ({ video: ownVideo, image: libraryImage, name, pattern, muscleGroup, className = "", own = false }: Props) => {
@@ -167,7 +167,7 @@ const ExerciseMedia = ({ video: ownVideo, image: libraryImage, name, pattern, mu
 
   const gymVisual = isGymVisual(ownImage);
   return (
-    <div className={cn("relative aspect-video w-full overflow-hidden rounded-media", figure && "bg-black", gymVisual && "bg-white", themed && (light ? "bg-white" : "bg-black"), className)}>
+    <div className={cn("relative aspect-[5/4] w-full overflow-hidden rounded-media", figure && "bg-black", gymVisual && "bg-white", themed && (light ? "bg-white" : "bg-black"), className)}>
       {/* Base siempre visible: MuscleMap centrado. Nunca fondo vacío. */}
       <div className={cn("absolute inset-0 flex items-center justify-center py-3", still && loaded && "opacity-0")}>
         <MuscleMap primary={musclesOf(muscleGroup)} size={84} />

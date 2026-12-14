@@ -47,6 +47,14 @@ public struct WorkoutActivityAttributes: ActivityAttributes {
         public var pausedAt: Date?
         public var finishedAt: Date?
 
+        /// Incrementa cada vez que se escribe una miniatura nueva en el App Group.
+        public var thumbnailVersion: Int
+        /// PNG del ejercicio actual incrustado directamente en el ContentState.
+        /// El widget lo lee desde aquí — evita la caché interna del proceso de renderizado
+        /// de la isla compacta que ignora cambios en disco aunque cambie thumbnailVersion.
+        /// Limitado a ~4 KB (JPEG agresivo) para no exceder el límite de 4 KB de ActivityKit.
+        public var thumbnailData: Data?
+
         public init(
             exerciseName: String, exerciseNumber: Int, exerciseCount: Int,
             nextExerciseName: String? = nil, supersetPartner: String? = nil,
@@ -54,7 +62,9 @@ public struct WorkoutActivityAttributes: ActivityAttributes {
             currentSetWeight: String, currentSetReps: Int,
             doneSets: Int, totalSets: Int,
             restStartedAt: Date?, restEndsAt: Date?,
-            startedAt: Date, pausedAt: Date?, finishedAt: Date?
+            startedAt: Date, pausedAt: Date?, finishedAt: Date?,
+            thumbnailVersion: Int = 0,
+            thumbnailData: Data? = nil
         ) {
             self.exerciseName = exerciseName
             self.exerciseNumber = exerciseNumber
@@ -72,6 +82,8 @@ public struct WorkoutActivityAttributes: ActivityAttributes {
             self.startedAt = startedAt
             self.pausedAt = pausedAt
             self.finishedAt = finishedAt
+            self.thumbnailVersion = thumbnailVersion
+            self.thumbnailData = thumbnailData
         }
     }
 

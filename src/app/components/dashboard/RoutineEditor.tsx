@@ -135,7 +135,7 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
             placeholder="Nombre"
             autoComplete="off"
             onChange={(event) => setName(event.target.value)}
-            className={`w-full border-0 border-b bg-transparent pb-2 text-[28px] font-bold leading-tight outline-none placeholder:text-muted-foreground/50 ${name.trim() ? "border-primary" : "border-border"}`}
+            className={`w-full border-0 border-b bg-transparent pb-2 type-title1 outline-none placeholder:text-muted-foreground/50 ${name.trim() ? "border-primary" : "border-border"}`}
           />
         </label>
 

@@ -7,7 +7,7 @@ import { supabase } from "@/shared/integrations/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Check, ChevronLeft, CloudOff, Flame, Clock, CalendarDays,
-  TrendingDown, Plus, X, Info, Play, Pause, MoreHorizontal, ChevronDown,
+  TrendingDown, Plus, X, Info, Play, MoreHorizontal, ChevronDown, Moon, ChevronsRight,
 } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Spinner } from "@/shared/components/ui/spinner";
@@ -138,8 +138,8 @@ const setColumns = (config: { weightLabel: string; valueLabel: string; fixedBody
   value: /seg/i.test(config.valueLabel) ? "Seg" : /min/i.test(config.valueLabel) ? "Min" : "Reps",
 });
 
-/** Descanso en «1:05». */
-const restClock = (seconds: number) => `${Math.floor(seconds / 60)}:${(seconds % 60).toString().padStart(2, "0")}`;
+/** Descanso en «01:05», como en la cápsula del entreno. */
+const restClock = (seconds: number) => `${Math.floor(seconds / 60).toString().padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`;
 
 const getMuscleIntensity = (sets: number) => sets >= 6
   ? MUSCLE_INTENSITY.high
@@ -602,7 +602,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
     if (!started || workoutCompleted || sessionStartedAt === null) return;
     const sync = () => setSessionElapsedMs(pausedAt !== null ? pausedAt - sessionStartedAt : Math.max(0, Date.now() - sessionStartedAt));
     sync();
-    const interval = window.setInterval(sync, 250);
+    const interval = window.setInterval(sync, 1000);
     document.addEventListener("visibilitychange", sync);
     window.addEventListener("pageshow", sync);
     return () => {
@@ -611,7 +611,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
       window.removeEventListener("pageshow", sync);
     };
   }, [started, workoutCompleted, pausedAt, sessionStartedAt]);
-  useEffect(() => { if (!started) { setSessionStartedAt(null); setPausedAt(null); setSessionElapsedMs(0); } }, [started]);
+  useEffect(() => { if (!started) { setSessionStartedAt(null); setSessionElapsedMs(0); setPausedAt(null); } }, [started]);
   useEffect(() => {
     if (!started || !logsReady || workoutCompleted || activePlan?.type !== "gimnasio") return;
     const saved = saveActiveWorkout({ version: 1, userId, date: selectedDate, plan: activePlan,
@@ -675,7 +675,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
     setRestTimer(next);
     if (next > restTarget) setRestTarget(next);
   };
-  // «Saltar»: el descanso termina ya (en una superserie, se vuelve al primero con series pendientes).
+  // «Saltar»: termina el descanso ya (en una superserie, vuelve al primer ejercicio pendiente).
   const skipRest = () => setRestTimer(null);
 
   // Pantalla siempre encendida durante la sesión
@@ -1352,7 +1352,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
   });
   const sessionName = activePlan?.routine_name?.trim() || trainingTitle || "Entrenamiento";
   const exerciseCount = currentPlan?.exercises?.length ?? 0;
-  // Avance en la barra de abajo, discreto: «3 de 12 series».
+  // Avance para el diálogo de terminar antes: «3 de 12 series».
   const seriesProgress = `${completedSets.toLocaleString("es-ES")} de ${plural(totalSets, "serie", "series")}`;
   // Si el usuario eligió «Ejercicio a ejercicio», nunca caemos a la lista vertical en plena sesión.
   useEffect(() => {
@@ -1385,7 +1385,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
       )}
       {started && !workoutCompleted && (
         // -mt-2 compensa el pt-2 del contenedor de sección: la barra nace pegada al borde superior.
-        // Cabecera como Symmetry (y el iPhone): minimizar y el tiempo a la izquierda, «Finalizar» a la derecha.
+        // Cabecera como Symmetry (y el iPhone): minimizar y tiempo total a la izquierda, «Finalizar» a la derecha.
         <div className="sticky top-0 z-30 -mt-2">
           <NavBar
             title={sessionName}
@@ -1404,15 +1404,14 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                   <ChevronDown className="h-[18px] w-[18px]" strokeWidth={2.5} aria-hidden="true" />
                 </span>
               </button>
-              {/* El tiempo, al lado: tocarlo pausa (congela tiempo y descanso); en pausa, gris con «▶». */}
+              {/* Tiempo total del entreno; tocarlo pausa y reanuda sin añadir iconos. */}
               <button
                 type="button"
                 aria-label={paused ? "Tiempo en pausa. Reanudar" : "Tiempo de sesión. Pausar"}
                 onClick={() => { void hapticTap(); if (paused) resumeWorkout(); else pauseWorkout(); }}
-                className={cn("inline-flex h-11 items-center gap-1.5 px-1 type-headline tabular-nums transition-opacity active:opacity-60 [touch-action:manipulation]", paused ? "text-muted-foreground" : "text-foreground")}
+                className={cn("inline-flex h-11 items-center px-1 type-headline tabular-nums transition-opacity active:opacity-60 [touch-action:manipulation]", paused ? "text-muted-foreground" : "text-foreground")}
               >
                 <span aria-label="Tiempo de sesión">{formatElapsed(sessionElapsedMs)}</span>
-                {paused && <Play className="size-3 fill-current" aria-hidden="true" />}
               </button>
               </div>
             }
@@ -1728,7 +1727,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
           {!workoutCompleted && completionReady && !loadError && (
           <section className={started ? "mx-auto w-full max-w-[680px] lg:max-w-none" : "pb-28 md:pb-0"}>
           {listMode && (
-            // Toda la sesión: el nombre grande y el avance por ejercicios; el tiempo y «Pausar», abajo.
+            // Toda la sesión: el nombre grande y el avance por ejercicios; tiempo total arriba.
             <header className="px-1 pb-4">
               <h1 className="line-clamp-2 type-large-title">{sessionName}</h1>
               <div className="mt-3 flex items-center gap-3">
@@ -2227,34 +2226,35 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                       : "Se guarda automáticamente"}
             </p>
           )}
-          {/* Abajo no hay barra fija (como Symmetry): solo el descanso, cuando toca, en una cápsula de cristal. */}
+          {/* Descanso: cápsula flotante con el tiempo y los controles, solo mientras está activo. */}
           <AnimatePresence initial={false}>
             {started && !workoutCompleted && restTimer !== null && (
               <motion.div
-                initial={{ y: 120, opacity: 0 }}
+                initial={prefersReducedMotion ? { y: 0, opacity: 0 } : { y: 120, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
-                exit={{ y: 120, opacity: 0 }}
+                exit={prefersReducedMotion ? { y: 0, opacity: 0 } : { y: 120, opacity: 0 }}
                 transition={prefersReducedMotion ? { duration: 0.2 } : { type: "spring", stiffness: 340, damping: 34 }}
                 className="sticky bottom-0 z-20 -mx-4 mt-auto px-4 pb-[max(0.75rem,var(--safe-bottom))] pt-3"
               >
                 <div className="mx-auto w-full max-w-[680px] lg:max-w-none">
-                <div className="flex items-center gap-2.5 rounded-full bg-card/70 py-2 pl-5 pr-2 shadow-[0_6px_24px_rgba(0,0,0,0.18)] backdrop-blur-2xl backdrop-saturate-150">
-                  <div role="timer" aria-label="Descanso entre series" aria-disabled={paused || undefined} className={cn("flex min-w-0 flex-1 items-center gap-2 transition-opacity", paused && "pointer-events-none opacity-40")}>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline gap-1.5">
-                        <span className="type-figure text-[24px] leading-none text-primary">{restClock(restTimer)}</span>
-                        <span className="truncate type-kicker text-muted-foreground">Descanso</span>
+                  <div className={cn("flex items-center gap-2 rounded-full bg-card/85 p-2.5 shadow-[0_6px_24px_rgba(0,0,0,0.22)] backdrop-blur-2xl backdrop-saturate-150 transition-opacity", paused && "opacity-45")}>
+                    <div role="timer" aria-label="Descanso entre series" aria-disabled={paused || undefined} className="flex min-w-0 flex-1 items-center px-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="mb-1 flex items-center gap-1.5 type-footnote font-medium text-muted-foreground">
+                          <Moon className="size-4 text-primary" aria-hidden="true" />
+                          <span>Descanso</span>
+                        </div>
+                        <span className="type-figure text-[30px] leading-none tabular-nums text-foreground">{restClock(restTimer)}</span>
                       </div>
-                      <div aria-hidden="true" className="mt-1.5 h-[3px] overflow-hidden rounded-full bg-secondary">
-                        <div
-                          className="h-full rounded-full bg-primary transition-[width] duration-1000 ease-linear motion-reduce:transition-none"
-                          style={{ width: `${Math.round(Math.min(1, restTimer / Math.max(restTarget, 1)) * 100)}%` }}
-                        />
+                      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                        <Button type="button" variant="plain" size="icon" aria-label="Reducir descanso 15 segundos" disabled={paused} onClick={() => { void hapticTap(); adjustRest(-15); }} className="size-12 rounded-full border border-secondary type-footnote font-semibold text-foreground [touch-action:manipulation]">−15s</Button>
+                        <Button type="button" variant="plain" size="icon" aria-label="Añadir 15 segundos al descanso" disabled={paused} onClick={() => { void hapticTap(); adjustRest(15); }} className="size-12 rounded-full border border-secondary type-footnote font-semibold text-foreground [touch-action:manipulation]">+15s</Button>
+                        <Button type="button" variant="plain" size="icon" aria-label="Saltar descanso" disabled={paused} onClick={() => { void hapticTap(); skipRest(); }} className="size-14 rounded-full bg-foreground text-background hover:bg-foreground/90 [touch-action:manipulation]">
+                          <ChevronsRight className="size-6" strokeWidth={2.5} aria-hidden="true" />
+                        </Button>
                       </div>
                     </div>
-                    <Button type="button" variant="plain" size="sm" aria-label="Saltar descanso" onClick={() => { void hapticTap(); skipRest(); }} className="h-11 shrink-0 px-2 text-foreground [touch-action:manipulation]">Saltar</Button>
                   </div>
-                </div>
                 </div>
               </motion.div>
             )}

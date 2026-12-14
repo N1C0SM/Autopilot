@@ -64,7 +64,7 @@ const FloatingMobileNav = ({ active, items, label, layoutId, onChange, className
               aria-current={isActive ? "page" : undefined}
               aria-label={itemLabel}
               className={`relative flex h-full w-full flex-col items-center justify-center gap-0.5 px-0.5 transition-transform duration-150 ease-out active:scale-[0.94] ${
-                isActive ? "text-foreground" : "text-foreground/70"
+                isActive ? "text-primary" : "text-foreground/70"
               }`}
             >
               {isActive && (
@@ -81,7 +81,7 @@ const FloatingMobileNav = ({ active, items, label, layoutId, onChange, className
                   <Lock className="absolute -bottom-0.5 -right-2 h-3 w-3 rounded-full bg-card p-[1px] text-muted-foreground" />
                 )}
               </span>
-              <span className="relative z-10 max-w-full truncate px-0.5 text-[10.5px] font-medium tracking-[0.01em]">
+              <span className="relative z-10 max-w-full truncate px-0.5 text-[12px] font-medium">
                 {itemLabel}
               </span>
             </button>

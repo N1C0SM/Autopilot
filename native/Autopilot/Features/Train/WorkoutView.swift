@@ -23,8 +23,8 @@ func plural(_ n: Int, _ one: String, _ many: String) -> String {
 
 /// Sesión en curso, calcada de `WorkoutTracker.tsx`: barra «Salir · sesión · ···», los ejercicios
 /// numerados y el que toca en grande (ejercicio a ejercicio) o tarjetas plegables (toda la sesión)
-/// con la tabla Serie · Anterior · kg · Reps · ✓, y el pie fijo con el descanso (−15 s, +15 s y
-/// «Saltar») y Pausar · tiempo («3 de 12 series») · Finalizar, la única acción dorada.
+/// con la tabla Serie · Anterior · kg · Reps · ✓, el tiempo total arriba y, cuando toca descansar,
+/// una cápsula inferior con el temporizador, ±15 s y saltar.
 struct WorkoutView: View {
     @ObservedObject var workout: ActiveWorkout
     let userId: UUID
@@ -51,11 +51,8 @@ struct WorkoutView: View {
     /// RPE, bajadas, calentamiento y fallo: ocultos por defecto para que anotar sea serie, kg y reps.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
-    /// Ancla fija del reloj del cronómetro: si se recalculara con `.now` en cada `body` (p. ej. al
-    /// escribir en un peso/reps, que publica `workout.draft` cada 350 ms), el `TimelineView` reiniciaría
-    /// su fase y el tiempo parpadearía en vez de avanzar segundo a segundo.
+    /// Ancla fija para que cambios de borrador mientras se edita no reinicien la fase del reloj.
     @State private var elapsedClock = Date()
-
     private var progress: Double { workout.totalSets > 0 ? Double(workout.doneSets) / Double(workout.totalSets) : 0 }
 
     private func handleScenePhase(_ phase: ScenePhase) {
@@ -132,7 +129,7 @@ struct WorkoutView: View {
         } onCancel: { discardOpen = false }
     }
 
-    /// Avance discreto de la barra de abajo: «3 de 12 series» (como `seriesProgress` en la web).
+    /// Avance discreto del diálogo para terminar antes: «3 de 12 series» (como `seriesProgress` en la web).
     private var allSetsDone: Bool { workout.totalSets > 0 && workout.doneSets >= workout.totalSets }
 
     private var seriesProgress: String {
@@ -184,7 +181,7 @@ struct WorkoutView: View {
             sessionScrollView
             footer
         }
-        .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.9), value: workout.draft.restEndsAt)
+        .animation(reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.35, dampingFraction: 0.9), value: workout.draft.restEndsAt)
         .screenBackground()
         .task {
             // En el hilo principal (sin `async let`, que corría fuera de él): la Live Activity arranca
@@ -193,6 +190,9 @@ struct WorkoutView: View {
             MediaTiming.begin("Entreno")
             prefetchWorkout()                                       // fotos del plan ya en memoria
             await ExerciseLoops.shared.load(workout.exercises.map(\.name)) // biblioteca
+            // La Activity nace antes de que la biblioteca de ejercicios termine de cargar. Renovamos
+            // ahora la miniatura con la foto administrada y publicamos el estado para redibujar la isla.
+            WorkoutActivityController.shared.refreshThumbnail(for: workout)
             prefetchWorkout()                                       // reemplaza con URLs mejores
         }
         .navigationTitle(workout.draft.day.routine_name?.trimmingCharacters(in: .whitespaces).nilIfEmpty ?? workout.draft.day.title)
@@ -221,20 +221,20 @@ struct WorkoutView: View {
         .onReceive(NotificationCenter.default.publisher(for: .liveNudge), perform: handleLiveNudge)
     }
 
-    /// «05:12» o «1:05:12», como `formatElapsed` en la web; en pausa se queda quieto.
-    private func elapsed(_ now: Date) -> String {
-        let reference = workout.draft.pausedAt ?? now
-        let total = max(0, Int(reference.timeIntervalSince(workout.draft.startedAt)))
-        let h = total / 3600, m = (total % 3600) / 60, sec = total % 60
-        return h > 0 ? String(format: "%d:%02d:%02d", h, m, sec) : String(format: "%02d:%02d", m, sec)
-    }
-
     private func finish() {
         guard workout.doneSets > 0 else { return }
         Haptics.tap()
         // Terminar en pausa la reanuda antes: la duración no cuenta el tiempo parado.
         if workout.isPaused { workout.togglePause() }
         if workout.doneSets < workout.totalSets { finishIncompleteOpen = true } else { rpeOpen = true }
+    }
+
+    /// «05:12» o «1:05:12»; en pausa se queda quieto.
+    private func elapsed(_ now: Date) -> String {
+        let reference = workout.draft.pausedAt ?? now
+        let total = max(0, Int(reference.timeIntervalSince(workout.draft.startedAt)))
+        let h = total / 3600, m = (total % 3600) / 60, sec = total % 60
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, sec) : String(format: "%02d:%02d", m, sec)
     }
 
     /// Píldora de la barra inferior con icono; la dorada es «Finalizar» (la única dorada de la pantalla).
@@ -271,22 +271,16 @@ struct WorkoutView: View {
         .keyboardShortcut(.return, modifiers: .command)
     }
 
-    /// El tiempo arriba, junto a minimizar (como Symmetry). Tocarlo pausa de verdad: congela el tiempo
-    /// y el descanso y se guarda en el borrador; en pausa, el tiempo en gris con «▶».
+    /// Tiempo total del entreno arriba; tocarlo pausa/reanuda, sin iconos añadidos.
     private var headerClock: some View {
         Button { Haptics.tap(); workout.togglePause() } label: {
             TimelineView(.periodic(from: elapsedClock, by: 1)) { context in
-                HStack(spacing: 6) {
-                    Text(elapsed(context.date))
-                        .font(.apHeadline.monospacedDigit())
-                        .contentTransition(.numericText())
-                    if workout.isPaused {
-                        Image(systemName: "play.fill").font(.system(size: 12, weight: .bold))
-                    }
-                }
-                .foregroundStyle(workout.isPaused ? Palette.muted : Palette.foreground)
-                .lineLimit(1).fixedSize()
-                .frame(minHeight: 44).contentShape(Rectangle())
+                Text(elapsed(context.date))
+                    .font(.apHeadline.monospacedDigit())
+                    .foregroundStyle(workout.isPaused ? Palette.muted : Palette.foreground)
+                    .contentTransition(.numericText())
+                    .lineLimit(1).fixedSize()
+                    .frame(minHeight: 44).contentShape(Rectangle())
             }
         }
         .buttonStyle(.plain)
@@ -294,19 +288,18 @@ struct WorkoutView: View {
         .accessibilityHint(workout.isPaused ? "Vuelven a correr el tiempo y el descanso" : "Se congelan el tiempo y el descanso")
     }
 
-    /// Abajo solo el descanso, cuando toca: cápsula de cristal con la cuenta atrás y «Saltar».
+    private var resting: Bool { workout.draft.restEndsAt != nil && !allSetsDone }
+
     @ViewBuilder private var controlBar: some View {
         if let end = workout.draft.restEndsAt, !allSetsDone {
             RestTimerRow(end: end, workout: workout)
                 .disabled(workout.isPaused)
                 .opacity(workout.isPaused ? 0.4 : 1)
-                .padding(.leading, 8).padding(.trailing, 8).padding(.vertical, 8)
+                .padding(.horizontal, 12).padding(.vertical, 8)
                 .capsuleGlass()
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
         }
     }
-
-    private var resting: Bool { workout.draft.restEndsAt != nil && !allSetsDone }
 
     // MARK: Teclado (‹ › y ±)
 
@@ -362,7 +355,7 @@ struct WorkoutView: View {
                 .font(.heading(44, relativeTo: .largeTitle))
                 .lineLimit(2).minimumScaleFactor(0.6)
                 .accessibilityAddTraits(.isHeader)
-            // Avance por ejercicios; el tiempo, las series y «Pausar» viven en la barra de abajo.
+            // Avance por ejercicios; el tiempo total va arriba y el descanso aparece abajo cuando toca.
             HStack(spacing: 12) {
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
@@ -424,7 +417,7 @@ struct WorkoutView: View {
     // MARK: Toolbar
 
     @ToolbarContentBuilder private var workoutToolbar: some ToolbarContent {
-        // Cabecera como Symmetry: minimizar y el tiempo a la izquierda, «Finalizar» a la derecha.
+        // Cabecera como Symmetry: minimizar y tiempo total a la izquierda, «Finalizar» a la derecha.
         // Nada de líneas ni menús: la vista se elige en Ajustes y descartar va al final del entreno.
         ToolbarItem(placement: .cancellationAction) {
             Button { Haptics.tap(); workout.persistNow(); onClose(false) } label: {
@@ -449,11 +442,8 @@ struct WorkoutView: View {
         #endif
     }
 
-    // MARK: Pie fijo: descanso + Pausar · tiempo · Finalizar
+    // MARK: Pie fijo
 
-    /// En el iPhone, mientras se escribe una cifra, la barra del teclado (‹ › y «Listo») ocupa el
-    /// sitio de Pausar · tiempo · Finalizar: el teclado no deja sitio para las dos. En el Mac la
-    /// barra se queda siempre.
     private var editingField: Bool {
         #if os(iOS)
         focus != nil
@@ -463,12 +453,12 @@ struct WorkoutView: View {
     }
 
     @ViewBuilder private var footer: some View {
-        // Abajo no hay barra fija: solo el descanso (cuando toca) o, escribiendo, ‹ › y «Listo».
-        if (resting && !editingField) || focus != nil {
-        VStack(spacing: 12) {
-            if !editingField { controlBar }
-            if focus != nil {
-                HStack(spacing: 8) {
+        // El descanso aparece en la cápsula; si se escribe en iPhone, el teclado ocupa ese espacio.
+        if resting || focus != nil {
+            VStack(spacing: 12) {
+                if resting { controlBar }
+                if focus != nil {
+                    HStack(spacing: 8) {
                     Button { moveFocus(-1) } label: {
                         Label("Anterior", systemImage: "chevron.left")
                             .font(.apSubhead.weight(.medium))
@@ -495,22 +485,22 @@ struct WorkoutView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Cerrar el teclado")
+                    }
+                    .foregroundStyle(Palette.foreground)
+                    .transition(.opacity)
                 }
-                .foregroundStyle(Palette.foreground)
-                .transition(.opacity)
             }
-        }
-        .frame(maxWidth: 680)
-        .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 12)
-        .frame(maxWidth: .infinity)
-        // Sin bloque: los controles flotan sobre el contenido, con solo un fundido corto encima.
-        .background(alignment: .top) {
-            LinearGradient(colors: [Palette.background.opacity(0), Palette.background.opacity(0.9)],
-                           startPoint: .top, endPoint: .bottom)
-                .frame(height: 28)
-                .offset(y: -28)
-                .allowsHitTesting(false)
-        }
+            .frame(maxWidth: 680)
+            .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 12)
+            .frame(maxWidth: .infinity)
+            // Sin bloque: los controles flotan sobre el contenido, con solo un fundido corto encima.
+            .background(alignment: .top) {
+                LinearGradient(colors: [Palette.background.opacity(0), Palette.background.opacity(0.9)],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(height: 28)
+                    .offset(y: -28)
+                    .allowsHitTesting(false)
+            }
         }
     }
 

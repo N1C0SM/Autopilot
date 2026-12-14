@@ -11,12 +11,33 @@ export const ROUTINE_KEYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes
 
 const isSession = (plan: DayPlan) => plan.type === "gimnasio" || plan.type === "actividad";
 
+/** Día siguiente en el calendario semanal; domingo vuelve a lunes. */
+export function nextRoutineDay(day: string): string | null {
+  const index = ROUTINE_KEYS.indexOf(day);
+  return index < 0 ? null : ROUTINE_KEYS[(index + 1) % ROUTINE_KEYS.length];
+}
+
 /** Sesiones del plan (gimnasio o actividad) en el orden de la rutina, sin días vacíos. */
 export function routineSessions(plans: readonly DayPlan[]): DayPlan[] {
   return ROUTINE_KEYS.flatMap((key) => {
     const plan = plans.find((candidate) => candidate.day === key && isSession(candidate));
     return plan ? [plan] : [];
   });
+}
+
+/**
+ * Día de descanso explícito en la distribución semanal. Se usa solo para avisar antes de iniciar
+ * un entreno vacío: una semana sin sesiones no se interpreta como una semana entera de descansos.
+ */
+export function isScheduledRestDay(plans: readonly DayPlan[], day: string): boolean {
+  const hasPlannedTraining = plans.some((plan) =>
+    plan.type === "actividad" || (plan.type === "gimnasio" && (plan.exercises?.length ?? 0) > 0),
+  );
+  if (!hasPlannedTraining) return false;
+  return !plans.some((plan) =>
+    plan.day === day
+    && (plan.type === "actividad" || (plan.type === "gimnasio" && (plan.exercises?.length ?? 0) > 0)),
+  );
 }
 
 /** La siguiente sesión: la primera de la rutina que aún no se ha hecho esta semana (null si están todas). */

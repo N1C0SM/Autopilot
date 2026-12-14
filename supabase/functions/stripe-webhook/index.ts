@@ -1,7 +1,8 @@
 import { sendFeatureEmail } from '../_shared/transactional-email-templates/send-email.ts'
 import { errorMessage } from "../_shared/runtime-values.ts";
 import { loadPlanPrices } from "../_shared/stripe-plan-prices.ts";
-import { hasCoaching, resolvePaidTier, subscriptionAllowsCoaching } from "../_shared/entitlements.ts";
+import { hasCoaching, resolvePaidTier, subscriptionAllowsCoaching, tierToPlan } from "../_shared/entitlements.ts";
+import { subscriptionCancellationNoticeKind } from "../_shared/adminNotifications.ts";
 import { syncStripeEntitlement } from "../_shared/sync-entitlement.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
@@ -197,6 +198,10 @@ serve(async (req) => {
       const eventSub = event.data.object as Stripe.Subscription;
       // Read current state so a delayed webhook cannot restore an expired subscription.
       const sub = await stripe.subscriptions.retrieve(eventSub.id);
+      const previousAttributes = event.type === "customer.subscription.updated"
+        ? (event.data as unknown as { previous_attributes?: Record<string, unknown> }).previous_attributes
+        : null;
+      const cancellationKind = subscriptionCancellationNoticeKind(event.type, sub, previousAttributes);
       const customerId = sub.customer as string;
       const { data: settings, error: settingsError } = await supabaseAdmin.from("settings").select("*").limit(1).single();
       if (settingsError) throw settingsError;
@@ -207,6 +212,9 @@ serve(async (req) => {
           .select("user_id, payment_status, subscription_status, subscription_tier, subscription_end, stripe_payment_id, plan_status")
           .eq("stripe_customer_id", customerId);
         if (profileError) throw profileError;
+        const noticePlan = tierToPlan(tier);
+        const periodEnd = ("current_period_end" in sub && typeof sub.current_period_end === "number" ? sub.current_period_end : undefined)
+          ?? sub.items.data[0]?.current_period_end;
         // An older cancelled subscription must not revoke a different current one.
         let active = subscriptionAllowsCoaching(sub.status) ? sub : null;
         if (!active) {
@@ -217,6 +225,20 @@ serve(async (req) => {
           }
         }
         for (const profile of profiles || []) {
+          if (cancellationKind && noticePlan !== "free") {
+            const { error: noticeError } = await supabaseAdmin.from("admin_notifications").insert({
+              stripe_event_id: event.id,
+              user_id: profile.user_id,
+              subscription_id: sub.id,
+              kind: cancellationKind,
+              plan_key: noticePlan,
+              period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
+            });
+            // This is an operational inbox only; a notification write must never block billing sync.
+            if (noticeError && noticeError.code !== "23505") {
+              console.error("Could not save admin subscription notification", noticeError.message);
+            }
+          }
           if (!active && profile.stripe_payment_id && hasCoaching(profile)) continue;
           // A plan granted manually from Admin is never revoked by Stripe events.
           if (!active && hasCoaching(profile)) {

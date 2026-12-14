@@ -58,9 +58,13 @@ private struct IslandFallback: View {
 
 private struct ActivityThumbnail<Fallback: View>: View {
     let size: CGFloat
+    let data: Data?
     @ViewBuilder var fallback: () -> Fallback
 
     private var image: UIImage? {
+        // Primero los bytes del ContentState (siempre frescos, sin caché del proceso).
+        if let data, let img = UIImage(data: data) { return img }
+        // Respaldo: PNG en disco del App Group (pantalla de bloqueo e isla expandida).
         guard let path = WorkoutActivityThumbnail.fileURL?.path else { return nil }
         return UIImage(contentsOfFile: path)
     }
@@ -68,9 +72,10 @@ private struct ActivityThumbnail<Fallback: View>: View {
     var body: some View {
         Group {
             if let img = image {
-                // Máxima fidelidad: la figura entera, sin recorte ni fondo forzado (como la referencia).
-                Image(uiImage: img).resizable().scaledToFit()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Image(uiImage: img)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: size, height: size)
             } else {
                 fallback()
             }
@@ -110,8 +115,7 @@ struct WorkoutLiveActivity: Widget {
             let d = Display(state: s, isStale: context.isStale)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    // Al mantener la isla abierta, la foto real del ejercicio (la misma de la app).
-                    ActivityThumbnail(size: 56) { IslandFallback(size: 56) }
+                    ActivityThumbnail(size: 56, data: s.thumbnailData) { IslandFallback(size: 56) }
                         .padding(.leading, 4).padding(.top, 2)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
@@ -131,7 +135,7 @@ struct WorkoutLiveActivity: Widget {
                     IslandBottom(state: s, display: d)
                 }
             } compactLeading: {
-                ActivityThumbnail(size: 22) { IslandFallback(size: 22) }
+                ActivityThumbnail(size: 22, data: s.thumbnailData) { IslandFallback(size: 22) }
                     .padding(.leading, 2)
             } compactTrailing: {
                 Group {
@@ -145,7 +149,7 @@ struct WorkoutLiveActivity: Widget {
                 }
                 .font(LA.figure(15)).multilineTextAlignment(.trailing).frame(maxWidth: 52, alignment: .trailing)
             } minimal: {
-                ActivityThumbnail(size: 22) { IslandFallback(size: 22) }
+                ActivityThumbnail(size: 22, data: s.thumbnailData) { IslandFallback(size: 22) }
             }
             .keylineTint(LA.gold)
         }
@@ -284,7 +288,7 @@ private struct LockScreenView: View {
             HStack(alignment: .center, spacing: 10) {
 
                 // Thumbnail del ejercicio — la foto real de la biblioteca
-                ActivityThumbnail(size: 44) {
+                ActivityThumbnail(size: 44, data: state.thumbnailData) {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .fill(chip)
                         .overlay(IslandFallback(size: 16))

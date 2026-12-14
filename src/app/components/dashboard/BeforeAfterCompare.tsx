@@ -210,7 +210,7 @@ const BeforeAfterCompare = ({ photos: allPhotos, signed, onClose }: Props) => {
               />
               <div className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white" style={{ left: `${pos}%` }}>
                 {/* La asa flota sobre la foto: lleva una sombra para separarse de fondos claros. */}
-                <div className="absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-black shadow-lg">
+                <div className="absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-black shadow-[0_2px_12px_rgba(0,0,0,0.28)] ring-1 ring-black/10">
                   <ChevronsLeftRight className="h-5 w-5" aria-hidden="true" />
                 </div>
               </div>

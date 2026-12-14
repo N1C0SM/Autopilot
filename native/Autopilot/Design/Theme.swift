@@ -31,7 +31,7 @@ enum Palette {
     static let background = dynamic(dark: (0, 0, 0), light: (0.949, 0.949, 0.969))
     /// --foreground (#F2F2F2)
     static let foreground = dynamic(dark: (0.949, 0.949, 0.949), light: (0.06, 0.06, 0.07))
-    /// --card: la tarjeta de iOS (#1C1C1E), plana
+    /// --card: la tarjeta compartida de iOS (#1C1C1E), con microrelieve neutro
     static let card = dynamic(dark: (0.110, 0.110, 0.118), light: (1, 1, 1))
     /// --secondary: relleno de controles de iOS (#2C2C2E / #E5E5EA)
     static let secondary = dynamic(dark: (0.173, 0.173, 0.180), light: (0.898, 0.898, 0.918))
@@ -53,14 +53,11 @@ enum Palette {
     /// Resuelve el problema de los campos invisibles en exterior (0.03 de diferencia → 0.09).
     static let fieldSurface = dynamic(dark: (0.110, 0.110, 0.118), light: (1, 1, 1))
 
-    // Profundidad (tokens `--surface-*`, `--gold-sheen` y `--chrome-*` de la web). 12-2026: como Apple,
-    // superficies planas: sin brillo, sin filo y sin sombra (en negro se leían como gris barato).
-    /// Luz que baja desde arriba en tarjetas y controles.
-    static let sheen = dynamic(dark: (1, 1, 1, 0), light: (1, 1, 1, 0))
-    /// Filo de luz de 1 pt en el borde superior.
-    static let edge = dynamic(dark: (1, 1, 1, 0), light: (1, 1, 1, 0))
-    /// Sombra difusa bajo las superficies.
-    static let shadow = dynamic(dark: (0, 0, 0, 0), light: (0.06, 0.06, 0.08, 0))
+    // Microrelieve compartido con `--surface-*` y `--control-*` de la web:
+    // contraste y espacio primero; luz neutra y sombra corta, casi imperceptibles.
+    static let sheen = dynamic(dark: (1, 1, 1, 0.035), light: (1, 1, 1, 0.025))
+    static let edge = dynamic(dark: (1, 1, 1, 0.045), light: (0, 0, 0, 0.035))
+    static let shadow = dynamic(dark: (0, 0, 0, 0.16), light: (0, 0, 0, 0.06))
     /// Extremos del degradado dorado (`--gold-sheen`), con `gold` en el centro.
     static let goldLight = dynamic(dark: (0.831, 0.722, 0.478), light: (0.704, 0.537, 0.176))
     static let goldDeep = dynamic(dark: (0.659, 0.529, 0.290), light: (0.482, 0.334, 0.078))
@@ -76,8 +73,7 @@ enum Palette {
     static let onGold = Color(red: 0.07, green: 0.06, blue: 0.04)
 }
 
-/// Fondo de tarjeta con profundidad, como `.bg-card` en la web: luz arriba que se apaga en
-/// 140 pt, filo de luz arriba y sombra difusa. Úsalo con `.surface(radio)`.
+/// Fondo de tarjeta con microrelieve neutro, como `.surface-card` en la web.
 struct SurfaceBackground<S: InsettableShape>: View {
     let shape: S
     var fill: Color = Palette.card
@@ -93,21 +89,21 @@ struct SurfaceBackground<S: InsettableShape>: View {
                 }
             }
             .overlay(shape.strokeBorder(LinearGradient(colors: [Palette.edge, Palette.edge.opacity(0)], startPoint: .top, endPoint: .center), lineWidth: 1))
-            .shadow(color: Palette.shadow, radius: 14, y: 8)
+            .shadow(color: Palette.shadow, radius: 9, y: 5)
     }
 }
 
-/// Relleno dorado (`.btn-gold` en la web): plano, el dorado del icono.
+/// Relleno dorado (`.btn-gold` en la web): el dorado de marca, sin cambiar su tono.
 struct GoldFill<S: InsettableShape>: View {
     let shape: S
 
     var body: some View {
-        // 12-2026: dorado plano, como un botón teñido de Apple; sin degradado, filo ni halo.
+        // El dorado de marca queda plano: la profundidad se reserva para las superficies neutras.
         shape.fill(Palette.brandGold)
     }
 }
 
-/// Control elevado (`.btn-raised` en la web): luz arriba, filo y sombra corta.
+/// Control elevado (`.btn-raised` en la web): reflejo y sombra muy cortos.
 struct RaisedFill<S: InsettableShape>: View {
     let shape: S
     var fill: Color = Palette.secondary
@@ -121,7 +117,7 @@ struct RaisedFill<S: InsettableShape>: View {
 }
 
 extension View {
-    /// Tarjeta con profundidad (sustituye a `.background(Palette.card, in: RoundedRectangle(…))`).
+    /// Tarjeta compartida de la app (sustituye a `.background(Palette.card, in: RoundedRectangle(…))`).
     func surface(_ radius: CGFloat = Radius.card) -> some View {
         background(SurfaceBackground(shape: RoundedRectangle(cornerRadius: radius, style: .continuous)))
     }

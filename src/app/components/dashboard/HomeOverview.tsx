@@ -364,7 +364,7 @@ const HomeOverview = ({
       {/* Rediseño 12-2026: la cabecera de la app nativa (fecha pequeña, «Hola, Nicolás» y su línea). */}
       <header className="lg:col-span-2">
         <h2 data-nav-title className="type-kicker text-muted-foreground">{dateLabel}</h2>
-        <p className="mt-1 truncate type-title1 text-foreground sm:type-large-title">{firstName ? `Hola, ${firstName}` : "Hola"}</p>
+        <p className="mt-1 truncate type-large-title text-foreground">{firstName ? `Hola, ${firstName}` : "Hola"}</p>
         {headline && <p className="mt-0.5 type-footnote text-muted-foreground">{headline}</p>}
       </header>
 
@@ -598,7 +598,14 @@ const SessionCard = ({ plan, status, detail, photo, video, metaMuscle, onOpen, o
         </span>
         <span className="mt-2 line-clamp-2 break-words type-figure text-[38px] leading-[1.05] text-white">{name}</span>
         {muscles && <span className="mt-1 line-clamp-2 type-subhead text-white/75">{muscles}</span>}
-        {line && <span className="mt-1 line-clamp-2 type-footnote tabular-nums text-white/60">{line}</span>}
+        {line && (
+          // Los datos de la sesión en chips de cristal sobre la foto (min, ejercicios o series hechas).
+          <span className="mt-2 flex flex-wrap gap-1.5">
+            {line.split(" · ").map((part) => (
+              <span key={part} className="rounded-full bg-white/10 px-2.5 py-1 type-footnote tabular-nums text-white/85 backdrop-blur-sm">{part}</span>
+            ))}
+          </span>
+        )}
       </button>
       {status === "done" ? null : (
         <div className="absolute inset-x-5 bottom-5 flex items-center gap-4 sm:inset-x-7">
@@ -684,8 +691,8 @@ const DayFigure = ({ label, value, unit, progress, detail, spoken, empty = "Por 
     {/* La unidad baja de línea con la letra grande (nunca «kcal al…»). */}
     {value && <span aria-hidden="true" className="mt-1 line-clamp-2 max-w-full break-words type-footnote text-muted-foreground">{unit}</span>}
     {progress != null && (
-      <span aria-hidden="true" className="mt-auto block h-[2px] w-full overflow-hidden bg-border">
-        <span className="block h-full bg-foreground/85 transition-[width] duration-500" style={{ width: `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%` }} />
+      <span aria-hidden="true" className="mt-auto block h-1 w-full overflow-hidden rounded-full bg-foreground/10">
+        <span className={`block h-full rounded-full transition-[width] duration-500 ${progress >= 1 ? "bg-primary" : "bg-foreground/85"}`} style={{ width: `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%` }} />
       </span>
     )}
   </button>

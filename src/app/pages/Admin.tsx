@@ -23,8 +23,10 @@ import { toast } from "sonner";
 import { showsPaymentIndicator } from "@/shared/lib/paymentIndicator";
 import { getConsumerPlan, type ConsumerPlan } from "@/shared/lib/entitlements";
 import { ChipBar } from "@/app/components/admin/AdminOpsParts";
+import type { Database } from "@/shared/integrations/supabase/types";
 
 const AdminMetrics = lazy(() => import("@/app/components/admin/AdminMetrics"));
+const AdminNotifications = lazy(() => import("@/app/components/admin/AdminNotifications"));
 const UserList = lazy(() => import("@/app/components/admin/UserList"));
 const UserDetail = lazy(() => import("@/app/components/admin/UserDetail"));
 const PaymentModeToggle = lazy(() => import("@/app/components/admin/PaymentModeToggle"));
@@ -73,10 +75,11 @@ export interface Profile {
   renewal_decision?: string | null;
 }
 
-export type AdminSection = "dashboard" | "metrics" | "acquisition" | "users" | "trainers" | "reminders" | "exercises" | "drive" | "rules" | "landing" | "blog" | "physiques" | "payments" | "emails" | "products" | "account" | "roadmap";
+export type AdminSection = "dashboard" | "alerts" | "metrics" | "acquisition" | "users" | "trainers" | "reminders" | "exercises" | "drive" | "rules" | "landing" | "blog" | "physiques" | "payments" | "emails" | "products" | "account" | "roadmap";
 
 const SECTION_TITLES: Record<AdminSection, string> = {
   dashboard: "Dashboard",
+  alerts: "Avisos",
   metrics: "Crecimiento",
   acquisition: "Crecimiento",
   users: "Usuarios",
@@ -108,6 +111,9 @@ const Admin = () => {
   const [dashboardPlan, setDashboardPlan] = useState<"all" | ConsumerPlan>("all");
   const [exerciseCount, setExerciseCount] = useState<number | null>(null);
   const [roadmapCount, setRoadmapCount] = useState<number | null>(null);
+  const [adminNotifications, setAdminNotifications] = useState<Database["public"]["Tables"]["admin_notifications"]["Row"][]>([]);
+  const [adminNotificationsLoading, setAdminNotificationsLoading] = useState(false);
+  const [adminNotificationsError, setAdminNotificationsError] = useState(false);
   const [section, setSection] = useState<AdminSection>(() =>
     { const requested = new URLSearchParams(window.location.search).get("s"); if (requested === "metrics") return "acquisition"; return requested && Object.prototype.hasOwnProperty.call(SECTION_TITLES, requested) ? requested as AdminSection : "dashboard"; });
   // Crecimiento agrupa Captación (de dónde vienen) y Negocio (cuánto vale); «metrics» abre la pestaña Negocio.
@@ -146,6 +152,24 @@ const Admin = () => {
     if (!roadmapResult.error) setRoadmapCount(roadmapResult.count ?? 0);
   }, []);
 
+  const refreshAdminNotifications = useCallback(async () => {
+    setAdminNotificationsLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from("admin_notifications")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      setAdminNotifications(data ?? []);
+      setAdminNotificationsError(false);
+    } catch {
+      setAdminNotificationsError(true);
+    } finally {
+      setAdminNotificationsLoading(false);
+    }
+  }, []);
+
   const clients = useMemo(() => clientProfiles(allUsers, new Set([...adminIds, ...trainerIds, ...testIds])), [allUsers, adminIds, trainerIds, testIds]);
 
   const loadAdmin = useCallback(async () => {
@@ -169,6 +193,18 @@ const Admin = () => {
   }, [user, navigate, refreshUsers, refreshDashboardCounts]);
 
   useEffect(() => { void loadAdmin(); }, [loadAdmin]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    void refreshAdminNotifications();
+    const channel = supabase
+      .channel("admin-subscription-notifications")
+      .on("postgres_changes", { event: "*", schema: "public", table: "admin_notifications" }, () => {
+        void refreshAdminNotifications();
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [isAdmin, refreshAdminNotifications]);
 
   const refreshRoles = async () => {
     try { await refreshUsers(); } catch { toast.error("No se pudieron actualizar las cuentas"); }
@@ -199,6 +235,28 @@ const Admin = () => {
     setSection(s);
     window.history.replaceState(null, "", `${window.location.pathname}?s=${target}`);
     if (s !== "users") setSelectedUser(null);
+  };
+
+  const markAdminNotificationRead = async (id: string) => {
+    const readAt = new Date().toISOString();
+    const { error } = await supabase.from("admin_notifications").update({ read_at: readAt }).eq("id", id);
+    if (error) {
+      toast.error("No se pudo actualizar el aviso");
+      return;
+    }
+    setAdminNotifications((current) => current.map((item) => item.id === id ? { ...item, read_at: readAt } : item));
+  };
+
+  const markAllAdminNotificationsRead = async () => {
+    const unreadIds = adminNotifications.filter((item) => !item.read_at).map((item) => item.id);
+    if (!unreadIds.length) return;
+    const readAt = new Date().toISOString();
+    const { error } = await supabase.from("admin_notifications").update({ read_at: readAt }).in("id", unreadIds);
+    if (error) {
+      toast.error("No se pudieron actualizar los avisos");
+      return;
+    }
+    setAdminNotifications((current) => current.map((item) => item.read_at ? item : { ...item, read_at: readAt }));
   };
 
   if (loading) {
@@ -244,6 +302,7 @@ const Admin = () => {
             section={section}
             onNavigate={handleNavigate}
             userCount={users.length}
+            notificationsCount={adminNotifications.filter((item) => !item.read_at).length}
             onSignOut={handleSignOut}
           />
         )}
@@ -258,6 +317,7 @@ const Admin = () => {
             layoutKey={`${section}:${detailUser?.user_id ?? ""}`}
             onBack={detailUser ? closeUserDetail : undefined}
             backLabel="Usuarios"
+            notificationsCount={adminNotifications.filter((item) => !item.read_at).length}
           />
 
           <header className="app-chrome sticky top-0 z-50 hidden h-16 items-center gap-3 border-b px-5 md:flex lg:px-7">
@@ -365,6 +425,19 @@ const Admin = () => {
                   />
                 )}
               </div>
+            )}
+
+            {section === "alerts" && (
+              <AdminNotifications
+                notifications={adminNotifications}
+                profiles={users}
+                loading={adminNotificationsLoading}
+                error={adminNotificationsError}
+                onRefresh={() => { void refreshAdminNotifications(); }}
+                onMarkRead={(id) => { void markAdminNotificationRead(id); }}
+                onMarkAllRead={() => { void markAllAdminNotificationsRead(); }}
+                onSelectUser={handleSelectUser}
+              />
             )}
 
             {section === "trainers" && (

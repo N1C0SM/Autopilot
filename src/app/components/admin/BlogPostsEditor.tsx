@@ -243,7 +243,7 @@ const BlogPostsEditor = () => {
             <Label>Portada</Label>
             <div className="mt-1.5 flex items-start gap-4">
               {editing.cover_url ? (
-                <img loading="lazy" decoding="async" src={editing.cover_url} alt="" className="w-32 h-20 object-cover rounded-chip border border-border" />
+                <img loading="lazy" decoding="async" src={editing.cover_url} alt="" className="w-32 h-20 object-cover rounded-chip bg-secondary" />
               ) : (
                 <div className="w-32 h-20 rounded-chip bg-secondary flex items-center justify-center">
                   <ImageIcon className="w-6 h-6 text-muted-foreground" />
@@ -253,7 +253,7 @@ const BlogPostsEditor = () => {
                 <label>
                   <input type="file" accept="image/*" className="hidden" disabled={uploading}
                     onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadCover(f); }} />
-                  <span className="inline-flex items-center gap-1.5 cursor-pointer type-footnote px-3 py-1.5 rounded-chip border border-border hover:bg-secondary">
+                  <span className="inline-flex items-center gap-1.5 cursor-pointer type-footnote px-3 py-1.5 rounded-chip bg-secondary hover:opacity-80">
                     {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImageIcon className="w-3.5 h-3.5" />}
                     {uploading ? "Subiendo..." : "Subir portada"}
                   </span>

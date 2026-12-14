@@ -25,12 +25,13 @@ interface Props {
   section: AdminSection;
   onNavigate: (s: AdminSection) => void;
   userCount: number;
+  notificationsCount: number;
   onSignOut: () => void;
 }
 
 type NavItem = AdminNavItem;
 
-const AdminSidebar = ({ section, onNavigate, userCount, onSignOut }: Props) => {
+const AdminSidebar = ({ section, onNavigate, userCount, notificationsCount, onSignOut }: Props) => {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const { coach } = usePlanAvailability();
@@ -56,6 +57,11 @@ const AdminSidebar = ({ section, onNavigate, userCount, onSignOut }: Props) => {
             <span className="truncate">{item.title}</span>
             {item.section === "users" && (
               <span className="type-footnote tabular-nums text-muted-foreground">{userCount}</span>
+            )}
+            {item.section === "alerts" && notificationsCount > 0 && (
+              <span className="rounded-full bg-primary/15 px-2 py-0.5 type-caption1 font-semibold tabular-nums text-primary">
+                {notificationsCount > 9 ? "9+" : notificationsCount}
+              </span>
             )}
           </span>
         )}

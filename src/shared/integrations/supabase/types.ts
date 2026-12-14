@@ -1181,6 +1181,42 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_notifications: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          period_end: string | null
+          plan_key: string
+          read_at: string | null
+          stripe_event_id: string
+          subscription_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          period_end?: string | null
+          plan_key: string
+          read_at?: string | null
+          stripe_event_id: string
+          subscription_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          period_end?: string | null
+          plan_key?: string
+          read_at?: string | null
+          stripe_event_id?: string
+          subscription_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       nutrition_plan: {
         Row: {
           created_at: string

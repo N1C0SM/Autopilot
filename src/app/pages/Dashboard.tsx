@@ -4,7 +4,7 @@ import {
   myRoutines, routineKey, saveRoutineSessions, SESSION_LIMIT_MESSAGE, type RoutineChange, type RoutineCommit,
 } from "@/shared/lib/customRoutines";
 import { planTrainingDays } from "@/shared/lib/availability";
-import { routineSessions } from "@/shared/lib/routineOrder";
+import { isScheduledRestDay, nextPendingSession, nextRoutineDay, ROUTINE_KEYS, routineSessions } from "@/shared/lib/routineOrder";
 import { withSessionIdentity } from "@/shared/lib/sessionIdentity";
 import type { Json } from "@/shared/integrations/supabase/types";
 import { DASHBOARD_CHAT_ENABLED } from "@/shared/lib/releaseScope";
@@ -32,6 +32,7 @@ import ResumeWorkoutBar from "@/app/components/dashboard/ResumeWorkoutBar";
 import type { DayPlan } from "@/shared/types/training";
 import HomeOverview from "@/app/components/dashboard/HomeOverview";
 import HomeQuickMenu from "@/app/components/dashboard/HomeQuickMenu";
+import ScheduledRestWarning from "@/app/components/dashboard/ScheduledRestWarning";
 import RenewalFlow from "@/app/components/dashboard/RenewalFlow";
 import UserSidebar from "@/app/components/UserSidebar";
 import type { UserSection } from "@/app/components/UserSidebar";
@@ -74,6 +75,7 @@ const SectionFallback = () => (
 
 /** Pantallas que se abren empujando desde una pestaña, no son pestañas. */
 const PUSHED_TABS: MobileTab[] = ["settings", "resources"];
+const todayRoutineDay = (date = new Date()) => ROUTINE_KEYS[(date.getDay() + 6) % 7];
 
 export interface Profile {
   user_id: string;
@@ -204,7 +206,14 @@ const Dashboard = () => {
   /** Día pulsado en la tira de «Hoy»: abre la rutina semanal en ese día. */
   const [planFocusDay, setPlanFocusDay] = useState<string | undefined>();
   const [editorOpen, setEditorOpen] = useState(false);
+  const [editorInitialDay, setEditorInitialDay] = useState<string | undefined>();
   const [freeOpen, setFreeOpen] = useState(false);
+  const [restWarning, setRestWarning] = useState<{
+    day: string;
+    completedToday: boolean;
+    nextSession?: DayPlan;
+    tomorrowSession?: DayPlan;
+  } | null>(null);
   /** «Nueva rutina» (`day: null`) o «Editar» de una rutina de «Mis rutinas». */
   const [routineEditor, setRoutineEditor] = useState<{ day: string | null } | null>(null);
   /** «Ver todas» en «Mis rutinas» de Hoy: Entrenar se abre con «Mis rutinas» arriba. */
@@ -773,6 +782,26 @@ const Dashboard = () => {
     setSection("training");
   };
 
+  /** El descanso por día solo avisa antes de abrir un entreno vacío; no cambia el plan guardado. */
+  const openFreeWorkout = () => {
+    const day = todayRoutineDay();
+    if (isScheduledRestDay(dayPlans, day)) {
+      const sessions = routineSessions(dayPlans);
+      const tomorrow = nextRoutineDay(day);
+      setRestWarning({
+        day,
+        completedToday,
+        nextSession: nextPendingSession(sessions, completedDays) ?? undefined,
+        tomorrowSession: tomorrow ? dayPlans.find((session) =>
+          session.day === tomorrow
+          && (session.type === "actividad" || (session.type === "gimnasio" && (session.exercises?.length ?? 0) > 0)),
+        ) : undefined,
+      });
+      return;
+    }
+    setFreeOpen(true);
+  };
+
   /**
    * El «+» de la cabecera de Hoy, junto a la campana: Entrenar no es pestaña ni fila de la barra
    * lateral, así que «Entreno vacío», «Nueva rutina», «Mis rutinas» y «Editar plan» viven aquí
@@ -780,7 +809,7 @@ const Dashboard = () => {
    */
   const homeQuickMenu = (
     <HomeQuickMenu
-      onEmptyWorkout={() => setFreeOpen(true)}
+      onEmptyWorkout={openFreeWorkout}
       onNewRoutine={() => setRoutineEditor({ day: null })}
       onOpenRoutines={() => openTraining(true)}
       onEditPlan={() => setEditorOpen(true)}
@@ -920,7 +949,7 @@ const Dashboard = () => {
                 <TrainingPlanView dayPlans={dayPlans} initialDay={planFocusDay} doneThisWeek={completedDays} doneToday={completedTodayDays} resumableDay={readActiveWorkout(user.id)?.plan.day}
                 // Cabecera de Entrenar: el modo en una frase (lo pinta la vista), «Entreno vacío» y «Ejercicios»
                 // en píldoras tranquilas y «Editar» junto a «Esta semana».
-                onEmptyWorkout={() => setFreeOpen(true)}
+                onEmptyWorkout={openFreeWorkout}
                 onOpenLibrary={() => setLibraryOpen(true)}
                 onEditPlan={() => setEditorOpen(true)}
                 routines={(
@@ -1151,10 +1180,32 @@ const Dashboard = () => {
         <Suspense fallback={null}>
           <PlanEditor
             open={editorOpen}
-            onOpenChange={setEditorOpen}
+            onOpenChange={(open) => {
+              setEditorOpen(open);
+              if (!open) setEditorInitialDay(undefined);
+            }}
             userId={user.id}
             dayPlans={dayPlans}
+            initialDay={editorInitialDay}
             onSaved={(p) => { setDayPlans(p); setTrainingView("plan"); }}
+          />
+          <ScheduledRestWarning
+            open={restWarning !== null}
+            day={restWarning?.day ?? todayRoutineDay()}
+            completedToday={restWarning?.completedToday ?? false}
+            nextSession={restWarning?.nextSession}
+            tomorrowSession={restWarning?.tomorrowSession}
+            onOpenChange={(open) => { if (!open) setRestWarning(null); }}
+            onContinue={() => {
+              setRestWarning(null);
+              window.setTimeout(() => setFreeOpen(true), 250);
+            }}
+            onEditPlan={() => {
+              setEditorInitialDay(restWarning?.day ?? todayRoutineDay());
+              setRestWarning(null);
+              window.setTimeout(() => setEditorOpen(true), 250);
+            }}
+            onKeepRest={() => setRestWarning(null)}
           />
           <ExerciseLibrarySheet open={libraryOpen} onOpenChange={setLibraryOpen} userId={user.id} />
           <RoutineEditor

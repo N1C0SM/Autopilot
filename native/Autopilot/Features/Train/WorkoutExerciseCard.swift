@@ -769,6 +769,8 @@ struct TechniqueSheet: View {
                     techniqueFigure("Descanso", exercise.rest).surface(Radius.card)
                 }
                 .fixedSize(horizontal: false, vertical: true)
+                // La técnica (ExerciseTechnique en la web): pasos 1., 2., …; en qué fijarte y qué evitar.
+                ExerciseTechniqueView(name: exercise.name, muscleGroup: exercise.muscle_group)
                 Button("Cerrar") { dismiss() }.buttonStyle(.pillSecondary)
             }
             .padding(20)
