@@ -535,7 +535,7 @@ struct FocusViewer: View {
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $page)
             .frame(height: mediaHeight)
-            .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
+            // Foto a sangre, sin marco redondeado (como la figura de Symmetry).
             .onAppear { if page == nil { page = index } }
             // Deslizar cambia de ejercicio sin rehacer la vista entera: solo la tarjeta de abajo.
             .onChange(of: page) { _, new in
