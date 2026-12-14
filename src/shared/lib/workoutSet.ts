@@ -23,6 +23,8 @@ export interface WorkoutSetLog extends WorkoutSetInput {
    * sin migración. Solo se escribe cuando la serie es de calentamiento.
    */
   isWarmup?: boolean;
+  /** Serie llevada al fallo (como en la app). Opcional: las series guardadas sin él son normales. */
+  failure?: boolean;
 }
 
 export function getWorkoutSetDrops(set: { drops?: WorkoutSetDrop[] }): WorkoutSetDrop[] {
@@ -144,4 +146,32 @@ export function resolveConfirmWeight(typed: string, suggested?: string | null): 
   if (typed.trim()) return typed;
   const s = (suggested ?? "").trim().replace(",", ".");
   return s && Number.isFinite(Number(s)) && Number(s) > 0 ? (suggested ?? "").trim() : typed;
+}
+
+/** Tipo de serie, como en Hevy: calentamiento, normal, al fallo o dropset (igual que `SetKind` en la app). */
+export type WorkoutSetKind = "warmup" | "normal" | "failure" | "drop";
+
+export const SET_KINDS: Array<{ kind: WorkoutSetKind; letter: string; title: string; detail: string }> = [
+  { kind: "warmup", letter: "C", title: "Calentamiento", detail: "Para entrar en calor. No cuenta en tus cifras." },
+  { kind: "normal", letter: "1", title: "Normal", detail: "Una serie de trabajo." },
+  { kind: "failure", letter: "F", title: "Al fallo", detail: "Hasta que no sale ni una repetición más." },
+  { kind: "drop", letter: "D", title: "Dropset", detail: "Bajas el peso y sigues, sin descanso." },
+];
+
+export function getWorkoutSetKind(set: WorkoutSetLog): WorkoutSetKind {
+  if (isWorkoutSetWarmup(set)) return "warmup";
+  if (set.failure === true) return "failure";
+  if (getWorkoutSetDrops(set).length > 0) return "drop";
+  return "normal";
+}
+
+/** Un toque y la serie cambia de tipo. Dropset añade su primera bajada si aún no tiene. */
+export function setWorkoutSetKind(set: WorkoutSetLog, kind: WorkoutSetKind): WorkoutSetLog {
+  const next: WorkoutSetLog = { ...set };
+  delete next.isWarmup;
+  delete next.failure;
+  if (kind !== "drop") delete next.drops;
+  if (kind === "warmup") next.isWarmup = true;
+  if (kind === "failure") next.failure = true;
+  return kind === "drop" && getWorkoutSetDrops(next).length === 0 ? addWorkoutSetDrop(next) : next;
 }

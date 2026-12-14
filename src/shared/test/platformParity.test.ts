@@ -600,9 +600,11 @@ describe("paridad web ↔ apps nativas", () => {
       expect(web, text).toContain(text);
       expect(app, text).toContain(text);
     }
-    // Bajada, calentamiento (y en la app RPE y fallo) solo con «Más opciones por serie».
-    expect(web).toContain("isCurrent && advanced && (");
-    expect(app).toContain("if isCurrent && advanced {");
+    // Tipo de serie a un toque (como Hevy): el número abre la hoja Calentamiento · Normal · Al fallo · Dropset · Quitar.
+    expect(web).toContain("setSetTypeTarget({ exercise: ex.name, index: si })");
+    expect(app).toContain("Button { Haptics.selection(); choosingType = true }");
+    expect(read("src/shared/lib/workoutSet.ts")).toContain('{ kind: "drop", letter: "D", title: "Dropset"');
+    expect(app).toContain('case .drop: "Dropset"');
     expect(app).toContain('if advanced { Text("RPE")');
     // Carrusel numerado antes que la foto, y la foto rellena el hueco.
     const webFocus = web.slice(web.indexOf("Carrusel numerado"));
@@ -1168,8 +1170,9 @@ describe("paridad web ↔ apps nativas", () => {
     }
     // Hecha: la fila entera dorada y la cifra sin caja; la actual, con filo dorado; el calentamiento, «C».
     expect(web).toContain('const DONE_FIELD = "bg-transparent";');
-    expect(web).toContain('<span aria-hidden="true">C</span><span className="sr-only">Calentamiento</span>');
-    expect(app).toContain('Text("C")');
+    // Calentamiento con su «C» en el número (la letra la da el tipo de serie, igual en las dos).
+    expect(read("src/shared/lib/workoutSet.ts")).toContain('{ kind: "warmup", letter: "C", title: "Calentamiento"');
+    expect(app).toContain('case .warmup: "C"');
     // Descanso: una barra tranquila (sin anillo) encima de la barra de abajo, con −15 s, +15 s y «Saltar».
     for (const text of ["Saltar", "Saltar descanso", "Descanso"]) {
       expect(web, text).toContain(text);

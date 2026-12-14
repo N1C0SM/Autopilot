@@ -43,6 +43,62 @@ struct SetTableHeader: View {
 
 /// Fila de serie como Hevy: número («C» si es de calentamiento), la serie anterior, kg, reps y el
 /// círculo de hecha. Hecha, la fila entera se tiñe de dorado; la actual lleva un filo dorado.
+/// Tipo de serie, como en Hevy: una letra en el número y su color.
+enum SetKind: CaseIterable {
+    case warmup, normal, failure, drop
+    var letter: String { switch self { case .warmup: "C"; case .normal: "1"; case .failure: "F"; case .drop: "D" } }
+    var title: String { switch self { case .warmup: "Calentamiento"; case .normal: "Normal"; case .failure: "Al fallo"; case .drop: "Dropset" } }
+    var detail: String {
+        switch self {
+        case .warmup: "Para entrar en calor. No cuenta en tus cifras."
+        case .normal: "Una serie de trabajo."
+        case .failure: "Hasta que no sale ni una repetición más."
+        case .drop: "Bajas el peso y sigues, sin descanso."
+        }
+    }
+    var color: Color { switch self { case .warmup: Palette.gold; case .normal: Palette.foreground; case .failure: Palette.destructive; case .drop: Color(red: 0.35, green: 0.62, blue: 1) } }
+}
+
+/// Hoja «Tipo de serie»: cuatro tipos y «Quitar serie», un toque cada uno.
+struct SetTypeSheet: View {
+    let current: SetKind
+    var onPick: (SetKind?) -> Void   // nil = quitar la serie
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Tipo de serie").font(.apHeadline).frame(maxWidth: .infinity).padding(.top, 20).padding(.bottom, 12)
+            ForEach(SetKind.allCases, id: \.self) { k in
+                Button { Haptics.selection(); onPick(k) } label: {
+                    HStack(spacing: 14) {
+                        Text(k.letter).font(.apHeadline).foregroundStyle(k.color)
+                            .frame(width: 34, height: 34).background(k.color.opacity(0.14), in: Circle())
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(k.title).font(.apBody.weight(.semibold)).foregroundStyle(Palette.foreground)
+                            Text(k.detail).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(2)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        if k == current { Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)).foregroundStyle(Palette.gold) }
+                    }
+                    .padding(.horizontal, 20).frame(minHeight: 58).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(k == current ? .isSelected : [])
+            }
+            Button(role: .destructive) { Haptics.warning(); onPick(nil) } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "xmark").font(.system(size: 14, weight: .bold)).foregroundStyle(Palette.destructive)
+                        .frame(width: 34, height: 34).background(Palette.destructive.opacity(0.14), in: Circle())
+                    Text("Quitar serie").font(.apBody.weight(.semibold)).foregroundStyle(Palette.destructive)
+                    Spacer()
+                }
+                .padding(.horizontal, 20).frame(minHeight: 58).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            Spacer(minLength: 0)
+        }
+    }
+}
+
 struct SetLine: View {
     @ObservedObject var workout: ActiveWorkout
     let exercise: GymExercise
@@ -53,6 +109,15 @@ struct SetLine: View {
 
     private var isWarmup: Bool { self.set.isWarmup == true }
     @AppStorage("workout-advanced") private var advanced = false
+    /// Hoja «Tipo de serie» (como Hevy): se abre tocando el número.
+    @State private var choosingType = false
+
+    private var kind: SetKind {
+        if isWarmup { return .warmup }
+        if self.set.failure == true { return .failure }
+        if !(self.set.drops ?? []).isEmpty { return .drop }
+        return .normal
+    }
 
     /// «62,5 × 10» con espacios finos que no se parten, como la web.
     private var previousText: String {
@@ -64,29 +129,28 @@ struct SetLine: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
         HStack(spacing: SetGrid.spacing) {
-            Group {
-                if isWarmup {
-                    // Calentamiento: «C» en gris (se guarda aparte de tus cifras).
-                    Text("C")
-                        .font(.apHeadline)
-                        .foregroundStyle(isCurrent ? Palette.gold : Palette.muted)
-                } else {
-                    // El número nunca va en rojo (tokens.md): el fallo se dice con su etiqueta.
-                    VStack(spacing: 0) {
-                        Text("\(index + 1)")
-                            .font(.apHeadline.monospacedDigit())
-                            .foregroundStyle(isCurrent ? Palette.gold : Palette.muted)
-                        if self.set.failure == true {
-                            Text("Fallo")
-                                .font(.apCaption.weight(.semibold))
-                                .foregroundStyle(Palette.destructive)
-                                .lineLimit(1).minimumScaleFactor(0.6)
-                        }
-                    }
-                }
+            // El número es un botón: un toque y eliges calentamiento, normal, al fallo o dropset (como Hevy).
+            Button { Haptics.selection(); choosingType = true } label: {
+                Text(kind == .normal ? "\(index + 1)" : kind.letter)
+                    .font(.apHeadline.monospacedDigit())
+                    .foregroundStyle(kind == .normal ? (isCurrent ? Palette.gold : Palette.muted) : kind.color)
+                    .frame(width: 30, height: 30)
+                    .background(kind == .normal ? Color.clear : kind.color.opacity(0.14), in: Circle())
+                    .frame(width: SetGrid.number, height: 44)
+                    .contentShape(Rectangle())
             }
-            .frame(width: SetGrid.number)
-            .accessibilityHidden(true)
+            .buttonStyle(.plain)
+            .accessibilityLabel("Serie \(index + 1), \(kind.title.lowercased())")
+            .accessibilityHint("Cambia el tipo de serie")
+            .sheet(isPresented: $choosingType) {
+                SetTypeSheet(current: kind) { choice in
+                    choosingType = false
+                    apply(choice)
+                }
+                .presentationDetents([.height(400)])
+                .presentationDragIndicator(.visible)
+                .presentationBackground(Palette.card)
+            }
             Text(previousText)
                 .font(.apCaption.monospacedDigit()).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.7)
                 .frame(width: SetGrid.previous)
@@ -175,35 +239,14 @@ struct SetLine: View {
                 .accessibilityLabel("Quitar la bajada \(di + 1) de la serie \(index + 1)")
             }
         }
-        if isCurrent && advanced {
-            HStack(spacing: 8) {
-                Button { Haptics.tap(); workout.addDrop(exercise.name, set: index) } label: {
-                    Label("Bajada", systemImage: "arrow.down.right").font(.apSubhead.weight(.medium)).lineLimit(1)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(RaisedFill(shape: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)))
-                }
-                .accessibilityLabel("Añadir una bajada a la serie \(index + 1)")
-                Button { Haptics.selection(); workout.toggleWarmup(exercise.name, set: index) } label: {
-                    Label("Calentamiento", systemImage: isWarmup ? "flame.fill" : "flame").font(.apSubhead.weight(.medium)).lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .foregroundStyle(isWarmup ? Palette.gold : Palette.foreground)
-                        .background { if isWarmup { Capsule().fill(Palette.gold.opacity(0.15)) } else { RaisedFill(shape: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)) } }
-                }
-                .accessibilityLabel("\(isWarmup ? "Quitar" : "Marcar") la serie \(index + 1) como calentamiento")
-                .accessibilityAddTraits(isWarmup ? .isSelected : [])
-                Button { Haptics.selection(); workout.update(exercise.name, set: index) { $0.failure = (set.failure == true) ? nil : true } } label: {
-                    Label("Fallo", systemImage: "bolt.fill").font(.apSubhead.weight(.medium)).lineLimit(1)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .foregroundStyle(set.failure == true ? Palette.destructive : Palette.foreground)
-                        .background { if set.failure == true { Capsule().fill(Palette.destructive.opacity(0.15)) } else { RaisedFill(shape: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)) } }
-                }
-                .accessibilityLabel("\(set.failure == true ? "Quitar" : "Marcar") la serie \(index + 1) como llevada al fallo")
-                .accessibilityAddTraits(set.failure == true ? .isSelected : [])
+        if kind == .drop {
+            Button { Haptics.tap(); workout.addDrop(exercise.name, set: index) } label: {
+                Label("Otra bajada", systemImage: "plus").font(.apSubhead.weight(.semibold))
+                    .foregroundStyle(SetKind.drop.color).frame(minHeight: 36)
             }
             .buttonStyle(.plain)
-            .foregroundStyle(Palette.foreground)
             .padding(.leading, SetGrid.number + SetGrid.spacing)
+            .accessibilityLabel("Añadir otra bajada a la serie \(index + 1)")
         }
         if isWarmup && isCurrent {
             Text("Calentamiento: se guarda aparte de tus cifras.").font(.apFootnote).foregroundStyle(Palette.muted)
@@ -213,6 +256,7 @@ struct SetLine: View {
         .padding(.horizontal, 6).padding(.vertical, 8)
         // Sin cajas ni barras: la serie flota sobre el fondo; la actual se marca con su número en dorado.
         .animation(A11y.reduceMotion ? nil : .easeOut(duration: 0.3), value: set.done)
+        .animation(A11y.reduceMotion ? nil : .snappy, value: kind)
         .accessibilityAction(named: "Quitar serie") { workout.removeSet(exercise.name, at: index) }
         .contextMenu {
             Button(role: .destructive) { Haptics.warning(); workout.removeSet(exercise.name, at: index) } label: {
@@ -230,6 +274,17 @@ struct SetLine: View {
                 }
             }
         }
+    }
+
+    /// Un toque en la hoja y la serie cambia de tipo. Dropset añade su primera bajada ya calculada (−20 %).
+    private func apply(_ choice: SetKind?) {
+        guard let choice else { Haptics.warning(); workout.removeSet(exercise.name, at: index); return }
+        workout.update(exercise.name, set: index) { s in
+            s.isWarmup = choice == .warmup ? true : nil
+            s.failure = choice == .failure ? true : nil
+            if choice != .drop { s.drops = nil }
+        }
+        if choice == .drop, (set.drops ?? []).isEmpty { workout.addDrop(exercise.name, set: index) }
     }
 }
 

@@ -59,8 +59,7 @@ import {
   setWorkoutSetWarmup,
   updateWorkoutSetDrop,
   type WorkoutSetDrop,
-  type WorkoutSetLog,
-} from "@/shared/lib/workoutSet";
+  type WorkoutSetLog, getWorkoutSetKind, setWorkoutSetKind, SET_KINDS, type WorkoutSetKind } from "@/shared/lib/workoutSet";
 import { getExerciseTrackingConfig } from "@/shared/lib/exerciseTrackingConfig";
 import {
   getNextSupersetWork,
@@ -117,6 +116,13 @@ const decimalComma = (text: string) => text.replace(/(\d)\.(\d)/g, "$1,$2");
 // Tabla de series como Hevy, igual en la app: Serie · Anterior · kg · Reps · ✓, con la misma
 // rejilla para la cabecera, las series y sus bajadas. Celdas de 44 pt (redondeo de celda, 14).
 const SET_GRID = "grid grid-cols-[32px_64px_minmax(0,160px)_minmax(0,160px)_44px] justify-between sm:justify-start items-center gap-2";
+/** Color de la letra de cada tipo de serie (igual que `SetKind.color` en la app). */
+const SET_KIND_TONE: Record<WorkoutSetKind, string> = {
+  warmup: "bg-primary/15 text-primary",
+  normal: "",
+  failure: "bg-destructive/15 text-destructive",
+  drop: "bg-[hsl(214_100%_67%/0.15)] text-[hsl(214_100%_67%)]",
+};
 const NUMBER_FIELD = "scroll-mb-48 h-11 w-full min-w-0 rounded-full border-0 bg-transparent px-1 text-center font-figure text-[22px] font-extrabold tabular-nums outline-none transition-colors duration-150 placeholder:font-normal placeholder:text-muted-foreground/60 focus:bg-accent focus:ring-1 focus:ring-inset focus:ring-primary/40 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-inset aria-[invalid=true]:ring-destructive";
 // Serie hecha: la fila entera se tiñe de dorado y las cifras quedan sobre el tinte, sin caja.
 const DONE_FIELD = "bg-transparent";
@@ -729,6 +735,34 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
   const removeDrop = (exerciseName: string, setIndex: number, dropIndex: number) => {
     mutateSet(exerciseName, setIndex, (set) => removeWorkoutSetDrop(set, dropIndex));
     void hapticTap();
+  };
+
+  // Tipo de serie (como Hevy): tocar el número abre la hoja y un toque lo cambia.
+  const [setTypeTarget, setSetTypeTarget] = useState<{ exercise: string; index: number } | null>(null);
+  const chooseSetKind = (kind: WorkoutSetKind | null) => {
+    const target = setTypeTarget;
+    setSetTypeTarget(null);
+    if (!target) return;
+    if (kind === null) {
+      setExerciseLogs((logs) => {
+        const sets = logs[target.exercise] || [];
+        if (sets.length <= 1) return logs;
+        return { ...logs, [target.exercise]: sets.filter((_, i) => i !== target.index) };
+      });
+      void hapticNotify("warning");
+      return;
+    }
+    mutateSet(target.exercise, target.index, (set) => setWorkoutSetKind(set, kind));
+    if (kind === "warmup") {
+      setLivePRs((prev) => {
+        const key = `${target.exercise}#${target.index}`;
+        if (!(key in prev)) return prev;
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+    void hapticSelection();
   };
 
   // Calentamiento: la serie se sigue guardando y se puede marcar con ✓, pero
@@ -1963,6 +1997,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                           const dropRepsMissing = drops.some((drop) => !Number.isInteger(drop.reps) || drop.reps <= 0);
                           const inputError = (repsMissing ? null : mainError) ?? (dropRepsMissing ? null : dropsError);
                           const isWarmup = isWorkoutSetWarmup(set);
+                          const setKind = getWorkoutSetKind(set);
                           const isCurrent = si === firstPendingIndex;
                           const livePR = livePRs[`${ex.name}#${si}`];
                           const previous = prevSets?.[si];
@@ -1999,10 +2034,17 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                           >
                             {/* Segmento principal de la serie */}
                             <div className={SET_GRID}>
-                              {/* Número de serie; «C» en las de calentamiento */}
-                              <span className={cn("text-center font-figure text-[13px] font-bold tabular-nums", isCurrent ? "text-primary" : "text-muted-foreground")}>
-                                {isWarmup ? <><span aria-hidden="true">C</span><span className="sr-only">Calentamiento</span></> : si + 1}
-                              </span>
+                              {/* El número es un botón (como Hevy): calentamiento, normal, al fallo o dropset. */}
+                              <button
+                                type="button"
+                                onClick={() => { void hapticSelection(); setSetTypeTarget({ exercise: ex.name, index: si }); }}
+                                aria-label={`Serie ${si + 1}, ${SET_KINDS.find((k) => k.kind === setKind)?.title.toLowerCase()}. Cambia el tipo de serie`}
+                                className="flex h-11 items-center justify-center [touch-action:manipulation]"
+                              >
+                                <span aria-hidden="true" className={cn("flex h-[30px] w-[30px] items-center justify-center rounded-full font-figure text-[13px] font-bold tabular-nums", SET_KIND_TONE[setKind], setKind === "normal" && (isCurrent ? "text-primary" : "text-muted-foreground"))}>
+                                  {setKind === "normal" ? si + 1 : SET_KINDS.find((k) => k.kind === setKind)?.letter}
+                                </span>
+                              </button>
                               <span className="truncate text-center type-caption1 tabular-nums text-muted-foreground">
                                 <span aria-hidden="true">{previousText}</span>
                                 <span className="sr-only">{previous?.done ? `Anterior: ${previousText.replace(TIMES, " por ")}` : "Sin serie anterior"}</span>
@@ -2129,39 +2171,17 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                               </div>
                               );
                             })}
-                            {isCurrent && advanced && (
-                              <div className="mt-2 flex gap-2 pl-10 pr-1">
-                                <Button
-                                  type="button"
-                                  variant="secondary"
-                                  size="sm"
-                                  aria-label={`Añadir una bajada a la serie ${si + 1} de ${ex.name}`}
-                                  onClick={() => addDrop(ex.name, si)}
-                                  className="flex-1 px-2"
-                                >
-                                  <TrendingDown aria-hidden="true" />
-                                  Bajada
-                                </Button>
-                                {/* Calentamiento: se guarda y se marca con ✓, pero no cuenta en tus métricas */}
-                                <Button
-                                  type="button"
-                                  variant={isWarmup ? "tinted" : "secondary"}
-                                  size="sm"
-                                  aria-pressed={isWarmup}
-                                  aria-label={`${isWarmup ? "Quitar" : "Marcar"} la serie ${si + 1} de ${ex.name} como calentamiento`}
-                                  onClick={() => toggleWarmup(ex.name, si)}
-                                  className="flex-1 px-2"
-                                >
-                                  <Flame fill={isWarmup ? "currentColor" : "none"} aria-hidden="true" />
-                                  Calentamiento
-                                </Button>
-                              </div>
-                            )}
 
                             {drops.length > 0 && (
                               <p className="mt-1.5 pl-10 type-footnote tabular-nums text-muted-foreground">
                                 {formatWorkoutSetSummary(set)}
                               </p>
+                            )}
+                            {setKind === "drop" && (
+                              <button type="button" onClick={() => addDrop(ex.name, si)} aria-label={`Añadir otra bajada a la serie ${si + 1}`}
+                                className="ml-10 mt-1 flex h-9 items-center gap-1.5 type-subhead font-semibold text-[hsl(214_100%_67%)]">
+                                <Plus aria-hidden="true" className="size-4" />Otra bajada
+                              </button>
                             )}
                             {isWarmup && isCurrent && (
                               <p className="mt-1.5 pl-10 type-footnote text-muted-foreground">
@@ -2317,6 +2337,35 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
 
 
       <RPEDialog open={rpeOpen} onConfirm={handleRPEConfirm} />
+      <Drawer open={setTypeTarget !== null} onOpenChange={(open) => { if (!open) setSetTypeTarget(null); }}>
+        <DrawerContent className="mx-auto max-w-md">
+          <DrawerHeader className="px-5 pt-4 text-center">
+            <DrawerTitle>Tipo de serie</DrawerTitle>
+            <DrawerDescription className="sr-only">Calentamiento, normal, al fallo o dropset</DrawerDescription>
+          </DrawerHeader>
+          <div className="flex flex-col pb-[max(1rem,var(--safe-bottom))]">
+            {(() => {
+              const current = setTypeTarget ? exerciseLogs[setTypeTarget.exercise]?.[setTypeTarget.index] : undefined;
+              const currentKind = current ? getWorkoutSetKind(current) : null;
+              return SET_KINDS.map((k) => (
+                <button key={k.kind} type="button" aria-pressed={currentKind === k.kind} onClick={() => chooseSetKind(k.kind)}
+                  className="flex min-h-[58px] items-center gap-3.5 px-5 text-left active:bg-secondary/60">
+                  <span aria-hidden="true" className={cn("flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full type-headline", SET_KIND_TONE[k.kind])}>{k.letter}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block type-body font-semibold text-foreground">{k.title}</span>
+                    <span className="block type-footnote text-muted-foreground">{k.detail}</span>
+                  </span>
+                  {currentKind === k.kind && <Check aria-hidden="true" className="size-4 text-primary" />}
+                </button>
+              ));
+            })()}
+            <button type="button" onClick={() => chooseSetKind(null)} className="flex min-h-[58px] items-center gap-3.5 px-5 text-left text-destructive active:bg-secondary/60">
+              <span aria-hidden="true" className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-destructive/15"><X className="size-4" /></span>
+              <span className="type-body font-semibold">Quitar serie</span>
+            </button>
+          </div>
+        </DrawerContent>
+      </Drawer>
       <Drawer open={finishIncompleteOpen} onOpenChange={setFinishIncompleteOpen}>
         <DrawerContent className="mx-auto max-w-md">
           <DrawerHeader className="px-5 pt-4 text-center">
