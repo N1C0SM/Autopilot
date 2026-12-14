@@ -444,7 +444,7 @@ struct WorkoutView: View {
             .accessibilityHint("El entrenamiento sigue guardado")
         }
         .withoutGlass()
-        ToolbarItem(placement: .cancellationAction) { headerClock }
+        ToolbarItem(placement: .cancellationAction) { headerClock }.withoutGlass()
         #if os(iOS)
         ToolbarItem(placement: .topBarTrailing) { finishButton }.withoutGlass()
         #else
