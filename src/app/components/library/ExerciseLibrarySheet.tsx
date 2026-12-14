@@ -181,7 +181,7 @@ const ExerciseList = ({ items, favorites, onOpen }: {
     {items.map((e) => (
       <li key={e.id} className="group/row">
         <button type="button" onClick={() => onOpen(e)} className="flex w-full items-center gap-3 border-b border-border text-left transition-opacity duration-150 active:opacity-70">
-          <span className="py-2.5"><ExerciseThumb image={e.image} video={e.video} name={e.name} pattern={e.pattern} stimulus={e.stimulus} load={e.load} muscleGroup={e.groups[0]} size="md" /></span>
+          <span className="py-2.5"><ExerciseThumb image={e.image} video={e.video} name={e.name} pattern={e.pattern} stimulus={e.stimulus} load={e.load} muscleGroup={e.groups[0]} size="md" circular /></span>
           {/* El separador nace donde empieza el texto, como en ListRow. */}
           <span className="flex min-w-0 flex-1 items-center gap-2 self-stretch py-2.5">
             <span className="min-w-0 flex-1">
@@ -248,9 +248,9 @@ const Browse = ({ items, recent, favorites, onOpen, onGroup }: {
           <SectionTitle>Recientes</SectionTitle>
           <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
             {recent.map((e) => (
-              // Cada reciente en su tarjeta, como `Recientes` en la app: foto arriba y nombre debajo.
-              <button key={e.id} type="button" onClick={() => onOpen(e)} className="surface-card w-[140px] shrink-0 rounded-card p-2 text-left transition-transform duration-150 active:scale-[0.97]">
-                <ExerciseThumb image={e.image} video={e.video} name={e.name} pattern={e.pattern} stimulus={e.stimulus} load={e.load} muscleGroup={e.groups[0]} aspect="video" className="w-full" />
+              // Un ejercicio es siempre un círculo (como en el entreno y el iPhone): la figura y su nombre debajo.
+              <button key={e.id} type="button" onClick={() => onOpen(e)} className="flex w-24 shrink-0 flex-col items-center text-center transition-transform duration-150 active:scale-[0.97]">
+                <ExerciseThumb image={e.image} video={e.video} name={e.name} pattern={e.pattern} stimulus={e.stimulus} load={e.load} muscleGroup={e.groups[0]} size="xl" circular />
                 <span className="mt-2 line-clamp-2 block min-h-[34px] type-footnote font-semibold">{e.name}</span>
               </button>
             ))}

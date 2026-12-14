@@ -30,9 +30,10 @@ const THUMB_SIZES = {
   sm: "h-10 w-10",
   md: "h-12 w-12",
   lg: "h-16 w-16",
+  xl: "h-[84px] w-[84px]",
 } as const;
 
-const SILHOUETTE = { xs: 15, sm: 19, md: 23, lg: 31, video: 30 } as const;
+const SILHOUETTE = { xs: 15, sm: 19, md: 23, lg: 31, xl: 40, video: 30 } as const;
 
 export type ExerciseThumbSize = keyof typeof THUMB_SIZES;
 
@@ -46,6 +47,8 @@ type ThumbProps = MotionProps & {
   className?: string;
   /** Admin: enseña la foto y el clip propios del ejercicio, no la figura 3D. */
   own?: boolean;
+  /** En círculo (como en el entreno y el iPhone): un ejercicio siempre se ve redondo y la figura, entera. */
+  circular?: boolean;
 };
 
 /**
@@ -64,6 +67,7 @@ export const ExerciseThumb = memo(function ExerciseThumb({
   completed = false,
   className = "",
   own = false,
+  circular = false,
 }: ThumbProps) {
   // La miniatura del ejercicio para la apariencia actual (`exercise_media`, «modo-claro»/«modo-oscuro»).
   const lightImage = useExerciseImage(own ? null : name, libraryImage);
@@ -88,7 +92,7 @@ export const ExerciseThumb = memo(function ExerciseThumb({
   const artwork = !figure && (isArtwork(image) || ownImage !== libraryImage);
 
   return (
-    <div className={cn("relative shrink-0 overflow-hidden rounded-[12px]", box, themedTile, className)}>
+    <div className={cn("relative shrink-0 overflow-hidden", circular ? "rounded-full bg-secondary" : "rounded-[12px]", box, themedTile, className)}>
       {/* Base siempre visible: MuscleMap o fondo neutro. Nunca un hueco. */}
       {/* Con la foto ya cargada se oculta: las fotos sin fondo dejarían ver la silueta detrás. */}
       <span className={cn("absolute inset-0 flex items-center justify-center", completed && "opacity-60", photo && loaded && "opacity-0")}>
@@ -106,7 +110,7 @@ export const ExerciseThumb = memo(function ExerciseThumb({
           onError={() => setBroken(source)}
           className={cn(
             "absolute inset-0 h-full w-full transition-opacity duration-200",
-            figure ? "scale-[1.35] object-cover" : artwork ? "object-contain" : "object-cover",
+            figure ? (circular ? "object-contain p-[12%]" : "scale-[1.35] object-cover") : artwork ? cn("object-contain", circular && "p-[12%]") : "object-cover",
             loaded ? "opacity-100" : "opacity-0",
             completed && "opacity-70",
           )}
