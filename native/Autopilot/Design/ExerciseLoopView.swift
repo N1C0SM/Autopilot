@@ -59,6 +59,11 @@ final class ExerciseLoops: ObservableObject {
     private var asked: Set<String> = []
     private var pending: Set<String> = []
     private var flush: Task<Void, Never>?
+    /// Cuándo se releyó la biblioteca por última vez. Lo administrado en Admin → Ejercicios (foto y
+    /// clip) llega sin reinstalar ni recompilar la app: al volver a primer plano se vuelve a preguntar.
+    private var syncedAt = Date.distantPast
+    /// Un minuto: alternar entre pantallas no repite la consulta, pero volver a la app sí la relee.
+    static let staleAfter: TimeInterval = 60
 
     /// El clip de un ejercicio: el de la biblioteca (al día) o, mientras llega, el que guarda el plan.
     func video(_ name: String, plan: String? = nil) -> URL? { urls[name] ?? LoopRules.url(plan) }
@@ -82,20 +87,40 @@ final class ExerciseLoops: ObservableObject {
         let missing = Array(Set(names.filter { !$0.isEmpty }).subtracting(asked))
         guard !missing.isEmpty else { return }
         asked.formUnion(missing)
+        await query(missing, replacing: false)
+    }
+
+    /// Relee lo ya conocido (Admin → Ejercicios) sin reinstalar la app: la foto y el clip que se
+    /// cambien o se quiten aparecen solos al volver a la app. Lo pintado se queda hasta que llega lo
+    /// nuevo, así ninguna miniatura parpadea.
+    func refreshIfStale(force: Bool = false) async {
+        guard force || Date().timeIntervalSince(syncedAt) > Self.staleAfter else { return }
+        syncedAt = Date()
+        let names = Array(asked)
+        guard !names.isEmpty else { return }
+        await query(names, replacing: true)
+    }
+
+    private func query(_ names: [String], replacing: Bool) async {
         struct R: Decodable { let name: String; let video_url: String?; let image_url: String? }
         do {
             let rows: [R] = try await Backend.client.from("exercises").select("name, video_url, image_url")
-                .in("name", values: missing).execute().value
+                .in("name", values: names).execute().value
+            let byName = Dictionary(rows.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
             // Un solo cambio por tanda: las miniaturas se redibujan una vez, no una por fila.
             var nextImages = images, nextUrls = urls
-            for r in rows {
-                if let image = r.image_url, !image.isEmpty { nextImages[r.name] = image }
-                if let url = LoopRules.url(r.video_url) { nextUrls[r.name] = url }
+            for name in names {
+                let row = byName[name]
+                if let image = row?.image_url, !image.isEmpty { nextImages[name] = image }
+                else if replacing { nextImages.removeValue(forKey: name) }
+                if let url = LoopRules.url(row?.video_url) { nextUrls[name] = url }
+                else if replacing { nextUrls.removeValue(forKey: name) }
             }
             if nextImages != images { images = nextImages }
             if nextUrls != urls { urls = nextUrls }
+            syncedAt = Date()
         } catch {
-            asked.subtract(missing) // sin red: se vuelve a intentar la próxima vez
+            asked.subtract(names) // sin red: se vuelve a intentar la próxima vez
         }
     }
 }

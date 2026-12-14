@@ -75,17 +75,27 @@ export const fetchLightMedia = async (): Promise<LightMediaMap> => {
 // Almacén de módulo (sin proveedor): una consulta por sesión, compartida por todos los componentes.
 let cache: LightMediaMap | undefined;
 let pending: Promise<void> | null = null;
+let syncedAt = 0;
+/** Un minuto: navegar por la app no repite la consulta; volver a la pestaña (o a la app) sí la relee. */
+const STALE_AFTER = 60_000;
 const listeners = new Set<() => void>();
 const subscribe = (fn: () => void) => { listeners.add(fn); return () => listeners.delete(fn); };
 const ensureLoaded = () => {
   if (cache || pending) return;
   pending = fetchLightMedia()
-    .then((map) => { cache = map; listeners.forEach((fn) => fn()); })
+    .then((map) => { cache = map; syncedAt = Date.now(); listeners.forEach((fn) => fn()); })
     .catch(() => { /* sin sesión o sin red: se reintenta la próxima vez */ })
     .finally(() => { pending = null; });
 };
 /** Admin: tras subir o quitar una versión, se vuelve a pedir para verla al momento. */
-export const reloadLightMedia = () => { cache = undefined; ensureLoaded(); };
+export const reloadLightMedia = () => { cache = undefined; syncedAt = 0; ensureLoaded(); };
+/** Al volver a la pestaña, lo administrado en Admin → Ejercicios aparece sin recargar la página. */
+export const refreshLightMediaIfStale = () => { if (Date.now() - syncedAt > STALE_AFTER) reloadLightMedia(); };
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") refreshLightMediaIfStale();
+  });
+}
 
 /** Sin sesión (landing) la consulta devuelve vacío y se usa la imagen de siempre. */
 export const useLightMedia = () => {

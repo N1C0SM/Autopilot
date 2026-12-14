@@ -19,12 +19,21 @@ final class LightMedia: ObservableObject {
     @Published private(set) var light: [String: Entry] = [:]
     @Published private(set) var dark: [String: Entry] = [:]
     @Published private(set) var plain: [String: Entry] = [:]
-    private var loaded = false
+    private var syncedAt: Date?
+    /// Un minuto: alternar entre pantallas no repite la consulta; volver a la app sí la relee.
+    static let staleAfter: TimeInterval = 60
 
-    /// Una sola consulta por sesión; sin red se reintenta en la siguiente llamada.
+    /// Una sola consulta por visita; sin red se reintenta en la siguiente llamada.
     func load() async {
-        guard !loaded else { return }
-        loaded = true
+        guard syncedAt == nil else { return }
+        await refresh(force: true)
+    }
+
+    /// Relee `exercise_media` (Admin → Ejercicios) sin reinstalar la app: lo cambiado o quitado se
+    /// aplica al volver a la app, y mientras llega se sigue viendo lo anterior.
+    func refresh(force: Bool = false) async {
+        if !force, let syncedAt, Date().timeIntervalSince(syncedAt) < Self.staleAfter { return }
+        syncedAt = Date()
         struct Ex: Decodable { let name: String }
         struct Row: Decodable { let kind: String; let url: String; let source: String; let exercises: Ex? }
         do {
@@ -50,9 +59,9 @@ final class LightMedia: ObservableObject {
             if nextDark != dark { dark = nextDark }
             if nextPlain != plain { plain = nextPlain }
             // Vacío = la sesión aún no estaba lista (RLS): se reintenta en la próxima pantalla.
-            if rows.isEmpty { loaded = false }
+            if rows.isEmpty { syncedAt = nil }
         } catch {
-            loaded = false
+            syncedAt = nil
         }
     }
 

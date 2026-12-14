@@ -155,6 +155,10 @@ final class ExerciseLibraryModel: ObservableObject {
     @Published var personal = false
 
     private static var cache: [LibraryExercise]?
+    /// Cuándo se releyó la biblioteca por última vez: al volver a la app se relee (lo que se cambie
+    /// en Admin → Ejercicios aparece sin reinstalar), pero cambiar de pestaña no repite la consulta.
+    private var syncedAt: Date?
+    static let staleAfter: TimeInterval = 60
     /// Favoritos y recientes de la última cuenta. La pestaña crea el modelo en cada visita: sin
     /// esto «Recientes» llegaba un segundo después y empujaba hacia abajo las tarjetas de grupos.
     private static var personalCache: (user: String, favorites: Set<String>, recent: [String])?
@@ -263,8 +267,10 @@ final class ExerciseLibraryModel: ObservableObject {
             Self.cache = list
             items = list
             failed = false
+            syncedAt = Date()
         } else {
             failed = items == nil
+            syncedAt = nil  // sin red: la próxima pantalla lo reintenta
         }
         guard let userId else { return }
         cacheUser = userId.uuidString.lowercased()
@@ -278,6 +284,13 @@ final class ExerciseLibraryModel: ObservableObject {
     }
 
     func retry(userId: UUID?) async { Self.cache = nil; items = nil; failed = false; await load(userId: userId) }
+
+    /// Relee la biblioteca al volver a la app: un ejercicio nuevo, renombrado, con otra foto, clip o
+    /// grupo aparece solo, sin reinstalar ni recompilar. Lo ya descargado se ve mientras llega.
+    func refreshIfStale(userId: UUID?, force: Bool = false) async {
+        if !force, let syncedAt, Date().timeIntervalSince(syncedAt) < Self.staleAfter { return }
+        await load(userId: userId)
+    }
 
     func toggleFavorite(_ id: String, userId: UUID?) async {
         guard let userId else { return }
@@ -322,6 +335,8 @@ struct ExerciseLibraryView: View {
     /// Ficha abierta en modo pestaña (la pila es la de la app, no la propia).
     @State private var pushed: LibraryExercise?
     @Environment(\.dismiss) private var dismiss
+    /// Al volver a la app se relee la biblioteca (Admin → Ejercicios), sin reinstalar.
+    @Environment(\.scenePhase) private var scenePhase
     #if !os(macOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
@@ -362,6 +377,10 @@ struct ExerciseLibraryView: View {
             }
         }
         .task { await model.load(userId: userId) }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await model.refreshIfStale(userId: userId) }
+        }
     }
 
     private var list: some View {
@@ -388,6 +407,8 @@ struct ExerciseLibraryView: View {
             .frame(maxWidth: .infinity)
         }
         .screenBackground()
+        // Tirar hacia abajo relee la biblioteca al momento (lo mismo que al volver a la app).
+        .refreshable { await model.refreshIfStale(userId: userId, force: true) }
     }
 
     private var sheet: some View {

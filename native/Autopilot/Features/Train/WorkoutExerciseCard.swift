@@ -569,6 +569,8 @@ struct FocusViewer: View {
         }
         .task {
             await loops.load(workout.exercises.map(\.name))
+            // Entrar en el entreno relee lo administrado en Admin → Ejercicios si toca (sin reinstalar).
+            await loops.refreshIfStale()
             preloadNext()
         }
     }

@@ -46,6 +46,9 @@ struct AutopilotApp: App {
                 }
                 // Fotos de marca: se piden al arrancar y otra vez al entrar con otra cuenta.
                 .task(id: session.userId) { await BrandPhotos.shared.refresh(force: session.userId != nil) }
+                // Admin → Ejercicios se relee al abrir y al volver: fotos, animaciones y clips
+                // administrados aparecen sin reinstalar la app.
+                .syncExerciseLibrary()
                 #if os(iOS)
                 // Comandos de la Live Activity: el intent los escribe en el App Group.
                 // Se ejecutan al volver al primer plano y también cuando el App Group cambia,

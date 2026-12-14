@@ -838,6 +838,28 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).not.toContain("LoopingVideo(");
   });
 
+  it("Los ejercicios se sincronizan solos: al volver a la app (y a la pestaña) se relee Admin → Ejercicios, sin reinstalar", () => {
+    const sync = read("native/Autopilot/Core/ExerciseLibrarySync.swift");
+    expect(sync).toContain("await LightMedia.shared.refresh()");
+    expect(sync).toContain("await ExerciseLoops.shared.refreshIfStale()");
+    expect(sync).toContain("guard phase == .active else { return }");
+    expect(read("native/Autopilot/App/AutopilotApp.swift")).toContain(".syncExerciseLibrary()");
+    // Fotos y clips por nombre: se releen enteros y lo quitado en Admin deja de enseñarse.
+    const loops = read("native/Autopilot/Design/ExerciseLoopView.swift");
+    expect(loops).toContain("func refreshIfStale(force: Bool = false) async");
+    expect(loops).toContain("else if replacing { nextImages.removeValue(forKey: name) }");
+    expect(read("native/Autopilot/Core/LightMedia.swift")).toContain("func refresh(force: Bool = false) async");
+    // Biblioteca: al volver a la app y tirando hacia abajo.
+    const library = read("native/Autopilot/Features/Train/ExerciseLibraryView.swift");
+    expect(library).toContain("Task { await model.refreshIfStale(userId: userId) }");
+    expect(library).toContain(".refreshable { await model.refreshIfStale(userId: userId, force: true) }");
+    // Y al entrar en una lista o en el entreno (lo administrado manda ya, sin reinstalar).
+    expect(read("native/Autopilot/Features/Train/TrainView.swift")).toContain("await loops.refreshIfStale()");
+    expect(read("native/Autopilot/Features/Train/WorkoutExerciseCard.swift")).toContain("await loops.refreshIfStale()");
+    // Web: la misma regla al volver a la pestaña, sin recargar la página.
+    expect(read("src/shared/lib/exerciseLightMedia.ts")).toContain('document.addEventListener("visibilitychange"');
+  });
+
   it("Ejercicio en movimiento: mismas reglas del bucle en la web y en la app (clip propio, foto debajo, solo en pantalla, seis vivos, foto fija con reducir movimiento, ahorro de datos o bajo consumo)", () => {
     const rules = read("src/shared/lib/exerciseLoop.ts");
     const loopWeb = read("src/app/components/ExerciseLoop.tsx");
