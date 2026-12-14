@@ -368,11 +368,12 @@ final class ActiveWorkout: ObservableObject {
 
         // 2) Récords ya guardados: una única consulta para todos los nombres de la sesión.
         let names = sessionBest.map(\.name)
-        let existing: [Best] = (try? await Backend.client.from("personal_records")
+        // Sin conexión no se sabe cuál es tu récord: mejor no anunciar ninguno que anunciar récords falsos.
+        guard let existing: [Best] = try? await Backend.client.from("personal_records")
             .select("exercise_name, estimated_1rm")
             .eq("user_id", value: userId)
             .in("exercise_name", values: names)
-            .execute().value) ?? []
+            .execute().value else { return [] }
         var bestByExercise: [String: Double] = [:]
         for row in existing {
             bestByExercise[row.exercise_name] = max(bestByExercise[row.exercise_name] ?? 0, row.estimated_1rm ?? 0)
@@ -501,6 +502,7 @@ final class ActiveWorkout: ObservableObject {
             PendingWorkouts.shared.enqueue(PendingWorkout(userId: userId, day: draft.day.day, date: draft.date,
                                                           logs: done, rpe: rpe, queuedAt: Date()))
             TrainingRepo.rememberCompletionLocally(userId: userId, day: draft.day.day, date: draft.date)
+            TrainingRepo.rememberPreviousLocally(userId: userId, logs: done)
             finishedAt = Date()
             savedOffline = true
             skipRest()

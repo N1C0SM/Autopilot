@@ -156,7 +156,7 @@ final class ExerciseLibraryModel: ObservableObject {
 
     /// Lo último descargado, también en disco: sin conexión Ejercicios abre al instante con la
     /// biblioteca de la última vez (nunca el cargador ni un aviso de red si ya hubo una descarga).
-    private static var cache: [LibraryExercise]? = DiskCache.read([LibraryExercise].self, "exercise-library-v1")
+    private static var cache: [LibraryExercise]? = Snapshots.load([LibraryExercise].self, "exercise-library")
     /// Cuándo se releyó la biblioteca por última vez: al volver a la app se relee (lo que se cambie
     /// en Admin → Ejercicios aparece sin reinstalar), pero cambiar de pestaña no repite la consulta.
     private var syncedAt: Date?
@@ -164,7 +164,7 @@ final class ExerciseLibraryModel: ObservableObject {
     /// Favoritos y recientes de la última cuenta. La pestaña crea el modelo en cada visita: sin
     /// esto «Recientes» llegaba un segundo después y empujaba hacia abajo las tarjetas de grupos.
     private static var personalCache: (user: String, favorites: Set<String>, recent: [String])? = {
-        guard let p = DiskCache.read(PersonalSnapshot.self, "exercise-personal-v1") else { return nil }
+        guard let p = Snapshots.load(PersonalSnapshot.self, "exercise-personal") else { return nil }
         return (p.user, Set(p.favorites), p.recent)
     }()
     private struct PersonalSnapshot: Codable { let user: String; let favorites: [String]; let recent: [String] }
@@ -186,7 +186,7 @@ final class ExerciseLibraryModel: ObservableObject {
     private func rememberPersonal() {
         guard personal, let cacheUser else { return }
         Self.personalCache = (cacheUser, favorites, recent)
-        DiskCache.write(PersonalSnapshot(user: cacheUser, favorites: Array(favorites), recent: recent), "exercise-personal-v1")
+        Snapshots.save(PersonalSnapshot(user: cacheUser, favorites: Array(favorites), recent: recent), "exercise-personal")
     }
     private static let base = "id, name, muscle_group, exercise_type, movement_pattern, stimulus_type, load_level, level, image_url, video_url"
     private static let full = base + ", slug, alt_names, description, instructions, common_mistakes, tips, safety_notes, source, license, license_author, source_url, "
@@ -272,7 +272,7 @@ final class ExerciseLibraryModel: ObservableObject {
         let mine = await mineLoad
         if let list {
             Self.cache = list
-            DiskCache.write(list, "exercise-library-v1")
+            Snapshots.save(list, "exercise-library")
             items = list
             failed = false
             syncedAt = Date()
@@ -1024,25 +1024,6 @@ struct ExerciseHeroMedia: View {
             // Sin foto: el monograma en calma, nunca una silueta (rediseño 12-2026).
             BrandMark(size: 44).opacity(0.35)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
-}
-
-
-/// Caché en disco pequeña (JSON en la carpeta de cachés del sistema), para pantallas que deben abrir
-/// sin conexión con lo último descargado. Lectura y escritura nunca fallan hacia la vista.
-enum DiskCache {
-    private static func url(_ name: String) -> URL? {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent(name + ".json")
-    }
-    static func read<T: Decodable>(_ type: T.Type, _ name: String) -> T? {
-        guard let url = url(name), let data = try? Data(contentsOf: url) else { return nil }
-        return try? JSONDecoder().decode(type, from: data)
-    }
-    static func write<T: Encodable>(_ value: T, _ name: String) {
-        guard let url = url(name) else { return }
-        DispatchQueue.global(qos: .utility).async {
-            if let data = try? JSONEncoder().encode(value) { try? data.write(to: url, options: .atomic) }
         }
     }
 }

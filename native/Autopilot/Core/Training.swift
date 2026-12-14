@@ -1160,9 +1160,24 @@ enum TrainingRepo {
         guard !exercises.isEmpty else { return [:] }
         let key = TrainingCache.PreviousKey(userId: userId, names: exercises.sorted())
         if !force, let cached = TrainingCache.shared.previousSets(key: key) { return cached }
-        guard let rows = await fetchPreviousSets(userId: userId, exercises: exercises) else { return [:] }
+        // Sin conexión: las últimas series guardadas en el dispositivo (la columna «Anterior» no se queda vacía).
+        let diskKey = "previous-sets-\(userId.uuidString.lowercased())"
+        var disk = Snapshots.load([String: [SetLog]].self, diskKey) ?? [:]
+        guard let rows = await fetchPreviousSets(userId: userId, exercises: exercises) else {
+            return disk.filter { exercises.contains($0.key) }
+        }
         TrainingCache.shared.storePreviousSets(rows, key: key)
+        disk.merge(rows) { _, new in new }
+        Snapshots.save(disk, diskKey)
         return rows
+    }
+
+    /// Entreno terminado sin conexión: sus series pasan a ser el «Anterior» de la próxima vez.
+    static func rememberPreviousLocally(userId: UUID, logs: [String: [SetLog]]) {
+        let diskKey = "previous-sets-\(userId.uuidString.lowercased())"
+        var disk = Snapshots.load([String: [SetLog]].self, diskKey) ?? [:]
+        disk.merge(logs.filter { !$0.value.isEmpty }) { _, new in new }
+        Snapshots.save(disk, diskKey)
     }
 
     private static func fetchPreviousSets(userId: UUID, exercises: [String]) async -> [String: [SetLog]]? {
