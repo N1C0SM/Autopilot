@@ -311,10 +311,9 @@ struct WorkoutView: View {
             }
             finishButton
         }
-        // Un solo objeto: cápsula flotante tipo mini-reproductor (Apple Music / Symmetry), no tres piezas sueltas.
+        // Un solo objeto: mini-reproductor de cristal (Liquid Glass, como Apple Music y la barra de pestañas).
         .padding(.leading, 8).padding(.trailing, 8).padding(.vertical, 8)
-        .background(Palette.card, in: Capsule(style: .continuous))
-        .shadow(color: .black.opacity(0.18), radius: 18, y: 6)
+        .capsuleGlass()
     }
 
     private var sessionClock: some View {

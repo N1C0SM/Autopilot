@@ -376,8 +376,13 @@ struct FloatingTabBar: View {
     }
 }
 
+extension View {
+    /// Cápsula de Liquid Glass, la misma de la barra de pestañas (mini-reproductor del entreno, etc.).
+    func capsuleGlass() -> some View { modifier(TabBarGlass()) }
+}
+
 /// Cristal de la barra de pestañas: Liquid Glass en iOS 26 y, antes, el material del sistema.
-private struct TabBarGlass: ViewModifier {
+struct TabBarGlass: ViewModifier {
     func body(content: Content) -> some View {
         #if compiler(>=6.2)
         if #available(iOS 26, macOS 26, *) {
