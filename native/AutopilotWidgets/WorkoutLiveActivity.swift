@@ -128,7 +128,14 @@ struct WorkoutLiveActivity: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    IslandBottom(state: s, display: d).padding(.horizontal, 8).padding(.bottom, 4)
+                    VStack(spacing: 4) {
+                        Text("Foto: \(WorkoutActivityThumbnail.status)")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(LA.gold)
+                            .lineLimit(2)
+                        IslandBottom(state: s, display: d)
+                    }
+                    .padding(.horizontal, 8).padding(.bottom, 4)
                 }
             } compactLeading: {
                 ActivityThumbnail(size: 22) { IslandFallback(size: 22) }

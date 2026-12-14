@@ -193,7 +193,10 @@ final class WorkoutActivityController {
     /// extensión de widgets. Sin foto (o sin App Group disponible) no se escribe nada: el widget cae
     /// a su fondo neutro sin romper el layout.
     private func writeThumbnail(for workout: ActiveWorkout) async {
-        guard let file = WorkoutActivityThumbnail.fileURL else { return }
+        guard let file = WorkoutActivityThumbnail.fileURL else {
+            WorkoutActivityThumbnail.setStatus("sin App Group")
+            return
+        }
         // La versión anterior era JPEG (sin transparencia): se retira para no dejar el cuadrado opaco.
         try? FileManager.default.removeItem(at: file.deletingLastPathComponent().appendingPathComponent("live-activity-thumb.jpg"))
         // El medio administrado por apariencia (`exercise_media`) puede tener la foto aunque el plan
@@ -201,9 +204,11 @@ final class WorkoutActivityController {
         await LightMedia.shared.refresh()
         // Sin foto se borra la anterior: nunca la miniatura de otro ejercicio.
         guard let url = Self.currentExercisePhotoURL(for: workout) else {
+            WorkoutActivityThumbnail.setStatus("sin URL de foto")
             try? FileManager.default.removeItem(at: file)
             return
         }
+        WorkoutActivityThumbnail.setStatus("descargando \(url.lastPathComponent)")
         // La caché de imágenes puede no decodificar la figura (WebP): si falla, se descarga y se decodifica
         // directamente, para que la isla nunca se quede con el icono por un fallo de caché.
         var image = await ImageCache.shared.load(url, maxSide: Self.thumbnailSide)
@@ -213,10 +218,16 @@ final class WorkoutActivityController {
             image = PlatformImage(data: raw)
         }
         guard let image, let data = image.pngData() ?? image.jpegData(compressionQuality: 0.92) else {
+            WorkoutActivityThumbnail.setStatus("no se decodificó la imagen")
             try? FileManager.default.removeItem(at: file)
             return
         }
-        try? data.write(to: file, options: .atomic)
+        do {
+            try data.write(to: file, options: .atomic)
+            WorkoutActivityThumbnail.setStatus("escrita \(data.count) bytes")
+        } catch {
+            WorkoutActivityThumbnail.setStatus("error al escribir: \(error.localizedDescription)")
+        }
     }
 
     /// Botón de la Live Activity con la pantalla del entreno cerrada (en Inicio, en otra app o con la

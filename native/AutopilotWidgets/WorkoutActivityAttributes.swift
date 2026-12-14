@@ -112,6 +112,15 @@ public enum WorkoutActivityThumbnail {
             .containerURL(forSecurityApplicationGroupIdentifier: appGroupID)?
             .appendingPathComponent(fileName)
     }
+
+    /// Estado del último intento de miniatura (diagnóstico): la app lo escribe, la isla lo enseña.
+    public static let statusKey = "thumb_status"
+    public static func setStatus(_ text: String) {
+        UserDefaults(suiteName: appGroupID)?.set(text, forKey: statusKey)
+    }
+    public static var status: String {
+        UserDefaults(suiteName: appGroupID)?.string(forKey: statusKey) ?? "sin estado"
+    }
 }
 
 // MARK: - Buzón de comandos Live Activity (App Group)
