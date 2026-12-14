@@ -791,7 +791,7 @@ struct TechniqueSheet: View {
 /// Miniatura de ejercicio de la sesión: misma apariencia que `ExerciseThumb` (TrainView.swift) y la
 /// misma foto de 192 px (`MediaSizing.thumbSide`), decodificada a ese tamaño: la que ya precargó
 /// `MediaPrefetch.workout` al empezar, sin volver a la red ni decodificar fotos grandes.
-private struct WorkoutThumb: View {
+struct WorkoutThumb: View {
     let url: String?
     var completed = false
     var size: CGFloat = 52

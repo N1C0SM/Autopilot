@@ -285,10 +285,9 @@ struct WorkoutView: View {
     private var pauseButton: some View {
         Button { Haptics.tap(); workout.togglePause() } label: {
             Image(systemName: workout.isPaused ? "play.fill" : "pause.fill")
-                .font(.system(size: 13, weight: .bold))
+                .font(.system(size: 22, weight: .semibold))
                 .foregroundStyle(Palette.foreground)
-                .frame(width: 40, height: 40)
-                .background(Palette.secondary, in: Circle())
+                .contentTransition(.symbolEffect(.replace))
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
         }
@@ -316,19 +315,28 @@ struct WorkoutView: View {
         .capsuleGlass()
     }
 
+    /// Ejercicio que se ve ahora: su foto hace de «carátula» del mini-reproductor.
+    private var nowExercise: GymExercise? {
+        workout.exercises[safe: min(workout.draft.currentExercise, max(workout.exercises.count - 1, 0))]
+    }
+
     private var sessionClock: some View {
         HStack(alignment: .center, spacing: 10) {
-            pauseButton
+            // Carátula, como Apple Music: la foto del ejercicio pone el color.
+            WorkoutThumb(url: nowExercise?.image_url, size: 44, muscleGroup: nowExercise?.muscle_group)
+                .frame(width: 44, height: 44)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .accessibilityHidden(true)
             TimelineView(.periodic(from: elapsedClock, by: 1)) { context in
                 // Tiempo grande, a la altura del botón de pausa: la cifra manda y la línea va debajo.
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(elapsed(context.date))
-                        .font(.figure(size: 24)).monospacedDigit()
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(nowExercise?.name ?? "Entrenamiento")
+                        .font(.apSubhead.weight(.semibold))
                         .foregroundStyle(Palette.foreground)
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                    Text(workout.isPaused ? "En pausa" : seriesProgress)
-                        .font(workout.isPaused ? .apCaption.weight(.semibold) : .apCaption.monospacedDigit())
-                        .foregroundStyle(workout.isPaused ? Palette.foreground : Palette.muted)
+                        .lineLimit(1)
+                    (Text(elapsed(context.date)).foregroundStyle(Palette.foreground)
+                     + Text(" · " + (workout.isPaused ? "En pausa" : seriesProgress)).foregroundStyle(Palette.muted))
+                        .font(.apCaption.weight(.medium).monospacedDigit())
                         .contentTransition(.numericText())
                         .lineLimit(1).minimumScaleFactor(0.8)
                 }
@@ -336,6 +344,7 @@ struct WorkoutView: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Tiempo de sesión \(elapsed(context.date)), \(workout.isPaused ? "en pausa" : seriesProgress)")
             }
+            pauseButton
         }
     }
 
