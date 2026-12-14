@@ -541,29 +541,12 @@ struct WorkoutView: View {
             }
         }
         // «Finalizar» vive en la barra de abajo: arriba solo quedan «Salir» y «···».
-        // Terminar arriba, en píldora neutra (como Hevy y Symmetry): acceso rápido sin robar el dorado del pie.
+        // «Finalizar» vive en la barra de abajo (una sola acción de terminar): arriba solo «···».
         #if os(iOS)
-        ToolbarItem(placement: .topBarTrailing) { finishTopButton }.withoutGlass()
         ToolbarItem(placement: .topBarTrailing) { moreMenu }.withoutGlass()
         #else
-        ToolbarItem(placement: .primaryAction) { finishTopButton }
         ToolbarItem(placement: .primaryAction) { moreMenu }
         #endif
-    }
-
-    /// «Terminar» arriba: píldora clara, apagada sin series hechas.
-    private var finishTopButton: some View {
-        Button { finish() } label: {
-            Text("Terminar").font(.apSubhead.weight(.semibold))
-                .lineLimit(1).fixedSize()
-                .foregroundStyle(Palette.background)
-                .padding(.horizontal, 14).frame(height: 34)
-                .background(Palette.foreground, in: Capsule())
-        }
-        .buttonStyle(.plain)
-        .disabled(workout.saving || workout.doneSets == 0)
-        .opacity(workout.doneSets == 0 ? 0.35 : 1)
-        .accessibilityLabel("Terminar entrenamiento")
     }
 
     // MARK: Pie fijo: descanso + Pausar · tiempo · Finalizar
