@@ -147,7 +147,7 @@ describe("routine navigation and saved session dates", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Empezar entrenamiento" }));
     expect(screen.queryByRole("tablist", { name: week })).not.toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: "Peso de la serie 1 de Press banca" }), { target: { value: "35" } });
-    fireEvent.click(screen.getByRole("button", { name: "Salir" }));
+    fireEvent.click(screen.getByRole("button", { name: "Minimizar" }));
     await waitFor(() => expect(screen.getByRole("tablist", { name: week })).toBeVisible());
     expect(mocks.writes).toEqual([{ table: "workout_logs", rows: [expect.objectContaining({ day_label: "Viernes", logged_at: "2026-10-04", exercise_name: "Press banca", sets_completed: [expect.objectContaining({ weight: "35" })] })] }]);
     expect(screen.getByRole("tab", { name: "Sesión 2: Press banca" })).toHaveAttribute("aria-selected", "true");
@@ -159,7 +159,7 @@ describe("routine navigation and saved session dates", () => {
     mocks.saveFails = true;
     render(<WorkoutTracker userId="user" dayPlans={[plan("Lunes", "Sentadilla")]} initialDay="Lunes" />);
     fireEvent.click(await screen.findByRole("button", { name: "Empezar entrenamiento" }));
-    fireEvent.click(screen.getByRole("button", { name: "Salir" }));
+    fireEvent.click(screen.getByRole("button", { name: "Minimizar" }));
     await waitFor(() => expect(mocks.toastError).toHaveBeenCalled());
     expect(screen.queryByRole("tablist", { name: week })).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Peso de la serie 1 de Sentadilla" })).toBeVisible());
@@ -215,7 +215,7 @@ describe("routine navigation and saved session dates", () => {
     rerender(<WorkoutTracker userId="user" dayPlans={dayPlans} initialDay="Lunes" />);
     await waitFor(() => expect(screen.getByRole("button", { name: "Empezar entrenamiento" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "Empezar entrenamiento" }));
-    fireEvent.click(screen.getByRole("button", { name: "Salir" }));
+    fireEvent.click(screen.getByRole("button", { name: "Minimizar" }));
     await waitFor(() => expect(mocks.writes).toHaveLength(1));
     expect(mocks.writes[0].rows).toEqual([expect.objectContaining({ day_label: "Lunes", logged_at: "2026-10-05" })]);
   });

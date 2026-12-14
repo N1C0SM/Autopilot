@@ -18,7 +18,8 @@ struct SessionExerciseCard: View {
     var focused = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage("workout-advanced") private var advanced = false
+    /// El tipo de serie va a un toque en el número (sin opciones avanzadas aparte).
+    private let advanced = false
 
     private var sets: [SetLog] { workout.draft.logs[exercise.name] ?? [] }
     private var allDone: Bool { !sets.isEmpty && sets.allSatisfy(\.done) }
@@ -581,7 +582,7 @@ struct FocusViewer: View {
         let active = i == index
         return Button { go(i) } label: {
             // Círculo con la figura del ejercicio (como Symmetry): el activo con aro dorado; el resto, atenuado.
-            WorkoutThumb(url: item.image_url, size: 62, muscleGroup: item.muscle_group)
+            WorkoutThumb(url: item.image_url, size: 62, muscleGroup: item.muscle_group, inset: 0.14)
                 .clipShape(Circle())
                 .overlay(Circle().strokeBorder(active ? Palette.gold : .clear, lineWidth: 2))
                 .opacity(active || done ? 1 : 0.5)
@@ -800,11 +801,13 @@ struct WorkoutThumb: View {
     /// Clip de técnica: miniatura de lista, siempre quieta (el protagonista animado es el `hero` del
     /// carrusel de arriba, no esta fila).
     var video: URL? = nil
+    /// Aire alrededor de la figura (fracción del lado): en un círculo, la figura entera y centrada.
+    var inset: CGFloat = 0
 
     var body: some View {
         ZStack {
             // Fondo neutro y figura entera: máxima fidelidad (sin recorte).
-            RoundedRectangle(cornerRadius: Radius.chip, style: .continuous).fill(Color.clear)
+            RoundedRectangle(cornerRadius: Radius.chip, style: .continuous).fill(inset > 0 ? Palette.card : Color.clear)
             ExerciseLoopView(url: video, paused: true) {
                 if let u = url.flatMap(URL.init(string:)) {
                     CachedAsyncImage(url: u, maxSide: MediaSizing.thumbSide(size)) { $0.resizable().scaledToFit() } placeholder: { Color.clear }
@@ -812,6 +815,7 @@ struct WorkoutThumb: View {
                     fallback
                 }
             }
+            .padding(size * inset)
             if completed {
                 Color.black.opacity(0.5)
                 Image(systemName: "checkmark").font(.inter(.headline).weight(.bold)).foregroundStyle(Palette.gold)

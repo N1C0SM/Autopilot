@@ -36,7 +36,6 @@ struct WorkoutView: View {
     @State private var pendingRPE = false
     @State private var pendingSummary = false
     @State private var discardOpen = false
-    @State private var moreOpen = false
     @State private var rpe = 7
     /// Esfuerzo guardado al cerrar (nil = «Completar sin valorar esfuerzo»): lo enseña el resumen.
     @State private var savedRpe: Int?
@@ -50,7 +49,6 @@ struct WorkoutView: View {
     @AppStorage("workout-layout") private var workoutLayout = "rows"
     private var focusMode: Bool { workoutView == "focus" }
     /// RPE, bajadas, calentamiento y fallo: ocultos por defecto para que anotar sea serie, kg y reps.
-    @AppStorage("workout-advanced") private var advanced = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     /// Ancla fija del reloj del cronómetro: si se recalculara con `.now` en cada `body` (p. ej. al
@@ -87,6 +85,13 @@ struct WorkoutView: View {
             // Columna centrada de 680 en iPad y Mac, como Hoy y Nutrición (y la web ancha).
             LazyVStack(alignment: .leading, spacing: 12) {
                 sessionContent
+                // Al final, tranquilo y en rojo (como Hevy): descartar no compite con entrenar.
+                Button { Haptics.tap(); discardOpen = true } label: {
+                    Text("Descartar entrenamiento").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.destructive)
+                        .frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 24)
             }
             .padding(.horizontal, 16)
             .padding(.top, 12)
@@ -132,15 +137,6 @@ struct WorkoutView: View {
             discardOpen = false
             onClose(false)
         } onCancel: { discardOpen = false }
-    }
-
-    private var progressLine: some View {
-        GeometryReader { geo in
-            Rectangle().fill(Palette.gold).frame(width: geo.size.width * progress, height: 2)
-        }
-        .frame(height: 2)
-        .accessibilityLabel("Progreso de la sesión")
-        .accessibilityValue(String(Int(progress * 100)) + " %")
     }
 
     /// Avance discreto de la barra de abajo: «3 de 12 series» (como `seriesProgress` en la web).
@@ -211,7 +207,6 @@ struct WorkoutView: View {
         .navigationBarBackButtonHidden()
         #endif
         .toolbar { workoutToolbar }
-        .overlay(alignment: .top) { progressLine }
         // Hojas que suben desde abajo, como los Drawer de la web (y siempre con «Seguir entrenando»).
         .sheet(isPresented: $discardOpen) { discardChoice }
         .sheet(isPresented: $finishIncompleteOpen, onDismiss: handleFinishIncompleteDismiss) {
@@ -348,79 +343,6 @@ struct WorkoutView: View {
         }
     }
 
-    /// Opciones de la sesión: añadir, cambiar de vista y de detalle; descartar, al final y en rojo.
-    private var moreMenu: some View {
-        // Rediseño 12-2026: una hoja con la voz de la app en vez del menú del sistema.
-        Button { Haptics.tap(); moreOpen = true } label: {
-            Image(systemName: "ellipsis").resizable().scaledToFit().frame(width: 24, height: 24).foregroundStyle(Palette.foreground)
-                .frame(width: 30, height: 30)
-                .frame(width: 44, height: 44).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Más acciones")
-        .sheet(isPresented: $moreOpen) { moreSheet }
-    }
-
-    private var moreSheet: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Entreno").eyebrow()
-                Text(sessionTitle).font(.heading(34, relativeTo: .title)).lineLimit(1).minimumScaleFactor(0.6)
-                    .accessibilityAddTraits(.isHeader)
-            }
-            .padding(.bottom, 20)
-            Text("Vista").sectionKicker().padding(.bottom, 4)
-            moreRow("Ejercicio a ejercicio", detail: "Uno cada vez, a pantalla completa", on: focusMode) { workoutView = "focus" }
-            moreRow("Toda la sesión", detail: "Todos los ejercicios en una lista", on: !focusMode) { workoutView = "list" }
-            Text("Series").sectionKicker().padding(.top, 20).padding(.bottom, 4)
-            moreRow("Más opciones por serie", detail: "RPE y fallo en cada serie", on: advanced) { advanced.toggle() }
-            Spacer(minLength: 16)
-            if workout.doneSets > 0 {
-                Button {
-                    moreOpen = false
-                    Task { @MainActor in try? await Task.sleep(for: .milliseconds(350)); finish() }
-                } label: { Text("Finalizar entrenamiento") }
-                .buttonStyle(.pill)
-                .padding(.bottom, 4)
-            }
-            Button { moreOpen = false; discardOpen = true } label: {
-                Text("Descartar entrenamiento").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.destructive)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-        }
-        .padding(.horizontal, 20).padding(.top, 28).padding(.bottom, 8)
-        .presentationDetents([.height(workout.doneSets > 0 ? 500 : 440)])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(Palette.background)
-        .presentationCornerRadius(Radius.hero)
-    }
-
-    private func moreRow(_ title: String, detail: String, on: Bool, action: @escaping () -> Void) -> some View {
-        Button { Haptics.selection(); action() } label: {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.apBody.weight(.semibold)).foregroundStyle(Palette.foreground)
-                    Text(detail).font(.apFootnote).foregroundStyle(Palette.muted)
-                }
-                Spacer(minLength: 8)
-                ZStack {
-                    if on {
-                        Circle().fill(Palette.gold)
-                        Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 13, height: 13).foregroundStyle(Palette.onGold)
-                    } else {
-                        Circle().strokeBorder(Palette.muted.opacity(0.4), lineWidth: 1.5)
-                    }
-                }
-                .frame(width: 24, height: 24)
-            }
-            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-    }
 
     // MARK: Teclado (‹ › y ±)
 
@@ -538,28 +460,25 @@ struct WorkoutView: View {
     // MARK: Toolbar
 
     @ToolbarContentBuilder private var workoutToolbar: some ToolbarContent {
+        // Cabecera limpia (como Apple Music y Fitness): un círculo de cristal para minimizar y el nombre.
+        // Nada de líneas ni menús: la vista se elige en Mi cuenta y descartar va al final del entreno.
         ToolbarItem(placement: .cancellationAction) {
             Button { Haptics.tap(); workout.persistNow(); onClose(false) } label: {
-                HStack(spacing: 2) { Image(systemName: "chevron.left").fontWeight(.semibold); Text("Salir") }
+                Image(systemName: "chevron.down").font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(Palette.foreground)
+                    .frame(width: 36, height: 36)
+                    .capsuleGlass()
+                    .frame(width: 44, height: 44).contentShape(Circle())
             }
-            .foregroundStyle(Palette.foreground)
-            .accessibilityHint("El entrenamiento queda guardado")
+            .buttonStyle(.plain)
+            .accessibilityLabel("Minimizar")
+            .accessibilityHint("El entrenamiento sigue guardado")
         }
         .withoutGlass()
         ToolbarItem(placement: .principal) {
-            // Solo el nombre de la sesión: el avance vive, discreto, en la barra de abajo.
-            if focusMode {
-                Text(sessionTitle).font(.apHeadline).lineLimit(1)
-                    .accessibilityAddTraits(.isHeader)
-            }
+            Text(sessionTitle).font(.apHeadline).lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
         }
-        // «Finalizar» vive en la barra de abajo: arriba solo quedan «Salir» y «···».
-        // «Finalizar» vive en la barra de abajo (una sola acción de terminar): arriba solo «···».
-        #if os(iOS)
-        ToolbarItem(placement: .topBarTrailing) { moreMenu }.withoutGlass()
-        #else
-        ToolbarItem(placement: .primaryAction) { moreMenu }
-        #endif
     }
 
     // MARK: Pie fijo: descanso + Pausar · tiempo · Finalizar

@@ -14,6 +14,7 @@ import { Spinner } from "@/shared/components/ui/spinner";
 import { cn } from "@/shared/lib/utils";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { Progress } from "@/shared/components/ui/progress";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import { ListGroup, ListRow } from "@/shared/components/ui/list";
 import NavBar from "@/shared/components/native/NavBar";
 import { toast } from "sonner";
@@ -31,8 +32,7 @@ import ExerciseFocus from "@/app/components/ExerciseFocus";
 import { MuscleMap } from "@/app/components/MuscleMap";
 import { inferMotionPattern } from "@/shared/lib/exerciseMotion";
 import { useExerciseMetadata } from "@/shared/hooks/useExerciseMetadata";
-import { getWorkoutAdvanced, getWorkoutLayout, getWorkoutRestPreference, getWorkoutView, setWorkoutAdvanced, setWorkoutView, WORKOUT_VIEW_EVENT, type WorkoutLayout } from "@/shared/lib/workoutPreferences";
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
+import { getWorkoutLayout, getWorkoutRestPreference, getWorkoutView, setWorkoutView, WORKOUT_VIEW_EVENT, type WorkoutLayout } from "@/shared/lib/workoutPreferences";
 import { readActiveWorkout, saveActiveWorkout, clearActiveWorkout, clearPendingOfflineSeries, remainingRestSeconds, playRestBeep, formatElapsed } from "@/shared/lib/activeWorkout";
 import { getProgressionSuggestion, progressionHeadline, progressionRaises } from "@/shared/lib/workoutProgression";
 import { pickExerciseImage, useLightMedia } from "@/shared/lib/exerciseLightMedia";
@@ -159,7 +159,6 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
   const lightMedia = useLightMedia();
   const [workoutView, setWorkoutViewState] = useState(() => getWorkoutView(userId));
   const [workoutLayout, setWorkoutLayoutState] = useState<WorkoutLayout>(() => getWorkoutLayout(userId));
-  const [advanced, setAdvancedState] = useState(() => getWorkoutAdvanced(userId));
   // En la lista todos los ejercicios nacen abiertos; se guardan solo los que el usuario pliega.
   const [closedExercises, setClosedExercises] = useState<number[]>([]);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => 
@@ -169,7 +168,6 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
     const refresh = () => {
       setWorkoutViewState(getWorkoutView(userId));
       setWorkoutLayoutState(getWorkoutLayout(userId));
-      setAdvancedState(getWorkoutAdvanced(userId));
     };
     window.addEventListener(WORKOUT_VIEW_EVENT, refresh);
     return () => window.removeEventListener(WORKOUT_VIEW_EVENT, refresh);
@@ -1381,17 +1379,20 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
         <div className="sticky top-0 z-30 -mt-2">
           <NavBar
             title={sessionName}
-            titleVisible={!listMode}
-            titleAsHeading={!listMode}
+            titleVisible
+            titleAsHeading
             leading={
               <button
                 type="button"
                 onClick={() => { void hapticTap(); void saveAndExit(); }}
                 disabled={saving}
-                className="inline-flex h-11 items-center gap-0.5 pl-0.5 pr-2 text-foreground transition-opacity active:opacity-60 disabled:opacity-40 [touch-action:manipulation]"
+                aria-label="Minimizar"
+                className="inline-flex h-11 w-11 items-center justify-center text-foreground transition-opacity active:opacity-60 disabled:opacity-40 [touch-action:manipulation]"
               >
-                <ChevronLeft className="h-[22px] w-[22px]" strokeWidth={1.75} aria-hidden="true" />
-                <span className="type-body">Salir</span>
+                {/* Círculo de cristal para minimizar (como Apple Music y el iPhone): el entreno sigue guardado. */}
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-card/70 backdrop-blur-2xl">
+                  <ChevronDown className="h-[18px] w-[18px]" strokeWidth={2.5} aria-hidden="true" />
+                </span>
               </button>
             }
             trailing={
@@ -1403,48 +1404,8 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                     <span className="sr-only">Error al guardar</span>
                   </span>
                 )}
-                {/* Opciones de la sesión: añadir, cambiar de vista y de detalle; descartar, al final y en rojo. */}
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      aria-label="Más acciones"
-                      onClick={() => void hapticTap()}
-                      disabled={saving}
-                      className="inline-flex h-11 w-11 items-center justify-center transition-opacity active:opacity-60 disabled:opacity-40 [touch-action:manipulation]"
-                    >
-                      <MoreHorizontal className="h-6 w-6 text-foreground" strokeWidth={1.75} aria-hidden="true" />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    {/* Todas las filas en la columna del check de «Más opciones por serie», como en iOS. */}
-                    <DropdownMenuItem className="pl-10 md:pl-8" disabled={paused} onSelect={() => afterMenu(() => setExtraPickerOpen(true))}>
-                      Añadir ejercicio
-                    </DropdownMenuItem>
-                    {/* Las dos vistas con su marca, como `moreRow` en la app. */}
-                    <DropdownMenuCheckboxItem checked={workoutView !== "list"} onCheckedChange={() => setWorkoutView(userId, "focus")}>
-                      Ejercicio a ejercicio
-                    </DropdownMenuCheckboxItem>
-                    <DropdownMenuCheckboxItem checked={workoutView === "list"} onCheckedChange={() => setWorkoutView(userId, "list")}>
-                      Toda la sesión
-                    </DropdownMenuCheckboxItem>
-                    <DropdownMenuCheckboxItem checked={advanced} onCheckedChange={(on) => setWorkoutAdvanced(userId, on === true)}>
-                      Más opciones por serie
-                    </DropdownMenuCheckboxItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem className="pl-10 text-destructive focus:text-destructive md:pl-8" onSelect={() => setDiscardOpen(true)}>
-                      Descartar entrenamiento
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
               </>
             }
-          />
-          <Progress
-            value={progressPercent}
-            aria-valuenow={Math.round(progressPercent)}
-            aria-label="Progreso de la sesión"
-            className="absolute inset-x-0 bottom-0 h-[2px] rounded-none bg-transparent [&>div]:bg-primary [&>div]:transition-[width] [&>div]:duration-500"
           />
         </div>
       )}
@@ -2210,12 +2171,13 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
           </div>
           {started && !workoutCompleted && (
             <>
-              {/* En la lista, «Añadir ejercicio» también va al final; en foco, en «···». */}
-              {!focusMode && (
-                <Button type="button" variant="plain" size="lg" disabled={paused} className="mt-3 w-full border-y border-border" onClick={() => { void hapticTap(); setExtraPickerOpen(true); }}>
-                  <Plus aria-hidden="true" />Añadir ejercicio a esta sesión
-                </Button>
-              )}
+              {/* Al final, en las dos vistas: añadir ejercicio y, tranquilo y en rojo, descartar (como Hevy). */}
+              <Button type="button" variant="plain" size="lg" disabled={paused} className="mt-3 w-full" onClick={() => { void hapticTap(); setExtraPickerOpen(true); }}>
+                <Plus aria-hidden="true" />Añadir ejercicio a esta sesión
+              </Button>
+              <Button type="button" variant="plain" size="lg" className="mt-1 w-full text-destructive" onClick={() => { void hapticTap(); setDiscardOpen(true); }}>
+                Descartar entrenamiento
+              </Button>
               <ExercisePicker
                 open={extraPickerOpen}
                 onOpenChange={setExtraPickerOpen}

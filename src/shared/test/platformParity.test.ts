@@ -596,10 +596,15 @@ describe("paridad web ↔ apps nativas", () => {
     expect(prefs).toContain('=== "list" ? "list" : "focus"');
     expect(app).toContain('@AppStorage("workout-view") private var workoutView = "focus"');
     expect(read("native/Autopilot/Features/Account/AccountView.swift")).toContain('forKey: "workout-view") ?? "focus"');
-    for (const text of ["Toda la sesión", "Ejercicio a ejercicio", "Más opciones por serie", "Descartar entrenamiento"]) {
-      expect(web, text).toContain(text);
-      expect(app, text).toContain(text);
+    // Sin «···» en el entreno: la vista se elige en Ajustes (Tu forma de entrenar) y descartar va al final.
+    for (const text of ["Ejercicio a ejercicio"]) {
+      expect(read("src/app/components/SettingsPanel.tsx"), text).toContain(text);
+      expect(read("native/Autopilot/Features/Account/AccountView.swift"), text).toContain(text);
     }
+    expect(web).toContain("Descartar entrenamiento");
+    expect(app).toContain("Descartar entrenamiento");
+    expect(web).not.toContain("Más opciones por serie");
+    expect(app).not.toContain("Más opciones por serie");
     // Tipo de serie a un toque (como Hevy): el número abre la hoja Calentamiento · Normal · Al fallo · Dropset · Quitar.
     expect(web).toContain("setSetTypeTarget({ exercise: ex.name, index: si })");
     expect(app).toContain("Button { Haptics.selection(); choosingType = true }");
@@ -1080,9 +1085,9 @@ describe("paridad web ↔ apps nativas", () => {
     // Sin la huella ya no se piden patrón, estímulo y carga de cada ejercicio al empezar (eran 2 + 1 por tarjeta).
     expect(app).not.toContain("loadMotionMeta");
     expect(app).not.toContain("movement_pattern");
-    // Lista y vista previa: cada ejercicio con su foto o su músculo; «Añadir ejercicio» en «···».
+    // Lista y vista previa: cada ejercicio con su foto o su músculo; «Añadir ejercicio» al final, en las dos vistas.
     expect(web).toContain("muscleGroup={exerciseCategory} completed={allDone} />");
-    expect(web).toContain("Añadir ejercicio\n");
+    expect(web).toContain("Añadir ejercicio a esta sesión");
     expect(app).toContain('Label("Añadir ejercicio a esta sesión", systemImage: "plus")');
     // Mismas pistas, en el mismo orden, y el mismo arco neutro sin pista.
     const hints = (block: string, re: RegExp) => [...block.matchAll(re)].map((m) => [m[1], m[2].split(",").map((h) => h.trim().replace(/"/g, ""))]);
@@ -1103,9 +1108,11 @@ describe("paridad web ↔ apps nativas", () => {
       expect(web, text).toContain(text);
       expect(app, text).toContain(text);
     }
-    // La barra de abajo ya no depende de la vista; arriba solo quedan «Salir» y «···».
+    // La barra de abajo ya no depende de la vista; arriba, solo el círculo de cristal para minimizar y el nombre.
     expect(web).not.toContain("(restTimer !== null || (started && focusMode))");
-    expect(app).toContain("ToolbarItem(placement: .topBarTrailing) { moreMenu }");
+    expect(app).toContain('.accessibilityLabel("Minimizar")');
+    expect(web).toContain('aria-label="Minimizar"');
+    expect(app).not.toContain("moreMenu");
     expect(app).not.toContain("HStack(spacing: 16) { moreMenu; finishButton }");
     // Descanso con la misma cuenta («0:45») redondeadas.
     expect(app).toContain('Text("\\(left / 60):\\(String(format: "%02d", left % 60))")');
@@ -1192,7 +1199,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain('Text(" · " + (workout.isPaused ? "En pausa" : seriesProgress))');
     expect(web).toContain('{paused ? "En pausa" : seriesProgress}</span>');
     // Lo secundario, detrás de «···»: el del ejercicio (técnica, cambiar, superserie) y el de la sesión.
-    for (const text of ["Opciones de ", "Ver técnica", "Cambiar ejercicio", "Quitar de la superserie", "Superserie con ", "Añadir ejercicio", "Toda la sesión", "Ejercicio a ejercicio", "Más opciones por serie", "Descartar entrenamiento"]) {
+    for (const text of ["Opciones de ", "Ver técnica", "Cambiar ejercicio", "Quitar de la superserie", "Superserie con ", "Añadir ejercicio", "Descartar entrenamiento"]) {
       expect(web, text).toContain(text);
       expect(app, text).toContain(text);
     }

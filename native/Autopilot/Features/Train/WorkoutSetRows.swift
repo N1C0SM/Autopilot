@@ -108,7 +108,8 @@ struct SetLine: View {
     let isCurrent: Bool
 
     private var isWarmup: Bool { self.set.isWarmup == true }
-    @AppStorage("workout-advanced") private var advanced = false
+    /// El tipo de serie va a un toque en el número (sin opciones avanzadas aparte).
+    private let advanced = false
     /// Hoja «Tipo de serie» (como Hevy): se abre tocando el número.
     @State private var choosingType = false
 
