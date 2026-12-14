@@ -1214,9 +1214,10 @@ describe("paridad web ↔ apps nativas", () => {
       expect(app, text).not.toContain(text);
     }
     expect(web).not.toContain('<Spinner size="sm" aria-live="polite"');
-    // Abajo: el descanso cuando toca; si no, en foco, «+ Añadir serie» centrado (web y app). Escribiendo, la barra del teclado.
-    expect(app).toContain("if !editingField { if resting { controlBar } else if focusMode { addSetButton } }");
-    expect(web).toContain("{started && !workoutCompleted && restTimer === null && focusMode && (() => {");
+    // Abajo solo el descanso (o, escribiendo, la barra del teclado); «Añadir serie» va bajo las series, nunca fijo.
+    expect(app).toContain("if !editingField { controlBar }");
+    expect(app).toContain(".background(Palette.secondary, in: Capsule())");
+    expect(web).toContain('className="mt-2.5 h-12 w-full rounded-full type-subhead font-semibold" onClick={() => addSetTo(ex.name, ex)}');
   });
 
   it("Resumen y tarjeta para compartir: mismos textos, solo se destacan las mejoras (nunca «−832 kg») y el AP al pie sin el nombre de la marca, en la web y en la app", () => {

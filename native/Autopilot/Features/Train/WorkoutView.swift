@@ -85,13 +85,6 @@ struct WorkoutView: View {
             // Columna centrada de 680 en iPad y Mac, como Hoy y Nutrición (y la web ancha).
             LazyVStack(alignment: .leading, spacing: 12) {
                 sessionContent
-                // Al final, tranquilo y en rojo (como Hevy): descartar no compite con entrenar.
-                Button { Haptics.tap(); discardOpen = true } label: {
-                    Text("Descartar entrenamiento").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.destructive)
-                        .frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .padding(.top, 24)
             }
             .padding(.horizontal, 16)
             .padding(.top, 12)
@@ -315,24 +308,6 @@ struct WorkoutView: View {
 
     private var resting: Bool { workout.draft.restEndsAt != nil && !allSetsDone }
 
-    /// «+ Añadir serie», abajo y centrado (ejercicio a ejercicio): una cápsula de cristal al alcance del pulgar.
-    private var addSetButton: some View {
-        Button {
-            guard let ex = workout.exercises[safe: min(workout.draft.currentExercise, max(workout.exercises.count - 1, 0))] else { return }
-            Haptics.selection(); workout.addSet(ex.name)
-        } label: {
-            Label("Añadir serie", systemImage: "plus")
-                .font(.apSubhead.weight(.semibold))
-                .foregroundStyle(Palette.foreground)
-                .padding(.horizontal, 22).frame(height: 48)
-                .capsuleGlass()
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .frame(maxWidth: .infinity)
-        .transition(.opacity)
-    }
-
     // MARK: Teclado (‹ › y ±)
 
     private var orderedFields: [WorkoutField] {
@@ -489,9 +464,9 @@ struct WorkoutView: View {
 
     @ViewBuilder private var footer: some View {
         // Abajo no hay barra fija: solo el descanso (cuando toca) o, escribiendo, ‹ › y «Listo».
-        if (resting && !editingField) || focus != nil || focusMode {
+        if (resting && !editingField) || focus != nil {
         VStack(spacing: 12) {
-            if !editingField { if resting { controlBar } else if focusMode { addSetButton } }
+            if !editingField { controlBar }
             if focus != nil {
                 HStack(spacing: 8) {
                     Button { moveFocus(-1) } label: {

@@ -273,18 +273,17 @@ struct SessionExerciseCard: View {
                 }
             }
 
-            // En la lista, cada ejercicio con el suyo; en foco va abajo, centrado (`WorkoutView.addSetButton`).
-            if !focused {
+            // Justo debajo de las series y con ellas (como Symmetry): píldora ancha y centrada, nunca fija.
             Button { Haptics.selection(); workout.addSet(exercise.name) } label: {
                 Label("Añadir serie", systemImage: "plus")
                     .font(.apSubhead.weight(.semibold))
                     .foregroundStyle(Palette.foreground)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .background(Palette.secondary, in: Capsule())
+                    .contentShape(Capsule())
             }
-            .buttonStyle(.plain)
-            .padding(.top, 6)
-            }
+            .buttonStyle(.pressableCard(scale: 0.98))
+            .padding(.top, 10)
         }
     }
 

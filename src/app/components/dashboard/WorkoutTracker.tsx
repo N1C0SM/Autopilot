@@ -2186,10 +2186,8 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                           );
                         })}
                         </div>
-                        {/* En la lista, cada ejercicio con el suyo; en foco va abajo, centrado (como el iPhone). */}
-                        {!focusMode && (
-                        <Button type="button" variant="plain" className="mt-1 h-11 justify-start px-1 text-primary" onClick={() => addSetTo(ex.name, ex)}><Plus aria-hidden="true" />Añadir serie</Button>
-                        )}
+                        {/* Justo debajo de las series y con ellas (como Symmetry y el iPhone): píldora ancha y centrada. */}
+                        <Button type="button" variant="secondary" className="mt-2.5 h-12 w-full rounded-full type-subhead font-semibold" onClick={() => addSetTo(ex.name, ex)}><Plus aria-hidden="true" />Añadir serie</Button>
                       </div>
                     </motion.div>
                   )}
@@ -2203,9 +2201,6 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
               {/* Al final, en las dos vistas: añadir ejercicio y, tranquilo y en rojo, descartar (como Hevy). */}
               <Button type="button" variant="plain" size="lg" disabled={paused} className="mt-3 w-full" onClick={() => { void hapticTap(); setExtraPickerOpen(true); }}>
                 <Plus aria-hidden="true" />Añadir ejercicio a esta sesión
-              </Button>
-              <Button type="button" variant="plain" size="lg" className="mt-1 w-full text-destructive" onClick={() => { void hapticTap(); setDiscardOpen(true); }}>
-                Descartar entrenamiento
               </Button>
               <ExercisePicker
                 open={extraPickerOpen}
@@ -2232,18 +2227,6 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                       : "Se guarda automáticamente"}
             </p>
           )}
-          {/* Ejercicio a ejercicio: «+ Añadir serie» abajo y centrado, en cristal (como el iPhone). */}
-          {started && !workoutCompleted && restTimer === null && focusMode && (() => {
-            const now = currentPlan.exercises?.[expandedExercise ?? 0];
-            return now ? (
-              <div className="sticky bottom-0 z-20 -mx-4 mt-auto flex justify-center px-4 pb-[max(0.75rem,var(--safe-bottom))] pt-3">
-                <button type="button" disabled={paused} onClick={() => addSetTo(now.name, now)}
-                  className="flex h-12 items-center gap-2 rounded-full bg-card/70 px-6 type-subhead font-semibold text-foreground shadow-[0_6px_24px_rgba(0,0,0,0.18)] backdrop-blur-2xl backdrop-saturate-150 transition-transform active:scale-[0.97] disabled:opacity-40 [touch-action:manipulation]">
-                  <Plus aria-hidden="true" className="size-4" />Añadir serie
-                </button>
-              </div>
-            ) : null;
-          })()}
           {/* Abajo no hay barra fija (como Symmetry): solo el descanso, cuando toca, en una cápsula de cristal. */}
           <AnimatePresence initial={false}>
             {started && !workoutCompleted && restTimer !== null && (
