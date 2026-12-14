@@ -692,6 +692,8 @@ private struct ExerciseThumbView: View {
     var height: CGFloat = 48
     /// `false` (por defecto) deja la miniatura quieta: son listas/tarjetas, no el foco de la pantalla.
     var moves: Bool = false
+    /// Miniatura redonda (como las figuras circulares de Symmetry): el radio es la mitad del lado.
+    var circular: Bool = false
     @ObservedObject private var light = LightMedia.shared
     @Environment(\.colorScheme) private var scheme
     /// La miniatura de su apariencia (modo claro u oscuro) si la tiene; si no, la de la biblioteca.
@@ -709,7 +711,7 @@ private struct ExerciseThumbView: View {
         }
         .frame(width: width, height: height)
         .background(tile)
-        .clipShape(RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: circular ? min(width, height) / 2 : Radius.chip, style: .continuous))
         .accessibilityHidden(true)
         .task { await light.load() }  // por si la carga al abrir la app llegó antes que la sesión
     }
@@ -739,7 +741,8 @@ private struct ExerciseRows: View {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, e in
                 Button { onOpen(e) } label: {
                     HStack(spacing: 12) {
-                        ExerciseThumbView(url: e.image, name: e.name, pattern: e.pattern, stimulus: e.stimulus, load: e.load, muscleGroup: e.groups.first, video: e.video)
+                        ExerciseThumbView(url: e.image, name: e.name, pattern: e.pattern, stimulus: e.stimulus, load: e.load, muscleGroup: e.groups.first, video: e.video,
+                                          width: 52, height: 52, circular: true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(e.name).font(.apHeadline).lineLimit(1)
                             Text(e.subtitle).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
@@ -751,11 +754,11 @@ private struct ExerciseRows: View {
                         Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(Palette.muted.opacity(0.6)).accessibilityHidden(true)
                     }
-                    .padding(.vertical, 10).contentShape(Rectangle())
+                    .padding(.vertical, 8).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                // Profundidad (12-2026): la lista en una tarjeta, como los grupos musculares.
-                .overlay(alignment: .top) { if index > 0 { Rectangle().fill(Palette.separator).frame(height: 1) } }
+                // Sin líneas entre filas: el aire separa (como Symmetry).
+                .padding(.vertical, index == 0 ? 0 : 2)
             }
         }
         .padding(.horizontal, 16)
