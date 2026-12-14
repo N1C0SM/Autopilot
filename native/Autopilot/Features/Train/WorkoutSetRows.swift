@@ -210,12 +210,7 @@ struct SetLine: View {
         }
         }
         .padding(.horizontal, 6).padding(.vertical, 8)
-        // Sin cajas: la serie flota sobre el fondo. Solo la actual lleva una gota dorada a la izquierda.
-        .overlay(alignment: .leading) {
-            if isCurrent && !set.done {
-                Capsule().fill(Palette.gold).frame(width: 3, height: 22).offset(x: -4)
-            }
-        }
+        // Sin cajas ni barras: la serie flota sobre el fondo; la actual se marca con su número en dorado.
         .animation(A11y.reduceMotion ? nil : .easeOut(duration: 0.3), value: set.done)
         .accessibilityAction(named: "Quitar serie") { workout.removeSet(exercise.name, at: index) }
         .contextMenu {
