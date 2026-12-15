@@ -118,14 +118,10 @@ struct HomeView: View {
 
     private func discardDraft(_ workout: ActiveWorkout) {
         guard let id = session.userIdString, id == workout.draft.userId else { return }
-        let saved = workout.draft
+        // Al momento y definitivo (sin aviso ni «Deshacer»): el mismo descarte en toda la app.
         WorkoutActivityController.shared.discard(sessionID: WorkoutActivityController.sessionID(workout.draft))
         workout.discard()
         Task { await load() }
-        UndoCenter.shared.show("Entreno descartado") {
-            ActiveWorkout(draft: saved).persistNow()
-            NotificationCenter.default.post(name: .refreshSection, object: nil)
-        }
     }
 
     /// Aplica una rutina (por clave) al plan: tu semana pasa a ser esa rutina (`TrainingRepo.applyRoutine`).

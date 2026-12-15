@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Dumbbell, Trash2 } from "lucide-react";
 import { ACTIVE_WORKOUT_EVENT, readActiveWorkout, type ActiveWorkout } from "@/shared/lib/activeWorkout";
-import { discardActiveWorkoutWithUndo } from "@/shared/lib/discardWorkout";
+import { discardActiveWorkout } from "@/shared/lib/discardWorkout";
 import { hapticTap } from "@/shared/lib/native";
 
 interface Props {
@@ -69,7 +69,7 @@ const ResumeWorkoutBar = ({ userId, onResume }: Props) => {
         <button
           type="button"
           aria-label="Descartar entreno"
-          onClick={() => { void hapticTap(); discardActiveWorkoutWithUndo(draft); }}
+          onClick={() => { void hapticTap(); discardActiveWorkout(draft); }}
           className="flex size-14 shrink-0 items-center justify-center rounded-full border border-destructive/70 text-destructive transition-opacity active:opacity-60 [touch-action:manipulation]"
         >
           <Trash2 className="size-5" strokeWidth={1.8} aria-hidden="true" />

@@ -312,19 +312,12 @@ struct MainShell: View {
                                         NotificationCenter.default.post(name: .resumeActiveWorkout, object: nil)
                                     }
                                 }, onDiscard: {
-                                    // Al momento y con «Deshacer» (no una pregunta antes): el borrador se guarda
-                                    // en memoria 5 s por si te arrepientes.
-                                    let saved = draft
+                                    // Al momento y definitivo (sin aviso ni «Deshacer»): el mismo descarte en toda la app.
                                     WorkoutActivityController.shared.discard(sessionID: WorkoutActivityController.sessionID(draft))
                                     ActiveWorkout(draft: draft).discard()
                                     Haptics.warning()
                                     refreshResumeDraft()
                                     NotificationCenter.default.post(name: .refreshSection, object: nil)
-                                    UndoCenter.shared.show("Entreno descartado") {
-                                        ActiveWorkout(draft: saved).persistNow()
-                                        refreshResumeDraft()
-                                        NotificationCenter.default.post(name: .refreshSection, object: nil)
-                                    }
                                 })
                                 .transition(.move(edge: .bottom).combined(with: .opacity))
                             }

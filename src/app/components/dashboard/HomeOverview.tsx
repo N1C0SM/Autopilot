@@ -13,7 +13,7 @@ import { nutritionMacroError } from "@/shared/lib/nutritionValidation";
 import { groupedInt } from "@/shared/lib/workoutSummaryFormat";
 import { cn } from "@/shared/lib/utils";
 import { readActiveWorkout, isActiveWorkoutToday, ACTIVE_WORKOUT_EVENT, type ActiveWorkout } from "@/shared/lib/activeWorkout";
-import { discardActiveWorkoutWithUndo } from "@/shared/lib/discardWorkout";
+import { discardActiveWorkout } from "@/shared/lib/discardWorkout";
 import { toast } from "sonner";
 import { useSessionCover } from "@/shared/hooks/useSessionCover";
 import { useExerciseMetadata } from "@/shared/hooks/useExerciseMetadata";
@@ -163,10 +163,10 @@ const HomeOverview = ({
   }, [userId]);
   const activeWorkoutIsToday = isActiveWorkoutToday(activeWorkout);
 
-  // Descartar es al momento y con «Deshacer» (como en el iPhone), no una pregunta antes.
-  const discardActiveWorkout = () => {
+  // Descartar es al momento y definitivo (como en el iPhone), no una pregunta antes.
+  const discardWorkout = () => {
     if (!activeWorkout) return;
-    discardActiveWorkoutWithUndo(activeWorkout, () => setPreview((current) => ({ ...current, open: false })));
+    void discardActiveWorkout(activeWorkout, () => setPreview((current) => ({ ...current, open: false })));
   };
 
   const [completedMeals, setCompletedMeals] = useState<Set<string>>(new Set());
@@ -434,7 +434,7 @@ const HomeOverview = ({
               onOpen={() => openPreview(card.plan, card.status === "done")}
               onAction={runCardAction}
               kicker={selected.key === week.find((d) => d.isToday)?.key ? "Sesión de hoy" : dayTitle(selected, todayIndex)}
-              onDiscard={card.status === "resume" ? () => { void hapticTap(); discardActiveWorkout(); } : undefined}
+              onDiscard={card.status === "resume" ? () => { void hapticTap(); discardWorkout(); } : undefined}
             />
           ) : (
             <CalmCard
@@ -504,7 +504,7 @@ const HomeOverview = ({
                   {previewResumable ? "Continuar entreno" : "Empezar entrenamiento"}
                 </Button>
                 {previewResumable && (
-                  <Button type="button" variant="plain" size="sm" className="w-full" onClick={() => { void hapticTap(); discardActiveWorkout(); }}>
+                  <Button type="button" variant="plain" size="sm" className="w-full" onClick={() => { void hapticTap(); discardWorkout(); }}>
                     Descartar sesión
                   </Button>
                 )}
