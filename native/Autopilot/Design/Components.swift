@@ -358,12 +358,12 @@ struct FloatingTabBar: View {
         .frame(maxWidth: 520)
         .padding(.horizontal, 20).padding(.bottom, 2)
         .frame(maxWidth: .infinity)
-        // Efecto de borde suave (como el `scrollEdgeEffect` de iOS 26): el contenido se funde en el fondo
-        // antes de pasar bajo el cristal, para que nunca se lea texto a través de la barra.
+        // Efecto de borde suave (como el `scrollEdgeEffect` de iOS 26): el contenido se atenúa
+        // antes de pasar bajo el cristal, lo justo para que el vidrio tenga algo que desenfocar.
         .background(alignment: .bottom) {
             LinearGradient(stops: [.init(color: Palette.background.opacity(0), location: 0),
-                                   .init(color: Palette.background.opacity(0.85), location: 0.45),
-                                   .init(color: Palette.background, location: 1)],
+                                   .init(color: Palette.background.opacity(0.35), location: 0.5),
+                                   .init(color: Palette.background.opacity(0.7), location: 1)],
                            startPoint: .top, endPoint: .bottom)
                 .padding(.top, -40)
                 .ignoresSafeArea(edges: .bottom)
@@ -381,12 +381,13 @@ extension View {
     func capsuleGlass() -> some View { modifier(TabBarGlass()) }
 }
 
-/// Cristal de la barra de pestañas: Liquid Glass en iOS 26 y, antes, el material del sistema.
+/// Cristal de la barra de pestañas: Liquid Glass en iOS 26 (interactivo: reacciona al toque) y, antes,
+/// el material del sistema.
 struct TabBarGlass: ViewModifier {
     func body(content: Content) -> some View {
         #if compiler(>=6.2)
         if #available(iOS 26, macOS 26, *) {
-            content.glassEffect(.regular, in: Capsule())
+            content.glassEffect(.regular.interactive(), in: Capsule())
         } else {
             content.background(.regularMaterial, in: Capsule())
         }

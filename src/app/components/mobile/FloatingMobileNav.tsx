@@ -65,8 +65,8 @@ const FloatingMobileNav = ({ active, items, label, onChange, className }: Props)
       }}
       aria-label={label}
     >
-      {/* El contenido se funde en el fondo antes de pasar bajo el cristal. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-10 bottom-0 bg-gradient-to-b from-transparent via-background/85 to-background" />
+      {/* El contenido se atenúa antes de pasar bajo el cristal, lo justo para que el vidrio tenga qué desenfocar. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-10 bottom-0 bg-gradient-to-b from-transparent via-background/40 to-background/75" />
       <ul className={`relative mx-auto flex max-w-[32.5rem] items-stretch rounded-full border border-white/[0.1] bg-[hsl(var(--card)/0.38)] px-1.5 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_8px_30px_rgba(0,0,0,0.35)] backdrop-blur-2xl backdrop-saturate-150 transition-[height] duration-300 ease-out ${compact ? "h-12" : "h-[var(--mobile-nav-height)]"}`}>
         {items.map(({ key, label: itemLabel, icon: Icon, activeIcon: ActiveIcon, locked }) => {
           const isActive = active === key;
