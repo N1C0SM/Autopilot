@@ -321,18 +321,25 @@ struct FloatingTabBar: View {
                     // barra de pestañas de iOS), sin fundido con la anterior.
                     withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { selection = tab }
                 } label: {
-                    VStack(spacing: 3) {
+                    VStack(spacing: 4) {
                         Image(systemName: tab.tabSymbol(active: active))
-                            .font(.system(size: 19, weight: .semibold))
+                            .font(.system(size: 21, weight: .semibold))
                             .symbolEffect(.bounce, value: active)
-                            .frame(height: 24)
+                            .frame(height: 26)
                         Text(tab.tabTitle).font(.system(size: 10, weight: active ? .semibold : .medium)).lineLimit(1)
                     }
+                    // Liquid Glass de iOS 26: la activa lleva una lente de vidrio apenas más clara que
+                    // la barra (sin dorado) y el icono y la etiqueta en dorado; las demás en gris.
                     .foregroundStyle(active ? Palette.gold : Palette.muted)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background {
                         if active {
-                            GoldGlass().padding(.horizontal, 8)
+                            // Lente de vidrio con brillo especular arriba, como Liquid Glass.
+                            Capsule(style: .continuous)
+                                .fill(LinearGradient(colors: [Palette.foreground.opacity(0.10), Palette.foreground.opacity(0.05)],
+                                                     startPoint: .top, endPoint: .bottom))
+                                .overlay(Capsule(style: .continuous).strokeBorder(Palette.foreground.opacity(0.12), lineWidth: 0.5))
+                                .padding(.horizontal, 8)
                                 .matchedGeometryEffect(id: "active", in: activeTab)
                         }
                     }

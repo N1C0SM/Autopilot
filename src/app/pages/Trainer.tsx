@@ -368,7 +368,6 @@ const TrainerPage = () => {
           { key: "profile", label: "Mi perfil", icon: UserRound },
         ]}
         label="Navegación del entrenador"
-        layoutId="trainer-mobile-tab"
         onChange={(k) => goSection(k as TrainerSection)}
       />
     </SidebarProvider>

@@ -32,7 +32,6 @@ const MobileTabBar = ({ active, onChange, lockedTabs = [], hiddenTabs = [] }: Pr
       active={active}
       items={ITEMS.filter((tab) => !hiddenTabs.includes(tab.key)).map((tab) => ({ ...tab, locked: lockedTabs.includes(tab.key) }))}
       label="Navegación principal"
-      layoutId="client-mobile-tab"
       onChange={(tab) => onChange(tab as MobileTab)}
     />
   );

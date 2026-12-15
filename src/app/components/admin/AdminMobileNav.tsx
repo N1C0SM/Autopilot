@@ -22,7 +22,6 @@ const AdminMobileNav = ({ section, onNavigate }: Props) => (
     active={section}
     items={TABS.map(({ section: key, ...tab }) => ({ ...tab, key }))}
     label="Navegación principal de administración"
-    layoutId="admin-mobile-tab"
     onChange={(key) => onNavigate(key as AdminSection)}
   />
 );
