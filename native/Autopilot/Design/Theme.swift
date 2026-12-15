@@ -38,7 +38,7 @@ enum Palette {
     /// --muted-foreground: el gris del sistema (#8E8E93), un punto frío, no el gris apagado
     static let muted = dynamic(dark: (0.591, 0.591, 0.609), light: (0.403, 0.403, 0.42))
     /// Dorado de marca (#C6A15B)
-    static let gold = dynamic(dark: (0.776, 0.631, 0.357), light: (0.65, 0.50, 0.22))
+    static let gold = dynamic(dark: (0.776, 0.631, 0.357), light: (0.541, 0.380, 0.043))
     static let destructive = Color(red: 1.0, green: 0.271, blue: 0.227)
     /// --success
     static let success = Color(red: 0.18, green: 0.82, blue: 0.34)
