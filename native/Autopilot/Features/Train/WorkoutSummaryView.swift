@@ -579,6 +579,8 @@ struct WorkoutShareCard: View {
     var photo: PlatformImage? = nil
     /// Duración real (sin pausas), para la cifra de apoyo «Minutos».
     var durationSeconds: TimeInterval? = nil
+    @Environment(\.colorScheme) private var scheme
+    private var ink: ShareStoryInk { .of(scheme) }
 
     /// Volumen de hoy, o las series si es peso corporal: nunca «0 kg».
     private var hero: (label: String, value: String, unit: String) {
@@ -610,10 +612,10 @@ struct WorkoutShareCard: View {
             } else {
                 figures
             }
-            ShareStoryLine(text: "Completado · \(date)", y: ShareStory.eyebrow, size: 32 / ShareStory.scale, weight: .bold, color: Palette.gold, kicker: true)
+            ShareStoryLine(text: "Completado · \(date)", y: ShareStory.eyebrow, size: 32 / ShareStory.scale, weight: .bold, color: ink.gold, kicker: true)
             ShareStoryLine(text: title.isEmpty ? "Sesión de hoy" : title, y: ShareStory.title, size: 76 / ShareStory.scale, weight: .heavy, display: true)
-            ShareStoryLine(text: subtitle, y: ShareStory.subtitle, size: 38 / ShareStory.scale, weight: .medium, color: ShareStory.secondary)
-            ShareStoryLine(text: hero.label, y: ShareStory.heroLabel, size: 32 / ShareStory.scale, weight: .semibold, color: ShareStory.secondary)
+            ShareStoryLine(text: subtitle, y: ShareStory.subtitle, size: 38 / ShareStory.scale, weight: .medium, color: ink.secondary)
+            ShareStoryLine(text: hero.label, y: ShareStory.heroLabel, size: 32 / ShareStory.scale, weight: .semibold, color: ink.secondary)
             ShareStoryFigure(value: hero.value, unit: hero.unit, baseline: ShareStory.hero, size: ShareStory.heroSize)
             if let highlight { ShareStoryCapsule(label: highlight, y: ShareStory.highlight) }
             ShareStoryStats(stats: ShareStory.workoutStats(volumeKg: volumeKg, sets: sets, exercises: exercises,
@@ -621,7 +623,6 @@ struct WorkoutShareCard: View {
             ShareStorySignature()
         }
         .frame(width: ShareStory.width, height: ShareStory.height)
-        .environment(\.colorScheme, .dark)
         .environment(\.dynamicTypeSize, .large)
     }
 
@@ -639,14 +640,14 @@ struct WorkoutShareCard: View {
                 VStack(alignment: .leading, spacing: 12 / ShareStory.scale) {
                     HStack(alignment: .firstTextBaseline) {
                         Text(m).font(ShareStory.font(30 / ShareStory.scale, .bold)).tracking(30 / ShareStory.scale * 0.12)
-                            .foregroundStyle(ShareStory.body)
+                            .foregroundStyle(ink.primary)
                         Spacer()
                         Text(NumberText.decimal(v, digits: v.rounded() == v ? 0 : 1))
-                            .font(.figure(size: 40 / ShareStory.scale)).foregroundStyle(v >= 3 ? Palette.gold : ShareStory.secondary)
+                            .font(.figure(size: 40 / ShareStory.scale)).foregroundStyle(v >= 3 ? ink.gold : ink.secondary)
                     }
                     ZStack(alignment: .leading) {
-                        Rectangle().fill(Color.white.opacity(0.10))
-                        Rectangle().fill(v >= 3 ? Palette.gold : Palette.gold.opacity(0.45)).frame(width: inner * v / top)
+                        Rectangle().fill(ink.separator)
+                        Rectangle().fill(v >= 3 ? ink.gold : ink.gold.opacity(0.45)).frame(width: inner * v / top)
                     }
                     .frame(width: inner, height: 8 / ShareStory.scale)
                 }

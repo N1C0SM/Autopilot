@@ -5,13 +5,14 @@ import { Spinner } from "@/shared/components/ui/spinner";
 import { hapticSelection, hapticTap, isNative, shareFileOrImage } from "@/shared/lib/native";
 import { toast } from "sonner";
 import { bodyRegions, regionMuscles, smoothPath } from "@/app/components/dashboard/MuscleMapFigure";
-import { INK, INK_TEXT, SHARE_MUSCLE } from "@/shared/lib/palette";
+import { INK, SHARE_MUSCLE } from "@/shared/lib/palette";
 import { groupedInt, muscleLine, sessionHighlight } from "@/shared/lib/workoutSummaryFormat";
 import { STORY, workoutStoryStats } from "@/shared/lib/shareStory";
 import {
   centerText, createStoryCanvas, drawBackdrop, drawCapsule, drawHeroFigure, drawPhoto, drawSignature, drawStats,
-  exportStory, loadStoryFonts, loadStoryImage,
+  exportStory, loadStoryFonts, loadStoryImage, STORY_INK, type StoryInk,
 } from "@/shared/lib/storyCanvas";
+import { useTheme } from "next-themes";
 
 interface Props {
   /** Imagen que se comparte. Si se indica, no se muestra el selector. */
@@ -40,14 +41,15 @@ const fmt = groupedInt;
  * Mapa muscular de la sesión (frente y espalda), el mismo cuerpo vectorial que la app y solo en
  * el dorado de la marca: 3 series o más, dorado; menos, dorado tenue (como `MuscleBodyFigure`).
  */
-function drawFigure(ctx: CanvasRenderingContext2D, side: "front" | "back", p: Props, x: number, y: number, scale: number) {
+function drawFigure(ctx: CanvasRenderingContext2D, side: "front" | "back", p: Props, x: number, y: number, scale: number, ink: StoryInk) {
   const owner = regionMuscles(p.muscles);
   const counts = p.muscleSetCounts || {};
   ctx.save();
   ctx.translate(x, y); ctx.scale(scale, scale);
   const regions = bodyRegions(side).flatMap((region) => region.svgPoints.map((points) => ({ muscle: owner.get(region.muscle), path: new Path2D(smoothPath(points)) })));
-  // Silueta continua bajo las zonas, como en la app.
-  ctx.fillStyle = INK.line; ctx.strokeStyle = INK.line; ctx.lineWidth = 3.2; ctx.lineJoin = "round";
+  // Silueta continua bajo las zonas, como en la app (gris claro sobre el fondo claro).
+  const silhouette = ink.dark ? INK.line : "#D9D9DE";
+  ctx.fillStyle = silhouette; ctx.strokeStyle = silhouette; ctx.lineWidth = 3.2; ctx.lineJoin = "round";
   for (const r of regions) { ctx.fill(r.path); ctx.stroke(r.path); }
   for (const r of regions) {
     const n = r.muscle ? counts[r.muscle] || 1 : 0;
@@ -60,11 +62,11 @@ function drawFigure(ctx: CanvasRenderingContext2D, side: "front" | "back", p: Pr
 }
 
 /** Las dos figuras arriba, centradas en la zona del visual (el cuerpo vectorial mide 100 × 200). */
-function drawFigures(ctx: CanvasRenderingContext2D, p: Props) {
+function drawFigures(ctx: CanvasRenderingContext2D, p: Props, ink: StoryInk) {
   const scale = STORY.figureHeight / 200;
   const width = 100 * scale;
-  drawFigure(ctx, "front", p, W / 2 - width - STORY.figureGap / 2, STORY.figureTop, scale);
-  drawFigure(ctx, "back", p, W / 2 + STORY.figureGap / 2, STORY.figureTop, scale);
+  drawFigure(ctx, "front", p, W / 2 - width - STORY.figureGap / 2, STORY.figureTop, scale, ink);
+  drawFigure(ctx, "back", p, W / 2 + STORY.figureGap / 2, STORY.figureTop, scale, ink);
 }
 
 /** Volumen de hoy, o las series si la sesión es de peso corporal: nunca «0 kg». */
@@ -84,31 +86,31 @@ function muscleSubtitle(p: Props) {
  * Shoulders, el logro en dorado (solo si sube), dos o tres cifras de apoyo y el AP con
  * autopilotplan.com al pie, todo dentro de los márgenes seguros de las historias.
  */
-export function drawWorkoutStory(ctx: CanvasRenderingContext2D, p: Props, variant: Variant, photo: HTMLImageElement | null) {
-  drawBackdrop(ctx);
-  if (variant === "resumen" && photo) drawPhoto(ctx, photo);
-  else drawFigures(ctx, p);
+export function drawWorkoutStory(ctx: CanvasRenderingContext2D, p: Props, variant: Variant, photo: HTMLImageElement | null, ink: StoryInk = STORY_INK.dark) {
+  drawBackdrop(ctx, ink);
+  if (variant === "resumen" && photo) drawPhoto(ctx, photo, ink);
+  else drawFigures(ctx, p, ink);
 
-  centerText(ctx, `Completado · ${p.date}`, STORY.eyebrow, 500, 36, 26, INK_TEXT.secondary);
-  centerText(ctx, p.title || "Sesión de hoy", STORY.title, 800, 76, 48, INK_TEXT.primary);
-  centerText(ctx, muscleSubtitle(p), STORY.subtitle, 500, 38, 28, INK_TEXT.secondary);
+  centerText(ctx, `Completado · ${p.date}`, STORY.eyebrow, 500, 36, 26, ink.secondary);
+  centerText(ctx, p.title || "Sesión de hoy", STORY.title, 800, 76, 48, ink.primary);
+  centerText(ctx, muscleSubtitle(p), STORY.subtitle, 500, 38, 28, ink.secondary);
 
   const hero = heroFigure(p);
-  centerText(ctx, hero.label, STORY.heroLabel, 600, 32, 26, INK_TEXT.secondary);
-  drawHeroFigure(ctx, hero.value, hero.unit, STORY.hero, STORY.heroSize);
+  centerText(ctx, hero.label, STORY.heroLabel, 600, 32, 26, ink.secondary);
+  drawHeroFigure(ctx, hero.value, hero.unit, STORY.hero, STORY.heroSize, ink);
 
   const highlight = sessionHighlight(p);
-  if (highlight) drawCapsule(ctx, highlight, STORY.highlight);
+  if (highlight) drawCapsule(ctx, highlight, STORY.highlight, ink);
 
-  drawStats(ctx, workoutStoryStats(p));
-  drawSignature(ctx);
+  drawStats(ctx, workoutStoryStats(p), ink);
+  drawSignature(ctx, ink);
 }
 
-export async function renderStory(p: Props, variant: Variant, photo?: HTMLImageElement | null): Promise<Blob> {
+export async function renderStory(p: Props, variant: Variant, photo?: HTMLImageElement | null, ink: StoryInk = STORY_INK.dark): Promise<Blob> {
   await loadStoryFonts();
   const draw = async (img: HTMLImageElement | null) => {
     const { canvas, ctx } = createStoryCanvas();
-    drawWorkoutStory(ctx, p, variant, img);
+    drawWorkoutStory(ctx, p, variant, img, ink);
     return exportStory(canvas);
   };
   try {
@@ -124,6 +126,9 @@ export function WorkoutStoryShare(props: Props) {
   const [busy, setBusy] = useState(false);
   const [chosenVariant, setActiveVariant] = useState<Variant>("resumen");
   const activeVariant = props.variant ?? chosenVariant;
+  // La historia sigue la apariencia de la app (una oscura y una clara), como la isla del entreno.
+  const { resolvedTheme } = useTheme();
+  const ink = STORY_INK[resolvedTheme === "light" ? "light" : "dark"];
   // La foto y las fuentes se piden al abrir el resumen: al tocar «Compartir» ya están listas.
   const photoReady = useMemo(() => loadStoryImage(props.photo), [props.photo]);
   useEffect(() => { void loadStoryFonts(); }, []);
@@ -153,7 +158,7 @@ export function WorkoutStoryShare(props: Props) {
 
     try {
       const filename = `autopilot-entreno-${activeVariant}-${Date.now()}.png`;
-      const blob = await renderStory(props, activeVariant, await photoReady);
+      const blob = await renderStory(props, activeVariant, await photoReady, ink);
 
       if (mode === "download") {
         download(blob, filename);

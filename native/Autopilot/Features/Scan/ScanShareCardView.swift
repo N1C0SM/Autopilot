@@ -16,20 +16,22 @@ struct ScanShareCardView: View {
 
     private var comparing: Bool { objectivePhoto != nil }
     private var similarity: Int? { result.similarity.flatMap { $0 > 0 ? Int($0.rounded()) : nil } }
+    @Environment(\.colorScheme) private var scheme
+    private var ink: ShareStoryInk { .of(scheme) }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             ShareStoryBackdrop()
             if comparing { versusPhotos } else if let photo = photo ?? Self.brandPhoto { ShareStoryPhoto(image: photo) }
-            ShareStoryLine(text: ScanFormat.shareDate(date), y: ShareStory.eyebrow, size: 32 / ShareStory.scale, weight: .bold, color: Palette.gold, kicker: true)
+            ShareStoryLine(text: ScanFormat.shareDate(date), y: ShareStory.eyebrow, size: 32 / ShareStory.scale, weight: .bold, color: ink.gold, kicker: true)
             ShareStoryLine(text: comparing ? "Yo vs \(objectiveName ?? "mi objetivo")" : ScanFormat.shareTitle,
                            y: ShareStory.title, size: 76 / ShareStory.scale, weight: .heavy, display: true)
-            ShareStoryLine(text: ScanFormat.shareSubtitle, y: ShareStory.subtitle, size: 38 / ShareStory.scale, weight: .medium, color: ShareStory.secondary)
+            ShareStoryLine(text: ScanFormat.shareSubtitle, y: ShareStory.subtitle, size: 38 / ShareStory.scale, weight: .medium, color: ink.secondary)
             if comparing, let similarity {
-                ShareStoryLine(text: "Similitud", y: ShareStory.heroLabel, size: 32 / ShareStory.scale, weight: .semibold, color: ShareStory.secondary)
+                ShareStoryLine(text: "Similitud", y: ShareStory.heroLabel, size: 32 / ShareStory.scale, weight: .semibold, color: ink.secondary)
                 ShareStoryFigure(value: "\(similarity)", unit: "%", baseline: ShareStory.hero, size: ShareStory.heroSize)
             } else {
-                ShareStoryLine(text: comparing ? "Tu físico" : ScanFormat.shareHero, y: ShareStory.heroLabel, size: 32 / ShareStory.scale, weight: .semibold, color: ShareStory.secondary)
+                ShareStoryLine(text: comparing ? "Tu físico" : ScanFormat.shareHero, y: ShareStory.heroLabel, size: 32 / ShareStory.scale, weight: .semibold, color: ink.secondary)
                 ShareStoryFigure(value: ScanFormat.score(result.physique), unit: result.physique != nil ? "/10" : "",
                                  baseline: ShareStory.hero, size: ShareStory.heroSize)
             }
@@ -37,7 +39,6 @@ struct ScanShareCardView: View {
             ShareStorySignature()
         }
         .frame(width: ShareStory.width, height: ShareStory.height)
-        .environment(\.colorScheme, .dark)
         .environment(\.dynamicTypeSize, .large)
     }
 
@@ -47,12 +48,12 @@ struct ScanShareCardView: View {
             .filter { !$0.isEmpty }.prefix(3)
         return VStack(alignment: .leading, spacing: 12 / ShareStory.scale * 3) {
             if !items.isEmpty {
-                Text("Qué mejorar").font(ShareStory.font(28 / ShareStory.scale, .bold)).foregroundStyle(Palette.gold)
+                Text("Qué mejorar").font(ShareStory.font(28 / ShareStory.scale, .bold)).foregroundStyle(ink.gold)
             }
             ForEach(Array(items), id: \.self) { item in
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Rectangle().fill(Palette.gold).frame(width: 9, height: 2).offset(y: -4)
-                    Text(item).font(ShareStory.font(36 / ShareStory.scale, .medium)).foregroundStyle(ShareStory.body)
+                    Rectangle().fill(ink.gold).frame(width: 9, height: 2).offset(y: -4)
+                    Text(item).font(ShareStory.font(36 / ShareStory.scale, .medium)).foregroundStyle(ink.primary)
                         .lineLimit(1).minimumScaleFactor(0.7)
                 }
             }
@@ -104,7 +105,7 @@ struct ScanShareCardView: View {
         let diameter = ShareStory.ringSize - ShareStory.ringStroke
         let fraction = result.physique.map { max(0, min(1, $0 / 10)) } ?? 0
         return ZStack {
-            Circle().stroke(.white.opacity(0.1), lineWidth: ShareStory.ringStroke)
+            Circle().stroke(ink.separator, lineWidth: ShareStory.ringStroke)
                 .frame(width: diameter, height: diameter)
                 .position(x: ShareStory.width / 2, y: ShareStory.ringCenter)
             Circle().trim(from: 0, to: fraction)
@@ -113,7 +114,7 @@ struct ScanShareCardView: View {
                 .frame(width: diameter, height: diameter)
                 .position(x: ShareStory.width / 2, y: ShareStory.ringCenter)
             ShareStoryLine(text: ScanFormat.shareHero, y: ShareStory.ringCenter - 110 / ShareStory.scale,
-                           size: 32 / ShareStory.scale, weight: .semibold, color: ShareStory.secondary)
+                           size: 32 / ShareStory.scale, weight: .semibold, color: ink.secondary)
             // La nota y su «/10» siempre en una línea.
             ShareStoryFigure(value: ScanFormat.score(result.physique), unit: result.physique != nil ? "/10" : "",
                              baseline: ShareStory.ringCenter + 62 / ShareStory.scale, size: 170 / ShareStory.scale)

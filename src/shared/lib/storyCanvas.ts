@@ -11,6 +11,39 @@ import { STORY, STORY_URL } from "@/shared/lib/shareStory";
 export const STORY_FONT = `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", "Inter", system-ui, sans-serif`;
 export const STORY_FIGURE = `"Nunito Variable", ${STORY_FONT}`;
 
+/**
+ * Tinta de las historias: una paleta por apariencia (oscura y clara), como la isla del entreno.
+ * La oscura es la de siempre (negro con halo dorado y texto claro); la clara invierte fondo y texto
+ * sobre el gris claro de la app y usa el dorado de texto legible. El dorado de marca se mantiene en el AP.
+ */
+export interface StoryInk {
+  dark: boolean;
+  /** Fondo de la historia (y a donde se funde la foto). */
+  bg: string;
+  /** Texto protagonista. */
+  primary: string;
+  /** Texto de apoyo. */
+  secondary: string;
+  /** Acento: cápsula, kicker y AP de la firma. */
+  gold: string;
+  /** Línea fina entre cifras. */
+  separator: string;
+  /** Halo dorado del fondo. */
+  glow: string;
+}
+
+export const STORY_INK: Record<"dark" | "light", StoryInk> = {
+  dark: {
+    dark: true, bg: INK.base, primary: INK_TEXT.primary, secondary: INK_TEXT.secondary,
+    gold: BRAND_GOLD, separator: "rgba(255,255,255,0.12)", glow: "rgba(216, 178, 94, 0.12)",
+  },
+  light: {
+    // El gris claro de la app (#F2F2F7), tinta oscura y el dorado de texto del modo claro (#956A0F).
+    dark: false, bg: "#F2F2F7", primary: "#161618", secondary: "#71717A",
+    gold: "#956A0F", separator: "rgba(0,0,0,0.10)", glow: "rgba(198, 161, 91, 0.18)",
+  },
+};
+
 const W = STORY.width;
 const H = STORY.height;
 const SIDE = STORY.side;
@@ -35,12 +68,12 @@ export function drawBrandA(ctx: CanvasRenderingContext2D, x: number, y: number, 
   ctx.restore();
 }
 
-/** Negro de la marca con un halo dorado muy tenue arriba (≈12 %), detrás del visual. */
-export function drawBackdrop(ctx: CanvasRenderingContext2D) {
-  ctx.fillStyle = INK.base;
+/** Fondo de la historia con un halo dorado muy tenue arriba (≈12 %), detrás del visual. */
+export function drawBackdrop(ctx: CanvasRenderingContext2D, ink: StoryInk = STORY_INK.dark) {
+  ctx.fillStyle = ink.bg;
   ctx.fillRect(0, 0, W, H);
   const glow = ctx.createRadialGradient(W / 2, 470, 0, W / 2, 470, 640);
-  glow.addColorStop(0, "rgba(216, 178, 94, 0.12)");
+  glow.addColorStop(0, ink.glow);
   glow.addColorStop(1, "rgba(216, 178, 94, 0)");
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
@@ -62,9 +95,9 @@ export function loadStoryImage(src: string | null | undefined, timeoutMs = 6000)
 
 /**
  * Foto real a sangre arriba (recortada al hueco, con el sujeto un poco por encima del centro) y
- * fundida a negro desde `fadeFrom` hasta `visualEnd`: el texto de debajo siempre se lee.
+ * fundida al fondo de la tinta desde `fadeFrom` hasta `visualEnd`: el texto de debajo siempre se lee.
  */
-export function drawPhoto(ctx: CanvasRenderingContext2D, img: HTMLImageElement) {
+export function drawPhoto(ctx: CanvasRenderingContext2D, img: HTMLImageElement, ink: StoryInk = STORY_INK.dark) {
   const boxH = STORY.visualEnd;
   const scale = Math.max(W / img.naturalWidth, boxH / img.naturalHeight);
   const dw = img.naturalWidth * scale;
@@ -78,8 +111,8 @@ export function drawPhoto(ctx: CanvasRenderingContext2D, img: HTMLImageElement) 
   ctx.restore();
   const fade = ctx.createLinearGradient(0, STORY.fadeFrom, 0, boxH);
   fade.addColorStop(0, "rgba(0,0,0,0)");
-  fade.addColorStop(0.55, "rgba(0,0,0,0.62)");
-  fade.addColorStop(1, INK.base);
+  fade.addColorStop(0.55, ink.dark ? "rgba(0,0,0,0.62)" : "rgba(242,242,247,0.62)");
+  fade.addColorStop(1, ink.bg);
   ctx.fillStyle = fade;
   ctx.fillRect(0, STORY.fadeFrom, W, boxH - STORY.fadeFrom + 1);
 }
@@ -119,7 +152,7 @@ export function wrapCentered(ctx: CanvasRenderingContext2D, text: string, firstY
 }
 
 /** Cifra protagonista con su unidad al lado («12.450 kg», «7,5 /10»), centrada y en una línea. */
-export function drawHeroFigure(ctx: CanvasRenderingContext2D, value: string, unit: string, baseline: number, size: number, color = INK_TEXT.primary) {
+export function drawHeroFigure(ctx: CanvasRenderingContext2D, value: string, unit: string, baseline: number, size: number, ink: StoryInk = STORY_INK.dark) {
   let s = size;
   const unitFont = () => `600 ${Math.round(s * 0.27)}px ${STORY_FONT}`;
   const gap = () => (unit ? s * 0.08 : 0);
@@ -133,52 +166,52 @@ export function drawHeroFigure(ctx: CanvasRenderingContext2D, value: string, uni
   ctx.font = unitFont(); const uw = unit ? ctx.measureText(unit).width : 0;
   const x0 = W / 2 - (nw + uw + gap()) / 2;
   ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
-  ctx.font = `800 ${s}px ${STORY_FIGURE}`; ctx.fillStyle = color;
+  ctx.font = `800 ${s}px ${STORY_FIGURE}`; ctx.fillStyle = ink.primary;
   ctx.fillText(value, x0, baseline);
   if (unit) {
-    ctx.font = unitFont(); ctx.fillStyle = INK_TEXT.secondary;
+    ctx.font = unitFont(); ctx.fillStyle = ink.secondary;
     ctx.fillText(unit, x0 + nw + gap(), baseline);
   }
 }
 
 /** Cápsula dorada tenue centrada en `y` (el logro o el foco): el único acento junto al AP. */
-export function drawCapsule(ctx: CanvasRenderingContext2D, label: string, y: number) {
+export function drawCapsule(ctx: CanvasRenderingContext2D, label: string, y: number, ink: StoryInk = STORY_INK.dark) {
   let fs = 32;
   ctx.font = `600 ${fs}px ${STORY_FONT}`;
   while (ctx.measureText(label).width + 72 > MAX_W && fs > 24) { fs -= 1; ctx.font = `600 ${fs}px ${STORY_FONT}`; }
   let text = label;
   while (ctx.measureText(text).width + 72 > MAX_W && text.length > 4) text = `${text.slice(0, -2).trimEnd()}…`;
   const bw = ctx.measureText(text).width + 72, bh = 64, bx = (W - bw) / 2;
-  ctx.fillStyle = "rgba(216,178,94,0.14)";
+  ctx.fillStyle = ink.dark ? "rgba(216,178,94,0.14)" : "rgba(149,106,15,0.12)";
   ctx.beginPath(); ctx.roundRect(bx, y - bh / 2, bw, bh, bh / 2); ctx.fill();
-  ctx.fillStyle = BRAND_GOLD; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = ink.gold; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillText(text, W / 2, y + 1);
 }
 
 /** Dos o tres cifras de apoyo en columnas, sin cajas y separadas por líneas finas. */
-export function drawStats(ctx: CanvasRenderingContext2D, stats: [string, string][]) {
+export function drawStats(ctx: CanvasRenderingContext2D, stats: [string, string][], ink: StoryInk = STORY_INK.dark) {
   if (!stats.length) return;
   const cw = MAX_W / stats.length;
   stats.forEach(([value, label], i) => {
     const cx = SIDE + cw * i + cw / 2;
-    if (i) { ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.fillRect(SIDE + cw * i - 1, STORY.stats - 52, 2, STORY.statLabel - STORY.stats + 74); }
+    if (i) { ctx.fillStyle = ink.separator; ctx.fillRect(SIDE + cw * i - 1, STORY.stats - 52, 2, STORY.statLabel - STORY.stats + 74); }
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     let s = 88;
     ctx.font = `800 ${s}px ${STORY_FIGURE}`;
     while (ctx.measureText(value).width > cw - 24 && s > 48) { s -= 4; ctx.font = `800 ${s}px ${STORY_FIGURE}`; }
-    ctx.fillStyle = INK_TEXT.primary;
+    ctx.fillStyle = ink.primary;
     ctx.fillText(value, cx, STORY.stats);
-    ctx.fillStyle = INK_TEXT.secondary; ctx.font = `500 34px ${STORY_FONT}`;
+    ctx.fillStyle = ink.secondary; ctx.font = `500 34px ${STORY_FONT}`;
     ctx.fillText(label, cx, STORY.statLabel);
   });
 }
 
 /** Firma común a todo lo que sale de Autopilot (historias del entreno y del scan): el AP y la web. */
-export function drawSignature(ctx: CanvasRenderingContext2D) {
+export function drawSignature(ctx: CanvasRenderingContext2D, ink: StoryInk = STORY_INK.dark) {
   const size = STORY.markSize;
-  drawBrandA(ctx, W / 2 - size / 2, STORY.mark - size / 2, size);
+  drawBrandA(ctx, W / 2 - size / 2, STORY.mark - size / 2, size, ink.dark ? BRAND_GOLD : ink.gold);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillStyle = INK_TEXT.secondary; ctx.font = `500 34px ${STORY_FONT}`;
+  ctx.fillStyle = ink.secondary; ctx.font = `500 34px ${STORY_FONT}`;
   ctx.fillText(STORY_URL, W / 2, STORY.url);
 }
 

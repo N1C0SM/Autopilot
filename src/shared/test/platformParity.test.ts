@@ -1311,7 +1311,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain('("Series completadas", NumberText.grouped(Double(sets)), sets == 1 ? "serie" : "series")');
     // Firma: el AP y la web (piezas comunes de las historias), sin la palabra «Autopilot» ni el dominio antiguo.
     expect(share).not.toContain('ctx.fillText("Autopilot"');
-    expect(share).toContain("drawSignature(ctx);");
+    expect(share).toContain("drawSignature(ctx, ink);");
     expect(app).toContain("ShareStorySignature()");
     expect(read("native/Autopilot/Design/ShareStory.swift")).toContain("BrandMark(size: ShareStory.markSize)");
     expect(app).not.toContain("autopilotplan.app");
@@ -1439,7 +1439,7 @@ describe("paridad web ↔ apps nativas", () => {
     const app = read("native/Autopilot/Features/Scan/ScanShareCardView.swift");
     const appFormat = read("native/Autopilot/Features/Scan/ScanView.swift");
     // Firma y rejilla comunes con el entreno (storyCanvas.ts / ShareStory.swift); sin el nombre de la marca.
-    expect(web).toContain("drawSignature(ctx);");
+    expect(web).toContain("drawSignature(ctx, ink);");
     expect(app).toContain("ShareStorySignature()");
     for (const src of [web, app]) expect(src).not.toMatch(/>Autopilot<|Text\("Autopilot"\)|autopilot-logo|autopilotplan\.com\/scan"\)/);
     // Mismo lienzo (1080 × 1920 = 360 × 640 a ×3), la nota redondeadas dentro de su anillo dorado y mismos textos.
@@ -1480,7 +1480,7 @@ describe("paridad web ↔ apps nativas", () => {
     // Firma común: el AP de 72 y la web, sin la palabra «Autopilot».
     expect(spec).toContain('export const STORY_URL = "autopilotplan.com";');
     expect(app).toContain('static let urlText = "autopilotplan.com"');
-    expect(canvas).toContain("drawBrandA(ctx, W / 2 - size / 2, STORY.mark - size / 2, size);");
+    expect(canvas).toContain("drawBrandA(ctx, W / 2 - size / 2, STORY.mark - size / 2, size, ink.dark ? BRAND_GOLD : ink.gold);");
     expect(app).toContain("BrandMark(size: ShareStory.markSize)");
     // La letra del sistema para el texto y cifra redondeada para las cifras, también en el lienzo de la web.
     expect(canvas).toContain('export const STORY_FONT = `-apple-system, BlinkMacSystemFont, "SF Pro Text"');
@@ -1489,8 +1489,8 @@ describe("paridad web ↔ apps nativas", () => {
     // Foto real arriba fundida a negro (con el mismo tratamiento), o el mapa muscular solo en dorado.
     expect(canvas).toContain('ctx.filter = "saturate(0.85) contrast(1.04)";');
     expect(app).toContain(".saturation(0.85).contrast(1.04)");
-    expect(canvas).toContain('fade.addColorStop(0.55, "rgba(0,0,0,0.62)");');
-    expect(app).toContain(".init(color: .black.opacity(0.62), location: 0.55)");
+    expect(canvas).toContain('fade.addColorStop(0.55, ink.dark ? "rgba(0,0,0,0.62)" : "rgba(242,242,247,0.62)");');
+    expect(app).toContain(".init(color: ink.background.opacity(0.62), location: 0.55)");
     expect(read("src/shared/lib/palette.ts")).toContain('light: "rgba(216, 178, 94, 0.45)"');
     const story = read("src/app/components/dashboard/WorkoutStoryShare.tsx");
     expect(story).toContain("n >= 3 ? SHARE_MUSCLE.strong : SHARE_MUSCLE.light");
@@ -1509,7 +1509,11 @@ describe("paridad web ↔ apps nativas", () => {
       expect(app, text).toContain(text);
     }
     expect(workoutApp).toContain("ShareStory.workoutStats(volumeKg: volumeKg, sets: sets, exercises: exercises,");
-    expect(story).toContain("drawStats(ctx, workoutStoryStats(p));");
+    expect(story).toContain("drawStats(ctx, workoutStoryStats(p), ink);");
+    // Una historia por apariencia: la oscura de siempre y la clara, como la isla del entreno.
+    expect(canvas).toContain("export const STORY_INK: Record<\"dark\" | \"light\", StoryInk>");
+    expect(app).toContain("struct ShareStoryInk");
+    expect(app).toContain("static func of(_ scheme: ColorScheme) -> ShareStoryInk { scheme == .dark ? .dark : .light }");
     // Sin crecer con la letra del sistema: la imagen siempre sale igual.
     for (const file of ["native/Autopilot/Features/Train/WorkoutView.swift", "native/Autopilot/Features/Scan/ScanShareCardView.swift"]) {
       expect(read(file), file).toContain(".environment(\\.dynamicTypeSize, .large)");
