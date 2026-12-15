@@ -93,7 +93,7 @@ export const MuscleGroupsEditor = ({ onChanged }: { onChanged?: () => void } = {
         {groups.map((group, index) => {
           const editingThis = editing?.id === group.id;
           return (
-            <li key={group.id} className="flex min-h-12 items-center gap-1 rounded-[14px] bg-secondary px-2 py-1.5">
+            <li key={group.id} className="flex min-h-12 items-center gap-1 rounded-chip bg-secondary px-2 py-1.5">
               {editingThis ? (
                 <>
                   <Input

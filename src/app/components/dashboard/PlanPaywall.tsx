@@ -66,7 +66,7 @@ export const PlanPaywall = ({
       </div>
 
       {options.length > 1 && (
-        <div role="tablist" aria-label="Elige tu plan" className="mt-6 grid grid-cols-2 gap-1 rounded-[10px] bg-secondary p-0.5">
+        <div role="tablist" aria-label="Elige tu plan" className="mt-6 grid grid-cols-2 gap-1 rounded-chip bg-secondary p-0.5">
           {options.map((key) => {
             const tier = TIERS[key];
             const active = selected === key;

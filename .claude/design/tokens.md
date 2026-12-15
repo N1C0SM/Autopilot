@@ -79,7 +79,7 @@ Cinco radios y ninguno más. En código nuevo usa las clases semánticas; `round
 | Clase | Radio | Para |
 |---|---|---|
 | `rounded-chip` | 14 px | Chips, celdas de tabla, miniaturas pequeñas, `IconTile` |
-| `rounded-media` | 18 px | Foto o miniatura dentro de una tarjeta |
+| `rounded-media` | 16 px | Foto o miniatura dentro de una tarjeta |
 | `rounded-card` | 22 px | Tarjeta, grupo de lista, bloque (`rounded-2xl` es el mismo valor) |
 | `rounded-sheet` | 28 px | Portada, tarjeta protagonista, hoja inferior, estado vacío con foto |
 | `rounded-full` | píldora | Botones, campos, segmentado, filas de selección |

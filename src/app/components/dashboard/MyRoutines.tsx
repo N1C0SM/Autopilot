@@ -197,7 +197,7 @@ const MyRoutines = ({ routines, limitReached, resumableDay = null, doneToday = [
                       );
                     })}
                     {extra > 0 && (
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-secondary type-footnote font-semibold tabular-nums text-muted-foreground">+{extra}</span>
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-media bg-secondary type-footnote font-semibold tabular-nums text-muted-foreground">+{extra}</span>
                     )}
                   </div>
                   {done ? (

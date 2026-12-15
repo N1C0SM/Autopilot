@@ -737,7 +737,7 @@ const SiteContentEditor = () => {
             {recommendations.map((r) => (
               <div key={r.id} className={BLOCK}>
                 <div className="flex items-center gap-3">
-                  <ImageWithFallback src={r.image_url} className="h-16 w-16 shrink-0 rounded-[10px] object-cover" iconClassName="h-6 w-6" />
+                  <ImageWithFallback src={r.image_url} className="h-16 w-16 shrink-0 rounded-chip object-cover" iconClassName="h-6 w-6" />
                   <label className="pressable inline-flex min-h-[44px] cursor-pointer items-center type-body text-primary">
                     <input type="file" accept="image/*" className="hidden" onChange={(ev) => onRecImage(r.id, ev)} />
                     {r.image_url ? "Cambiar imagen" : "Subir imagen"}
@@ -1003,9 +1003,9 @@ const SiteContentEditor = () => {
                         <ImageWithFallback
                           src={url}
                           alt={alt}
-                          className="aspect-[3/4] w-full rounded-[10px] object-cover"
+                          className="aspect-[3/4] w-full rounded-chip object-cover"
                           fallback={
-                            <div className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-1.5 rounded-[10px] bg-secondary type-footnote text-muted-foreground">
+                            <div className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-1.5 rounded-chip bg-secondary type-footnote text-muted-foreground">
                               <ImageIcon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                               Sin foto
                             </div>

@@ -34,7 +34,7 @@ function PostCover({ src, index }: { src: string | null; index: number }) {
   const [failed, setFailed] = useState(false);
   if (!src || failed) {
     return (
-      <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[14px] bg-secondary type-headline font-semibold text-muted-foreground">
+      <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-chip bg-secondary type-headline font-semibold text-muted-foreground">
         {String(index).padStart(2, "0")}
       </span>
     );
@@ -46,7 +46,7 @@ function PostCover({ src, index }: { src: string | null; index: number }) {
       loading="lazy"
       decoding="async"
       onError={() => setFailed(true)}
-      className="h-16 w-16 shrink-0 rounded-[14px] bg-secondary object-cover"
+      className="h-16 w-16 shrink-0 rounded-chip bg-secondary object-cover"
     />
   );
 }

@@ -20,7 +20,7 @@ const BENEFITS: Benefit[] = [
     title: "Gimnasio, casa o barra en el parque.",
     text: "La rutina se construye con lo que tienes y evita lo que te molesta.",
     visual: <div className="mx-auto grid max-w-md grid-cols-2 gap-3">
-      {MATERIAL.map(({ label, photo }) => <div key={label} className="relative flex aspect-[5/4] items-end overflow-hidden rounded-[12px] bg-card p-4 sm:p-5">
+      {MATERIAL.map(({ label, photo }) => <div key={label} className="relative flex aspect-[5/4] items-end overflow-hidden rounded-media bg-card p-4 sm:p-5">
         {photo && <><img src={photo} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[50%_35%]" /><span className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" /></>}
         <span className="relative type-headline text-white">{label}</span>
       </div>)}

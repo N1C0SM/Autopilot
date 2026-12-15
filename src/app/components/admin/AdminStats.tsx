@@ -64,7 +64,7 @@ export function StatRow({
 
 function MetricCard({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
   return (
-    <div className="surface-card min-w-[10rem] flex-1 rounded-[20px] p-4">
+    <div className="surface-card min-w-[10rem] flex-1 rounded-card p-4">
       <p className="type-footnote font-semibold text-muted-foreground">{label}</p>
       <p className="mt-2 type-title1 tabular-nums leading-none text-foreground">{value}</p>
       {hint ? <p className="mt-1.5 type-caption1 text-muted-foreground">{hint}</p> : null}

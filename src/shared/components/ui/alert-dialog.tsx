@@ -34,7 +34,7 @@ const AlertDialogContent = React.forwardRef<
     <AlertDialogPrimitive.Content
       ref={ref}
       className={cn(
-        "material fixed inset-0 z-50 m-auto flex h-fit max-h-[calc(100dvh-2rem)] w-[270px] flex-col overflow-hidden rounded-[14px] outline-none data-[state=open]:animate-alert-in data-[state=closed]:animate-alert-out sm:w-[320px]",
+        "material fixed inset-0 z-50 m-auto flex h-fit max-h-[calc(100dvh-2rem)] w-[270px] flex-col overflow-hidden rounded-chip outline-none data-[state=open]:animate-alert-in data-[state=closed]:animate-alert-out sm:w-[320px]",
         className,
       )}
       {...props}

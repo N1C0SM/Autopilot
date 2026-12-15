@@ -49,7 +49,7 @@ const FloatingMobileNav = ({ active, items, label, layoutId, onChange, className
         flota sobre el contenido; el contenido pasa por debajo, desenfocado. */}
     {/* Borde suave: el contenido se funde en el fondo antes de pasar bajo el cristal. */}
     <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-10 bottom-0 bg-gradient-to-b from-transparent via-background/85 to-background" />
-    <ul className="relative mx-auto flex h-[var(--mobile-nav-height)] max-w-[32.5rem] items-stretch rounded-full border border-white/[0.1] bg-[hsl(var(--card)/0.72)] px-1.5 py-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.35)] backdrop-blur-2xl backdrop-saturate-150">
+    <ul className="relative mx-auto flex h-[var(--mobile-nav-height)] max-w-[32.5rem] items-stretch rounded-full border border-white/[0.1] bg-[hsl(var(--card)/0.45)] px-1.5 py-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.35)] backdrop-blur-2xl backdrop-saturate-150">
       {items.map(({ key, label: itemLabel, icon: Icon, activeIcon: ActiveIcon, locked }) => {
         const isActive = active === key;
         return (
@@ -63,8 +63,8 @@ const FloatingMobileNav = ({ active, items, label, layoutId, onChange, className
               }}
               aria-current={isActive ? "page" : undefined}
               aria-label={itemLabel}
-              className={`relative flex h-full w-full flex-col items-center justify-center gap-0.5 px-0.5 transition-transform duration-150 ease-out active:scale-[0.94] ${
-                isActive ? "text-primary" : "text-foreground/70"
+              className={`relative flex h-full w-full flex-col items-center justify-center gap-0.5 px-0.5 transition-[transform,color] duration-150 ease-out active:scale-[0.94] ${
+                isActive ? "text-primary" : "text-muted-foreground"
               }`}
             >
               {isActive && (

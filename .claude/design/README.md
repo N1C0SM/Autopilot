@@ -20,7 +20,7 @@ Fuentes: guías de Apple y sesiones de la WWDC 2025 («Meet Liquid Glass» y «G
 4. **Un solo acento, plano y escaso.** El dorado del icono (#C6A15B), sin degradado ni halo, solo en la acción principal, lo elegido y los logros: como mucho dos cosas doradas por pantalla. Las cifras grandes van en blanco.
 5. **La letra del sistema.** SF Pro para todo (en la web, `-apple-system` con Inter de respaldo) y SF Pro Rounded para las cifras. Escala de iOS: 34 / 28 / 22 / 20 / 17 / 15 / 13, títulos en negrita y alineados a la izquierda.
 6. **Sin mayúsculas.** Títulos y etiquetas en minúsculas normales. La etiqueta pequeña encima de un título es una línea de 13 pt en gris (`.eyebrow()` / `type-kicker`), nunca en mayúsculas espaciadas.
-7. **Formas de iOS.** Tarjetas de 20, portadas y hojas de 24, cápsula en botones, campos y barra de pestañas, y radios concéntricos dentro de las tarjetas.
+7. **Formas de iOS.** Tarjetas de 22, portadas y hojas de 28, cápsula en botones, campos y barra de pestañas, y radios concéntricos dentro de las tarjetas. Los mismos radios en la web y en la app.
 8. **Barra de pestañas de cristal.** Una cápsula flotante (Liquid Glass en iOS 26, material translúcido antes y en la web) con SF Symbols, y un borde suave que funde el contenido antes de pasar por debajo.
 9. **Un solo juego de iconos.** SF Symbols en la app y su equivalente de trazo (Lucide) en la web, con el mismo símbolo para lo mismo.
 10. **Cada pantalla responde a una pregunta.** Lo importante primero, el detalle en capas y una sola acción principal; lo secundario, en «···» o en una hoja.

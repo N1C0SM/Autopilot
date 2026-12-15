@@ -653,7 +653,7 @@ const TrainingPlanForm = forwardRef<HTMLDivElement, Props>(({ dayPlans, onChange
                   aria-expanded={isExpanded}
                   aria-controls={`${formId}-day-${dayIdx}`}
                 >
-                  <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-secondary type-footnote font-semibold", plan.type === "gimnasio" ? "text-foreground" : "text-muted-foreground")} aria-hidden="true">
+                  <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-chip bg-secondary type-footnote font-semibold", plan.type === "gimnasio" ? "text-foreground" : "text-muted-foreground")} aria-hidden="true">
                     {plan.day.slice(0, 2)}
                   </div>
                   <div className="min-w-0 flex-1">

@@ -54,7 +54,7 @@ export const MEALS_COPY = {
 const MealPhoto = ({ dish, dim }: { dish: string; dim: boolean }) => {
   const src = useMealPhoto(dish);
   if (!src) return null;
-  return <span aria-hidden="true" className={cn("relative block h-12 w-12 shrink-0 overflow-hidden rounded-[14px] bg-secondary transition-opacity", dim && "opacity-50")}>
+  return <span aria-hidden="true" className={cn("relative block h-12 w-12 shrink-0 overflow-hidden rounded-chip bg-secondary transition-opacity", dim && "opacity-50")}>
     {/* Miniatura de 48 px: 192 px, no la foto de 1000 de la tarjeta grande. */}
     <img src={fastImage(src, THUMB_SIDE)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover animate-in fade-in duration-500" />
   </span>;
@@ -194,7 +194,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
           <EmptyState
             photo={emptyMealPhoto ?? undefined}
             card
-            className="rounded-[12px] border-0"
+            className="rounded-media border-0"
             icon={Clock}
             title="Tu plan de comidas, en camino"
             description="En cuanto tengamos tus macros, verás aquí tus calorías y tus comidas del día."
@@ -268,7 +268,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
           <EmptyState
             photo={emptyMealPhoto ?? undefined}
             card
-            className="rounded-[12px] border-0"
+            className="rounded-media border-0"
             title={MEALS_COPY.preparingTitle}
             description={MEALS_COPY.preparingDetail}
             action={<Spinner size="lg" label={MEALS_COPY.preparingTitle} />}
@@ -277,7 +277,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
           <EmptyState
             photo={emptyMealPhoto ?? undefined}
             card
-            className="rounded-[12px] border-0"
+            className="rounded-media border-0"
             title={MEALS_COPY.readyTitle}
             description={MEALS_COPY.readyDetail}
             action={<Button variant="secondary" size="lg" onClick={() => { void hapticTap(); void generate(); }}>{MEALS_COPY.readyAction}</Button>}

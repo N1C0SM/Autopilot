@@ -92,7 +92,7 @@ export const ExerciseThumb = memo(function ExerciseThumb({
   const artwork = !figure && (isArtwork(image) || ownImage !== libraryImage);
 
   return (
-    <div className={cn("relative shrink-0 overflow-hidden", circular ? "rounded-full bg-secondary" : "rounded-[12px]", box, themedTile, className)}>
+    <div className={cn("relative shrink-0 overflow-hidden", circular ? "rounded-full bg-secondary" : "rounded-media", box, themedTile, className)}>
       {/* Base siempre visible: MuscleMap o fondo neutro. Nunca un hueco. */}
       {/* Con la foto ya cargada se oculta: las fotos sin fondo dejarían ver la silueta detrás. */}
       <span className={cn("absolute inset-0 flex items-center justify-center", completed && "opacity-60", photo && loaded && "opacity-0")}>

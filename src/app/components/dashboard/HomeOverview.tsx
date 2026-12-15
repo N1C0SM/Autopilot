@@ -383,7 +383,7 @@ const HomeOverview = ({
                 aria-current={day.isToday ? "date" : undefined}
                 aria-label={`${day.name} ${day.day}${day.isToday ? ", hoy" : ""}${done ? ", entrenaste" : ""}`}
                 className={cn(
-                  "relative mx-auto flex h-14 w-full min-w-11 max-w-[60px] flex-col items-center justify-center gap-[2px] rounded-[14px] transition-[transform,background-color] duration-200 ease-out active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "relative mx-auto flex h-14 w-full min-w-11 max-w-[60px] flex-col items-center justify-center gap-[2px] rounded-chip transition-[transform,background-color] duration-200 ease-out active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isSelected ? "gold-glass text-foreground" : "text-foreground",
                 )}
               >

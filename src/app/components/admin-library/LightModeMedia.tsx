@@ -107,7 +107,7 @@ export const LightModeMedia = ({ exerciseId, mode }: { exerciseId: string; mode:
             />
             {urls[kind] && (
               <ListRow
-                leading={<img src={urls[kind]} alt="" className={`h-10 w-10 rounded-[10px] object-contain ${bg}`} />}
+                leading={<img src={urls[kind]} alt="" className={`h-10 w-10 rounded-chip object-contain ${bg}`} />}
                 title={`Ver ${LABEL[kind].title.toLowerCase()}`}
                 onClick={() => setPreview(kind)}
               />

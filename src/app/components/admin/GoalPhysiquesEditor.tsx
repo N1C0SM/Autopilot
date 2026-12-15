@@ -181,7 +181,7 @@ const GoalPhysiquesEditor = () => {
           {items.map((it) => (
             <ListRow
               key={it.id}
-              leading={<PhysiqueImage key={it.image_url} src={it.image_url} alt="" className="h-14 w-14 rounded-[10px]" />}
+              leading={<PhysiqueImage key={it.image_url} src={it.image_url} alt="" className="h-14 w-14 rounded-chip" />}
               title={it.name.trim() || "Sin nombre"}
               value={it.visible ? "Visible" : "Oculto"}
               chevron

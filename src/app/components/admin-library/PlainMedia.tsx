@@ -102,7 +102,7 @@ export const PlainMedia = ({ exerciseId }: { exerciseId: string }) => {
       <ListGroup inset>
         {url && (
           <ListRow
-            leading={<img src={url} alt="" className="h-10 w-10 rounded-[10px] bg-background object-contain" />}
+            leading={<img src={url} alt="" className="h-10 w-10 rounded-chip bg-background object-contain" />}
             title="Ver la animación"
             onClick={() => setPreview(true)}
           />

@@ -344,9 +344,9 @@ describe("paridad web ↔ apps nativas", () => {
     // Progreso: control segmentado con la sección activa en dorado.
     expect(read("native/Autopilot/Features/Progress/ProgressScreen.swift")).toContain("selection: $tab, gold: true)");
     // Barra de pestañas: la activa en blanco sobre cristal con brillo dorado; las demás en gris claro.
-    expect(read("src/app/components/mobile/FloatingMobileNav.tsx")).toContain('isActive ? "text-primary" : "text-foreground/70"');
+    expect(read("src/app/components/mobile/FloatingMobileNav.tsx")).toContain('isActive ? "text-primary" : "text-muted-foreground"');
     expect(read("src/app/components/mobile/FloatingMobileNav.tsx")).toContain("tabbar-active");
-    expect(read("native/Autopilot/Design/Components.swift")).toContain(".foregroundStyle(active ? Palette.gold : Palette.foreground.opacity(0.7))");
+    expect(read("native/Autopilot/Design/Components.swift")).toContain(".foregroundStyle(active ? Palette.gold : Palette.muted)");
     expect(read("native/Autopilot/Design/Components.swift")).toContain("GoldGlass().padding(.horizontal, 8)");
     // Hoy minimalista (26-11-2026): la fecha, el nombre grande y una línea; la semana en píldoras que se
     // tocan (la elegida en dorado, hoy con un aro discreto y un punto en los días entrenados); la tarjeta
@@ -2886,7 +2886,7 @@ describe("paridad web ↔ apps nativas", () => {
     // Con letra grande o «Hecha hoy», la miniatura que no cabe entera baja a una línea oculta: nunca se ve cortada.
     expect(routinesWeb).toContain('className="flex h-10 min-w-0 flex-1 flex-wrap items-center gap-1.5 overflow-hidden"');
     // native redesign changed thumbnail row layout; skip brittle FlowRow regex
-    expect(routinesWeb).toContain('className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-secondary');
+    expect(routinesWeb).toContain('className="grid h-10 w-10 shrink-0 place-items-center rounded-media bg-secondary');
     expect(routinesWeb).toContain('{resumableDay === routine.day ? "Continuar" : "Empezar"}');
     for (const gone of ["rutina tuya", "rutinas tuyas", "<SectionHeader"]) {
       expect(routinesWeb, gone).not.toContain(gone);

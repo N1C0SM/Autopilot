@@ -168,7 +168,7 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
                       aria-label={d}
                       disabled={taken}
                       onClick={() => { void hapticSelection(); update(session.id, { day: d }); }}
-                      className={cn("flex h-11 items-center justify-center rounded-[12px] type-figure text-[18px] transition-colors",
+                      className={cn("flex h-11 items-center justify-center rounded-media type-figure text-[18px] transition-colors",
                         on ? "gold-glass text-foreground" : taken ? "text-muted-foreground/40" : "text-foreground")}
                     >
                       {LETTERS[d]}

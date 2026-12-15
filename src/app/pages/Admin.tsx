@@ -378,7 +378,7 @@ const Admin = () => {
                             key={u.user_id}
                             type="button"
                             onClick={() => handleSelectUser(u)}
-                            className="surface-card flex min-w-[15rem] flex-1 items-center gap-3 rounded-[20px] p-4 text-left transition-opacity active:opacity-70"
+                            className="surface-card flex min-w-[15rem] flex-1 items-center gap-3 rounded-card p-4 text-left transition-opacity active:opacity-70"
                           >
                             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary type-subhead font-semibold text-muted-foreground">
                               {(u.name?.trim() || u.email).charAt(0).toUpperCase()}

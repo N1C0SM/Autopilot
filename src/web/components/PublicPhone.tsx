@@ -65,7 +65,7 @@ export function PhoneTabBar({ tabs, active, onSelect, label = "Secciones de la d
             <li key={key} className="min-w-0 flex-1">
               <button type="button" aria-pressed={isActive} onClick={() => onSelect(key)} disabled={disabled}
                 className={cn("relative flex h-full w-full flex-col items-center justify-center gap-0.5 px-0.5 transition-transform duration-150 ease-out active:scale-[0.94]", isActive ? "text-foreground" : "text-foreground/70")}>
-                {isActive && <span aria-hidden="true" className="gold-glass absolute inset-y-0 inset-x-1.5 rounded-[20px]" />}
+                {isActive && <span aria-hidden="true" className="gold-glass absolute inset-y-0 inset-x-1.5 rounded-card" />}
                 <span className="relative flex h-7 items-center justify-center">
                   {isActive && ActiveIcon ? <ActiveIcon className="h-[22px] w-[22px]" /> : <Icon className="h-[22px] w-[22px]" strokeWidth={1.5} aria-hidden="true" />}
                 </span>

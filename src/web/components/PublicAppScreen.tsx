@@ -28,7 +28,7 @@ export function PublicProgressScreen() {
     <p className="mt-5 type-kicker text-muted-foreground">Tu fuerza</p>
     <div className="mt-3 border-t border-border pt-4">
       <div className="flex items-center gap-3">
-        <img src={previewExercises[0].image} alt="" loading="lazy" decoding="async" className="h-14 w-14 shrink-0 rounded-[10px] bg-secondary object-cover" />
+        <img src={previewExercises[0].image} alt="" loading="lazy" decoding="async" className="h-14 w-14 shrink-0 rounded-chip bg-secondary object-cover" />
         <div className="min-w-0">
           <p className="truncate text-[17px] font-semibold leading-tight">Sentadilla goblet</p>
           <p className="mt-1 type-kicker text-muted-foreground">Mejor marca</p>

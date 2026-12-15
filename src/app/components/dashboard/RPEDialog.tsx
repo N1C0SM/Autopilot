@@ -79,7 +79,7 @@ const RPEDialog = ({ open, onConfirm }: Props) => {
                 aria-checked={selected}
                 aria-label={`${value}, ${RPE_LABELS[value].toLowerCase()}`}
                 onClick={() => choose(value)}
-                className="flex min-h-16 flex-col items-center justify-end gap-2 rounded-[10px] px-[3px] transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex min-h-16 flex-col items-center justify-end gap-2 rounded-chip px-[3px] transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span aria-hidden="true" className={cn("w-full transition-[height,background-color] duration-200", selected ? "h-7 bg-primary" : value <= rpe ? "h-[18px] bg-foreground/40" : "h-[18px] bg-foreground/12", "rounded-full")} />
                 <span className={cn("font-figure text-[13px] font-bold tabular-nums", selected ? "text-primary" : "text-muted-foreground")}>{value}</span>

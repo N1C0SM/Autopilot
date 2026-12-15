@@ -503,7 +503,7 @@ const ExerciseFormDialog = ({
             </ListGroup>
             <div>
               <p className="mb-1.5 px-4 type-footnote text-muted-foreground">Así se verá cada serie al registrarla.</p>
-              <div className="grid grid-cols-[40px_52px_1fr_1fr_20px] items-center gap-2 rounded-[10px] bg-secondary px-3 py-2 type-caption1 font-medium text-muted-foreground">
+              <div className="grid grid-cols-[40px_52px_1fr_1fr_20px] items-center gap-2 rounded-chip bg-secondary px-3 py-2 type-caption1 font-medium text-muted-foreground">
                 <span className="truncate">Serie</span>
                 <span className="truncate">Previa</span>
                 <span className="truncate">{trackingConfig.fixedBodyweight ? "PC" : trackingConfig.weightLabel}</span>

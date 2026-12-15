@@ -112,7 +112,7 @@ export const AuthFieldRow = ({
   trailing?: ReactNode;
   children: ReactNode;
 }) => (
-  <div className="group/field rounded-[10px] border border-transparent bg-card pl-4 transition-colors duration-150 focus-within:border-primary/50">
+  <div className="group/field rounded-chip border border-transparent bg-card pl-4 transition-colors duration-150 focus-within:border-primary/50">
     <label htmlFor={htmlFor} className="sr-only">
       {label}
     </label>

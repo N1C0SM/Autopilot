@@ -158,7 +158,7 @@ export default function WhoIsTraining() {
           <label htmlFor="who-password" className="sr-only">Contraseña de {asking.name}</label>
           <input id="who-password" type="password" autoFocus autoComplete="current-password" value={password}
             onChange={(e) => { setPassword(e.target.value); setWrong(false); }} placeholder="Contraseña"
-            className={`mt-6 h-12 w-full rounded-[10px] bg-card px-5 text-center type-body outline-none ring-2 transition-shadow ${wrong ? "ring-destructive" : "ring-transparent focus:ring-primary"}`} />
+            className={`mt-6 h-12 w-full rounded-chip bg-card px-5 text-center type-body outline-none ring-2 transition-shadow ${wrong ? "ring-destructive" : "ring-transparent focus:ring-primary"}`} />
           {wrong && <p role="alert" className="mt-2 type-footnote text-destructive">Contraseña incorrecta</p>}
           <button type="submit" disabled={!password || !!busy} className="btn-gold mt-5 h-12 w-full rounded-full bg-primary type-headline text-primary-foreground transition-[opacity,transform] duration-150 disabled:opacity-40 active:scale-[0.98]">
             {busy ? "Entrando…" : "Entrar"}

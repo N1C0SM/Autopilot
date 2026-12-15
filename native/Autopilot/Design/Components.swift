@@ -328,7 +328,7 @@ struct FloatingTabBar: View {
                             .frame(height: 24)
                         Text(tab.tabTitle).font(.system(size: 10, weight: active ? .semibold : .medium)).lineLimit(1)
                     }
-                    .foregroundStyle(active ? Palette.gold : Palette.foreground.opacity(0.7))
+                    .foregroundStyle(active ? Palette.gold : Palette.muted)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background {
                         if active {

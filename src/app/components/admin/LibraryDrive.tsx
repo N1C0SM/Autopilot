@@ -114,7 +114,7 @@ const VideoThumb = ({ src }: { src: string }) => {
   const width = Math.min(Math.max(60 * (ratio ?? 0.75), 34), 107);
   const source = src.includes("#") ? src : `${src}#t=0.1`;
   return (
-    <div className="relative shrink-0 overflow-hidden rounded-[10px] bg-secondary" style={{ height: 60, width }}>
+    <div className="relative shrink-0 overflow-hidden rounded-chip bg-secondary" style={{ height: 60, width }}>
       <video
         src={source}
         preload="metadata"
@@ -1200,9 +1200,9 @@ const LibraryDrive = () => {
             ) : thumb ? (
               <ImageWithFallback
                 src={thumb}
-                className="h-[60px] w-11 shrink-0 rounded-[10px] object-cover"
+                className="h-[60px] w-11 shrink-0 rounded-chip object-cover"
                 fallback={
-                  <div className="flex h-[60px] w-11 shrink-0 items-center justify-center rounded-[10px] bg-secondary text-muted-foreground">
+                  <div className="flex h-[60px] w-11 shrink-0 items-center justify-center rounded-chip bg-secondary text-muted-foreground">
                     {kindIcon(kind)}
                   </div>
                 }
@@ -1210,15 +1210,15 @@ const LibraryDrive = () => {
             ) : fileUrl ? (
               <ImageWithFallback
                 src={fileUrl}
-                className="h-[60px] w-11 shrink-0 rounded-[10px] object-cover"
+                className="h-[60px] w-11 shrink-0 rounded-chip object-cover"
                 fallback={
-                  <div className="flex h-[60px] w-11 shrink-0 items-center justify-center rounded-[10px] bg-secondary text-muted-foreground">
+                  <div className="flex h-[60px] w-11 shrink-0 items-center justify-center rounded-chip bg-secondary text-muted-foreground">
                     {kindIcon(kind)}
                   </div>
                 }
               />
             ) : (
-              <div className="flex h-[60px] w-11 shrink-0 items-center justify-center rounded-[10px] bg-secondary text-muted-foreground">
+              <div className="flex h-[60px] w-11 shrink-0 items-center justify-center rounded-chip bg-secondary text-muted-foreground">
                 {kindIcon(kind)}
               </div>
             );
