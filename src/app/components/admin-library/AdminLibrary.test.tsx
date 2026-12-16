@@ -215,10 +215,12 @@ describe("ExerciseLibrary", () => {
     expect(screen.getAllByText("Gimnasio").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Espalda").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Calistenia").length).toBeGreaterThan(0);
-    expect(screen.queryByText(/Sin imagen/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Sin vídeo/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Estilo antiguo/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Con error/)).not.toBeInTheDocument();
+    // Los estados de medios solo viven en las píldoras de filtro (arriba), nunca en la lista.
+    const list = screen.getByText("Press banca").closest("section") as HTMLElement;
+    expect(list).not.toBeNull();
+    for (const badge of [/Sin imagen/, /Sin vídeo/, /Estilo antiguo/, /Con error/]) {
+      expect(within(list).queryByText(badge)).not.toBeInTheDocument();
+    }
   });
 
   it("replaces a broken thumbnail with the composed placeholder", async () => {

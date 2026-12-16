@@ -7,10 +7,10 @@ import {
   REST_LIMITS, addRoutineSetDrop, exerciseSpoken, exerciseSummary, formatReps, formatRest, formatRestSpoken,
   nextRoutineSetKind, parseReps, repsLimits, removeRoutineSetDrop, repsUnit, restBase, restIsQuick, restSeconds, restValue,
   routineSetDrops, routineSetKind, toFixed, toRange, typedWeight, updateRoutineSetDrop, weightText, withReps,
-  withRoutineSetKind, withSeries, type RepsValue, type RoutineSetKind, type WorkoutSetDrop,
+  withRoutineSetKind, withSeries, type RepsValue, type RoutineSetKind,
 } from "@/shared/lib/planEditorValues";
 import { cn } from "@/shared/lib/utils";
-import type { GymExerciseEntry } from "@/shared/types/training";
+import type { GymExerciseEntry, WorkoutSetDrop } from "@/shared/types/training";
 
 /** Descansos rápidos en segundos («60 s», «90 s», «2 min», «3 min»); «Otro» abre un contador libre. Igual que `PlanExerciseRow.rests`. */
 export const RESTS = [60, 90, 120, 180];
@@ -252,7 +252,7 @@ const ExerciseRowEditor = ({ ex, index, total, onChange, onMove, onRemove }: Pro
             if (kind !== "drop" || !drops?.length) return null;
             return (
               <div key={i} className="flex flex-col gap-1.5">
-                <FieldLabel>Bajadas de la serie {i + 1}</FieldLabel>
+                <FieldLabel>{`Bajadas de la serie ${i + 1}`}</FieldLabel>
                 <div className="grid grid-cols-3 gap-2">
                   {drops.map((drop, di) => (
                     <div key={di} className="flex items-end gap-2">

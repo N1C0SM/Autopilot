@@ -274,7 +274,7 @@ export const withRoutineSetDrop = (ex: GymExerciseEntry, index: number, drops: W
 };
 
 /** Añade una bajada vacía a la serie `index` (peso vacío, reps iguales a las de la serie principal). */
-export const addRoutineSetDrop = (ex: Pick<GymExerciseEntry, "reps" | "series" | "set_drops">, index: number): GymExerciseEntry => {
+export const addRoutineSetDrop = (ex: GymExerciseEntry, index: number): GymExerciseEntry => {
   const series = Math.max(1, Number(ex.series) || 1);
   const current = Array.from({ length: series }, (_, i) => ex.set_drops?.[i] ?? null);
   const baseReps = Number(ex.reps) || 10;
@@ -283,7 +283,7 @@ export const addRoutineSetDrop = (ex: Pick<GymExerciseEntry, "reps" | "series" |
 };
 
 /** Quita la bajada `dropIndex` de la serie `index`. */
-export const removeRoutineSetDrop = (ex: Pick<GymExerciseEntry, "series" | "set_drops">, index: number, dropIndex: number): GymExerciseEntry => {
+export const removeRoutineSetDrop = (ex: GymExerciseEntry, index: number, dropIndex: number): GymExerciseEntry => {
   const series = Math.max(1, Number(ex.series) || 1);
   const current = Array.from({ length: series }, (_, i) => ex.set_drops?.[i] ?? null);
   if (!current[index]) return ex;
@@ -294,7 +294,7 @@ export const removeRoutineSetDrop = (ex: Pick<GymExerciseEntry, "series" | "set_
 
 /** Actualiza una bajada de la serie `index`. */
 export const updateRoutineSetDrop = (
-  ex: Pick<GymExerciseEntry, "series" | "set_drops">,
+  ex: GymExerciseEntry,
   index: number,
   dropIndex: number,
   patch: Partial<WorkoutSetDrop>,

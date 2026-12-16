@@ -264,6 +264,8 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
     image_url?: string | null;
     video_url?: string | null;
     tracking_mode?: ExerciseTrackingMode | null;
+    /** Superserie con el siguiente ejercicio de la sesión (como en `GymExerciseEntry`). */
+    superset?: boolean | null;
     series: number;
     reps: number;
     rest: string;

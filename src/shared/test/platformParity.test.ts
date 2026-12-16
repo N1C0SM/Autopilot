@@ -352,7 +352,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("src/index.css")).toContain(".tabbar-lens {");
     const tabBar = read("native/Autopilot/Design/Components.swift");
     expect(tabBar).not.toContain("GoldGlass().padding(.horizontal, 8)");
-    expect(tabBar).toContain("LinearGradient(colors: [Palette.foreground.opacity(0.10), Palette.foreground.opacity(0.05)]");
+    expect(tabBar).toContain("content.glassEffect(.regular.interactive(), in: Capsule())");
     // Liquid Glass de iOS 26: la barra se contrae al bajar por el contenido y vuelve al subir.
     expect(nav).toContain('compact ? "h-12" : "h-[var(--mobile-nav-height)]"');
     expect(tabBar).toContain(".symbolEffect(.bounce, value: active)");
@@ -2382,7 +2382,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(css).toContain("--surface-shadow: inset 0 1px 0 hsl(var(--foreground) / 0.04), 0 8px 18px -12px");
     expect(theme).toContain("static let sheen = dynamic(dark: (1, 1, 1, 0.035)");
     expect(theme).toContain("static let edge = dynamic(dark: (1, 1, 1, 0.045)");
-    expect(theme).toMatch(/struct SurfaceBackground[\s\S]*?140 \/ max/);
+    expect(theme).toMatch(/struct SurfaceBackground[\s\S]*?\.shadow\(color: Palette\.shadow\.opacity\(0\.5\), radius: 8, y: 2\)/);
     expect(theme).toMatch(/struct Card<Content: View>[\s\S]*?\.surface\(radius\)/);
     // Ninguna tarjeta nativa vuelve al relleno plano.
     for (const file of ["Home/HomeView.swift", "Train/TrainView.swift", "Progress/ProgressScreen.swift", "Other/OtherViews.swift"]) {
