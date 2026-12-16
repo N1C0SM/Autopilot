@@ -534,8 +534,9 @@ private struct IrreversiblePopupCard: View {
         }
         .padding(.horizontal, 22).padding(.vertical, 24)
         .frame(maxWidth: 400)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .shadow(color: Color.black.opacity(0.45), radius: 24, y: 10)
+        // Liquid Glass en iOS 26+ (el material del sistema); antes, la tarjeta plana.
+        .background { GlassSurface(shape: RoundedRectangle(cornerRadius: 28, style: .continuous)) }
+        .shadow(color: Color.black.opacity(0.35), radius: 24, y: 10)
         .padding(.horizontal, 24)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(request.title) \(request.message)")

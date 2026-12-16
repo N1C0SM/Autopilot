@@ -151,20 +151,19 @@ struct HomeView: View {
 
     // MARK: Saludo
 
-    /// Saludo: la fecha pequeña, el nombre grande y una línea en gris («Hoy» titula la tarjeta del día).
+    /// Saludo con la jerarquía de Apple: fecha pequeña en gris, saludo como título grande y, si el día
+    /// dice algo real, una línea secundaria.
     private var greetingHeader: some View {
         let name = snapshot?.firstName ?? ""
         return VStack(alignment: .leading, spacing: 2) {
-            // Kicker de fecha en mayúsculas espaciadas y titular condensado, como el AP (rediseño 12-2026).
-            Text(Self.dateLabel()).font(.apFootnote.weight(.semibold))
+            Text(Self.dateLabel()).font(.subheadline)
                 .foregroundStyle(Palette.muted)
                 .accessibilityAddTraits(.isHeader)
             Text((name.isEmpty ? "Hola" : "Hola, \(name)"))
-                .font(.heading(44, relativeTo: .largeTitle))
+                .font(.largeTitle.bold())
                 .lineLimit(1).minimumScaleFactor(0.6)
-                .padding(.top, 4)
             if let headline {
-                Text(headline).font(.apSubhead).foregroundStyle(Palette.muted)
+                Text(headline).font(.subheadline).foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true).padding(.top, 2)
             }
         }
@@ -269,13 +268,13 @@ struct HomeView: View {
                 let isSelected = day.key == selected.key
                 Button { select(day) } label: {
                     VStack(spacing: 3) {
-                        Text(day.letter).font(.apCaption.weight(.semibold))
-                            .foregroundStyle(isSelected ? Palette.foreground.opacity(0.75) : (day.isToday ? Palette.gold : Palette.muted))
-                        Text("\(day.day)").font(.figure(size: 22)).monospacedDigit()
-                            .foregroundStyle(Palette.foreground)
-                        Circle().fill(done ? (isSelected ? Palette.foreground : Palette.gold) : Color.clear).frame(width: 4, height: 4)
+                        Text(day.letter).font(.caption.weight(.semibold))
+                            .foregroundStyle(isSelected ? Palette.onGold.opacity(0.7) : (day.isToday ? Palette.gold : Palette.muted))
+                        Text("\(day.day)").font(.figure(size: 20)).monospacedDigit()
+                            .foregroundStyle(isSelected ? Palette.onGold : Palette.foreground)
+                        Circle().fill(done ? (isSelected ? Palette.onGold : Palette.gold) : Color.clear).frame(width: 4, height: 4)
                     }
-                    // El día elegido no crece con la pantalla (Mac, iPad): máximo 64 pt, centrado en su hueco.
+                    // El día elegido no crece con la pantalla (Mac, iPad): máximo 60 pt, centrado en su hueco.
                     .frame(maxWidth: 60, minHeight: 56)
                     .background {
                         if isSelected {

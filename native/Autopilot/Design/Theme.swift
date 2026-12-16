@@ -73,23 +73,35 @@ enum Palette {
     static let onGold = Color(red: 0.07, green: 0.06, blue: 0.04)
 }
 
-/// Fondo de tarjeta con microrelieve neutro, como `.surface-card` en la web.
+/// Fondo de tarjeta estilo iOS agrupado: relleno plano y sombra corta, sin brillos ni filos.
+/// (Antes llevaba microrelieve; el rediseño Apple lo aplana en toda la app.)
 struct SurfaceBackground<S: InsettableShape>: View {
     let shape: S
     var fill: Color = Palette.card
 
     var body: some View {
         shape.fill(fill)
-            .overlay {
-                GeometryReader { g in
-                    shape.fill(LinearGradient(stops: [
-                        .init(color: Palette.sheen, location: 0),
-                        .init(color: Palette.sheen.opacity(0), location: min(1, 140 / max(g.size.height, 1))),
-                    ], startPoint: .top, endPoint: .bottom))
-                }
-            }
-            .overlay(shape.strokeBorder(LinearGradient(colors: [Palette.edge, Palette.edge.opacity(0)], startPoint: .top, endPoint: .center), lineWidth: 1))
-            .shadow(color: Palette.shadow, radius: 9, y: 5)
+            .shadow(color: Palette.shadow.opacity(0.5), radius: 8, y: 2)
+    }
+}
+
+/// Superficie con Liquid Glass en iOS 26+ (el material real del sistema) y, antes, la tarjeta plana.
+/// Es la pieza compartida para que el cristal sea el mismo en toda la app.
+struct GlassSurface<S: InsettableShape>: View {
+    let shape: S
+    var interactive = false
+
+    var body: some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26, macOS 26, *) {
+            Color.clear
+                .glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
+        } else {
+            SurfaceBackground(shape: shape)
+        }
+        #else
+        SurfaceBackground(shape: shape)
+        #endif
     }
 }
 
@@ -103,16 +115,13 @@ struct GoldFill<S: InsettableShape>: View {
     }
 }
 
-/// Control elevado (`.btn-raised` en la web): reflejo y sombra muy cortos.
+/// Control secundario estilo iOS: relleno plano del sistema, sin reflejo ni sombra.
 struct RaisedFill<S: InsettableShape>: View {
     let shape: S
     var fill: Color = Palette.secondary
 
     var body: some View {
         shape.fill(fill)
-            .overlay(shape.fill(LinearGradient(colors: [Palette.sheen, Palette.sheen.opacity(0)], startPoint: .top, endPoint: .bottom)))
-            .overlay(shape.strokeBorder(LinearGradient(colors: [Palette.edge, Palette.edge.opacity(0)], startPoint: .top, endPoint: .center), lineWidth: 1))
-            .shadow(color: Palette.shadow.opacity(0.8), radius: 6, y: 4)
     }
 }
 
@@ -209,12 +218,14 @@ extension Font {
     static let apFigure = inter(size: 34, weight: .bold, relativeTo: .largeTitle).monospacedDigit()
     static let apFigureSmall = inter(size: 28, weight: .bold, relativeTo: .title).monospacedDigit()
 
-    /// Títulos de pantalla y de sección (rediseño 12-2026, más cercano): la letra de la app en negrita y
-    /// en minúsculas normales. La letra estrecha (`figure`) queda para las cifras y la portada de la sesión.
-    /// Recibe el tamaño que tenía en `figure` y lo ajusta (Inter es más ancha).
+    /// Títulos de pantalla y de sección: la letra del sistema en negrita, encajada en la escala real de
+    /// iOS (34 / 28 / 22 / 20 / 17 / 15 / 13) para que todas las pantallas tengan el mismo ritmo que una
+    /// app de Apple. La letra redondeada (`figure`) queda para las cifras.
     static func heading(_ figureSize: CGFloat, relativeTo style: Font.TextStyle = .title) -> Font {
-        // SF Pro en negrita, como los títulos de Apple (antes Inter).
-        inter(size: (figureSize * 0.74).rounded(), weight: .bold, relativeTo: style)
+        let scale: [CGFloat] = [34, 28, 22, 20, 17, 15, 13]
+        let raw = (figureSize * 0.74).rounded()
+        let snapped = scale.min { abs($0 - raw) < abs($1 - raw) } ?? raw
+        return inter(size: snapped, weight: .bold, relativeTo: style)
     }
 }
 

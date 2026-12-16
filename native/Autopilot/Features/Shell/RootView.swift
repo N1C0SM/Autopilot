@@ -772,19 +772,19 @@ private struct ResumeWorkoutBar: View {
             .accessibilityLabel("Reanudar entrenamiento. \(title), \(detail)")
             .accessibilityHint("Abre el entreno donde lo dejaste")
 
+            // Papelera roja plana, como un botón destructivo de iOS (sin aro dibujado).
             Button(action: onDiscard) {
                 Image(systemName: "trash")
-                    .font(.system(size: 20, weight: .regular))
+                    .font(.system(size: 19, weight: .regular))
                     .foregroundStyle(Palette.destructive)
                     .frame(width: 56, height: 56)
-                    .overlay(Circle().strokeBorder(Palette.destructive.opacity(0.8), lineWidth: 1))
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Descartar entreno")
         }
         .padding(10)
-        .surface(Radius.card + 4)
+        .surface(Radius.card)
         .padding(.horizontal, 12).padding(.bottom, 8)
     }
 }

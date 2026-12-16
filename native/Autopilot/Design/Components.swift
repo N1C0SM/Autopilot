@@ -79,10 +79,11 @@ struct ScreenHeader: View {
     let kicker: String
     let title: String
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(kicker).font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
+        // Título grande nativo de iOS (34 en negrita) con su antetítulo pequeño en gris.
+        VStack(alignment: .leading, spacing: 2) {
+            Text(kicker).font(.subheadline).foregroundStyle(Palette.muted)
                 .monospacedDigit()
-            Text(title).font(.heading(44, relativeTo: .largeTitle))
+            Text(title).font(.largeTitle.bold())
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .accessibilityAddTraits(.isHeader)
         }
@@ -164,17 +165,17 @@ struct HeaderButtons: View {
             if quickMenu { HomeQuickMenu() }
             // Campana y avatar, como `MobileHeader` de la web.
             NotificationsBell()
+            // Avatar redondo plano, como el de una barra de iOS (sin filo dibujado).
             Button(action: onProfile) {
                 ZStack {
                     Circle().fill(Palette.secondary)
-                    Text(initial).font(.apFootnote.weight(.semibold))
+                    Text(initial).font(.footnote.weight(.semibold))
                     if let a = avatar, let u = URL(string: a) {
                         CachedAsyncImage(url: u, maxSide: 30) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
                     }
                 }
                 .frame(width: 30, height: 30).clipShape(Circle())
-                .overlay(Circle().strokeBorder(Palette.foreground.opacity(0.14), lineWidth: 1))
-                    .frame(width: 44, height: 44)
+                .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Perfil y ajustes")
@@ -251,12 +252,12 @@ struct HomeQuickMenu: View {
             }
         } label: {
             HStack(spacing: 14) {
+                // Icono en círculo teñido, como las hojas de iOS: dorado macizo solo la acción principal.
                 Image(systemName: symbol).font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(gold ? Palette.onGold : Palette.gold)
                     .frame(width: 40, height: 40)
                     .background {
-                        if gold { RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Palette.gold) }
-                        else { RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Palette.gold.opacity(0.15)) }
+                        Circle().fill(gold ? Palette.gold : Palette.gold.opacity(0.15))
                     }
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
@@ -275,31 +276,14 @@ struct HomeQuickMenu: View {
     }
 }
 
-/// Selección dorada y contenida, como `.gold-glass` en la web. El dorado macizo queda para las acciones.
+/// Selección dorada plana, estilo Apple: la forma elegida se rellena del dorado de marca (sin brillos
+/// ni filos). El dorado macizo queda para las acciones y lo elegido, como máximo dos por pantalla.
 struct GoldGlass: View {
     var cornerRadius: CGFloat = 22
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        if reduceTransparency || contrast == .increased {
-            // Reducir transparencia / Aumentar contraste: la selección se ve por su forma y su borde,
-            // sin brillos ni cristal (opaca y con un filo dorado nítido).
-            shape.fill(Palette.brandGold.opacity(reduceTransparency ? 0.28 : 0.22))
-                .background(shape.fill(Palette.card))
-                .overlay(shape.strokeBorder(Palette.brandGold, lineWidth: contrast == .increased ? 2 : 1))
-                .accessibilityHidden(true)
-        } else {
-            glass(shape)
-        }
-    }
-
-    private func glass(_ shape: RoundedRectangle) -> some View {
-        shape
-            .fill(Palette.brandGold.opacity(0.14))
-            .overlay(shape.fill(LinearGradient(colors: [.white.opacity(0.04), .clear], startPoint: .top, endPoint: .bottom)))
-            .overlay(shape.strokeBorder(Palette.brandGold.opacity(0.2), lineWidth: 1))
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            .fill(Palette.brandGold)
             .accessibilityHidden(true)
     }
 }
@@ -309,7 +293,6 @@ struct GoldGlass: View {
 struct FloatingTabBar: View {
     let tabs: [AppSection]
     @Binding var selection: AppSection
-    @Namespace private var activeTab
 
     var body: some View {
         HStack(spacing: 0) {
@@ -323,26 +306,15 @@ struct FloatingTabBar: View {
                 } label: {
                     VStack(spacing: 4) {
                         Image(systemName: tab.tabSymbol(active: active))
-                            .font(.system(size: 21, weight: .semibold))
+                            .font(.system(size: 22, weight: .medium))
                             .symbolEffect(.bounce, value: active)
                             .frame(height: 26)
-                        Text(tab.tabTitle).font(.system(size: 10, weight: active ? .semibold : .medium)).lineLimit(1)
+                        Text(tab.tabTitle).font(.system(size: 10, weight: active ? .semibold : .regular)).lineLimit(1)
                     }
-                    // Liquid Glass de iOS 26: la activa lleva una lente de vidrio apenas más clara que
-                    // la barra (sin dorado) y el icono y la etiqueta en dorado; las demás en gris.
+                    // Como la barra de iOS: la activa se tiñe (aquí en dorado de marca) y las demás
+                    // quedan en gris. El cristal de la barra lo pone Liquid Glass, sin lentes dibujadas.
                     .foregroundStyle(active ? Palette.gold : Palette.muted)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background {
-                        if active {
-                            // Lente de vidrio con brillo especular arriba, como Liquid Glass.
-                            Capsule(style: .continuous)
-                                .fill(LinearGradient(colors: [Palette.foreground.opacity(0.10), Palette.foreground.opacity(0.05)],
-                                                     startPoint: .top, endPoint: .bottom))
-                                .overlay(Capsule(style: .continuous).strokeBorder(Palette.foreground.opacity(0.12), lineWidth: 0.5))
-                                .padding(.horizontal, 8)
-                                .matchedGeometryEffect(id: "active", in: activeTab)
-                        }
-                    }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

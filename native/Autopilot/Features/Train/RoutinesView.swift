@@ -79,12 +79,12 @@ struct RoutineEditorView: View {
                         sessionEditor(index: index, day: $day)
                     }
 
+                    // Fila de lista de iOS: solo el texto dorado con su «+», sin marcos ni guiones.
                     Button { Haptics.tap(); days.append(EditableDay(weekday: nextWeekday, title: "", exercises: [])) } label: {
                         Label(days.isEmpty ? "Añadir la primera sesión" : "Añadir sesión", systemImage: "plus")
-                            .font(.apHeadline).foregroundStyle(Palette.gold)
-                            .frame(maxWidth: .infinity, minHeight: 52)
-                            .overlay(RoundedRectangle(cornerRadius: Radius.media, style: .continuous)
-                                .strokeBorder(Palette.gold.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+                            .font(.headline).foregroundStyle(Palette.gold)
+                            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .disabled(days.count >= 7)
