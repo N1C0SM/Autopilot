@@ -740,8 +740,7 @@ struct HomeView: View {
             .padding(.bottom, 40)
         }
         .screenBackground()
-        // Descartar el entreno a medias se confirma antes con el popup centrado (como Symmetry).
-        .irreversiblePopup()
+        // El popup centrado vive en la raíz (RootView): aquí no se coloca otro o saldría duplicado.
         // La primera aparición la carga `.task`; `onAppear` solo refresca al volver a Hoy. Antes cargaban los dos a
         // la vez al abrir la app y el perfil, la nutrición y el cuestionario se pedían dos veces (13 → 10 peticiones).
         .onAppear {
