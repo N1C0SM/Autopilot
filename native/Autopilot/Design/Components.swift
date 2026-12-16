@@ -379,26 +379,29 @@ struct SegmentedPill: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var bar
 
-    /// Rediseño 12-2026: una sola forma de elegir en toda la app, la de los días de Hoy y los ejercicios del
-    /// tracker. Texto, la opción elegida en blanco con una raya dorada debajo que se desliza, y un filo.
+    /// Control segmentado de iOS: pista en cápsula gris y la opción elegida como cápsula elevada que
+    /// se desliza al tocarla (la misma forma en toda la app, como el `UISegmentedControl`).
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 2) {
             ForEach(options.indices, id: \.self) { i in
                 Button {
                     Haptics.selection()
                     selection = i
                 } label: {
-                    Text(options[i]).font(.inter(size: 15, weight: i == selection ? .semibold : .medium))
+                    Text(options[i]).font(.inter(size: 15, weight: i == selection ? .semibold : .regular))
                         .lineLimit(1).minimumScaleFactor(0.7)
                         .foregroundStyle(i == selection ? Palette.foreground : Palette.muted)
                         .frame(maxWidth: .infinity)
-                        .frame(minHeight: 44)
-                        .overlay(alignment: .bottom) {
+                        .frame(minHeight: 36)
+                        .background {
                             if i == selection {
-                                Rectangle().fill(Palette.gold).frame(height: 2)
+                                Capsule(style: .continuous)
+                                    .fill(Palette.card)
+                                    .shadow(color: Palette.shadow.opacity(0.6), radius: 3, y: 1)
                                     .matchedGeometryEffect(id: "bar", in: bar)
                             }
                         }
+                        .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -406,9 +409,9 @@ struct SegmentedPill: View {
                 .accessibilityAddTraits(i == selection ? .isSelected : [])
             }
         }
+        .padding(3)
+        .background(Capsule(style: .continuous).fill(Palette.secondary))
         .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: selection)
-        // El filo va detrás: encima tapaba la raya dorada de la opción elegida.
-        .background(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)

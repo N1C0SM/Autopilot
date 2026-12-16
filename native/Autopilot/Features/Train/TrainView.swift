@@ -107,12 +107,10 @@ struct TrainView: View {
                 }
                 if !templates.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Plantillas").eyebrow()
-                        Text("Comunidad").font(.heading(30, relativeTo: .title2))
-                    }
-                    .padding(.top, 16)
-                    .accessibilityAddTraits(.isHeader)
+                    // Un solo título de sección, como los encabezados de iOS (antes dos líneas).
+                    Text("Plantillas de la comunidad").font(.title2.bold())
+                        .padding(.top, 16)
+                        .accessibilityAddTraits(.isHeader)
                     ForEach(templates) { t in
                         VStack(alignment: .leading, spacing: 8) {
                             HStack(alignment: .center, spacing: 8) {
