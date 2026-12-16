@@ -461,6 +461,115 @@ struct ChoiceSheet: View {
     }
 }
 
+/// Centro único del popup «¡Esta acción es irreversible!» (como Symmetry): tarjeta centrada en
+/// medio de la pantalla, no la hoja de sistema. Se pide desde cualquier sitio con
+/// `IrreversibleConfirmCenter.shared.confirm(...)` y se enseña donde esté colocado
+/// `.irreversiblePopup()` (la raíz de la app y la de cada hoja a pantalla completa).
+@MainActor final class IrreversibleConfirmCenter: ObservableObject {
+    static let shared = IrreversibleConfirmCenter()
+
+    struct Request {
+        let title: String
+        let message: String
+        let confirmTitle: String
+        let action: () -> Void
+    }
+
+    @Published private(set) var request: Request?
+
+    /// Pide confirmación. Si ya hay una pedida, la nueva la sustituye.
+    func confirm(title: String = "¡Esta acción es irreversible!", message: String, confirmTitle: String, _ action: @escaping () -> Void) {
+        request = Request(title: title, message: message, confirmTitle: confirmTitle, action: action)
+    }
+
+    func cancel() { request = nil }
+
+    func perform() {
+        let action = request?.action
+        request = nil
+        action?()
+    }
+}
+
+/// Tarjeta centrada del popup: fondo oscuro, título y mensaje centrados y dos botones lado a lado
+/// (Cancelar en blanco a la izquierda, la acción destructiva en rojo a la derecha), como Symmetry.
+private struct IrreversiblePopupCard: View {
+    let request: IrreversibleConfirmCenter.Request
+    @ObservedObject private var center = IrreversibleConfirmCenter.shared
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Text(request.title)
+                .font(.apBody.weight(.bold))
+                .foregroundStyle(Palette.foreground)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Text(request.message)
+                .font(.apSubhead)
+                .foregroundStyle(Palette.foreground.opacity(0.72))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 12) {
+                Button { Haptics.selection(); center.cancel() } label: {
+                    Text("Cancelar")
+                        .font(.apBody.weight(.semibold))
+                        .foregroundStyle(Palette.foreground)
+                        .frame(maxWidth: .infinity, minHeight: 54)
+                        .background(Palette.secondary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }
+                .buttonStyle(.pressableCard(scale: 0.97))
+                Button { Haptics.warning(); center.perform() } label: {
+                    Text(request.confirmTitle)
+                        .font(.apBody.weight(.semibold))
+                        .foregroundStyle(Palette.destructive)
+                        .frame(maxWidth: .infinity, minHeight: 54)
+                        .background(Palette.secondary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }
+                .buttonStyle(.pressableCard(scale: 0.97))
+            }
+            .padding(.top, 14)
+        }
+        .padding(.horizontal, 22).padding(.vertical, 24)
+        .frame(maxWidth: 400)
+        .background(Palette.card, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .shadow(color: Color.black.opacity(0.45), radius: 24, y: 10)
+        .padding(.horizontal, 24)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("\(request.title) \(request.message)")
+    }
+}
+
+/// Modificador que enseña el popup centrado sobre la vista donde se coloca. Colocarlo en la raíz
+/// de cada contexto (app, hojas de edición) para que siempre salga en medio de la pantalla.
+private struct IrreversiblePopupModifier: ViewModifier {
+    @ObservedObject private var center = IrreversibleConfirmCenter.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if let request = center.request {
+                    ZStack {
+                        Color.black.opacity(0.58)
+                            .ignoresSafeArea()
+                            .onTapGesture { Haptics.selection(); center.cancel() }
+                        IrreversiblePopupCard(request: request)
+                    }
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.94)))
+                }
+            }
+            .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.85), value: center.request == nil)
+    }
+}
+
+extension View {
+    /// Popup centrado «¡Esta acción es irreversible!» (ver `IrreversibleConfirmCenter`).
+    func irreversiblePopup() -> some View { modifier(IrreversiblePopupModifier()) }
+}
+
 /// Ejercicio a ejercicio, como el visor de `WorkoutTracker.tsx`: los ejercicios numerados arriba (el
 /// que ves con aro dorado, los hechos con su check) y el ejercicio en grande debajo, en una portada
 /// de 28 (desliza para cambiar): su clip en bucle sobre la foto o, sin foto, su músculo en la
