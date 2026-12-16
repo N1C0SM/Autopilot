@@ -343,7 +343,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
                         {own && (
                           <span className="mt-1 block type-footnote tabular-nums text-muted-foreground">
                             <span aria-hidden="true">
-                              <span className={cn("font-figure text-[12px] font-bold", isDone ? "text-muted-foreground" : "text-foreground")}>{fmt(own.kcal)} kcal</span>
+                              <span className={cn("type-figure text-[13px] font-bold tabular-nums", isDone ? "text-muted-foreground" : "text-foreground")}>{fmt(own.kcal)} kcal</span>
                               {" · "}{mealMacroDetail(own)}
                             </span>
                             <span className="sr-only">{mealMacroLabel(own)}</span>
@@ -353,7 +353,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
                       <span
                         aria-hidden="true"
                         className={cn(
-                          "flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-[7px] transition-[background-color,transform] duration-150 ease-out group-active/row:scale-90",
+                          "flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-chip transition-[background-color,transform] duration-150 ease-out group-active/row:scale-90",
                           isDone ? "bg-primary" : "border-[1.5px] border-muted-foreground/50",
                         )}
                       >

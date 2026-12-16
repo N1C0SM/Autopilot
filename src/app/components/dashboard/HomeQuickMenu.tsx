@@ -53,7 +53,7 @@ const HomeQuickMenu = ({ onEmptyWorkout, onNewRoutine, onOpenRoutines, onEditPla
           onClick={() => run(action)}
           className="surface-card flex min-h-[72px] w-full items-center gap-3.5 rounded-card px-3.5 text-left transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <span aria-hidden="true" className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px]", gold ? "bg-primary text-primary-foreground" : "bg-primary/15 text-primary")}>
+          <span aria-hidden="true" className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-chip", gold ? "bg-primary text-primary-foreground" : "bg-primary/15 text-primary")}>
             <ItemIcon className="h-[18px] w-[18px]" strokeWidth={2.25} fill={ItemIcon === Play ? "currentColor" : undefined} />
           </span>
           <span className="min-w-0 flex-1">
