@@ -203,6 +203,8 @@ struct PlanExerciseRow: View {
     @State private var open = false
     /// «Otro» elegido a mano aunque el descanso coincida con uno rápido (se escribe en su contador).
     @State private var customRest = false
+    /// Confirmación al quitar el ejercicio: "Esta acción es irreversible".
+    @State private var confirmingDelete = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Índices de series que son dropset y tienen al menos una bajada, para mostrar su editor.
@@ -329,7 +331,7 @@ struct PlanExerciseRow: View {
                 moveButton("arrow.up", label: "Subir \(exercise.name)", disabled: index == 0) { onMove(-1) }
                 moveButton("arrow.down", label: "Bajar \(exercise.name)", disabled: index == total - 1) { onMove(1) }
                 Spacer(minLength: 8)
-                Button { Haptics.tap(); onRemove() } label: {
+                Button { Haptics.tap(); confirmingDelete = true } label: {
                     Label("Quitar", systemImage: "trash").font(.apSubhead.weight(.semibold))
                         .foregroundStyle(Palette.destructive)
                         .padding(.horizontal, 16).frame(minHeight: 44)
@@ -341,6 +343,16 @@ struct PlanExerciseRow: View {
             .padding(.top, 8)
         }
         .padding(.bottom, 16).padding(.top, 4)
+        .confirmationDialog(
+            "Esta acción es irreversible",
+            isPresented: $confirmingDelete,
+            titleVisibility: .visible
+        ) {
+            Button("Quitar «\(exercise.name)»", role: .destructive) { Haptics.warning(); onRemove() }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("¿Estás seguro? Se perderán las series, repeticiones y descansos de este ejercicio.")
+        }
     }
 
     /// Etiqueta pequeña sobre cada control (Footnote gris, nunca en mayúsculas).

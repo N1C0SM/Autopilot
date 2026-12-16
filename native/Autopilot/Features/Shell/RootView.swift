@@ -221,6 +221,8 @@ struct MainShell: View {
     /// raíz entera 250 ms después de entrar: el tirón al abrir pantallas.
     @State private var resumeDraft: WorkoutDraft?
     @State private var resumeDraftData: Data?
+    /// Confirmación al descartar el entreno a medias desde la barra flotante.
+    @State private var confirmingDiscardResume = false
     @EnvironmentObject private var accounts: AccountStore
     /// Sección visible del panel de Admin en iPhone y estado del cajón lateral.
     @State private var adminSection: AppSection = .adminDashboard
@@ -312,12 +314,8 @@ struct MainShell: View {
                                         NotificationCenter.default.post(name: .resumeActiveWorkout, object: nil)
                                     }
                                 }, onDiscard: {
-                                    // Al momento y definitivo (sin aviso ni «Deshacer»): el mismo descarte en toda la app.
-                                    WorkoutActivityController.shared.discard(sessionID: WorkoutActivityController.sessionID(draft))
-                                    ActiveWorkout(draft: draft).discard()
-                                    Haptics.warning()
-                                    refreshResumeDraft()
-                                    NotificationCenter.default.post(name: .refreshSection, object: nil)
+                                    Haptics.selection()
+                                    confirmingDiscardResume = true
                                 })
                                 .transition(.move(edge: .bottom).combined(with: .opacity))
                             }
@@ -333,6 +331,24 @@ struct MainShell: View {
             #else
             split
             #endif
+        }
+        // Descartar el entreno a medias se confirma antes (como Symmetry): es irreversible.
+        .confirmationDialog(
+            "Esta acción es irreversible",
+            isPresented: $confirmingDiscardResume,
+            titleVisibility: .visible
+        ) {
+            Button("Descartar", role: .destructive) {
+                guard let draft = resumeDraft else { return }
+                WorkoutActivityController.shared.discard(sessionID: WorkoutActivityController.sessionID(draft))
+                ActiveWorkout(draft: draft).discard()
+                Haptics.warning()
+                refreshResumeDraft()
+                NotificationCenter.default.post(name: .refreshSection, object: nil)
+            }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("¿Estás seguro de que quieres descartar este entreno? Se perderá toda la información asociada a él.")
         }
         #if DEBUG
         .task {

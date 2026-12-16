@@ -46,6 +46,8 @@ struct HomeView: View {
     @State private var restDayWarning: ScheduledRestWarningRequest?
     /// «Nueva rutina» en el «+»: crea una rutina propia (también sin plan todavía).
     @State private var newRoutineOpen = false
+    /// Confirmación al descartar el entreno a medias: "Esta acción es irreversible".
+    @State private var confirmingDiscardDraft = false
     /// Confeti de «día completado»: se enciende una sola vez al día (ver `celebrateIfNeeded`).
     @State private var celebrating = false
     /// Instante de inicio del confeti: se guarda aquí para que un redibujado de Inicio no
@@ -99,7 +101,7 @@ struct HomeView: View {
                     .font(.heading(22, relativeTo: .title3)).lineLimit(1)
             }
             Spacer(minLength: 8)
-            Button { Haptics.warning(); discardDraft(draft) } label: {
+            Button { Haptics.selection(); confirmingDiscardDraft = true } label: {
                 Text("Descartar").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted)
                     .frame(minHeight: 44).contentShape(Rectangle())
             }
@@ -523,8 +525,8 @@ struct HomeView: View {
                 }
                 .buttonStyle(.pressableCard(scale: 0.95))
                 .accessibilityLabel("\(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver la actividad") \(name)")
-                // Entreno a medias: «Continuar» o «Descartar», aquí mismo (rediseño 12-2026), sin aviso aparte.
-                .modifier(ResumeDiscard(show: status == .resume) { if let d = pendingDraft { Haptics.warning(); discardDraft(d) } })
+                // Entreno a medias: «Continuar» o «Descartar» (con confirmación tipo Symmetry).
+                .modifier(ResumeDiscard(show: status == .resume) { confirmingDiscardDraft = true })
                 .padding(cardPadding)
             }
         }
@@ -726,6 +728,20 @@ struct HomeView: View {
             .padding(.bottom, 40)
         }
         .screenBackground()
+        // Descartar el entreno a medias se confirma antes (como Symmetry): es irreversible.
+        .confirmationDialog(
+            "Esta acción es irreversible",
+            isPresented: $confirmingDiscardDraft,
+            titleVisibility: .visible
+        ) {
+            Button("Descartar", role: .destructive) {
+                Haptics.warning()
+                if let d = pendingDraft { discardDraft(d) }
+            }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("¿Estás seguro de que quieres descartar este entreno? Se perderá toda la información asociada a él.")
+        }
         // La primera aparición la carga `.task`; `onAppear` solo refresca al volver a Hoy. Antes cargaban los dos a
         // la vez al abrir la app y el perfil, la nutrición y el cuestionario se pedían dos veces (13 → 10 peticiones).
         .onAppear {

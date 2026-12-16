@@ -147,58 +147,58 @@ struct RoutineEditorView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Quitar sesión \(index + 1)")
-                .confirmationDialog(
-                    "Esta acción es irreversible",
-                    isPresented: $confirmingDeleteSession,
-                    titleVisibility: .visible
-                ) {
-                    Button("Quitar sesión", role: .destructive) { Haptics.warning(); days.removeAll { $0.id == day.wrappedValue.id } }
-                    Button("Cancelar", role: .cancel) {}
-                } message: {
-                    Text("¿Estás seguro? Se perderán los ejercicios de esta sesión.")
-                }
             }
-            // El día como la semana de Hoy: el elegido en su tesela dorada plana, como el icono.
-            HStack(spacing: 4) {
-                ForEach(DayNames.all, id: \.self) { d in
-                    let on = day.wrappedValue.weekday == d
-                    let taken = !on && days.contains { $0.weekday == d }
-                    Button { Haptics.selection(); day.wrappedValue.weekday = d } label: {
-                        Text(Self.letter(d)).font(.figure(size: 20))
-                            .foregroundStyle(on ? Palette.onGold : (taken ? Palette.muted.opacity(0.4) : Palette.foreground))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background {
-                                if on { Capsule().fill(Palette.gold) }
-                            }
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(d)
-                    .accessibilityAddTraits(on ? .isSelected : [])
-                }
-            }
-            TextField("", text: day.title, prompt: Text("Título (ej. Empuje)").foregroundStyle(Palette.muted))
-                .font(.apHeadline).textFieldStyle(.plain)
-                .frame(minHeight: 44)
-                .accessibilityLabel("Título de la sesión \(index + 1)")
-            VStack(spacing: 8) {
-                ForEach(Array(day.wrappedValue.exercises.enumerated()), id: \.offset) { idx, ex in
-                    RoutineExerciseRow(
-                        exercise: ex,
-                        index: idx,
-                        total: day.wrappedValue.exercises.count,
-                        onChange: { day.wrappedValue.exercises[idx] = $0 },
-                        onRemove: { day.wrappedValue.exercises.remove(at: idx) }
-                    )
-                }
-                Button { Haptics.selection(); pickingFor = day.wrappedValue.id } label: {
-                    Label("Añadir ejercicio", systemImage: "plus")
-                        .font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.gold)
-                        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+        // El día como la semana de Hoy: el elegido en su tesela dorada plana, como el icono.
+        HStack(spacing: 4) {
+            ForEach(DayNames.all, id: \.self) { d in
+                let on = day.wrappedValue.weekday == d
+                let taken = !on && days.contains { $0.weekday == d }
+                Button { Haptics.selection(); day.wrappedValue.weekday = d } label: {
+                    Text(Self.letter(d)).font(.figure(size: 20))
+                        .foregroundStyle(on ? Palette.onGold : (taken ? Palette.muted.opacity(0.4) : Palette.foreground))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background {
+                            if on { Capsule().fill(Palette.gold) }
+                        }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(d)
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
+        }
+        TextField("", text: day.title, prompt: Text("Título (ej. Empuje)").foregroundStyle(Palette.muted))
+            .font(.apHeadline).textFieldStyle(.plain)
+            .frame(minHeight: 44)
+            .accessibilityLabel("Título de la sesión \(index + 1)")
+        VStack(spacing: 8) {
+            ForEach(Array(day.wrappedValue.exercises.enumerated()), id: \.offset) { idx, ex in
+                RoutineExerciseRow(
+                    exercise: ex,
+                    index: idx,
+                    total: day.wrappedValue.exercises.count,
+                    onChange: { day.wrappedValue.exercises[idx] = $0 },
+                    onRemove: { day.wrappedValue.exercises.remove(at: idx) }
+                )
+            }
+            Button { Haptics.selection(); pickingFor = day.wrappedValue.id } label: {
+                Label("Añadir ejercicio", systemImage: "plus")
+                    .font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.gold)
+                    .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        }
+        .confirmationDialog(
+            "Esta acción es irreversible",
+            isPresented: $confirmingDeleteSession,
+            titleVisibility: .visible
+        ) {
+            Button("Quitar sesión", role: .destructive) { Haptics.warning(); days.removeAll { $0.id == day.wrappedValue.id } }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("¿Estás seguro? Se perderán los ejercicios de esta sesión.")
         }
         // Cada sesión en su tarjeta, como el resto de la app.
         .padding(16)
@@ -403,16 +403,7 @@ struct MyRoutinesSection: View {
                         primary: busy ? "Borrando…" : "Borrar rutina", destructive: true, cancel: "Cancelar") {
                 guard !busy else { return }
                 Task {
-                    busy = true
-                    let rid = routine.routine_id ?? CustomRoutines.routineKey(routine)
-                    let daysToDelete = routines.filter { ($0.routine_id ?? CustomRoutines.routineKey($0)) == rid }.map(\.day)
-                    var allOk = true
-                    for d in daysToDelete {
-                        let ok = await onDelete(d)
-                        if !ok { allOk = false; break }
-                    }
-                    busy = false
-                    if allOk { deleting = nil }
+                    if await performDeleteRoutine(routine) { deleting = nil }
                 }
             } onCancel: { deleting = nil }
         }
@@ -512,6 +503,21 @@ struct MyRoutinesSection: View {
         A11y.announce("\(PlanShield.keptTitle(shown)). \(PlanShield.description)")
     }
 
+    /// Borra la rutina entera (todos sus días). Se llama tras la confirmación de la papelera.
+    private func performDeleteRoutine(_ routine: DayPlan) async -> Bool {
+        guard !busy else { return false }
+        busy = true
+        defer { busy = false }
+        let rid = routine.routine_id ?? CustomRoutines.routineKey(routine)
+        let daysToDelete = routines.filter { ($0.routine_id ?? CustomRoutines.routineKey($0)) == rid }.map(\.day)
+        var allOk = true
+        for d in daysToDelete {
+            let ok = await onDelete(d)
+            if !ok { allOk = false; break }
+        }
+        return allOk
+    }
+
     private func card(name: String, days: [DayPlan]) -> some View {
         let first = days.first
         let isApplied = first.map { appliedKey == CustomRoutines.routineKey($0) } ?? false
@@ -539,16 +545,6 @@ struct MyRoutinesSection: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Borrar \(name)")
-                .confirmationDialog(
-                    "Esta acción es irreversible",
-                    isPresented: $confirmingDeleteRoutine,
-                    titleVisibility: .visible
-                ) {
-                    Button("Borrar «\(name)»", role: .destructive) { Haptics.warning(); deleting = first }
-                    Button("Cancelar", role: .cancel) {}
-                } message: {
-                    Text("¿Estás seguro? Se perderá esta rutina y todas sus sesiones.")
-                }
             }
             FlowRow(spacing: 6) {
                 ForEach(days, id: \.day) { d in
@@ -570,6 +566,19 @@ struct MyRoutinesSection: View {
         // Tocar la rutina la edita (antes estaba escondido en «···»).
         .contentShape(Rectangle())
         .onTapGesture { if let f = first { Haptics.selection(); onEdit(f.day) } }
+        .confirmationDialog(
+            "Esta acción es irreversible",
+            isPresented: $confirmingDeleteRoutine,
+            titleVisibility: .visible
+        ) {
+            Button("Borrar «\(name)»", role: .destructive) {
+                Haptics.warning()
+                if let first { Task { _ = await performDeleteRoutine(first) } }
+            }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("¿Estás seguro? Se perderá esta rutina y todas sus sesiones.")
+        }
         .accessibilityAction(named: "Editar") { if let f = first { onEdit(f.day) } }
     }
 }
@@ -912,16 +921,6 @@ struct RoutineExerciseRow: View {
                     }
                     .buttonStyle(.plain)
                     .padding(.top, 4)
-                    .confirmationDialog(
-                        "Esta acción es irreversible",
-                        isPresented: $confirmingDelete,
-                        titleVisibility: .visible
-                    ) {
-                        Button("Quitar ejercicio", role: .destructive) { Haptics.warning(); onRemove() }
-                        Button("Cancelar", role: .cancel) {}
-                    } message: {
-                        Text("¿Estás seguro? Se perderán las series, repeticiones y descansos de este ejercicio.")
-                    }
                 }
                 .padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 14)
                 .background(Palette.fieldSurface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
@@ -929,6 +928,16 @@ struct RoutineExerciseRow: View {
                     Rectangle().fill(Palette.gold).frame(height: 1).padding(.horizontal, -14)
                 }
                 .animation(.snappy, value: open)
+                .confirmationDialog(
+                    "Esta acción es irreversible",
+                    isPresented: $confirmingDelete,
+                    titleVisibility: .visible
+                ) {
+                    Button("Quitar ejercicio", role: .destructive) { Haptics.warning(); onRemove() }
+                    Button("Cancelar", role: .cancel) {}
+                } message: {
+                    Text("¿Estás seguro? Se perderán las series, repeticiones y descansos de este ejercicio.")
+                }
             }
         }
         .background(Palette.fieldSurface.opacity(open ? 0.06 : 0), in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
