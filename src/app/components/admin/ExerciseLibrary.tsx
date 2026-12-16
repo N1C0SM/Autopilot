@@ -1,4 +1,4 @@
-import { removeExerciseFromDrive, syncLibraryToDrive, ensureFolderPath, exerciseFolderPath, listExerciseFolders, listExerciseImages, publishDriveFile, uploadExerciseFile, type DriveExerciseFile, type DriveFolderOption } from "@/shared/lib/exerciseDrive";
+import { removeExerciseFromDrive, syncLibraryToDrive, ensureFolderPath, exerciseFolderPath, listExerciseFolders, listExerciseImages, publishDriveFile, uploadExerciseFile, isAnimatedImage, type DriveExerciseFile, type DriveFolderOption } from "@/shared/lib/exerciseDrive";
 import { errorMessage, functionErrorMessage } from "@/shared/lib/runtimeValues";
 import { getExerciseTrackingConfig, TRACKING_MODES } from "@/shared/lib/exerciseTrackingConfig";
 import { useState, useEffect, useMemo, useRef, useCallback, type ReactNode } from "react";
@@ -32,7 +32,7 @@ import {
 } from "@/shared/types/training";
 import ExerciseMedia from "@/app/components/ExerciseMedia";
 import { ExercisePreviewSheet, type ExercisePreviewData } from "@/app/components/ExercisePreviewSheet";
-import { useExerciseImage } from "@/shared/lib/exerciseLightMedia";
+import { useExerciseImage, pickExerciseImage, useLightMedia } from "@/shared/lib/exerciseLightMedia";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
 import { skipAutoFocusOnTouch } from "@/app/components/admin-library/touchAutoFocus";
@@ -215,6 +215,7 @@ const ExerciseFormDialog = ({
   const [imgAiLoading, setImgAiLoading] = useState(false);
   const [genLoading, setGenLoading] = useState(false);
   const [genStatus, setGenStatus] = useState<string | null>(null);
+  const [statusBusy, setStatusBusy] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
 
   // Lo que el usuario verá en la ficha: el medio administrado manda y `image_url` es la reserva.
@@ -348,6 +349,24 @@ const ExerciseFormDialog = ({
   }, [open, initial]);
 
   const set = <K extends keyof Exercise>(k: K, v: Exercise[K]) => setForm((f) => ({ ...f, [k]: v }));
+
+  /** Estado actual del ejercicio: draft/pending solo se ven aquí; published, en la app del usuario. */
+  const shownStatus = form.status ?? "published";
+  /** Publicar o volver a borrador, sin cerrar la ficha. La lista se refresca con el nuevo estado. */
+  const changeStatus = async () => {
+    if (!initial?.id) return;
+    const next = shownStatus === "published" ? "draft" : "published";
+    setStatusBusy(true);
+    const { error } = await supabase.from("exercises").update({
+      status: next,
+      ...(next === "published" ? { reviewed_at: new Date().toISOString() } : {}),
+    }).eq("id", initial.id);
+    setStatusBusy(false);
+    if (error) { toast.error("No se pudo cambiar el estado"); return; }
+    set("status", next);
+    onMediaChange?.();
+    toast.success(next === "published" ? "Ejercicio publicado" : "Ejercicio vuelto a borrador");
+  };
 
   const autofillWithAI = async () => {
     const name = form.name?.trim();
@@ -735,6 +754,25 @@ const ExerciseFormDialog = ({
             )}
           </FormSection>
 
+          {/* Estado: lo que no está publicado no sale en la app del usuario (solo aquí, en el admin). */}
+          {initial?.id && (
+            <ListGroup
+              inset
+              header="Visibilidad"
+              footer="Publicado: sale en la app del usuario. Borrador: solo aquí, en el admin."
+            >
+              <ListRow
+                title={<span className={shownStatus === "published" ? "text-muted-foreground" : "text-primary"}>
+                  {shownStatus === "published" ? "Volver a borrador" : "Publicar"}
+                </span>}
+                subtitle={STATUS_LABELS[shownStatus] ?? shownStatus}
+                trailing={statusBusy ? <Spinner size="sm" /> : undefined}
+                disabled={statusBusy}
+                onClick={() => void changeStatus()}
+              />
+            </ListGroup>
+          )}
+
           <div className="space-y-2 pt-2">
             {!allCriteria && (
               <p role="alert" className="text-center type-footnote text-destructive">
@@ -783,6 +821,8 @@ const MEDIA_FILTERS: { key: MediaFilter; label: string }[] = [
 
 const ExerciseLibrary = () => {
   const { names: muscleGroupNames } = useMuscleGroups();
+  // Los medios por apariencia: la miniatura y el GIF/APNG que de verdad se enseñan en cada fila.
+  const { map: lightMedia, light: lightMode } = useLightMedia();
   const [exercises, setExercises] = useState<ExerciseRow[]>([]);
   const [fetched, setFetched] = useState(false);
   const [preview, setPreview] = useState<ExercisePreviewData | null>(null);
@@ -1101,22 +1141,28 @@ const ExerciseLibrary = () => {
     [base, filterStatus],
   );
 
-  /** Cuántos tienen imagen y vídeo y cuántos no, para las píldoras (como en la app). */
+  /** La miniatura que se enseña: el medio de la apariencia y, si no hay, `image_url`. */
+  const thumbOf = useCallback((e: ExerciseRow) => pickExerciseImage(lightMedia, e.name, e.image_url, lightMode, false), [lightMedia, lightMode]);
+  /** Lo que se mueve: el GIF/APNG de la ficha (o de la lista) o un vídeo que ya sea animación. */
+  const hasAnimation = useCallback((e: ExerciseRow) =>
+    isAnimatedImage(pickExerciseImage(lightMedia, e.name, e.image_url, lightMode, true)) || isAnimatedImage(e.video_url), [lightMedia, lightMode]);
+
+  /** Cuántos tienen miniatura y animación y cuántos no, para las píldoras (como en la app). */
   const mediaCounts = useMemo((): Record<MediaFilter, number> => ({
     all: byStatus.length,
-    noImage: byStatus.filter((e) => !e.image_url).length,
-    noVideo: byStatus.filter((e) => !e.video_url).length,
-    complete: byStatus.filter((e) => e.image_url && e.video_url).length,
-  }), [byStatus]);
+    noImage: byStatus.filter((e) => !thumbOf(e)).length,
+    noVideo: byStatus.filter((e) => !hasAnimation(e)).length,
+    complete: byStatus.filter((e) => Boolean(thumbOf(e)) && hasAnimation(e)).length,
+  }), [byStatus, thumbOf, hasAnimation]);
 
   const filtered = useMemo(() => {
     switch (filterMedia) {
-      case "noImage": return byStatus.filter((e) => !e.image_url);
-      case "noVideo": return byStatus.filter((e) => !e.video_url);
-      case "complete": return byStatus.filter((e) => e.image_url && e.video_url);
+      case "noImage": return byStatus.filter((e) => !thumbOf(e));
+      case "noVideo": return byStatus.filter((e) => !hasAnimation(e));
+      case "complete": return byStatus.filter((e) => Boolean(thumbOf(e)) && hasAnimation(e));
       default: return byStatus;
     }
-  }, [byStatus, filterMedia]);
+  }, [byStatus, filterMedia, thumbOf, hasAnimation]);
 
   // Pintado progresivo: 30 filas al instante, el resto al acercarse al final.
   const [visibleCount, setVisibleCount] = useState(30);

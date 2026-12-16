@@ -22,6 +22,8 @@ export interface Exercise {
   is_stable?: boolean;
   is_progressable?: boolean;
   high_tension?: boolean;
+  /** draft/pending solo se ven en el admin; published/archived, en la app del usuario. */
+  status?: string | null;
 }
 
 export const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"] as const;

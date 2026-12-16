@@ -63,11 +63,18 @@ struct AdminExercisesView: View {
     }
     private var filtered: [Exercise] {
         switch media {
-        case "noImage": byStatus.filter { ($0.image_url ?? "").isEmpty }
-        case "noVideo": byStatus.filter { ($0.video_url ?? "").isEmpty }
-        case "complete": byStatus.filter { !($0.image_url ?? "").isEmpty && !($0.video_url ?? "").isEmpty }
+        case "noImage": byStatus.filter { (thumbURL($0) ?? "").isEmpty }
+        case "noVideo": byStatus.filter { !hasMotion($0) }
+        case "complete": byStatus.filter { !(thumbURL($0) ?? "").isEmpty && hasMotion($0) }
         default: byStatus
         }
+    }
+
+    /// La miniatura que se enseña: el medio de la apariencia y, si no hay, `image_url`.
+    private func thumbURL(_ e: Exercise) -> String? { light.pick(e.name, fallback: e.image_url, scheme: scheme, hero: false) ?? e.image_url }
+    /// Lo que se mueve: el GIF/APNG de la ficha (o de la lista) o un vídeo que ya sea animación.
+    private func hasMotion(_ e: Exercise) -> Bool {
+        TransparentMedia.isMotion(light.pick(e.name, fallback: e.image_url, scheme: scheme, hero: true)) || TransparentMedia.isMotion(e.video_url)
     }
 
     /// Con el estado elegido ("" = todos): de aquí salen la lista y las cuentas de medios.
@@ -84,9 +91,9 @@ struct AdminExercisesView: View {
 
     private var mediaOptions: [(String, String, Int)] {
         let b = byStatus
-        let noImage = b.filter { ($0.image_url ?? "").isEmpty }.count
-        let noVideo = b.filter { ($0.video_url ?? "").isEmpty }.count
-        let complete = b.filter { !($0.image_url ?? "").isEmpty && !($0.video_url ?? "").isEmpty }.count
+        let noImage = b.filter { (thumbURL($0) ?? "").isEmpty }.count
+        let noVideo = b.filter { !hasMotion($0) }.count
+        let complete = b.filter { !(thumbURL($0) ?? "").isEmpty && hasMotion($0) }.count
         return [("all", "Todos", b.count), ("noImage", "Sin imagen", noImage), ("noVideo", "Sin vídeo", noVideo), ("complete", "Completos", complete)]
     }
 
@@ -653,6 +660,7 @@ struct ExerciseEditor: View {
     @State private var confirmDelete = false
 
     private var isNew: Bool { exercise.id.isEmpty }
+    private var isPublished: Bool { exercise.status == "published" }
     private var hasImage: Bool { !(exercise.image_url ?? "").isEmpty }
     private var hasVideo: Bool { !(exercise.video_url ?? "").isEmpty }
 
@@ -764,6 +772,16 @@ struct ExerciseEditor: View {
                     }
 
                     if !isNew {
+                        section("Estado") {
+                            group {
+                                AdminActionRow(title: isPublished ? "Volver a borrador" : "Publicar", symbol: isPublished ? "eye.slash" : "eye") {
+                                    Task { await changeStatus(isPublished ? "draft" : "published") }
+                                }
+                                .disabled(busy != nil)
+                            }
+                            hint("Publicado: sale en la app del usuario. Borrador: solo aquí, en el admin.")
+                        }
+
                         group {
                             AdminActionRow(title: "Eliminar ejercicio", symbol: "trash", tint: Palette.destructive) { confirmDelete = true }
                         }
@@ -930,6 +948,20 @@ struct ExerciseEditor: View {
         AdminPickerRow(label: label,
                        selection: Binding(get: { exercise[keyPath: key] ?? 0 }, set: { exercise[keyPath: key] = $0 == 0 ? nil : $0 }),
                        options: [AdminOption(value: 0, label: "—")] + options.map { AdminOption(value: $0.0, label: $0.1) })
+    }
+
+    /// Publicar o volver a borrador: guarda el estado y cierra la ficha para que la lista se relea.
+    private func changeStatus(_ next: String) async {
+        busy = "Cambiando el estado…"; defer { busy = nil }
+        struct P: Encodable { let status: String; let reviewed_at: String? }
+        do {
+            try await Backend.client.from("exercises")
+                .update(P(status: next, reviewed_at: next == "published" ? ISO8601DateFormatter().string(from: Date()) : nil))
+                .eq("id", value: exercise.id).execute()
+            exercise.status = next
+            Haptics.success()
+            onDone(true)
+        } catch { self.error = "No se pudo cambiar el estado. Vuelve a intentarlo." }
     }
 
     private func save() async {
@@ -1117,6 +1149,8 @@ enum TransparentMedia {
 
     static func isTransparent(_ url: String?) -> Bool { (url ?? "").range(of: #"\.(png|apng)(\?|$)"#, options: [.regularExpression, .caseInsensitive]) != nil }
     static func isAnimation(_ url: String?) -> Bool { (url ?? "").range(of: #"\.apng(\?|$)"#, options: [.regularExpression, .caseInsensitive]) != nil }
+    /// GIF o APNG: lo que se mueve en la app (lo que el admin llama «vídeo»).
+    static func isMotion(_ url: String?) -> Bool { (url ?? "").range(of: #"\.(gif|apng)(\?|$)"#, options: [.regularExpression, .caseInsensitive]) != nil }
     static func hasClip(_ url: String?) -> Bool { (url ?? "").range(of: #"\.(mp4|mov|m4v)(\?|$)"#, options: [.regularExpression, .caseInsensitive]) != nil }
 
     /// Ruta dentro de `site-assets` a partir de la URL pública (para borrar la anterior).
