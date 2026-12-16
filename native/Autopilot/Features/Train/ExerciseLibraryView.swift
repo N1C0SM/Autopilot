@@ -74,6 +74,9 @@ enum ExerciseLibraryCatalog {
 
     static func isFullBody(_ e: LibraryExercise) -> Bool { e.groups.contains("Cuerpo completo") || Set(e.groups).count >= 3 }
 
+    /// ¿No cae en ningún grupo estándar? Entonces solo se encuentra en «Otros» al explorar.
+    static func isOtherGroup(_ e: LibraryExercise) -> Bool { !e.groups.contains { groups.contains($0) } }
+
     /// Filtros combinables: Y entre facetas, O dentro de cada faceta. Con texto, por relevancia.
     static func filter(_ items: [LibraryExercise], _ f: LibraryFilters) -> [LibraryExercise] {
         let groups = f.groups.filter { $0 != "Cuerpo completo" }
@@ -81,7 +84,7 @@ enum ExerciseLibraryCatalog {
         func facet(_ values: [String], _ selected: [String]) -> Bool { selected.isEmpty || selected.contains { values.contains($0) } }
         return items.compactMap { e -> (LibraryExercise, Int)? in
             let groupOk = f.groups.isEmpty || (!groups.isEmpty && facet(e.groups, groups)) || (wantsFullBody && isFullBody(e))
-            guard groupOk, facet(e.equipment, f.equipment), facet(e.modalities, f.modalities) else { return nil }
+            guard groupOk, !f.others || isOtherGroup(e), facet(e.equipment, f.equipment), facet(e.modalities, f.modalities) else { return nil }
             let score = matchScore(e, f.query)
             return score > 0 ? (e, score) : nil
         }
@@ -143,7 +146,9 @@ struct LibraryFilters: Equatable {
     var groups: [String] = []
     var equipment: [String] = []
     var modalities: [String] = []
-    var activeCount: Int { groups.count + equipment.count + modalities.count }
+    /// Los que no caen en ningún grupo estándar (grupo nuevo o ninguno): la tarjeta «Otros».
+    var others = false
+    var activeCount: Int { groups.count + equipment.count + modalities.count + (others ? 1 : 0) }
 }
 
 @MainActor
@@ -547,6 +552,8 @@ struct ExerciseLibraryView: View {
             let members = ExerciseLibraryCatalog.filter(items, f)
             return members.isEmpty ? nil : (g, members.count, members.first { $0.image != nil }?.image)
         }
+        // Los que no caen en ningún grupo estándar (grupo nuevo o ninguno): sin esta fila no se verían al explorar.
+        let others = items.filter(ExerciseLibraryCatalog.isOtherGroup)
         return VStack(alignment: .leading, spacing: 32) {
             if !recent.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
@@ -587,6 +594,12 @@ struct ExerciseLibraryView: View {
                     ForEach(Array(tiles.enumerated()), id: \.element.0) { i, tile in
                         Button { Haptics.selection(); filters.groups = [tile.0] } label: { groupRow(tile.0, count: tile.1, image: tile.2) }
                             .buttonStyle(.plain)
+                    }
+                    if !others.isEmpty {
+                        Button { Haptics.selection(); filters = LibraryFilters(others: true) } label: {
+                            groupRow("Otros", count: others.count, image: others.first { $0.image != nil }?.image)
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
                 // Profundidad (12-2026): los grupos en una tarjeta.

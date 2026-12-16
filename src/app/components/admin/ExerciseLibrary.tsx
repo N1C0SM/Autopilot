@@ -66,6 +66,16 @@ type ExerciseRow = Exercise & {
   media_error?: string | null;
   /** 1 = vídeo clave: la cola de pendientes lo genera primero. */
   video_priority?: number | null;
+  /** draft/pending solo se ven en el admin; published/archived, en la app del usuario. */
+  status?: string | null;
+};
+
+/** El estado de un ejercicio, como lo lee la app: los del admin sin publicar se marcan en la fila. */
+const STATUS_LABELS: Record<string, string> = {
+  draft: "Borrador",
+  pending: "Pendiente",
+  published: "Publicado",
+  archived: "Archivado",
 };
 
 
@@ -172,6 +182,12 @@ const ExerciseMeta = ({ exercise: ex }: { exercise: ExerciseRow }) => {
         </span>
       ))}
       {categories.length === 0 && <span>Sin clasificar</span>}
+      {/* Lo que no está publicado no sale en la app del usuario: se marca aquí. */}
+      {ex.status && ex.status !== "published" && (
+        <span className="rounded-full bg-primary/15 px-2 py-0.5 font-semibold text-primary">
+          {STATUS_LABELS[ex.status] ?? ex.status}
+        </span>
+      )}
     </span>
   );
 };
@@ -776,6 +792,8 @@ const ExerciseLibrary = () => {
   const [search, setSearch] = useState("");
   const [filterGroup, setFilterGroup] = useState<string | null>(null);
   const [filterType, setFilterType] = useState<string | null>(null);
+  /** Estado del ejercicio: "published" es lo que ve el usuario; "" = todos. */
+  const [filterStatus, setFilterStatus] = useState("");
   /** Medios: cuántos tienen imagen y vídeo y cuáles no (los mismos filtros que la app). */
   const [filterMedia, setFilterMedia] = useState<MediaFilter>("all");
 
@@ -807,7 +825,7 @@ const ExerciseLibrary = () => {
   const [mediaColumnsReady, setMediaColumnsReady] = useState(true);
 
   const LEGACY_COLUMNS ="id, name, muscle_group, image_url, video_url, exercise_type, movement_pattern, level, priority, stimulus_type, load_level, fatigue_level, recommended_order, alternative_id, skill_tag, progression_order, is_stable, is_progressable, high_tension, tracking_mode";
-  const MEDIA_COLUMNS ="media_style_version, image_generated_at, video_generated_at, media_error, video_priority";
+  const MEDIA_COLUMNS ="media_style_version, image_generated_at, video_generated_at, media_error, video_priority, status";
 
   const fetchExercises = async () => {
     // Toda la biblioteca, no solo las primeras 1.000 filas que devuelve cada petición.
@@ -1058,7 +1076,7 @@ const ExerciseLibrary = () => {
     else toast.success(`Medios generados (${detail}).`);
   };
 
-  /** Lo que dejan la búsqueda y los filtros de músculo y tipo: sobre eso cuentan las píldoras de medios. */
+  /** Lo que dejan la búsqueda y los filtros de músculo y tipo: sobre eso cuentan los demás filtros. */
   const base = useMemo(() => {
     let result = exercises;
     if (search) {
@@ -1070,27 +1088,40 @@ const ExerciseLibrary = () => {
     return result;
   }, [exercises, search, filterGroup, filterType]);
 
+  /** Cuántos hay de cada estado (sin aplicar el estado elegido), para el selector. */
+  const statusCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    base.forEach((e) => { const s = e.status || "published"; counts[s] = (counts[s] ?? 0) + 1; });
+    return counts;
+  }, [base]);
+
+  /** Con el estado elegido: de aquí salen la lista y las cuentas de medios. */
+  const byStatus = useMemo(
+    () => (filterStatus ? base.filter((e) => (e.status || "published") === filterStatus) : base),
+    [base, filterStatus],
+  );
+
   /** Cuántos tienen imagen y vídeo y cuántos no, para las píldoras (como en la app). */
   const mediaCounts = useMemo((): Record<MediaFilter, number> => ({
-    all: base.length,
-    noImage: base.filter((e) => !e.image_url).length,
-    noVideo: base.filter((e) => !e.video_url).length,
-    complete: base.filter((e) => e.image_url && e.video_url).length,
-  }), [base]);
+    all: byStatus.length,
+    noImage: byStatus.filter((e) => !e.image_url).length,
+    noVideo: byStatus.filter((e) => !e.video_url).length,
+    complete: byStatus.filter((e) => e.image_url && e.video_url).length,
+  }), [byStatus]);
 
   const filtered = useMemo(() => {
     switch (filterMedia) {
-      case "noImage": return base.filter((e) => !e.image_url);
-      case "noVideo": return base.filter((e) => !e.video_url);
-      case "complete": return base.filter((e) => e.image_url && e.video_url);
-      default: return base;
+      case "noImage": return byStatus.filter((e) => !e.image_url);
+      case "noVideo": return byStatus.filter((e) => !e.video_url);
+      case "complete": return byStatus.filter((e) => e.image_url && e.video_url);
+      default: return byStatus;
     }
-  }, [base, filterMedia]);
+  }, [byStatus, filterMedia]);
 
   // Pintado progresivo: 30 filas al instante, el resto al acercarse al final.
   const [visibleCount, setVisibleCount] = useState(30);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => { setVisibleCount(30); }, [search, filterGroup, filterType, filterMedia]);
+  useEffect(() => { setVisibleCount(30); }, [search, filterGroup, filterType, filterStatus, filterMedia]);
   useEffect(() => {
     const node = sentinelRef.current;
     if (!node) return;
@@ -1485,7 +1516,7 @@ const ExerciseLibrary = () => {
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <label className="block min-w-0">
           <span className="mb-1.5 block type-subhead text-muted-foreground">Músculo</span>
           <select
@@ -1512,6 +1543,23 @@ const ExerciseLibrary = () => {
           >
             <option value="">Todos</option>
             {EXERCISE_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+          </select>
+        </label>
+        {/* El estado: solo published/archived salen en la app del usuario; los borradores, aquí. */}
+        <label className="block min-w-0">
+          <span className="mb-1.5 block type-subhead text-muted-foreground">Estado</span>
+          <select
+            className={SELECT_CLASS}
+            value={filterStatus}
+            onChange={(event) => { void hapticSelection(); setFilterStatus(event.target.value); }}
+            aria-label="Filtrar ejercicios por estado"
+          >
+            <option value="">Todos</option>
+            {(["published", "draft", "pending", "archived"] as const).map((status) => (
+              <option key={status} value={status}>
+                {STATUS_LABELS[status]}{statusCounts[status] ? ` · ${statusCounts[status]}` : ""}
+              </option>
+            ))}
           </select>
         </label>
       </div>

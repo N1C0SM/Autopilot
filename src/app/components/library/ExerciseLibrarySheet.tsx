@@ -10,7 +10,7 @@ import { SearchPill } from "@/shared/components/ui/search-pill";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { useExerciseLibrary } from "@/shared/hooks/useExerciseLibrary";
 import {
-  EMPTY_FILTERS, EQUIPMENT, FILTER_GROUPS, MODALITIES, activeFilterCount, attribution, exerciseCount, filterLibrary,
+  EMPTY_FILTERS, EQUIPMENT, FILTER_GROUPS, MODALITIES, activeFilterCount, attribution, exerciseCount, filterLibrary, isOtherGroup,
   similarExercises, subtitle, type LibraryExercise, type LibraryFilters,
 } from "@/shared/lib/exerciseLibrary";
 import { fastImage } from "@/shared/lib/fastImage";
@@ -129,7 +129,8 @@ const ExerciseLibraryBody = ({ open, userId, page }: { open: boolean; userId: st
                 recent={lib.recent.map((id) => byId.get(id)).filter((e): e is LibraryExercise => !!e)}
                 favorites={items.filter((e) => lib.favorites.has(e.id))}
                 onOpen={openExercise}
-                onGroup={(g) => { void hapticSelection(); setFilters((f) => ({ ...f, groups: [g] })); }}
+                onGroup={(g) => { void hapticSelection(); setFilters((f) => ({ ...f, groups: [g], others: false })); }}
+                onOthers={() => { void hapticSelection(); setFilters({ ...EMPTY_FILTERS, others: true }); }}
               />
             ) : results.length === 0 ? (
               <EmptyState
@@ -231,17 +232,20 @@ const GroupTile = ({ group, count, image, onSelect }: { group: string; count: nu
 };
 
 /** Sin búsqueda: recientes, favoritos y los grupos musculares con foto real o la silueta con su músculo. */
-const Browse = ({ items, recent, favorites, onOpen, onGroup }: {
+const Browse = ({ items, recent, favorites, onOpen, onGroup, onOthers }: {
   items: LibraryExercise[];
   recent: LibraryExercise[];
   favorites: LibraryExercise[];
   onOpen: (e: LibraryExercise) => void;
   onGroup: (group: string) => void;
+  onOthers: () => void;
 }) => {
   const groups = FILTER_GROUPS.map((g) => {
     const members = filterLibrary(items, { ...EMPTY_FILTERS, groups: [g] });
     return { g, count: members.length, image: members.find((e) => e.image)?.image ?? null };
   }).filter((x) => x.count > 0);
+  // Los que no caen en ningún grupo estándar (grupo nuevo o ninguno): sin esta tarjeta no se encontrarían al explorar.
+  const others = items.filter(isOtherGroup);
   return (
     <div className="space-y-8">
       {recent.length > 0 && (
@@ -270,6 +274,9 @@ const Browse = ({ items, recent, favorites, onOpen, onGroup }: {
           {groups.map(({ g, count, image }) => (
             <GroupTile key={g} group={g} count={count} image={image} onSelect={() => onGroup(g)} />
           ))}
+          {others.length > 0 && (
+            <GroupTile group="Otros" count={others.length} image={others.find((e) => e.image)?.image ?? null} onSelect={onOthers} />
+          )}
         </div>
       </section>
     </div>

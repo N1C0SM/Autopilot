@@ -56,9 +56,11 @@ export type LibraryFilters = {
   groups: string[];
   equipment: string[];
   modalities: string[];
+  /** Los que no caen en ningún grupo estándar (grupo nuevo o ninguno): la tarjeta «Otros». */
+  others: boolean;
 };
 
-export const EMPTY_FILTERS: LibraryFilters = { query: "", groups: [], equipment: [], modalities: [] };
+export const EMPTY_FILTERS: LibraryFilters = { query: "", groups: [], equipment: [], modalities: [], others: false };
 
 /** Igual que `public.exercise_name_key` en SQL: minúsculas, sin acentos ni signos. */
 export const nameKey = (value: string | null | undefined): string =>
@@ -131,6 +133,10 @@ export const isFullBody = (exercise: LibraryExercise): boolean =>
   exercise.groups.includes("Cuerpo completo") ||
   new Set(exercise.groups).size >= 3;
 
+/** ¿No cae en ningún grupo estándar? Entonces solo se encuentra en «Otros» al explorar. */
+export const isOtherGroup = (exercise: LibraryExercise): boolean =>
+  !exercise.groups.some((g) => (FILTER_GROUPS as readonly string[]).includes(g));
+
 const matchesFacet = (values: string[], selected: string[]) =>
   selected.length === 0 || selected.some((s) => values.includes(s));
 
@@ -144,6 +150,7 @@ export function filterLibrary(items: LibraryExercise[], filters: LibraryFilters)
       || (groups.length > 0 && matchesFacet(item.groups, groups))
       || (wantsFullBody && isFullBody(item));
     if (!groupOk) continue;
+    if (filters.others && !isOtherGroup(item)) continue;
     if (!matchesFacet(item.equipment, filters.equipment)) continue;
     if (!matchesFacet(item.modalities, filters.modalities)) continue;
     const score = matchScore(item, filters.query);
@@ -154,7 +161,8 @@ export function filterLibrary(items: LibraryExercise[], filters: LibraryFilters)
     .map((s) => s.item);
 }
 
-export const activeFilterCount = (f: LibraryFilters) => f.groups.length + f.equipment.length + f.modalities.length;
+export const activeFilterCount = (f: LibraryFilters) =>
+  f.groups.length + f.equipment.length + f.modalities.length + (f.others ? 1 : 0);
 
 /** Parecidos: mismo grupo principal, mismo patrón y equipo compartido, en ese orden de peso. */
 export function similarExercises(target: LibraryExercise, items: LibraryExercise[], limit = 6): LibraryExercise[] {

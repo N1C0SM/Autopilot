@@ -14,6 +14,8 @@ struct AdminExercisesView: View {
         var load_level: String?; var fatigue_level: String?; var recommended_order: Int?; var alternative_id: String?
         var skill_tag: String?; var progression_order: Int?; var is_stable: Bool?; var is_progressable: Bool?; var high_tension: Bool?
         var tracking_mode: String?
+        /// draft/pending solo se ven en el admin; published/archived, en la app del usuario.
+        var status: String?
         /// Nuevo ejercicio con los mismos valores de partida que la web (`ExerciseFormDialog`): nivel
         /// básico, prioridad de desarrollo, orden medio y los tres criterios activados (en la base de
         /// datos no pueden ir vacíos).
@@ -38,6 +40,8 @@ struct AdminExercisesView: View {
     @State private var muscle = ""
     @State private var type = ""
     @State private var media = "all"
+    /// Estado del ejercicio: "published" es lo que ve el usuario; "" = todos.
+    @State private var status = ""
     @State private var editing: Exercise?
     @State private var preview: Exercise?
     @State private var visible = 60
@@ -59,15 +63,27 @@ struct AdminExercisesView: View {
     }
     private var filtered: [Exercise] {
         switch media {
-        case "noImage": base.filter { ($0.image_url ?? "").isEmpty }
-        case "noVideo": base.filter { ($0.video_url ?? "").isEmpty }
-        case "complete": base.filter { !($0.image_url ?? "").isEmpty && !($0.video_url ?? "").isEmpty }
-        default: base
+        case "noImage": byStatus.filter { ($0.image_url ?? "").isEmpty }
+        case "noVideo": byStatus.filter { ($0.video_url ?? "").isEmpty }
+        case "complete": byStatus.filter { !($0.image_url ?? "").isEmpty && !($0.video_url ?? "").isEmpty }
+        default: byStatus
+        }
+    }
+
+    /// Con el estado elegido ("" = todos): de aquí salen la lista y las cuentas de medios.
+    private var byStatus: [Exercise] {
+        status.isEmpty ? base : base.filter { ($0.status ?? "published") == status }
+    }
+
+    /// Estado del ejercicio con su cuenta, como el selector de la web: lo que no está publicado no se ve en la app.
+    private var statusOptions: [(String, String, Int)] {
+        [("", "Todos"), ("published", "Publicados"), ("draft", "Borradores"), ("pending", "Pendientes"), ("archived", "Archivados")].map { pair in
+            (pair.0, pair.1, pair.0.isEmpty ? base.count : base.filter { ($0.status ?? "published") == pair.0 }.count)
         }
     }
 
     private var mediaOptions: [(String, String, Int)] {
-        let b = base
+        let b = byStatus
         let noImage = b.filter { ($0.image_url ?? "").isEmpty }.count
         let noVideo = b.filter { ($0.video_url ?? "").isEmpty }.count
         let complete = b.filter { !($0.image_url ?? "").isEmpty && !($0.video_url ?? "").isEmpty }.count
@@ -157,6 +173,17 @@ struct AdminExercisesView: View {
 
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 8) {
+                                ForEach(statusOptions, id: \.0) { k, l, n in
+                                    AdminChip(title: "\(l) · \(NumberText.grouped(Double(n)))", selected: status == k) {
+                                        status = k; Haptics.selection()
+                                    }
+                                    .accessibilityLabel("\(l), \(n)")
+                                }
+                            }
+                        }
+
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
                                 ForEach(mediaOptions, id: \.0) { k, l, n in
                                     AdminChip(title: "\(l) · \(NumberText.grouped(Double(n)))", selected: media == k) {
                                         media = k; Haptics.selection()
@@ -225,10 +252,16 @@ struct AdminExercisesView: View {
         }
     }
 
-    /// Subtítulo de la fila: solo grupo muscular y tipo, como `ExerciseMeta` en la web.
+    /// Subtítulo de la fila: grupo muscular y tipo y, si no está publicado, su estado (no sale en la app).
     static func meta(_ ex: Exercise) -> String {
         let categories = [ex.muscle_group, ex.exercise_type].compactMap { $0?.isEmpty == false ? $0 : nil }
-        return categories.isEmpty ? "Sin clasificar" : categories.joined(separator: " · ")
+        let base = categories.isEmpty ? "Sin clasificar" : categories.joined(separator: " · ")
+        guard let status = ex.status, status != "published" else { return base }
+        return "\(base) · \(statusLabel(status))"
+    }
+
+    static func statusLabel(_ status: String) -> String {
+        ["draft": "Borrador", "pending": "Pendiente", "archived": "Archivado"][status] ?? status
     }
 
     /// «1 ejercicio», «1.240 ejercicios» (con punto de miles).
@@ -331,7 +364,7 @@ struct AdminExercisesView: View {
             // Toda la biblioteca, no solo las primeras 1.000 filas que devuelve cada petición (como la web).
             exercises = try await Backend.allRows { from, to -> [Exercise] in
                 try await Backend.client.from("exercises")
-                    .select("id, name, muscle_group, image_url, video_url, exercise_type, movement_pattern, level, priority, stimulus_type, load_level, fatigue_level, recommended_order, alternative_id, skill_tag, progression_order, is_stable, is_progressable, high_tension, tracking_mode")
+                    .select("id, name, muscle_group, image_url, video_url, exercise_type, movement_pattern, level, priority, stimulus_type, load_level, fatigue_level, recommended_order, alternative_id, skill_tag, progression_order, is_stable, is_progressable, high_tension, tracking_mode, status")
                     .order("muscle_group").order("recommended_order").order("name").order("id")
                     .range(from: from, to: to).execute().value
             }
@@ -972,7 +1005,7 @@ struct ExerciseEditor: View {
 extension AdminExercisesView.Exercise {
     enum CodingKeys: String, CodingKey {
         case id, name, muscle_group, image_url, video_url, exercise_type, movement_pattern, level, priority, stimulus_type, load_level,
-             fatigue_level, recommended_order, alternative_id, skill_tag, progression_order, is_stable, is_progressable, high_tension, tracking_mode
+             fatigue_level, recommended_order, alternative_id, skill_tag, progression_order, is_stable, is_progressable, high_tension, tracking_mode, status
     }
 }
 

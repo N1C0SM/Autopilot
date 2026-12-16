@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  EMPTY_FILTERS, attribution, filterLibrary, legacyGroups, nameKey, similarExercises, subtitle,
+  EMPTY_FILTERS, activeFilterCount, attribution, filterLibrary, isOtherGroup, legacyGroups, nameKey, similarExercises, subtitle,
   type LibraryExercise,
 } from "./exerciseLibrary";
 
@@ -43,6 +43,17 @@ describe("biblioteca de ejercicios", () => {
     expect(names({ groups: ["Pecho"], equipment: ["Mancuernas", "Barra"] })).toEqual(["Press banca", "Press con mancuernas"]);
     expect(names({ groups: ["Pecho"], modalities: ["Calistenia"] })).toEqual(["Flexiones"]);
     expect(names({ groups: ["Cuerpo completo"] })).toEqual(["Burpee"]);
+  });
+
+  it("«Otros» reúne los que no caen en ningún grupo estándar: nunca quedan invisibles al explorar", () => {
+    const odd = ex("Curl cuello", { groups: ["Cuello"] });
+    const none = ex("Ejercicio suelto");
+    const items = [...all, odd, none];
+    expect(isOtherGroup(odd)).toBe(true);
+    expect(isOtherGroup(none)).toBe(true);
+    expect(isOtherGroup(bench)).toBe(false);
+    expect(filterLibrary(items, { ...EMPTY_FILTERS, others: true }).map((e) => e.name)).toEqual(["Curl cuello", "Ejercicio suelto"]);
+    expect(activeFilterCount({ ...EMPTY_FILTERS, others: true })).toBe(1);
   });
 
   it("propone parecidos por grupo principal, patrón y equipo", () => {
