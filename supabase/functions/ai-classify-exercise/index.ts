@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY missing");
 
-    const sys = `Eres un experto en biomecánica y entrenamiento (gimnasio + calistenia). Clasificas ejercicios en metadatos estructurados. Responde SIEMPRE llamando la función classify_exercise con valores EXACTOS de los enums. Si no estás seguro de skill_tag o progression_order, devuélvelos como null.`;
+    const sys = `Eres un experto en biomecánica y entrenamiento (gimnasio + calistenia). Clasificas ejercicios en metadatos estructurados. Responde SIEMPRE llamando la función classify_exercise con valores EXACTOS de los enums. Si no estás seguro de skill_tag o progression_order, devuélvelos como null. Los criterios is_stable, is_progressable y high_tension son obligatorios para entrar en la biblioteca: márcalos según lo que de verdad cumple el ejercicio, no por defecto.`;
 
     const resp = await aiFetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -61,8 +61,12 @@ Deno.serve(async (req) => {
                 recommended_order: { type: "integer", description: "1=Inicio sesión, 2=Medio, 3=Final (solo 1, 2 o 3)" },
                 skill_tag: { type: "string", description: `Una de: ${SKILL_TAGS.join(", ")} o cadena vacía si no aplica` },
                 progression_order: { type: "integer", description: "1=más fácil de la skill, 0 si no aplica" },
+                // Los criterios obligatorios de la biblioteca: también los deduce la IA.
+                is_stable: { type: "boolean", description: "true si la ejecución no está limitada por el equilibrio (banco, máquina, polea, barra, suelo firme); false si el equilibrio limita la carga (fitball, a una pierna, handstand libre)" },
+                is_progressable: { type: "boolean", description: "true si admite progresión medible (más carga, lastre o repeticiones sesión a sesión); false si es movilidad, estiramiento o no hay forma de progresar" },
+                high_tension: { type: "boolean", description: "true si genera mucha tensión en el músculo objetivo (cargas altas, palancas exigentes); false para cardio suave, movilidad o calentamiento" },
               },
-              required: ["muscle_group","exercise_type","movement_pattern","level","priority","stimulus_type","load_level","fatigue_level","recommended_order"],
+              required: ["muscle_group","exercise_type","movement_pattern","level","priority","stimulus_type","load_level","fatigue_level","recommended_order","is_stable","is_progressable","high_tension"],
             },
           },
         }],

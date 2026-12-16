@@ -957,12 +957,14 @@ struct ExerciseEditor: View {
 
     private func classify() async {
         busy = "Clasificando con IA…"; defer { busy = nil }
-        struct C: Decodable { let muscle_group: String?; let exercise_type: String?; let movement_pattern: String?; let stimulus_type: String?; let level: Int?; let priority: Int?; let load_level: String?; let fatigue_level: String? }
+        struct C: Decodable { let muscle_group: String?; let exercise_type: String?; let movement_pattern: String?; let stimulus_type: String?; let level: Int?; let priority: Int?; let load_level: String?; let fatigue_level: String?; let is_stable: Bool?; let is_progressable: Bool?; let high_tension: Bool? }
         if let c: C = try? await Backend.client.functions.invoke("ai-classify-exercise", options: FunctionInvokeOptions(body: ["name": exercise.name])) {
             exercise.muscle_group = c.muscle_group ?? exercise.muscle_group; exercise.exercise_type = c.exercise_type ?? exercise.exercise_type
             exercise.movement_pattern = c.movement_pattern ?? exercise.movement_pattern; exercise.stimulus_type = c.stimulus_type ?? exercise.stimulus_type
             exercise.level = c.level ?? exercise.level; exercise.priority = c.priority ?? exercise.priority
             exercise.load_level = c.load_level ?? exercise.load_level; exercise.fatigue_level = c.fatigue_level ?? exercise.fatigue_level
+            exercise.is_stable = c.is_stable ?? exercise.is_stable; exercise.is_progressable = c.is_progressable ?? exercise.is_progressable
+            exercise.high_tension = c.high_tension ?? exercise.high_tension
         } else { error = "No se pudo clasificar. Vuelve a intentarlo o rellena los campos a mano." }
     }
 }

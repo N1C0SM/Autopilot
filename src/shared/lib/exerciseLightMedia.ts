@@ -12,8 +12,9 @@ export const LIGHT_MEDIA_SOURCE = "modo-claro";
 export const DARK_MEDIA_SOURCE = "modo-oscuro";
 /**
  * Versión única (imagen transparente + GIF) para las dos apariencias. Se guarda en
- * `exercise_media` con `source = 'transparente'`; la miniatura sigue siendo
- * `exercises.image_url` y aquí vive la animación compartida.
+ * `exercise_media` con `source = 'transparente'`: su imagen es la miniatura y aquí vive la
+ * animación compartida (la de la ficha y, en listas, la que sustituye a la silueta cuando no
+ * hay miniatura).
  */
 export const PLAIN_MEDIA_SOURCE = "transparente";
 export type Appearance = "light" | "dark";
@@ -43,8 +44,9 @@ export const buildLightMediaMap = (rows: Row[]): LightMediaMap => {
 };
 
 /**
- * La imagen a enseñar en este modo: la animación en la ficha, la miniatura en listas; si no hay
- * versión de la apariencia actual, la versión única (su GIF manda en la ficha); si tampoco, `fallback`.
+ * La imagen a enseñar en este modo: la animación en la ficha y la miniatura en listas (si no hay
+ * miniatura, la animación). Manda la versión de la apariencia actual y, si no hay, la única; sin
+ * ningún medio, `fallback`.
  */
 export const pickExerciseImage = (
   map: LightMediaMap | undefined,
@@ -54,12 +56,9 @@ export const pickExerciseImage = (
   hero: boolean,
 ): string | null | undefined => {
   if (!name || !map) return fallback;
-  const themed = map[light ? "light" : "dark"][name];
-  if (themed) return (hero ? themed.loop ?? themed.image : themed.image ?? themed.loop) ?? fallback;
-  const plain = map.plain[name];
-  // En listas manda la miniatura del ejercicio (la imagen transparente); el GIF es para la ficha.
-  if (!plain || !hero) return fallback;
-  return plain.loop ?? plain.image ?? fallback;
+  const entry = map[light ? "light" : "dark"][name] ?? map.plain[name];
+  if (entry) return (hero ? entry.loop ?? entry.image : entry.image ?? entry.loop) ?? fallback;
+  return fallback;
 };
 
 export const fetchLightMedia = async (): Promise<LightMediaMap> => {

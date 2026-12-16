@@ -30,8 +30,9 @@ import {
   EXERCISE_TYPES, LEVELS,
   PRIORITIES, STIMULUS_TYPES, LOAD_LEVELS, FATIGUE_LEVELS, RECOMMENDED_ORDERS, SKILL_TAGS,
 } from "@/shared/types/training";
-import ExerciseMedia, { ExerciseThumb } from "@/app/components/ExerciseMedia";
+import ExerciseMedia from "@/app/components/ExerciseMedia";
 import { ExercisePreviewSheet, type ExercisePreviewData } from "@/app/components/ExercisePreviewSheet";
+import { useExerciseImage } from "@/shared/lib/exerciseLightMedia";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
 import { skipAutoFocusOnTouch } from "@/app/components/admin-library/touchAutoFocus";
@@ -154,6 +155,10 @@ const CRITERIA = [
   { key: "high_tension" as const, label: "Alta tensión", hint: "Genera mucha tensión en el músculo objetivo" },
 ];
 
+/** «A», «A y B», «A, B y C»: los criterios en una frase. */
+const listInSpanish = (items: readonly string[]) =>
+  items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}`;
+
 /* ── Fila de la biblioteca ── */
 
 /** Clasificación de un ejercicio, para el subtítulo de su fila: solo grupo muscular y tipo. */
@@ -195,6 +200,9 @@ const ExerciseFormDialog = ({
   const [genLoading, setGenLoading] = useState(false);
   const [genStatus, setGenStatus] = useState<string | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
+
+  // Lo que el usuario verá en la ficha: el medio administrado manda y `image_url` es la reserva.
+  const heroImage = useExerciseImage(form.name, form.image_url, true);
 
   const fnErrorMessage = functionErrorMessage;
 
@@ -365,6 +373,8 @@ const ExerciseFormDialog = ({
   const selectedAlt = allExercises.find((e) => e.id === form.alternative_id);
 
   const allCriteria = (form.is_stable ?? true) && (form.is_progressable ?? true) && (form.high_tension ?? true);
+  /** Los criterios que aún están desactivados, por su nombre: el aviso dice cuáles faltan. */
+  const pendingCriteria = CRITERIA.filter(({ key }) => !(form[key] ?? true)).map(({ label }) => label);
   const trackingOptions = [
     ["", "Automático", "Se deduce por el nombre y el tipo"],
     ...Object.entries(TRACKING_MODES).map(([k, c]) => [k, TRACKING_LABELS[k], c.description]),
@@ -386,7 +396,7 @@ const ExerciseFormDialog = ({
 
         {/* Vídeo del ejercicio arriba del todo, o su imagen si aún no tiene vídeo */}
         <div className="min-w-0 w-full">
-          <WithImageFallback image={form.image_url}>
+          <WithImageFallback image={heroImage}>
             {(image) => <ExerciseMedia own video={form.video_url} image={image} name={form.name} className="rounded-sheet" />}
           </WithImageFallback>
         </div>
@@ -538,9 +548,7 @@ const ExerciseFormDialog = ({
             <h3 className="type-group-header px-4 pb-1.5">Imagen del ejercicio</h3>
             <div className="space-y-3">
               <div className="flex items-center gap-3">
-                <WithImageFallback image={form.image_url}>
-                  {(image) => <ExerciseThumb own image={image} name={form.name} size="lg" />}
-                </WithImageFallback>
+                <AdminExerciseThumb name={form.name ?? ""} image={form.image_url} video={form.video_url} muscleGroup={form.muscle_group} size="lg" />
                 <p className="min-w-0 flex-1 type-footnote text-muted-foreground">
                   Se mostrará al usuario en su plan. Las fotos generadas con IA usan siempre el mismo estilo que los vídeos.
                 </p>
@@ -713,8 +721,10 @@ const ExerciseFormDialog = ({
 
           <div className="space-y-2 pt-2">
             {!allCriteria && (
-              <p className="text-center type-footnote text-destructive">
-                Debe cumplir los 3 criterios obligatorios para añadirse a la biblioteca.
+              <p role="alert" className="text-center type-footnote text-destructive">
+                Debe cumplir los 3 criterios obligatorios para añadirse a la biblioteca:{" "}
+                {listInSpanish(CRITERIA.map(({ label }) => label))}.{" "}
+                {pendingCriteria.length === 1 ? "Falta" : "Faltan"}: {listInSpanish(pendingCriteria)}.
               </p>
             )}
             <Button
@@ -746,6 +756,15 @@ const ExerciseFormDialog = ({
 
 /* ── Main Component ── */
 
+/** Los filtros de medios de Admin → Ejercicios, iguales en la web y en la app. */
+type MediaFilter = "all" | "noImage" | "noVideo" | "complete";
+const MEDIA_FILTERS: { key: MediaFilter; label: string }[] = [
+  { key: "all", label: "Todos" },
+  { key: "noImage", label: "Sin imagen" },
+  { key: "noVideo", label: "Sin vídeo" },
+  { key: "complete", label: "Completos" },
+];
+
 const ExerciseLibrary = () => {
   const { names: muscleGroupNames } = useMuscleGroups();
   const [exercises, setExercises] = useState<ExerciseRow[]>([]);
@@ -757,6 +776,8 @@ const ExerciseLibrary = () => {
   const [search, setSearch] = useState("");
   const [filterGroup, setFilterGroup] = useState<string | null>(null);
   const [filterType, setFilterType] = useState<string | null>(null);
+  /** Medios: cuántos tienen imagen y vídeo y cuáles no (los mismos filtros que la app). */
+  const [filterMedia, setFilterMedia] = useState<MediaFilter>("all");
 
   // Selección múltiple para borrado masivo
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -1037,7 +1058,8 @@ const ExerciseLibrary = () => {
     else toast.success(`Medios generados (${detail}).`);
   };
 
-  const filtered = useMemo(() => {
+  /** Lo que dejan la búsqueda y los filtros de músculo y tipo: sobre eso cuentan las píldoras de medios. */
+  const base = useMemo(() => {
     let result = exercises;
     if (search) {
       const q = search.toLowerCase();
@@ -1048,10 +1070,27 @@ const ExerciseLibrary = () => {
     return result;
   }, [exercises, search, filterGroup, filterType]);
 
+  /** Cuántos tienen imagen y vídeo y cuántos no, para las píldoras (como en la app). */
+  const mediaCounts = useMemo((): Record<MediaFilter, number> => ({
+    all: base.length,
+    noImage: base.filter((e) => !e.image_url).length,
+    noVideo: base.filter((e) => !e.video_url).length,
+    complete: base.filter((e) => e.image_url && e.video_url).length,
+  }), [base]);
+
+  const filtered = useMemo(() => {
+    switch (filterMedia) {
+      case "noImage": return base.filter((e) => !e.image_url);
+      case "noVideo": return base.filter((e) => !e.video_url);
+      case "complete": return base.filter((e) => e.image_url && e.video_url);
+      default: return base;
+    }
+  }, [base, filterMedia]);
+
   // Pintado progresivo: 30 filas al instante, el resto al acercarse al final.
   const [visibleCount, setVisibleCount] = useState(30);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => { setVisibleCount(30); }, [search, filterGroup, filterType]);
+  useEffect(() => { setVisibleCount(30); }, [search, filterGroup, filterType, filterMedia]);
   useEffect(() => {
     const node = sentinelRef.current;
     if (!node) return;
@@ -1475,6 +1514,32 @@ const ExerciseLibrary = () => {
             {EXERCISE_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
           </select>
         </label>
+      </div>
+
+      {/* Medios: cuántos tienen vídeo (e imagen) y cuáles no; tocar una píldora filtra la lista. */}
+      <div
+        role="group"
+        aria-label="Filtrar ejercicios por medios"
+        className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {MEDIA_FILTERS.map(({ key, label }) => {
+          const active = filterMedia === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={active}
+              aria-label={`${label}, ${mediaCounts[key]}`}
+              onClick={() => { void hapticSelection(); setFilterMedia(key); }}
+              className={cn(
+                "min-h-11 shrink-0 snap-start rounded-full px-4 type-subhead font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.97]",
+                active ? "bg-primary/15 font-semibold text-primary" : "bg-secondary text-foreground active:bg-accent",
+              )}
+            >
+              {label} · {mediaCounts[key].toLocaleString("es-ES")}
+            </button>
+          );
+        })}
       </div>
 
       {!fetched ? (

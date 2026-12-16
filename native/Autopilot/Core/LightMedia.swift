@@ -6,7 +6,8 @@ import UIKit
 /// Miniatura y animación de cada ejercicio POR APARIENCIA (12-2026), como
 /// `src/shared/lib/exerciseLightMedia.ts`. Viven en `exercise_media`: `source` = 'modo-claro' o
 /// 'modo-oscuro'; `kind = 'image'` es la miniatura fija (listas) y `kind = 'loop'` la animación
-/// GIF/APNG (ficha y entreno). Sin versión para el modo actual se usa `exercises.image_url`.
+/// GIF/APNG (ficha y entreno). Sin versión para el modo actual manda la única ('transparente') y,
+/// sin ningún medio, `exercises.image_url`.
 @MainActor
 final class LightMedia: ObservableObject {
     static let shared = LightMedia()
@@ -83,13 +84,14 @@ final class LightMedia: ObservableObject {
         }
     }
 
-    /// La imagen de `name` para esta apariencia: la animación en la ficha, la miniatura en listas.
+    /// La imagen de `name` para esta apariencia: la animación en la ficha y la miniatura en listas
+    /// (si no hay miniatura, la animación). Manda la versión de la apariencia actual y, si no hay,
+    /// la única; sin ningún medio, `fallback`.
     func pick(_ name: String, fallback: String?, scheme: ColorScheme, hero: Bool) -> String? {
-        if let entry = (Self.resolved(scheme) == .light ? light : dark)[name] {
+        let entry = (Self.resolved(scheme) == .light ? light : dark)[name] ?? plain[name]
+        if let entry {
             return (hero ? entry.loop ?? entry.image : entry.image ?? entry.loop) ?? fallback
         }
-        // Versión única: su GIF manda en la ficha; en listas se queda la miniatura del ejercicio.
-        if hero, let loop = plain[name]?.loop { return loop }
         return fallback
     }
 
