@@ -30,6 +30,20 @@ enum ExerciseLibraryCatalog {
     static func count(_ n: Int) -> String { "\(NumberText.grouped(Double(max(0, n)))) \(n == 1 ? "ejercicio" : "ejercicios")" }
 
 
+    /// Alias que se guardan al renombrar: el nombre anterior queda en `alt_names` y las filas
+    /// viejas (Progreso, Récords) siguen resolviendo a la ficha actual. Igual que
+    /// `withExerciseAlias` en la web.
+    static func withAlias(_ altNames: [String], previous: String, current: String) -> [String] {
+        let own = nameKey(current)
+        var seen = Set<String>()
+        return (altNames + [previous]).filter { label in
+            let key = nameKey(label)
+            guard !key.isEmpty, key != own, !seen.contains(key) else { return false }
+            seen.insert(key)
+            return true
+        }
+    }
+
     /// Igual que `public.exercise_name_key`: minúsculas, sin acentos ni signos.
     static func nameKey(_ value: String) -> String {
         let folded = value.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es")).lowercased()

@@ -3,6 +3,8 @@ import { parsePositiveWeight } from "@/shared/lib/weight";
 
 export interface WorkoutLogRecord {
   exercise_name: string;
+  /** Id de la biblioteca cuando la fila lo guarda: resuelve el nombre actual tras un renombre. */
+  exercise_id?: string | null;
   logged_at: string;
   sets_completed: unknown;
 }

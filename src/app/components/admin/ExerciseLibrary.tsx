@@ -44,6 +44,8 @@ import CatalogImport from "@/app/components/admin-library/CatalogImport";
 import PlanVideos from "@/app/components/admin-library/PlanVideos";
 import ClipUpload from "@/app/components/admin-library/ClipUpload";
 import { fetchAllRows } from "@/shared/lib/fetchAllRows";
+import { withExerciseAlias } from "@/shared/lib/exerciseIdentity";
+import { reloadExerciseIdentity } from "@/shared/hooks/useExerciseIdentity";
 import { ExerciseMediaOptions } from "@/app/components/admin-library/ExerciseMediaOptions";
 import { MuscleGroupsEditor } from "@/app/components/admin-library/MuscleGroupsEditor";
 import { useMuscleGroups } from "@/shared/lib/muscleGroups";
@@ -1246,6 +1248,14 @@ const ExerciseLibrary = () => {
       const { error } = await supabase.from("exercises").update(payload).eq("id", editingExercise.id);
       // Imagen quitada o cambiada: fuera la copia vieja del Drive (la nueva se copia abajo).
       if (!error && (editingExercise.image_url || null) !== payload.image_url) await removeExerciseFromDrive([editingExercise.id]).catch(() => undefined);
+      // Renombrar deja el nombre anterior como alias: Progreso y Récords guardan nombres en sus
+      // filas y así siguen encontrando esta ficha (y su foto) sin migrar datos.
+      if (!error && payload.name && payload.name !== editingExercise.name) {
+        const { data: current } = await supabase.from("exercises").select("alt_names").eq("id", editingExercise.id).maybeSingle();
+        const altNames = withExerciseAlias((current?.alt_names as string[] | null) ?? [], editingExercise.name, payload.name);
+        await supabase.from("exercises").update({ alt_names: altNames }).eq("id", editingExercise.id);
+        reloadExerciseIdentity();
+      }
       if (!error) { toast.success("Ejercicio actualizado"); } else { toast.error("Error al actualizar"); }
     } else {
       const { error } = await supabase.from("exercises").insert(payload);

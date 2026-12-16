@@ -1,4 +1,6 @@
 import { useExerciseImages } from "@/shared/hooks/useExerciseImages";
+import { useExerciseIdentity } from "@/shared/hooks/useExerciseIdentity";
+import { currentExerciseName } from "@/shared/lib/exerciseIdentity";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp, ChevronRight, ChevronsUpDown, Flame, TrendingUp, Trophy, WifiOff } from "lucide-react";
 import { BRAND_PHOTOS, useBrandPhotos } from "@/shared/lib/brandPhotos";
@@ -55,16 +57,15 @@ const sessionsText = (n: number) => `${n} ${n === 1 ? "sesión" : "sesiones"}`;
 
 const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
   useBrandPhotos(); // repinta las fotos de marca cuando llega su URL actual
+  // La biblioteca manda: los nombres guardados en los registros se resuelven a su ficha actual.
+  const identity = useExerciseIdentity();
   // Primer fotograma desde la caché: sin el AP girando cada vez que se vuelve a Progreso.
-  const [cached] = useState(() => {
-    const rows = readScreen<WorkoutLogRecord[]>(userId, STRENGTH_CACHE);
-    return rows ? buildExerciseHistory(rows) : null;
-  });
-  const painted = useRef(cached !== null);
-  const [historyByExercise, setHistoryByExercise] = useState<Record<string, ExerciseHistoryEntry[]>>(() => cached ?? {});
-  const [selectedExercise, setSelectedExercise] = useState(() => (cached ? mostTrackedOf(cached) : ""));
+  const [cachedRows] = useState(() => readScreen<WorkoutLogRecord[]>(userId, STRENGTH_CACHE));
+  const painted = useRef(cachedRows !== null);
+  const [logs, setLogs] = useState<WorkoutLogRecord[] | null>(cachedRows);
+  const [selectedExercise, setSelectedExercise] = useState(() => (cachedRows ? mostTrackedOf(buildExerciseHistory(cachedRows)) : ""));
   const [metric, setMetric] = useState<"volumeKg" | "reps" | "bestEstimated1RmKg">("volumeKg");
-  const [loading, setLoading] = useState(cached === null);
+  const [loading, setLoading] = useState(cachedRows === null);
   const [loadError, setLoadError] = useState(false);
   const [reload, setReload] = useState(0);
   const [showAll, setShowAll] = useState(false);
@@ -85,19 +86,12 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
       if (!active) return;
       if (error) {
         // Sin red pero con lo último visto: se queda en pantalla. Sin nada, el aviso con «Reintentar», como en la app.
-        if (!painted.current) {
-          setHistoryByExercise({});
-          setLoadError(true);
-        }
+        if (!painted.current) setLoadError(true);
       } else {
         const rows = (data || []) as WorkoutLogRecord[];
         writeScreen(userId, STRENGTH_CACHE, rows);
-        const history = buildExerciseHistory(rows);
         painted.current = true;
-        setHistoryByExercise(history);
-        // Por defecto, el ejercicio con más sesiones (así la gráfica arranca con línea real).
-        const mostTracked = mostTrackedOf(history);
-        setSelectedExercise((current) => current in history ? current : mostTracked);
+        setLogs(rows);
       }
       setLoading(false);
     };
@@ -106,6 +100,18 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
       active = false;
     };
   }, [userId, reload]);
+
+  // Mismo nombre actual para el historial viejo y el nuevo (un renombre no parte el ejercicio en dos).
+  const historyByExercise = useMemo(
+    () => buildExerciseHistory((logs ?? []).map((log) => ({ ...log, exercise_name: currentExerciseName(identity, log) }))),
+    [logs, identity],
+  );
+
+  // Si el ejercicio elegido desaparece de los datos (o cambia de nombre), no se queda uno que ya no
+  // existe: se cae al de más sesiones (así la gráfica arranca con línea real).
+  useEffect(() => {
+    setSelectedExercise((current) => current in historyByExercise ? current : mostTrackedOf(historyByExercise));
+  }, [historyByExercise]);
 
   // Primero los ejercicios con 2+ sesiones (tienen gráfica), luego el resto; alfabético dentro.
   const exercises = useMemo(

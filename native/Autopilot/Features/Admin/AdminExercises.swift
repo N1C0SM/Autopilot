@@ -658,6 +658,8 @@ struct ExerciseEditor: View {
     @State private var busy: String?
     @State private var error: String?
     @State private var confirmDelete = false
+    /// Nombre con el que se abrió la ficha: al renombrar queda como alias en `alt_names`.
+    @State private var renamedFrom: String?
 
     private var isNew: Bool { exercise.id.isEmpty }
     private var isPublished: Bool { exercise.status == "published" }
@@ -815,6 +817,7 @@ struct ExerciseEditor: View {
         .frame(minWidth: 560, minHeight: 720)
         #endif
         .tint(Palette.gold)
+        .onAppear { if renamedFrom == nil { renamedFrom = exercise.name } }
         .onChange(of: photo) { _, p in Task { await upload(p) } }
         .onChange(of: error) { _, e in if let e { A11y.announce(e) } }
         .confirmationDialog("Eliminar ejercicio", isPresented: $confirmDelete, titleVisibility: .visible) {
@@ -984,6 +987,16 @@ struct ExerciseEditor: View {
         do {
             if payload.id.isEmpty { try await Backend.client.from("exercises").insert(Insert(e: payload)).execute() }
             else { try await Backend.client.from("exercises").update(Insert(e: payload)).eq("id", value: payload.id).execute() }
+            // Renombrar deja el nombre anterior como alias: Progreso y Récords guardan nombres en
+            // sus filas y así siguen encontrando esta ficha (y su foto) sin migrar datos.
+            if !payload.id.isEmpty, let previous = renamedFrom, previous != payload.name {
+                struct Alias: Decodable { let alt_names: [String]? }
+                let rows: [Alias] = (try? await Backend.client.from("exercises").select("alt_names").eq("id", value: payload.id).limit(1).execute().value) ?? []
+                if let row = rows.first {
+                    let aliases = ExerciseLibraryCatalog.withAlias(row.alt_names ?? [], previous: previous, current: payload.name)
+                    _ = try? await Backend.client.from("exercises").update(["alt_names": aliases]).eq("id", value: payload.id).execute()
+                }
+            }
             Haptics.success(); onDone(true)
         } catch { self.error = "No se pudo guardar el ejercicio. Vuelve a intentarlo." }
     }

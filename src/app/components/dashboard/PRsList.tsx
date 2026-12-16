@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/shared/integrations/supabase/client";
+import { useExerciseIdentity } from "@/shared/hooks/useExerciseIdentity";
+import { currentExerciseName, exerciseGroupKey } from "@/shared/lib/exerciseIdentity";
 import { CalendarDays, Dumbbell, Sparkles, Trophy, WifiOff } from "lucide-react";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { Button } from "@/shared/components/ui/button";
@@ -18,6 +20,8 @@ import { readScreen, writeScreen } from "@/shared/lib/screenCache";
 interface PR {
   id: string;
   exercise_name: string;
+  /** Id de la biblioteca cuando la fila lo guarda: resuelve el nombre actual tras un renombre. */
+  exercise_id?: string | null;
   weight: number;
   reps: number;
   estimated_1rm: number | null;
@@ -48,12 +52,26 @@ const toMonthKey = (date: string) => {
 
 const PRsList = ({ userId, onGoTrain }: Props) => {
   useBrandPhotos(); // repinta las fotos de marca cuando llega su URL actual
+  // La biblioteca manda: los nombres guardados en los récords se resuelven a su ficha actual.
+  const identity = useExerciseIdentity();
   const [cached] = useState(() => readScreen<PR[]>(userId, RECORDS_CACHE));
   const painted = useRef(cached !== null);
-  const [prs, setPrs] = useState<PR[]>(() => cached ?? []);
+  const [rows, setRows] = useState<PR[]>(() => cached ?? []);
   const [loading, setLoading] = useState(cached === null);
   const [loadError, setLoadError] = useState(false);
   const [reload, setReload] = useState(0);
+
+  // Mejor 1RM por ejercicio con su nombre actual: el historial viejo y el nuevo no se parten en dos.
+  const prs = useMemo(() => {
+    const best: Record<string, PR> = {};
+    for (const row of rows) {
+      const key = exerciseGroupKey(identity, row);
+      const pr = { ...row, exercise_name: currentExerciseName(identity, row) };
+      if (!best[key] || (pr.estimated_1rm ?? 0) > (best[key].estimated_1rm ?? 0)) best[key] = pr;
+    }
+    return Object.values(best).sort((a, b) => (b.estimated_1rm ?? 0) - (a.estimated_1rm ?? 0));
+  }, [rows, identity]);
+
   const images = useExerciseImages(prs.slice(0, 20).map((pr) => pr.exercise_name));
 
   const retry = useCallback(() => {
@@ -82,18 +100,10 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
         setLoading(false);
         return;
       }
-      // Group by exercise, keep best 1RM
-      const best: Record<string, PR> = {};
-      for (const pr of data as PR[]) {
-        const key = pr.exercise_name;
-        if (!best[key] || (pr.estimated_1rm ?? 0) > (best[key].estimated_1rm ?? 0)) {
-          best[key] = pr;
-        }
-      }
-      const sorted = Object.values(best).sort((a, b) => (b.estimated_1rm ?? 0) - (a.estimated_1rm ?? 0));
-      writeScreen(userId, RECORDS_CACHE, sorted);
+      // Se guardan las filas tal cual: agrupar y poner al día los nombres se hace al pintar.
+      writeScreen(userId, RECORDS_CACHE, data as PR[]);
       painted.current = true;
-      setPrs(sorted);
+      setRows(data as PR[]);
       setLoading(false);
     };
     void load();

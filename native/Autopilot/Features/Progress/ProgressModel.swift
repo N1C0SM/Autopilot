@@ -157,6 +157,11 @@ final class ProgressModel: ObservableObject {
     private static var cache: [UUID: Snapshot] = [:]
     private static var cacheOrder: [UUID] = []
     private static let cacheLimit = 3
+    /// Índice ligero de la biblioteca (id, nombre, alias y foto) compartido entre visitas: la
+    /// identidad de un ejercicio no cambia de pantalla a pantalla y se relee como mucho cada minuto.
+    private static var identityCache: [ProgressCompute.IdentityRow]?
+    private static var identityAt: Date?
+    private static let identityTTL: TimeInterval = 60
 
     // MARK: Carga
 
@@ -310,11 +315,12 @@ final class ProgressModel: ObservableObject {
             }
         }
 
-        // «Por ejercicio», Récords y peso corporal: las tres consultas son independientes y van en paralelo.
+        // «Por ejercicio», Récords, peso corporal y la identidad de la biblioteca: independientes, en paralelo.
         async let allFetch = Self.allLogs(userId: userId)
         async let recordsFetch = Self.recordRows(userId: userId)
         async let weightsFetch = Self.weightRows(userId: userId)
-        let (allLogs, recordRows, weightRows) = await (allFetch, recordsFetch, weightsFetch)
+        async let identityFetch = Self.identityRows()
+        let (allLogs, recordRows, weightRows, identityRows) = await (allFetch, recordsFetch, weightsFetch, identityFetch)
         guard !isStale(gen) else { return }
 
         // Si falló la red, «Por ejercicio» y «Récords» se quedaban en esqueleto para siempre.
@@ -328,22 +334,23 @@ final class ProgressModel: ObservableObject {
             return
         }
 
-        let detail = await Task.detached(priority: .utility) {
-            ProgressCompute.detail(allLogs: allLogs, recordRows: recordRows, weightRows: weightRows ?? [])
+        // Índice e historial se preparan fuera del hilo principal: la vista solo recibe lo ya listo.
+        let (index, detail) = await Task.detached(priority: .utility) {
+            let index = ProgressCompute.identityIndex(identityRows ?? [])
+            let detail = ProgressCompute.detail(allLogs: allLogs, recordRows: recordRows, weightRows: weightRows ?? [], index: index)
+            return (index, detail)
         }.value
         guard !isStale(gen) else { return }
 
-        // Una sola consulta de imágenes para el historial y los récords (antes eran dos).
-        var images: [String: String] = [:]
-        let imageNames = Array(Set(detail.historyNames).union(detail.recordNames))
-        if !imageNames.isEmpty { images = await Self.exerciseImages(names: imageNames) }
-        guard !isStale(gen) else { return }
+        // La foto sale de la misma ficha que el nombre: renombrar no le quita la imagen al ejercicio.
+        let imageNames = Set(detail.historyNames).union(detail.recordNames)
+        var images = ProgressCompute.images(index, names: imageNames)
         // La última foto conocida se conserva: si un ejercicio con historial se borra de la biblioteca o
         // no hay conexión, su miniatura sigue (el archivo ya está en la caché de imágenes del disco).
         images = snapshot.exerciseImages.filter { imageNames.contains($0.key) }.merging(images) { _, new in new }
 
         let records = await Task.detached(priority: .utility) {
-            ProgressCompute.records(rows: recordRows, images: images)
+            ProgressCompute.records(rows: recordRows, images: images, index: index)
         }.value
         guard !isStale(gen) else { return }
 
@@ -436,19 +443,22 @@ final class ProgressModel: ObservableObject {
         return rows
     }
 
-    private nonisolated static func exerciseImages(names: [String]) async -> [String: String] {
-        struct Row: Decodable { let name: String; let image_url: String? }
-        guard !names.isEmpty else { return [:] }
-        let rows: [Row] = (try? await Backend.client.from("exercises")
-            .select("name, image_url")
-            .in("name", values: names)
-            .execute().value) ?? []
-        var images: [String: String] = [:]
-        images.reserveCapacity(rows.count)
-        for row in rows {
-            if let url = row.image_url, images[row.name] == nil { images[row.name] = url }
+    /// Identidad de la biblioteca: lo último bueno se reutiliza un minuto y, sin red, se queda lo conocido.
+    private static func identityRows() async -> [ProgressCompute.IdentityRow]? {
+        if let identityCache, let identityAt, Date().timeIntervalSince(identityAt) < identityTTL { return identityCache }
+        let rows = await fetchIdentityRows()
+        if let rows { identityCache = rows; identityAt = Date() }
+        return rows ?? identityCache
+    }
+
+    /// Toda la biblioteca en su forma mínima, por páginas (PostgREST corta en 1.000).
+    private nonisolated static func fetchIdentityRows() async -> [ProgressCompute.IdentityRow]? {
+        try? await Backend.allRows { from, to in
+            try await Backend.client.from("exercises")
+                .select("id, name, alt_names, image_url")
+                .order("name").order("id")
+                .range(from: from, to: to).execute().value
         }
-        return images
     }
 
     private nonisolated static func photoRows(userId: UUID) async -> [ProgressCompute.PhotoRow]? {
@@ -522,12 +532,15 @@ enum ProgressCompute {
     /// Las series se decodifican de forma tolerante: una fila con forma rara no invalida todo el lote.
     struct AllLog: Decodable {
         let exercise_name: String
+        /// Id de la biblioteca cuando la fila lo guarda: resuelve el nombre actual tras un renombre.
+        let exercise_id: String?
         let sets_completed: [SetLog]?
         let logged_at: String
-        enum CodingKeys: String, CodingKey { case exercise_name, sets_completed, logged_at }
+        enum CodingKeys: String, CodingKey { case exercise_name, exercise_id, sets_completed, logged_at }
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             exercise_name = try c.decode(String.self, forKey: .exercise_name)
+            exercise_id = try c.decodeIfPresent(String.self, forKey: .exercise_id)
             logged_at = try c.decode(String.self, forKey: .logged_at)
             sets_completed = try? c.decode([SetLog].self, forKey: .sets_completed)
         }
@@ -535,10 +548,20 @@ enum ProgressCompute {
 
     struct RecordRow: Decodable {
         let exercise_name: String
+        /// Id de la biblioteca cuando la fila lo guarda: resuelve el nombre actual tras un renombre.
+        let exercise_id: String?
         let weight: Double?
         let reps: Int?
         let estimated_1rm: Double?
         let achieved_at: String?
+    }
+
+    /// Fila ligera de la biblioteca para reconocer un ejercicio por id, nombre o alias.
+    struct IdentityRow: Decodable {
+        let id: String
+        let name: String
+        let alt_names: [String]?
+        let image_url: String?
     }
 
     struct WeightRow: Decodable { let weight: Double?; let logged_at: String? }
@@ -551,6 +574,72 @@ enum ProgressCompute {
         /// «Scan · frente» / «Scan · espalda»: de aquí sale el ángulo de la foto.
         let note: String?
         let scan_history_id: String?
+    }
+
+    // MARK: Identidad del ejercicio
+
+    /// La biblioteca es la fuente de verdad y lo que guardan los registros (`workout_logs`,
+    /// `personal_records`) es una copia que puede envejecer. Mismas reglas que
+    /// `exerciseIdentity.ts` en la web: primero por id y, si no, por nombre normalizado o alias
+    /// (`alt_names`, donde un renombre deja el anterior).
+    struct ExerciseIdentity: Hashable {
+        let id: String
+        let name: String
+        let altNames: [String]
+        let image: String?
+    }
+
+    struct ExerciseIndex {
+        var byId: [String: ExerciseIdentity] = [:]
+        var byKey: [String: ExerciseIdentity] = [:]
+        var all: [ExerciseIdentity] = []
+
+        init(entries: [ExerciseIdentity] = []) {
+            all = entries
+            for entry in entries where !entry.id.isEmpty && !entry.name.isEmpty { byId[entry.id] = entry }
+            // Dos pasadas: el nombre propio de una ficha manda sobre el alias de otra.
+            for entry in entries {
+                let key = ExerciseLibraryCatalog.nameKey(entry.name)
+                if !key.isEmpty && byKey[key] == nil { byKey[key] = entry }
+            }
+            for entry in entries {
+                for alt in entry.altNames {
+                    let key = ExerciseLibraryCatalog.nameKey(alt)
+                    if !key.isEmpty && byKey[key] == nil { byKey[key] = entry }
+                }
+            }
+        }
+
+        /// Ficha actual del ejercicio o nil si no está en la biblioteca (borrado, red…).
+        func entry(id: String?, name: String) -> ExerciseIdentity? {
+            if let id, !id.isEmpty, let hit = byId[id] { return hit }
+            let key = ExerciseLibraryCatalog.nameKey(name)
+            return key.isEmpty ? nil : byKey[key]
+        }
+
+        /// Nombre actual: el de la biblioteca si se reconoce; si no, el guardado (nunca se pierde).
+        func currentName(id: String?, name: String) -> String { entry(id: id, name: name)?.name ?? name }
+
+        /// Clave estable para agrupar: el id de la biblioteca o, sin ficha, el nombre normalizado.
+        func groupKey(id: String?, name: String) -> String {
+            if let hit = entry(id: id, name: name) { return "id:\(hit.id)" }
+            return "name:\(ExerciseLibraryCatalog.nameKey(name))"
+        }
+    }
+
+    static func identityIndex(_ rows: [IdentityRow]) -> ExerciseIndex {
+        ExerciseIndex(entries: rows.map {
+            ExerciseIdentity(id: $0.id, name: $0.name, altNames: $0.alt_names ?? [], image: $0.image_url)
+        })
+    }
+
+    /// Foto de cada ficha reconocida, solo para los nombres que se van a pintar.
+    static func images(_ index: ExerciseIndex, names: Set<String>) -> [String: String] {
+        var out: [String: String] = [:]
+        for entry in index.all where names.contains(entry.name) {
+            if let image = entry.image, out[entry.name] == nil { out[entry.name] = image }
+        }
+        return out
     }
 
     // MARK: Resultados
@@ -602,23 +691,25 @@ enum ProgressCompute {
 
     // MARK: Historial, récords y peso
 
-    static func detail(allLogs: [AllLog], recordRows: [RecordRow], weightRows: [WeightRow]) -> Detail {
+    static func detail(allLogs: [AllLog], recordRows: [RecordRow], weightRows: [WeightRow], index: ExerciseIndex = ExerciseIndex()) -> Detail {
         var result = Detail()
 
         // Historial por ejercicio como `buildExerciseHistory` de la web: una entrada por día.
+        // El nombre se resuelve contra la biblioteca: un renombre no parte el ejercicio en dos.
         var byDay: [String: [String: ExerciseEntry]] = [:]
         for log in allLogs {
             let dayKey = String(log.logged_at.prefix(10))
             guard let date = ymd.date(from: dayKey) else { continue }
             let sets = (log.sets_completed ?? []).filter { $0.done && $0.isWarmup != true && $0.reps > 0 }
             guard !sets.isEmpty else { continue }
+            let name = index.currentName(id: log.exercise_id, name: log.exercise_name)
             let weighted = sets.compactMap { set -> (Double, Int)? in
                 guard let kg = Double(set.weight.replacingOccurrences(of: ",", with: ".")), kg.isFinite, kg > 0 else { return nil }
                 return (kg, set.reps)
             }
             let bestSet = weighted.max { $0.0 * (1 + Double($0.1) / 30) < $1.0 * (1 + Double($1.1) / 30) }
             let e1rm = bestSet.map { (($0.0 * (1 + Double($0.1) / 30)) * 10).rounded() / 10 }
-            var entry = byDay[log.exercise_name]?[dayKey]
+            var entry = byDay[name]?[dayKey]
                 ?? ExerciseEntry(date: date, label: dayLabel(date), volumeKg: 0, reps: 0, loadedSets: 0, best1Rm: nil)
             entry.volumeKg += weighted.reduce(0) { $0 + $1.0 * Double($1.1) }
             entry.reps += sets.reduce(0) { $0 + $1.reps }
@@ -628,7 +719,7 @@ enum ProgressCompute {
                 entry.bestKg = bestSet.0
                 entry.bestReps = bestSet.1
             }
-            byDay[log.exercise_name, default: [:]][dayKey] = entry
+            byDay[name, default: [:]][dayKey] = entry
         }
         result.history = byDay.mapValues { $0.values.sorted { $0.date < $1.date } }
         result.historyNames = Array(result.history.keys)
@@ -637,12 +728,13 @@ enum ProgressCompute {
             (result.history[$0]?.count ?? 0, $1) > (result.history[$1]?.count ?? 0, $0)
         }
 
-        // Nombres de récords: el mejor de cada ejercicio, en el orden del servidor.
+        // Nombres de récords: el mejor de cada ejercicio (ya con su nombre actual), en el orden del servidor.
         var seen = Set<String>()
-        result.recordNames = recordRows.filter { row in
-            guard (row.weight ?? 0) > 0 else { return false }
-            return seen.insert(row.exercise_name).inserted
-        }.map(\.exercise_name)
+        for row in recordRows {
+            guard (row.weight ?? 0) > 0 else { continue }
+            let name = index.currentName(id: row.exercise_id, name: row.exercise_name)
+            if seen.insert(name).inserted { result.recordNames.append(name) }
+        }
 
         // Peso corporal: misma consulta en paralelo, sin alargar la primera fase.
         result.weights = weightRows.compactMap { row in
@@ -653,23 +745,28 @@ enum ProgressCompute {
         return result
     }
 
-    static func records(rows: [RecordRow], images: [String: String]) -> [ProgressModel.Record] {
+    static func records(rows: [RecordRow], images: [String: String], index: ExerciseIndex = ExerciseIndex()) -> [ProgressModel.Record] {
         var seen = Set<String>()
-        let best = rows.filter { seen.insert($0.exercise_name).inserted }
-        return best.compactMap { row in
+        // Una fila por ejercicio con su nombre actual: el récord viejo y el nuevo no se duplican.
+        let best = rows.compactMap { row -> (RecordRow, String)? in
+            let name = index.currentName(id: row.exercise_id, name: row.exercise_name)
+            return seen.insert(name).inserted ? (row, name) : nil
+        }
+        return best.compactMap { item -> ProgressModel.Record? in
+            let (row, name) = item
             guard let weight = row.weight, weight > 0 else { return nil }
             let reps = row.reps ?? 1
             guard reps > 0 else { return nil }
             let e1rm = row.estimated_1rm ?? weight * (1 + Double(reps) / 30)
             return ProgressModel.Record(
-                name: row.exercise_name,
+                name: name,
                 weight: weight,
                 reps: reps,
                 e1rm: e1rm,
                 dateText: recordDate(row.achieved_at ?? ""),
                 weightText: Progression.kgText(weight),
                 e1rmText: Progression.kgText(e1rm),
-                image: images[row.exercise_name],
+                image: images[name],
                 day: String((row.achieved_at ?? "").prefix(10)),
                 shortDateText: recordShortDate(row.achieved_at ?? ""))
         }

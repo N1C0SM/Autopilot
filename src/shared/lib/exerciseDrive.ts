@@ -1,4 +1,5 @@
 import { supabase } from "@/shared/integrations/supabase/client";
+import { withExerciseAlias } from "@/shared/lib/exerciseIdentity";
 
 /**
  * Puente entre Autopilot Drive y la biblioteca de ejercicios.
@@ -226,10 +227,17 @@ export const removeExerciseFromDrive = async (exerciseIds: string[]) => {
   await supabase.from("library_books").delete().in("id", rows.map((r) => r.id));
 };
 
-/** Drive → Biblioteca: renombrar el archivo renombra su ejercicio. */
+/** Drive → Biblioteca: renombrar el archivo renombra su ejercicio (y el anterior queda como alias). */
 export const onDriveRenamed = async (folder: string | null | undefined, title: string) => {
   const id = linkedId(folder);
-  if (id && title.trim()) await supabase.from("exercises").update({ name: title.trim() }).eq("id", id);
+  const name = title.trim();
+  if (!id || !name) return;
+  const { data } = await supabase.from("exercises").select("name, alt_names").eq("id", id).maybeSingle();
+  const previous = data?.name as string | undefined;
+  const altNames = previous && previous !== name
+    ? withExerciseAlias((data?.alt_names as string[] | null) ?? [], previous, name)
+    : undefined;
+  await supabase.from("exercises").update(altNames ? { name, alt_names: altNames } : { name }).eq("id", id);
 };
 
 /** Drive → Biblioteca: borrar el archivo quita la imagen del ejercicio (el ejercicio y su historial se conservan). */
