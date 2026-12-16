@@ -553,12 +553,15 @@ private struct IrreversiblePopupModifier: ViewModifier {
             .overlay {
                 if let request = center.request {
                     ZStack {
-                        Color.black.opacity(0.58)
+                        // Solo la tarjeta: sin fondo oscuro ni efecto sobre la pantalla.
+                        // La capa transparente solo sirve para cancelar tocando fuera.
+                        Color.clear
                             .ignoresSafeArea()
+                            .contentShape(Rectangle())
                             .onTapGesture { Haptics.selection(); center.cancel() }
                         IrreversiblePopupCard(request: request)
+                            .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.94)))
                     }
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.94)))
                 }
             }
             .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.85), value: center.request == nil)
