@@ -228,17 +228,14 @@ struct HomeView: View {
 
     /// «Hoy», «Ayer», «Mañana» o «Lunes 24»: el título del día elegido (como `dayTitle` en la web).
     private func dayTitle(_ day: WeekDay) -> String {
-        return ""
-    }
-
-    /// Antetítulo de la tarjeta del día elegido: «Hoy», «Ayer», «Mañana» o «Sábado 5».
-    private var dayKicker: String {
-        let day = selectedDay
         if day.isToday { return "Hoy" }
         if day.index == todayIndex - 1 { return "Ayer" }
         if day.index == todayIndex + 1 { return "Mañana" }
         return "\(day.name.prefix(1).uppercased())\(day.name.dropFirst()) \(day.day)"
     }
+
+    /// Antetítulo de la tarjeta del día elegido: «Hoy», «Ayer», «Mañana» o «Sábado 5».
+    private var dayKicker: String { dayTitle(selectedDay) }
 
     /// «hoy», «ayer», «mañana» o «el lunes 24», para las frases («Completado el lunes 24»).
     private func dayPhrase(_ day: WeekDay) -> String {

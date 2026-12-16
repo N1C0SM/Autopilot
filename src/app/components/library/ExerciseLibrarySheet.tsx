@@ -84,7 +84,7 @@ const ExerciseLibraryBody = ({ open, userId, page }: { open: boolean; userId: st
                   onClick={() => { void hapticSelection(); setFacet((f) => (f === key ? null : key)); }}
                   className={cn(
                     // Rediseño 12-2026: filtros como texto con chevron (la app nativa), sin cápsulas.
-                    "flex h-10 shrink-0 items-center gap-1 pr-4 type-subhead tabular-nums transition active:opacity-60",
+                    "flex h-11 shrink-0 items-center gap-1 pr-4 type-subhead tabular-nums transition active:opacity-60",
                     count ? "font-semibold text-primary" : "font-medium text-foreground",
                   )}
                 >
@@ -93,7 +93,7 @@ const ExerciseLibraryBody = ({ open, userId, page }: { open: boolean; userId: st
               );
             })}
             {activeFilterCount(filters) > 0 && (
-              <button type="button" onClick={clearFilters} className="h-10 shrink-0 px-3 type-footnote font-semibold text-muted-foreground active:opacity-60">
+              <button type="button" onClick={clearFilters} className="h-11 shrink-0 px-3 type-footnote font-semibold text-muted-foreground active:opacity-60">
                 Quitar filtros
               </button>
             )}

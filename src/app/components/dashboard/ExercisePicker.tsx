@@ -115,7 +115,7 @@ const ExercisePicker = ({ open, onOpenChange, onPick, existing = [] }: Props) =>
   const chip = (active: boolean) =>
     cn(
       // Texto con la raya dorada (rediseño 12-2026), como los filtros de la biblioteca nativa.
-      "relative flex h-10 shrink-0 items-center pr-3 type-subhead transition after:absolute after:bottom-1.5 after:left-0 after:right-3 after:h-[2px] active:opacity-60",
+      "relative flex h-11 shrink-0 items-center pr-3 type-subhead transition after:absolute after:bottom-1.5 after:left-0 after:right-3 after:h-[2px] active:opacity-60",
       active ? "font-semibold text-foreground after:bg-primary" : "font-medium text-muted-foreground after:bg-transparent",
     );
 

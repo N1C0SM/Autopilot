@@ -309,7 +309,7 @@ struct FloatingTabBar: View {
                             .font(.system(size: 22, weight: .medium))
                             .symbolEffect(.bounce, value: active)
                             .frame(height: 26)
-                        Text(tab.tabTitle).font(.system(size: 10, weight: active ? .semibold : .regular)).lineLimit(1)
+                        Text(tab.tabTitle).font(.caption2.weight(active ? .semibold : .regular)).lineLimit(1)
                     }
                     // Como la barra de iOS: la activa se tiñe (aquí en dorado de marca) y las demás
                     // quedan en gris. El cristal de la barra lo pone Liquid Glass, sin lentes dibujadas.

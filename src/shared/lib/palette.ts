@@ -10,8 +10,8 @@
  * fuera del CSS: si mañana cambia el dorado, se cambia en un sitio.
  */
 
-/** Dorado de marca (token `--primary` = hsl(41 61% 61%) = #D8B25E). Mismo en web, app y canvas. */
-export const BRAND_GOLD = "#D8B25E";
+/** Dorado de marca (token `--primary` = hsl(39.25 48.42% 56.67%) = #C6A15B). Mismo en web, app y canvas. */
+export const BRAND_GOLD = "#C6A15B";
 
 /** Lienzo de las imágenes exportadas (historia de entrenamiento, scan). */
 export const INK = {
@@ -59,8 +59,8 @@ export const MUSCLE_HEAT = {
 export const SHARE_MUSCLE = {
   none: "#1E1E22",
   strong: BRAND_GOLD,
-  light: "rgba(216, 178, 94, 0.45)",
-  glow: "rgba(216, 178, 94, 0.7)",
+  light: "rgba(198, 161, 91, 0.45)",
+  glow: "rgba(198, 161, 91, 0.7)",
 } as const;
 
 /**

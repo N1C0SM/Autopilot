@@ -1500,7 +1500,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain(".saturation(0.85).contrast(1.04)");
     expect(canvas).toContain('fade.addColorStop(0.55, ink.dark ? "rgba(0,0,0,0.62)" : "rgba(242,242,247,0.62)");');
     expect(app).toContain(".init(color: ink.background.opacity(0.62), location: 0.55)");
-    expect(read("src/shared/lib/palette.ts")).toContain('light: "rgba(216, 178, 94, 0.45)"');
+    expect(read("src/shared/lib/palette.ts")).toContain('light: "rgba(198, 161, 91, 0.45)"');
     const story = read("src/app/components/dashboard/WorkoutStoryShare.tsx");
     expect(story).toContain("n >= 3 ? SHARE_MUSCLE.strong : SHARE_MUSCLE.light");
     expect(story).not.toContain("MUSCLE_HEAT");

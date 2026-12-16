@@ -948,7 +948,7 @@ private struct StepperChip: View {
             HStack(spacing: 4) {
                 Button { draft = nil; onChange(max(range.lowerBound, value - step)) } label: {
                     Image(systemName: "minus").font(.system(size: 11, weight: .bold))
-                        .frame(width: 26, height: 26).foregroundStyle(Palette.muted)
+                        .frame(width: 44, height: 44).contentShape(Rectangle()).foregroundStyle(Palette.muted)
                 }
                 .buttonStyle(.plain).disabled(value <= range.lowerBound)
                 .opacity(value <= range.lowerBound ? 0.4 : 1)
@@ -966,7 +966,7 @@ private struct StepperChip: View {
 
                 Button { draft = nil; onChange(min(range.upperBound, value + step)) } label: {
                     Image(systemName: "plus").font(.system(size: 11, weight: .bold))
-                        .frame(width: 26, height: 26).foregroundStyle(Palette.muted)
+                        .frame(width: 44, height: 44).contentShape(Rectangle()).foregroundStyle(Palette.muted)
                 }
                 .buttonStyle(.plain).disabled(value >= range.upperBound)
                 .opacity(value >= range.upperBound ? 0.4 : 1)

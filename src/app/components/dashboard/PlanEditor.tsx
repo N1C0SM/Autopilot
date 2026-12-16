@@ -178,7 +178,7 @@ const PlanEditor = ({ open, onOpenChange, userId, dayPlans, initialDay, onSaved 
           {copyOpen && (
             <div className="mt-2 flex flex-wrap gap-2 py-1" role="group" aria-label="Copiar la sesión a">
               {DAYS.filter((d) => d !== day).map((d) => (
-                <button key={d} type="button" onClick={() => copyTo(d)} className="h-10 rounded-chip bg-secondary px-4 type-footnote font-semibold transition active:opacity-60">{d}</button>
+                <button key={d} type="button" onClick={() => copyTo(d)} className="h-11 rounded-chip bg-secondary px-4 type-footnote font-semibold transition active:opacity-60">{d}</button>
               ))}
             </div>
           )}

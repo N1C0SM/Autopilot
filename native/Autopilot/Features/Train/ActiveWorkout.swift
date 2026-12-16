@@ -287,12 +287,12 @@ final class ActiveWorkout: ObservableObject {
         update(target.exercise.name, set: target.set) { s in
             if dr != 0 { s.reps = min(99, max(1, s.reps + dr)) }
             if dw != 0 {
-                let comma = s.weight.contains(",")
                 let value = Double(s.weight.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces)) ?? 0
                 let next = min(999, max(0, value + dw))
-                var text = next == next.rounded() ? String(Int(next)) : String(format: "%.1f", next)
-                if comma { text = text.replacingOccurrences(of: ".", with: ",") }
-                s.weight = text
+                // Siempre en español: coma decimal («40» + 2,5 = «42,5»), no un punto suelto.
+                s.weight = next == next.rounded()
+                    ? String(Int(next))
+                    : String(format: "%.1f", next).replacingOccurrences(of: ".", with: ",")
             }
         }
         Haptics.selection()
