@@ -242,6 +242,7 @@ body.keyboard-open main {
     --accent-foreground: 0 0% 95%;
 
     --destructive: 3 100% 61%;
+  --drop: 214 100% 67%;
     --destructive-foreground: 0 0% 100%;
 
     --success: 135 64% 50%;

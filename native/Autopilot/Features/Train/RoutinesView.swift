@@ -977,5 +977,5 @@ private struct StepperChip: View {
 
 /// Color del tipo de serie dropset (evita colisión con `SetKind` de WorkoutSetRows).
 private enum RoutineSetKindColor {
-    static let drop = Color(red: 0.35, green: 0.62, blue: 1)
+    static let drop = Palette.drop
 }

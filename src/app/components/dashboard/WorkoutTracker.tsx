@@ -122,7 +122,7 @@ const SET_KIND_TONE: Record<WorkoutSetKind, string> = {
   warmup: "bg-primary/15 text-primary",
   normal: "",
   failure: "bg-destructive/15 text-destructive",
-  drop: "bg-[hsl(214_100%_67%/0.15)] text-[hsl(214_100%_67%)]",
+  drop: "bg-[hsl(var(--drop)/0.15)] text-[hsl(var(--drop))]",
 };
 const NUMBER_FIELD = "scroll-mb-48 h-11 w-full min-w-0 rounded-full border-0 bg-transparent px-1 text-center font-figure text-[22px] font-extrabold tabular-nums outline-none transition-colors duration-150 placeholder:font-normal placeholder:text-muted-foreground/60 focus:bg-accent focus:ring-1 focus:ring-inset focus:ring-primary/40 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-inset aria-[invalid=true]:ring-destructive";
 // Serie hecha: la fila entera se tiñe de dorado y las cifras quedan sobre el tinte, sin caja.
@@ -2182,7 +2182,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                             )}
                             {setKind === "drop" && (
                               <button type="button" onClick={() => addDrop(ex.name, si)} aria-label={`Añadir otra bajada a la serie ${si + 1}`}
-                                className="ml-10 mt-1 flex h-9 items-center gap-1.5 type-subhead font-semibold text-[hsl(214_100%_67%)]">
+                                className="ml-10 mt-1 flex h-9 items-center gap-1.5 type-subhead font-semibold text-[hsl(var(--drop))]">
                                 <Plus aria-hidden="true" className="size-4" />Otra bajada
                               </button>
                             )}

@@ -61,6 +61,8 @@ enum Palette {
     /// Extremos del degradado dorado (`--gold-sheen`), con `gold` en el centro.
     static let goldLight = dynamic(dark: (0.831, 0.722, 0.478), light: (0.704, 0.537, 0.176))
     static let goldDeep = dynamic(dark: (0.659, 0.529, 0.290), light: (0.482, 0.334, 0.078))
+    /// Bajadas del dropset: el azul de información, uno solo para todas las pantallas.
+    static let drop = Color(red: 0.35, green: 0.62, blue: 1)
     /// Barra de pestañas flotante (`--chrome-sheen`).
     static let chromeTop = dynamic(dark: (0.110, 0.110, 0.118, 0.94), light: (1, 1, 1, 0.94))
     static let chromeBottom = dynamic(dark: (0.110, 0.110, 0.118, 0.94), light: (1, 1, 1, 0.94))

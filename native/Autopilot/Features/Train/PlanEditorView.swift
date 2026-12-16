@@ -555,7 +555,7 @@ enum RoutineSetKind: String {
         case .warmup: Palette.gold
         case .normal: Palette.foreground
         case .failure: Palette.destructive
-        case .drop: Color(red: 0.35, green: 0.62, blue: 1)
+        case .drop: Palette.drop
         }
     }
     /// El ciclo al tocar la serie: normal → al fallo → dropset → calentamiento → normal.

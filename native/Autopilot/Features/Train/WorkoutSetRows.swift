@@ -56,7 +56,7 @@ enum SetKind: CaseIterable {
         case .drop: "Bajas el peso y sigues, sin descanso."
         }
     }
-    var color: Color { switch self { case .warmup: Palette.gold; case .normal: Palette.foreground; case .failure: Palette.destructive; case .drop: Color(red: 0.35, green: 0.62, blue: 1) } }
+    var color: Color { switch self { case .warmup: Palette.gold; case .normal: Palette.foreground; case .failure: Palette.destructive; case .drop: Palette.drop } }
 }
 
 /// Hoja «Tipo de serie»: cuatro tipos, «Quitar serie» y, si hay un siguiente ejercicio, la
