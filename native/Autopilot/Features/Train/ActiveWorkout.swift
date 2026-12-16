@@ -80,7 +80,7 @@ final class ActiveWorkout: ObservableObject {
                         let previousDrops = previousSet?.drops
                         set.drops = plannedDrops.enumerated().map { di, plannedDrop in
                             let prev = previousDrops?[di]
-                            let weight = (prev?.weight?.isEmpty == false) ? prev!.weight : plannedDrop.weight
+                            let weight = prev.map { !$0.weight.isEmpty ? $0.weight : plannedDrop.weight } ?? plannedDrop.weight
                             let reps = prev?.reps ?? plannedDrop.reps
                             return SetLog.Drop(reps: reps, weight: weight)
                         }
