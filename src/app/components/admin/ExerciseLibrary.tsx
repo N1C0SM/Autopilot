@@ -846,6 +846,8 @@ const ExerciseLibrary = () => {
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [bulkDeleteAll, setBulkDeleteAll] = useState(false);
   const [bulkDeleting, setBulkDeleting] = useState(false);
+  /** Publicando la selección (o todos los filtrados): un proceso a la vez. */
+  const [bulkPublishing, setBulkPublishing] = useState(false);
 
   // Cola de generación: cancelación limpia y espera interrumpible entre sondeos.
   const cancelRef = useRef(false);
@@ -1164,6 +1166,12 @@ const ExerciseLibrary = () => {
     }
   }, [byStatus, filterMedia, thumbOf, hasAnimation]);
 
+  /** Los filtrados que aún no están publicados: lo que hará «Publicar todos». */
+  const unpublishedCount = useMemo(
+    () => filtered.filter((e) => (e.status ?? "published") !== "published").length,
+    [filtered],
+  );
+
   // Pintado progresivo: 30 filas al instante, el resto al acercarse al final.
   const [visibleCount, setVisibleCount] = useState(30);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -1275,6 +1283,29 @@ const ExerciseLibrary = () => {
       if (cleanupError) console.warn("No se pudieron limpiar los medios del ejercicio eliminado", cleanupError);
     }
     toast.success("Ejercicio eliminado");
+  };
+
+  /** Publica en lotes de 50 (como el borrado): la selección o todos los filtrados que no lo estén. */
+  const publishExercises = async (ids: string[]) => {
+    if (ids.length === 0 || bulkPublishing) return;
+    setBulkPublishing(true);
+    let published = 0;
+    try {
+      for (let i = 0; i < ids.length; i += 50) {
+        const chunk = ids.slice(i, i + 50);
+        const { error } = await supabase.from("exercises")
+          .update({ status: "published", reviewed_at: new Date().toISOString() })
+          .in("id", chunk);
+        if (error) continue;
+        published += chunk.length;
+        setExercises((list) => list.map((e) => (chunk.includes(e.id) ? { ...e, status: "published" } : e)));
+      }
+    } finally {
+      setBulkPublishing(false);
+      setSelected(new Set());
+      if (published > 0) toast.success(`${published} ejercicio${published !== 1 ? "s" : ""} publicado${published !== 1 ? "s" : ""}`);
+      if (published < ids.length) toast.error(`${ids.length - published} no se pudieron publicar`);
+    }
   };
 
   /** Eliminación masiva: borra los seleccionados o todos los filtrados en lotes de 50. */
@@ -1402,7 +1433,32 @@ const ExerciseLibrary = () => {
               : <Square className="h-4 w-4" />}
             {selected.size === 0 ? "Seleccionar todos" : `${selected.size} seleccionado${selected.size !== 1 ? "s" : ""}`}
           </button>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {selected.size > 0 && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="h-9"
+                disabled={bulkPublishing}
+                onClick={() => { void hapticTap(); void publishExercises([...selected]); }}
+              >
+                {bulkPublishing ? <Spinner size="sm" className="mr-1.5" /> : <Check className="mr-1.5 h-4 w-4" />}
+                Publicar {selected.size}
+              </Button>
+            )}
+            {unpublishedCount > 0 && (
+              <Button
+                type="button"
+                variant="plain"
+                size="sm"
+                className="h-9 text-primary"
+                disabled={bulkPublishing}
+                onClick={() => { void hapticTap(); void publishExercises(filtered.filter((e) => (e.status ?? "published") !== "published").map((e) => e.id)); }}
+              >
+                Publicar todos ({unpublishedCount})
+              </Button>
+            )}
             {selected.size > 0 && (
               <Button
                 type="button"
