@@ -482,7 +482,7 @@ struct ExerciseLibraryView: View {
                 if filters.activeCount > 0 {
                     Button("Quitar filtros") { clearFilters() }
                         .font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted).buttonStyle(.plain)
-                        .padding(.horizontal, 12).frame(height: 40)
+                        .padding(.horizontal, 12).frame(height: 44)
                 }
             }
         }
@@ -494,7 +494,7 @@ struct ExerciseLibraryView: View {
             // Opción como texto con la raya dorada de la selección (rediseño 12-2026), sin cajas.
             Text(value).font(.apSubhead.weight(on ? .semibold : .medium))
                 .foregroundStyle(on ? Palette.foreground : Palette.muted)
-                .padding(.trailing, 16).frame(height: 40)
+                .padding(.trailing, 16).frame(height: 44)
                 .overlay(alignment: .bottom) {
                     Rectangle().fill(on ? Palette.gold : .clear).frame(height: 2).padding(.trailing, 16).padding(.bottom, 6)
                 }

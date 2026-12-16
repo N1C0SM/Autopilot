@@ -136,7 +136,8 @@ struct TrainView: View {
                                     } label: { Label("Borrar", systemImage: "trash") }
                                 } label: {
                                     Image(systemName: "ellipsis").font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.muted)
-                                        .frame(width: 32, height: 32).contentShape(Circle())
+                                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                                        .accessibilityLabel("Opciones de la plantilla")
                                 }
                                 #if os(macOS)
                                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()

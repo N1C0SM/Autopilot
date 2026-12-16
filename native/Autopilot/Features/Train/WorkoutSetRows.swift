@@ -281,7 +281,7 @@ struct SetLine: View {
         if kind == .drop {
             Button { Haptics.tap(); workout.addDrop(exercise.name, set: index) } label: {
                 Label("Otra bajada", systemImage: "plus").font(.apSubhead.weight(.semibold))
-                    .foregroundStyle(SetKind.drop.color).frame(minHeight: 36)
+                    .foregroundStyle(SetKind.drop.color).frame(minHeight: 44)
             }
             .buttonStyle(.plain)
             .padding(.leading, SetGrid.number + SetGrid.spacing)
