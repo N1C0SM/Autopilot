@@ -801,7 +801,7 @@ struct RoutineExerciseRow: View {
                                 Button { Haptics.selection(); onChange(PlanEditorValues.cyclingSetKind(exercise, at: i)) } label: {
                                     Text(kind == .normal ? "\(i + 1)" : kind.letter)
                                         .font(.apFootnote.weight(.semibold)).monospacedDigit()
-                                        .frame(minWidth: 34, minHeight: 34)
+                                        .frame(minWidth: 44, minHeight: 44)
                                         .foregroundStyle(kind == .normal ? Palette.muted : kind.color)
                                         .background(kind == .normal ? Color.clear : kind.color.opacity(0.12), in: Capsule())
                                 }

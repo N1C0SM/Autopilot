@@ -387,7 +387,7 @@ const HomeOverview = ({
                   isSelected ? "gold-glass text-foreground" : "text-foreground",
                 )}
               >
-                <span aria-hidden="true" className={cn("type-caption2 font-semibold", isSelected ? "text-foreground/75" : day.isToday ? "text-primary" : "text-muted-foreground")}>{day.letter}</span>
+                <span aria-hidden="true" className={cn("type-footnote font-semibold", isSelected ? "text-foreground/75" : day.isToday ? "text-primary" : "text-muted-foreground")}>{day.letter}</span>
                 <span aria-hidden="true" className="type-figure text-[17px] leading-none">{day.day}</span>
                 <span aria-hidden="true" className={cn("h-1 w-1 rounded-full", done ? (isSelected ? "bg-foreground" : "bg-primary") : "bg-transparent")} />
               </button>

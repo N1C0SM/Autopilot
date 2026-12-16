@@ -79,7 +79,7 @@ const ALLOWED_IMAGE_TYPES: Record<string, string> = {
 const PhotoPlaceholder = ({ label = "Cargando foto…" }: { label?: string }) => (
   <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-secondary/70 text-muted-foreground animate-pulse">
     <ImageOff className="h-5 w-5 opacity-40" aria-hidden="true" />
-    <span className="px-1 text-center type-caption2">{label}</span>
+    <span className="px-1 text-center type-footnote">{label}</span>
   </div>
 );
 

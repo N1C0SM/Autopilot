@@ -649,7 +649,7 @@ const CalendarView = ({ dayPlans, targetUserId, isAdminMode, targetUserEmail, on
     }
     return (
       <span className="flex flex-col items-center py-1">
-        <span className="type-caption2 text-muted-foreground">{weekday}</span>
+        <span className="type-footnote text-muted-foreground">{weekday}</span>
         <span className={cn("type-subhead font-semibold tabular-nums", arg.isToday ? "text-primary" : "text-foreground")}>{arg.date.getDate()}</span>
       </span>
     );
