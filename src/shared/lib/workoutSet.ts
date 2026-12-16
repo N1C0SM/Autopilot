@@ -32,6 +32,18 @@ export function getWorkoutSetDrops(set: { drops?: WorkoutSetDrop[] }): WorkoutSe
 }
 
 /**
+ * Volumen de una serie: el segmento principal y todas sus bajadas, porque cada bajada del
+ * dropset es otro esfuerzo al fallo con su peso y sus reps. Sin peso válido, ese segmento suma 0.
+ */
+export function workoutSetVolume(set: WorkoutSetInput & { drops?: WorkoutSetDrop[] }): number {
+  const kg = (text: string) => {
+    const value = Number(text.trim().replace(",", "."));
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  };
+  return [set, ...getWorkoutSetDrops(set)].reduce((total, segment) => total + kg(segment.weight) * Math.max(0, segment.reps), 0);
+}
+
+/**
  * Una serie es de calentamiento solo si el campo vale exactamente `true`. Cualquier
  * otro valor (incluido el campo ausente de los registros antiguos) es serie de trabajo.
  */
@@ -48,7 +60,15 @@ export function setWorkoutSetWarmup(set: WorkoutSetLog, warmup: boolean): Workou
 }
 
 export function createWorkoutSetLogs(
-  exercises: Array<{ name: string; series: number; reps: number; weight?: string | null }>,
+  exercises: Array<{
+    name: string;
+    series: number;
+    reps: number;
+    weight?: string | null;
+    set_kinds?: Array<"warmup" | "normal" | "failure" | "drop"> | null;
+    /** Bajadas del dropset por serie, tal como se programaron en el plan. */
+    set_drops?: (WorkoutSetDrop[] | null)[] | null;
+  }>,
   previousLogs: Record<string, WorkoutSetLog[]> = {},
 ): Record<string, WorkoutSetLog[]> {
   return Object.fromEntries(exercises.map((exercise) => [
@@ -57,7 +77,7 @@ export function createWorkoutSetLogs(
       const previous = previousLogs[exercise.name]?.[index];
       const canReuse = previous?.done && Number.isInteger(previous.reps) && previous.reps > 0;
       const drops = canReuse ? getWorkoutSetDrops(previous) : [];
-      return {
+      const log: WorkoutSetLog = {
         reps: canReuse ? previous.reps : exercise.reps,
         weight: canReuse && typeof previous.weight === "string" ? previous.weight : exercise.weight || "",
         done: false,
@@ -68,6 +88,23 @@ export function createWorkoutSetLogs(
         // conserva exactamente el mismo formato de siempre.
         ...(drops.length > 0 ? { drops: drops.map((drop) => ({ ...drop })) } : {}),
       };
+      // La rutina manda: el tipo que eligió en el editor se aplica encima de lo copiado.
+      const planned = exercise.set_kinds?.[index];
+      if (planned === "warmup") { log.isWarmup = true; delete log.failure; delete log.drops; }
+      else if (planned === "failure") { log.failure = true; delete log.isWarmup; delete log.drops; }
+      else if (planned === "drop") {
+        delete log.isWarmup; delete log.failure;
+        const plannedDrops = exercise.set_drops?.[index];
+        if (plannedDrops?.length) {
+          const previousDrops = previous?.drops;
+          log.drops = plannedDrops.map((plannedDrop, di) => ({
+            weight: suggestDropWeight(plannedDrop, previousDrops, di),
+            reps: previousDrops?.[di]?.reps ?? plannedDrop.reps,
+          }));
+        } else if (!log.drops?.length) { log.drops = [{ weight: "", reps: log.reps }]; }
+      }
+      else if (planned === "normal") { delete log.isWarmup; delete log.failure; delete log.drops; }
+      return log;
     }),
   ]));
 }
@@ -141,6 +178,18 @@ export function getWorkoutSetDropsInputError(set: { drops?: WorkoutSetDrop[] }):
   return null;
 }
 
+/** Sugiere el peso de una bajada del dropset: mantiene el peso de la sesión anterior si lo tenía,
+ * o usa el peso programado en el plan (normalmente vacío). */
+export function suggestDropWeight(
+  plannedDrop: WorkoutSetDrop,
+  previousDrops: WorkoutSetDrop[] | undefined,
+  dropIndex: number,
+): string {
+  const prev = previousDrops?.[dropIndex];
+  if (prev?.weight.trim()) return prev.weight;
+  return plannedDrop.weight;
+}
+
 /** Peso con el que se confirma una serie: lo escrito manda; si está vacío se usa la sugerencia visible solo si es un peso válido. */
 export function resolveConfirmWeight(typed: string, suggested?: string | null): string {
   if (typed.trim()) return typed;
@@ -160,8 +209,9 @@ export const SET_KINDS: Array<{ kind: WorkoutSetKind; letter: string; title: str
 
 export function getWorkoutSetKind(set: WorkoutSetLog): WorkoutSetKind {
   if (isWorkoutSetWarmup(set)) return "warmup";
-  if (set.failure === true) return "failure";
+  // Un dropset es por definición todas sus bajadas al fallo: manda sobre la marca de fallo.
   if (getWorkoutSetDrops(set).length > 0) return "drop";
+  if (set.failure === true) return "failure";
   return "normal";
 }
 

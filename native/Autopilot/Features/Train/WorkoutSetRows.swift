@@ -59,9 +59,14 @@ enum SetKind: CaseIterable {
     var color: Color { switch self { case .warmup: Palette.gold; case .normal: Palette.foreground; case .failure: Palette.destructive; case .drop: Color(red: 0.35, green: 0.62, blue: 1) } }
 }
 
-/// Hoja «Tipo de serie»: cuatro tipos y «Quitar serie», un toque cada uno.
+/// Hoja «Tipo de serie»: cuatro tipos, «Quitar serie» y, si hay un siguiente ejercicio, la
+/// superserie (que enlaza el ejercicio entero, no la serie: va aquí porque es el mismo sitio donde
+/// se elige el dropset).
 struct SetTypeSheet: View {
     let current: SetKind
+    var inSuperset = false
+    var nextExercise: String? = nil
+    var onSuperset: (() -> Void)? = nil
     var onPick: (SetKind?) -> Void   // nil = quitar la serie
 
     var body: some View {
@@ -83,6 +88,27 @@ struct SetTypeSheet: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(k == current ? .isSelected : [])
+            }
+            if inSuperset || nextExercise != nil {
+                Divider().padding(.horizontal, 20).padding(.vertical, 6)
+                Button { onSuperset?() } label: {
+                    HStack(spacing: 14) {
+                        Image(systemName: "link").font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(inSuperset ? Palette.gold : Palette.foreground)
+                            .frame(width: 34, height: 34)
+                            .background((inSuperset ? Palette.gold : Palette.foreground).opacity(0.14), in: Circle())
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(inSuperset ? "Quitar de la superserie" : "Superserie")
+                                .font(.apBody.weight(.semibold)).foregroundStyle(Palette.foreground)
+                            Text(inSuperset ? "Vuelve a ir por separado." : "Con \(nextExercise ?? ""): sin descanso entre los dos.")
+                                .font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(2)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.horizontal, 20).frame(minHeight: 58).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(inSuperset ? .isSelected : [])
             }
             Button(role: .destructive) { Haptics.warning(); onPick(nil) } label: {
                 HStack(spacing: 14) {
@@ -115,9 +141,18 @@ struct SetLine: View {
 
     private var kind: SetKind {
         if isWarmup { return .warmup }
-        if self.set.failure == true { return .failure }
+        // Un dropset es por definición todas sus bajadas al fallo: manda sobre la marca de fallo.
         if !(self.set.drops ?? []).isEmpty { return .drop }
+        if self.set.failure == true { return .failure }
         return .normal
+    }
+
+    /// Superserie del ejercicio (es del ejercicio entero, no de la serie) y con cuál va.
+    private var inSuperset: Bool { workout.supersetPosition(of: exercise.name) != nil }
+    private var nextExerciseName: String? {
+        guard let i = workout.exercises.firstIndex(where: { $0.name == exercise.name }), i + 1 < workout.exercises.count else { return nil }
+        let next = workout.exercises[i + 1].name
+        return workout.swaps[next] ?? next
     }
 
     /// «62,5 × 10» con espacios finos que no se parten, como la web.
@@ -144,11 +179,14 @@ struct SetLine: View {
             .accessibilityLabel("Serie \(index + 1), \(kind.title.lowercased())")
             .accessibilityHint("Cambia el tipo de serie")
             .sheet(isPresented: $choosingType) {
-                SetTypeSheet(current: kind) { choice in
+                SetTypeSheet(current: kind, inSuperset: inSuperset, nextExercise: nextExerciseName, onSuperset: {
+                    choosingType = false
+                    Haptics.selection(); workout.toggleSuperset(exercise.name)
+                }) { choice in
                     choosingType = false
                     apply(choice)
                 }
-                .presentationDetents([.height(400)])
+                .presentationDetents([.height(inSuperset || nextExerciseName != nil ? 470 : 400)])
                 .presentationDragIndicator(.visible)
                 .presentationBackground(Palette.card)
             }

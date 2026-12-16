@@ -205,8 +205,72 @@ struct PlanExerciseRow: View {
     @State private var customRest = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// Índices de series que son dropset y tienen al menos una bajada, para mostrar su editor.
+    private var dropSeries: [Int] {
+        Array(0..<max(1, exercise.series))
+            .filter { PlanEditorValues.setKind(exercise, at: $0) == .drop
+                      && !(PlanEditorValues.setDrops(exercise, at: $0)?.isEmpty ?? true) }
+    }
+
     /// Descansos rápidos en segundos («60 s», «90 s», «2 min», «3 min»), los mismos que `RESTS` en la web.
     static let rests = [60, 90, 120, 180]
+
+    /// Bajadas del dropset: peso y reps de cada bajada, solo para series tipo dropset.
+    private var setDropsSection: some View {
+        ForEach(dropSeries, id: \.self) { i in
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Bajadas de la serie \(i + 1)").eyebrow()
+                let drops = PlanEditorValues.setDrops(exercise, at: i) ?? []
+                ForEach(Array(drops.enumerated()), id: \.offset) { di, drop in
+                    HStack(spacing: 8) {
+                        TextField("kg", text: Binding(
+                            get: { drop.weight.replacingOccurrences(of: ".", with: ",") },
+                            set: { v in
+                                var e = exercise
+                                e = PlanEditorValues.updateSetDrop(e, at: i, dropIndex: di,
+                                                                 weight: PlanEditorValues.typedWeight(v))
+                                onChange(e)
+                            }))
+                        .font(.figure(size: 22)).monospacedDigit().textFieldStyle(.plain)
+                        #if os(iOS)
+                        .keyboardType(.decimalPad)
+                        #endif
+                        Text("kg").font(.apSubhead).foregroundStyle(Palette.muted).accessibilityHidden(true)
+
+                        PlanStepper(name: "Reps de la bajada \(di + 1)", value: drop.reps, range: 1...100, step: 1) { n in
+                            var e = exercise
+                            e = PlanEditorValues.updateSetDrop(e, at: i, dropIndex: di, reps: n)
+                            onChange(e)
+                        }
+
+                        Button {
+                            Haptics.selection()
+                            onChange(PlanEditorValues.removeSetDrop(exercise, at: i, dropIndex: di))
+                        } label: {
+                            Image(systemName: "minus.circle.fill").foregroundStyle(Palette.destructive)
+                        }
+                        .buttonStyle(.plain)
+
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 14).frame(height: 44)
+                    .background(Palette.fieldSurface, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+                }
+                Button {
+                    Haptics.selection()
+                    onChange(PlanEditorValues.addSetDrop(exercise, at: i))
+                } label: {
+                    Label("Añadir bajada", systemImage: "plus")
+                        .font(.apSubhead.weight(.semibold))
+                        .foregroundStyle(RoutineSetKind.drop.color)
+                }
+                .buttonStyle(.plain)
+                .padding(.leading, 4)
+            }
+            .padding(.vertical, 8)
+            .background(Palette.fieldSurface, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+        }
+    }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
@@ -246,11 +310,21 @@ struct PlanExerciseRow: View {
     private var editor: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(alignment: .top, spacing: 8) {
-                PlanStepper(label: "Series", name: "Series", value: exercise.series, range: 1...10) { n in var e = exercise; e.series = n; onChange(e) }
+                PlanStepper(label: "Series", name: "Series", value: exercise.series, range: 1...10) { n in
+                    var e = exercise
+                    e.series = n
+                    // El plan de tipos nunca deja series de más.
+                    if e.set_kinds != nil { e.set_kinds = Array(e.set_kinds!.prefix(n)) }
+                    if e.set_drops != nil { e.set_drops = Array(e.set_drops!.prefix(n)) }
+                    onChange(e)
+                }
                 weightField
             }
             repsSection
             restSection
+            setKindsSection
+            setDropsSection
+            if index < total - 1 { supersetToggle }
             HStack(spacing: 4) {
                 moveButton("arrow.up", label: "Subir \(exercise.name)", disabled: index == 0) { onMove(-1) }
                 moveButton("arrow.down", label: "Bajar \(exercise.name)", disabled: index == total - 1) { onMove(1) }
@@ -383,6 +457,54 @@ struct PlanExerciseRow: View {
         .accessibilityLabel("Descanso")
     }
 
+    /// El tipo de cada serie (un toque lo cambia), como los chips de la web.
+    private var setKindsSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            fieldLabel("Tipo de serie")
+            HStack(spacing: 8) {
+                ForEach(Array(0..<max(1, exercise.series)), id: \.self) { i in
+                    let kind = PlanEditorValues.setKind(exercise, at: i)
+                    Button {
+                        Haptics.selection()
+                        onChange(PlanEditorValues.cyclingSetKind(exercise, at: i))
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text("\(i + 1)")
+                            if kind != .normal { Text(kind.letter) }
+                        }
+                        .font(.apFootnote.weight(.semibold)).monospacedDigit()
+                        .foregroundStyle(kind.color)
+                        .padding(.horizontal, 10).frame(minHeight: 44)
+                        .background(kind.color.opacity(kind == .normal ? 0.08 : 0.16), in: Capsule())
+                        .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Serie \(i + 1): \(kind.title). Cambia el tipo")
+                }
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    /// La superserie es del ejercicio entero: enlaza con el siguiente de la sesión.
+    private var supersetToggle: some View {
+        Button {
+            Haptics.selection()
+            var e = exercise
+            e.superset = e.superset == true ? nil : true
+            onChange(e)
+        } label: {
+            Label(exercise.superset == true ? "Quitar la superserie" : "Superserie con el siguiente", systemImage: "link")
+                .font(.apSubhead.weight(.semibold))
+                .foregroundStyle(exercise.superset == true ? Palette.gold : Palette.foreground)
+                .padding(.horizontal, 16).frame(minHeight: 44)
+                .background((exercise.superset == true ? Palette.gold : Palette.secondary).opacity(0.16), in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(exercise.superset == true ? .isSelected : [])
+    }
+
     /// Opción del descanso en píldora (44 pt): dorado tenue la elegida.
     private func restChip(_ title: String, on: Bool, spoken: String, action: @escaping () -> Void) -> some View {
         Button { Haptics.selection(); action() } label: {
@@ -415,7 +537,101 @@ struct PlanExerciseRow: View {
 /// «2 min» no se convierten al abrir ni al guardar; solo cambian cuando el usuario pulsa − / +,
 /// escribe en el campo, cambia entre «Fijo» y «Rango» o elige otro descanso. Al cambiar algo se
 /// escribe en el formato del generador: reps «10», «8-12», «30s», «20-60s» y descansos «90s».
+/// Tipo de cada serie de la rutina, como en el entreno (`SetKind`): normal si no hay plan.
+enum RoutineSetKind: String {
+    case warmup, normal, failure, drop
+    var letter: String { switch self { case .warmup: "C"; case .normal: "1"; case .failure: "F"; case .drop: "D" } }
+    var title: String { switch self { case .warmup: "Calentamiento"; case .normal: "Normal"; case .failure: "Al fallo"; case .drop: "Dropset" } }
+    var color: Color {
+        switch self {
+        case .warmup: Palette.gold
+        case .normal: Palette.foreground
+        case .failure: Palette.destructive
+        case .drop: Color(red: 0.35, green: 0.62, blue: 1)
+        }
+    }
+    /// El ciclo al tocar la serie: normal → al fallo → dropset → calentamiento → normal.
+    var next: RoutineSetKind { switch self { case .normal: .failure; case .failure: .drop; case .drop: .warmup; case .warmup: .normal } }
+}
+
 enum PlanEditorValues {
+    // MARK: Series de la rutina
+
+    /// Tipo planeado de la serie `index` (normal si la rutina no dice nada).
+    static func setKind(_ ex: GymExercise, at index: Int) -> RoutineSetKind {
+        guard let kinds = ex.set_kinds, index < kinds.count else { return .normal }
+        return RoutineSetKind(rawValue: kinds[index]) ?? .normal
+    }
+
+    /// Bajadas de la serie `index` (nil si la serie no es dropset o no llega hasta ahí).
+    static func setDrops(_ ex: GymExercise, at index: Int) -> [SetLog.Drop]? {
+        guard let set_drops = ex.set_drops, index < set_drops.count else { return nil }
+        return set_drops[index]
+    }
+
+    /// Cambia el tipo de una serie; la lista se ajusta a las series del ejercicio (sin huecos).
+    /// Al pasar a dropset añade una bajada vacía si la serie no tiene; al salir de dropset las quita.
+    static func cyclingSetKind(_ ex: GymExercise, at index: Int) -> GymExercise {
+        var e = ex
+        let series = max(1, e.series)
+        var kinds = (0..<series).map { setKind(e, at: $0) }
+        let previous = kinds[index]
+        kinds[index] = kinds[index].next
+
+        var set_drops = e.set_drops ?? Array<[SetLog.Drop]?>(repeating: nil, count: series)
+        while set_drops.count < series { set_drops.append(nil) }
+        set_drops = Array(set_drops.prefix(series))
+
+        if kinds[index] == .drop, previous != .drop, set_drops[index] == nil {
+            set_drops[index] = [SetLog.Drop(reps: e.repsTarget, weight: "")]
+        } else if kinds[index] != .drop, previous == .drop {
+            set_drops[index] = nil
+        }
+
+        e.set_kinds = kinds.allSatisfy { $0 == .normal } ? nil : kinds.map(\.rawValue)
+        e.set_drops = set_drops.allSatisfy { $0 == nil } ? nil : set_drops
+        return e
+    }
+
+    /// Añade una bajada vacía a la serie `index` (peso vacío, reps iguales al objetivo de la serie principal).
+    static func addSetDrop(_ ex: GymExercise, at index: Int) -> GymExercise {
+        var e = ex
+        let series = max(1, e.series)
+        var set_drops = e.set_drops ?? Array<[SetLog.Drop]?>(repeating: nil, count: series)
+        while set_drops.count < series { set_drops.append(nil) }
+        set_drops[index] = (set_drops[index] ?? []) + [SetLog.Drop(reps: e.repsTarget, weight: "")]
+        e.set_drops = set_drops.allSatisfy { $0 == nil } ? nil : set_drops
+        return e
+    }
+
+    /// Quita la bajada `dropIndex` de la serie `index`.
+    static func removeSetDrop(_ ex: GymExercise, at index: Int, dropIndex: Int) -> GymExercise {
+        var e = ex
+        guard var drops = e.set_drops?[index], dropIndex >= 0, dropIndex < drops.count else { return e }
+        drops.remove(at: dropIndex)
+        var set_drops = e.set_drops ?? Array<[SetLog.Drop]?>(repeating: nil, count: max(1, e.series))
+        while set_drops.count < max(1, e.series) { set_drops.append(nil) }
+        set_drops[index] = drops.isEmpty ? nil : drops
+        e.set_drops = set_drops.allSatisfy { $0 == nil } ? nil : set_drops
+        return e
+    }
+
+    /// Actualiza una bajada de la serie `index`.
+    static func updateSetDrop(
+        _ ex: GymExercise, at index: Int, dropIndex: Int,
+        reps: Int? = nil, weight: String? = nil
+    ) -> GymExercise {
+        var e = ex
+        guard var drops = e.set_drops?[index], dropIndex >= 0, dropIndex < drops.count else { return e }
+        if let reps { drops[dropIndex].reps = reps }
+        if let weight { drops[dropIndex].weight = weight }
+        var set_drops = e.set_drops ?? Array<[SetLog.Drop]?>(repeating: nil, count: max(1, e.series))
+        while set_drops.count < max(1, e.series) { set_drops.append(nil) }
+        set_drops[index] = drops
+        e.set_drops = set_drops.allSatisfy { $0 == nil } ? nil : set_drops
+        return e
+    }
+
     // MARK: Repeticiones
 
     /// Reps leídas: un número, un rango o un texto que no se entiende («AMRAP»), que se enseña tal cual.

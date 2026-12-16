@@ -17,6 +17,12 @@ struct GymExercise: Codable, Hashable, Identifiable {
     var video_url: String?
     var exercise_type: String?
     var fatigue_level: String?
+    /// Superserie con el siguiente ejercicio: se hacen seguidos, sin descanso entre ellos.
+    var superset: Bool? = nil
+    /// Tipo de cada serie de la rutina, en orden (las que falten son normales).
+    var set_kinds: [String]? = nil
+    /// Bajadas del dropset por serie: set_drops[i] son las bajadas de la serie i (nil si no es dropset).
+    var set_drops: [[SetLog.Drop]?]? = nil
     var id: String { exercise_id + name }
 
     /// Primer número de las repeticiones, para proponer la serie.
@@ -24,7 +30,7 @@ struct GymExercise: Codable, Hashable, Identifiable {
 
     enum CodingKeys: String, CodingKey {
         case exercise_id, name, series, reps, weight, rest, image_url, muscle_group
-        case tracking_mode, video_url, exercise_type, fatigue_level
+        case tracking_mode, video_url, exercise_type, fatigue_level, superset, set_kinds, set_drops
     }
 
     init(exercise_id: String, name: String, series: Int, reps: String, weight: String, rest: String,
@@ -47,6 +53,9 @@ struct GymExercise: Codable, Hashable, Identifiable {
         video_url = try? c.decodeIfPresent(String.self, forKey: .video_url)
         exercise_type = try? c.decodeIfPresent(String.self, forKey: .exercise_type)
         fatigue_level = try? c.decodeIfPresent(String.self, forKey: .fatigue_level)
+        superset = try? c.decodeIfPresent(Bool.self, forKey: .superset)
+        set_kinds = try? c.decodeIfPresent([String].self, forKey: .set_kinds)
+        set_drops = try? c.decodeIfPresent([[SetLog.Drop]?].self, forKey: .set_drops)
     }
 
     /// «90 s», «2 min», «60-90 s» → segundos (como `parseRestSeconds` en la web).
@@ -189,7 +198,7 @@ struct SetLog: Codable, Hashable {
         self.reps = reps; self.weight = weight; self.done = done; self.isWarmup = isWarmup; self.drops = drops; self.rpe = rpe; self.failure = failure
     }
 
-    enum CodingKeys: String, CodingKey { case reps, weight, done, isWarmup, drops }
+    enum CodingKeys: String, CodingKey { case reps, weight, done, isWarmup, drops, rpe, failure }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -198,6 +207,9 @@ struct SetLog: Codable, Hashable {
         done = (try? c.decode(Bool.self, forKey: .done)) ?? false
         isWarmup = try? c.decodeIfPresent(Bool.self, forKey: .isWarmup)
         drops = try? c.decodeIfPresent([Drop].self, forKey: .drops)
+        // Antes se perdían al guardar: el RPE por serie y la marca de fallo ahora viajan en el JSON.
+        rpe = FlexibleValue.int(c, .rpe)
+        failure = try? c.decodeIfPresent(Bool.self, forKey: .failure)
     }
 }
 

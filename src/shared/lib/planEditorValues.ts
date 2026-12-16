@@ -1,5 +1,5 @@
 import { markEditedDays } from "@/shared/lib/customRoutines";
-import { DAYS, type DayPlan, type GymExerciseEntry } from "@/shared/types/training";
+import { DAYS, type DayPlan, type GymExerciseEntry, type WorkoutSetDrop } from "@/shared/types/training";
 
 /**
  * Valores del editor de rutina (`PlanEditor` + `ExerciseRowEditor` en la web, `PlanEditorView` +
@@ -214,3 +214,94 @@ export const normalizePlan = (plans: DayPlan[]): DayPlan[] =>
  */
 export const planToSave = (draft: DayPlan[], original: readonly DayPlan[] = []): DayPlan[] =>
   markEditedDays(normalizePlan([...original]), normalizePlan(draft));
+
+/** Tipo de una serie de la rutina, como en el entreno (`WorkoutSetKind`): normal si no hay plan. */
+export type RoutineSetKind = "warmup" | "normal" | "failure" | "drop";
+
+/** El ciclo al tocar la serie en el editor: normal → al fallo → dropset → calentamiento → normal. */
+const ROUTINE_SET_CYCLE: RoutineSetKind[] = ["normal", "failure", "drop", "warmup"];
+
+export const nextRoutineSetKind = (kind: RoutineSetKind): RoutineSetKind =>
+  ROUTINE_SET_CYCLE[(ROUTINE_SET_CYCLE.indexOf(kind) + 1) % ROUTINE_SET_CYCLE.length];
+
+/** Tipo planeado de la serie `index` (normal si la rutina no dice nada o no llega hasta ahí). */
+export const routineSetKind = (ex: Pick<GymExerciseEntry, "set_kinds">, index: number): RoutineSetKind =>
+  ex.set_kinds?.[index] ?? "normal";
+
+/** Cambia el tipo de una serie; la lista se ajusta a las series del ejercicio (sin huecos).
+ * Al pasar a dropset añade una bajada vacía si la serie no tiene; al salir de dropset las quita. */
+export const withRoutineSetKind = (ex: GymExerciseEntry, index: number, kind: RoutineSetKind): GymExerciseEntry => {
+  const series = Math.max(1, Number(ex.series) || 1);
+  const kinds = Array.from({ length: series }, (_, i) => routineSetKind(ex, i));
+  const previous = kinds[index];
+  kinds[index] = kind;
+
+  let set_drops = ex.set_drops ? Array.from(ex.set_drops) : Array.from({ length: series }, () => null);
+  if (kind === "drop" && previous !== "drop" && !set_drops[index]) {
+    set_drops[index] = [{ weight: "", reps: Number(ex.reps) || 10 }];
+  } else if (kind !== "drop" && previous === "drop") {
+    set_drops[index] = null;
+  }
+  set_drops = set_drops.map((d, i) => (i >= series ? null : d));
+
+  return {
+    ...ex,
+    set_kinds: kinds.every((k) => k === "normal") ? null : kinds,
+    set_drops: set_drops.every((d) => d === null) ? null : set_drops,
+  };
+};
+
+/** Cambia las series recortando el plan de tipos (nunca deja tipos de más). */
+export const withSeries = (ex: GymExerciseEntry, series: number): GymExerciseEntry => {
+  const next: GymExerciseEntry = { ...ex, series };
+  if (ex.set_kinds) next.set_kinds = ex.set_kinds.slice(0, series);
+  if (ex.set_drops) next.set_drops = ex.set_drops.slice(0, series);
+  return next;
+};
+
+// ─── Bajadas del dropset en el plan (set_drops) ─────────────────────────────
+
+/** Bajadas de la serie `index` (null si la serie no es dropset o no llega hasta ahí). */
+export const routineSetDrops = (ex: Pick<GymExerciseEntry, "set_drops">, index: number): WorkoutSetDrop[] | null =>
+  ex.set_drops?.[index] ?? null;
+
+/** Establece las bajadas de la serie `index`. Pasa null para quitar todas las bajadas de esa serie. */
+export const withRoutineSetDrop = (ex: GymExerciseEntry, index: number, drops: WorkoutSetDrop[] | null): GymExerciseEntry => {
+  const series = Math.max(1, Number(ex.series) || 1);
+  const current = Array.from({ length: series }, (_, i) => ex.set_drops?.[i] ?? null);
+  current[index] = drops;
+  return { ...ex, set_drops: current.every((d) => d === null) ? null : current };
+};
+
+/** Añade una bajada vacía a la serie `index` (peso vacío, reps iguales a las de la serie principal). */
+export const addRoutineSetDrop = (ex: Pick<GymExerciseEntry, "reps" | "series" | "set_drops">, index: number): GymExerciseEntry => {
+  const series = Math.max(1, Number(ex.series) || 1);
+  const current = Array.from({ length: series }, (_, i) => ex.set_drops?.[i] ?? null);
+  const baseReps = Number(ex.reps) || 10;
+  current[index] = [...(current[index] ?? []), { weight: "", reps: baseReps }];
+  return { ...ex, set_drops: current };
+};
+
+/** Quita la bajada `dropIndex` de la serie `index`. */
+export const removeRoutineSetDrop = (ex: Pick<GymExerciseEntry, "series" | "set_drops">, index: number, dropIndex: number): GymExerciseEntry => {
+  const series = Math.max(1, Number(ex.series) || 1);
+  const current = Array.from({ length: series }, (_, i) => ex.set_drops?.[i] ?? null);
+  if (!current[index]) return ex;
+  const next = current[index].filter((_, i) => i !== dropIndex);
+  current[index] = next.length > 0 ? next : null;
+  return { ...ex, set_drops: current.every((d) => d === null) ? null : current };
+};
+
+/** Actualiza una bajada de la serie `index`. */
+export const updateRoutineSetDrop = (
+  ex: Pick<GymExerciseEntry, "series" | "set_drops">,
+  index: number,
+  dropIndex: number,
+  patch: Partial<WorkoutSetDrop>,
+): GymExerciseEntry => {
+  const series = Math.max(1, Number(ex.series) || 1);
+  const current = Array.from({ length: series }, (_, i) => ex.set_drops?.[i] ?? null);
+  if (!current[index] || dropIndex < 0 || dropIndex >= current[index].length) return ex;
+  current[index] = current[index].map((drop, i) => (i === dropIndex ? { ...drop, ...patch } : drop));
+  return { ...ex, set_drops: current };
+};

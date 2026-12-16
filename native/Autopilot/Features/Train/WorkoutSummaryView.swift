@@ -54,8 +54,12 @@ struct WorkoutSummaryView: View {
     private var volume: Double { workout.volumeKg }
     private var hasVolume: Bool { volume > 0 }
     private var previousVolume: Double {
-        workout.previous.values.joined().filter { $0.done && $0.isWarmup != true }
-            .reduce(0) { $0 + Double($1.reps) * (Double($1.weight.replacingOccurrences(of: ",", with: ".")) ?? 0) }
+        func kg(_ text: String) -> Double { Double(text.replacingOccurrences(of: ",", with: ".")) ?? 0 }
+        return workout.previous.values.joined().filter { $0.done && $0.isWarmup != true }
+            .reduce(0) { total, set in
+                total + Double(set.reps) * kg(set.weight)
+                    + (set.drops ?? []).reduce(0) { $0 + Double($1.reps) * kg($1.weight) }
+            }
     }
     /// Solo lo que sube: si hoy hay menos volumen, no se resta nada.
     private var gain: Double { previousVolume > 0 && hasVolume ? volume - previousVolume : 0 }
@@ -277,10 +281,19 @@ struct WorkoutSummaryView: View {
                 }
                 LinearGradient(stops: [.init(color: .black.opacity(0.15), location: 0), .init(color: .black.opacity(0.7), location: 0.55),
                                        .init(color: .black.opacity(0.94), location: 1)], startPoint: .top, endPoint: .bottom)
+                // Velo corto arriba: el logo se lee sobre cualquier foto.
+                LinearGradient(stops: [.init(color: .black.opacity(0.5), location: 0), .init(color: .clear, location: 0.25)],
+                               startPoint: .top, endPoint: .bottom)
                 RadialGradient(colors: [Palette.brandGold.opacity(0.22), .clear], center: .bottom, startRadius: 0, endRadius: 220)
             }
         }
-        .overlay(alignment: .top) { BrandMark(size: 26).padding(.top, 20).accessibilityHidden(true) }
+        .overlay(alignment: .top) {
+            HStack(spacing: 8) {
+                AppIconMark(size: 24)
+                Text("Autopilot").font(.system(size: 16, weight: .semibold)).tracking(-0.3).foregroundStyle(.white)
+            }
+            .padding(.top, 20).accessibilityHidden(true)
+        }
         .clipShape(shape)
         .accessibilityElement(children: .combine)
     }

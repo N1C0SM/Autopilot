@@ -68,6 +68,29 @@ export function drawBrandA(ctx: CanvasRenderingContext2D, x: number, y: number, 
   ctx.restore();
 }
 
+/**
+ * El icono de la app (cuadro dorado con luz arriba y el AP negro), la misma geometría que
+ * `AppIconMark` y `scripts/gen-icon.mjs`: la marca completa en las tarjetas, nunca el AP suelto.
+ */
+export function drawAppIcon(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(x, y, size, size, size * 0.2237);
+  const gold = ctx.createLinearGradient(0, y, 0, y + size);
+  gold.addColorStop(0, "#E6C574"); gold.addColorStop(0.5, "#D8B25E"); gold.addColorStop(1, "#C9A04E");
+  ctx.fillStyle = gold; ctx.fill();
+  const light = ctx.createLinearGradient(0, y, 0, y + size * 0.3);
+  light.addColorStop(0, "rgba(255,255,255,0.22)"); light.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = light; ctx.fill();
+  // El monograma ocupa el 64 % del ancho del cuadro, centrado, y va en negro.
+  const k = (size * 0.64) / BRAND_VIEWBOX.width;
+  ctx.translate(x + (size - BRAND_VIEWBOX.width * k) / 2 - BRAND_VIEWBOX.x * k,
+                y + (size - BRAND_VIEWBOX.height * k) / 2 - BRAND_VIEWBOX.y * k);
+  ctx.scale(k, k);
+  ctx.fillStyle = "#0B0A0A";
+  ctx.fill(new Path2D(BRAND_A)); ctx.fill(new Path2D(BRAND_P));
+  ctx.restore();
+}
+
 /** Fondo de la historia con un halo dorado muy tenue arriba (≈12 %), detrás del visual. */
 export function drawBackdrop(ctx: CanvasRenderingContext2D, ink: StoryInk = STORY_INK.dark) {
   ctx.fillStyle = ink.bg;
@@ -206,12 +229,22 @@ export function drawStats(ctx: CanvasRenderingContext2D, stats: [string, string]
   });
 }
 
-/** Firma común a todo lo que sale de Autopilot (historias del entreno y del scan): el AP y la web. */
+/**
+ * Firma común a todo lo que sale de Autopilot (historias del entreno y del scan): el icono de la
+ * app con el nombre al lado (el logo completo, nunca el AP suelto) y, debajo, la web.
+ */
 export function drawSignature(ctx: CanvasRenderingContext2D, ink: StoryInk = STORY_INK.dark) {
-  const size = STORY.markSize;
-  drawBrandA(ctx, W / 2 - size / 2, STORY.mark - size / 2, size, ink.dark ? BRAND_GOLD : ink.gold);
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillStyle = ink.secondary; ctx.font = `500 34px ${STORY_FONT}`;
+  const icon = 64;
+  const gap = 22;
+  ctx.font = `600 46px ${STORY_FONT}`;
+  const nameW = ctx.measureText("Autopilot").width;
+  const x0 = W / 2 - (icon + gap + nameW) / 2;
+  drawAppIcon(ctx, x0, STORY.mark - icon / 2, icon);
+  ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.fillStyle = ink.primary;
+  ctx.fillText("Autopilot", x0 + icon + gap, STORY.mark);
+  ctx.textAlign = "center";
+  ctx.fillStyle = ink.secondary; ctx.font = `500 30px ${STORY_FONT}`;
   ctx.fillText(STORY_URL, W / 2, STORY.url);
 }
 

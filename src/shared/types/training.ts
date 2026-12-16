@@ -1,5 +1,5 @@
 import type { ExerciseTrackingMode } from "../../../supabase/functions/_shared/training-types";
-export type { ExerciseTrackingMode, GymExerciseEntry, DayPlan } from "../../../supabase/functions/_shared/training-types";
+export type { ExerciseTrackingMode, GymExerciseEntry, DayPlan, WorkoutSetDrop } from "../../../supabase/functions/_shared/training-types";
 
 export interface Exercise {
   id: string;

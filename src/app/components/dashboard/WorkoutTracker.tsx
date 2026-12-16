@@ -7,7 +7,7 @@ import { supabase } from "@/shared/integrations/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Check, ChevronLeft, CloudOff, Flame, Clock, CalendarDays,
-  TrendingDown, Plus, X, Info, Play, MoreHorizontal, ChevronDown, Moon, ChevronsRight,
+  TrendingDown, Plus, X, Info, Play, MoreHorizontal, ChevronDown, Moon, ChevronsRight, Link2, Unlink2,
 } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Spinner } from "@/shared/components/ui/spinner";
@@ -58,6 +58,7 @@ import {
   removeWorkoutSetDrop,
   setWorkoutSetWarmup,
   updateWorkoutSetDrop,
+  workoutSetVolume,
   type WorkoutSetDrop,
   type WorkoutSetLog, getWorkoutSetKind, setWorkoutSetKind, SET_KINDS, type WorkoutSetKind } from "@/shared/lib/workoutSet";
 import { getExerciseTrackingConfig } from "@/shared/lib/exerciseTrackingConfig";
@@ -368,6 +369,13 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
     setStarted(true);
     setExpandedExercise(exerciseIndex);
     setClosedExercises([]);
+    // Las superseries de la rutina se enlazan solas al empezar (luego se pueden quitar).
+    setSupersetLinks((links) => {
+      if (Object.keys(links).length > 0) return links;
+      const planned: SupersetLinks = {};
+      (planExercises ?? []).forEach((ex, i, all) => { if (ex.superset && i < all.length - 1) planned[ex.name] = true; });
+      return planned;
+    });
     onSessionModeChange?.(true);
   };
 
@@ -1256,11 +1264,12 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
   );
   const workingLogEntries = allLogEntries.filter(({ set }) => !isWorkoutSetWarmup(set));
   const completedSets = workingLogEntries.filter(({ set }) => set.done).length;
+  /** Ejercicios con al menos una serie hecha: el contexto que acompaña a la pregunta del esfuerzo. */
+  const finishedExercises = Object.values(exerciseLogs).filter((sets) => sets.some((set) => set.done)).length;
   const totalSets = workingLogEntries.length;
   const totalVolume = workingLogEntries.reduce((total, { set }) => {
     if (!set.done) return total;
-    const weight = parsePositiveWeight(set.weight);
-    return total + (weight !== null ? weight * Math.max(0, set.reps) : 0);
+    return total + workoutSetVolume(set);
   }, 0);
   const muscleSetCounts = (activePlan?.exercises || []).reduce<Record<string, number>>((counts, exercise) => {
     const completedSetsForExercise = (exerciseLogs[exercise.name] || [])
@@ -1285,8 +1294,8 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
     return null;
   })();
   const previousVolume = Object.values(previousLogs).flat().reduce((total, set) => {
-    const weight = set.done && !isWorkoutSetWarmup(set) ? parsePositiveWeight(set.weight) : null;
-    return total + (weight !== null ? weight * Math.max(0, set.reps) : 0);
+    if (!set.done || isWorkoutSetWarmup(set)) return total;
+    return total + workoutSetVolume(set);
   }, 0);
   const musclesWorked = Object.keys(muscleSetCounts);
   const progressPercent = totalSets > 0 ? (completedSets / totalSets) * 100 : 0;
@@ -2281,28 +2290,66 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
       />
 
 
-      <RPEDialog open={rpeOpen} onConfirm={handleRPEConfirm} />
+      <RPEDialog
+        open={rpeOpen}
+        onConfirm={handleRPEConfirm}
+        session={{ sets: completedSets, exercises: finishedExercises, volumeKg: totalVolume }}
+      />
       <Drawer open={setTypeTarget !== null} onOpenChange={(open) => { if (!open) setSetTypeTarget(null); }}>
         <DrawerContent className="mx-auto max-w-md">
           <DrawerHeader className="px-5 pt-4 text-center">
             <DrawerTitle>Tipo de serie</DrawerTitle>
-            <DrawerDescription className="sr-only">Calentamiento, normal, al fallo o dropset</DrawerDescription>
+            <DrawerDescription className="sr-only">Calentamiento, normal, al fallo, dropset o superserie</DrawerDescription>
           </DrawerHeader>
           <div className="flex flex-col pb-[max(1rem,var(--safe-bottom))]">
             {(() => {
               const current = setTypeTarget ? exerciseLogs[setTypeTarget.exercise]?.[setTypeTarget.index] : undefined;
               const currentKind = current ? getWorkoutSetKind(current) : null;
-              return SET_KINDS.map((k) => (
-                <button key={k.kind} type="button" aria-pressed={currentKind === k.kind} onClick={() => chooseSetKind(k.kind)}
-                  className="flex min-h-[58px] items-center gap-3.5 px-5 text-left active:bg-secondary/60">
-                  <span aria-hidden="true" className={cn("flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full type-headline", SET_KIND_TONE[k.kind])}>{k.letter}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block type-body font-semibold text-foreground">{k.title}</span>
-                    <span className="block type-footnote text-muted-foreground">{k.detail}</span>
-                  </span>
-                  {currentKind === k.kind && <Check aria-hidden="true" className="size-4 text-primary" />}
-                </button>
-              ));
+              // La superserie es del ejercicio, no de la serie: se ofrece aquí, en el mismo sitio que
+              // el dropset, pero lo que hace es enlazar el ejercicio entero con el siguiente.
+              const targetIndex = setTypeTarget ? exerciseNames.indexOf(setTypeTarget.exercise) : -1;
+              const nextName = targetIndex >= 0 && targetIndex + 1 < exerciseNames.length ? exerciseNames[targetIndex + 1] : null;
+              const nextDisplay = nextName ? swaps[nextName] || nextName : "";
+              const linked = setTypeTarget ? Boolean(supersetLinks[setTypeTarget.exercise]) : false;
+              return (
+                <>
+                  {SET_KINDS.map((k) => (
+                    <button key={k.kind} type="button" aria-pressed={currentKind === k.kind} onClick={() => chooseSetKind(k.kind)}
+                      className="flex min-h-[58px] items-center gap-3.5 px-5 text-left active:bg-secondary/60">
+                      <span aria-hidden="true" className={cn("flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full type-headline", SET_KIND_TONE[k.kind])}>{k.letter}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block type-body font-semibold text-foreground">{k.title}</span>
+                        <span className="block type-footnote text-muted-foreground">{k.detail}</span>
+                      </span>
+                      {currentKind === k.kind && <Check aria-hidden="true" className="size-4 text-primary" />}
+                    </button>
+                  ))}
+                  {(linked || nextName) && (
+                    <>
+                      <div aria-hidden="true" className="mx-5 h-px bg-border" />
+                      <button
+                        type="button"
+                        aria-pressed={linked}
+                        onClick={() => {
+                          if (!setTypeTarget) return;
+                          void hapticSelection();
+                          setSupersetLinks((links) => toggleSupersetLink(links, setTypeTarget.exercise));
+                          setSetTypeTarget(null);
+                        }}
+                        className="flex min-h-[58px] items-center gap-3.5 px-5 text-left active:bg-secondary/60"
+                      >
+                        <span aria-hidden="true" className={cn("flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full", linked ? "bg-primary/15 text-primary" : "bg-secondary text-foreground")}>
+                          {linked ? <Unlink2 className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block type-body font-semibold text-foreground">{linked ? "Quitar de la superserie" : "Superserie"}</span>
+                          <span className="block type-footnote text-muted-foreground">{linked ? "Vuelve a ir por separado." : `Con ${nextDisplay}: sin descanso entre los dos.`}</span>
+                        </span>
+                      </button>
+                    </>
+                  )}
+                </>
+              );
             })()}
             <button type="button" onClick={() => chooseSetKind(null)} className="flex min-h-[58px] items-center gap-3.5 px-5 text-left text-destructive active:bg-secondary/60">
               <span aria-hidden="true" className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-destructive/15"><X className="size-4" /></span>

@@ -1,17 +1,27 @@
 import { useState } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, Minus, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Link2, Minus, Plus, Trash2, Unlink2 } from "lucide-react";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
 import { Tabs, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import { hapticSelection } from "@/shared/lib/native";
 import {
-  REST_LIMITS, exerciseSpoken, exerciseSummary, formatReps, formatRest, formatRestSpoken, parseReps, repsLimits,
-  repsUnit, restBase, restIsQuick, restSeconds, restValue, toFixed, toRange, typedWeight, weightText, withReps, type RepsValue,
+  REST_LIMITS, addRoutineSetDrop, exerciseSpoken, exerciseSummary, formatReps, formatRest, formatRestSpoken,
+  nextRoutineSetKind, parseReps, repsLimits, removeRoutineSetDrop, repsUnit, restBase, restIsQuick, restSeconds, restValue,
+  routineSetDrops, routineSetKind, toFixed, toRange, typedWeight, updateRoutineSetDrop, weightText, withReps,
+  withRoutineSetKind, withSeries, type RepsValue, type RoutineSetKind, type WorkoutSetDrop,
 } from "@/shared/lib/planEditorValues";
 import { cn } from "@/shared/lib/utils";
 import type { GymExerciseEntry } from "@/shared/types/training";
 
 /** Descansos rápidos en segundos («60 s», «90 s», «2 min», «3 min»); «Otro» abre un contador libre. Igual que `PlanExerciseRow.rests`. */
 export const RESTS = [60, 90, 120, 180];
+
+/** Letra, nombre y color de cada tipo de serie en el editor (los mismos que en el entreno). */
+export const SET_KIND_EDITOR: Record<RoutineSetKind, { letter: string; title: string; tone: string }> = {
+  warmup: { letter: "C", title: "Calentamiento", tone: "bg-primary/15 text-primary" },
+  normal: { letter: "1", title: "Normal", tone: "bg-secondary text-foreground" },
+  failure: { letter: "F", title: "Al fallo", tone: "bg-destructive/15 text-destructive" },
+  drop: { letter: "D", title: "Dropset", tone: "bg-[hsl(214_100%_67%/0.15)] text-[hsl(214_100%_67%)]" },
+};
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
@@ -142,7 +152,7 @@ const ExerciseRowEditor = ({ ex, index, total, onChange, onMove, onRemove }: Pro
         <div className="space-y-5 px-3 pb-3 pt-1">
           <div className="grid grid-cols-2 gap-2">
             <Stepper label="Series" name="Series" value={Number(ex.series) || 1} min={1} max={10}
-              onChange={(n) => onChange({ ...ex, series: n })} />
+              onChange={(n) => onChange(withSeries(ex, n))} />
             <label className="flex min-w-0 flex-col gap-1.5">
               <FieldLabel>Peso</FieldLabel>
               <span className="flex h-11 items-center gap-1 rounded-chip bg-secondary px-4">
@@ -215,6 +225,101 @@ const ExerciseRowEditor = ({ ex, index, total, onChange, onMove, onRemove }: Pro
               </div>
             )}
           </div>
+
+          {/* Cómo las vas a hacer: el tipo de cada serie (un toque lo cambia) y la superserie con la siguiente. */}
+          <div className="flex flex-col gap-1.5">
+            <FieldLabel>Tipo de serie</FieldLabel>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Tipo de cada serie">
+              {Array.from({ length: Math.max(1, Number(ex.series) || 1) }, (_, i) => {
+                const kind = routineSetKind(ex, i);
+                const meta = SET_KIND_EDITOR[kind];
+                return (
+                  <button key={i} type="button" aria-pressed={kind !== "normal"} aria-label={`Serie ${i + 1}: ${meta.title}. Cambia el tipo`}
+                    onClick={() => { void hapticSelection(); onChange(withRoutineSetKind(ex, i, nextRoutineSetKind(kind))); }}
+                    className={cn("flex h-11 min-w-11 items-center justify-center gap-1 rounded-full px-2 type-footnote font-semibold tabular-nums transition-colors", meta.tone)}>
+                    <span>{i + 1}</span>
+                    {kind !== "normal" && <span aria-hidden>{meta.letter}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Bajadas del dropset: peso y reps de cada bajada, solo para series tipo dropset. */}
+          {Array.from({ length: Math.max(1, Number(ex.series) || 1) }, (_, i) => {
+            const kind = routineSetKind(ex, i);
+            const drops = routineSetDrops(ex, i);
+            if (kind !== "drop" || !drops?.length) return null;
+            return (
+              <div key={i} className="flex flex-col gap-1.5">
+                <FieldLabel>Bajadas de la serie {i + 1}</FieldLabel>
+                <div className="grid grid-cols-3 gap-2">
+                  {drops.map((drop, di) => (
+                    <div key={di} className="flex items-end gap-2">
+                      <span className="flex h-11 items-center gap-1 rounded-chip bg-secondary px-4">
+                        <input
+                          aria-label={`Peso de la bajada ${di + 1} de la serie ${i + 1}`}
+                          inputMode="decimal"
+                          enterKeyHint="done"
+                          autoComplete="off"
+                          value={weightText(drop.weight)}
+                          placeholder="kg"
+                          onChange={(e) => {
+                            void hapticSelection();
+                            onChange(updateRoutineSetDrop(ex, i, di, { weight: typedWeight(e.target.value) }));
+                          }}
+                          className="min-w-0 flex-1 bg-transparent type-headline tabular-nums outline-none placeholder:text-muted-foreground"
+                        />
+                        <span className="shrink-0 type-subhead text-muted-foreground" aria-hidden>kg</span>
+                      </span>
+                      <Stepper
+                        label={`Bajada ${di + 1}`}
+                        name={`Reps de la bajada ${di + 1} de la serie ${i + 1}`}
+                        value={drop.reps}
+                        min={1}
+                        max={100}
+                        step={1}
+                        onChange={(n) => {
+                          void hapticSelection();
+                          onChange(updateRoutineSetDrop(ex, i, di, { reps: n }));
+                        }}
+                      />
+                      <button
+                        type="button"
+                        aria-label={`Quitar la bajada ${di + 1} de la serie ${i + 1}`}
+                        onClick={() => {
+                          void hapticSelection();
+                          onChange(removeRoutineSetDrop(ex, i, di));
+                        }}
+                        className="grid h-11 w-11 place-items-center rounded-full text-destructive transition active:opacity-60">
+                        <Minus className="h-4 w-4" aria-hidden />
+                      </button>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    aria-label={`Añadir bajada a la serie ${i + 1}`}
+                    onClick={() => {
+                      void hapticSelection();
+                      onChange(addRoutineSetDrop(ex, i));
+                    }}
+                    className="flex min-h-11 w-full items-center gap-2 rounded-full px-4 type-subhead font-semibold bg-[hsl(214_100%_67%/0.15)] text-[hsl(214_100%_67%)] transition-colors">
+                    <Plus className="h-4 w-4" aria-hidden />
+                    Añadir bajada
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+          {index < total - 1 && (
+            <button type="button" aria-pressed={Boolean(ex.superset)}
+              onClick={() => { void hapticSelection(); onChange({ ...ex, superset: ex.superset ? null : true }); }}
+              className={cn("flex min-h-11 w-full items-center gap-2 rounded-full px-4 type-subhead font-semibold transition-colors",
+                ex.superset ? "bg-primary/15 text-primary" : "bg-secondary text-foreground")}>
+              {ex.superset ? <Unlink2 className="h-4 w-4" aria-hidden /> : <Link2 className="h-4 w-4" aria-hidden />}
+              {ex.superset ? "Quitar la superserie" : "Superserie con el siguiente"}
+            </button>
+          )}
 
           <div className="sep-t flex items-center gap-1 pt-2">
             <button type="button" aria-label={`Subir ${ex.name}`} disabled={index === 0} onClick={() => onMove(-1)}

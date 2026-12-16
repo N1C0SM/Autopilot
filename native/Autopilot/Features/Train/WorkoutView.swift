@@ -563,6 +563,20 @@ struct WorkoutView: View {
                 .padding(.top, 20)
                 .accessibilityElement(children: .combine)
 
+                // Lo que acabas de hacer: la pregunta no cae en el vacío.
+                HStack(spacing: 6) {
+                    Text("\(workout.doneSets) \(workout.doneSets == 1 ? "serie" : "series")")
+                    Text("·")
+                    Text("\(workout.exercises.count) \(workout.exercises.count == 1 ? "ejercicio" : "ejercicios")")
+                    if workout.volumeKg > 0 {
+                        Text("·")
+                        Text("\(NumberText.grouped(workout.volumeKg)) kg")
+                    }
+                }
+                .font(.apFootnote.monospacedDigit())
+                .foregroundStyle(Palette.muted)
+                .padding(.top, 6)
+
                 // La regla: diez marcas, la elegida en dorado; 7–8 subrayado como zona ideal.
                 HStack(spacing: 0) {
                     ForEach(1...10, id: \.self) { value in
@@ -586,6 +600,15 @@ struct WorkoutView: View {
                     }
                 }
                 .padding(.top, 16)
+
+                HStack {
+                    Text("Fácil")
+                    Spacer()
+                    Text("Al fallo")
+                }
+                .font(.apFootnote)
+                .foregroundStyle(Palette.muted)
+                .padding(.horizontal, 3)
 
                 HStack(alignment: .top, spacing: 14) {
                     Rectangle().fill(Palette.gold).frame(width: 2)

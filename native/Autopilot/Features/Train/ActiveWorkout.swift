@@ -68,11 +68,41 @@ final class ActiveWorkout: ObservableObject {
             let raised = next?.label == .up && !(next?.weight.isEmpty ?? true) ? next?.weight : nil
             logs[ex.name] = (0..<max(ex.series, 1)).map { i in
                 let prev = i < last.count ? last[i] : last.last
-                return SetLog(reps: prev?.reps ?? ex.repsTarget, weight: raised ?? prev?.weight ?? ex.weight, done: false, isWarmup: nil)
+                var set = SetLog(reps: prev?.reps ?? ex.repsTarget, weight: raised ?? prev?.weight ?? ex.weight, done: false, isWarmup: nil)
+                // La rutina manda: el tipo que eligió en el editor se aplica a cada serie.
+                let planned = ex.set_kinds ?? []
+                switch i < planned.count ? planned[i] : "normal" {
+                case "warmup": set.isWarmup = true
+                case "failure": set.failure = true
+                case "drop":
+                    if let plannedDrops = ex.set_drops?[i], !plannedDrops.isEmpty {
+                        let previousSet = previous[ex.name]?[i]
+                        let previousDrops = previousSet?.drops
+                        set.drops = plannedDrops.enumerated().map { di, plannedDrop in
+                            let prev = previousDrops?[di]
+                            let weight = (prev?.weight?.isEmpty == false) ? prev!.weight : plannedDrop.weight
+                            let reps = prev?.reps ?? plannedDrop.reps
+                            return SetLog.Drop(reps: reps, weight: weight)
+                        }
+                    } else {
+                        set.drops = [SetLog.Drop(reps: set.reps, weight: "")]
+                    }
+                default: break
+                }
+                return set
             }
         }
+        // Las superseries de la rutina, en grupos (A con B, B con C…).
+        var groups: [[String]] = []
+        let all = day.exercises ?? []
+        for (i, ex) in all.enumerated() where ex.superset == true && i + 1 < all.count {
+            let nextName = all[i + 1].name
+            if let gi = groups.firstIndex(where: { $0.contains(ex.name) }) { groups[gi].append(nextName) }
+            else { groups.append([ex.name, nextName]) }
+        }
         self.init(draft: WorkoutDraft(userId: userId, day: day, date: LocalDate.string(), logs: logs,
-                                      startedAt: Date(), restEndsAt: nil, currentExercise: 0))
+                                      startedAt: Date(), restEndsAt: nil, currentExercise: 0,
+                                      supersets: groups.isEmpty ? nil : groups))
         // Un entreno recién empezado se guarda ya: si la app se cierra, «Continuar entreno» existe.
         persistNow()
     }
@@ -120,8 +150,10 @@ final class ActiveWorkout: ObservableObject {
         var total = 0.0
         for sets in draft.logs.values {
             for set in sets where set.done && set.isWarmup != true {
-                let kg = Double(set.weight.replacingOccurrences(of: ",", with: ".")) ?? 0
-                total += Double(set.reps) * kg
+                func kg(_ text: String) -> Double { Double(text.replacingOccurrences(of: ",", with: ".")) ?? 0 }
+                total += Double(set.reps) * kg(set.weight)
+                // Cada bajada del dropset es otro esfuerzo al fallo: también cuenta.
+                for drop in set.drops ?? [] { total += Double(drop.reps) * kg(drop.weight) }
             }
         }
         return total

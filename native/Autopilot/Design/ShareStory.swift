@@ -28,7 +28,6 @@ enum ShareStory {
     static let stats: CGFloat = 1392 / scale
     static let statLabel: CGFloat = 1452 / scale
     static let mark: CGFloat = 1588 / scale
-    static let markSize: CGFloat = 72 / scale
     static let url: CGFloat = 1660 / scale
 
     /// La web, al pie de todo lo que sale de Autopilot (sin la palabra «Autopilot»).
@@ -250,16 +249,24 @@ struct ShareStoryStats: View {
     }
 }
 
-/// Firma común a todo lo que sale de Autopilot: el AP y autopilotplan.com al pie (`drawSignature`).
+/// Firma común a todo lo que sale de Autopilot: el monograma y el nombre juntos (el logo completo,
+/// nunca el AP suelto) y autopilotplan.com al pie (`drawSignature`).
 struct ShareStorySignature: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        let ink = ShareStoryInk.of(scheme)
         ZStack {
-            BrandMark(size: ShareStory.markSize)
-                .position(x: ShareStory.width / 2, y: ShareStory.mark)
+            HStack(spacing: 22 / ShareStory.scale) {
+                AppIconMark(size: 64 / ShareStory.scale)
+                Text("Autopilot")
+                    .font(ShareStory.font(46 / ShareStory.scale, .semibold))
+                    .tracking(-1 / ShareStory.scale)
+                    .foregroundStyle(ink.primary)
+            }
+            .position(x: ShareStory.width / 2, y: ShareStory.mark)
             Text(ShareStory.urlText)
-                .font(ShareStory.font(34 / ShareStory.scale, .medium)).foregroundStyle(ShareStoryInk.of(scheme).secondary)
+                .font(ShareStory.font(34 / ShareStory.scale, .medium)).foregroundStyle(ink.secondary)
                 .position(x: ShareStory.width / 2, y: ShareStory.url)
         }
         .frame(width: ShareStory.width, height: ShareStory.height)

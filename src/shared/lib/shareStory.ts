@@ -35,9 +35,8 @@ export const STORY = {
   /** Cifras de apoyo (88) y sus etiquetas (34). */
   stats: 1392,
   statLabel: 1452,
-  /** Firma: el AP (72 de ancho) y autopilotplan.com (34). */
+  /** Firma: el nombre de la marca (46) y autopilotplan.com (30). */
   mark: 1588,
-  markSize: 72,
   url: 1660,
 } as const;
 

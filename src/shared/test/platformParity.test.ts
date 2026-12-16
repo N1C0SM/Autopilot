@@ -1293,7 +1293,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(web).toContain('className="mt-2.5 h-12 w-full rounded-full type-subhead font-semibold" onClick={() => addSetTo(ex.name, ex)}');
   });
 
-  it("Resumen y tarjeta para compartir: mismos textos, solo se destacan las mejoras (nunca «−832 kg») y el AP al pie sin el nombre de la marca, en la web y en la app", () => {
+  it("Resumen y tarjeta para compartir: mismos textos, solo se destacan las mejoras (nunca «−832 kg») y el nombre de la marca al pie, en la web y en la app", () => {
     const summary = read("src/app/components/dashboard/WorkoutSummary.tsx");
     const share = read("src/app/components/dashboard/WorkoutStoryShare.tsx");
     const format = read("src/shared/lib/workoutSummaryFormat.ts");
@@ -1318,11 +1318,10 @@ describe("paridad web ↔ apps nativas", () => {
     // Sin kilos en una sesión de peso corporal: la cifra pasa a ser las series.
     expect(share).toContain('return { label: "Series completadas", value: fmt(p.sets), unit: p.sets === 1 ? "serie" : "series" };');
     expect(app).toContain('("Series completadas", NumberText.grouped(Double(sets)), sets == 1 ? "serie" : "series")');
-    // Firma: el AP y la web (piezas comunes de las historias), sin la palabra «Autopilot» ni el dominio antiguo.
-    expect(share).not.toContain('ctx.fillText("Autopilot"');
+    // Firma: el nombre de la marca y la web (piezas comunes de las historias), sin el monograma suelto ni el dominio antiguo.
     expect(share).toContain("drawSignature(ctx, ink);");
     expect(app).toContain("ShareStorySignature()");
-    expect(read("native/Autopilot/Design/ShareStory.swift")).toContain("BrandMark(size: ShareStory.markSize)");
+    expect(read("native/Autopilot/Design/ShareStory.swift")).toContain('Text("Autopilot")');
     expect(app).not.toContain("autopilotplan.app");
     expect(app).not.toContain('eyebrow("');
   });
@@ -1442,7 +1441,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("src/app/pages/Scan.tsx")).toContain('cn("mx-auto w-full max-w-[680px]"');
   });
 
-  it("Scan: la misma imagen para compartir en la web y en la app, con el AP y autopilotplan.com al pie como el entreno", () => {
+  it("Scan: la misma imagen para compartir en la web y en la app, con la firma y autopilotplan.com al pie como el entreno", () => {
     const web = read("src/app/components/scan/ScanShareCard.tsx");
     const format = read("src/shared/lib/scanResultFormat.ts");
     const app = read("native/Autopilot/Features/Scan/ScanShareCardView.swift");
@@ -1470,7 +1469,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("src/app/pages/Scan.tsx")).not.toContain("html-to-image");
   });
 
-  it("Historias para compartir (entreno y scan): la misma rejilla de 1080 × 1920 con márgenes seguros, una cifra redondeada, dos o tres de apoyo y el AP con autopilotplan.com, en la web y en la app", () => {
+  it("Historias para compartir (entreno y scan): la misma rejilla de 1080 × 1920 con márgenes seguros, una cifra redondeada, dos o tres de apoyo y el nombre de la marca con autopilotplan.com, en la web y en la app", () => {
     const spec = read("src/shared/lib/shareStory.ts");
     const canvas = read("src/shared/lib/storyCanvas.ts");
     const app = read("native/Autopilot/Design/ShareStory.swift");
@@ -1486,11 +1485,12 @@ describe("paridad web ↔ apps nativas", () => {
     expect(value("figureTop")).toBeGreaterThanOrEqual(240);
     expect(value("url")).toBeLessThanOrEqual(1920 - 250);
     expect(value("side")).toBeGreaterThanOrEqual(96);
-    // Firma común: el AP de 72 y la web, sin la palabra «Autopilot».
+    // Firma común: el icono de la app con el nombre y la web, sin el monograma suelto.
     expect(spec).toContain('export const STORY_URL = "autopilotplan.com";');
     expect(app).toContain('static let urlText = "autopilotplan.com"');
-    expect(canvas).toContain("drawBrandA(ctx, W / 2 - size / 2, STORY.mark - size / 2, size, ink.dark ? BRAND_GOLD : ink.gold);");
-    expect(app).toContain("BrandMark(size: ShareStory.markSize)");
+    expect(canvas).toContain('ctx.fillText("Autopilot", x0 + icon + gap, STORY.mark);');
+    expect(canvas).toContain("drawAppIcon(ctx, x0, STORY.mark - icon / 2, icon);");
+    expect(app).toContain("AppIconMark(size: 64 / ShareStory.scale)");
     // La letra del sistema para el texto y cifra redondeada para las cifras, también en el lienzo de la web.
     expect(canvas).toContain('export const STORY_FONT = `-apple-system, BlinkMacSystemFont, "SF Pro Text"');
     expect(canvas).toContain("export const STORY_FIGURE = `\"Nunito Variable\", ${STORY_FONT}`;");
