@@ -7,6 +7,7 @@ import { Button } from "@/shared/components/ui/button";
 import { ChipGroup } from "@/shared/components/ui/chip-group";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { SearchPill } from "@/shared/components/ui/search-pill";
+import { SectionHeader } from "@/shared/components/ui/section-header";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { useExerciseLibrary } from "@/shared/hooks/useExerciseLibrary";
 import {
@@ -199,10 +200,6 @@ const ExerciseList = ({ items, favorites, onOpen }: {
   </ul>
 );
 
-const SectionTitle = ({ children }: { children: string }) => (
-  <h3 className="mb-3 type-section">{children}</h3>
-);
-
 /**
  * Tarjeta de grupo muscular: la foto real de uno de sus ejercicios con su degradado (a 640 px, la
  * misma petición que la app) o, si el grupo aún no tiene ninguna, la silueta con ese músculo en
@@ -250,7 +247,7 @@ const Browse = ({ items, recent, favorites, onOpen, onGroup, onOthers }: {
     <div className="space-y-8">
       {recent.length > 0 && (
         <section>
-          <SectionTitle>Recientes</SectionTitle>
+          <SectionHeader title="Recientes" className="mb-3" />
           <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
             {recent.map((e) => (
               // Un ejercicio es siempre un círculo (como en el entreno y el iPhone): la figura y su nombre debajo.
@@ -264,12 +261,12 @@ const Browse = ({ items, recent, favorites, onOpen, onGroup, onOthers }: {
       )}
       {favorites.length > 0 && (
         <section>
-          <SectionTitle>Favoritos</SectionTitle>
+          <SectionHeader title="Favoritos" className="mb-3" />
           <ExerciseList items={favorites} onOpen={onOpen} />
         </section>
       )}
       <section>
-        <SectionTitle>Grupos musculares</SectionTitle>
+        <SectionHeader title="Grupos musculares" className="mb-3" />
         <div className="surface-card px-4 [&>*:last-child]:border-b-0">
           {groups.map(({ g, count, image }) => (
             <GroupTile key={g} group={g} count={count} image={image} onSelect={() => onGroup(g)} />
@@ -349,13 +346,13 @@ const ExerciseDetail = ({ exercise: e, all, byId, favorites, favorite, canFavori
       <div className="mt-8 space-y-8">
         {/* Siempre hay pasos: los de la biblioteca o, si el ejercicio no trae, los de la guía (como la app). */}
         <section>
-          <SectionTitle>Cómo se hace</SectionTitle>
+          <SectionHeader title="Cómo se hace" className="mb-3" />
           <Bullets items={e.instructions.length > 0 ? e.instructions : getExerciseGuide({ name: e.name, movementPattern: e.pattern, muscleGroup: e.groups[0] }).steps} numbered />
           {e.instructions.length === 0 && e.description && <p className="mt-3 rounded-card p-4 type-subhead">{e.description}</p>}
         </section>
         {(e.primaryMuscles.length > 0 || e.groups.length > 0) && (
           <section>
-            <SectionTitle>Músculos</SectionTitle>
+            <SectionHeader title="Músculos" className="mb-3" />
             <dl className="border-y border-border">
               <div className="py-3">
                 <dt className="type-footnote text-muted-foreground">Principal</dt>
@@ -370,11 +367,11 @@ const ExerciseDetail = ({ exercise: e, all, byId, favorites, favorite, canFavori
             </dl>
           </section>
         )}
-        {e.mistakes.length > 0 && <section><SectionTitle>Errores frecuentes</SectionTitle><Bullets items={e.mistakes} /></section>}
-        {e.tips.length > 0 && <section><SectionTitle>Consejos</SectionTitle><Bullets items={e.tips} /></section>}
-        {e.safety.length > 0 && <section><SectionTitle>Seguridad</SectionTitle><Bullets items={e.safety} /></section>}
-        {variants.length > 0 && <section><SectionTitle>Variantes</SectionTitle><ExerciseList items={variants} favorites={favorites} onOpen={onOpen} /></section>}
-        {alternatives.length > 0 && <section><SectionTitle>Alternativas</SectionTitle><ExerciseList items={alternatives} favorites={favorites} onOpen={onOpen} /></section>}
+        {e.mistakes.length > 0 && <section><SectionHeader title="Errores frecuentes" className="mb-3" /><Bullets items={e.mistakes} /></section>}
+        {e.tips.length > 0 && <section><SectionHeader title="Consejos" className="mb-3" /><Bullets items={e.tips} /></section>}
+        {e.safety.length > 0 && <section><SectionHeader title="Seguridad" className="mb-3" /><Bullets items={e.safety} /></section>}
+        {variants.length > 0 && <section><SectionHeader title="Variantes" className="mb-3" /><ExerciseList items={variants} favorites={favorites} onOpen={onOpen} /></section>}
+        {alternatives.length > 0 && <section><SectionHeader title="Alternativas" className="mb-3" /><ExerciseList items={alternatives} favorites={favorites} onOpen={onOpen} /></section>}
         {/* Acciones al final, después de leer la ficha: guardar en favoritos (solo con cuenta). */}
         {canFavorite && (
           <Button

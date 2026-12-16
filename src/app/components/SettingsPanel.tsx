@@ -817,7 +817,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
 
         <ListGroup
           className={only("ajustes-perfil").trim()}
-          header="Perfil"
+          header={page ? undefined : "Perfil"}
           footer={pendingEmail
             ? `Correo pendiente de confirmar: ${pendingEmail}. Revisa tu bandeja de entrada para aplicarlo.`
             : undefined}

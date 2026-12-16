@@ -338,6 +338,8 @@ struct NutritionView: View {
             // Profundidad (12-2026): las comidas agrupadas en una tarjeta.
             .padding(.horizontal, 16)
             .surface(Radius.card)
+            // Fotos de todas las comidas en paralelo una vez pintada la lista (antes, un bloque vacío).
+            .task { await prefetchPhotos() }
             if generateFailed && !generating {
                 Text(Self.regenerateFailed)
                     .font(.apFootnote).foregroundStyle(Palette.muted)
@@ -355,19 +357,12 @@ struct NutritionView: View {
 
     /// Error de red: un vacío aquí parecería «no tienes plan», así que se dice con calma y se reintenta.
     private var retryCard: some View {
-        VStack(spacing: 0) {
-            EmptyStateView(symbol: "wifi.exclamationmark", title: Self.loadErrorTitle, message: Self.loadErrorMessage)
-            Button {
-                // Mientras se repite la petición vuelve el skeleton.
-                Haptics.tap()
-                failed = false
-                Task { await load() }
-            } label: { Text("Reintentar") }
-                .buttonStyle(.pillSecondary)
-                .frame(maxWidth: 320)
-                .accessibilityHint("Vuelve a pedir tu plan de comidas")
+        RetryStateView(title: Self.loadErrorTitle, message: Self.loadErrorMessage,
+                       hint: "Vuelve a pedir tu plan de comidas") {
+            // Mientras se repite la petición vuelve el skeleton.
+            failed = false
+            Task { await load() }
         }
-        .frame(maxWidth: .infinity)
     }
 
     /// Cabecera de Nutrición (`NutritionHero.tsx`), la única protagonista: el anillo de calorías y a su
@@ -536,9 +531,8 @@ struct NutritionView: View {
         "\(NumberText.grouped(Double(m.kcal))) kcal: \(m.protein) g de proteína, \(m.carbs) g de hidratos y \(m.fats) g de grasas"
     }
 
-    /// Fila de «Comidas de hoy», como la web: la foto propia del plato (48, radio 14) si la hay, el
-    /// nombre, el plato en dos líneas como mucho, las kcal con sus macros en una línea tranquila y el
-    /// check a la derecha. El separador nace donde empieza el texto.
+    /// Fila de «Comidas de hoy», como la web: el momento como antetítulo, el plato en dos líneas como
+    /// mucho, las kcal con sus macros en una línea tranquila y el check a la derecha. Sin foto propia.
     private func mealRow(_ meal: Meal, own: MealMacros?, last: Bool) -> some View {
         let name = meal.name ?? "Comida"
         let isDone = done.contains(name)
@@ -653,9 +647,7 @@ struct NutritionView: View {
             loaded = true
             failed = false
             remember()
-            if !meals.isEmpty {
-                // Fotos de todas las comidas en paralelo; la lista ya está pintada.
-            } else if !accessChecked {
+            if meals.isEmpty && !accessChecked {
                 // Sin comidas: con Plus se generan solas (el servidor vuelve a comprobar el acceso).
                 // Lo decide el servidor: si responde «no_access», toca el aviso de Plus.
                 accessChecked = true
@@ -1058,20 +1050,6 @@ private struct MealsStateCard: View {
     }
 }
 
-/// Foto propia del plato generada por `session-cover`; la fila solo la pinta si existe.
-struct MealPhoto: View {
-    let url: URL
-
-    var body: some View {
-        ZStack {
-            Palette.secondary
-            // Miniatura de 60 pt: 192 px, no la foto grande de la tarjeta.
-            CachedAsyncImage(url: url, maxSide: MediaSizing.thumb) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
-        }
-        .accessibilityHidden(true)
-    }
-}
-
 /// Portadas con IA de la edge function `session-cover` (como `useSessionCover.ts`): se guardan
 /// por clave normalizada para que el mismo plato muestre siempre la misma foto entre recargas.
 enum AiCover {
@@ -1141,7 +1119,7 @@ enum AiCover {
 }
 
 /// Caché de portadas compartida: memoria + persistencia por clave y una sola petición en vuelo
-/// por plato, así varias `MealPhoto` del mismo plato no lanzan llamadas lentas duplicadas.
+/// por plato, así varias peticiones del mismo plato no lanzan llamadas lentas duplicadas.
 private actor CoverStore {
     static let shared = CoverStore()
     private var memory: [String: URL] = [:]

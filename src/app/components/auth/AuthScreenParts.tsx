@@ -73,7 +73,7 @@ export const AuthHero = ({
     ) : null}
     {mark}
     {kicker ? <p className="mt-6 type-kicker text-muted-foreground">{kickerText}</p> : null}
-    <h1 className={cn("type-large-title text-[44px] leading-[0.95] tracking-tight sm:text-[52px]", kicker ? "mt-1.5" : "mt-6")}>{title}</h1>
+    <h1 className={cn("type-large-title", kicker ? "mt-1.5" : "mt-6")}>{title}</h1>
     {description ? (
       <p className="mt-3 max-w-[30ch] type-subhead leading-relaxed text-muted-foreground">{description}</p>
     ) : null}
@@ -112,7 +112,7 @@ export const AuthFieldRow = ({
   trailing?: ReactNode;
   children: ReactNode;
 }) => (
-  <div className="group/field rounded-chip border border-transparent bg-card pl-4 transition-colors duration-150 focus-within:border-primary/50">
+  <div className="group/field rounded-full border border-transparent bg-card pl-4 transition-colors duration-150 focus-within:border-primary/50">
     <label htmlFor={htmlFor} className="sr-only">
       {label}
     </label>
