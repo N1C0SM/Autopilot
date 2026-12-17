@@ -140,30 +140,40 @@ private struct NoticesSheet: View {
                                    message: "Aquí verás los cambios en tu plan y los recordatorios.")
                         .padding(.vertical, 24)
                 } else {
+                    // F4 (ref. 01): agrupación temporal — Hoy / Esta semana / Anteriores.
+                    let grouped = Self.groupByTime(notices)
                     VStack(spacing: 0) {
-                        ForEach(notices, id: \.id) { notice in
-                            let isNew = fresh.contains("\(notice.id)")
-                            HStack(alignment: .top, spacing: 14) {
-                                Image(systemName: NoticesRepo.icon(notice.type)).resizable().scaledToFit()
-                                    .frame(width: 20, height: 20).foregroundStyle(isNew ? Palette.gold : Palette.muted)
-                                    .frame(width: 24).padding(.top, 2).accessibilityHidden(true)
-                                VStack(alignment: .leading, spacing: 4) {
-                                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                        Text(notice.title).font(.apHeadline)
-                                            .frame(maxWidth: .infinity, alignment: .leading)
-                                        Text(NoticesRepo.ago(notice.created_at))
-                                            .font(.apCaption.weight(.semibold)).monospacedDigit()
-                                            .foregroundStyle(isNew ? Palette.gold : Palette.muted).lineLimit(1).fixedSize()
-                                    }
-                                    if let message = notice.message, !message.isEmpty {
-                                        Text(message).font(.apSubhead).foregroundStyle(Palette.muted)
-                                            .fixedSize(horizontal: false, vertical: true)
+                        ForEach(grouped, id: \.title) { section in
+                            Text(section.title)
+                                .font(.apCaption.weight(.semibold))
+                                .foregroundStyle(Palette.muted)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.top, section.title == grouped.first?.title ? 0 : 20)
+                                .padding(.bottom, 8)
+                            ForEach(section.notices, id: \.id) { notice in
+                                let isNew = fresh.contains("\(notice.id)")
+                                HStack(alignment: .top, spacing: 14) {
+                                    Image(systemName: NoticesRepo.icon(notice.type)).resizable().scaledToFit()
+                                        .frame(width: 20, height: 20).foregroundStyle(isNew ? Palette.gold : Palette.muted)
+                                        .frame(width: 24).padding(.top, 2).accessibilityHidden(true)
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                            Text(notice.title).font(.apHeadline)
+                                                .frame(maxWidth: .infinity, alignment: .leading)
+                                            Text(NoticesRepo.ago(notice.created_at))
+                                                .font(.apCaption.weight(.semibold)).monospacedDigit()
+                                                .foregroundStyle(isNew ? Palette.gold : Palette.muted).lineLimit(1).fixedSize()
+                                        }
+                                        if let message = notice.message, !message.isEmpty {
+                                            Text(message).font(.apSubhead).foregroundStyle(Palette.muted)
+                                                .fixedSize(horizontal: false, vertical: true)
+                                        }
                                     }
                                 }
+                                .padding(.vertical, 14)
+                                .accessibilityElement(children: .combine)
+                                .accessibilityValue(isNew ? "Nueva" : "")
                             }
-                            .padding(.vertical, 14)
-                            .accessibilityElement(children: .combine)
-                            .accessibilityValue(isNew ? "Nueva" : "")
                         }
                     }
                 }
@@ -171,5 +181,46 @@ private struct NoticesSheet: View {
             .padding(20)
         }
         .screenBackground()
+    }
+
+    // MARK: - Agrupación temporal (F4)
+
+    private struct TimeSection {
+        let title: String
+        let notices: [AppNotice]
+    }
+
+    /// Agrupa notificaciones en "Hoy", "Esta semana" y "Anteriores" usando `created_at`.
+    private static func groupByTime(_ notices: [AppNotice]) -> [TimeSection] {
+        let cal = Calendar.current
+        let now = Date()
+        let startOfToday = cal.startOfDay(for: now)
+        let startOfWeek  = cal.dateInterval(of: .weekOfYear, for: now)?.start ?? startOfToday
+
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let isoFallback = ISO8601DateFormatter()
+        isoFallback.formatOptions = [.withInternetDateTime]
+
+        func parse(_ s: String) -> Date {
+            iso.date(from: s) ?? isoFallback.date(from: s) ?? .distantPast
+        }
+
+        var today:    [AppNotice] = []
+        var week:     [AppNotice] = []
+        var older:    [AppNotice] = []
+
+        for n in notices {
+            let d = parse(n.created_at)
+            if d >= startOfToday       { today.append(n) }
+            else if d >= startOfWeek   { week.append(n) }
+            else                       { older.append(n) }
+        }
+
+        var result: [TimeSection] = []
+        if !today.isEmpty { result.append(.init(title: "Hoy", notices: today)) }
+        if !week.isEmpty  { result.append(.init(title: "Esta semana", notices: week)) }
+        if !older.isEmpty { result.append(.init(title: "Anteriores", notices: older)) }
+        return result
     }
 }

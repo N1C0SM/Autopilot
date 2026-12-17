@@ -170,6 +170,16 @@ struct HomeView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// Cabecera con saludo y campana de notificaciones (F4, ref. 01).
+    private var headerRow: some View {
+        HStack(alignment: .top) {
+            greetingHeader
+            Spacer(minLength: 8)
+            NotificationsBell()
+                .padding(.top, 4)
+        }
+    }
+
     /// «Domingo, 4 de octubre» (como el `Intl.DateTimeFormat` de la web).
     private static func dateLabel(_ date: Date = Date()) -> String {
         let formatter = DateFormatter()
@@ -511,20 +521,33 @@ struct HomeView: View {
             .accessibilityHint(status == .done ? "Abre lo registrado" : "Abre los ejercicios de la sesión")
 
             if status != .done {
-                // Empezar a un toque: la píldora dorada, la única acción dorada de la pantalla.
-                Button { cardAction(plan, status: status) } label: {
-                    HStack(spacing: 8) {
-                        if plan.isGym { Image(systemName: "play.fill").font(.system(size: 14, weight: .bold)) }
-                        Text(actionTitle).font(.apHeadline)
+                // F4 (ref. 01): doble botón — acción gold + "Ver sesión" secundario.
+                HStack(spacing: 10) {
+                    Button { cardAction(plan, status: status) } label: {
+                        HStack(spacing: 8) {
+                            if plan.isGym { Image(systemName: "play.fill").font(.system(size: 14, weight: .bold)) }
+                            Text(actionTitle).font(.apHeadline)
+                        }
+                        .foregroundStyle(Palette.onGold)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 50)
+                        .background(GoldFill(shape: Capsule(style: .continuous)))
+                        .contentShape(Capsule(style: .continuous))
                     }
-                    .foregroundStyle(Palette.onGold)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 50)
-                    .background(GoldFill(shape: Capsule(style: .continuous)))
-                    .contentShape(Capsule(style: .continuous))
+                    .buttonStyle(.pressableCard(scale: 0.95))
+                    .accessibilityLabel("\(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver la actividad") \(name)")
+
+                    Button { openSheet(plan, done: false, doneOn: nil) } label: {
+                        Text("Ver sesión").font(.apHeadline)
+                            .foregroundStyle(Palette.foreground)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 50)
+                            .background(Palette.secondary, in: Capsule(style: .continuous))
+                            .contentShape(Capsule(style: .continuous))
+                    }
+                    .buttonStyle(.pressableCard(scale: 0.95))
+                    .accessibilityLabel("Ver sesión \(name)")
                 }
-                .buttonStyle(.pressableCard(scale: 0.95))
-                .accessibilityLabel("\(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver la actividad") \(name)")
                 // Entreno a medias: «Continuar» o «Descartar» (con popup centrado tipo Symmetry).
                 .modifier(ResumeDiscard(show: status == .resume) {
                     if let d = pendingDraft {
@@ -717,7 +740,7 @@ struct HomeView: View {
             // La misma columna en el iPhone y, más grande y centrada, en iPad y Mac (como la web ancha):
             // saludo, semana, la tarjeta del día y las cifras del día. Nada más.
             VStack(alignment: .leading, spacing: 20) {
-                greetingHeader
+                headerRow
                 // Rediseño 12-2026: si el entreno a medias es la sesión de hoy, ya lo dice su tarjeta
                 // («Continuar» y el avance); el aviso solo sale para otro entreno (p. ej. uno vacío).
                 // El entreno a medias se avisa abajo, en la barra flotante (un solo sitio).
