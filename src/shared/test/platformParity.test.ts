@@ -1651,7 +1651,7 @@ describe("paridad web ↔ apps nativas", () => {
     const dashboard = read("src/app/pages/Dashboard.tsx");
     expect(dashboard).toContain('<TabsContent value="scan" forceMount tabIndex={-1} className="mt-0 data-[state=inactive]:hidden">');
     expect(dashboard).toContain('{(scanMounted || progressTab === "scan") && <ProgressScan ');
-    expect(read("native/Autopilot/Features/Progress/ProgressScreen.swift")).toContain("if scanMounted || tab == 3 {");
+    expect(read("native/Autopilot/Features/Progress/ProgressScreen.swift")).toContain("ScanView(onScanned:");
   });
 
   it("Fotos de Físico: deslizar la foto hacia arriba abre su información, como en Fotos, en la web y en la app", () => {

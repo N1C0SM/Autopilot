@@ -818,19 +818,24 @@ struct AccountView: View {
     }
 
     private var header: some View {
-        VStack(spacing: 6) {
-            AvatarView(name: name.isEmpty ? "?" : name, url: avatar, size: 88)
-            Text((name.isEmpty ? "Tu perfil" : name)).font(.heading(32, relativeTo: .title)).padding(.top, 10)
-                .accessibilityAddTraits(.isHeader)
-            Text(session.session?.user.email ?? "").font(.apSubhead).foregroundStyle(Palette.muted)
-                .lineLimit(2)
-            PhotosPicker(selection: $photo, matching: .images) { Text("Cambiar foto").font(.apHeadline).foregroundStyle(Palette.gold) }
-                .buttonStyle(.plain).padding(.top, 6)
-                .frame(minHeight: 44)
-                .accessibilityHint("Abre tus fotos para elegir una nueva foto de perfil")
+        HStack(spacing: 16) {
+            AvatarView(name: name.isEmpty ? "?" : name, url: avatar, size: 56)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name.isEmpty ? "Tu perfil" : name).font(.heading(22, relativeTo: .title2))
+                    .accessibilityAddTraits(.isHeader)
+                Text(session.session?.user.email ?? "").font(.apSubhead).foregroundStyle(Palette.muted)
+                    .lineLimit(1).minimumScaleFactor(0.8).truncationMode(.middle)
+            }
+            Spacer(minLength: 0)
+            PhotosPicker(selection: $photo, matching: .images) {
+                Text("Editar").font(.apHeadline).foregroundStyle(Palette.gold)
+            }
+            .buttonStyle(.plain)
+            .frame(minHeight: 44)
+            .accessibilityHint("Abre tus fotos para elegir una nueva foto de perfil")
         }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 8)
+        .padding(16)
+        .surface(Radius.card)
     }
 
     private func group<Content: View>(_ title: String, footer: String? = nil, @ViewBuilder content: () -> Content) -> some View {

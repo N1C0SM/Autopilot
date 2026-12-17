@@ -62,12 +62,18 @@ struct TrainView: View {
     }
 
     @State private var routines: [DayPlan] = []
+    @State private var trainTab = 0
     private var limitReached: Bool { !CustomRoutines.canAdd(model.days) }
 
     var body: some View {
         ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                ScreenHeader(title: "Entreno", kicker: "Tu entrenamiento")
+                SegmentedPill(options: ["Mi plan", "Comunidad"], selection: $trainTab)
+                    .padding(.bottom, 4)
+
+                if trainTab == 0 {
                 // Sin respuesta todavía (ni caché): cargando con el AP, nunca «sin rutina».
                 if model.days.isEmpty && model.error == nil && (model.loading || !model.loaded) {
                     VStack(spacing: 12) {
@@ -105,11 +111,15 @@ struct TrainView: View {
                         Task { await open(day) }
                     }
                 }
-                if !templates.isEmpty {
+                } // end trainTab == 0
+
+                if trainTab == 1 {
+                    // Comunidad: plantillas compartidas
+                    if templates.isEmpty {
+                        EmptyStateView(icon: "person.2", title: "Sin plantillas", message: "Las plantillas de la comunidad aparecerán aquí.")
+                    } else {
                     VStack(alignment: .leading, spacing: 12) {
-                    // Un solo título de sección, como los encabezados de iOS (antes dos líneas).
                     Text("Plantillas de la comunidad").font(.title2.bold())
-                        .padding(.top, 16)
                         .accessibilityAddTraits(.isHeader)
                     ForEach(templates) { t in
                         VStack(alignment: .leading, spacing: 8) {
@@ -166,6 +176,7 @@ struct TrainView: View {
                     }
                 }
             }
+                } // end trainTab == 1
             }
             .padding(.top, wideLayout ? 24 : 8)
             .frame(maxWidth: .infinity)

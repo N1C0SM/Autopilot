@@ -4,7 +4,7 @@ import Accessibility
 import ImageIO
 import Supabase
 
-/// Progreso, calcado de la web: pestañas Fuerza · Físico · Récords · Scan.
+/// Progreso: pestañas Resumen · Fuerza · Composición (rediseño 12-2026, ref. 06).
 /// Fuerza: «Últimas 4 semanas», kg levantados, entrenos, racha, kg esta semana, barras de 8 semanas y «Por ejercicio».
 ///
 /// Rendimiento (objetivo: «todo hiper fluido»):
@@ -28,6 +28,7 @@ struct ProgressScreen: View {
     @State private var comparing: ComparePair?
     /// «Scan» se monta la primera vez que se abre y se queda vivo: cambiar de pestaña no lo reinicia.
     @State private var scanMounted = false
+    /// Navega a récords desde la tarjeta del dashboard.
     /// Ancho del contenido, medido con una preferencia (un `GeometryReader` envolviendo el scroll
     /// rompería el tamaño del contenido).
 
@@ -89,27 +90,14 @@ struct ProgressScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     #if os(iOS)
-                    ScreenHeader(kicker: "Fuerza, físico y récords", title: "Progreso")
+                    ScreenHeader(kicker: "Tu evolución", title: "Progreso")
                     #endif
-                    SegmentedPill(options: ["Fuerza", "Físico", "Récords", "Scan"], selection: $tab, gold: true)
+                    SegmentedPill(options: ["Resumen", "Fuerza", "Composición"], selection: $tab, gold: true)
                     switch tab {
-                    case 0: strength
-                    case 1: physique
-                    case 2: records
+                    case 0: summary
+                    case 1: strength
+                    case 2: composition
                     default: EmptyView()
-                    }
-                    // «Scan» se monta la primera vez que se abre y queda oculto (0 pt, sin toques) en
-                    // el resto de pestañas: así conserva la foto elegida, el análisis y el estado.
-                    if scanMounted || tab == 3 {
-                        // A lo ancho de la columna de 680, como el resto de Progreso y la web.
-                        ScanView(onScanned: { model.invalidatePhotos() })
-                            .frame(minHeight: tab == 3 ? 400 : 0)
-                            .frame(height: tab == 3 ? nil : 0)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .clipped()
-                            .opacity(tab == 3 ? 1 : 0)
-                            .allowsHitTesting(tab == 3)
-                            .accessibilityHidden(tab != 3)
                     }
                 }
                 .padding(.horizontal, horizontalPadding).padding(.top, 8).padding(.bottom, isWide ? 16 : 96)
@@ -130,7 +118,7 @@ struct ProgressScreen: View {
             .onChange(of: tab) { _, newValue in
                 // El cambio de pestaña no lanza cargas: los datos ya están en el snapshot y «Físico»
                 // se precarga en segundo plano. Solo se reintenta si esa precarga falló.
-                if newValue == 3 { scanMounted = true }
+                // scanMounted ya no se usa: Scan está integrado en Composición.
                 // Siempre se pide: `loadPhotos` no hace nada si las firmas tienen menos de 45 min.
                 // Antes, con fotos ya guardadas, nunca se volvían a firmar y caducaban (InvalidJWT).
                 if newValue == 1 {
@@ -144,6 +132,124 @@ struct ProgressScreen: View {
                 }
             }
         }
+    }
+
+
+    // MARK: Resumen (dashboard — ref. 06)
+
+    /// Dashboard de Progreso: peso actual, evolución reciente y tarjetas navegables.
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            if !model.detailsLoaded && model.detailsError == nil {
+                progressLoader("Cargando tu resumen")
+            } else if model.detailsLoaded {
+                // Peso actual (si hay datos)
+                if let latest = model.weights.last {
+                    weightCard(latest)
+                }
+
+                // Evolución: gráfica de volumen de las últimas 8 semanas
+                if !model.history.isEmpty {
+                    evolutionChart
+                }
+
+                // Tarjetas navegables: Récords, Fuerza, Composición
+                summaryCards
+            } else if model.detailsError != nil {
+                retryState(title: "No hemos podido cargar tu resumen", message: Self.strengthRetryMessage) {
+                    Task { await model.load(userId: session.userId, force: true) }
+                }
+            }
+        }
+    }
+
+    /// Tarjeta de peso actual con tendencia.
+    private func weightCard(_ latest: ProgressModel.Weight) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Peso actual").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.foreground.opacity(0.7))
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(String(format: "%.1f", latest.kg))
+                    .font(.apFigure)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                Text("kg").font(.apTitle3).foregroundStyle(Palette.muted)
+            }
+            if model.weights.count > 1 {
+                let prev = model.weights[model.weights.count - 2]
+                let diff = latest.kg - prev.kg
+                let sign = diff >= 0 ? "+" : ""
+                Text("\(sign)\(String(format: "%.1f", diff)) kg")
+                    .font(.apFootnote.weight(.medium))
+                    .foregroundStyle(diff >= 0 ? Palette.gold : .green)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(20)
+        .surface(Radius.card)
+    }
+
+    /// Gráfica de evolución: volumen total por sesión de las últimas 8 semanas.
+    private var evolutionChart: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Evolución (8 semanas)").sectionKicker().accessibilityAddTraits(.isHeader)
+            ExerciseProgressSection(history: model.history, images: model.exerciseImages, names: model.exerciseNames)
+        }
+    }
+
+    /// Tarjetas navegables del dashboard: Récords, Fuerza, Escáner.
+    private var summaryCards: some View {
+        VStack(spacing: 12) {
+            // Récords
+            Button { tab = 1 } label: {
+                summaryCardRow(
+                    icon: "trophy.fill",
+                    title: "Récords personales",
+                    subtitle: model.records.isEmpty ? "Aún sin récords" : "\(model.records.count) ejercicios con récord",
+                    color: Palette.gold
+                )
+            }
+            .buttonStyle(.plain)
+
+            // Fuerza
+            Button { tab = 1 } label: {
+                summaryCardRow(
+                    icon: "chart.line.uptrend.xyaxis",
+                    title: "Fuerza",
+                    subtitle: model.history.isEmpty ? "Empieza a entrenar" : "\(model.exerciseNames.count) ejercicios registrados",
+                    color: .blue
+                )
+            }
+            .buttonStyle(.plain)
+
+            // Escáner corporal
+            Button { tab = 2 } label: {
+                summaryCardRow(
+                    icon: "figure.stand",
+                    title: "Escáner corporal",
+                    subtitle: model.photos.isEmpty ? "Haz tu primer scan" : "\(model.photos.count) fotos de progreso",
+                    color: .purple
+                )
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    /// Fila de tarjeta navegable del dashboard.
+    private func summaryCardRow(icon: String, title: String, subtitle: String, color: Color) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: icon)
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(color)
+                .frame(width: 40, height: 40)
+                .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.apBody.weight(.medium))
+                Text(subtitle).font(.apFootnote).foregroundStyle(Palette.muted)
+            }
+            Spacer()
+            DisclosureChevron()
+        }
+        .padding(16)
+        .surface(Radius.card)
     }
 
     // MARK: Fuerza
@@ -421,6 +527,22 @@ struct ProgressScreen: View {
                         .padding(.horizontal, 8).padding(.vertical, 2).background(.black.opacity(0.55), in: Capsule()).padding(8)
                 }
             }
+    }
+
+
+    // MARK: Composición (Físico + Scan fusionados — ref. 06)
+
+    /// Composición corporal: fotos de progreso y acceso al escáner en un solo tab.
+    private var composition: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            // Escáner arriba: acceso directo
+            ScanView(onScanned: { model.invalidatePhotos() })
+                .frame(minHeight: 400)
+                .frame(maxWidth: .infinity, alignment: .center)
+
+            // Fotos de progreso debajo
+            physique
+        }
     }
 
     // MARK: Récords (como la web: tarjeta «Tu mejor marca» y lista «Tus récords personales»)
