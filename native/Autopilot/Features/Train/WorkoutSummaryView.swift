@@ -245,7 +245,7 @@ struct WorkoutSummaryView: View {
     /// con degradado a negro, la marca arriba y una cifra protagonista. Cambia el encuadre y el contenido.
     private func heroCard(focus: UnitPoint, kicker: String, title: String, detail: String = "",
                           label: String, value: String, unit: String, note: String?) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: Radius.hero, style: .continuous)
         return VStack(spacing: 0) {
             Spacer(minLength: 56)
             Text(kicker).font(.apFootnote.weight(.semibold)).foregroundStyle(.white.opacity(0.75))

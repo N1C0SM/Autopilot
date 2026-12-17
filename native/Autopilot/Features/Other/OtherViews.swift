@@ -456,7 +456,7 @@ struct NutritionView: View {
     private func heroMacro(_ label: String, grams: Double, eaten: Int?, share: Double, shade: Color) -> some View {
         let target = Int(grams.rounded())
         let fill = eaten.map { target > 0 ? Double($0) / Double(target) : 0 } ?? share
-        let figure = eaten.map { Text(NumberText.grouped(Double($0))) + Text("/\(NumberText.grouped(Double(target))) g").foregroundColor(Palette.muted) }
+        let figure = eaten.map { Text(NumberText.grouped(Double($0))) + Text("/\(NumberText.grouped(Double(target))) g").foregroundStyle(Palette.muted) }
             ?? Text("\(NumberText.grouped(Double(target))) g")
         return VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {

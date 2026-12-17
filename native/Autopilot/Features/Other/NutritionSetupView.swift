@@ -30,7 +30,7 @@ struct NutritionSetupView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 32) {
             VStack(alignment: .leading, spacing: 8) {
-                (Text("Tus comidas, ") + Text("hechas para ti").foregroundColor(Palette.gold)).font(.apTitle1)
+                (Text("Tus comidas, ") + Text("hechas para ti").foregroundStyle(Palette.gold)).font(.apTitle1)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 Text("Cuatro preguntas y te preparamos las comidas de cada día, ajustadas a tus macros.")

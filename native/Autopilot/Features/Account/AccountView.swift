@@ -151,7 +151,7 @@ struct AccountView: View {
                 Text(title).font(.apBody).foregroundStyle(Palette.foreground)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 accessory
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
+                DisclosureChevron()
                     .foregroundStyle(Palette.muted.opacity(0.6)).accessibilityHidden(true)
             }
             .frame(minHeight: 52)
@@ -379,7 +379,7 @@ struct AccountView: View {
                             }
                             Spacer()
                             if busy { BrandLoader(size: 16) } else {
-                                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
+                                DisclosureChevron()
                                     .foregroundStyle(Palette.muted.opacity(0.6)).accessibilityHidden(true)
                             }
                         }
@@ -393,7 +393,7 @@ struct AccountView: View {
                                 Text("Qué datos tratamos y con qué base legal.").font(.apFootnote).foregroundStyle(Palette.muted)
                             }
                             Spacer()
-                            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
+                            DisclosureChevron()
                                 .foregroundStyle(Palette.muted.opacity(0.6)).accessibilityHidden(true)
                         }
                         .frame(minHeight: 44)
@@ -592,7 +592,7 @@ struct AccountView: View {
     @ViewBuilder private var toastView: some View {
         if let toast {
             Text(toast).font(.apSubhead.weight(.semibold)).padding(.horizontal, 16).padding(.vertical, 10)
-                .background(Palette.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous)).padding(.top, 8)
+                .background(Palette.card, in: RoundedRectangle(cornerRadius: Radius.small, style: .continuous)).padding(.top, 8)
                 // Con «Reducir movimiento» el aviso entra con un fundido, sin deslizarse.
                 .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
                 .accessibilityAddTraits(.isStaticText)

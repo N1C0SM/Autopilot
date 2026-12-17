@@ -43,8 +43,8 @@ struct ResultMetrics: View {
             Text(item.label).font(.apFootnote.weight(.semibold))
                 .foregroundStyle(item.accent ? Palette.gold : Palette.muted)
                 .lineLimit(1).minimumScaleFactor(0.6)
-            (Text(item.value).foregroundColor(item.accent ? Palette.gold : Palette.foreground)
-                + Text(item.unit.map { " \($0)" } ?? "").font(.inter(size: 13, weight: .semibold)).foregroundColor(Palette.muted))
+            (Text(item.value).foregroundStyle(item.accent ? Palette.gold : Palette.foreground)
+                + Text(item.unit.map { " \($0)" } ?? "").font(.inter(size: 13, weight: .semibold)).foregroundStyle(Palette.muted))
                 .font(.inter(size: 24, weight: .bold).monospacedDigit())
                 .lineLimit(1).minimumScaleFactor(0.6)
         }

@@ -613,10 +613,7 @@ struct ExerciseThumb: View {
                     silhouette
                 }
             }
-            if completed {
-                Color.black.opacity(0.5)
-                Image(systemName: "checkmark").font(.inter(.headline).weight(.bold)).foregroundStyle(Palette.gold)
-            }
+            if completed { ThumbDoneOverlay() }
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
@@ -828,7 +825,7 @@ struct RoutineListView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 stateBadge(state)
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
+                DisclosureChevron()
                     .foregroundStyle(isExpanded ? Palette.foreground : Palette.muted.opacity(0.6))
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
                     .accessibilityHidden(true)
@@ -967,7 +964,7 @@ struct RoutineListView: View {
                 Text("\(ex.series)\u{00A0}×\u{00A0}\(ex.reps)").font(.apBody.monospacedDigit())
                     .foregroundStyle(Palette.muted)
                     .lineLimit(1).fixedSize(horizontal: true, vertical: false)
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
+                DisclosureChevron()
                     .foregroundStyle(Palette.muted.opacity(0.5))
                     .accessibilityHidden(true)
             }
@@ -1135,7 +1132,7 @@ struct SessionIdentitySheet: View {
                         PillField(label: suggestedName, text: $name)
                         if name.trimmingCharacters(in: .whitespaces) != suggestedName {
                             Button { Haptics.selection(); name = suggestedName } label: {
-                                (Text("Sugerido: ").foregroundColor(Palette.muted) + Text(suggestedName).foregroundColor(Palette.foreground))
+                                (Text("Sugerido: ").foregroundStyle(Palette.muted) + Text(suggestedName).foregroundStyle(Palette.foreground))
                                     .font(.apSubhead)
                                     .padding(.horizontal, 16).frame(minHeight: 44)
                                     .background(Palette.secondary, in: Capsule())

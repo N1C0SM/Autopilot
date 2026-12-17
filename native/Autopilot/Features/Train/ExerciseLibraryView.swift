@@ -641,7 +641,7 @@ struct ExerciseLibraryView: View {
                     .clipShape(Circle())
                     .accessibilityHidden(true)
             }
-            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
+            DisclosureChevron().foregroundStyle(Palette.muted)
         }
         .padding(.vertical, 12)
         .frame(minHeight: 72)
@@ -788,7 +788,7 @@ private struct ExerciseRows: View {
                         if favorites.contains(e.id) {
                             Image(systemName: "heart.fill").font(.footnote).foregroundStyle(Palette.gold).accessibilityLabel("Favorito")
                         }
-                        Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
+                        DisclosureChevron()
                             .foregroundStyle(Palette.muted.opacity(0.6)).accessibilityHidden(true)
                     }
                     .padding(.vertical, 8).contentShape(Rectangle())

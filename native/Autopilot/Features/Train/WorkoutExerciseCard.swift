@@ -114,7 +114,7 @@ struct SessionExerciseCard: View {
                     Text(detail).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
                 }
                 Spacer(minLength: 8)
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
+                DisclosureChevron().foregroundStyle(Palette.muted)
             }
             .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
             .contentShape(Rectangle())
@@ -516,8 +516,8 @@ private struct IrreversiblePopupCard: View {
                         .font(.apBody.weight(.semibold))
                         .foregroundStyle(Palette.foreground)
                         .frame(maxWidth: .infinity, minHeight: 54)
-                        .background(Palette.secondary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .background(Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
                 }
                 .buttonStyle(.pressableCard(scale: 0.97))
                 Button { Haptics.warning(); center.perform() } label: {
@@ -525,8 +525,8 @@ private struct IrreversiblePopupCard: View {
                         .font(.apBody.weight(.semibold))
                         .foregroundStyle(Palette.destructive)
                         .frame(maxWidth: .infinity, minHeight: 54)
-                        .background(Palette.secondary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .background(Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
                 }
                 .buttonStyle(.pressableCard(scale: 0.97))
             }
@@ -535,7 +535,7 @@ private struct IrreversiblePopupCard: View {
         .padding(.horizontal, 22).padding(.vertical, 24)
         .frame(maxWidth: 400)
         // Liquid Glass en iOS 26+ (el material del sistema); antes, la tarjeta plana.
-        .background { GlassSurface(shape: RoundedRectangle(cornerRadius: 28, style: .continuous)) }
+        .background { GlassSurface(shape: RoundedRectangle(cornerRadius: Radius.hero, style: .continuous)) }
         .shadow(color: Color.black.opacity(0.35), radius: 24, y: 10)
         .padding(.horizontal, 24)
         .accessibilityElement(children: .contain)
@@ -933,10 +933,7 @@ struct WorkoutThumb: View {
                 }
             }
             .padding(size * inset)
-            if completed {
-                Color.black.opacity(0.5)
-                Image(systemName: "checkmark").font(.inter(.headline).weight(.bold)).foregroundStyle(Palette.gold)
-            }
+            if completed { ThumbDoneOverlay() }
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))

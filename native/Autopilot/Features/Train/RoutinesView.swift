@@ -604,7 +604,7 @@ struct RoutinesPreview: View {
                                     Text(CustomRoutines.meta(routine)).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted).lineLimit(1)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
+                                DisclosureChevron()
                                     .foregroundStyle(Palette.muted).accessibilityHidden(true)
                             }
                             .padding(.horizontal, 14).padding(.vertical, 10)

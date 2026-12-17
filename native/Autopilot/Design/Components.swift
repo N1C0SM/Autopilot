@@ -265,7 +265,7 @@ struct HomeQuickMenu: View {
                     Text(detail).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(2)
                 }
                 Spacer(minLength: 8)
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
+                DisclosureChevron().foregroundStyle(Palette.muted)
             }
             .padding(.horizontal, 14)
             .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
@@ -290,6 +290,23 @@ struct GoldGlass: View {
 
 /// Barra de pestañas (como `FloatingMobileNav` en la web): negro puro con los iconos Phosphor
 /// (normal / relleno), la pestaña activa con icono y texto en dorado e inactivas en gris.
+/// Chevron de fila navegable (13 pt semibold), el mismo en todas las listas. El color lo pone quien lo usa.
+struct DisclosureChevron: View {
+    var body: some View {
+        Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
+    }
+}
+
+/// Velo de miniatura «hecha»: negro al 50 % y el check dorado (miniaturas de plan y de sesión).
+struct ThumbDoneOverlay: View {
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.5)
+            Image(systemName: "checkmark").font(.inter(.headline).weight(.bold)).foregroundStyle(Palette.gold)
+        }
+    }
+}
+
 struct FloatingTabBar: View {
     let tabs: [AppSection]
     @Binding var selection: AppSection

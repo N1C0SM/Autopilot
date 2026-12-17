@@ -162,7 +162,7 @@ struct ExerciseProgressSection: View {
             if !values.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     // Cifra protagonista en Big Shoulders, con coma decimal y la unidad que nunca se separa.
-                    (Text(latest.map(r) ?? "—").font(.figure(size: 40)) + Text(" \(unit)").font(.apSubhead).foregroundColor(Palette.muted))
+                    (Text(latest.map(r) ?? "—").font(.figure(size: 40)) + Text(" \(unit)").font(.apSubhead).foregroundStyle(Palette.muted))
                         .lineLimit(1).minimumScaleFactor(0.7)
                         .contentTransition(.numericText())
                         .animation(reduceMotion ? nil : .snappy, value: metric)

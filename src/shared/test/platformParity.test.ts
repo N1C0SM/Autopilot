@@ -1210,7 +1210,9 @@ describe("paridad web ↔ apps nativas", () => {
     const thumb = read("src/app/components/ExerciseMedia.tsx");
     expect(thumb).not.toMatch(/bg-success|text-success/);
     expect(thumb).toContain('<Check className="!size-5 text-primary"');
-    expect(app).toContain('Image(systemName: "checkmark").font(.inter(.headline).weight(.bold)).foregroundStyle(Palette.gold)');
+    // El velo «hecho» es un componente común (`ThumbDoneOverlay`) que usan las miniaturas de plan y de sesión.
+    expect(app).toContain("if completed { ThumbDoneOverlay() }");
+    expect(read("native/Autopilot/Design/Components.swift")).toContain('Image(systemName: "checkmark").font(.inter(.headline).weight(.bold)).foregroundStyle(Palette.gold)');
     // La foto del visor se recorta a su página: «rellenar» no invade la foto vecina del carrusel.
     const photoPage = app.slice(app.indexOf("private func photoPage"), app.indexOf("private func photoPage") + 2600);
     expect(photoPage).toMatch(/^private func photoPage\(_ item: GymExercise, current: Bool\) -> some View \{[\s\S]*?Palette\.background\)\s*\.overlay \{[\s\S]*?scaledToFill\(\)[\s\S]*?\.clipped\(\)/);
