@@ -47,7 +47,7 @@ struct SetTableHeader: View {
 enum SetKind: CaseIterable {
     case warmup, normal, failure, drop
     var letter: String { switch self { case .warmup: "C"; case .normal: "1"; case .failure: "F"; case .drop: "D" } }
-    var title: String { switch self { case .warmup: "Calentamiento"; case .normal: "Normal"; case .failure: "Al fallo"; case .drop: "Dropset" } }
+    var title: String { switch self { case .warmup: "Calentamiento"; case .normal: "Normal"; case .failure: "Al fallo"; case .drop: "Drop set" } }
     var detail: String {
         switch self {
         case .warmup: "Para entrar en calor. No cuenta en tus cifras."
@@ -59,7 +59,7 @@ enum SetKind: CaseIterable {
     var color: Color { switch self { case .warmup: Palette.gold; case .normal: Palette.foreground; case .failure: Palette.destructive; case .drop: Palette.drop } }
 }
 
-/// Hoja «Tipo de serie»: cuatro tipos, «Quitar serie» y, si hay un siguiente ejercicio, la
+/// Hoja «Tipo de serie»: cuatro tipos, «Eliminar serie» y, si hay un siguiente ejercicio, la
 /// superserie (que enlaza el ejercicio entero, no la serie: va aquí porque es el mismo sitio donde
 /// se elige el dropset).
 struct SetTypeSheet: View {
@@ -114,7 +114,7 @@ struct SetTypeSheet: View {
                 HStack(spacing: 14) {
                     Image(systemName: "xmark").font(.system(size: 14, weight: .bold)).foregroundStyle(Palette.destructive)
                         .frame(width: 34, height: 34).background(Palette.destructive.opacity(0.14), in: Circle())
-                    Text("Quitar serie").font(.apBody.weight(.semibold)).foregroundStyle(Palette.destructive)
+                    Text("Eliminar serie").font(.apBody.weight(.semibold)).foregroundStyle(Palette.destructive)
                     Spacer()
                 }
                 .padding(.horizontal, 20).frame(minHeight: 58).contentShape(Rectangle())
@@ -296,10 +296,10 @@ struct SetLine: View {
         // Sin cajas ni barras: la serie flota sobre el fondo; la actual se marca con su número en dorado.
         .animation(A11y.reduceMotion ? nil : .easeOut(duration: 0.3), value: set.done)
         .animation(A11y.reduceMotion ? nil : .snappy, value: kind)
-        .accessibilityAction(named: "Quitar serie") { workout.removeSet(exercise.name, at: index) }
+        .accessibilityAction(named: "Eliminar serie") { workout.removeSet(exercise.name, at: index) }
         .contextMenu {
             Button(role: .destructive) { Haptics.warning(); workout.removeSet(exercise.name, at: index) } label: {
-                Label("Quitar serie", systemImage: "trash")
+                Label("Eliminar serie", systemImage: "trash")
             }
             Button { Haptics.selection(); workout.toggleWarmup(exercise.name, set: index) } label: {
                 Label(isWarmup ? "Quitar calentamiento" : "Marcar como calentamiento", systemImage: "flame")
@@ -315,7 +315,7 @@ struct SetLine: View {
         }
     }
 
-    /// Un toque en la hoja y la serie cambia de tipo. Dropset añade su primera bajada ya calculada (−20 %).
+    /// Un toque en la hoja y la serie cambia de tipo. Drop set añade su primera bajada ya calculada (−20 %).
     private func apply(_ choice: SetKind?) {
         guard let choice else { Haptics.warning(); workout.removeSet(exercise.name, at: index); return }
         workout.update(exercise.name, set: index) { s in

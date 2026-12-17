@@ -204,7 +204,7 @@ export const SET_KINDS: Array<{ kind: WorkoutSetKind; letter: string; title: str
   { kind: "warmup", letter: "C", title: "Calentamiento", detail: "Para entrar en calor. No cuenta en tus cifras." },
   { kind: "normal", letter: "1", title: "Normal", detail: "Una serie de trabajo." },
   { kind: "failure", letter: "F", title: "Al fallo", detail: "Hasta que no sale ni una repetición más." },
-  { kind: "drop", letter: "D", title: "Dropset", detail: "Bajas el peso y sigues, sin descanso." },
+  { kind: "drop", letter: "D", title: "Drop set", detail: "Bajas el peso y sigues, sin descanso." },
 ];
 
 export function getWorkoutSetKind(set: WorkoutSetLog): WorkoutSetKind {
@@ -215,7 +215,7 @@ export function getWorkoutSetKind(set: WorkoutSetLog): WorkoutSetKind {
   return "normal";
 }
 
-/** Un toque y la serie cambia de tipo. Dropset añade su primera bajada si aún no tiene. */
+/** Un toque y la serie cambia de tipo. Drop set añade su primera bajada si aún no tiene. */
 export function setWorkoutSetKind(set: WorkoutSetLog, kind: WorkoutSetKind): WorkoutSetLog {
   const next: WorkoutSetLog = { ...set };
   delete next.isWarmup;

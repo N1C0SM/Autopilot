@@ -549,7 +549,7 @@ struct PlanExerciseRow: View {
 enum RoutineSetKind: String {
     case warmup, normal, failure, drop
     var letter: String { switch self { case .warmup: "C"; case .normal: "1"; case .failure: "F"; case .drop: "D" } }
-    var title: String { switch self { case .warmup: "Calentamiento"; case .normal: "Normal"; case .failure: "Al fallo"; case .drop: "Dropset" } }
+    var title: String { switch self { case .warmup: "Calentamiento"; case .normal: "Normal"; case .failure: "Al fallo"; case .drop: "Drop set" } }
     var color: Color {
         switch self {
         case .warmup: Palette.gold

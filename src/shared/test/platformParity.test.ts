@@ -638,11 +638,11 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain("Descartar entrenamiento");
     expect(web).not.toContain("Más opciones por serie");
     expect(app).not.toContain("Más opciones por serie");
-    // Tipo de serie a un toque (como Hevy): el número abre la hoja Calentamiento · Normal · Al fallo · Dropset · Quitar.
+    // Tipo de serie a un toque (como Hevy): el número abre la hoja Calentamiento · Normal · Al fallo · Drop set · Eliminar.
     expect(web).toContain("setSetTypeTarget({ exercise: ex.name, index: si })");
     expect(app).toContain("Button { Haptics.selection(); choosingType = true }");
-    expect(read("src/shared/lib/workoutSet.ts")).toContain('{ kind: "drop", letter: "D", title: "Dropset"');
-    expect(app).toContain('case .drop: "Dropset"');
+    expect(read("src/shared/lib/workoutSet.ts")).toContain('{ kind: "drop", letter: "D", title: "Drop set"');
+    expect(app).toContain('case .drop: "Drop set"');
     expect(app).toContain('if advanced { Text("RPE")');
     // Carrusel numerado antes que la foto, y la foto rellena el hueco.
     const webFocus = web.slice(web.indexOf("Carrusel numerado"));

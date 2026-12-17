@@ -20,7 +20,7 @@ export const SET_KIND_EDITOR: Record<RoutineSetKind, { letter: string; title: st
   warmup: { letter: "C", title: "Calentamiento", tone: "bg-primary/15 text-primary" },
   normal: { letter: "1", title: "Normal", tone: "bg-secondary text-foreground" },
   failure: { letter: "F", title: "Al fallo", tone: "bg-destructive/15 text-destructive" },
-  drop: { letter: "D", title: "Dropset", tone: "bg-[hsl(214_100%_67%/0.15)] text-[hsl(214_100%_67%)]" },
+  drop: { letter: "D", title: "Drop set", tone: "bg-[hsl(214_100%_67%/0.15)] text-[hsl(214_100%_67%)]" },
 };
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));

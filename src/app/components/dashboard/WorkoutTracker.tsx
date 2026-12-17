@@ -719,7 +719,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
     });
   };
 
-  // Dropsets: las bajadas viven dentro de la misma serie y no tocan ni el
+  // Drop sets: las bajadas viven dentro de la misma serie y no tocan ni el
   // temporizador de descanso ni los contadores de series.
   const mutateSet = (exerciseName: string, setIndex: number, mutate: (set: WorkoutSetLog) => WorkoutSetLog) => {
     setExerciseLogs((prev) => {
@@ -2123,7 +2123,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                               </motion.div>
                             )}
 
-                            {/* Dropset: bajadas dentro de la misma serie, sin descanso entre ellas */}
+                            {/* Drop set: bajadas dentro de la misma serie, sin descanso entre ellas */}
                             {drops.map((drop, di) => {
                               const dropError = !set.done ? getWorkoutSetDropInputError(drop) : null;
                               return (
@@ -2355,7 +2355,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
             })()}
             <button type="button" onClick={() => chooseSetKind(null)} className="flex min-h-[58px] items-center gap-3.5 px-5 text-left text-destructive active:bg-secondary/60">
               <span aria-hidden="true" className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-destructive/15"><X className="size-4" /></span>
-              <span className="type-body font-semibold">Quitar serie</span>
+              <span className="type-body font-semibold">Eliminar serie</span>
             </button>
           </div>
         </DrawerContent>
