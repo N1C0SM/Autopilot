@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
-import { NutritionIcon, NutritionIconFill, ProgressIcon, ProgressIconFill, StrengthIcon, StrengthIconFill, TodayIcon, TodayIconFill } from "@/app/components/mobile/tabIcons";
+import { ProgressIcon, ProgressIconFill, StrengthIcon, StrengthIconFill, TodayIcon, TodayIconFill } from "@/app/components/mobile/tabIcons";
+import { Settings } from "lucide-react";
 import type { UserSection } from "@/app/components/UserSidebar";
 import FloatingMobileNav from "@/app/components/mobile/FloatingMobileNav";
 
@@ -13,14 +14,14 @@ interface Props {
   hiddenTabs?: MobileTab[];
 }
 
-/** Navegación móvil web; Entrenar se abre desde Inicio, no como pestaña. */
+/** Navegación móvil web: [Hoy, Entreno, Progreso, Ajustes]. */
 type TabIcon = ComponentType<{ className?: string; strokeWidth?: number | string }>;
 // Los mismos símbolos que la app (sun.max, figure.strengthtraining.traditional, fork.knife, chart.bar).
 export const TABS: { key: MobileTab; label: string; icon: TabIcon; activeIcon?: TabIcon }[] = [
   { key: "home", label: "Hoy", icon: TodayIcon, activeIcon: TodayIconFill },
-  { key: "library", label: "Ejercicios", icon: StrengthIcon, activeIcon: StrengthIconFill },
-  { key: "nutrition", label: "Nutrición", icon: NutritionIcon, activeIcon: NutritionIconFill },
+  { key: "training", label: "Entreno", icon: StrengthIcon, activeIcon: StrengthIconFill },
   { key: "progress", label: "Progreso", icon: ProgressIcon, activeIcon: ProgressIconFill },
+  { key: "settings", label: "Ajustes", icon: Settings },
 ];
 
 const ITEMS = TABS.map((tab) => ({ ...tab }));

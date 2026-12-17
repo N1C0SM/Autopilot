@@ -782,6 +782,7 @@ struct HomeView: View {
                 TrainView.focusRoutines = true
                 onNavigate(.train)
             case .editPlan: planEditorOpen = true
+            case .nutrition: onNavigate(.nutrition)
             }
         }
         .onChange(of: snapshot?.completedToday ?? false) { _, done in if done { celebrateIfNeeded() } }

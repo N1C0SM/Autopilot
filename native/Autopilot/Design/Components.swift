@@ -156,29 +156,13 @@ struct StarterRoutineCard: View {
 /// el «+» (`HomeQuickMenu`) va delante de la campana, como el `action` de `MobileHeader`.
 struct HeaderButtons: View {
     let initial: String
-    var avatar: String? = nil
     var quickMenu = false
-    var onProfile: () -> Void
 
     var body: some View {
         HStack(spacing: 0) {
             if quickMenu { HomeQuickMenu() }
-            // Campana y avatar, como `MobileHeader` de la web.
+            // Campana, como `MobileHeader` de la web. Ajustes tiene su propia pestaña.
             NotificationsBell()
-            // Avatar redondo plano, como el de una barra de iOS (sin filo dibujado).
-            Button(action: onProfile) {
-                ZStack {
-                    Circle().fill(Palette.secondary)
-                    Text(initial).font(.footnote.weight(.semibold))
-                    if let a = avatar, let u = URL(string: a) {
-                        CachedAsyncImage(url: u, maxSide: 30) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
-                    }
-                }
-                .frame(width: 30, height: 30).clipShape(Circle())
-                .frame(width: 44, height: 44)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Perfil y ajustes")
         }
         .foregroundStyle(Palette.foreground)
     }
@@ -186,7 +170,7 @@ struct HeaderButtons: View {
 
 /// Lo que abre el «+» de Hoy. Inicio (`HomeView`) lo recibe y abre la hoja que toca o Entrenar.
 enum HomeQuickAction: String {
-    case emptyWorkout, newRoutine, myRoutines, editPlan
+    case emptyWorkout, newRoutine, myRoutines, editPlan, nutrition
 }
 
 extension Notification.Name {
@@ -213,7 +197,7 @@ struct HomeQuickMenu: View {
         .buttonStyle(.plain)
         .fixedSize()
         .accessibilityLabel("Entrenar y rutinas")
-        .accessibilityHint("Entreno vacío, nueva rutina, mis rutinas y editar plan")
+        .accessibilityHint("Entreno vacío, nueva rutina, mis rutinas, editar plan y nutrición")
         .sheet(isPresented: $open) { sheet }
     }
 
@@ -229,6 +213,7 @@ struct HomeQuickMenu: View {
                 item("Nueva rutina", detail: "Crea una sesión para tu semana", symbol: "plus", .newRoutine)
                 item("Mis rutinas", detail: "Las que has guardado", symbol: "list.bullet", .myRoutines)
                 item("Editar plan", detail: "Ejercicios, series y descansos de cada día", symbol: "slider.horizontal.3", .editPlan)
+                item("Nutrición", detail: "Tus macros y comidas del día", symbol: "fork.knife", .nutrition)
             }
             Spacer(minLength: 0)
         }
@@ -464,8 +449,8 @@ extension AppSection {
     func tabSymbol(active: Bool) -> String {
         switch self {
         case .home: "house"
-        case .library: "dumbbell.fill"
-        case .nutrition: "fork.knife"
+        case .train: "figure.strengthtraining.traditional"
+        case .settings: active ? "gearshape.fill" : "gearshape"
         case .progress: "cellularbars"
         default: symbol
         }

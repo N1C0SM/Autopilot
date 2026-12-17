@@ -16,10 +16,10 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
 
     var id: String { rawValue }
 
-    /// Barra lateral de la web (UserSidebar): Inicio, Nutrición, Mi progreso, Ajustes.
-    static let userSections: [AppSection] = [.home, .library, .nutrition, .progress, .settings]
-    /// Pestañas del iPhone (MobileTabBar): Hoy, Nutrición, Progreso. Ajustes va en el avatar.
-    static let userTabs: [AppSection] = [.home, .library, .nutrition, .progress]
+    /// Barra lateral de la web (UserSidebar): Inicio, Entreno, Mi progreso, Ajustes.
+    static let userSections: [AppSection] = [.home, .train, .progress, .settings]
+    /// Pestañas del iPhone (MobileTabBar): Hoy, Entreno, Progreso, Ajustes.
+    static let userTabs: [AppSection] = [.home, .train, .progress, .settings]
     static let trainerSections: [AppSection] = [.trainerClients, .trainerProfile, .settings]
 
     static let adminGroups: [(label: String, items: [AppSection])] = [
@@ -35,6 +35,8 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     var tabTitle: String {
         switch self {
         case .home: "Hoy"
+        case .train: "Entreno"
+        case .settings: "Ajustes"
         case .progress: "Progreso"
         default: title
         }
@@ -201,7 +203,6 @@ struct MainShell: View {
     @EnvironmentObject private var session: SessionModel
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var selection: AppSection?
-    @State private var showSettings = false
     /// Se incrementa al descartar el entreno a medias, para que la barra desaparezca al momento.
     /// Vuelve a leer el borrador solo si sus bytes cambiaron; anima únicamente cuando la barra aparece o se va.
     private func refreshResumeDraft() {
@@ -265,6 +266,8 @@ struct MainShell: View {
             #if os(iOS)
             if sizeClass == .compact && session.role == .admin {
                 adminShell
+            } else if sizeClass == .compact && session.role == .user, #available(iOS 26.0, *) {
+                nativeUserTabs
             } else if sizeClass == .compact && session.role == .user {
                 // Como la web en el móvil: cabecera con campana y avatar, y barra flotante abajo.
                 // La barra reserva su espacio: el final de cada pantalla queda siempre por encima de ella.
@@ -282,15 +285,15 @@ struct MainShell: View {
                                         // 12-2026: sin el AP en la cabecera, como las apps de Apple: el logo ya está en el
                                         // icono y el arranque, y aquí competía con él en pequeño.
                                         Spacer()
-                                        // En Hoy, el «+» junto a la campana: la entrada a Entrenar (no es pestaña).
-                                        HeaderButtons(initial: initial, avatar: accounts.accounts.first { $0.id == session.userIdString }?.avatar,
-                                                      quickMenu: current == .home) { showSettings = true }
+                                        // En Hoy, el «+» junto a la campana.
+                                        HeaderButtons(initial: initial,
+                                                      quickMenu: current == .home)
                                     }
                                 }
                                 .frame(height: 44)
-                                // Ejercicios, Nutrición y Progreso llevan su propia cabecera (`ScreenHeader`, rediseño
-                                // 12-2026); el resto, el título en la letra del AP.
-                                if current != .home && ![.library, .nutrition, .progress].contains(current) {
+                                // Progreso y Nutrición llevan su propia cabecera (`ScreenHeader`); Entreno y Ajustes
+                                // también. Solo las secciones sin ScreenHeader usan el título del AP.
+                                if current != .home && ![.train, .progress, .settings, .library, .nutrition].contains(current) {
                                     Text(current.navTitle).font(.heading(44, relativeTo: .largeTitle))
                                         .accessibilityAddTraits(.isHeader)
                                 }
@@ -298,7 +301,6 @@ struct MainShell: View {
                             .padding(.horizontal, 16).padding(.bottom, 6)
                             .background(Palette.background)
                         }
-                        .navigationDestination(isPresented: $showSettings) { AccountView().navigationTitle("Ajustes") }
                         .safeAreaInset(edge: .bottom, spacing: 0) {
                             VStack(spacing: 0) {
                             // Entreno a medias: un solo aviso, siempre abajo y en todas las pestañas (también Hoy),
@@ -423,6 +425,72 @@ struct MainShell: View {
     #if os(iOS)
     /// Admin en iPhone: contenido a pantalla completa y la barra lateral como cajón
     /// (hamburguesa). Al elegir una sección el cajón se cierra y cambia el contenido.
+    /// iPhone de usuario con las pestañas nativas de iOS 26: la barra es la del sistema (cristal y minimizado de
+    /// Apple) y la tarjeta de entreno a medias va en su accesorio, encima de la barra.
+    @available(iOS 26.0, *)
+    private var nativeUserTabs: some View {
+        TabView(selection: Binding(get: { selection ?? .home }, set: { selection = $0 })) {
+            ForEach(AppSection.userTabs) { tab in
+                Tab(tab.tabTitle, systemImage: tab.tabSymbol(active: false), value: tab) {
+                    NavigationStack {
+                        SectionView(section: tab, onNavigate: { selection = $0 })
+                            .toolbar(.hidden, for: .navigationBar)
+                            .safeAreaInset(edge: .top, spacing: 0) { userHeader(current: tab) }
+                            .safeAreaInset(edge: .bottom, spacing: 0) { UndoToast() }
+                        }
+                }
+            }
+        }
+        .tabViewBottomAccessory {
+            if let draft = resumeDraft { resumeBar(draft) }
+        }
+    }
+
+    /// Cabecera de la web (MobileHeader): campana y avatar en círculos, «Hoy» centrado y en el resto de
+    /// pestañas el título grande a la izquierda.
+    private func userHeader(current: AppSection) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ZStack {
+                HStack {
+                    Spacer()
+                    HeaderButtons(initial: initial,
+                                  quickMenu: current == .home)
+                }
+            }
+            .frame(height: 44)
+            if current != .home && ![.train, .progress, .settings, .library, .nutrition].contains(current) {
+                Text(current.navTitle).font(.heading(44, relativeTo: .largeTitle))
+                    .accessibilityAddTraits(.isHeader)
+            }
+        }
+        .padding(.horizontal, 16).padding(.bottom, 6)
+        .background(Palette.background)
+    }
+
+    /// Entreno a medias: continuar o descartar (con confirmación), igual que en la barra flotante.
+    private func resumeBar(_ draft: WorkoutDraft) -> some View {
+        ResumeWorkoutBar(draft: draft, onResume: {
+            Haptics.tap()
+            selection = .home
+            Task {
+                try? await Task.sleep(for: .milliseconds(150))
+                NotificationCenter.default.post(name: .resumeActiveWorkout, object: nil)
+            }
+        }, onDiscard: {
+            Haptics.selection()
+            IrreversibleConfirmCenter.shared.confirm(
+                message: "¿Estás seguro de que quieres descartar este entreno? Se perderá toda la información asociada a él.",
+                confirmTitle: "Descartar"
+            ) {
+                WorkoutActivityController.shared.discard(sessionID: WorkoutActivityController.sessionID(draft))
+                ActiveWorkout(draft: draft).discard()
+                Haptics.warning()
+                refreshResumeDraft()
+                NotificationCenter.default.post(name: .refreshSection, object: nil)
+            }
+        })
+    }
+
     private var adminShell: some View {
         ZStack(alignment: .leading) {
             NavigationStack {

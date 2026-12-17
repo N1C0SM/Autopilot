@@ -53,17 +53,18 @@ const webItems = (file: string, list: string, label: "title" | "label", key: "se
 describe("paridad web ↔ apps nativas", () => {
   it("web grande = Mac: mismo menú lateral, en el mismo orden", () => {
     const mac = swiftList("userSections").map((s) => titles[s]);
-    expect(mac).toHaveLength(5);
+    expect(mac).toHaveLength(4);
     // El chat solo sale en la web cuando se publica (releaseScope); la app aún no lo tiene.
     expect(webItems("src/app/components/UserSidebar.tsx", "NAV_ITEMS", "title", "section").filter((t) => t !== "Chat")).toEqual(mac);
-    expect(mac).toEqual(["Inicio", "Ejercicios", "Nutrición", "Mi progreso", "Ajustes"]);
+    expect(mac).toEqual(["Inicio", "Mis rutinas", "Mi progreso", "Ajustes"]);
   });
 
-  it("web móvil = iPhone: Hoy, Ejercicios, Nutrición y Progreso en la navegación principal", () => {
-    const tabs = ["Hoy", "Ejercicios", "Nutrición", "Progreso"];
+  it("web móvil = iPhone: Hoy, Entreno, Progreso y Ajustes en la navegación principal", () => {
+    const tabs = ["Hoy", "Entreno", "Progreso", "Ajustes"];
     expect(webItems("src/app/components/mobile/MobileTabBar.tsx", "TABS", "label", "key")).toEqual(tabs);
     expect(webItems("src/web/components/LandingSections.tsx", "PHONE_TABS", "label", "key")).toEqual(tabs);
-    expect(swiftList("userTabs").map((t) => (t === "home" ? "Hoy" : t === "progress" ? "Progreso" : titles[t]))).toEqual(tabs);
+    const tabTitles: Record<string, string> = { home: "Hoy", train: "Entreno", progress: "Progreso", settings: "Ajustes" };
+    expect(swiftList("userTabs").map((t) => tabTitles[t] ?? titles[t])).toEqual(tabs);
   });
 
   it("Admin: mismos grupos y secciones en la web y en la app", () => {
@@ -2005,17 +2006,15 @@ describe("paridad web ↔ apps nativas", () => {
     expect(existsSync(resolve(root, "native/Autopilot/Resources/brand-fallback.jpg"))).toBe(true);
   });
 
-  it("Hoy: el «+» de la cabecera, junto a la campana, lleva a «Entreno vacío», «Nueva rutina», «Mis rutinas» y «Editar plan» en la web, el iPhone y el Mac (Entrenar no es pestaña)", () => {
-    // Entrenar no está en la barra de pestañas ni en la barra lateral: Hoy es la única puerta.
-    expect(swiftList("userTabs")).not.toContain("train");
-    expect(swiftList("userSections")).not.toContain("train");
-    const tabsWeb = read("src/app/components/mobile/MobileTabBar.tsx");
-    expect(tabsWeb.slice(tabsWeb.indexOf("export const TABS"), tabsWeb.indexOf("const ITEMS"))).not.toContain('"training"');
-    // Las mismas cuatro opciones, en el mismo orden y con el mismo nombre del botón.
+  it("Hoy: el «+» de la cabecera, junto a la campana, lleva a «Entreno vacío», «Nueva rutina», «Mis rutinas», «Editar plan» y «Nutrición» en la web, el iPhone y el Mac", () => {
+    // Entrenar y Ajustes son pestañas; el «+» de Hoy da acceso rápido a las acciones y a Nutrición.
+    expect(swiftList("userTabs")).toContain("train");
+    expect(swiftList("userSections")).toContain("train");
+    // Las mismas cinco opciones, en el mismo orden y con el mismo nombre del botón.
     const menuWeb = read("src/app/components/dashboard/HomeQuickMenu.tsx");
     const components = read("native/Autopilot/Design/Components.swift");
     const menuApp = components.slice(components.indexOf("struct HomeQuickMenu"), components.indexOf("/// Barra de pestañas (como `FloatingMobileNav`"));
-    const order = ["Entreno vacío", "Nueva rutina", "Mis rutinas", "Editar plan"];
+    const order = ["Entreno vacío", "Nueva rutina", "Mis rutinas", "Editar plan", "Nutrición"];
     const positions = (src: string) => order.map((label) => src.indexOf(`label: "${label}"`) >= 0 ? src.indexOf(`label: "${label}"`) : src.indexOf(`item("${label}"`));
     for (const [name, src] of [["web", menuWeb], ["app", menuApp]] as const) {
       const at = positions(src);
@@ -2040,7 +2039,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(dash).toMatch(/const openTraining = \(routines = false\) => \{[\s\S]{0,200}setRoutinesFocus\(routines\);\s*setSection\("training"\)/);
     // iPhone: en la cabecera de Hoy, delante de la campana; Mac (y iPad): en la barra de la ventana, solo en Hoy.
     const root = read("native/Autopilot/Features/Shell/RootView.swift");
-    expect(root).toContain("quickMenu: current == .home) { showSettings = true }");
+    expect(root).toContain("quickMenu: current == .home)");
     expect(components).toMatch(/if quickMenu \{ HomeQuickMenu\(\) \}\s*\/\/[^\n]*\n\s*NotificationsBell\(\)/);
     expect(root).toMatch(/if \(selection \?\? defaultSection\) == \.home \{\s*ToolbarItem\(placement: \.primaryAction\) \{ HomeQuickMenu\(\) \}\s*\}\s*ToolbarItem\(placement: \.primaryAction\) \{ NotificationsBell\(\) \}/);
     // App: Hoy recibe cada opción y abre la misma hoja o Entrenar.

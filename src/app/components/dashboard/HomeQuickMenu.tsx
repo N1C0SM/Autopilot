@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronRight, ListChecks, Play, Plus, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import { ChevronRight, ListChecks, Play, Plus, SlidersHorizontal, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/shared/components/ui/drawer";
 import { useIsMobile } from "@/shared/hooks/use-mobile";
@@ -15,6 +15,8 @@ export interface HomeQuickActions {
   onOpenRoutines: () => void;
   /** «Editar plan»: el editor de la rutina. */
   onEditPlan: () => void;
+  /** «Nutrición»: abre la sección de nutrición. */
+  onNutrition: () => void;
 }
 
 type Icon = LucideIcon;
@@ -24,7 +26,7 @@ type Icon = LucideIcon;
  * igual que `HomeQuickMenu` en la app: una hoja con «¿Qué hacemos?» y cuatro tarjetas con su icono en
  * la tesela (dorada la principal, como el icono de la app), en el mismo orden.
  */
-const HomeQuickMenu = ({ onEmptyWorkout, onNewRoutine, onOpenRoutines, onEditPlan }: HomeQuickActions) => {
+const HomeQuickMenu = ({ onEmptyWorkout, onNewRoutine, onOpenRoutines, onEditPlan, onNutrition }: HomeQuickActions) => {
   const [open, setOpen] = useState(false);
   const mobile = useIsMobile();
   const run = (action: () => void) => {
@@ -38,6 +40,7 @@ const HomeQuickMenu = ({ onEmptyWorkout, onNewRoutine, onOpenRoutines, onEditPla
     { label: "Nueva rutina", detail: "Crea una sesión para tu semana", icon: Plus, action: onNewRoutine },
     { label: "Mis rutinas", detail: "Las que has guardado", icon: ListChecks, action: onOpenRoutines },
     { label: "Editar plan", detail: "Ejercicios, series y descansos de cada día", icon: SlidersHorizontal, action: onEditPlan },
+    { label: "Nutrición", detail: "Tus macros y comidas del día", icon: UtensilsCrossed, action: onNutrition },
   ];
   const body = (
     <div className="flex flex-col gap-2.5">

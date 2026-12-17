@@ -66,7 +66,7 @@ const App = () => {
             Tu entreno de hoy y lo que toca comer
           </p>
         </div>
-        <HomeQuickMenu onEmptyWorkout={() => {}} onNewRoutine={() => {}} onOpenRoutines={() => {}} onEditPlan={() => {}} />
+        <HomeQuickMenu onEmptyWorkout={() => {}} onNewRoutine={() => {}} onOpenRoutines={() => {}} onEditPlan={() => {}} onNutrition={() => {}} />
       </header>
       <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-8 lg:p-10 lg:pt-8">
         <div className="flex w-full flex-1 flex-col gap-3">

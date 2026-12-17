@@ -813,6 +813,7 @@ const Dashboard = () => {
       onNewRoutine={() => setRoutineEditor({ day: null })}
       onOpenRoutines={() => openTraining(true)}
       onEditPlan={() => setEditorOpen(true)}
+      onNutrition={() => setSection("nutrition")}
     />
   );
 
@@ -952,6 +953,7 @@ const Dashboard = () => {
                 onEmptyWorkout={openFreeWorkout}
                 onOpenLibrary={() => setLibraryOpen(true)}
                 onEditPlan={() => setEditorOpen(true)}
+      onNutrition={() => setSection("nutrition")}
                 routines={(
                   <div className="space-y-10">
                   <MyRoutines

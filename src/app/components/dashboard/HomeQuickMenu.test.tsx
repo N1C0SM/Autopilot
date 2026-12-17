@@ -9,13 +9,13 @@ afterEach(cleanup);
 describe("el «+» de la cabecera de Hoy", () => {
   it("abre «¿Qué hacemos?» con «Entreno vacío», «Nueva rutina», «Mis rutinas» y «Editar plan», en ese orden", () => {
     vi.useFakeTimers();
-    const actions = { onEmptyWorkout: vi.fn(), onNewRoutine: vi.fn(), onOpenRoutines: vi.fn(), onEditPlan: vi.fn() };
+    const actions = { onEmptyWorkout: vi.fn(), onNewRoutine: vi.fn(), onOpenRoutines: vi.fn(), onEditPlan: vi.fn(), onNutrition: vi.fn() };
     render(<HomeQuickMenu {...actions} />);
     const open = () => fireEvent.click(screen.getByRole("button", { name: "Entrenar y rutinas" }));
 
     open();
     expect(screen.getByText("¿Qué hacemos?")).toBeInTheDocument();
-    const labels = ["Entreno vacío", "Nueva rutina", "Mis rutinas", "Editar plan"];
+    const labels = ["Entreno vacío", "Nueva rutina", "Mis rutinas", "Editar plan", "Nutrición"];
     const found = screen.getAllByRole("button").map((b) => b.textContent ?? "").filter((t) => labels.some((l) => t.startsWith(l)));
     expect(found.map((t) => labels.find((l) => t.startsWith(l)))).toEqual(labels);
 
@@ -24,6 +24,7 @@ describe("el «+» de la cabecera de Hoy", () => {
       ["Nueva rutina", actions.onNewRoutine],
       ["Mis rutinas", actions.onOpenRoutines],
       ["Editar plan", actions.onEditPlan],
+      ["Nutrición", actions.onNutrition],
     ];
     for (const [label, handler] of steps) {
       if (!screen.queryByText("¿Qué hacemos?")) open();
