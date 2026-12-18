@@ -276,6 +276,9 @@ struct MainShell: View {
                         // y en el resto de pestañas el título grande a la izquierda.
                         .safeAreaInset(edge: .top, spacing: 0) {
                             let current = selection ?? .home
+                            // Las pestañas con cabecera propia (ref. Claude 12-2026) no llevan esta barra:
+                            // antes Hoy mostraba dos campanas (la de la barra y la del título).
+                            if ![.home, .train, .progress, .settings, .library, .nutrition, .scan].contains(current) {
                             VStack(alignment: .leading, spacing: 4) {
                                 ZStack {
                                     // Hoy (diseño de ChatGPT): el AP y AUTOPILOT a la izquierda; el saludo ya dice que es hoy.
@@ -298,6 +301,7 @@ struct MainShell: View {
                             }
                             .padding(.horizontal, 16).padding(.bottom, 6)
                             .background(Palette.background)
+                            }
                         }
                         .safeAreaInset(edge: .bottom, spacing: 0) {
                             VStack(spacing: 0) {

@@ -213,7 +213,7 @@ struct AccountView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Modo de color")
-        group("Vista previa") {
+        group("") {
             HStack(spacing: 14) {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .strokeBorder(Palette.gold, lineWidth: 2).frame(width: 30, height: 46)

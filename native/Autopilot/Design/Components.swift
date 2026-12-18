@@ -1193,7 +1193,7 @@ struct FilterChips: View {
     var body: some View {
         Group {
             if fill {
-                HStack(spacing: 8) { chips }
+                HStack(spacing: 6) { chips }
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) { chips }
@@ -1212,8 +1212,9 @@ struct FilterChips: View {
                 selection = i
             } label: {
                 Text(options[i]).font(.inter(size: 15, weight: on ? .semibold : .medium)).lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .foregroundStyle(on ? Palette.onGold : Palette.foreground)
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, fill ? 4 : 16)
                     .frame(maxWidth: fill ? .infinity : nil)
                     .frame(height: 40)
                     .background(Capsule(style: .continuous).fill(on ? Palette.gold : Palette.card))

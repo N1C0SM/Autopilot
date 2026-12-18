@@ -89,9 +89,12 @@ struct PlanEditorView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { if dirty { confirmDiscard = true } else { dismiss() } } label: {
-                        Text("Cerrar").font(.apSubhead).foregroundStyle(Palette.muted)
+                        Text("Cancelar").font(.apBody).foregroundStyle(Palette.foreground)
                     }
                 }.withoutGlass()
+                ToolbarItem(placement: .principal) {
+                    Text("Editar plan").font(.apHeadline)
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button { Task { await save() } } label: {
                         Text(saving ? "Guardando…" : "Guardar").font(.apSubhead.weight(.semibold))

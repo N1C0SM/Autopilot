@@ -341,15 +341,8 @@ struct MyRoutinesSection: View {
                     .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
             }
             if routines.isEmpty {
-                Button { Haptics.tap(); onNew() } label: {
-                    Label("Crear rutina", systemImage: "plus")
-                        .font(.apHeadline).foregroundStyle(Palette.foreground)
-                        .frame(maxWidth: .infinity, minHeight: 60)
-                        .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-                }
-                .buttonStyle(.plain)
-                .surface(Radius.card)
-                .accessibilityHint(limitReached ? CustomRoutines.limitMessage : "Crea una rutina con tus ejercicios")
+                // «Crear rutina» ya va al pie de Entreno (ref. 02): aquí no se repite.
+                EmptyView()
             } else {
                 HStack(alignment: .center, spacing: 12) {
                     Text("Rutinas propias").font(.heading(24, relativeTo: .title3))

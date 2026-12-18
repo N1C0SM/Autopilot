@@ -27,6 +27,7 @@ struct ScanResultView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
+            Text("Resultados del escaneo").font(.heading(30, relativeTo: .title)).accessibilityAddTraits(.isHeader)
             // Con objetivo, el resultado empieza en la comparativa: sin la portada ni las tres notas.
             if hasObjective {
                 versus
@@ -144,8 +145,9 @@ struct ScanResultView: View {
                     .padding(.top, 16)
             }
         }
-        .padding(.vertical, 20)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .surface(Radius.hero)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Tu físico: \(has ? ScanFormat.score(result.physique) + " sobre 10" : "sin puntuación global"). \(headline ?? "")")
     }
