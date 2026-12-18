@@ -619,7 +619,15 @@ struct SectionView: View {
             case .library: ExerciseLibraryView(userId: session.userId, embedded: true)
             case .progress: ProgressScreen(onNavigate: onNavigate)
             case .nutrition: NutritionView()
-            case .scan: ScanView()
+            // Con su propio desplazamiento: sin él, el resultado (más alto que la pantalla) se salía por
+            // arriba y por abajo, se pintaba bajo el reloj y no se podía bajar.
+            case .scan:
+                ScrollView {
+                    ScanView().padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24)
+                        .frame(maxWidth: 680).frame(maxWidth: .infinity)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .screenBackground()
             case .settings, .account: AccountView()
             case .trainerClients: TrainerClientsView()
             case .trainerProfile: TrainerProfileView()

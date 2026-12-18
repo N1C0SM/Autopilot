@@ -468,12 +468,25 @@ struct ProgressScreen: View {
                 // Título de sección en Title 3 con las semanas entre las dos fotos (`evolutionLabel` en la web).
                 Text(Self.evolutionLabel(from: before, to: after)).sectionKicker().accessibilityAddTraits(.isHeader)
                 HStack(alignment: .top, spacing: 12) { heroTile(before, caption: "Antes"); heroTile(after, caption: "Ahora") }
+                    // El cambio de sentido entre las dos fotos: se lee «antes ⇄ ahora» y abre el comparador.
+                    .overlay {
+                        Button { Haptics.tap(); comparing = ComparePair(before: before, after: after) } label: {
+                            Image(systemName: "arrow.left.arrow.right").font(.system(size: 15, weight: .bold))
+                                .foregroundStyle(Palette.onGold)
+                                .frame(width: 40, height: 40)
+                                .background(Palette.gold, in: Circle())
+                                .overlay(Circle().stroke(Palette.background, lineWidth: 3))
+                        }
+                        .buttonStyle(.plain)
+                        .offset(y: -20)
+                        .accessibilityLabel("Comparar antes y después")
+                    }
                 // «Comparar»: las dos fotos superpuestas con un deslizador (como `BeforeAfterCompare` en la web).
                 Button {
                     Haptics.tap()
                     comparing = ComparePair(before: before, after: after)
                 } label: {
-                    Label("Comparar antes y después", systemImage: "slider.horizontal.below.rectangle")
+                    Label("Comparar antes y después", systemImage: "arrow.left.arrow.right")
                 }
                 .buttonStyle(.pill)
                 .padding(.top, 4)

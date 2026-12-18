@@ -29,14 +29,15 @@ struct ScanShareCardView: View {
             ShareStoryLine(text: ScanFormat.shareSubtitle, y: ShareStory.subtitle, size: 38 / ShareStory.scale, weight: .medium, color: ink.secondary)
             if comparing, let similarity {
                 ShareStoryLine(text: "Similitud", y: ShareStory.heroLabel, size: 32 / ShareStory.scale, weight: .semibold, color: ink.secondary)
-                ShareStoryFigure(value: "\(similarity)", unit: "%", baseline: ShareStory.hero, size: ShareStory.heroSize)
+                ShareStoryFigure(value: "\(similarity)", unit: "%", baseline: 1120 / ShareStory.scale, size: ShareStory.heroSize)
             } else {
                 ShareStoryLine(text: comparing ? "Tu físico" : ScanFormat.shareHero, y: ShareStory.heroLabel, size: 32 / ShareStory.scale, weight: .semibold, color: ink.secondary)
                 ShareStoryFigure(value: ScanFormat.score(result.physique), unit: result.physique != nil ? "/10" : "",
-                                 baseline: ShareStory.hero, size: ShareStory.heroSize)
+                                 baseline: 1120 / ShareStory.scale, size: ShareStory.heroSize)
             }
             improvements
-            ShareStorySignature()
+            // Más aire entre «Qué mejorar» y la firma.
+            ShareStorySignature(mark: 1690 / ShareStory.scale, url: 1755 / ShareStory.scale)
         }
         .frame(width: ShareStory.width, height: ShareStory.height)
         .environment(\.dynamicTypeSize, .large)
@@ -86,7 +87,7 @@ struct ScanShareCardView: View {
         .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 40 / u, style: .continuous))
         .frame(width: ShareStory.width - ShareStory.side * 2 + 24 / u, alignment: .leading)
         .opacity(bottleneck.isEmpty && ScanFormat.improvements(result).isEmpty ? 0 : 1)
-        .position(x: ShareStory.width / 2, y: 1372 / u)
+        .position(x: ShareStory.width / 2, y: 1390 / u)
     }
 
     /// Tú y tu objetivo, mitad y mitad, fundidos a negro abajo como la foto de la tarjeta sola.

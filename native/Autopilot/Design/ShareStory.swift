@@ -253,6 +253,9 @@ struct ShareStoryStats: View {
 /// Firma común a todo lo que sale de Autopilot: el monograma y el nombre juntos (el logo completo,
 /// nunca el AP suelto) y autopilotplan.com al pie (`drawSignature`).
 struct ShareStorySignature: View {
+    /// Alturas del logo y de la web (las de la rejilla salvo que la historia necesite más aire).
+    var mark: CGFloat = ShareStory.mark
+    var url: CGFloat = ShareStory.url
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -265,10 +268,10 @@ struct ShareStorySignature: View {
                     .tracking(-1 / ShareStory.scale)
                     .foregroundStyle(ink.primary)
             }
-            .position(x: ShareStory.width / 2, y: ShareStory.mark)
+            .position(x: ShareStory.width / 2, y: mark)
             Text(ShareStory.urlText)
                 .font(ShareStory.font(34 / ShareStory.scale, .medium)).foregroundStyle(ink.secondary)
-                .position(x: ShareStory.width / 2, y: ShareStory.url)
+                .position(x: ShareStory.width / 2, y: url)
         }
         .frame(width: ShareStory.width, height: ShareStory.height)
     }
