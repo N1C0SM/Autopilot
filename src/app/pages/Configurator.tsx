@@ -19,7 +19,10 @@ import { Spinner } from "@/shared/components/ui/spinner";
 import Screen from "@/shared/components/native/Screen";
 import PageHead from "@/web/components/PageHead";
 import PlanPreview from "@/app/components/PlanPreview";
-import { BRAND_PHOTOS, useBrandPhotos } from "@/shared/lib/brandPhotos";
+import { useBrandPhotos } from "@/shared/lib/brandPhotos";
+import onboardingGym from "@/shared/assets/onboarding/onboarding-gym.jpg";
+import onboardingCalisthenics from "@/shared/assets/onboarding/onboarding-calisthenics.jpg";
+import onboardingHybrid from "@/shared/assets/onboarding/onboarding-hybrid.jpg";
 import { setWorkoutLayout, type WorkoutLayout } from "@/shared/lib/workoutPreferences";
 
 const DOW = [
@@ -31,9 +34,10 @@ const GOALS = [
   { v: "recomp", l: "Recomposición", icon: RefreshCw }, { v: "general_health", l: "Fuerza y salud", icon: HeartPulse },
 ];
 const FOCUS = [
-  { v: "gimnasio", l: "Gimnasio", get photo() { return BRAND_PHOTOS.gym; } },
-  { v: "calistenia", l: "Calistenia", get photo() { return BRAND_PHOTOS.pullupBar; } },
-  { v: "mixto", l: "Mixto", get photo() { return BRAND_PHOTOS.dumbbells; } },
+  // Foto propia por modalidad (igual que la app): gimnasio, calistenia y el collage de las dos en Mixto.
+  { v: "gimnasio", l: "Gimnasio", photo: onboardingGym },
+  { v: "calistenia", l: "Calistenia", photo: onboardingCalisthenics },
+  { v: "mixto", l: "Mixto", photo: onboardingHybrid },
 ];
 const DURATION = [{ v: 40, l: "30–45 min" }, { v: 55, l: "45–60 min" }, { v: 75, l: "60–90 min" }];
 const STRUCTURE = [
