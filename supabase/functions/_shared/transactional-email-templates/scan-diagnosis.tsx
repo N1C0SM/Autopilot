@@ -34,7 +34,7 @@ interface ScanDiagnosisProps {
   style?: number
 }
 
-const GOLD = '#D6B45B'
+const GOLD = '#C6A15B' // el dorado de la app y del resto de correos
 const LOGO = 'https://autopilotplan.com/email/ap-icon.png'
 
 const figure = (n?: number) =>
@@ -244,7 +244,7 @@ const pad: React.CSSProperties = { padding: '0 28px 12px' }
 // Halo dorado muy tenue detrás del titular (≈14 %), nunca brillos.
 const hero: React.CSSProperties = {
   padding: '36px 28px 28px',
-  backgroundImage: 'radial-gradient(closest-side, rgba(216,178,94,0.14), rgba(216,178,94,0))',
+  backgroundImage: 'radial-gradient(closest-side, rgba(198,161,91,0.14), rgba(198,161,91,0))',
   backgroundRepeat: 'no-repeat',
   backgroundPosition: 'right -120px top -140px',
   backgroundSize: '420px 420px',
@@ -276,15 +276,15 @@ const heroLead: React.CSSProperties = {
 
 const card: React.CSSProperties = {
   backgroundColor: '#1C1C1E',
-  borderRadius: '10px',
+  borderRadius: '22px',
   padding: '20px 22px',
 }
 
 const scoreCard: React.CSSProperties = {
   ...card,
-  borderRadius: '10px',
+  borderRadius: '28px',
   padding: '24px 24px 22px',
-  backgroundImage: 'radial-gradient(closest-side, rgba(216,178,94,0.14), rgba(216,178,94,0))',
+  backgroundImage: 'radial-gradient(closest-side, rgba(198,161,91,0.14), rgba(198,161,91,0))',
   backgroundRepeat: 'no-repeat',
   backgroundPosition: 'right -80px center',
   backgroundSize: '320px 320px',
@@ -357,7 +357,7 @@ const photo: React.CSSProperties = {
   width: '100%',
   maxWidth: '496px',
   height: 'auto',
-  borderRadius: '10px',
+  borderRadius: '22px',
   border: 'none',
 }
 
@@ -401,11 +401,11 @@ const priorityLabel: React.CSSProperties = {
 // «Alta» en dorado; el resto, neutro.
 const pill = (priority: string): React.CSSProperties => ({
   display: 'inline-block',
-  borderRadius: '10px',
+  borderRadius: '999px',
   padding: '4px 10px',
   fontSize: '12px',
   fontWeight: 700,
-  backgroundColor: /alta/i.test(priority) ? 'rgba(216,178,94,0.15)' : 'rgba(255,255,255,0.08)',
+  backgroundColor: /alta/i.test(priority) ? 'rgba(198,161,91,0.15)' : 'rgba(255,255,255,0.08)',
   color: /alta/i.test(priority) ? GOLD : '#8E8E93',
 })
 

@@ -103,14 +103,14 @@ export const email = {
     margin: '0 0 16px',
   },
 
-  /** Botón CTA principal — amarillo de marca */
+  /** Botón CTA principal: la píldora dorada de la app (una sola por correo). */
   button: {
     backgroundColor: '#C6A15B',
     color: '#120F0A',
     fontSize: '15px',
     fontWeight: 700 as const,
-    borderRadius: '10px',
-    padding: '15px 28px',
+    borderRadius: '999px',
+    padding: '15px 30px',
     textDecoration: 'none',
     display: 'inline-block' as const,
     letterSpacing: '0',
@@ -124,8 +124,8 @@ export const email = {
   /** Card oscura para destacar info (código OTP, stats, etc.) */
   card: {
     backgroundColor: '#1C1C1E',
-    border: '1px solid #2C2C2E',
-    borderRadius: '12px',
+    border: 'none',
+    borderRadius: '22px',
     padding: '20px 24px',
     margin: '0 0 24px',
   },
@@ -149,8 +149,8 @@ export const email = {
     color: '#C6A15B',
     letterSpacing: '0.18em',
     backgroundColor: '#1C1C1E',
-    padding: '16px 18px',
-    borderRadius: '10px',
+    padding: '16px 22px',
+    borderRadius: '18px',
     display: 'inline-block' as const,
     border: 'none',
     margin: '0 0 24px',

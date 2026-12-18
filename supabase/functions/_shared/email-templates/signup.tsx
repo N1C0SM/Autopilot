@@ -13,9 +13,9 @@ interface SignupEmailProps {
 }
 
 const codeBox = {
-  backgroundColor: '#111216',
-  border: s.card.border,
-  borderRadius: '10px',
+  backgroundColor: '#1C1C1E',
+  border: 'none',
+  borderRadius: '22px',
   padding: '24px 16px 20px',
   margin: '4px 0 28px',
   textAlign: 'center' as const,
@@ -57,9 +57,9 @@ const divider = {
 }
 
 const noticeBox = {
-  backgroundColor: '#111216',
-  border: '1px solid #1f2024',
-  borderRadius: '10px',
+  backgroundColor: '#1C1C1E',
+  border: 'none',
+  borderRadius: '22px',
   padding: '16px 18px',
   margin: '28px 0 0',
 }
