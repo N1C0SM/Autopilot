@@ -1063,7 +1063,7 @@ struct ExercisePickerView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    ScreenHeader(kicker: "Toca todos los que quieras", title: "Añadir ejercicios")
+                    Text("Toca todos los que quieras.").font(.apSubhead).foregroundStyle(Palette.muted)
                     SearchPill(prompt: "Buscar por nombre o músculo", text: $query)
                     chips
                     if offline {
@@ -1079,12 +1079,13 @@ struct ExercisePickerView: View {
             .scrollDismissesKeyboard(.interactively)
             .screenBackground()
             .safeAreaInset(edge: .bottom) { footer }
+            .navigationTitle("Añadir ejercicios")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Text("Cancelar").font(.apSubhead).foregroundStyle(Palette.muted) }
+                    Button { dismiss() } label: { Text("Cancelar").font(.apBody).foregroundStyle(Palette.foreground) }
                 }.withoutGlass()
             }
         }
@@ -1116,15 +1117,12 @@ struct ExercisePickerView: View {
     /// Modalidad y grupo en dos filas (como la web): en una sola, «Todo» y «Todos» iban pegados
     /// y el grupo quedaba cortado al borde.
     private var chips: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 0) {
-                ForEach(Self.types, id: \.self) { t in chip(t, active: type == t) { type = t } }
-            }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 0) {
-                    ForEach(Self.groups, id: \.self) { g in chip(g, active: group == g) { group = g } }
-                }
-            }
+        // Como la Biblioteca (ref. 04): la modalidad en el control segmentado y el grupo en cápsulas doradas.
+        VStack(alignment: .leading, spacing: 10) {
+            SegmentedPill(options: Self.types, selection: Binding(
+                get: { Self.types.firstIndex(of: type) ?? 0 }, set: { type = Self.types[$0] }))
+            FilterChips(options: Self.groups, selection: Binding(
+                get: { Self.groups.firstIndex(of: group) ?? 0 }, set: { group = Self.groups[$0] }))
         }
     }
 

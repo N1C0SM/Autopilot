@@ -81,6 +81,15 @@ struct RoutineEditorView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 4)
                     }
+                    // Resumen de la rutina en filas de dato (ref. 02 · 4): se calcula de sus sesiones.
+                    VStack(spacing: 0) {
+                        summaryRow("calendar", "Días por semana", "\(days.count) \(days.count == 1 ? "día" : "días")")
+                        Divider().overlay(Palette.background.opacity(0.6)).padding(.leading, 50)
+                        summaryRow("square.stack.3d.up", "Series totales", "\(totalSets)")
+                        Divider().overlay(Palette.background.opacity(0.6)).padding(.leading, 50)
+                        summaryRow("lock", "Visibilidad", "Privada")
+                    }
+                    .surface(Radius.card)
                     if !editing && limitReached { RoutineLimitNote() }
 
                     ForEach(Array($days.enumerated()), id: \.element.id) { index, $day in
@@ -142,6 +151,17 @@ struct RoutineEditorView: View {
         #endif
     }
 
+    private func summaryRow(_ symbol: String, _ title: String, _ value: String) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: symbol).font(.system(size: 17)).foregroundStyle(Palette.foreground).frame(width: 22)
+            Text(title).font(.apBody)
+            Spacer()
+            Text(value).font(.apBody.monospacedDigit()).foregroundStyle(Palette.muted)
+        }
+        .padding(.horizontal, 14).frame(minHeight: 50)
+        .accessibilityElement(children: .combine)
+    }
+
     /// El primer día de la semana que no usa otra sesión (si están todos, lunes).
     private var nextWeekday: String { DayNames.all.first { d in !days.contains { $0.weekday == d } } ?? "Lunes" }
 
@@ -189,27 +209,52 @@ struct RoutineEditorView: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        TextField("", text: day.title, prompt: Text("Título (ej. Empuje)").foregroundStyle(Palette.muted))
-            .font(.apHeadline).textFieldStyle(.plain)
-            .frame(minHeight: 44)
-            .accessibilityLabel("Título de la sesión \(index + 1)")
-        VStack(spacing: 8) {
-            ForEach(Array(day.wrappedValue.exercises.enumerated()), id: \.offset) { idx, ex in
-                RoutineExerciseRow(
-                    exercise: ex,
-                    index: idx,
-                    total: day.wrappedValue.exercises.count,
-                    onChange: { day.wrappedValue.exercises[idx] = $0 },
-                    onRemove: { day.wrappedValue.exercises.remove(at: idx) }
-                )
+        // «Editar sesión» (ref. 02 · 5): el nombre en su campo con la etiqueta encima.
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Nombre").font(.apFootnote).foregroundStyle(Palette.muted)
+            TextField("", text: day.title, prompt: Text("Ej. Pierna").foregroundStyle(Palette.muted.opacity(0.7)))
+                .font(.apBody).textFieldStyle(.plain)
+                .padding(.horizontal, 14).frame(minHeight: 46)
+                .background(RoundedRectangle(cornerRadius: Radius.chip, style: .continuous).fill(Palette.secondary))
+                .accessibilityLabel("Nombre de la sesión \(index + 1)")
+        }
+        // «Ejercicios (6)» con su «+» dorado, y la lista con «−» rojo para quitar y cada fila desplegable.
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Ejercicios (\(day.wrappedValue.exercises.count))").font(.apHeadline)
+                Spacer()
+                Button { Haptics.selection(); pickingFor = day.wrappedValue.id } label: {
+                    Image(systemName: "plus").font(.system(size: 18, weight: .semibold)).foregroundStyle(Palette.gold)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Añadir ejercicio a la sesión \(index + 1)")
             }
-            Button { Haptics.selection(); pickingFor = day.wrappedValue.id } label: {
-                Label("Añadir ejercicio", systemImage: "plus")
-                    .font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.gold)
-                    .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-                    .contentShape(Rectangle())
+            if day.wrappedValue.exercises.isEmpty {
+                Button { Haptics.selection(); pickingFor = day.wrappedValue.id } label: {
+                    Label("Añadir ejercicio", systemImage: "plus")
+                        .font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.gold)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background(RoundedRectangle(cornerRadius: Radius.chip, style: .continuous).fill(Palette.secondary))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(Array(day.wrappedValue.exercises.enumerated()), id: \.offset) { idx, ex in
+                        if idx > 0 { Divider().overlay(Palette.background.opacity(0.6)).padding(.leading, 96) }
+                        RoutineExerciseRow(
+                            exercise: ex,
+                            index: idx,
+                            total: day.wrappedValue.exercises.count,
+                            onChange: { day.wrappedValue.exercises[idx] = $0 },
+                            onRemove: { day.wrappedValue.exercises.remove(at: idx) }
+                        )
+                    }
+                }
+                .background(RoundedRectangle(cornerRadius: Radius.media, style: .continuous).fill(Palette.secondary))
+                .clipShape(RoundedRectangle(cornerRadius: Radius.media, style: .continuous))
             }
-            .buttonStyle(.plain)
         }
         }
         // Cada sesión en su tarjeta, como el resto de la app.
@@ -746,19 +791,39 @@ struct RoutineExerciseRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Button { Haptics.selection(); open.toggle() } label: {
-                HStack(spacing: 10) {
-                    Text(exercise.name).font(.apBody.weight(.semibold)).lineLimit(1)
-                    Spacer(minLength: 8)
-                    Text(PlanEditorValues.summary(exercise)).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted).lineLimit(1)
-                    Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Palette.muted).rotationEffect(.degrees(open ? 90 : 0))
-                        .animation(.snappy, value: open)
+            HStack(spacing: 12) {
+                // «−» rojo para quitar (ref. 02 · 5), como las listas editables de iOS.
+                Button {
+                    Haptics.selection()
+                    IrreversibleConfirmCenter.shared.confirm(
+                        message: "¿Estás seguro? Se perderán las series, repeticiones y descansos de este ejercicio.",
+                        confirmTitle: "Quitar"
+                    ) { Haptics.warning(); onRemove() }
+                } label: {
+                    Image(systemName: "minus.circle.fill").font(.system(size: 22))
+                        .symbolRenderingMode(.palette).foregroundStyle(.white, Palette.destructive)
+                        .frame(width: 32, height: 44).contentShape(Rectangle())
                 }
-                .padding(.horizontal, 14).padding(.vertical, 11)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityLabel("Quitar \(exercise.name)")
+                Button { Haptics.selection(); open.toggle() } label: {
+                    HStack(spacing: 12) {
+                        ExerciseThumb(url: exercise.image_url, size: 44, name: exercise.name, muscleGroup: exercise.muscle_group, video: exercise.video_url)
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(exercise.name).font(.apSubhead.weight(.semibold)).lineLimit(2).foregroundStyle(Palette.foreground)
+                            Text(PlanEditorValues.summary(exercise)).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted).lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Palette.muted).rotationEffect(.degrees(open ? 90 : 0))
+                            .animation(.snappy, value: open)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
+            .padding(.leading, 8).padding(.trailing, 14).padding(.vertical, 8)
 
             if open {
                 VStack(alignment: .leading, spacing: 11) {
