@@ -20,6 +20,12 @@ struct LoginView: View {
     private var offerLock: Bool { !accounts.accounts.isEmpty }
 
     var body: some View {
+        content
+            // «Añadir cuenta» es para otra persona: el correo empieza vacío (antes traía el de la última cuenta).
+            .onAppear { if session.addingAccount { identifier = ""; password = "" } }
+    }
+
+    private var content: some View {
         ScrollView {
             VStack(spacing: 28) {
                 // Rediseño 12-2026: el monograma dorado y el titular condensado, a la izquierda (como Hoy).
@@ -31,7 +37,7 @@ struct LoginView: View {
                     Text(session.addingAccount ? "Añadir cuenta" : "Hola de nuevo")
                         .font(.heading(46, relativeTo: .largeTitle))
                         .accessibilityAddTraits(.isHeader)
-                    Text("Inicia sesión para acceder a tu plan.")
+                    Text(session.addingAccount ? "Entra con otra cuenta o crea una nueva para alguien más." : "Inicia sesión para acceder a tu plan.")
                         .font(.apSubhead)
                         .foregroundStyle(Palette.muted)
                 }
@@ -92,7 +98,7 @@ struct LoginView: View {
                     }
                     if let onCreateAccount {
                         HStack(spacing: 6) {
-                            Text("¿Aún no tienes cuenta?").foregroundStyle(Palette.muted)
+                            Text(session.addingAccount ? "¿Es alguien nuevo?" : "¿Aún no tienes cuenta?").foregroundStyle(Palette.muted)
                             Button("Crear una cuenta gratis") { Haptics.tap(); onCreateAccount() }
                                 .foregroundStyle(Palette.gold).frame(minHeight: 44)
                                 .accessibilityHint("Prepara tu rutina y crea la cuenta al final")

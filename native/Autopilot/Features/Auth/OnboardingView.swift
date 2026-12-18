@@ -10,7 +10,8 @@ struct SignedOutView: View {
     enum Screen { case welcome, login, quiz }
 
     private var current: Screen {
-        if session.addingAccount { return .login }
+        // Al añadir otra cuenta: el acceso o, si es alguien nuevo, el cuestionario y su alta.
+        if session.addingAccount { return screen == .quiz ? .quiz : .login }
         return screen ?? (accounts.accounts.isEmpty ? .welcome : .login)
     }
 
@@ -18,8 +19,8 @@ struct SignedOutView: View {
         Group {
             switch current {
             case .welcome: WelcomeView(onStart: { go(.quiz) }, onLogin: { go(.login) })
-            case .login: LoginView(onCreateAccount: session.addingAccount ? nil : { go(.quiz) })
-            case .quiz: OnboardingQuizView(onExit: { go(accounts.accounts.isEmpty ? .welcome : .login) })
+            case .login: LoginView(onCreateAccount: { go(.quiz) })
+            case .quiz: OnboardingQuizView(onExit: { go(accounts.accounts.isEmpty && !session.addingAccount ? .welcome : .login) })
             }
         }
         .transition(.opacity)
@@ -779,6 +780,8 @@ struct CreateAccountView: View {
             // Si algo falla al guardar, Inicio ofrece «Preparar mi rutina gratis»: nunca queda vacío.
             try? await draft.persist(userId: response.user.id)
             OnboardingDraft.clear()
+            // Alta hecha desde «Añadir cuenta»: se sale del modo añadir y entra la cuenta nueva.
+            session.addingAccount = false
             Haptics.success()
         } catch {
             let text = String(describing: error).lowercased()
