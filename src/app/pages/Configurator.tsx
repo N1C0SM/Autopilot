@@ -35,9 +35,9 @@ const GOALS = [
 ];
 const FOCUS = [
   // Foto propia por modalidad (igual que la app): gimnasio, calistenia y el collage de las dos en Mixto.
-  { v: "gimnasio", l: "Gimnasio", photo: onboardingGym },
+  { v: "gimnasio", l: "Pesas", photo: onboardingGym },
   { v: "calistenia", l: "Calistenia", photo: onboardingCalisthenics },
-  { v: "mixto", l: "Mixto", photo: onboardingHybrid },
+  { v: "mixto", l: "Híbrido", photo: onboardingHybrid },
 ];
 const DURATION = [{ v: 40, l: "30–45 min" }, { v: 55, l: "45–60 min" }, { v: 75, l: "60–90 min" }];
 const STRUCTURE = [
@@ -239,7 +239,7 @@ const Configurator = () => {
     if (step === 0) {
       const missing = [];
       if (!c.goal) missing.push("Elige un objetivo");
-      if (!c.focus) missing.push("Indica dónde entrenas");
+      if (!c.focus) missing.push("Elige cómo te gusta entrenar");
       if (c.mode === "pareja" && !/\S+@\S+\.\S+/.test(c.partner_email)) missing.push("Añade un email válido de tu pareja");
       return missing.length ? `${missing.join(". ")}.` : null;
     }
@@ -359,7 +359,7 @@ const Configurator = () => {
     t("Tu plan Autopilot", "Vuestro plan conjunto"),
   ];
   const leads = [
-    t("Cuéntanos tu objetivo y dónde entrenas.", "Un mismo calendario, con cargas adaptadas a cada uno."),
+    t("Cuéntanos tu objetivo y cómo te gusta entrenar.", "Un mismo calendario, con cargas adaptadas a cada uno."),
     t("Elige al menos dos días. Ajustamos el plan a tu semana.", "Elegid al menos dos días que os vengan bien a los dos."),
     user
       ? t("Así queda con tus respuestas. Confirma para guardar tu plan completo.", "Así queda vuestro plan. Confirma para guardarlo.")
@@ -423,7 +423,7 @@ const Configurator = () => {
               </Field>
             )}
             <Choices header={t("¿Cuál es tu objetivo principal?", "¿Cuál es vuestro objetivo principal?")} options={GOALS} value={c.goal} onChange={(v) => set("goal", String(v))} />
-            <PhotoChoices header={t("¿Dónde entrenas habitualmente?", "¿Dónde entrenáis habitualmente?")} options={FOCUS} value={c.focus} onChange={(v) => set("focus", v)} />
+            <PhotoChoices header={t("¿Cómo te gusta entrenar?", "¿Cómo os gusta entrenar?")} options={FOCUS} value={c.focus} onChange={(v) => set("focus", v)} />
           </>
         )}
 

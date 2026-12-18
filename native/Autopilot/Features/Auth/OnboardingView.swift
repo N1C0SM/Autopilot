@@ -238,7 +238,7 @@ private enum Quiz {
 
     static let goals = [Option(v: "lose_weight", l: "Perder grasa", icon: "flame"), Option(v: "gain_muscle", l: "Ganar músculo", icon: "dumbbell"),
                         Option(v: "recomp", l: "Recomposición", icon: "arrow.triangle.2.circlepath"), Option(v: "general_health", l: "Fuerza y salud", icon: "heart.text.square")]
-    static let focuses = [Option(v: "gimnasio", l: "Gimnasio"), Option(v: "calistenia", l: "Calistenia"), Option(v: "mixto", l: "Mixto")]
+    static let focuses = [Option(v: "gimnasio", l: "Pesas"), Option(v: "calistenia", l: "Calistenia"), Option(v: "mixto", l: "Híbrido")]
     // Filas de una línea, iguales que «Perder grasa» / «Ganar músculo».
     static let modes = [Option(v: "individual", l: "Individual", icon: "person"), Option(v: "pareja", l: "En pareja", icon: "person.2")]
     static let durations = [Option(v: "40", l: "30–45 min"), Option(v: "55", l: "45–60 min"), Option(v: "75", l: "60–90 min")]
@@ -287,7 +287,7 @@ struct OnboardingQuizView: View {
     private func t(_ solo: String, _ pair: String) -> String { c.duo ? pair : solo }
     private var titles: [String] { [t("¿Qué quieres conseguir?", "¿Qué queréis conseguir?"), t("Tu semana", "Vuestra semana juntos"), t("Tu plan Autopilot", "Vuestro plan conjunto")] }
     private var leads: [String] {
-        [t("Cuéntanos tu objetivo y dónde entrenas.", "Un mismo calendario, con cargas adaptadas a cada uno."),
+        [t("Cuéntanos tu objetivo y cómo te gusta entrenar.", "Un mismo calendario, con cargas adaptadas a cada uno."),
          t("Elige al menos dos días. Ajustamos el plan a tu semana.", "Elegid al menos dos días que os vengan bien a los dos."),
          t("Así queda con tus respuestas. Crea tu cuenta para guardar tu plan completo.", "Así queda vuestro plan. Crea tu cuenta para guardarlo.")]
     }
@@ -298,7 +298,7 @@ struct OnboardingQuizView: View {
         case 0:
             var missing: [String] = []
             if c.goal.isEmpty { missing.append("Elige un objetivo") }
-            if c.focus.isEmpty { missing.append("Indica dónde entrenas") }
+            if c.focus.isEmpty { missing.append("Elige cómo te gusta entrenar") }
             if c.duo && !(c.partnerEmail.contains("@") && c.partnerEmail.contains(".")) { missing.append("Añade un email válido de tu pareja") }
             return missing.isEmpty ? nil : "\(missing.joined(separator: ". "))."
         case 1:
@@ -398,7 +398,7 @@ struct OnboardingQuizView: View {
                 group("Tu pareja de entreno") { PillField(label: "Email de tu pareja de entreno", text: $c.partnerEmail, contentType: .email) }
             }
             choices(t("¿Cuál es tu objetivo principal?", "¿Cuál es vuestro objetivo principal?"), Quiz.goals, c.goal) { c.goal = $0 }
-            question(t("¿Dónde entrenas habitualmente?", "¿Dónde entrenáis habitualmente?")) {
+            question(t("¿Cómo te gusta entrenar?", "¿Cómo os gusta entrenar?")) {
                 HStack(spacing: 10) { ForEach(Quiz.focuses) { photoChoice($0) } }
             }
         case 1:

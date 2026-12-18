@@ -262,10 +262,10 @@ describe("paridad web ↔ apps nativas", () => {
     expect(welcome).toMatch(/navigate\("\/onboarding"\)/);
     expect(app).toMatch(/WelcomeView\(onStart: \{ go\(\.quiz\) \}/);
     for (const text of [
-      "¿Qué quieres conseguir?", "Tu semana", "Tu plan Autopilot", "Cuéntanos tu objetivo y dónde entrenas.",
+      "¿Qué quieres conseguir?", "Tu semana", "Tu plan Autopilot", "Cuéntanos tu objetivo y cómo te gusta entrenar.",
       "Elige al menos dos días. Ajustamos el plan a tu semana.",
       "Así queda con tus respuestas. Crea tu cuenta para guardar tu plan completo.",
-      "Perder grasa", "Ganar músculo", "Recomposición", "Fuerza y salud", "Gimnasio", "Calistenia", "Mixto",
+      "Perder grasa", "Ganar músculo", "Recomposición", "Fuerza y salud", "Pesas", "Calistenia", "Híbrido",
       "Individual", "En pareja", "30–45 min", "45–60 min", "60–90 min",
       "Empuje / Tirón / Pierna", "No lo sé, que Autopilot elija", "Tiempo por sesión", "Tu peso en kg (opcional)",
       "Mismo calendario, cargas adaptadas a cada uno.", "Guardar mi plan gratis",
@@ -281,7 +281,7 @@ describe("paridad web ↔ apps nativas", () => {
       expect(preview, text).toContain(text);
       expect(app, text).toContain(text);
     }
-    // «¿Dónde entrenas?»: tres fotos iguales en 4:5; en la app el hueco manda y la foto lo rellena.
+    // «¿Cómo te gusta entrenar?»: tres fotos iguales en 4:5; en la app el hueco manda y la foto lo rellena.
     expect(quiz).toMatch(/grid grid-cols-3 gap-2\.5/);
     expect(quiz).toContain("aspect-[4/5]");
     expect(app).toMatch(/Color\.clear\.aspectRatio\(4 \/ 5, contentMode: \.fit\)[\s\S]*?\.background \{\s*CachedAsyncImage/);
@@ -452,7 +452,7 @@ describe("paridad web ↔ apps nativas", () => {
     // Onboarding de ChatGPT: preguntas en negrita, opciones en tarjetas con icono y círculo de selección.
     const quizWeb = read("src/app/pages/Configurator.tsx");
     const quizApp = read("native/Autopilot/Features/Auth/OnboardingView.swift");
-    for (const text of ["¿Cómo vas a entrenar?", "¿Cuál es tu objetivo principal?", "¿Dónde entrenas habitualmente?"]) {
+    for (const text of ["¿Cómo vas a entrenar?", "¿Cuál es tu objetivo principal?", "¿Cómo te gusta entrenar?"]) {
       expect(quizWeb, text).toContain(text);
       expect(quizApp, text).toContain(text);
     }
