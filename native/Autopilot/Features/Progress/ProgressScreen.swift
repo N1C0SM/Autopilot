@@ -395,7 +395,7 @@ struct ProgressScreen: View {
                 }
             } else {
                 // Cuenta recién creada: portada con foto real y el camino a Entrenar (en la app, desde Hoy).
-                progressHero(photo: Self.brandPullupPhoto, eyebrow: "Tu fuerza", title: "Tu progreso empieza con tu primer entreno",
+                progressHero(photo: "asset:home-gym-hero", eyebrow: "Tu fuerza", title: "Tu progreso empieza con tu primer entreno",
                              message: "Marca tus series al entrenar y aquí verás tus kilos, tu racha y tus récords.",
                              perks: Self.strengthPerks, button: "Empezar a entrenar") { onNavigate(.home) }
             }
@@ -509,7 +509,7 @@ struct ProgressScreen: View {
     /// Sin récords: misma portada que Físico, con foto real, lo que guarda Récords y el camino a Entrenar
     /// (mismo texto que `PRsList` en la web).
     private var recordsEmpty: some View {
-        progressHero(photo: Self.brandDumbbellsPhoto, eyebrow: "Tus récords", title: "Tu primer récord está a un entreno",
+        progressHero(photo: "asset:onboarding-hybrid", eyebrow: "Tus récords", title: "Tu primer récord está a un entreno",
                      message: "Cada vez que registras una serie con peso, guardamos tu mejor marca de ese ejercicio.",
                      perks: Self.recordPerks, button: "Ir a entrenar") { onNavigate(.home) }
     }
@@ -519,7 +519,13 @@ struct ProgressScreen: View {
         VStack(alignment: .leading, spacing: 0) {
             Color.clear.frame(height: 208)
                 .overlay {
-                    CachedAsyncImage(url: URL(string: photo)) { $0.resizable().scaledToFill() } placeholder: { Palette.secondary }
+                    // Fotos de la app (barra con discos para Fuerza, discos para Récords): con significado y
+                    // siempre disponibles; antes caían en un retrato genérico al no existir las de marca.
+                    if photo.hasPrefix("asset:") {
+                        Image(String(photo.dropFirst(6))).resizable().scaledToFill()
+                    } else {
+                        CachedAsyncImage(url: URL(string: photo)) { $0.resizable().scaledToFill() } placeholder: { Palette.secondary }
+                    }
                 }
                 .clipped()
                 .overlay { LinearGradient(colors: [.black.opacity(0.1), .black.opacity(0.45), .black.opacity(0.85)], startPoint: .top, endPoint: .bottom) }

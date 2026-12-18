@@ -517,6 +517,8 @@ struct HomeView: View {
                     .buttonStyle(.pressableCard(scale: 0.95))
                     .accessibilityLabel("\(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver la actividad") \(name)")
 
+                    // Con un entreno a medias solo «Continuar» y «Descartar» (tres botones no cabían).
+                    if status != .resume {
                     Button { openSheet(plan, done: false, doneOn: nil) } label: {
                         Text("Ver sesión").font(.apHeadline)
                             .foregroundStyle(Palette.foreground)
@@ -527,6 +529,7 @@ struct HomeView: View {
                     }
                     .buttonStyle(.pressableCard(scale: 0.95))
                     .accessibilityLabel("Ver sesión \(name)")
+                    }
                 }
                 // Entreno a medias: «Continuar» o «Descartar» (con popup centrado tipo Symmetry).
                 .modifier(ResumeDiscard(show: status == .resume) {

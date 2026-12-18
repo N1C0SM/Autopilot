@@ -37,7 +37,8 @@ private enum LA {
         .system(size: size, weight: weight)
     }
     static func figure(_ size: CGFloat, relativeTo style: Font.TextStyle = .title) -> Font {
-        .system(size: (size * 0.82).rounded(), weight: .bold, design: .rounded).monospacedDigit()
+        // SF Pro como en la app (las cifras de Hoy, Progreso y el entreno no usan la redondeada).
+        .system(size: (size * 0.82).rounded(), weight: .bold).monospacedDigit()
     }
 }
 
@@ -175,6 +176,32 @@ private struct Display {
     }
 }
 
+// MARK: - Descanso: anillo dorado que se vacía (como el anillo de Progreso) con la cuenta atrás dentro
+
+private struct RestRing: View {
+    let range: ClosedRange<Date>
+    let pausedAt: Date?
+    var size: CGFloat
+    var font: CGFloat
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(LA.gold.opacity(0.22), lineWidth: 3)
+            // El sistema lo anima solo, sin actualizaciones por segundo.
+            ProgressView(timerInterval: range, countsDown: true) { EmptyView() } currentValueLabel: { EmptyView() }
+                .progressViewStyle(.circular)
+                .tint(LA.gold)
+                .labelsHidden()
+                .frame(width: size, height: size)
+            Text(timerInterval: range, pauseTime: pausedAt, countsDown: true, showsHours: false)
+                .font(LA.figure(font)).foregroundStyle(LA.gold).monospacedDigit()
+                .multilineTextAlignment(.center)
+                .frame(width: size - 8)
+        }
+        .frame(width: size, height: size)
+    }
+}
+
 // MARK: - Cronómetro
 
 private struct ElapsedTimer: View {
@@ -239,12 +266,7 @@ private struct IslandBottom: View {
             Spacer(minLength: 2)
             if display.showsRest, let range = state.restRange {
                 Button(intent: SkipRestIntent()) {
-                    Text(timerInterval: range, pauseTime: state.pausedAt, countsDown: true, showsHours: false)
-                        .font(LA.figure(14)).foregroundStyle(LA.gold).monospacedDigit()
-                        .multilineTextAlignment(.center)
-                        .frame(width: 44, height: 44)
-                        .background(LA.gold.opacity(0.16), in: Circle())
-                        .overlay(Circle().stroke(LA.gold.opacity(0.55), lineWidth: 1.5))
+                    RestRing(range: range, pausedAt: state.pausedAt, size: 44, font: 14)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Saltar descanso")
@@ -315,6 +337,7 @@ private struct LockScreenView: View {
                     // Siguiente ejercicio (al terminar, la sesión ya está en la fila de abajo).
                     Text(d.finished
                          ? "Buen trabajo"
+                         : d.showsRest ? "\(WorkoutActivityText.rest) · \(d.statusShort)"
                          : state.nextExerciseName.map { "Después: \($0)" } ?? d.statusShort)
                         .font(LA.inter(11))
                         .foregroundStyle(sec)
@@ -352,14 +375,7 @@ private struct LockScreenView: View {
                         Spacer(minLength: 4)
                         VStack(spacing: 3) {
                             Button(intent: SkipRestIntent()) {
-                                Text(timerInterval: range, pauseTime: state.pausedAt, countsDown: true, showsHours: false)
-                                    .font(LA.figure(15))
-                                    .foregroundStyle(LA.gold)
-                                    .monospacedDigit()
-                                    .multilineTextAlignment(.center)
-                                    .frame(width: 48, height: 48)
-                                    .background(LA.gold.opacity(0.16), in: Circle())
-                                    .overlay(Circle().stroke(LA.gold.opacity(0.55), lineWidth: 1.5))
+                                RestRing(range: range, pausedAt: state.pausedAt, size: 48, font: 15)
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("Saltar descanso")

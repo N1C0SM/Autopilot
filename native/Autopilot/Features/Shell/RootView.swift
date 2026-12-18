@@ -305,9 +305,9 @@ struct MainShell: View {
                         }
                         .safeAreaInset(edge: .bottom, spacing: 0) {
                             VStack(spacing: 0) {
-                            // Entreno a medias: un solo aviso, siempre abajo y en todas las pestañas (también Hoy),
-                            // flotando encima de las pestañas como una tarjeta, con Continuar y Descartar.
-                            if let draft = resumeDraft {
+                            // Entreno a medias: un aviso abajo en las demás pestañas, flotando encima de las pestañas,
+                            // con Continuar y Descartar. En Hoy no: ya lo dice la tarjeta de la sesión (salía dos veces).
+                            if let draft = resumeDraft, (selection ?? .home) != .home {
                                 ResumeWorkoutBar(draft: draft, onResume: {
                                     Haptics.tap()
                                     selection = .home

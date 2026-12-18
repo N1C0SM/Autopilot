@@ -381,10 +381,12 @@ struct ResumeDiscard: ViewModifier {
             HStack(spacing: 12) {
                 content
                 Button(action: onDiscard) {
-                    Text("Descartar").font(.apHeadline).foregroundStyle(Palette.foreground.opacity(0.8))
-                        .padding(.horizontal, 12).frame(height: 50).contentShape(Rectangle())
+                    Text("Descartar").font(.apHeadline).foregroundStyle(Palette.foreground)
+                        .frame(maxWidth: .infinity).frame(height: 50)
+                        .background(Palette.secondary, in: Capsule(style: .continuous))
+                        .contentShape(Capsule(style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pressableCard(scale: 0.95))
                 .accessibilityHint("Borra el entreno a medias sin guardarlo")
             }
         } else {
