@@ -29,7 +29,7 @@ struct WhoIsTrainingView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 48)
 
-                VStack(spacing: 0) {
+                VStack(spacing: 10) {
                     ForEach(accounts.accounts) { account in accountRow(account) }
                     Button { session.addAnotherAccount() } label: {
                         HStack(spacing: 14) {
@@ -219,9 +219,10 @@ struct AvatarView: View {
 private extension View {
     /// Fila de cuenta: tarjeta sin borde de 22 pt, como el resto de la app.
     func accountCard() -> some View {
-        // Rediseño 12-2026: filas con filo, sin tarjeta.
-        padding(.vertical, 12)
+        // Ref. 11 («Cuentas»): cada cuenta en su tarjeta, como el resto de la app.
+        padding(.horizontal, 16).padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
+            .surface(Radius.card)
             .contentShape(Rectangle())
     }
 }

@@ -548,7 +548,8 @@ struct OnboardingQuizView: View {
                 }
                 .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 56)
                 .background(on ? Palette.gold.opacity(0.08) : Palette.card, in: shape)
-                .overlay(alignment: .leading) { if on { Rectangle().fill(Palette.gold).frame(width: 2) } }
+                // Elegida con el filo dorado entero, como Apariencia y Plan (ref. 10/11).
+                .overlay { shape.strokeBorder(on ? Palette.gold : .clear, lineWidth: 2) }
                 .contentShape(shape)
             }
             .buttonStyle(.plain)
@@ -577,7 +578,7 @@ struct OnboardingQuizView: View {
                 }
             .overlay(alignment: .topTrailing) { selectMark(on).padding(8) }
             .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).stroke(on ? Palette.gold : Color.white.opacity(0.12), lineWidth: 2))
+            .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).stroke(on ? Palette.gold : .clear, lineWidth: 2))
         }
         .buttonStyle(.pressableCard)
         .accessibilityLabel(o.l).accessibilityAddTraits(on ? .isSelected : [])
