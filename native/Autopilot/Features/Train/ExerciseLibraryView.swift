@@ -441,14 +441,17 @@ struct ExerciseLibraryView: View {
     private var sheet: some View {
         NavigationStack(path: $path) {
             list
-            .navigationTitle("Ejercicios")
+            .navigationTitle("Biblioteca de ejercicios")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.large)
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cerrar") { dismiss() }.foregroundStyle(Palette.gold)
-                }
+                    Button { dismiss() } label: {
+                        Image(systemName: "chevron.left").font(.system(size: 19, weight: .semibold)).foregroundStyle(Palette.foreground)
+                    }
+                    .accessibilityLabel("Cerrar")
+                }.withoutGlass()
             }
             .navigationDestination(for: LibraryExercise.self) { e in
                 ExerciseDetailView(exercise: e, model: model, userId: userId) { path.append($0) }
@@ -626,25 +629,11 @@ struct ExerciseLibraryView: View {
                     ExerciseRows(items: favorites, favorites: []) { open($0) }
                 }
             }
+            // «Todos» (ref. 04): la lista completa con su foto, «Grupo · Músculo» y el chevron; los grupos
+            // se eligen arriba en las cápsulas.
             VStack(alignment: .leading, spacing: 10) {
-                LibrarySectionTitle("Grupos musculares")
-                // Lista editorial (rediseño 12-2026): el nombre grande, su recuento y la foto pequeña a la
-                // derecha, entre filos; no una cuadrícula de tarjetas.
-                VStack(spacing: 0) {
-                    ForEach(Array(tiles.enumerated()), id: \.element.0) { i, tile in
-                        Button { Haptics.selection(); filters.groups = [tile.0] } label: { groupRow(tile.0, count: tile.1, image: tile.2) }
-                            .buttonStyle(.plain)
-                    }
-                    if !others.isEmpty {
-                        Button { Haptics.selection(); filters = LibraryFilters(others: true) } label: {
-                            groupRow("Otros", count: others.count, image: others.first { $0.image != nil }?.image)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                // Profundidad (12-2026): los grupos en una tarjeta.
-                .padding(.horizontal, 16)
-                .surface(Radius.card)
+                LibrarySectionTitle("Todos los ejercicios")
+                ExerciseRows(items: items.sorted { $0.name.localizedCompare($1.name) == .orderedAscending }, favorites: model.favorites) { open($0) }
             }
         }
     }
@@ -898,9 +887,7 @@ struct ExerciseDetailView: View {
                 HStack(alignment: .top, spacing: 12) {
                     // Rediseño 12-2026: pasos 1., 2., 3… en Big Shoulders dorado; el resto con un guion dorado.
                     if numbered {
-                        Text(String(format: "%d.", i + 1)).font(.figure(size: 20)).monospacedDigit().foregroundStyle(Palette.muted)
-                            .frame(width: 28, alignment: .leading)
-                            .accessibilityHidden(true)
+                        StepNumber(i + 1)
                     } else {
                         Rectangle().fill(Palette.foreground.opacity(0.3)).frame(width: 10, height: 2).padding(.top, 9).accessibilityHidden(true)
                     }
@@ -1075,7 +1062,14 @@ struct ExerciseHeroMedia: View {
                     img.resizable().scaledToFit().padding(licensed && !themed ? 10 : 0)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else { img.resizable().scaledToFill() }
-            } placeholder: { themed ? Color.clear : Palette.card }  // con foto de su apariencia, sin destello gris al cargar
+            } placeholder: {
+                // Mientras carga (o si la foto ya no existe en el almacenamiento): la silueta de su músculo,
+                // nunca un recuadro gris vacío.
+                if themed { Color.clear } else {
+                    ExerciseSilhouette(muscleGroup: muscleGroup).padding(.vertical, 28)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
         } else {
             // Sin foto: el monograma en calma, nunca una silueta (rediseño 12-2026).
             BrandMark(size: 44).opacity(0.35)

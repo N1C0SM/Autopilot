@@ -2959,14 +2959,14 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("native/Autopilot/Design/Components.swift")).toContain(".symbolEffect(.bounce, value: active)");
   });
 
-  it("Héroe del ejercicio con proporción ~1.25 (ratio 5:4) en la web y en la app, y pasos numerados 1., 2., ... (nunca 01, 02)", () => {
+  it("Héroe del ejercicio con proporción ~1.25 (ratio 5:4) en la web y en la app, y pasos numerados en círculo dorado (ref. 04, nunca 01, 02)", () => {
     // El héroe compartido (ficha, técnica, Admin) pasa de 16:9 a ~1.25 en la web y en la app.
     expect(read("src/app/components/ExerciseMedia.tsx")).toContain('className={cn("relative aspect-[5/4] w-full overflow-hidden rounded-media"');
     expect(read("native/Autopilot/Features/Train/ExerciseLibraryView.swift")).toContain(".aspectRatio(1.25, contentMode: .fit)");
-    // Los pasos numerados se leen 1., 2., ... en la web y en la app (nunca 01, 02).
-    expect(read("src/app/components/library/ExerciseLibrarySheet.tsx")).toContain("{`${i + 1}.`}");
-    expect(read("src/app/components/ExerciseTechnique.tsx")).toContain("{`${i + 1}.`}");
-    expect(read("native/Autopilot/Features/Train/ExerciseLibraryView.swift")).toContain('Text(String(format: "%d.", i + 1))');
+    // Los pasos numerados van en un círculo dorado (1, 2, 3…) en la web y en la app (nunca 01, 02).
+    expect(read("src/app/components/library/ExerciseLibrarySheet.tsx")).toContain("rounded-full bg-primary");
+    expect(read("src/app/components/ExerciseTechnique.tsx")).toContain("rounded-full bg-primary");
+    expect(read("native/Autopilot/Features/Train/ExerciseLibraryView.swift")).toContain("StepNumber(i + 1)");
     for (const src of [read("src/app/components/library/ExerciseLibrarySheet.tsx"), read("src/app/components/ExerciseTechnique.tsx"), read("native/Autopilot/Features/Train/ExerciseLibraryView.swift")]) {
       expect(src, "pasos numerados sin ceros a la izquierda").not.toContain("padStart(2, \"0\")");
       expect(src, "pasos numerados sin %02d").not.toContain("%02d");

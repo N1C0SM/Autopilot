@@ -375,9 +375,7 @@ struct ExerciseTechniqueView: View {
             ForEach(Array(items.enumerated()), id: \.offset) { i, t in
                 HStack(alignment: .top, spacing: 12) {
                     if numbered {
-                        Text(String(format: "%d.", i + 1)).font(.figure(size: 20)).monospacedDigit().foregroundStyle(Palette.muted)
-                            .frame(width: 28, alignment: .leading)
-                            .accessibilityHidden(true)
+                        StepNumber(i + 1)
                     } else {
                         Rectangle().fill(Palette.foreground.opacity(0.3)).frame(width: 10, height: 2).padding(.top, 9).accessibilityHidden(true)
                     }
@@ -388,5 +386,18 @@ struct ExerciseTechniqueView: View {
                 }
             }
         }
+    }
+}
+
+/// Paso numerado de la técnica (ref. 04): la cifra dentro de un círculo dorado.
+struct StepNumber: View {
+    let value: Int
+    init(_ value: Int) { self.value = value }
+    var body: some View {
+        Text("\(value)").font(.apFootnote.weight(.bold)).monospacedDigit()
+            .foregroundStyle(Palette.onGold)
+            .frame(width: 26, height: 26)
+            .background(Circle().fill(Palette.gold))
+            .accessibilityHidden(true)
     }
 }

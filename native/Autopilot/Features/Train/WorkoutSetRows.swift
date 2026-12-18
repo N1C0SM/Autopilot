@@ -30,10 +30,8 @@ struct SetTableHeader: View {
             if advanced { Text("RPE").frame(width: SetGrid.rpe) }
             Image(systemName: "checkmark").font(.inter(size: 12, weight: .semibold)).frame(width: SetGrid.check)
         }
-        // Cabeceras pequeñas en mayúsculas espaciadas, como las de Symmetry y Hevy.
-        .font(.apCaption.weight(.semibold))
-        .textCase(.uppercase)
-        .tracking(0.6)
+        // Cabeceras tranquilas, sin mayúsculas, como la referencia maestra (Serie · Anterior · kg · reps).
+        .font(.apFootnote)
         .lineLimit(1).minimumScaleFactor(0.7)
         .foregroundStyle(Palette.muted)
         .padding(.horizontal, inset)

@@ -746,13 +746,26 @@ struct FocusViewer: View {
         let photo = (figure ?? own).flatMap(URL.init(string:))
         let clip = figure != nil ? ExerciseFigure.video(name: item.name, muscleGroup: item.muscle_group)
             : photo.map(AnimatedFrames.isAnimated) == true ? nil : loops.video(item.name, plan: item.video_url)
-        (themed ? (LightMedia.resolved(scheme) == .light ? Color.white : Color.black) : figure != nil && !licensed ? Color.black : Palette.background)
+        (themed ? (LightMedia.resolved(scheme) == .light ? Color.white : Color.black) : figure != nil && !licensed ? Color.black : Palette.card)
             .overlay {
                 ExerciseLoopView(url: current ? clip : nil, hero: true) {
                     if let url = photo {
                         CachedAsyncImage(url: url, maxSide: MediaSizing.hero) { img in
                             if figure != nil || licensed || artwork { img.resizable().scaledToFit() } else { img.resizable().scaledToFill() }
-                        } placeholder: { Palette.card }
+                        } placeholder: {
+                            // Mientras llega (o si no carga) la animación grande, la foto fija del ejercicio,
+                            // la misma de la miniatura: nunca un hueco gris vacío.
+                            let still = light.pick(item.name, fallback: loops.images[item.name] ?? item.image_url, scheme: scheme, hero: false)
+                            if let s = still.flatMap(URL.init(string:)), s != url {
+                                CachedAsyncImage(url: s, maxSide: MediaSizing.hero) { $0.resizable().scaledToFit() } placeholder: {
+                                    ExerciseSilhouette(muscleGroup: item.muscle_group)
+                                        .frame(height: mediaHeight * 0.55).frame(maxWidth: .infinity, maxHeight: .infinity)
+                                }
+                            } else {
+                                ExerciseSilhouette(muscleGroup: item.muscle_group)
+                                    .frame(height: mediaHeight * 0.55).frame(maxWidth: .infinity, maxHeight: .infinity)
+                            }
+                        }
                     } else {
                         // Mismo tratamiento que `groupTile` en ExerciseLibraryView: un tamaño fijo
                         // (aquí proporcional al alto del héroe, no un padding plano) centrado en toda
@@ -886,8 +899,23 @@ struct TechniqueSheet: View {
             }
             .padding(20)
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            // «‹» arriba como la ficha de la referencia: la hoja se cierra también sin bajar hasta «Cerrar».
+            HStack {
+                Button { Haptics.tap(); dismiss() } label: {
+                    Image(systemName: "chevron.down").font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(Palette.foreground)
+                        .frame(width: 40, height: 40).background(Circle().fill(Palette.card))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Cerrar")
+                Spacer()
+            }
+            .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 4)
+        }
         .frame(minWidth: 420, minHeight: 520)
         .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
         .presentationBackground(Palette.background)
         .task { await loops.load([exercise.name]) }
     }

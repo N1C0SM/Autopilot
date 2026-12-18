@@ -288,7 +288,7 @@ const Bullets = ({ items, numbered }: { items: string[]; numbered?: boolean }) =
       {items.map((t, i) => (
         <li key={i} className="flex gap-3 type-subhead">
           {numbered
-            ? <span aria-hidden className="w-6 shrink-0 font-figure text-[14px] font-bold tabular-nums text-muted-foreground">{`${i + 1}.`}</span>
+            ? <span aria-hidden className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full bg-primary text-[13px] font-bold tabular-nums text-primary-foreground">{i + 1}</span>
             : <span aria-hidden className="mt-[9px] h-[2px] w-3 shrink-0 bg-foreground/30" />}
           <span className={cn("min-w-0 flex-1", numbered && "pt-0.5")}>{t}</span>
         </li>

@@ -736,8 +736,17 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
             guard let url else { image = nil; imageURL = nil; frames = nil; needsFade = false; return }
             if AnimatedFrames.isAnimated(url) {
                 if frames?.url == url { return }
+                // Primero el fotograma fijo (rápido) para no dejar el hueco vacío mientras se decodifica
+                // la animación entera, que en las grandes (héroe del entreno, ficha) tarda segundos.
+                if image == nil || imageURL != url {
+                    if let still = ImageCache.shared.cached(url, maxSide: maxSide) {
+                        image = still; imageURL = url
+                    } else if let still = await ImageCache.shared.load(url, maxSide: maxSide), !Task.isCancelled {
+                        image = still; imageURL = url
+                    }
+                }
                 frames = await AnimatedFrames.load(url, maxSide: maxSide)
-                if frames != nil { return }
+                if frames != nil || image != nil { return }
             } else { frames = nil }
             guard imageURL != url else { MediaTiming.imageShown(); return }
             if let hit = ImageCache.shared.cached(url, maxSide: maxSide) {
