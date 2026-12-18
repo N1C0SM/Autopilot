@@ -161,8 +161,8 @@ const DayPicker = ({ header, isOn, onToggle, pressed }: {
         return (
           <button key={d.v} type="button" aria-label={d.l} aria-pressed={pressed ? on : undefined}
             onClick={() => { void hapticSelection(); onToggle(d.v); }}
-            className={cn("mx-auto flex aspect-square w-full min-w-[44px] max-w-[52px] items-center justify-center rounded-chip border bg-card type-headline transition-colors active:opacity-70",
-              on ? "border-primary text-primary" : "border-transparent")}>
+            className={cn("mx-auto flex aspect-square w-full min-w-[44px] max-w-[52px] items-center justify-center rounded-full type-headline transition-colors active:opacity-70",
+              on ? "bg-primary text-primary-foreground" : "bg-card")}>
             {d.s}
           </button>
         );

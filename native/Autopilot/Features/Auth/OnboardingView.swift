@@ -280,6 +280,7 @@ struct OnboardingQuizView: View {
     @State private var c = OnboardingDraft.load() ?? OnboardingDraft()
     @State private var step = OnboardingDraft.load().map { d in !d.validStep0 ? 0 : d.days.count < 2 ? 1 : 2 } ?? 0
     @State private var accept = OnboardingDraft.pendingEmail != nil
+    @State private var scrollRequest = 0
     @State private var showValidation = false
     @State private var creatingAccount = OnboardingDraft.pendingEmail != nil
     @AppStorage("appearance") private var appearance = "system"
@@ -336,8 +337,10 @@ struct OnboardingQuizView: View {
                 Color.clear.frame(width: 44, height: 44)
             }
             .padding(.horizontal, 8)
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
+                    Color.clear.frame(height: 0).id("issue-0")
                     // Barra de avance de 6 pt en píldora, como la de la web (`h-1.5 rounded-full`), no la de iOS.
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
@@ -357,6 +360,13 @@ struct OnboardingQuizView: View {
                 .frame(maxWidth: 560).padding(.horizontal, 16).frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
+            // Si falta algo, se lleva la vista hasta ello (la casilla de términos queda al final y no se veía).
+            .onChange(of: scrollRequest) { _, _ in
+                withAnimation(A11y.reduceMotion ? nil : .easeOut(duration: 0.3)) {
+                    proxy.scrollTo(step == 2 ? "issue-2" : "issue-0", anchor: step == 2 ? .bottom : .top)
+                }
+            }
+            }
             Group {
                 if let validationMessage {
                     Text(validationMessage).font(.apFootnote).foregroundStyle(Palette.destructive)
@@ -367,7 +377,7 @@ struct OnboardingQuizView: View {
                 if step < titles.count - 1 {
                     Button("Continuar") {
                         Haptics.tap()
-                        guard valid[step] else { showValidation = true; return }
+                        guard valid[step] else { showValidation = true; scrollRequest += 1; return }
                         showValidation = false
                         c.save()
                         step += 1
@@ -375,7 +385,7 @@ struct OnboardingQuizView: View {
                 } else {
                     Button {
                         Haptics.signature()
-                        guard accept else { showValidation = true; return }
+                        guard accept else { showValidation = true; scrollRequest += 1; return }
                         showValidation = false
                         c.save()
                         withAnimation { creatingAccount = true }
@@ -408,9 +418,10 @@ struct OnboardingQuizView: View {
                     ForEach(Quiz.week) { d in
                         let on = c.days.contains(d.v)
                         Button { Haptics.selection(); if on { c.days.removeAll { $0 == d.v } } else { c.days.append(d.v) } } label: {
-                            Text(d.s).font(.apHeadline).foregroundStyle(on ? Palette.gold : Palette.foreground)
+                            // Día elegido en dorado macizo (como el plan semanal de Entreno): se ve de un vistazo.
+                            Text(d.s).font(.apHeadline).foregroundStyle(on ? Palette.onGold : Palette.foreground)
                                 .frame(width: 44, height: 44)
-                                .background(on ? Palette.gold.opacity(0.15) : Palette.card, in: Circle())
+                                .background(on ? Palette.gold : Palette.card, in: Circle())
                         }
                         .buttonStyle(.plain).frame(maxWidth: .infinity)
                         .accessibilityLabel(d.l).accessibilityAddTraits(on ? .isSelected : [])
@@ -443,6 +454,7 @@ struct OnboardingQuizView: View {
                     .font(.apFootnote).foregroundStyle(Palette.muted).tint(Palette.gold).padding(.top, 2)
             }
             .padding(.horizontal, 4)
+            .id("issue-2")
         }
     }
 
@@ -527,7 +539,7 @@ struct OnboardingQuizView: View {
         let cards = ForEach(options) { o in
             let on = o.v == value
             Button { Haptics.selection(); set(o.v) } label: {
-                HStack(spacing: 12) {
+                HStack(spacing: columns ? 8 : 12) {
                     if let icon = o.icon {
                         if iconTiles {
                             Image(systemName: icon).font(.system(size: 21, weight: .semibold))
@@ -541,13 +553,14 @@ struct OnboardingQuizView: View {
                         }
                     }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(o.l).font(.apBody.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.85)
+                        // En columnas no se parte la palabra («Individu-al»): se reduce un poco.
+                        Text(o.l).font(.apBody.weight(.semibold)).lineLimit(columns ? 1 : 2).minimumScaleFactor(columns ? 0.7 : 0.85)
                         if let d = o.d { Text(d).font(.apSubhead).foregroundStyle(Palette.muted) }
                     }
                     Spacer(minLength: 0)
                     selectMark(on)
                 }
-                .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 56)
+                .padding(.horizontal, columns ? 12 : 16).padding(.vertical, 12).frame(minHeight: 56)
                 .background(on ? Palette.gold.opacity(0.08) : Palette.card, in: shape)
                 // Elegida con el filo dorado entero, como Apariencia y Plan (ref. 10/11).
                 .overlay { shape.strokeBorder(on ? Palette.gold : .clear, lineWidth: 2) }

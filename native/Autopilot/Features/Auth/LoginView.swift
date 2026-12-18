@@ -98,7 +98,7 @@ struct LoginView: View {
                     }
                     if let onCreateAccount {
                         HStack(spacing: 6) {
-                            Text(session.addingAccount ? "¿Es alguien nuevo?" : "¿Aún no tienes cuenta?").foregroundStyle(Palette.muted)
+                            Text(session.addingAccount ? "¿Eres alguien nuevo?" : "¿Aún no tienes cuenta?").foregroundStyle(Palette.muted)
                             Button("Crear una cuenta gratis") { Haptics.tap(); onCreateAccount() }
                                 .foregroundStyle(Palette.gold).frame(minHeight: 44)
                                 .accessibilityHint("Prepara tu rutina y crea la cuenta al final")
@@ -118,7 +118,8 @@ struct LoginView: View {
         .sheet(isPresented: $forgot) { ForgotPasswordSheet(email: identifier.contains("@") ? identifier : "") }
         // No se roba el foco del teclado a VoiceOver: quien usa lector de pantalla navega a su
         // ritmo y un foco automático le haría perder el hilo del formulario.
-        .onAppear { if !A11y.voiceOver { focus = identifier.isEmpty ? .identifier : .password } }
+        // Al añadir cuenta no se abre el teclado solo: taparía «Crear una cuenta gratis».
+        .onAppear { if !A11y.voiceOver && !session.addingAccount { focus = identifier.isEmpty ? .identifier : .password } }
         // El error aparece sin que el foco se mueva: se anuncia a VoiceOver en voz alta.
         .onChange(of: error) { _, text in
             if let text { A11y.announce("Error: \(text)") }
