@@ -607,8 +607,7 @@ struct ProgressScreen: View {
                     Text("Compara tu evolución").font(.apHeadline).padding(.top, 12).accessibilityAddTraits(.isHeader)
                     Text("Con otro scan del mismo ángulo verás el antes y el ahora, lado a lado.").font(.apSubhead).foregroundStyle(Palette.muted)
                         .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
-                    Button("Hacer un scan") { Haptics.tap(); tab = 2 }
-                        .buttonStyle(.pillSecondary).fixedSize().padding(.top, 16)
+                    // Sin botón: «Hacer otro scan» ya está justo encima (salían dos seguidos).
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

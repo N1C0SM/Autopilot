@@ -533,11 +533,17 @@ struct WorkoutSummaryView: View {
     @MainActor
     private func renderStory(photo: PlatformImage?) -> URL? {
         let card = WorkoutShareCard(
-            variant: currentPage == .muscles ? .musculos : .resumen,
+            variant: currentPage == .muscles ? .musculos : currentPage == .compare ? .comparativa : .resumen,
             title: workout.draft.day.title, date: dateLabel, volumeKg: volume, sets: workout.doneSets,
             exercises: completedExercises, records: workout.records, muscles: muscles, muscleCounts: muscleCounts,
             previousVolumeKg: previousVolume, photo: photo,
-            durationSeconds: workout.finishedAt != nil ? workout.duration : nil
+            durationSeconds: workout.finishedAt != nil ? workout.duration : nil,
+            // «Comparativa»: lo que mejora frente a la última vez (antes se compartía el resumen sin ello).
+            nextStep: review.first?.proposal ?? "Mantén tu plan como referencia para la próxima sesión.",
+            compare: review.prefix(5).map { item in
+                let tag = Self.compareTag(item)
+                return WorkoutShareCard.CompareLine(name: item.name, tag: tag.text, up: tag.highlight)
+            }
         )
         // Siempre la historia oscura de marca (como la del escáner): `ImageRenderer` no hereda el modo
         // de la app y la pintaba en claro (gris, con la foto lavada y el dorado apagado).
@@ -580,7 +586,8 @@ private struct GoldIconLabelStyle: LabelStyle {
 /// la fecha, el nombre de la sesión y sus músculos, una sola cifra protagonista en Big Shoulders, el
 /// logro en dorado (solo si sube), dos o tres cifras de apoyo y el AP con autopilotplan.com al pie.
 struct WorkoutShareCard: View {
-    enum Variant { case resumen, musculos }
+    enum Variant { case resumen, musculos, comparativa }
+    struct CompareLine: Hashable { let name: String; let tag: String; let up: Bool }
     let variant: Variant
     let title: String
     let date: String
@@ -595,12 +602,17 @@ struct WorkoutShareCard: View {
     var photo: PlatformImage? = nil
     /// Duración real (sin pausas), para la cifra de apoyo «Minutos».
     var durationSeconds: TimeInterval? = nil
+    var nextStep: String? = nil
+    var compare: [CompareLine] = []
     @Environment(\.colorScheme) private var scheme
     private var ink: ShareStoryInk { .of(scheme) }
 
     /// Volumen de hoy, o las series si es peso corporal: nunca «0 kg».
     private var hero: (label: String, value: String, unit: String) {
-        volumeKg > 0
+        if variant == .comparativa, !compare.isEmpty {
+            return ("Ejercicios que mejoran", "\(compare.filter(\.up).count)", "/\(compare.count)")
+        }
+        return volumeKg > 0
             ? ("Volumen total", NumberText.grouped(volumeKg), "kg")
             : ("Series completadas", NumberText.grouped(Double(sets)), sets == 1 ? "serie" : "series")
     }
@@ -623,23 +635,65 @@ struct WorkoutShareCard: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             ShareStoryBackdrop()
-            if variant == .resumen, let photo {
+            if variant == .comparativa, !compare.isEmpty {
+                compareList
+            } else if variant == .resumen, let photo {
                 ShareStoryPhoto(image: photo)
             } else {
                 figures
             }
-            ShareStoryLine(text: "Completado · \(date)", y: ShareStory.eyebrow, size: 32 / ShareStory.scale, weight: .bold, color: ink.gold, kicker: true)
+            ShareStoryLine(text: variant == .comparativa ? "Frente a la última vez · \(date)" : "Completado · \(date)", y: ShareStory.eyebrow, size: 32 / ShareStory.scale, weight: .bold, color: ink.gold, kicker: true)
             ShareStoryLine(text: title.isEmpty ? "Sesión de hoy" : title, y: ShareStory.title, size: 76 / ShareStory.scale, weight: .heavy, display: true)
             ShareStoryLine(text: subtitle, y: ShareStory.subtitle, size: 38 / ShareStory.scale, weight: .medium, color: ink.secondary)
             ShareStoryLine(text: hero.label, y: ShareStory.heroLabel, size: 32 / ShareStory.scale, weight: .semibold, color: ink.secondary)
             ShareStoryFigure(value: hero.value, unit: hero.unit, baseline: ShareStory.hero, size: ShareStory.heroSize)
             if let highlight { ShareStoryCapsule(label: highlight, y: ShareStory.highlight) }
-            ShareStoryStats(stats: ShareStory.workoutStats(volumeKg: volumeKg, sets: sets, exercises: exercises,
-                                                           muscles: muscles.count, durationSeconds: durationSeconds))
+            if variant == .comparativa, let nextStep {
+                // «Qué mejorar», igual que en la página Comparativa: la raya dorada y el consejo.
+                HStack(alignment: .top, spacing: 36 / ShareStory.scale) {
+                    Rectangle().fill(ink.gold).frame(width: 6 / ShareStory.scale)
+                    VStack(alignment: .leading, spacing: 12 / ShareStory.scale) {
+                        Text("Próxima sesión").font(ShareStory.font(32 / ShareStory.scale, .semibold)).foregroundStyle(ink.secondary)
+                        Text(nextStep).font(ShareStory.font(42 / ShareStory.scale, .semibold)).foregroundStyle(ink.primary)
+                            .lineLimit(3).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: ShareStory.width - ShareStory.side * 2)
+                .position(x: ShareStory.width / 2, y: (ShareStory.stats + ShareStory.statLabel) / 2 - 10 / ShareStory.scale)
+            } else {
+                ShareStoryStats(stats: ShareStory.workoutStats(volumeKg: volumeKg, sets: sets, exercises: exercises,
+                                                               muscles: muscles.count, durationSeconds: durationSeconds))
+            }
             ShareStorySignature()
         }
         .frame(width: ShareStory.width, height: ShareStory.height)
         .environment(\.dynamicTypeSize, .large)
+    }
+
+    /// Comparativa: cada ejercicio con su cambio (las mejoras en dorado con su flecha), arriba de la historia.
+    private var compareList: some View {
+        let inner = ShareStory.width - ShareStory.side * 2
+        return VStack(spacing: 0) {
+            ForEach(Array(compare.enumerated()), id: \.offset) { i, line in
+                HStack(spacing: 10 / ShareStory.scale * 3) {
+                    Text(line.name).font(ShareStory.font(38 / ShareStory.scale, .semibold)).foregroundStyle(ink.primary)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: 4) {
+                        if line.up { Image(systemName: "arrow.up.right").font(.system(size: 30 / ShareStory.scale, weight: .bold)) }
+                        Text(line.tag).font(ShareStory.figure(44 / ShareStory.scale))
+                    }
+                    .foregroundStyle(line.up ? ink.gold : ink.secondary)
+                    .fixedSize()
+                }
+                .frame(height: 84 / ShareStory.scale)
+                .overlay(alignment: .top) { if i > 0 { Rectangle().fill(ink.separator).frame(height: 1) } }
+            }
+        }
+        .frame(width: inner, height: ShareStory.figureHeight, alignment: .center)
+        .offset(x: ShareStory.side, y: ShareStory.figureTop)
     }
 
     /// Los músculos como barras doradas (rediseño 12-2026, sin siluetas): el más trabajado manda la escala.

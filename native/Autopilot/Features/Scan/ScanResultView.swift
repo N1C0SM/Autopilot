@@ -558,16 +558,20 @@ struct ScanResultView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Qué mejorar").sectionKicker().accessibilityAddTraits(.isHeader)
                 if !bottleneck.isEmpty {
+                    // Tarjeta con la raya dorada, como «Próxima sesión» y la historia para compartir.
                     HStack(alignment: .top, spacing: 14) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Lo que más te frena").font(.apFootnote).foregroundStyle(Palette.muted)
+                        Rectangle().fill(Palette.gold).frame(width: 3).clipShape(Capsule())
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Lo que más te frena").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.gold)
                             Text(ScanFormat.sentence(bottleneck)).font(.apHeadline)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 0)
                     }
-                    .padding(.vertical, 16)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .surface(Radius.card)
                     .accessibilityElement(children: .combine)
                 }
                 if !list.isEmpty {
@@ -594,11 +598,13 @@ struct ScanResultView: View {
                             }
                             .padding(.horizontal, 16).padding(.vertical, 14)
                             .overlay(alignment: .top) {
+                                if index > 0 { Rectangle().fill(Palette.separator).frame(height: 1).padding(.leading, 52) }
                             }
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel("Mejora \(index + 1): \(ScanFormat.sentence(item.label))\(item.priority.map { ". Prioridad \($0.lowercased())" } ?? "")")
                         }
                     }
+                    .surface(Radius.card)
                 }
             }
         }

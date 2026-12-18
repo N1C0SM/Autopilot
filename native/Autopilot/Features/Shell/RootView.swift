@@ -272,6 +272,13 @@ struct MainShell: View {
                 NavigationStack {
                     SectionView(section: selection ?? .home, onNavigate: { selection = $0 })
                         .toolbar(.hidden, for: .navigationBar)
+                        // Velo bajo la barra de estado: al desplazar, las tarjetas ya no se pintan detrás de
+                        // la hora y la batería (en el escáner se veían las notas montadas sobre el reloj).
+                        .overlay(alignment: .top) {
+                            Palette.background.frame(height: 0)
+                                .ignoresSafeArea(edges: .top)
+                                .allowsHitTesting(false)
+                        }
                         // Cabecera de la web (MobileHeader): campana y avatar en círculos, «Hoy» centrado
                         // y en el resto de pestañas el título grande a la izquierda.
                         .safeAreaInset(edge: .top, spacing: 0) {
