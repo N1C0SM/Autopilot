@@ -2,7 +2,7 @@ import { dayKcal } from "@/shared/lib/dayKcal";
 import { claimMealsAutoGenerate, mealsDoneKey, readMealsDone } from "@/shared/lib/mealsDone";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/shared/integrations/supabase/client";
-import { Check, Clock, MoreHorizontal, RefreshCw, TriangleAlert, UserRound } from "lucide-react";
+import { Check, ChevronRight, Clock, MoreHorizontal, RefreshCw, TriangleAlert, UserRound } from "lucide-react";
 import { hapticTap } from "@/shared/lib/native";
 import { toast } from "sonner";
 import { cn } from "@/shared/lib/utils";
@@ -23,13 +23,14 @@ import {
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { ProgressRing } from "@/shared/components/ui/progress-ring";
 import { Spinner } from "@/shared/components/ui/spinner";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
 import type { MacroTargets } from "@/shared/lib/nutrition";
 import { nutritionMacroError } from "@/shared/lib/nutritionValidation";
 import { useMealPhoto } from "@/shared/hooks/useSessionCover";
 import { fastImage, THUMB_SIDE } from "@/shared/lib/fastImage";
 import { BRAND_PHOTOS } from "@/shared/lib/brandPhotos";
 import { groupedInt } from "@/shared/lib/workoutSummaryFormat";
-import { mealMacroDetail, mealMacroLabel, mealMacros, sumMacros, type PlanMeal } from "@/shared/lib/mealMacros";
+import { mealIngredients, mealMacroDetail, mealMacroLabel, mealMacros, sumMacros, type PlanMeal } from "@/shared/lib/mealMacros";
 import NutritionHero, { NutritionEstimateNote } from "@/app/components/dashboard/NutritionHero";
 import NutritionPlusSection from "@/app/components/dashboard/NutritionPlusSection";
 import NutritionSetup from "@/app/components/dashboard/NutritionSetup";
@@ -105,6 +106,9 @@ const DEFAULT_DISH = "Pollo a la plancha con arroz integral y verduras asadas";
 const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: Props) => {
   const emptyMealPhoto = useMealPhoto(DEFAULT_DISH) || BRAND_PHOTOS.meal;
   const [done, setDone] = useState<Set<string>>(new Set());
+  const [selectedMealName, setSelectedMealName] = useState<string | null>(null);
+  const selectedMeal = meals.find((meal) => meal.name === selectedMealName) ?? null;
+  const selectedMealPhoto = useMealPhoto(selectedMeal?.description || selectedMeal?.name || DEFAULT_DISH);
 
   useEffect(() => {
     setDone(new Set(readMealsDone(userId)));
@@ -213,6 +217,8 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
   const tracking = hasMeals && showTargets;
   const perMeal = tracking ? mealMacros(meals, { kcal, protein: p, carbs: c, fats: f }) : [];
   const eaten = sumMacros(perMeal.filter((_, i) => done.has(meals[i].name)));
+  const selectedMealIndex = selectedMeal ? meals.indexOf(selectedMeal) : -1;
+  const selectedMealMacros = perMeal[selectedMealIndex];
   // Sin comidas que marcar, los objetivos son una estimación: el aviso va bajo el anillo.
   const estimate = showTargets && !hasMeals;
 
@@ -326,41 +332,38 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
                 // Key por comida, no por índice: al regenerar el plan la fila se remonta
                 // y su foto no hereda la del plato anterior.
                 <li key={`${meal.name}·${meal.description}`} className="group/row">
-                  <button
-                    type="button"
-                    onClick={() => toggle(meal.name)}
-                    aria-pressed={isDone}
-                    className="flex min-h-[72px] w-full items-center gap-3 border-b border-border text-left transition-opacity duration-150 active:opacity-70 focus-visible:bg-accent focus-visible:outline-none"
-                  >
-                    {/* El separador nace donde empieza el texto, como en ListRow. */}
-                    <span className="flex min-w-0 flex-1 items-center gap-3 self-stretch py-3.5">
+                  <div className="flex min-h-[76px] items-center gap-2 border-b border-border">
+                    <button
+                      type="button"
+                      onClick={() => { void hapticTap(); setSelectedMealName(meal.name); }}
+                      aria-label={`Ver detalle de ${meal.name}`}
+                      className="flex min-w-0 flex-1 items-center gap-3 py-3.5 text-left transition-opacity duration-150 active:opacity-70 focus-visible:bg-accent focus-visible:outline-none"
+                    >
+                      <MealPhoto dish={meal.description || meal.name || "Comida"} dim={isDone} />
                       <span className={cn("min-w-0 flex-1 transition-colors duration-150", isDone && "text-muted-foreground")}>
-                        {/* Rediseño 12-2026: el momento como antetítulo, el plato y la cifra condensada. */}
                         <span className="block break-words type-kicker text-muted-foreground">{meal.name}</span>
-                        {meal.description && (
-                          <span className="mt-1 line-clamp-2 block type-subhead text-foreground">{meal.description}</span>
-                        )}
+                        {meal.description && <span className="mt-1 line-clamp-2 block type-subhead text-foreground">{meal.description}</span>}
                         {own && (
                           <span className="mt-1 block type-footnote tabular-nums text-muted-foreground">
-                            <span aria-hidden="true">
-                              <span className={cn("type-figure text-[13px] font-bold tabular-nums", isDone ? "text-muted-foreground" : "text-foreground")}>{fmt(own.kcal)} kcal</span>
-                              {" · "}{mealMacroDetail(own)}
-                            </span>
+                            <span aria-hidden="true"><span className={cn("type-figure text-[13px] font-bold tabular-nums", isDone ? "text-muted-foreground" : "text-foreground")}>{fmt(own.kcal)} kcal</span>{" · "}{mealMacroDetail(own)}</span>
                             <span className="sr-only">{mealMacroLabel(own)}</span>
                           </span>
                         )}
                       </span>
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          "flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-chip transition-[background-color,transform] duration-150 ease-out group-active/row:scale-90",
-                          isDone ? "bg-primary" : "border-[1.5px] border-muted-foreground/50",
-                        )}
-                      >
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggle(meal.name)}
+                      aria-label={`${isDone ? "Desmarcar" : "Marcar"} ${meal.name} como hecha`}
+                      aria-pressed={isDone}
+                      className="grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors active:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <span aria-hidden="true" className={cn("flex h-[26px] w-[26px] items-center justify-center rounded-chip transition-[background-color,transform] duration-150 ease-out group-active/row:scale-90", isDone ? "bg-primary" : "border-[1.5px] border-muted-foreground/50")}>
                         {isDone && <Check className="h-3.5 w-3.5 text-primary-foreground" strokeWidth={3} />}
                       </span>
-                    </span>
-                  </button>
+                    </button>
+                  </div>
                 </li>
               );
             })}
@@ -384,6 +387,32 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <Dialog open={selectedMeal !== null} onOpenChange={(open) => { if (!open) setSelectedMealName(null); }}>
+        {selectedMeal && (
+          <DialogContent className="max-h-[88dvh] overflow-y-auto sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="type-title2">{selectedMeal.name}</DialogTitle>
+              <DialogDescription>{selectedMeal.description || "Ingredientes y estimación nutricional de esta comida."}</DialogDescription>
+            </DialogHeader>
+            {selectedMealPhoto && <img src={fastImage(selectedMealPhoto, 960)} alt="" className="aspect-[4/3] w-full rounded-media object-cover" />}
+            {selectedMealMacros && (
+              <section className="grid grid-cols-4 gap-2 rounded-card bg-secondary p-3" aria-label="Estimación de macros de la comida">
+                {[["kcal", selectedMealMacros.kcal], ["Proteína", `${selectedMealMacros.protein} g`], ["Hidratos", `${selectedMealMacros.carbs} g`], ["Grasa", `${selectedMealMacros.fats} g`]].map(([label, value]) => (
+                  <div key={String(label)} className="min-w-0 text-center"><p className="type-kicker text-muted-foreground">{label}</p><p className="mt-1 break-words type-footnote font-semibold tabular-nums">{value}</p></div>
+                ))}
+              </section>
+            )}
+            {mealIngredients(selectedMeal).length > 0 ? (
+              <section aria-labelledby="meal-ingredients-title">
+                <h3 id="meal-ingredients-title" className="mb-2 type-section">Ingredientes</h3>
+                <ul className="surface-card px-4">
+                  {mealIngredients(selectedMeal).map((ingredient) => <li key={`${ingredient.food}-${ingredient.amount}`} className="flex min-h-12 items-center justify-between gap-4 sep-b last:border-0"><span className="type-body">{ingredient.food}</span><span className="shrink-0 type-footnote tabular-nums text-muted-foreground">{ingredient.amount}</span></li>)}
+                </ul>
+              </section>
+            ) : <p className="type-footnote text-muted-foreground">Esta comida no tiene ingredientes detallados.</p>}
+          </DialogContent>
+        )}
+      </Dialog>
     </div>
   );
 };

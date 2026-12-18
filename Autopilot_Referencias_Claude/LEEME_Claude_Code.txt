@@ -1,0 +1,36 @@
+AUTOPILOT — REFERENCIAS VISUALES PARA CLAUDE CODE
+
+CONTENIDO
+01 Hoy y centro de notificaciones.
+02 Listado de rutinas, planificación y sesiones.
+03 REFERENCIA MAESTRA: captura original de Figma de la pantalla de Entreno.
+04 Flujo de entrenamiento activo: pantalla de entreno, biblioteca, técnica y tipo de serie.
+05 Comunidad y plantillas.
+06 Progreso: dashboard, récords y evolución de fuerza.
+07 Escáner: captura frontal/posterior y resultados/comparativas.
+08 Nutrición: dashboard, diario, búsqueda y detalle de alimento.
+09 Nutrición: añadir/editar comidas y objetivos.
+10 Ajustes: perfil, edición, apariencia y seguridad.
+11 Ajustes: cuentas, suscripción, privacidad y eliminación de cuenta.
+
+JERARQUÍA DE REFERENCIAS
+1. El archivo 03 es la referencia funcional y visual principal para la pantalla de entrenamiento activo.
+   Debe respetarse su estructura y flujo: cabecera con minimizar/cronómetro/Finalizar, carrusel de ejercicios,
+   imagen del ejercicio, título y resumen, Técnica/Cambiar, sugerencia de progresión, tabla de series,
+   añadir serie y hoja inferior de tipo de serie.
+2. El resto de imágenes son referencias de dirección visual y organización. No deben copiarse literalmente.
+3. En caso de contradicción, prevalecen las decisiones escritas en el brief y la arquitectura actual del proyecto.
+
+REGLAS GLOBALES
+- La navegación principal debe tener exactamente cuatro pestañas: Hoy, Entreno, Progreso y Ajustes.
+- Nutrición se accede contextualmente; no crear una quinta pestaña.
+- Perfil vive dentro de Ajustes; no duplicar el acceso al perfil en la barra inferior.
+- Mantener una sola identidad: negro profundo, superficies gris carbón, texto blanco y dorado contenido.
+- Las pantallas secundarias usan navegación de vuelta; no repetir la barra principal cuando no corresponda al patrón iOS.
+- Los mockups pueden contener datos, nombres, fotografías o controles ficticios. No trasladarlos al producto.
+- No asumir que toda función dibujada ya existe. Verificar primero el código y los requisitos.
+- Adaptar patrones de interacción a iPhone, Mac, web y Android; no imponer la interfaz de iPhone en todas las plataformas.
+
+USO
+Entrega esta carpeta completa a Claude Code junto con el prompt de auditoría. Pídele que inspeccione las referencias,
+las compare con el código real y prepare un plan. No debe modificar archivos hasta recibir aprobación explícita.

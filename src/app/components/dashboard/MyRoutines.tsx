@@ -101,11 +101,10 @@ const MyRoutines = ({ routines, limitReached, resumableDay = null, doneToday = [
   const showFill = autopilot !== null || fill.status === "running" || fill.status === "done";
 
   return (
-    <section ref={sectionRef} aria-labelledby="mis-rutinas" className="scroll-mt-20 space-y-3">
-      <div className="flex min-h-11 items-center justify-between gap-3">
-        <h3 id="mis-rutinas" className="type-title3">Rutinas propias</h3>
-        {/* Con rutinas, «Nueva rutina» es una píldora tranquila; sin ninguna, la tarjeta de abajo ya la ofrece. */}
-        {count > 0 && (
+    <section ref={sectionRef} aria-label="Mis rutinas" className="scroll-mt-20 space-y-3">
+      {count > 0 && (
+        <div className="flex min-h-11 items-center justify-between gap-3">
+          <h3 id="mis-rutinas" className="type-title3">Rutinas propias</h3>
           <Button
             type="button"
             variant="secondary"
@@ -116,26 +115,22 @@ const MyRoutines = ({ routines, limitReached, resumableDay = null, doneToday = [
           >
             <Plus aria-hidden="true" /> Nueva rutina
           </Button>
-        )}
-      </div>
+        </div>
+      )}
       {limitReached && (
         <p id="mis-rutinas-limite" role="status" className="px-1 type-footnote text-muted-foreground">{SESSION_LIMIT_MESSAGE}.</p>
       )}
 
       {count === 0 ? (
-        <div className="rounded-card bg-card p-5">
-          <p className="type-headline">Crea tu primera rutina</p>
-          <p className="mt-1 type-subhead text-muted-foreground">Elige tus ejercicios, series y descansos, y empiézala cuando quieras.</p>
-          <Button
+        <Button
             type="button"
             variant="secondary"
-            className="mt-4 font-semibold"
+            className="h-[60px] w-full justify-start rounded-card px-5 font-semibold"
             aria-describedby={limitReached ? "mis-rutinas-limite" : undefined}
             onClick={() => { void hapticTap(); onNew(); }}
           >
             <Plus aria-hidden="true" /> Nueva rutina
-          </Button>
-        </div>
+        </Button>
       ) : (
         <ul className="space-y-3">
           {routines.map((routine) => {

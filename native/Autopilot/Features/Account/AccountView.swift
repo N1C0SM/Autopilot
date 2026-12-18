@@ -68,6 +68,7 @@ struct AccountView: View {
     @State private var photo: PhotosPickerItem?
     @State private var exportDoc: JSONDoc?
     @State private var confirmDelete = false
+    @State private var deletePage = false
     /// Acceso con Google vinculado (Ajustes → Contraseña) y número total de accesos.
     @State private var googleIdentity: UserIdentity?
     @State private var identityCount = 0
@@ -146,8 +147,10 @@ struct AccountView: View {
             openPage = target
         } label: {
             HStack(spacing: 12) {
-                // Rediseño 12-2026: solo el título, sin losas con iconos (la misma lista que Ejercicios).
-                // Solo el título, como Ajustes de iOS.
+                Image(systemName: symbol).font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(Palette.gold)
+                    .frame(width: 24)
+                    .accessibilityHidden(true)
                 Text(title).font(.apBody).foregroundStyle(Palette.foreground)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 accessory
@@ -174,14 +177,8 @@ struct AccountView: View {
         }
         group("Preferencias") {
             hubRow("dumbbell", "Tu forma de entrenar", to: .entreno)
+            hubRow("moon", "Apariencia", to: .apariencia)
             hubRow("key", "Contraseña", to: .contrasena)
-        }
-        group("Apariencia") {
-            // El selector de la app (raya dorada), no el segmentado de iOS (rediseño 12-2026).
-            SegmentedPill(options: ["Sistema", "Claro", "Oscuro"],
-                          selection: Binding(get: { ["system", "light", "dark"].firstIndex(of: appearance) ?? 0 },
-                                             set: { appearance = ["system", "light", "dark"][$0] }))
-                .accessibilityLabel("Apariencia")
         }
         group("Privacidad y legal") {
             hubRow("checkmark.shield", "Privacidad y mis datos", to: .privacidad)
@@ -190,6 +187,47 @@ struct AccountView: View {
     }
 
     // MARK: Secciones (cada fila del índice abre la suya en su propia pantalla)
+
+    @ViewBuilder private var appearanceSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Modo de apariencia").sectionKicker().accessibilityAddTraits(.isHeader)
+            HStack(spacing: 10) {
+                ForEach([("light", "Claro", "sun.max"), ("dark", "Oscuro", "moon"), ("system", "Sistema", "iphone")], id: \.0) { mode in
+                    let on = appearance == mode.0
+                    Button { appearance = mode.0; Haptics.selection() } label: {
+                        VStack(spacing: 8) {
+                            Image(systemName: mode.2).font(.system(size: 22)).foregroundStyle(on ? Palette.gold : Palette.foreground)
+                            Text(mode.1).font(.apSubhead.weight(on ? .semibold : .regular)).foregroundStyle(Palette.foreground)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 84)
+                        .surface(Radius.tile)
+                        .overlay(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
+                            .strokeBorder(on ? Palette.gold : .clear, lineWidth: 2))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            Text("Sistema sigue la apariencia configurada en tu dispositivo.").font(.apFootnote).foregroundStyle(Palette.muted)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Modo de color")
+        group("Vista previa") {
+            HStack(spacing: 14) {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .strokeBorder(Palette.gold, lineWidth: 2).frame(width: 30, height: 46)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Vista previa").font(.apHeadline)
+                    Text("Así se verá la app con tu configuración actual.").font(.apFootnote).foregroundStyle(Palette.muted)
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(minHeight: 72)
+            .accessibilityElement(children: .combine)
+        }
+    }
 
     @ViewBuilder private var profileSection: some View {
                 // La foto y el nombre grandes ya encabezan el índice: aquí solo para el admin, que no lo tiene.
@@ -312,6 +350,7 @@ struct AccountView: View {
     }
 
     @ViewBuilder private var passwordSection: some View {
+                pageHero("lock", "Protege tu cuenta", "Gestiona tu contraseña y la seguridad de tu cuenta.")
 
                 group("Cambiar contraseña") {
                     fieldRow("Nueva") { SecureField("Mínimo 6 caracteres", text: $newPassword).multilineTextAlignment(.trailing).textFieldStyle(.plain) }
@@ -348,15 +387,19 @@ struct AccountView: View {
                 if !isAdmin, planKnown {
                     // Hasta tener la ficha (o la última guardada) no se enseña el plan: «Free» por defecto mentiría a quien paga.
                     group("Suscripción") {
-                        HStack(spacing: 12) {
+                        HStack(spacing: 14) {
+                            Image(systemName: "crown").font(.system(size: 22)).foregroundStyle(Palette.gold)
+                                .frame(width: 52, height: 52)
+                                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.gold.opacity(0.14)))
+                                .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Plan \(planName)").font(.heading(28, relativeTo: .title2))
+                                Text("Autopilot \(planName)").font(.heading(24, relativeTo: .title2))
                                     .foregroundStyle(paid ? Palette.gold : Palette.foreground)
                                 Text(subActive ? (subStatus == "trialing" ? "Prueba gratuita activa" : "Suscripción activa") : paid ? "Acceso activo (pago único)" : "Cuenta Free")
                                     .font(.apFootnote).foregroundStyle(Palette.muted)
                             }
                         }
-                        .frame(minHeight: 44)
+                        .frame(minHeight: 76)
                         if subActive, let end = subEnd {
                             row(subStatus == "trialing" ? "Fin de la prueba" : "Próxima renovación") {
                                 Text(end.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: "es_ES")))).foregroundStyle(Palette.muted)
@@ -368,6 +411,7 @@ struct AccountView: View {
     }
 
     @ViewBuilder private var privacySection: some View {
+                pageHero("lock.shield", "Tu privacidad, bajo control", "Tú decides qué datos compartes y cómo se utilizan en Autopilot.")
 
                 group("Privacidad y mis datos", footer: "Conforme al RGPD tienes derecho a acceder, portar y eliminar tus datos en cualquier momento.") {
                     // Misma fila que el resto de Ajustes (rediseño 12-2026): título, pista y flecha.
@@ -525,25 +569,65 @@ struct AccountView: View {
 
     /// Cerrar sesión y eliminar cuenta: al final del índice, como en Ajustes de iOS.
     @ViewBuilder private var sessionSection: some View {
-                group("Sesión") {
-                    Button { Task { await session.signOut() } } label: {
-                        Text("Cerrar sesión").font(.apBody).foregroundStyle(Palette.destructive).frame(maxWidth: .infinity, alignment: .leading)
+        VStack(spacing: 12) {
+            Button { Task { await session.signOut() } } label: {
+                Label("Cerrar sesión", systemImage: "rectangle.portrait.and.arrow.right")
+                    .font(.apHeadline).foregroundStyle(Palette.destructive)
+                    .padding(.horizontal, 18)
+                    .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Palette.destructive.opacity(0.1)))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            Button { Haptics.tap(); deletePage = true } label: {
+                Text("Eliminar cuenta").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Abre la pantalla para eliminar tu cuenta")
+        }
+        .navigationDestination(isPresented: $deletePage) { deleteAccountPage.plainBackButton() }
+    }
+
+    /// «Eliminar cuenta» (ref. 11 · 8): qué se borra, el botón rojo con confirmación y «Cerrar sesión».
+    private var deleteAccountPage: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                pageHero("trash", "Eliminar tu cuenta", "Esta acción es permanente y no se podrá deshacer.", destructive: true)
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Qué se eliminará").font(.apHeadline)
+                    ForEach(["Tu perfil y configuración.", "Todos tus entrenos, progreso y récords.", "Tu histórico de nutrición.",
+                             "Tus escaneos y fotografías.", "La información de tu suscripción."], id: \.self) { item in
+                        HStack(spacing: 10) {
+                            Image(systemName: "checkmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.gold)
+                            Text(item).font(.apSubhead)
+                        }
                     }
-                    .buttonStyle(.plain)
-                    // En la misma tarjeta, como en Ajustes de iOS (antes iba suelto con un filo debajo).
-                    Button { Haptics.warning(); confirmDelete = true } label: {
-                        Text("Eliminar cuenta").font(.apBody).foregroundStyle(Palette.destructive).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .confirmationDialog("¿Eliminar tu cuenta?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                        Button("Eliminar cuenta", role: .destructive) { Task { await deleteAccount() } }
-                        Button("Cancelar", role: .cancel) {}
-                    } message: {
-                        Text("Se borrarán tu cuenta y todos tus datos de forma permanente. No se puede deshacer.")
-                    }
-                    .accessibilityHint("Pide confirmación y borra tu cuenta y tus datos")
                 }
+                .padding(18).frame(maxWidth: .infinity, alignment: .leading).surface(Radius.card)
+                Button { Haptics.warning(); confirmDelete = true } label: {
+                    Label("Eliminar cuenta", systemImage: "trash")
+                }
+                .buttonStyle(PillButtonStyle(kind: .destructive))
+                .confirmationDialog("¿Eliminar tu cuenta?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                    Button("Eliminar cuenta", role: .destructive) { Task { await deleteAccount() } }
+                    Button("Cancelar", role: .cancel) {}
+                } message: {
+                    Text("Se borrarán tu cuenta y todos tus datos de forma permanente. No se puede deshacer.")
+                }
+                Button { Task { await session.signOut() } } label: {
+                    Label("Cerrar sesión", systemImage: "rectangle.portrait.and.arrow.right")
+                }
+                .buttonStyle(.pillSecondary)
+            }
+            .padding(.horizontal, pagePadding).padding(.top, 8).padding(.bottom, 24)
+            .frame(maxWidth: 680).frame(maxWidth: .infinity)
+        }
+        .screenBackground()
+        .navigationTitle("Eliminar cuenta")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
     }
 
     /// Contenido de una pantalla de Ajustes.
@@ -553,6 +637,7 @@ struct AccountView: View {
         case .datos: dataSection
         case .plan: planSection
         case .entreno: trainingSection
+        case .apariencia: appearanceSection
         case .contrasena: passwordSection
         case .privacidad: privacySection
         case .legal: legalSection
@@ -564,8 +649,6 @@ struct AccountView: View {
     private func page(_ page: SettingsPage) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                // Rediseño 12-2026: la cabecera de la app (como Ejercicios o Nutrición), no el título de iOS.
-                ScreenHeader(kicker: "Ajustes", title: page.title).padding(.bottom, -12)
                 sections(page)
             }
                 .padding(.horizontal, pagePadding).padding(.top, 8).padding(.bottom, 16)
@@ -578,8 +661,6 @@ struct AccountView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            // El título ya va grande en la página: la barra no lo repite (sigue para «‹ Atrás» y VoiceOver).
-            ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
                 Button("Listo") { commitRest(); restFocused = false; dismissKeyboard() }
@@ -614,7 +695,7 @@ struct AccountView: View {
                 } else {
                     // Solo el índice (perfil arriba y una fila por sección): cada fila abre su
                     // pantalla. Antes debajo del índice seguían todas las secciones de antes.
-                    ScreenHeader(kicker: "Tu cuenta", title: "Ajustes").padding(.bottom, -12)
+                    Text("Ajustes").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader).padding(.bottom, -12)
                     header
                     hub
                 }
@@ -799,7 +880,7 @@ struct AccountView: View {
     /// Contenido visible de una cuenta del dispositivo (avatar, nombre, correo y distintivos).
     private func accountIdentity(_ a: SavedAccount) -> some View {
         HStack(spacing: 12) {
-            AvatarView(name: a.name, url: a.avatar, size: 44)
+            AvatarView(name: a.name, url: a.avatar, size: 52)
             VStack(alignment: .leading, spacing: 3) {
                 if a.id == accounts.defaultId { defaultBadge }
                 Text(a.name).font(.apHeadline).lineLimit(1).minimumScaleFactor(0.85)
@@ -808,43 +889,78 @@ struct AccountView: View {
                     .foregroundStyle(a.expired ? Palette.gold : Palette.muted).lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: 8)
-            if a.id == session.userIdString {
-                Image(systemName: "checkmark").font(.inter(.body).weight(.bold))
-                    .foregroundStyle(Palette.gold).accessibilityHidden(true)
+            ZStack {
+                if a.id == session.userIdString {
+                    Circle().fill(Palette.gold)
+                    Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Palette.onGold)
+                } else {
+                    Circle().strokeBorder(Palette.muted.opacity(0.6), lineWidth: 1.5)
+                }
             }
+            .frame(width: 26, height: 26)
+            .accessibilityHidden(true)
         }
         .frame(minHeight: 44)
         .contentShape(Rectangle())
     }
 
+    /// Perfil arriba del índice (ref. 10): foto grande con aro dorado y cámara, nombre, plan y correo.
     private var header: some View {
-        HStack(spacing: 16) {
-            AvatarView(name: name.isEmpty ? "?" : name, url: avatar, size: 56)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(name.isEmpty ? "Tu perfil" : name).font(.heading(22, relativeTo: .title2))
-                    .accessibilityAddTraits(.isHeader)
-                Text(session.session?.user.email ?? "").font(.apSubhead).foregroundStyle(Palette.muted)
-                    .lineLimit(1).minimumScaleFactor(0.8).truncationMode(.middle)
-            }
-            Spacer(minLength: 0)
+        VStack(spacing: 10) {
             PhotosPicker(selection: $photo, matching: .images) {
-                Text("Editar").font(.apHeadline).foregroundStyle(Palette.gold)
+                AvatarView(name: name.isEmpty ? "?" : name, url: avatar, size: 96)
+                    .padding(3)
+                    .overlay(Circle().strokeBorder(Palette.gold, lineWidth: 2))
+                    .overlay(alignment: .bottomTrailing) {
+                        Image(systemName: "camera.fill").font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Palette.foreground)
+                            .frame(width: 32, height: 32).background(Circle().fill(Palette.secondary))
+                            .overlay(Circle().strokeBorder(Palette.background, lineWidth: 2))
+                    }
             }
             .buttonStyle(.plain)
-            .frame(minHeight: 44)
-            .accessibilityHint("Abre tus fotos para elegir una nueva foto de perfil")
+            .accessibilityLabel("Cambiar foto de perfil")
+            Text(name.isEmpty ? "Tu perfil" : name).font(.heading(26, relativeTo: .title2))
+                .multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+            if planKnown, !isAdmin {
+                Label("Autopilot \(planName)", systemImage: "crown")
+                    .font(.apFootnote.weight(.semibold))
+                    .foregroundStyle(paid ? Palette.onGold : Palette.foreground)
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .background(Capsule().fill(paid ? Palette.gold : Palette.secondary))
+            }
+            Text(session.session?.user.email ?? "").font(.apFootnote).foregroundStyle(Palette.muted)
+                .lineLimit(1).truncationMode(.middle)
         }
-        .padding(16)
-        .surface(Radius.card)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+    }
+
+    /// Cabecera de una subpantalla de Ajustes (ref. 10/11): icono dorado en su losa, titular y una línea.
+    private func pageHero(_ symbol: String, _ title: String, _ message: String, destructive: Bool = false) -> some View {
+        let tint = destructive ? Palette.destructive : Palette.gold
+        return VStack(spacing: 10) {
+            Image(systemName: symbol).font(.system(size: 28, weight: .regular)).foregroundStyle(tint)
+                .frame(width: 64, height: 64)
+                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(tint.opacity(0.14)))
+                .accessibilityHidden(true)
+            Text(title).font(.heading(24, relativeTo: .title2)).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+            Text(message).font(.apSubhead).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 4)
     }
 
     private func group<Content: View>(_ title: String, footer: String? = nil, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             // Se ve en mayúsculas, pero VoiceOver lee el título natural y lo usa como cabecera
             // para navegar entre secciones.
-            Text(title).sectionKicker()
-                .accessibilityLabel(title)
-                .accessibilityAddTraits(.isHeader)
+            if !title.isEmpty {
+                Text(title).sectionKicker()
+                    .accessibilityLabel(title)
+                    .accessibilityAddTraits(.isHeader)
+            }
             VStack(alignment: .leading, spacing: 0) {
                 _VariadicView.Tree(SeparatedLayout()) { content() }
             }
@@ -1243,7 +1359,7 @@ struct FoodChips: View {
 
 /// Pantallas de Ajustes que abre el índice (como `SettingsPanel.tsx`).
 enum SettingsPage: String, Identifiable, Hashable {
-    case perfil, datos, plan, entreno, contrasena, privacidad, legal, cuentas
+    case perfil, datos, plan, entreno, apariencia, contrasena, privacidad, legal, cuentas
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -1251,6 +1367,7 @@ enum SettingsPage: String, Identifiable, Hashable {
         case .datos: "Tus datos y objetivo"
         case .plan: "Mi plan"
         case .entreno: "Tu forma de entrenar"
+        case .apariencia: "Apariencia"
         case .contrasena: "Contraseña"
         case .privacidad: "Privacidad y mis datos"
         case .legal: "Legal"

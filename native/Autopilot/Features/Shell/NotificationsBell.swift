@@ -46,67 +46,71 @@ enum NoticesRepo {
         return parts.year == calendar.component(.year, from: now) ? day : "\(day) \(parts.year ?? 0)"
     }
 
+    /// Hora del aviso en el centro de notificaciones (ref. 01): «8:00» hoy, «Ayer», el día de la semana
+    /// («Lun») esta semana y, antes, «8 dic».
+    static func stamp(_ iso: String, now: Date = Date()) -> String {
+        let withFraction = ISO8601DateFormatter()
+        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        guard let date = withFraction.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return "" }
+        let cal = Calendar.current
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "es_ES")
+        if cal.isDateInToday(date) { f.dateFormat = "H:mm"; return f.string(from: date) }
+        if cal.isDateInYesterday(date) { return "Ayer" }
+        if let week = cal.dateInterval(of: .weekOfYear, for: now), week.contains(date) {
+            f.dateFormat = "EEE"; return f.string(from: date).replacingOccurrences(of: ".", with: "").capitalized
+        }
+        return ago(iso, now: now)
+    }
+
     /// Icono gris por tipo, como `typeIcon` de la web.
     static func icon(_ type: String?) -> String {
         switch type {
-        case "plan_renewed": "calendar.badge.clock"
-        case "macros_adjusted": "target"
-        case "reminder": "dumbbell"
-        default: "tray"
+        case "plan_renewed": "person"
+        case "macros_adjusted": "fork.knife"
+        case "reminder": "calendar"
+        case "record": "chart.bar"
+        case "scan": "viewfinder"
+        case "goal": "trophy"
+        default: "bell"
         }
     }
 }
 
-/// Campana de la cabecera (iPhone) y de la barra de la ventana (Mac), como `NotificationsBell`
-/// de la web: contador dorado de no leídos y, al abrirla, la lista; abrirla los marca como leídos.
+/// Campana de la cabecera (iPhone) y de la barra de la ventana (Mac): un círculo gris con punto
+/// dorado si hay avisos sin leer (ref. 01). En el iPhone abre «Notificaciones» como pantalla con «‹»;
+/// en el Mac, como hoja. Abrirla marca los avisos como leídos.
 struct NotificationsBell: View {
     @EnvironmentObject private var session: SessionModel
     @State private var notices: [AppNotice] = []
     @State private var open = false
-    /// Los que estaban sin leer al abrir: se marcan en la hoja con el punto dorado.
+    /// Los que estaban sin leer al abrir: se marcan en la lista con el punto dorado.
     @State private var fresh: Set<String> = []
 
     private var unread: Int { notices.filter { !$0.read }.count }
 
     var body: some View {
-        Button {
-            Haptics.tap()
-            open = true
+        CircleIconButton(symbol: "bell", label: unread > 0 ? "Notificaciones, \(unread) sin leer" : "Notificaciones",
+                         dot: unread > 0) {
             let ids = notices.filter { !$0.read }.map(\.id)
             fresh = Set(ids.map { "\($0)" })
             if !ids.isEmpty {
                 for index in notices.indices { notices[index].read = true }
                 Task { await NoticesRepo.markRead(ids) }
             }
-        } label: {
-            Image(systemName: "bell").resizable().scaledToFit().frame(width: 22, height: 22)
-                .frame(width: 30, height: 30)
-                .frame(width: 44, height: 44)
-                .overlay(alignment: .topTrailing) {
-                    if unread > 0 {
-                        Text(unread > 9 ? "9+" : "\(unread)")
-                            .font(.inter(size: 11, weight: .bold)).monospacedDigit()
-                            .foregroundStyle(Palette.onGold)
-                            .padding(.horizontal, 4)
-                            .frame(minWidth: 16, minHeight: 16)
-                            .background(Palette.gold, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                            .padding(2)
-                    }
-                }
-                .contentShape(Rectangle())
+            open = true
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(Palette.foreground)
-        .accessibilityLabel(unread > 0 ? "Notificaciones, \(unread) sin leer" : "Notificaciones")
         .task(id: session.userIdString) { await load() }
-        .sheet(isPresented: $open) {
-            NoticesSheet(notices: notices, fresh: fresh)
-                .presentationDetents([.medium, .large])
-                .presentationBackground(Palette.background)
-                #if os(macOS)
-                .frame(minWidth: 460, minHeight: 420)
-                #endif
+        #if os(iOS)
+        .navigationDestination(isPresented: $open) {
+            NoticesScreen(notices: notices, fresh: $fresh)
         }
+        #else
+        .sheet(isPresented: $open) {
+            NavigationStack { NoticesScreen(notices: notices, fresh: $fresh) }
+                .frame(minWidth: 460, minHeight: 520)
+        }
+        #endif
     }
 
     private func load() async {
@@ -115,111 +119,131 @@ struct NotificationsBell: View {
     }
 }
 
-/// La hoja «Notificaciones» (rediseño 12-2026): antetítulo y titular condensado, filas con hairline
-/// sin tarjeta, punto dorado en las nuevas y la hora como antetítulo pequeño.
-private struct NoticesSheet: View {
+/// Centro de notificaciones (ref. 01): título centrado, filtros en cápsula y los avisos en tarjetas
+/// agrupadas por «Hoy», «Esta semana» y «Anteriores», con su icono en círculo y la hora a la derecha.
+struct NoticesScreen: View {
     let notices: [AppNotice]
-    var fresh: Set<String> = []
+    @Binding var fresh: Set<String>
+    @State private var category = 0
+    #if os(macOS)
     @Environment(\.dismiss) private var dismiss
+    #endif
+
+    private static let categories = ["Todas", "Entreno", "Progreso", "Cuenta"]
+
+    private static func belongs(_ notice: AppNotice, to category: Int) -> Bool {
+        guard category > 0 else { return true }
+        let group = switch (notice.type ?? "") {
+        case "reminder", "workout", "training": 1
+        case "macros_adjusted", "record", "scan", "progress": 2
+        default: 3
+        }
+        return group == category
+    }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                HStack(alignment: .lastTextBaseline) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(fresh.isEmpty ? "Avisos" : "\(fresh.count) \(fresh.count == 1 ? "nueva" : "nuevas")").eyebrow()
-                        Text("Notificaciones").font(.heading(34, relativeTo: .title)).accessibilityAddTraits(.isHeader)
-                    }
-                    Spacer()
-                    #if os(macOS)
-                    Button("Cerrar") { dismiss() }.buttonStyle(.plain).foregroundStyle(Palette.gold)
-                    #endif
-                }
-                if notices.isEmpty {
+            VStack(alignment: .leading, spacing: 22) {
+                FilterChips(options: Self.categories, selection: $category, fill: true)
+                let filtered = notices.filter { Self.belongs($0, to: category) }
+                if filtered.isEmpty {
                     EmptyStateView(symbol: "bell", title: "Todo al día",
-                                   message: "Aquí verás los cambios en tu plan y los recordatorios.")
-                        .padding(.vertical, 24)
+                                   message: category == 0 ? "Aquí verás los cambios en tu plan y los recordatorios."
+                                                          : "Cuando haya novedades, aparecerán aquí.")
+                        .padding(.vertical, 32)
                 } else {
-                    // F4 (ref. 01): agrupación temporal — Hoy / Esta semana / Anteriores.
-                    let grouped = Self.groupByTime(notices)
-                    VStack(spacing: 0) {
-                        ForEach(grouped, id: \.title) { section in
-                            Text(section.title)
-                                .font(.apCaption.weight(.semibold))
-                                .foregroundStyle(Palette.muted)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.top, section.title == grouped.first?.title ? 0 : 20)
-                                .padding(.bottom, 8)
-                            ForEach(section.notices, id: \.id) { notice in
-                                let isNew = fresh.contains("\(notice.id)")
-                                HStack(alignment: .top, spacing: 14) {
-                                    Image(systemName: NoticesRepo.icon(notice.type)).resizable().scaledToFit()
-                                        .frame(width: 20, height: 20).foregroundStyle(isNew ? Palette.gold : Palette.muted)
-                                        .frame(width: 24).padding(.top, 2).accessibilityHidden(true)
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                            Text(notice.title).font(.apHeadline)
-                                                .frame(maxWidth: .infinity, alignment: .leading)
-                                            Text(NoticesRepo.ago(notice.created_at))
-                                                .font(.apCaption.weight(.semibold)).monospacedDigit()
-                                                .foregroundStyle(isNew ? Palette.gold : Palette.muted).lineLimit(1).fixedSize()
-                                        }
-                                        if let message = notice.message, !message.isEmpty {
-                                            Text(message).font(.apSubhead).foregroundStyle(Palette.muted)
-                                                .fixedSize(horizontal: false, vertical: true)
-                                        }
+                    ForEach(Self.groupByTime(filtered), id: \.title) { section in
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(section.title).font(.apTitle3).accessibilityAddTraits(.isHeader)
+                            VStack(spacing: 0) {
+                                ForEach(section.notices.indices, id: \.self) { index in
+                                    row(section.notices[index])
+                                    if index < section.notices.count - 1 {
+                                        Divider().overlay(Palette.secondary).padding(.leading, 74)
                                     }
                                 }
-                                .padding(.vertical, 14)
-                                .accessibilityElement(children: .combine)
-                                .accessibilityValue(isNew ? "Nueva" : "")
                             }
+                            .surface(Radius.card)
                         }
                     }
                 }
             }
-            .padding(20)
+            .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 32)
+            .frame(maxWidth: 680).frame(maxWidth: .infinity)
         }
         .screenBackground()
+        .navigationTitle("Notificaciones")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        .plainBackButton()
+        #endif
+        .toolbar {
+            #if os(macOS)
+            ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } }
+            #endif
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Button("Marcar todas como leídas", systemImage: "checkmark.circle") { fresh = [] }
+                        .disabled(fresh.isEmpty)
+                } label: {
+                    Image(systemName: "ellipsis").font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(Palette.foreground)
+                        .frame(width: 40, height: 40).background(Circle().fill(Palette.card))
+                }
+                .accessibilityLabel("Más opciones")
+            }.withoutGlass()
+        }
     }
 
-    // MARK: - Agrupación temporal (F4)
+    private func row(_ notice: AppNotice) -> some View {
+        let isNew = fresh.contains("\(notice.id)")
+        return HStack(alignment: .center, spacing: 14) {
+            RoundIcon(symbol: NoticesRepo.icon(notice.type))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(notice.title).font(.apHeadline).foregroundStyle(Palette.foreground)
+                if let message = notice.message, !message.isEmpty {
+                    Text(message).font(.apSubhead).foregroundStyle(Palette.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .trailing, spacing: 8) {
+                Text(NoticesRepo.stamp(notice.created_at)).font(.apFootnote).monospacedDigit()
+                    .foregroundStyle(Palette.muted).lineLimit(1).fixedSize()
+                Circle().fill(Palette.gold).frame(width: 8, height: 8).opacity(isNew ? 1 : 0)
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 14)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(isNew ? "Nueva" : "")
+    }
+
+    // MARK: - Agrupación temporal
 
     private struct TimeSection {
         let title: String
         let notices: [AppNotice]
     }
 
-    /// Agrupa notificaciones en "Hoy", "Esta semana" y "Anteriores" usando `created_at`.
+    /// Agrupa en «Hoy», «Esta semana» y «Anteriores» por `created_at`.
     private static func groupByTime(_ notices: [AppNotice]) -> [TimeSection] {
         let cal = Calendar.current
         let now = Date()
         let startOfToday = cal.startOfDay(for: now)
-        let startOfWeek  = cal.dateInterval(of: .weekOfYear, for: now)?.start ?? startOfToday
-
+        let startOfWeek = cal.dateInterval(of: .weekOfYear, for: now)?.start ?? startOfToday
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         let isoFallback = ISO8601DateFormatter()
-        isoFallback.formatOptions = [.withInternetDateTime]
+        func parse(_ s: String) -> Date { iso.date(from: s) ?? isoFallback.date(from: s) ?? .distantPast }
 
-        func parse(_ s: String) -> Date {
-            iso.date(from: s) ?? isoFallback.date(from: s) ?? .distantPast
-        }
-
-        var today:    [AppNotice] = []
-        var week:     [AppNotice] = []
-        var older:    [AppNotice] = []
-
+        var today: [AppNotice] = [], week: [AppNotice] = [], older: [AppNotice] = []
         for n in notices {
             let d = parse(n.created_at)
-            if d >= startOfToday       { today.append(n) }
-            else if d >= startOfWeek   { week.append(n) }
-            else                       { older.append(n) }
+            if d >= startOfToday { today.append(n) } else if d >= startOfWeek { week.append(n) } else { older.append(n) }
         }
-
         var result: [TimeSection] = []
         if !today.isEmpty { result.append(.init(title: "Hoy", notices: today)) }
-        if !week.isEmpty  { result.append(.init(title: "Esta semana", notices: week)) }
+        if !week.isEmpty { result.append(.init(title: "Esta semana", notices: week)) }
         if !older.isEmpty { result.append(.init(title: "Anteriores", notices: older)) }
         return result
     }

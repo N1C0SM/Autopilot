@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Autopilot iPhone · propuesta de rediseño nativo</title>
+<style>
+:root{--bg:#000;--card:#1c1c1e;--ctl:#2c2c2e;--fg:#f2f2f2;--mut:#98989f;--gold:#c6a15b;--sep:#38383a;--r:22px}
+.light{--bg:#f2f2f7;--card:#fff;--ctl:#e5e5ea;--fg:#101011;--mut:#6b6b70;--sep:#c6c6c8}
+*{box-sizing:border-box}
+body{margin:0;background:#0b0b0c;color:#ddd;font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;padding:32px 20px}
+header{max-width:1400px;margin:0 auto 28px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+h1{font-size:26px;margin:0;color:#fff}
+header p{margin:4px 0 0;color:#8e8e93;max-width:640px}
+button.toggle{background:#2c2c2e;color:#fff;border:0;border-radius:999px;padding:10px 16px;font:inherit;cursor:pointer;min-height:44px}
+.grid{max-width:1400px;margin:0 auto;display:flex;gap:28px;flex-wrap:wrap;justify-content:center}
+.screen{display:flex;flex-direction:column;gap:10px;align-items:center}
+.label{font-size:13px;color:#8e8e93}
+.phone{width:390px;height:844px;background:var(--bg);color:var(--fg);border-radius:48px;border:10px solid #1a1a1c;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.status{height:50px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-weight:600;font-size:15px}
+.content{flex:1;overflow:hidden;padding:0 18px 120px;display:flex;flex-direction:column;gap:14px}
+.large{font-size:34px;font-weight:700;letter-spacing:-.4px;margin:6px 0 0}
+.sub{color:var(--mut);font-size:15px}
+.card{background:var(--card);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+.row+.row{border-top:.5px solid var(--sep);padding-top:8px}
+.title{font-size:17px;font-weight:600}
+.figure{font:800 34px/1 "Arial Narrow","Big Shoulders",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.gold{color:var(--gold)}
+.muted{color:var(--mut);font-size:13px}
+.btn{background:var(--gold);color:#120e06;border:0;border-radius:999px;padding:13px 18px;font:600 16px inherit;font-family:inherit;min-height:44px;width:100%}
+.btn2{background:var(--ctl);color:var(--fg);border:0;border-radius:999px;padding:12px 16px;font:600 15px inherit;font-family:inherit;min-height:44px}
+.pill{background:var(--ctl);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--fg)}
+.ring{width:64px;height:64px;border-radius:50%;border:6px solid var(--ctl);border-top-color:var(--gold);flex:none}
+.bars{display:flex;align-items:flex-end;gap:6px;height:90px}
+.bars i{flex:1;background:var(--ctl);border-radius:6px}
+.bars i.on{background:var(--gold)}
+.bar{position:absolute;left:14px;right:14px;bottom:18px;height:62px;border-radius:999px;background:var(--card);box-shadow:0 6px 18px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:space-around;padding:0 8px;border:.5px solid rgba(255,255,255,.08)}
+.bar.light{border-color:rgba(0,0,0,.06)}
+.tab{display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--mut);gap:2px;min-width:64px}
+.tab.on{color:var(--gold)}
+.tab .ic{width:24px;height:22px;border:2px solid currentColor;border-radius:6px}
+.accessory{position:absolute;left:24px;right:24px;bottom:96px;background:var(--card);border-radius:20px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;box-shadow:0 8px 22px rgba(0,0,0,.3)}
+.note{max-width:1400px;margin:32px auto 0;color:#8e8e93;font-size:14px;line-height:1.55}
+.note b{color:#e6e6e6}
+.dim{opacity:.55}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Autopilot iPhone · propuesta de rediseño nativo</h1>
+    <p>Cinco pantallas de la app de iPhone con las pestañas nativas de iOS 26 y el mismo lenguaje de marca (negro, dorado único, tarjetas sin borde). Los datos son de ejemplo.</p>
+  </div>
+  <button class="toggle" onclick="document.querySelectorAll('.phone').forEach(p=>p.classList.toggle('light'));this.textContent=this.textContent.includes('claro')?'Ver en modo oscuro':'Ver en modo claro'">Ver en modo claro</button>
+</header>
+
+<div class="grid">
+
+  <!-- HOY -->
+  <div class="screen"><div class="label">1 · Hoy (pestaña activa, entreno a medias encima de la barra)</div>
+  <div class="phone">
+    <div class="status"><span>00:08</span><span>●●● 5G</span></div>
+    <div class="content">
+      <div class="row" style="padding-top:4px"><div><div class="sub">miércoles, 17 de diciembre</div><div class="large">Buenas noches</div></div><div class="pill">+ Entrenar</div></div>
+      <div class="card">
+        <div class="row"><div><div class="muted">Sesión de hoy</div><div class="title">Empuje · fuerza</div></div><span class="pill">45 min</span></div>
+        <div class="row"><div class="muted">4 ejercicios · 16 series</div><button class="btn2" style="min-width:120px">Empezar</button></div>
+      </div>
+      <div class="card">
+        <div class="row"><div><div class="muted">Esta semana</div><div class="figure gold">3 / 4</div></div><div class="ring"></div></div>
+        <div class="bars"><i style="height:60%" class="on"></i><i style="height:80%" class="on"></i><i style="height:40%"></i><i style="height:70%" class="on"></i><i style="height:30%"></i><i style="height:20%"></i><i style="height:10%"></i></div>
+      </div>
+      <div class="card">
+        <div class="row"><div class="title">Nutrición de hoy</div><span class="muted">1.420 / 2.100 kcal</span></div>
+        <div class="row"><div class="muted">Proteína</div><span class="pill">98 g</span></div>
+      </div>
+    </div>
+    <div class="accessory"><div><div class="title" style="font-size:15px">Entreno a medias</div><div class="muted">Pecho · 2 de 4 ejercicios</div></div><button class="btn2">Continuar</button></div>
+    <nav class="bar">
+      <div class="tab on"><span class="ic"></span>Hoy</div>
+      <div class="tab"><span class="ic"></span>Ejercicios</div>
+      <div class="tab"><span class="ic"></span>Nutrición</div>
+      <div class="tab"><span class="ic"></span>Progreso</div>
+    </nav>
+  </div></div>
+
+  <!-- ENTRENAR / EJERCICIOS -->
+  <div class="screen"><div class="label">2 · Ejercicios (lista con búsqueda)</div>
+  <div class="phone">
+    <div class="status"><span>00:08</span><span>●●● 5G</span></div>
+    <div class="content">
+      <div class="large" style="margin-top:6px">Ejercicios</div>
+      <div class="card" style="flex-direction:row;align-items:center;border-radius:999px;padding:10px 14px"><span class="muted">Buscar ejercicio</span></div>
+      <div class="card" style="padding:4px 16px">
+        <div class="row"><div><div class="title">Press banca</div><div class="muted">Pecho · barra</div></div><span class="muted">›</span></div>
+        <div class="row"><div><div class="title">Dominadas</div><div class="muted">Espalda · peso corporal</div></div><span class="muted">›</span></div>
+        <div class="row"><div><div class="title">Sentadilla</div><div class="muted">Piernas · barra</div></div><span class="muted">›</span></div>
+        <div class="row"><div><div class="title">Remo con mancuerna</div><div class="muted">Espalda · mancuerna</div></div><span class="muted">›</span></div>
+      </div>
+      <div class="muted" style="padding:0 4px">Las fotos y los clips de técnica son los de Admin → Ejercicios.</div>
+    </div>
+    <nav class="bar">
+      <div class="tab"><span class="ic"></span>Hoy</div>
+      <div class="tab on"><span class="ic"></span>Ejercicios</div>
+      <div class="tab"><span class="ic"></span>Nutrición</div>
+      <div class="tab"><span class="ic"></span>Progreso</div>
+    </nav>
+  </div></div>
+
+  <!-- NUTRICIÓN -->
+  <div class="screen"><div class="label">3 · Nutrición</div>
+  <div class="phone">
+    <div class="status"><span>00:08</span><span>●●● 5G</span></div>
+    <div class="content">
+      <div class="large" style="margin-top:6px">Nutrición</div>
+      <div class="card">
+        <div class="row"><div><div class="muted">Hoy</div><div class="figure">1.420</div><div class="muted">de 2.100 kcal</div></div><div class="ring" style="width:80px;height:80px"></div></div>
+        <div class="row"><span class="muted">Proteína</span><span class="title">98 g</span></div>
+        <div class="row"><span class="muted">Carbohidratos</span><span class="title">160 g</span></div>
+        <div class="row"><span class="muted">Grasas</span><span class="title">48 g</span></div>
+      </div>
+      <div class="card">
+        <div class="title">Comidas</div>
+        <div class="row"><div><div class="title" style="font-size:16px">Desayuno</div><div class="muted">2 alimentos</div></div><span class="muted">420 kcal</span></div>
+        <div class="row"><div><div class="title" style="font-size:16px">Comida</div><div class="muted">3 alimentos</div></div><span class="muted">780 kcal</span></div>
+      </div>
+      <button class="btn" style="margin-top:4px">Añadir comida</button>
+    </div>
+    <nav class="bar">
+      <div class="tab"><span class="ic"></span>Hoy</div>
+      <div class="tab"><span class="ic"></span>Ejercicios</div>
+      <div class="tab on"><span class="ic"></span>Nutrición</div>
+      <div class="tab"><span class="ic"></span>Progreso</div>
+    </nav>
+  </div></div>
+
+  <!-- PROGRESO -->
+  <div class="screen"><div class="label">4 · Progreso (cifras grandes y gráfica)</div>
+  <div class="phone">
+    <div class="status"><span>00:08</span><span>●●● 5G</span></div>
+    <div class="content">
+      <div class="large" style="margin-top:6px">Progreso</div>
+      <div class="card">
+        <div class="muted">Peso corporal</div>
+        <div class="row"><span class="figure">78,4 kg</span><span class="pill">−1,2 kg / mes</span></div>
+        <div class="bars" style="height:110px"><i style="height:40%"></i><i style="height:52%"></i><i style="height:48%"></i><i style="height:60%"></i><i style="height:70%" class="on"></i><i style="height:66%"></i><i style="height:82%" class="on"></i></div>
+      </div>
+      <div class="card">
+        <div class="muted">Fuerza · press banca</div>
+        <div class="row"><span class="figure">92,5 kg</span><span class="muted">e1RM</span></div>
+      </div>
+      <div class="card">
+        <div class="title">Logros</div>
+        <div class="row"><span class="muted">Primera sesión completada</span><span class="gold">✓</span></div>
+      </div>
+    </div>
+    <nav class="bar">
+      <div class="tab"><span class="ic"></span>Hoy</div>
+      <div class="tab"><span class="ic"></span>Ejercicios</div>
+      <div class="tab"><span class="ic"></span>Nutrición</div>
+      <div class="tab on"><span class="ic"></span>Progreso</div>
+    </nav>
+  </div></div>
+
+  <!-- AJUSTES -->
+  <div class="screen"><div class="label">5 · Ajustes (se abre desde el avatar)</div>
+  <div class="phone">
+    <div class="status"><span>00:08</span><span>●●● 5G</span></div>
+    <div class="content">
+      <div class="row" style="margin-top:6px"><span class="large" style="margin:0">Ajustes</span><span class="btn2" style="padding:8px 14px">Listo</span></div>
+      <div class="card" style="padding:4px 16px">
+        <div class="row"><span class="title">Perfil</span><span class="muted">›</span></div>
+        <div class="row"><span class="title">Plan</span><span class="pill">Plus</span></div>
+        <div class="row"><span class="title">Notificaciones</span><span class="muted">›</span></div>
+        <div class="row"><span class="title">Privacidad</span><span class="muted">›</span></div>
+      </div>
+      <div class="card" style="padding:4px 16px">
+        <div class="row"><span class="title">Cerrar sesión</span></div>
+      </div>
+    </div>
+  </div></div>
+
+</div>
+
+<p class="note">
+  <b>Qué cambia respecto a la app actual:</b> las cuatro pestañas pasan a la barra del sistema (cristal de iOS 26 y comportamiento de Apple), el entreno a medias se muestra como accesorio sobre la barra y la tipografía usa la letra del sistema con escalado de Dynamic Type. El dorado queda como único acento. <br>
+  <b>Pendiente de decidir:</b> si Hoy mantiene la campana y el avatar en la cabecera o pasa a la barra de herramientas del sistema; y el nombre de la pestaña «Ejercicios» (hoy aparece como «Entrenar» en otros sitios). Esta maqueta es una propuesta visual: no refleja aún el código.
+</p>
+</body>
+</html>

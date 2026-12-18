@@ -1,7 +1,7 @@
 import { dayKcal } from "@/shared/lib/dayKcal";
 import { readMealsDone as readMealsDoneFor } from "@/shared/lib/mealsDone";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronRight, Clock, Dumbbell, Flame, Play } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Activity, Check, ChevronRight, Clock, Dumbbell, Flame, Play, ScanLine, Trophy, UtensilsCrossed } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { supabase } from "@/shared/integrations/supabase/client";
@@ -10,15 +10,16 @@ import type { UserSection } from "@/app/components/UserSidebar";
 import { formatTrainingTitle } from "@/shared/lib/trainingDisplay";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
 import { nutritionMacroError } from "@/shared/lib/nutritionValidation";
-import { groupedInt } from "@/shared/lib/workoutSummaryFormat";
+import { groupedInt, kgText } from "@/shared/lib/workoutSummaryFormat";
+import { useExerciseIdentity } from "@/shared/hooks/useExerciseIdentity";
+import { currentExerciseName, exerciseGroupKey } from "@/shared/lib/exerciseIdentity";
 import { cn } from "@/shared/lib/utils";
 import { readActiveWorkout, isActiveWorkoutToday, ACTIVE_WORKOUT_EVENT, type ActiveWorkout } from "@/shared/lib/activeWorkout";
 import { discardActiveWorkout } from "@/shared/lib/discardWorkout";
 import { toast } from "sonner";
 import { useSessionCover } from "@/shared/hooks/useSessionCover";
 import { useExerciseMetadata } from "@/shared/hooks/useExerciseMetadata";
-import athletePhoto from "@/shared/assets/landing/hero-athlete.jpg";
-import restPhoto from "@/shared/assets/landing/problem-sunset.jpg";
+import homeGymPhoto from "@/shared/assets/landing/home-gym-hero.png";
 import { BRAND_PHOTOS, useBrandPhotos } from "@/shared/lib/brandPhotos";
 import { nextPendingSession, routineSessions, ROUTINE_KEYS } from "@/shared/lib/routineOrder";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
@@ -61,6 +62,9 @@ interface Props {
   onOpenPlan?: () => void;
   /** «Editar plan» en la tarjeta de un plan sin sesiones: abre el editor de la rutina. */
   onEditRoutine?: () => void;
+  /** Accesos directos de Hoy a Récords y al Escáner corporal. */
+  onOpenRecords?: () => void;
+  onOpenScan?: () => void;
   profileName?: string;
   macros?: Macros | null;
   completedThisWeek?: number;
@@ -140,7 +144,8 @@ const HomeOverview = ({
   onResumeWorkout,
   onOpenPlan,
   onEditRoutine,
-  profileName,
+  onOpenRecords,
+  onOpenScan,
   macros,
   completedThisWeek = 0,
   completedDays = [],
@@ -248,7 +253,7 @@ const HomeOverview = ({
   const aiCover = useSessionCover(coverExercises.map((exercise) => exercise.exercise_id), firstExerciseImage);
   const ownCover = cardPlan?.cover_url ? fastImage(cardPlan.cover_url, HERO_SIDE) ?? null : null;
   // Rediseño 12-2026: la foto de marca del atleta (como la app nativa), salvo portada propia.
-  const cardPhoto = isGymCard ? ownCover || athletePhoto : null;
+  const cardPhoto = isGymCard ? ownCover || homeGymPhoto : null;
   void aiCover;
   // Sin portada propia, la sesión se mueve con el clip de su primer ejercicio (como `routineThumb`).
   const cardVideo: string | null = null;
@@ -266,15 +271,6 @@ const HomeOverview = ({
     const items = (JSON.parse(todayMediaKey) as [string | null, string | null][]).map(([image, video]) => ({ image, video }));
     if (items.length > 0) prefetchMedia(todayMedia(items));
   }, [todayMediaKey]);
-
-  // Saludo: la fecha, el nombre grande y una línea.
-  const firstName = profileName?.trim().split(/\s+/)[0];
-  const dateLabel = capitalized(new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long" }).format(now));
-  const headline = completedToday
-    ? "Buen trabajo hoy."
-    : weekComplete
-      ? "Semana completa."
-      : null; // Solo cuando dice algo real del día; sin lema de relleno (como `headline` en la app).
 
   // Cifras del día: objetivo de kcal y proteína (la barra = comidas marcadas hoy) y sesiones de la semana.
   const macroError = macros ? nutritionMacroError(macros) : null;
@@ -360,41 +356,11 @@ const HomeOverview = ({
     // Escritorio (rediseño 12-2026): todo el ancho; la tarjeta del día a la izquierda y las cifras
     // del día en columna a la derecha.
     <div className="mx-auto flex w-full max-w-[680px] flex-col gap-4 pb-2 lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-x-8 lg:gap-y-5">
-      {/* Saludo: la fecha, el nombre grande y una línea en gris */}
-      {/* Rediseño 12-2026: la cabecera de la app nativa (fecha pequeña, «Hola, Nicolás» y su línea). */}
+      {/* Cabecera de Hoy, igual que en iPhone: marca discreta y título de pantalla. */}
       <header className="lg:col-span-2">
-        <h2 data-nav-title className="type-kicker text-muted-foreground">{dateLabel}</h2>
-        <p className="mt-1 truncate type-large-title text-foreground">{firstName ? `Hola, ${firstName}` : "Hola"}</p>
-        {headline && <p className="mt-0.5 type-footnote text-muted-foreground">{headline}</p>}
+        <p className="type-subhead font-semibold text-muted-foreground">Autopilot</p>
+        <h2 data-nav-title className="mt-0.5 type-large-title text-foreground">Hoy</h2>
       </header>
-
-      {/* La semana (rediseño 12-2026, que acompañe al logo): el día elegido es una tesela dorada
-          plana (sin brillo) como el icono de la app; hoy con la letra en dorado y un punto si entrenaste. Sin filos. */}
-      <ol aria-label="Esta semana" className="grid grid-cols-7 gap-0.5 lg:col-span-2">
-        {week.map((day) => {
-          const done = trained.has(day.key);
-          const isSelected = day.key === selected.key;
-          return (
-            <li key={day.key} className="min-w-0">
-              <button
-                type="button"
-                onClick={() => selectDay(day)}
-                aria-pressed={isSelected}
-                aria-current={day.isToday ? "date" : undefined}
-                aria-label={`${day.name} ${day.day}${day.isToday ? ", hoy" : ""}${done ? ", entrenaste" : ""}`}
-                className={cn(
-                  "relative mx-auto flex h-14 w-full min-w-11 max-w-[60px] flex-col items-center justify-center gap-[2px] rounded-chip transition-[transform,background-color] duration-200 ease-out active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  isSelected ? "gold-glass text-foreground" : "text-foreground",
-                )}
-              >
-                <span aria-hidden="true" className={cn("type-footnote font-semibold", isSelected ? "text-foreground/75" : day.isToday ? "text-primary" : "text-muted-foreground")}>{day.letter}</span>
-                <span aria-hidden="true" className="type-figure text-[17px] leading-none">{day.day}</span>
-                <span aria-hidden="true" className={cn("h-1 w-1 rounded-full", done ? (isSelected ? "bg-foreground" : "bg-primary") : "bg-transparent")} />
-              </button>
-            </li>
-          );
-        })}
-      </ol>
 
       {/* La tarjeta del día elegido: su sesión del plan, el descanso o lo hecho */}
       <section aria-labelledby="hoy-dia">
@@ -454,7 +420,7 @@ const HomeOverview = ({
       </section>
 
       {/* Tu día en tres cifras: objetivo de kcal y de proteína y las sesiones de la semana */}
-      <section aria-label="Tu día" className="grid grid-cols-3 gap-2.5 lg:grid-cols-1 lg:self-start">
+      <section aria-label="Tu día" className="hidden grid-cols-3 gap-2.5 lg:grid lg:grid-cols-1 lg:self-start">
         <DayFigure
           label="Calorías"
           value={calorieTarget ? groupedInt(calorieTarget) : null}
@@ -481,6 +447,19 @@ const HomeOverview = ({
           onClick={() => onOpenPlan?.()}
         />
       </section>
+
+      <HomeExtras
+        userId={userId}
+        weekDone={sessionCount}
+        weekTotal={sessions.length}
+        calorieTarget={calorieTarget}
+        mealCount={meals.length}
+        mealsDone={doneMealCount}
+        onNutrition={() => onNavigate("nutrition")}
+        onScan={() => onOpenScan ? onOpenScan() : onNavigate("progress")}
+        onRecords={() => onOpenRecords ? onOpenRecords() : onNavigate("progress")}
+        onWeek={() => onOpenPlan ? onOpenPlan() : onNavigate("training")}
+      />
 
       <ResponsiveSheet
         open={preview.open}
@@ -588,7 +567,7 @@ const SessionCard = ({ plan, status, detail, photo, video, metaMuscle, onOpen, o
         type="button"
         onClick={onOpen}
         aria-label={`Ver la sesión ${title}${status === "done" ? ", hecha" : ""}`}
-        className={`relative flex min-h-[296px] w-full flex-col justify-end px-5 pt-6 text-left ${status === "done" ? "pb-6" : "pb-[88px]"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-7`}
+        className={`relative flex min-h-[236px] w-full flex-col justify-end px-5 pt-6 text-left ${status === "done" ? "pb-6" : "pb-[88px]"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-[320px] sm:px-7`}
       >
         {/* Hecha: lo dice el antetítulo («✓ Sesión hecha»), sin marca encima del texto. */}
         {/* Sin dorado: en Hoy el dorado es solo el día elegido y el botón (12-2026). */}
@@ -596,7 +575,7 @@ const SessionCard = ({ plan, status, detail, photo, video, metaMuscle, onOpen, o
           {status === "done" && <DoneTick />}
           {status === "done" ? (gym ? "Sesión hecha" : "Actividad hecha") : kicker ?? (gym ? "Entrenamiento" : "Actividad")}
         </span>
-        <span className="mt-2 line-clamp-2 break-words type-figure text-[38px] leading-[1.05] text-white">{name}</span>
+        <span className="mt-2 line-clamp-2 break-words type-figure text-[28px] leading-[1.05] text-white sm:text-[38px]">{name}</span>
         {muscles && <span className="mt-1 line-clamp-2 type-subhead text-white/75">{muscles}</span>}
         {line && (
           // Los datos de la sesión en chips de cristal sobre la foto (min, ejercicios o series hechas).
@@ -608,7 +587,7 @@ const SessionCard = ({ plan, status, detail, photo, video, metaMuscle, onOpen, o
         )}
       </button>
       {status === "done" ? null : (
-        <div className="absolute inset-x-5 bottom-5 flex items-center gap-4 sm:inset-x-7">
+      <div className="absolute inset-x-5 bottom-5 flex items-center gap-2 sm:inset-x-7">
           <button
             type="button"
             onClick={onAction}
@@ -617,6 +596,10 @@ const SessionCard = ({ plan, status, detail, photo, video, metaMuscle, onOpen, o
           >
             {gym && <Play aria-hidden="true" className="h-4 w-4" fill="currentColor" strokeWidth={0} />}
             {actionLabel}
+          </button>
+          <button type="button" onClick={onOpen}
+            className="flex h-12 flex-1 items-center justify-center rounded-full bg-white/12 px-4 type-headline text-white backdrop-blur-md transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            Ver sesión
           </button>
           {onDiscard && (
             <button type="button" onClick={onDiscard} className="flex h-12 items-center type-subhead font-semibold text-white transition-opacity active:opacity-60">
@@ -639,12 +622,12 @@ const CalmCard = ({ title, line, done = false, action, kicker = "Hoy" }: { title
   // antetítulo, nombre grande, línea y la acción abajo a todo el ancho); solo cambia el contenido.
   <div className="dark relative overflow-hidden rounded-sheet bg-black text-white">
     <span aria-hidden="true" className="absolute inset-0">
-      <img src={restPhoto} alt="" aria-hidden="true" decoding="async" className="h-full w-full object-cover object-[30%_40%] [filter:brightness(1.05)_contrast(0.92)_saturate(1.05)]" />
+      <img src={homeGymPhoto} alt="" aria-hidden="true" decoding="async" className="h-full w-full object-cover object-[60%_50%] [filter:brightness(1.05)_contrast(0.92)_saturate(1.05)]" />
       <span className="absolute inset-0 bg-[linear-gradient(to_top,rgb(0_0_0/0.92)_0%,rgb(0_0_0/0.55)_35%,transparent_65%)]" />
     </span>
-    <div className={`relative flex min-h-[296px] w-full flex-col justify-end px-5 pt-6 ${action && !done ? "pb-[88px]" : "pb-6"} sm:px-7`}>
+    <div className={`relative flex min-h-[236px] w-full flex-col justify-end px-5 pt-6 ${action && !done ? "pb-[88px]" : "pb-6"} sm:min-h-[320px] sm:px-7`}>
       <span className="flex items-center gap-2 type-kicker text-white/80">{done && <DoneTick />}{done ? "Hecho" : kicker}</span>
-      <h4 className="mt-2 line-clamp-2 break-words type-figure text-[38px] leading-[1.05] text-white">{title}</h4>
+      <h4 className="mt-2 line-clamp-2 break-words type-figure text-[28px] leading-[1.05] text-white sm:text-[38px]">{title}</h4>
       <p className="mt-1 line-clamp-2 type-subhead text-white/75">{line}</p>
     </div>
     {action && !done && <div className="absolute inset-x-5 bottom-5 flex items-center gap-4 sm:inset-x-7">{action}</div>}
@@ -657,6 +640,126 @@ const DoneTick = () => (
     <Check className="h-2.5 w-2.5 text-black" strokeWidth={3.5} />
   </span>
 );
+
+type HomePR = {
+  exercise_name: string;
+  exercise_id?: string | null;
+  weight: number;
+  reps: number;
+  estimated_1rm: number | null;
+};
+type HomeScan = { taken_at: string; physique: number | null };
+
+/** Bloques de la referencia principal de Hoy, alimentados por récords y escaneos guardados. */
+const HomeExtras = ({ userId, weekDone, weekTotal, calorieTarget, mealCount, mealsDone, onNutrition, onScan, onRecords, onWeek }: {
+  userId?: string;
+  weekDone: number;
+  weekTotal: number;
+  calorieTarget: number | null;
+  mealCount: number;
+  mealsDone: number;
+  onNutrition: () => void;
+  onScan: () => void;
+  onRecords: () => void;
+  onWeek: () => void;
+}) => {
+  const identity = useExerciseIdentity();
+  const [records, setRecords] = useState<HomePR[]>([]);
+  const [recordsLoaded, setRecordsLoaded] = useState(false);
+  const [recordsFailed, setRecordsFailed] = useState(false);
+  const [latestScan, setLatestScan] = useState<HomeScan | null>(null);
+  const [scanLoaded, setScanLoaded] = useState(false);
+  const [scanFailed, setScanFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setRecordsLoaded(false);
+    setScanLoaded(false);
+    setRecordsFailed(false);
+    setScanFailed(false);
+    if (!userId) {
+      setRecords([]); setLatestScan(null); setRecordsLoaded(true); setScanLoaded(true);
+      return () => { active = false; };
+    }
+    void Promise.all([
+      supabase.from("personal_records").select("exercise_name,weight,reps,estimated_1rm")
+        .eq("user_id", userId).order("estimated_1rm", { ascending: false, nullsFirst: false }).limit(50),
+      supabase.from("scan_history").select("taken_at,physique")
+        .eq("user_id", userId).order("taken_at", { ascending: false }).limit(1),
+    ]).then(([prResult, scanResult]) => {
+      if (!active) return;
+      setRecords(prResult.error ? [] : (prResult.data ?? []) as HomePR[]);
+      setLatestScan(scanResult.error ? null : ((scanResult.data?.[0] as HomeScan | undefined) ?? null));
+      setRecordsFailed(Boolean(prResult.error));
+      setScanFailed(Boolean(scanResult.error));
+      setRecordsLoaded(true);
+      setScanLoaded(true);
+    });
+    return () => { active = false; };
+  }, [userId]);
+
+  const bestRecords = useMemo(() => {
+    const seen = new Set<string>();
+    const result: HomePR[] = [];
+    for (const row of records) {
+      const key = exerciseGroupKey(identity, { exercise_id: row.exercise_id, exercise_name: row.exercise_name });
+      if (seen.has(key)) continue;
+      seen.add(key); result.push(row);
+      if (result.length === 3) break;
+    }
+    return result;
+  }, [identity, records]);
+
+  const scanDate = latestScan?.taken_at ? new Date(latestScan.taken_at.length === 10 ? `${latestScan.taken_at}T00:00:00` : latestScan.taken_at) : null;
+  const scanAge = scanDate && !Number.isNaN(scanDate.getTime())
+    ? Math.max(0, Math.floor((new Date(new Date().toDateString()).getTime() - new Date(scanDate.toDateString()).getTime()) / 86400000))
+    : null;
+  const scanLabel = scanAge === null ? "" : scanAge === 0 ? "Hoy" : scanAge === 1 ? "Ayer" : `Hace ${scanAge} días`;
+
+  return (
+    <div className="lg:col-span-2 grid gap-5">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <button type="button" onClick={onWeek} className="surface-card flex min-h-24 items-center gap-4 p-4 text-left transition-opacity active:opacity-65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Activity className="h-5 w-5" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="type-subhead font-semibold">Esta semana</span>
+            <span className="mt-1 block type-footnote text-muted-foreground">{weekTotal ? `${weekDone} / ${weekTotal} sesiones` : "Planifica tu primera sesión"}</span>
+            {weekTotal > 0 && <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-foreground/10"><span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, Math.round(weekDone / weekTotal * 100))}%` }} /></span>}
+          </span>
+          <ChevronRight className="h-4 w-4 text-muted-foreground" />
+        </button>
+        <button type="button" onClick={onScan} className="surface-card flex min-h-24 items-center gap-4 p-4 text-left transition-opacity active:opacity-65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><ScanLine className="h-5 w-5" /></span>
+          <span className="min-w-0 flex-1"><span className="type-subhead font-semibold">Último escáner</span><span className="mt-1 block truncate type-footnote text-muted-foreground">{!scanLoaded ? "Cargando…" : scanFailed ? "No se pudo cargar" : latestScan ? `${scanLabel}${latestScan.physique != null ? ` · ${Math.round(latestScan.physique)}% físico` : ""}` : "Aún no has hecho tu primer escáner"}</span></span>
+          <ChevronRight className="h-4 w-4 text-muted-foreground" />
+        </button>
+      </div>
+
+      <section aria-labelledby="hoy-records">
+        <div className="mb-2 flex items-center justify-between"><h3 id="hoy-records" className="type-headline">Mejores marcas</h3><button type="button" onClick={onRecords} className="flex items-center gap-1 type-footnote font-semibold text-muted-foreground">Ver todas <ChevronRight className="h-4 w-4" /></button></div>
+        <div className="surface-card overflow-hidden">
+          {!recordsLoaded ? <p className="px-4 py-5 type-footnote text-muted-foreground">Cargando tus marcas…</p> : recordsFailed ? <p className="px-4 py-5 type-footnote text-muted-foreground">No se pudieron cargar tus marcas.</p> : bestRecords.length ? bestRecords.map((row) => (
+            <button type="button" key={`${row.exercise_id ?? row.exercise_name}-${row.weight}-${row.reps}`} onClick={onRecords} className="flex min-h-14 w-full items-center gap-3 border-b border-foreground/[0.06] px-4 text-left last:border-0">
+              <Trophy className="h-4 w-4 shrink-0 text-primary" /><span className="min-w-0 flex-1 truncate type-subhead">{currentExerciseName(identity, { exercise_id: row.exercise_id, exercise_name: row.exercise_name })}</span><span className="shrink-0 type-subhead font-semibold tabular-nums">{kgText(Number(row.weight))} kg × {row.reps}</span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+            </button>
+          )) : <button type="button" onClick={onRecords} className="flex min-h-16 w-full items-center gap-3 px-4 text-left type-footnote text-muted-foreground"><Trophy className="h-4 w-4 text-primary" />{userId ? "Registra tus entrenos para ver aquí tus mejores marcas." : "Inicia sesión para consultar tus marcas."}</button>}
+        </div>
+      </section>
+
+      <section aria-labelledby="hoy-quick">
+        <h3 id="hoy-quick" className="mb-2 type-headline">Accesos rápidos</h3>
+        <div className="grid grid-cols-2 gap-3">
+          <button type="button" onClick={onNutrition} className="surface-card flex min-h-[78px] items-center gap-3 p-4 text-left transition-opacity active:opacity-65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <UtensilsCrossed className="h-5 w-5 shrink-0 text-primary" /><span className="min-w-0 flex-1"><span className="block type-subhead font-semibold">Nutrición</span><span className="mt-0.5 block truncate type-footnote text-muted-foreground">{calorieTarget ? `${mealCount ? `${mealsDone}/${mealCount} comidas` : "Objetivo"} · ${groupedInt(calorieTarget)} kcal` : "Diario y objetivos"}</span>{mealCount > 0 && <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-foreground/10"><span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, Math.round(mealsDone / mealCount * 100))}%` }} /></span>}</span>
+          </button>
+          <button type="button" onClick={onScan} className="surface-card flex min-h-[78px] items-center gap-3 p-4 text-left transition-opacity active:opacity-65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <ScanLine className="h-5 w-5 shrink-0 text-primary" /><span className="min-w-0"><span className="block type-subhead font-semibold">Escáner</span><span className="mt-0.5 block truncate type-footnote text-muted-foreground">Evolución física</span></span>
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+};
 
 /**
  * Cifra del día (como `dayFigure` en la app): su nombre, la cifra en cifra redondeada, la unidad en gris y

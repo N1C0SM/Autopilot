@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { useExerciseIdentity } from "@/shared/hooks/useExerciseIdentity";
 import { currentExerciseName, exerciseGroupKey } from "@/shared/lib/exerciseIdentity";
-import { CalendarDays, Dumbbell, Sparkles, Trophy, WifiOff } from "lucide-react";
+import { CalendarDays, ChevronLeft, Dumbbell, Sparkles, Trophy, WifiOff } from "lucide-react";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { Button } from "@/shared/components/ui/button";
 import { ListGroup, ListRow } from "@/shared/components/ui/list";
+import { Tabs, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { Skeleton } from "@/shared/components/ui/skeleton";
-import { hapticTap } from "@/shared/lib/native";
+import { hapticSelection, hapticTap } from "@/shared/lib/native";
 import { kgText } from "@/shared/lib/workoutSummaryFormat";
 import { BRAND_PHOTOS, useBrandPhotos } from "@/shared/lib/brandPhotos";
 import { ProgressHero } from "@/app/components/progress/ProgressHero";
@@ -16,6 +17,8 @@ import { useExerciseImages } from "@/shared/hooks/useExerciseImages";
 import { fastImage, THUMB_SIDE } from "@/shared/lib/fastImage";
 import { isArtwork } from "@/shared/lib/exerciseArtwork";
 import { readScreen, writeScreen } from "@/shared/lib/screenCache";
+import { buildExerciseHistory, type WorkoutLogRecord } from "@/shared/lib/workoutMetrics";
+import ExerciseProgressChart from "@/app/components/dashboard/ExerciseProgressChart";
 
 interface PR {
   id: string;
@@ -60,6 +63,12 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
   const [loading, setLoading] = useState(cached === null);
   const [loadError, setLoadError] = useState(false);
   const [reload, setReload] = useState(0);
+  const [selectedName, setSelectedName] = useState<string | null>(null);
+  const [detailLogs, setDetailLogs] = useState<WorkoutLogRecord[] | null>(null);
+  const [detailError, setDetailError] = useState(false);
+  const [detailReload, setDetailReload] = useState(0);
+  const [metric, setMetric] = useState<"bestEstimated1RmKg" | "volumeKg" | "reps">("bestEstimated1RmKg");
+  const [recordRange, setRecordRange] = useState<"8S" | "12S" | "6M" | "1A" | "Todo">("8S");
 
   // Mejor 1RM por ejercicio con su nombre actual: el historial viejo y el nuevo no se parten en dos.
   const prs = useMemo(() => {
@@ -73,6 +82,37 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
   }, [rows, identity]);
 
   const images = useExerciseImages(prs.slice(0, 20).map((pr) => pr.exercise_name));
+
+  useEffect(() => {
+    if (!selectedName) return;
+    let cancelled = false;
+    setDetailLogs(null);
+    setDetailError(false);
+    void supabase
+      .from("workout_logs")
+      .select("exercise_name, exercise_id, logged_at, sets_completed")
+      .eq("user_id", userId)
+      .order("logged_at", { ascending: false })
+      .limit(500)
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        if (error || !data) {
+          setDetailError(true);
+          return;
+        }
+        setDetailLogs(data as WorkoutLogRecord[]);
+      });
+    return () => { cancelled = true; };
+  }, [selectedName, userId, detailReload]);
+
+  const selectedHistory = useMemo(() => {
+    if (!selectedName || !detailLogs) return [];
+    const logs = detailLogs.map((log) => ({
+      ...log,
+      exercise_name: currentExerciseName(identity, log),
+    }));
+    return buildExerciseHistory(logs)[selectedName] ?? [];
+  }, [detailLogs, identity, selectedName]);
 
   const retry = useCallback(() => {
     void hapticTap();
@@ -112,6 +152,8 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
 
   const formatDate = (date: string) =>
     new Date(date).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
+  // Decimales en español (49,6), como en el resto de la app.
+  const kg = kgText;
 
   if (loading) {
     // El AP latiendo es la firma de carga — Spinner, nunca bloques grises (ver platformParity.test.ts).
@@ -154,8 +196,71 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
     );
   }
 
-  // Decimales en español (49,6), como en el resto de la app.
-  const kg = kgText;
+  if (selectedName) {
+    const pr = prs.find((row) => row.exercise_name === selectedName);
+    const history = selectedHistory;
+    const rangeDays = ({ "8S": 56, "12S": 84, "6M": 183, "1A": 365, Todo: null } as const)[recordRange];
+    const cutoff = rangeDays === null ? null : Date.now() - rangeDays * 24 * 60 * 60 * 1000;
+    const rangeHistory = cutoff === null ? history : history.filter((entry) => new Date(`${entry.date}T12:00:00`).getTime() >= cutoff);
+    const totalVolume = history.reduce((sum, entry) => sum + entry.volumeKg, 0);
+    return (
+      <div className="space-y-5">
+        <button
+          type="button"
+          onClick={() => { void hapticTap(); setSelectedName(null); }}
+          className="inline-flex min-h-11 items-center gap-2 type-subhead text-muted-foreground transition-colors hover:text-foreground"
+          aria-label="Volver a récords personales"
+        >
+          <ChevronLeft className="h-5 w-5" aria-hidden /> Récords personales
+        </button>
+        <section className="surface-card flex items-center gap-3 p-4" aria-label={`Récord personal de ${selectedName}`}>
+          <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-media bg-secondary">
+            {images[selectedName]
+              ? <img src={fastImage(images[selectedName], THUMB_SIDE)} alt="" className={`h-full w-full ${isArtwork(images[selectedName]) ? "object-contain" : "object-cover object-[50%_30%]"}`} />
+              : <Dumbbell className="h-6 w-6 text-muted-foreground" aria-hidden />}
+          </span>
+          <div className="min-w-0">
+            <h2 className="type-title2 truncate">{selectedName}</h2>
+            {pr && <p className="mt-1 type-subhead text-muted-foreground">Mejor marca · {kg(pr.weight)} kg × {pr.reps}{pr.estimated_1rm != null ? ` · 1RM ~${kg(pr.estimated_1rm)} kg` : ""}</p>}
+          </div>
+        </section>
+        <section className="surface-card space-y-3 p-4" aria-labelledby="record-evolution-title">
+          <h3 id="record-evolution-title" className="type-section">Evolución de fuerza</h3>
+          <Tabs value={recordRange} onValueChange={(value) => { void hapticSelection(); setRecordRange(value as typeof recordRange); }}>
+            <TabsList aria-label="Rango de evolución" className="flex w-full">
+              {(["8S", "12S", "6M", "1A", "Todo"] as const).map((range) => <TabsTrigger key={range} value={range}>{range}</TabsTrigger>)}
+            </TabsList>
+          </Tabs>
+          {detailLogs === null && !detailError ? (
+            <div className="flex justify-center py-10"><Spinner label={`Cargando el historial de ${selectedName}`} /></div>
+          ) : detailError ? (
+            <EmptyState icon={WifiOff} title="No hemos podido cargar la evolución" description="Tu récord sigue guardado. Vuelve a intentarlo." action={<Button type="button" variant="secondary" onClick={() => setDetailReload((value) => value + 1)}>Reintentar</Button>} />
+          ) : rangeHistory.length ? (
+            <ExerciseProgressChart exerciseName={selectedName} history={rangeHistory} metric={metric} onMetricChange={setMetric} />
+          ) : (
+            <EmptyState icon={Dumbbell} title="Aún no hay sesiones para comparar" description="Tu récord está guardado. Las sesiones nuevas aparecerán aquí al registrarlas." />
+          )}
+        </section>
+        {detailLogs !== null && history.length > 0 && (
+          <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="Resumen del ejercicio">
+            <div className="surface-card px-3 py-3.5"><p className="type-kicker text-muted-foreground">Sesiones</p><p className="mt-1 type-figure text-[24px] leading-none">{history.length}</p></div>
+            <div className="surface-card px-3 py-3.5"><p className="type-kicker text-muted-foreground">Volumen registrado</p><p className="mt-1 type-figure text-[24px] leading-none">{kg(totalVolume)} kg</p></div>
+          </div>
+        )}
+        <section aria-labelledby="record-history-title">
+          <h3 id="record-history-title" className="mb-2.5 type-section">Historial de sesiones</h3>
+          {detailLogs === null && !detailError ? <div className="surface-card flex justify-center py-8"><Spinner label="Cargando sesiones" /></div> : history.length ? (
+            <ListGroup>
+              {[...history].reverse().map((entry) => (
+                <ListRow key={entry.date} title={entry.bestSetLabel ?? `${entry.reps} reps · sin peso`} subtitle={`${entry.sessionLabel} · ${entry.loadedSets ? `${kg(entry.volumeKg)} kg de volumen` : "Sesión registrada"}`} trailing={entry.bestEstimated1RmKg == null ? undefined : <span className="whitespace-nowrap type-footnote tabular-nums text-muted-foreground">~{kg(entry.bestEstimated1RmKg)} kg</span>} />
+              ))}
+            </ListGroup>
+          ) : detailError ? <p className="surface-card p-4 type-body text-muted-foreground">No se ha podido cargar el historial.</p> : <EmptyState icon={CalendarDays} title="Sin sesiones recientes" description="Las sesiones de este ejercicio aparecerán aquí al registrarlas." />}
+        </section>
+      </div>
+    );
+  }
+
   const top = prs[0];
   const topHasEstimate = top.estimated_1rm != null;
   // Cifras de cabecera, todas de los propios récords: cuántos, cuántos de este mes y el último.
@@ -213,6 +318,8 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
         {prs.slice(0, 20).map((pr) => (
           <ListRow
             key={pr.id}
+            onClick={() => { void hapticTap(); setMetric("bestEstimated1RmKg"); setRecordRange("8S"); setSelectedName(pr.exercise_name); }}
+            chevron
             leading={<span aria-hidden="true" className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-media bg-secondary">{images[pr.exercise_name] ? <img src={fastImage(images[pr.exercise_name], THUMB_SIDE)} alt="" loading="lazy" decoding="async" className={`h-full w-full ${isArtwork(images[pr.exercise_name]) ? "object-contain" : "object-cover object-[50%_30%]"}`} /> : <Dumbbell className="h-[18px] w-[18px] text-muted-foreground" strokeWidth={1.75} />}</span>}
             title={pr.exercise_name}
             subtitle={isThisMonth(pr)

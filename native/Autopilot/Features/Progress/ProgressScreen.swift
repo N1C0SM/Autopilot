@@ -17,6 +17,8 @@ import Supabase
 ///   Las fotos solo se piden al abrir «Físico».
 /// - Formateadores `static` compartidos (nunca dentro de bucles), skeletons ligeros y listas perezosas.
 struct ProgressScreen: View {
+    /// La tarjeta «Ver todas» de Hoy abre directamente la lista completa de récords.
+    static var pendingRecordsOpen = false
     @EnvironmentObject private var session: SessionModel
     @Environment(\.horizontalSizeClass) private var sizeClass
     @StateObject private var model = ProgressModel()
@@ -26,9 +28,11 @@ struct ProgressScreen: View {
     @State private var viewing: ProgressModel.Photo?
     /// «Comparar antes y después»: el par que abre el comparador.
     @State private var comparing: ComparePair?
-    /// «Scan» se monta la primera vez que se abre y se queda vivo: cambiar de pestaña no lo reinicia.
-    @State private var scanMounted = false
     /// Navega a récords desde la tarjeta del dashboard.
+    @State private var recordsOpen = false
+    /// Ejercicio abierto desde la lista de récords.
+    @State private var selectedRecord: String?
+    @State private var recordRange = "8S"
     /// Ancho del contenido, medido con una preferencia (un `GeometryReader` envolviendo el scroll
     /// rompería el tamaño del contenido).
 
@@ -89,15 +93,34 @@ struct ProgressScreen: View {
         } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    #if os(iOS)
-                    ScreenHeader(kicker: "Tu evolución", title: "Progreso")
-                    #endif
-                    SegmentedPill(options: ["Resumen", "Fuerza", "Composición"], selection: $tab, gold: true)
-                    switch tab {
-                    case 0: summary
-                    case 1: strength
-                    case 2: composition
-                    default: EmptyView()
+                    if recordsOpen {
+                        HStack(spacing: 8) {
+                            Button {
+                                Haptics.selection()
+                                if selectedRecord != nil { selectedRecord = nil } else { recordsOpen = false }
+                            } label: {
+                                Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold))
+                                    .frame(width: 44, height: 44).contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain).accessibilityLabel(selectedRecord == nil ? "Volver a Progreso" : "Volver a récords")
+                            Spacer(minLength: 4)
+                            Text(selectedRecord ?? "Récords personales").font(.apHeadline).lineLimit(1)
+                                .accessibilityAddTraits(.isHeader)
+                            Spacer(minLength: 4)
+                            Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
+                        }
+                        if let selectedRecord { recordDetail(selectedRecord) } else { records }
+                    } else {
+                        #if os(iOS)
+                        ScreenHeader(kicker: "Tu evolución", title: "Progreso")
+                        #endif
+                        SegmentedPill(options: ["Resumen", "Fuerza", "Composición"], selection: $tab, gold: true)
+                        switch tab {
+                        case 0: summary
+                        case 1: strength
+                        case 2: composition
+                        default: EmptyView()
+                        }
                     }
                 }
                 .padding(.horizontal, horizontalPadding).padding(.top, 8).padding(.bottom, isWide ? 16 : 96)
@@ -106,11 +129,17 @@ struct ProgressScreen: View {
                 .frame(maxWidth: .infinity)
             }
             .screenBackground()
+            .onAppear {
+                if Self.pendingRecordsOpen {
+                    Self.pendingRecordsOpen = false
+                    recordsOpen = true
+                }
+            }
             .refreshable {
                 // El gesto espera la descarga (el indicador debe durar lo que tarda) y renueva también
                 // las fotos si estamos en «Físico».
                 await model.load(userId: session.userId, force: true)
-                if tab == 1 { await model.loadPhotos(userId: session.userId, force: true) }
+                if tab == 2 { await model.loadPhotos(userId: session.userId, force: true) }
             }
             // `task(id:)` reinicia la carga al cambiar de cuenta y no repite el trabajo al volver a la pestaña:
             // si hay caché, se pinta al instante y el refresco va en segundo plano.
@@ -118,17 +147,16 @@ struct ProgressScreen: View {
             .onChange(of: tab) { _, newValue in
                 // El cambio de pestaña no lanza cargas: los datos ya están en el snapshot y «Físico»
                 // se precarga en segundo plano. Solo se reintenta si esa precarga falló.
-                // scanMounted ya no se usa: Scan está integrado en Composición.
                 // Siempre se pide: `loadPhotos` no hace nada si las firmas tienen menos de 45 min.
                 // Antes, con fotos ya guardadas, nunca se volvían a firmar y caducaban (InvalidJWT).
-                if newValue == 1 {
+                if newValue == 2 {
                     Task { await model.loadPhotos(userId: session.userId) }
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: .refreshSection)) { _ in
                 Task {
                     await model.load(userId: session.userId, force: true)
-                    if tab == 1 { await model.loadPhotos(userId: session.userId, force: true) }
+                    if tab == 2 { await model.loadPhotos(userId: session.userId, force: true) }
                 }
             }
         }
@@ -146,10 +174,12 @@ struct ProgressScreen: View {
                 // Peso actual (si hay datos)
                 if let latest = model.weights.last {
                     weightCard(latest)
+                } else {
+                    weightEmptyCard
                 }
 
                 // Evolución: gráfica de volumen de las últimas 8 semanas
-                if !model.history.isEmpty {
+                if model.weights.count > 1 {
                     evolutionChart
                 }
 
@@ -179,7 +209,8 @@ struct ProgressScreen: View {
                 let sign = diff >= 0 ? "+" : ""
                 Text("\(sign)\(String(format: "%.1f", diff)) kg")
                     .font(.apFootnote.weight(.medium))
-                    .foregroundStyle(diff >= 0 ? Palette.gold : .green)
+                    // La variación de peso no es por sí sola un resultado bueno o malo.
+                    .foregroundStyle(Palette.muted)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -187,69 +218,86 @@ struct ProgressScreen: View {
         .surface(Radius.card)
     }
 
-    /// Gráfica de evolución: volumen total por sesión de las últimas 8 semanas.
-    private var evolutionChart: some View {
-        VStack(alignment: .leading, spacing: 12) {
+    private var weightEmptyCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Peso corporal").sectionKicker().accessibilityAddTraits(.isHeader)
+            Text("Registra tu peso para ver aquí tu evolución.")
+                .font(.apSubhead).foregroundStyle(Palette.muted)
+            Button {
+                Haptics.tap()
+                onNavigate(.settings)
+            } label: {
+                Label("Añadir peso en Ajustes", systemImage: "plus")
+                    .font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.gold)
+                    .frame(minHeight: 44)
+            }
+            .buttonStyle(.plain)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16).surface(Radius.card)
+    }
+
+    /// Peso registrado en las últimas ocho semanas, como el resumen de la referencia.
+    @ViewBuilder private var evolutionChart: some View {
+        let cutoff = Calendar.current.date(byAdding: .day, value: -56, to: Date()) ?? .distantPast
+        let points = model.weights.filter { $0.date >= cutoff }.sorted { $0.date < $1.date }
+        let low = (points.map(\.kg).min() ?? 0) - 1
+        let high = (points.map(\.kg).max() ?? 0) + 1
+        if points.count > 1 {
+            VStack(alignment: .leading, spacing: 12) {
             Text("Evolución (8 semanas)").sectionKicker().accessibilityAddTraits(.isHeader)
-            ExerciseProgressSection(history: model.history, images: model.exerciseImages, names: model.exerciseNames)
+            Chart(points, id: \.date) { point in
+                AreaMark(x: .value("Fecha", point.date), yStart: .value("Base", low), yEnd: .value("Peso", point.kg))
+                    .foregroundStyle(Palette.gold.opacity(0.10))
+                    .interpolationMethod(.catmullRom)
+                LineMark(x: .value("Fecha", point.date), y: .value("Peso", point.kg))
+                    .foregroundStyle(Palette.gold)
+                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .interpolationMethod(.catmullRom)
+                PointMark(x: .value("Fecha", point.date), y: .value("Peso", point.kg))
+                    .foregroundStyle(Palette.gold)
+                    .symbolSize(24)
+            }
+            .chartYScale(domain: low...high)
+            .chartXAxis(.hidden)
+            .chartYAxis(.hidden)
+            .frame(height: 156)
+            HStack {
+                Text(points[0].date.formatted(date: .numeric, time: .omitted))
+                Spacer()
+                Text(points[points.count - 1].date.formatted(date: .numeric, time: .omitted))
+            }
+            .font(.apCaption).foregroundStyle(Palette.muted)
+            }
+            .padding(16).surface(Radius.card)
         }
     }
 
-    /// Tarjetas navegables del dashboard: Récords, Fuerza, Escáner.
+    /// Accesos rápidos del resumen: Récords, Fuerza y Escáner.
     private var summaryCards: some View {
-        VStack(spacing: 12) {
-            // Récords
-            Button { tab = 1 } label: {
-                summaryCardRow(
-                    icon: "trophy.fill",
-                    title: "Récords personales",
-                    subtitle: model.records.isEmpty ? "Aún sin récords" : "\(model.records.count) ejercicios con récord",
-                    color: Palette.gold
-                )
-            }
-            .buttonStyle(.plain)
-
-            // Fuerza
-            Button { tab = 1 } label: {
-                summaryCardRow(
-                    icon: "chart.line.uptrend.xyaxis",
-                    title: "Fuerza",
-                    subtitle: model.history.isEmpty ? "Empieza a entrenar" : "\(model.exerciseNames.count) ejercicios registrados",
-                    color: .blue
-                )
-            }
-            .buttonStyle(.plain)
-
-            // Escáner corporal
-            Button { tab = 2 } label: {
-                summaryCardRow(
-                    icon: "figure.stand",
-                    title: "Escáner corporal",
-                    subtitle: model.photos.isEmpty ? "Haz tu primer scan" : "\(model.photos.count) fotos de progreso",
-                    color: .purple
-                )
-            }
-            .buttonStyle(.plain)
+        HStack(spacing: 8) {
+                progressShortcut(icon: "trophy.fill", value: model.recordsLoaded ? "\(model.records.count)" : "—", title: "Récords", detail: "personales") { recordsOpen = true }
+            progressShortcut(icon: "chart.line.uptrend.xyaxis", value: "\(model.exerciseNames.count)", title: "Fuerza", detail: "ejercicios") { tab = 1 }
+                progressShortcut(icon: "figure.stand", value: model.photosLoaded ? "\(model.photos.count)" : "—", title: "Escáner", detail: "fotos") { tab = 2 }
         }
     }
 
-    /// Fila de tarjeta navegable del dashboard.
-    private func summaryCardRow(icon: String, title: String, subtitle: String, color: Color) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: icon)
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(color)
-                .frame(width: 40, height: 40)
-                .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.apBody.weight(.medium))
-                Text(subtitle).font(.apFootnote).foregroundStyle(Palette.muted)
+    private func progressShortcut(icon: String, value: String, title: String, detail: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 5) {
+                Image(systemName: icon).font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.gold)
+                Text(value).font(.figure(size: 22)).monospacedDigit().foregroundStyle(Palette.foreground)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                Text("\(title) · \(detail)").font(.apCaption).foregroundStyle(Palette.muted)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
-            Spacer()
-            DisclosureChevron()
+            .frame(maxWidth: .infinity, minHeight: 94, alignment: .leading)
+            .padding(12)
+            .surface(Radius.card)
+            .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
         }
-        .padding(16)
-        .surface(Radius.card)
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(title): \(value) \(detail)")
     }
 
     // MARK: Fuerza
@@ -386,7 +434,7 @@ struct ProgressScreen: View {
     private var photosEmpty: some View {
         progressHero(photo: Self.brandGymPhoto, eyebrow: "Tu físico", title: "Empieza a documentar tu progreso",
                      message: "Tus fotos se guardan solas cada vez que haces un análisis físico en Scan.",
-                     perks: Self.physiquePerks, button: "Hacer mi primer scan") { tab = 3 }
+                     perks: Self.physiquePerks, button: "Hacer mi primer scan") { tab = 2 }
     }
 
     /// Sin récords: misma portada que Físico, con foto real, lo que guarda Récords y el camino a Entrenar
@@ -484,7 +532,7 @@ struct ProgressScreen: View {
                     Text("Compara tu evolución").font(.apHeadline).padding(.top, 12).accessibilityAddTraits(.isHeader)
                     Text("Con otro scan del mismo ángulo verás el antes y el ahora, lado a lado.").font(.apSubhead).foregroundStyle(Palette.muted)
                         .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
-                    Button("Hacer un scan") { Haptics.tap(); tab = 3 }
+                    Button("Hacer un scan") { Haptics.tap(); tab = 2 }
                         .buttonStyle(.pillSecondary).fixedSize().padding(.top, 16)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -681,12 +729,149 @@ struct ProgressScreen: View {
         .surface()
     }
 
+    /// Detalle de una marca: evolución estimada de 1RM, rango temporal e historial de sesiones.
+    @ViewBuilder private func recordDetail(_ name: String) -> some View {
+        let allEntries = model.history[name] ?? []
+        let days: Int? = switch recordRange {
+        case "8S": 56
+        case "12S": 84
+        case "6M": 183
+        case "1A": 365
+        default: nil
+        }
+        let cutoff = days.flatMap { Calendar.current.date(byAdding: .day, value: -$0, to: Date()) }
+        let entries = allEntries.filter { entry in
+            guard let cutoff else { return true }
+            return entry.date >= cutoff
+        }
+        let points = entries.compactMap { entry -> (ExerciseEntry, Double)? in
+            guard let value = entry.best1Rm else { return nil }
+            return (entry, value)
+        }
+        let record = model.records.first { $0.name == name }
+        VStack(alignment: .leading, spacing: 20) {
+            HStack(spacing: 14) {
+                ProgressRecordThumb(url: record?.image, size: 72)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(name).font(.apTitle2).accessibilityAddTraits(.isHeader)
+                    Text("Mejor marca · \(record?.weightText ?? "—") kg × \(record?.reps ?? 0)")
+                        .font(.apSubhead).foregroundStyle(Palette.muted)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(16).surface(Radius.card)
+
+            // Resumen útil del ejercicio, calculado solo con sus sesiones reales cargadas.
+            recordHistorySummary(entries: allEntries)
+
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Evolución de fuerza").sectionKicker().accessibilityAddTraits(.isHeader)
+                SegmentedPill(options: ["8S", "12S", "6M", "1A", "Todo"],
+                              selection: Binding(
+                                get: { ["8S", "12S", "6M", "1A", "Todo"].firstIndex(of: recordRange) ?? 0 },
+                                set: { recordRange = ["8S", "12S", "6M", "1A", "Todo"][max(0, min(4, $0))] }
+                              ), gold: true)
+                if points.count > 1 {
+                    let values = points.map(\.1)
+                    let low = (values.min() ?? 0) - 1
+                    let high = (values.max() ?? 0) + 1
+                    Chart {
+                        ForEach(points.indices, id: \.self) { index in
+                            let item = points[index]
+                        AreaMark(x: .value("Fecha", item.0.date), yStart: .value("Base", low), yEnd: .value("1RM", item.1))
+                            .foregroundStyle(Palette.gold.opacity(0.10))
+                        LineMark(x: .value("Fecha", item.0.date), y: .value("1RM", item.1))
+                            .foregroundStyle(Palette.gold).lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
+                        PointMark(x: .value("Fecha", item.0.date), y: .value("1RM", item.1))
+                            .foregroundStyle(Palette.gold).symbolSize(28)
+                        }
+                    }
+                    .chartYScale(domain: low...high)
+                    .chartXAxis(.hidden).chartYAxis(.hidden)
+                    .frame(height: 190)
+                    .accessibilityLabel("Evolución de fuerza de \(name)")
+                    .accessibilityChartDescriptor(ProgressChartDescriptor(
+                        title: name, unit: "kg", points: points.map { ($0.0.label, $0.1) }))
+                } else if points.count == 1 {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("~\(Progression.kgText(points[0].1)) kg")
+                            .font(.figure(size: 40)).monospacedDigit()
+                        Text("1RM estimado · \(points[0].0.label)")
+                            .font(.apFootnote).foregroundStyle(Palette.muted)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
+                } else {
+                    EmptyStateView(symbol: "chart.line.uptrend.xyaxis", title: "Aún no hay evolución",
+                                   message: "Registra otra sesión de \(name) para comparar tus marcas.")
+                        .padding(.vertical, 12)
+                }
+            }
+            .padding(16).surface(Radius.card)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Historial de series").sectionKicker().accessibilityAddTraits(.isHeader)
+                if allEntries.isEmpty {
+                    EmptyStateView(symbol: "dumbbell", title: "Sin sesiones recientes",
+                                   message: "Tu récord está guardado. Las sesiones nuevas aparecerán aquí al registrarlas.")
+                        .padding(.vertical, 12).surface()
+                } else {
+                VStack(spacing: 0) {
+                    ForEach(Array(allEntries.reversed().enumerated()), id: \.element.date) { index, entry in
+                        HStack(spacing: 12) {
+                            Text(entry.label).font(.apFootnote).foregroundStyle(Palette.muted).frame(width: 64, alignment: .leading)
+                            VStack(alignment: .leading, spacing: 2) {
+                                if let kg = entry.bestKg {
+                                    Text("\(Progression.kgText(kg)) kg × \(entry.bestReps ?? 0)")
+                                        .font(.apBody.weight(.semibold).monospacedDigit())
+                                } else {
+                                    Text("\(entry.reps) reps · sin peso")
+                                        .font(.apBody.weight(.semibold).monospacedDigit())
+                                }
+                                Text(entry.loadedSets > 0 ? "\(NumberText.grouped(entry.volumeKg)) kg de volumen" : "Sesión registrada")
+                                    .font(.apFootnote).foregroundStyle(Palette.muted)
+                            }
+                            Spacer(minLength: 8)
+                            if let e1rm = entry.best1Rm {
+                                Text("~\(Progression.kgText(e1rm)) kg")
+                                    .font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
+                            }
+                        }
+                        .padding(.horizontal, 16).padding(.vertical, 13)
+                        if index < allEntries.count - 1 { Divider().overlay(Palette.background) }
+                    }
+                }
+                .surface()
+                }
+            }
+        }
+    }
+
+    private func recordHistorySummary(entries: [ExerciseEntry]) -> some View {
+        let weighted = entries.compactMap(\.best1Rm)
+        let totalVolume = entries.reduce(0) { $0 + $1.volumeKg }
+        return HStack(spacing: 8) {
+            recordStat(String(entries.count), entries.count == 1 ? "Sesión" : "Sesiones")
+                .surface(Radius.card)
+            recordStat(weighted.last.map { "~\(Progression.kgText($0)) kg" } ?? "—", "Último 1RM")
+                .surface(Radius.card)
+            recordStat("\(NumberText.grouped(totalVolume)) kg", "Volumen registrado")
+                .surface(Radius.card)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Resumen: \(entries.count) sesiones, volumen total \(NumberText.grouped(totalVolume)) kg")
+    }
+
     @ViewBuilder private var recordsRows: some View {
         ForEach(Array(model.records.enumerated()), id: \.element.name) { i, pr in
+            Button {
+                Haptics.selection()
+                recordRange = "8S"
+                selectedRecord = pr.name
+            } label: {
             HStack(spacing: 14) {
-                ProgressRecordThumb(url: pr.image, size: 44)
+                ProgressRecordThumb(url: pr.image, size: 52)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(pr.name).font(.apBody)
+                    Text(pr.name).font(.apHeadline)
                     // Sin fecha (dato raro en el servidor) no se deja una línea vacía.
                     if !pr.dateText.isEmpty {
                         HStack(spacing: 6) {
@@ -702,15 +887,28 @@ struct ProgressScreen: View {
                 Spacer(minLength: 8)
                 // Las cifras nunca se parten: «80 kg × 5» y «1RM ~93 kg» van enteras en su línea (como la web).
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text("\(pr.weightText) kg × \(pr.reps)").font(.apBody.weight(.semibold).monospacedDigit())
-                        .lineLimit(1).minimumScaleFactor(0.7).allowsTightening(true)
-                    Text("1RM ~\(pr.e1rmText) kg").font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
+                    HStack(spacing: 4) {
+                        Text("\(pr.weightText) kg").font(.apHeadline.monospacedDigit())
+                    }
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    Text("× \(pr.reps) · 1RM ~\(pr.e1rmText)").font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.gold)
                         .lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .fixedSize(horizontal: true, vertical: false)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
             }
             .padding(.horizontal, 16).padding(.vertical, 14)
             .accessibilityElement(children: .combine)
+            .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityHint("Abre la evolución de este ejercicio")
+            .overlay(alignment: .bottom) {
+                if i < model.records.count - 1 {
+                    Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 74)
+                }
+            }
         }
     }
 

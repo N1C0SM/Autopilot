@@ -14,6 +14,8 @@ struct RestCard<Action: View>: View {
     var wide = false
     /// Antetítulo dorado («HOY», «TU PLAN»…), como «SESIÓN DE HOY» en la sesión.
     var kicker = "Hoy"
+    /// Foto propia de la tarjeta; las tarjetas genéricas de descanso conservan su foto tranquila.
+    var imageName = "rest-sunset"
     @ViewBuilder var action: Action
 
     var body: some View {
@@ -31,7 +33,7 @@ struct RestCard<Action: View>: View {
                     .foregroundStyle(Palette.foreground.opacity(0.8))
             }
             Text(title)
-                .font(.figure(size: wide ? 64 : 48, relativeTo: .largeTitle))
+                .font(.figure(size: wide ? 48 : 34, relativeTo: .largeTitle))
                 .foregroundStyle(Palette.foreground)
                 .lineLimit(2).minimumScaleFactor(0.8)
                 .fixedSize(horizontal: false, vertical: true).padding(.top, 8)
@@ -41,14 +43,13 @@ struct RestCard<Action: View>: View {
             if !done { action.padding(.top, 16) }
         }
         .padding(wide ? 28 : 20)
-        .frame(maxWidth: .infinity, minHeight: wide ? 360 : 296, alignment: .bottomLeading)
+        .frame(maxWidth: .infinity, minHeight: wide ? 320 : 236, alignment: .bottomLeading)
         .background {
-            // Distinta de la sesión: atardecer cálido de alguien descansando, fundido a negro abajo
-            // como la portada de la sesión. Mismo tamaño, antetítulo y título.
+            // Foto oscura de marca, fundida a negro debajo del texto y el estado.
             ZStack {
                 Palette.card
                 Color.clear.overlay {
-                    Image("rest-sunset").resizable().scaledToFill()
+                    Image(imageName).resizable().scaledToFill()
                         .brightness(0.05).contrast(0.92).saturation(1.05)
                 }.clipped()
                 LinearGradient(stops: [.init(color: .black.opacity(0), location: 0.35),
@@ -67,8 +68,8 @@ struct RestCard<Action: View>: View {
 }
 
 extension RestCard where Action == EmptyView {
-    init(title: String, message: String, done: Bool = false, wide: Bool = false, kicker: String = "Hoy") {
-        self.init(title: title, message: message, done: done, wide: wide, kicker: kicker) { EmptyView() }
+    init(title: String, message: String, done: Bool = false, wide: Bool = false, kicker: String = "Hoy", imageName: String = "rest-sunset") {
+        self.init(title: title, message: message, done: done, wide: wide, kicker: kicker, imageName: imageName) { EmptyView() }
     }
 }
 
@@ -325,12 +326,12 @@ struct FloatingTabBar: View {
             }
         }
         .padding(6)
-        .frame(height: 68)
+        .frame(height: 72)
         // Rediseño 12-2026, como la barra de pestañas de iOS 26: una cápsula de cristal (Liquid Glass)
         // que flota sobre el contenido, con SF Symbols; el contenido pasa por debajo.
         .modifier(TabBarGlass())
         .frame(maxWidth: 520)
-        .padding(.horizontal, 20).padding(.bottom, 2)
+        .padding(.horizontal, 12).padding(.bottom, 2)
         .frame(maxWidth: .infinity)
         // Efecto de borde suave (como el `scrollEdgeEffect` de iOS 26): el contenido se atenúa
         // antes de pasar bajo el cristal, lo justo para que el vidrio tenga algo que desenfocar.
@@ -381,8 +382,7 @@ struct SegmentedPill: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var bar
 
-    /// Control segmentado de iOS: pista en cápsula gris y la opción elegida como cápsula elevada que
-    /// se desliza al tocarla (la misma forma en toda la app, como el `UISegmentedControl`).
+    /// Control segmentado: pista gris y opción activa en cápsula elevada; algunas vistas usan el acento dorado.
     var body: some View {
         HStack(spacing: 2) {
             ForEach(options.indices, id: \.self) { i in
@@ -392,13 +392,13 @@ struct SegmentedPill: View {
                 } label: {
                     Text(options[i]).font(.inter(size: 15, weight: i == selection ? .semibold : .regular))
                         .lineLimit(1).minimumScaleFactor(0.7)
-                        .foregroundStyle(i == selection ? Palette.foreground : Palette.muted)
+                        .foregroundStyle(i == selection ? (gold ? Palette.onGold : Palette.foreground) : Palette.muted)
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: 36)
                         .background {
                             if i == selection {
                                 Capsule(style: .continuous)
-                                    .fill(Palette.card)
+                                    .fill(gold ? Palette.gold : Palette.card)
                                     .shadow(color: Palette.shadow.opacity(0.6), radius: 3, y: 1)
                                     .matchedGeometryEffect(id: "bar", in: bar)
                             }
@@ -1177,5 +1177,89 @@ struct UndoToast: View {
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .id(item.id)
         }
+    }
+}
+
+// MARK: - Referencias Claude (12-2026)
+
+/// Fila de filtros en cápsulas (Notificaciones, Récords, Biblioteca, Buscar alimentos): la activa en
+/// dorado macizo con texto oscuro y las demás sobre la tarjeta. Se desplaza en horizontal si no cabe.
+struct FilterChips: View {
+    let options: [String]
+    @Binding var selection: Int
+    /// Reparte el ancho a partes iguales (Notificaciones) en vez de desplazarse.
+    var fill = false
+
+    var body: some View {
+        Group {
+            if fill {
+                HStack(spacing: 8) { chips }
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) { chips }
+                }
+                .scrollClipDisabled()
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    @ViewBuilder private var chips: some View {
+        ForEach(options.indices, id: \.self) { i in
+            let on = i == selection
+            Button {
+                Haptics.selection()
+                selection = i
+            } label: {
+                Text(options[i]).font(.inter(size: 15, weight: on ? .semibold : .medium)).lineLimit(1)
+                    .foregroundStyle(on ? Palette.onGold : Palette.foreground)
+                    .padding(.horizontal, 16)
+                    .frame(maxWidth: fill ? .infinity : nil)
+                    .frame(height: 40)
+                    .background(Capsule(style: .continuous).fill(on ? Palette.gold : Palette.card))
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(on ? .isSelected : [])
+        }
+    }
+}
+
+/// Icono fino dentro de un círculo oscuro (filas de Notificaciones y listas de Ajustes).
+struct RoundIcon: View {
+    let symbol: String
+    var tint: Color = Palette.foreground
+    var size: CGFloat = 44
+
+    var body: some View {
+        Image(systemName: symbol).font(.system(size: size * 0.4, weight: .regular))
+            .foregroundStyle(tint)
+            .frame(width: size, height: size)
+            .background(Circle().fill(Palette.secondary))
+            .accessibilityHidden(true)
+    }
+}
+
+/// Botón redondo de la barra (campana, «···», calendario): icono sobre un círculo gris.
+struct CircleIconButton: View {
+    let symbol: String
+    var label: String
+    var dot = false
+    let action: () -> Void
+
+    var body: some View {
+        Button { Haptics.tap(); action() } label: {
+            Image(systemName: symbol).font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Palette.foreground)
+                .frame(width: 40, height: 40)
+                .background(Circle().fill(Palette.card))
+                .overlay(alignment: .topTrailing) {
+                    if dot { Circle().fill(Palette.gold).frame(width: 9, height: 9).offset(x: -2, y: 2) }
+                }
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 }

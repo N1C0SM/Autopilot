@@ -20,6 +20,8 @@ struct ScanView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Aviso a Progreso de que hay fotos nuevas, para refrescar «Físico» sin esperar a la caché.
     var onScanned: (() -> Void)? = nil
+    /// Introducción del escáner (ref. 06): se ve antes de la captura, una vez por apertura.
+    @State private var started = false
     @State private var front: PlatformImage?
     @State private var back: PlatformImage?
     /// JPEG de la foto ya reducida: se reutiliza al analizar (sin recodificar en el hilo principal).
@@ -70,12 +72,13 @@ struct ScanView: View {
                                   objectiveImage: objectiveImage, objectiveURL: objectiveImage == nil ? objectiveURL : nil,
                                   objectiveName: objectiveImage != nil && presetId == nil ? "tu objetivo" : presets.first { $0.id == presetId }?.name)
                     .transition(.opacity)
+            } else if !started {
+                intro
             } else {
                 header
                 photos
-                goalCard
-                objectivePicker
                 tipsCard
+                objectivePicker
                 if let error { errorNotice(error) }
                 analyzeButton
                 // Rediseño 12-2026: una línea bajo el botón, no un párrafo (lo de «una foto basta» ya lo
@@ -101,14 +104,64 @@ struct ScanView: View {
 
     // MARK: - Cabecera
 
-    /// Alineada a la izquierda, como «Tu fuerza» en Progreso (nunca centrada).
+    /// Introducción (ref. 06 · 4): la silueta, «Escáner corporal», tres ventajas y «Comenzar escáner».
+    private var intro: some View {
+        VStack(spacing: 20) {
+            Image("pose-front").renderingMode(.template).resizable().scaledToFit()
+                .foregroundStyle(LinearGradient(colors: [Palette.foreground.opacity(0.35), Palette.foreground.opacity(0.04)],
+                                                startPoint: .top, endPoint: .bottom))
+                .frame(height: 230).frame(maxWidth: .infinity)
+                .accessibilityHidden(true)
+            VStack(spacing: 8) {
+                Text("Escáner corporal").font(.heading(34, relativeTo: .largeTitle)).accessibilityAddTraits(.isHeader)
+                Text("Analiza tu composición, evolución y cambios físicos con fotos guiadas e IA.")
+                    .font(.apSubhead).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            VStack(spacing: 0) {
+                introRow("chart.bar", "Composición corporal", "Peso, masa muscular y grasa estimada")
+                Divider().overlay(Palette.secondary).padding(.leading, 62)
+                introRow("camera", "Progreso visual", "Comparativas realistas y objetivas")
+                Divider().overlay(Palette.secondary).padding(.leading, 62)
+                introRow("square.stack.3d.up", "Análisis con IA", "Detecta cambios y tendencias")
+            }
+            .surface(Radius.card)
+            Button("Comenzar escáner") { Haptics.tap(); withAnimation(reduceMotion ? nil : .snappy) { started = true } }
+                .buttonStyle(.pill)
+            privacyNote
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func introRow(_ symbol: String, _ title: String, _ detail: String) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: symbol).font(.system(size: 22)).foregroundStyle(Palette.gold).frame(width: 34)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.apHeadline)
+                Text(detail).font(.apFootnote).foregroundStyle(Palette.muted)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Captura (ref. 07 · 5): pasos arriba, «Fotos del progreso» y la frase de delante y detrás.
     private var header: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("Análisis físico con IA").eyebrow()
-                .accessibilityAddTraits(.isHeader)
-            Text("Dos fotos. Menos de un minuto.")
-                .font(.apSubhead).foregroundStyle(Palette.muted)
-                .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 6) {
+                ForEach(0..<3, id: \.self) { i in
+                    let filled = i == 0 || (i == 1 && front != nil) || (i == 2 && front != nil && back != nil)
+                    Capsule().fill(filled ? Palette.gold : Palette.secondary).frame(height: 5)
+                }
+            }
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Fotos del progreso").font(.heading(30, relativeTo: .title)).accessibilityAddTraits(.isHeader)
+                Text("Haz dos fotografías de tu cuerpo: delante y detrás.")
+                    .font(.apSubhead).foregroundStyle(Palette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -248,41 +301,38 @@ struct ScanView: View {
 
     // MARK: - Consejos
 
-    private static let tips: [(String, String)] = [
-        ("figure.stand", "Cuerpo entero, de pie y con el móvil en vertical"),
-        ("ruler", "Cámara a 2-3 m, a la altura del ombligo"),
-        ("sun.max", "Luz natural frontal, sin contraluz ni flash"),
-        ("tshirt", "Ropa ajustada y fondo liso y claro"),
-        ("arrow.uturn.backward", "Para la de atrás, date la vuelta sin moverte"),
+    private static let tips = [
+        "Usa un espacio bien iluminado.",
+        "Ropa mínima y ajustada.",
+        "Postura neutra y relajada.",
+        "Cuerpo completo en la imagen.",
     ]
 
-    /// «Cómo tomar las fotos» en Title 3 y una fila por consejo en un grupo sin borde (como la web).
+    /// «Consejos para un buen escaneo» (ref. 07): una tarjeta con su icono y cuatro líneas con check.
     private var tipsCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Cómo tomar las fotos").sectionKicker().accessibilityAddTraits(.isHeader)
-            // Rediseño 12-2026: pasos numerados en Big Shoulders entre filos, sin tarjeta ni iconos de sistema.
-            VStack(spacing: 0) {
-                ForEach(Array(Self.tips.enumerated()), id: \.offset) { index, tip in
-                    HStack(alignment: .firstTextBaseline, spacing: 14) {
-                        Text(String(format: "%02d", index + 1)).font(.figure(size: 20)).monospacedDigit()
-                            .foregroundStyle(Palette.gold).frame(width: 28, alignment: .leading)
-                            .accessibilityHidden(true)
-                        Text(tip.1).font(.apSubhead)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 0)
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Consejos para un buen escaneo", systemImage: "info.circle")
+                .font(.apHeadline).labelStyle(TipIconLabel()).accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(Self.tips, id: \.self) { tip in
+                    HStack(spacing: 10) {
+                        Image(systemName: "checkmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.gold)
+                        Text(tip).font(.apSubhead)
                     }
-                    .padding(.vertical, 12)
-                    .frame(minHeight: 48)
                 }
             }
+            .padding(.leading, 30)
         }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .surface(Radius.card)
     }
 
     // MARK: - Acción
 
     private var analyzeButton: some View {
         Button { Haptics.tap(); Task { await analyze() } } label: {
-            Text("Analizar mi físico")
+            Text("Continuar")
         }
         .buttonStyle(.pill)
         .disabled(front == nil && back == nil)
@@ -357,14 +407,14 @@ struct ScanView: View {
                     .foregroundStyle(Palette.foreground.opacity(0.09))
                     .padding(.top, 34).padding(.bottom, 64)
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(spacing: 8) {
                     Spacer()
-                    Text(title).font(.heading(22, relativeTo: .title3)).lineLimit(1).minimumScaleFactor(0.7)
-                    Text("Subir foto").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.gold)
+                    Image(systemName: "camera").font(.system(size: 20, weight: .medium)).foregroundStyle(Palette.foreground)
+                        .frame(width: 48, height: 48).background(Circle().fill(Color.black.opacity(0.75)))
+                    Text(title).font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted).lineLimit(1)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity)
                 .padding(14)
-                .padding(.horizontal, 12)
             }
 
             // Insignia arriba a la derecha, sin desplazar el centro. Sobre la foto, cristal oscuro y
@@ -395,7 +445,7 @@ struct ScanView: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity).frame(height: 240)
+        .frame(maxWidth: .infinity).frame(height: 300)
         .contentShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
     }
 
@@ -705,4 +755,14 @@ struct ScanView: View {
 
     /// Id de la fila recién insertada en `scan_history` (para enlazar las fotos del scan).
     private struct ScanRow: Decodable { let id: String }
+}
+
+/// Etiqueta con el icono en dorado (tarjetas de consejos).
+struct TipIconLabel: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 10) {
+            configuration.icon.foregroundStyle(Palette.gold)
+            configuration.title
+        }
+    }
 }

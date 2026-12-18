@@ -53,8 +53,8 @@ struct HomeView: View {
     @State private var confettiStart = Date()
     var onNavigate: (AppSection) -> Void = { _ in }
 
-    /// Paridad con la web: en iPhone (y ventanas estrechas) la columna del móvil; en iPad y Mac, la
-    /// misma columna centrada de 680 con la tarjeta y las cifras más grandes (`sm:` en `HomeOverview.tsx`).
+    /// Paridad con la web: en iPhone (y ventanas estrechas) una columna; en iPad y Mac, lienzo ancho,
+    /// tarjeta del día a la izquierda y cifras en una columna a la derecha (`lg:` en `HomeOverview.tsx`).
     private var wideLayout: Bool {
         #if os(macOS)
         return true
@@ -75,7 +75,7 @@ struct HomeView: View {
 
     /// Alto de la tarjeta del día: la sesión, el descanso, la invitación y el esqueleto miden lo mismo
     /// (`min-h-[196px] sm:min-h-[248px]` en la web), así la pantalla no salta al cambiar de día.
-    private var cardHeight: CGFloat { wideLayout ? 248 : 196 }
+    private var cardHeight: CGFloat { wideLayout ? 320 : 236 }
     private var cardPadding: CGFloat { wideLayout ? 28 : 20 }
 
     /// Foto de hoy: la recién cargada o, si aún no hay, la cacheada en memoria para este usuario.
@@ -151,49 +151,29 @@ struct HomeView: View {
 
     // MARK: Saludo
 
-    /// Saludo con la jerarquía de Apple: fecha pequeña en gris, saludo como título grande y, si el día
-    /// dice algo real, una línea secundaria.
+    /// Cabecera de Hoy, como la referencia: marca discreta y título de pantalla.
     private var greetingHeader: some View {
-        let name = snapshot?.firstName ?? ""
         return VStack(alignment: .leading, spacing: 2) {
-            Text(Self.dateLabel()).font(.subheadline)
+            Text("Autopilot").font(.apSubhead.weight(.semibold))
                 .foregroundStyle(Palette.muted)
-                .accessibilityAddTraits(.isHeader)
-            Text((name.isEmpty ? "Hola" : "Hola, \(name)"))
+            Text("Hoy")
                 .font(.largeTitle.bold())
+                .foregroundStyle(Palette.foreground)
                 .lineLimit(1).minimumScaleFactor(0.6)
-            if let headline {
-                Text(headline).font(.subheadline).foregroundStyle(Palette.muted)
-                    .fixedSize(horizontal: false, vertical: true).padding(.top, 2)
-            }
+                .accessibilityAddTraits(.isHeader)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     /// Cabecera con saludo y campana de notificaciones (F4, ref. 01).
     private var headerRow: some View {
         HStack(alignment: .top) {
             greetingHeader
-            Spacer(minLength: 8)
+            Spacer(minLength: 12)
             NotificationsBell()
                 .padding(.top, 4)
         }
-    }
-
-    /// «Domingo, 4 de octubre» (como el `Intl.DateTimeFormat` de la web).
-    private static func dateLabel(_ date: Date = Date()) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "es_ES")
-        formatter.dateFormat = "EEEE, d 'de' MMMM"
-        return formatter.string(from: date).capitalizedFirst
-    }
-
-    /// Solo cuando dice algo real del día; sin lema de relleno.
-    private var headline: String? {
-        guard let s = snapshot else { return nil }
-        if s.completedToday { return "Buen trabajo hoy." }
-        if s.plan == nil && !s.scheduled.isEmpty { return "Semana completa." }
-        return nil
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: La semana
@@ -389,7 +369,7 @@ struct HomeView: View {
         let day = selectedDay
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                if !dayTitle(day).isEmpty {
+                if !day.isToday {
                     Text(dayTitle(day)).font(.apTitle3).lineLimit(1)
                         .accessibilityAddTraits(.isHeader)
                 }
@@ -416,7 +396,7 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity, minHeight: cardHeight)
                 .surface(Radius.hero)
         case .empty:
-            RestCard(title: "Sin sesiones", message: "Edita tu rutina para añadir tus sesiones.", wide: wideLayout, kicker: "Tu plan") {
+            RestCard(title: "Sin sesiones", message: "Edita tu rutina para añadir tus sesiones.", wide: wideLayout, kicker: "Tu plan", imageName: "home-gym-hero") {
                 // El mismo botón dorado a todo el ancho que «Empezar» en la sesión.
                 Button { Haptics.tap(); planEditorOpen = true } label: {
                     Text("Editar plan").font(.apHeadline)
@@ -428,9 +408,9 @@ struct HomeView: View {
                 .buttonStyle(.pressableCard(scale: 0.95))
             }
         case let .rest(title, line):
-            RestCard(title: title, message: line, wide: wideLayout, kicker: dayKicker)
+            RestCard(title: title, message: line, wide: wideLayout, kicker: dayKicker, imageName: "home-gym-hero")
         case let .trained(line):
-            RestCard(title: "Entreno hecho", message: line, done: true, wide: wideLayout, kicker: dayKicker)
+            RestCard(title: "Entreno hecho", message: line, done: true, wide: wideLayout, kicker: dayKicker, imageName: "home-gym-hero")
         case let .session(plan, status, doneOn, detail):
             sessionCard(plan, status: status, doneOn: doneOn, detail: detail)
                 // Portada oscura en los dos modos: la foto se funde en negro, como el icono y la landing.
@@ -471,7 +451,7 @@ struct HomeView: View {
                             .font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.foreground.opacity(0.8))
                     }
                     Text(plan.day_title ?? name)
-                        .font(.figure(size: wideLayout ? 64 : 48, relativeTo: .largeTitle))
+                        .font(.figure(size: wideLayout ? 48 : 34, relativeTo: .largeTitle))
                         .foregroundStyle(Palette.foreground)
                         .lineLimit(2).minimumScaleFactor(0.85)
                         .fixedSize(horizontal: false, vertical: true).padding(.top, 8)
@@ -496,7 +476,7 @@ struct HomeView: View {
                 .padding(.bottom, status == .done ? 0 : 66)
                 // Portada a sangre (rediseño 12-2026): la foto ocupa la tarjeta entera y se funde a negro
                 // abajo, donde va el texto, como la landing y el icono.
-                .frame(maxWidth: .infinity, minHeight: wideLayout ? 360 : 296, alignment: .bottomLeading)
+                .frame(maxWidth: .infinity, minHeight: cardHeight, alignment: .bottomLeading)
                 .background {
                     ZStack {
                         Palette.card
@@ -571,13 +551,12 @@ struct HomeView: View {
     /// movimiento; sin fotos, la de marca (siempre hay una foto real en una sesión de gimnasio). Mientras
     /// llega, nada: la tarjeta se ve limpia, nunca un cuadro gris (como el `<img>` de la web).
     @ViewBuilder private func sessionCover(_ plan: DayPlan) -> some View {
-        // Rediseño 12-2026: la portada propia de la sesión o, sin ella, la foto de marca (el atleta de la
-        // landing, incluida en la app). Nunca la figura 3D del ejercicio: la portada es de marca.
+        // La portada propia de la sesión gana; en su ausencia, la foto de discos de peso de la referencia.
         if let cover = plan.cover_url, let url = URL(string: cover) {
             CachedAsyncImage(url: url, maxSide: MediaSizing.hero) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
                 .modifier(SoftCover())
         } else {
-            CachedAsyncImage(url: BrandPhotos.fallbackURL, maxSide: MediaSizing.hero) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
+            Image("home-gym-hero").resizable().scaledToFill()
                 .modifier(SoftCover())
         }
     }
@@ -617,8 +596,12 @@ struct HomeView: View {
         let meals = mealsDone
         let mealsDetail = meals.map { "\($0.done) de \(plural($0.total, "comida hecha", "comidas hechas")) hoy" }
         let mealsProgress = meals.map { Double($0.done) / Double($0.total) }
-        // Profundidad (12-2026): cada cifra en su tarjeta, encima del fondo, como el AP sobre el icono.
-        return HStack(alignment: .top, spacing: 10) {
+        // En iPhone, las cifras se leen juntas en una fila. En ancho grande, forman
+        // la columna lateral junto a la sesión, como la web de escritorio.
+        let layout = wideLayout
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+        return layout {
             dayFigure(label: "Calorías", value: kcal, unit: "kcal al día", progress: kcal == nil ? nil : mealsProgress,
                       detail: mealsDetail) { onNavigate(.nutrition) }
             dayFigure(label: "Proteína", value: protein, unit: "g al día", progress: protein == nil ? nil : mealsProgress,
@@ -737,22 +720,35 @@ struct HomeView: View {
 
     var body: some View {
         ScrollView {
-            // La misma columna en el iPhone y, más grande y centrada, en iPad y Mac (como la web ancha):
-            // saludo, semana, la tarjeta del día y las cifras del día. Nada más.
+            // Hoy sigue la referencia en iPhone; en iPad y Mac el resumen del día acompaña a la tarjeta.
             VStack(alignment: .leading, spacing: 20) {
                 headerRow
-                // Rediseño 12-2026: si el entreno a medias es la sesión de hoy, ya lo dice su tarjeta
-                // («Continuar» y el avance); el aviso solo sale para otro entreno (p. ej. uno vacío).
-                // El entreno a medias se avisa abajo, en la barra flotante (un solo sitio).
-                // 1. Selector de rutinas y Ver rutina en la misma línea, separados.
-                routinePicker
-                // 2. Píldoras.
-                weekStrip
-                // 3. Tarjetas.
-                daySection
-                dayFigures
+                // La referencia de Hoy prioriza sesión, resumen semanal, récords y accesos.
+                // Las cifras laterales se mantienen en iPad/Mac; en iPhone quedan recogidas en los accesos.
+                if wideLayout {
+                    HStack(alignment: .top, spacing: 24) {
+                        daySection.frame(maxWidth: .infinity, alignment: .leading)
+                        dayFigures.frame(width: 280, alignment: .topLeading)
+                    }
+                } else {
+                    daySection
+                }
+                let sessions = snapshot?.scheduled ?? []
+                let done = Set(snapshot?.doneDays ?? [])
+                HomeDashboardExtras(
+                    userId: session.userId,
+                    weekDone: sessions.filter { done.contains($0.day) }.count,
+                    weekTotal: sessions.count,
+                    calorieTarget: snapshot?.calories,
+                    mealsDone: mealsDone?.done ?? 0,
+                    mealCount: snapshot?.mealCount ?? 0,
+                    onWeek: { onNavigate(.train) },
+                    onRecords: { ProgressScreen.pendingRecordsOpen = true; onNavigate(.progress) },
+                    onScan: { onNavigate(.scan) },
+                    onNutrition: { onNavigate(.nutrition) }
+                )
             }
-            .frame(maxWidth: 680, alignment: .leading)
+            .frame(maxWidth: wideLayout ? .infinity : 680, alignment: .leading)
             .padding(.horizontal, horizontalPadding)
             .padding(.top, wideLayout ? 24 : 8)
             .frame(maxWidth: .infinity)
@@ -1171,6 +1167,179 @@ struct HomeView: View {
         return (kcal, macros, rows.first?.meals_json?.count ?? 0)
     }
 
+}
+
+/// Extensiones de Hoy de la referencia principal: carga marcas y último escáner del propio usuario.
+private struct HomeDashboardExtras: View {
+    private struct Record: Decodable, Identifiable {
+        let exercise_name: String
+        let exercise_id: String?
+        let weight: Double
+        let reps: Int
+        let estimated_1rm: Double?
+        var id: String { "\(exercise_id ?? exercise_name)-\(weight)-\(reps)" }
+    }
+    private struct Scan: Decodable {
+        let taken_at: String
+        let physique: Double?
+    }
+
+    let userId: UUID?
+    let weekDone: Int
+    let weekTotal: Int
+    let calorieTarget: Int?
+    let mealsDone: Int
+    let mealCount: Int
+    let onWeek: () -> Void
+    let onRecords: () -> Void
+    let onScan: () -> Void
+    let onNutrition: () -> Void
+    @State private var records: [Record] = []
+    @State private var hasLoadedRecords = false
+    @State private var recordsFailed = false
+    @State private var latestScan: Scan?
+    @State private var hasLoadedScan = false
+    @State private var scanFailed = false
+
+    private var bestRecords: [Record] {
+        var seen = Set<String>()
+        return records.filter { seen.insert($0.exercise_id ?? $0.exercise_name.lowercased()).inserted }.prefix(3).map { $0 }
+    }
+
+    private var scanLabel: String? {
+        guard let value = latestScan?.taken_at else { return nil }
+        let date = ISO8601DateFormatter().date(from: value) ?? DateFormatter.ymd.date(from: String(value.prefix(10)))
+        guard let date else { return nil }
+        let days = max(0, Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: date), to: Calendar.current.startOfDay(for: Date())).day ?? 0)
+        if days == 0 { return "Hoy" }
+        if days == 1 { return "Ayer" }
+        return "Hace \(days) días"
+    }
+
+    private var scanDescription: String {
+        guard let scanLabel else { return "Aún no has hecho tu primer escáner" }
+        if let physique = latestScan?.physique { return "\(Int(physique.rounded())) % físico · \(scanLabel)" }
+        return scanLabel
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            HStack(spacing: 10) {
+                Button(action: onWeek) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label("Esta semana", systemImage: "chart.bar.fill").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
+                        Text(weekTotal > 0 ? "\(weekDone) / \(weekTotal) sesiones" : "Planifica tu primera sesión")
+                            .font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
+                        if weekTotal > 0 { ProgressView(value: Double(weekDone), total: Double(weekTotal)).tint(Palette.gold) }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 78, alignment: .leading).padding(14).surface(Radius.card)
+                }.buttonStyle(.plain)
+
+                Button(action: onScan) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label("Último escáner", systemImage: "viewfinder").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
+                        Text(!hasLoadedScan ? "Cargando…" : scanFailed ? "No se pudo cargar" : scanDescription)
+                            .font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(2).multilineTextAlignment(.leading)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 78, alignment: .leading).padding(14).surface(Radius.card)
+                }.buttonStyle(.plain)
+            }
+
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("Mejores marcas").font(.apHeadline).foregroundStyle(Palette.foreground)
+                    Spacer()
+                    Button(action: onRecords) { HStack(spacing: 3) { Text("Ver todas"); Image(systemName: "chevron.right") }.font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted) }
+                        .buttonStyle(.plain)
+                }
+                VStack(spacing: 0) {
+                    if !hasLoadedRecords {
+                        Text("Cargando tus marcas…").font(.apFootnote).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, alignment: .leading).padding(16)
+                    } else if recordsFailed {
+                        Text("No se pudieron cargar tus marcas.").font(.apFootnote).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, alignment: .leading).padding(16)
+                    } else if bestRecords.isEmpty {
+                        Button(action: onRecords) { Label(userId == nil ? "Inicia sesión para consultar tus marcas." : "Registra tus entrenos para ver aquí tus mejores marcas.", systemImage: "trophy").font(.apFootnote).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, minHeight: 58, alignment: .leading).padding(.horizontal, 16) }
+                            .buttonStyle(.plain)
+                    } else {
+                        ForEach(Array(bestRecords.enumerated()), id: \.element.id) { index, record in
+                            Button(action: onRecords) {
+                                HStack(spacing: 10) {
+                                    Image(systemName: "trophy").font(.system(size: 15, weight: .medium)).foregroundStyle(Palette.gold)
+                                    Text(record.exercise_name).font(.apSubhead).foregroundStyle(Palette.foreground).lineLimit(1)
+                                    Spacer(minLength: 4)
+                                    Text("\(Progression.kgText(record.weight)) kg × \(record.reps)").font(.apSubhead.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.foreground)
+                                    Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.muted)
+                                }.padding(.horizontal, 15).frame(minHeight: 52)
+                            }.buttonStyle(.plain)
+                            if index < bestRecords.count - 1 { Divider().overlay(Palette.separator.opacity(0.35)).padding(.leading, 42) }
+                        }
+                    }
+                }.surface(Radius.card)
+            }
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Accesos rápidos").font(.apHeadline).foregroundStyle(Palette.foreground)
+                HStack(spacing: 10) {
+                    quickLink("Nutrición", detail: nutritionDetail, icon: "fork.knife", progress: mealCount > 0 ? Double(mealsDone) / Double(mealCount) : nil, action: onNutrition)
+                    quickLink("Escáner", detail: "Evolución física", icon: "viewfinder", action: onScan)
+                }
+            }
+        }
+        .task(id: userId) { await load() }
+    }
+
+    private var nutritionDetail: String {
+        let target = calorieTarget.map { "\(NumberText.grouped(Double($0))) kcal" }
+        if mealCount > 0 { return "\(mealsDone)/\(mealCount) comidas" + (target.map { " · \($0)" } ?? "") }
+        return target ?? "Diario y objetivos"
+    }
+
+    private func quickLink(_ title: String, detail: String, icon: String, progress: Double? = nil, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: icon).font(.system(size: 18, weight: .medium)).foregroundStyle(Palette.gold)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
+                    Text(detail).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
+                    if let progress { ProgressView(value: min(1, max(0, progress))).tint(Palette.gold).padding(.top, 2) }
+                }
+                Spacer(minLength: 0)
+            }.frame(maxWidth: .infinity, minHeight: 64, alignment: .leading).padding(.horizontal, 13).surface(Radius.card)
+        }.buttonStyle(.plain)
+    }
+
+    @MainActor private func load() async {
+        records = []; latestScan = nil; hasLoadedRecords = false; hasLoadedScan = false; recordsFailed = false; scanFailed = false
+        guard let userId else { hasLoadedRecords = true; hasLoadedScan = true; return }
+        async let recordResult = fetchRecords(userId)
+        async let scanResult = fetchScan(userId)
+        let (recordRows, recordError) = await recordResult
+        let (scanRows, scanError) = await scanResult
+        records = recordRows
+        latestScan = scanRows.first
+        recordsFailed = recordError
+        scanFailed = scanError
+        hasLoadedRecords = true
+        hasLoadedScan = true
+    }
+
+    private func fetchRecords(_ userId: UUID) async -> ([Record], Bool) {
+        do {
+            let rows: [Record] = try await Backend.client.from("personal_records")
+                .select("exercise_name, weight, reps, estimated_1rm")
+                .eq("user_id", value: userId).order("estimated_1rm", ascending: false).limit(30).execute().value
+            return (rows, false)
+        } catch { return ([], true) }
+    }
+
+    private func fetchScan(_ userId: UUID) async -> ([Scan], Bool) {
+        do {
+            let rows: [Scan] = try await Backend.client.from("scan_history")
+                .select("taken_at, physique").eq("user_id", value: userId)
+                .order("taken_at", ascending: false).limit(1).execute().value
+            return (rows, false)
+        } catch { return ([], true) }
+    }
 }
 
 // MARK: - Estado y caché de «hoy»

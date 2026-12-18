@@ -68,13 +68,18 @@ struct NutritionView: View {
     @State private var confirmingNew = false
     /// Plus sin preferencias de comidas: se le preguntan antes de prepararlas (como la web).
     @State private var needsSetup = false
+    @State private var selectedMeal: Meal?
+    @State private var selectedMealMacros: MealMacros?
+    /// «Hoy» u «Objetivos» (ref. 08/09).
+    @State private var nutritionTab = 0
     struct Macros: Codable { let calories: Double?; let protein: Double?; let carbs: Double?; let fats: Double? }
     /// Ingredientes con su peso y gramos de cada macro si la IA los dio; sin macros, la comida
     /// cuenta como una parte igual del día.
-    struct Meal: Codable, Hashable {
+    struct Meal: Codable, Hashable, Identifiable {
         let name: String?; let description: String?
         var ingredients: [Ingredient]? = nil
         var protein: Double? = nil; var carbs: Double? = nil; var fats: Double? = nil
+        var id: String { name ?? description ?? "Comida" }
     }
     /// Todo opcional: un ingrediente incompleto se descarta sin romper la carga del plan.
     struct Ingredient: Codable, Hashable { let food: String?; let grams: Double?; var unit: String? = nil }
@@ -98,14 +103,17 @@ struct NutritionView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 32) {
-                #if os(iOS)
-                ScreenHeader(kicker: "Tu plan de hoy", title: "Nutrición").padding(.bottom, -16)
-                #endif
+                VStack(alignment: .leading, spacing: 14) {
+                    #if os(iOS)
+                    Text("Nutrición").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                    #endif
+                    SegmentedPill(options: ["Hoy", "Objetivos"], selection: $nutritionTab, gold: true)
+                }
+                .padding(.bottom, -12)
                 if failed {
                     retryCard
                 } else if loaded {
-                    // Sin subtítulo: el título grande y el anillo bastan (como Hoy y Entrenar).
-                    content
+                    if nutritionTab == 1 { objectives } else { content }
                 } else {
                     // Skeleton en vez de una pantalla vacía mientras llega la red.
                     NutritionSkeleton()
@@ -117,6 +125,14 @@ struct NutritionView: View {
             .frame(maxWidth: .infinity)
         }
         .screenBackground()
+        .sheet(item: $selectedMeal) { meal in
+            MealDetailSheet(meal: meal, image: photos[Self.dish(meal)], macros: selectedMealMacros)
+                .presentationDetents([.medium, .large])
+                .presentationBackground(Palette.background)
+                #if os(macOS)
+                .frame(minWidth: 420, minHeight: 520)
+                #endif
+        }
         .task {
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-previewNutrition") {
@@ -230,6 +246,7 @@ struct NutritionView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         // Anillo de calorías y barras de macros, la única protagonista; con comidas suman lo marcado.
                         nutritionHero(kcal: kcal, p: p, c: c, f: f, eaten: hasMeals ? eatenToday : nil)
+                        macroSplit(p: p, c: c, f: f)
                         // Sin comidas que marcar, los objetivos son una estimación: el aviso va bajo el anillo.
                         if !hasMeals { estimateNoteView }
                     }
@@ -297,6 +314,110 @@ struct NutritionView: View {
 
     /// «Comidas de hoy»: título en Title 3, «···» con «Regenerar comidas» y «Actualizar mis datos», y
     /// las filas en un grupo sin borde (foto, nombre, plato, kcal con macros y el check).
+    /// Reparto del día en tres columnas: «P 148 g (25 %)», como la tarjeta bajo el anillo de la referencia.
+    private func macroSplit(p: Double, c: Double, f: Double) -> some View {
+        let energy = max(p * 4 + c * 4 + f * 9, 1)
+        let items: [(String, Double, Double)] = [("P", p, p * 4), ("H", c, c * 4), ("G", f, f * 9)]
+        return HStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                if index > 0 { Divider().frame(height: 34).overlay(Palette.secondary) }
+                VStack(spacing: 2) {
+                    (Text(item.0 + " ").foregroundStyle(Palette.gold) + Text("\(Int(item.1.rounded())) g").foregroundStyle(Palette.foreground))
+                        .font(.apHeadline.monospacedDigit())
+                    Text("(\(Int((item.2 / energy * 100).rounded())) %)").font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.vertical, 14)
+        .surface(Radius.card)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// «Objetivos» (ref. 09 · 6): el objetivo diario con su llama, los tres macros con gramos, kcal y
+    /// porcentaje, y «Calcular objetivos», que lleva a tus datos.
+    @ViewBuilder private var objectives: some View {
+        let p = macros?.protein ?? 0, c = macros?.carbs ?? 0, f = macros?.fats ?? 0
+        let energy = p * 4 + c * 4 + f * 9
+        let kcal = NutritionMath.kcal(calories: macros?.calories, energy: energy)
+        if kcal <= 0 {
+            if let id = session.userId { MacrosWeightCard(userId: id) { await load() } }
+        } else {
+            VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Objetivo diario").sectionKicker().accessibilityAddTraits(.isHeader)
+                    HStack(spacing: 16) {
+                        Image(systemName: "flame").font(.system(size: 34, weight: .regular)).foregroundStyle(Palette.gold)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("\(NumberText.grouped(kcal)) kcal").font(.figure(size: 34)).monospacedDigit()
+                            Text("Calculado con tu peso y tu objetivo").font(.apFootnote).foregroundStyle(Palette.muted)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(18)
+                    .surface(Radius.card)
+                    .accessibilityElement(children: .combine)
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text("Macronutrientes").sectionKicker().accessibilityAddTraits(.isHeader)
+                        Spacer()
+                        Text("\(NumberText.grouped(kcal)) kcal").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
+                    }
+                    VStack(spacing: 0) {
+                        objectiveRow("Proteína", symbol: "bolt", grams: p, kcal: p * 4, total: energy)
+                        Divider().overlay(Palette.secondary).padding(.leading, 58)
+                        objectiveRow("Hidratos", symbol: "leaf", grams: c, kcal: c * 4, total: energy)
+                        Divider().overlay(Palette.secondary).padding(.leading, 58)
+                        objectiveRow("Grasa", symbol: "drop", grams: f, kcal: f * 9, total: energy)
+                    }
+                    .surface(Radius.card)
+                }
+                Button { openSettings() } label: {
+                    HStack(spacing: 14) {
+                        Image(systemName: "function").font(.system(size: 18)).foregroundStyle(Palette.foreground)
+                            .frame(width: 40, height: 40).background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.secondary))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Calcular objetivos").font(.apHeadline).foregroundStyle(Palette.foreground)
+                            Text("Ajusta tus calorías y macros según tu objetivo, peso y nivel de actividad.")
+                                .font(.apFootnote).foregroundStyle(Palette.muted).multilineTextAlignment(.leading)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        DisclosureChevron().foregroundStyle(Palette.muted)
+                    }
+                    .padding(14).surface(Radius.card).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                Text(Self.estimateNote).font(.apFootnote).foregroundStyle(Palette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func objectiveRow(_ title: String, symbol: String, grams: Double, kcal: Double, total: Double) -> some View {
+        let share = total > 0 ? kcal / total : 0
+        return HStack(spacing: 14) {
+            Image(systemName: symbol).font(.system(size: 20)).foregroundStyle(Palette.gold).frame(width: 30)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(title).font(.apHeadline)
+                    Spacer()
+                    Text("\(Int(grams.rounded())) g").font(.apHeadline.monospacedDigit())
+                }
+                Text("\(NumberText.grouped(kcal)) kcal · \(Int((share * 100).rounded())) %").font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Palette.secondary)
+                        Capsule().fill(Palette.gold).frame(width: proxy.size.width * share)
+                    }
+                }
+                .frame(height: 6)
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .accessibilityElement(children: .combine)
+    }
+
     private var mealsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center) {
@@ -531,60 +652,86 @@ struct NutritionView: View {
         "\(NumberText.grouped(Double(m.kcal))) kcal: \(m.protein) g de proteína, \(m.carbs) g de hidratos y \(m.fats) g de grasas"
     }
 
-    /// Fila de «Comidas de hoy», como la web: el momento como antetítulo, el plato en dos líneas como
-    /// mucho, las kcal con sus macros en una línea tranquila y el check a la derecha. Sin foto propia.
+    /// Fila de «Comidas de hoy»: abre el detalle guardado al tocar el plato y marca la comida desde
+    /// el check independiente. La foto propia solo aparece cuando existe.
     private func mealRow(_ meal: Meal, own: MealMacros?, last: Bool) -> some View {
         let name = meal.name ?? "Comida"
+        let dish = Self.dish(meal)
         let isDone = done.contains(name)
-        return Button { toggle(name) } label: {
-            // Rediseño 12-2026, la voz de Hoy: el momento como antetítulo, el plato como titular, las kcal
-            // como cifra en Big Shoulders a la derecha y el check cuadrado del tracker.
-            HStack(alignment: .top, spacing: 14) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(name).font(.apFootnote.weight(.bold))
-                        .foregroundStyle(isDone ? Palette.gold : Palette.muted)
-                    if let d = meal.description, !d.isEmpty {
-                        Text(d).font(.apSubhead).foregroundStyle(Palette.foreground.opacity(0.9)).lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
+        return VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: 8) {
+                Button {
+                    Haptics.tap()
+                    selectedMealMacros = own
+                    selectedMeal = meal
+                } label: {
+                    HStack(alignment: .top, spacing: 12) {
+                        if let url = photos[dish] {
+                            CachedAsyncImage(url: url, maxSide: MediaSizing.thumbSide(52)) { image in
+                                image.resizable().scaledToFill()
+                            } placeholder: {
+                                Palette.secondary
+                            }
+                            .frame(width: 52, height: 52)
+                            .clipShape(RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+                            .opacity(isDone ? 0.6 : 1)
+                            .accessibilityHidden(true)
                     }
-                    if let own {
-                        Text(Self.macroDetail(own)).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
-                            .accessibilityLabel(Self.macroLabel(own))
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(name).font(.apHeadline)
+                                .foregroundStyle(isDone ? Palette.gold : Palette.foreground)
+                            if let d = meal.description, !d.isEmpty {
+                                Text(d).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
+                            }
+                            if let own {
+                                Text(Self.macroDetail(own)).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
+                                    .accessibilityLabel(Self.macroLabel(own))
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        if let own {
+                            VStack(alignment: .trailing, spacing: 0) {
+                                Text(NumberText.grouped(Double(own.kcal))).font(.figure(size: 26)).monospacedDigit()
+                                    .foregroundStyle(Palette.foreground)
+                                Text("kcal").font(.apFootnote).foregroundStyle(Palette.muted)
+                            }
+                            .accessibilityHidden(true)
+                        }
+                        Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Palette.muted.opacity(0.7)).padding(.top, 8)
+                            .accessibilityHidden(true)
                     }
+                    .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if let own {
-                    VStack(alignment: .trailing, spacing: 0) {
-                        Text(NumberText.grouped(Double(own.kcal))).font(.figure(size: 26)).monospacedDigit()
-                            .foregroundStyle(Palette.foreground)
-                        Text("kcal").font(.apFootnote).foregroundStyle(Palette.muted)
+                .buttonStyle(.plain)
+                .accessibilityLabel("Ver detalle de \(name)")
+                .accessibilityHint("Muestra ingredientes y valores nutricionales")
+
+                Button { toggle(name) } label: {
+                    ZStack {
+                        if isDone {
+                            Circle().fill(Palette.gold)
+                            Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 14, height: 14)
+                                .foregroundStyle(Palette.onGold)
+                        } else {
+                            Circle().strokeBorder(Palette.muted.opacity(0.5), lineWidth: 1.5)
+                        }
                     }
+                    .frame(width: 30, height: 30)
+                    .padding(.top, 4)
                     .accessibilityHidden(true)
+                    .frame(width: 44, height: 48)
+                    .contentShape(Rectangle())
                 }
-                ZStack {
-                    if isDone {
-                        Circle().fill(Palette.gold)
-                        Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 14, height: 14)
-                            .foregroundStyle(Palette.onGold)
-                    } else {
-                        Circle().strokeBorder(Palette.muted.opacity(0.5), lineWidth: 1.5)
-                    }
-                }
-                .frame(width: 30, height: 30)
-                .padding(.top, 4)
-                .accessibilityHidden(true)
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(isDone ? "Desmarcar" : "Marcar") \(name) como hecha")
+                .accessibilityAddTraits(isDone ? .isSelected : [])
+                .accessibilityValue(isDone ? "Hecha" : "Pendiente")
             }
-            .opacity(isDone ? 0.6 : 1)
             .padding(.vertical, 14)
-            .frame(minHeight: 72)
-            .contentShape(Rectangle())
-            // Fila a todo el ancho con su filo debajo (sin tarjeta, rediseño 12-2026).
+            if !last { Divider().overlay(Palette.background.opacity(0.7)) }
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isDone ? .isSelected : [])
-        .accessibilityValue(isDone ? "hecha" : "pendiente")
-        .accessibilityHint(isDone ? "Desmarca esta comida" : "Marca esta comida como hecha")
     }
 
     private func toggle(_ name: String) {
@@ -837,6 +984,112 @@ struct NutritionView: View {
 
 /// Esqueleto de Nutrición mientras llega la red: resumen y comidas como bloques que laten
 /// suavemente, para que la pantalla no aparezca vacía ni dé un salto al cargar.
+/// Detalle de una comida usando sus datos guardados: foto, ingredientes medidos y reparto estimado
+/// de macros. No ofrece edición porque el plan no guarda cantidades editables.
+private struct MealDetailSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let meal: NutritionView.Meal
+    let image: URL?
+    let macros: NutritionView.MealMacros?
+
+    private var ingredients: [NutritionView.Ingredient] {
+        (meal.ingredients ?? []).filter { ($0.food ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    HStack(alignment: .center) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(meal.name ?? "Comida").font(.heading(32, relativeTo: .title)).accessibilityAddTraits(.isHeader)
+                            if let description = meal.description, !description.isEmpty {
+                                Text(description).font(.apSubhead).foregroundStyle(Palette.muted)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    if let image {
+                        CachedAsyncImage(url: image, maxSide: MediaSizing.hero) { photo in
+                            photo.resizable().scaledToFill()
+                        } placeholder: { Palette.card }
+                            .frame(maxWidth: .infinity).aspectRatio(4/3, contentMode: .fit)
+                            .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
+                            .accessibilityHidden(true)
+                    }
+                    if let macros {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("Estimación nutricional").sectionKicker().accessibilityAddTraits(.isHeader)
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text(NumberText.grouped(Double(macros.kcal))).font(.figure(size: 44)).monospacedDigit()
+                                Text("kcal").font(.apSubhead).foregroundStyle(Palette.muted)
+                                Spacer(minLength: 0)
+                            }
+                            HStack(spacing: 0) {
+                                macro("Proteína", macros.protein, suffix: "g")
+                                macro("Hidratos", macros.carbs, suffix: "g")
+                                macro("Grasa", macros.fats, suffix: "g")
+                            }
+                        }
+                        .padding(16).surface(Radius.card)
+                    }
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Ingredientes").sectionKicker().accessibilityAddTraits(.isHeader)
+                        if ingredients.isEmpty {
+                            EmptyStateView(symbol: "fork.knife", title: "Sin ingredientes detallados",
+                                           message: "Esta comida no incluye cantidades de ingredientes.")
+                                .padding(.vertical, 12).surface()
+                        } else {
+                            VStack(spacing: 0) {
+                                ForEach(Array(ingredients.enumerated()), id: \.offset) { index, ingredient in
+                                    HStack(spacing: 12) {
+                                        Text(ingredient.food ?? "Ingrediente").font(.apBody)
+                                        Spacer(minLength: 8)
+                                        if let grams = ingredient.grams, grams > 0 {
+                                            Text("\(Progression.kgText(grams)) \((ingredient.unit == "ml") ? "ml" : "g")")
+                                                .font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
+                                        }
+                                    }
+                                    .frame(minHeight: 52)
+                                    if index < ingredients.count - 1 { Divider().overlay(Palette.background.opacity(0.7)) }
+                                }
+                            }
+                            .padding(.horizontal, 16).surface(Radius.card)
+                        }
+                    }
+                    Text("Las cantidades y macros son las guardadas en tu plan.")
+                        .font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(20).padding(.bottom, 24).frame(maxWidth: 680).frame(maxWidth: .infinity)
+            }
+            .screenBackground()
+            .toolbar {
+                #if os(iOS)
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Cerrar") { dismiss() }.foregroundStyle(Palette.gold)
+                }
+                #else
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Cerrar") { dismiss() }.foregroundStyle(Palette.gold)
+                }
+                #endif
+            }
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+        }
+    }
+
+    private func macro(_ title: String, _ amount: Int, suffix: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.apCaption).foregroundStyle(Palette.muted).lineLimit(1)
+            Text("\(amount) \(suffix)").font(.apSubhead.weight(.semibold).monospacedDigit())
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 private struct NutritionSkeleton: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pulsing = false

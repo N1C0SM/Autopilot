@@ -1711,7 +1711,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
                   aria-label="Desliza para cambiar de ejercicio"
                   // El ejercicio en grande: su clip en bucle sobre la foto; sin foto, el ejercicio por su
                   // músculo en la silueta (nunca un hueco). Portada de 28, como las de Hoy.
-                  className="relative mt-3 h-[44dvh] w-full overflow-hidden bg-background md:h-[420px] md:cursor-grab md:active:cursor-grabbing">
+                  className="relative mt-3 h-[26dvh] w-full overflow-hidden rounded-sheet bg-background md:h-[300px] md:cursor-grab md:active:cursor-grabbing">
                   {img ? (
                     <img src={img} alt={activeName} draggable={false} decoding="async" onLoad={noteImageShown} {...{ fetchpriority: "high" }} loading="eager" className={cn("h-full w-full", figure ? "bg-black object-contain" : artwork ? cn("object-contain", (isGymVisual(ownImage) || themed) && (lightMedia.light ? "bg-white" : "bg-black")) : "object-cover")} />
                   ) : (

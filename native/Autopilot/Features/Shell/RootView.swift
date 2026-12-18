@@ -266,11 +266,9 @@ struct MainShell: View {
             #if os(iOS)
             if sizeClass == .compact && session.role == .admin {
                 adminShell
-            } else if sizeClass == .compact && session.role == .user, #available(iOS 26.0, *) {
-                nativeUserTabs
             } else if sizeClass == .compact && session.role == .user {
-                // Como la web en el móvil: cabecera con campana y avatar, y barra flotante abajo.
-                // La barra reserva su espacio: el final de cada pantalla queda siempre por encima de ella.
+                // La misma cápsula ancha de Autopilot en iOS 17–27; la barra del sistema se minimiza
+                // en iOS 26+ y no corresponde a la referencia visual.
                 NavigationStack {
                     SectionView(section: selection ?? .home, onNavigate: { selection = $0 })
                         .toolbar(.hidden, for: .navigationBar)
@@ -423,74 +421,6 @@ struct MainShell: View {
     }
 
     #if os(iOS)
-    /// Admin en iPhone: contenido a pantalla completa y la barra lateral como cajón
-    /// (hamburguesa). Al elegir una sección el cajón se cierra y cambia el contenido.
-    /// iPhone de usuario con las pestañas nativas de iOS 26: la barra es la del sistema (cristal y minimizado de
-    /// Apple) y la tarjeta de entreno a medias va en su accesorio, encima de la barra.
-    @available(iOS 26.0, *)
-    private var nativeUserTabs: some View {
-        TabView(selection: Binding(get: { selection ?? .home }, set: { selection = $0 })) {
-            ForEach(AppSection.userTabs) { tab in
-                Tab(tab.tabTitle, systemImage: tab.tabSymbol(active: false), value: tab) {
-                    NavigationStack {
-                        SectionView(section: tab, onNavigate: { selection = $0 })
-                            .toolbar(.hidden, for: .navigationBar)
-                            .safeAreaInset(edge: .top, spacing: 0) { userHeader(current: tab) }
-                            .safeAreaInset(edge: .bottom, spacing: 0) { UndoToast() }
-                        }
-                }
-            }
-        }
-        .tabViewBottomAccessory {
-            if let draft = resumeDraft { resumeBar(draft) }
-        }
-    }
-
-    /// Cabecera de la web (MobileHeader): campana y avatar en círculos, «Hoy» centrado y en el resto de
-    /// pestañas el título grande a la izquierda.
-    private func userHeader(current: AppSection) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            ZStack {
-                HStack {
-                    Spacer()
-                    HeaderButtons(initial: initial,
-                                  quickMenu: current == .home)
-                }
-            }
-            .frame(height: 44)
-            if current != .home && ![.train, .progress, .settings, .library, .nutrition].contains(current) {
-                Text(current.navTitle).font(.heading(44, relativeTo: .largeTitle))
-                    .accessibilityAddTraits(.isHeader)
-            }
-        }
-        .padding(.horizontal, 16).padding(.bottom, 6)
-        .background(Palette.background)
-    }
-
-    /// Entreno a medias: continuar o descartar (con confirmación), igual que en la barra flotante.
-    private func resumeBar(_ draft: WorkoutDraft) -> some View {
-        ResumeWorkoutBar(draft: draft, onResume: {
-            Haptics.tap()
-            selection = .home
-            Task {
-                try? await Task.sleep(for: .milliseconds(150))
-                NotificationCenter.default.post(name: .resumeActiveWorkout, object: nil)
-            }
-        }, onDiscard: {
-            Haptics.selection()
-            IrreversibleConfirmCenter.shared.confirm(
-                message: "¿Estás seguro de que quieres descartar este entreno? Se perderá toda la información asociada a él.",
-                confirmTitle: "Descartar"
-            ) {
-                WorkoutActivityController.shared.discard(sessionID: WorkoutActivityController.sessionID(draft))
-                ActiveWorkout(draft: draft).discard()
-                Haptics.warning()
-                refreshResumeDraft()
-                NotificationCenter.default.post(name: .refreshSection, object: nil)
-            }
-        })
-    }
-
     private var adminShell: some View {
         ZStack(alignment: .leading) {
             NavigationStack {

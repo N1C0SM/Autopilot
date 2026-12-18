@@ -989,6 +989,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
         id="ajustes-apariencia"
         className={`order-3 scroll-mt-20${hideForAdmin}${only("ajustes-apariencia")}`}
         header={page ? undefined : "Apariencia"}
+        footer="Sistema sigue la apariencia configurada en tu dispositivo."
       >
         <div className="px-4 py-3">
           <p className="mb-2 type-body">Modo de color</p>
@@ -1003,6 +1004,13 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
               <TabsTrigger value="light" className="flex-1" aria-controls={undefined}>Claro</TabsTrigger>
             </TabsList>
           </Tabs>
+        </div>
+        <div className="px-4 pb-4">
+          <div className="flex min-h-16 items-center gap-3 rounded-card bg-secondary px-4 py-3">
+            <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-chip border border-border bg-background text-primary type-headline">A</span>
+            <span className="min-w-0 flex-1"><span className="block type-headline">Autopilot</span><span className="mt-0.5 block type-footnote text-muted-foreground">Fondo · tarjeta · acento dorado</span></span>
+            <span aria-hidden="true" className="h-1.5 w-5 shrink-0 rounded-full bg-primary" />
+          </div>
         </div>
       </ListGroup>
 

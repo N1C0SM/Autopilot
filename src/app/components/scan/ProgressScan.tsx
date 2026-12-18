@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Target } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { useAuth } from "@/shared/contexts/AuthContext";
 import { Button } from "@/shared/components/ui/button";
@@ -10,8 +11,11 @@ import { toLocalDateString } from "@/shared/lib/localDates";
 import { recordAcquisitionEvent } from "@/shared/lib/acquisition";
 import { hapticNotify, hapticTap } from "@/shared/lib/native";
 import { scanErrorMessage } from "@/shared/lib/scanErrors";
+import { applyScanPlan, canApplyScanToPlan, hasScanInferences, scanPriorities, type ScanApplyResult } from "@/shared/lib/scanApply";
 import { SCAN_REVEAL_MS, type ScanStage } from "@/shared/lib/scanLoading";
 import { SCAN_GOAL_LABELS, type ScanResultData } from "@/shared/lib/scanResultFormat";
+import { usePlanAvailability } from "@/shared/lib/planCatalog";
+import ScanApplyPlanCard from "./ScanApplyPlanCard";
 import ScanAnalyzing from "./ScanAnalyzing";
 import ScanResultView from "./ScanResultView";
 import { ScanShareButton } from "./ScanShareCard";
@@ -41,8 +45,10 @@ const toDataUrl = async (input: File) => {
   });
 };
 
-export default function ProgressScan({ onScanned }: { onScanned?: () => void }) {
+export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?: () => void; onPlanApplied?: () => void }) {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const plans = usePlanAvailability();
   const reduceMotion = useReducedMotion();
   const [front, setFront] = useState<string | null>(null);
   const [back, setBack] = useState<string | null>(null);
@@ -56,6 +62,29 @@ export default function ProgressScan({ onScanned }: { onScanned?: () => void }) 
   const [result, setResult] = useState<ScanResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
+  const [canApplyPlan, setCanApplyPlan] = useState(false);
+  const [scanOnboarding, setScanOnboarding] = useState<{ goal: string | null; specific_goal: string | null } | null>(null);
+  const [applyState, setApplyState] = useState<"idle" | "applying" | "done" | "sent" | "nochanges" | "error">("idle");
+  const [applyMessage, setApplyMessage] = useState("");
+  const lastApply = useRef<ScanApplyResult | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    void Promise.all([
+      supabase.from("profiles").select("payment_status, subscription_tier, subscription_status, subscription_end, stripe_payment_id")
+        .eq("user_id", user.id).maybeSingle(),
+      supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }),
+      supabase.from("onboarding").select("goal, specific_goal").eq("user_id", user.id).maybeSingle(),
+    ]).then(([profile, role, onboarding]) => {
+      if (!active) return;
+      setCanApplyPlan(canApplyScanToPlan(profile.data, Boolean(role.data)));
+      setScanOnboarding(onboarding.data ? { goal: onboarding.data.goal, specific_goal: onboarding.data.specific_goal } : null);
+    }).catch(() => {
+      if (active) setCanApplyPlan(false);
+    });
+    return () => { active = false; };
+  }, [user]);
 
   useEffect(() => {
     void supabase.from("goal_physiques").select("id, name, image_url").order("sort_order", { ascending: true })
@@ -175,8 +204,71 @@ export default function ProgressScan({ onScanned }: { onScanned?: () => void }) 
     setResult(null);
     setError(null);
     setWarning(null);
+    setApplyState("idle");
+    setApplyMessage("");
+    lastApply.current = null;
     setFront(null);
     setBack(null);
+  };
+
+  const applyResultToPlan = async (retry = false) => {
+    if (!user || !result || applyState === "applying") return;
+    setApplyState("applying");
+    const applied = await applyScanPlan(supabase, user.id, result, { retryOf: retry ? lastApply.current : null })
+      .catch(() => ({ outcome: "failed" as const, priorities: [] }));
+    lastApply.current = applied;
+    if (applied.saved) setScanOnboarding(applied.saved);
+    switch (applied.outcome) {
+      case "applied":
+        setApplyMessage("Tu rutina y nutrición se actualizaron con el scan.");
+        setApplyState("done");
+        onPlanApplied?.();
+        break;
+      case "nutrition_only":
+        setApplyMessage("Tu entrenamiento sigue igual; tus macros se ajustaron al scan.");
+        setApplyState("done");
+        onPlanApplied?.();
+        break;
+      case "unchanged":
+        setApplyMessage("Tu plan ya reflejaba lo que propone el scan.");
+        setApplyState("done");
+        onPlanApplied?.();
+        break;
+      case "sent_to_coach":
+        setApplyMessage("El scan quedó guardado para que tu entrenador revise el plan.");
+        setApplyState("sent");
+        onPlanApplied?.();
+        break;
+      case "custom_kept":
+        setApplyMessage("Hemos conservado tu rutina personalizada. El scan queda guardado.");
+        setApplyState("sent");
+        break;
+      case "kept":
+        setApplyMessage("Tu plan gratuito mantiene su rutina. Tu plan no ha cambiado.");
+        setApplyState("sent");
+        break;
+      case "no_changes":
+        setApplyMessage("Este scan no propone cambios nuevos para tu plan.");
+        setApplyState("nochanges");
+        break;
+      case "needs_profile":
+        setApplyMessage("Completa tus datos en Ajustes antes de aplicar el scan.");
+        setApplyState("error");
+        break;
+      case "session_expired":
+        setApplyMessage("Tu sesión ha caducado. Inicia sesión de nuevo.");
+        setApplyState("error");
+        void supabase.auth.signOut({ scope: "local" });
+        navigate(`/login?next=${encodeURIComponent("/dashboard?section=progress")}`);
+        break;
+      case "unknown":
+        setApplyMessage("No pudimos confirmar si se aplicó. Revisa tu plan antes de reintentarlo.");
+        setApplyState("error");
+        break;
+      default:
+        setApplyMessage("No se pudo aplicar. Tu plan sigue como estaba.");
+        setApplyState("error");
+    }
   };
 
   const enter = reduceMotion ? { opacity: 0 } : { opacity: 0, y: 24 };
@@ -188,8 +280,30 @@ export default function ProgressScan({ onScanned }: { onScanned?: () => void }) 
         <motion.div key="result" initial={enter} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
           transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }} className="flex flex-col gap-[18px]">
           <ScanResultView result={result} photo={photo} objectivePhoto={objective} />
+          {!result.basic && (
+            applyState === "idle" ? (
+              <ScanApplyPlanCard
+                protocol={result.protocol}
+                priorities={scanPriorities(result)}
+                canApply={canApplyPlan}
+                hasChanges={hasScanInferences(result, scanOnboarding ?? undefined)}
+                canUpgrade={plans.plus}
+                plusName={plans.plusName}
+                onApply={() => void applyResultToPlan()}
+                onUpgrade={() => navigate("/planes")}
+                objectiveName={objective ? (presets.find((preset) => preset.id === presetId)?.name ?? "Tu objetivo") : null}
+              />
+            ) : (
+              <section role={applyState === "error" ? "alert" : "status"} className="rounded-card bg-card p-4">
+                <p className="type-headline">{applyState === "applying" ? "Aplicando el scan…" : applyState === "done" ? "Plan actualizado" : applyState === "sent" ? "Scan guardado" : applyState === "nochanges" ? "Sin cambios nuevos" : "No se pudo aplicar"}</p>
+                <p className="mt-1 type-subhead text-muted-foreground">{applyState === "applying" ? "Recalculando entrenamiento y nutrición." : applyMessage}</p>
+                {applyState === "error" && <Button variant="plain" size="sm" className="mt-2 px-0" onClick={() => void applyResultToPlan(true)}>Reintentar</Button>}
+                {applyState === "done" && <Button variant="plain" size="sm" className="mt-2 px-0" onClick={() => navigate("/dashboard?section=training")}>Ver mi plan</Button>}
+              </section>
+            )
+          )}
           <ScanShareButton result={result} />
-          <Button variant="secondary" size="lg" className="w-full" onClick={() => { void hapticTap(); reset(); }}>
+          <Button variant="secondary" size="lg" className="w-full" disabled={applyState === "applying"} onClick={() => { void hapticTap(); reset(); }}>
             Hacer otro scan
           </Button>
           {/* El análisis se muestra aunque el guardado haya fallado, pero se dice. */}

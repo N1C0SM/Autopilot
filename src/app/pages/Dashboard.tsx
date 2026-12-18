@@ -901,6 +901,8 @@ const Dashboard = () => {
             // «Ver plan» y la cifra de Sesiones: Entrenar, con la rutina y lo hecho esta semana.
             onOpenPlan={() => openTraining()}
             onEditRoutine={() => setEditorOpen(true)}
+            onOpenRecords={() => { setSection("progress"); setProgressTab("records"); }}
+            onOpenScan={() => { setSection("progress"); setProgressTab("scan"); }}
             onStartWorkout={(day) => {
               setResumeWorkout(false);
               setFreePlans(null);
@@ -947,13 +949,16 @@ const Dashboard = () => {
         <div className="w-full min-w-0">
           <Suspense fallback={<SectionFallback />}>
               {trainingView === "plan" && !workoutMode && !autoStartWorkout ? (
-                <TrainingPlanView dayPlans={dayPlans} initialDay={planFocusDay} doneThisWeek={completedDays} doneToday={completedTodayDays} resumableDay={readActiveWorkout(user.id)?.plan.day}
+                <TrainingPlanView userId={user.id} onTemplateApplied={(next) => {
+                  setDayPlans(next);
+                  try { localStorage.setItem(`autopilot_cached_routine_${user.id}`, JSON.stringify(next)); } catch { /* sin espacio */ }
+                }} dayPlans={dayPlans} initialDay={planFocusDay} doneThisWeek={completedDays} doneToday={completedTodayDays} resumableDay={readActiveWorkout(user.id)?.plan.day}
                 // Cabecera de Entrenar: el modo en una frase (lo pinta la vista), «Entreno vacío» y «Ejercicios»
                 // en píldoras tranquilas y «Editar» junto a «Esta semana».
                 onEmptyWorkout={openFreeWorkout}
                 onOpenLibrary={() => setLibraryOpen(true)}
+                onNewRoutine={() => setRoutineEditor({ day: null })}
                 onEditPlan={() => setEditorOpen(true)}
-      onNutrition={() => setSection("nutrition")}
                 routines={(
                   <div className="space-y-10">
                   <MyRoutines
@@ -1152,7 +1157,10 @@ const Dashboard = () => {
             </TabsContent>
             <TabsContent value="scan" forceMount tabIndex={-1} className="mt-0 data-[state=inactive]:hidden">
               {/* Igual que la app (iPhone/Mac): el scan público de la landing es otra pantalla. */}
-              {(scanMounted || progressTab === "scan") && <ProgressScan onScanned={() => setPhotosVersion((v) => v + 1)} />}
+              {(scanMounted || progressTab === "scan") && <ProgressScan
+                onScanned={() => setPhotosVersion((v) => v + 1)}
+                onPlanApplied={() => { void fetchDataRef.current?.(); }}
+              />}
             </TabsContent>
           </Suspense>
           </div>

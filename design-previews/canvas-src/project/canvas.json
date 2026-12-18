@@ -1,0 +1,59 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "at": "2026-12-16T23:10:01.085Z",
+    "v": 1
+  },
+  "title": "Design",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Artboard-hoy.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "1 · Hoy"
+    },
+    "Artboard-ejercicios.dc.html": {
+      "x": 430,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "2 · Ejercicios"
+    },
+    "Artboard-nutricion.dc.html": {
+      "x": 860,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "3 · Nutrición"
+    },
+    "Artboard-progreso.dc.html": {
+      "x": 1290,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "4 · Progreso"
+    },
+    "Artboard-ajustes.dc.html": {
+      "x": 1720,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "5 · Ajustes"
+    }
+  },
+  "order": [
+    "Artboard-hoy.dc.html",
+    "Artboard-ejercicios.dc.html",
+    "Artboard-nutricion.dc.html",
+    "Artboard-progreso.dc.html",
+    "Artboard-ajustes.dc.html"
+  ],
+  "notes": {},
+  "designSystems": [],
+  "attachments": {}
+}

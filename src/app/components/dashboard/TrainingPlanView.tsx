@@ -1,13 +1,13 @@
-import { useEffect, useState, type ReactNode, type SyntheticEvent } from "react";
-import { BookOpen, CalendarDays, Check, ChevronRight, Clock, Flame, Pencil, Play } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode, type SyntheticEvent } from "react";
+import { BookOpen, CalendarDays, Check, ChevronRight, Clock, Flame, MoreHorizontal, Pencil, Play, Plus } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { ListRow } from "@/shared/components/ui/list";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import { cn } from "@/shared/lib/utils";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
 import type { DayPlan } from "@/shared/types/training";
 import { formatTrainingTitle } from "@/shared/lib/trainingDisplay";
 import { restLabel } from "@/shared/lib/planEditorValues";
-import { planModeLine } from "@/shared/lib/customRoutines";
 import { sessionLine, sessionMuscles, sessionName } from "@/shared/lib/sessionSummary";
 import AIDisclaimer from "@/shared/components/AIDisclaimer";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
@@ -17,9 +17,11 @@ import { useExerciseMetadata } from "@/shared/hooks/useExerciseMetadata";
 import { cachedSessionCover, useSessionCover } from "@/shared/hooks/useSessionCover";
 import { BRAND_PHOTOS, useBrandPhotos } from "@/shared/lib/brandPhotos";
 import { fastImage, THUMB_SIDE } from "@/shared/lib/fastImage";
-import { doneSessionCount, nextPendingSession, routineSessions } from "@/shared/lib/routineOrder";
+import { nextPendingSession, routineSessions } from "@/shared/lib/routineOrder";
 import { cleanSessionIcon } from "@/shared/lib/sessionIdentity";
 import SessionIdentitySheet from "@/app/components/dashboard/SessionIdentitySheet";
+import CommunityRoutines from "@/app/components/dashboard/CommunityRoutines";
+import homeGymPhoto from "@/shared/assets/landing/home-gym-hero.png";
 
 interface Props {
   dayPlans: DayPlan[];
@@ -35,12 +37,17 @@ interface Props {
   /** Cabecera: «Entreno vacío» y «Ejercicios», las dos píldoras tranquilas bajo el modo del plan. */
   onEmptyWorkout?: () => void;
   onOpenLibrary?: () => void;
+  /** «+» de la cabecera de Entreno: crea una rutina propia. */
+  onNewRoutine?: () => void;
   /** «Editar» junto a «Esta semana» (y en el plan sin sesiones): el editor del plan. */
   onEditPlan?: () => void;
   /** Guarda el nombre y el icono de una sesión («Nombre e icono»); false si no se pudo. */
   onPersonalize?: (day: string, identity: { name: string; icon: string | null }) => Promise<boolean>;
   /** «Mis rutinas» (rutinas propias con «Empezar» y, en «···», Editar, Duplicar y Borrar): va bajo las sesiones. */
   routines?: ReactNode;
+  /** Comunidad y aplicar plantilla: las rutinas compartidas son la misma biblioteca que iPhone. */
+  userId?: string;
+  onTemplateApplied?: (plans: DayPlan[]) => void;
 }
 
 const sessionTitle = (plan: DayPlan) =>
@@ -51,18 +58,6 @@ const sessionTitle = (plan: DayPlan) =>
 /** Estado de la sesión en la lista: hecha esta semana, la de hoy (la que propone Hoy) o la siguiente. */
 type SessionState = "done" | "today" | "next" | null;
 const STATE_SPOKEN: Record<Exclude<SessionState, null>, string> = { done: "hecha esta semana", today: "para hoy", next: "siguiente" };
-
-/** Píldora tranquila de la cabecera (secundaria, con relieve): «Entreno vacío» y «Ejercicios». */
-const QuietPill = ({ icon: Icon, label, onClick }: { icon: typeof Play; label: string; onClick: () => void }) => (
-  <button
-    type="button"
-    onClick={() => { void hapticTap(); onClick(); }}
-    className="btn-raised flex h-11 items-center gap-2 whitespace-nowrap rounded-chip bg-secondary px-4 type-subhead font-semibold transition-transform duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-  >
-    <Icon className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={2} aria-hidden="true" />
-    {label}
-  </button>
-);
 
 interface SessionRowProps {
   number: number;
@@ -132,30 +127,47 @@ const SessionRow = ({ number, plan, state, expanded, photo, muscles, onSelect }:
 };
 
 /**
- * Entrenar (`RoutineListView` + `TrainView` en la app): el modo del plan en una frase y «Entreno vacío» /
- * «Ejercicios» como píldoras tranquilas; «Esta semana» con «Editar», lo hecho en tramos y las sesiones en
- * una sola lista (la elegida se abre debajo, dentro de la misma tarjeta); después «Mis rutinas».
+ * Entrenar (`RoutineListView` + `TrainView` en la app): tarjetas de rutina con foto y avance semanal;
+ * al abrir una tarjeta aparecen sus sesiones y, al abrir una sesión, los ejercicios y acciones.
  */
 const TrainingPlanView = ({
   dayPlans, initialDay, doneThisWeek = [], doneToday = [], resumableDay = null, onOpenWorkout,
-  onEmptyWorkout, onOpenLibrary, onEditPlan, onPersonalize, routines,
+  onEmptyWorkout, onOpenLibrary, onNewRoutine, onEditPlan, onPersonalize, routines,
+  userId, onTemplateApplied,
 }: Props) => {
   useBrandPhotos(); // repinta las fotos de marca cuando llega su URL actual
   // La rutina en orden: solo sesiones, sin días de la semana ni días de descanso.
-  const sessions = routineSessions(dayPlans);
+  const sessions = useMemo(() => routineSessions(dayPlans), [dayPlans]);
+  const routineGroups = useMemo(() => {
+    const groups = new Map<string, { id: string; name: string; days: DayPlan[] }>();
+    for (const plan of sessions) {
+      const name = plan.routine_name?.trim() || sessionTitle(plan);
+      const id = plan.routine_id ? `id:${plan.routine_id}` : `name:${name.toLocaleLowerCase("es")}`;
+      const group = groups.get(id) ?? { id, name, days: [] };
+      group.days.push(plan);
+      groups.set(id, group);
+    }
+    return [...groups.values()];
+  }, [sessions]);
   const next = nextPendingSession(sessions, doneThisWeek);
-  const doneCount = doneSessionCount(sessions, doneThisWeek);
   const hasSession = (key?: string | null) => Boolean(key) && sessions.some((session) => session.day === key);
   // Se abre la pedida desde «Hoy»; si no, la siguiente pendiente; si no, la primera.
   const openKeyFor = (preferred?: string | null) =>
     (hasSession(preferred) ? preferred! : next?.day ?? sessions[0]?.day) ?? null;
   // `null` = todas plegadas a propósito; `undefined` = aún sin decidir (se abre la que toca).
   const [expandedDay, setExpandedDay] = useState<string | null | undefined>(() => openKeyFor(initialDay) ?? undefined);
+  const [selectedRoutineId, setSelectedRoutineId] = useState<string | null>(() => {
+    const requested = sessions.find((session) => session.day === initialDay);
+    if (!requested) return null;
+    return routineGroups.find((group) => group.days.some((day) => day.day === requested.day))?.id ?? null;
+  });
   // La vista no se desmonta al cambiar de pestaña: sincroniza cada sesión pedida desde «Hoy».
   useEffect(() => {
-    if (hasSession(initialDay)) setExpandedDay(initialDay!);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dayPlans, initialDay]);
+    const requested = sessions.find((session) => session.day === initialDay);
+    if (!requested) return;
+    setExpandedDay(requested.day);
+    setSelectedRoutineId(routineGroups.find((group) => group.days.some((day) => day.day === requested.day))?.id ?? null);
+  }, [dayPlans, initialDay, routineGroups, sessions]);
   // El plan puede llegar después de montar: si la abierta ya no existe, se abre la que toca.
   useEffect(() => {
     setExpandedDay((current) => (current === null || hasSession(current) ? current : openKeyFor(initialDay) ?? undefined));
@@ -179,6 +191,7 @@ const TrainingPlanView = ({
     (exerciseMetadata.byId[exercise.exercise_id] || exerciseMetadata.byName[exercise.name])?.muscle_group;
   /** Sesión que se está personalizando (nombre e icono). */
   const [personalizing, setPersonalizing] = useState<string | null>(null);
+  const [trainTab, setTrainTab] = useState<"plan" | "community">("plan");
   const personalizePlan = sessions.find((session) => session.day === personalizing) ?? null;
   // Lo secundario de la sesión, tranquilo y al final de lo que se abre.
   const personalizeButton = (plan: DayPlan) => onPersonalize && (
@@ -311,70 +324,96 @@ const TrainingPlanView = ({
     <div className="mx-auto flex w-full max-w-[680px] lg:max-w-none flex-col gap-8" onErrorCapture={handleImageError}>
       <h2 className="sr-only">Entrenar</h2>
 
-      {/* Cabecera: el modo del plan en una frase y, debajo, dos accesos tranquilos. */}
-      <div className="flex flex-col gap-4">
-        <p className="type-subhead text-muted-foreground">{planModeLine(dayPlans)}</p>
-        {(onEmptyWorkout || onOpenLibrary) && (
-          // Lado a lado si caben; si no (letra grande), uno bajo otro, sin cortar.
-          <div className="flex flex-wrap gap-2">
-            {onEmptyWorkout && <QuietPill icon={Play} label="Entreno vacío" onClick={onEmptyWorkout} />}
-            {onOpenLibrary && <QuietPill icon={BookOpen} label="Ejercicios" onClick={onOpenLibrary} />}
-          </div>
-        )}
+      <div className="flex min-h-11 items-center justify-end gap-2 -mb-5">
+        {onNewRoutine && <button type="button" aria-label="Crear rutina" onClick={() => { void hapticTap(); onNewRoutine(); }} className="grid h-11 w-11 place-items-center rounded-full bg-card text-foreground transition-colors active:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Plus className="h-5 w-5" aria-hidden="true" /></button>}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild><button type="button" aria-label="Más opciones de Entreno" onClick={() => void hapticSelection()} className="grid h-11 w-11 place-items-center rounded-full bg-card text-foreground transition-colors active:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {onEmptyWorkout && <DropdownMenuItem onSelect={() => { void hapticTap(); onEmptyWorkout(); }}><Play className="h-4 w-4" aria-hidden="true" />Entreno vacío</DropdownMenuItem>}
+            {onOpenLibrary && <DropdownMenuItem onSelect={() => { void hapticTap(); onOpenLibrary(); }}><BookOpen className="h-4 w-4" aria-hidden="true" />Biblioteca de ejercicios</DropdownMenuItem>}
+            {onEditPlan && <DropdownMenuItem onSelect={() => { void hapticTap(); onEditPlan(); }}><Pencil className="h-4 w-4" aria-hidden="true" />Editar plan</DropdownMenuItem>}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
-      {sessions.length > 0 ? (
-        <section aria-labelledby="entrenar-semana" className="flex flex-col gap-3">
-          <div className="flex items-baseline justify-between gap-3">
-            <h3 id="entrenar-semana" className="type-title3">Esta semana</h3>
-            {onEditPlan && (
-              <button
-                type="button"
-                aria-label="Editar plan"
-                onClick={() => { void hapticTap(); onEditPlan(); }}
-                className="-my-3 min-h-11 shrink-0 px-1 type-subhead font-semibold text-primary transition-opacity active:opacity-60"
-              >
-                Editar
-              </button>
-            )}
-          </div>
-          {/* Lo hecho esta semana: un tramo por sesión, dorado si ya está hecha. */}
-          <div className="flex items-center gap-3" aria-label={`Esta semana: ${doneCount} de ${sessions.length} sesiones`} role="group">
-            <div aria-hidden="true" className="flex flex-1 gap-1.5">
-              {sessions.map((session) => (
-                <span key={session.day} className={cn("h-1.5 flex-1 rounded-full", doneThisWeek.includes(session.day) ? "bg-primary" : "bg-secondary")} />
-              ))}
-            </div>
-            <span aria-hidden="true" className="shrink-0 type-footnote tabular-nums text-muted-foreground">{`${doneCount} de ${sessions.length}`}</span>
-          </div>
+      <div role="tablist" aria-label="Secciones de Entreno" className="flex h-11 items-center gap-1 rounded-chip bg-card p-1">
+        {([ ["plan", "Mis rutinas"], ["community", "Comunidad"] ] as const).map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={trainTab === id} onClick={() => { void hapticSelection(); setTrainTab(id); }}
+            className={cn("h-full flex-1 rounded-chip px-3 type-subhead transition-colors", trainTab === id ? "bg-primary font-semibold text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+            {label}
+          </button>
+        ))}
+      </div>
 
-          {/* Una sola lista: la sesión elegida se abre debajo de su fila, en la misma tarjeta. */}
-          <ul data-session-list className="overflow-hidden rounded-card bg-card">
-            {sessions.map((session, index) => {
-              const expanded = expandedDay === session.day;
-              return (
-                <li key={session.day} className="relative">
-                  {/* El separador nace donde empieza el texto (16 + 56 + 14). */}
-                  {index > 0 && <span aria-hidden="true" className="absolute left-[86px] right-4 top-0 sep-t" />}
-                  <SessionRow
-                    number={index + 1}
-                    plan={session}
-                    state={stateOf(session)}
-                    expanded={expanded}
-                    photo={rowPhoto(session)}
-                    muscles={sessionMuscles(session, metaMuscle)}
-                    onSelect={() => {
-                      void hapticSelection();
-                      // Tocar la abierta la pliega; tocar otra la abre.
-                      setExpandedDay((current) => (current === session.day ? null : session.day));
-                    }}
-                  />
-                  {expanded && renderDetail()}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+      {trainTab === "plan" ? <>
+
+      {routineGroups.length > 0 ? (
+        <ul aria-label="Mis rutinas" className="space-y-3">
+          {routineGroups.map((group) => {
+            const first = group.days[0];
+            const photo = first ? usableImage(rowPhoto(first)) || homeGymPhoto : homeGymPhoto;
+            const exerciseCount = group.days.reduce((count, day) => count + (day.exercises?.length ?? 0), 0);
+            const done = group.days.filter((day) => doneThisWeek.includes(day.day)).length;
+            const progress = group.days.length ? Math.round((done / group.days.length) * 100) : 0;
+            const isSelected = selectedRoutineId === group.id;
+            const nextGroupDay = group.days.find((day) => !doneThisWeek.includes(day.day)) ?? group.days[0];
+            return (
+              <li key={group.id} className="overflow-hidden rounded-card bg-card">
+                <button
+                  type="button"
+                  aria-expanded={isSelected}
+                  aria-label={`${group.name}, ${group.days.length} sesiones, ${exerciseCount} ejercicios, ${done} de ${group.days.length} esta semana`}
+                  onClick={() => {
+                    void hapticSelection();
+                    if (isSelected) {
+                      setSelectedRoutineId(null);
+                      setExpandedDay(null);
+                    } else {
+                      setSelectedRoutineId(group.id);
+                      setExpandedDay(nextGroupDay?.day ?? null);
+                    }
+                  }}
+                  className="relative flex min-h-[112px] w-full items-center gap-3 overflow-hidden px-4 py-4 text-left transition-colors active:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {photo && <img src={fastImage(photo, 640)} alt="" aria-hidden="true" decoding="async" loading="lazy" className={cn("absolute inset-y-0 right-0 h-full w-[54%] opacity-95 brightness-125", isArtwork(photo) ? "object-contain" : "object-cover object-[50%_30%]")} />}
+                  <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-card via-card/65 to-transparent" />
+                  <span className="relative min-w-0 flex-1">
+                    <span className="block line-clamp-2 type-title3">{group.name}</span>
+                    <span className="mt-1 block type-footnote text-muted-foreground">{group.days.length} {group.days.length === 1 ? "sesión" : "sesiones"} · {exerciseCount} {exerciseCount === 1 ? "ejercicio" : "ejercicios"}</span>
+                    <span className="mt-3 block">
+                      <span aria-hidden="true" className="block h-1.5 w-full overflow-hidden rounded-full bg-secondary"><span className="block h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${progress}%` }} /></span>
+                      <span className="mt-1 flex items-center justify-between gap-2 type-footnote tabular-nums text-muted-foreground">
+                        <span>{done}/{group.days.length} esta semana</span><span>{progress}%</span>
+                      </span>
+                    </span>
+                  </span>
+                  <ChevronRight aria-hidden="true" className={cn("relative h-4 w-4 shrink-0 text-muted-foreground transition-transform", isSelected && "rotate-90 text-primary")} />
+                </button>
+                {isSelected && <ul data-session-list className="border-t border-border/70">
+                  {group.days.map((session, index) => {
+                    const expanded = expandedDay === session.day;
+                    return <li key={session.day} className="relative">
+                      {index > 0 && <span aria-hidden="true" className="absolute left-[86px] right-4 top-0 sep-t" />}
+                      <SessionRow
+                        number={index + 1}
+                        plan={session}
+                        state={stateOf(session)}
+                        expanded={expanded}
+                        photo={rowPhoto(session)}
+                        muscles={sessionMuscles(session, metaMuscle)}
+                        onSelect={() => {
+                          void hapticSelection();
+                          setExpandedDay((current) => (current === session.day ? null : session.day));
+                        }}
+                      />
+                      {expanded && renderDetail()}
+                    </li>;
+                  })}
+                </ul>}
+              </li>
+            );
+          })}
+        </ul>
       ) : (
         // Plan sin sesiones: tarjeta sin borde con su icono en dorado y el siguiente paso (como la app).
         <div className="flex min-h-[260px] flex-col items-center justify-center rounded-sheet bg-card px-5 py-6 text-center">
@@ -394,6 +433,7 @@ const TrainingPlanView = ({
       {routines}
 
       <AIDisclaimer variant="compact" className="px-4 text-center" />
+      </> : userId && onTemplateApplied ? <CommunityRoutines userId={userId} onApplied={onTemplateApplied} /> : null}
 
       {/* El ejercicio a pantalla completa: nada más alrededor */}
       <ExerciseFocus

@@ -5,10 +5,9 @@ import UIKit
 import AppKit
 #endif
 
-/// Ejercicio en sesión, como en `WorkoutTracker.tsx`. En foco: el nombre grande (Title 1) con su
-/// línea en gris y «···», y debajo solo su tabla de series en una tarjeta. En la lista: tarjeta
-/// plegable con la miniatura numerada, el nombre, «···» y la tabla dentro. Lo secundario (técnica,
-/// cambiar y superserie) vive detrás de «···».
+/// Ejercicio en sesión, como en `WorkoutTracker.tsx`. En foco: foto, nombre grande, controles de técnica
+/// y cambio, sugerencia de progresión y tabla de series. En la lista: tarjeta plegable con miniatura,
+/// nombre y menú de opciones, con la tabla dentro.
 struct SessionExerciseCard: View {
     @ObservedObject var workout: ActiveWorkout
     let exercise: GymExercise
@@ -594,13 +593,12 @@ struct FocusViewer: View {
     /// Página visible del carrusel. Se sincroniza en los dos sentidos con el ejercicio actual.
     @State private var page: Int?
 
-    /// Alto del ejercicio en grande: como `aspect-[16/10] max-h-[32dvh]` (y 340 en ancho) de la web.
+    /// La portada deja sitio para las series, como en la referencia maestra de Figma.
     private var mediaHeight: CGFloat {
         #if os(iOS)
-        // Más grande, como la figura de Symmetry: ocupa casi la mitad de la pantalla.
-        sizeClass == .regular ? 420 : 380
+        sizeClass == .regular ? 300 : 220
         #else
-        420
+        300
         #endif
     }
 
@@ -648,7 +646,7 @@ struct FocusViewer: View {
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $page)
             .frame(height: mediaHeight)
-            // Foto a sangre, sin marco redondeado (como la figura de Symmetry).
+            // Foto del ejercicio dentro de una tarjeta con radio de sistema.
             .onAppear { if page == nil { page = index } }
             // Deslizar cambia de ejercicio sin rehacer la vista entera: solo la tarjeta de abajo.
             .onChange(of: page) { _, new in
@@ -765,7 +763,7 @@ struct FocusViewer: View {
                     }
                 }
             }
-            .clipped()
+            .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
     }
 }
 

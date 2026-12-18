@@ -414,18 +414,18 @@ struct ExerciseLibraryView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 #if os(iOS)
-                // Subtítulo bajo el título grande, como la web móvil (en Mac la barra lleva su pista).
                 if embedded {
-                    ScreenHeader(kicker: model.items.map { "Biblioteca · \(ExerciseLibraryCatalog.count($0.count))" } ?? "Biblioteca",
-                                 title: "Ejercicios")
+                    Text("Biblioteca de ejercicios").font(.largeTitle.bold()).lineLimit(1).minimumScaleFactor(0.7)
+                        .accessibilityAddTraits(.isHeader).padding(.bottom, 4)
                 }
                 #endif
-                searchField
-                facetRow
-                if let facet, let options = facets.first(where: { $0.key == facet })?.options {
-                    FlowRow { ForEach(options, id: \.self) { chip($0, facet: facet) } }
-                        .transition(.opacity)
+                HStack(spacing: 10) {
+                    searchField
+                    moreFilters
                 }
+                FilterChips(options: groupChips, selection: Binding(
+                    get: { filters.groups.count == 1 ? (groupChips.firstIndex(of: filters.groups[0]) ?? 0) : 0 },
+                    set: { i in filters.groups = i == 0 ? [] : [groupChips[i]] }))
                 content.padding(.top, 4)
             }
             .padding(.horizontal, embedded ? 16 : 20).padding(.bottom, 24)
@@ -502,6 +502,32 @@ struct ExerciseLibraryView: View {
         }
     }
 
+    /// «Todos» y los grupos musculares, como las cápsulas de la referencia (Todos · Pierna · Push…).
+    private var groupChips: [String] { ["Todos"] + ExerciseLibraryCatalog.groups }
+
+    /// Equipo y modalidad, en un menú junto al buscador (la fila de cápsulas es para el grupo).
+    private var moreFilters: some View {
+        let count = filters.equipment.count + filters.modalities.count
+        return Menu {
+            ForEach(facets.filter { $0.key != "groups" }, id: \.key) { f in
+                Section(f.label) {
+                    ForEach(f.options, id: \.self) { option in
+                        Button { toggle(option, facet: f.key) } label: {
+                            if selected(f.key).contains(option) { Label(option, systemImage: "checkmark") } else { Text(option) }
+                        }
+                    }
+                }
+            }
+            if filters.activeCount > 0 { Button("Quitar filtros", role: .destructive) { clearFilters() } }
+        } label: {
+            Image(systemName: "line.3.horizontal.decrease").font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(count > 0 ? Palette.onGold : Palette.foreground)
+                .frame(width: 48, height: 48)
+                .background(Circle().fill(count > 0 ? Palette.gold : Palette.card))
+        }
+        .accessibilityLabel(count > 0 ? "Más filtros, \(count) activos" : "Más filtros")
+    }
+
     private func chip(_ value: String, facet key: String) -> some View {
         let on = selected(key).contains(value)
         return Button { Haptics.selection(); toggle(value, facet: key) } label: {
@@ -527,8 +553,8 @@ struct ExerciseLibraryView: View {
             }
             .padding(.bottom, 24)
         } else if model.items == nil {
-            // Solo la primera vez (luego abre desde disco): indicador nativo, discreto.
-            ProgressView().controlSize(.regular).tint(Palette.muted).accessibilityLabel("Cargando ejercicios")
+            // Solo la primera vez (luego abre desde disco): loader de marca compacto.
+            BrandLoader(size: 24).accessibilityLabel("Cargando ejercicios")
                 .frame(maxWidth: .infinity).padding(.vertical, 64)
         } else if browsing {
             browse

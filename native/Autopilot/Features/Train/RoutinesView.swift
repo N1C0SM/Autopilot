@@ -58,18 +58,26 @@ struct RoutineEditorView: View {
                 // Rediseño 12-2026: el lenguaje de la app (antetítulo, titular condensado, hairlines y
                 // acciones en dorado). Sin cápsulas ni tarjetas dentro de tarjetas.
                 VStack(alignment: .leading, spacing: 28) {
+                    VStack(spacing: 6) {
+                        Image(systemName: "dumbbell").font(.system(size: 28)).foregroundStyle(Palette.gold)
+                            .frame(width: 72, height: 72)
+                            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
+                            .accessibilityHidden(true)
+                    }
+                    .frame(maxWidth: .infinity)
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(editing ? "Editar rutina" : "Nueva rutina").eyebrow()
-                        TextField("", text: $name, prompt: Text("Nombre").foregroundStyle(Palette.muted.opacity(0.6)))
-                            .font(.heading(36, relativeTo: .largeTitle))
+                        Text("Nombre").font(.apFootnote).foregroundStyle(Palette.muted)
+                        TextField("", text: $name, prompt: Text("Ej. Hipertrofia (4 días)").foregroundStyle(Palette.muted.opacity(0.6)))
+                            .font(.apBody)
                             #if os(iOS)
                             .textInputAutocapitalization(.words)
                             #endif
                             .submitLabel(.done)
                             .accessibilityLabel("Nombre de la rutina")
-                        Rectangle().fill(trimmedName.isEmpty ? Palette.separator : Palette.gold).frame(height: 1)
+                            .padding(.horizontal, 14).frame(minHeight: 48)
+                            .surface(Radius.chip)
                         Text("Añade las sesiones de tu semana y los ejercicios de cada una.")
-                            .font(.apSubhead).foregroundStyle(Palette.muted)
+                            .font(.apFootnote).foregroundStyle(Palette.muted)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 4)
                     }
@@ -96,13 +104,19 @@ struct RoutineEditorView: View {
             .scrollDismissesKeyboard(.interactively)
             .screenBackground()
             .safeAreaInset(edge: .bottom) { footer }
-            .navigationTitle("")
+            .navigationTitle(editing ? "Editar rutina" : "Nueva rutina")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cerrar") { if dirty { confirmDiscard = true } else { dismiss() } }
+                    Button("Cancelar") { if dirty { confirmDiscard = true } else { dismiss() } }
+                        .foregroundStyle(Palette.foreground)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Guardar") { Task { await save() } }
+                        .fontWeight(.semibold).foregroundStyle(ready && !saving ? Palette.gold : Palette.muted)
+                        .disabled(!ready || saving)
                 }
             }
             .confirmationDialog("Tienes cambios sin guardar en esta rutina.", isPresented: $confirmDiscard, titleVisibility: .visible) {
@@ -322,15 +336,25 @@ struct MyRoutinesSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Guardadas").eyebrow()
-                    Text("Rutinas propias").font(.heading(30, relativeTo: .title2))
+            if limitReached {
+                Text("\(CustomRoutines.limitMessage).").font(.apFootnote).foregroundStyle(Palette.muted)
+                    .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
+            }
+            if routines.isEmpty {
+                Button { Haptics.tap(); onNew() } label: {
+                    Label("Crear rutina", systemImage: "plus")
+                        .font(.apHeadline).foregroundStyle(Palette.foreground)
+                        .frame(maxWidth: .infinity, minHeight: 60)
+                        .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
                 }
-                .accessibilityAddTraits(.isHeader)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                // Con rutinas, «Nueva rutina» es una píldora tranquila; sin ninguna, la tarjeta de abajo ya la ofrece.
-                if !routines.isEmpty {
+                .buttonStyle(.plain)
+                .surface(Radius.card)
+                .accessibilityHint(limitReached ? CustomRoutines.limitMessage : "Crea una rutina con tus ejercicios")
+            } else {
+                HStack(alignment: .center, spacing: 12) {
+                    Text("Rutinas propias").font(.heading(24, relativeTo: .title3))
+                        .accessibilityAddTraits(.isHeader)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Button { Haptics.tap(); onNew() } label: {
                         Text("+ Nueva").font(.apSubhead.weight(.semibold))
                         .foregroundStyle(Palette.gold)
@@ -344,27 +368,7 @@ struct MyRoutinesSection: View {
                     .fixedSize()
                     .accessibilityHint(limitReached ? CustomRoutines.limitMessage : "Crea una rutina con tus ejercicios")
                 }
-            }
-            .frame(minHeight: 44)
-            if limitReached {
-                Text("\(CustomRoutines.limitMessage).").font(.apFootnote).foregroundStyle(Palette.muted)
-                    .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
-            }
-            if routines.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Crea tu primera rutina").font(.apBody.weight(.semibold))
-                    Text("Elige tus ejercicios, series y descansos, y empiézala cuando quieras.")
-                        .font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
-                    Button { Haptics.tap(); onNew() } label: {
-                        Label("Nueva rutina", systemImage: "plus").font(.apHeadline).foregroundStyle(Palette.gold)
-                            .frame(minHeight: 44)
-                    }
-                        .buttonStyle(.plain).padding(.top, 4)
-                        .accessibilityHint(limitReached ? CustomRoutines.limitMessage : "Crea una rutina con tus ejercicios")
-                }
-                .padding(.vertical, 16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
+                .frame(minHeight: 44)
                 VStack(spacing: 0) {
                     ForEach(grouped, id: \.name) { group in card(name: group.name, days: group.days) }
                 }
