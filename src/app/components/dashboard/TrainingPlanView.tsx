@@ -142,11 +142,14 @@ const TrainingPlanView = ({
     const groups = new Map<string, { id: string; name: string; days: DayPlan[] }>();
     for (const plan of sessions) {
       const name = plan.routine_name?.trim() || sessionTitle(plan);
-      const id = plan.routine_id ? `id:${plan.routine_id}` : `name:${name.toLocaleLowerCase("es")}`;
+      // Las sesiones del plan generado (sin routine_id: «Full body A», «B», «C») son días de una misma rutina.
+      const id = plan.routine_id ? `id:${plan.routine_id}` : "plan";
       const group = groups.get(id) ?? { id, name, days: [] };
       group.days.push(plan);
       groups.set(id, group);
     }
+    const plan = groups.get("plan");
+    if (plan) plan.name = planRoutineName(plan.days.map((d) => d.routine_name?.trim() || sessionTitle(d)));
     return [...groups.values()];
   }, [sessions]);
   const next = nextPendingSession(sessions, doneThisWeek);
@@ -465,3 +468,10 @@ const TrainingPlanView = ({
 };
 
 export default TrainingPlanView;
+
+/** Nombre de la rutina del plan generado: «Full body A/B/C» → «Full body»; si no comparten nombre, «Mi plan». */
+function planRoutineName(names: string[]): string {
+  const stem = (raw: string) => raw.trim().replace(/\s+([A-Za-z]|\d+)$/, "");
+  const stems = new Set(names.map((n) => stem(n).toLocaleLowerCase("es")).filter(Boolean));
+  return stems.size === 1 && names[0] && stem(names[0]) ? stem(names[0]) : "Mi plan";
+}

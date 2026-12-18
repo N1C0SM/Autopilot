@@ -106,7 +106,7 @@ describe("progress photos", () => {
   it("does not report an upload as successful when its database record fails", async () => {
     mocks.insert.mockResolvedValue({ error: new Error("metadata failed") });
     const { container } = render(<ProgressPhotos userId="user" />);
-    await screen.findByText("Empieza a documentar tu progreso");
+    await waitFor(() => expect(mocks.orderByCreatedAt).toHaveBeenCalled());
 
     await uploadFiles(container, [new File(["photo"], "progress.png", { type: "image/png" })]);
 
@@ -117,7 +117,7 @@ describe("progress photos", () => {
 
   it("guarda la ruta del objeto (no la URL pública) al subir", async () => {
     const { container } = render(<ProgressPhotos userId="user" />);
-    await screen.findByText("Empieza a documentar tu progreso");
+    await waitFor(() => expect(mocks.orderByCreatedAt).toHaveBeenCalled());
 
     await uploadFiles(container, [new File(["photo"], "IMG_1234.JPG", { type: "image/jpeg" })]);
 
@@ -128,7 +128,7 @@ describe("progress photos", () => {
 
   it("continúa con el resto del lote cuando un archivo no es válido", async () => {
     const { container } = render(<ProgressPhotos userId="user" />);
-    await screen.findByText("Empieza a documentar tu progreso");
+    await waitFor(() => expect(mocks.orderByCreatedAt).toHaveBeenCalled());
 
     await uploadFiles(container, [
       new File(["texto"], "notas.txt", { type: "text/plain" }),
@@ -189,8 +189,8 @@ describe("progress photos", () => {
     render(<ProgressPhotos userId="user" />);
     fireEvent.click(await screen.findByRole("button", { name: "Reintentar" }));
 
-    await waitFor(() => expect(screen.getByText("Empieza a documentar tu progreso")).toBeVisible());
-    expect(mocks.orderByCreatedAt).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(mocks.orderByCreatedAt).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull());
   });
 
   it("requires confirmation before deleting a progress photo", async () => {

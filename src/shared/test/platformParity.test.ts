@@ -1694,12 +1694,9 @@ describe("paridad web ↔ apps nativas", () => {
     const app = read("native/Autopilot/Features/Progress/ProgressScreen.swift");
     const photos = read("src/app/components/dashboard/ProgressPhotos.tsx");
     const records = read("src/app/components/dashboard/PRsList.tsx");
-    expect(app).toContain('eyebrow: "Tu físico"');
     expect(app).toContain('eyebrow: "Tus récords"');
-    for (const text of ["Empieza a documentar", "El antes y el ahora, lado a lado", "Tus fotos ordenadas por mes", "Privadas: solo las ves tú", "Hacer mi primer scan"]) {
-      expect(photos, text).toContain(text);
-      expect(app, text).toContain(text);
-    }
+    expect(photos).toContain("Sin fotos no se muestra nada aquí");
+    expect(app).toContain("Sin fotos no se muestra nada aquí");
     for (const text of ["Ejercicios con récord", "Nuevos este mes", "Último récord", "Nuevo"]) {
       expect(records, text).toContain(text);
       expect(app, text).toContain(text);

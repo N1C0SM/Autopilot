@@ -979,12 +979,16 @@ struct RoutineListView: View {
         var grouped: [String: [DayPlan]] = [:]
         for plan in sessions {
             let name = plan.routine_name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            let key = plan.routine_id.map { "id:\($0)" } ?? (name.isEmpty ? "day:\(plan.day)" : "name:\(name.lowercased())")
+            // Las sesiones del plan generado (sin `routine_id`: «Full body A», «B», «C») son días de una
+            // misma rutina, no rutinas sueltas: van juntas en una tarjeta.
+            _ = name
+            let key = plan.routine_id.map { "id:\($0)" } ?? "plan"
             if grouped[key] == nil { order.append(key) }
             grouped[key, default: []].append(plan)
         }
         return order.compactMap { key in
             guard let group = grouped[key], let first = group.first else { return nil }
+            if key == "plan" { return RoutineGroup(id: key, name: RoutineGroupName.forPlan(group.map { $0.routine_name ?? $0.sessionName }), days: group) }
             let name = first.routine_name?.trimmingCharacters(in: .whitespacesAndNewlines)
             return RoutineGroup(id: key, name: (name?.isEmpty == false ? name! : first.sessionName), days: group)
         }
@@ -1886,5 +1890,21 @@ struct SessionDetailScreen: View {
         .sheet(item: $detail) { ex in
             TechniqueSheet(exercise: ex).presentationBackground(Palette.card)
         }
+    }
+}
+
+
+/// Nombre de la rutina del plan generado a partir de sus sesiones: «Full body A/B/C» → «Full body»;
+/// si no comparten nombre (Empuje, Tirón, Pierna), «Mi plan». Igual que `planRoutineName` en la web.
+enum RoutineGroupName {
+    static func stem(_ raw: String) -> String {
+        var t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let r = t.range(of: #"\s+([A-Za-z]|\d+)$"#, options: .regularExpression) { t.removeSubrange(r) }
+        return t
+    }
+    static func forPlan(_ names: [String]) -> String {
+        let stems = Set(names.map { stem($0).lowercased() }.filter { !$0.isEmpty })
+        if stems.count == 1, let first = names.first.map(stem), !first.isEmpty { return first }
+        return "Mi plan"
     }
 }

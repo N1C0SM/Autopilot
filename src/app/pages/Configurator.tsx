@@ -329,6 +329,14 @@ const Configurator = () => {
       },
     }, { onConflict: "user_id" });
     if (error) { setSaving(false); void reportSaveError(error); return; }
+    // El peso del cuestionario es también el primer registro de Progreso (no se vuelve a pedir).
+    const kg = Number(String(c.weight).replace(",", "."));
+    if (kg >= 20 && kg <= 300) {
+      const today = new Date(); const pad = (n: number) => String(n).padStart(2, "0");
+      await supabase.from("weight_logs").upsert(
+        { user_id: user.id, weight: kg, logged_at: `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}` },
+        { onConflict: "user_id,logged_at" });
+    }
     setWorkoutLayout(user.id, c.workoutLayout);
     clearConfiguratorDraft();
     try {

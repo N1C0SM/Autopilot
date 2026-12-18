@@ -440,6 +440,16 @@ final class ProgressModel: ObservableObject {
             .eq("user_id", value: userId)
             .order("logged_at", ascending: true)
             .limit(120).execute().value
+        // Sin registros pero con el peso del cuestionario (o de Ajustes): se apunta como primer registro,
+        // así Progreso no vuelve a pedir un peso que ya diste.
+        if let rows, rows.isEmpty {
+            struct Onb: Decodable { let weight: Double? }
+            let onb: Onb? = try? await Backend.client.from("onboarding").select("weight").eq("user_id", value: userId).single().execute().value
+            if let kg = onb?.weight, (20...300).contains(kg), await WeightLog.save(userId: userId, kg: kg) {
+                return try? await Backend.client.from("weight_logs").select("weight, logged_at").eq("user_id", value: userId)
+                    .order("logged_at", ascending: true).limit(120).execute().value
+            }
+        }
         return rows
     }
 

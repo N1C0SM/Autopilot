@@ -2,9 +2,8 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { formatDecimal } from "@/shared/lib/numberFormat";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { motion, AnimatePresence, useDragControls, useReducedMotion } from "framer-motion";
-import { Trash2, X, ChevronLeft, ChevronRight, ImageOff, WifiOff, Sparkles, Info, Columns2, CalendarDays, Lock } from "lucide-react";
-import { BRAND_PHOTOS, useBrandPhotos } from "@/shared/lib/brandPhotos";
-import { ProgressHero } from "@/app/components/progress/ProgressHero";
+import { Trash2, X, ChevronLeft, ChevronRight, ImageOff, WifiOff, Sparkles, Info } from "lucide-react";
+import { useBrandPhotos } from "@/shared/lib/brandPhotos";
 import BeforeAfterCompare from "@/app/components/dashboard/BeforeAfterCompare";
 import { Button } from "@/shared/components/ui/button";
 import { EmptyState } from "@/shared/components/ui/empty-state";
@@ -84,13 +83,6 @@ const PhotoPlaceholder = ({ label = "Cargando foto…" }: { label?: string }) =>
 );
 
 type ScanData = NonNullable<Photo["scan"]>;
-
-/** Lo que guarda la pestaña Físico: comparación del mismo ángulo, fotos por mes y fotos privadas. */
-const PHYSIQUE_PERKS = [
-  { icon: Columns2, text: "El antes y el ahora, lado a lado" },
-  { icon: CalendarDays, text: "Tus fotos ordenadas por mes" },
-  { icon: Lock, text: "Privadas: solo las ves tú" },
-];
 
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
 
@@ -638,17 +630,7 @@ const ProgressPhotos = ({ userId, onGoScan }: Props) => {
         </div>
       )}
 
-      {/* Sin fotos: portada con foto real y lo que tendrá aquí (todo real: comparación, meses, privadas). */}
-      {ready && photos.length === 0 && (
-        <ProgressHero
-          photo={BRAND_PHOTOS.gym}
-          eyebrow="Tu físico"
-          title="Empieza a documentar tu progreso"
-          message="Tus fotos se guardan solas cada vez que haces un análisis físico en Scan."
-          perks={PHYSIQUE_PERKS}
-          action={onGoScan ? { label: "Hacer mi primer scan", onClick: onGoScan } : undefined}
-        />
-      )}
+      {/* Sin fotos no se muestra nada aquí: el escáner ya está arriba, en la propia pestaña. */}
 
       {/* Protagonista: el antes y el ahora del mismo ángulo */}
       {ready && heroBefore && heroAfter && heroBefore.id !== heroAfter.id && (

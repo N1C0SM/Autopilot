@@ -221,6 +221,8 @@ struct OnboardingDraft: Codable, Equatable {
                                                  training_days: days, session_minutes: minutes, structure: structure,
                                                  training_mode: mode, partner_email: duo ? partnerEmail : nil))
         try await Backend.client.from("onboarding").upsert(row, onConflict: "user_id").execute()
+        // El peso del cuestionario es también el primer registro de Progreso (no se vuelve a pedir).
+        if let kg = weightValue { _ = await WeightLog.save(userId: userId, kg: kg) }
         UserDefaults.standard.set(appearance, forKey: "appearance")
         UserDefaults.standard.set(workoutLayout, forKey: "workout-layout")
         _ = try? await Backend.client.from("user_consents")

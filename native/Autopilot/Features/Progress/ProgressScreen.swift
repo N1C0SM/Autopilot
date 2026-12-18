@@ -503,11 +503,8 @@ struct ProgressScreen: View {
     }
 
     /// Sin fotos: portada con foto real y lo que tendrá aquí (como `ProgressPhotos` de la web).
-    private var photosEmpty: some View {
-        progressHero(photo: Self.brandGymPhoto, eyebrow: "Tu físico", title: "Empieza a documentar tu progreso",
-                     message: "Tus fotos se guardan solas cada vez que haces un análisis físico en Scan.",
-                     perks: Self.physiquePerks, button: "Hacer mi primer scan") { tab = 2 }
-    }
+    /// Sin fotos no se muestra nada aquí: el escáner ya está arriba, en la propia pestaña.
+    private var photosEmpty: some View { EmptyView() }
 
     /// Sin récords: misma portada que Físico, con foto real, lo que guarda Récords y el camino a Entrenar
     /// (mismo texto que `PRsList` en la web).
