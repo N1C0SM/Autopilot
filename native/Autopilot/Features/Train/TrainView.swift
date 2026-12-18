@@ -172,9 +172,13 @@ struct TrainView: View {
         }
         .screenBackground()
         .sheet(item: $selectedTemplate) { template in
-            CommunityRoutineDetail(template: template,
+            CommunityRoutineDetail(template: template, isAdmin: session.role == .admin,
                                    onApply: { Task { await applyTemplate(template) } },
-                                   onSave: { Task { await addToOwnRoutines(template) } })
+                                   onSave: { Task { await addToOwnRoutines(template) } },
+                                   onEdited: { edited in
+                                       if let i = templates.firstIndex(where: { $0.id == edited.id }) { templates[i] = edited }
+                                       selectedTemplate = edited
+                                   })
                 #if os(macOS)
                 .frame(minWidth: 480, minHeight: 560)
                 #endif
@@ -276,11 +280,10 @@ struct TrainView: View {
     /// Tarjeta de plantilla de la comunidad (ref. 05): foto a la izquierda, nombre, descripción,
     /// días y sesiones, y el marcador para guardarla como propia.
     private func communityCard(_ t: RoutineTemplate) -> some View {
-        let first = t.days.first?.exercises?.first
         let exerciseCount = t.days.reduce(0) { $0 + ($1.exercises?.count ?? 0) }
         return HStack(spacing: 14) {
-            ExerciseThumb(url: first?.image_url, size: 76, name: first?.name ?? t.name,
-                          muscleGroup: first?.muscle_group, video: first?.video_url)
+            TemplateCover(url: t.cover_url)
+                .frame(width: 76, height: 76)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
                 Text(t.name).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(2)
@@ -559,8 +562,11 @@ struct TrainView: View {
 private struct CommunityRoutineDetail: View {
     @Environment(\.dismiss) private var dismiss
     let template: RoutineTemplate
+    var isAdmin = false
     let onApply: () -> Void
     let onSave: () -> Void
+    var onEdited: (RoutineTemplate) -> Void = { _ in }
+    @State private var editing = false
 
     private var exerciseCount: Int { template.days.reduce(0) { $0 + ($1.exercises?.count ?? 0) } }
 
@@ -568,9 +574,7 @@ private struct CommunityRoutineDetail: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    let first = template.days.first?.exercises?.first
-                    ExerciseThumb(url: first?.image_url, size: 360, name: first?.name ?? template.name,
-                                  muscleGroup: first?.muscle_group, video: first?.video_url)
+                    TemplateCover(url: template.cover_url)
                         .frame(maxWidth: .infinity).frame(height: 190).clipped()
                         .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
                     HStack(alignment: .center, spacing: 12) {
@@ -629,10 +633,19 @@ private struct CommunityRoutineDetail: View {
                 #else
                 ToolbarItem(placement: .primaryAction) { Button("Cerrar") { dismiss() } }
                 #endif
+                if isAdmin {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Editar") { Haptics.tap(); editing = true }.foregroundStyle(Palette.gold)
+                    }
+                }
             }
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
+            .sheet(isPresented: $editing) {
+                TemplateEditSheet(template: template) { onEdited($0) }
+                    .presentationBackground(Palette.background)
+            }
         }
     }
 
@@ -642,6 +655,112 @@ private struct CommunityRoutineDetail: View {
             Text(text).font(.apFootnote).multilineTextAlignment(.center).foregroundStyle(Palette.foreground)
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// Portada de una rutina de la comunidad: la suya si la tiene; si no, la foto de marca del gimnasio
+/// (nunca la de un ejercicio suelto).
+struct TemplateCover: View {
+    let url: String?
+
+    var body: some View {
+        Color.clear.overlay {
+            if let url, let u = URL(string: url), u.scheme == "https" {
+                CachedAsyncImage(url: u, maxSide: 900) { $0.resizable().scaledToFill() } placeholder: {
+                    Image("home-gym-hero").resizable().scaledToFill()
+                }
+                .id(u)
+            } else {
+                Image("home-gym-hero").resizable().scaledToFill()
+            }
+        }
+        .clipped()
+        .accessibilityHidden(true)
+    }
+}
+
+/// Editar una rutina de la comunidad (solo admin): nombre, descripción y foto de portada.
+struct TemplateEditSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State var template: RoutineTemplate
+    let onSaved: (RoutineTemplate) -> Void
+    @State private var photoItem: PhotosPickerItem?
+    @State private var busy = false
+    @State private var failed: String?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    PhotosPicker(selection: $photoItem, matching: .images) {
+                        TemplateCover(url: template.cover_url)
+                            .frame(maxWidth: .infinity).frame(height: 190)
+                            .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
+                            .overlay(alignment: .bottomTrailing) {
+                                Label("Cambiar foto", systemImage: "camera")
+                                    .font(.apFootnote.weight(.semibold)).foregroundStyle(.white)
+                                    .padding(.horizontal, 12).padding(.vertical, 8)
+                                    .background(Capsule().fill(Color.black.opacity(0.6)))
+                                    .padding(12)
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(busy)
+                    field("Nombre") {
+                        TextField("Nombre", text: $template.name)
+                    }
+                    field("Descripción (opcional)") {
+                        TextField("Descripción", text: Binding(get: { template.description ?? "" },
+                                                              set: { template.description = $0.isEmpty ? nil : $0 }), axis: .vertical)
+                            .lineLimit(2...5)
+                    }
+                    if let failed { Text(failed).font(.apFootnote).foregroundStyle(Palette.destructive) }
+                }
+                .padding(20).frame(maxWidth: 680).frame(maxWidth: .infinity)
+            }
+            .screenBackground()
+            .navigationTitle("Editar rutina")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancelar") { dismiss() }.foregroundStyle(Palette.foreground)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(busy ? "Guardando…" : "Guardar") { Task { await save() } }
+                        .fontWeight(.semibold).foregroundStyle(Palette.gold)
+                        .disabled(busy || template.name.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+            .onChange(of: photoItem) { _, item in Task { await upload(item) } }
+        }
+    }
+
+    private func field<C: View>(_ label: String, @ViewBuilder _ content: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label).font(.apFootnote).foregroundStyle(Palette.muted)
+            content().font(.apBody).padding(.horizontal, 14).padding(.vertical, 12).surface(Radius.chip)
+        }
+    }
+
+    private func upload(_ item: PhotosPickerItem?) async {
+        guard let item, let data = try? await item.loadTransferable(type: Data.self),
+              let img = PlatformImage(data: data), let jpg = img.jpegData(maxSide: 1400) else { return }
+        busy = true; defer { busy = false }
+        if let url = await TrainingRepo.uploadTemplateCover(id: template.id, jpeg: jpg) {
+            template.cover_url = url; failed = nil
+        } else { failed = "No se pudo subir la foto. Inténtalo de nuevo." }
+    }
+
+    private func save() async {
+        busy = true; defer { busy = false }
+        template.name = template.name.trimmingCharacters(in: .whitespaces)
+        if await TrainingRepo.saveTemplate(template) {
+            Haptics.success(); onSaved(template); dismiss()
+        } else {
+            Haptics.error(); failed = "No se pudo guardar. Revisa la conexión."
+        }
     }
 }
 

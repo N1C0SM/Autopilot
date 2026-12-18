@@ -315,9 +315,11 @@ enum SessionIdentity {
 /// Una rutina predefinida (plantilla) administrada por el admin.
 struct RoutineTemplate: Codable, Identifiable, Hashable {
     let id: UUID
-    let name: String
-    let description: String?
+    var name: String
+    var description: String?
     let days: [DayPlan]
+    /// Portada propia (la sube el admin); sin ella se usa la foto de marca.
+    var cover_url: String? = nil
 }
 
 extension Notification.Name {
@@ -920,13 +922,40 @@ private final class TrainingCache: @unchecked Sendable {
 enum TrainingRepo {
     /// Rutinas predefinidas (plantillas comunes a todos los usuarios), leídas de `routine_templates`.
     static func routineTemplates() async -> [RoutineTemplate] {
-        struct Row: Decodable { let id: UUID; let name: String; let description: String?; let days: [DayPlan] }
-        if let rows: [Row] = try? await Backend.client.from("routine_templates")
-            .select("id, name, description, days").eq("is_public", value: true).execute().value, !rows.isEmpty {
-            return rows.map { RoutineTemplate(id: $0.id, name: $0.name, description: $0.description, days: $0.days) }
+        struct Row: Decodable { let id: UUID; let name: String; let description: String?; let days: [DayPlan]; var cover_url: String? = nil }
+        // Con portada; si la columna aún no existe en la base, se lee sin ella (nunca se pierde la lista).
+        let withCover: [Row]? = try? await Backend.client.from("routine_templates")
+            .select("id, name, description, days, cover_url").eq("is_public", value: true).order("name").execute().value
+        var rows = withCover
+        if rows == nil {
+            rows = try? await Backend.client.from("routine_templates")
+                .select("id, name, description, days").eq("is_public", value: true).order("name").execute().value
+        }
+        if let rows, !rows.isEmpty {
+            return rows.map { RoutineTemplate(id: $0.id, name: $0.name, description: $0.description, days: $0.days, cover_url: $0.cover_url) }
         }
         // Fallback: plantillas hardcoded para que siempre haya algo que aplicar.
         return Self.builtinTemplates
+    }
+
+    /// Guarda nombre, descripción y portada de una rutina de la comunidad (solo admin, por RLS).
+    /// Si es una de las integradas (aún no está en la tabla), la crea con sus días.
+    static func saveTemplate(_ t: RoutineTemplate) async -> Bool {
+        struct Payload: Encodable { let id: UUID; let name: String; let description: String?; let days: [DayPlan]; let cover_url: String?; let is_public: Bool }
+        let payload = Payload(id: t.id, name: t.name, description: t.description, days: t.days, cover_url: t.cover_url, is_public: true)
+        do {
+            try await Backend.client.from("routine_templates").upsert(payload, onConflict: "id").execute()
+            return true
+        } catch { return false }
+    }
+
+    /// Sube la portada a `site-assets/routine-covers/` y devuelve su URL pública (versionada).
+    static func uploadTemplateCover(id: UUID, jpeg: Data) async -> String? {
+        let path = "routine-covers/\(id.uuidString.lowercased())-\(Int(Date().timeIntervalSince1970)).jpg"
+        do {
+            try await Backend.client.storage.from("site-assets").upload(path, data: jpeg, options: FileOptions(contentType: "image/jpeg", upsert: true))
+            return try Backend.client.storage.from("site-assets").getPublicURL(path: path).absoluteString
+        } catch { return nil }
     }
 
     /// Plantillas integradas (fallback si la tabla está vacía o no disponible).
