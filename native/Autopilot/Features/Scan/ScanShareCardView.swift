@@ -42,24 +42,51 @@ struct ScanShareCardView: View {
         .environment(\.dynamicTypeSize, .large)
     }
 
-    /// «Qué mejorar»: las tres primeras, con el guion dorado de la app.
+    /// «Qué mejorar» como en el resultado de la app: una tarjeta con «Lo que más te frena» (raya dorada)
+    /// y las mejoras numeradas con su prioridad. Antes eran dos líneas sueltas con un guion.
     private var improvements: some View {
-        let items = (result.improvements ?? []).compactMap { $0.label?.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }.prefix(3)
-        return VStack(alignment: .leading, spacing: 12 / ShareStory.scale * 3) {
-            if !items.isEmpty {
-                Text("Qué mejorar").font(ShareStory.font(28 / ShareStory.scale, .bold)).foregroundStyle(ink.gold)
+        let u = ShareStory.scale
+        let bottleneck = result.bottleneck?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let items = Array(ScanFormat.improvements(result).prefix(bottleneck.isEmpty ? 3 : 2))
+        return VStack(alignment: .leading, spacing: 0) {
+            if !bottleneck.isEmpty || !items.isEmpty {
+                Text("Qué mejorar").font(ShareStory.font(30 / u, .bold)).foregroundStyle(ink.gold)
+                    .padding(.bottom, 18 / u)
             }
-            ForEach(Array(items), id: \.self) { item in
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Rectangle().fill(ink.gold).frame(width: 9, height: 2).offset(y: -4)
-                    Text(item).font(ShareStory.font(36 / ShareStory.scale, .medium)).foregroundStyle(ink.primary)
-                        .lineLimit(1).minimumScaleFactor(0.7)
+            if !bottleneck.isEmpty {
+                HStack(alignment: .top, spacing: 22 / u) {
+                    Capsule().fill(ink.gold).frame(width: 6 / u)
+                    Text(ScanFormat.sentence(bottleneck)).font(ShareStory.font(36 / u, .semibold)).foregroundStyle(ink.primary)
+                        .lineLimit(2).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
                 }
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, items.isEmpty ? 0 : 20 / u)
+            }
+            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                HStack(spacing: 20 / u) {
+                    Text("\(index + 1)").font(ShareStory.font(28 / u, .bold)).foregroundStyle(ink.gold)
+                        .frame(width: 52 / u, height: 52 / u).background(ink.gold.opacity(0.16), in: Circle())
+                    Text(ScanFormat.sentence(item.label)).font(ShareStory.font(36 / u, .semibold)).foregroundStyle(ink.primary)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                    Spacer(minLength: 8 / u)
+                    if let p = item.priority {
+                        let high = ScanFormat.isHighPriority(p)
+                        Text(p.capitalized).font(ShareStory.font(26 / u, .semibold))
+                            .foregroundStyle(high ? ink.gold : ink.secondary)
+                            .padding(.horizontal, 16 / u).frame(height: 44 / u)
+                            .background((high ? ink.gold.opacity(0.16) : ink.separator), in: Capsule())
+                    }
+                }
+                .frame(height: 76 / u)
+                .overlay(alignment: .top) { if index > 0 { Rectangle().fill(ink.separator).frame(height: 1) } }
             }
         }
-        .frame(width: ShareStory.width - ShareStory.side * 2, alignment: .leading)
-        .offset(x: ShareStory.side, y: 1270 / ShareStory.scale)
+        .padding(.horizontal, 36 / u).padding(.vertical, 30 / u)
+        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 40 / u, style: .continuous))
+        .frame(width: ShareStory.width - ShareStory.side * 2 + 24 / u, alignment: .leading)
+        .opacity(bottleneck.isEmpty && ScanFormat.improvements(result).isEmpty ? 0 : 1)
+        .position(x: ShareStory.width / 2, y: 1372 / u)
     }
 
     /// Tú y tu objetivo, mitad y mitad, fundidos a negro abajo como la foto de la tarjeta sola.

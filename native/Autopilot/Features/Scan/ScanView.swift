@@ -20,6 +20,9 @@ struct ScanView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Aviso a Progreso de que hay fotos nuevas, para refrescar «Físico» sin esperar a la caché.
     var onScanned: (() -> Void)? = nil
+    /// Avisa cuando el escáner está en marcha (captura, análisis o resultado): Progreso oculta entonces
+    /// «Tu evolución» y el escáner ocupa toda la pantalla.
+    var onActiveChange: ((Bool) -> Void)? = nil
     /// Introducción del escáner (ref. 06): se ve antes de la captura, una vez por apertura.
     @State private var started = false
     @State private var front: PlatformImage?
@@ -55,7 +58,15 @@ struct ScanView: View {
     enum ImportTarget { case front, back, objective }
     struct GoalPreset: Decodable, Identifiable, Hashable { let id: String; let name: String; let image_url: String? }
 
+    private var active: Bool { started || stage != nil || result != nil }
+
     var body: some View {
+        content
+            .onAppear { onActiveChange?(active) }
+            .onChange(of: active) { _, value in onActiveChange?(value) }
+    }
+
+    @ViewBuilder private var content: some View {
         VStack(alignment: .leading, spacing: 18) {
             if let result {
                 ScanResultView(result: result, photo: front ?? back, objectiveImage: objectiveImage,

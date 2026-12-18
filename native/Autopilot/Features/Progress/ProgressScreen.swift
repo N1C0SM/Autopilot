@@ -654,16 +654,19 @@ struct ProgressScreen: View {
 
     // MARK: Composición (Físico + Scan fusionados — ref. 06)
 
+    @State private var scanActive = false
+
     /// Composición corporal: fotos de progreso y acceso al escáner en un solo tab.
     private var composition: some View {
         VStack(alignment: .leading, spacing: 20) {
             // Escáner arriba: acceso directo
-            ScanView(onScanned: { model.invalidatePhotos() })
+            ScanView(onScanned: { model.invalidatePhotos() }, onActiveChange: { scanActive = $0 })
                 .frame(minHeight: 400)
                 .frame(maxWidth: .infinity, alignment: .center)
 
-            // Fotos de progreso debajo
-            physique
+            // Fotos de progreso debajo, solo con el escáner en reposo: durante la captura, el análisis
+            // y el resultado, el escáner va solo (antes «Tu evolución» aparecía a veces debajo).
+            if !scanActive { physique }
         }
     }
 

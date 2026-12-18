@@ -138,7 +138,12 @@ struct ScanAnalyzingView: View {
                             }
                         }
                         Spacer(minLength: 0)
-                        if step.state == .active { BrandMark(size: 18, beat: true) }
+                        // En curso: la ruedecita de iOS en dorado; hecho: el check. (El AP latiendo no decía nada.)
+                        if step.state == .active {
+                            ProgressView().tint(Palette.gold).controlSize(.small)
+                        } else if step.state == .done {
+                            Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(Palette.gold)
+                        }
                     }
                     .padding(.vertical, 12)
                     .frame(minHeight: 56)
