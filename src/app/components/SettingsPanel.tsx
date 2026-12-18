@@ -42,10 +42,12 @@ import type { Json } from "@/shared/integrations/supabase/types";
 
 import { useFreeCampaign } from "@/shared/lib/freeCampaign";
 
+// Los mismos objetivos que el cuestionario de inicio (antes eran otros y no coincidían).
 const GOALS = [
-  { value: "lose_weight", label: "Perder peso" },
+  { value: "lose_weight", label: "Perder grasa" },
   { value: "gain_muscle", label: "Ganar músculo" },
-  { value: "improve_endurance", label: "Mejorar resistencia" },
+  { value: "recomp", label: "Recomposición" },
+  { value: "general_health", label: "Fuerza y salud" },
 ];
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

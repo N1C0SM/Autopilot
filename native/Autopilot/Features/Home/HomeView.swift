@@ -1221,7 +1221,8 @@ private struct HomeDashboardExtras: View {
 
     private var scanDescription: String {
         guard let scanLabel else { return "Aún no has hecho tu primer escáner" }
-        if let physique = latestScan?.physique { return "\(Int(physique.rounded())) % físico · \(scanLabel)" }
+        // La nota de físico es sobre 10 (7,2/10), no un porcentaje: antes salía «7 % físico».
+        if let physique = latestScan?.physique { return "Físico \(NumberText.decimal(physique, digits: 1))/10 · \(scanLabel)" }
         return scanLabel
     }
 

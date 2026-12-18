@@ -465,3 +465,10 @@ final class WorkoutActivityController {
     }
     #endif
 }
+
+/// Trazas solo en desarrollo: en la versión de la App Store no se escribe nada en el registro.
+fileprivate func print(_ message: @autoclosure () -> String) {
+    #if DEBUG
+    Swift.print(message())
+    #endif
+}

@@ -587,16 +587,9 @@ struct ExerciseLibraryView: View {
     }
 
     private var browse: some View {
-        let byId = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
+        let byId = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })  // un id repetido no cierra la app
         let recent = model.recent.compactMap { byId[$0] }
         let favorites = items.filter { model.favorites.contains($0.id) }
-        let tiles = ExerciseLibraryCatalog.groups.compactMap { g -> (String, Int, String?)? in
-            var f = LibraryFilters(); f.groups = [g]
-            let members = ExerciseLibraryCatalog.filter(items, f)
-            return members.isEmpty ? nil : (g, members.count, members.first { $0.image != nil }?.image)
-        }
-        // Los que no caen en ningún grupo estándar (grupo nuevo o ninguno): sin esta fila no se verían al explorar.
-        let others = items.filter(ExerciseLibraryCatalog.isOtherGroup)
         return VStack(alignment: .leading, spacing: 32) {
             if !recent.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {

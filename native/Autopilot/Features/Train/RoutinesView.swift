@@ -185,11 +185,12 @@ struct RoutineEditorView: View {
                     }
                     .buttonStyle(.plain)
                     Button { Task { await generateCover() } } label: {
-                        Label("Generar con IA", systemImage: "sparkles").coverChip(gold: true)
+                        // Sin ejercicios todavía no se puede: va en oscuro (no un dorado apagado ilegible).
+                        Label("Generar con IA", systemImage: "sparkles").coverChip(gold: !exerciseIds.isEmpty)
+                            .opacity(exerciseIds.isEmpty ? 0.6 : 1)
                     }
                     .buttonStyle(.plain)
                     .disabled(exerciseIds.isEmpty || coverBusy)
-                    .opacity(exerciseIds.isEmpty ? 0.5 : 1)
                     if cover != nil {
                         Button { Haptics.selection(); cover = nil } label: {
                             Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)

@@ -730,7 +730,7 @@ const HomeExtras = ({ userId, weekDone, weekTotal, calorieTarget, mealCount, mea
         </button>
         <button type="button" onClick={onScan} className="surface-card flex min-h-24 items-center gap-4 p-4 text-left transition-opacity active:opacity-65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><ScanLine className="h-5 w-5" /></span>
-          <span className="min-w-0 flex-1"><span className="type-subhead font-semibold">Último escáner</span><span className="mt-1 block truncate type-footnote text-muted-foreground">{!scanLoaded ? "Cargando…" : scanFailed ? "No se pudo cargar" : latestScan ? `${scanLabel}${latestScan.physique != null ? ` · ${Math.round(latestScan.physique)}% físico` : ""}` : "Aún no has hecho tu primer escáner"}</span></span>
+          <span className="min-w-0 flex-1"><span className="type-subhead font-semibold">Último escáner</span><span className="mt-1 block truncate type-footnote text-muted-foreground">{!scanLoaded ? "Cargando…" : scanFailed ? "No se pudo cargar" : latestScan ? latestScan.physique != null ? `Físico ${latestScan.physique.toLocaleString("es-ES", { maximumFractionDigits: 1, minimumFractionDigits: 1 })}/10 · ${scanLabel}` : scanLabel : "Aún no has hecho tu primer escáner"}</span></span>
           <ChevronRight className="h-4 w-4 text-muted-foreground" />
         </button>
       </div>

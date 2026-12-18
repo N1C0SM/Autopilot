@@ -124,7 +124,8 @@ struct AccountView: View {
         #endif
     }
 
-    private static let goals = [("lose_weight", "Perder peso"), ("gain_muscle", "Ganar músculo"), ("improve_endurance", "Mejorar resistencia")]
+    // Los mismos objetivos que el cuestionario de inicio (antes eran otros y no coincidían).
+    private static let goals = [("lose_weight", "Perder grasa"), ("gain_muscle", "Ganar músculo"), ("recomp", "Recomposición"), ("general_health", "Fuerza y salud")]
     private static let rests = [(45, "45 s"), (60, "1 min"), (90, "1.5 min"), (120, "2 min"), (180, "3 min")]
 
     #if os(iOS)
@@ -315,7 +316,7 @@ struct AccountView: View {
 
     @ViewBuilder private var trainingSection: some View {
 
-                group("Tu forma de entrenar", footer: "Elige cuánto quieres descansar al marcar una serie. El temporizador se inicia solo durante tu entreno. La disposición cambia cómo se organizan las tarjetas, no la vista «Ejercicio a ejercicio».") {
+                group("", footer: "Elige cuánto quieres descansar al marcar una serie. El temporizador se inicia solo durante tu entreno. La disposición cambia cómo se organizan las tarjetas, no la vista «Ejercicio a ejercicio».") {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Vista del entrenamiento").font(.apBody)
                         SegmentedPill(options: ["Lista vertical", "Ejercicio a ejercicio"], selection: Binding(
@@ -456,7 +457,7 @@ struct AccountView: View {
 
     @ViewBuilder private var legalSection: some View {
 
-                group("Legal") {
+                group("") {
                     linkRow("Términos", "https://autopilotplan.com/legal/terminos")
                     linkRow("Cookies", "https://autopilotplan.com/legal/cookies")
                     linkRow("Disclaimer médico", "https://autopilotplan.com/legal/disclaimer-medico")
@@ -1412,4 +1413,11 @@ enum SettingsPage: String, Identifiable, Hashable {
 
 extension Notification.Name {
     static let openSettingsPage = Notification.Name("autopilot.openSettingsPage")
+}
+
+/// Trazas solo en desarrollo: en la versión de la App Store no se escribe nada en el registro.
+fileprivate func print(_ message: @autoclosure () -> String) {
+    #if DEBUG
+    Swift.print(message())
+    #endif
 }
