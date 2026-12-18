@@ -408,9 +408,9 @@ struct HomeView: View {
                 .buttonStyle(.pressableCard(scale: 0.95))
             }
         case let .rest(title, line):
-            RestCard(title: title, message: line, wide: wideLayout, kicker: dayKicker, imageName: "home-gym-hero")
+            RestCard(title: title, message: line, wide: wideLayout, kicker: dayKicker, imageName: CoverPhoto.name(for: dayKicker))
         case let .trained(line):
-            RestCard(title: "Entreno hecho", message: line, done: true, wide: wideLayout, kicker: dayKicker, imageName: "home-gym-hero")
+            RestCard(title: "Entreno hecho", message: line, done: true, wide: wideLayout, kicker: dayKicker, imageName: CoverPhoto.name(for: dayKicker))
         case let .session(plan, status, doneOn, detail):
             sessionCard(plan, status: status, doneOn: doneOn, detail: detail)
                 // Portada oscura en los dos modos: la foto se funde en negro, como el icono y la landing.
@@ -559,7 +559,7 @@ struct HomeView: View {
             CachedAsyncImage(url: url, maxSide: MediaSizing.hero) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
                 .modifier(SoftCover())
         } else {
-            Image("home-gym-hero").resizable().scaledToFill()
+            Image(CoverPhoto.name(for: plan.routine_name ?? plan.title)).resizable().scaledToFill()
                 .modifier(SoftCover())
         }
     }

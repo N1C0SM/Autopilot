@@ -539,6 +539,9 @@ struct WorkoutSummaryView: View {
             previousVolumeKg: previousVolume, photo: photo,
             durationSeconds: workout.finishedAt != nil ? workout.duration : nil
         )
+        // Siempre la historia oscura de marca (como la del escáner): `ImageRenderer` no hereda el modo
+        // de la app y la pintaba en claro (gris, con la foto lavada y el dorado apagado).
+        .environment(\.colorScheme, .dark)
         let renderer = ImageRenderer(content: card)
         renderer.scale = 3
         #if os(iOS)

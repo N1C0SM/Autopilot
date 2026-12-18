@@ -1,4 +1,6 @@
 import SwiftUI
+import PhotosUI
+import Supabase
 
 /// «Nueva rutina» y «Editar rutina» (`RoutineEditor.tsx` en la web): nombre, ejercicios con el
 /// selector compartido y cada fila con el mismo editor que «Editar mi rutina» (series, reps
@@ -24,6 +26,11 @@ struct RoutineEditorView: View {
     @State private var failed = false
     @State private var confirmDiscard = false
     @State private var routineId: String?
+    @EnvironmentObject private var session: SessionModel
+    @State private var cover: String?
+    @State private var photoItem: PhotosPickerItem?
+    @State private var coverBusy = false
+    @State private var coverError: String?
 
     init(routines: [DayPlan] = [], limitReached: Bool = false, existingRoutines: [DayPlan] = [],
          onSave: @escaping (String, [RoutineDay], String?) async -> Bool) {
@@ -38,14 +45,16 @@ struct RoutineEditorView: View {
             _routineId = State(initialValue: first?.routine_id)
         } else {
             _days = State(initialValue: [])
-            _routineId = State(initialValue: nil)
+            // Id desde el principio: la portada subida se guarda con el de la rutina nueva.
+            _routineId = State(initialValue: UUID().uuidString)
         }
+        _cover = State(initialValue: first?.cover_url)
     }
 
     private var editing: Bool { !routines.isEmpty }
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var dirty: Bool {
-        if editing { return trimmedName != (routines.first?.routine_name ?? "").trimmingCharacters(in: .whitespacesAndNewlines) || days != routines.map { EditableDay(weekday: $0.day, title: $0.day_title ?? "", exercises: $0.exercises ?? []) } }
+        if editing { return cover != routines.first?.cover_url || trimmedName != (routines.first?.routine_name ?? "").trimmingCharacters(in: .whitespacesAndNewlines) || days != routines.map { EditableDay(weekday: $0.day, title: $0.day_title ?? "", exercises: $0.exercises ?? []) } }
         return !trimmedName.isEmpty || !days.isEmpty
     }
     private var ready: Bool { !trimmedName.isEmpty && !days.isEmpty && days.allSatisfy { !$0.exercises.isEmpty } && !blocked }
@@ -58,13 +67,7 @@ struct RoutineEditorView: View {
                 // Rediseño 12-2026: el lenguaje de la app (antetítulo, titular condensado, hairlines y
                 // acciones en dorado). Sin cápsulas ni tarjetas dentro de tarjetas.
                 VStack(alignment: .leading, spacing: 28) {
-                    VStack(spacing: 6) {
-                        Image(systemName: "dumbbell").font(.system(size: 28)).foregroundStyle(Palette.gold)
-                            .frame(width: 72, height: 72)
-                            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
-                            .accessibilityHidden(true)
-                    }
-                    .frame(maxWidth: .infinity)
+                    coverEditor
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Nombre").font(.apFootnote).foregroundStyle(Palette.muted)
                         TextField("", text: $name, prompt: Text("Ej. Hipertrofia (4 días)").foregroundStyle(Palette.muted.opacity(0.6)))
@@ -149,6 +152,106 @@ struct RoutineEditorView: View {
         #if os(macOS)
         .frame(minWidth: 560, minHeight: 680)
         #endif
+    }
+
+    // MARK: Portada (foto propia o generada con IA)
+
+    private var exerciseIds: [String] {
+        days.flatMap(\.exercises).map(\.exercise_id).filter { !$0.isEmpty }
+    }
+
+    /// Portada grande de la rutina, como la de su pantalla de detalle: la foto elegida o generada y, sin
+    /// ella, la foto de discos de la app. Abajo, «Elegir foto» y «Generar con IA».
+    private var coverEditor: some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.hero, style: .continuous)
+        return ZStack(alignment: .bottomLeading) {
+            Group {
+                if let cover, let url = URL(string: cover), url.scheme == "https" {
+                    CachedAsyncImage(url: url, maxSide: 900) { $0.resizable().scaledToFill() } placeholder: {
+                        Image(CoverPhoto.name(for: routineId)).resizable().scaledToFill()
+                    }
+                } else {
+                    Image(CoverPhoto.name(for: routineId)).resizable().scaledToFill()
+                }
+            }
+            .frame(maxWidth: .infinity).frame(height: 190).clipped()
+            LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .center, endPoint: .bottom)
+            VStack(alignment: .leading, spacing: 10) {
+                Text(cover == nil ? "Portada de la rutina" : "Tu portada")
+                    .font(.apHeadline).foregroundStyle(.white)
+                HStack(spacing: 8) {
+                    PhotosPicker(selection: $photoItem, matching: .images) {
+                        Label("Elegir foto", systemImage: "photo").coverChip()
+                    }
+                    .buttonStyle(.plain)
+                    Button { Task { await generateCover() } } label: {
+                        Label("Generar con IA", systemImage: "sparkles").coverChip(gold: true)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(exerciseIds.isEmpty || coverBusy)
+                    .opacity(exerciseIds.isEmpty ? 0.5 : 1)
+                    if cover != nil {
+                        Button { Haptics.selection(); cover = nil } label: {
+                            Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                                .frame(width: 36, height: 36).background(.black.opacity(0.45), in: Circle())
+                        }
+                        .buttonStyle(.plain).accessibilityLabel("Quitar portada")
+                    }
+                }
+            }
+            .padding(14)
+            if coverBusy {
+                ZStack { Color.black.opacity(0.55); BrandLoader() }
+            }
+        }
+        .frame(height: 190)
+        .clipShape(shape)
+        .overlay(alignment: .topLeading) {
+            if let coverError {
+                Text(coverError).font(.apFootnote.weight(.semibold)).foregroundStyle(.white)
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .background(Palette.destructive.opacity(0.85), in: Capsule())
+                    .padding(12)
+            } else if exerciseIds.isEmpty {
+                Text("Añade ejercicios para generarla con IA").font(.apFootnote).foregroundStyle(.white.opacity(0.85))
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .background(.black.opacity(0.4), in: Capsule())
+                    .padding(12)
+            }
+        }
+        .onChange(of: photoItem) { _, item in Task { await uploadPicked(item) } }
+    }
+
+    private func uploadPicked(_ item: PhotosPickerItem?) async {
+        guard let item, let userId = session.userId else { return }
+        coverBusy = true; coverError = nil
+        defer { coverBusy = false; photoItem = nil }
+        guard let data = try? await item.loadTransferable(type: Data.self),
+              let image = PlatformImage(data: data) else { coverError = "No se pudo leer la foto"; return }
+        #if os(iOS)
+        let jpeg = image.jpegData(compressionQuality: 0.8)
+        #else
+        let jpeg: Data? = image.tiffRepresentation.flatMap { NSBitmapImageRep(data: $0) }?.representation(using: .jpeg, properties: [.compressionFactor: 0.8])
+        #endif
+        guard let jpeg, let url = await RoutineCoverUpload.upload(userId: userId, routineId: routineId ?? UUID().uuidString, jpeg: jpeg) else {
+            Haptics.error(); coverError = "No se pudo subir la foto"; return
+        }
+        cover = url
+        Haptics.success()
+    }
+
+    private func generateCover() async {
+        let ids = exerciseIds
+        guard !ids.isEmpty else { return }
+        coverBusy = true; coverError = nil
+        defer { coverBusy = false }
+        struct Resp: Decodable { let url: String? }
+        do {
+            let resp: Resp = try await Backend.client.functions.invoke("session-cover", options: FunctionInvokeOptions(body: ["exercise_ids": ids]))
+            if let url = resp.url { cover = url; Haptics.success() } else { coverError = "No se pudo generar la portada" }
+        } catch {
+            Haptics.error(); coverError = "No se pudo generar la portada"
+        }
     }
 
     private func summaryRow(_ symbol: String, _ title: String, _ value: String) -> some View {
@@ -285,7 +388,7 @@ struct RoutineEditorView: View {
         guard ready, !saving else { return }
         saving = true
         failed = false
-        let routineDays = days.map { RoutineDay(day: $0.weekday, title: $0.title, exercises: $0.exercises) }
+        let routineDays = days.map { RoutineDay(day: $0.weekday, title: $0.title, exercises: $0.exercises, cover: cover) }
         let ok = await onSave(trimmedName, routineDays, routineId)
         saving = false
         if ok { Haptics.success(); dismiss() } else { failed = true; Haptics.error(); A11y.announce("No se pudo guardar la rutina") }
@@ -1037,4 +1140,14 @@ private struct StepperChip: View {
 /// Color del tipo de serie dropset (evita colisión con `SetKind` de WorkoutSetRows).
 private enum RoutineSetKindColor {
     static let drop = Palette.drop
+}
+
+private extension View {
+    /// Botón de la portada: cápsula oscura translúcida (o dorada para la IA) sobre la foto.
+    func coverChip(gold: Bool = false) -> some View {
+        self.font(.apSubhead.weight(.semibold))
+            .foregroundStyle(gold ? Palette.onGold : .white)
+            .padding(.horizontal, 14).frame(height: 36)
+            .background(gold ? AnyShapeStyle(Palette.gold) : AnyShapeStyle(.black.opacity(0.45)), in: Capsule())
+    }
 }

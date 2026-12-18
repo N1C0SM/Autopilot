@@ -723,6 +723,11 @@ struct AccountView: View {
         .plainBackButton()
         #endif
         .navigationDestination(item: $openPage) { page($0).plainBackButton() }
+        // Otra pantalla pidió una página concreta (Nutrición → «Tus datos y objetivo»): se abre directa.
+        .onAppear { if let target = SettingsPage.pending { SettingsPage.pending = nil; openPage = target } }
+        .onReceive(NotificationCenter.default.publisher(for: .openSettingsPage)) { _ in
+            if let target = SettingsPage.pending { SettingsPage.pending = nil; openPage = target }
+        }
         // Gesto nativo: tirar hacia abajo vuelve a pedir la ficha y los datos sin vaciar la pantalla.
         .refreshable { await load(clear: false) }
         #if os(iOS)
@@ -1382,6 +1387,14 @@ struct FoodChips: View {
 enum SettingsPage: String, Identifiable, Hashable {
     case perfil, datos, plan, entreno, apariencia, contrasena, privacidad, legal, cuentas
     var id: String { rawValue }
+    /// Página que Ajustes debe abrir al llegar (enlace directo desde otra pestaña).
+    @MainActor static var pending: SettingsPage?
+    /// Lleva a Ajustes y abre esta página.
+    @MainActor func open() {
+        SettingsPage.pending = self
+        NotificationCenter.default.post(name: .goToSection, object: AppSection.settings)
+        NotificationCenter.default.post(name: .openSettingsPage, object: nil)
+    }
     var title: String {
         switch self {
         case .perfil: "Perfil"
@@ -1395,4 +1408,8 @@ enum SettingsPage: String, Identifiable, Hashable {
         case .cuentas: "Cuentas en este dispositivo"
         }
     }
+}
+
+extension Notification.Name {
+    static let openSettingsPage = Notification.Name("autopilot.openSettingsPage")
 }

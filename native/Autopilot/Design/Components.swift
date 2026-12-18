@@ -1273,3 +1273,20 @@ struct CircleIconButton: View {
         .accessibilityLabel(label)
     }
 }
+
+/// Portadas incluidas en la app (mismo estilo: negro con luz dorada). Cada rutina o sesión sin foto
+/// propia recibe siempre la misma, elegida por su nombre: ya no sale el mismo disco de 20 kg en todas.
+/// Las de calistenia (barra, anillas, paralelas) van a las rutinas de calistenia.
+enum CoverPhoto {
+    static let gym = ["cover-1", "cover-2", "cover-3", "cover-4", "cover-5"]
+    static let calisthenics = ["cover-6", "cover-7", "cover-8", "cover-9"]
+
+    static func name(for key: String?) -> String {
+        let k = (key ?? "").lowercased().folding(options: .diacriticInsensitive, locale: .current)
+        let calis = ["calistenia", "dominad", "anilla", "barra fija", "street", "muscle", "planch", "lever", "fondos"].contains { k.contains($0) }
+        let pool = calis ? calisthenics : gym
+        guard !k.isEmpty else { return pool[0] }
+        let hash = k.unicodeScalars.reduce(UInt32(5381)) { ($0 &* 33) &+ $1.value }
+        return pool[Int(hash % UInt32(pool.count))]
+    }
+}

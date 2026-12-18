@@ -331,6 +331,8 @@ struct RoutineDay: Equatable {
     var day: String
     var title: String
     var exercises: [GymExercise]
+    /// Portada de la rutina (foto propia o generada con IA): la llevan todas sus sesiones.
+    var cover: String? = nil
 }
 
 enum CustomRoutines {
@@ -409,7 +411,7 @@ enum CustomRoutines {
                 if let free = nextFreeKey(newPlans) { day = free } else { continue }
             }
             guard DayNames.all.contains(day) else { continue }
-            newPlans.append(DayPlan(day: day, type: "gimnasio", routine_name: cleaned, muscle_focus: "", custom: true, exercises: rd.exercises, routine_id: rid, day_title: rd.title.isEmpty ? nil : rd.title))
+            newPlans.append(DayPlan(day: day, type: "gimnasio", routine_name: cleaned, muscle_focus: "", custom: true, exercises: rd.exercises, routine_id: rid, day_title: rd.title.isEmpty ? nil : rd.title, cover_url: rd.cover))
         }
         saveRoutines(userId: userId, newPlans)
         return true
@@ -429,7 +431,7 @@ enum CustomRoutines {
                 if let free = nextFreeKey(remaining) { day = free } else { continue }
             }
             guard DayNames.all.contains(day) else { continue }
-            remaining.append(DayPlan(day: day, type: "gimnasio", routine_name: cleaned, muscle_focus: "", custom: true, exercises: rd.exercises, routine_id: rid, day_title: rd.title.isEmpty ? nil : rd.title))
+            remaining.append(DayPlan(day: day, type: "gimnasio", routine_name: cleaned, muscle_focus: "", custom: true, exercises: rd.exercises, routine_id: rid, day_title: rd.title.isEmpty ? nil : rd.title, cover_url: rd.cover))
         }
         saveRoutines(userId: userId, remaining)
         return true
@@ -1396,3 +1398,14 @@ private let cachePlanTTL: TimeInterval = 120
 private let cacheCompletionsTTL: TimeInterval = 60
 /// «Previa» y RPE de la última sesión: se invalidan al guardar un entreno.
 private let cachePreviousTTL: TimeInterval = 120
+
+/// Foto propia de una rutina: se sube a la carpeta del usuario en `avatars` (pública y solo suya).
+enum RoutineCoverUpload {
+    static func upload(userId: UUID, routineId: String, jpeg: Data) async -> String? {
+        let path = "\(userId.uuidString.lowercased())/routine-\(routineId)-\(Int(Date().timeIntervalSince1970)).jpg"
+        do {
+            try await Backend.client.storage.from("avatars").upload(path, data: jpeg, options: FileOptions(contentType: "image/jpeg", upsert: true))
+            return try Backend.client.storage.from("avatars").getPublicURL(path: path).absoluteString
+        } catch { return nil }
+    }
+}

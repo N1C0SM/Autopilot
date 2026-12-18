@@ -282,7 +282,7 @@ struct TrainView: View {
     private func communityCard(_ t: RoutineTemplate) -> some View {
         let exerciseCount = t.days.reduce(0) { $0 + ($1.exercises?.count ?? 0) }
         return HStack(spacing: 14) {
-            TemplateCover(url: t.cover_url)
+            TemplateCover(url: t.cover_url, key: t.name)
                 .frame(width: 76, height: 76)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
@@ -574,7 +574,7 @@ private struct CommunityRoutineDetail: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    TemplateCover(url: template.cover_url)
+                    TemplateCover(url: template.cover_url, key: template.name)
                         .frame(maxWidth: .infinity).frame(height: 190).clipped()
                         .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
                     HStack(alignment: .center, spacing: 12) {
@@ -662,16 +662,17 @@ private struct CommunityRoutineDetail: View {
 /// (nunca la de un ejercicio suelto).
 struct TemplateCover: View {
     let url: String?
+    var key: String? = nil
 
     var body: some View {
         Color.clear.overlay {
             if let url, let u = URL(string: url), u.scheme == "https" {
                 CachedAsyncImage(url: u, maxSide: 900) { $0.resizable().scaledToFill() } placeholder: {
-                    Image("home-gym-hero").resizable().scaledToFill()
+                    Image(CoverPhoto.name(for: key)).resizable().scaledToFill()
                 }
                 .id(u)
             } else {
-                Image("home-gym-hero").resizable().scaledToFill()
+                Image(CoverPhoto.name(for: key)).resizable().scaledToFill()
             }
         }
         .clipped()
@@ -693,7 +694,7 @@ struct TemplateEditSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     PhotosPicker(selection: $photoItem, matching: .images) {
-                        TemplateCover(url: template.cover_url)
+                        TemplateCover(url: template.cover_url, key: template.name)
                             .frame(maxWidth: .infinity).frame(height: 190)
                             .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
                             .overlay(alignment: .bottomTrailing) {
@@ -1058,7 +1059,7 @@ struct RoutineListView: View {
                     .padding(.trailing, 96)
                     ZStack(alignment: .trailing) {
                         // Portada incluida: se ve desde el primer fotograma aunque la red tarde o falle.
-                        Image("home-gym-hero").resizable().scaledToFill()
+                        Image(CoverPhoto.name(for: group.name)).resizable().scaledToFill()
                         // La portada de la rutina/ejercicio de Admin queda por encima cuando carga.
                         if let rawURL = first?.cover_url,
                            let url = URL(string: rawURL), url.scheme == "https" {
@@ -1774,10 +1775,10 @@ struct RoutineDetailScreen: View {
     @ViewBuilder private var cover: some View {
         if let raw = days.first?.cover_url, let url = URL(string: raw), url.scheme == "https" {
             CachedAsyncImage(url: url, maxSide: 900) { $0.resizable().scaledToFill() } placeholder: {
-                Image("home-gym-hero").resizable().scaledToFill()
+                Image(CoverPhoto.name(for: name)).resizable().scaledToFill()
             }
         } else {
-            Image("home-gym-hero").resizable().scaledToFill()
+            Image(CoverPhoto.name(for: name)).resizable().scaledToFill()
         }
     }
 

@@ -105,7 +105,8 @@ struct NutritionView: View {
             VStack(alignment: .leading, spacing: 32) {
                 VStack(alignment: .leading, spacing: 14) {
                     #if os(iOS)
-                    Text("Nutrición").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                    // Misma cabecera que Progreso y Entreno (antetítulo + título): parecía otra app.
+                    ScreenHeader(kicker: "Tu alimentación", title: "Nutrición")
                     #endif
                     SegmentedPill(options: ["Hoy", "Objetivos"], selection: $nutritionTab, gold: true)
                 }
@@ -180,7 +181,8 @@ struct NutritionView: View {
     /// Ajustes, para revisar peso y objetivo (como `onOpenProfile` / `onEdit` en la web).
     private func openSettings() {
         Haptics.tap()
-        NotificationCenter.default.post(name: .goToSection, object: AppSection.settings)
+        // Directo a «Tus datos y objetivo» (antes dejaba en el índice de Ajustes).
+        SettingsPage.datos.open()
     }
 
     /// Nutrición en Gratis: lo de Plus en una sola fila tranquila bajo el anillo (icono en su losa,
@@ -246,7 +248,6 @@ struct NutritionView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         // Anillo de calorías y barras de macros, la única protagonista; con comidas suman lo marcado.
                         nutritionHero(kcal: kcal, p: p, c: c, f: f, eaten: hasMeals ? eatenToday : nil)
-                        macroSplit(p: p, c: c, f: f)
                         // Sin comidas que marcar, los objetivos son una estimación: el aviso va bajo el anillo.
                         if !hasMeals { estimateNoteView }
                     }
@@ -375,11 +376,11 @@ struct NutritionView: View {
                 }
                 Button { openSettings() } label: {
                     HStack(spacing: 14) {
-                        Image(systemName: "function").font(.system(size: 18)).foregroundStyle(Palette.foreground)
-                            .frame(width: 40, height: 40).background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.secondary))
+                        RoundIcon(symbol: "person")
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Calcular objetivos").font(.apHeadline).foregroundStyle(Palette.foreground)
-                            Text("Ajusta tus calorías y macros según tu objetivo, peso y nivel de actividad.")
+                            // Antes «Calcular objetivos» (no se entendía): los objetivos salen solos de tus datos.
+                            Text("Cambiar mi peso u objetivo").font(.apHeadline).foregroundStyle(Palette.foreground)
+                            Text("Tus calorías y macros se recalculan solos con tus datos.")
                                 .font(.apFootnote).foregroundStyle(Palette.muted).multilineTextAlignment(.leading)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -583,10 +584,11 @@ struct NutritionView: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 HStack(spacing: 6) {
                     if eaten == nil { Circle().fill(shade).frame(width: 8, height: 8) }
-                    Text(label).sectionKicker().lineLimit(1)
+                    // Como las filas de dato del anillo de Progreso: etiqueta tranquila y cifra en titular.
+                    Text(label).font(.apSubhead).foregroundStyle(Palette.muted).lineLimit(1)
                 }
                 Spacer(minLength: 4)
-                figure.font(.figure(size: 20)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                figure.font(.apHeadline.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
             }
             GeometryReader { geo in
                 Capsule().fill(Palette.gold.opacity(0.2))

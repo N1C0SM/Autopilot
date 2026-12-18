@@ -38,7 +38,8 @@ enum ShareStory {
 
     /// Cifras en Big Shoulders 800 a tamaño fijo, con dígitos tabulares.
     static func figure(_ size: CGFloat) -> Font {
-        .system(size: (size * 0.8).rounded(), weight: .bold, design: .rounded).monospacedDigit()
+        // SF Pro como el resto de la app (la redondeada era del diseño antiguo).
+        .system(size: (size * 0.8).rounded(), weight: .bold).monospacedDigit()
     }
 
     /// Las dos o tres cifras de apoyo del entreno (`workoutStoryStats` en la web): Series (si la

@@ -141,7 +141,7 @@ struct WorkoutView: View {
     }
 
     private func handleFinishIncompleteDismiss() {
-        if pendingRPE { pendingRPE = false; rpeOpen = true }
+        if pendingRPE { pendingRPE = false; finishNow() }
     }
 
     private func handleRpeDismiss() {
@@ -226,7 +226,8 @@ struct WorkoutView: View {
         Haptics.tap()
         // Terminar en pausa la reanuda antes: la duración no cuenta el tiempo parado.
         if workout.isPaused { workout.togglePause() }
-        if workout.doneSets < workout.totalSets { finishIncompleteOpen = true } else { rpeOpen = true }
+        // Sin la pregunta «¿Cómo de duro fue?» (sobraba): se guarda y se va directo al resumen.
+        if workout.doneSets < workout.totalSets { finishIncompleteOpen = true } else { finishNow() }
     }
 
     /// «05:12» o «1:05:12»; en pausa se queda quieto.
@@ -528,6 +529,17 @@ struct WorkoutView: View {
         1: "Muy fácil", 2: "Muy fácil", 3: "Fácil", 4: "Algo fácil", 5: "Moderado",
         6: "Algo duro", 7: "Duro", 8: "Muy duro", 9: "Casi al fallo", 10: "Al fallo total",
     ]
+
+    private func finishNow() {
+        Haptics.tap()
+        Task {
+            savedRpe = nil
+            if await workout.finish(userId: userId, rpe: nil) {
+                WorkoutActivityController.shared.finish(workout)
+                summaryOpen = true
+            }
+        }
+    }
 
     private func complete(rpe value: Int?) {
         Haptics.tap()
