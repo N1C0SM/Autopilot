@@ -200,29 +200,58 @@ struct ProgressScreen: View {
         }
     }
 
-    /// Tarjeta de peso actual con tendencia.
+    /// Tarjeta de peso (ref. 06): el peso dentro de su anillo con la variación frente a hace 4 semanas y,
+    /// al lado, tres datos reales del registro. El anillo marca la constancia: semanas con peso de las 8 últimas.
     private func weightCard(_ latest: ProgressModel.Weight) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Peso actual").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.foreground.opacity(0.7))
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(String(format: "%.1f", latest.kg).replacingOccurrences(of: ".", with: ","))
-                    .font(.apFigure)
-                    .lineLimit(1).minimumScaleFactor(0.6)
-                Text("kg").font(.apTitle3).foregroundStyle(Palette.muted)
+        let comma = { (v: Double) in String(format: "%.1f", v).replacingOccurrences(of: ".", with: ",") }
+        let cal = Calendar.current
+        let fourAgo = cal.date(byAdding: .day, value: -28, to: latest.date) ?? latest.date
+        let reference = model.weights.last { $0.date <= fourAgo } ?? model.weights.first
+        let diff = reference.map { latest.kg - $0.kg }
+        let eightAgo = cal.date(byAdding: .day, value: -56, to: Date()) ?? Date()
+        let weeks = Set(model.weights.filter { $0.date >= eightAgo }.map { cal.component(.weekOfYear, from: $0.date) }).count
+        let fraction = min(1, Double(weeks) / 8)
+        let lastText = latest.date.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "es_ES")))
+        return HStack(spacing: 18) {
+            ZStack {
+                Circle().stroke(Palette.secondary, lineWidth: 10)
+                Circle().trim(from: 0, to: max(0.04, fraction))
+                    .stroke(Palette.gold, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                VStack(spacing: 2) {
+                    (Text(comma(latest.kg)).font(.figure(size: 30)) + Text(" kg").font(.apSubhead))
+                        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                    if let diff, model.weights.count > 1 {
+                        Text("\(diff >= 0 ? "+" : "")\(comma(diff)) kg").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.gold)
+                        Text("vs. 4 semanas").font(.apCaption).foregroundStyle(Palette.muted)
+                    } else {
+                        Text("Peso actual").font(.apCaption).foregroundStyle(Palette.muted)
+                    }
+                }
+                .padding(14)
             }
-            if model.weights.count > 1 {
-                let prev = model.weights[model.weights.count - 2]
-                let diff = latest.kg - prev.kg
-                let sign = diff >= 0 ? "+" : ""
-                Text("\(sign)\(String(format: "%.1f", diff).replacingOccurrences(of: ".", with: ",")) kg")
-                    .font(.apFootnote.weight(.medium))
-                    // La variación de peso no es por sí sola un resultado bueno o malo.
-                    .foregroundStyle(Palette.muted)
+            .frame(width: 150, height: 150)
+            VStack(alignment: .leading, spacing: 14) {
+                weightFact("scalemass", "Hace 4 semanas", reference.map { "\(comma($0.kg)) kg" } ?? "—")
+                weightFact("calendar", "Constancia", "\(weeks) de 8 semanas")
+                weightFact("clock", "Último registro", lastText)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .surface(Radius.hero)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func weightFact(_ symbol: String, _ title: String, _ value: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: symbol).font(.system(size: 17)).foregroundStyle(Palette.gold).frame(width: 22)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.apFootnote).foregroundStyle(Palette.foreground)
+                Text(value).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(20)
-        .surface(Radius.card)
     }
 
     private var weightEmptyCard: some View {
@@ -297,15 +326,20 @@ struct ProgressScreen: View {
                     .symbolSize(24)
             }
             .chartYScale(domain: low...high)
-            .chartXAxis(.hidden)
-            .chartYAxis(.hidden)
-            .frame(height: 156)
-            HStack {
-                Text(points[0].date.formatted(date: .numeric, time: .omitted))
-                Spacer()
-                Text(points[points.count - 1].date.formatted(date: .numeric, time: .omitted))
+            // Ejes discretos como la referencia: fechas abajo y kilos a la izquierda, sin rejilla marcada.
+            .chartXAxis {
+                AxisMarks(values: .automatic(desiredCount: 5)) { _ in
+                    AxisValueLabel(format: .dateTime.day().month(.abbreviated).locale(Locale(identifier: "es_ES")))
+                        .foregroundStyle(Palette.muted)
+                }
             }
-            .font(.apCaption).foregroundStyle(Palette.muted)
+            .chartYAxis {
+                AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { _ in
+                    AxisGridLine().foregroundStyle(Palette.separator.opacity(0.5))
+                    AxisValueLabel().foregroundStyle(Palette.muted)
+                }
+            }
+            .frame(height: 170)
             }
             .padding(16).surface(Radius.card)
         }
