@@ -847,6 +847,22 @@ struct ProgressScreen: View {
                     let values = points.map(\.1)
                     let low = (values.min() ?? 0) - 1
                     let high = (values.max() ?? 0) + 1
+                    // La cifra protagonista (ref. 06 · 3): el último 1RM estimado y cuánto ha subido en el periodo.
+                    let first = values.first ?? 0, last = values.last ?? 0
+                    let change = first > 0 ? Int(((last - first) / first * 100).rounded()) : 0
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("1RM estimado").font(.apFootnote).foregroundStyle(Palette.muted)
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Text("\(Progression.kgText(last)) kg").font(.figure(size: 40)).monospacedDigit()
+                            if change != 0 {
+                                Text("\(change > 0 ? "+" : "")\(change) %").font(.apFootnote.weight(.semibold))
+                                    .foregroundStyle(change > 0 ? Palette.success : Palette.muted)
+                                    .padding(.horizontal, 8).padding(.vertical, 3)
+                                    .background(Capsule().fill((change > 0 ? Palette.success : Palette.muted).opacity(0.15)))
+                            }
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
                     Chart {
                         ForEach(points.indices, id: \.self) { index in
                             let item = points[index]
@@ -859,7 +875,18 @@ struct ProgressScreen: View {
                         }
                     }
                     .chartYScale(domain: low...high)
-                    .chartXAxis(.hidden).chartYAxis(.hidden)
+                    .chartXAxis {
+                        AxisMarks(values: .automatic(desiredCount: 5)) { _ in
+                            AxisValueLabel(format: .dateTime.day().month(.abbreviated).locale(Locale(identifier: "es_ES")))
+                                .foregroundStyle(Palette.muted)
+                        }
+                    }
+                    .chartYAxis {
+                        AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { _ in
+                            AxisGridLine().foregroundStyle(Palette.separator.opacity(0.5))
+                            AxisValueLabel().foregroundStyle(Palette.muted)
+                        }
+                    }
                     .frame(height: 190)
                     .accessibilityLabel("Evolución de fuerza de \(name)")
                     .accessibilityChartDescriptor(ProgressChartDescriptor(
@@ -943,15 +970,16 @@ struct ProgressScreen: View {
             HStack(spacing: 14) {
                 ProgressRecordThumb(url: pr.image, size: 52)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(pr.name).font(.apHeadline)
+                    Text(pr.name).font(.apHeadline).lineLimit(2).minimumScaleFactor(0.85)
                     // Sin fecha (dato raro en el servidor) no se deja una línea vacía.
                     if !pr.dateText.isEmpty {
                         HStack(spacing: 6) {
-                            Text(pr.dateText).font(.apFootnote).foregroundStyle(Palette.muted)
+                            Text(pr.dateText).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1).fixedSize()
                             if pr.day.hasPrefix(String(LocalDate.string().prefix(7))) {
-                                Text("Nuevo").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.foreground)
-                                    .padding(.horizontal, 8).padding(.vertical, 1)
-                                    .background(Palette.secondary, in: Capsule())
+                                Text("Nuevo").font(.apCaption.weight(.semibold)).foregroundStyle(Palette.onGold)
+                                    .padding(.horizontal, 7).padding(.vertical, 1)
+                                    .background(Palette.gold, in: Capsule())
+                                    .fixedSize()
                             }
                         }
                     }

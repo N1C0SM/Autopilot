@@ -230,13 +230,20 @@ struct AccountView: View {
     }
 
     @ViewBuilder private var profileSection: some View {
-                // La foto y el nombre grandes ya encabezan el índice: aquí solo para el admin, que no lo tiene.
-                if isAdmin { header }
-
-                group("Tu cuenta") {
-                    fieldRow("Nombre") { TextField("Nombre", text: $name).multilineTextAlignment(.trailing).textFieldStyle(.plain) }
-                    row("Correo") { Text(session.session?.user.email ?? "").foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8).truncationMode(.middle) }
-                    actionRow("Guardar perfil") { await saveProfile() }
+                // «Editar perfil» (ref. 10): la foto con su cámara arriba y los campos en tarjetas con la etiqueta encima.
+                header
+                VStack(alignment: .leading, spacing: 10) {
+                    labeledField("Nombre") {
+                        TextField("Tu nombre", text: $name).textFieldStyle(.plain)
+                            #if os(iOS)
+                            .textInputAutocapitalization(.words)
+                            #endif
+                    }
+                    labeledField("Correo") {
+                        Text(session.session?.user.email ?? "").foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.middle)
+                    }
+                    Button { Task { await saveProfile() } } label: { Text("Guardar cambios") }
+                        .buttonStyle(.pill).disabled(busy).padding(.top, 6)
                 }
 
                 group("Privacidad", footer: "Esto decide qué pueden ver los demás.") {
@@ -934,6 +941,18 @@ struct AccountView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
+    }
+
+    /// Campo de «Editar perfil»: etiqueta pequeña encima y el valor dentro de una tarjeta.
+    private func labeledField<C: View>(_ label: String, @ViewBuilder _ content: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label).font(.apFootnote).foregroundStyle(Palette.muted)
+            content().font(.apBody)
+        }
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .surface(Radius.chip)
+        .accessibilityElement(children: .contain)
     }
 
     /// Cabecera de una subpantalla de Ajustes (ref. 10/11): icono dorado en su losa, titular y una línea.

@@ -112,12 +112,12 @@ struct RoutineEditorView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar") { if dirty { confirmDiscard = true } else { dismiss() } }
                         .foregroundStyle(Palette.foreground)
-                }
+                }.withoutGlass()
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar") { Task { await save() } }
+                    Button(saving ? "Guardando…" : "Guardar") { Task { await save() } }
                         .fontWeight(.semibold).foregroundStyle(ready && !saving ? Palette.gold : Palette.muted)
                         .disabled(!ready || saving)
-                }
+                }.withoutGlass()
             }
             .confirmationDialog("Tienes cambios sin guardar en esta rutina.", isPresented: $confirmDiscard, titleVisibility: .visible) {
                 Button("Descartar cambios", role: .destructive) { dismiss() }
@@ -223,9 +223,6 @@ struct RoutineEditorView: View {
                 Text("No se pudo guardar la rutina. Inténtalo de nuevo.").font(.apFootnote).foregroundStyle(Palette.destructive)
                     .multilineTextAlignment(.center)
             }
-            Button(saving ? "Guardando…" : "Guardar rutina") { Task { await save() } }
-                .buttonStyle(.pill)
-                .disabled(!ready || saving)
             if totalSets > 0 {
                 Text("\(days.count) \(days.count == 1 ? "sesión" : "sesiones") · \(totalSets) series")
                     .font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
