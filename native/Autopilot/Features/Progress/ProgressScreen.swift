@@ -33,6 +33,10 @@ struct ProgressScreen: View {
     /// Ejercicio abierto desde la lista de récords.
     @State private var selectedRecord: String?
     @State private var recordRange = "8S"
+    /// Peso que se escribe en Progreso (como «Registrar peso» en la web).
+    @State private var weightText = ""
+    @State private var savingWeight = false
+    @State private var weightError: String?
     /// Ancho del contenido, medido con una preferencia (un `GeometryReader` envolviendo el scroll
     /// rompería el tamaño del contenido).
 
@@ -173,7 +177,10 @@ struct ProgressScreen: View {
             } else if model.detailsLoaded {
                 // Peso actual (si hay datos)
                 if let latest = model.weights.last {
-                    weightCard(latest)
+                    VStack(alignment: .leading, spacing: 10) {
+                        weightCard(latest)
+                        weightEntry
+                    }
                 } else {
                     weightEmptyCard
                 }
@@ -198,7 +205,7 @@ struct ProgressScreen: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Peso actual").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.foreground.opacity(0.7))
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(String(format: "%.1f", latest.kg))
+                Text(String(format: "%.1f", latest.kg).replacingOccurrences(of: ".", with: ","))
                     .font(.apFigure)
                     .lineLimit(1).minimumScaleFactor(0.6)
                 Text("kg").font(.apTitle3).foregroundStyle(Palette.muted)
@@ -207,7 +214,7 @@ struct ProgressScreen: View {
                 let prev = model.weights[model.weights.count - 2]
                 let diff = latest.kg - prev.kg
                 let sign = diff >= 0 ? "+" : ""
-                Text("\(sign)\(String(format: "%.1f", diff)) kg")
+                Text("\(sign)\(String(format: "%.1f", diff).replacingOccurrences(of: ".", with: ",")) kg")
                     .font(.apFootnote.weight(.medium))
                     // La variación de peso no es por sí sola un resultado bueno o malo.
                     .foregroundStyle(Palette.muted)
@@ -223,18 +230,49 @@ struct ProgressScreen: View {
             Text("Peso corporal").sectionKicker().accessibilityAddTraits(.isHeader)
             Text("Registra tu peso para ver aquí tu evolución.")
                 .font(.apSubhead).foregroundStyle(Palette.muted)
-            Button {
-                Haptics.tap()
-                onNavigate(.settings)
-            } label: {
-                Label("Añadir peso en Ajustes", systemImage: "plus")
-                    .font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.gold)
-                    .frame(minHeight: 44)
-            }
-            .buttonStyle(.plain)
+            weightEntry
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16).surface(Radius.card)
+    }
+
+    /// Campo y botón para registrar el peso de hoy aquí mismo (antes mandaba a Ajustes, que guardaba otro dato).
+    private var weightEntry: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                HStack(spacing: 6) {
+                    TextField("Peso de hoy", text: $weightText)
+                        #if os(iOS)
+                        .keyboardType(.decimalPad)
+                        #endif
+                        .font(.apBody.monospacedDigit())
+                    Text("kg").font(.apBody).foregroundStyle(Palette.muted)
+                }
+                .padding(.horizontal, 16).frame(height: 48)
+                .background(Capsule().fill(Palette.secondary))
+                Button {
+                    Task { await logWeight() }
+                } label: {
+                    if savingWeight { BrandLoader(size: 16, color: Palette.onGold) } else { Text("Registrar") }
+                }
+                .buttonStyle(PillButtonStyle(kind: .primary, height: 48))
+                .fixedSize()
+                .disabled(savingWeight || WeightLog.parse(weightText) == nil)
+            }
+            if let weightError { Text(weightError).font(.apFootnote).foregroundStyle(Palette.destructive) }
+        }
+    }
+
+    private func logWeight() async {
+        guard let id = session.userId, let kg = WeightLog.parse(weightText) else { weightError = "Introduce un peso entre 20 y 300 kg"; return }
+        savingWeight = true; defer { savingWeight = false }
+        if await WeightLog.save(userId: id, kg: kg) {
+            Haptics.success(); weightText = ""; weightError = nil
+            A11y.announce("Peso registrado")
+            await model.load(userId: session.userId, force: true)
+        } else {
+            Haptics.error(); weightError = "No se pudo guardar. Revisa la conexión."
+        }
     }
 
     /// Peso registrado en las últimas ocho semanas, como el resumen de la referencia.

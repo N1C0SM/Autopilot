@@ -1207,6 +1207,8 @@ struct AccountView: View {
                     allergies: hasPlus ? allergies.trimmingCharacters(in: .whitespaces) : nil)
         do {
             try await Backend.client.from("onboarding").upsert(row, onConflict: "user_id").execute()
+            // El peso también va al registro del día: Progreso lee su evolución de `weight_logs`.
+            if let kg = num(weight), (20...300).contains(kg) { _ = await WeightLog.save(userId: id, kg: kg) }
             Haptics.success(); show("Datos guardados")
         } catch { Haptics.error(); show("No se pudo guardar") }
     }

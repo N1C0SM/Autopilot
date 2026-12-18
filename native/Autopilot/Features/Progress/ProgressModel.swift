@@ -827,3 +827,24 @@ struct ExerciseEntry: Hashable, Codable {
     var bestKg: Double? = nil
     var bestReps: Int? = nil
 }
+
+/// Registro de peso del día (`weight_logs`, uno por día), el mismo que usa la web en Progreso. También
+/// actualiza el peso de tus datos (`onboarding`) para que macros y Progreso digan lo mismo.
+enum WeightLog {
+    static func save(userId: UUID, kg: Double) async -> Bool {
+        struct Row: Encodable { let user_id: UUID; let weight: Double; let logged_at: String }
+        struct Onb: Encodable { let user_id: UUID; let weight: Double }
+        do {
+            try await Backend.client.from("weight_logs")
+                .upsert(Row(user_id: userId, weight: kg, logged_at: LocalDate.string()), onConflict: "user_id,logged_at").execute()
+            _ = try? await Backend.client.from("onboarding").upsert(Onb(user_id: userId, weight: kg), onConflict: "user_id").execute()
+            return true
+        } catch { return false }
+    }
+
+    /// «70», «70,5» o «70.5» → kg; nil fuera de 20–300.
+    static func parse(_ text: String) -> Double? {
+        guard let v = Double(text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")), (20...300).contains(v) else { return nil }
+        return v
+    }
+}
