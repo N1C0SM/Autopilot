@@ -736,47 +736,42 @@ struct FocusViewer: View {
     /// La foto va en un `overlay` del fondo: así «rellenar» se recorta al tamaño de la página y no
     /// invade la foto vecina del carrusel.
     @ViewBuilder private func photoPage(_ item: GymExercise, current: Bool) -> some View {
-        // La imagen del ejercicio manda (la de la biblioteca o, mientras llega, la que guarda el plan);
-        // la figura 3D propia (músculo en dorado, en movimiento) solo si el ejercicio no tiene imagen.
-        let own = light.pick(item.name, fallback: loops.images[item.name] ?? item.image_url, scheme: scheme, hero: true)
-        let themed = light.hasThemed(item.name, scheme: scheme) || light.hasPlain(item.name)
-        let licensed = GymVisual.isLicensed(own) || themed
+        // Siempre la versión de referencia (figura clara sobre negro): la ilustración fija se recorta como
+        // PNG y el clip se adapta fotograma a fotograma, así en oscuro y en claro el ejercicio flota sobre
+        // la pantalla, sin caja, y foto y vídeo tienen el mismo tono (sin salto al arrancar el bucle).
+        // En claro, si el ejercicio tiene su versión de modo claro (Admin), manda esa tal cual, en su
+        // tarjeta blanca: son los colores buenos. Si no, la de referencia adaptada.
+        // La versión a color (la misma que las miniaturas) manda en oscuro y en claro.
+        let color = light.colorHero(item.name, lightMode: LightMedia.resolved(scheme) == .light)
+        let ownLight = color != nil
+        let own = color?.url ?? light.pick(item.name, fallback: loops.images[item.name] ?? item.image_url, scheme: .dark, hero: true)
         let figure = (own ?? "").isEmpty ? ExerciseFigure.image(name: item.name, muscleGroup: item.muscle_group) : nil
-        let artwork = ExerciseArtwork.isArtwork(own)
         let photo = (figure ?? own).flatMap(URL.init(string:))
+        let animated = photo.map(AnimatedFrames.isAnimated) == true
         let clip = figure != nil ? ExerciseFigure.video(name: item.name, muscleGroup: item.muscle_group)
-            : photo.map(AnimatedFrames.isAnimated) == true ? nil : loops.video(item.name, plan: item.video_url)
-        (themed ? (LightMedia.resolved(scheme) == .light ? Color.white : Color.black) : figure != nil && !licensed ? Color.black : Palette.card)
+            : animated ? nil : loops.video(item.name, plan: item.video_url)
+        ((color?.whiteBackground ?? false) ? Color.white : Palette.background)
             .overlay {
-                ExerciseLoopView(url: current ? clip : nil, hero: true) {
+                ExerciseLoopView(url: current ? clip : nil, hero: true, adaptive: !ownLight) {
                     if let url = photo {
-                        CachedAsyncImage(url: url, maxSide: MediaSizing.hero) { img in
-                            if figure != nil || licensed || artwork { img.resizable().scaledToFit() } else { img.resizable().scaledToFill() }
-                        } placeholder: {
-                            // Mientras llega (o si no carga) la animación grande, la foto fija del ejercicio,
-                            // la misma de la miniatura: nunca un hueco gris vacío.
-                            let still = light.pick(item.name, fallback: loops.images[item.name] ?? item.image_url, scheme: scheme, hero: false)
-                            if let s = still.flatMap(URL.init(string:)), s != url {
-                                CachedAsyncImage(url: s, maxSide: MediaSizing.hero) { $0.resizable().scaledToFit() } placeholder: {
-                                    ExerciseSilhouette(muscleGroup: item.muscle_group)
-                                        .frame(height: mediaHeight * 0.55).frame(maxWidth: .infinity, maxHeight: .infinity)
-                                }
-                            } else {
-                                ExerciseSilhouette(muscleGroup: item.muscle_group)
-                                    .frame(height: mediaHeight * 0.55).frame(maxWidth: .infinity, maxHeight: .infinity)
-                            }
+                        if animated || ownLight {
+                            CachedAsyncImage(url: url, maxSide: MediaSizing.hero) { $0.resizable().scaledToFit() } placeholder: { silhouette(item) }
+                        } else {
+                            KeyedArtwork(url: url, maxSide: MediaSizing.hero, video: clip != nil) { silhouette(item) }
+                                .id(url)
                         }
                     } else {
-                        // Mismo tratamiento que `groupTile` en ExerciseLibraryView: un tamaño fijo
-                        // (aquí proporcional al alto del héroe, no un padding plano) centrado en toda
-                        // la caja, nunca flotando en una esquina.
-                        ExerciseSilhouette(muscleGroup: item.muscle_group)
-                            .frame(height: mediaHeight * 0.55)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        silhouette(item)
                     }
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
+    }
+
+    private func silhouette(_ item: GymExercise) -> some View {
+        ExerciseSilhouette(muscleGroup: item.muscle_group)
+            .frame(height: mediaHeight * 0.55)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 

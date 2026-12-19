@@ -817,7 +817,7 @@ struct ExerciseThumb: View {
     /// La de la biblioteca (o la del plan); en modo claro, su versión clara si la tiene.
     private var ownPhoto: String? {
         let base = fresh || name.isEmpty ? url : loops.images[name] ?? url
-        return fresh || name.isEmpty ? base : light.pick(name, fallback: base, scheme: .dark, hero: false)
+        return fresh || name.isEmpty ? base : light.colorThumb(name, fallback: base)
     }
     /// La imagen del ejercicio manda (la de Admin → Ejercicios, por nombre: `exercise_media` o `image_url`).
     /// La figura 3D propia solo rellena el hueco de un ejercicio que no tiene ninguna imagen.

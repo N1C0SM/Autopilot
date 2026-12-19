@@ -95,6 +95,21 @@ final class LightMedia: ObservableObject {
         return fallback
     }
 
+    /// Miniatura a color, la misma en las dos apariencias: la versión de modo claro (o la única) si la
+    /// hay; si no, `fallback`.
+    func colorThumb(_ name: String, fallback: String?) -> String? {
+        guard let entry = light[name] ?? plain[name] else { return fallback }
+        return entry.image ?? entry.loop ?? fallback
+    }
+
+    /// Animación a color para el visor: la única (transparente) en las dos apariencias y, en claro, la de
+    /// modo claro si la hay. `whiteBackground` indica que es la de fondo blanco (va en su tarjeta blanca).
+    func colorHero(_ name: String, lightMode: Bool) -> (url: String, whiteBackground: Bool)? {
+        if lightMode, let e = light[name], let u = e.loop ?? e.image { return (u, true) }
+        if let e = plain[name], let u = e.loop ?? e.image { return (u, false) }
+        return nil
+    }
+
     /// ¿Hay versión propia de esta apariencia? (su fondo es negro o blanco: el hueco se pinta igual).
     func hasThemed(_ name: String, scheme: ColorScheme) -> Bool {
         (Self.resolved(scheme) == .light ? light : dark)[name] != nil

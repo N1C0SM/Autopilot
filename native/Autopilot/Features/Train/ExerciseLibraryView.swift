@@ -740,8 +740,9 @@ private struct ExerciseThumbView: View {
     @ObservedObject private var light = LightMedia.shared
     @Environment(\.colorScheme) private var scheme
     /// La miniatura de su apariencia (modo claro u oscuro) si la tiene; si no, la de la biblioteca.
-    /// Siempre la versión de referencia (figura clara sobre negro): `ArtworkKeyer` la adapta a cada apariencia.
-    private var shown: String? { name.isEmpty ? url : light.pick(name, fallback: url, scheme: .dark, hero: false) }
+    /// La versión de su apariencia si la tiene (mismos colores que su animación grande); si no, la de
+    /// referencia, que `ArtworkKeyer` adapta.
+    private var shown: String? { name.isEmpty ? url : light.colorThumb(name, fallback: url) }
     var body: some View {
         ExerciseLoopView(url: shown == nil ? LoopRules.clip(video, image: shown) : nil, paused: !moves) {
             // PNG real: la ilustración sin fondo y adaptada a oscuro/claro (ArtworkKeyer); sin foto,

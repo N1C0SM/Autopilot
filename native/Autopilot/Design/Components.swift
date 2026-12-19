@@ -1300,6 +1300,9 @@ enum CoverPhoto {
 /// - Foto real (fondo de color/medio) → se deja tal cual.
 /// La inversión es de luminosidad conservando el tono (el dorado del músculo sigue siendo dorado)
 /// y se recorta el margen vacío para que la figura llene su hueco. Se cachea por URL y apariencia.
+/// Fondo de pantalla en modo claro (`Palette.background`): el visor de ejercicios se funde con él.
+enum LightBackdrop { static let r: Float = 0.949, g: Float = 0.949, b: Float = 0.969 }
+
 enum ArtworkKeyer {
     struct Result { let image: CGImage; let isArtwork: Bool }
     nonisolated(unsafe) private static let cache = NSCache<NSString, CGImageBox>()
@@ -1307,9 +1310,9 @@ enum ArtworkKeyer {
 
     static func cached(_ key: String) -> Result? { cache.object(forKey: key as NSString)?.r }
 
-    static func process(_ src: CGImage, dark: Bool, key: String) -> Result {
+    static func process(_ src: CGImage, dark: Bool, video: Bool = false, key: String) -> Result {
         if let hit = cached(key) { return hit }
-        let r = run(src, dark: dark)
+        let r = run(src, dark: dark, video: video)
         cache.setObject(CGImageBox(r), forKey: key as NSString)
         return r
     }
@@ -1318,10 +1321,10 @@ enum ArtworkKeyer {
         let t = max(0, min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t)
     }
 
-    private static func run(_ src: CGImage, dark: Bool) -> Result {
-        let w = src.width, h = src.height
+    private static func run(_ src: CGImage, dark: Bool, video: Bool) -> Result {
+        let w = src.width, h = src.height, N = w * h
         guard w > 2, h > 2 else { return Result(image: src, isArtwork: false) }
-        var px = [UInt8](repeating: 0, count: w * h * 4)
+        var px = [UInt8](repeating: 0, count: N * 4)
         let cs = CGColorSpaceCreateDeviceRGB()
         let info = CGImageAlphaInfo.premultipliedLast.rawValue
         guard let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: cs, bitmapInfo: info) else {
@@ -1329,62 +1332,103 @@ enum ArtworkKeyer {
         }
         ctx.draw(src, in: CGRect(x: 0, y: 0, width: w, height: h))
 
-        // Fondo: media del borde (2 px).
-        var bs: Float = 0, ba: Float = 0, bn: Float = 0, bvar: Float = 0
-        var samples: [Float] = []
-        func at(_ x: Int, _ y: Int) -> Int { (y * w + x) * 4 }
-        for x in stride(from: 0, to: w, by: max(1, w / 40)) { for y in [0, 1, h - 2, h - 1] { samples.append(Float(at(x, y))) } }
-        for y in stride(from: 0, to: h, by: max(1, h / 40)) { for x in [0, 1, w - 2, w - 1] { samples.append(Float(at(x, y))) } }
-        for s in samples {
-            let i = Int(s); let a = Float(px[i + 3]) / 255
-            let l = (Float(px[i]) + Float(px[i + 1]) + Float(px[i + 2])) / (3 * 255)
-            ba += a; if a > 0.5 { bs += l / a; bn += 1 }
+        // Color sin premultiplicar, luminancia y alfa de origen.
+        var r = [Float](repeating: 0, count: N), g = r, b = r, lum = r, a0 = r
+        for p in 0..<N {
+            let i = p * 4, a = Float(px[i + 3]) / 255
+            a0[p] = a
+            if a > 0 { r[p] = Float(px[i]) / 255 / a; g[p] = Float(px[i + 1]) / 255 / a; b[p] = Float(px[i + 2]) / 255 / a }
+            lum[p] = 0.2126 * r[p] + 0.7152 * g[p] + 0.0722 * b[p]
         }
-        let n = Float(samples.count)
-        let transparent = ba / n < 0.5
-        let bg: Float = bn > 0 ? bs / bn : 0
-        if !transparent {
-            for s in samples { let i = Int(s); let l = (Float(px[i]) + Float(px[i + 1]) + Float(px[i + 2])) / (3 * 255); bvar += (l - bg) * (l - bg) }
-            // Fondo irregular o de tono medio: es una foto, no una ilustración.
-            if bvar / n > 0.004 || (bg > 0.3 && bg < 0.8) { return Result(image: src, isArtwork: false) }
+        // Borde: ¿transparente, negro, blanco o foto? Se decide por mayoría, no por media: una máquina
+        // que toca el borde no convierte la ilustración en «foto».
+        var border: [Int] = []
+        for x in 0..<w { border.append(x); border.append((h - 1) * w + x) }
+        for y in 0..<h { border.append(y * w); border.append(y * w + w - 1) }
+        var nT = 0, nB = 0, nW = 0
+        for p in border {
+            if a0[p] < 0.2 { nT += 1 } else if lum[p] < 0.1 { nB += 1 } else if lum[p] > 0.9 { nW += 1 }
         }
-        let darkBG = bg < 0.5
+        let n = border.count
+        enum Kind { case transparent, black, white }
+        let kind: Kind
+        if nT * 10 >= n * 6 { kind = .transparent }
+        else if nB * 10 >= n * 6 { kind = .black }
+        else if nW * 10 >= n * 6 { kind = .white }
+        else { return Result(image: src, isArtwork: false) }
 
-        // 1) Alfa y color sin fondo (rgb no premultiplicado en 0…1).
-        var r = [Float](repeating: 0, count: w * h), g = r, b = r, al = r
-        var sumL: Float = 0, sumA: Float = 0
-        for p in 0..<(w * h) {
-            let i = p * 4
-            let a0 = Float(px[i + 3]) / 255
-            var cr = a0 > 0 ? Float(px[i]) / 255 / a0 : 0
-            var cg = a0 > 0 ? Float(px[i + 1]) / 255 / a0 : 0
-            var cb = a0 > 0 ? Float(px[i + 2]) / 255 / a0 : 0
-            var a = a0
-            if !transparent {
-                if darkBG {
-                    let m = max(cr, cg, cb)
-                    a = smooth(bg + 0.04, bg + 0.42, m)
-                    if a > 0.001 { cr = min(1, max(0, (cr - bg * (1 - a)) / a)); cg = min(1, max(0, (cg - bg * (1 - a)) / a)); cb = min(1, max(0, (cb - bg * (1 - a)) / a)) }
-                } else {
-                    let m = min(cr, cg, cb)
-                    a = smooth(bg - 0.04, bg - 0.42, m)
-                    if a > 0.001 { cr = min(1, max(0, (cr - bg * (1 - a)) / a)); cg = min(1, max(0, (cg - bg * (1 - a)) / a)); cb = min(1, max(0, (cb - bg * (1 - a)) / a)) }
+        // 1) Máscara de fondo: relleno por inundación desde el borde (lo que está DENTRO de la figura o de
+        //    la máquina, aunque sea negro o blanco, se queda), más los huecos grandes del color del fondo
+        //    (entre las barras de una máquina). El borde suave sale de la luminancia (antialias sin halo).
+        var al = a0
+        if kind != .transparent {
+            let bg: Float = kind == .black ? 0 : 1
+            func dist(_ p: Int) -> Float { abs(lum[p] - bg) + 0.5 * (max(r[p], g[p], b[p]) - min(r[p], g[p], b[p])) }
+            var isBG = [Bool](repeating: false, count: N)
+            var stack: [Int] = []
+            for p in border where dist(p) < 0.16 && !isBG[p] { isBG[p] = true; stack.append(p) }
+            while let p = stack.popLast() {
+                let x = p % w, y = p / w
+                for q in [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1] where q >= 0 && !isBG[q] && dist(q) < 0.16 {
+                    isBG[q] = true; stack.append(q)
                 }
             }
-            r[p] = cr; g[p] = cg; b[p] = cb; al[p] = a
-            sumL += (0.2126 * cr + 0.7152 * cg + 0.0722 * cb) * a; sumA += a
+            // Huecos cerrados del color exacto del fondo y de cierto tamaño.
+            var seen = isBG
+            let minHole = max(24, N / 600)
+            for s in 0..<N where !seen[s] && dist(s) < 0.035 {
+                var comp: [Int] = [s]; seen[s] = true; var k = 0
+                while k < comp.count {
+                    let p = comp[k]; k += 1
+                    let x = p % w, y = p / w
+                    for q in [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1] where q >= 0 && !seen[q] && dist(q) < 0.035 {
+                        seen[q] = true; comp.append(q)
+                    }
+                }
+                if comp.count >= minHole { for p in comp { isBG[p] = true } }
+            }
+            for p in 0..<N {
+                if isBG[p] {
+                    // Píxel de fondo o de borde suave: alfa por distancia al color del fondo.
+                    let a = smooth(0.03, 0.16, dist(p))
+                    al[p] = a
+                    if a > 0.001 {  // desmatizar: quitar la mezcla con el fondo
+                        r[p] = min(1, max(0, (r[p] - bg * (1 - a)) / a))
+                        g[p] = min(1, max(0, (g[p] - bg * (1 - a)) / a))
+                        b[p] = min(1, max(0, (b[p] - bg * (1 - a)) / a))
+                    }
+                } else { al[p] = 1 }
+            }
         }
-        guard sumA > 1 else { return Result(image: src, isArtwork: false) }
-        let figL = sumL / sumA
 
-        // 2) Figura clara en oscuro y oscura en claro: invertir la luminosidad conservando el tono.
-        let invert = dark ? figL < 0.5 : figL > 0.5
+        // 2) Tono según la apariencia. La referencia (fondo negro) ya es «modo oscuro»; la de fondo
+        //    blanco es «modo claro». Si no coincide con la pantalla, se invierte la luminosidad
+        //    conservando el tono (el dorado sigue dorado).
+        let sourceIsDark: Bool
+        switch kind {
+        case .black: sourceIsDark = true
+        case .white: sourceIsDark = false
+        case .transparent:
+            var sl: Float = 0, sa: Float = 0
+            for p in 0..<N { sl += lum[p] * al[p]; sa += al[p] }
+            sourceIsDark = sa > 0 ? sl / sa > 0.5 : true   // figura clara → pensada para fondo oscuro
+        }
+        // Miniaturas: la versión a color (modo claro de Admin) se usa tal cual en las dos apariencias, así
+        // se ven iguales en oscuro y en claro; solo una figura blanca pensada para fondo negro se pasa a
+        // oscura en modo claro (si no, desaparecería). En el visor con clip, lo mismo que el vídeo.
+        let invert = video ? dark != sourceIsDark : (!dark && kind == .black)
+
         // 3) Recorte del margen vacío.
         var x0 = w, y0 = h, x1 = 0, y1 = 0
         for y in 0..<h { for x in 0..<w where al[y * w + x] > 0.06 { x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y) } }
         if x1 <= x0 || y1 <= y0 { return Result(image: src, isArtwork: false) }
-        let pad = Int(Float(max(x1 - x0, y1 - y0)) * 0.06)
-        x0 = max(0, x0 - pad); y0 = max(0, y0 - pad); x1 = min(w - 1, x1 + pad); y1 = min(h - 1, y1 + pad)
+        if video {
+            // Con clip encima: el encuadre completo, idéntico al del vídeo (sin salto al arrancar).
+            x0 = 0; y0 = 0; x1 = w - 1; y1 = h - 1
+        } else {
+            let pad = Int(Float(max(x1 - x0, y1 - y0)) * 0.06)
+            x0 = max(0, x0 - pad); y0 = max(0, y0 - pad); x1 = min(w - 1, x1 + pad); y1 = min(h - 1, y1 + pad)
+        }
         let ow = x1 - x0 + 1, oh = y1 - y0 + 1
         var out = [UInt8](repeating: 0, count: ow * oh * 4)
         for y in 0..<oh {
@@ -1392,10 +1436,21 @@ enum ArtworkKeyer {
                 let p = (y + y0) * w + (x + x0), o = (y * ow + x) * 4
                 var cr = r[p], cg = g[p], cb = b[p]
                 if invert {
-                    let s = max(cr, cg, cb) + min(cr, cg, cb)
-                    cr = 1 - s + cr; cg = 1 - s + cg; cb = 1 - s + cb
-                    if !dark { cr *= 0.92; cg *= 0.92; cb *= 0.92 }   // grafito, no negro puro
+                    // Igual que el clip (CIColorInvert + giro de tono de 180°): se invierte la luma y se
+                    // conserva la crominancia; así miniatura y vídeo tienen exactamente los mismos colores.
+                    let d = 1 - 2 * (0.299 * cr + 0.587 * cg + 0.114 * cb)
+                    cr = min(1, max(0, cr + d)); cg = min(1, max(0, cg + d)); cb = min(1, max(0, cb + d))
                 }
+                // Rango tonal para que las piezas oscuras (o claras) de una máquina se lean sobre la tarjeta:
+                // en oscuro nada baja de un gris carbón; en claro nada sube a blanco puro.
+                // En el visor, el mismo tono que su clip en movimiento (sin salto al empezar el vídeo).
+                if video {
+                    if invert && !dark { cr *= LightBackdrop.r; cg *= LightBackdrop.g; cb *= LightBackdrop.b }
+                } else if !dark && invert {
+                    cr *= LightBackdrop.r; cg *= LightBackdrop.g; cb *= LightBackdrop.b
+                }
+                // Versión propia de la apariencia (p. ej. la de modo claro): sus colores tal cual,
+                // los mismos que su animación grande.
                 let a = al[p]
                 out[o] = UInt8(max(0, min(255, cr * a * 255)))
                 out[o + 1] = UInt8(max(0, min(255, cg * a * 255)))
@@ -1414,12 +1469,14 @@ enum ArtworkKeyer {
 struct KeyedArtwork<Placeholder: View>: View {
     let url: URL
     var maxSide: CGFloat = 96
+    /// Visor con clip: mismo tono que el vídeo adaptado.
+    var video = false
     @ViewBuilder var placeholder: () -> Placeholder
     @Environment(\.colorScheme) private var scheme
     @State private var result: ArtworkKeyer.Result?
     @State private var shownKey: String?
 
-    private var key: String { "\(url.absoluteString)|\(Int(maxSide))|\(scheme == .dark ? "d" : "l")" }
+    private var key: String { "\(url.absoluteString)|\(Int(maxSide))|\(scheme == .dark ? "d" : "l")\(video ? "v" : "")" }
 
     var body: some View {
         Group {
@@ -1427,7 +1484,7 @@ struct KeyedArtwork<Placeholder: View>: View {
                 Image(decorative: result.image, scale: 1)
                     .resizable()
                     .interpolation(.high)
-                    .aspectRatio(contentMode: result.isArtwork ? .fit : .fill)
+                    .aspectRatio(contentMode: result.isArtwork && !video ? .fit : .fill)
                     .transition(.opacity)
             } else {
                 placeholder()
@@ -1437,8 +1494,8 @@ struct KeyedArtwork<Placeholder: View>: View {
             let k = key
             if let hit = ArtworkKeyer.cached(k) { result = hit; return }
             guard let img = await ImageCache.shared.load(url, maxSide: maxSide), let cg = img.keyerCGImage else { return }
-            let dark = scheme == .dark
-            let r = await Task.detached(priority: .userInitiated) { ArtworkKeyer.process(cg, dark: dark, key: k) }.value
+            let dark = scheme == .dark, video = video
+            let r = await Task.detached(priority: .userInitiated) { ArtworkKeyer.process(cg, dark: dark, video: video, key: k) }.value
             guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.18)) { result = r }
         }
