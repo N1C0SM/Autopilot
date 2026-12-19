@@ -1511,3 +1511,45 @@ extension PlatformImage {
         #endif
     }
 }
+
+
+// MARK: - Escenario de ejercicio (profundidad)
+
+/// Escenario donde «vive» la figura del ejercicio, como en Fitness+ o Symmetry: un foco suave desde
+/// arriba, el fondo que cae hacia abajo y una sombra de suelo bajo la figura. Da presencia y volumen sin
+/// añadir elementos: la figura PNG flota en un espacio, no en un recuadro plano.
+struct ExerciseStage: View {
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        let dark = scheme == .dark
+        GeometryReader { geo in
+            ZStack {
+                LinearGradient(colors: dark ? [Color(white: 0.15), Color(white: 0.055)] : [.white, Color(white: 0.965)],
+                               startPoint: .top, endPoint: .bottom)
+                RadialGradient(colors: [dark ? Color.white.opacity(0.09) : Color.white, .clear],
+                               center: UnitPoint(x: 0.5, y: 0.32), startRadius: 0, endRadius: geo.size.width * 0.6)
+                // Sombra de suelo: ancla la figura.
+                Ellipse()
+                    .fill(Color.black.opacity(dark ? 0.6 : 0.09))
+                    .frame(width: geo.size.width * 0.5, height: geo.size.height * 0.09)
+                    .blur(radius: 14)
+                    .position(x: geo.size.width / 2, y: geo.size.height * 0.88)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Fondo de miniatura con relieve: un degradado mínimo y un filo de luz arriba (en vez de un disco plano).
+struct ArtTile<S: InsettableShape>: View {
+    let shape: S
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        let dark = scheme == .dark
+        shape
+            .fill(LinearGradient(colors: dark ? [Color(white: 0.19), Color(white: 0.11)] : [.white, Color(white: 0.94)],
+                                 startPoint: .top, endPoint: .bottom))
+            .overlay(shape.strokeBorder(LinearGradient(colors: [Color.white.opacity(dark ? 0.12 : 0.9), Color.black.opacity(dark ? 0.2 : 0.06)],
+                                                       startPoint: .top, endPoint: .bottom), lineWidth: 1))
+    }
+}

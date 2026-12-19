@@ -695,9 +695,15 @@ struct FocusViewer: View {
         return Button { go(i) } label: {
             // Círculo con la figura del ejercicio (como Symmetry): el activo con aro dorado; el resto, atenuado.
             // Como Symmetry: todos a color con su aro fino; el que ves, aro dorado; el hecho, su check.
-            WorkoutThumb(url: item.image_url, completed: done && !active, size: 64, muscleGroup: item.muscle_group, inset: 0.12)
+            WorkoutThumb(url: light.colorThumb(item.name, fallback: item.image_url), completed: done && !active, size: 60,
+                         muscleGroup: item.muscle_group, inset: 0.1)
+                .background(ArtTile(shape: Circle()))
                 .clipShape(Circle())
-                .overlay(Circle().strokeBorder(active ? Palette.gold : Palette.muted.opacity(0.3), lineWidth: active ? 2 : 1))
+                .overlay { if active { Circle().strokeBorder(Palette.gold, lineWidth: 2) } }
+                .shadow(color: active ? Palette.gold.opacity(0.35) : .black.opacity(0.18), radius: active ? 8 : 4, y: active ? 0 : 2)
+                .scaleEffect(active ? 1 : 0.9)
+                .opacity(active || done ? 1 : 0.85)
+                .animation(.spring(response: 0.3, dampingFraction: 0.8), value: active)
                 .frame(width: 64, height: 64)
                 .contentShape(Circle())
         }
@@ -750,7 +756,9 @@ struct FocusViewer: View {
         let animated = photo.map(AnimatedFrames.isAnimated) == true
         let clip = figure != nil ? ExerciseFigure.video(name: item.name, muscleGroup: item.muscle_group)
             : animated ? nil : loops.video(item.name, plan: item.video_url)
-        ((color?.whiteBackground ?? false) ? Color.white : Palette.background)
+        // Con la ilustración a color, el escenario con foco y sombra de suelo; con el clip de fondo negro
+        // (sin versión a color), su negro, para que no se vea una caja.
+        ZStack { if color != nil { ExerciseStage() } else { Palette.background } }
             .overlay {
                 ExerciseLoopView(url: current ? clip : nil, hero: true, adaptive: !ownLight) {
                     if let url = photo {
@@ -945,10 +953,9 @@ struct WorkoutThumb: View {
     var body: some View {
         ZStack {
             // Fondo neutro y figura entera: máxima fidelidad (sin recorte).
-            RoundedRectangle(cornerRadius: Radius.chip, style: .continuous).fill(inset > 0 ? Palette.card : Color.clear)
             ExerciseLoopView(url: video, paused: true) {
                 if let u = url.flatMap(URL.init(string:)) {
-                    CachedAsyncImage(url: u, maxSide: MediaSizing.thumbSide(size)) { $0.resizable().scaledToFit() } placeholder: { Color.clear }
+                    KeyedArtwork(url: u, maxSide: MediaSizing.thumbSide(size)) { Color.clear }.id(u)
                 } else {
                     fallback
                 }
