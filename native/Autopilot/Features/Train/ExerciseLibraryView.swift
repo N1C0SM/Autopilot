@@ -740,32 +740,24 @@ private struct ExerciseThumbView: View {
     @ObservedObject private var light = LightMedia.shared
     @Environment(\.colorScheme) private var scheme
     /// La miniatura de su apariencia (modo claro u oscuro) si la tiene; si no, la de la biblioteca.
-    private var shown: String? { name.isEmpty ? url : light.pick(name, fallback: url, scheme: scheme, hero: false) }
+    /// Siempre la versión de referencia (figura clara sobre negro): `ArtworkKeyer` la adapta a cada apariencia.
+    private var shown: String? { name.isEmpty ? url : light.pick(name, fallback: url, scheme: .dark, hero: false) }
     var body: some View {
-        ExerciseLoopView(url: LoopRules.clip(video, image: shown), paused: !moves) {
-            // Igual que `ExerciseThumb` en la web: la foto del ejercicio (192 px, la misma petición en
-            // toda la app) y, sin foto, la silueta con su músculo. Mientras carga, el fondo.
+        ExerciseLoopView(url: shown == nil ? LoopRules.clip(video, image: shown) : nil, paused: !moves) {
+            // PNG real: la ilustración sin fondo y adaptada a oscuro/claro (ArtworkKeyer); sin foto,
+            // la silueta con su músculo.
             if let url = shown, let u = URL(string: url) {
-                CachedAsyncImage(url: u, maxSide: MediaSizing.thumbSide(max(width, height))) { $0.resizable().aspectRatio(contentMode: ExerciseArtwork.isArtwork(shown) ? .fit : .fill) } placeholder: { tile }
-                    .id(u)  // al cambiar de modo claro/oscuro cambia la URL: se vuelve a cargar
+                KeyedArtwork(url: u, maxSide: MediaSizing.thumbSide(max(width, height))) { Color.clear }
+                    .id(u)
+                    .padding(min(width, height) * 0.04)
             } else {
                 fallback
             }
         }
-        // En círculo, la figura entera y centrada (nunca cortada por el borde).
-        .padding(circular && (shown == nil || ExerciseArtwork.isArtwork(shown)) ? min(width, height) * 0.12 : 0)
         .frame(width: width, height: height)
-        .background(tile)
         .clipShape(RoundedRectangle(cornerRadius: circular ? min(width, height) / 2 : Radius.chip, style: .continuous))
         .accessibilityHidden(true)
         .task { await light.load() }  // por si la carga al abrir la app llegó antes que la sesión
-    }
-
-    /// Con foto de su apariencia, el hueco es del mismo color que su fondo (blanco en claro, negro en
-    /// oscuro): la foto se funde y parece sin fondo. Sin ella, el gris de siempre.
-    private var tile: Color {
-        guard !name.isEmpty, light.hasThemed(name, scheme: scheme) || light.hasPlain(name) else { return Palette.secondary }
-        return LightMedia.resolved(scheme) == .light ? .white : .black
     }
 
     private var fallback: some View {

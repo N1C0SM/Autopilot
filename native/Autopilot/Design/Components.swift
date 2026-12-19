@@ -1290,3 +1290,167 @@ enum CoverPhoto {
         return pool[Int(hash % UInt32(pool.count))]
     }
 }
+
+// MARK: - Ilustraciones de ejercicio adaptativas
+
+/// Convierte la ilustración de un ejercicio en un PNG real con transparencia y la adapta a la apariencia,
+/// como haría un diseñador con dos exportaciones: en oscuro, figura clara; en claro, figura oscura.
+/// - Fondo negro o blanco → se recorta (alfa por luminancia y se «desmatiza» el color, sin halos).
+/// - Ya transparente → se respeta.
+/// - Foto real (fondo de color/medio) → se deja tal cual.
+/// La inversión es de luminosidad conservando el tono (el dorado del músculo sigue siendo dorado)
+/// y se recorta el margen vacío para que la figura llene su hueco. Se cachea por URL y apariencia.
+enum ArtworkKeyer {
+    struct Result { let image: CGImage; let isArtwork: Bool }
+    nonisolated(unsafe) private static let cache = NSCache<NSString, CGImageBox>()
+    final class CGImageBox { let r: Result; init(_ r: Result) { self.r = r } }
+
+    static func cached(_ key: String) -> Result? { cache.object(forKey: key as NSString)?.r }
+
+    static func process(_ src: CGImage, dark: Bool, key: String) -> Result {
+        if let hit = cached(key) { return hit }
+        let r = run(src, dark: dark)
+        cache.setObject(CGImageBox(r), forKey: key as NSString)
+        return r
+    }
+
+    private static func smooth(_ e0: Float, _ e1: Float, _ x: Float) -> Float {
+        let t = max(0, min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t)
+    }
+
+    private static func run(_ src: CGImage, dark: Bool) -> Result {
+        let w = src.width, h = src.height
+        guard w > 2, h > 2 else { return Result(image: src, isArtwork: false) }
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        let cs = CGColorSpaceCreateDeviceRGB()
+        let info = CGImageAlphaInfo.premultipliedLast.rawValue
+        guard let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: cs, bitmapInfo: info) else {
+            return Result(image: src, isArtwork: false)
+        }
+        ctx.draw(src, in: CGRect(x: 0, y: 0, width: w, height: h))
+
+        // Fondo: media del borde (2 px).
+        var bs: Float = 0, ba: Float = 0, bn: Float = 0, bvar: Float = 0
+        var samples: [Float] = []
+        func at(_ x: Int, _ y: Int) -> Int { (y * w + x) * 4 }
+        for x in stride(from: 0, to: w, by: max(1, w / 40)) { for y in [0, 1, h - 2, h - 1] { samples.append(Float(at(x, y))) } }
+        for y in stride(from: 0, to: h, by: max(1, h / 40)) { for x in [0, 1, w - 2, w - 1] { samples.append(Float(at(x, y))) } }
+        for s in samples {
+            let i = Int(s); let a = Float(px[i + 3]) / 255
+            let l = (Float(px[i]) + Float(px[i + 1]) + Float(px[i + 2])) / (3 * 255)
+            ba += a; if a > 0.5 { bs += l / a; bn += 1 }
+        }
+        let n = Float(samples.count)
+        let transparent = ba / n < 0.5
+        let bg: Float = bn > 0 ? bs / bn : 0
+        if !transparent {
+            for s in samples { let i = Int(s); let l = (Float(px[i]) + Float(px[i + 1]) + Float(px[i + 2])) / (3 * 255); bvar += (l - bg) * (l - bg) }
+            // Fondo irregular o de tono medio: es una foto, no una ilustración.
+            if bvar / n > 0.004 || (bg > 0.3 && bg < 0.8) { return Result(image: src, isArtwork: false) }
+        }
+        let darkBG = bg < 0.5
+
+        // 1) Alfa y color sin fondo (rgb no premultiplicado en 0…1).
+        var r = [Float](repeating: 0, count: w * h), g = r, b = r, al = r
+        var sumL: Float = 0, sumA: Float = 0
+        for p in 0..<(w * h) {
+            let i = p * 4
+            let a0 = Float(px[i + 3]) / 255
+            var cr = a0 > 0 ? Float(px[i]) / 255 / a0 : 0
+            var cg = a0 > 0 ? Float(px[i + 1]) / 255 / a0 : 0
+            var cb = a0 > 0 ? Float(px[i + 2]) / 255 / a0 : 0
+            var a = a0
+            if !transparent {
+                if darkBG {
+                    let m = max(cr, cg, cb)
+                    a = smooth(bg + 0.04, bg + 0.42, m)
+                    if a > 0.001 { cr = min(1, max(0, (cr - bg * (1 - a)) / a)); cg = min(1, max(0, (cg - bg * (1 - a)) / a)); cb = min(1, max(0, (cb - bg * (1 - a)) / a)) }
+                } else {
+                    let m = min(cr, cg, cb)
+                    a = smooth(bg - 0.04, bg - 0.42, m)
+                    if a > 0.001 { cr = min(1, max(0, (cr - bg * (1 - a)) / a)); cg = min(1, max(0, (cg - bg * (1 - a)) / a)); cb = min(1, max(0, (cb - bg * (1 - a)) / a)) }
+                }
+            }
+            r[p] = cr; g[p] = cg; b[p] = cb; al[p] = a
+            sumL += (0.2126 * cr + 0.7152 * cg + 0.0722 * cb) * a; sumA += a
+        }
+        guard sumA > 1 else { return Result(image: src, isArtwork: false) }
+        let figL = sumL / sumA
+
+        // 2) Figura clara en oscuro y oscura en claro: invertir la luminosidad conservando el tono.
+        let invert = dark ? figL < 0.5 : figL > 0.5
+        // 3) Recorte del margen vacío.
+        var x0 = w, y0 = h, x1 = 0, y1 = 0
+        for y in 0..<h { for x in 0..<w where al[y * w + x] > 0.06 { x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y) } }
+        if x1 <= x0 || y1 <= y0 { return Result(image: src, isArtwork: false) }
+        let pad = Int(Float(max(x1 - x0, y1 - y0)) * 0.06)
+        x0 = max(0, x0 - pad); y0 = max(0, y0 - pad); x1 = min(w - 1, x1 + pad); y1 = min(h - 1, y1 + pad)
+        let ow = x1 - x0 + 1, oh = y1 - y0 + 1
+        var out = [UInt8](repeating: 0, count: ow * oh * 4)
+        for y in 0..<oh {
+            for x in 0..<ow {
+                let p = (y + y0) * w + (x + x0), o = (y * ow + x) * 4
+                var cr = r[p], cg = g[p], cb = b[p]
+                if invert {
+                    let s = max(cr, cg, cb) + min(cr, cg, cb)
+                    cr = 1 - s + cr; cg = 1 - s + cg; cb = 1 - s + cb
+                    if !dark { cr *= 0.92; cg *= 0.92; cb *= 0.92 }   // grafito, no negro puro
+                }
+                let a = al[p]
+                out[o] = UInt8(max(0, min(255, cr * a * 255)))
+                out[o + 1] = UInt8(max(0, min(255, cg * a * 255)))
+                out[o + 2] = UInt8(max(0, min(255, cb * a * 255)))
+                out[o + 3] = UInt8(max(0, min(255, a * 255)))
+            }
+        }
+        guard let octx = CGContext(data: &out, width: ow, height: oh, bitsPerComponent: 8, bytesPerRow: ow * 4, space: cs, bitmapInfo: info),
+              let img = octx.makeImage() else { return Result(image: src, isArtwork: false) }
+        return Result(image: img, isArtwork: true)
+    }
+}
+
+/// Ilustración de ejercicio con fondo transparente y adaptada a oscuro/claro (ver `ArtworkKeyer`).
+/// Las fotos reales se muestran rellenando su hueco; las ilustraciones, enteras y centradas.
+struct KeyedArtwork<Placeholder: View>: View {
+    let url: URL
+    var maxSide: CGFloat = 96
+    @ViewBuilder var placeholder: () -> Placeholder
+    @Environment(\.colorScheme) private var scheme
+    @State private var result: ArtworkKeyer.Result?
+    @State private var shownKey: String?
+
+    private var key: String { "\(url.absoluteString)|\(Int(maxSide))|\(scheme == .dark ? "d" : "l")" }
+
+    var body: some View {
+        Group {
+            if let result {
+                Image(decorative: result.image, scale: 1)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: result.isArtwork ? .fit : .fill)
+                    .transition(.opacity)
+            } else {
+                placeholder()
+            }
+        }
+        .task(id: key) {
+            let k = key
+            if let hit = ArtworkKeyer.cached(k) { result = hit; return }
+            guard let img = await ImageCache.shared.load(url, maxSide: maxSide), let cg = img.keyerCGImage else { return }
+            let dark = scheme == .dark
+            let r = await Task.detached(priority: .userInitiated) { ArtworkKeyer.process(cg, dark: dark, key: k) }.value
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.18)) { result = r }
+        }
+    }
+}
+
+extension PlatformImage {
+    var keyerCGImage: CGImage? {
+        #if os(iOS)
+        return cgImage
+        #else
+        return cgImage(forProposedRect: nil, context: nil, hints: nil)
+        #endif
+    }
+}

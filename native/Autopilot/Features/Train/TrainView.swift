@@ -817,7 +817,7 @@ struct ExerciseThumb: View {
     /// La de la biblioteca (o la del plan); en modo claro, su versión clara si la tiene.
     private var ownPhoto: String? {
         let base = fresh || name.isEmpty ? url : loops.images[name] ?? url
-        return fresh || name.isEmpty ? base : light.pick(name, fallback: base, scheme: scheme, hero: false)
+        return fresh || name.isEmpty ? base : light.pick(name, fallback: base, scheme: .dark, hero: false)
     }
     /// La imagen del ejercicio manda (la de Admin → Ejercicios, por nombre: `exercise_media` o `image_url`).
     /// La figura 3D propia solo rellena el hueco de un ejercicio que no tiene ninguna imagen.
@@ -826,8 +826,10 @@ struct ExerciseThumb: View {
         return ExerciseFigure.image(name: name, pattern: pattern, muscleGroup: muscleGroup)
     }
     private var photo: String? { figure ?? ownPhoto }
+    /// Las miniaturas son ilustraciones quietas y limpias: el clip (con su fondo negro) se reserva a la
+    /// vista grande del ejercicio.
     private var clip: URL? {
-        guard moves, !name.isEmpty, figure == nil else { return nil }
+        guard moves, !name.isEmpty, figure == nil, (photo ?? "").isEmpty else { return nil }
         if let p = photo, let u = URL(string: p), AnimatedFrames.isAnimated(u) { return nil }
         return fresh ? LoopRules.url(video) : loops.video(name, plan: video)
     }
@@ -839,10 +841,10 @@ struct ExerciseThumb: View {
                 .fill(Color.clear)
             ExerciseLoopView(url: clip, paused: completed) {
                 if let photo, !photo.isEmpty, let u = URL(string: photo) {
-                    CachedAsyncImage(url: u, maxSide: MediaSizing.thumbSide(size)) { $0.resizable().scaledToFit() } placeholder: { Color.clear }
-                        .id(u)  // nueva URL al cambiar de apariencia: se recarga
+                    // PNG real: fondo transparente y figura adaptada a oscuro/claro (ArtworkKeyer).
+                    KeyedArtwork(url: u, maxSide: MediaSizing.thumbSide(size)) { Color.clear }
+                        .id(u)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(Color.clear)
                 } else {
                     silhouette
                 }
