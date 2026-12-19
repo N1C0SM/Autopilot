@@ -450,7 +450,10 @@ struct ProgressScreen: View {
             }
         }
         .fullScreenCoverCompat(item: $viewing) { p in
-            ProgressPhotoViewer(photo: p) { viewing = nil }
+            ProgressPhotoViewer(photo: p, onClose: { viewing = nil }, onDeleted: {
+                viewing = nil
+                Task { await model.loadPhotos(userId: session.userId, force: true) }
+            })
         }
         .fullScreenCoverCompat(item: $comparing) { pair in
             BeforeAfterView(photos: model.photos, initial: pair) { comparing = nil }
@@ -1041,7 +1044,14 @@ struct ProgressScreen: View {
 struct ProgressPhotoViewer: View {
     let photo: ProgressModel.Photo
     var onClose: () -> Void
+    /// Foto eliminada (archivo y registro): la pantalla de Progreso recarga sus fotos.
+    var onDeleted: () -> Void = {}
     @State private var showInfo = false
+    /// Tarjeta de 1080 × 1920 lista para compartir: la del scan (con su foto) o, sin scan, la foto sola.
+    @State private var shareImage: Image?
+    @State private var confirmingDelete = false
+    @State private var deleting = false
+    @State private var deleteError: String?
     /// Recorrido vertical del dedo mientras arrastra (negativo = hacia arriba).
     @State private var drag: CGFloat = 0
     @State private var scan: PhotoScanInfo.Load = .loading
@@ -1079,11 +1089,79 @@ struct ProgressPhotoViewer: View {
             }
             .ignoresSafeArea(edges: .bottom)
         }
-        .task(id: photo.id) { scan = await PhotoScanInfo.load(scanId: photo.scanId) }
+        .task(id: photo.id) {
+            scan = await PhotoScanInfo.load(scanId: photo.scanId)
+            await prepareShare()
+        }
+        .confirmationDialog("¿Eliminar esta foto?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Eliminar foto", role: .destructive) { Task { await deletePhoto() } }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("Se borra de tu progreso y de nuestros servidores. No se puede deshacer.")
+        }
+        .alert("No se pudo eliminar", isPresented: Binding(get: { deleteError != nil }, set: { if !$0 { deleteError = nil } })) {
+            Button("Aceptar", role: .cancel) {}
+        } message: { Text(deleteError ?? "") }
+    }
+
+    /// Compartir como en el resultado del scan: la historia con tus cifras y tu foto; sin scan, la foto.
+    @MainActor
+    private func prepareShare() async {
+        guard let url = photo.url, let image = await ImageCache.shared.load(url, maxSide: MediaSizing.hero) else { return }
+        if case .loaded(let info) = scan, let result = info.result {
+            let card = ScanShareCardView(result: result, date: photo.date ?? Date(), photo: image)
+                .environment(\.colorScheme, .dark)
+            let renderer = ImageRenderer(content: card)
+            renderer.scale = 3
+            #if os(iOS)
+            if let ui = renderer.uiImage { shareImage = Image(uiImage: ui); return }
+            #else
+            if let ns = renderer.nsImage { shareImage = Image(nsImage: ns); return }
+            #endif
+        }
+        shareImage = Image(platformImage: image)
+    }
+
+    /// Igual que la web: primero el archivo del almacén privado y, solo si se borró, su registro.
+    private func deletePhoto() async {
+        deleting = true
+        defer { deleting = false }
+        if let path = Self.storagePath(photo.url) {
+            do { _ = try await Backend.client.storage.from("progress-photos").remove(paths: [path]) } catch {
+                Haptics.error(); deleteError = "No se pudo eliminar el archivo de la foto. Inténtalo de nuevo."; return
+            }
+        }
+        do {
+            try await Backend.client.from("progress_photos").delete().eq("id", value: photo.id).execute()
+        } catch {
+            Haptics.error(); deleteError = "La foto ya no está almacenada, pero no se pudo quitar de tu progreso. Vuelve a intentarlo."; return
+        }
+        Haptics.success()
+        onDeleted()
+    }
+
+    /// «…/object/sign/progress-photos/<ruta>?token=…» → «<ruta>».
+    static func storagePath(_ url: URL?) -> String? {
+        guard let text = url?.absoluteString.components(separatedBy: "?").first,
+              let range = text.range(of: "/progress-photos/") else { return nil }
+        return String(text[range.upperBound...]).removingPercentEncoding
     }
 
     private var topBar: some View {
         HStack(spacing: 8) {
+            if let shareImage {
+                ShareLink(item: shareImage, preview: SharePreview("Mi progreso", image: shareImage)) {
+                    Image(systemName: "square.and.arrow.up").resizable().scaledToFit().frame(width: 21, height: 21)
+                        .foregroundStyle(Color.white)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(photo.scanId != nil ? "Compartir el scan" : "Compartir la foto")
+            }
+            roundButton("trash", label: "Eliminar foto") { Haptics.warning(); confirmingDelete = true }
+                .disabled(deleting)
+                .opacity(deleting ? 0.4 : 1)
             Spacer()
             roundButton("info.circle", label: showInfo ? "Ocultar información" : "Ver información", active: showInfo) {
                 setInfo(!showInfo)

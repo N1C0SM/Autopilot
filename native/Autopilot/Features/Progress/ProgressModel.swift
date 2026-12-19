@@ -16,6 +16,8 @@ struct PhotoScanInfo {
     var summary: String?
     var bottleneck: String?
     var improvements: [ScanResult.Improvement]
+    /// El resultado completo del scan: con él se rehace la tarjeta para compartir.
+    var result: ScanResult? = nil
 
     var isEmpty: Bool { headline == nil && summary == nil && bottleneck == nil && improvements.isEmpty }
 
@@ -50,7 +52,8 @@ struct PhotoScanInfo {
             headline: text(r?.headline_diagnosis),
             summary: text(r?.summary),
             bottleneck: text(r?.bottleneck),
-            improvements: Array((r?.improvements ?? []).filter { text($0.label) != nil }.prefix(4))))
+            improvements: Array((r?.improvements ?? []).filter { text($0.label) != nil }.prefix(4)),
+            result: r))
     }
 }
 

@@ -59,6 +59,10 @@ struct AccountView: View {
     @State private var toast: String?
     @State private var toastTask: Task<Void, Never>?
     @State private var busy = false
+    /// Documento legal abierto dentro de la app (sin salir al navegador).
+    @State private var legalDoc: LegalDocKey?
+    @State private var confirmingCancel = false
+    @State private var cancelling = false
     @State private var sports = ""
     @State private var nutritionPrefs = ""
     @State private var allergies = ""
@@ -414,6 +418,41 @@ struct AccountView: View {
                             }
                         }
                     }
+                    if subActive {
+                        // Se cancela aquí mismo (como pide Apple): sin portales externos ni correos.
+                        group("", footer: "Mantienes el acceso hasta el final del periodo que ya has pagado y no se te volverá a cobrar.") {
+                            Button { Haptics.warning(); confirmingCancel = true } label: {
+                                HStack {
+                                    Text(cancelling ? "Cancelando…" : "Cancelar suscripción").font(.apBody).foregroundStyle(Palette.destructive)
+                                    Spacer()
+                                    if cancelling { BrandLoader(size: 16) }
+                                }
+                                .frame(minHeight: 44).contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain).disabled(cancelling)
+                        }
+                        .confirmationDialog("¿Cancelar tu suscripción?", isPresented: $confirmingCancel, titleVisibility: .visible) {
+                            Button("Sí, cancelar suscripción", role: .destructive) { Task { await cancelSubscription() } }
+                            Button("Volver", role: .cancel) {}
+                        } message: {
+                            Text("Mantienes el acceso hasta el final del periodo que ya has pagado y no se te volverá a cobrar.")
+                        }
+                    }
+                    if !paid {
+                        // Quien no tiene Plus ve qué incluye (lo mismo que la web), no solo «Cuenta Free».
+                        group("Qué incluye Plus", footer: "Plus · 14,99 € al mes · 7 días de prueba gratis.") {
+                            ForEach(PlusPerks.all, id: \.self) { perk in
+                                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                    Image(systemName: "checkmark.circle.fill").font(.system(size: 17)).foregroundStyle(Palette.gold)
+                                        .accessibilityHidden(true)
+                                    Text(perk).font(.apBody).foregroundStyle(Palette.foreground)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Spacer(minLength: 0)
+                                }
+                                .padding(.vertical, 6)
+                            }
+                        }
+                    }
                 }
 
     }
@@ -438,7 +477,7 @@ struct AccountView: View {
                         .frame(minHeight: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain).disabled(busy)
-                    Link(destination: URL(string: "https://autopilotplan.com/legal/privacidad")!) {
+                    Button { Haptics.selection(); legalDoc = LegalDocKey(id: "privacidad") } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Ver Política de Privacidad").font(.apBody).foregroundStyle(Palette.foreground)
@@ -451,6 +490,7 @@ struct AccountView: View {
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                 }
 
     }
@@ -715,6 +755,7 @@ struct AccountView: View {
             .frame(maxWidth: .infinity)
         }
         .screenBackground()
+        .sheet(item: $legalDoc) { key in LegalDocView(key: key.id) }
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -1041,7 +1082,8 @@ struct AccountView: View {
     }
 
     private func linkRow(_ title: String, _ url: String) -> some View {
-        Link(destination: URL(string: url) ?? Backend.url) {
+        // Se lee dentro de la app: el documento sale del último tramo de la dirección («…/legal/terminos»).
+        Button { Haptics.selection(); legalDoc = LegalDocKey(id: URL(string: url)?.lastPathComponent ?? "terminos") } label: {
             HStack {
                 Text(title).font(.apBody).foregroundStyle(Palette.foreground)
                 Spacer()
@@ -1051,7 +1093,8 @@ struct AccountView: View {
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
-        .accessibilityHint("Abre el documento en el navegador")
+        .buttonStyle(.plain)
+        .accessibilityHint("Abre el documento")
     }
 
     private func numberField(_ binding: Binding<String>) -> some View {
@@ -1062,6 +1105,25 @@ struct AccountView: View {
             .keyboardType(.decimalPad)
             #endif
             .frame(maxWidth: 120)
+    }
+
+    /// Cancela la suscripción en Stripe al final del periodo (`cancel-subscription`, igual que la web).
+    private func cancelSubscription() async {
+        cancelling = true
+        defer { cancelling = false }
+        struct Reply: Decodable { let canceled: Bool?; let error: String? }
+        do {
+            let reply: Reply = try await Backend.client.functions.invoke("cancel-subscription")
+            if reply.error != nil { throw URLError(.badServerResponse) }
+            if reply.canceled == true {
+                Haptics.success(); show("Suscripción cancelada. Mantienes el acceso hasta el final del periodo.")
+                await load(clear: false)
+            } else {
+                show("Tu acceso lo gestiona tu entrenador. Escríbenos y lo cancelamos.")
+            }
+        } catch {
+            Haptics.error(); show("No se pudo cancelar la suscripción. Inténtalo de nuevo.")
+        }
     }
 
     private func show(_ text: String) {
@@ -1420,4 +1482,85 @@ fileprivate func print(_ message: @autoclosure () -> String) {
     #if DEBUG
     Swift.print(message())
     #endif
+}
+
+
+// MARK: - Plus y documentos legales
+
+/// Lo que incluye Plus (igual que `TIERS.training.features` en la web).
+enum PlusPerks {
+    static let all = [
+        "Todo lo de Free",
+        "Escáner completo: composición, músculos, postura, protocolo y tu yo futuro",
+        "Comidas de cada día según tus gustos y alergias",
+        "Progresión de cargas calculada con tus registros",
+        "Estadísticas avanzadas de tu evolución",
+    ]
+}
+
+struct LegalDocKey: Identifiable { let id: String }
+
+/// Documentos legales incluidos en la app (los mismos textos que la web, `legal.ts`), para leerlos
+/// sin salir de Autopilot.
+private struct LegalBundle: Decodable {
+    struct Section: Decodable { let heading: String?; let paragraphs: [String]?; let list: [String]? }
+    struct Doc: Decodable { let title: String; let summary: String; let sections: [Section] }
+    let updated: String
+    let docs: [String: Doc]
+
+    static let shared: LegalBundle? = {
+        guard let data = NSDataAsset(name: "legal")?.data else { return nil }
+        return try? JSONDecoder().decode(LegalBundle.self, from: data)
+    }()
+}
+
+struct LegalDocView: View {
+    let key: String
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                if let bundle = LegalBundle.shared, let doc = bundle.docs[key] {
+                    VStack(alignment: .leading, spacing: 20) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(doc.title).font(.heading(30, relativeTo: .title)).accessibilityAddTraits(.isHeader)
+                            Text(doc.summary).font(.apBody).foregroundStyle(Palette.muted)
+                            Text("Última actualización: \(bundle.updated)").font(.apFootnote).foregroundStyle(Palette.muted)
+                        }
+                        ForEach(Array(doc.sections.enumerated()), id: \.offset) { _, section in
+                            VStack(alignment: .leading, spacing: 8) {
+                                if let heading = section.heading {
+                                    Text(heading).font(.apHeadline).foregroundStyle(Palette.foreground).accessibilityAddTraits(.isHeader)
+                                }
+                                ForEach(section.paragraphs ?? [], id: \.self) { p in
+                                    Text(p).font(.apBody).foregroundStyle(Palette.foreground.opacity(0.85))
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                ForEach(section.list ?? [], id: \.self) { item in
+                                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                        Circle().fill(Palette.gold).frame(width: 5, height: 5).accessibilityHidden(true)
+                                        Text(item).font(.apBody).foregroundStyle(Palette.foreground.opacity(0.85))
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .padding(20)
+                    .frame(maxWidth: 680, alignment: .leading)
+                    .frame(maxWidth: .infinity)
+                } else {
+                    Text("No se pudo abrir el documento.").font(.apBody).foregroundStyle(Palette.muted).padding(40)
+                }
+            }
+            .screenBackground()
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Hecho") { dismiss() }.foregroundStyle(Palette.gold)
+                }
+            }
+        }
+        .presentationBackground(Palette.background)
+    }
 }

@@ -24,6 +24,8 @@ struct HomeView: View {
     @State private var selectedDate = LocalDate.string()
     /// Hacia dónde entra la tarjeta nueva al cambiar de día (de la derecha si el día es posterior).
     @State private var slideForward = true
+    /// Arrastre horizontal en curso sobre la tarjeta del día (sigue al dedo con resistencia).
+    @State private var dragX: CGFloat = 0
     /// Hoja de la sesión: la sesión que se ve, si ya está hecha y su título («Sesión de hoy»…).
     /// La hoja se presenta con su contenido ya decidido (`sheet(item:)`): con `isPresented` y el plan en
     /// otro estado, la primera vez salía la hoja vacía («Actividad de hoy · Sesión completada»).
@@ -341,7 +343,7 @@ struct HomeView: View {
         guard day.key != current.key else { return }
         Haptics.selection()
         slideForward = day.index > current.index
-        withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { selectedDate = day.key }
+        withAnimation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.86)) { selectedDate = day.key }
         A11y.announce("\(dayTitle(day)): \(summary(card(for: day)))")
     }
 
@@ -424,22 +426,35 @@ struct HomeView: View {
     /// El título del día y «Ver plan» (Entrenar), y debajo su tarjeta, que entra con un fundido corto.
     private var daySection: some View {
         let day = selectedDay
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                if !day.isToday {
-                    Text(dayTitle(day)).font(.apTitle3).lineLimit(1)
-                        .accessibilityAddTraits(.isHeader)
-                }
-                Spacer(minLength: 8)
-            }
-            ZStack {
-                dayCard(card(for: day))
-                    .id(day.key)
-                    .transition(reduceMotion ? .opacity : .asymmetric(
-                        insertion: .opacity.combined(with: .offset(x: slideForward ? 20 : -20)),
-                        removal: .opacity))
-            }
+        // El día ya lo dice la tira y el antetítulo de la tarjeta: sin título extra que empuje la pantalla
+        // al cambiar de día. Deslizar la tarjeta a los lados pasa al día anterior o al siguiente.
+        return ZStack {
+            dayCard(card(for: day))
+                .id(day.key)
+                .transition(reduceMotion ? .opacity : .asymmetric(
+                    insertion: .opacity.combined(with: .offset(x: slideForward ? 60 : -60)),
+                    removal: .opacity.combined(with: .offset(x: slideForward ? -60 : 60))))
         }
+        .offset(x: reduceMotion ? 0 : dragX * 0.35)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 18)
+                .onChanged { value in
+                    // Solo gestos claramente horizontales: el scroll vertical de Hoy sigue igual.
+                    guard abs(value.translation.width) > abs(value.translation.height) * 1.4 else { return }
+                    dragX = value.translation.width
+                }
+                .onEnded { value in
+                    let dx = value.translation.width
+                    let horizontal = abs(dx) > abs(value.translation.height) * 1.4
+                    let days = weekDays
+                    let index = selectedDay.index
+                    if horizontal, abs(dx) > 60 || abs(value.predictedEndTranslation.width) > 160 {
+                        let target = dx < 0 ? index + 1 : index - 1
+                        if days.indices.contains(target) { select(days[target]) } else { Haptics.warning() }
+                    }
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { dragX = 0 }
+                }
+        )
     }
 
     @ViewBuilder private func dayCard(_ card: DayCard) -> some View {
