@@ -30,59 +30,18 @@ beforeEach(() => { vi.stubGlobal("IntersectionObserver", class { observe() {} un
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("short public home", () => {
-  it("shows the product-first landing and takes its primary action to signup", async () => {
+  it("shows the Apple-style product page and takes its primary action to signup", async () => {
     open();
     const main = await screen.findByRole("main");
-    expect(within(main).getByRole("heading", { level: 1 })).toHaveTextContent(/Gimnasio y\s*calistenia\./);
-    expect(within(main).getByRole("heading", { name: /Cada serie, con sus datos/ })).toBeInTheDocument();
-    expect(within(main).getByRole("heading", { name: /Una rutina. Barra, anillas y lastre/ })).toBeInTheDocument();
-    expect(within(main).getByRole("heading", { name: /No solo registres. Decide la carga/ })).toBeInTheDocument();
-    expect(within(main).getAllByText("Hola, Álex")).toHaveLength(1);
-    expect(within(main).getAllByRole("group", { name: "Secciones de la demo" })).toHaveLength(2);
-    const startButtons = within(main).getAllByRole("button", { name: "Empezar Cuerpo completo" });
-    expect(startButtons).toHaveLength(1);
-    fireEvent.click(startButtons[0]);
-    expect(within(main).getByRole("button", { name: "Volver a Hoy" })).toBeInTheDocument();
-    expect(within(main).getByRole("heading", { name: "Sentadilla goblet" })).toBeInTheDocument();
-    expect(within(main).getAllByText("01:45")).toHaveLength(1);
-    const progression = within(main).getByRole("region", { name: "Descanso y sugerencia de progresión" });
-    fireEvent.click(within(progression).getByRole("button", { name: "+1 rep" }));
-    expect(within(progression).getByText("36 kg × 9")).toBeInTheDocument();
-    fireEvent.click(within(main).getAllByRole("link", { name: /Crear mi rutina/ })[0]);
+    expect(within(main).getByRole("heading", { level: 1 })).toHaveTextContent(/Entrena con plan\.\s*Progresa sin pensar\./);
+    expect(within(main).getByRole("heading", { name: /Cada serie,\s*recordada\./ })).toBeInTheDocument();
+    expect(within(main).getByRole("heading", { name: /Tu evolución,\s*a la vista\./ })).toBeInTheDocument();
+    expect(within(main).getByRole("heading", { name: /Donde entrenes\./ })).toBeInTheDocument();
+    expect(within(main).getAllByRole("img", { name: "Pantalla Hoy de ejemplo" })).toHaveLength(1);
+    fireEvent.click(within(main).getAllByRole("link", { name: /Empezar gratis/ })[0]);
     expect(screen.getByTestId("destination")).toHaveTextContent("/signup");
   });
 
-  it("shows anatomy examples and a four-row Hevy comparison", async () => {
-    open();
-    const main = await screen.findByRole("main");
-    const routine = within(main).getByRole("group", { name: "Ejemplo de rutina híbrida" });
-    expect(within(routine).getAllByText("Calistenia")).toHaveLength(2);
-    expect(within(routine).getByText("Gimnasio")).toBeInTheDocument();
-    expect(within(main).getByRole("heading", { name: "Biomecánica sin dudas" })).toBeInTheDocument();
-    expect(within(main).getByRole("heading", { name: "Dominadas lastradas" })).toBeInTheDocument();
-    expect(within(main).getByRole("heading", { name: "Press militar" })).toBeInTheDocument();
-
-    const comparisonRegion = within(main).getByRole("region", { name: "Comparativa desplazable entre Hevy y Autopilot" });
-    expect(comparisonRegion).toHaveAttribute("tabindex", "0");
-    const comparison = within(comparisonRegion).getByRole("table", { name: "Comparativa entre Hevy y Autopilot" });
-    expect(within(comparison).getAllByRole("row")).toHaveLength(5);
-    for (const text of [
-      "Carga y progresión",
-      "Disciplinas",
-      "Nutrición",
-      "Enfoque",
-      "Libreta en blanco que tienes que rellenar tú",
-      "Calcula qué peso levantar hoy para no estancarte",
-      "Diseñado solo para pesas y máquinas tradicionales",
-      "Híbrido real: básicos con lastre, anillas y barra en la misma rutina",
-      "Cero (tienes que usar otra app aparte)",
-      "Calorías y macros integrados y ajustados a tu gasto",
-      "Feed social y distracciones",
-      "Sin ruido: entras, registras y progresas",
-    ]) {
-      expect(within(comparison).getByText(text)).toBeInTheDocument();
-    }
-  });
 
   it("shows only the public Free and Plus prices", async () => {
     open();

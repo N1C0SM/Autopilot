@@ -9,13 +9,8 @@ import { type PlanKey } from "@/shared/config/tiers";
 import { usePlanAvailability } from "@/shared/lib/planCatalog";
 import { LANDING_META, landingDescription, landingFaqs } from "@/shared/lib/publicCopy";
 import { LandingFaq } from "@/web/components/LandingSections";
-import { RefHero, RefPlans, RefFinal } from "@/web/components/LandingReference";
-import LandingFeatures from "@/web/components/LandingFeatures";
-import LandingWeekPlan from "@/web/components/LandingWeekPlan";
-import LandingProgression from "@/web/components/LandingProgression";
-import PhoneStory from "@/web/components/PhoneStory";
-import Benefits from "@/web/components/Benefits";
-import FeatureGallery from "@/web/components/FeatureGallery";
+import { RefPlans, RefFinal } from "@/web/components/LandingReference";
+import { AppleHero, AppleFeatures, AppleHighlights, AppleAnywhere } from "@/web/components/AppleLanding";
 import { hapticTap } from "@/shared/lib/native";
 
 
@@ -125,19 +120,12 @@ export default function Index() {
           inLanguage: "es-ES",
         })}</script>
     </Helmet>
-    <RefHero ctaRef={heroCtaRef} />
-    {/* Demo de la app con controles propios y scroll normal. */}
-    <PhoneStory />
-    {/* Ventajas editoriales con foto real: material y memoria de sesión */}
-    <Benefits />
-    {/* Plan estructurado: semana híbrida, solo gimnasio o calistenia */}
-    <LandingWeekPlan />
-    {/* Motor de sobrecarga progresiva en 3 pasos */}
-    <LandingProgression />
-    {/* Muestras de producto con datos de ejemplo, sin acceso a cuentas reales. */}
-    <LandingFeatures />
-    {/* Funciones en una cuadrícula con profundidad al pasar el ratón. */}
-    <FeatureGallery />
+    {/* Página de producto al estilo Apple (12-2026): titular, el iPhone de protagonista, dos bloques de
+        producto, tres ventajas, dónde entrenar, planes, preguntas y cierre. Menos secciones, más aire. */}
+    <AppleHero ctaRef={heroCtaRef} />
+    <AppleFeatures />
+    <AppleHighlights />
+    <AppleAnywhere />
     <RefPlans onSelect={selectPlan} innerRef={pricingRef} />
     <div id="faq" className="scroll-mt-20"><LandingFaq faqs={faqs.slice(0, 3)} /></div>
     <RefFinal innerRef={finalCtaRef} />

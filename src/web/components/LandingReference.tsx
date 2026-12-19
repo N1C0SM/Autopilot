@@ -12,6 +12,7 @@ import { pillGold, pillLine } from "@/web/components/LandingSections";
 import { PhoneAppBar, PhoneFrame, PhoneHome, PhoneTabBar } from "@/web/components/PublicPhone";
 import { TABS } from "@/app/components/mobile/MobileTabBar";
 import heroAthleteImg from "@/shared/assets/landing/hero-athlete.jpg";
+import finalCoverImg from "@/shared/assets/academy/fases-de-la-repeticion.jpg";
 import { PublicBasicNutrition, PublicExerciseLibraryScreen, PublicProgressScreen, PublicTrainingScreen } from "@/web/components/PublicAppScreen";
 
 
@@ -209,7 +210,7 @@ export function RefFinal({ innerRef }: { innerRef: Ref<HTMLDivElement> }) {
     <section aria-labelledby="final-t" className="bg-background px-4 pb-24 sm:px-8 sm:pb-36">
       {/* Cierre como en apple.com: la foto a sangre en una gran tarjeta y todo centrado encima. */}
       <div ref={innerRef} className="relative isolate mx-auto flex min-h-[min(80svh,46rem)] max-w-6xl flex-col items-center justify-end overflow-hidden rounded-[28px] bg-card px-6 pb-14 pt-24 text-center sm:pb-20">
-        <img src={heroAthleteImg} alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 -z-10 h-full w-full object-cover object-[60%_30%] [filter:brightness(1.05)_contrast(0.92)_saturate(1.05)]" />
+        <img src={finalCoverImg} alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 -z-10 h-full w-full object-cover object-center opacity-70" />
         <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(0_0_0/0.95)_0%,rgb(0_0_0/0.7)_40%,rgb(0_0_0/0.1)_80%)]" />
         <BrandMark size={40} className="text-primary" label="Autopilot" />
         <h2 id="final-t" className="mt-6 max-w-[14ch] apple-title text-white">

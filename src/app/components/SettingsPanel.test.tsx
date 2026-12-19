@@ -115,13 +115,13 @@ describe("settings goal and rest controls", () => {
   it("moves the goal with the arrow keys, keeps a single tab stop and saves the chosen goal", async () => {
     show();
     const radios = await screen.findAllByRole("radio");
-    expect(radios.map((r) => r.getAttribute("aria-checked"))).toEqual(["true", "false", "false"]);
-    expect(radios.map((r) => r.tabIndex)).toEqual([0, -1, -1]);
+    expect(radios.map((r) => r.getAttribute("aria-checked"))).toEqual(["true", "false", "false", "false"]);
+    expect(radios.map((r) => r.tabIndex)).toEqual([0, -1, -1, -1]);
     radios[0].focus();
     fireEvent.keyDown(radios[0], { key: "ArrowDown" });
     expect(radios[1]).toHaveAttribute("aria-checked", "true");
     expect(radios[1]).toHaveFocus();
-    expect(radios.map((r) => r.tabIndex)).toEqual([-1, 0, -1]);
+    expect(radios.map((r) => r.tabIndex)).toEqual([-1, 0, -1, -1]);
     fireEvent.click(screen.getByRole("button", { name: "Guardar datos" }));
     await waitFor(() => expect(mocks.saves).toHaveLength(1));
     expect(mocks.saves[0].goal).toBe("gain_muscle");
