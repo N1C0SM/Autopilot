@@ -7,7 +7,6 @@ import { hapticTap } from "@/shared/lib/native";
 import ScrollReveal from "@/web/components/ScrollReveal";
 import coverGym from "@/shared/assets/landing/home-gym-hero.png";
 import coverBench from "@/shared/assets/academy/fases-de-la-repeticion.jpg";
-import coverBar from "@/shared/assets/academy/tecnica-eficiente.jpg";
 import coverRack from "@/shared/assets/academy/pausas-en-las-repeticiones.jpg";
 import coverRings from "@/shared/assets/academy/muscle-up.jpg";
 import coverParallettes from "@/shared/assets/academy/palancas-en-calistenia.jpg";
@@ -108,8 +107,9 @@ function WorkoutScreen() {
         <span className="text-[12px] font-semibold tabular-nums">24:18</span>
         <span className="rounded-full px-3 py-1 text-[10px] font-semibold text-black" style={{ background: GOLD }}>Finalizar</span>
       </div>
-      <div className="relative mt-3 h-[9.5rem] overflow-hidden rounded-[1.35rem]">
-        <img src={coverBar} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      {/* La figura 3D propia de la app haciendo press de banca (músculo en dorado), en bucle como en el entreno. */}
+      <div className="relative mt-3 h-[9.5rem] overflow-hidden rounded-[1.35rem] bg-black">
+        <video src="/exercise-3d/benchPress.mp4" poster="/exercise-3d/benchPress.webp" autoPlay muted loop playsInline preload="metadata" aria-hidden className="absolute inset-0 h-full w-full object-contain" />
       </div>
       <p className="mt-3 text-[17px] font-bold leading-tight">Press de banca</p>
       <p className="text-[10px] text-white/50">3 series · 8–10 reps · 2 min</p>
