@@ -997,6 +997,8 @@ struct RoutineListView: View {
     @State private var selectedRoutineID: String?
     /// Rutina abierta en su pantalla de detalle (ref. 02).
     @State private var pushedRoutine: String?
+    /// Transición de zoom (iOS 18+): la tarjeta se abre hacia su pantalla, como en Fotos o Fitness.
+    @Namespace private var cardZoom
 
     /// La sesión abierta pertenece a la tarjeta elegida y empieza por la siguiente pendiente.
     private var openKey: String? {
@@ -1030,67 +1032,47 @@ struct RoutineListView: View {
             if let group = routineGroups.first(where: { $0.id == id }) {
                 RoutineDetailScreen(name: group.name, days: group.days, doneThisWeek: doneThisWeek, doneToday: doneToday,
                                     resumableDay: resumableDay, onEdit: onEditPlan) { day in onOpen(day) }
+                    .modifier(ZoomDestination(id: id, ns: cardZoom))
             }
         }
     }
 
-    /// Tarjeta principal de rutina: foto real del primer ejercicio, sesiones, ejercicios y avance medido.
+    /// Tarjeta principal de rutina (estilo Fitness+): portada a sangre arriba y datos debajo, sobre la
+    /// superficie del sistema. La foto es una imagen completa, sin máscaras ni filtros, así que se ve igual
+    /// de bien en modo oscuro y claro; la portada propia aparece con un fundido sobre la incluida.
     private func routineCard(_ group: RoutineGroup) -> some View {
-        let first = group.days.first
-        let firstExercise = first?.exercises?.first
         let exerciseCount = group.days.reduce(0) { $0 + ($1.exercises?.count ?? 0) }
-        return VStack(spacing: 0) {
-            Button {
-                Haptics.selection()
-                pushedRoutine = group.id
-            } label: {
-                ZStack(alignment: .trailing) {
-                    HStack(spacing: 8) {
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(group.name).font(.heading(22, relativeTo: .title3)).foregroundStyle(Palette.foreground)
-                                .lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                            Text("\(group.days.count) \(group.days.count == 1 ? "sesión" : "sesiones") · \(exerciseCount) \(exerciseCount == 1 ? "ejercicio" : "ejercicios")")
-                                .font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
-                            weekProgress(for: group)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        DisclosureChevron().accessibilityHidden(true)
-                    }
-                    .padding(.trailing, 96)
-                    ZStack(alignment: .trailing) {
-                        // Portada incluida: se ve desde el primer fotograma aunque la red tarde o falle.
-                        Image(CoverPhoto.name(for: group.name)).resizable().scaledToFill()
-                        // La portada de la rutina/ejercicio de Admin queda por encima cuando carga.
-                        if let rawURL = first?.cover_url,
-                           let url = URL(string: rawURL), url.scheme == "https" {
-                            CachedAsyncImage(url: url, maxSide: 300) { image in
-                                image.resizable().scaledToFit()
-                            } placeholder: { Color.clear }
-                                .id(url)
-                        } else if let firstExercise {
-                            ExerciseThumb(url: firstExercise.image_url, size: 128,
-                                          name: firstExercise.name,
-                                          muscleGroup: firstExercise.muscle_group,
-                                          video: firstExercise.video_url)
-                        }
-                    }
-                    .frame(width: 168, height: 128)
+        let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+        return Button {
+            Haptics.selection()
+            pushedRoutine = group.id
+        } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                RoutineCardCover(url: group.days.first?.cover_url, key: group.name)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 150)
                     .clipped()
-                    .brightness(0.18)
-                    .contrast(1.15)
-                    .mask(LinearGradient(colors: [.clear, .black.opacity(0.75), .black], startPoint: .leading, endPoint: .trailing))
-                    .allowsHitTesting(false)
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(group.name).font(.heading(22, relativeTo: .title3)).foregroundStyle(Palette.foreground)
+                            .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                        Text("\(group.days.count) \(group.days.count == 1 ? "sesión" : "sesiones") · \(exerciseCount) \(exerciseCount == 1 ? "ejercicio" : "ejercicios")")
+                            .font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
+                        weekProgress(for: group).padding(.top, 4)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    DisclosureChevron().accessibilityHidden(true)
                 }
-                .padding(.leading, 16).padding(.vertical, 8).padding(.trailing, 12)
-                .frame(maxWidth: .infinity, minHeight: 128, alignment: .leading)
-                .contentShape(Rectangle())
+                .padding(16)
             }
-            .buttonStyle(SessionRowStyle())
-            .accessibilityLabel("\(group.name), \(group.days.count) sesiones, \(exerciseCount) ejercicios")
-            .accessibilityHint("Abre la rutina y su plan semanal")
-
+            .surface(Radius.card)
+            .clipShape(shape)
+            .contentShape(shape)
         }
-        .surface(Radius.card)
+        .buttonStyle(PressScaleStyle())
+        .modifier(ZoomSource(id: group.id, ns: cardZoom))
+        .accessibilityLabel("\(group.name), \(group.days.count) sesiones, \(exerciseCount) ejercicios")
+        .accessibilityHint("Abre la rutina y su plan semanal")
     }
 
     /// Progreso por rutina en la tarjeta de lista; cada tramo representa una sesión de ese plan.
@@ -1400,6 +1382,60 @@ struct RoutineListView: View {
 
 /// Fila de una lista dentro de una tarjeta: al pulsarla se ilumina con `Palette.accent` (como
 /// `active:bg-accent` en la web), sin hundirse.
+private struct ZoomSource: ViewModifier {
+    let id: String; let ns: Namespace.ID
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if #available(iOS 18.0, *) {
+            content.matchedTransitionSource(id: id, in: ns) { $0.clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous)) }
+        } else { content }
+        #else
+        content
+        #endif
+    }
+}
+
+private struct ZoomDestination: ViewModifier {
+    let id: String; let ns: Namespace.ID
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if #available(iOS 18.0, *) { content.navigationTransition(.zoom(sourceID: id, in: ns)) } else { content }
+        #else
+        content
+        #endif
+    }
+}
+
+/// Pulsación de tarjeta con imagen: se hunde un poco con un muelle, sin cambiar de color.
+private struct PressScaleStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.975 : 1)
+            .animation(.spring(response: 0.28, dampingFraction: 0.75), value: configuration.isPressed)
+    }
+}
+
+/// Portada de la tarjeta de rutina: la incluida desde el primer fotograma y, si la rutina tiene la suya,
+/// esta entra con un fundido (sin saltos ni recuadros vacíos al cargar o al volver atrás).
+private struct RoutineCardCover: View {
+    let url: String?
+    let key: String
+    var body: some View {
+        Color.clear.overlay {
+            ZStack {
+                Image(CoverPhoto.name(for: key)).resizable().scaledToFill()
+                if let url, let u = URL(string: url), u.scheme == "https" {
+                    CachedAsyncImage(url: u, maxSide: 900) { image in
+                        image.resizable().scaledToFill().transition(.opacity)
+                    } placeholder: { Color.clear }
+                    .id(u)
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 private struct SessionRowStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
