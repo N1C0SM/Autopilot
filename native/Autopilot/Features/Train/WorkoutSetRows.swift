@@ -20,11 +20,13 @@ struct SetTableHeader: View {
     let advanced: Bool
     /// Margen lateral para alinear con las filas: el de cada fila (6) y, en foco, el de la tarjeta.
     var inset: CGFloat = 6
+    /// Sin sesión anterior no se pinta la columna «Anterior».
+    var showPrevious = true
 
     var body: some View {
         HStack(spacing: SetGrid.spacing) {
             Text("Serie").frame(width: SetGrid.number)
-            Text("Anterior").frame(width: SetGrid.previous)
+            if showPrevious { Text("Anterior").frame(width: SetGrid.previous) }
             Text("kg").frame(maxWidth: .infinity)
             Text("Reps").frame(maxWidth: .infinity)
             if advanced { Text("RPE").frame(width: SetGrid.rpe) }
@@ -130,6 +132,9 @@ struct SetLine: View {
     let set: SetLog
     let previous: SetLog?
     let isCurrent: Bool
+    var showPrevious = true
+    /// Dentro de la tarjeta del foco: la actual con un tinte suave y las hechas en dorado tenue.
+    var raised = false
 
     private var isWarmup: Bool { self.set.isWarmup == true }
     /// El tipo de serie va a un toque en el número (sin opciones avanzadas aparte).
@@ -188,12 +193,14 @@ struct SetLine: View {
                 .presentationDragIndicator(.visible)
                 .presentationBackground(Palette.card)
             }
+            if showPrevious {
             Text(previousText)
                 .font(.apCaption.monospacedDigit()).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.7)
                 .frame(width: SetGrid.previous)
                 .accessibilityLabel(previous?.done == true
                     ? "Anterior: \(previous!.weight.replacingOccurrences(of: ".", with: ",")) por \(previous!.reps)"
                     : "Sin serie anterior")
+            }
             NumberField(value: set.weight,
                         placeholder: (previous?.weight.nilIfEmpty ?? exercise.weight.nilIfEmpty ?? "kg").replacingOccurrences(of: ".", with: ","),
                         decimal: true, done: set.done,
@@ -258,7 +265,7 @@ struct SetLine: View {
             HStack(spacing: SetGrid.spacing) {
                 Image(systemName: "arrow.down.right").font(.inter(size: 13)).foregroundStyle(Palette.muted).frame(width: SetGrid.number)
                     .accessibilityHidden(true)
-                Color.clear.frame(width: SetGrid.previous, height: 1)
+                if showPrevious { Color.clear.frame(width: SetGrid.previous, height: 1) }
                 NumberField(value: drop.weight, placeholder: "kg", decimal: true, done: set.done) { v in
                     workout.updateDrop(exercise.name, set: index, drop: di) { $0.weight = v }
                 }
@@ -290,7 +297,13 @@ struct SetLine: View {
                 .padding(.leading, SetGrid.number + SetGrid.spacing)
         }
         }
-        .padding(.horizontal, 6).padding(.vertical, 8)
+        .padding(.horizontal, 6).padding(.vertical, raised ? 6 : 8)
+        .background {
+            if raised && (isCurrent || set.done) {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(set.done ? Palette.gold.opacity(0.10) : Palette.foreground.opacity(0.05))
+            }
+        }
         // Sin cajas ni barras: la serie flota sobre el fondo; la actual se marca con su número en dorado.
         .animation(A11y.reduceMotion ? nil : .easeOut(duration: 0.3), value: set.done)
         .animation(A11y.reduceMotion ? nil : .snappy, value: kind)

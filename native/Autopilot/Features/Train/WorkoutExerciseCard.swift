@@ -124,50 +124,11 @@ struct SessionExerciseCard: View {
     /// En foco: el nombre grande con su línea en gris y, debajo, las acciones del ejercicio como
     /// píldoras a la vista (técnica, cambiar y superserie) en vez de escondidas en «···».
     private var focusedHeader: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        // Rediseño 12-2026 (menos ruido): el nombre manda; técnica, cambiar y superserie van al «···».
+        HStack(alignment: .top, spacing: 8) {
             exerciseInfo
-            actionPills
-        }
-    }
-
-    /// Técnica, cambiar y superserie: la misma píldora compacta que ya usa el pie del entreno
-    /// (descanso −15 s/+15 s/Saltar), para que el estilo sea uno solo en toda la pantalla.
-    /// Rediseño 12-2026: acciones como las etiquetas de la app (mayúsculas pequeñas y espaciadas), sin
-    /// iconos ni cajas; la activa (superserie puesta) en dorado. `spoken` es lo que oye VoiceOver.
-    /// Píldora con icono (rediseño 12-2026), como los botones secundarios de Fitness: antes era texto suelto.
-    private func actionPill(_ title: String, spoken: String? = nil, active: Bool = false, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: Self.pillSymbol[title] ?? "circle")
-                .labelStyle(.titleAndIcon)
-                .font(.apFootnote.weight(.semibold))
-                .foregroundStyle(active ? Palette.gold : Palette.foreground)
-                .lineLimit(1)
-                .padding(.horizontal, 14)
-                .frame(height: 34)
-                .background(Capsule().fill(active ? Palette.gold.opacity(0.16) : Palette.secondary))
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .fixedSize()
-        .accessibilityLabel(spoken ?? title)
-    }
-
-    private static let pillSymbol = ["Técnica": "book", "Cambiar": "arrow.triangle.2.circlepath", "Superserie": "link"]
-
-    private var actionPills: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                actionPill("Técnica") { Haptics.tap(); technique = true }
-                if !allDone {
-                    actionPill("Cambiar", spoken: "Cambiar ejercicio") { Task { await openSwapSheet() } }
-                }
-                if workout.supersetPosition(of: exercise.name) != nil {
-                    actionPill("Superserie", spoken: "Quitar superserie", active: true) { Haptics.selection(); workout.toggleSuperset(exercise.name) }
-                } else if let next = nextExerciseName {
-                    actionPill("Superserie", spoken: "Superserie con \(next)") { Haptics.selection(); workout.toggleSuperset(exercise.name) }
-                }
-            }
+            Spacer(minLength: 0)
+            exerciseMenu.padding(.top, 2)
         }
     }
 
@@ -260,10 +221,47 @@ struct SessionExerciseCard: View {
     }
 
     /// Tabla de series (Serie · Anterior · kg · Reps · ✓) y «Añadir serie».
-    private var setTable: some View {
+    /// ¿Hay sesión anterior de este ejercicio? Sin ella, la columna «Anterior» sobra.
+    private var hasPrevious: Bool { workout.previous[exercise.name]?.contains(where: \.done) == true }
+
+    @ViewBuilder private var setTable: some View {
+        if focused { focusedSetTable } else { listSetTable }
+    }
+
+    /// En foco (rediseño 12-2026): las series en su tarjeta, la actual resaltada y «Añadir serie»
+    /// como acción dorada al pie de la tarjeta, sin otra cápsula más en pantalla.
+    private var focusedSetTable: some View {
+        VStack(spacing: 10) {
+            progressionLine
+            VStack(spacing: 0) {
+                SetTableHeader(advanced: advanced, inset: 14, showPrevious: hasPrevious)
+                    .padding(.top, 14).padding(.bottom, 6)
+                VStack(spacing: 2) {
+                    ForEach(sets.indices, id: \.self) { si in
+                        SetLine(workout: workout, exercise: exercise, index: si, set: sets[si],
+                                previous: workout.previous[exercise.name]?[safe: si],
+                                isCurrent: si == firstPending, showPrevious: hasPrevious, raised: true)
+                    }
+                }
+                .padding(.horizontal, 8)
+                Divider().overlay(Palette.muted.opacity(0.15)).padding(.top, 8)
+                Button { Haptics.selection(); workout.addSet(exercise.name) } label: {
+                    Label("Añadir serie", systemImage: "plus")
+                        .font(.apSubhead.weight(.semibold))
+                        .foregroundStyle(Palette.gold)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            .surface(Radius.card)
+        }
+    }
+
+    private var listSetTable: some View {
         VStack(spacing: 6) {
             progressionLine
-            SetTableHeader(advanced: advanced, inset: focused ? 12 : 6)
+            SetTableHeader(advanced: advanced, inset: 6)
             VStack(spacing: 4) {
                 ForEach(sets.indices, id: \.self) { si in
                     SetLine(workout: workout, exercise: exercise, index: si, set: sets[si],
