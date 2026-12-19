@@ -80,9 +80,26 @@ enum Palette {
 struct SurfaceBackground<S: InsettableShape>: View {
     let shape: S
     var fill: Color = Palette.card
+    @Environment(\.colorScheme) private var scheme
 
+    /// Profundidad (12-2026): en oscuro, la tarjeta recibe algo de luz arriba y un filo luminoso fino,
+    /// como los paneles de iOS; en claro, un contorno casi invisible además de la sombra. Así las tarjetas
+    /// se separan del fondo sin cajas pesadas.
     var body: some View {
+        let dark = scheme == .dark
         shape.fill(fill)
+            .overlay {
+                if dark {
+                    shape.fill(LinearGradient(colors: [Color.white.opacity(0.035), .clear], startPoint: .top, endPoint: .center))
+                }
+            }
+            .overlay(
+                shape.strokeBorder(
+                    LinearGradient(colors: dark ? [Color.white.opacity(0.10), Color.white.opacity(0.02)]
+                                                : [Color.black.opacity(0.05), Color.black.opacity(0.03)],
+                                   startPoint: .top, endPoint: .bottom),
+                    lineWidth: 0.7)
+            )
             .shadow(color: Palette.shadow.opacity(0.5), radius: 8, y: 2)
     }
 }

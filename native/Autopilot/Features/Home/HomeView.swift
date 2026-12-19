@@ -1257,6 +1257,8 @@ private struct HomeDashboardExtras: View {
                 }.buttonStyle(.plain)
             }
 
+            // Sin marcas todavía, la sección no ocupa sitio (menos ruido en Hoy): aparece con la primera.
+            if !(hasLoadedRecords && !recordsFailed && bestRecords.isEmpty) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Text("Mejores marcas").font(.apHeadline).foregroundStyle(Palette.foreground)
@@ -1288,12 +1290,13 @@ private struct HomeDashboardExtras: View {
                     }
                 }.surface(Radius.card)
             }
+            }
 
             VStack(alignment: .leading, spacing: 10) {
                 Text("Accesos rápidos").font(.apHeadline).foregroundStyle(Palette.foreground)
                 HStack(spacing: 10) {
                     quickLink("Nutrición", detail: nutritionDetail, icon: "fork.knife", progress: mealCount > 0 ? Double(mealsDone) / Double(mealCount) : nil, action: onNutrition)
-                    quickLink("Escáner", detail: "Evolución física", icon: "viewfinder", action: onScan)
+                    // El escáner ya tiene su tarjeta («Último escáner») arriba: no se repite.
                 }
             }
         }
