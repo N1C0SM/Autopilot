@@ -107,9 +107,9 @@ function WorkoutScreen() {
         <span className="text-[12px] font-semibold tabular-nums">24:18</span>
         <span className="rounded-full px-3 py-1 text-[10px] font-semibold text-black" style={{ background: GOLD }}>Finalizar</span>
       </div>
-      {/* La figura 3D propia de la app haciendo press de banca (músculo en dorado), en bucle como en el entreno. */}
+      {/* Modelo 3D propio (renderizado por nosotros): figura blanca con pecho, deltoides y tríceps en el dorado de marca. */}
       <div className="relative mt-3 h-[9.5rem] overflow-hidden rounded-[1.35rem] bg-black">
-        <video src="/exercise-3d/benchPress.mp4" poster="/exercise-3d/benchPress.webp" autoPlay muted loop playsInline preload="metadata" aria-hidden className="absolute inset-0 h-full w-full object-contain" />
+        <video src="/landing/bench-press-3d.mp4" poster="/landing/bench-press-3d.webp" autoPlay muted loop playsInline preload="metadata" aria-hidden className="absolute inset-0 h-full w-full object-cover" />
       </div>
       <p className="mt-3 text-[17px] font-bold leading-tight">Press de banca</p>
       <p className="text-[10px] text-white/50">3 series · 8–10 reps · 2 min</p>
