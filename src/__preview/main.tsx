@@ -1,7 +1,12 @@
 import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AuthProvider } from "@/shared/contexts/AuthContext";
+import { TooltipProvider } from "@/shared/components/ui/tooltip";
 import "@/index.css";
 import HomeOverview from "@/app/components/dashboard/HomeOverview";
 import HomeQuickMenu from "@/app/components/dashboard/HomeQuickMenu";
+import TrainingPlanView from "@/app/components/dashboard/TrainingPlanView";
 import { BRAND_PHOTOS } from "@/shared/lib/brandPhotos";
 import type { DayPlan } from "@/shared/types/training";
 
@@ -70,7 +75,7 @@ const App = () => {
       </header>
       <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-8 lg:p-10 lg:pt-8">
         <div className="flex w-full flex-1 flex-col gap-3">
-          <HomeOverview
+          {new URLSearchParams(location.search).get("screen") === "train" ? <TrainingPlanView dayPlans={dayPlans} doneThisWeek={[other]} onOpenWorkout={() => {}} onEmptyWorkout={() => {}} onOpenLibrary={() => {}} onNewRoutine={() => {}} onEditPlan={() => {}} /> : <HomeOverview
             dayPlans={plans}
             meals={[]}
             nutrition
@@ -83,7 +88,7 @@ const App = () => {
             doneByDate={trainedDay ? { [trainedDay]: [other] } : {}}
             onNavigate={() => {}}
             onOpenPlan={() => {}}
-          />
+          />}
         </div>
       </main>
     </div>
@@ -91,4 +96,4 @@ const App = () => {
   );
 };
 
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><AuthProvider><TooltipProvider><App /></TooltipProvider></AuthProvider></MemoryRouter></QueryClientProvider>);

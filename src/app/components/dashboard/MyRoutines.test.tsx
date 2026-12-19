@@ -45,11 +45,9 @@ describe("Mis rutinas", () => {
     expect(h.onNew).toHaveBeenCalled();
   });
 
-  it("sin rutinas invita a crear la primera; con siete sesiones lo dice en claro", () => {
+  it("sin rutinas queda una sola «Nueva rutina» (como «Crear rutina» en el iPhone); con siete sesiones lo dice en claro", () => {
     const h = handlers();
     const { rerender } = render(<MyRoutines routines={[]} limitReached={false} {...h} />);
-    expect(screen.getByText("Crea tu primera rutina")).toBeInTheDocument();
-    // Sin rutinas, una sola «Nueva rutina»: la de la tarjeta (sin repetirla junto al título).
     expect(screen.getAllByRole("button", { name: /Nueva rutina/ })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: /Nueva rutina/ }));
     expect(h.onNew).toHaveBeenCalled();

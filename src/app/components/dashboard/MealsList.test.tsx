@@ -28,9 +28,9 @@ describe("meal check-ins", () => {
     const meals = [{ name: "Desayuno", description: "Avena" }, { name: "Cena", description: "Pescado" }];
     render(<MealsList meals={meals} macros={{ protein: 140, carbs: 220, fats: 65 }} />);
     expect(screen.getByText("de 2.025 kcal")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: /Desayuno Avena/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Marcar Desayuno como hecha" }));
     expect(screen.getByRole("listitem", { name: "Proteína: 70 de 140 gramos" })).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: /Cena Pescado/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Marcar Cena como hecha" }));
     expect(screen.getByRole("listitem", { name: "Proteína: 140 de 140 gramos" })).toBeVisible();
     expect(screen.getByRole("listitem", { name: "Hidratos: 220 de 220 gramos" })).toBeVisible();
     expect(screen.getByRole("listitem", { name: "Grasas: 65 de 65 gramos" })).toBeVisible();
@@ -40,12 +40,12 @@ describe("meal check-ins", () => {
   it("flags existing invalid targets while preserving the saved meal", () => {
     render(<MealsList meals={[{ name: "Cena", description: "Guardada" }]} macros={{ protein: 50, carbs: 100, fats: 500 }} />);
     expect(screen.getByRole("alert")).toHaveTextContent("pendientes de revisión");
-    expect(screen.getByRole("button", { name: /Cena/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Ver detalle de Cena" })).toBeVisible();
     expect(screen.queryByText("kcal de objetivo diario")).not.toBeInTheDocument();
   });
   it("gives lightweight feedback when a meal is checked and persists the check-in", () => {
     render(<MealsList meals={[{ name: "Desayuno", description: "Avena y yogur" }]} />);
-    const meal = screen.getByRole("button", { name: /Desayuno/ });
+    const meal = screen.getByRole("button", { name: /Marcar Desayuno/ });
 
     expect(meal).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(meal);
@@ -88,11 +88,11 @@ describe("day summary", () => {
     expect(screen.getByRole("progressbar", { name: "0 de 2 comidas hechas hoy" })).toHaveAttribute("aria-valuenow", "0");
     expect(screen.getByText("Te quedan 2 comidas")).toBeVisible();
 
-    fireEvent.click(screen.getByRole("button", { name: /Desayuno/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Marcar Desayuno/ }));
     expect(screen.getByRole("progressbar", { name: "1 de 2 comidas hechas hoy" })).toHaveAttribute("aria-valuenow", "50");
     expect(screen.getByText("Te queda 1 comida")).toBeVisible();
 
-    fireEvent.click(screen.getByRole("button", { name: /Cena/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Marcar Cena/ }));
     expect(screen.getByRole("progressbar", { name: "2 de 2 comidas hechas hoy" })).toHaveAttribute("aria-valuenow", "100");
     expect(screen.getByText("Día completo")).toBeVisible();
   });
@@ -219,15 +219,15 @@ describe("meal rows", () => {
       />,
     );
 
-    const meal = screen.getByRole("button", { name: /Comida/ });
-    expect(meal.className).toContain("min-h-[72px]");
+    // La fila abre el detalle; el check va aparte (como en la app).
+    const meal = screen.getByRole("button", { name: "Ver detalle de Comida" });
     expect(meal.querySelector(".line-clamp-2")).toHaveTextContent("Pollo con arroz y verduras");
     expect(meal).toHaveTextContent("2.025 kcal · P 140 g · H 220 g · G 65 g");
     expect(meal).toHaveTextContent("2.025 kcal: 140 g de proteína, 220 g de hidratos y 65 g de grasas");
     expect(meal).not.toHaveTextContent("Arroz integral");
     expect(meal).not.toHaveTextContent("80 g");
     expect(meal.querySelector("img")).toBeNull();
-    expect(container.querySelectorAll("button")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Marcar Comida como hecha" })).toBeInTheDocument();
   });
 
   it.skip("remounts the row when the dish changes so it cannot inherit the old photo", () => {

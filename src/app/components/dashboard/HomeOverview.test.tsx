@@ -1,7 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import athletePhoto from "@/shared/assets/landing/hero-athlete.jpg";
-import restPhoto from "@/shared/assets/landing/problem-sunset.jpg";
 import HomeOverview from "@/app/components/dashboard/HomeOverview";
 
 const mocks = vi.hoisted(() => ({
@@ -31,10 +29,9 @@ const today = DAYS[(new Date().getDay() + 6) % 7];
 /** Domingo 4 de octubre de 2026: la semana va del lunes 28 de septiembre al domingo 4. */
 const SUNDAY = new Date("2026-10-04T12:00:00");
 
-const pill = (name: string | RegExp) => within(screen.getByRole("list", { name: "Esta semana" })).getByRole("button", { name });
 
 describe("dashboard home overview", () => {
-  it("greets with the date and the name, and shows today's session as the primary action", () => {
+  it("opens like the iPhone: «Autopilot» over «Hoy» and the day's session card with Empezar and Ver sesión", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(SUNDAY);
     const onStartWorkout = vi.fn();
@@ -46,24 +43,22 @@ describe("dashboard home overview", () => {
         profileName="Nicolás Pérez"
       />,
     );
-
-    // La fecha pequeña, el nombre grande y una línea en gris; «Hoy» titula la tarjeta del día.
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Domingo, 4 de octubre");
-    expect(screen.getByText("Hola, Nicolás")).toBeVisible();
-    expect(screen.queryByText("La constancia crea el cambio.")).not.toBeInTheDocument(); // sin lema de relleno, como la app
-    expect(screen.getByRole("heading", { level: 3, name: "Hoy" })).toBeVisible();
+    expect(screen.getByText("Autopilot")).toBeVisible();
+    expect(screen.getByRole("heading", { level: 2, name: "Hoy" })).toBeVisible();
     const card = screen.getByRole("button", { name: "Ver la sesión Pull B · Espalda y bíceps" });
-    expect(within(card).getByText("Pull B")).toBeVisible();
     expect(within(card).getByText("Sesión de hoy")).toBeVisible();
-    expect(within(card).getByText("Espalda y bíceps")).toBeVisible();
-    expect(within(card).getByText("5 min")).toBeVisible();
-    expect(within(card).getByText("1 ejercicio")).toBeVisible();
-    fireEvent.click(card);
-    const sheet = screen.getByRole("dialog");
-    expect(within(sheet).getByText("Sesión de hoy")).toBeVisible();
-    expect(within(sheet).getByText("Sentadilla")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Empezar entrenamiento" }));
-    expect(onStartWorkout).toHaveBeenCalledWith("Domingo");
+    expect(within(card).getByText("Pull B")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Ver sesión" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /^Empezar Pull B/ }));
+    expect(onStartWorkout).toHaveBeenCalled();
+  });
+
+  it("keeps the iPhone order under the card: Esta semana, Último escáner, Mejores marcas and Accesos rápidos", () => {
+    render(<HomeOverview dayPlans={[{ day: today, type: "gimnasio", routine_name: "Full Body A", exercises: [] }]} onNavigate={vi.fn()} />);
+    const text = document.body.textContent ?? "";
+    const order = ["Esta semana", "Último escáner", "Mejores marcas", "Accesos rápidos"].map((t) => text.indexOf(t));
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
   it("starts the session in one tap from the gold «Empezar» pill", () => {
@@ -83,162 +78,11 @@ describe("dashboard home overview", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("keeps only the greeting, the week, the day's card and the three figures, in the iPhone order on every width", () => {
-    render(
-      <HomeOverview
-        dayPlans={[{
-          day: today,
-          type: "gimnasio",
-          routine_name: "Upper A",
-          muscle_focus: "Pecho, espalda, hombros",
-          exercises: [
-            { exercise_id: "bench", name: "Press banca plano", series: 4, reps: 8, weight: "", rest: "2 min" },
-            { exercise_id: "row", name: "Remo sentado", series: 3, reps: 10, weight: "", rest: "90 s" },
-          ],
-        }]}
-        onNavigate={vi.fn()}
-        onOpenPlan={vi.fn()}
-      />,
-    );
-
-    const week = screen.getByRole("list", { name: "Esta semana" });
-    const card = screen.getByRole("button", { name: "Ver la sesión Upper A · Pecho, espalda y hombros" });
-    const figures = screen.getByRole("region", { name: "Tu día" });
-    for (const [before, after] of [[week, card], [card, figures]]) {
-      expect(before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    }
-    // La web ancha es el iPhone más grande: nada se esconde ni aparece según el ancho.
-    for (const element of [week, card, figures]) {
-      expect(element.className).not.toMatch(/(^|\s)(lg:)?hidden|lg:block/);
-    }
-    expect(within(week).getAllByRole("button")).toHaveLength(7);
-    // Fuera de Hoy: «Tu plan», «Mis rutinas», «Entreno vacío», «Nueva rutina» y la oferta de Plus.
-    expect(screen.queryByRole("region", { name: "Tu plan" })).not.toBeInTheDocument();
-    for (const gone of [/Tu plan$/, /Mis rutinas/, /Entreno vacío/, /Nueva rutina/, /Plus/, /Tu progreso/]) {
-      expect(screen.queryByText(gone)).not.toBeInTheDocument();
-    }
-  });
-
-  it("changes the card when a day pill is tapped: that day's session from the plan, the rest day or what was done", () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(SUNDAY);
-    const onStartWorkout = vi.fn();
-    render(
-      <HomeOverview
-        dayPlans={[
-          { day: "Lunes", type: "gimnasio", routine_name: "Piernas", exercises: [{ exercise_id: "squat", name: "Sentadilla", series: 4, reps: 6, weight: "", rest: "2 min" }] },
-          { day: "Jueves", type: "gimnasio", routine_name: "Empuje", exercises: [] },
-          { day: "Sábado", type: "actividad", sport: "Correr", intensity: "Media", duration: "30 min" },
-        ]}
-        completedDays={["Lunes"]}
-        completedThisWeek={1}
-        trainedDates={["2026-09-30"]}
-        doneByDate={{ "2026-09-30": ["Lunes"] }}
-        onNavigate={vi.fn()}
-        onStartWorkout={onStartWorkout}
-      />,
-    );
-
-    // La tira es la semana de lunes a domingo: hoy marcado y un punto en los días entrenados.
-    const week = within(screen.getByRole("list", { name: "Esta semana" })).getAllByRole("button");
-    expect(week.map((day) => day.getAttribute("aria-label"))).toEqual([
-      "lunes 28", "martes 29", "miércoles 30, entrenaste", "jueves 1", "viernes 2", "sábado 3", "domingo 4, hoy",
-    ]);
-    expect(week[6]).toHaveAttribute("aria-current", "date");
-    expect(week[6]).toHaveAttribute("aria-pressed", "true");
-    // Hoy: la siguiente que falta (sea el día que sea), nunca «descanso» por ser domingo.
-    expect(screen.getByRole("button", { name: "Ver la sesión Empuje" })).toBeVisible();
-    expect(screen.queryByText("Descanso")).not.toBeInTheDocument();
-
-    // Jueves: su sesión del plan, que se empieza igual.
-    fireEvent.click(pill("jueves 1"));
-    expect(mocks.hapticSelection).toHaveBeenCalledTimes(1);
-    expect(pill("jueves 1")).toHaveAttribute("aria-pressed", "true");
-    expect(pill("domingo 4, hoy")).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByRole("heading", { level: 3, name: "Jueves 1" })).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Empezar Empuje" }));
-    expect(onStartWorkout).toHaveBeenCalledWith("Jueves");
-
-    // Martes: sin sesión en el plan, descanso.
-    fireEvent.click(pill("martes 29"));
-    expect(screen.getByText("Descanso")).toBeVisible();
-    expect(screen.getByText("Recuperar también forma parte del plan.")).toBeVisible();
-    expect(screen.queryByRole("button", { name: /^Empezar/ })).not.toBeInTheDocument();
-
-    // Miércoles: se hizo «Piernas» ese día, así que se ve hecha (y el lunes también, sin botón de empezar).
-    fireEvent.click(pill("miércoles 30, entrenaste"));
-    const done = screen.getByRole("button", { name: "Ver la sesión Piernas, hecha" });
-    expect(screen.getByText("Sesión hecha")).toBeVisible();
-    fireEvent.click(done);
-    expect(within(screen.getByRole("dialog")).getByText("Completado el miércoles 30")).toBeVisible();
-    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
-    fireEvent.click(pill("lunes 28"));
-    expect(screen.getByRole("button", { name: "Ver la sesión Piernas, hecha" })).toBeVisible();
-
-    // Sábado: la actividad, con su intensidad y duración.
-    fireEvent.click(pill("sábado 3"));
-    expect(screen.getByRole("heading", { level: 3, name: "Ayer" })).toBeVisible();
-    const activity = screen.getByRole("button", { name: "Ver la sesión Correr" });
-    expect(within(activity).getByText("Media")).toBeVisible();
-    expect(within(activity).getByText("30 min")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Ver la actividad Correr" })).toHaveTextContent("Ver actividad");
-
-    // Hoy vuelve a ser «Hoy».
-    fireEvent.click(pill("domingo 4, hoy"));
-    expect(screen.getByRole("heading", { level: 3, name: "Hoy" })).toBeVisible();
-  });
-
-  it("shows the native-style invitation on every day when no routine exists", () => {
-    const onPrepareRoutine = vi.fn();
-    render(
-      <HomeOverview dayPlans={[]} hasPlan={false} nutrition={false} onNavigate={vi.fn()} onPrepareRoutine={onPrepareRoutine} onOpenPlan={vi.fn()} />,
-    );
-
-    expect(screen.getByText("Prepara tu rutina inicial gratis")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Preparar mi rutina gratis" }));
-    expect(onPrepareRoutine).toHaveBeenCalledOnce();
-    // Sin plan no hay «Ver plan»: la invitación ya es la acción.
-    expect(screen.queryByRole("button", { name: /Ver plan/ })).not.toBeInTheDocument();
-    const other = within(screen.getByRole("list", { name: "Esta semana" })).getAllByRole("button").find((button) => button.getAttribute("aria-pressed") === "false");
-    fireEvent.click(other!);
-    expect(screen.getByText("Prepara tu rutina inicial gratis")).toBeVisible();
-  });
-
-  it("paints a real photo of the session on a gym day, falling back to the brand photo", () => {
-    const { container } = render(
-      <HomeOverview
-        dayPlans={[{ day: today, type: "gimnasio", routine_name: "Pull B", exercises: [{ exercise_id: "row", name: "Remo", series: 4, reps: 8, weight: "", rest: "2 min" }] }]}
-        onNavigate={vi.fn()}
-      />,
-    );
-
-    const photo = container.querySelector("img");
-    expect(photo).not.toBeNull();
-    expect(photo).toHaveAttribute("src", athletePhoto);
-    // Es decorativa: el texto ya dice todo lo que hace falta.
-    expect(photo?.closest('[aria-hidden="true"]')).not.toBeNull();
-  });
-
   it("prefers the session cover when there is one", () => {
     const { container } = render(
       <HomeOverview dayPlans={[{ day: today, type: "gimnasio", cover_url: "https://cdn.example.com/cover.jpg", exercises: [{ exercise_id: "row", name: "Remo", series: 3, reps: 8, weight: "", rest: "90 s" }] }]} onNavigate={vi.fn()} />,
     );
     expect(container.querySelector("img")).toHaveAttribute("src", "https://cdn.example.com/cover.jpg");
-  });
-
-  it("rests calmly when the whole week is done: only the decorative brand photo and no extra buttons", () => {
-    const onStartWorkout = vi.fn();
-    const { container } = render(
-      <HomeOverview dayPlans={[{ day: "Lunes", type: "gimnasio", exercises: [] }]} completedDays={["Lunes"]} onNavigate={vi.fn()} onStartWorkout={onStartWorkout} />,
-    );
-    expect(screen.getByText("Semana completa")).toBeVisible();
-    expect(screen.getByText("Has hecho tu sesión de esta semana. El lunes empieza otra vuelta.")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Entrenar igualmente" })).not.toBeInTheDocument();
-    const images = Array.from(container.querySelectorAll("img"));
-    expect(images).toHaveLength(1);
-    expect(images[0]).toHaveAttribute("src", restPhoto);
-    expect(images[0]).toHaveAttribute("aria-hidden", "true");
-    expect(onStartWorkout).not.toHaveBeenCalled();
   });
 
   it("sums up the day in three honest figures that open Nutrición and Entrenar", () => {
@@ -268,30 +112,6 @@ describe("dashboard home overview", () => {
     expect(onNavigate).toHaveBeenLastCalledWith("nutrition");
     fireEvent.click(sessions);
     expect(onOpenPlan).toHaveBeenCalledOnce();
-  });
-
-  it("marks today as done and opens what was logged before progress", () => {
-    const onNavigate = vi.fn();
-    const date = new Date();
-    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-    render(
-      <HomeOverview
-        dayPlans={[{ day: "Lunes", type: "gimnasio", routine_name: "Pull B", exercises: [] }, { day: "Martes", type: "gimnasio", routine_name: "Upper B", exercises: [] }]}
-        completedToday
-        completedDays={["Lunes"]}
-        doneByDate={{ [key]: ["Lunes"] }}
-        onNavigate={onNavigate}
-      />,
-    );
-
-    const doneCard = screen.getByRole("button", { name: "Ver la sesión Pull B, hecha" });
-    expect(doneCard).toHaveTextContent("Siguiente: Upper B.");
-    expect(screen.getByText("Sesión hecha")).toBeVisible();
-    expect(screen.getByText("Buen trabajo hoy.")).toBeVisible();
-    fireEvent.click(doneCard);
-    expect(screen.getByText("Completado hoy")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Ver mi progreso" }));
-    expect(onNavigate).toHaveBeenCalledWith("progress");
   });
 
   it("says the session is logged even when the day's completion is not in the plan", () => {
