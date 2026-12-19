@@ -297,6 +297,11 @@ struct HomeView: View {
 
     private enum SessionStatus { case start, resume, done }
 
+    private var todayShowsResume: Bool {
+        guard let s = snapshot, s.noPlan != true, !s.completedToday, s.plan != nil else { return false }
+        return s.resumable
+    }
+
     /// Lo que dice la tarjeta del día elegido. Es `DayCard` en `HomeOverview.tsx`.
     private enum DayCard {
         case loading
@@ -788,6 +793,9 @@ struct HomeView: View {
             if snapshot?.completedToday == true { celebrateIfNeeded() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .refreshSection)) { _ in Task { await load() } }
+        // ¿La tarjeta de hoy ya enseña «Continuar»? Si no (semana completa, entreno libre u otra sesión),
+        // RootView muestra también en Hoy el aviso del entreno activo: nunca desaparece.
+        .task(id: todayShowsResume) { UserDefaults.standard.set(todayShowsResume, forKey: "home.showsResume") }
         .onReceive(NotificationCenter.default.publisher(for: .resumeActiveWorkout)) { _ in
             if let draft = pendingDraft { activeWorkout = draft }
         }

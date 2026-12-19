@@ -203,6 +203,8 @@ struct MainShell: View {
     @EnvironmentObject private var session: SessionModel
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var selection: AppSection?
+    /// Lo escribe Hoy: su tarjeta ya enseña «Continuar» (entonces el aviso no se repite allí).
+    @AppStorage("home.showsResume") private var homeShowsResume = false
     /// Se incrementa al descartar el entreno a medias, para que la barra desaparezca al momento.
     /// Vuelve a leer el borrador solo si sus bytes cambiaron; anima únicamente cuando la barra aparece o se va.
     private func refreshResumeDraft() {
@@ -306,8 +308,8 @@ struct MainShell: View {
                         .safeAreaInset(edge: .bottom, spacing: 0) {
                             VStack(spacing: 0) {
                             // Entreno a medias: un aviso abajo en las demás pestañas, flotando encima de las pestañas,
-                            // con Continuar y Descartar. En Hoy no: ya lo dice la tarjeta de la sesión (salía dos veces).
-                            if let draft = resumeDraft, (selection ?? .home) != .home {
+                            // con Continuar y Descartar. En Hoy solo si su tarjeta no lo dice ya (no sale dos veces ni desaparece).
+                            if let draft = resumeDraft, (selection ?? .home) != .home || !homeShowsResume {
                                 ResumeWorkoutBar(draft: draft, onResume: {
                                     Haptics.tap()
                                     selection = .home
