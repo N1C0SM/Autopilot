@@ -282,6 +282,58 @@ struct HomeView: View {
         .accessibilityLabel("Esta semana")
     }
 
+    /// «Tu plan esta semana»: cada sesión con su portada, sus ejercicios y si ya está hecha. Es el
+    /// resumen que da contexto a la tarjeta del día (qué queda y qué toca), como en las apps de entreno.
+    @ViewBuilder private var weekPlanSection: some View {
+        let sessions = snapshot?.scheduled ?? []
+        if !sessions.isEmpty {
+            let done = Set(snapshot?.doneDays ?? [])
+            let next = sessions.first { !done.contains($0.day) }
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("Tu plan esta semana").font(.apHeadline).foregroundStyle(Palette.foreground)
+                    Spacer()
+                    Text("\(sessions.filter { done.contains($0.day) }.count)/\(sessions.count)")
+                        .font(.apFootnote.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.muted)
+                }
+                VStack(spacing: 0) {
+                    ForEach(Array(sessions.enumerated()), id: \.offset) { index, plan in
+                        let isDone = done.contains(plan.day)
+                        let isNext = plan.day == next?.day
+                        Button { Haptics.selection(); onNavigate(.train) } label: {
+                            HStack(spacing: 12) {
+                                Image(CoverPhoto.name(for: plan.routine_name ?? plan.title)).resizable().scaledToFill()
+                                    .frame(width: 46, height: 46)
+                                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .opacity(isDone ? 0.6 : 1)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(plan.day_title?.nilIfEmpty ?? plan.sessionName)
+                                        .font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground).lineLimit(1)
+                                    let count = DayPlan.countLabel(plan.exercises?.count ?? 0, "ejercicio", "ejercicios")
+                                    let muscles = plan.sessionMuscles
+                                    Text([isNext ? "Siguiente" : nil, muscles.isEmpty ? nil : muscles, count].compactMap { $0 }.joined(separator: " · "))
+                                        .font(.apFootnote).foregroundStyle(isNext ? Palette.gold : Palette.muted).lineLimit(1)
+                                }
+                                Spacer(minLength: 8)
+                                if isDone {
+                                    Image(systemName: "checkmark.circle.fill").font(.system(size: 22)).foregroundStyle(Palette.gold)
+                                } else {
+                                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
+                                }
+                            }
+                            .padding(.horizontal, 14).frame(minHeight: 66)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Sesión \(index + 1)\(isDone ? ", hecha" : isNext ? ", la siguiente" : "")")
+                        if index < sessions.count - 1 { Divider().overlay(Palette.separator.opacity(0.35)).padding(.leading, 72) }
+                    }
+                }
+                .surface(Radius.card)
+            }
+        }
+    }
+
     /// Elegir un día: vibración de selección, la tarjeta entra desde su lado (fundido con «Reducir
     /// movimiento») y VoiceOver lee qué hay ese día.
     private func select(_ day: WeekDay) {
@@ -731,6 +783,8 @@ struct HomeView: View {
             // Hoy sigue la referencia en iPhone; en iPad y Mac el resumen del día acompaña a la tarjeta.
             VStack(alignment: .leading, spacing: 20) {
                 headerRow
+                // La semana a la vista (como Fitness o Hevy): toca un día y la tarjeta cambia.
+                weekStrip
                 // La referencia de Hoy prioriza sesión, resumen semanal, récords y accesos.
                 // Las cifras laterales se mantienen en iPad/Mac; en iPhone quedan recogidas en los accesos.
                 if wideLayout {
@@ -755,6 +809,7 @@ struct HomeView: View {
                     onScan: { onNavigate(.scan) },
                     onNutrition: { onNavigate(.nutrition) }
                 )
+                weekPlanSection
             }
             .frame(maxWidth: wideLayout ? .infinity : 680, alignment: .leading)
             .padding(.horizontal, horizontalPadding)
