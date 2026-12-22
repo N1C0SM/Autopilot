@@ -5,7 +5,7 @@ import { Button } from "@/shared/components/ui/button";
 import { track } from "@/shared/lib/analytics";
 import { Link } from "react-router-dom";
 import TrainerOffer from "@/web/components/TrainerOffer";
-import { availabilityFrom, euro, usePlanCatalog } from "@/shared/lib/planCatalog";
+import { availabilityFrom, euro, perDayAnchor, usePlanCatalog } from "@/shared/lib/planCatalog";
 import { isIOSNative } from "@/shared/lib/platform";
 import { hapticTap } from "@/shared/lib/native";
 
@@ -44,6 +44,7 @@ const PricingTiersContent = ({ onSelect, recommended = "training", hideFree }: P
           const key = t.key;
           const isRec = key === recommended;
           const price = t.price;
+          const anchor = t.price > 0 ? perDayAnchor(t.price) : null;
           // El catálogo de Admin puede traer la ficha antigua con chat/videollamada:
           // mientras el chat esté apagado se sustituye por el canal real (email).
           const features = key === "full" && !DASHBOARD_CHAT_ENABLED
@@ -63,9 +64,12 @@ const PricingTiersContent = ({ onSelect, recommended = "training", hideFree }: P
                 </span>
                 <span className="type-subhead text-muted-foreground">{price === 0 ? "" : " al mes"}</span>
               </div>
-              <p className="mb-6 mt-2 type-footnote font-medium">
-                {t.price === 0 ? "Sin tarjeta ni prueba que cancelar" : t.trial_days > 0 ? `${t.trial_days} días de prueba` : "Sin prueba"}
-              </p>
+              <div className="mb-6 mt-2 space-y-0.5">
+                <p className="type-footnote font-medium">
+                  {t.price === 0 ? "Sin tarjeta ni prueba que cancelar" : t.trial_days > 0 ? `${t.trial_days} días de prueba` : "Sin prueba"}
+                </p>
+                {anchor && <p className="type-footnote text-muted-foreground">{anchor} · sin permanencia</p>}
+              </div>
 
               <ul className="mb-6 flex-1 space-y-3">
                 {features.map((f) => (

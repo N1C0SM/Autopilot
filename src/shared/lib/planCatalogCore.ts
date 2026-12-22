@@ -81,3 +81,16 @@ export function availabilityFrom(plans: CatalogPlan[]): PlanAvailability {
 
 /** Spanish price format: "29 €". */
 export const euro = (n: number) => `${n.toLocaleString("es-ES")} €`;
+
+/**
+ * Anclaje diario honesto: «menos de 0,50 € al día». Redondea hacia arriba,
+ * así nunca promete un precio diario menor que el real.
+ */
+export function perDayAnchor(monthlyPrice: number): string | null {
+  if (!(monthlyPrice > 0)) return null;
+  const raw = monthlyPrice / 30;
+  const cents = Math.ceil(raw * 100 - 1e-9) / 100;
+  const exact = Math.abs(cents - raw) < 1e-9;
+  const amount = cents.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${exact ? "" : "menos de "}${amount} € al día`;
+}

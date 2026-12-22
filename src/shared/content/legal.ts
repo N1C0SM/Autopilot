@@ -13,6 +13,9 @@ const COMPANY = {
   dpoEmail: "privacidad@autopilotplan.com",
 };
 
+/** Texto que solo existe mientras el plan Coach esté publicado (Admin → Planes). */
+const onlyCoach = (hasCoach: boolean, text: string) => (hasCoach ? text : "");
+
 export type LegalSlug =
   | "terminos"
   | "privacidad"
@@ -32,7 +35,12 @@ type LegalDoc = {
   sections: Section[];
 };
 
-export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
+/**
+ * Documentos legales. `hasCoach` sigue a Admin → Planes: con Coach apagado no se
+ * menciona un plan que no existe en la oferta pública.
+ */
+export function legalDocs(hasCoach: boolean): Record<LegalSlug, LegalDoc> {
+  return {
   // ───────────────────────────────────────────── PRIVACIDAD
   privacidad: {
     title: "Política de Privacidad",
@@ -56,7 +64,9 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
           "Datos de identificación y cuenta: nombre, email, contraseña cifrada, foto de perfil opcional.",
           "Datos de salud y físicos (categoría especial, Art. 9 RGPD): edad, sexo, altura, peso, objetivos físicos, nivel de actividad, lesiones, patologías declaradas, alergias y restricciones alimentarias.",
           "Datos de uso del servicio: respuestas al onboarding, plan de entrenamiento y nutrición generado, registros de sesiones, pesos levantados, fotos de progreso opcionales.",
-          "Comunicaciones: mensajes intercambiados con tu entrenador a través del chat de la app.",
+          hasCoach
+            ? "Comunicaciones: mensajes intercambiados con tu entrenador a través del chat de la app."
+            : "Comunicaciones: los emails que intercambias con nosotros para soporte y avisos del servicio.",
           "Datos de pago: gestionados íntegramente por Stripe. Nosotros solo conservamos el identificador de cliente y el estado de la suscripción, nunca el número de tarjeta.",
           "Datos técnicos: dirección IP, tipo de dispositivo y navegador, registros de acceso, datos de errores. Se utilizan exclusivamente para seguridad y depuración.",
         ],
@@ -73,8 +83,8 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
       {
         heading: "4. Decisiones automatizadas e inteligencia artificial",
         paragraphs: [
-          "Autopilot utiliza modelos de inteligencia artificial para asistir en la elaboración del diagnóstico inicial y del plan personalizado. En los planes Free y Plus el plan se genera y se adapta de forma automática; en el plan Coach, además, un entrenador humano titulado revisa y ajusta el plan. No se toman decisiones puramente automatizadas con efectos jurídicos o significativos sobre ti en el sentido del Art. 22 RGPD.",
-          "Tienes derecho a solicitar intervención humana, expresar tu punto de vista e impugnar cualquier recomendación enviando un mensaje a tu entrenador desde el chat o escribiendo a " + COMPANY.dpoEmail + ".",
+          `Autopilot utiliza modelos de inteligencia artificial para asistir en la elaboración del diagnóstico inicial y del plan personalizado. En los planes Free y Plus el plan se genera y se adapta de forma automática.${onlyCoach(hasCoach, " En el plan Coach, además, un entrenador humano titulado revisa y ajusta el plan.")} No se toman decisiones puramente automatizadas con efectos jurídicos o significativos sobre ti en el sentido del Art. 22 RGPD.`,
+          `Tienes derecho a solicitar intervención humana, expresar tu punto de vista e impugnar cualquier recomendación escribiendo a ${COMPANY.dpoEmail}.${onlyCoach(hasCoach, " También puedes hacerlo enviando un mensaje a tu entrenador desde el chat de la app.")}`,
         ],
       },
       {
@@ -82,7 +92,7 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
         list: [
           "Datos de cuenta y planes: mientras tu cuenta esté activa y hasta 30 días tras su eliminación, salvo obligaciones legales de conservación.",
           "Fotos de progreso: hasta 12 meses desde su subida o hasta que las elimines tú mismo, lo que ocurra antes.",
-          "Mensajes de chat: durante toda la vigencia de la cuenta. Tras la baja se eliminan en un plazo máximo de 30 días.",
+          ...(hasCoach ? ["Mensajes de chat: durante toda la vigencia de la cuenta. Tras la baja se eliminan en un plazo máximo de 30 días."] : []),
           "Facturación: 6 años conforme a la normativa fiscal española.",
           "Datos de pago en Stripe: regidos por la política de retención de Stripe.",
         ],
@@ -155,7 +165,7 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
       {
         heading: "2. Descripción del servicio",
         paragraphs: [
-          "Autopilot es un servicio de coaching fitness online consistente en (i) un diagnóstico físico inicial asistido por IA, (ii) un plan personalizado de entrenamiento y, opcionalmente, de nutrición generado con asistencia de IA y, en el plan Coach, supervisado por un entrenador humano titulado, y (iii) en el plan Coach, seguimiento con dicho entrenador.",
+          `Autopilot es un servicio de coaching fitness online consistente en (i) un diagnóstico físico inicial asistido por IA${hasCoach ? ", (ii) un plan personalizado de entrenamiento y, opcionalmente, de nutrición generado con asistencia de IA y, en el plan Coach, supervisado por un entrenador humano titulado, y (iii) en el plan Coach, seguimiento con dicho entrenador" : " y (ii) un plan personalizado de entrenamiento y, opcionalmente, de nutrición generado con asistencia de IA"}.`,
           "El servicio NO sustituye al consejo médico, fisioterapéutico ni a la prescripción de profesionales sanitarios. Ver el Disclaimer médico para más detalle.",
         ],
       },
@@ -170,8 +180,8 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
       {
         heading: "4. Planes y precios",
         list: [
-          "Plus (Entrenamiento): 14,99 €/mes. Plan de entrenamiento y nutrición que se adapta a ti, con IA avanzada y análisis corporal. No incluye entrenador humano.",
-          "Coach (Completo): 49 €/mes. Todo lo de Plus más un entrenador real asignado: revisiones, check-ins y chat directo.",
+          `Plus (Entrenamiento): 14,99 €/mes. Plan de entrenamiento y nutrición que se adapta a ti, con IA avanzada y análisis corporal.${onlyCoach(hasCoach, " No incluye entrenador humano.")}`,
+          ...(hasCoach ? ["Coach (Completo): 49 €/mes. Todo lo de Plus más un entrenador real asignado: revisiones, check-ins y chat directo."] : []),
           "7 días de prueba en los planes mensuales: se solicita tarjeta al contratar y no se cobra nada si cancelas antes del día 8.",
           "Los precios incluyen los impuestos aplicables. Cualquier cambio futuro se comunicará con al menos 30 días de antelación.",
         ],
@@ -187,7 +197,7 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
         heading: "6. Derecho de desistimiento",
         paragraphs: [
           "Como consumidor tienes 14 días naturales para desistir del contrato sin necesidad de justificación, conforme al Real Decreto Legislativo 1/2007.",
-          "No obstante, al aceptar estos términos solicitas expresamente que el servicio comience inmediatamente. Por tanto, si utilizas el servicio (recibes tu plan personalizado, chateas con el entrenador, etc.) reconoces que pierdes el derecho de desistimiento una vez ejecutado el servicio en su totalidad, conforme al Art. 103.a del mismo texto refundido.",
+          `No obstante, al aceptar estos términos solicitas expresamente que el servicio comience inmediatamente. Por tanto, si utilizas el servicio (recibes tu plan personalizado${onlyCoach(hasCoach, ", chateas con el entrenador")}, etc.) reconoces que pierdes el derecho de desistimiento una vez ejecutado el servicio en su totalidad, conforme al Art. 103.a del mismo texto refundido.`,
           "La prueba gratuita de 7 días te permite evaluar el servicio sin coste antes de cualquier cobro.",
         ],
       },
@@ -203,7 +213,7 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
           "Proporcionar información veraz y mantenerla actualizada.",
           "No compartir tu cuenta con terceros.",
           "No utilizar el servicio para fines ilícitos, ofensivos o que puedan dañar a otros usuarios o al propio servicio.",
-          "Respetar el trato profesional con el entrenador. Nos reservamos el derecho a suspender cuentas con comportamientos abusivos.",
+          `Respetar el trato profesional con ${hasCoach ? "el entrenador" : "el equipo de Autopilot"}. Nos reservamos el derecho a suspender cuentas con comportamientos abusivos.`,
         ],
       },
       {
@@ -335,7 +345,7 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
       {
         heading: "1. Naturaleza del servicio",
         paragraphs: [
-          "Autopilot es un servicio de coaching fitness y nutricional orientado a personas adultas sanas. Las recomendaciones se elaboran combinando un análisis asistido por inteligencia artificial y la supervisión de un entrenador titulado.",
+          `Autopilot es un servicio de coaching fitness y nutricional orientado a personas adultas sanas. Las recomendaciones se elaboran ${hasCoach ? "combinando un análisis asistido por inteligencia artificial y la supervisión de un entrenador titulado" : "a partir de un análisis asistido por inteligencia artificial"}.`,
           "El servicio NO constituye consulta médica, diagnóstico clínico, fisioterapia, prescripción dietética hospitalaria ni tratamiento de patología alguna.",
         ],
       },
@@ -358,14 +368,14 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
         list: [
           "Sigue las indicaciones del plan respetando técnicas, cargas e intensidades sugeridas.",
           "Detén cualquier ejercicio que provoque dolor agudo o molestias inusuales y consulta con un profesional sanitario.",
-          "Informa al entrenador a través del chat de cualquier cambio relevante en tu estado de salud.",
+          ...(hasCoach ? ["Informa al entrenador a través del chat de cualquier cambio relevante en tu estado de salud."] : []),
           "Hidrátate adecuadamente y respeta los descansos.",
         ],
       },
       {
         heading: "4. Uso de IA y supervisión humana",
         paragraphs: [
-          "Parte del análisis y la generación del plan se apoya en modelos de inteligencia artificial. En los planes Free y Plus el plan se genera y actualiza de forma automática. En el plan Coach, un entrenador humano titulado revisa el plan antes de entregarlo y participa en los ajustes posteriores.",
+          `Parte del análisis y la generación del plan se apoya en modelos de inteligencia artificial. ${hasCoach ? "En los planes Free y Plus el plan se genera y actualiza de forma automática. En el plan Coach, un entrenador humano titulado revisa el plan antes de entregarlo y participa en los ajustes posteriores." : "El plan se genera y actualiza de forma automática."}`,
           "Aun así, ninguna recomendación generada por IA puede considerarse infalible. Aplica siempre tu propio criterio y, ante cualquier duda, consulta con un profesional sanitario.",
         ],
       },
@@ -377,4 +387,5 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
       },
     ],
   },
-};
+  };
+}

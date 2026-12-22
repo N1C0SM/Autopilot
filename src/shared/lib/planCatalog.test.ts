@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseCatalog } from "@/shared/lib/planCatalog";
+import { parseCatalog, perDayAnchor } from "@/shared/lib/planCatalog";
 
 describe("plan catalog", () => {
   it("hides plans the admin turned off (only returned rows are shown)", () => {
@@ -19,5 +19,18 @@ describe("plan catalog", () => {
     const rows = [{ key: "training", features: [], not_included: ["Atención personal", "Progresión automática"] }];
     expect(parseCatalog(rows)[0].notIncluded).toEqual(["Progresión automática"]);
     expect(parseCatalog([...rows, { key: "full", features: [] }])[0].notIncluded).toEqual(["Atención personal", "Progresión automática"]);
+  });
+});
+
+describe("per-day price anchor", () => {
+  it("never promises less than the real daily price", () => {
+    expect(perDayAnchor(14.99)).toBe("menos de 0,50 € al día");
+    expect(perDayAnchor(29)).toBe("menos de 0,97 € al día");
+  });
+  it("states the exact price when the month divides evenly", () => {
+    expect(perDayAnchor(30)).toBe("1,00 € al día");
+  });
+  it("has nothing to anchor when the plan is free", () => {
+    expect(perDayAnchor(0)).toBeNull();
   });
 });

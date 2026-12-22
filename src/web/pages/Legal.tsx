@@ -1,13 +1,16 @@
 import { useParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { LEGAL_DOCS, LEGAL_VERSION, LEGAL_LAST_UPDATED, type LegalSlug } from "@/shared/content/legal";
+import { legalDocs, LEGAL_VERSION, LEGAL_LAST_UPDATED, type LegalSlug } from "@/shared/content/legal";
+import { usePlanAvailability } from "@/shared/lib/planCatalog";
 import { ListGroup, ListRow } from "@/shared/components/ui/list";
 import Screen from "@/shared/components/native/Screen";
 
 const Legal = () => {
   const { slug } = useParams<{ slug: LegalSlug }>();
-  const key = (slug && slug in LEGAL_DOCS ? slug : "terminos") as LegalSlug;
-  const doc = LEGAL_DOCS[key];
+  const { coach } = usePlanAvailability();
+  const docs = legalDocs(coach);
+  const key = (slug && slug in docs ? slug : "terminos") as LegalSlug;
+  const doc = docs[key];
   const path = `/legal/${key}`;
 
   return (
@@ -42,11 +45,11 @@ const Legal = () => {
       </article>
 
       <ListGroup header="Otros documentos" className="mt-14">
-        {(Object.keys(LEGAL_DOCS) as LegalSlug[]).map((s) =>
+        {(Object.keys(docs) as LegalSlug[]).map((s) =>
           s === key ? (
-            <ListRow key={s} title={<span className="text-primary">{LEGAL_DOCS[s].title}</span>} value="Leyendo" />
+            <ListRow key={s} title={<span className="text-primary">{docs[s].title}</span>} value="Leyendo" />
           ) : (
-            <ListRow key={s} to={`/legal/${s}`} title={LEGAL_DOCS[s].title} chevron />
+            <ListRow key={s} to={`/legal/${s}`} title={docs[s].title} chevron />
           ),
         )}
       </ListGroup>

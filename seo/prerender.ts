@@ -16,7 +16,7 @@ import type { Plugin } from "vite";
 import { loadEnv } from "vite";
 import { availabilityFrom, euro, fallbackCatalog, parseCatalog, type CatalogPlan, type PlanAvailability } from "../src/shared/lib/planCatalogCore";
 import { LANDING_META, OG_IMAGE, SITE_NAME, SITE_URL, landingDescription, landingFaqs, publicFaqs, publicPageMeta, type Faq } from "../src/shared/lib/publicCopy";
-import { LEGAL_DOCS, LEGAL_LAST_UPDATED } from "../src/shared/content/legal";
+import { legalDocs, LEGAL_LAST_UPDATED } from "../src/shared/content/legal";
 import { socialLinkList } from "../src/shared/lib/socialLinks";
 
 type BlogPost = {
@@ -314,7 +314,7 @@ function buildRoutes(av: PlanAvailability, posts: BlogPost[]): Route[] {
     },
   ];
 
-  for (const [slug, doc] of Object.entries(LEGAL_DOCS)) {
+  for (const [slug, doc] of Object.entries(legalDocs(av.coach))) {
     routes.push({
       path: `/legal/${slug}`,
       title: `${doc.title} · ${SITE_NAME}`,

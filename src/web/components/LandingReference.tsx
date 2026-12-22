@@ -1,12 +1,12 @@
 import { useState, type PointerEvent, type Ref } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, X } from "lucide-react";
 import { AppLink } from "@/shared/ui/AppLink";
 import { BrandMark } from "@/shared/components/ui/brand-mark";
 import AppStoreBadges from "@/web/components/AppStoreBadges";
 import { track } from "@/shared/lib/analytics";
 import { hapticTap } from "@/shared/lib/native";
-import { usePlanAvailability } from "@/shared/lib/planCatalog";
+import { perDayAnchor, usePlanAvailability } from "@/shared/lib/planCatalog";
 import type { PlanKey } from "@/shared/config/tiers";
 import { pillGold, pillLine } from "@/web/components/LandingSections";
 import { PhoneAppBar, PhoneFrame, PhoneHome, PhoneTabBar } from "@/web/components/PublicPhone";
@@ -125,6 +125,11 @@ export function RefPlans({ onSelect, innerRef }: { onSelect: (plan: PlanKey) => 
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />{f}
                   </li>
                 ))}
+                {free.notIncluded.slice(0, 2).map((f) => (
+                  <li key={f} className="flex gap-3 type-footnote text-muted-foreground/60">
+                    <X className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{f}
+                  </li>
+                ))}
               </ul>
               <button type="button" onClick={() => onSelect("free")} className={`${pillLine} mt-8 h-12 w-full rounded-full type-headline`}>
                 Crear cuenta
@@ -142,6 +147,9 @@ export function RefPlans({ onSelect, innerRef }: { onSelect: (plan: PlanKey) => 
               </div>
               <p className="mt-1 type-footnote text-muted-foreground">
                 al mes{plus.trial_days > 0 ? ` · ${plus.trial_days} días de prueba` : ""}
+              </p>
+              <p className="mt-0.5 type-footnote text-muted-foreground/80">
+                {[perDayAnchor(plus.price), "sin permanencia"].filter(Boolean).join(" · ")}
               </p>
               <ul className="mt-8 flex-1 space-y-3 sep-t pt-6">
                 {plus.features.slice(0, 5).map((f) => (
