@@ -712,8 +712,9 @@ struct MyRoutinesSection: View {
         }
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        // Tocar la rutina la edita (antes estaba escondido en «···»).
+        // Tocar la rutina la edita (antes estaba escondido en «···»), hundiéndose al tocar.
         .contentShape(Rectangle())
+        .pressFeedback()
         .onTapGesture { if let f = first { Haptics.selection(); onEdit(f.day) } }
         .accessibilityAction(named: "Editar") { if let f = first { onEdit(f.day) } }
     }

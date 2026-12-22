@@ -497,8 +497,11 @@ struct NutritionView: View {
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 20))
             : AnyLayout(HStackLayout(alignment: .center, spacing: 20))
+        // En iPhone compacto el anillo baja a 116 pt para dar más aire a las barras de macros.
+        let ringSize: CGFloat = singleColumn ? 116 : 136
+        let cardPadding: CGFloat = singleColumn ? 14 : 18
         return layout {
-            if let eaten { kcalRing(target: kcal, eaten: eaten.kcal) } else { macroRing(kcal: kcal, p: p, c: c, f: f) }
+            if let eaten { kcalRing(target: kcal, eaten: eaten.kcal, size: ringSize) } else { macroRing(kcal: kcal, p: p, c: c, f: f, size: ringSize) }
             VStack(alignment: .leading, spacing: 14) {
                 heroMacro("Proteína", grams: p, eaten: eaten?.protein, share: share(p * 4), shade: Self.splitShades[0])
                 heroMacro("Hidratos", grams: c, eaten: eaten?.carbs, share: share(c * 4), shade: Self.splitShades[1])
@@ -507,7 +510,7 @@ struct NutritionView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         // Profundidad (12-2026): el resumen del día en su tarjeta, encima del fondo.
-        .padding(18)
+        .padding(cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .surface(Radius.card)
         .accessibilityElement(children: .contain)
@@ -532,13 +535,14 @@ struct NutritionView: View {
             Text(NumberText.grouped(Double(value))).font(.figure(size: 32)).lineLimit(1).minimumScaleFactor(0.6)
                 .contentTransition(.numericText())
                 .animation(reduceMotion ? nil : .snappy, value: value)
-            Text(caption).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.7)
+            Text(caption).font(.apFootnote).foregroundStyle(Palette.muted)
+                .lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center)
         }
         .padding(.horizontal, 16)
     }
 
     /// Con comidas: kcal marcadas sobre el objetivo.
-    private func kcalRing(target: Double, eaten: Int) -> some View {
+    private func kcalRing(target: Double, eaten: Int, size: CGFloat = 136) -> some View {
         let ratio = target > 0 ? max(0, min(1, Double(eaten) / target)) : 0
         return ZStack {
             Circle().stroke(Palette.gold.opacity(0.2), lineWidth: 12)
@@ -547,13 +551,13 @@ struct NutritionView: View {
                 .animation(reduceMotion ? nil : .snappy, value: ratio)
             ringCenter(value: eaten, caption: "de \(NumberText.grouped(target)) kcal")
         }
-        .frame(width: 136, height: 136)
+        .frame(width: size, height: size)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(eaten) de \(Int(target.rounded())) kilocalorías")
     }
 
     /// Sin comidas: anillo con el reparto de macros (proteína, hidratos, grasas) y las kcal dentro.
-    private func macroRing(kcal: Double, p: Double, c: Double, f: Double) -> some View {
+    private func macroRing(kcal: Double, p: Double, c: Double, f: Double, size: CGFloat = 136) -> some View {
         let parts = [p * 4, c * 4, f * 9]
         let total = max(1, parts.reduce(0, +))
         let gap = 0.012
@@ -568,7 +572,7 @@ struct NutritionView: View {
             }
             ringCenter(value: Int(kcal.rounded()), caption: "kcal al día")
         }
-        .frame(width: 136, height: 136)
+        .frame(width: size, height: size)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Objetivo de \(Int(kcal.rounded())) kilocalorías: \(Int(p)) g de proteína, \(Int(c)) g de hidratos y \(Int(f)) g de grasas")
     }

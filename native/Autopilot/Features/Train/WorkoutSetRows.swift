@@ -22,10 +22,13 @@ struct SetTableHeader: View {
     var inset: CGFloat = 6
     /// Sin sesión anterior no se pinta la columna «Anterior».
     var showPrevious = true
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         HStack(spacing: SetGrid.spacing) {
+            // Con letra grande, «Serie» no cabe en 32 pt: la columna se explica sola con sus números.
             Text("Serie").frame(width: SetGrid.number)
+                .opacity(dynamicTypeSize.isAccessibilitySize ? 0 : 1)
             if showPrevious { Text("Anterior").frame(width: SetGrid.previous) }
             Text("kg").frame(maxWidth: .infinity)
             Text("Reps").frame(maxWidth: .infinity)
@@ -248,10 +251,14 @@ struct SetLine: View {
                 ZStack {
                     // Check redondo (como Symmetry y Hevy): lleno y dorado al hacerla, gris si no.
                     Circle().fill(set.done ? (isWarmup ? Palette.muted : Palette.gold) : Palette.secondary)
+                        // Rebote al marcar: el círculo crece desde 0.6 cuando pasa a hecho (muelle).
+                        .scaleEffect(set.done ? 1.0 : 0.85)
+                        .animation(A11y.reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.5), value: set.done)
                     Image(systemName: "checkmark").font(.inter(size: 16, weight: .bold))
                         .foregroundStyle(set.done ? Palette.onGold : Palette.muted)
-                        .scaleEffect(set.done ? 1 : 0.85)
-                        .animation(A11y.reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.6), value: set.done)
+                        .scaleEffect(set.done ? 1 : 0.7)
+                        .opacity(set.done ? 1 : 0.6)
+                        .animation(A11y.reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.55), value: set.done)
                 }
                 .frame(width: 36, height: 36)
                 .frame(width: SetGrid.check, height: 44)
@@ -305,7 +312,7 @@ struct SetLine: View {
             }
         }
         // Sin cajas ni barras: la serie flota sobre el fondo; la actual se marca con su número en dorado.
-        .animation(A11y.reduceMotion ? nil : .easeOut(duration: 0.3), value: set.done)
+        .animation(A11y.reduceMotion ? nil : .snappy, value: set.done)
         .animation(A11y.reduceMotion ? nil : .snappy, value: kind)
         .accessibilityAction(named: "Eliminar serie") { workout.removeSet(exercise.name, at: index) }
         .contextMenu {

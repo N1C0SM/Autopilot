@@ -27,7 +27,7 @@ struct SignedOutView: View {
     }
 
     private func go(_ s: Screen) {
-        withAnimation(A11y.reduceMotion ? nil : .easeOut(duration: 0.2)) { screen = s }
+        withAnimation(A11y.reduceMotion ? nil : .snappy) { screen = s }
     }
 }
 
@@ -352,7 +352,7 @@ struct OnboardingQuizView: View {
                         }
                     }
                     .frame(height: 2)
-                    .apAnimation(.easeOut(duration: 0.3), value: step, reduceMotion: A11y.reduceMotion)
+                    .apAnimation(.snappy, value: step, reduceMotion: A11y.reduceMotion)
                     .accessibilityElement()
                     .accessibilityLabel("Paso \(step + 1) de \(titles.count)")
                     Text(titles[step]).font(.heading(40, relativeTo: .largeTitle)).padding(.top, 28).accessibilityAddTraits(.isHeader)
@@ -364,7 +364,7 @@ struct OnboardingQuizView: View {
             .scrollDismissesKeyboard(.interactively)
             // Si falta algo, se lleva la vista hasta ello (la casilla de términos queda al final y no se veía).
             .onChange(of: scrollRequest) { _, _ in
-                withAnimation(A11y.reduceMotion ? nil : .easeOut(duration: 0.3)) {
+                withAnimation(A11y.reduceMotion ? nil : .snappy) {
                     proxy.scrollTo(step == 2 ? "issue-2" : "issue-0", anchor: step == 2 ? .bottom : .top)
                 }
             }
@@ -400,7 +400,7 @@ struct OnboardingQuizView: View {
             .frame(maxWidth: 560).padding(.horizontal, 16).padding(.vertical, 12)
         }
         .screenBackground()
-        .animation(A11y.reduceMotion ? nil : .easeInOut(duration: 0.25), value: step)
+        .animation(A11y.reduceMotion ? nil : .snappy, value: step)
     }
 
     @ViewBuilder private var content: some View {

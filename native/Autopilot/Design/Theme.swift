@@ -343,6 +343,31 @@ extension ButtonStyle where Self == PressableCardStyle {
     static func pressableCard(scale: CGFloat) -> PressableCardStyle { PressableCardStyle(scale: scale) }
 }
 
+/// Respuesta al toque de una fila que no es un `Button` (una tarjeta con controles dentro): se
+/// hunde al tocar como una celda de iOS y se cancela al arrastrar (scroll). Solo es feedback
+/// visual: la acción la sigue llevando el gesto de la fila.
+struct PressFeedback: ViewModifier {
+    @GestureState private var pressed = false
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(pressed && !A11y.reduceMotion ? 0.985 : 1)
+            .opacity(pressed ? 0.9 : 1)
+            .animation(A11y.reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.8), value: pressed)
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 0)
+                    .updating($pressed) { value, state, _ in
+                        state = abs(value.translation.width) < 10 && abs(value.translation.height) < 10
+                    }
+            )
+    }
+}
+
+extension View {
+    /// Se hunde al tocar, como una celda de iOS (para filas que ya tienen su propio gesto).
+    func pressFeedback() -> some View { modifier(PressFeedback()) }
+}
+
 /// Campo en píldora con etiqueta accesible. Con `icon` lleva un SF Symbol gris a la izquierda y, si es `secure`, un ojo para mostrar la contraseña: igual que `AuthFieldRow` en la web.
 struct PillField: View {
     let label: String

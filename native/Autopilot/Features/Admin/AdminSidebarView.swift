@@ -158,7 +158,7 @@ struct AdminSidebarView: View {
             if reduceMotion {
                 selection = item
             } else {
-                withAnimation(.easeOut(duration: 0.18)) { selection = item }
+                withAnimation(.snappy) { selection = item }
             }
             onClose()
         } label: {

@@ -479,7 +479,7 @@ struct ExerciseLibraryView: View {
                     let count = selected(f.key).count
                     Button {
                         Haptics.selection()
-                        withAnimation(.easeOut(duration: 0.2)) { facet = facet == f.key ? nil : f.key }
+                        withAnimation(.snappy) { facet = facet == f.key ? nil : f.key }
                     } label: {
                         // Filtro como texto con flecha (rediseño 12-2026): sin cajas, dorado si está activo o abierto.
                         HStack(spacing: 5) {

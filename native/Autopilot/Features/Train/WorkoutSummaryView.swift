@@ -483,12 +483,14 @@ struct WorkoutSummaryView: View {
     private var dots: some View {
         HStack(spacing: 0) {
             ForEach(pages.indices, id: \.self) { i in
-                Rectangle()
-                    .fill(i == page ? Palette.gold : Palette.foreground.opacity(0.25))
-                    .frame(width: i == page ? 20 : 8, height: 2)
-                    .frame(width: 28, height: 44)
-                    .contentShape(Rectangle())
-                    .onTapGesture { Haptics.selection(); withAnimation(reduceMotion ? nil : .snappy) { page = i } }
+                Button { Haptics.selection(); withAnimation(reduceMotion ? nil : .snappy) { page = i } } label: {
+                    Rectangle()
+                        .fill(i == page ? Palette.gold : Palette.foreground.opacity(0.25))
+                        .frame(width: i == page ? 20 : 8, height: 2)
+                        .frame(width: 28, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
         }
         .accessibilityElement(children: .ignore)

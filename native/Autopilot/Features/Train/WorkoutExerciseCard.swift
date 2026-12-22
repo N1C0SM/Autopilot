@@ -17,6 +17,7 @@ struct SessionExerciseCard: View {
     var focused = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// El tipo de serie va a un toque en el número (sin opciones avanzadas aparte).
     private let advanced = false
 
@@ -149,13 +150,15 @@ struct SessionExerciseCard: View {
             .accessibilityAddTraits(.isHeader)
             .accessibilityHint(isOpen ? "Pliega sus series" : "Despliega sus series")
             exerciseMenu
-            Image(systemName: "chevron.down").font(.inter(size: 15, weight: .semibold))
-                .foregroundStyle(Palette.muted)
-                .rotationEffect(.degrees(isOpen ? 180 : 0))
-                .frame(width: 28, height: 44)
-                .contentShape(Rectangle())
-                .onTapGesture(perform: toggleOpen)
-                .accessibilityHidden(true)
+            Button(action: toggleOpen) {
+                Image(systemName: "chevron.down").font(.inter(size: 15, weight: .semibold))
+                    .foregroundStyle(Palette.muted)
+                    .rotationEffect(.degrees(isOpen ? 180 : 0))
+                    .frame(width: 28, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHidden(true)
         }
         .padding(.leading, 12).padding(.trailing, 4).padding(.vertical, 10)
         .frame(minHeight: 72)
@@ -171,7 +174,7 @@ struct SessionExerciseCard: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(displayName)
                 .font(focused ? .heading(34, relativeTo: .title) : .apHeadline)
-                .lineLimit(2)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2)
                 .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(allDone && !focused ? Palette.muted : Palette.foreground)
                 .accessibilityAddTraits(focused ? .isHeader : [])
@@ -182,7 +185,7 @@ struct SessionExerciseCard: View {
                 Text("\(plural(exercise.series, "serie", "series")) · \(exercise.reps) reps · \(exercise.rest)")
                     .font((focused ? Font.apSubhead : Font.apFootnote).monospacedDigit())
                     .foregroundStyle(Palette.muted)
-                    .lineLimit(1).minimumScaleFactor(0.85)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.85)
                 if let pos = workout.supersetPosition(of: exercise.name) {
                     // Rediseño 12-2026: la superserie como etiqueta dorada, sin cápsula.
                     Text("Superserie \((pos.members.firstIndex(of: exercise.name) ?? 0) + 1)/\(pos.members.count)")
@@ -305,7 +308,7 @@ struct SessionExerciseCard: View {
                 .overlay(alignment: .leading) {
                     // Aviso breve (1,2 s) al completar: la raya dorada de la app; sin animación con Reduce Motion.
                     Rectangle().fill(Palette.gold.opacity(justCompleted ? 1 : 0)).frame(width: 3).padding(.vertical, 12)
-                        .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: justCompleted)
+                        .animation(reduceMotion ? nil : .snappy, value: justCompleted)
                         .allowsHitTesting(false)
                 }
             }
@@ -328,7 +331,7 @@ struct SessionExerciseCard: View {
             }
             Task {
                 try? await Task.sleep(for: .seconds(1.2))
-                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) { justCompleted = false }
+                withAnimation(reduceMotion ? nil : .snappy) { justCompleted = false }
             }
         }
         .contextMenu {

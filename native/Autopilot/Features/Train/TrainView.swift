@@ -169,6 +169,7 @@ struct TrainView: View {
             .padding(.top, wideLayout ? 24 : 8)
             .frame(maxWidth: .infinity)
             .padding(.bottom, wideLayout ? 40 : 104)
+            .id("ap-top")
         }
         .screenBackground()
         .sheet(item: $selectedTemplate) { template in
@@ -192,6 +193,11 @@ struct TrainView: View {
             if Self.focusRoutines, !model.days.isEmpty { scrollToRoutines(proxy) }
             await load()
             if Self.focusRoutines { scrollToRoutines(proxy) }
+        }
+        // Re-tocar Entreno en la barra: arriba del todo, como la pestaña de iOS.
+        .onReceive(NotificationCenter.default.publisher(for: .tabReselected)) { note in
+            guard note.object as? AppSection == .train else { return }
+            withAnimation(A11y.reduceMotion ? nil : .snappy) { proxy.scrollTo("ap-top", anchor: .top) }
         }
         }
         .onReceive(NotificationCenter.default.publisher(for: .refreshSection)) { _ in Task { await load() } }
@@ -319,6 +325,8 @@ struct TrainView: View {
         .padding(10)
         .surface(Radius.card)
         .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        // Se hunde al tocar como una tarjeta de iOS; el menú de la plantilla sigue siendo suyo.
+        .pressFeedback()
         .onTapGesture { Haptics.selection(); selectedTemplate = t }
         .accessibilityAddTraits(.isButton)
     }
@@ -1030,6 +1038,11 @@ struct RoutineListView: View {
             .presentationBackground(Palette.card)
         }
         .onDisappear { TrainView.routinesOnly = false }
+        // Re-tocar Entreno en la barra cierra la rutina abierta (como iOS vuelve a su raíz).
+        .onReceive(NotificationCenter.default.publisher(for: .tabReselected)) { note in
+            guard note.object as? AppSection == .train else { return }
+            pushedRoutine = nil
+        }
         .navigationDestination(item: $pushedRoutine) { id in
             if let group = routineGroups.first(where: { $0.id == id }) {
                 RoutineDetailScreen(name: group.name, days: group.days, doneThisWeek: doneThisWeek, doneToday: doneToday,
@@ -1761,6 +1774,11 @@ struct RoutineDetailScreen: View {
                     .accessibilityLabel("Más opciones")
                 }.withoutGlass()
             }
+        }
+        // Re-tocar Entreno en la barra cierra la sesión abierta (como iOS vuelve a su raíz).
+        .onReceive(NotificationCenter.default.publisher(for: .tabReselected)) { note in
+            guard note.object as? AppSection == .train else { return }
+            pushed = nil
         }
         .navigationDestination(item: $pushed) { plan in
             SessionDetailScreen(plan: plan, number: (days.firstIndex { $0.day == plan.day } ?? 0) + 1,

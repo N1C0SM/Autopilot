@@ -54,6 +54,8 @@
 		72882DD278A60BF5A51C53E4 /* BigShoulders-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 833844952D3321A1BE6A4ADD /* BigShoulders-Bold.ttf */; };
 		7407111E1A4E7EA1161EEB24 /* WhoIsTrainingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2B6432A97E06E936915D024 /* WhoIsTrainingView.swift */; };
 		773E58C74C8A9BD5A082F6BE /* WorkoutActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 503F322D105E3FD8A7A0700F /* WorkoutActivityAttributes.swift */; };
+		7D3FE1BF6A27FCF8BEADA9AE /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F6398583BB4B46A5D8913ADE /* PrivacyInfo.xcprivacy */; };
+		7DC2656246F7C2A61E4F017E /* HomeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C48FAF4E2184F12F7B750478 /* HomeUITests.swift */; };
 		8164C939DD2FB0A0710C0DEC /* HomeComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAFE1B3016FBF1846C77053A /* HomeComponents.swift */; };
 		84D2950407D627971026844C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9FD92FC3A4FA899A9AF2A41F /* Assets.xcassets */; };
 		87E60DB75F6066D44856E541 /* ScanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4E7B8525054278D389D0B59 /* ScanView.swift */; };
@@ -96,6 +98,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		18C808D33068D47F76CCCB3A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 64C75C56B04DDD4B729CC4AD /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0C3CD606707F5E6F3B4507DC;
+			remoteInfo = Autopilot;
+		};
 		A89CFF5334AEEF8E2CC85E8D /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 64C75C56B04DDD4B729CC4AD /* Project object */;
@@ -189,9 +198,11 @@
 		BF685029E93888A5E53402AD /* NotificationsBell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationsBell.swift; sourceTree = "<group>"; };
 		C11DF6CBE26F3674EB055755 /* LightMedia.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LightMedia.swift; sourceTree = "<group>"; };
 		C3306B7A6F1F1C5159421755 /* AdminPayments.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminPayments.swift; sourceTree = "<group>"; };
+		C48FAF4E2184F12F7B750478 /* HomeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeUITests.swift; sourceTree = "<group>"; };
 		C5F1077ED3EAA7387521BC6A /* AdminSidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminSidebarView.swift; sourceTree = "<group>"; };
 		C60F84451BD2C06501A2E80E /* Training.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Training.swift; sourceTree = "<group>"; };
 		C67655E7437E327953D3487E /* AdminPhysiques.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminPhysiques.swift; sourceTree = "<group>"; };
+		C859E6C4F3B94AC711CFC0B7 /* AutopilotUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = AutopilotUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		CB3170A91B86D14A0A2DF1D7 /* ExerciseTechnique.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseTechnique.swift; sourceTree = "<group>"; };
 		CC2C9F70F78F0F833A134FDE /* ExerciseLibrarySync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLibrarySync.swift; sourceTree = "<group>"; };
 		D2B6432A97E06E936915D024 /* WhoIsTrainingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhoIsTrainingView.swift; sourceTree = "<group>"; };
@@ -203,6 +214,7 @@
 		EE889BC545E5693DEA12E35E /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		F4D7A51FF897F39CC070F086 /* Progression.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Progression.swift; sourceTree = "<group>"; };
 		F4E7B8525054278D389D0B59 /* ScanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanView.swift; sourceTree = "<group>"; };
+		F6398583BB4B46A5D8913ADE /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		F78CB5E03275A5F00797F420 /* brand-fallback.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "brand-fallback.jpg"; sourceTree = "<group>"; };
 		FAEFDF400B593AD9A9B071BA /* ScanResultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanResultView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -249,6 +261,7 @@
 			isa = PBXGroup;
 			children = (
 				83E35664504DEECF72134186 /* Autopilot */,
+				9966D6E3BBCF6D6AD664C164 /* AutopilotUITests */,
 				45C1CF241869863DE0453D07 /* AutopilotWidgets */,
 				CD72E4CD24376B8573E995E9 /* Shared */,
 				4986BCFBE6B202E5AC6C5C51 /* Products */,
@@ -324,6 +337,7 @@
 			children = (
 				668CDD9CABF686B5F7BF9984 /* AutopilotWidgets.entitlements */,
 				DFE368812ED8ECEB4184FB48 /* Info.plist */,
+				F6398583BB4B46A5D8913ADE /* PrivacyInfo.xcprivacy */,
 				503F322D105E3FD8A7A0700F /* WorkoutActivityAttributes.swift */,
 				210880CF05E187AB0074848F /* WorkoutLiveActivity.swift */,
 			);
@@ -353,6 +367,7 @@
 			isa = PBXGroup;
 			children = (
 				1E2CBD0297E5F8BCF017644D /* Autopilot.app */,
+				C859E6C4F3B94AC711CFC0B7 /* AutopilotUITests.xctest */,
 				2A04724BF2FDC822C429933F /* AutopilotWidgets.appex */,
 			);
 			name = Products;
@@ -410,6 +425,14 @@
 				F4E7B8525054278D389D0B59 /* ScanView.swift */,
 			);
 			path = Scan;
+			sourceTree = "<group>";
+		};
+		9966D6E3BBCF6D6AD664C164 /* AutopilotUITests */ = {
+			isa = PBXGroup;
+			children = (
+				C48FAF4E2184F12F7B750478 /* HomeUITests.swift */,
+			);
+			path = AutopilotUITests;
 			sourceTree = "<group>";
 		};
 		9F0A18D0B08C6111210BD536 /* App */ = {
@@ -505,6 +528,24 @@
 			productReference = 2A04724BF2FDC822C429933F /* AutopilotWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		C1194B780D849C7B26BA8FB1 /* AutopilotUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BB613FDD5D58E9AF980B96D8 /* Build configuration list for PBXNativeTarget "AutopilotUITests" */;
+			buildPhases = (
+				8F604C5F81E6B0B8D7F47883 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D4D54339205E47DB6E5F053B /* PBXTargetDependency */,
+			);
+			name = AutopilotUITests;
+			packageProductDependencies = (
+			);
+			productName = AutopilotUITests;
+			productReference = C859E6C4F3B94AC711CFC0B7 /* AutopilotUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -521,6 +562,11 @@
 					63E1BD54C5AEDCB28EEFBCEF = {
 						DevelopmentTeam = 3245AGM98R;
 						ProvisioningStyle = Automatic;
+					};
+					C1194B780D849C7B26BA8FB1 = {
+						DevelopmentTeam = 3245AGM98R;
+						ProvisioningStyle = Automatic;
+						TestTargetID = 0C3CD606707F5E6F3B4507DC;
 					};
 				};
 			};
@@ -543,6 +589,7 @@
 			targets = (
 				0C3CD606707F5E6F3B4507DC /* Autopilot */,
 				63E1BD54C5AEDCB28EEFBCEF /* AutopilotWidgets */,
+				C1194B780D849C7B26BA8FB1 /* AutopilotUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -566,12 +613,21 @@
 			files = (
 				72882DD278A60BF5A51C53E4 /* BigShoulders-Bold.ttf in Resources */,
 				3F2C6CDDECBA648B750DF998 /* InterVariable.ttf in Resources */,
+				7D3FE1BF6A27FCF8BEADA9AE /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		8F604C5F81E6B0B8D7F47883 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7DC2656246F7C2A61E4F017E /* HomeUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		962EB1CF22E1C1C55A82C233 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -671,6 +727,11 @@
 			platformFilter = ios;
 			target = 63E1BD54C5AEDCB28EEFBCEF /* AutopilotWidgets */;
 			targetProxy = A89CFF5334AEEF8E2CC85E8D /* PBXContainerItemProxy */;
+		};
+		D4D54339205E47DB6E5F053B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0C3CD606707F5E6F3B4507DC /* Autopilot */;
+			targetProxy = 18C808D33068D47F76CCCB3A /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -798,6 +859,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Autopilot;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Para hacer las fotos de progreso y del escáner.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Para leer tu peso corporal y calibrar automáticamente tu progreso y requerimientos nutricionales.";
@@ -805,6 +867,7 @@
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Para elegir fotos de progreso y del escáner.";
 				INFOPLIST_KEY_UILaunchScreen = "{UIImageName = LaunchLogo; UIColorName = LaunchBackground; UIImageRespectsSafeAreaInsets = YES;}";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 1.0;
@@ -818,6 +881,23 @@
 				SWIFT_VERSION = 5.0;
 			};
 			name = Debug;
+		};
+		A662174814BB31E0DB45EEE5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.autopilotplan.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Autopilot;
+			};
+			name = Release;
 		};
 		CECB402AD009B6A8A1E71D81 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -871,6 +951,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Autopilot;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Para hacer las fotos de progreso y del escáner.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Para leer tu peso corporal y calibrar automáticamente tu progreso y requerimientos nutricionales.";
@@ -878,6 +959,7 @@
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Para elegir fotos de progreso y del escáner.";
 				INFOPLIST_KEY_UILaunchScreen = "{UIImageName = LaunchLogo; UIColorName = LaunchBackground; UIImageRespectsSafeAreaInsets = YES;}";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 1.0;
@@ -890,6 +972,23 @@
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
+		};
+		D6400817F146A10F1D493675 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.autopilotplan.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Autopilot;
+			};
+			name = Debug;
 		};
 		E5A8F2BB283934C908F8D058 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -950,6 +1049,15 @@
 			buildConfigurations = (
 				786C7F07EA265D14F0F28EC1 /* Debug */,
 				E5A8F2BB283934C908F8D058 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		BB613FDD5D58E9AF980B96D8 /* Build configuration list for PBXNativeTarget "AutopilotUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D6400817F146A10F1D493675 /* Debug */,
+				A662174814BB31E0DB45EEE5 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

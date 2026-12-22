@@ -1,4 +1,53 @@
-# Autopilot — publicación en App Store (iOS) y Play Store (Android)
+# Autopilot — publicar la app nativa (iPhone y Mac)
+
+> **La app actual es nativa** (SwiftUI, en `native/`). El resto del documento, desde «Datos de la app», describe el envoltorio Capacitor antiguo y se conserva solo como referencia (sobre todo el análisis de pagos y reader apps). Para publicar, usa esta parte.
+
+## Lo que ya está preparado en el repo
+
+- **Bundle IDs**: `app.autopilotplan` (iPhone), `app.autopilotplan.widgets` (Live Activity) y `app.autopilotplan.mac` (Mac).
+- **Firma automática**: `DEVELOPMENT_TEAM: 3245AGM98R` en `native/project.yml` (cámbialo por tu Team si usas otro).
+- **Capacidades**: HealthKit, App Group `group.app.autopilotplan` (la miniatura del ejercicio se comparte con la Live Activity) y Live Activities (`NSSupportsLiveActivities`).
+- **Privacidad**: textos de cámara, fotos y Salud; `PrivacyInfo.xcprivacy` en la app y en la extensión de widgets; `ITSAppUsesNonExemptEncryption = NO` (HTTPS y nada más); solo vertical en el iPhone.
+- **Versión**: `1.0` (build `1`) en `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`.
+
+## Requisitos
+
+- Apple Developer Program (99 USD/año) y Xcode actualizado.
+
+## Probar antes de firmar
+
+```bash
+cd native
+xcodegen    # regenera el proyecto tras tocar project.yml
+xcodebuild -scheme Autopilot -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test
+```
+
+Los tests de interfaz (`native/AutopilotUITests`) arrancan Inicio con datos de muestra (`-previewHome`) y comprueban la tarjeta del día, el deslizamiento entre días y la tira de la semana.
+
+## Firmar y subir (TestFlight)
+
+1. Abre `native/Autopilot.xcodeproj` → target **Autopilot** → Signing & Capabilities → elige tu **Team**. Xcode registra el App ID, el App Group y HealthKit.
+2. Destino **Any iOS Device (arm64)** → **Product → Archive**.
+3. Organizer → **Distribute App → App Store Connect → Upload**.
+4. En App Store Connect: **TestFlight** → espera el procesado → el cuestionario de cifrado ya viene contestado por `ITSAppUsesNonExemptEncryption` → añade testers.
+
+## Ficha en App Store Connect
+
+- Nombre, subtítulo, descripción y palabras clave: `store-assets/STORE_LISTING_ES.md`.
+- Capturas reales de la app: `store-assets/app-store/`.
+- Categoría **Salud y forma física**; privacidad https://autopilotplan.com/legal/privacidad y soporte https://autopilotplan.com.
+- **App Privacy**: debe coincidir con `native/Autopilot/PrivacyInfo.xcprivacy` (correo, nombre, ID de usuario, salud/fitness, fotos y otro contenido; sin tracking).
+- **Eliminación de cuenta**: Ajustes → Eliminar cuenta.
+- **Cuenta de prueba** para el revisor y sus notas.
+- Antes de enseñar precios o enlaces de compra dentro de la app, revisa el análisis de pagos de más abajo (§7–9).
+
+## Mac (opcional)
+
+El mismo proyecto compila para macOS (`app.autopilotplan.mac`). Se distribuye aparte (Mac App Store o directo, con notarización si va fuera de la tienda).
+
+---
+
+## Documento antiguo (envoltorio Capacitor)
 
 El proyecto `ios/` y `android/` ya existen en el repo y la configuración de
 Capacitor está hecha. **No ejecutes `cap init` ni `cap add`.**

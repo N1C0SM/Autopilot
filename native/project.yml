@@ -30,6 +30,10 @@ settings:
     INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Para elegir fotos de progreso y del escáner."
     INFOPLIST_KEY_NSHealthShareUsageDescription: "Para leer tu peso corporal y calibrar automáticamente tu progreso y requerimientos nutricionales."
     INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Para guardar en Apple Salud los entrenamientos que completas."
+    # Sin cifrado propio más allá de HTTPS: App Store Connect deja de preguntarlo en cada subida.
+    INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+    # La app está diseñada en vertical en el iPhone (iPad y Mac se reparten por tamaño).
+    INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
 targets:
@@ -80,6 +84,9 @@ targets:
       - path: Shared/BrandShape.swift
       - path: Shared/Fonts
         buildPhase: resources
+      # Declaración de privacidad de la extensión (usa UserDefaults del App Group y FileManager).
+      - path: AutopilotWidgets/PrivacyInfo.xcprivacy
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.autopilotplan.widgets
@@ -93,6 +100,22 @@ targets:
         SKIP_INSTALL: YES
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
 
+  # Pruebas de interfaz en el simulador: arrancan la app con datos de muestra (`-previewHome`)
+  # y comprueban lo que un usuario ve y toca (Xcode → Test, o `xcodebuild test`).
+  AutopilotUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - AutopilotUITests
+    dependencies:
+      - target: Autopilot
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.autopilotplan.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Autopilot
+        TARGETED_DEVICE_FAMILY: "1"
+
 # Esquema compartido generado por xcodegen: sin él, xcodebuild no encuentra «Autopilot»
 # en una copia recién clonada (Xcode solo crea esquemas al abrir el proyecto a mano).
 schemes:
@@ -104,6 +127,8 @@ schemes:
       config: Debug
     test:
       config: Debug
+      targets:
+        - AutopilotUITests
     profile:
       config: Release
     analyze:

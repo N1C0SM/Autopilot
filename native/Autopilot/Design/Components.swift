@@ -177,6 +177,9 @@ enum HomeQuickAction: String {
 extension Notification.Name {
     /// Una opción del «+» de Hoy (`HomeQuickAction` en `object`).
     static let homeQuickAction = Notification.Name("autopilot.homeQuickAction")
+    /// Re-tocar la pestaña activa (`AppSection` en `object`): como iOS, vuelve arriba del todo
+    /// y a la raíz de esa sección.
+    static let tabReselected = Notification.Name("autopilot.tabReselected")
 }
 
 /// El «+» redondo de la cabecera de Hoy (junto a la campana): la entrada discreta a Entrenar, que no es
@@ -293,26 +296,44 @@ struct ThumbDoneOverlay: View {
     }
 }
 
+/// Pulsar una pestaña: solo se atenúa, como el ítem de la barra de iOS. Sin escalar ni rebotar
+/// (un muelle con overshoot hacía que el icono creciera al soltar).
+struct TabPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.55 : 1)
+            .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
+    }
+}
+
 struct FloatingTabBar: View {
     let tabs: [AppSection]
     @Binding var selection: AppSection
-
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     var body: some View {
         HStack(spacing: 0) {
             ForEach(tabs) { tab in
                 let active = tab == selection
                 Button {
-                    if active { Haptics.tap() } else { Haptics.selection() }
-                    // Sin animación: la pantalla nueva aparece entera en el mismo fotograma (como la
-                    // barra de pestañas de iOS), sin fundido con la anterior.
-                    withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { selection = tab }
+                    if active {
+                        Haptics.tap()
+                        // Como iOS: re-tocar la pestaña activa vuelve arriba y a su raíz.
+                        NotificationCenter.default.post(name: .tabReselected, object: tab)
+                    } else {
+                        Haptics.selection()
+                        // Sin animación: la pantalla nueva aparece entera en el mismo fotograma
+                        // (como la barra de pestañas de iOS), sin fundido con la anterior.
+                        selection = tab
+                    }
                 } label: {
                     VStack(spacing: 4) {
                         Image(systemName: tab.tabSymbol(active: active))
                             .font(.system(size: 22, weight: .medium))
-                            .symbolEffect(.bounce, value: active)
                             .frame(height: 26)
-                        Text(tab.tabTitle).font(.caption2.weight(active ? .semibold : .regular)).lineLimit(1)
+                        // Con letra de accesibilidad, como la barra de iOS: solo el icono.
+                        if !dynamicTypeSize.isAccessibilitySize {
+                            Text(tab.tabTitle).font(.caption2.weight(active ? .semibold : .regular)).lineLimit(1)
+                        }
                     }
                     // Como la barra de iOS: la activa se tiñe (aquí en dorado de marca) y las demás
                     // quedan en gris. El cristal de la barra lo pone Liquid Glass, sin lentes dibujadas.
@@ -320,7 +341,7 @@ struct FloatingTabBar: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(TabPressStyle())
                 .accessibilityLabel(tab.tabTitle)
                 .accessibilityAddTraits(active ? .isSelected : [])
             }
@@ -328,8 +349,9 @@ struct FloatingTabBar: View {
         .padding(6)
         .frame(height: 72)
         // Rediseño 12-2026, como la barra de pestañas de iOS 26: una cápsula de cristal (Liquid Glass)
-        // que flota sobre el contenido, con SF Symbols; el contenido pasa por debajo.
-        .modifier(TabBarGlass())
+        // que flota sobre el contenido, con SF Symbols; el contenido pasa por debajo. Sin la respuesta
+        // interactiva del cristal: al tocar, la barra no crece (solo se atenúa el ítem).
+        .modifier(TabBarGlass(interactive: false))
         .frame(maxWidth: 520)
         .padding(.horizontal, 12).padding(.bottom, 2)
         .frame(maxWidth: .infinity)
@@ -347,7 +369,6 @@ struct FloatingTabBar: View {
         }
         // La barra se lee como un grupo de pestañas (VoiceOver anuncia «pestaña, seleccionada»).
         .accessibilityElement(children: .contain)
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 }
 
@@ -356,13 +377,14 @@ extension View {
     func capsuleGlass() -> some View { modifier(TabBarGlass()) }
 }
 
-/// Cristal de la barra de pestañas: Liquid Glass en iOS 26 (interactivo: reacciona al toque) y, antes,
-/// el material del sistema.
+/// Cristal de la barra de pestañas: Liquid Glass en iOS 26 y, antes, el material del sistema.
+/// `interactive` deja que el cristal responda al toque (se usa donde no molesta: reproductor, etc.).
 struct TabBarGlass: ViewModifier {
+    var interactive = true
     func body(content: Content) -> some View {
         #if compiler(>=6.2)
         if #available(iOS 26, macOS 26, *) {
-            content.glassEffect(.regular.interactive(), in: Capsule())
+            content.glassEffect(interactive ? .regular.interactive() : .regular, in: Capsule())
         } else {
             content.background(.regularMaterial, in: Capsule())
         }
@@ -380,6 +402,7 @@ struct SegmentedPill: View {
     /// Se mantiene por compatibilidad: la selección siempre va con la raya dorada.
     var gold = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Namespace private var bar
 
     /// Control segmentado: pista gris y opción activa en cápsula elevada; algunas vistas usan el acento dorado.
@@ -391,7 +414,8 @@ struct SegmentedPill: View {
                     selection = i
                 } label: {
                     Text(options[i]).font(.inter(size: 15, weight: i == selection ? .semibold : .regular))
-                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                        .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.7)
                         .foregroundStyle(i == selection ? (gold ? Palette.onGold : Palette.foreground) : Palette.muted)
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: 36)
@@ -416,7 +440,6 @@ struct SegmentedPill: View {
         .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: selection)
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .accessibilityElement(children: .contain)
     }
 }
@@ -445,14 +468,14 @@ struct ProgressRing: View {
 }
 
 extension AppSection {
-    /// Icono Phosphor de la pestaña (los mismos de MobileTabBar).
+    /// Icono de la pestaña: trazo en reposo, relleno al activarse (como la barra nativa de iOS).
     func tabSymbol(active: Bool) -> String {
         switch self {
-        case .home: "house"
-        case .train: "figure.strengthtraining.traditional"
-        case .settings: active ? "gearshape.fill" : "gearshape"
-        case .progress: "cellularbars"
-        default: symbol
+        case .home:     return active ? "house.fill" : "house"
+        case .train:    return "figure.strengthtraining.traditional"
+        case .settings: return active ? "gearshape.fill" : "gearshape"
+        case .progress: return active ? "chart.bar.fill" : "chart.bar"
+        default:        return symbol
         }
     }
 }
@@ -1210,7 +1233,6 @@ struct FilterChips: View {
                 .scrollClipDisabled()
             }
         }
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     @ViewBuilder private var chips: some View {

@@ -13,6 +13,7 @@ struct HomeView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @StateObject private var model = PlanModel()
     /// «Empezar» en la hoja de la sesión: el entreno se abre al terminar de cerrarse la hoja.
     @State private var startAfterDismiss = false
@@ -22,10 +23,9 @@ struct HomeView: View {
     @State private var hasAppeared = false
     /// Día elegido en la tira (yyyy-MM-dd): hoy al entrar. Cambiarlo no vuelve a pedir nada a la red.
     @State private var selectedDate = LocalDate.string()
-    /// Hacia dónde entra la tarjeta nueva al cambiar de día (de la derecha si el día es posterior).
-    @State private var slideForward = true
-    /// Arrastre horizontal en curso sobre la tarjeta del día (sigue al dedo con resistencia).
-    @State private var dragX: CGFloat = 0
+    /// Página visible del carrusel de la tarjeta del día (yyyy-MM-dd), atada a la tira: deslizar
+    /// actualiza el día elegido y tocar un día desliza hasta él.
+    @State private var pageID: String? = LocalDate.string()
     /// Hoja de la sesión: la sesión que se ve, si ya está hecha y su título («Sesión de hoy»…).
     /// La hoja se presenta con su contenido ya decidido (`sheet(item:)`): con `isPresented` y el plan en
     /// otro estado, la primera vez salía la hoja vacía («Actividad de hoy · Sesión completada»).
@@ -153,11 +153,27 @@ struct HomeView: View {
 
     // MARK: Saludo
 
-    /// Cabecera de Hoy, como la referencia: marca discreta y título de pantalla.
+    /// Saludo de la hora del día («Buenos días», «Buenas tardes», «Buenas noches»).
+    private var timeGreeting: String {
+        let hour = Calendar.current.component(.hour, from: Date())
+        switch hour {
+        case 6..<14: return "Buenos días"
+        case 14..<21: return "Buenas tardes"
+        default:    return "Buenas noches"
+        }
+    }
+
+    /// Cabecera de Hoy: saludo con el nombre si lo tenemos, título de pantalla.
     private var greetingHeader: some View {
+        let name = snapshot?.firstName.trimmingCharacters(in: .whitespaces) ?? ""
+        let kicker = name.isEmpty ? "Autopilot" : "\(timeGreeting), \(name)"
         return VStack(alignment: .leading, spacing: 2) {
-            Text("Autopilot").font(.apSubhead.weight(.semibold))
+            Text(kicker)
+                .font(.apSubhead.weight(.semibold))
                 .foregroundStyle(Palette.muted)
+                .lineLimit(1).minimumScaleFactor(0.75)
+                .transition(.opacity)
+                .animation(.easeOut(duration: 0.3), value: name)
             Text("Hoy")
                 .font(.largeTitle.bold())
                 .foregroundStyle(Palette.foreground)
@@ -251,7 +267,9 @@ struct HomeView: View {
         // `gap-1 sm:gap-2` en la web: 4 pt en el iPhone y 8 en la columna ancha.
         // Rediseño 12-2026 (que acompañe al logo): el día elegido es una tesela dorada plana (sin brillo), como el
         // propio icono de la app; hoy con la letra en dorado y un punto en los días entrenados. Sin filos.
-        return HStack(spacing: 4) {
+        // Con letra de accesibilidad los siete días se envuelven en filas en vez de encogerse.
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(FlowRow(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
+        return layout {
             ForEach(weekDays, id: \.key) { day in
                 let done = trained.contains(day.key)
                 let isSelected = day.key == selected.key
@@ -264,7 +282,9 @@ struct HomeView: View {
                         Circle().fill(done ? (isSelected ? Palette.onGold : Palette.gold) : Color.clear).frame(width: 4, height: 4)
                     }
                     // El día elegido no crece con la pantalla (Mac, iPad): máximo 60 pt, centrado en su hueco.
-                    .frame(maxWidth: 60, minHeight: 56)
+                    // Con letra de accesibilidad, el hueco lo pone el texto y el área táctil sigue siendo ≥ 44 pt.
+                    .frame(minWidth: dynamicTypeSize.isAccessibilitySize ? 44 : nil,
+                           maxWidth: dynamicTypeSize.isAccessibilitySize ? nil : 60, minHeight: 56)
                     .background {
                         if isSelected {
                             GoldGlass(cornerRadius: Radius.media)
@@ -279,7 +299,6 @@ struct HomeView: View {
                 .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             }
         }
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Esta semana")
     }
@@ -336,14 +355,12 @@ struct HomeView: View {
         }
     }
 
-    /// Elegir un día: vibración de selección, la tarjeta entra desde su lado (fundido con «Reducir
-    /// movimiento») y VoiceOver lee qué hay ese día.
+    /// Elegir un día desde la tira: vibración de selección, el carrusel se desliza hasta él y
+    /// VoiceOver lee qué hay ese día.
     private func select(_ day: WeekDay) {
-        let current = selectedDay
-        guard day.key != current.key else { return }
+        guard day.key != selectedDay.key else { return }
         Haptics.selection()
-        slideForward = day.index > current.index
-        withAnimation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.86)) { selectedDate = day.key }
+        selectedDate = day.key
         A11y.announce("\(dayTitle(day)): \(summary(card(for: day)))")
     }
 
@@ -423,38 +440,40 @@ struct HomeView: View {
         }
     }
 
-    /// El título del día y «Ver plan» (Entrenar), y debajo su tarjeta, que entra con un fundido corto.
+    /// La tarjeta del día como carrusel paginado nativo: la página sigue al dedo 1:1, hereda la
+    /// velocidad del gesto, encaja sola y rebota en los extremos, como cualquier scroll de iOS (el
+    /// mismo patrón que el carrusel de fotos de `WorkoutExerciseCard`). Una página por día.
     private var daySection: some View {
-        let day = selectedDay
-        // El día ya lo dice la tira y el antetítulo de la tarjeta: sin título extra que empuje la pantalla
-        // al cambiar de día. Deslizar la tarjeta a los lados pasa al día anterior o al siguiente.
-        return ZStack {
-            dayCard(card(for: day))
-                .id(day.key)
-                .transition(reduceMotion ? .opacity : .asymmetric(
-                    insertion: .opacity.combined(with: .offset(x: slideForward ? 60 : -60)),
-                    removal: .opacity.combined(with: .offset(x: slideForward ? -60 : 60))))
+        let days = weekDays
+        return ScrollView(.horizontal) {
+            LazyHStack(spacing: 0) {
+                ForEach(days, id: \.key) { day in
+                    dayCard(card(for: day))
+                        .frame(maxWidth: .infinity, alignment: .top)
+                        .containerRelativeFrame(.horizontal)
+                        .id(day.key)
+                        // Solo la página visible recibe toques y la lee VoiceOver.
+                        .allowsHitTesting(day.key == selectedDay.key)
+                        .accessibilityHidden(day.key != selectedDay.key)
+                }
+            }
+            .scrollTargetLayout()
         }
-        .offset(x: reduceMotion ? 0 : dragX * 0.35)
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 18)
-                .onChanged { value in
-                    // Solo gestos claramente horizontales: el scroll vertical de Hoy sigue igual.
-                    guard abs(value.translation.width) > abs(value.translation.height) * 1.4 else { return }
-                    dragX = value.translation.width
-                }
-                .onEnded { value in
-                    let dx = value.translation.width
-                    let horizontal = abs(dx) > abs(value.translation.height) * 1.4
-                    let days = weekDays
-                    let index = selectedDay.index
-                    if horizontal, abs(dx) > 60 || abs(value.predictedEndTranslation.width) > 160 {
-                        let target = dx < 0 ? index + 1 : index - 1
-                        if days.indices.contains(target) { select(days[target]) } else { Haptics.warning() }
-                    }
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { dragX = 0 }
-                }
-        )
+        .scrollIndicators(.hidden)
+        // Una página por gesto: un día, sin saltarse varios de un tirón.
+        .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
+        .scrollPosition(id: $pageID)
+        // Deslizar cambia el día elegido (la tira se actualiza sola) con su vibración de selección.
+        .onChange(of: pageID) { _, new in
+            guard let new, new != selectedDate else { return }
+            Haptics.selection()
+            selectedDate = new
+        }
+        // Tocar un día de la tira desliza el carrusel hasta su página.
+        .onChange(of: selectedDate) { _, new in
+            guard pageID != new else { return }
+            withAnimation(reduceMotion ? nil : .snappy) { pageID = new }
+        }
     }
 
     @ViewBuilder private func dayCard(_ card: DayCard) -> some View {
@@ -544,8 +563,8 @@ struct HomeView: View {
                     }
                 }
                 .padding(cardPadding)
-                // Hueco para el botón a todo el ancho (50 pt y su margen).
-                .padding(.bottom, status == .done ? 0 : 66)
+                // Hueco para el botón a todo el ancho (50 pt y su margen; apilados con letra grande).
+                .padding(.bottom, status == .done ? 0 : (dynamicTypeSize.isAccessibilitySize ? 160 : 66))
                 // Portada a sangre (rediseño 12-2026): la foto ocupa la tarjeta entera y se funde a negro
                 // abajo, donde va el texto, como la landing y el icono.
                 .frame(maxWidth: .infinity, minHeight: cardHeight, alignment: .bottomLeading)
@@ -573,8 +592,12 @@ struct HomeView: View {
             .accessibilityHint(status == .done ? "Abre lo registrado" : "Abre los ejercicios de la sesión")
 
             if status != .done {
-                // F4 (ref. 01): doble botón — acción gold + "Ver sesión" secundario.
-                HStack(spacing: 10) {
+                // F4 (ref. 01): doble botón — acción gold + "Ver sesión" secundario. Con letra de
+                // accesibilidad se apilan para que el texto no se recorte.
+                let actions = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: 10))
+                    : AnyLayout(HStackLayout(spacing: 10))
+                actions {
                     Button { cardAction(plan, status: status) } label: {
                         HStack(spacing: 8) {
                             if plan.isGym { Image(systemName: "play.fill").font(.system(size: 14, weight: .bold)) }
@@ -673,7 +696,9 @@ struct HomeView: View {
         let mealsProgress = meals.map { Double($0.done) / Double($0.total) }
         // En iPhone, las cifras se leen juntas en una fila. En ancho grande, forman
         // la columna lateral junto a la sesión, como la web de escritorio.
-        let layout = wideLayout
+        // En ventana ancha o con letra de accesibilidad, una cifra por fila (en fila se montarían).
+        let vertical = wideLayout || dynamicTypeSize.isAccessibilitySize
+        let layout = vertical
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
             : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
         return layout {
@@ -686,7 +711,6 @@ struct HomeView: View {
                       spoken: "\(doneCount) de \(sessions.count) esta semana", empty: "Por planificar") { onNavigate(.train) }
         }
         .fixedSize(horizontal: false, vertical: true)
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Tu día")
     }
@@ -794,6 +818,18 @@ struct HomeView: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            mainContent
+                // Re-tocar Hoy en la barra: arriba del todo, como la pestaña de iOS.
+                .onReceive(NotificationCenter.default.publisher(for: .tabReselected)) { note in
+                    guard note.object as? AppSection == .home else { return }
+                    withAnimation(A11y.reduceMotion ? nil : .snappy) { proxy.scrollTo("ap-top", anchor: .top) }
+                }
+        }
+    }
+
+    /// Todo lo de Hoy, dentro del `ScrollViewReader` de su pestaña.
+    private var mainContent: some View {
         ScrollView {
             // Hoy sigue la referencia en iPhone; en iPad y Mac el resumen del día acompaña a la tarjeta.
             VStack(alignment: .leading, spacing: 20) {
@@ -831,6 +867,7 @@ struct HomeView: View {
             .padding(.top, wideLayout ? 24 : 8)
             .frame(maxWidth: .infinity)
             .padding(.bottom, 40)
+            .id("ap-top")
         }
         .screenBackground()
         // El popup centrado vive en la raíz (RootView): aquí no se coloca otro o saldría duplicado.
@@ -1271,6 +1308,7 @@ private struct HomeDashboardExtras: View {
     let calorieTarget: Int?
     let mealsDone: Int
     let mealCount: Int
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let onWeek: () -> Void
     let onRecords: () -> Void
     let onScan: () -> Void
@@ -1305,8 +1343,12 @@ private struct HomeDashboardExtras: View {
     }
 
     var body: some View {
+        // Con letra de accesibilidad, las dos tarjetas de arriba van una debajo de otra.
+        let topCards = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 10))
         VStack(alignment: .leading, spacing: 20) {
-            HStack(spacing: 10) {
+            topCards {
                 Button(action: onWeek) {
                     VStack(alignment: .leading, spacing: 8) {
                         Label("Esta semana", systemImage: "chart.bar.fill").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)

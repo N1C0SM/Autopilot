@@ -95,72 +95,84 @@ struct ProgressScreen: View {
             .frame(maxWidth: .infinity)
             .screenBackground()
         } else {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    if recordsOpen {
-                        HStack(spacing: 8) {
-                            Button {
-                                Haptics.selection()
-                                if selectedRecord != nil { selectedRecord = nil } else { recordsOpen = false }
-                            } label: {
-                                Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold))
-                                    .frame(width: 44, height: 44).contentShape(Rectangle())
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        if recordsOpen {
+                            HStack(spacing: 8) {
+                                Button {
+                                    Haptics.selection()
+                                    if selectedRecord != nil { selectedRecord = nil } else { recordsOpen = false }
+                                } label: {
+                                    Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold))
+                                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain).accessibilityLabel(selectedRecord == nil ? "Volver a Progreso" : "Volver a récords")
+                                Spacer(minLength: 4)
+                                Text(selectedRecord ?? "Récords personales").font(.apHeadline).lineLimit(1)
+                                    .accessibilityAddTraits(.isHeader)
+                                Spacer(minLength: 4)
+                                Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
                             }
-                            .buttonStyle(.plain).accessibilityLabel(selectedRecord == nil ? "Volver a Progreso" : "Volver a récords")
-                            Spacer(minLength: 4)
-                            Text(selectedRecord ?? "Récords personales").font(.apHeadline).lineLimit(1)
-                                .accessibilityAddTraits(.isHeader)
-                            Spacer(minLength: 4)
-                            Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
-                        }
-                        if let selectedRecord { recordDetail(selectedRecord) } else { records }
-                    } else {
-                        #if os(iOS)
-                        ScreenHeader(kicker: "Tu evolución", title: "Progreso")
-                        #endif
-                        SegmentedPill(options: ["Resumen", "Fuerza", "Composición"], selection: $tab, gold: true)
-                        switch tab {
-                        case 0: summary
-                        case 1: strength
-                        case 2: composition
-                        default: EmptyView()
+                            if let selectedRecord { recordDetail(selectedRecord) } else { records }
+                        } else {
+                            #if os(iOS)
+                            ScreenHeader(kicker: "Tu evolución", title: "Progreso")
+                            #endif
+                            SegmentedPill(options: ["Resumen", "Fuerza", "Composición"], selection: $tab, gold: true)
+                            switch tab {
+                            case 0: summary
+                            case 1: strength
+                            case 2: composition
+                            default: EmptyView()
+                            }
                         }
                     }
+                    .padding(.horizontal, horizontalPadding).padding(.top, 8).padding(.bottom, isWide ? 16 : 96)
+                    // Una columna de 680 en iPad y Mac, como Hoy, Nutrición y Ejercicios (la web ancha igual).
+                    .frame(maxWidth: 680)
+                    .frame(maxWidth: .infinity)
+                    // Ancla para re-tocar Progreso: arriba del todo, como la pestaña de iOS.
+                    .id("ap-top")
                 }
-                .padding(.horizontal, horizontalPadding).padding(.top, 8).padding(.bottom, isWide ? 16 : 96)
-                // Una columna de 680 en iPad y Mac, como Hoy, Nutrición y Ejercicios (la web ancha igual).
-                .frame(maxWidth: 680)
-                .frame(maxWidth: .infinity)
-            }
-            .screenBackground()
-            .onAppear {
-                if Self.pendingRecordsOpen {
-                    Self.pendingRecordsOpen = false
-                    recordsOpen = true
+                .screenBackground()
+                .onAppear {
+                    if Self.pendingRecordsOpen {
+                        Self.pendingRecordsOpen = false
+                        recordsOpen = true
+                    }
                 }
-            }
-            .refreshable {
-                // El gesto espera la descarga (el indicador debe durar lo que tarda) y renueva también
-                // las fotos si estamos en «Físico».
-                await model.load(userId: session.userId, force: true)
-                if tab == 2 { await model.loadPhotos(userId: session.userId, force: true) }
-            }
-            // `task(id:)` reinicia la carga al cambiar de cuenta y no repite el trabajo al volver a la pestaña:
-            // si hay caché, se pinta al instante y el refresco va en segundo plano.
-            .task(id: session.userId) { await model.load(userId: session.userId) }
-            .onChange(of: tab) { _, newValue in
-                // El cambio de pestaña no lanza cargas: los datos ya están en el snapshot y «Físico»
-                // se precarga en segundo plano. Solo se reintenta si esa precarga falló.
-                // Siempre se pide: `loadPhotos` no hace nada si las firmas tienen menos de 45 min.
-                // Antes, con fotos ya guardadas, nunca se volvían a firmar y caducaban (InvalidJWT).
-                if newValue == 2 {
-                    Task { await model.loadPhotos(userId: session.userId) }
-                }
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .refreshSection)) { _ in
-                Task {
+                .refreshable {
+                    // El gesto espera la descarga (el indicador debe durar lo que tarda) y renueva también
+                    // las fotos si estamos en «Físico».
                     await model.load(userId: session.userId, force: true)
                     if tab == 2 { await model.loadPhotos(userId: session.userId, force: true) }
+                }
+                // `task(id:)` reinicia la carga al cambiar de cuenta y no repite el trabajo al volver a la pestaña:
+                // si hay caché, se pinta al instante y el refresco va en segundo plano.
+                .task(id: session.userId) { await model.load(userId: session.userId) }
+                .onChange(of: tab) { _, newValue in
+                    // El cambio de pestaña no lanza cargas: los datos ya están en el snapshot y «Físico»
+                    // se precarga en segundo plano. Solo se reintenta si esa precarga falló.
+                    // Siempre se pide: `loadPhotos` no hace nada si las firmas tienen menos de 45 min.
+                    // Antes, con fotos ya guardadas, nunca se volvían a firmar y caducaban (InvalidJWT).
+                    if newValue == 2 {
+                        Task { await model.loadPhotos(userId: session.userId) }
+                    }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: .refreshSection)) { _ in
+                    Task {
+                        await model.load(userId: session.userId, force: true)
+                        if tab == 2 { await model.loadPhotos(userId: session.userId, force: true) }
+                    }
+                }
+                // Re-tocar Progreso en la barra: como iOS, vuelve a la raíz (récords incluidos) y arriba.
+                .onReceive(NotificationCenter.default.publisher(for: .tabReselected)) { note in
+                    guard note.object as? AppSection == .progress else { return }
+                    if recordsOpen || selectedRecord != nil {
+                        withAnimation(A11y.reduceMotion ? nil : .snappy) { selectedRecord = nil; recordsOpen = false }
+                    }
+                    withAnimation(A11y.reduceMotion ? nil : .snappy) { proxy.scrollTo("ap-top", anchor: .top) }
                 }
             }
         }

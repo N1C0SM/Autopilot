@@ -730,6 +730,23 @@ struct AccountView: View {
 
 
     var body: some View {
+        ScrollViewReader { proxy in
+            accountContent
+                // Re-tocar Ajustes en la barra: como iOS, vuelve a la raíz (si hay una página abierta)
+                // y arriba del todo.
+                .onReceive(NotificationCenter.default.publisher(for: .tabReselected)) { note in
+                    guard note.object as? AppSection == .settings else { return }
+                    if openPage != nil || deletePage {
+                        withAnimation(reduceMotion ? nil : .snappy) { openPage = nil; deletePage = false }
+                    } else {
+                        withAnimation(reduceMotion ? nil : .snappy) { proxy.scrollTo("ap-top", anchor: .top) }
+                    }
+                }
+        }
+    }
+
+    /// Ajustes dentro del `ScrollViewReader` de su pestaña.
+    private var accountContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 if isAdmin {
@@ -753,6 +770,8 @@ struct AccountView: View {
             // Columna centrada de 680 en el iPad y el Mac, como Ajustes en la web ancha (`max-w-[680px]`).
             .frame(maxWidth: 680, alignment: .leading)
             .frame(maxWidth: .infinity)
+            // Ancla para re-tocar Ajustes: arriba del todo, como la pestaña de iOS.
+            .id("ap-top")
         }
         .screenBackground()
         .sheet(item: $legalDoc) { key in LegalDocView(key: key.id) }

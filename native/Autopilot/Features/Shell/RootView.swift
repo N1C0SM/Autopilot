@@ -203,6 +203,11 @@ struct MainShell: View {
     @EnvironmentObject private var session: SessionModel
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var selection: AppSection?
+    /// Pestañas abiertas alguna vez: al cambiar de pestaña no se destruyen (como la barra de iOS),
+    /// así al volver conservan su scroll, su estado y su pila. Solo se crea una al visitarla.
+    @State private var openedTabs: Set<AppSection> = [.home]
+    /// La pestaña visible (Hoy si todavía no hay ninguna).
+    private var currentTab: AppSection { selection ?? .home }
     /// Lo escribe Hoy: su tarjeta ya enseña «Continuar» (entonces el aviso no se repite allí).
     @AppStorage("home.showsResume") private var homeShowsResume = false
     /// Se incrementa al descartar el entreno a medias, para que la barra desaparezca al momento.
@@ -263,6 +268,89 @@ struct MainShell: View {
 
     private var defaultSection: AppSection { flatSections.first ?? .home }
 
+    #if os(iOS)
+    /// Pestañas del usuario en iPhone: una pila de navegación por pestaña, todas las visitadas vivas
+    /// debajo y la barra flotante fuera de las pilas (como iOS: al abrir una página la barra sigue,
+    /// y cada pestaña recuerda dónde estaba). La visible se enseña; las demás ni se ven ni reciben
+    /// toques ni las lee VoiceOver.
+    private var userTabsShell: some View {
+        ZStack {
+            ForEach(AppSection.userTabs.filter { openedTabs.contains($0) || $0 == currentTab }) { section in
+                NavigationStack {
+                    SectionView(section: section, onNavigate: { selection = $0 })
+                        .toolbar(.hidden, for: .navigationBar)
+                        .safeAreaInset(edge: .top, spacing: 0) { tabHeader(section) }
+                }
+                // Fundido suave al cambiar de pestaña (sujeto a «Reducir movimiento»).
+                .opacity(section == currentTab ? 1 : 0)
+                .animation(A11y.reduceMotion ? nil : .easeOut(duration: 0.18), value: currentTab)
+                .allowsHitTesting(section == currentTab)
+                .accessibilityHidden(section != currentTab)
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                // Entreno a medias: un aviso abajo en las demás pestañas, flotando encima de las pestañas,
+                // con Continuar y Descartar. En Hoy solo si su tarjeta no lo dice ya (no sale dos veces ni desaparece).
+                if let draft = resumeDraft, currentTab != .home || !homeShowsResume {
+                    ResumeWorkoutBar(draft: draft, onResume: {
+                        Haptics.tap()
+                        selection = .home
+                        Task {
+                            try? await Task.sleep(for: .milliseconds(150))
+                            NotificationCenter.default.post(name: .resumeActiveWorkout, object: nil)
+                        }
+                    }, onDiscard: {
+                        Haptics.selection()
+                        IrreversibleConfirmCenter.shared.confirm(
+                            message: "¿Estás seguro de que quieres descartar este entreno? Se perderá toda la información asociada a él.",
+                            confirmTitle: "Descartar"
+                        ) {
+                            WorkoutActivityController.shared.discard(sessionID: WorkoutActivityController.sessionID(draft))
+                            ActiveWorkout(draft: draft).discard()
+                            Haptics.warning()
+                            refreshResumeDraft()
+                            NotificationCenter.default.post(name: .refreshSection, object: nil)
+                        }
+                    })
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                UndoToast()
+                FloatingTabBar(tabs: AppSection.userTabs, selection: Binding(get: { currentTab }, set: { selection = $0 }))
+            }
+            // Barra plana con filo: tapa el borde inferior ella misma.
+        }
+        .onChange(of: currentTab) { _, tab in openedTabs.insert(tab) }
+    }
+
+    /// Cabecera de la web (MobileHeader) para una pestaña: campana y avatar en círculos, y su título.
+    /// Las pestañas con cabecera propia (`ScreenHeader`) no la llevan; antes Hoy mostraba dos campanas.
+    @ViewBuilder private func tabHeader(_ section: AppSection) -> some View {
+        if ![.home, .train, .progress, .settings, .library, .nutrition, .scan].contains(section) {
+            VStack(alignment: .leading, spacing: 4) {
+                ZStack {
+                    HStack {
+                        // 12-2026: sin el AP en la cabecera, como las apps de Apple: el logo ya está en el
+                        // icono y el arranque, y aquí competía con él en pequeño.
+                        Spacer()
+                        // En Hoy, el «+» junto a la campana.
+                        HeaderButtons(initial: initial, quickMenu: section == .home)
+                    }
+                }
+                .frame(height: 44)
+                // Progreso y Nutrición llevan su propia cabecera (`ScreenHeader`); Entreno y Ajustes
+                // también. Solo las secciones sin ScreenHeader usan el título del AP.
+                if section != .home && ![.train, .progress, .settings, .library, .nutrition].contains(section) {
+                    Text(section.navTitle).font(.heading(44, relativeTo: .largeTitle))
+                        .accessibilityAddTraits(.isHeader)
+                }
+            }
+            .padding(.horizontal, 16).padding(.bottom, 6)
+            .background(Palette.background)
+        }
+    }
+    #endif
+
     var body: some View {
         Group {
             #if os(iOS)
@@ -271,73 +359,7 @@ struct MainShell: View {
             } else if sizeClass == .compact && session.role == .user {
                 // La misma cápsula ancha de Autopilot en iOS 17–27; la barra del sistema se minimiza
                 // en iOS 26+ y no corresponde a la referencia visual.
-                NavigationStack {
-                    SectionView(section: selection ?? .home, onNavigate: { selection = $0 })
-                        .toolbar(.hidden, for: .navigationBar)
-                        // Cabecera de la web (MobileHeader): campana y avatar en círculos, «Hoy» centrado
-                        // y en el resto de pestañas el título grande a la izquierda.
-                        .safeAreaInset(edge: .top, spacing: 0) {
-                            let current = selection ?? .home
-                            // Las pestañas con cabecera propia (ref. Claude 12-2026) no llevan esta barra:
-                            // antes Hoy mostraba dos campanas (la de la barra y la del título).
-                            if ![.home, .train, .progress, .settings, .library, .nutrition, .scan].contains(current) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                ZStack {
-                                    // Hoy (diseño de ChatGPT): el AP y AUTOPILOT a la izquierda; el saludo ya dice que es hoy.
-                                    HStack {
-                                        // 12-2026: sin el AP en la cabecera, como las apps de Apple: el logo ya está en el
-                                        // icono y el arranque, y aquí competía con él en pequeño.
-                                        Spacer()
-                                        // En Hoy, el «+» junto a la campana.
-                                        HeaderButtons(initial: initial,
-                                                      quickMenu: current == .home)
-                                    }
-                                }
-                                .frame(height: 44)
-                                // Progreso y Nutrición llevan su propia cabecera (`ScreenHeader`); Entreno y Ajustes
-                                // también. Solo las secciones sin ScreenHeader usan el título del AP.
-                                if current != .home && ![.train, .progress, .settings, .library, .nutrition].contains(current) {
-                                    Text(current.navTitle).font(.heading(44, relativeTo: .largeTitle))
-                                        .accessibilityAddTraits(.isHeader)
-                                }
-                            }
-                            .padding(.horizontal, 16).padding(.bottom, 6)
-                            .background(Palette.background)
-                            }
-                        }
-                        .safeAreaInset(edge: .bottom, spacing: 0) {
-                            VStack(spacing: 0) {
-                            // Entreno a medias: un aviso abajo en las demás pestañas, flotando encima de las pestañas,
-                            // con Continuar y Descartar. En Hoy solo si su tarjeta no lo dice ya (no sale dos veces ni desaparece).
-                            if let draft = resumeDraft, (selection ?? .home) != .home || !homeShowsResume {
-                                ResumeWorkoutBar(draft: draft, onResume: {
-                                    Haptics.tap()
-                                    selection = .home
-                                    Task {
-                                        try? await Task.sleep(for: .milliseconds(150))
-                                        NotificationCenter.default.post(name: .resumeActiveWorkout, object: nil)
-                                    }
-                                }, onDiscard: {
-                                    Haptics.selection()
-                                    IrreversibleConfirmCenter.shared.confirm(
-                                        message: "¿Estás seguro de que quieres descartar este entreno? Se perderá toda la información asociada a él.",
-                                        confirmTitle: "Descartar"
-                                    ) {
-                                        WorkoutActivityController.shared.discard(sessionID: WorkoutActivityController.sessionID(draft))
-                                        ActiveWorkout(draft: draft).discard()
-                                        Haptics.warning()
-                                        refreshResumeDraft()
-                                        NotificationCenter.default.post(name: .refreshSection, object: nil)
-                                    }
-                                })
-                                .transition(.move(edge: .bottom).combined(with: .opacity))
-                            }
-                            UndoToast()
-                            FloatingTabBar(tabs: AppSection.userTabs, selection: Binding(get: { selection ?? .home }, set: { selection = $0 }))
-                            }
-                                // Barra plana con filo: tapa el borde inferior ella misma.
-                        }
-                }
+                userTabsShell
             } else {
                 split
             }
@@ -439,7 +461,7 @@ struct MainShell: View {
                             HStack {
                                 Button {
                                     Haptics.selection()
-                                    withAnimation(.easeOut(duration: 0.22)) { adminMenuOpen = true }
+                                    withAnimation(.snappy) { adminMenuOpen = true }
                                 } label: {
                                     Image(systemName: "line.3.horizontal")
                                         .font(.system(size: 18, weight: .semibold))
@@ -475,11 +497,11 @@ struct MainShell: View {
                     .transition(.move(edge: .leading))
             }
         }
-        .animation(.easeOut(duration: 0.22), value: adminMenuOpen)
+        .animation(.snappy, value: adminMenuOpen)
     }
 
     private func closeAdminMenu() {
-        withAnimation(.easeOut(duration: 0.2)) { adminMenuOpen = false }
+        withAnimation(.snappy) { adminMenuOpen = false }
     }
 
     #endif

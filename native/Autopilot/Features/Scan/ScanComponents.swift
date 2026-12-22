@@ -163,7 +163,7 @@ struct ScanAnalyzingView: View {
             while !Task.isCancelled {
                 try? await Task.sleep(for: ScanLoading.messageInterval)
                 guard !Task.isCancelled else { return }
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                withAnimation(reduceMotion ? nil : .snappy) {
                     message = (message + 1) % ScanLoading.messages.count
                 }
             }
