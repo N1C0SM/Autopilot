@@ -163,17 +163,37 @@ struct HomeView: View {
         }
     }
 
-    /// Cabecera de Hoy: saludo con el nombre si lo tenemos, título de pantalla.
+    /// Cabecera de Hoy: saludo con el nombre si lo tenemos, racha si existe, título de pantalla.
     private var greetingHeader: some View {
         let name = snapshot?.firstName.trimmingCharacters(in: .whitespaces) ?? ""
         let kicker = name.isEmpty ? "Autopilot" : "\(timeGreeting), \(name)"
+        let streak = session.userIdString.map { StreakStore.load(userId: $0) } ?? 0
         return VStack(alignment: .leading, spacing: 2) {
-            Text(kicker)
-                .font(.apSubhead.weight(.semibold))
-                .foregroundStyle(Palette.muted)
-                .lineLimit(1).minimumScaleFactor(0.75)
-                .transition(.opacity)
-                .animation(.easeOut(duration: 0.3), value: name)
+            HStack(alignment: .center, spacing: 8) {
+                Text(kicker)
+                    .font(.apSubhead.weight(.semibold))
+                    .foregroundStyle(Palette.muted)
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                    .transition(.opacity)
+                    .animation(.easeOut(duration: 0.3), value: name)
+                // Racha: llama + número + «sem» en dorado. Solo aparece desde 1 semana.
+                if streak >= 1 {
+                    HStack(spacing: 3) {
+                        Text("🔥").font(.system(size: 13))
+                        Text("\(streak)")
+                            .font(.apFootnote.weight(.bold).monospacedDigit())
+                            .foregroundStyle(Palette.gold)
+                        Text(streak == 1 ? "sem" : "sem")
+                            .font(.apCaption.weight(.semibold))
+                            .foregroundStyle(Palette.gold.opacity(0.8))
+                    }
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .background(Palette.gold.opacity(0.12), in: Capsule())
+                    .transition(.scale(scale: 0.8).combined(with: .opacity))
+                    .animation(.spring(response: 0.35, dampingFraction: 0.7), value: streak)
+                    .accessibilityLabel("\(streak) \(streak == 1 ? "semana seguida" : "semanas seguidas") entrenando")
+                }
+            }
             Text("Hoy")
                 .font(.largeTitle.bold())
                 .foregroundStyle(Palette.foreground)

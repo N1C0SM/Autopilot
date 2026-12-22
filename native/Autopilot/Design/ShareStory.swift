@@ -10,35 +10,43 @@ enum ShareStory {
     static let width: CGFloat = 1080 / scale
     static let height: CGFloat = 1920 / scale
     static let side: CGFloat = 96 / scale
-    static let visualEnd: CGFloat = 980 / scale
-    static let fadeFrom: CGFloat = 400 / scale
+
+    // Foto a sangre completa: ocupa toda la historia.
+    static let visualEnd: CGFloat = 1920 / scale
+    static let fadeFrom: CGFloat = 760 / scale   // el fundido empieza más abajo → más foto visible
+
     static let figureTop: CGFloat = 240 / scale
     static let figureHeight: CGFloat = 440 / scale
     static let figureGap: CGFloat = 48 / scale
     static let ringCenter: CGFloat = 480 / scale
     static let ringSize: CGFloat = 420 / scale
     static let ringStroke: CGFloat = 20 / scale
-    static let eyebrow: CGFloat = 750 / scale
-    static let title: CGFloat = 818 / scale
-    static let subtitle: CGFloat = 880 / scale
-    static let heroLabel: CGFloat = 972 / scale
-    static let hero: CGFloat = 1170 / scale
-    static let heroSize: CGFloat = 200 / scale
-    static let highlight: CGFloat = 1262 / scale
-    static let stats: CGFloat = 1392 / scale
-    static let statLabel: CGFloat = 1452 / scale
-    static let mark: CGFloat = 1588 / scale
-    static let url: CGFloat = 1660 / scale
+
+    // Bloque de texto: más abajo para dar más aire a la foto
+    static let sessionLabel: CGFloat = 980 / scale  // «Completado ·» en dorado
+    static let eyebrow: CGFloat = 980 / scale       // alias para compatibilidad con el scan
+    static let title: CGFloat = 1056 / scale        // nombre de la sesión — el protagonista
+    static let subtitle: CGFloat = 1118 / scale     // músculos
+    static let streakY: CGFloat = 1190 / scale      // cápsula de racha (si existe)
+    static let heroLabel: CGFloat = 1270 / scale    // «Volumen total»
+    static let hero: CGFloat = 1440 / scale         // cifra protagonista (línea base)
+    static let heroSize: CGFloat = 220 / scale      // más grande que antes
+    static let highlight: CGFloat = 1540 / scale    // récord o subida
+    static let stats: CGFloat = 1640 / scale
+    static let statLabel: CGFloat = 1700 / scale
+    static let mark: CGFloat = 1810 / scale
+    static let url: CGFloat = 1864 / scale
 
     /// La web, al pie de todo lo que sale de Autopilot (sin la palabra «Autopilot»).
-    static let urlText = "autopilotplan.com"    /// La letra del sistema a tamaño fijo: la imagen no crece con el tamaño de letra del sistema.
+    static let urlText = "autopilotplan.com"
+
+    /// La letra del sistema a tamaño fijo: la imagen no crece con el tamaño de letra del sistema.
     static func font(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
         .system(size: size, weight: weight)
     }
 
     /// Cifras en Big Shoulders 800 a tamaño fijo, con dígitos tabulares.
     static func figure(_ size: CGFloat) -> Font {
-        // SF Pro como el resto de la app (la redondeada era del diseño antiguo).
         .system(size: (size * 0.8).rounded(), weight: .bold).monospacedDigit()
     }
 
@@ -109,33 +117,34 @@ struct ShareStoryBackdrop: View {
     }
 }
 
-/// Foto real a sangre arriba, con el sujeto un poco por encima del centro, tratamiento de marca
-/// (saturación contenida) y fundida al fondo de la tinta desde `fadeFrom` hasta `visualEnd` (`drawPhoto` en la web).
+/// Foto real a sangre completa, con el sujeto centrado y un velo oscuro progresivo desde el centro
+/// hacia abajo donde va el texto. Ocupa los 1920 px completos — no la mitad superior.
 struct ShareStoryPhoto: View {
     let image: PlatformImage
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let ink = ShareStoryInk.of(scheme)
-        let box = CGSize(width: ShareStory.width, height: ShareStory.visualEnd)
-        let size = image.size
-        let k = max(box.width / max(size.width, 1), box.height / max(size.height, 1))
-        let drawn = CGSize(width: size.width * k, height: size.height * k)
         ZStack(alignment: .topLeading) {
             platformImage
                 .resizable()
-                .frame(width: drawn.width, height: drawn.height)
-                .saturation(0.85).contrast(1.04)
-                .offset(x: (box.width - drawn.width) / 2, y: (box.height - drawn.height) * 0.35)
+                .scaledToFill()
+                .frame(width: ShareStory.width, height: ShareStory.height)
+                .saturation(0.80).contrast(1.06).brightness(-0.04)
+            // Velo superior muy leve: la firma se lee sobre cualquier foto.
+            LinearGradient(stops: [
+                .init(color: .black.opacity(0.45), location: 0),
+                .init(color: .clear, location: 0.18),
+            ], startPoint: .top, endPoint: .bottom)
+            // Velo inferior fuerte: el texto flota sobre la foto sin competir con ella.
             LinearGradient(stops: [
                 .init(color: .clear, location: 0),
-                .init(color: ink.background.opacity(0.62), location: 0.55),
-                .init(color: ink.background, location: 1),
+                .init(color: ink.background.opacity(0.55), location: 0.42),
+                .init(color: ink.background.opacity(0.88), location: 0.68),
+                .init(color: ink.background.opacity(0.97), location: 1),
             ], startPoint: .top, endPoint: .bottom)
-            .frame(width: box.width, height: box.height - ShareStory.fadeFrom)
-            .offset(y: ShareStory.fadeFrom)
         }
-        .frame(width: box.width, height: box.height, alignment: .topLeading)
+        .frame(width: ShareStory.width, height: ShareStory.height, alignment: .topLeading)
         .clipped()
     }
 
@@ -250,10 +259,8 @@ struct ShareStoryStats: View {
     }
 }
 
-/// Firma común a todo lo que sale de Autopilot: el monograma y el nombre juntos (el logo completo,
-/// nunca el AP suelto) y autopilotplan.com al pie (`drawSignature`).
+/// Firma común a todo lo que sale de Autopilot: solo el monograma y la URL — discreta, al pie.
 struct ShareStorySignature: View {
-    /// Alturas del logo y de la web (las de la rejilla salvo que la historia necesite más aire).
     var mark: CGFloat = ShareStory.mark
     var url: CGFloat = ShareStory.url
     @Environment(\.colorScheme) private var scheme
@@ -274,5 +281,27 @@ struct ShareStorySignature: View {
                 .position(x: ShareStory.width / 2, y: url)
         }
         .frame(width: ShareStory.width, height: ShareStory.height)
+    }
+}
+
+/// Cápsula de racha: «🔥 N semanas seguidas» en dorado sobre un fondo tenue.
+/// Solo aparece si `weeks >= 1`.
+struct ShareStoryStreak: View {
+    let weeks: Int
+    let y: CGFloat
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let ink = ShareStoryInk.of(scheme)
+        let u = ShareStory.scale
+        let label = weeks == 1 ? "🔥  1 semana seguida" : "🔥  \(weeks) semanas seguidas"
+        Text(label)
+            .font(ShareStory.font(34 / u, .bold))
+            .foregroundStyle(ink.gold)
+            .lineLimit(1)
+            .padding(.horizontal, 40 / u)
+            .frame(height: 72 / u)
+            .background(ink.gold.opacity(0.14), in: Capsule())
+            .position(x: ShareStory.width / 2, y: y)
     }
 }

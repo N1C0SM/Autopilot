@@ -70,3 +70,21 @@ enum Snapshots {
         }
     }
 }
+
+// MARK: - StreakStore
+
+/// Racha de semanas consecutivas entrenando: se escribe desde `ProgressModel` al calcular
+/// el overview y se lee desde cualquier pantalla sin pasar por el modelo de Progreso.
+/// Persiste en `UserDefaults` para que esté disponible incluso antes de que cargue Progreso.
+enum StreakStore {
+    private static func key(_ userId: String) -> String { "streak-weeks.\(userId)" }
+
+    @MainActor
+    static func save(_ weeks: Int, userId: String) {
+        UserDefaults.standard.set(weeks, forKey: key(userId))
+    }
+
+    static func load(userId: String) -> Int {
+        UserDefaults.standard.integer(forKey: key(userId))
+    }
+}

@@ -108,6 +108,9 @@ final class ProgressModel: ObservableObject {
         var bestRecord: Record?
         var weights: [Weight] = []
 
+        /// Cifras de constancia (kg, entrenos, racha, semanas): se calcula del historial sin red extra.
+        var overview: TrainingOverview = TrainingOverview()
+
         var photos: [Photo] = []
         var photoGroups: [PhotoGroup] = []
         /// Fotos de un mismo ángulo para el «antes/después» (más recientes primero). Como en la web,
@@ -134,6 +137,7 @@ final class ProgressModel: ObservableObject {
     var records: [Record] { snapshot.records }
     var bestRecord: Record? { snapshot.bestRecord }
     var weights: [Weight] { snapshot.weights }
+    var overview: TrainingOverview { snapshot.overview }
     var photos: [Photo] { snapshot.photos }
     var photoGroups: [PhotoGroup] { snapshot.photoGroups }
     var comparison: [Photo] { snapshot.comparison }
@@ -364,9 +368,14 @@ final class ProgressModel: ObservableObject {
             shot.records = records
             shot.bestRecord = records.max { $0.e1rm < $1.e1rm }
             shot.weights = detail.weights
+            shot.overview = ProgressCompute.trainingOverview(history: detail.history)
             shot.detailsAt = Date()
             shot.detailsError = nil
             shot.recordsError = nil
+        }
+        // Persiste la racha para que HomeView y WorkoutSummaryView la lean sin esperar a Progreso.
+        if let uid = currentUserId?.uuidString.lowercased() {
+            await StreakStore.save(snapshot.overview.streakWeeks, userId: uid)
         }
         persist(userId)
 
@@ -829,6 +838,115 @@ enum ProgressCompute {
         if text.contains("espalda") || text.contains("dorsal") || text.contains("back") { return "back" }
         if text.contains("frente") || text.contains("pecho") || text.contains("front") { return "front" }
         return nil
+    }
+}
+
+// MARK: - Overview de entrenamiento (Resumen + Fuerza)
+
+/// Cifras de constancia calculadas a partir del historial ya cargado. Sin red extra.
+struct TrainingOverview: Codable {
+    /// Kg levantados en las últimas 4 semanas (volumen con peso).
+    var last4WeeksVolumeKg: Double = 0
+    /// Total de sesiones con al menos una serie registrada.
+    var totalSessions: Int = 0
+    /// Semanas consecutivas hasta hoy con al menos un entreno.
+    var streakWeeks: Int = 0
+    /// Kg levantados esta semana ISO (lunes–hoy).
+    var thisWeekVolumeKg: Double = 0
+    /// Volumen por semana ISO, las últimas 8 (más antigua primero). Cada elemento: (etiqueta, kg, sesiones).
+    var weeks: [(weekStart: String, label: String, volumeKg: Double, sessions: Int)] = []
+
+    // `Codable` manual porque las tuplas no son `Codable`.
+    enum CodingKeys: String, CodingKey { case last4WeeksVolumeKg, totalSessions, streakWeeks, thisWeekVolumeKg, weeks }
+    struct WeekItem: Codable { let weekStart: String; let label: String; let volumeKg: Double; let sessions: Int }
+    init() {}
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        last4WeeksVolumeKg = try c.decode(Double.self, forKey: .last4WeeksVolumeKg)
+        totalSessions      = try c.decode(Int.self,    forKey: .totalSessions)
+        streakWeeks        = try c.decode(Int.self,    forKey: .streakWeeks)
+        thisWeekVolumeKg   = try c.decode(Double.self, forKey: .thisWeekVolumeKg)
+        weeks = (try c.decode([WeekItem].self, forKey: .weeks)).map { ($0.weekStart, $0.label, $0.volumeKg, $0.sessions) }
+    }
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(last4WeeksVolumeKg, forKey: .last4WeeksVolumeKg)
+        try c.encode(totalSessions,      forKey: .totalSessions)
+        try c.encode(streakWeeks,        forKey: .streakWeeks)
+        try c.encode(thisWeekVolumeKg,   forKey: .thisWeekVolumeKg)
+        try c.encode(weeks.map { WeekItem(weekStart: $0.weekStart, label: $0.label, volumeKg: $0.volumeKg, sessions: $0.sessions) }, forKey: .weeks)
+    }
+}
+
+extension ProgressCompute {
+    /// Calcula el overview de constancia a partir del historial ya procesado. Puro, sin red.
+    static func trainingOverview(history: [String: [ExerciseEntry]]) -> TrainingOverview {
+        var result = TrainingOverview()
+        guard !history.isEmpty else { return result }
+
+        let cal = Calendar(identifier: .iso8601)
+        let now = Date()
+
+        // Todas las sesiones: una entrada por (ejercicio, día). Agrupamos por fecha de sesión.
+        // Una sesión = una fecha con al menos un ejercicio registrado.
+        var sessionDates = Set<String>()         // «yyyy-MM-dd» únicos
+        var volumeByWeek: [String: Double] = [:] // clave: lunes de la semana ISO
+        var sessionsByWeek: [String: Int] = [:]  // sesiones únicas por semana
+
+        for entries in history.values {
+            for entry in entries {
+                let dayKey = ProgressCompute.ymd.string(from: entry.date)
+                sessionDates.insert(dayKey)
+                // Lunes de esa semana como clave de semana
+                let weekStart = Self.isoMonday(of: entry.date, cal: cal)
+                volumeByWeek[weekStart, default: 0] += entry.volumeKg
+                sessionsByWeek[weekStart, default: 0] += 1
+            }
+        }
+
+        result.totalSessions = sessionDates.count
+
+        // Últimas 8 semanas ISO (la actual incluida), más antigua primero.
+        let thisMonday = Self.isoMonday(of: now, cal: cal)
+        var weeks: [(weekStart: String, label: String, volumeKg: Double, sessions: Int)] = []
+        for offset in stride(from: -7, through: 0, by: 1) {
+            guard let monday = cal.date(byAdding: .weekOfYear, value: offset, to: Self.startOfDay(thisMonday, cal: cal)) else { continue }
+            let key = ProgressCompute.ymd.string(from: monday)
+            let vol = volumeByWeek[key] ?? 0
+            let ses = sessionsByWeek[key] ?? 0
+            let label = monday.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "es_ES")))
+                .replacingOccurrences(of: ".", with: "")
+            weeks.append((key, label, vol, ses))
+        }
+        result.weeks = weeks
+
+        // Últimas 4 semanas: las últimas 4 del array.
+        result.last4WeeksVolumeKg = weeks.suffix(4).reduce(0) { $0 + $1.volumeKg }
+
+        // Esta semana ISO.
+        result.thisWeekVolumeKg = volumeByWeek[thisMonday] ?? 0
+
+        // Racha: semanas consecutivas hacia atrás con al menos un entreno (la actual cuenta si hay algo).
+        var streak = 0
+        for offset in stride(from: 0, through: -51, by: -1) {
+            guard let monday = cal.date(byAdding: .weekOfYear, value: offset, to: Self.startOfDay(thisMonday, cal: cal)) else { break }
+            let key = ProgressCompute.ymd.string(from: monday)
+            if (sessionsByWeek[key] ?? 0) > 0 { streak += 1 } else { break }
+        }
+        result.streakWeeks = streak
+
+        return result
+    }
+
+    /// Lunes de la semana ISO a la que pertenece `date`, como «yyyy-MM-dd».
+    private static func isoMonday(of date: Date, cal: Calendar) -> String {
+        let comps = cal.dateComponents([.yearForWeekOfYear, .weekOfYear], from: date)
+        guard let monday = cal.date(from: comps) else { return ProgressCompute.ymd.string(from: date) }
+        return ProgressCompute.ymd.string(from: monday)
+    }
+
+    private static func startOfDay(_ ymdString: String, cal: Calendar) -> Date {
+        (ProgressCompute.ymd.date(from: ymdString) ?? Date())
     }
 }
 

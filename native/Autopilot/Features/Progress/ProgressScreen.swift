@@ -202,6 +202,11 @@ struct ProgressScreen: View {
                     evolutionChart
                 }
 
+                // Racha de semanas: solo si hay al menos 1.
+                if model.overview.streakWeeks >= 1 {
+                    streakCard(model.overview.streakWeeks)
+                }
+
                 // Tarjetas navegables: Récords, Fuerza, Composición
                 summaryCards
             } else if model.detailsError != nil {
@@ -210,6 +215,40 @@ struct ProgressScreen: View {
                 }
             }
         }
+    }
+
+    /// Tarjeta de racha: llama, número grande, label y mensaje motivador.
+    private func streakCard(_ weeks: Int) -> some View {
+        HStack(alignment: .center, spacing: 20) {
+            Text("🔥")
+                .font(.system(size: 44))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Racha actual").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("\(weeks)")
+                        .font(.figure(size: 44))
+                        .foregroundStyle(Palette.gold)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                    Text(weeks == 1 ? "semana" : "semanas")
+                        .font(.apTitle3)
+                        .foregroundStyle(Palette.muted)
+                }
+                Text(weeks == 1 ? "Llevas 1 semana seguida entrenando. ¡Sigue así!" :
+                     weeks < 4 ? "Llevas \(weeks) semanas seguidas. Estás cogiendo ritmo." :
+                     weeks < 8 ? "¡\(weeks) semanas seguidas! El hábito ya está formado." :
+                     "¡\(weeks) semanas seguidas! Eso es constancia de verdad.")
+                    .font(.apFootnote)
+                    .foregroundStyle(Palette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(20)
+        .surface(Radius.card)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Racha: \(weeks) \(weeks == 1 ? "semana seguida entrenando" : "semanas seguidas entrenando")")
     }
 
     /// Tarjeta de peso (ref. 06): el peso dentro de su anillo con la variación frente a hace 4 semanas y,

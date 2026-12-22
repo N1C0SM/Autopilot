@@ -31,6 +31,8 @@ struct TodaySnapshot: Codable {
     var trainedDates: [String]? = nil
     /// Sesiones (`day_label`) hechas cada fecha de esta semana: la tarjeta de un día pasado.
     var doneByDate: [String: [String]]? = nil
+    /// Semanas consecutivas con al menos un entreno hasta hoy (racha de semanas).
+    var streakWeeks: Int = 0
 }
 
 /// Cache (por usuario y día) de lo de hoy: Inicio pinta sin esperar a la red, también en frío.

@@ -22,6 +22,11 @@ struct WorkoutSummaryView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// El confeti solo se lanza una vez por resumen (y nunca con «Reducir movimiento»).
     @State private var confettiDone = false
+    /// Racha leída del StreakStore: disponible aunque Progreso no haya cargado todavía.
+    @EnvironmentObject private var session: SessionModel
+    private var streakWeeks: Int {
+        session.userIdString.map { StreakStore.load(userId: $0) } ?? 0
+    }
 
     init(workout: ActiveWorkout, rpe: Int?, onSaveRoutine: ((String, [GymExercise]) async -> TrainingRepo.RoutineCommit)? = nil,
          routineLimitReached: Bool = false, onDone: @escaping () -> Void) {
@@ -540,7 +545,7 @@ struct WorkoutSummaryView: View {
             exercises: completedExercises, records: workout.records, muscles: muscles, muscleCounts: muscleCounts,
             previousVolumeKg: previousVolume, photo: photo,
             durationSeconds: workout.finishedAt != nil ? workout.duration : nil,
-            // «Comparativa»: lo que mejora frente a la última vez (antes se compartía el resumen sin ello).
+            streakWeeks: streakWeeks,
             nextStep: review.first?.proposal ?? "Mantén tu plan como referencia para la próxima sesión.",
             compare: review.prefix(5).map { item in
                 let tag = Self.compareTag(item)
@@ -600,6 +605,8 @@ struct WorkoutShareCard: View {
     let muscles: [String]
     let muscleCounts: [String: Double]
     let previousVolumeKg: Double
+    /// Semanas consecutivas entrenando: aparece en la historia si ≥ 1.
+    var streakWeeks: Int = 0
     /// Foto real de un ejercicio hecho (ya descargada: el render no espera a la red).
     var photo: PlatformImage? = nil
     /// Duración real (sin pausas), para la cifra de apoyo «Minutos».
@@ -640,37 +647,120 @@ struct WorkoutShareCard: View {
             if variant == .comparativa, !compare.isEmpty {
                 compareList
             } else if variant == .resumen, let photo {
+                // Foto a sangre completa: ocupa toda la historia.
                 ShareStoryPhoto(image: photo)
             } else {
                 figures
             }
-            ShareStoryLine(text: variant == .comparativa ? "Frente a la última vez · \(date)" : "Completado · \(date)", y: ShareStory.eyebrow, size: 32 / ShareStory.scale, weight: .bold, color: ink.gold, kicker: true)
-            ShareStoryLine(text: title.isEmpty ? "Sesión de hoy" : title, y: ShareStory.title, size: 76 / ShareStory.scale, weight: .heavy, display: true)
-            ShareStoryLine(text: subtitle, y: ShareStory.subtitle, size: 38 / ShareStory.scale, weight: .medium, color: ink.secondary)
-            ShareStoryLine(text: hero.label, y: ShareStory.heroLabel, size: 32 / ShareStory.scale, weight: .semibold, color: ink.secondary)
-            ShareStoryFigure(value: hero.value, unit: hero.unit, baseline: ShareStory.hero, size: ShareStory.heroSize)
-            if let highlight { ShareStoryCapsule(label: highlight, y: ShareStory.highlight) }
-            if variant == .comparativa, let nextStep {
-                // «Qué mejorar», igual que en la página Comparativa: la raya dorada y el consejo.
-                HStack(alignment: .top, spacing: 36 / ShareStory.scale) {
-                    Rectangle().fill(ink.gold).frame(width: 6 / ShareStory.scale)
-                    VStack(alignment: .leading, spacing: 12 / ShareStory.scale) {
-                        Text("Próxima sesión").font(ShareStory.font(32 / ShareStory.scale, .semibold)).foregroundStyle(ink.secondary)
-                        Text(nextStep).font(ShareStory.font(42 / ShareStory.scale, .semibold)).foregroundStyle(ink.primary)
-                            .lineLimit(3).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 0)
+
+            if variant != .comparativa {
+                // Antetítulo dorado: «Completado · 18 nov»
+                ShareStoryLine(
+                    text: "Completado · \(date)",
+                    y: ShareStory.sessionLabel,
+                    size: 32 / ShareStory.scale,
+                    weight: .bold,
+                    color: ShareStoryInk.of(.dark).gold,
+                    kicker: true
+                )
+                // Nombre de la sesión — el protagonista, grande y en negrita.
+                ShareStoryLine(
+                    text: title.isEmpty ? "Sesión de hoy" : title,
+                    y: ShareStory.title,
+                    size: 88 / ShareStory.scale,
+                    weight: .heavy,
+                    display: true
+                )
+                // Músculos trabajados en gris claro.
+                ShareStoryLine(
+                    text: subtitle,
+                    y: ShareStory.subtitle,
+                    size: 38 / ShareStory.scale,
+                    weight: .medium,
+                    color: ShareStoryInk.of(.dark).secondary
+                )
+                // Racha si existe (≥1 semana).
+                if streakWeeks >= 1 {
+                    ShareStoryStreak(weeks: streakWeeks, y: ShareStory.streakY)
                 }
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(width: ShareStory.width - ShareStory.side * 2)
-                .position(x: ShareStory.width / 2, y: (ShareStory.stats + ShareStory.statLabel) / 2 - 10 / ShareStory.scale)
+                // Label de la cifra protagonista.
+                ShareStoryLine(
+                    text: hero.label,
+                    y: ShareStory.heroLabel,
+                    size: 34 / ShareStory.scale,
+                    weight: .semibold,
+                    color: ShareStoryInk.of(.dark).secondary
+                )
+                // Cifra protagonista — volumen o series.
+                ShareStoryFigure(
+                    value: hero.value,
+                    unit: hero.unit,
+                    baseline: ShareStory.hero,
+                    size: ShareStory.heroSize
+                )
+                // Récord o mejora de volumen en cápsula dorada.
+                if let highlight { ShareStoryCapsule(label: highlight, y: ShareStory.highlight) }
+                // Stats: Series · Ejercicios · Tiempo.
+                ShareStoryStats(stats: ShareStory.workoutStats(
+                    volumeKg: volumeKg, sets: sets, exercises: exercises,
+                    muscles: muscles.count, durationSeconds: durationSeconds
+                ))
             } else {
-                ShareStoryStats(stats: ShareStory.workoutStats(volumeKg: volumeKg, sets: sets, exercises: exercises,
-                                                               muscles: muscles.count, durationSeconds: durationSeconds))
+                // Variante Comparativa.
+                ShareStoryLine(
+                    text: "Frente a la última vez · \(date)",
+                    y: ShareStory.eyebrow,
+                    size: 32 / ShareStory.scale,
+                    weight: .bold,
+                    color: ShareStoryInk.of(.dark).gold,
+                    kicker: true
+                )
+                ShareStoryLine(
+                    text: title.isEmpty ? "Sesión de hoy" : title,
+                    y: ShareStory.title,
+                    size: 88 / ShareStory.scale,
+                    weight: .heavy,
+                    display: true
+                )
+                ShareStoryLine(
+                    text: subtitle,
+                    y: ShareStory.subtitle,
+                    size: 38 / ShareStory.scale,
+                    weight: .medium,
+                    color: ShareStoryInk.of(.dark).secondary
+                )
+                ShareStoryLine(
+                    text: hero.label,
+                    y: ShareStory.heroLabel,
+                    size: 34 / ShareStory.scale,
+                    weight: .semibold,
+                    color: ShareStoryInk.of(.dark).secondary
+                )
+                ShareStoryFigure(value: hero.value, unit: hero.unit, baseline: ShareStory.hero, size: ShareStory.heroSize)
+                if let nextStep {
+                    HStack(alignment: .top, spacing: 36 / ShareStory.scale) {
+                        Rectangle().fill(ShareStoryInk.of(.dark).gold).frame(width: 6 / ShareStory.scale)
+                        VStack(alignment: .leading, spacing: 12 / ShareStory.scale) {
+                            Text("Próxima sesión")
+                                .font(ShareStory.font(32 / ShareStory.scale, .semibold))
+                                .foregroundStyle(ShareStoryInk.of(.dark).secondary)
+                            Text(nextStep)
+                                .font(ShareStory.font(42 / ShareStory.scale, .semibold))
+                                .foregroundStyle(ShareStoryInk.of(.dark).primary)
+                                .lineLimit(3).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: ShareStory.width - ShareStory.side * 2)
+                    .position(x: ShareStory.width / 2, y: (ShareStory.stats + ShareStory.statLabel) / 2 - 10 / ShareStory.scale)
+                }
             }
+
             ShareStorySignature()
         }
         .frame(width: ShareStory.width, height: ShareStory.height)
+        .environment(\.colorScheme, .dark)
         .environment(\.dynamicTypeSize, .large)
     }
 
