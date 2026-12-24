@@ -14,6 +14,14 @@ struct ScanShareCardView: View {
     var objectivePhoto: PlatformImage? = nil
     var objectiveName: String? = nil
 
+    // Rejilla propia del scan, la de `STORY` en la web: la del entreno bajó su texto (foto a sangre) y, con
+    // sus medidas, el título y la cifra del scan (línea base en 1120) se pisaban.
+    private static let dateY: CGFloat = 750 / ShareStory.scale
+    private static let titleY: CGFloat = 818 / ShareStory.scale
+    private static let subtitleY: CGFloat = 880 / ShareStory.scale
+    private static let heroLabelY: CGFloat = 972 / ShareStory.scale
+    private static let heroSize: CGFloat = 200 / ShareStory.scale
+
     private var comparing: Bool { objectivePhoto != nil }
     private var similarity: Int? { result.similarity.flatMap { $0 > 0 ? Int($0.rounded()) : nil } }
     @Environment(\.colorScheme) private var scheme
@@ -23,17 +31,17 @@ struct ScanShareCardView: View {
         ZStack(alignment: .topLeading) {
             ShareStoryBackdrop()
             if comparing { versusPhotos } else if let photo = photo ?? Self.brandPhoto { ShareStoryPhoto(image: photo) }
-            ShareStoryLine(text: ScanFormat.shareDate(date), y: ShareStory.eyebrow, size: 32 / ShareStory.scale, weight: .bold, color: ink.gold, kicker: true)
+            ShareStoryLine(text: ScanFormat.shareDate(date), y: Self.dateY, size: 32 / ShareStory.scale, weight: .bold, color: ink.gold, kicker: true)
             ShareStoryLine(text: comparing ? "Yo vs \(objectiveName ?? "mi objetivo")" : ScanFormat.shareTitle,
-                           y: ShareStory.title, size: 76 / ShareStory.scale, weight: .heavy, display: true)
-            ShareStoryLine(text: ScanFormat.shareSubtitle, y: ShareStory.subtitle, size: 38 / ShareStory.scale, weight: .medium, color: ink.secondary)
+                           y: Self.titleY, size: 76 / ShareStory.scale, weight: .heavy, display: true)
+            ShareStoryLine(text: ScanFormat.shareSubtitle, y: Self.subtitleY, size: 38 / ShareStory.scale, weight: .medium, color: ink.secondary)
             if comparing, let similarity {
-                ShareStoryLine(text: "Similitud", y: ShareStory.heroLabel, size: 32 / ShareStory.scale, weight: .semibold, color: ink.secondary)
-                ShareStoryFigure(value: "\(similarity)", unit: "%", baseline: 1120 / ShareStory.scale, size: ShareStory.heroSize)
+                ShareStoryLine(text: "Similitud", y: Self.heroLabelY, size: 32 / ShareStory.scale, weight: .semibold, color: ink.secondary)
+                ShareStoryFigure(value: "\(similarity)", unit: "%", baseline: 1120 / ShareStory.scale, size: Self.heroSize)
             } else {
-                ShareStoryLine(text: comparing ? "Tu físico" : ScanFormat.shareHero, y: ShareStory.heroLabel, size: 32 / ShareStory.scale, weight: .semibold, color: ink.secondary)
+                ShareStoryLine(text: comparing ? "Tu físico" : ScanFormat.shareHero, y: Self.heroLabelY, size: 32 / ShareStory.scale, weight: .semibold, color: ink.secondary)
                 ShareStoryFigure(value: ScanFormat.score(result.physique), unit: result.physique != nil ? "/10" : "",
-                                 baseline: 1120 / ShareStory.scale, size: ShareStory.heroSize)
+                                 baseline: 1120 / ShareStory.scale, size: Self.heroSize)
             }
             improvements
             // Más aire entre «Qué mejorar» y la firma.

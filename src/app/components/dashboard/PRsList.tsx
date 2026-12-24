@@ -90,7 +90,7 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
     setDetailError(false);
     void supabase
       .from("workout_logs")
-      .select("exercise_name, exercise_id, logged_at, sets_completed")
+      .select("exercise_name, logged_at, sets_completed")
       .eq("user_id", userId)
       .order("logged_at", { ascending: false })
       .limit(500)

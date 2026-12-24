@@ -215,7 +215,7 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
     if (!user || !result || applyState === "applying") return;
     setApplyState("applying");
     const applied = await applyScanPlan(supabase, user.id, result, { retryOf: retry ? lastApply.current : null })
-      .catch(() => ({ outcome: "failed" as const, priorities: [] }));
+      .catch((): ScanApplyResult => ({ outcome: "failed", priorities: [] }));
     lastApply.current = applied;
     if (applied.saved) setScanOnboarding(applied.saved);
     switch (applied.outcome) {
@@ -235,7 +235,7 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
         onPlanApplied?.();
         break;
       case "sent_to_coach":
-        setApplyMessage("El scan quedó guardado para que tu entrenador revise el plan.");
+        setApplyMessage("Scan guardado en tu historial.");
         setApplyState("sent");
         onPlanApplied?.();
         break;

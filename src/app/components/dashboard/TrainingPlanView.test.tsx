@@ -179,6 +179,7 @@ describe("routine in order", () => {
         onOpenWorkout={vi.fn()}
       />,
     );
+    openRoutine();
     const session = screen.getAllByRole("button").find((b) => (b.getAttribute("aria-label") ?? "").startsWith("Sesión 1"));
     if (session?.getAttribute("aria-expanded") === "false") fireEvent.click(session);
     fireEvent.error(screen.getByTestId("thumb-image"));
