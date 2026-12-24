@@ -1460,9 +1460,10 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain("ShareStorySignature(mark: ");
     // Rejilla del scan en la app = la de la web: el título, su línea y la etiqueta quedan por encima de la cifra.
     const story = read("src/shared/lib/shareStory.ts");
-    for (const [web, native] of [["eyebrow", "dateY"], ["title", "titleY"], ["subtitle", "subtitleY"], ["heroLabel", "heroLabelY"], ["heroSize", "heroSize"]]) {
+    for (const [web, native] of [["visualEnd", "visualEnd"], ["fadeFrom", "fadeFrom"], ["eyebrow", "dateY"], ["title", "titleY"], ["subtitle", "subtitleY"], ["heroLabel", "heroLabelY"], ["heroSize", "heroSize"]]) {
       const value = story.match(new RegExp(`^  ${web}: (\\d+),$`, "m"))?.[1];
       expect(app, native).toContain(`static let ${native}: CGFloat = ${value} / ShareStory.scale`);
+      expect(app.split(`Self.${native}`).length, native).toBeGreaterThan(1);
     }
     for (const src of [web, app]) expect(src).not.toMatch(/>Autopilot<|Text\("Autopilot"\)|autopilot-logo|autopilotplan\.com\/scan"\)/);
     // Mismo lienzo (1080 × 1920 = 360 × 640 a ×3), la nota redondeadas dentro de su anillo dorado y mismos textos.
@@ -1511,7 +1512,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(canvas).toContain('export const STORY_FONT = `-apple-system, BlinkMacSystemFont, "SF Pro Text"');
     expect(canvas).toContain("export const STORY_FIGURE = `\"Nunito Variable\", ${STORY_FONT}`;");
     expect(app).toContain(".system(size: size, weight: weight)");
-    // Foto real arriba fundida a negro (con el mismo tratamiento), o el mapa muscular solo en dorado.
+    // Foto real arriba fundida a negro (el tratamiento difiere hoy, ver «Diferencias pendientes»), o el mapa muscular solo en dorado.
     expect(canvas).toContain('ctx.filter = "saturate(0.85) contrast(1.04)";');
     expect(app).toContain(".saturation(0.80).contrast(1.06).brightness(-0.04)");
     expect(canvas).toContain('fade.addColorStop(0.55, ink.dark ? "rgba(0,0,0,0.62)" : "rgba(242,242,247,0.62)");');
@@ -3157,6 +3158,19 @@ describe("Diferencias pendientes entre la web y la app", () => {
   it.fails("Historia del entreno en la app: la firma, fuera de la franja que tapa Instagram", () => {
     const url = read("native/Autopilot/Design/ShareStory.swift").match(/static let url: CGFloat = (\d+)/)?.[1];
     expect(Number(url)).toBeLessThanOrEqual(1920 - 250);
+  });
+
+  it.fails("Historias: el mismo tratamiento de la foto en la web y en la app", () => {
+    expect(read("native/Autopilot/Design/ShareStory.swift")).toContain(".saturation(0.85).contrast(1.04)");
+  });
+
+  it.fails("Scan compartido en la app: la firma, fuera de la franja que tapa Instagram", () => {
+    const url = read("native/Autopilot/Features/Scan/ScanShareCardView.swift").match(/url: (\d+) \/ ShareStory\.scale/)?.[1];
+    expect(Number(url)).toBeLessThanOrEqual(1920 - 250);
+  });
+
+  it.fails("Scan: el mismo título de pantalla en la web y en la app", () => {
+    expect(read("native/Autopilot/Features/Scan/ScanView.swift")).toContain("Análisis físico con IA");
   });
 
   it.fails("Scan: los mismos consejos para las fotos en la web y en la app", () => {

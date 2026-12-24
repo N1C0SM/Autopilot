@@ -16,6 +16,9 @@ struct ScanShareCardView: View {
 
     // Rejilla propia del scan, la de `STORY` en la web: la del entreno bajó su texto (foto a sangre) y, con
     // sus medidas, el título y la cifra del scan (línea base en 1120) se pisaban.
+    /// «Tú vs …»: las dos fotos acaban en 980 y se funden desde 400, así el texto de debajo siempre se lee.
+    private static let visualEnd: CGFloat = 980 / ShareStory.scale
+    private static let fadeFrom: CGFloat = 400 / ShareStory.scale
     private static let dateY: CGFloat = 750 / ShareStory.scale
     private static let titleY: CGFloat = 818 / ShareStory.scale
     private static let subtitleY: CGFloat = 880 / ShareStory.scale
@@ -105,16 +108,16 @@ struct ScanShareCardView: View {
             versusHalf(photo ?? Self.brandPhoto, label: "Tú", width: half - 1)
             versusHalf(objectivePhoto, label: objectiveName ?? "Objetivo", width: half - 1, gold: true)
         }
-        .frame(width: ShareStory.width, height: ShareStory.visualEnd, alignment: .top)
+        .frame(width: ShareStory.width, height: Self.visualEnd, alignment: .top)
         .overlay(alignment: .bottom) {
-            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
-                .frame(height: ShareStory.visualEnd - ShareStory.fadeFrom)
+            LinearGradient(colors: [ink.background.opacity(0), ink.background], startPoint: .top, endPoint: .bottom)
+                .frame(height: Self.visualEnd - Self.fadeFrom)
         }
         .clipped()
     }
 
     private func versusHalf(_ image: PlatformImage?, label: String, width: CGFloat, gold: Bool = false) -> some View {
-        Color.black.frame(width: width, height: ShareStory.visualEnd)
+        Color.black.frame(width: width, height: Self.visualEnd)
             .overlay {
                 if let image {
                     #if os(iOS)
