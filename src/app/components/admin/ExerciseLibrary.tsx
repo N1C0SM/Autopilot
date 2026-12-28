@@ -813,12 +813,20 @@ const ExerciseFormDialog = ({
 /* ── Main Component ── */
 
 /** Los filtros de medios de Admin → Ejercicios, iguales en la web y en la app. */
-type MediaFilter = "all" | "noImage" | "noVideo" | "complete";
+type MediaFilter = "all" | "noImage" | "noVideo" | "complete" | "old";
+
+/** Ejercicios con figura propia incluida en la app (mismo índice que `BundledFigure` en la app nativa). */
+const BUNDLED_FIGURE_KEYS = new Set<string>(["press banca", "press inclinado mancuernas", "jalon pecho", "remo unilateral polea", "pec deck", "elevacion lateral unilateral polea", "curl biceps polea", "extension triceps por encima cabeza", "prensa", "extension cuadriceps", "curl femoral sentado", "hip thrust", "abductores maquina", "gemelos maquina", "press inclinado maquina", "press pecho maquina", "aperturas polea", "extension triceps polea", "remo maquina", "pullover polea", "pajaros maquina", "pajaros polea", "curl martillo", "peso muerto rumano mancuernas", "curl femoral", "curl femoral tumbado", "patada gluteo maquina", "aductores maquina", "crunch polea", "elevaciones piernas", "plancha lateral", "serratus punch polea", "respiracion 90 90", "movilidad toracica", "paseo suave"]);
+const FIGURE_FILLERS = new Set(["de", "del", "en", "con", "la", "el", "al", "a"]);
+const figureKey = (name: string) => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+  .split(/[^a-z0-9]+/).filter((w) => w && !FIGURE_FILLERS.has(w)).join(" ");
 const MEDIA_FILTERS: { key: MediaFilter; label: string }[] = [
   { key: "all", label: "Todos" },
   { key: "noImage", label: "Sin imagen" },
   { key: "noVideo", label: "Sin vídeo" },
   { key: "complete", label: "Completos" },
+  // Sin medios nuevos (modo claro, oscuro o transparente) ni figura propia: los de GIF antiguo.
+  { key: "old", label: "Solo antiguos" },
 ];
 
 const ExerciseLibrary = () => {
@@ -1151,22 +1159,31 @@ const ExerciseLibrary = () => {
   const hasAnimation = useCallback((e: ExerciseRow) =>
     isAnimatedImage(pickExerciseImage(lightMedia, e.name, e.image_url, lightMode, true)) || isAnimatedImage(e.video_url), [lightMedia, lightMode]);
 
+  /** ¿Tiene medios nuevos (los de Admin → Ejercicios) o figura propia en la app? */
+  const hasNewMedia = useCallback((e: ExerciseRow) => {
+    const m = lightMedia;
+    return Boolean(m && (m.light[e.name] || m.dark[e.name] || m.plain[e.name])) || BUNDLED_FIGURE_KEYS.has(figureKey(e.name));
+  }, [lightMedia]);
+
   /** Cuántos tienen miniatura y animación y cuántos no, para las píldoras (como en la app). */
   const mediaCounts = useMemo((): Record<MediaFilter, number> => ({
     all: byStatus.length,
     noImage: byStatus.filter((e) => !thumbOf(e)).length,
     noVideo: byStatus.filter((e) => !hasAnimation(e)).length,
     complete: byStatus.filter((e) => Boolean(thumbOf(e)) && hasAnimation(e)).length,
-  }), [byStatus, thumbOf, hasAnimation]);
+    old: lightMedia ? byStatus.filter((e) => !hasNewMedia(e)).length : 0,
+  }), [byStatus, thumbOf, hasAnimation, hasNewMedia, lightMedia]);
 
   const filtered = useMemo(() => {
     switch (filterMedia) {
       case "noImage": return byStatus.filter((e) => !thumbOf(e));
       case "noVideo": return byStatus.filter((e) => !hasAnimation(e));
       case "complete": return byStatus.filter((e) => Boolean(thumbOf(e)) && hasAnimation(e));
+      // Hasta que carguen los medios nuevos no se filtra nada: así nunca sale todo como «antiguo».
+      case "old": return lightMedia ? byStatus.filter((e) => !hasNewMedia(e)) : [];
       default: return byStatus;
     }
-  }, [byStatus, filterMedia, thumbOf, hasAnimation]);
+  }, [byStatus, filterMedia, thumbOf, hasAnimation, hasNewMedia, lightMedia]);
 
   /** Los filtrados que aún no están publicados: lo que hará «Publicar todos». */
   const unpublishedCount = useMemo(
