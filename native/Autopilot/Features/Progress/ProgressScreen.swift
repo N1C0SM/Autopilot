@@ -181,6 +181,18 @@ struct ProgressScreen: View {
     }
 
 
+    private var weightValue: String {
+        guard let w = model.weights.last else { return "—" }
+        return String(format: "%.1f", w.kg).replacingOccurrences(of: ".", with: ",")
+    }
+    private var weightDetail: String {
+        guard let latest = model.weights.last, model.weights.count > 1 else { return model.weights.isEmpty ? "toca para registrar" : "kg · toca para registrar" }
+        let fourAgo = Calendar.current.date(byAdding: .day, value: -28, to: latest.date) ?? latest.date
+        guard let ref = model.weights.last(where: { $0.date <= fourAgo }) ?? model.weights.first else { return "kg" }
+        let d = latest.kg - ref.kg
+        return "kg · \(d >= 0 ? "+" : "")\(String(format: "%.1f", d).replacingOccurrences(of: ".", with: ",")) en 4 sem"
+    }
+
     /// «12,4 t» o «850»: los kilos de la semana sin desbordar la tesela.
     static func compactKg(_ kg: Double) -> String {
         kg >= 10_000 ? "\(NumberText.decimal(kg / 1000, digits: 1)) t" : NumberText.grouped(kg)
@@ -194,29 +206,24 @@ struct ProgressScreen: View {
             if !model.detailsLoaded && model.detailsError == nil {
                 progressLoader("Cargando tu resumen")
             } else if model.detailsLoaded {
-                // Tres cifras arriba, como Hoy: racha, entrenos y kilos de esta semana.
-                HStack(spacing: 10) {
-                    ProgressStatTile(emoji: "🔥", value: "\(model.overview.streakWeeks)", label: "Racha",
-                                     detail: model.overview.streakWeeks == 1 ? "semana" : "semanas", lit: model.overview.streakWeeks > 0)
-                    ProgressStatTile(icon: "dumbbell.fill", value: NumberText.grouped(Double(model.overview.totalSessions)), label: "Entrenos", detail: "en total")
+                // Primero el calendario del mes (como Hevy) y debajo las cuatro cifras en cuadrícula.
+                TrainingCalendarCard(trained: Set(model.overview.sessionDates))
+
+                let grid = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+                LazyVGrid(columns: grid, spacing: 10) {
+                    Button { Haptics.selection(); withAnimation(.snappy) { weightEntryOpen.toggle() } } label: {
+                        ProgressStatTile(icon: "scalemass.fill", value: weightValue, label: "Peso", detail: weightDetail)
+                    }
+                    .buttonStyle(.pressableCard(scale: 0.97))
                     Button { Haptics.selection(); recordsOpen = true } label: {
                         ProgressStatTile(icon: "trophy.fill", value: model.recordsLoaded ? "\(model.records.count)" : "…", label: "Récords", detail: "ver todos")
                     }
                     .buttonStyle(.pressableCard(scale: 0.97))
+                    ProgressStatTile(emoji: "🔥", value: "\(model.overview.streakWeeks)", label: "Racha",
+                                     detail: model.overview.streakWeeks == 1 ? "semana seguida" : "semanas seguidas", lit: model.overview.streakWeeks > 0)
+                    ProgressStatTile(icon: "dumbbell.fill", value: NumberText.grouped(Double(model.overview.totalSessions)), label: "Entrenos", detail: "en total")
                 }
-
-                // Calendario de entrenos del mes (como Hevy): cada día entrenado en dorado.
-                TrainingCalendarCard(trained: Set(model.overview.sessionDates))
-
-                // El peso en una fila (como las tarjetas de Hoy); el registro se abre al tocar «Registrar».
-                if let latest = model.weights.last {
-                    VStack(alignment: .leading, spacing: 10) {
-                        compactWeight(latest)
-                        if weightEntryOpen { weightEntry.transition(.opacity.combined(with: .move(edge: .top))) }
-                    }
-                } else {
-                    weightEmptyCard
-                }
+                if weightEntryOpen || model.weights.isEmpty { weightEntry.transition(.opacity.combined(with: .move(edge: .top))) }
             } else if model.detailsError != nil {
                 retryState(title: "No hemos podido cargar tu resumen", message: Self.strengthRetryMessage) {
                     Task { await model.load(userId: session.userId, force: true) }

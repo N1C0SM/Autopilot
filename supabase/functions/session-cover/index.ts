@@ -79,6 +79,41 @@ const MEAL_STYLE = [
   "Prohibited: no text, no captions, no watermarks, no brand names, no hands, no people, no cutlery clutter.",
 ].join(" ");
 
+/**
+ * Tipos de rutina con su escena: cada tipo tiene una portada que se reconoce (Push, Pull, Legs…).
+ * El orden importa: lo más específico primero.
+ */
+const ROUTINE_TYPES: { key: string; words: string[]; scene: string }[] = [
+  { key: "push", words: ["push", "empuje", "empujes"], scene: "pressing movement: the athlete pressing a loaded barbell on a flat bench (bench press), chest and triceps engaged" },
+  { key: "pull", words: ["pull", "tiron", "tirón", "tirones", "jalon", "jalón", "dominad"], scene: "pulling movement: the athlete doing a strict pull-up on a bar, back and lats sculpted by the light" },
+  { key: "legs", words: ["leg", "legs", "pierna", "piernas", "cuadricep", "sentadilla", "squat", "lower", "tren inferior", "inferior"], scene: "lower-body movement: the athlete in the bottom of a heavy barbell back squat, powerful legs" },
+  { key: "upper", words: ["upper", "torso", "tren superior", "superior"], scene: "upper-body movement: the athlete performing a standing overhead barbell press, shoulders and arms defined" },
+  { key: "glutes", words: ["glute", "gluteo", "glúteo", "gluteos", "glúteos", "hip thrust", "booty"], scene: "glute movement: the athlete performing a barbell hip thrust on a bench" },
+  { key: "arms", words: ["brazo", "brazos", "arm", "arms", "biceps", "bíceps", "triceps", "tríceps"], scene: "arm movement: the athlete doing a dumbbell biceps curl, arm vein detail in the warm light" },
+  { key: "shoulders", words: ["hombro", "hombros", "shoulder", "deltoid"], scene: "shoulder movement: the athlete doing dumbbell lateral raises" },
+  { key: "chest", words: ["pecho", "chest", "pectoral"], scene: "chest movement: the athlete pressing dumbbells on an incline bench" },
+  { key: "back", words: ["espalda", "back", "remo", "row", "dorsal"], scene: "back movement: the athlete doing a heavy barbell row, back muscles lit from the side" },
+  { key: "core", words: ["core", "abdomen", "abdominal", "abs", "plancha"], scene: "core movement: the athlete holding a hanging leg raise, defined abs" },
+  { key: "cardio", words: ["cardio", "hiit", "metcon", "crossfit", "circuito", "conditioning", "quema"], scene: "conditioning: the athlete mid-swing with a kettlebell, sweat and motion, intense energy" },
+  { key: "calisthenics", words: ["calistenia", "calisthenics", "street", "anilla", "muscle up", "planche", "barras"], scene: "calisthenics: the athlete holding an L-sit on parallel bars outdoors at dusk, warm golden sky" },
+  { key: "mobility", words: ["movilidad", "mobility", "yoga", "estiramiento", "stretch", "flexibilidad"], scene: "mobility: the athlete in a deep controlled stretch on a dark mat, calm atmosphere" },
+  { key: "running", words: ["correr", "running", "run", "carrera", "maraton", "maratón"], scene: "running: the athlete sprinting on a dark track, motion blur, golden backlight" },
+  { key: "full-body", words: ["full", "fullbody", "cuerpo completo", "total", "fb"], scene: "full-body movement: the athlete performing a heavy barbell deadlift, whole body under tension" },
+];
+
+/** Tipo de rutina por su nombre (o «full-body» si no se reconoce). */
+function routineType(name: string) {
+  const strip = (x: string) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const n = strip(name);
+  const tokens = n.split(/[^a-z0-9]+/).filter(Boolean);
+  // Frases por texto; palabras sueltas por inicio de palabra («piernas» ⊃ «pierna», pero «crunch» no es «run»).
+  const matches = (w: string) => w.includes(" ") ? n.includes(w) : tokens.some((t) => t.startsWith(w));
+  for (const t of ROUTINE_TYPES) {
+    if (t.words.some((w) => matches(strip(w)))) return t;
+  }
+  return ROUTINE_TYPES[ROUTINE_TYPES.length - 1];
+}
+
 /** Texto del plato limpio y acotado: solo letras, números y puntuación básica. */
 function cleanDish(raw: unknown): string {
   return String(raw || "").normalize("NFC").replace(/[^\p{L}\p{N} ,.()+-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 120);
@@ -105,11 +140,26 @@ Deno.serve(async (req) => {
     const { data: { user } } = await sb.auth.getUser(token);
     if (!user) return json({ error: "Unauthorized" }, 401);
 
-    const { exercise_ids: rawIds, meal: rawMeal } = await req.json().catch(() => ({}));
+    const { exercise_ids: rawIds, meal: rawMeal, routine: rawRoutine, custom } = await req.json().catch(() => ({}));
     const svc = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
     let key: string, folder: string, prompt: string;
-    if (rawMeal !== undefined) {
+    if (rawRoutine !== undefined) {
+      // Portada de rutina por su nombre. Sin `custom`, una por tipo (Push, Pull, Legs…) compartida por todos;
+      // con `custom`, una propia para ese nombre exacto (la IA lo interpreta), guardada para reutilizarla.
+      const name = cleanDish(rawRoutine).slice(0, 60);
+      if (name.length < 2) return json({ error: "Falta el nombre de la rutina" }, 400);
+      const type = routineType(name);
+      if (custom) {
+        key = `${type.key}_${dishKey(name)}`.slice(0, 90);
+        folder = `routine-covers/custom/v${COVER_STYLE_VERSION}`;
+        prompt = `Cover for a workout routine called "${name}". Show a scene that clearly represents it; if unsure, ${type.scene}. ${STYLE}`;
+      } else {
+        key = type.key;
+        folder = `routine-covers/v${COVER_STYLE_VERSION}`;
+        prompt = `A ${type.key.replace("-", " ")} workout, ${type.scene}. ${STYLE}`;
+      }
+    } else if (rawMeal !== undefined) {
       const dish = cleanDish(rawMeal);
       if (dish.length < 3) return json({ error: "Falta la comida" }, 400);
       key = dishKey(dish);

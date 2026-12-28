@@ -1438,7 +1438,7 @@ private struct RoutineCardCover: View {
     var body: some View {
         Color.clear.overlay {
             ZStack {
-                Image(CoverPhoto.name(for: key)).resizable().scaledToFill()
+                RoutineTypeCoverImage(name: key, fallbackKey: key)
                 if let url, let u = URL(string: url), u.scheme == "https" {
                     CachedAsyncImage(url: u, maxSide: 900) { image in
                         image.resizable().scaledToFill().transition(.opacity)
@@ -1963,5 +1963,51 @@ enum RoutineGroupName {
         let stems = Set(names.map { stem($0).lowercased() }.filter { !$0.isEmpty })
         if stems.count == 1, let first = names.first.map(stem), !first.isEmpty { return first }
         return "Mi plan"
+    }
+}
+
+
+/// Portada según el tipo de rutina (Push, Pull, Legs, Full Body…), generada una vez en el servidor y
+/// compartida por todos. Mientras llega (o sin red), la portada de marca de siempre.
+struct RoutineTypeCoverImage: View {
+    let name: String
+    let fallbackKey: String?
+    @State private var url: URL?
+
+    var body: some View {
+        ZStack {
+            Image(CoverPhoto.name(for: fallbackKey ?? name)).resizable().scaledToFill()
+            if let url {
+                CachedAsyncImage(url: url, maxSide: 900) { $0.resizable().scaledToFill().transition(.opacity) } placeholder: { Color.clear }
+            }
+        }
+        .task(id: name) { url = await RoutineTypeCovers.shared.url(for: name) }
+    }
+}
+
+/// Una petición por nombre y caché en disco: la portada de cada tipo solo se pide una vez.
+actor RoutineTypeCovers {
+    static let shared = RoutineTypeCovers()
+    private var inflight: [String: Task<URL?, Never>] = [:]
+    private var failedAt: [String: Date] = [:]
+
+    func url(for name: String) async -> URL? {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard clean.count >= 2 else { return nil }
+        let key = "routine-type-cover.v1.\(clean.lowercased())"
+        if let saved = UserDefaults.standard.string(forKey: key) { return URL(string: saved) }
+        if let running = inflight[key] { return await running.value }
+        if let at = failedAt[key], Date().timeIntervalSince(at) < 300 { return nil }
+        let task = Task<URL?, Never>.detached(priority: .utility) {
+            struct Resp: Decodable { let url: String? }
+            let resp: Resp? = try? await Backend.client.functions.invoke("session-cover",
+                options: FunctionInvokeOptions(body: ["routine": clean]))
+            return resp?.url.flatMap(URL.init(string:))
+        }
+        inflight[key] = task
+        let result = await task.value
+        inflight[key] = nil
+        if let result { UserDefaults.standard.set(result.absoluteString, forKey: key) } else { failedAt[key] = Date() }
+        return result
     }
 }

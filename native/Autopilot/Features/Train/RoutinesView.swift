@@ -162,6 +162,8 @@ struct RoutineEditorView: View {
 
     /// Portada grande de la rutina, como la de su pantalla de detalle: la foto elegida o generada y, sin
     /// ella, la foto de discos de la app. Abajo, «Elegir foto» y «Generar con IA».
+    private var canGenerate: Bool { !trimmedName.isEmpty || !exerciseIds.isEmpty }
+
     private var coverEditor: some View {
         let shape = RoundedRectangle(cornerRadius: Radius.hero, style: .continuous)
         return ZStack(alignment: .bottomLeading) {
@@ -171,7 +173,7 @@ struct RoutineEditorView: View {
                         Image(CoverPhoto.name(for: routineId)).resizable().scaledToFill()
                     }
                 } else {
-                    Image(CoverPhoto.name(for: routineId)).resizable().scaledToFill()
+                    RoutineTypeCoverImage(name: trimmedName, fallbackKey: routineId)
                 }
             }
             .frame(maxWidth: .infinity).frame(height: 190).clipped()
@@ -186,11 +188,11 @@ struct RoutineEditorView: View {
                     .buttonStyle(.plain)
                     Button { Task { await generateCover() } } label: {
                         // Sin ejercicios todavía no se puede: va en oscuro (no un dorado apagado ilegible).
-                        Label("Generar con IA", systemImage: "sparkles").coverChip(gold: !exerciseIds.isEmpty)
-                            .opacity(exerciseIds.isEmpty ? 0.6 : 1)
+                        Label("Generar con IA", systemImage: "sparkles").coverChip(gold: canGenerate)
+                            .opacity(canGenerate ? 1 : 0.6)
                     }
                     .buttonStyle(.plain)
-                    .disabled(exerciseIds.isEmpty || coverBusy)
+                    .disabled(!canGenerate || coverBusy)
                     if cover != nil {
                         Button { Haptics.selection(); cover = nil } label: {
                             Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
@@ -213,8 +215,8 @@ struct RoutineEditorView: View {
                     .padding(.horizontal, 10).padding(.vertical, 6)
                     .background(Palette.destructive.opacity(0.85), in: Capsule())
                     .padding(12)
-            } else if exerciseIds.isEmpty {
-                Text("Añade ejercicios para generarla con IA").font(.apFootnote).foregroundStyle(.white.opacity(0.85))
+            } else if !canGenerate {
+                Text("Pon un nombre para generarla con IA").font(.apFootnote).foregroundStyle(.white.opacity(0.85))
                     .padding(.horizontal, 10).padding(.vertical, 6)
                     .background(.black.opacity(0.4), in: Capsule())
                     .padding(12)
@@ -241,14 +243,18 @@ struct RoutineEditorView: View {
         Haptics.success()
     }
 
+    /// Portada propia generada con IA a partir del nombre de la rutina (o, sin nombre, de sus ejercicios).
     private func generateCover() async {
         let ids = exerciseIds
-        guard !ids.isEmpty else { return }
+        guard !trimmedName.isEmpty || !ids.isEmpty else { return }
         coverBusy = true; coverError = nil
         defer { coverBusy = false }
         struct Resp: Decodable { let url: String? }
+        struct CustomCoverBody: Encodable { let routine: String; let custom: Bool }
         do {
-            let resp: Resp = try await Backend.client.functions.invoke("session-cover", options: FunctionInvokeOptions(body: ["exercise_ids": ids]))
+            let resp: Resp = trimmedName.isEmpty
+                ? try await Backend.client.functions.invoke("session-cover", options: FunctionInvokeOptions(body: ["exercise_ids": ids]))
+                : try await Backend.client.functions.invoke("session-cover", options: FunctionInvokeOptions(body: CustomCoverBody(routine: trimmedName, custom: true)))
             if let url = resp.url { cover = url; Haptics.success() } else { coverError = "No se pudo generar la portada" }
         } catch {
             Haptics.error(); coverError = "No se pudo generar la portada"
