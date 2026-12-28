@@ -147,9 +147,14 @@ export const ACHIEVEMENTS: HabitAchievement[] = [
   { id: "l2", title: "Primer Oro", detail: "Un ejercicio en nivel Oro", kind: "level", target: 2 },
 ];
 
-export const unlockedAchievements = (stats: HabitStats) => ACHIEVEMENTS.filter((a) => ({
-  sessions: stats.sessions, volume: stats.volumeKg, streak: stats.longestStreak, level: stats.bestLevel,
-})[a.kind] >= a.target);
+export const achievementValue = (a: HabitAchievement, stats: HabitStats): number => ({
+  sessions: stats.sessions, volume: stats.volumeKg, streak: stats.longestStreak, level: Math.max(stats.bestLevel, 0),
+})[a.kind];
+export const unlockedAchievements = (stats: HabitStats) => ACHIEVEMENTS.filter((a) => achievementValue(a, stats) >= a.target);
+
+/** Lo que pone la medalla: «10», «50 t», «Oro». */
+export const achievementBadge = (a: HabitAchievement) =>
+  a.kind === "volume" ? `${a.target / 1000} t` : a.kind === "level" ? LEVELS[a.target].name : String(a.target);
 
 /** Un ejercicio en un día de entreno: lo mínimo que necesitan el resumen, los niveles y los logros. */
 export interface HabitEntry { exercise: string; day: string; volumeKg: number; best1Rm: number | null }

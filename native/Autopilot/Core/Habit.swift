@@ -162,14 +162,23 @@ enum HabitRules {
         .init(id: "l2", title: "Primer Oro", detail: "Un ejercicio en nivel Oro", kind: .level, target: 2),
     ]
 
-    static func unlocked(_ stats: Stats) -> [Achievement] {
-        achievements.filter { a in
-            switch a.kind {
-            case .sessions: Double(stats.sessions) >= a.target
-            case .volume: stats.volumeKg >= a.target
-            case .streak: Double(stats.longestStreak) >= a.target
-            case .level: Double(stats.bestLevel) >= a.target
-            }
+    static func value(_ a: Achievement, _ stats: Stats) -> Double {
+        switch a.kind {
+        case .sessions: Double(stats.sessions)
+        case .volume: stats.volumeKg
+        case .streak: Double(stats.longestStreak)
+        case .level: Double(max(stats.bestLevel, 0))
+        }
+    }
+
+    static func unlocked(_ stats: Stats) -> [Achievement] { achievements.filter { value($0, stats) >= $0.target } }
+
+    /// Lo que pone la medalla: «10», «50 t», «Oro».
+    static func badge(_ a: Achievement) -> String {
+        switch a.kind {
+        case .volume: "\(Int(a.target / 1000)) t"
+        case .level: levels[Int(a.target)].name
+        default: "\(Int(a.target))"
         }
     }
 

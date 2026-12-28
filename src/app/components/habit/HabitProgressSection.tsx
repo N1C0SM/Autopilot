@@ -12,6 +12,7 @@ import { STORY } from "@/shared/lib/shareStory";
 import { centerText, createStoryCanvas, drawBackdrop, drawCapsule, drawHeroFigure, drawSignature, drawStats, exportStory, loadStoryFonts, STORY_INK } from "@/shared/lib/storyCanvas";
 import type { ExerciseHistoryEntry } from "@/shared/lib/workoutMetrics";
 import { groupedInt, kgText } from "@/shared/lib/workoutSummaryFormat";
+import { AchievementsGrid } from "@/app/components/habit/AchievementsGrid";
 import { FriendsPanel, useFriends } from "@/app/components/habit/Friends";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
 import { ListGroup, ListRow } from "@/shared/components/ui/list";
@@ -68,7 +69,7 @@ export function HabitProgressSection({ userId, history }: { userId: string; hist
   const [shown, setShown] = useState<Panel | null>(null);
   useEffect(() => { if (panel) setShown(panel); }, [panel]);
   const friends = useFriends();
-  const { recap, levels, unlocked, empty } = useMemo(() => {
+  const { recap, levels, unlocked, stats, empty } = useMemo(() => {
     const entries: HabitEntry[] = Object.entries(history).flatMap(([exercise, list]) =>
       list.map((e) => ({ exercise, day: e.date.slice(0, 10), volumeKg: e.volumeKg, best1Rm: e.bestEstimated1RmKg })));
     const days = new Set(entries.map((e) => e.day));
@@ -77,13 +78,14 @@ export function HabitProgressSection({ userId, history }: { userId: string; hist
       const level = marks.length > 1 ? strengthLevel(marks[0], Math.max(...marks)) : null;
       return level ? [{ name, sessions: marks.length, level }] : [];
     }).sort((a, b) => b.sessions - a.sessions || (a.name < b.name ? -1 : 1));
-    const unlocked = unlockedAchievements({
+    const stats = {
       sessions: days.size,
       volumeKg: entries.reduce((sum, e) => sum + e.volumeKg, 0),
       longestStreak: longestStreak(days),
       bestLevel: Math.max(-1, ...levels.map((item) => item.level.index)),
-    });
-    return { recap: weeklyRecap(entries), levels: levels.slice(0, 5), unlocked, empty: entries.length === 0 };
+    };
+    const unlocked = unlockedAchievements(stats);
+    return { recap: weeklyRecap(entries), levels: levels.slice(0, 5), unlocked, stats, empty: entries.length === 0 };
   }, [history]);
 
   useEffect(() => {
@@ -149,21 +151,7 @@ export function HabitProgressSection({ userId, history }: { userId: string; hist
               <p className="mt-2 type-footnote text-muted-foreground">Según tu 1RM estimado frente a tu primera marca.</p>
             </>
           )}
-          {shown === "achievements" && (
-            <>
-              <ul>
-                {[...unlocked].reverse().map((item) => (
-                  <li key={item.id} className="flex min-h-[56px] items-center gap-3">
-                    <Medal className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-                    <span className="min-w-0"><span className="block type-body font-semibold">{item.title}</span><span className="block type-footnote text-muted-foreground">{item.detail}</span></span>
-                  </li>
-                ))}
-              </ul>
-              {unlocked.length < ACHIEVEMENTS.length && (
-                <p className="mt-2 type-footnote text-muted-foreground">{unlocked.length ? "Los demás son sorpresa." : "El primero llega con tu primer entreno."}</p>
-              )}
-            </>
-          )}
+          {shown === "achievements" && <AchievementsGrid stats={stats} />}
           {shown === "friends" && <FriendsPanel {...friends} />}
         </div>
       </ResponsiveSheet>

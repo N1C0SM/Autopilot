@@ -159,6 +159,7 @@ struct HabitProgress {
     var recap: HabitRules.Recap?
     var levels: [ExerciseLevel] = []
     var unlocked: [HabitRules.Achievement] = []
+    var stats = HabitRules.Stats()
 
     static func build(history: [String: [ExerciseEntry]]) -> HabitProgress {
         let entries = history.flatMap { name, list in
@@ -176,7 +177,7 @@ struct HabitProgress {
         let stats = HabitRules.Stats(sessions: days.count, volumeKg: entries.reduce(0) { $0 + $1.volumeKg },
                                      longestStreak: HabitRules.longestStreak(days: days),
                                      bestLevel: levels.map(\.item.level.index).max() ?? -1)
-        return HabitProgress(recap: HabitRules.recap(entries), levels: levels.prefix(5).map(\.item), unlocked: HabitRules.unlocked(stats))
+        return HabitProgress(recap: HabitRules.recap(entries), levels: levels.prefix(5).map(\.item), unlocked: HabitRules.unlocked(stats), stats: stats)
     }
 }
 
@@ -249,7 +250,7 @@ struct HabitProgressSection: View {
                             switch item {
                             case .week: if let recap = data.recap { WeeklyRecapCard(recap: recap) }
                             case .levels: levels(data.levels)
-                            case .achievements: achievements(data.unlocked)
+                            case .achievements: AchievementsGrid(stats: data.stats)
                             case .friends: FriendsSection()
                             }
                         }
@@ -305,32 +306,79 @@ struct HabitProgressSection: View {
             Text("Según tu 1RM estimado frente a tu primera marca.").font(.apFootnote).foregroundStyle(Palette.muted)
         }
     }
+}
 
-    private func achievements(_ unlocked: [HabitRules.Achievement]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(unlocked.reversed()) { item in
-                    HStack(spacing: 12) {
-                        Image(systemName: "medal.fill").foregroundStyle(Palette.gold).accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(item.title).font(.apBody.weight(.semibold))
-                            Text(item.detail).font(.apFootnote).foregroundStyle(Palette.muted)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .frame(minHeight: 52)
-                    .accessibilityElement(children: .combine)
+/// Todos los logros a la vista: los conseguidos en dorado y los demás apagados, con lo que falta.
+struct AchievementsGrid: View {
+    let stats: HabitRules.Stats
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 98), spacing: 12, alignment: .top)], spacing: 24) {
+            ForEach(HabitRules.achievements) { item in
+                let value = HabitRules.value(item, stats)
+                let done = value >= item.target
+                VStack(spacing: 4) {
+                    AchievementMedal(achievement: item, progress: min(value / item.target, 1))
+                        .frame(width: 88, height: 88).padding(.bottom, 4)
+                    Text(item.title).font(.apSubhead.weight(.semibold)).foregroundStyle(done ? Palette.foreground : Palette.muted)
+                    Text(done ? item.detail : remaining(item, value)).font(.apFootnote).foregroundStyle(Palette.muted)
                 }
-                if unlocked.count < HabitRules.achievements.count {
-                    // Los que faltan no se cuentan: son sorpresa.
-                    Text(unlocked.isEmpty ? "El primero llega con tu primer entreno." : "Los demás son sorpresa.")
-                        .font(.apFootnote).foregroundStyle(Palette.muted).frame(minHeight: 44)
-                }
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(item.title). \(item.detail). \(done ? "Conseguido" : "Pendiente, \(remaining(item, value))")")
             }
-            .padding(.horizontal, 16).padding(.vertical, 4)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .surface(Radius.card)
         }
+        .padding(.vertical, 8)
+    }
+
+    private func remaining(_ item: HabitRules.Achievement, _ value: Double) -> String {
+        item.kind == .level ? item.detail : "\(NumberText.grouped(value.rounded(.down))) de \(NumberText.grouped(item.target))\(item.kind == .volume ? " kg" : "")"
+    }
+}
+
+/// Medalla de Autopilot: moneda dorada con su cifra; pendiente, gris con el avance en el borde.
+struct AchievementMedal: View {
+    let achievement: HabitRules.Achievement
+    /// 1 = conseguida.
+    let progress: Double
+
+    private var symbol: String {
+        switch achievement.kind {
+        case .sessions: "dumbbell.fill"
+        case .volume: "scalemass.fill"
+        case .streak: "flame.fill"
+        case .level: "trophy.fill"
+        }
+    }
+
+    var body: some View {
+        let done = progress >= 1
+        GeometryReader { geo in
+            let side = min(geo.size.width, geo.size.height)
+            ZStack {
+                if done {
+                    Circle().fill(LinearGradient(colors: [Color(red: 0.91, green: 0.79, blue: 0.51), Palette.brandGold, Color(red: 0.55, green: 0.42, blue: 0.19)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+                    Circle().stroke(.black.opacity(0.22), lineWidth: side * 0.02).padding(side * 0.09)
+                } else {
+                    Circle().fill(Palette.secondary)
+                    Circle().stroke(Palette.foreground.opacity(0.1), lineWidth: side * 0.045).padding(side * 0.0225)
+                    Circle().trim(from: 0, to: progress).stroke(Palette.gold, style: StrokeStyle(lineWidth: side * 0.045, lineCap: .round))
+                        .rotationEffect(.degrees(-90)).padding(side * 0.0225)
+                }
+                VStack(spacing: side * 0.02) {
+                    Image(systemName: symbol).font(.system(size: side * 0.2, weight: .semibold))
+                    Text(HabitRules.badge(achievement)).font(.system(size: side * 0.25, weight: .bold, design: .rounded))
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                }
+                .foregroundStyle(done ? Color.black.opacity(0.82) : Palette.muted)
+                .padding(.horizontal, side * 0.14)
+            }
+            .frame(width: side, height: side)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -341,7 +389,7 @@ struct AchievementSheet: View {
     var body: some View {
         VStack(spacing: 14) {
             Spacer(minLength: 0)
-            Image(systemName: "medal.fill").font(.system(size: 64)).foregroundStyle(Palette.gold).accessibilityHidden(true)
+            AchievementMedal(achievement: achievement, progress: 1).frame(width: 128, height: 128)
             Text("Logro desbloqueado").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.gold)
             Text(achievement.title).font(.heading(30, relativeTo: .title)).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
             Text(achievement.detail).font(.apBody).foregroundStyle(Palette.muted)
