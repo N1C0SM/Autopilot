@@ -375,7 +375,7 @@ final class ProgressModel: ObservableObject {
         }
         // Persiste la racha para que HomeView y WorkoutSummaryView la lean sin esperar a Progreso.
         if let uid = currentUserId?.uuidString.lowercased() {
-            await StreakStore.save(snapshot.overview.streakWeeks, userId: uid)
+            StreakStore.save(snapshot.overview.streakWeeks, userId: uid)
         }
         persist(userId)
 

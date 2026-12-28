@@ -543,9 +543,8 @@ struct WorkoutSummaryView: View {
             variant: currentPage == .muscles ? .musculos : currentPage == .compare ? .comparativa : .resumen,
             title: workout.draft.day.title, date: dateLabel, volumeKg: volume, sets: workout.doneSets,
             exercises: completedExercises, records: workout.records, muscles: muscles, muscleCounts: muscleCounts,
-            previousVolumeKg: previousVolume, photo: photo,
+            previousVolumeKg: previousVolume, streakWeeks: streakWeeks, photo: photo,
             durationSeconds: workout.finishedAt != nil ? workout.duration : nil,
-            streakWeeks: streakWeeks,
             nextStep: review.first?.proposal ?? "Mantén tu plan como referencia para la próxima sesión.",
             compare: review.prefix(5).map { item in
                 let tag = Self.compareTag(item)
