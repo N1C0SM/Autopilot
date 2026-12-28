@@ -8,7 +8,8 @@ import { isArtwork } from "./exerciseArtwork";
 const LIBRARY = ["Jalón al pecho con agarre ancho", "Remo con pecho apoyado", "Remo unilateral en polea", "Gemelos", "Elevación lateral en polea",
   "Pájaros en máquina", "Curl femoral", "Curl femoral sentado", "Peso muerto rumano", "Press horizontal en barra", "Peck Deck",
   "Press horizontal en máquina", "Press inclinado con mancuernas", "Press inclinado en máquina", "Extensión de cuádriceps", "Prensa",
-  "Serratus punches", "Extensión de tríceps con cuerda"];
+  "Serratus punches", "Extensión de tríceps con cuerda",
+  "Press horizontal con mancuernas", "Elevación lateral con mancuernas", "Remo en polea"];
 
 describe("figuras propias", () => {
   it.each(LIBRARY)("%s tiene animación y miniatura en oscuro y en claro", (name) => {
@@ -18,7 +19,7 @@ describe("figuras propias", () => {
     }
   });
   it("no asigna una figura que no es la suya", () => {
-    for (const name of ["Press inclinado con barra", "Hack squat", "Sentadilla búlgara", "Elevación lateral con mancuernas", "Face pulls", "constructor", ""])
+    for (const name of ["Press inclinado con barra", "Hack squat", "Sentadilla búlgara", "Elevación lateral en máquina", "Face pulls", "constructor", ""])
       expect(figureSlug(name)).toBeNull();
   });
   it("manda sobre la imagen antigua, y solo la grande cuenta como animación", () => {

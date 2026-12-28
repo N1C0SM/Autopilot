@@ -5,6 +5,12 @@
  */
 const SLUGS: Record<string, string> = {
   "press banca": "press-banca",
+  "press horizontal mancuernas": "press-horizontal-mancuernas",
+  "press banca mancuernas": "press-horizontal-mancuernas",
+  "elevacion lateral mancuernas": "elevacion-lateral-mancuernas",
+  "elevaciones laterales mancuernas": "elevacion-lateral-mancuernas",
+  "remo polea": "remo-unilateral-polea",
+  "remo sentado polea": "remo-unilateral-polea",
   "press horizontal barra": "press-banca",
   "press inclinado mancuernas": "press-inclinado-mancuernas",
   "press inclinado maquina": "press-inclinado-maquina",
