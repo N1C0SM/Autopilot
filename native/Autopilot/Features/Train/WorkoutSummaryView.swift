@@ -21,6 +21,8 @@ struct WorkoutSummaryView: View {
     @State private var shareURL: URL?
     /// Hoja de compartir con los estilos (historia, sticker, músculos, comparar) ya dibujados.
     @State private var sharePack: SharePack?
+    /// La hoja de compartir se abre sola una vez al terminar (como Hevy), no solo con el botón.
+    @State private var autoShareShown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// El confeti solo se lanza una vez por resumen (y nunca con «Reducir movimiento»).
     @State private var confettiDone = false
@@ -201,6 +203,12 @@ struct WorkoutSummaryView: View {
                   let photo = await ImageCache.shared.load(source, maxSide: MediaSizing.hero),
                   !Task.isCancelled else { return }
             shareURL = renderStory(photo: photo)
+        }
+        .task {
+            guard !autoShareShown else { return }
+            autoShareShown = true
+            try? await Task.sleep(for: .milliseconds(reduceMotion ? 300 : 900))
+            await openShare()
         }
         .sheet(item: $sharePack) { pack in
             WorkoutShareSheet(options: pack.options)
@@ -546,11 +554,15 @@ struct WorkoutSummaryView: View {
     /// Dibuja todos los estilos (como el carrusel de Hevy) y abre la hoja: la foto sale de la caché si ya está.
     @MainActor
     private func openShare() async {
-        let source = sharePhotoURL()
-        var photo = source.flatMap { ImageCache.shared.cached($0, maxSide: MediaSizing.hero) }
-        if photo == nil, let source { photo = await ImageCache.shared.load(source, maxSide: MediaSizing.hero) }
+        var photo: PlatformImage? = nil
+        var artwork = false
+        if let art = await shareArtwork() { photo = art; artwork = true } else {
+            let source = sharePhotoURL()
+            photo = source.flatMap { ImageCache.shared.cached($0, maxSide: MediaSizing.hero) }
+            if photo == nil, let source { photo = await ImageCache.shared.load(source, maxSide: MediaSizing.hero) }
+        }
         var options: [ShareOption] = []
-        if let url = renderStory(photo: photo, variant: .resumen) { options.append(.init(id: "story", label: "Historia", url: url, sticker: false)) }
+        if let url = renderStory(photo: photo, variant: .resumen, artwork: artwork) { options.append(.init(id: "story", label: "Historia", url: url, sticker: false)) }
         if let url = renderSticker() { options.append(.init(id: "sticker", label: "Sticker", url: url, sticker: true)) }
         if !muscles.isEmpty, let url = renderStory(photo: nil, variant: .musculos) { options.append(.init(id: "muscles", label: "Músculos", url: url, sticker: false)) }
         if review.contains(where: { $0.trend == .up }), let url = renderStory(photo: nil, variant: .comparativa) { options.append(.init(id: "compare", label: "Progreso", url: url, sticker: false)) }
@@ -578,13 +590,39 @@ struct WorkoutSummaryView: View {
         do { try data.write(to: url); return url } catch { return nil }
     }
 
+    /// La figura nueva de un ejercicio hecho (fondo transparente): un fotograma de su animación propia o,
+    /// si no la tiene, su imagen transparente. Nunca la foto antigua.
     @MainActor
-    private func renderStory(photo: PlatformImage?, variant forced: WorkoutShareCard.Variant? = nil) -> URL? {
+    private func shareArtwork() async -> PlatformImage? {
+        for ex in workout.exercises where workout.swaps[ex.name] == nil {
+            guard (workout.draft.logs[ex.name] ?? []).contains(where: { $0.done && $0.isWarmup != true }) else { continue }
+            if let slug = BundledFigure.slug(ex.name),
+               let cg = await Task.detached(priority: .userInitiated, operation: { () -> CGImage? in
+                   guard let pack = FigurePack.load(slug) else { return nil }
+                   return pack.frame(pack.ranges.count / 2)
+               }).value {
+                #if os(iOS)
+                return UIImage(cgImage: cg)
+                #else
+                return NSImage(cgImage: cg, size: .zero)
+                #endif
+            }
+            if let hero = LightMedia.shared.colorHero(ex.name, lightMode: false), !BundledFigure.isFigure(hero.url),
+               let url = URL(string: hero.url), !["mp4", "mov", "m4v"].contains(url.pathExtension.lowercased()),
+               let image = await ImageCache.shared.load(url, maxSide: MediaSizing.hero) {
+                return image
+            }
+        }
+        return nil
+    }
+
+    @MainActor
+    private func renderStory(photo: PlatformImage?, variant forced: WorkoutShareCard.Variant? = nil, artwork: Bool = false) -> URL? {
         let card = WorkoutShareCard(
             variant: forced ?? (currentPage == .muscles ? .musculos : currentPage == .compare ? .comparativa : .resumen),
             title: title.0.isEmpty ? workout.draft.day.title : title.0, date: dateLabel, volumeKg: volume, sets: workout.doneSets,
             exercises: completedExercises, records: workout.records, muscles: muscles, muscleCounts: muscleCounts,
-            previousVolumeKg: previousVolume, streakWeeks: streakWeeks, photo: photo,
+            previousVolumeKg: previousVolume, streakWeeks: streakWeeks, photo: photo, artwork: artwork,
             durationSeconds: workout.finishedAt != nil ? workout.duration : nil,
             nextStep: review.first?.proposal ?? "Mantén tu plan como referencia para la próxima sesión.",
             compare: review.prefix(5).map { item in
@@ -649,6 +687,8 @@ struct WorkoutShareCard: View {
     var streakWeeks: Int = 0
     /// Foto real de un ejercicio hecho (ya descargada: el render no espera a la red).
     var photo: PlatformImage? = nil
+    /// `photo` es la figura nueva (transparente): va entera y centrada con su halo, no a sangre.
+    var artwork = false
     /// Duración real (sin pausas), para la cifra de apoyo «Minutos».
     var durationSeconds: TimeInterval? = nil
     var nextStep: String? = nil
@@ -686,6 +726,8 @@ struct WorkoutShareCard: View {
             ShareStoryBackdrop()
             if variant == .comparativa, !compare.isEmpty {
                 compareList
+            } else if variant == .resumen, let photo, artwork {
+                ShareStoryArtwork(image: photo)
             } else if variant == .resumen, let photo {
                 // Foto a sangre completa: ocupa toda la historia.
                 ShareStoryPhoto(image: photo)
@@ -1077,5 +1119,37 @@ struct WorkoutShareSticker: View {
         .frame(width: 360)
         .environment(\.colorScheme, .dark)
         .environment(\.dynamicTypeSize, .large)
+    }
+}
+
+
+/// La figura del ejercicio (fondo transparente) entera en la mitad de arriba, sobre un halo dorado.
+struct ShareStoryArtwork: View {
+    let image: PlatformImage
+
+    var body: some View {
+        let top: CGFloat = 150 / ShareStory.scale
+        let height: CGFloat = 760 / ShareStory.scale
+        ZStack(alignment: .top) {
+            RadialGradient(colors: [Palette.gold.opacity(0.28), .clear], center: .center, startRadius: 0, endRadius: 420 / ShareStory.scale)
+                .frame(width: ShareStory.width, height: height + 120 / ShareStory.scale)
+                .offset(y: top - 40 / ShareStory.scale)
+            Ellipse().fill(Palette.gold.opacity(0.18)).blur(radius: 18 / ShareStory.scale)
+                .frame(width: 520 / ShareStory.scale, height: 60 / ShareStory.scale)
+                .offset(y: top + height - 50 / ShareStory.scale)
+            platformImage.resizable().interpolation(.high).scaledToFit()
+                .frame(width: ShareStory.width - ShareStory.side, height: height)
+                .shadow(color: .black.opacity(0.5), radius: 20 / ShareStory.scale, y: 10 / ShareStory.scale)
+                .offset(y: top)
+        }
+        .frame(width: ShareStory.width, height: ShareStory.height, alignment: .top)
+    }
+
+    private var platformImage: Image {
+        #if os(iOS)
+        Image(uiImage: image)
+        #else
+        Image(nsImage: image)
+        #endif
     }
 }
