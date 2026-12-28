@@ -53,6 +53,9 @@ struct HomeView: View {
     /// Racha semanal (estilo Duolingo): la llama de la cabecera y su hoja.
     @State private var streak = StreakInfo()
     @State private var streakOpen = false
+    /// Próximo entreno elegido al terminar el anterior, y logro recién conseguido.
+    @State private var appointment: Date?
+    @State private var newAchievement: HabitRules.Achievement?
     /// Instante de inicio del confeti: se guarda aquí para que un redibujado de Inicio no
     /// reinicie las partículas a mitad de la caída.
     @State private var confettiStart = Date()
@@ -859,6 +862,14 @@ struct HomeView: View {
                 } else {
                     daySection
                 }
+                if let appointment {
+                    NextSessionRow(date: appointment) {
+                        guard let uid = session.userIdString else { return }
+                        NextSession.clear(userId: uid)
+                        self.appointment = nil
+                        Task { await load() }
+                    }
+                }
                 let sessions = snapshot?.scheduled ?? []
                 let done = Set(snapshot?.doneDays ?? [])
                 HomeDashboardExtras(
@@ -889,6 +900,7 @@ struct HomeView: View {
             if let uid = session.userIdString {
                 appliedKey = CustomRoutines.applied(userId: uid)
                 if streak.weeks == 0 { streak = StreakStore.loadInfo(userId: uid) }
+                appointment = NextSession.load(userId: uid)
             }
             guard hasAppeared else { hasAppeared = true; return }
             Task { await load() }
@@ -943,6 +955,7 @@ struct HomeView: View {
             startAfterDismiss = false
             if let plan = sheetPlan { Task { await startRoutine(plan) } }
         }) { request in sheetView(request) }
+        .sheet(item: $newAchievement) { AchievementSheet(achievement: $0) }
         .sheet(isPresented: $streakOpen) {
             StreakSheet(info: streak,
                         days: weekDays.map { (letter: $0.letter, done: Set(snapshot?.trainedDates ?? []).contains($0.key), today: $0.isToday) })
@@ -1216,6 +1229,24 @@ struct HomeView: View {
         TodayCache.shared.save(snap, userId: id)
         Snapshots.save(snap, Self.cacheKey(id))
         Snapshots.save(snap, Self.latestKey(id))
+        // Sin historial fiable (sin red) se dejan los avisos que ya hubiera.
+        let next = snap.plan ?? snap.scheduled.first
+        if let uid = session.userIdString {
+            appointment = NextSession.load(userId: uid)
+            // La cita de hoy ya está cumplida.
+            if snap.completedToday, let date = appointment, Calendar.current.isDateInToday(date) {
+                NextSession.clear(userId: uid)
+                appointment = nil
+            }
+            HabitWidget.save(streak: streak, session: next?.title.components(separatedBy: " · ").first, appointment: appointment)
+            if fetched != nil {
+                let stats = HabitRules.Stats(sessions: days.count, longestStreak: HabitRules.longestStreak(days: days))
+                newAchievement = AchievementStore.takeNew(HabitRules.unlocked(stats), userId: uid).last ?? newAchievement
+            }
+        }
+        if fetched != nil {
+            await HabitReminders.reschedule(userId: id, next: next, trained: days, streak: streak, appointment: appointment)
+        }
     }
 
     private func makeSnapshot(firstName: String, calories: Int?) -> TodaySnapshot {
@@ -1659,7 +1690,8 @@ struct StreakSheet: View {
 
     private var message: (title: String, body: String) {
         if info.weeks == 0 { return ("Enciende tu racha", "Entrena esta semana y empieza a sumar semanas seguidas.") }
-        if info.atRisk { return ("Tu racha está en peligro", "Entrena antes del domingo o volverás a cero. Un solo entreno basta.") }
+        if info.atRisk, info.freezeAvailable { return ("Aún no has entrenado esta semana", "Un solo entreno basta. Si no puedes, el comodín de este mes salva tu racha.") }
+        if info.atRisk { return ("Tu racha está en peligro", "Ya has usado el comodín de este mes. Entrena antes de que acabe el domingo.") }
         return ("¡Racha a salvo esta semana!", "Vuelve la semana que viene para llegar a \(info.weeks + 1).")
     }
 

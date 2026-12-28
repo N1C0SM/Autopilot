@@ -172,6 +172,9 @@ struct WorkoutSummaryView: View {
             .padding(.horizontal, 12)
             if let inlinePack {
                 WorkoutShareSheet(options: inlinePack.options, title: "¡Entreno completado!", embedded: true)
+                if let id = session.userIdString {
+                    NextSessionPicker(userId: id).padding(.horizontal, 20).padding(.bottom, 8)
+                }
                 saveRoutine
             } else {
                 Spacer()

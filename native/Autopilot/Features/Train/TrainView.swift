@@ -1625,7 +1625,6 @@ struct SessionIdentitySheet: View {
 /// Figura 3D propia de cada ejercicio (Blender, músculo trabajado en dorado), como
 /// `exerciseFigure` / `exerciseFigureKey` en la web: mismas reglas por nombre, patrón y grupo muscular.
 enum ExerciseFigure {
-    static let base = "https://cdn.jsdelivr.net/gh/N1C0SM/Autopilot@main/public/exercise-3d/"
     private static let nameRules: [(String, String)] = [
         ("hip thrust|puente de gluteo|glute bridge", "hipThrust"),
         ("rumano|\\brdl\\b|romanian", "romanianDeadlift"),
@@ -1673,12 +1672,10 @@ enum ExerciseFigure {
         if let k = patterns[norm(pattern)] { return k }
         return muscles[norm(muscleGroup)]
     }
-    static func image(name: String?, pattern: String? = nil, muscleGroup: String? = nil) -> String? {
-        key(name: name, pattern: pattern, muscleGroup: muscleGroup).map { base + $0 + ".webp" }
-    }
-    static func video(name: String?, pattern: String? = nil, muscleGroup: String? = nil) -> URL? {
-        key(name: name, pattern: pattern, muscleGroup: muscleGroup).flatMap { URL(string: base + $0 + ".mp4") }
-    }
+    /// Figuras grises retiradas (28-12-2026): convivían con las nuevas de `BundledFigure` y parecían de otra app.
+    /// Sin imagen ni figura nueva se ve el mapa muscular. `key` sigue eligiendo la guía de técnica.
+    static func image(name: String?, pattern: String? = nil, muscleGroup: String? = nil) -> String? { nil }
+    static func video(name: String?, pattern: String? = nil, muscleGroup: String? = nil) -> URL? { nil }
 }
 
 /// Animaciones de Gym Visual con licencia (como `gymVisual.ts` en la web): subidas desde Admin →

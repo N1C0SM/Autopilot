@@ -95,6 +95,9 @@
 		EE5E7A661E85D7347DAA3162 /* AdminBlog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18F52B91A212936EB6B6D716 /* AdminBlog.swift */; };
 		FCFFD3603C60F4F778EE1911 /* AdminCatalogImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39B292B7E4F06B3F6E1B0BBA /* AdminCatalogImport.swift */; };
 		FE5FFFEBFADDA7C63208E610 /* AutopilotApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74B2604636425A7A76330A3C /* AutopilotApp.swift */; };
+		A1B2C3D4E5F60718293A4B11 /* Habit.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B01 /* Habit.swift */; };
+		A1B2C3D4E5F60718293A4B12 /* HabitViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B02 /* HabitViews.swift */; };
+		A1B2C3D4E5F60718293A4B13 /* StreakWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B03 /* StreakWidget.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -217,6 +220,9 @@
 		F6398583BB4B46A5D8913ADE /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		F78CB5E03275A5F00797F420 /* brand-fallback.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "brand-fallback.jpg"; sourceTree = "<group>"; };
 		FAEFDF400B593AD9A9B071BA /* ScanResultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanResultView.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B01 /* Habit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Habit.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B02 /* HabitViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitViews.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B03 /* StreakWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakWidget.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -309,6 +315,7 @@
 			children = (
 				DAFE1B3016FBF1846C77053A /* HomeComponents.swift */,
 				660E080BA7396F9ADB83E25B /* HomeTodayData.swift */,
+				A1B2C3D4E5F60718293A4B02 /* HabitViews.swift */,
 				EBDF230DE9FE12D555FC3505 /* HomeView.swift */,
 				A2B3C99B8B09F4962E9E5ADC /* RoutineDetailSheet.swift */,
 			);
@@ -338,6 +345,7 @@
 				668CDD9CABF686B5F7BF9984 /* AutopilotWidgets.entitlements */,
 				DFE368812ED8ECEB4184FB48 /* Info.plist */,
 				F6398583BB4B46A5D8913ADE /* PrivacyInfo.xcprivacy */,
+				A1B2C3D4E5F60718293A4B03 /* StreakWidget.swift */,
 				503F322D105E3FD8A7A0700F /* WorkoutActivityAttributes.swift */,
 				210880CF05E187AB0074848F /* WorkoutLiveActivity.swift */,
 			);
@@ -407,6 +415,7 @@
 				2ABEA2EE0F4882F9B05D3C21 /* Haptics.swift */,
 				A57E68C8EAB6DFD893FAFDF5 /* HealthKitManager.swift */,
 				C11DF6CBE26F3674EB055755 /* LightMedia.swift */,
+				A1B2C3D4E5F60718293A4B01 /* Habit.swift */,
 				388064DBBE024704C3349CD2 /* PendingWorkouts.swift */,
 				F4D7A51FF897F39CC070F086 /* Progression.swift */,
 				D9E053FD3BBE7DBA136AACF9 /* Session.swift */,
@@ -632,6 +641,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1B2C3D4E5F60718293A4B13 /* StreakWidget.swift in Sources */,
 				58F913A53178F62FC13FBDF8 /* BrandShape.swift in Sources */,
 				773E58C74C8A9BD5A082F6BE /* WorkoutActivityAttributes.swift in Sources */,
 				603E3F4629B5E484D7AD806F /* WorkoutLiveActivity.swift in Sources */,
@@ -705,6 +715,8 @@
 				5761B8EE2F18C4E7288B619E /* ScheduledRestWarningView.swift in Sources */,
 				3CD2ECE76B612C811CF540BA /* Session.swift in Sources */,
 				AF98EC58CB4CE5DC1EDE7703 /* ShareStory.swift in Sources */,
+				A1B2C3D4E5F60718293A4B11 /* Habit.swift in Sources */,
+				A1B2C3D4E5F60718293A4B12 /* HabitViews.swift in Sources */,
 				3538D36D10996732BE4FF0C5 /* Snapshots.swift in Sources */,
 				45C59E19DE5DBDD2398090D4 /* Theme.swift in Sources */,
 				98563A606D28BC5688F28819 /* TrainView.swift in Sources */,

@@ -237,6 +237,7 @@ struct ProgressScreen: View {
                                      unit: nil, detail: nil, chart: .bars(model.overview.weeks.map { Double($0.sessions) }))
                 }
                 if weightEntryOpen || model.weights.isEmpty { weightEntry.transition(.opacity.combined(with: .move(edge: .top))) }
+                HabitProgressSection(history: model.history, userId: session.userIdString)
             } else if model.detailsError != nil {
                 retryState(title: "No hemos podido cargar tu resumen", message: Self.strengthRetryMessage) {
                     Task { await model.load(userId: session.userId, force: true) }

@@ -195,6 +195,8 @@ final class SessionModel: ObservableObject {
         if let id = userIdString { accounts.forget(id) }
         // Nada de la persona que sale se queda en el disco del aparato.
         Snapshots.clear()
+        HabitReminders.clear()
+        HabitWidget.clear()
         session = nil
     }
 

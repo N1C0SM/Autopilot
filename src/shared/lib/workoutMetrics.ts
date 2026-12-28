@@ -1,3 +1,4 @@
+import { habitStreak } from "@/shared/lib/habit";
 import { isWorkoutSetWarmup } from "@/shared/lib/workoutSet";
 import { parsePositiveWeight } from "@/shared/lib/weight";
 
@@ -146,11 +147,9 @@ export function buildTrainingOverview(
     weeks.push({ weekStart: toLocalDate(start), volumeKg: 0, sessions: 0 });
   }
   const weekIndex = new Map(weeks.map((week, i) => [week.weekStart, i]));
-  const sessionsByWeek = new Map<string, number>();
   volumeByDay.forEach((volume, day) => {
     const [y, m, d] = day.split("-").map(Number);
     const key = toLocalDate(mondayOf(new Date(y, m - 1, d)));
-    sessionsByWeek.set(key, (sessionsByWeek.get(key) || 0) + 1);
     const i = weekIndex.get(key);
     if (i !== undefined) {
       weeks[i].volumeKg += volume;
@@ -158,13 +157,8 @@ export function buildTrainingOverview(
     }
   });
 
-  let streakWeeks = 0;
-  const cursor = new Date(currentMonday);
-  if (!sessionsByWeek.has(toLocalDate(cursor))) cursor.setDate(cursor.getDate() - 7);
-  while (sessionsByWeek.has(toLocalDate(cursor))) {
-    streakWeeks += 1;
-    cursor.setDate(cursor.getDate() - 7);
-  }
+  // La misma regla que Hoy y la app, con el comodín del mes.
+  const streakWeeks = habitStreak(volumeByDay.keys(), now).weeks;
 
   return {
     weeks: weeks.map((week) => ({ ...week, volumeKg: Math.round(week.volumeKg) })),

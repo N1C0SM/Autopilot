@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from "react";
 import { Link } from "react-router-dom";
-import { Bell, ChevronRight, Dumbbell, House, Settings, TrendingUp, Check, ScanLine, Utensils, Play, Timer } from "lucide-react";
+import { Bell, ChevronRight, Dumbbell, House, Settings, TrendingUp, Check, ScanLine, Utensils, Play, Timer, Flame, Medal, Target } from "lucide-react";
 import { AppLink } from "@/shared/ui/AppLink";
 import { track } from "@/shared/lib/analytics";
 import { hapticTap } from "@/shared/lib/native";
@@ -25,13 +25,14 @@ const goldPill = "inline-flex h-12 items-center justify-center rounded-full bg-p
 
 // ─── iPhone ──────────────────────────────────────────────────────────────────
 
-function IPhone({ children, className = "", label }: { children: ReactNode; className?: string; label: string }) {
+function IPhone({ children, className = "", label, locked = false }: { children: ReactNode; className?: string; label: string; locked?: boolean }) {
   return (
     <div role="img" aria-label={label} className={`relative aspect-[9/19.5] rounded-[3.4rem] bg-[#1b1b1d] p-[0.55rem] shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_40px_80px_-30px_rgba(0,0,0,0.9),inset_0_0_0_1px_rgba(255,255,255,0.06)] ${className}`}>
       <div className="relative flex h-full flex-col overflow-hidden rounded-[2.9rem] bg-black text-white">
         <div aria-hidden className="absolute left-1/2 top-[0.7rem] z-20 h-[1.6rem] w-[5.6rem] -translate-x-1/2 rounded-full bg-black" />
         <div aria-hidden className="flex shrink-0 items-center justify-between px-7 pb-1 pt-[0.95rem] text-[12px] font-semibold">
-          <span>9:41</span>
+          {/* Bloqueado, la hora ya va en grande. */}
+          <span>{locked ? "" : "9:41"}</span>
           <span className="flex items-center gap-1">
             <svg viewBox="0 0 16 12" className="h-[9px] w-3 fill-current"><rect x="0" y="7" width="3" height="5" rx="0.5" /><rect x="4.5" y="5" width="3" height="7" rx="0.5" /><rect x="9" y="2.5" width="3" height="9.5" rx="0.5" /><rect x="13" y="0" width="3" height="12" rx="0.5" /></svg>
             <svg viewBox="0 0 24 12" className="h-[9px] w-5"><rect x="0.5" y="0.5" width="20" height="11" rx="3" fill="none" stroke="currentColor" strokeOpacity="0.4" /><rect x="2" y="2" width="15" height="8" rx="1.5" fill="currentColor" /></svg>
@@ -69,7 +70,10 @@ function HoyScreen() {
     <>
       <div className="flex items-end justify-between pt-1">
         <div><p className="text-[10px] text-white/50">Autopilot</p><p className="text-[26px] font-bold leading-tight">Hoy</p></div>
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1C1C1E]"><Bell className="h-3.5 w-3.5" /></span>
+        <div className="flex gap-1.5">
+          <span className="flex h-8 items-center gap-1 rounded-full bg-[#1C1C1E] px-2.5 text-[13px] font-bold" style={{ color: GOLD }}><Flame className="h-3.5 w-3.5 fill-current" />8</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1C1C1E]"><Bell className="h-3.5 w-3.5" /></span>
+        </div>
       </div>
       <div className={`relative mt-3 h-[11.5rem] overflow-hidden ${card}`}>
         <img src={coverBench} alt="" className="absolute inset-0 h-full w-full object-cover opacity-90" />
@@ -99,7 +103,7 @@ function HoyScreen() {
   );
 }
 
-function WorkoutScreen() {
+function WorkoutScreen({ animated = false }: { animated?: boolean }) {
   const sets = [["1", "60 × 10", true], ["2", "62,5 × 8", true], ["3", "62,5 × 8", false]] as const;
   return (
     <>
@@ -107,9 +111,9 @@ function WorkoutScreen() {
         <span className="text-[12px] font-semibold tabular-nums">24:18</span>
         <span className="rounded-full px-3 py-1 text-[10px] font-semibold text-black" style={{ background: GOLD }}>Finalizar</span>
       </div>
-      {/* Modelo 3D propio (renderizado por nosotros): figura blanca con pecho, deltoides y tríceps en el dorado de marca. */}
-      <div className="relative mt-3 h-[9.5rem] overflow-hidden rounded-[1.35rem] bg-black">
-        <video src="/landing/bench-press-3d.mp4" poster="/landing/bench-press-3d.webp" autoPlay muted loop playsInline preload="metadata" aria-hidden className="absolute inset-0 h-full w-full object-cover" />
+      {/* La figura de la app: grafito con el músculo en dorado. Animada solo donde protagoniza (pesa 1,3 MB). */}
+      <div className="mt-3 flex h-[9.5rem] items-center justify-center">
+        <img src={`/figuras/${animated ? "" : "poster/"}press-banca.webp`} alt="" loading={animated ? "lazy" : "eager"} decoding="async" className="h-full w-full object-contain" />
       </div>
       <p className="mt-3 text-[17px] font-bold leading-tight">Press de banca</p>
       <p className="text-[10px] text-white/50">3 series · 8–10 reps · 2 min</p>
@@ -123,7 +127,7 @@ function WorkoutScreen() {
           </div>
         ))}
       </div>
-      <p className="mt-2.5 text-[9.5px]" style={{ color: GOLD }}>La última vez: 60 kg × 10</p>
+      <p className="mt-2.5 flex items-center gap-1.5 text-[10px] font-semibold" style={{ color: GOLD }}><Target className="h-3 w-3" />Reto de hoy: 62,5 kg × 9</p>
       <div className="absolute inset-x-3 bottom-4 flex h-[3.3rem] items-center gap-2.5 rounded-full bg-[#1C1C1E] px-4 ring-1 ring-white/[0.06]">
         <Timer className="h-4 w-4" style={{ color: GOLD }} />
         <div className="flex-1"><p className="text-[8.5px] text-white/50">Descanso</p><p className="text-[15px] font-bold tabular-nums leading-none">01:24</p></div>
@@ -158,6 +162,35 @@ function ProgressScreen() {
         <div className="mt-1 flex items-baseline justify-between"><p className="text-[10px] text-white/50">Press banca · 1RM</p><p className="text-[13px] font-bold">98 kg <span className="text-[9px] font-semibold" style={{ color: GOLD }}>+8 %</span></p></div>
       </div>
       <TabBar active="progreso" />
+    </>
+  );
+}
+
+/** Pantalla de bloqueo con el aviso a tu hora y, debajo, la racha: el ciclo entero de un vistazo. */
+function StreakScreen() {
+  return (
+    <>
+      <div className="pt-3 text-center"><p className="text-[11px] font-medium text-white/60">Jueves, 18 de junio</p><p className="text-[54px] font-semibold leading-none tracking-[-0.03em]">17:30</p></div>
+      <div className="mt-5 flex gap-2.5 rounded-[1.35rem] bg-white/[0.13] p-3">
+        <img src="/pwa-192.png" alt="" className="h-9 w-9 shrink-0 rounded-[0.6rem]" />
+        <div className="min-w-0"><p className="flex justify-between text-[11px] font-semibold"><span>Te toca Empuje</span><span className="font-normal text-white/50">ahora</span></p><p className="mt-0.5 text-[10.5px] leading-[1.35] text-white/80">La última vez: 60 kg × 8 en Press de banca. ¿A por una más?</p></div>
+      </div>
+      <div className={`mt-3 ${card} p-4`}>
+        <div className="flex items-center justify-between">
+          <p><span className="block text-[52px] font-bold leading-none" style={{ color: GOLD }}>8</span><span className="text-[11px] font-semibold text-white/60">semanas seguidas</span></p>
+          <Flame className="h-16 w-16 fill-current" style={{ color: GOLD }} strokeWidth={1.2} />
+        </div>
+        <div className="mt-4 grid grid-cols-7 gap-1">
+          {["L", "M", "X", "J", "V", "S", "D"].map((d, i) => (
+            <span key={d} className="flex flex-col items-center gap-1 text-[8.5px] font-semibold text-white/50">{d}
+              <span className="flex h-6 w-6 items-center justify-center rounded-full" style={{ background: i === 0 || i === 2 ? "rgba(198,161,91,0.22)" : "rgba(255,255,255,0.07)", boxShadow: i === 3 ? `0 0 0 1.5px ${GOLD}` : undefined }}>{(i === 0 || i === 2) && <Flame className="h-3 w-3 fill-current" style={{ color: GOLD }} />}</span>
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className={`mt-3 flex items-center gap-2.5 ${card} p-3`}>
+        <Medal className="h-5 w-5" style={{ color: GOLD }} /><div><p className="text-[9.5px] text-white/50">Logro desbloqueado</p><p className="text-[12px] font-semibold">Diez toneladas</p></div>
+      </div>
     </>
   );
 }
@@ -227,12 +260,17 @@ export function AppleFeatures() {
       <Feature kicker="Entreno" title={<>Cada serie,<br />recordada.</>}
         text="Marca la serie y empieza el descanso. Antes de cada una ves lo que levantaste la última vez."
         points={["Peso y repeticiones de la vez anterior", "Descanso automático con aviso", "En la pantalla de bloqueo y en la Isla Dinámica"]}>
-        <IPhone label="Pantalla de entreno de ejemplo" className="w-[min(80vw,18rem)]"><WorkoutScreen /></IPhone>
+        <IPhone label="Pantalla de entreno de ejemplo" className="w-[min(80vw,18rem)]"><WorkoutScreen animated /></IPhone>
       </Feature>
       <Feature flip kicker="Progreso" title={<>Tu evolución,<br />a la vista.</>}
         text="Peso, fuerza y constancia en un vistazo. Sin hojas de cálculo."
         points={["Anillo de constancia semanal", "Fuerza estimada por ejercicio", "Récords personales automáticos"]}>
         <IPhone label="Pantalla de progreso de ejemplo" className="w-[min(80vw,18rem)]"><ProgressScreen /></IPhone>
+      </Feature>
+      <Feature kicker="Constancia" title={<>Vuelves<br />porque engancha.</>}
+        text="Un reto en cada sesión, una racha que apetece cuidar y un aviso justo a tu hora."
+        points={["Racha semanal con un comodín al mes", "Avisos en el iPhone los días que sueles entrenar", "Niveles de fuerza, logros y racha con amigos"]}>
+        <IPhone locked label="Aviso de entreno y racha de ejemplo" className="w-[min(80vw,18rem)]"><StreakScreen /></IPhone>
       </Feature>
     </section>
   );
@@ -249,7 +287,7 @@ export function AppleHighlights() {
     <section aria-labelledby="hl-t" className="bg-black px-6 py-24 sm:py-32">
       <ScrollReveal>
         <h2 id="hl-t" className="mx-auto max-w-[900px] text-center text-[clamp(40px,5.5vw,64px)] font-semibold leading-[1.04] tracking-[-0.04em] text-white">
-          Un entrenador en el bolsillo.<br /><span className="text-white/55">Sin el precio de uno.</span>
+          El plan piensa.<br /><span className="text-white/55">Tú entrenas.</span>
         </h2>
         <div className="mx-auto mt-16 grid max-w-[1100px] gap-4 md:grid-cols-3">
           {items.map(({ Icon, title, text }) => (
@@ -259,6 +297,33 @@ export function AppleHighlights() {
               <p className="mt-2 text-[17px] leading-[1.5] text-white/60">{text}</p>
             </div>
           ))}
+        </div>
+      </ScrollReveal>
+    </section>
+  );
+}
+
+/** Las figuras de la app: el mismo estilo en la web y en el entreno, con el músculo que trabaja en dorado. */
+export function AppleFigures() {
+  const figures = [
+    ["press-banca", "Press de banca", "Pecho"], ["hip-thrust", "Hip thrust", "Glúteo"], ["jalon-pecho", "Jalón al pecho", "Espalda"],
+    ["peso-muerto-rumano-mancuernas", "Peso muerto rumano", "Femoral"], ["elevacion-lateral-mancuernas", "Elevación lateral", "Hombro"], ["prensa", "Prensa", "Pierna"],
+  ];
+  return (
+    <section aria-labelledby="fig-t" className="bg-black px-6 py-24 sm:py-32">
+      <ScrollReveal>
+        <div className="mx-auto max-w-[1100px]">
+          <h2 id="fig-t" className="text-center text-[clamp(40px,5.5vw,64px)] font-semibold leading-[1.04] tracking-[-0.04em] text-white">Mira. Y hazlo.</h2>
+          <p className="mx-auto mt-5 max-w-[560px] text-center text-[19px] leading-[1.5] text-white/60">Cada ejercicio se mueve en la app. En dorado, el músculo que trabaja.</p>
+          <ul className="mt-14 grid grid-cols-2 gap-3 md:grid-cols-3">
+            {figures.map(([slug, name, muscle]) => (
+              <li key={slug} className="rounded-[1.75rem] bg-[#141416] p-5 ring-1 ring-white/[0.06]">
+                <img src={`/figuras/poster/${slug}.webp`} alt="" loading="lazy" decoding="async" className="mx-auto h-32 w-full object-contain sm:h-48" />
+                <p className="mt-4 text-[17px] font-semibold leading-tight text-white sm:text-[19px]">{name}</p>
+                <p className="mt-0.5 text-[15px]" style={{ color: GOLD }}>{muscle}</p>
+              </li>
+            ))}
+          </ul>
         </div>
       </ScrollReveal>
     </section>

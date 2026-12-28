@@ -1,5 +1,8 @@
 import { exerciseFigure } from "@/shared/lib/exerciseFigure";
 import { isGymVisual } from "@/shared/lib/gymVisual";
+import { ChallengeStrip } from "@/app/components/habit/ChallengeStrip";
+import { NextSessionPicker } from "@/app/components/habit/NextSession";
+import { habitChallenge, meetsChallenge } from "@/shared/lib/habit";
 import RecordCelebration, { type RecordMoment } from "@/app/components/dashboard/RecordCelebration";
 import { useSessionCover } from "@/shared/hooks/useSessionCover";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
@@ -1345,10 +1348,21 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
       intensityFor={(muscle) => getMuscleIntensity(muscleSetCounts[muscle]).fill}
       current={Object.entries(exerciseLogs).map(([name, sets]) => ({ name, sets }))}
       previous={Object.entries(previousLogs).map(([name, sets]) => ({ name, sets }))}
-      extraAction={saveAsRoutine}
+      extraAction={inDialog ? <div className="flex flex-col gap-3"><NextSessionPicker userId={userId} />{saveAsRoutine}</div> : saveAsRoutine}
       sharePhoto={sharePhoto}
     />
   );
+
+  // Reto de hoy: superar la mejor serie de la última vez (como `challenge` en la app).
+  const marksOf = (sets: WorkoutSetLog[] = []) => sets
+    .filter((set) => set.done && !isWorkoutSetWarmup(set))
+    .map((set) => ({ kg: parsePositiveWeight(set.weight) ?? 0, reps: Number.parseInt(String(set.reps), 10) || 0 }));
+  const challenge = habitChallenge(
+    (activePlan?.exercises ?? []).map((exercise) => exercise.name).filter((name) => !swaps[name]),
+    Object.fromEntries(Object.entries(previousLogs).map(([name, sets]) => [name, marksOf(sets)])),
+    previousSessionRpe,
+  );
+  const challengeMet = challenge !== null && marksOf(exerciseLogs[challenge.exercise]).some((set) => meetsChallenge(set, challenge));
 
   const focusMode = started && workoutView === "focus" && expandedExercise !== null;
   // Lista de toda la sesión: título grande en el contenido y el pequeño de la barra, oculto.
@@ -1643,6 +1657,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
           )}
 
           {/* Ejercicio a ejercicio: los ejercicios numerados arriba y el ejercicio que toca, grande. */}
+          {started && !workoutCompleted && challenge && <ChallengeStrip challenge={challenge} met={challengeMet} />}
           {focusMode && !workoutCompleted && completionReady && !loadError && expandedExercise !== null && (() => {
             const active = currentPlan.exercises?.[expandedExercise];
             if (!active) return null;

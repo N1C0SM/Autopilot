@@ -10,7 +10,7 @@ import { usePlanAvailability } from "@/shared/lib/planCatalog";
 import { LANDING_META, landingDescription, landingFaqs } from "@/shared/lib/publicCopy";
 import { LandingFaq } from "@/web/components/LandingSections";
 import { RefPlans, RefFinal } from "@/web/components/LandingReference";
-import { AppleHero, AppleFeatures, AppleHighlights, AppleAnywhere } from "@/web/components/AppleLanding";
+import { AppleHero, AppleFeatures, AppleFigures, AppleHighlights, AppleAnywhere } from "@/web/components/AppleLanding";
 import { hapticTap } from "@/shared/lib/native";
 
 
@@ -124,6 +124,7 @@ export default function Index() {
         producto, tres ventajas, dónde entrenar, planes, preguntas y cierre. Menos secciones, más aire. */}
     <AppleHero ctaRef={heroCtaRef} />
     <AppleFeatures />
+    <AppleFigures />
     <AppleHighlights />
     <AppleAnywhere />
     <RefPlans onSelect={selectPlan} innerRef={pricingRef} />

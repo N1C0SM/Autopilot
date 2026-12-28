@@ -23,6 +23,8 @@ import homeGymPhoto from "@/shared/assets/landing/home-gym-hero.png";
 import { BRAND_PHOTOS, useBrandPhotos } from "@/shared/lib/brandPhotos";
 import { nextPendingSession, routineSessions, ROUTINE_KEYS } from "@/shared/lib/routineOrder";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
+import { StreakFlame } from "@/app/components/habit/StreakFlame";
+import { NextSessionRow } from "@/app/components/habit/NextSession";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
 import ExerciseLoop, { prefetchMedia } from "@/app/components/ExerciseLoop";
 import { todayMedia } from "@/shared/lib/mediaPrefetch";
@@ -357,9 +359,12 @@ const HomeOverview = ({
     // del día en columna a la derecha.
     <div className="mx-auto flex w-full max-w-[680px] flex-col gap-4 pb-2 lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-x-8 lg:gap-y-5">
       {/* Cabecera de Hoy, igual que en iPhone: marca discreta y título de pantalla. */}
-      <header className="lg:col-span-2">
-        <p className="type-subhead font-semibold text-muted-foreground">Autopilot</p>
-        <h2 data-nav-title className="mt-0.5 type-large-title text-foreground">Hoy</h2>
+      <header className="flex items-start justify-between gap-3 lg:col-span-2">
+        <div>
+          <p className="type-subhead font-semibold text-muted-foreground">Autopilot</p>
+          <h2 data-nav-title className="mt-0.5 type-large-title text-foreground">Hoy</h2>
+        </div>
+        {userId && <StreakFlame userId={userId} trainedDates={trainedDates} />}
       </header>
 
       {/* La tarjeta del día elegido: su sesión del plan, el descanso o lo hecho */}
@@ -447,6 +452,8 @@ const HomeOverview = ({
           onClick={() => onOpenPlan?.()}
         />
       </section>
+
+      {userId && <NextSessionRow userId={userId} completedToday={completedToday} />}
 
       <HomeExtras
         userId={userId}

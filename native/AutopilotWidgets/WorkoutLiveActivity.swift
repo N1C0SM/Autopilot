@@ -91,7 +91,10 @@ private struct ActivityThumbnail<Fallback: View>: View {
 
 @main
 struct AutopilotWidgetBundle: WidgetBundle {
-    var body: some Widget { WorkoutLiveActivity() }
+    var body: some Widget {
+        WorkoutLiveActivity()
+        StreakWidget()
+    }
 }
 
 // MARK: - AppIntents interactivos

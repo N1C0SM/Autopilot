@@ -298,11 +298,28 @@ final class ActiveWorkout: ObservableObject {
         Haptics.selection()
     }
 
+    /// El reto de hoy: superar la mejor serie de la última vez (`HabitRules.challenge`).
+    var challenge: HabitRules.Challenge? {
+        let marks = previous.mapValues { sets in
+            sets.filter { $0.done && $0.isWarmup != true }.map { HabitRules.Mark(kg: Progression.weight($0.weight) ?? 0, reps: $0.reps) }
+        }
+        return HabitRules.challenge(exercises: exercises.map(\.name).filter { swaps[$0] == nil }, previous: marks, previousRpe: previousRpe)
+    }
+
+    var challengeMet: Bool {
+        guard let challenge else { return false }
+        return (draft.logs[challenge.exercise] ?? []).contains {
+            $0.done && $0.isWarmup != true && HabitRules.meets(.init(kg: Progression.weight($0.weight) ?? 0, reps: $0.reps), challenge)
+        }
+    }
+
     func toggleDone(_ exercise: GymExercise, set index: Int) {
         var nowDone = false
+        let hadMet = challengeMet
         update(exercise.name, set: index) { $0.done.toggle(); nowDone = $0.done }
         if nowDone {
             Haptics.signature()
+            if !hadMet, challengeMet { Haptics.success() }
             // Descanso elegido en Ajustes → Tu forma de entrenar; si no hay, el del ejercicio.
             let chosen = UserDefaults.standard.integer(forKey: "rest-seconds")
             startRest(seconds: chosen > 0 ? chosen : exercise.restSeconds)
@@ -510,6 +527,7 @@ final class ActiveWorkout: ObservableObject {
             try await TrainingRepo.saveLogs(userId: userId, day: draft.day.day, date: draft.date, logs: done, rpe: rpe)
             try await TrainingRepo.complete(userId: userId, day: draft.day.day, date: draft.date, rpe: rpe)
             finishedAt = Date()
+            HabitReminders.trained(startedAt: draft.startedAt)
             records = await detectRecords(userId: userId)
             skipRest()
             // El borrador ya no hace falta: se cancela el guardado diferido y se borra el de disco.
@@ -536,6 +554,7 @@ final class ActiveWorkout: ObservableObject {
             TrainingRepo.rememberCompletionLocally(userId: userId, day: draft.day.day, date: draft.date)
             TrainingRepo.rememberPreviousLocally(userId: userId, logs: done)
             finishedAt = Date()
+            HabitReminders.trained(startedAt: draft.startedAt)
             savedOffline = true
             skipRest()
             cancelPersist()

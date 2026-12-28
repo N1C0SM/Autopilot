@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 import StoreKit
 import PhotosUI
 import UniformTypeIdentifiers
@@ -72,6 +73,7 @@ struct AccountView: View {
     @State private var workoutView = UserDefaults.standard.string(forKey: "workout-view") ?? "focus"
     @State private var workoutLayout = UserDefaults.standard.string(forKey: "workout-layout") ?? "rows"
     @AppStorage("appearance") private var appearance: String = "system"
+    @AppStorage(HabitReminders.enabledKey) private var trainingReminders = true
     @State private var photo: PhotosPickerItem?
     @State private var exportDoc: JSONDoc?
     @State private var confirmDelete = false
@@ -361,8 +363,30 @@ struct AccountView: View {
                             .accessibilityHidden(true)
                     }
                 }
+                #if os(iOS)
+                group("Recordatorios") {
+                    toggleRow("Avisarme de entrenar", "Tus días habituales, poco antes de tu hora, y si tu racha peligra.",
+                              Binding(get: { trainingReminders }, set: { setTrainingReminders($0) }))
+                }
+                #endif
 
     }
+
+    #if os(iOS)
+    /// Encender pide el permiso si falta; si está denegado, se queda apagado y se dice dónde darlo.
+    private func setTrainingReminders(_ on: Bool) {
+        Haptics.selection()
+        trainingReminders = on
+        guard on else { HabitReminders.clear(); return }
+        Task {
+            let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+            if !granted {
+                trainingReminders = false
+                show("Activa las notificaciones de Autopilot en los Ajustes del iPhone")
+            }
+        }
+    }
+    #endif
 
     @ViewBuilder private var passwordSection: some View {
                 pageHero("lock", "Protege tu cuenta", "Gestiona tu contraseña y la seguridad de tu cuenta.")

@@ -904,8 +904,13 @@ extension ProgressCompute {
                 // Lunes de esa semana como clave de semana
                 let weekStart = Self.isoMonday(of: entry.date, cal: cal)
                 volumeByWeek[weekStart, default: 0] += entry.volumeKg
-                sessionsByWeek[weekStart, default: 0] += 1
             }
+        }
+
+        // Un entreno por día, no uno por ejercicio.
+        for day in sessionDates {
+            guard let date = ProgressCompute.ymd.date(from: day) else { continue }
+            sessionsByWeek[Self.isoMonday(of: date, cal: cal), default: 0] += 1
         }
 
         result.totalSessions = sessionDates.count
@@ -931,16 +936,8 @@ extension ProgressCompute {
         // Esta semana ISO.
         result.thisWeekVolumeKg = volumeByWeek[thisMonday] ?? 0
 
-        // Racha: semanas consecutivas hacia atrás con al menos un entreno (la actual cuenta si hay algo).
-        // Si esta semana aún no hay entreno, la racha sigue viva hasta el domingo: se cuenta desde la anterior.
-        var streak = 0
-        let startOffset = (sessionsByWeek[thisMonday] ?? 0) > 0 ? 0 : -1
-        for offset in stride(from: startOffset, through: -51, by: -1) {
-            guard let monday = cal.date(byAdding: .weekOfYear, value: offset, to: Self.startOfDay(thisMonday, cal: cal)) else { break }
-            let key = ProgressCompute.ymd.string(from: monday)
-            if (sessionsByWeek[key] ?? 0) > 0 { streak += 1 } else { break }
-        }
-        result.streakWeeks = streak
+        // Racha: la misma regla que Hoy y la web, con el comodín del mes.
+        result.streakWeeks = HabitRules.streak(days: sessionDates, now: now).weeks
 
         return result
     }

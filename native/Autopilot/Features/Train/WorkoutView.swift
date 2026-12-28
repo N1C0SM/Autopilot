@@ -381,6 +381,7 @@ struct WorkoutView: View {
     // MARK: Contenido de la sesión
 
     @ViewBuilder private var sessionContent: some View {
+        if let challenge = workout.challenge { ChallengeStrip(challenge: challenge, met: workout.challengeMet) }
         if !focusMode { listHeader }
         let currentIdx = min(workout.draft.currentExercise, max(workout.exercises.count - 1, 0))
         if focusMode, let ex = workout.exercises[safe: currentIdx] {

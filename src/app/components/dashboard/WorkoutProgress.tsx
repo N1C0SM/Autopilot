@@ -14,6 +14,7 @@ import { supabase } from "@/shared/integrations/supabase/client";
 import { buildExerciseHistory, buildTrainingOverview, exerciseRecord, type ExerciseHistoryEntry, type WorkoutLogRecord } from "@/shared/lib/workoutMetrics";
 import { kgText } from "@/shared/lib/workoutSummaryFormat";
 import { readScreen, writeScreen } from "@/shared/lib/screenCache";
+import { HabitProgressSection } from "@/app/components/habit/HabitProgressSection";
 import { TrainingOverviewCard } from "@/app/components/dashboard/TrainingOverviewCard";
 import ExerciseProgressChart from "@/app/components/dashboard/ExerciseProgressChart";
 
@@ -297,6 +298,7 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
           {/* Constancia: kilos, entrenos y racha de las últimas semanas, debajo de la fuerza. */}
           <h3 className="mb-2.5 mt-8 shrink-0 type-section">Tu constancia</h3>
           <TrainingOverviewCard overview={overview} />
+          <HabitProgressSection userId={userId} history={historyByExercise} />
         </>
       )}
     </div>
