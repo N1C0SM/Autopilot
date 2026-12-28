@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 /// Rejilla y piezas de las historias para compartir (entreno y scan), gemelas de `STORY`
 /// (`shareStory.ts`) y de `storyCanvas.ts` en la web: lienzo de 360 × 640 pt (1080 × 1920 a ×3),
@@ -303,5 +306,24 @@ struct ShareStoryStreak: View {
             .frame(height: 72 / u)
             .background(ink.gold.opacity(0.14), in: Capsule())
             .position(x: ShareStory.width / 2, y: y)
+    }
+}
+
+
+/// Dibuja una vista para compartir en un PNG temporal (opaco o con fondo transparente para stickers).
+enum ShareRender {
+    @MainActor
+    static func png<V: View>(_ view: V, name: String, transparent: Bool = false) -> URL? {
+        let renderer = ImageRenderer(content: view.environment(\.colorScheme, .dark))
+        renderer.scale = 3
+        renderer.isOpaque = !transparent
+        #if os(iOS)
+        guard let data = renderer.uiImage?.pngData() else { return nil }
+        #else
+        guard let tiff = renderer.nsImage?.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+              let data = rep.representation(using: .png, properties: [:]) else { return nil }
+        #endif
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(name).png")
+        do { try data.write(to: url); return url } catch { return nil }
     }
 }

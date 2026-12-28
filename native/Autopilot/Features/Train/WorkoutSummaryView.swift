@@ -19,6 +19,8 @@ struct WorkoutSummaryView: View {
     @State private var page = 0
     /// PNG de la historia (1080×1920) de la página visible, listo para compartir.
     @State private var shareURL: URL?
+    /// Hoja de compartir con los estilos (historia, sticker, músculos, comparar) ya dibujados.
+    @State private var sharePack: SharePack?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// El confeti solo se lanza una vez por resumen (y nunca con «Reducir movimiento»).
     @State private var confettiDone = false
@@ -199,6 +201,11 @@ struct WorkoutSummaryView: View {
                   let photo = await ImageCache.shared.load(source, maxSide: MediaSizing.hero),
                   !Task.isCancelled else { return }
             shareURL = renderStory(photo: photo)
+        }
+        .sheet(item: $sharePack) { pack in
+            WorkoutShareSheet(options: pack.options)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
         }
     }
 
@@ -511,12 +518,11 @@ struct WorkoutSummaryView: View {
 
     /// La única acción dorada: compartir la historia de la página visible (resumen o músculos).
     @ViewBuilder private var shareButton: some View {
-        Group {
-            if let shareURL {
-                ShareLink(item: shareURL) { Text("Compartir") }
-            } else {
-                Button {} label: { Text("Compartir") }.disabled(true)
-            }
+        Button {
+            Haptics.tap()
+            Task { await openShare() }
+        } label: {
+            Label("Compartir", systemImage: "square.and.arrow.up")
         }
         .buttonStyle(.pill)
         .padding(.horizontal, 20)
@@ -537,11 +543,46 @@ struct WorkoutSummaryView: View {
     }
 
     /// Historia de 1080 × 1920 con la misma composición que `WorkoutStoryShare` en la web.
+    /// Dibuja todos los estilos (como el carrusel de Hevy) y abre la hoja: la foto sale de la caché si ya está.
     @MainActor
-    private func renderStory(photo: PlatformImage?) -> URL? {
-        let card = WorkoutShareCard(
-            variant: currentPage == .muscles ? .musculos : currentPage == .compare ? .comparativa : .resumen,
+    private func openShare() async {
+        let source = sharePhotoURL()
+        var photo = source.flatMap { ImageCache.shared.cached($0, maxSide: MediaSizing.hero) }
+        if photo == nil, let source { photo = await ImageCache.shared.load(source, maxSide: MediaSizing.hero) }
+        var options: [ShareOption] = []
+        if let url = renderStory(photo: photo, variant: .resumen) { options.append(.init(id: "story", label: "Historia", url: url, sticker: false)) }
+        if let url = renderSticker() { options.append(.init(id: "sticker", label: "Sticker", url: url, sticker: true)) }
+        if !muscles.isEmpty, let url = renderStory(photo: nil, variant: .musculos) { options.append(.init(id: "muscles", label: "Músculos", url: url, sticker: false)) }
+        if review.contains(where: { $0.trend == .up }), let url = renderStory(photo: nil, variant: .comparativa) { options.append(.init(id: "compare", label: "Progreso", url: url, sticker: false)) }
+        if !options.isEmpty { sharePack = SharePack(options: options) }
+    }
+
+    /// Sticker transparente para pegar sobre tu foto en Instagram (como el de Hevy).
+    @MainActor
+    private func renderSticker() -> URL? {
+        let sticker = WorkoutShareSticker(
             title: workout.draft.day.title, date: dateLabel, volumeKg: volume, sets: workout.doneSets,
+            stats: ShareStory.workoutStats(volumeKg: volume, sets: workout.doneSets, exercises: completedExercises,
+                                           muscles: muscles.count, durationSeconds: workout.finishedAt != nil ? workout.duration : nil),
+            record: workout.records.first)
+        let renderer = ImageRenderer(content: sticker)
+        renderer.scale = 3
+        renderer.isOpaque = false
+        #if os(iOS)
+        guard let data = renderer.uiImage?.pngData() else { return nil }
+        #else
+        guard let tiff = renderer.nsImage?.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+              let data = rep.representation(using: .png, properties: [:]) else { return nil }
+        #endif
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("autopilot-sticker.png")
+        do { try data.write(to: url); return url } catch { return nil }
+    }
+
+    @MainActor
+    private func renderStory(photo: PlatformImage?, variant forced: WorkoutShareCard.Variant? = nil) -> URL? {
+        let card = WorkoutShareCard(
+            variant: forced ?? (currentPage == .muscles ? .musculos : currentPage == .compare ? .comparativa : .resumen),
+            title: title.0.isEmpty ? workout.draft.day.title : title.0, date: dateLabel, volumeKg: volume, sets: workout.doneSets,
             exercises: completedExercises, records: workout.records, muscles: muscles, muscleCounts: muscleCounts,
             previousVolumeKg: previousVolume, streakWeeks: streakWeeks, photo: photo,
             durationSeconds: workout.finishedAt != nil ? workout.duration : nil,
@@ -571,7 +612,7 @@ struct WorkoutSummaryView: View {
             try? data.write(to: docs.appendingPathComponent("autopilot-entreno.png"))
         }
         #endif
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("autopilot-entreno.png")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("autopilot-entreno-\(forced.map { "\($0)" } ?? "page").png")
         do { try data.write(to: url); return url } catch { return nil }
     }
 }
@@ -792,7 +833,7 @@ struct WorkoutShareCard: View {
         let sorted = muscles.sorted { (muscleCounts[$0] ?? 0) > (muscleCounts[$1] ?? 0) }.prefix(5)
         let top = max(muscleCounts.values.max() ?? 1, 1)
         let inner = ShareStory.width - ShareStory.side * 2
-        return VStack(alignment: .leading, spacing: 28 / ShareStory.scale) {
+        return VStack(alignment: .leading, spacing: 34 / ShareStory.scale) {
             if sorted.isEmpty {
                 BrandMark(size: 160 / ShareStory.scale).opacity(0.5).frame(maxWidth: .infinity)
             }
@@ -800,17 +841,19 @@ struct WorkoutShareCard: View {
                 let v = muscleCounts[m] ?? 0
                 VStack(alignment: .leading, spacing: 12 / ShareStory.scale) {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(m).font(ShareStory.font(30 / ShareStory.scale, .bold)).tracking(30 / ShareStory.scale * 0.12)
+                        Text(m).font(ShareStory.font(40 / ShareStory.scale, .bold))
                             .foregroundStyle(ink.primary)
                         Spacer()
                         Text(NumberText.decimal(v, digits: v.rounded() == v ? 0 : 1))
-                            .font(.figure(size: 40 / ShareStory.scale)).foregroundStyle(v >= 3 ? ink.gold : ink.secondary)
+                            .font(.figure(size: 52 / ShareStory.scale)).foregroundStyle(v >= 3 ? ink.gold : ink.secondary)
                     }
                     ZStack(alignment: .leading) {
-                        Rectangle().fill(ink.separator)
-                        Rectangle().fill(v >= 3 ? ink.gold : ink.gold.opacity(0.45)).frame(width: inner * v / top)
+                        Capsule().fill(ink.separator)
+                        Capsule().fill(LinearGradient(colors: [ink.gold.opacity(v >= 3 ? 1 : 0.5), ink.gold.opacity(v >= 3 ? 0.75 : 0.35)],
+                                                      startPoint: .leading, endPoint: .trailing))
+                            .frame(width: max(inner * v / top, 24 / ShareStory.scale))
                     }
-                    .frame(width: inner, height: 8 / ShareStory.scale)
+                    .frame(width: inner, height: 22 / ShareStory.scale)
                 }
             }
         }
@@ -871,5 +914,168 @@ struct CelebrationConfetti: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .onAppear { if !reduceMotion { fall = true } }
+    }
+}
+
+
+/// Los estilos de una vez: con `sheet(item:)` la hoja recibe siempre los recién dibujados.
+struct SharePack: Identifiable {
+    let id = UUID()
+    let options: [ShareOption]
+}
+
+/// Un estilo listo para compartir en la hoja de compartir.
+struct ShareOption: Identifiable, Hashable {
+    let id: String
+    let label: String
+    let url: URL
+    /// Fondo transparente: la vista previa lo pinta sobre una foto de ejemplo.
+    let sticker: Bool
+}
+
+/// Hoja de compartir al estilo Hevy: los estilos en un carrusel, la tarjeta real a la vista y un solo botón.
+struct WorkoutShareSheet: View {
+    let options: [ShareOption]
+    var title = "Comparte tu entreno"
+    @Environment(\.dismiss) private var dismiss
+    @State private var selection = 0
+
+    private var current: ShareOption? { options.indices.contains(selection) ? options[selection] : nil }
+
+    var body: some View {
+        VStack(spacing: 16) {
+            HStack {
+                Text(title).font(.apHeadline).foregroundStyle(Palette.foreground)
+                Spacer()
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(Palette.muted)
+                        .frame(width: 30, height: 30).background(Palette.secondary, in: Circle())
+                        .frame(width: 44, height: 44)
+                }
+                .buttonStyle(.plain).accessibilityLabel("Cerrar")
+            }
+            .padding(.horizontal, 20).padding(.top, 14)
+
+            TabView(selection: $selection) {
+                ForEach(Array(options.enumerated()), id: \.element.id) { i, option in
+                    preview(option).tag(i).padding(.horizontal, 44)
+                }
+            }
+            #if os(iOS)
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            #endif
+
+            HStack(spacing: 8) {
+                ForEach(Array(options.enumerated()), id: \.element.id) { i, option in
+                    Button { Haptics.selection(); withAnimation(.snappy) { selection = i } } label: {
+                        Text(option.label).font(.apFootnote.weight(.semibold))
+                            .foregroundStyle(i == selection ? Palette.onGold : Palette.foreground)
+                            .padding(.horizontal, 14).frame(height: 34)
+                            .background(i == selection ? Palette.gold : Palette.secondary, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            if current?.sticker == true {
+                Text("Cópialo y pégalo sobre tu foto en Instagram.").font(.apFootnote).foregroundStyle(Palette.muted)
+            }
+
+            if let current {
+                ShareLink(item: current.url) { Label("Compartir", systemImage: "square.and.arrow.up") }
+                    .buttonStyle(.pill)
+                    .padding(.horizontal, 20).padding(.bottom, 12)
+            }
+        }
+        .background(Palette.background.ignoresSafeArea())
+    }
+
+    @ViewBuilder private func preview(_ option: ShareOption) -> some View {
+        let image = PlatformImage.fromFile(option.url)
+        // Marco fijo 9:16 y el contenido encima: una foto suelta con scaledToFill desbordaba la vista previa.
+        Color.clear
+        .aspectRatio(9.0 / 16.0, contentMode: .fit)
+        .overlay {
+            if option.sticker {
+                // Una «foto» oscura de ejemplo para que se vea cómo queda el sticker encima.
+                Image("cover-2").resizable().scaledToFill().overlay(Color.black.opacity(0.25))
+            }
+        }
+        .overlay {
+            if let image {
+                image.resizable().scaledToFit().padding(option.sticker ? 18 : 0)
+            }
+        }
+        .clipped()
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Palette.foreground.opacity(0.08)))
+        .shadow(color: .black.opacity(0.35), radius: 24, y: 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityLabel(option.label)
+    }
+}
+
+extension PlatformImage {
+    /// Imagen de un archivo como `Image` de SwiftUI (vistas previas de lo que se comparte).
+    static func fromFile(_ url: URL) -> Image? {
+        #if os(iOS)
+        guard let image = UIImage(contentsOfFile: url.path) else { return nil }
+        return Image(uiImage: image)
+        #else
+        guard let image = NSImage(contentsOf: url) else { return nil }
+        return Image(nsImage: image)
+        #endif
+    }
+}
+
+/// Sticker del entreno: sin fondo, letra blanca con sombra suave para leerse sobre cualquier foto.
+struct WorkoutShareSticker: View {
+    let title: String
+    let date: String
+    let volumeKg: Double
+    let sets: Int
+    let stats: [(value: String, label: String)]
+    let record: String?
+
+    var body: some View {
+        VStack(spacing: 14) {
+            HStack(spacing: 8) {
+                AppIconMark(size: 26)
+                Text("AUTOPILOT").font(.system(size: 13, weight: .heavy)).tracking(2.4).foregroundStyle(.white)
+            }
+            VStack(spacing: 2) {
+                Text(title.components(separatedBy: " · ").first.flatMap { $0.isEmpty ? nil : $0 } ?? "Sesión de hoy")
+                    .font(ShareStory.figure(44)).foregroundStyle(.white)
+                    .lineLimit(1).minimumScaleFactor(0.5)
+                Text(date.uppercased()).font(.system(size: 12, weight: .bold)).tracking(1.8).foregroundStyle(Palette.gold)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(volumeKg > 0 ? NumberText.grouped(volumeKg) : "\(sets)").font(ShareStory.figure(96)).foregroundStyle(.white)
+                Text(volumeKg > 0 ? "kg" : (sets == 1 ? "serie" : "series")).font(.system(size: 22, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
+            }
+            .lineLimit(1).minimumScaleFactor(0.5)
+            HStack(spacing: 0) {
+                ForEach(Array(stats.enumerated()), id: \.offset) { i, stat in
+                    if i > 0 { Rectangle().fill(.white.opacity(0.35)).frame(width: 1, height: 34) }
+                    VStack(spacing: 2) {
+                        Text(stat.value).font(ShareStory.figure(30)).foregroundStyle(.white)
+                        Text(stat.label).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            if let record {
+                Label("Nuevo récord · \(record)", systemImage: "trophy.fill")
+                    .font(.system(size: 13, weight: .bold)).foregroundStyle(Color.black)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .padding(.horizontal, 14).frame(height: 30)
+                    .background(Palette.gold, in: Capsule())
+            }
+        }
+        .shadow(color: .black.opacity(0.45), radius: 8, y: 2)
+        .padding(28)
+        .frame(width: 360)
+        .environment(\.colorScheme, .dark)
+        .environment(\.dynamicTypeSize, .large)
     }
 }

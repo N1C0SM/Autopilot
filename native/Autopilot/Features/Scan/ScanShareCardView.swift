@@ -150,3 +150,51 @@ struct ScanShareCardView: View {
         .frame(width: ShareStory.width, height: ShareStory.height)
     }
 }
+
+
+/// Sticker del escáner: sin fondo, para pegarlo sobre tu foto (nunca lleva tus fotos).
+struct ScanShareSticker: View {
+    let result: ScanResult
+    var date = Date()
+    var objectiveName: String? = nil
+
+    private var similarity: Int? { result.similarity.flatMap { $0 > 0 ? Int($0.rounded()) : nil } }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 8) {
+                AppIconMark(size: 26)
+                Text("AUTOPILOT").font(.system(size: 13, weight: .heavy)).tracking(2.4).foregroundStyle(.white)
+            }
+            Text((objectiveName != nil && similarity != nil ? "Yo vs \(objectiveName!)" : "Mi físico").uppercased())
+                .font(.system(size: 13, weight: .bold)).tracking(2).foregroundStyle(Palette.gold)
+                .lineLimit(1).minimumScaleFactor(0.7)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                if objectiveName != nil, let similarity {
+                    Text("\(similarity)").font(ShareStory.figure(120)).foregroundStyle(.white)
+                    Text("%").font(.system(size: 30, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
+                } else {
+                    Text(ScanFormat.score(result.physique)).font(ShareStory.figure(120)).foregroundStyle(.white)
+                    if result.physique != nil { Text("/10").font(.system(size: 30, weight: .semibold)).foregroundStyle(.white.opacity(0.8)) }
+                }
+            }
+            .lineLimit(1).minimumScaleFactor(0.5)
+            HStack(spacing: 0) {
+                ForEach(Array([("Atractivo", result.attractiveness), ("Potencial", result.potential), ("Estilo", result.style)].enumerated()), id: \.offset) { i, item in
+                    if i > 0 { Rectangle().fill(.white.opacity(0.35)).frame(width: 1, height: 34) }
+                    VStack(spacing: 2) {
+                        Text(ScanFormat.score(item.1)).font(ShareStory.figure(30)).foregroundStyle(i == 1 ? Palette.gold : .white)
+                        Text(item.0).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            Text(ScanFormat.shareDate(date)).font(.system(size: 11, weight: .semibold)).tracking(1.2).foregroundStyle(.white.opacity(0.75))
+        }
+        .shadow(color: .black.opacity(0.45), radius: 8, y: 2)
+        .padding(28)
+        .frame(width: 360)
+        .environment(\.colorScheme, .dark)
+        .environment(\.dynamicTypeSize, .large)
+    }
+}

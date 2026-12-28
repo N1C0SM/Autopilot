@@ -22,6 +22,8 @@ struct ScanResultView: View {
     var objectiveName: String? = nil
     var onAgain: () -> Void
     @State private var shareImage: Image?
+    @State private var shareOptions: [ShareOption] = []
+    @State private var sharePack: SharePack?
     @State private var shareCardFailed = false
     @State private var sharedObjective: PlatformImage?
 
@@ -56,16 +58,27 @@ struct ScanResultView: View {
             Button("Hacer otro scan") { Haptics.tap(); onAgain() }.buttonStyle(.pillSecondary)
         }
         .task { await prepareShareCard() }
+        .sheet(item: $sharePack) { pack in
+            WorkoutShareSheet(options: pack.options, title: "Comparte tu escáner")
+                .presentationDragIndicator(.visible)
+        }
     }
 
     // MARK: - Compartir
 
     @ViewBuilder private var shareButton: some View {
         if let shareImage {
-            ShareLink(item: shareImage, preview: SharePreview(ScanFormat.shareTitle, image: shareImage)) {
-                Label("Compartir resumen", systemImage: "square.and.arrow.up")
+            if shareOptions.isEmpty {
+                ShareLink(item: shareImage, preview: SharePreview(ScanFormat.shareTitle, image: shareImage)) {
+                    Label("Compartir resumen", systemImage: "square.and.arrow.up")
+                }
+                .buttonStyle(.pill)
+            } else {
+                Button { Haptics.tap(); sharePack = SharePack(options: shareOptions) } label: {
+                    Label("Compartir resumen", systemImage: "square.and.arrow.up")
+                }
+                .buttonStyle(.pill)
             }
-            .buttonStyle(.pill)
         } else if shareCardFailed {
             VStack(alignment: .leading, spacing: 8) {
                 Text("No se pudo crear la imagen. Inténtalo de nuevo.")
@@ -91,6 +104,17 @@ struct ScanResultView: View {
         }
         shareCardFailed = false
         shareImage = image
+        // La hoja de compartir: la historia y el sticker transparente, ya dibujados.
+        let name = hasObjective ? (objectiveName ?? "Mi objetivo") : nil
+        var options: [ShareOption] = []
+        if let url = ShareRender.png(ScanShareCardView(result: result, photo: photo, objectivePhoto: objectiveImage ?? sharedObjective,
+                                                       objectiveName: name), name: "autopilot-escaner") {
+            options.append(.init(id: "story", label: "Historia", url: url, sticker: false))
+        }
+        if let url = ShareRender.png(ScanShareSticker(result: result, objectiveName: name), name: "autopilot-escaner-sticker", transparent: true) {
+            options.append(.init(id: "sticker", label: "Sticker", url: url, sticker: true))
+        }
+        shareOptions = options
     }
 
     /// Historia de 1080 × 1920 con la misma composición que `renderScanStory` en la web.
