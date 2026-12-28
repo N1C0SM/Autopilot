@@ -212,16 +212,16 @@ struct ProgressScreen: View {
                 let grid = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
                 LazyVGrid(columns: grid, spacing: 10) {
                     Button { Haptics.selection(); withAnimation(.snappy) { weightEntryOpen.toggle() } } label: {
-                        ProgressStatTile(icon: "scalemass.fill", value: weightValue, label: "Peso", detail: weightDetail)
+                        ProgressStatTile(emoji: "⚖️", value: weightValue, label: "Peso", detail: weightDetail, glow: Palette.gold)
                     }
                     .buttonStyle(.pressableCard(scale: 0.97))
                     Button { Haptics.selection(); recordsOpen = true } label: {
-                        ProgressStatTile(icon: "trophy.fill", value: model.recordsLoaded ? "\(model.records.count)" : "…", label: "Récords", detail: "ver todos")
+                        ProgressStatTile(emoji: "🏆", value: model.recordsLoaded ? "\(model.records.count)" : "…", label: "Récords", detail: "récords", glow: Palette.gold)
                     }
                     .buttonStyle(.pressableCard(scale: 0.97))
                     ProgressStatTile(emoji: "🔥", value: "\(model.overview.streakWeeks)", label: "Racha",
                                      detail: model.overview.streakWeeks == 1 ? "semana seguida" : "semanas seguidas", lit: model.overview.streakWeeks > 0)
-                    ProgressStatTile(icon: "dumbbell.fill", value: NumberText.grouped(Double(model.overview.totalSessions)), label: "Entrenos", detail: "en total")
+                    ProgressStatTile(emoji: "🏋️", value: NumberText.grouped(Double(model.overview.totalSessions)), label: "Entrenos", detail: "entrenos", glow: Palette.gold)
                 }
                 if weightEntryOpen || model.weights.isEmpty { weightEntry.transition(.opacity.combined(with: .move(edge: .top))) }
             } else if model.detailsError != nil {
@@ -1435,6 +1435,8 @@ struct ProgressStatTile: View {
     let label: String
     let detail: String
     var lit = true
+    /// Color del brillo detrás del emoji (naranja para la racha, dorado para el resto).
+    var glow: Color = .orange
 
     var body: some View {
         Group {
@@ -1466,7 +1468,7 @@ struct ProgressStatTile: View {
         VStack(spacing: 2) {
             ZStack {
                 if lit {
-                    Circle().fill(RadialGradient(colors: [Color.orange.opacity(0.35), .clear], center: .center, startRadius: 0, endRadius: 40))
+                    Circle().fill(RadialGradient(colors: [glow.opacity(0.35), .clear], center: .center, startRadius: 0, endRadius: 40))
                         .frame(width: 80, height: 80)
                 }
                 Text(emoji).font(.system(size: 46))
@@ -1475,6 +1477,7 @@ struct ProgressStatTile: View {
             .frame(height: 58)
             Text(value).font(.figure(size: 26)).monospacedDigit()
                 .foregroundStyle(lit ? Palette.gold : Palette.foreground)
+                .lineLimit(1).minimumScaleFactor(0.6)
             Text(detail).font(.apCaption.weight(.semibold)).foregroundStyle(Palette.muted).lineLimit(1)
         }
         .padding(.vertical, 12)
@@ -1482,7 +1485,7 @@ struct ProgressStatTile: View {
         .background {
             if lit {
                 RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                    .fill(LinearGradient(colors: [Color.orange.opacity(0.14), Palette.gold.opacity(0.03)], startPoint: .top, endPoint: .bottom))
+                    .fill(LinearGradient(colors: [glow.opacity(0.14), Palette.gold.opacity(0.03)], startPoint: .top, endPoint: .bottom))
             }
         }
     }
