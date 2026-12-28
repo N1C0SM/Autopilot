@@ -53,12 +53,10 @@ describe("dashboard home overview", () => {
     expect(onStartWorkout).toHaveBeenCalled();
   });
 
-  it("keeps the iPhone order under the card: Esta semana, Último escáner, Mejores marcas and Accesos rápidos", () => {
+  it("shows the three iPhone glance tiles under the card (Comidas, Semana, Físico) and no quick links", () => {
     render(<HomeOverview dayPlans={[{ day: today, type: "gimnasio", routine_name: "Full Body A", exercises: [] }]} onNavigate={vi.fn()} />);
-    const text = document.body.textContent ?? "";
-    const order = ["Esta semana", "Último escáner", "Mejores marcas", "Accesos rápidos"].map((t) => text.indexOf(t));
-    expect(order.every((i) => i >= 0)).toBe(true);
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    for (const name of [/^Comidas:/, /^Semana:/, /^Físico:/]) expect(screen.getByRole("button", { name })).toBeVisible();
+    expect(screen.queryByText("Accesos rápidos")).toBeNull();
   });
 
   it("starts the session in one tap from the gold «Empezar» pill", () => {

@@ -765,7 +765,8 @@ struct AccountView: View {
                 } else {
                     // Solo el índice (perfil arriba y una fila por sección): cada fila abre su
                     // pantalla. Antes debajo del índice seguían todas las secciones de antes.
-                    Text("Ajustes").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader).padding(.bottom, -12)
+                    // La misma cabecera que Entreno y Progreso: antetítulo gris y título grande.
+                    ScreenHeader(kicker: "Tu cuenta", title: "Ajustes").padding(.bottom, -12)
                     header
                     hub
                 }

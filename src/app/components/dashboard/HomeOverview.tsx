@@ -718,21 +718,14 @@ const HomeExtras = ({ userId, weekDone, weekTotal, calorieTarget, mealCount, mea
 
   return (
     <div className="lg:col-span-2 grid gap-5">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <button type="button" onClick={onWeek} className="surface-card flex min-h-24 items-center gap-4 p-4 text-left transition-opacity active:opacity-65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Activity className="h-5 w-5" /></span>
-          <span className="min-w-0 flex-1">
-            <span className="type-subhead font-semibold">Esta semana</span>
-            <span className="mt-1 block type-footnote text-muted-foreground">{weekTotal ? `${weekDone} / ${weekTotal} sesiones` : "Planifica tu primera sesión"}</span>
-            {weekTotal > 0 && <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-foreground/10"><span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, Math.round(weekDone / weekTotal * 100))}%` }} /></span>}
-          </span>
-          <ChevronRight className="h-4 w-4 text-muted-foreground" />
-        </button>
-        <button type="button" onClick={onScan} className="surface-card flex min-h-24 items-center gap-4 p-4 text-left transition-opacity active:opacity-65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><ScanLine className="h-5 w-5" /></span>
-          <span className="min-w-0 flex-1"><span className="type-subhead font-semibold">Último escáner</span><span className="mt-1 block truncate type-footnote text-muted-foreground">{!scanLoaded ? "Cargando…" : scanFailed ? "No se pudo cargar" : latestScan ? latestScan.physique != null ? `Físico ${latestScan.physique.toLocaleString("es-ES", { maximumFractionDigits: 1, minimumFractionDigits: 1 })}/10 · ${scanLabel}` : scanLabel : "Aún no has hecho tu primer escáner"}</span></span>
-          <ChevronRight className="h-4 w-4 text-muted-foreground" />
-        </button>
+      {/* Tres cifras de un vistazo, mismo tamaño (como Hoy en la app nativa y Symmetry). */}
+      <div className="grid grid-cols-3 gap-2.5">
+        {mealCount > 0
+          ? <GlanceTile icon={<UtensilsCrossed className="h-4 w-4" />} value={`${mealsDone}/${mealCount}`} label="Comidas" progress={mealsDone / mealCount} onClick={onNutrition} />
+          // La web no anuncia el plan de pago (norma de Hoy): sin comidas, solo la entrada a Nutrición.
+          : <GlanceTile icon={<UtensilsCrossed className="h-4 w-4" />} value="Ver" label="Comidas" detail="Tu nutrición" highlighted onClick={onNutrition} />}
+        <GlanceTile icon={<Activity className="h-4 w-4" />} value={weekTotal ? `${weekDone}/${weekTotal}` : "0"} label="Semana" detail="Sin plan" progress={weekTotal ? weekDone / weekTotal : null} onClick={onWeek} />
+        <GlanceTile icon={<ScanLine className="h-4 w-4" />} value={latestScan?.physique != null ? latestScan.physique.toLocaleString("es-ES", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) : scanLoaded ? "Nuevo" : "…"} label="Físico" detail={scanFailed ? "Sin conexión" : scanLabel || "Escanéate"} onClick={onScan} />
       </div>
 
       <section aria-labelledby="hoy-records">
@@ -746,20 +739,37 @@ const HomeExtras = ({ userId, weekDone, weekTotal, calorieTarget, mealCount, mea
         </div>
       </section>
 
-      <section aria-labelledby="hoy-quick">
-        <h3 id="hoy-quick" className="mb-2 type-headline">Accesos rápidos</h3>
-        <div className="grid grid-cols-2 gap-3">
-          <button type="button" onClick={onNutrition} className="surface-card flex min-h-[78px] items-center gap-3 p-4 text-left transition-opacity active:opacity-65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <UtensilsCrossed className="h-5 w-5 shrink-0 text-primary" /><span className="min-w-0 flex-1"><span className="block type-subhead font-semibold">Nutrición</span><span className="mt-0.5 block truncate type-footnote text-muted-foreground">{calorieTarget ? `${mealCount ? `${mealsDone}/${mealCount} comidas` : "Objetivo"} · ${groupedInt(calorieTarget)} kcal` : "Diario y objetivos"}</span>{mealCount > 0 && <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-foreground/10"><span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, Math.round(mealsDone / mealCount * 100))}%` }} /></span>}</span>
-          </button>
-          <button type="button" onClick={onScan} className="surface-card flex min-h-[78px] items-center gap-3 p-4 text-left transition-opacity active:opacity-65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <ScanLine className="h-5 w-5 shrink-0 text-primary" /><span className="min-w-0"><span className="block type-subhead font-semibold">Escáner</span><span className="mt-0.5 block truncate type-footnote text-muted-foreground">Evolución física</span></span>
-          </button>
-        </div>
-      </section>
     </div>
   );
 };
+
+/** Cifra compacta de Hoy: icono dorado, número grande y etiqueta (espejo de `glanceTile` en la app). */
+const GlanceTile = ({ icon, value, label, detail, progress = null, highlighted = false, onClick }: {
+  icon: ReactNode;
+  value: string;
+  label: string;
+  detail?: string;
+  progress?: number | null;
+  highlighted?: boolean;
+  onClick: () => void;
+}) => (
+  <button
+    type="button"
+    onClick={() => { void hapticTap(); onClick(); }}
+    className={cn(
+      "surface-card flex min-h-[104px] min-w-0 flex-col items-start p-3 text-left transition-transform duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-[120px] sm:p-4",
+      highlighted && "bg-gradient-to-b from-primary/20 to-primary/[0.03]",
+    )}
+    aria-label={`${label}: ${value}${detail ? `, ${detail}` : ""}`}
+  >
+    <span aria-hidden="true" className="text-primary">{icon}</span>
+    <span aria-hidden="true" className={cn("mt-auto max-w-full truncate type-figure text-[24px] leading-none sm:text-[28px]", highlighted ? "text-primary" : "text-foreground")}>{value}</span>
+    <span aria-hidden="true" className="mt-1 max-w-full truncate type-footnote font-semibold">{label}</span>
+    {progress != null
+      ? <span aria-hidden="true" className="mt-1.5 block h-1 w-full overflow-hidden rounded-full bg-foreground/10"><span className="block h-full rounded-full bg-primary" style={{ width: `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%` }} /></span>
+      : <span aria-hidden="true" className="mt-0.5 max-w-full truncate text-[12px] text-muted-foreground">{detail ?? "\u00a0"}</span>}
+  </button>
+);
 
 /**
  * Cifra del día (como `dayFigure` en la app): su nombre, la cifra en cifra redondeada, la unidad en gris y
