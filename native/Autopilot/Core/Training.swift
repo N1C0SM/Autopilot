@@ -933,11 +933,12 @@ enum TrainingRepo {
             rows = try? await Backend.client.from("routine_templates")
                 .select("id, name, description, days").eq("is_public", value: true).order("name").execute().value
         }
-        if let rows, !rows.isEmpty {
-            return rows.map { RoutineTemplate(id: $0.id, name: $0.name, description: $0.description, days: $0.days, cover_url: $0.cover_url) }
-        }
-        // Fallback: plantillas hardcoded para que siempre haya algo que aplicar.
-        return Self.builtinTemplates
+        // Los programas de la app siempre están; los de la tabla (o su versión editada por el admin) se suman.
+        let stored = (rows ?? []).map { RoutineTemplate(id: $0.id, name: $0.name, description: $0.description, days: $0.days, cover_url: $0.cover_url) }
+        let storedIds = Set(stored.map(\.id))
+        let storedNames = Set(stored.map { $0.name.lowercased() })
+        let builtins = Self.builtinTemplates.filter { !storedIds.contains($0.id) && !storedNames.contains($0.name.lowercased()) }
+        return builtins + stored.filter { t in !Self.builtinTemplates.contains { $0.id == t.id } } + stored.filter { t in Self.builtinTemplates.contains { $0.id == t.id } }
     }
 
     /// Guarda nombre, descripción y portada de una rutina de la comunidad (solo admin, por RLS).
@@ -961,85 +962,162 @@ enum TrainingRepo {
     }
 
     /// Plantillas integradas (fallback si la tabla está vacía o no disponible).
+    // MARK: Programas de la comunidad (12-2026): los clásicos de gimnasio, con ejercicios que tienen figura propia.
+
+    private static func ex(_ name: String, _ group: String, _ series: Int, _ reps: String, _ rest: String) -> GymExercise {
+        let id = name.folding(options: .diacriticInsensitive, locale: Locale(identifier: "es")).lowercased()
+            .split { !$0.isLetter && !$0.isNumber }.joined(separator: "-")
+        return GymExercise(exercise_id: id, name: name, series: series, reps: reps, weight: "0", rest: rest, muscle_group: group)
+    }
+    private static func day(_ day: String, _ routine: String, _ title: String, _ focus: String, _ exercises: [GymExercise]) -> DayPlan {
+        var plan = DayPlan(day: day, type: "gimnasio", routine_name: routine, muscle_focus: focus, custom: true, exercises: exercises)
+        plan.day_title = title
+        return plan
+    }
+
+    private static let push: [GymExercise] = [
+        ex("Press banca", "Pecho", 4, "6-8", "120s"),
+        ex("Press inclinado con mancuernas", "Pecho", 3, "8-10", "90s"),
+        ex("Press militar", "Hombros", 3, "8-10", "90s"),
+        ex("Elevación lateral unilateral en polea", "Hombros", 3, "12-15", "60s"),
+        ex("Aperturas en polea", "Pecho", 3, "12-15", "60s"),
+        ex("Extensión de tríceps en polea", "Tríceps", 3, "10-12", "60s"),
+        ex("Extensión de tríceps por encima de la cabeza", "Tríceps", 3, "10-12", "60s"),
+    ]
+    private static let pull: [GymExercise] = [
+        ex("Jalón al pecho", "Espalda", 4, "8-10", "120s"),
+        ex("Remo en máquina", "Espalda", 3, "8-10", "90s"),
+        ex("Remo unilateral en polea", "Espalda", 3, "10-12", "90s"),
+        ex("Pullover en polea", "Espalda", 3, "12-15", "60s"),
+        ex("Pájaros en máquina", "Hombros", 3, "12-15", "60s"),
+        ex("Curl de bíceps en polea", "Bíceps", 3, "10-12", "60s"),
+        ex("Curl martillo", "Bíceps", 3, "10-12", "60s"),
+    ]
+    private static let legs: [GymExercise] = [
+        ex("Sentadilla", "Piernas", 4, "6-8", "180s"),
+        ex("Prensa", "Piernas", 3, "10-12", "120s"),
+        ex("Peso muerto rumano con mancuernas", "Piernas", 3, "8-10", "120s"),
+        ex("Extensión de cuádriceps", "Piernas", 3, "12-15", "60s"),
+        ex("Curl femoral sentado", "Piernas", 3, "10-12", "60s"),
+        ex("Gemelos en máquina", "Piernas", 4, "12-15", "60s"),
+    ]
+    private static let upperA: [GymExercise] = [
+        ex("Press banca", "Pecho", 4, "6-8", "120s"),
+        ex("Jalón al pecho", "Espalda", 4, "8-10", "120s"),
+        ex("Press inclinado con mancuernas", "Pecho", 3, "8-10", "90s"),
+        ex("Remo unilateral en polea", "Espalda", 3, "10-12", "90s"),
+        ex("Elevación lateral unilateral en polea", "Hombros", 3, "12-15", "60s"),
+        ex("Curl de bíceps en polea", "Bíceps", 2, "10-12", "60s"),
+        ex("Extensión de tríceps en polea", "Tríceps", 2, "10-12", "60s"),
+    ]
+    private static let lowerA: [GymExercise] = [
+        ex("Sentadilla", "Piernas", 4, "6-8", "180s"),
+        ex("Peso muerto rumano con mancuernas", "Piernas", 3, "8-10", "120s"),
+        ex("Prensa", "Piernas", 3, "10-12", "120s"),
+        ex("Curl femoral sentado", "Piernas", 3, "10-12", "60s"),
+        ex("Gemelos en máquina", "Piernas", 4, "12-15", "60s"),
+    ]
+    private static let upperB: [GymExercise] = [
+        ex("Press de pecho en máquina", "Pecho", 4, "8-10", "90s"),
+        ex("Remo en máquina", "Espalda", 4, "8-10", "90s"),
+        ex("Press inclinado en máquina", "Pecho", 3, "10-12", "90s"),
+        ex("Pullover en polea", "Espalda", 3, "12-15", "60s"),
+        ex("Pájaros en polea", "Hombros", 3, "12-15", "60s"),
+        ex("Curl martillo", "Bíceps", 3, "10-12", "60s"),
+        ex("Extensión de tríceps por encima de la cabeza", "Tríceps", 3, "10-12", "60s"),
+    ]
+    private static let lowerB: [GymExercise] = [
+        ex("Hip thrust", "Glúteos", 4, "8-10", "120s"),
+        ex("Prensa", "Piernas", 3, "12", "120s"),
+        ex("Extensión de cuádriceps", "Piernas", 3, "12-15", "60s"),
+        ex("Curl femoral tumbado", "Piernas", 3, "10-12", "60s"),
+        ex("Abductores en máquina", "Glúteos", 3, "15", "60s"),
+        ex("Gemelos en máquina", "Piernas", 4, "15", "60s"),
+    ]
+
     static let builtinTemplates: [RoutineTemplate] = [
-        RoutineTemplate(id: UUID(uuidString: "11111111-1111-1111-1111-111111111111")!, name: "PPL (Push/Pull/Legs)", description: "3 días: empuje, tirón y piernas.", days: [
-            DayPlan(day: "Lunes", type: "gimnasio", routine_name: "PPL - Push", muscle_focus: "Pecho, hombros y tríceps", custom: true, exercises: [
-                GymExercise(exercise_id: "press-banca", name: "Press de banca", series: 4, reps: "6-8", weight: "0", rest: "120s", muscle_group: "Pecho"),
-                GymExercise(exercise_id: "press-inclinado", name: "Press inclinado con mancuernas", series: 3, reps: "8-12", weight: "0", rest: "90s", muscle_group: "Pecho"),
-                GymExercise(exercise_id: "elevacion-lateral", name: "Elevación lateral", series: 3, reps: "12-15", weight: "0", rest: "60s", muscle_group: "Hombros"),
-                GymExercise(exercise_id: "extension-triceps", name: "Extensión de tríceps", series: 3, reps: "10-15", weight: "0", rest: "60s", muscle_group: "Tríceps")
-            ]),
-            DayPlan(day: "Miércoles", type: "gimnasio", routine_name: "PPL - Pull", muscle_focus: "Espalda y bíceps", custom: true, exercises: [
-                GymExercise(exercise_id: "dominadas", name: "Dominadas", series: 4, reps: "6-8", weight: "0", rest: "120s", muscle_group: "Espalda"),
-                GymExercise(exercise_id: "remo-barra", name: "Remo con barra", series: 3, reps: "8-12", weight: "0", rest: "90s", muscle_group: "Espalda"),
-                GymExercise(exercise_id: "curl-barra", name: "Curl con barra", series: 3, reps: "8-12", weight: "0", rest: "60s", muscle_group: "Bíceps")
-            ]),
-            DayPlan(day: "Viernes", type: "gimnasio", routine_name: "PPL - Legs", muscle_focus: "Piernas", custom: true, exercises: [
-                GymExercise(exercise_id: "sentadilla", name: "Sentadilla", series: 4, reps: "6-8", weight: "0", rest: "180s", muscle_group: "Piernas"),
-                GymExercise(exercise_id: "prensa", name: "Prensa", series: 3, reps: "10-12", weight: "0", rest: "120s", muscle_group: "Piernas"),
-                GymExercise(exercise_id: "gemelos", name: "Gemelos", series: 4, reps: "12-20", weight: "0", rest: "60s", muscle_group: "Piernas")
-            ])
+        RoutineTemplate(id: UUID(uuidString: "a0000001-0000-4000-8000-000000000001")!, name: "Full Body 3 días",
+                        description: "Para empezar o con poco tiempo: todo el cuerpo, 3 días por semana.", days: [
+            day("Lunes", "Full Body 3 días", "Full Body A", "Cuerpo completo", [
+                ex("Sentadilla", "Piernas", 4, "6-8", "180s"), ex("Press banca", "Pecho", 4, "6-8", "120s"),
+                ex("Jalón al pecho", "Espalda", 3, "8-12", "90s"), ex("Press militar", "Hombros", 3, "8-12", "90s"),
+                ex("Curl femoral sentado", "Piernas", 3, "10-12", "60s"), ex("Crunch en polea", "Core", 3, "12-15", "60s")]),
+            day("Miércoles", "Full Body 3 días", "Full Body B", "Cuerpo completo", [
+                ex("Peso muerto rumano con mancuernas", "Piernas", 4, "8-10", "120s"), ex("Press inclinado con mancuernas", "Pecho", 4, "8-10", "90s"),
+                ex("Remo en máquina", "Espalda", 3, "8-12", "90s"), ex("Prensa", "Piernas", 3, "10-12", "120s"),
+                ex("Elevación lateral unilateral en polea", "Hombros", 3, "12-15", "60s"), ex("Curl de bíceps en polea", "Bíceps", 3, "10-12", "60s")]),
+            day("Viernes", "Full Body 3 días", "Full Body C", "Cuerpo completo", [
+                ex("Hip thrust", "Glúteos", 4, "8-10", "120s"), ex("Press de pecho en máquina", "Pecho", 3, "8-12", "90s"),
+                ex("Remo unilateral en polea", "Espalda", 3, "10-12", "90s"), ex("Extensión de cuádriceps", "Piernas", 3, "12-15", "60s"),
+                ex("Extensión de tríceps en polea", "Tríceps", 3, "10-12", "60s"), ex("Elevaciones de piernas", "Core", 3, "12", "60s")]),
         ]),
-        RoutineTemplate(id: UUID(uuidString: "22222222-2222-2222-2222-222222222222")!, name: "Upper/Lower", description: "4 días: tren superior e inferior alternados.", days: [
-            DayPlan(day: "Lunes", type: "gimnasio", routine_name: "Upper", muscle_focus: "Tren superior", custom: true, exercises: [
-                GymExercise(exercise_id: "press-banca", name: "Press de banca", series: 4, reps: "6-8", weight: "0", rest: "120s", muscle_group: "Pecho"),
-                GymExercise(exercise_id: "remo-barra", name: "Remo con barra", series: 4, reps: "6-8", weight: "0", rest: "120s", muscle_group: "Espalda"),
-                GymExercise(exercise_id: "press-militar", name: "Press militar", series: 3, reps: "8-12", weight: "0", rest: "90s", muscle_group: "Hombros")
-            ]),
-            DayPlan(day: "Martes", type: "gimnasio", routine_name: "Lower", muscle_focus: "Tren inferior", custom: true, exercises: [
-                GymExercise(exercise_id: "sentadilla", name: "Sentadilla", series: 4, reps: "6-8", weight: "0", rest: "180s", muscle_group: "Piernas"),
-                GymExercise(exercise_id: "peso-muerto-rumano", name: "Peso muerto rumano", series: 3, reps: "8-12", weight: "0", rest: "120s", muscle_group: "Piernas"),
-                GymExercise(exercise_id: "gemelos", name: "Gemelos", series: 4, reps: "12-20", weight: "0", rest: "60s", muscle_group: "Piernas")
-            ])
+        RoutineTemplate(id: UUID(uuidString: "a0000001-0000-4000-8000-000000000002")!, name: "Push Pull Legs",
+                        description: "El clásico de 3 días: empuje, tirón y pierna.", days: [
+            day("Lunes", "Push Pull Legs", "Push", "Pecho, hombros y tríceps", push),
+            day("Miércoles", "Push Pull Legs", "Pull", "Espalda y bíceps", pull),
+            day("Viernes", "Push Pull Legs", "Legs", "Piernas", legs),
         ]),
-        RoutineTemplate(id: UUID(uuidString: "33333333-3333-3333-3333-333333333333")!, name: "Arnold Split", description: "3 días: pecho/espalda, hombros/brazos, piernas.", days: [
-            DayPlan(day: "Lunes", type: "gimnasio", routine_name: "Arnold - Pecho y espalda", muscle_focus: "Pecho y espalda", custom: true, exercises: [
-                GymExercise(exercise_id: "press-banca", name: "Press de banca", series: 4, reps: "6-8", weight: "0", rest: "120s", muscle_group: "Pecho"),
-                GymExercise(exercise_id: "dominadas", name: "Dominadas", series: 4, reps: "6-8", weight: "0", rest: "120s", muscle_group: "Espalda"),
-                GymExercise(exercise_id: "press-inclinado", name: "Press inclinado con mancuernas", series: 3, reps: "8-12", weight: "0", rest: "90s", muscle_group: "Pecho")
-            ]),
-            DayPlan(day: "Miércoles", type: "gimnasio", routine_name: "Arnold - Hombros y brazos", muscle_focus: "Hombros, bíceps y tríceps", custom: true, exercises: [
-                GymExercise(exercise_id: "press-militar", name: "Press militar", series: 4, reps: "6-8", weight: "0", rest: "120s", muscle_group: "Hombros"),
-                GymExercise(exercise_id: "curl-barra", name: "Curl con barra", series: 3, reps: "8-12", weight: "0", rest: "60s", muscle_group: "Bíceps"),
-                GymExercise(exercise_id: "extension-triceps", name: "Extensión de tríceps", series: 3, reps: "10-12", weight: "0", rest: "60s", muscle_group: "Tríceps")
-            ]),
-            DayPlan(day: "Viernes", type: "gimnasio", routine_name: "Arnold - Piernas", muscle_focus: "Piernas y glúteos", custom: true, exercises: [
-                GymExercise(exercise_id: "sentadilla", name: "Sentadilla", series: 4, reps: "6-8", weight: "0", rest: "180s", muscle_group: "Piernas"),
-                GymExercise(exercise_id: "prensa", name: "Prensa", series: 3, reps: "10-12", weight: "0", rest: "120s", muscle_group: "Piernas"),
-                GymExercise(exercise_id: "gemelos", name: "Gemelos", series: 4, reps: "12-20", weight: "0", rest: "60s", muscle_group: "Piernas")
-            ])
+        RoutineTemplate(id: UUID(uuidString: "a0000001-0000-4000-8000-000000000003")!, name: "PPL ×2 (6 días)",
+                        description: "Push Pull Legs dos veces por semana: máximo volumen para ganar músculo.", days: [
+            day("Lunes", "PPL ×2 (6 días)", "Push", "Pecho, hombros y tríceps", push),
+            day("Martes", "PPL ×2 (6 días)", "Pull", "Espalda y bíceps", pull),
+            day("Miércoles", "PPL ×2 (6 días)", "Legs", "Piernas", legs),
+            day("Jueves", "PPL ×2 (6 días)", "Push", "Pecho, hombros y tríceps", push),
+            day("Viernes", "PPL ×2 (6 días)", "Pull", "Espalda y bíceps", pull),
+            day("Sábado", "PPL ×2 (6 días)", "Legs", "Piernas", legs),
         ]),
-        RoutineTemplate(id: UUID(uuidString: "44444444-4444-4444-4444-444444444444")!, name: "PPL + Upper/Lower", description: "7 días: PPL + Upper/Lower para volumen alto.", days: [
-            DayPlan(day: "Lunes", type: "gimnasio", routine_name: "PPL+UL - Push", muscle_focus: "Pecho, hombros y tríceps", custom: true, exercises: [
-                GymExercise(exercise_id: "press-banca", name: "Press de banca", series: 4, reps: "6-8", weight: "0", rest: "120s", muscle_group: "Pecho"),
-                GymExercise(exercise_id: "elevacion-lateral", name: "Elevación lateral", series: 3, reps: "12-15", weight: "0", rest: "60s", muscle_group: "Hombros")
-            ]),
-            DayPlan(day: "Martes", type: "gimnasio", routine_name: "PPL+UL - Pull", muscle_focus: "Espalda y bíceps", custom: true, exercises: [
-                GymExercise(exercise_id: "dominadas", name: "Dominadas", series: 4, reps: "6-8", weight: "0", rest: "120s", muscle_group: "Espalda"),
-                GymExercise(exercise_id: "curl-barra", name: "Curl con barra", series: 3, reps: "8-12", weight: "0", rest: "60s", muscle_group: "Bíceps")
-            ]),
-            DayPlan(day: "Miércoles", type: "gimnasio", routine_name: "PPL+UL - Legs", muscle_focus: "Piernas", custom: true, exercises: [
-                GymExercise(exercise_id: "sentadilla", name: "Sentadilla", series: 4, reps: "6-8", weight: "0", rest: "180s", muscle_group: "Piernas"),
-                GymExercise(exercise_id: "gemelos", name: "Gemelos", series: 4, reps: "12-20", weight: "0", rest: "60s", muscle_group: "Piernas")
-            ])
+        RoutineTemplate(id: UUID(uuidString: "a0000001-0000-4000-8000-000000000004")!, name: "Upper / Lower (4 días)",
+                        description: "Torso y pierna alternos: cada músculo dos veces por semana.", days: [
+            day("Lunes", "Upper / Lower (4 días)", "Upper A", "Tren superior", upperA),
+            day("Martes", "Upper / Lower (4 días)", "Lower A", "Tren inferior", lowerA),
+            day("Jueves", "Upper / Lower (4 días)", "Upper B", "Tren superior", upperB),
+            day("Viernes", "Upper / Lower (4 días)", "Lower B", "Tren inferior", lowerB),
         ]),
-        RoutineTemplate(id: UUID(uuidString: "55555555-5555-5555-5555-555555555555")!, name: "Método Bilbo", description: "Full body 3x/semana con alta frecuencia.", days: [
-            DayPlan(day: "Lunes", type: "gimnasio", routine_name: "Bilbo - Full A", muscle_focus: "Full body", custom: true, exercises: [
-                GymExercise(exercise_id: "sentadilla", name: "Sentadilla", series: 3, reps: "8-10", weight: "0", rest: "120s", muscle_group: "Piernas"),
-                GymExercise(exercise_id: "press-banca", name: "Press de banca", series: 3, reps: "8-10", weight: "0", rest: "90s", muscle_group: "Pecho"),
-                GymExercise(exercise_id: "remo-barra", name: "Remo con barra", series: 3, reps: "8-10", weight: "0", rest: "90s", muscle_group: "Espalda")
-            ]),
-            DayPlan(day: "Miércoles", type: "gimnasio", routine_name: "Bilbo - Full B", muscle_focus: "Full body", custom: true, exercises: [
-                GymExercise(exercise_id: "peso-muerto-rumano", name: "Peso muerto rumano", series: 3, reps: "8-10", weight: "0", rest: "120s", muscle_group: "Piernas"),
-                GymExercise(exercise_id: "press-inclinado", name: "Press inclinado con mancuernas", series: 3, reps: "8-10", weight: "0", rest: "90s", muscle_group: "Pecho"),
-                GymExercise(exercise_id: "dominadas", name: "Dominadas", series: 3, reps: "8-10", weight: "0", rest: "90s", muscle_group: "Espalda")
-            ]),
-            DayPlan(day: "Viernes", type: "gimnasio", routine_name: "Bilbo - Full C", muscle_focus: "Full body", custom: true, exercises: [
-                GymExercise(exercise_id: "sentadilla", name: "Sentadilla", series: 3, reps: "8-10", weight: "0", rest: "120s", muscle_group: "Piernas"),
-                GymExercise(exercise_id: "press-banca", name: "Press de banca", series: 3, reps: "8-10", weight: "0", rest: "90s", muscle_group: "Pecho"),
-                GymExercise(exercise_id: "remo-pecho-apoyado", name: "Remo con pecho apoyado", series: 3, reps: "8-10", weight: "0", rest: "90s", muscle_group: "Espalda")
-            ])
-        ])
+        RoutineTemplate(id: UUID(uuidString: "a0000001-0000-4000-8000-000000000005")!, name: "PPL + Upper/Lower (5 días)",
+                        description: "Lo mejor de los dos: torso y pierna, y después Push Pull Legs.", days: [
+            day("Lunes", "PPL + Upper/Lower (5 días)", "Upper", "Tren superior", upperA),
+            day("Martes", "PPL + Upper/Lower (5 días)", "Lower", "Tren inferior", lowerA),
+            day("Jueves", "PPL + Upper/Lower (5 días)", "Push", "Pecho, hombros y tríceps", push),
+            day("Viernes", "PPL + Upper/Lower (5 días)", "Pull", "Espalda y bíceps", pull),
+            day("Sábado", "PPL + Upper/Lower (5 días)", "Legs", "Piernas", legs),
+        ]),
+        RoutineTemplate(id: UUID(uuidString: "a0000001-0000-4000-8000-000000000006")!, name: "Arnold Split (6 días)",
+                        description: "La rutina de Arnold: pecho y espalda, hombros y brazos, pierna. Dos vueltas por semana.", days: [
+            day("Lunes", "Arnold Split (6 días)", "Pecho y espalda", "Pecho y espalda", [
+                ex("Press banca", "Pecho", 4, "6-8", "120s"), ex("Jalón al pecho", "Espalda", 4, "8-10", "120s"),
+                ex("Press inclinado con mancuernas", "Pecho", 3, "8-10", "90s"), ex("Remo en máquina", "Espalda", 3, "8-10", "90s"),
+                ex("Aperturas en polea", "Pecho", 3, "12-15", "60s"), ex("Pullover en polea", "Espalda", 3, "12-15", "60s")]),
+            day("Martes", "Arnold Split (6 días)", "Hombros y brazos", "Hombros, bíceps y tríceps", [
+                ex("Press militar", "Hombros", 4, "6-8", "120s"), ex("Elevación lateral unilateral en polea", "Hombros", 4, "12-15", "60s"),
+                ex("Pájaros en máquina", "Hombros", 3, "12-15", "60s"), ex("Curl de bíceps en polea", "Bíceps", 3, "10-12", "60s"),
+                ex("Extensión de tríceps en polea", "Tríceps", 3, "10-12", "60s"), ex("Curl martillo", "Bíceps", 3, "10-12", "60s"),
+                ex("Extensión de tríceps por encima de la cabeza", "Tríceps", 3, "10-12", "60s")]),
+            day("Miércoles", "Arnold Split (6 días)", "Pierna", "Piernas", legs),
+            day("Jueves", "Arnold Split (6 días)", "Pecho y espalda", "Pecho y espalda", [
+                ex("Press inclinado en máquina", "Pecho", 4, "8-10", "90s"), ex("Remo unilateral en polea", "Espalda", 4, "8-10", "90s"),
+                ex("Press de pecho en máquina", "Pecho", 3, "10-12", "90s"), ex("Jalón al pecho", "Espalda", 3, "10-12", "90s"),
+                ex("Pec deck", "Pecho", 3, "12-15", "60s"), ex("Pullover en polea", "Espalda", 3, "12-15", "60s")]),
+            day("Viernes", "Arnold Split (6 días)", "Hombros y brazos", "Hombros, bíceps y tríceps", [
+                ex("Press militar", "Hombros", 4, "8-10", "120s"), ex("Elevación lateral unilateral en polea", "Hombros", 4, "12-15", "60s"),
+                ex("Pájaros en polea", "Hombros", 3, "12-15", "60s"), ex("Curl martillo", "Bíceps", 3, "10-12", "60s"),
+                ex("Extensión de tríceps en polea", "Tríceps", 3, "10-12", "60s"), ex("Curl de bíceps en polea", "Bíceps", 3, "12-15", "60s")]),
+            day("Sábado", "Arnold Split (6 días)", "Pierna", "Piernas", lowerB),
+        ]),
+        RoutineTemplate(id: UUID(uuidString: "a0000001-0000-4000-8000-000000000007")!, name: "Glúteos y piernas (3 días)",
+                        description: "Dos días de glúteo y pierna y uno de torso para un físico equilibrado.", days: [
+            day("Lunes", "Glúteos y piernas (3 días)", "Glúteo A", "Glúteos y piernas", [
+                ex("Hip thrust", "Glúteos", 4, "8-10", "120s"), ex("Patada de glúteo en máquina", "Glúteos", 3, "12-15", "60s"),
+                ex("Abductores en máquina", "Glúteos", 3, "15-20", "60s"), ex("Peso muerto rumano con mancuernas", "Piernas", 3, "10", "120s"),
+                ex("Prensa", "Piernas", 3, "12", "120s")]),
+            day("Miércoles", "Glúteos y piernas (3 días)", "Torso", "Tren superior", [
+                ex("Jalón al pecho", "Espalda", 3, "10-12", "90s"), ex("Press de pecho en máquina", "Pecho", 3, "10-12", "90s"),
+                ex("Remo unilateral en polea", "Espalda", 3, "10-12", "90s"), ex("Elevación lateral unilateral en polea", "Hombros", 3, "12-15", "60s"),
+                ex("Crunch en polea", "Core", 3, "12-15", "60s")]),
+            day("Viernes", "Glúteos y piernas (3 días)", "Glúteo B", "Glúteos y piernas", [
+                ex("Sentadilla", "Piernas", 4, "8", "150s"), ex("Hip thrust", "Glúteos", 3, "12", "90s"),
+                ex("Curl femoral sentado", "Piernas", 3, "12", "60s"), ex("Aductores en máquina", "Piernas", 3, "15", "60s"),
+                ex("Gemelos en máquina", "Piernas", 3, "15", "60s")]),
+        ]),
     ]
     /// «Actualizar» (menú) tira la caché entera para que la siguiente carga vaya a la red.
     private static let refreshObserver: NSObjectProtocol = NotificationCenter.default.addObserver(

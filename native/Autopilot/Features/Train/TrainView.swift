@@ -678,16 +678,18 @@ private struct CommunityRoutineDetail: View {
 struct TemplateCover: View {
     let url: String?
     var key: String? = nil
+    /// Sin portada propia: la del tipo de rutina (Push, Pull, Legs…) o, si no es ninguno, la de marca.
+    private var fallback: String { key.flatMap { RoutineTypeCovers.bundled(for: $0) } ?? CoverPhoto.name(for: key) }
 
     var body: some View {
         Color.clear.overlay {
             if let url, let u = URL(string: url), u.scheme == "https" {
                 CachedAsyncImage(url: u, maxSide: 900) { $0.resizable().scaledToFill() } placeholder: {
-                    Image(CoverPhoto.name(for: key)).resizable().scaledToFill()
+                    Image(fallback).resizable().scaledToFill()
                 }
                 .id(u)
             } else {
-                Image(CoverPhoto.name(for: key)).resizable().scaledToFill()
+                Image(fallback).resizable().scaledToFill()
             }
         }
         .clipped()
@@ -2004,7 +2006,7 @@ actor RoutineTypeCovers {
 
     /// Tipos con portada incluida y sus palabras (por inicio de palabra: «piernas» cuenta como «pierna»).
     private static let types: [(asset: String, words: [String])] = [
-        ("type-push", ["push", "empuje", "empujes"]),
+        ("type-push", ["push", "empuje", "empujes", "ppl", "arnold"]),
         ("type-pull", ["pull", "tiron", "tirones", "jalon", "dominad"]),
         ("type-legs", ["leg", "legs", "pierna", "cuadricep", "sentadilla", "squat", "lower", "inferior", "tren inferior"]),
         ("type-upper", ["upper", "torso", "superior", "tren superior"]),
