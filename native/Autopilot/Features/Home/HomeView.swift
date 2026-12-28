@@ -287,10 +287,7 @@ struct HomeView: View {
                         Text("\(day.day)").font(.figure(size: 20)).monospacedDigit()
                             .foregroundStyle(isSelected ? Palette.onGold : Palette.foreground)
                         // Día entrenado: una llamita (cada día cuenta para la racha).
-                        Image(systemName: "flame.fill").font(.system(size: 8, weight: .bold))
-                            .foregroundStyle(isSelected ? Palette.onGold : Palette.gold)
-                            .opacity(done ? 1 : 0)
-                            .frame(height: 8)
+                        Text("🔥").font(.system(size: 9)).opacity(done ? 1 : 0).frame(height: 10)
                     }
                     // El día elegido no crece con la pantalla (Mac, iPad): máximo 60 pt, centrado en su hueco.
                     // Con letra de accesibilidad, el hueco lo pone el texto y el área táctil sigue siendo ≥ 44 pt.
@@ -944,7 +941,7 @@ struct HomeView: View {
         .sheet(isPresented: $streakOpen) {
             StreakSheet(info: streak,
                         days: weekDays.map { (letter: $0.letter, done: Set(snapshot?.trainedDates ?? []).contains($0.key), today: $0.isToday) })
-                .presentationDetents([.medium, .large])
+                .presentationDetents([.height(560), .large])
                 .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $pickingEmpty) {
@@ -1623,12 +1620,9 @@ struct StreakFlameButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 4) {
-                Image(systemName: "flame.fill")
-                    .font(.system(size: 19, weight: .bold))
-                    .foregroundStyle(info.trainedThisWeek
-                        ? AnyShapeStyle(LinearGradient(colors: [Color(red: 1, green: 0.78, blue: 0.3), Palette.gold, Color(red: 0.9, green: 0.45, blue: 0.12)], startPoint: .top, endPoint: .bottom))
-                        : AnyShapeStyle(Palette.muted.opacity(0.7)))
+            HStack(spacing: 5) {
+                Text("🔥").font(.system(size: 18))
+                    .grayscale(info.trainedThisWeek ? 0 : 1).opacity(info.trainedThisWeek ? 1 : 0.55)
                     .scaleEffect(info.atRisk && pulse ? 1.12 : 1)
                 Text("\(info.weeks)").font(.figure(size: 20)).monospacedDigit()
                     .foregroundStyle(info.trainedThisWeek ? Palette.gold : Palette.foreground)
@@ -1666,27 +1660,25 @@ struct StreakSheet: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            ZStack {
-                Circle().fill(RadialGradient(colors: [(info.trainedThisWeek ? Palette.gold : Palette.muted).opacity(glow ? 0.35 : 0.18), .clear],
-                                             center: .center, startRadius: 0, endRadius: 90))
-                    .frame(width: 180, height: 180)
-                Image(systemName: "flame.fill")
-                    .font(.system(size: 84, weight: .bold))
-                    .foregroundStyle(info.trainedThisWeek
-                        ? AnyShapeStyle(LinearGradient(colors: [Color(red: 1, green: 0.8, blue: 0.35), Palette.gold, Color(red: 0.88, green: 0.42, blue: 0.1)], startPoint: .top, endPoint: .bottom))
-                        : AnyShapeStyle(Palette.muted.opacity(0.6)))
-                    .scaleEffect(glow ? 1.04 : 0.98)
+            // Como Duolingo: el número enorme y la llama al lado, sin nada cortado arriba.
+            HStack(alignment: .center, spacing: 6) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("\(info.weeks)").font(.figure(size: 88)).monospacedDigit()
+                        .foregroundStyle(info.trainedThisWeek ? Palette.gold : Palette.foreground)
+                    Text(info.weeks == 1 ? "semana seguida" : "semanas seguidas")
+                        .font(.apHeadline).foregroundStyle(info.trainedThisWeek ? Palette.gold : Palette.muted)
+                }
+                Spacer(minLength: 0)
+                Text("🔥").font(.system(size: 86))
+                    .grayscale(info.trainedThisWeek ? 0 : 1).opacity(info.trainedThisWeek ? 1 : 0.45)
+                    .scaleEffect(glow ? 1.06 : 0.97)
+                    .shadow(color: Color.orange.opacity(info.trainedThisWeek ? (glow ? 0.55 : 0.25) : 0), radius: 24)
             }
-            .padding(.top, 8)
+            .padding(.top, 28)
             .onAppear {
                 Haptics.success()
                 guard !reduceMotion else { return }
                 withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { glow = true }
-            }
-
-            VStack(spacing: 2) {
-                Text("\(info.weeks)").font(.figure(size: 64)).monospacedDigit().foregroundStyle(Palette.foreground)
-                Text(info.weeks == 1 ? "semana seguida" : "semanas seguidas").font(.apHeadline).foregroundStyle(Palette.muted)
             }
 
             HStack(spacing: 6) {
@@ -1695,9 +1687,7 @@ struct StreakSheet: View {
                         Text(day.letter).font(.caption.weight(.semibold)).foregroundStyle(day.today ? Palette.gold : Palette.muted)
                         ZStack {
                             Circle().fill(day.done ? Palette.gold.opacity(0.18) : Palette.secondary)
-                            if day.done {
-                                Image(systemName: "flame.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(Palette.gold)
-                            }
+                            if day.done { Text("🔥").font(.system(size: 17)) }
                         }
                         .frame(width: 36, height: 36)
                         .overlay(Circle().stroke(day.today ? Palette.gold : .clear, lineWidth: 1.5))
