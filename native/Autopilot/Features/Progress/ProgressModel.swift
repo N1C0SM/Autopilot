@@ -855,9 +855,11 @@ struct TrainingOverview: Codable {
     var thisWeekVolumeKg: Double = 0
     /// Volumen por semana ISO, las últimas 8 (más antigua primero). Cada elemento: (etiqueta, kg, sesiones).
     var weeks: [(weekStart: String, label: String, volumeKg: Double, sessions: Int)] = []
+    /// Días con entreno («yyyy-MM-dd»), para el calendario de Progreso.
+    var sessionDates: [String] = []
 
     // `Codable` manual porque las tuplas no son `Codable`.
-    enum CodingKeys: String, CodingKey { case last4WeeksVolumeKg, totalSessions, streakWeeks, thisWeekVolumeKg, weeks }
+    enum CodingKeys: String, CodingKey { case last4WeeksVolumeKg, totalSessions, streakWeeks, thisWeekVolumeKg, weeks, sessionDates }
     struct WeekItem: Codable { let weekStart: String; let label: String; let volumeKg: Double; let sessions: Int }
     init() {}
     init(from decoder: Decoder) throws {
@@ -867,6 +869,7 @@ struct TrainingOverview: Codable {
         streakWeeks        = try c.decode(Int.self,    forKey: .streakWeeks)
         thisWeekVolumeKg   = try c.decode(Double.self, forKey: .thisWeekVolumeKg)
         weeks = (try c.decode([WeekItem].self, forKey: .weeks)).map { ($0.weekStart, $0.label, $0.volumeKg, $0.sessions) }
+        sessionDates = (try? c.decodeIfPresent([String].self, forKey: .sessionDates)) ?? []
     }
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -875,6 +878,7 @@ struct TrainingOverview: Codable {
         try c.encode(streakWeeks,        forKey: .streakWeeks)
         try c.encode(thisWeekVolumeKg,   forKey: .thisWeekVolumeKg)
         try c.encode(weeks.map { WeekItem(weekStart: $0.weekStart, label: $0.label, volumeKg: $0.volumeKg, sessions: $0.sessions) }, forKey: .weeks)
+        try c.encode(sessionDates, forKey: .sessionDates)
     }
 }
 
@@ -905,6 +909,7 @@ extension ProgressCompute {
         }
 
         result.totalSessions = sessionDates.count
+        result.sessionDates = sessionDates.sorted()
 
         // Últimas 8 semanas ISO (la actual incluida), más antigua primero.
         let thisMonday = Self.isoMonday(of: now, cal: cal)

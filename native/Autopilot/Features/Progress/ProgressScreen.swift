@@ -24,6 +24,8 @@ struct ProgressScreen: View {
     @StateObject private var model = ProgressModel()
     /// Para «Ir a entrenar» desde Récords vacío (como `onNavigate` de Inicio).
     var onNavigate: (AppSection) -> Void = { _ in }
+    /// Registro de peso: se despliega bajo la fila del peso al tocar «Registrar».
+    @State private var weightEntryOpen = false
     @State private var tab = 0
     @State private var viewing: ProgressModel.Photo?
     /// «Comparar antes y después»: el par que abre el comparador.
@@ -179,6 +181,11 @@ struct ProgressScreen: View {
     }
 
 
+    /// «12,4 t» o «850»: los kilos de la semana sin desbordar la tesela.
+    static func compactKg(_ kg: Double) -> String {
+        kg >= 10_000 ? "\(NumberText.decimal(kg / 1000, digits: 1)) t" : NumberText.grouped(kg)
+    }
+
     // MARK: Resumen (dashboard — ref. 06)
 
     /// Dashboard de Progreso: peso actual, evolución reciente y tarjetas navegables.
@@ -187,28 +194,29 @@ struct ProgressScreen: View {
             if !model.detailsLoaded && model.detailsError == nil {
                 progressLoader("Cargando tu resumen")
             } else if model.detailsLoaded {
-                // Peso actual (si hay datos)
+                // Tres cifras arriba, como Hoy: racha, entrenos y kilos de esta semana.
+                HStack(spacing: 10) {
+                    ProgressStatTile(emoji: "🔥", value: "\(model.overview.streakWeeks)", label: "Racha",
+                                     detail: model.overview.streakWeeks == 1 ? "semana" : "semanas", lit: model.overview.streakWeeks > 0)
+                    ProgressStatTile(icon: "dumbbell.fill", value: NumberText.grouped(Double(model.overview.totalSessions)), label: "Entrenos", detail: "en total")
+                    Button { Haptics.selection(); recordsOpen = true } label: {
+                        ProgressStatTile(icon: "trophy.fill", value: model.recordsLoaded ? "\(model.records.count)" : "…", label: "Récords", detail: "ver todos")
+                    }
+                    .buttonStyle(.pressableCard(scale: 0.97))
+                }
+
+                // Calendario de entrenos del mes (como Hevy): cada día entrenado en dorado.
+                TrainingCalendarCard(trained: Set(model.overview.sessionDates))
+
+                // El peso en una fila (como las tarjetas de Hoy); el registro se abre al tocar «Registrar».
                 if let latest = model.weights.last {
                     VStack(alignment: .leading, spacing: 10) {
-                        weightCard(latest)
-                        weightEntry
+                        compactWeight(latest)
+                        if weightEntryOpen { weightEntry.transition(.opacity.combined(with: .move(edge: .top))) }
                     }
                 } else {
                     weightEmptyCard
                 }
-
-                // Evolución: gráfica de volumen de las últimas 8 semanas
-                if model.weights.count > 1 {
-                    evolutionChart
-                }
-
-                // Racha de semanas: solo si hay al menos 1.
-                if model.overview.streakWeeks >= 1 {
-                    streakCard(model.overview.streakWeeks)
-                }
-
-                // Tarjetas navegables: Récords, Fuerza, Composición
-                summaryCards
             } else if model.detailsError != nil {
                 retryState(title: "No hemos podido cargar tu resumen", message: Self.strengthRetryMessage) {
                     Task { await model.load(userId: session.userId, force: true) }
@@ -253,6 +261,35 @@ struct ProgressScreen: View {
 
     /// Tarjeta de peso (ref. 06): el peso dentro de su anillo con la variación frente a hace 4 semanas y,
     /// al lado, tres datos reales del registro. El anillo marca la constancia: semanas con peso de las 8 últimas.
+    /// Peso actual en una fila: cifra grande, cambio frente a hace 4 semanas y «Registrar».
+    private func compactWeight(_ latest: ProgressModel.Weight) -> some View {
+        let comma = { (v: Double) in String(format: "%.1f", v).replacingOccurrences(of: ".", with: ",") }
+        let fourAgo = Calendar.current.date(byAdding: .day, value: -28, to: latest.date) ?? latest.date
+        let reference = model.weights.last { $0.date <= fourAgo } ?? model.weights.first
+        let diff = model.weights.count > 1 ? reference.map { latest.kg - $0.kg } : nil
+        return HStack(spacing: 14) {
+            Image(systemName: "scalemass.fill").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.gold)
+                .frame(width: 44, height: 44).background(Palette.gold.opacity(0.12), in: Circle())
+            VStack(alignment: .leading, spacing: 2) {
+                (Text(comma(latest.kg)).font(.figure(size: 24)) + Text(" kg").font(.apSubhead).foregroundColor(Palette.muted))
+                    .monospacedDigit()
+                Text(diff.map { "\($0 >= 0 ? "+" : "")\(comma($0)) kg en 4 semanas" } ?? "Tu peso actual")
+                    .font(.apFootnote).foregroundStyle(diff == nil ? Palette.muted : Palette.gold)
+            }
+            Spacer(minLength: 0)
+            Button(weightEntryOpen ? "Cerrar" : "Registrar") {
+                Haptics.selection()
+                withAnimation(.snappy) { weightEntryOpen.toggle() }
+            }
+            .font(.apFootnote.weight(.bold)).foregroundStyle(Palette.onGold)
+            .padding(.horizontal, 14).frame(height: 34)
+            .background(Palette.gold, in: Capsule())
+            .buttonStyle(.plain)
+        }
+        .padding(14)
+        .surface(Radius.card)
+    }
+
     private func weightCard(_ latest: ProgressModel.Weight) -> some View {
         let comma = { (v: Double) in String(format: "%.1f", v).replacingOccurrences(of: ".", with: ",") }
         let cal = Calendar.current
@@ -1376,5 +1413,122 @@ struct ProgressPhotoViewer: View {
             Text(label).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+
+// MARK: - Cifras y calendario de Progreso
+
+/// Tesela de cifra de Progreso, gemela de las de Hoy: icono (o 🔥), número grande, etiqueta y detalle.
+struct ProgressStatTile: View {
+    var icon: String? = nil
+    var emoji: String? = nil
+    let value: String
+    let label: String
+    let detail: String
+    var lit = true
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Group {
+                if let emoji { Text(emoji).font(.system(size: 16)).grayscale(lit ? 0 : 1).opacity(lit ? 1 : 0.5) }
+                else if let icon { Image(systemName: icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.gold) }
+            }
+            Spacer(minLength: 10)
+            Text(value).font(.figure(size: 24)).monospacedDigit().foregroundStyle(Palette.foreground)
+                .lineLimit(1).minimumScaleFactor(0.6)
+            Text(label).font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.foreground).lineLimit(1)
+            Text(detail).font(.apCaption).foregroundStyle(Palette.muted).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, minHeight: 104, alignment: .leading)
+        .padding(12)
+        .surface(Radius.card)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Calendario mensual de entrenos (como el de Hevy): los días entrenados en dorado, hoy con aro, y se pasa
+/// de mes con las flechas o deslizando.
+struct TrainingCalendarCard: View {
+    let trained: Set<String>
+    @State private var monthOffset = 0
+    private let cal: Calendar = { var c = Calendar(identifier: .gregorian); c.firstWeekday = 2; c.locale = Locale(identifier: "es_ES"); return c }()
+
+    private var monthStart: Date {
+        let now = Date()
+        let start = cal.date(from: cal.dateComponents([.year, .month], from: now)) ?? now
+        return cal.date(byAdding: .month, value: monthOffset, to: start) ?? start
+    }
+    private var title: String {
+        let month = monthStart.formatted(.dateTime.month(.wide).locale(Locale(identifier: "es_ES")))
+        return "\(month.prefix(1).uppercased())\(month.dropFirst()) \(cal.component(.year, from: monthStart))"
+    }
+    /// Casillas del mes: huecos antes del día 1 (la semana empieza en lunes) y luego cada día.
+    private var cells: [Date?] {
+        let days = cal.range(of: .day, in: .month, for: monthStart)?.count ?? 30
+        let lead = (cal.component(.weekday, from: monthStart) + 5) % 7
+        return Array(repeating: nil, count: lead) + (0..<days).map { cal.date(byAdding: .day, value: $0, to: monthStart) }
+    }
+    private var monthCount: Int { cells.compactMap { $0 }.filter { trained.contains(LocalDate.string($0)) }.count }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.apHeadline).foregroundStyle(Palette.foreground)
+                    Text(monthCount == 1 ? "1 entreno" : "\(monthCount) entrenos").font(.apFootnote).foregroundStyle(Palette.gold)
+                }
+                Spacer()
+                HStack(spacing: 4) {
+                    arrow("chevron.left", -1, enabled: true)
+                    arrow("chevron.right", 1, enabled: monthOffset < 0)
+                }
+            }
+            let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 7)
+            LazyVGrid(columns: columns, spacing: 8) {
+                ForEach(["L", "M", "X", "J", "V", "S", "D"], id: \.self) { d in
+                    Text(d).font(.caption.weight(.semibold)).foregroundStyle(Palette.muted)
+                }
+                ForEach(Array(cells.enumerated()), id: \.offset) { _, date in
+                    if let date {
+                        let key = LocalDate.string(date)
+                        let done = trained.contains(key)
+                        let today = cal.isDateInToday(date)
+                        let future = date > Date()
+                        Text("\(cal.component(.day, from: date))")
+                            .font(.apFootnote.weight(done ? .bold : .medium).monospacedDigit())
+                            .foregroundStyle(done ? Palette.onGold : future ? Palette.muted.opacity(0.5) : Palette.foreground)
+                            .frame(maxWidth: .infinity).frame(height: 34)
+                            .background { if done { Circle().fill(Palette.gold).frame(width: 34, height: 34) } }
+                            .overlay { if today && !done { Circle().stroke(Palette.gold, lineWidth: 1.5).frame(width: 34, height: 34) } }
+                            .accessibilityLabel("\(cal.component(.day, from: date))\(done ? ", entrenaste" : "")")
+                    } else {
+                        Color.clear.frame(height: 34)
+                    }
+                }
+            }
+            .gesture(DragGesture(minimumDistance: 30).onEnded { value in
+                if value.translation.width < -40, monthOffset < 0 { change(1) }
+                if value.translation.width > 40 { change(-1) }
+            })
+        }
+        .padding(16)
+        .surface(Radius.card)
+    }
+
+    private func change(_ step: Int) {
+        Haptics.selection()
+        withAnimation(.snappy) { monthOffset += step }
+    }
+
+    private func arrow(_ symbol: String, _ step: Int, enabled: Bool) -> some View {
+        Button { change(step) } label: {
+            Image(systemName: symbol).font(.system(size: 13, weight: .bold))
+                .foregroundStyle(enabled ? Palette.foreground : Palette.muted.opacity(0.4))
+                .frame(width: 32, height: 32).background(Palette.secondary, in: Circle())
+                .frame(width: 44, height: 44)
+        }
+        .buttonStyle(.plain).disabled(!enabled)
+        .accessibilityLabel(step < 0 ? "Mes anterior" : "Mes siguiente")
     }
 }
