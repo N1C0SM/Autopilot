@@ -484,6 +484,13 @@ struct ProgressScreen: View {
     @ViewBuilder private var strengthExercises: some View {
         if model.detailsLoaded {
             if !model.history.isEmpty {
+                // Tres cifras arriba, con la misma tesela que Resumen (emoji grande centrado).
+                HStack(spacing: 10) {
+                    ProgressStatTile(emoji: "💪", value: "\(model.exerciseNames.count)", label: "Ejercicios", detail: "ejercicios", glow: Palette.gold)
+                    ProgressStatTile(emoji: "🏆", value: model.bestRecord.map { "\($0.weightText)" } ?? "—", label: "Mejor marca",
+                                     detail: model.bestRecord.map { "kg · \($0.name)" } ?? "sin marcas", glow: Palette.gold)
+                    ProgressStatTile(emoji: "📈", value: Self.compactKg(model.overview.last4WeeksVolumeKg), label: "Volumen", detail: "kg en 4 sem", glow: Palette.gold)
+                }
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Tu fuerza").sectionKicker().accessibilityAddTraits(.isHeader)
                     ExerciseProgressSection(history: model.history, images: model.exerciseImages, names: model.exerciseNames)
@@ -770,6 +777,14 @@ struct ProgressScreen: View {
     /// Composición corporal: fotos de progreso y acceso al escáner en un solo tab.
     private var composition: some View {
         VStack(alignment: .leading, spacing: 20) {
+            // Las mismas teselas que Resumen y Fuerza: fotos guardadas y la última.
+            if model.photosLoaded, !model.photos.isEmpty, !scanActive {
+                HStack(spacing: 10) {
+                    ProgressStatTile(emoji: "📸", value: "\(model.photos.count)", label: "Fotos", detail: model.photos.count == 1 ? "foto" : "fotos", glow: Palette.gold)
+                    ProgressStatTile(emoji: "🗓️", value: model.photos.compactMap(\.date).max().map { $0.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "es_ES"))) } ?? "—",
+                                     label: "Última", detail: "última foto", glow: Palette.gold)
+                }
+            }
             // Escáner arriba: acceso directo
             ScanView(onScanned: { model.invalidatePhotos() }, onActiveChange: { scanActive = $0 })
                 .frame(minHeight: 400)

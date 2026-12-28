@@ -1988,8 +1988,9 @@ struct RoutineTypeCoverImage: View {
 
     var body: some View {
         ZStack {
-            Image(CoverPhoto.name(for: fallbackKey ?? name)).resizable().scaledToFill()
-            if let url {
+            // Portada propia del tipo incluida en la app (Push, Pull, Legs, Upper, Full Body): al instante y sin red.
+            Image(RoutineTypeCovers.bundled(for: name) ?? CoverPhoto.name(for: fallbackKey ?? name)).resizable().scaledToFill()
+            if RoutineTypeCovers.bundled(for: name) == nil, let url {
                 CachedAsyncImage(url: url, maxSide: 900) { $0.resizable().scaledToFill().transition(.opacity) } placeholder: { Color.clear }
             }
         }
@@ -2000,6 +2001,25 @@ struct RoutineTypeCoverImage: View {
 /// Una petición por nombre y caché en disco: la portada de cada tipo solo se pide una vez.
 actor RoutineTypeCovers {
     static let shared = RoutineTypeCovers()
+
+    /// Tipos con portada incluida y sus palabras (por inicio de palabra: «piernas» cuenta como «pierna»).
+    private static let types: [(asset: String, words: [String])] = [
+        ("type-push", ["push", "empuje", "empujes"]),
+        ("type-pull", ["pull", "tiron", "tirones", "jalon", "dominad"]),
+        ("type-legs", ["leg", "legs", "pierna", "cuadricep", "sentadilla", "squat", "lower", "inferior", "tren inferior"]),
+        ("type-upper", ["upper", "torso", "superior", "tren superior"]),
+        ("type-full-body", ["full", "fullbody", "cuerpo completo", "total", "fb"]),
+    ]
+
+    /// Nombre del asset de la portada del tipo de rutina, o nil si no es uno de los incluidos.
+    nonisolated static func bundled(for name: String) -> String? {
+        let n = name.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es")).lowercased()
+        let tokens = n.split { !$0.isLetter && !$0.isNumber }.map(String.init)
+        for type in types where type.words.contains(where: { w in w.contains(" ") ? n.contains(w) : tokens.contains { $0.hasPrefix(w) } }) {
+            return type.asset
+        }
+        return nil
+    }
     private var inflight: [String: Task<URL?, Never>] = [:]
     private var failedAt: [String: Date] = [:]
 
