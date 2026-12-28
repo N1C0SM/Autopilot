@@ -376,18 +376,11 @@ struct SessionExerciseCard: View {
     }
 
     private var swapSheetContent: some View {
-        VStack(spacing: 0) {
-            // Rediseño 12-2026: la cabecera de la app (antetítulo + titular condensado), a la izquierda.
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Cambiar ejercicio").eyebrow()
-                Text("Alternativas").font(.heading(34, relativeTo: .title))
-                    .accessibilityAddTraits(.isHeader)
-                Text("Tus series se mantienen.").font(.apSubhead).foregroundStyle(Palette.muted)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 28).padding(.horizontal, 20)
+        NavigationStack {
             ScrollView {
                 VStack(spacing: 0) {
+                    Text("Tus series se mantienen.").font(.apSubhead).foregroundStyle(Palette.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 8)
                     if workout.swaps[exercise.name] != nil {
                         swapRow("Volver a \(exercise.name)", gold: true) { applySwap(nil) }
                     }
@@ -405,9 +398,13 @@ struct SessionExerciseCard: View {
                         .padding(.vertical, 20)
                     }
                 }
-                .padding(.horizontal, 20).padding(.top, 16)
+                .padding(.horizontal, 20).padding(.top, 8)
             }
-            Button("Cerrar") { Haptics.tap(); swapSheet = false }.buttonStyle(.pillSecondary).padding(20)
+            .navigationTitle("Cambiar ejercicio")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar { ToolbarItem(placement: .cancellationAction) { SheetCloseButton { swapSheet = false } } }
         }
         .presentationDetents([.medium, .large])
         .presentationBackground(Palette.background)
@@ -461,10 +458,9 @@ struct ChoiceSheet: View {
     }
 }
 
-/// Centro único del popup «¡Esta acción es irreversible!» (como Symmetry): tarjeta centrada en
-/// medio de la pantalla, no la hoja de sistema. Se pide desde cualquier sitio con
-/// `IrreversibleConfirmCenter.shared.confirm(...)` y se enseña donde esté colocado
-/// `.irreversiblePopup()` (la raíz de la app y la de cada hoja a pantalla completa).
+/// Confirmación de lo que no se puede deshacer: la alerta del sistema. Se pide desde cualquier sitio con
+/// `IrreversibleConfirmCenter.shared.confirm(...)` y sale en el último sitio abierto que lleve
+/// `.irreversiblePopup()` (la raíz de la app o la hoja que esté encima).
 @MainActor final class IrreversibleConfirmCenter: ObservableObject {
     static let shared = IrreversibleConfirmCenter()
 
@@ -476,9 +472,11 @@ struct ChoiceSheet: View {
     }
 
     @Published private(set) var request: Request?
+    /// Sitios donde puede salir, del más antiguo al que está encima.
+    @Published fileprivate var hosts: [UUID] = []
 
-    /// Pide confirmación. Si ya hay una pedida, la nueva la sustituye.
-    func confirm(title: String = "¡Esta acción es irreversible!", message: String, confirmTitle: String, _ action: @escaping () -> Void) {
+    /// El título es la pregunta y el mensaje, lo que se pierde (como las alertas de iOS).
+    func confirm(title: String, message: String, confirmTitle: String, _ action: @escaping () -> Void) {
         request = Request(title: title, message: message, confirmTitle: confirmTitle, action: action)
     }
 
@@ -491,86 +489,26 @@ struct ChoiceSheet: View {
     }
 }
 
-/// Tarjeta centrada del popup: fondo oscuro, título y mensaje centrados y dos botones lado a lado
-/// (Cancelar en blanco a la izquierda, la acción destructiva en rojo a la derecha), como Symmetry.
-private struct IrreversiblePopupCard: View {
-    let request: IrreversibleConfirmCenter.Request
-    @ObservedObject private var center = IrreversibleConfirmCenter.shared
-
-    var body: some View {
-        VStack(spacing: 10) {
-            Text(request.title)
-                .font(.apBody.weight(.bold))
-                .foregroundStyle(Palette.foreground)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            Text(request.message)
-                .font(.apSubhead)
-                .foregroundStyle(Palette.foreground.opacity(0.72))
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 12) {
-                Button { Haptics.selection(); center.cancel() } label: {
-                    Text("Cancelar")
-                        .font(.apBody.weight(.semibold))
-                        .foregroundStyle(Palette.foreground)
-                        .frame(maxWidth: .infinity, minHeight: 54)
-                        .background(Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
-                        .contentShape(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
-                }
-                .buttonStyle(.pressableCard(scale: 0.97))
-                Button { Haptics.warning(); center.perform() } label: {
-                    Text(request.confirmTitle)
-                        .font(.apBody.weight(.semibold))
-                        .foregroundStyle(Palette.destructive)
-                        .frame(maxWidth: .infinity, minHeight: 54)
-                        .background(Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
-                        .contentShape(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
-                }
-                .buttonStyle(.pressableCard(scale: 0.97))
-            }
-            .padding(.top, 14)
-        }
-        .padding(.horizontal, 22).padding(.vertical, 24)
-        .frame(maxWidth: 400)
-        // Liquid Glass en iOS 26+ (el material del sistema); antes, la tarjeta plana.
-        .background { GlassSurface(shape: RoundedRectangle(cornerRadius: Radius.hero, style: .continuous)) }
-        .shadow(color: Color.black.opacity(0.35), radius: 24, y: 10)
-        .padding(.horizontal, 24)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(request.title) \(request.message)")
-    }
-}
-
-/// Modificador que enseña el popup centrado sobre la vista donde se coloca. Colocarlo en la raíz
-/// de cada contexto (app, hojas de edición) para que siempre salga en medio de la pantalla.
 private struct IrreversiblePopupModifier: ViewModifier {
     @ObservedObject private var center = IrreversibleConfirmCenter.shared
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var id = UUID()
 
     func body(content: Content) -> some View {
         content
-            .overlay {
-                if let request = center.request {
-                    ZStack {
-                        // Solo la tarjeta: sin fondo oscuro ni efecto sobre la pantalla.
-                        // La capa transparente solo sirve para cancelar tocando fuera.
-                        Color.clear
-                            .ignoresSafeArea()
-                            .contentShape(Rectangle())
-                            .onTapGesture { Haptics.selection(); center.cancel() }
-                        IrreversiblePopupCard(request: request)
-                            .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.94)))
-                    }
-                }
-            }
-            .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.85), value: center.request == nil)
+            .onAppear { if !center.hosts.contains(id) { center.hosts.append(id) } }
+            .onDisappear { center.hosts.removeAll { $0 == id } }
+            .alert(center.request?.title ?? "", isPresented: Binding(
+                get: { center.request != nil && center.hosts.last == id },
+                set: { if !$0, center.hosts.last == id { center.cancel() } }
+            ), presenting: center.request) { request in
+                Button(request.confirmTitle, role: .destructive) { Haptics.warning(); request.action() }
+                Button("Cancelar", role: .cancel) {}
+            } message: { Text($0.message) }
     }
 }
 
 extension View {
-    /// Popup centrado «¡Esta acción es irreversible!» (ver `IrreversibleConfirmCenter`).
+    /// Alerta de confirmación del sistema (ver `IrreversibleConfirmCenter`).
     func irreversiblePopup() -> some View { modifier(IrreversiblePopupModifier()) }
 }
 
@@ -854,6 +792,7 @@ struct TechniqueSheet: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var loops = ExerciseLoops.shared
     var body: some View {
+        NavigationStack {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 // El mismo héroe que la ficha de la biblioteca: el clip en bucle sobre su foto, la foto o,
@@ -899,27 +838,17 @@ struct TechniqueSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
                 // La técnica (ExerciseTechnique en la web): pasos 1., 2., …; en qué fijarte y qué evitar.
                 ExerciseTechniqueView(name: exercise.name, muscleGroup: exercise.muscle_group)
-                Button("Cerrar") { dismiss() }.buttonStyle(.pillSecondary)
             }
             .padding(20)
         }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            // «‹» arriba como la ficha de la referencia: la hoja se cierra también sin bajar hasta «Cerrar».
-            HStack {
-                Button { Haptics.tap(); dismiss() } label: {
-                    Image(systemName: "chevron.down").font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(Palette.foreground)
-                        .frame(width: 40, height: 40).background(Circle().fill(Palette.card))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Cerrar")
-                Spacer()
-            }
-            .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 4)
+        .background(Palette.background.ignoresSafeArea())
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .toolbar { ToolbarItem(placement: .cancellationAction) { SheetCloseButton { dismiss() } } }
         }
         .frame(minWidth: 420, minHeight: 520)
         .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
         .presentationBackground(Palette.background)
         .task { await loops.load([exercise.name]) }
     }

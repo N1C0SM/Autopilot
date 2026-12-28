@@ -16,12 +16,14 @@ Fuentes: guías de Apple y sesiones de la WWDC 2025 («Meet Liquid Glass» y «G
 
 1. **El producto es el protagonista.** Fotos reales de ejercicios, el teléfono con la interfaz real, cifras de verdad. Nada de ilustraciones infantiles ni iconos sueltos donde cabe una imagen.
 2. **La paleta de Autopilot.** Fondo negro puro (#000; en claro, gris cálido muy claro), tarjetas antracita #1C1C1E, controles #2C2C2E y texto secundario de alto contraste. El dorado de marca (#C6A15B) es el único acento.
-3. **Superficies con microrelieve.** Tarjetas sin borde, con un reflejo neutro casi imperceptible y sombra corta; controles ligeramente elevados. Nada de filos dorados, brillos de color ni sombras difusas grandes. La profundidad sigue viniendo del contraste y del espacio.
+3. **Superficies planas.** Tarjetas sin borde, brillo ni sombra, como las listas agrupadas de iOS: las separan el color y el espacio.
 4. **Un solo acento, plano y escaso.** El dorado del icono (#C6A15B), sin degradado ni halo, solo en la acción principal, lo elegido y los logros: como mucho dos cosas doradas por pantalla. Las cifras grandes van en blanco.
 5. **La letra del sistema.** SF Pro para todo (en la web, `-apple-system` con Inter de respaldo) y SF Pro Rounded para las cifras. Escala de iOS: 34 / 28 / 22 / 20 / 17 / 15 / 13, títulos en negrita y alineados a la izquierda.
 6. **Sin mayúsculas.** Títulos y etiquetas en minúsculas normales. La etiqueta pequeña encima de un título es una línea de 13 pt en gris (`.eyebrow()` / `type-kicker`), nunca en mayúsculas espaciadas.
 7. **Formas de iOS.** Tarjetas de 22, portadas y hojas de 28, cápsula en botones, campos y barra de pestañas, y radios concéntricos dentro de las tarjetas. Los mismos radios en la web y en la app.
-8. **Barra de pestañas de cristal.** Una cápsula flotante (Liquid Glass en iOS 26, material translúcido antes y en la web) con SF Symbols, y un borde suave que funde el contenido antes de pasar por debajo.
+8. **Navegación del sistema.** En la app, `TabView`, títulos grandes que se pliegan, flecha, menús, alertas, interruptores y control segmentado de iOS, sin imitaciones. El cristal solo va en barras y controles flotantes, nunca en el contenido, y los iconos de las barras van en el color del texto. El entreno a medias va sobre la barra, como el reproductor de Música. La web copia esas formas.
+    - Guardar va en la barra, apagado hasta que cambias algo; las hojas se cierran con la equis del sistema (`SheetCloseButton`).
+    - Las alertas preguntan en el título («¿Descartar este entreno?») y dicen en una línea lo que se pierde.
 9. **Un solo juego de iconos.** SF Symbols en la app y su equivalente de trazo (Lucide) en la web, con el mismo símbolo para lo mismo.
 10. **Cada pantalla responde a una pregunta.** Lo importante primero, el detalle en capas y una sola acción principal; lo secundario, en «···» o en una hoja.
 11. **Movimiento físico y opcional.** Animaciones de sistema (muelle), háptica en cada confirmación y respeto a «Reducir movimiento» y «Reducir transparencia».

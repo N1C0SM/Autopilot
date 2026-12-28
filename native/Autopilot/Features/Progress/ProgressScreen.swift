@@ -25,7 +25,9 @@ struct ProgressScreen: View {
     /// Para «Ir a entrenar» desde Récords vacío (como `onNavigate` de Inicio).
     var onNavigate: (AppSection) -> Void = { _ in }
     /// Registro de peso: se despliega bajo la fila del peso al tocar «Registrar».
-    @State private var weightEntryOpen = false
+    @State private var weightOpen = false
+    /// Días que ya cuenta la racha de Hoy: el mismo número y el mismo calendario en las dos pantallas.
+    @State private var habitDays: Set<String> = []
     @State private var tab = 0
     @State private var viewing: ProgressModel.Photo?
     /// «Comparar antes y después»: el par que abre el comparador.
@@ -93,16 +95,13 @@ struct ProgressScreen: View {
             }
             .padding(.horizontal, horizontalPadding)
             .padding(.top, 8)
-            .padding(.bottom, isWide ? 16 : 96)
+            .padding(.bottom, isWide ? 16 : 24)
             .frame(maxWidth: .infinity)
             .screenBackground()
         } else {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        #if os(iOS)
-                        ScreenHeader(kicker: "Tu evolución", title: "Progreso")
-                        #endif
                         SegmentedPill(options: ["Resumen", "Fuerza", "Composición"], selection: $tab, gold: true)
                         switch tab {
                         case 0: summary
@@ -111,7 +110,7 @@ struct ProgressScreen: View {
                         default: EmptyView()
                         }
                     }
-                    .padding(.horizontal, horizontalPadding).padding(.top, 8).padding(.bottom, isWide ? 16 : 96)
+                    .padding(.horizontal, horizontalPadding).padding(.top, 8).padding(.bottom, isWide ? 16 : 24)
                     // Una columna de 680 en iPad y Mac, como Hoy, Nutrición y Ejercicios (la web ancha igual).
                     .frame(maxWidth: 680)
                     .frame(maxWidth: .infinity)
@@ -127,6 +126,7 @@ struct ProgressScreen: View {
                         }
                 }
                 .onAppear {
+                    loadHabitDays()
                     if Self.pendingRecordsOpen {
                         Self.pendingRecordsOpen = false
                         recordsOpen = true
@@ -141,6 +141,7 @@ struct ProgressScreen: View {
                 // `task(id:)` reinicia la carga al cambiar de cuenta y no repite el trabajo al volver a la pestaña:
                 // si hay caché, se pinta al instante y el refresco va en segundo plano.
                 .task(id: session.userId) { await model.load(userId: session.userId) }
+                .onReceive(NotificationCenter.default.publisher(for: .habitDaysChanged)) { _ in loadHabitDays() }
                 .onChange(of: tab) { _, newValue in
                     // El cambio de pestaña no lanza cargas: los datos ya están en el snapshot y «Físico»
                     // se precarga en segundo plano. Solo se reintenta si esa precarga falló.
@@ -174,25 +175,23 @@ struct ProgressScreen: View {
     }
 
 
+    private func loadHabitDays() {
+        guard let id = session.userIdString else { return }
+        habitDays = Set(Snapshots.load([String].self, StreakStore.daysKey(id)) ?? [])
+    }
+
     private var weightValue: String {
         guard let w = model.weights.last else { return "—" }
         return String(format: "%.1f", w.kg).replacingOccurrences(of: ".", with: ",")
     }
     /// «+0,4 kg en 4 semanas» o nil con un solo registro.
     private var weightDelta: String? {
-        guard let latest = model.weights.last, model.weights.count > 1 else { return model.weights.isEmpty ? "Toca para registrar" : nil }
+        guard let latest = model.weights.last, model.weights.count > 1 else { return nil }
         let fourAgo = Calendar.current.date(byAdding: .day, value: -28, to: latest.date) ?? latest.date
         guard let ref = model.weights.last(where: { $0.date <= fourAgo }) ?? model.weights.first else { return nil }
         let d = latest.kg - ref.kg
-        return "\(d >= 0 ? "+" : "")\(String(format: "%.1f", d).replacingOccurrences(of: ".", with: ",")) kg en 4 sem"
-    }
-
-    private var weightDetail: String {
-        guard let latest = model.weights.last, model.weights.count > 1 else { return model.weights.isEmpty ? "toca para registrar" : "kg · toca para registrar" }
-        let fourAgo = Calendar.current.date(byAdding: .day, value: -28, to: latest.date) ?? latest.date
-        guard let ref = model.weights.last(where: { $0.date <= fourAgo }) ?? model.weights.first else { return "kg" }
-        let d = latest.kg - ref.kg
-        return "kg · \(d >= 0 ? "+" : "")\(String(format: "%.1f", d).replacingOccurrences(of: ".", with: ",")) en 4 sem"
+        if abs(d) < 0.05 { return "Sin cambios en 4 semanas" }
+        return "\(d >= 0 ? "+" : "")\(String(format: "%.1f", d).replacingOccurrences(of: ".", with: ",")) kg en 4 semanas"
     }
 
     /// «12,4 t» o «850»: los kilos de la semana sin desbordar la tesela.
@@ -202,169 +201,63 @@ struct ProgressScreen: View {
 
     // MARK: Resumen (dashboard — ref. 06)
 
-    /// Dashboard de Progreso: peso actual, evolución reciente y tarjetas navegables.
+    /// Tres bloques y ninguno más: la racha con su calendario, los datos en una sola lista y los logros.
     private var summary: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 16) {
             if !model.detailsLoaded && model.detailsError == nil {
                 progressLoader("Cargando tu resumen")
             } else if model.detailsLoaded {
-                // Primero el calendario del mes (como Hevy) y debajo las cuatro cifras en cuadrícula.
-                TrainingCalendarCard(trained: Set(model.overview.sessionDates))
-
-                let grid = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
-                LazyVGrid(columns: grid, spacing: 10) {
-                    Button { Haptics.selection(); withAnimation(.snappy) { weightEntryOpen.toggle() } } label: {
-                        ProgressStatTile(icon: "scalemass.fill", label: "Peso", value: weightValue, unit: "kg",
-                                         detail: weightDelta, chart: .line(model.weights.suffix(10).map(\.kg)))
+                let days = habitDays.union(model.overview.sessionDates)
+                StreakSummary(info: StreakInfo.compute(days: days), days: days)
+                    .padding(20).surface(Radius.hero)
+                HabitProgressSection(history: model.history, userId: session.userIdString, weeks: model.overview.weeks.map(\.sessions)) {
+                    Button { Haptics.selection(); weightOpen = true } label: {
+                        ProgressRow(title: "Peso", value: weightValue, unit: model.weights.isEmpty ? "Registrar" : "kg",
+                                    chart: model.weights.count > 1 ? .line(model.weights.suffix(10).map(\.kg)) : nil, separator: false)
                     }
-                    .buttonStyle(.pressableCard(scale: 0.97))
+                    .buttonStyle(.plain)
                     Button { Haptics.selection(); recordsOpen = true } label: {
-                        ProgressStatTile(icon: "trophy.fill", label: "Récords", value: model.recordsLoaded ? "\(model.records.count)" : "…",
-                                         unit: nil, detail: "Ver todos", chevron: true)
+                        ProgressRow(title: "Récords", value: model.recordsLoaded ? "\(model.records.count)" : "—",
+                                    unit: model.bestRecord.map { "mejor, \($0.weightText) kg" })
                     }
-                    .buttonStyle(.pressableCard(scale: 0.97))
-                    ProgressStatTile(icon: "flame.fill", label: "Racha", value: "\(model.overview.streakWeeks)",
-                                     unit: model.overview.streakWeeks == 1 ? "semana" : "semanas", detail: nil,
-                                     chart: .weeks(model.overview.weeks.map { $0.sessions > 0 }))
-                    ProgressStatTile(icon: "figure.strengthtraining.traditional", label: "Entrenos", value: NumberText.grouped(Double(model.overview.totalSessions)),
-                                     unit: nil, detail: nil, chart: .bars(model.overview.weeks.map { Double($0.sessions) }))
+                    .buttonStyle(.plain)
                 }
-                if weightEntryOpen || model.weights.isEmpty { weightEntry.transition(.opacity.combined(with: .move(edge: .top))) }
-                HabitProgressSection(history: model.history, userId: session.userIdString)
             } else if model.detailsError != nil {
                 retryState(title: "No hemos podido cargar tu resumen", message: Self.strengthRetryMessage) {
                     Task { await model.load(userId: session.userId, force: true) }
                 }
             }
         }
+        .sheet(isPresented: $weightOpen) { weightSheet }
     }
 
-    /// Tarjeta de racha: llama, número grande, label y mensaje motivador.
-    private func streakCard(_ weeks: Int) -> some View {
-        HStack(alignment: .center, spacing: 20) {
-            Text("🔥")
-                .font(.system(size: 44))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Racha actual").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("\(weeks)")
-                        .font(.figure(size: 44))
-                        .foregroundStyle(Palette.gold)
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                    Text(weeks == 1 ? "semana" : "semanas")
-                        .font(.apTitle3)
-                        .foregroundStyle(Palette.muted)
-                }
-                Text(weeks == 1 ? "Llevas 1 semana seguida entrenando. ¡Sigue así!" :
-                     weeks < 4 ? "Llevas \(weeks) semanas seguidas. Estás cogiendo ritmo." :
-                     weeks < 8 ? "¡\(weeks) semanas seguidas! El hábito ya está formado." :
-                     "¡\(weeks) semanas seguidas! Eso es constancia de verdad.")
-                    .font(.apFootnote)
-                    .foregroundStyle(Palette.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(20)
-        .surface(Radius.card)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Racha: \(weeks) \(weeks == 1 ? "semana seguida entrenando" : "semanas seguidas entrenando")")
-    }
-
-    /// Tarjeta de peso (ref. 06): el peso dentro de su anillo con la variación frente a hace 4 semanas y,
-    /// al lado, tres datos reales del registro. El anillo marca la constancia: semanas con peso de las 8 últimas.
-    /// Peso actual en una fila: cifra grande, cambio frente a hace 4 semanas y «Registrar».
-    private func compactWeight(_ latest: ProgressModel.Weight) -> some View {
-        let comma = { (v: Double) in String(format: "%.1f", v).replacingOccurrences(of: ".", with: ",") }
-        let fourAgo = Calendar.current.date(byAdding: .day, value: -28, to: latest.date) ?? latest.date
-        let reference = model.weights.last { $0.date <= fourAgo } ?? model.weights.first
-        let diff = model.weights.count > 1 ? reference.map { latest.kg - $0.kg } : nil
-        return HStack(spacing: 14) {
-            Image(systemName: "scalemass.fill").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.gold)
-                .frame(width: 44, height: 44).background(Palette.gold.opacity(0.12), in: Circle())
-            VStack(alignment: .leading, spacing: 2) {
-                (Text(comma(latest.kg)).font(.figure(size: 24)) + Text(" kg").font(.apSubhead).foregroundColor(Palette.muted))
-                    .monospacedDigit()
-                Text(diff.map { "\($0 >= 0 ? "+" : "")\(comma($0)) kg en 4 semanas" } ?? "Tu peso actual")
-                    .font(.apFootnote).foregroundStyle(diff == nil ? Palette.muted : Palette.gold)
-            }
-            Spacer(minLength: 0)
-            Button(weightEntryOpen ? "Cerrar" : "Registrar") {
-                Haptics.selection()
-                withAnimation(.snappy) { weightEntryOpen.toggle() }
-            }
-            .font(.apFootnote.weight(.bold)).foregroundStyle(Palette.onGold)
-            .padding(.horizontal, 14).frame(height: 34)
-            .background(Palette.gold, in: Capsule())
-            .buttonStyle(.plain)
-        }
-        .padding(14)
-        .surface(Radius.card)
-    }
-
-    private func weightCard(_ latest: ProgressModel.Weight) -> some View {
-        let comma = { (v: Double) in String(format: "%.1f", v).replacingOccurrences(of: ".", with: ",") }
-        let cal = Calendar.current
-        let fourAgo = cal.date(byAdding: .day, value: -28, to: latest.date) ?? latest.date
-        let reference = model.weights.last { $0.date <= fourAgo } ?? model.weights.first
-        let diff = reference.map { latest.kg - $0.kg }
-        let eightAgo = cal.date(byAdding: .day, value: -56, to: Date()) ?? Date()
-        let weeks = Set(model.weights.filter { $0.date >= eightAgo }.map { cal.component(.weekOfYear, from: $0.date) }).count
-        let fraction = min(1, Double(weeks) / 8)
-        let lastText = latest.date.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "es_ES")))
-        return HStack(spacing: 18) {
-            ZStack {
-                Circle().stroke(Palette.secondary, lineWidth: 10)
-                Circle().trim(from: 0, to: max(0.04, fraction))
-                    .stroke(Palette.gold, style: StrokeStyle(lineWidth: 10, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                VStack(spacing: 2) {
-                    (Text(comma(latest.kg)).font(.figure(size: 30)) + Text(" kg").font(.apSubhead))
-                        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-                    if let diff, model.weights.count > 1 {
-                        Text("\(diff >= 0 ? "+" : "")\(comma(diff)) kg").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.gold)
-                        Text("vs. 4 semanas").font(.apCaption).foregroundStyle(Palette.muted)
-                    } else {
-                        Text("Peso actual").font(.apCaption).foregroundStyle(Palette.muted)
+    /// Peso: la cifra de hoy, su cambio, la curva de ocho semanas y el registro, todo en su hoja.
+    private var weightSheet: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    if !model.weights.isEmpty {
+                        VStack(alignment: .leading, spacing: 4) {
+                            (Text(weightValue).font(.figure(size: 56)) + Text(" kg").font(.apTitle3).foregroundStyle(Palette.muted))
+                                .monospacedDigit()
+                            if let weightDelta { Text(weightDelta).font(.apSubhead).foregroundStyle(Palette.muted) }
+                        }
+                        .accessibilityElement(children: .combine)
                     }
+                    weightEntry
+                    evolutionChart
                 }
-                .padding(14)
+                .padding(.horizontal, 20).padding(.vertical, 12)
             }
-            .frame(width: 150, height: 150)
-            VStack(alignment: .leading, spacing: 14) {
-                weightFact("scalemass", "Hace 4 semanas", reference.map { "\(comma($0.kg)) kg" } ?? "—")
-                weightFact("calendar", "Constancia", "\(weeks) de 8 semanas")
-                weightFact("clock", "Último registro", lastText)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Palette.background.ignoresSafeArea())
+            .navigationTitle("Peso")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar { ToolbarItem(placement: .cancellationAction) { SheetCloseButton { weightOpen = false } } }
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .surface(Radius.hero)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func weightFact(_ symbol: String, _ title: String, _ value: String) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: symbol).font(.system(size: 17)).foregroundStyle(Palette.gold).frame(width: 22)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.apFootnote).foregroundStyle(Palette.foreground)
-                Text(value).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8)
-            }
-        }
-    }
-
-    private var weightEmptyCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Peso corporal").sectionKicker().accessibilityAddTraits(.isHeader)
-            Text("Registra tu peso para ver aquí tu evolución.")
-                .font(.apSubhead).foregroundStyle(Palette.muted)
-            weightEntry
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16).surface(Radius.card)
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 
     /// Campo y botón para registrar el peso de hoy aquí mismo (antes mandaba a Ajustes, que guardaba otro dato).
@@ -436,42 +329,15 @@ struct ProgressScreen: View {
                 }
             }
             .chartYAxis {
-                AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { _ in
+                AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { v in
                     AxisGridLine().foregroundStyle(Palette.separator.opacity(0.5))
-                    AxisValueLabel().foregroundStyle(Palette.muted)
+                    AxisValueLabel { if let kg = v.as(Double.self) { Text(NumberText.decimal(kg, digits: 1)) } }.foregroundStyle(Palette.muted)
                 }
             }
             .frame(height: 170)
             }
             .padding(16).surface(Radius.card)
         }
-    }
-
-    /// Accesos rápidos del resumen: Récords, Fuerza y Escáner.
-    private var summaryCards: some View {
-        HStack(spacing: 8) {
-                progressShortcut(icon: "trophy.fill", value: model.recordsLoaded ? "\(model.records.count)" : "—", title: "Récords", detail: "personales") { recordsOpen = true }
-            progressShortcut(icon: "chart.line.uptrend.xyaxis", value: "\(model.exerciseNames.count)", title: "Fuerza", detail: "ejercicios") { tab = 1 }
-                progressShortcut(icon: "figure.stand", value: model.photosLoaded ? "\(model.photos.count)" : "—", title: "Escáner", detail: "fotos") { tab = 2 }
-        }
-    }
-
-    private func progressShortcut(icon: String, value: String, title: String, detail: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 5) {
-                Image(systemName: icon).font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.gold)
-                Text(value).font(.figure(size: 22)).monospacedDigit().foregroundStyle(Palette.foreground)
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                Text("\(title) · \(detail)").font(.apCaption).foregroundStyle(Palette.muted)
-                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, minHeight: 94, alignment: .leading)
-            .padding(12)
-            .surface(Radius.card)
-            .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(title): \(value) \(detail)")
     }
 
     // MARK: Fuerza
@@ -491,18 +357,21 @@ struct ProgressScreen: View {
     @ViewBuilder private var strengthExercises: some View {
         if model.detailsLoaded {
             if !model.history.isEmpty {
-                // Mismas teselas que Resumen: mejor marca, volumen por semana y ejercicios seguidos.
-                let grid = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
-                LazyVGrid(columns: grid, spacing: 10) {
-                    ProgressStatTile(icon: "trophy.fill", label: "Mejor marca", value: model.bestRecord?.weightText ?? "—",
-                                     unit: model.bestRecord == nil ? nil : "kg", detail: model.bestRecord?.name)
-                    ProgressStatTile(icon: "chart.bar.fill", label: "Volumen", value: Self.compactKg(model.overview.last4WeeksVolumeKg),
-                                     unit: model.overview.last4WeeksVolumeKg >= 10_000 ? nil : "kg", detail: nil,
-                                     chart: .bars(model.overview.weeks.map { $0.volumeKg }))
-                }
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Tu fuerza").sectionKicker().accessibilityAddTraits(.isHeader)
-                    ExerciseProgressSection(history: model.history, images: model.exerciseImages, names: model.exerciseNames)
+                ExerciseProgressSection(history: model.history, images: model.exerciseImages, names: model.exerciseNames)
+                // La misma lista que Resumen, solo cuando hay series con peso: ni guiones ni «0 kg».
+                if let best = model.bestRecord {
+                    VStack(spacing: 0) {
+                        Button { Haptics.selection(); recordsOpen = true } label: {
+                            ProgressRow(title: "Mejor marca", value: best.weightText, unit: "kg en \(best.name)", separator: false)
+                        }
+                        .buttonStyle(.plain)
+                        if model.overview.last4WeeksVolumeKg > 0 {
+                            ProgressRow(title: "Volumen de 4 semanas", value: Self.compactKg(model.overview.last4WeeksVolumeKg),
+                                        unit: model.overview.last4WeeksVolumeKg >= 10_000 ? nil : "kg",
+                                        chart: .bars(model.overview.weeks.map(\.volumeKg)), chevron: false)
+                        }
+                    }
+                    .padding(.horizontal, 20).surface(Radius.card)
                 }
             } else {
                 // Cuenta recién creada: portada con foto real y el camino a Entrenar (en la app, desde Hoy).
@@ -800,7 +669,7 @@ struct ProgressScreen: View {
     private func recordsPage(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         ScrollView {
             content()
-                .padding(.horizontal, horizontalPadding).padding(.top, 8).padding(.bottom, isWide ? 16 : 96)
+                .padding(.horizontal, horizontalPadding).padding(.top, 8).padding(.bottom, isWide ? 16 : 24)
                 .frame(maxWidth: 680)
                 .frame(maxWidth: .infinity)
         }
@@ -811,7 +680,6 @@ struct ProgressScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         #endif
-        .plainBackButton()
     }
 
     private var records: some View {
@@ -847,11 +715,9 @@ struct ProgressScreen: View {
         Group {
             if let photo {
                 // Las imágenes de ejercicio ya no tienen fondo: la figura entera a la derecha (sin
-                // recortarla a sangre), con un halo dorado suave detrás, y la cifra a la izquierda.
+                // recortarla a sangre), y la cifra a la izquierda.
                 ZStack(alignment: .bottomLeading) {
                     Color.clear.frame(maxWidth: .infinity).frame(height: 220)
-                    RadialGradient(colors: [Palette.gold.opacity(0.18), .clear], center: .init(x: 0.75, y: 0.45), startRadius: 0, endRadius: 170)
-                        .accessibilityHidden(true)
                     // La figura ocupa como mucho el 58 % derecho: la cifra no se pisa con ella.
                     GeometryReader { g in
                         CachedAsyncImage(url: photo) { $0.resizable().scaledToFit() } placeholder: { Color.clear }
@@ -1457,186 +1323,72 @@ struct ProgressPhotoViewer: View {
 
 // MARK: - Cifras y calendario de Progreso
 
-/// Tesela de cifra de Progreso (estilo Fitness): icono pequeño y etiqueta arriba, la cifra grande con su
-/// unidad en gris y, debajo, una minigráfica con tus datos reales o una línea de detalle.
-struct ProgressStatTile: View {
-    enum Chart { case line([Double]), bars([Double]), weeks([Bool]) }
-    let icon: String
-    let label: String
+/// La fila de datos de Progreso: siempre nombre, cifra y, a la derecha, su minigráfica. Una sola forma
+/// para todo, sin iconos ni teselas (como `ProgressRow` en la web).
+struct ProgressRow: View {
+    let title: String
     let value: String
-    let unit: String?
-    let detail: String?
-    var chart: Chart? = nil
-    var chevron = false
+    var unit: String? = nil
+    var chart: ProgressMiniChart.Chart? = nil
+    var chevron = true
+    var separator = true
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.gold)
-                Text(label).font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted).lineLimit(1)
-                Spacer(minLength: 0)
-                if chevron { Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.muted) }
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.apSubhead).foregroundStyle(Palette.muted)
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Text(value).font(.figure(size: 24)).monospacedDigit().foregroundStyle(Palette.foreground)
+                        .contentTransition(.numericText()).fixedSize()
+                    if let unit { Text(unit).font(.apSubhead).foregroundStyle(Palette.muted).lineLimit(1) }
+                }
             }
             Spacer(minLength: 8)
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(value).font(.figure(size: 28)).monospacedDigit().foregroundStyle(Palette.foreground)
-                    .lineLimit(1).minimumScaleFactor(0.6)
-                if let unit { Text(unit).font(.apFootnote.weight(.medium)).foregroundStyle(Palette.muted).lineLimit(1) }
-            }
-            if let chart {
-                MiniChart(chart: chart).frame(height: 22).padding(.top, 8)
-            } else if let detail {
-                Text(detail).font(.apCaption).foregroundStyle(Palette.muted).lineLimit(1).padding(.top, 2)
-            }
+            if let chart { ProgressMiniChart(chart: chart).frame(width: 84, height: 30).accessibilityHidden(true) }
+            // Sin destino, el hueco de la flecha se queda: las gráficas caen en la misma columna.
+            DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.7)).opacity(chevron ? 1 : 0).accessibilityHidden(true)
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
-        .surface(Radius.card)
+        .padding(.vertical, 14)
+        .frame(minHeight: 76)
+        .overlay(alignment: .top) { if separator { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-    }
-
-    private struct MiniChart: View {
-        let chart: Chart
-        var body: some View {
-            switch chart {
-            case .bars(let values):
-                // Barras finas y rectas (como Salud): la semana actual en dorado pleno.
-                let top = max(values.max() ?? 0, 1)
-                HStack(alignment: .bottom, spacing: 0) {
-                    ForEach(Array(values.enumerated()), id: \.offset) { i, v in
-                        RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                            .fill(v > 0 ? Palette.gold.opacity(i == values.count - 1 ? 1 : 0.5) : Palette.secondary)
-                            .frame(width: 6, height: max(2, 22 * CGFloat(v / top)))
-                            .frame(maxWidth: .infinity)
-                    }
-                }
-                .frame(maxHeight: .infinity, alignment: .bottom)
-            case .weeks(let trained):
-                // Una casilla por semana (las últimas 8): dorada si entrenaste.
-                HStack(spacing: 4) {
-                    ForEach(Array(trained.enumerated()), id: \.offset) { _, on in
-                        RoundedRectangle(cornerRadius: 2.5, style: .continuous)
-                            .fill(on ? Palette.gold : Palette.secondary)
-                            .frame(maxWidth: .infinity).frame(height: 8)
-                    }
-                }
-                .frame(maxHeight: .infinity, alignment: .bottom)
-            case .line(let values):
-                GeometryReader { geo in
-                    let lo = values.min() ?? 0, hi = values.max() ?? 1
-                    let span = max(hi - lo, 0.5)
-                    let pts = values.enumerated().map { i, v in
-                        CGPoint(x: values.count > 1 ? geo.size.width * CGFloat(i) / CGFloat(values.count - 1) : geo.size.width / 2,
-                                y: geo.size.height * (1 - CGFloat((v - lo) / span)))
-                    }
-                    if pts.count > 1 {
-                        Path { p in p.addLines(pts) }
-                            .stroke(Palette.gold, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                        if let last = pts.last { Circle().fill(Palette.gold).frame(width: 6, height: 6).position(last) }
-                    } else {
-                        Capsule().fill(Palette.secondary).frame(height: 2).frame(maxHeight: .infinity)
-                    }
-                }
-            }
-        }
     }
 }
 
-/// Calendario mensual de entrenos (como el de Hevy): los días entrenados en dorado, hoy con aro, y se pasa
-/// de mes con las flechas o deslizando.
-struct TrainingCalendarCard: View {
-    let trained: Set<String>
-    @State private var monthOffset = 0
-    private let cal: Calendar = { var c = Calendar(identifier: .gregorian); c.firstWeekday = 2; c.locale = Locale(identifier: "es_ES"); return c }()
-
-    private var monthStart: Date {
-        let now = Date()
-        let start = cal.date(from: cal.dateComponents([.year, .month], from: now)) ?? now
-        return cal.date(byAdding: .month, value: monthOffset, to: start) ?? start
-    }
-    private var title: String {
-        let month = monthStart.formatted(.dateTime.month(.wide).locale(Locale(identifier: "es_ES")))
-        return "\(month.prefix(1).uppercased())\(month.dropFirst()) \(cal.component(.year, from: monthStart))"
-    }
-    /// Casillas del mes: huecos antes del día 1 (la semana empieza en lunes) y luego cada día.
-    private var cells: [Date?] {
-        let days = cal.range(of: .day, in: .month, for: monthStart)?.count ?? 30
-        let lead = (cal.component(.weekday, from: monthStart) + 5) % 7
-        return Array(repeating: nil, count: lead) + (0..<days).map { cal.date(byAdding: .day, value: $0, to: monthStart) }
-    }
-    private var monthCount: Int { cells.compactMap { $0 }.filter { trained.contains(LocalDate.string($0)) }.count }
-
+struct ProgressMiniChart: View {
+    enum Chart { case line([Double]), bars([Double]) }
+    let chart: Chart
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            // Cabecera con foto, como la tarjeta de Hoy: el mes y sus entrenos sobre la imagen.
-            ZStack(alignment: .bottomLeading) {
-                Color.clear.frame(height: 120)
-                    .overlay { Image("type-full-body").resizable().scaledToFill() }
-                    .clipped()
-                LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.8), location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-                HStack(alignment: .bottom) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(monthCount == 1 ? "1 entreno" : "\(monthCount) entrenos").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.gold)
-                        Text(title).font(.heading(26, relativeTo: .title2)).foregroundStyle(.white)
-                    }
-                    Spacer()
-                    HStack(spacing: 4) {
-                        arrow("chevron.left", -1, enabled: true)
-                        arrow("chevron.right", 1, enabled: monthOffset < 0)
-                    }
-                    .environment(\.colorScheme, .dark)
-                }
-                .padding(16)
-            }
-            .frame(height: 120)
-            .clipShape(RoundedRectangle(cornerRadius: Radius.card - 4, style: .continuous))
-            .padding([.horizontal, .top], -10)
-            let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 7)
-            LazyVGrid(columns: columns, spacing: 8) {
-                ForEach(["L", "M", "X", "J", "V", "S", "D"], id: \.self) { d in
-                    Text(d).font(.caption.weight(.semibold)).foregroundStyle(Palette.muted)
-                }
-                ForEach(Array(cells.enumerated()), id: \.offset) { _, date in
-                    if let date {
-                        let key = LocalDate.string(date)
-                        let done = trained.contains(key)
-                        let today = cal.isDateInToday(date)
-                        let future = date > Date()
-                        Text("\(cal.component(.day, from: date))")
-                            .font(.apFootnote.weight(done ? .bold : .medium).monospacedDigit())
-                            .foregroundStyle(done ? Palette.onGold : future ? Palette.muted.opacity(0.5) : Palette.foreground)
-                            .frame(maxWidth: .infinity).frame(height: 34)
-                            .background { if done { Circle().fill(Palette.gold).frame(width: 34, height: 34) } }
-                            .overlay { if today && !done { Circle().stroke(Palette.gold, lineWidth: 1.5).frame(width: 34, height: 34) } }
-                            .accessibilityLabel("\(cal.component(.day, from: date))\(done ? ", entrenaste" : "")")
-                    } else {
-                        Color.clear.frame(height: 34)
-                    }
+        switch chart {
+        case .bars(let values):
+            // Barras finas y rectas (como Salud): la semana actual en dorado pleno.
+            let top = max(values.max() ?? 0, 1)
+            HStack(alignment: .bottom, spacing: 0) {
+                ForEach(Array(values.enumerated()), id: \.offset) { i, v in
+                    RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                        .fill(v > 0 ? Palette.gold.opacity(i == values.count - 1 ? 1 : 0.5) : Palette.secondary)
+                        .frame(width: 6, height: max(3, 30 * CGFloat(v / top)))
+                        .frame(maxWidth: .infinity)
                 }
             }
-            .gesture(DragGesture(minimumDistance: 30).onEnded { value in
-                if value.translation.width < -40, monthOffset < 0 { change(1) }
-                if value.translation.width > 40 { change(-1) }
-            })
+            .frame(maxHeight: .infinity, alignment: .bottom)
+        case .line(let values):
+            GeometryReader { geo in
+                let lo = values.min() ?? 0, hi = values.max() ?? 1
+                let span = max(hi - lo, 0.5)
+                let pts = values.enumerated().map { i, v in
+                    CGPoint(x: values.count > 1 ? geo.size.width * CGFloat(i) / CGFloat(values.count - 1) : geo.size.width / 2,
+                            y: geo.size.height * (1 - CGFloat((v - lo) / span)))
+                }
+                if pts.count > 1 {
+                    Path { p in p.addLines(pts) }
+                        .stroke(Palette.gold, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                    if let last = pts.last { Circle().fill(Palette.gold).frame(width: 6, height: 6).position(last) }
+                } else {
+                    Capsule().fill(Palette.secondary).frame(height: 2).frame(maxHeight: .infinity)
+                }
+            }
         }
-        .padding(16)
-        .surface(Radius.card)
-    }
-
-    private func change(_ step: Int) {
-        Haptics.selection()
-        withAnimation(.snappy) { monthOffset += step }
-    }
-
-    private func arrow(_ symbol: String, _ step: Int, enabled: Bool) -> some View {
-        Button { change(step) } label: {
-            Image(systemName: symbol).font(.system(size: 13, weight: .bold))
-                .foregroundStyle(enabled ? Palette.foreground : Palette.muted.opacity(0.4))
-                .frame(width: 32, height: 32).background(Palette.secondary, in: Circle())
-                .frame(width: 44, height: 44)
-        }
-        .buttonStyle(.plain).disabled(!enabled)
-        .accessibilityLabel(step < 0 ? "Mes anterior" : "Mes siguiente")
     }
 }

@@ -73,26 +73,6 @@ extension RestCard where Action == EmptyView {
     }
 }
 
-/// «Hecha»: la marca tranquila de una sesión ya hecha, en el sitio del botón (check dorado, sin relleno dorado).
-/// Cabecera editorial de pantalla (rediseño 12-2026), la misma voz que «HOLA, NICOLAS» en Hoy: antetítulo
-/// pequeño con un dato real y el título condensado. Sustituye al título grande del sistema en las pestañas.
-struct ScreenHeader: View {
-    let kicker: String
-    let title: String
-    var body: some View {
-        // Título grande nativo de iOS (34 en negrita) con su antetítulo pequeño en gris.
-        VStack(alignment: .leading, spacing: 2) {
-            Text(kicker).font(.subheadline).foregroundStyle(Palette.muted)
-                .monospacedDigit()
-            Text(title).font(.largeTitle.bold())
-                .lineLimit(1).minimumScaleFactor(0.6)
-                .accessibilityAddTraits(.isHeader)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 4).padding(.bottom, 8)
-    }
-}
-
 struct DoneChip: View {
     // Rediseño 12-2026: el check cuadrado dorado de la app y «SESIÓN HECHA» como antetítulo, sin cápsula.
     var body: some View {
@@ -153,22 +133,6 @@ struct StarterRoutineCard: View {
     }
 }
 
-/// Cabecera de la web (MobileHeader): campana y avatar en círculos de 30 pt dentro de 44 pt. En Hoy,
-/// el «+» (`HomeQuickMenu`) va delante de la campana, como el `action` de `MobileHeader`.
-struct HeaderButtons: View {
-    let initial: String
-    var quickMenu = false
-
-    var body: some View {
-        HStack(spacing: 0) {
-            if quickMenu { HomeQuickMenu() }
-            // Campana, como `MobileHeader` de la web. Ajustes tiene su propia pestaña.
-            NotificationsBell()
-        }
-        .foregroundStyle(Palette.foreground)
-    }
-}
-
 /// Lo que abre el «+» de Hoy. Inicio (`HomeView`) lo recibe y abre la hoja que toca o Entrenar.
 enum HomeQuickAction: String {
     case emptyWorkout, newRoutine, myRoutines, editPlan, nutrition
@@ -182,12 +146,13 @@ extension Notification.Name {
     static let tabReselected = Notification.Name("autopilot.tabReselected")
     /// Abrir Récords con Progreso ya visitado: su pestaña sigue viva y no vuelve a aparecer (`onAppear`).
     static let openRecords = Notification.Name("autopilot.openRecords")
+    /// Hoy ha traído los días de la racha: Progreso los relee.
+    static let habitDaysChanged = Notification.Name("autopilot.habitDaysChanged")
 }
 
 /// El «+» redondo de la cabecera de Hoy (junto a la campana): la entrada discreta a Entrenar, que no es
 /// pestaña ni fila de la barra lateral. Mismas cuatro opciones y en el mismo orden que `HomeQuickMenu`
-/// en la web: «Entreno vacío», «Nueva rutina», «Mis rutinas» y «Editar plan». En el iPhone va en la
-/// cabecera (`HeaderButtons`) y en el Mac y el iPad, en la barra de la ventana.
+/// en la web: «Entreno vacío», «Nueva rutina», «Mis rutinas» y «Editar plan». En el iPhone va en la barra de la ventana.
 struct HomeQuickMenu: View {
     @State private var open = false
 
@@ -298,82 +263,6 @@ struct ThumbDoneOverlay: View {
     }
 }
 
-/// Pulsar una pestaña: solo se atenúa, como el ítem de la barra de iOS. Sin escalar ni rebotar
-/// (un muelle con overshoot hacía que el icono creciera al soltar).
-struct TabPressStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .opacity(configuration.isPressed ? 0.55 : 1)
-            .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
-    }
-}
-
-struct FloatingTabBar: View {
-    let tabs: [AppSection]
-    @Binding var selection: AppSection
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(tabs) { tab in
-                let active = tab == selection
-                Button {
-                    if active {
-                        Haptics.tap()
-                        // Como iOS: re-tocar la pestaña activa vuelve arriba y a su raíz.
-                        NotificationCenter.default.post(name: .tabReselected, object: tab)
-                    } else {
-                        Haptics.selection()
-                        // Sin animación: la pantalla nueva aparece entera en el mismo fotograma
-                        // (como la barra de pestañas de iOS), sin fundido con la anterior.
-                        selection = tab
-                    }
-                } label: {
-                    VStack(spacing: 4) {
-                        Image(systemName: tab.tabSymbol(active: active))
-                            .font(.system(size: 22, weight: .medium))
-                            .frame(height: 26)
-                        // Con letra de accesibilidad, como la barra de iOS: solo el icono.
-                        if !dynamicTypeSize.isAccessibilitySize {
-                            Text(tab.tabTitle).font(.caption2.weight(active ? .semibold : .regular)).lineLimit(1)
-                        }
-                    }
-                    // Como la barra de iOS: la activa se tiñe (aquí en dorado de marca) y las demás
-                    // quedan en gris. El cristal de la barra lo pone Liquid Glass, sin lentes dibujadas.
-                    .foregroundStyle(active ? Palette.gold : Palette.muted)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(TabPressStyle())
-                .accessibilityLabel(tab.tabTitle)
-                .accessibilityAddTraits(active ? .isSelected : [])
-            }
-        }
-        .padding(6)
-        .frame(height: 72)
-        // Rediseño 12-2026, como la barra de pestañas de iOS 26: una cápsula de cristal (Liquid Glass)
-        // que flota sobre el contenido, con SF Symbols; el contenido pasa por debajo. Sin la respuesta
-        // interactiva del cristal: al tocar, la barra no crece (solo se atenúa el ítem).
-        .modifier(TabBarGlass(interactive: false))
-        .frame(maxWidth: 520)
-        .padding(.horizontal, 12).padding(.bottom, 2)
-        .frame(maxWidth: .infinity)
-        // Efecto de borde suave (como el `scrollEdgeEffect` de iOS 26): el contenido se atenúa
-        // antes de pasar bajo el cristal, lo justo para que el vidrio tenga algo que desenfocar.
-        .background(alignment: .bottom) {
-            LinearGradient(stops: [.init(color: Palette.background.opacity(0), location: 0),
-                                   .init(color: Palette.background.opacity(0.35), location: 0.5),
-                                   .init(color: Palette.background.opacity(0.7), location: 1)],
-                           startPoint: .top, endPoint: .bottom)
-                .padding(.top, -40)
-                .ignoresSafeArea(edges: .bottom)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
-        // La barra se lee como un grupo de pestañas (VoiceOver anuncia «pestaña, seleccionada»).
-        .accessibilityElement(children: .contain)
-    }
-}
-
 extension View {
     /// Cápsula de Liquid Glass, la misma de la barra de pestañas (mini-reproductor del entreno, etc.).
     func capsuleGlass() -> some View { modifier(TabBarGlass()) }
@@ -401,48 +290,20 @@ struct TabBarGlass: ViewModifier {
 struct SegmentedPill: View {
     let options: [String]
     @Binding var selection: Int
-    /// Se mantiene por compatibilidad: la selección siempre va con la raya dorada.
+    /// Se mantiene por compatibilidad con las llamadas: el control es siempre el del sistema.
     var gold = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Namespace private var bar
 
-    /// Control segmentado: pista gris y opción activa en cápsula elevada; algunas vistas usan el acento dorado.
+    /// El control segmentado de iOS, tal cual: su forma, su animación y su accesibilidad.
     var body: some View {
-        HStack(spacing: 2) {
-            ForEach(options.indices, id: \.self) { i in
-                Button {
-                    Haptics.selection()
-                    selection = i
-                } label: {
-                    Text(options[i]).font(.inter(size: 15, weight: i == selection ? .semibold : .regular))
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
-                        .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.7)
-                        .foregroundStyle(i == selection ? (gold ? Palette.onGold : Palette.foreground) : Palette.muted)
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: 36)
-                        .background {
-                            if i == selection {
-                                Capsule(style: .continuous)
-                                    .fill(gold ? Palette.gold : Palette.card)
-                                    .shadow(color: Palette.shadow.opacity(0.6), radius: 3, y: 1)
-                                    .matchedGeometryEffect(id: "bar", in: bar)
-                            }
-                        }
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(options[i])
-                .accessibilityAddTraits(i == selection ? .isSelected : [])
-            }
+        Picker("", selection: $selection) {
+            ForEach(options.indices, id: \.self) { Text(options[$0]).tag($0) }
         }
-        .padding(3)
-        .background(Capsule(style: .continuous).fill(Palette.secondary))
-        .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: selection)
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .controlSize(.large)
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .contain)
+        .sensoryFeedback(.selection, trigger: selection)
     }
 }
 
@@ -470,14 +331,12 @@ struct ProgressRing: View {
 }
 
 extension AppSection {
-    /// Icono de la pestaña: trazo en reposo, relleno al activarse (como la barra nativa de iOS).
-    func tabSymbol(active: Bool) -> String {
+    /// Icono de la pestaña: el sistema lo rellena solo, como en sus apps.
+    var tabSymbol: String {
         switch self {
-        case .home:     return active ? "house.fill" : "house"
-        case .train:    return "figure.strengthtraining.traditional"
-        case .settings: return active ? "gearshape.fill" : "gearshape"
-        case .progress: return active ? "chart.bar.fill" : "chart.bar"
-        default:        return symbol
+        case .progress: "chart.bar"
+        case .settings: "gearshape"
+        default: symbol
         }
     }
 }
@@ -1113,49 +972,6 @@ enum ExerciseTint {
 }
 
 
-/// «‹» suelto (rediseño 12-2026): sin la burbuja de cristal de iOS 26, como el resto de iconos.
-struct PlainBackButton: ViewModifier {
-    @Environment(\.dismiss) private var dismiss
-    func body(content: Content) -> some View {
-        #if os(iOS)
-        content
-            .navigationBarBackButtonHidden(true)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { Haptics.tap(); dismiss() } label: {
-                        Image(systemName: "chevron.left").font(.system(size: 19, weight: .semibold))
-                            .foregroundStyle(Palette.foreground)
-                            .frame(width: 44, height: 44).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Atrás")
-                }.withoutGlass()
-            }
-        #else
-        content
-        #endif
-    }
-}
-
-extension View {
-    func plainBackButton() -> some View { modifier(PlainBackButton()) }
-}
-
-#if os(iOS)
-import UIKit
-/// Con «‹» propio, el gesto de deslizar desde el borde para volver sigue funcionando (nativo).
-extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
-    override open func viewDidLoad() {
-        super.viewDidLoad()
-        interactivePopGestureRecognizer?.delegate = self
-    }
-    public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        viewControllers.count > 1
-    }
-}
-#endif
-
-
 // MARK: - Deshacer
 
 /// Aviso con «Deshacer» (premium 12-2026): toda acción importante dice qué ha pasado y se puede
@@ -1273,30 +1089,6 @@ struct RoundIcon: View {
             .frame(width: size, height: size)
             .background(Circle().fill(Palette.secondary))
             .accessibilityHidden(true)
-    }
-}
-
-/// Botón redondo de la barra (campana, «···», calendario): icono sobre un círculo gris.
-struct CircleIconButton: View {
-    let symbol: String
-    var label: String
-    var dot = false
-    let action: () -> Void
-
-    var body: some View {
-        Button { Haptics.tap(); action() } label: {
-            Image(systemName: symbol).font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(Palette.foreground)
-                .frame(width: 40, height: 40)
-                .background(Circle().fill(Palette.card))
-                .overlay(alignment: .topTrailing) {
-                    if dot { Circle().fill(Palette.gold).frame(width: 9, height: 9).offset(x: -2, y: 2) }
-                }
-                .frame(width: 44, height: 44)
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
     }
 }
 

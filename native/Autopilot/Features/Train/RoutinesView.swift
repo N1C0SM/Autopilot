@@ -122,14 +122,12 @@ struct RoutineEditorView: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") { if dirty { confirmDiscard = true } else { dismiss() } }
-                        .foregroundStyle(Palette.foreground)
-                }.withoutGlass()
+                    Button("Cancelar") { if dirty { confirmDiscard = true } else { dismiss() } }.tint(Palette.foreground)
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(saving ? "Guardando…" : "Guardar") { Task { await save() } }
-                        .fontWeight(.semibold).foregroundStyle(ready && !saving ? Palette.gold : Palette.muted)
                         .disabled(!ready || saving)
-                }.withoutGlass()
+                }
             }
             .confirmationDialog("Tienes cambios sin guardar en esta rutina.", isPresented: $confirmDiscard, titleVisibility: .visible) {
                 Button("Descartar cambios", role: .destructive) { dismiss() }
@@ -146,7 +144,7 @@ struct RoutineEditorView: View {
                 }
             }
         }
-        // Popup centrado «¡Esta acción es irreversible!» para papelera de sesión/ejercicio.
+        // Alerta del sistema para papelera de sesión/ejercicio.
         .irreversiblePopup()
         .interactiveDismissDisabled(dirty)
         #if os(macOS)
@@ -290,7 +288,7 @@ struct RoutineEditorView: View {
                     Haptics.selection()
                     let sessionID = day.wrappedValue.id
                     IrreversibleConfirmCenter.shared.confirm(
-                        message: "¿Estás seguro? Se perderán los ejercicios de esta sesión.",
+                        title: "¿Quitar esta sesión?", message: "Perderás todos sus ejercicios.",
                         confirmTitle: "Quitar sesión"
                     ) { Haptics.warning(); days.removeAll { $0.id == sessionID } }
                 } label: {
@@ -688,7 +686,7 @@ struct MyRoutinesSection: View {
                 Button {
                     Haptics.selection()
                     IrreversibleConfirmCenter.shared.confirm(
-                        message: "¿Estás seguro? Se perderá esta rutina y todas sus sesiones.",
+                        title: "¿Borrar esta rutina?", message: "Perderás también todas sus sesiones.",
                         confirmTitle: "Borrar"
                     ) {
                         Haptics.warning()
@@ -718,9 +716,8 @@ struct MyRoutinesSection: View {
         }
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        // Tocar la rutina la edita (antes estaba escondido en «···»), hundiéndose al tocar.
+        // Tocar la rutina la edita (antes estaba escondido en «···»).
         .contentShape(Rectangle())
-        .pressFeedback()
         .onTapGesture { if let f = first { Haptics.selection(); onEdit(f.day) } }
         .accessibilityAction(named: "Editar") { if let f = first { onEdit(f.day) } }
     }
@@ -907,7 +904,7 @@ struct RoutineExerciseRow: View {
                 Button {
                     Haptics.selection()
                     IrreversibleConfirmCenter.shared.confirm(
-                        message: "¿Estás seguro? Se perderán las series, repeticiones y descansos de este ejercicio.",
+                        title: "¿Quitar este ejercicio?", message: "Perderás sus series, repeticiones y descansos.",
                         confirmTitle: "Quitar"
                     ) { Haptics.warning(); onRemove() }
                 } label: {
@@ -1079,7 +1076,7 @@ struct RoutineExerciseRow: View {
                     Button {
                         Haptics.selection()
                         IrreversibleConfirmCenter.shared.confirm(
-                            message: "¿Estás seguro? Se perderán las series, repeticiones y descansos de este ejercicio.",
+                            title: "¿Quitar este ejercicio?", message: "Perderás sus series, repeticiones y descansos.",
                             confirmTitle: "Quitar"
                         ) { Haptics.warning(); onRemove() }
                     } label: {
@@ -1091,9 +1088,6 @@ struct RoutineExerciseRow: View {
                 }
                 .padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 14)
                 .background(Palette.fieldSurface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-                .overlay(alignment: .top) {
-                    Rectangle().fill(Palette.gold).frame(height: 1).padding(.horizontal, -14)
-                }
                 .animation(.snappy, value: open)
             }
         }

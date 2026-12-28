@@ -20,6 +20,9 @@ const mondayOf = (date: Date) => {
   return addDays(-((day.getDay() + 6) % 7), day);
 };
 
+/** Lunes («yyyy-MM-dd») de la semana de ese día. */
+export const mondayKey = (ymd: string) => toYmd(mondayOf(parse(ymd)));
+
 export interface HabitStreak {
   /** Semanas entrenadas (las que salva el comodín no suman). */
   weeks: number;

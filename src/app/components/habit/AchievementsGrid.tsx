@@ -6,24 +6,24 @@ import { cn } from "@/shared/lib/utils";
 const ICONS = { sessions: Dumbbell, volume: Weight, streak: Flame, level: Trophy };
 
 /** Medalla de Autopilot: moneda dorada con su cifra; pendiente, gris con el avance en el borde. */
-function Medal({ item, progress }: { item: HabitAchievement; progress: number }) {
+export function Medal({ item, progress, small = false }: { item: HabitAchievement; progress: number; small?: boolean }) {
   const Icon = ICONS[item.kind];
   const done = progress >= 1;
   return (
     <span
       aria-hidden="true"
-      className={cn("relative flex h-[88px] w-[88px] flex-col items-center justify-center gap-0.5 rounded-full", done ? "bg-[linear-gradient(135deg,#E8CA82,#C6A15B_50%,#8C6B30)] text-black/80" : "bg-secondary text-muted-foreground")}
+      className={cn("relative flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-full", small ? "h-16 w-16" : "h-[88px] w-[88px]", done ? "bg-[linear-gradient(135deg,#E8CA82,#C6A15B_50%,#8C6B30)] text-black/80" : "bg-secondary text-muted-foreground")}
     >
       {done
-        ? <span className="absolute inset-2 rounded-full border-2 border-black/20" />
+        ? <span className={cn("absolute rounded-full border-black/20", small ? "inset-1.5 border" : "inset-2 border-2")} />
         : (
           <svg viewBox="0 0 88 88" className="absolute inset-0 -rotate-90">
             <circle cx="44" cy="44" r="42" fill="none" strokeWidth="4" className="stroke-foreground/10" />
             {progress > 0 && <circle cx="44" cy="44" r="42" fill="none" strokeWidth="4" strokeLinecap="round" pathLength={1} strokeDasharray={`${progress} 1`} className="stroke-primary" />}
           </svg>
         )}
-      <Icon className="h-[18px] w-[18px]" strokeWidth={2.25} />
-      <span className="type-figure text-[21px] leading-none">{achievementBadge(item)}</span>
+      <Icon className={small ? "h-3.5 w-3.5" : "h-[18px] w-[18px]"} strokeWidth={2.25} />
+      <span className={cn("type-figure leading-none", small ? "text-[15px]" : "text-[21px]")}>{achievementBadge(item)}</span>
     </span>
   );
 }

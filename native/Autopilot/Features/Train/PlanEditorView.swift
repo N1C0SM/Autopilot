@@ -25,7 +25,6 @@ struct PlanEditorView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    ScreenHeader(kicker: "Tu semana", title: "Editar rutina")
                     dayChips
                     if plan?.type == "actividad" {
                         VStack(alignment: .leading, spacing: 12) {
@@ -83,25 +82,17 @@ struct PlanEditorView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .screenBackground()
+            .navigationTitle("Editar plan")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button { if dirty { confirmDiscard = true } else { dismiss() } } label: {
-                        Text("Cancelar").font(.apBody).foregroundStyle(Palette.foreground)
-                    }
-                }.withoutGlass()
-                ToolbarItem(placement: .principal) {
-                    Text("Editar plan").font(.apHeadline)
+                    Button("Cancelar") { if dirty { confirmDiscard = true } else { dismiss() } }.tint(Palette.foreground)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button { Task { await save() } } label: {
-                        Text(saving ? "Guardando…" : "Guardar").font(.apSubhead.weight(.semibold))
-                            .foregroundStyle(saving || !dirty ? Palette.muted : Palette.gold)
-                    }
-                    .disabled(saving || !dirty)
-                }.withoutGlass()
+                    Button(saving ? "Guardando…" : "Guardar") { Task { await save() } }.disabled(saving || !dirty)
+                }
             }
             .confirmationDialog("Tienes cambios sin guardar en tu rutina.", isPresented: $confirmDiscard, titleVisibility: .visible) {
                 Button("Descartar cambios", role: .destructive) { dismiss() }
@@ -111,7 +102,7 @@ struct PlanEditorView: View {
                 ExercisePickerView(existing: Set(exercises.map(\.name))) { picked in editExercises { $0 += picked } }
             }
         }
-        // Popup centrado «¡Esta acción es irreversible!» para quitar ejercicios.
+        // Alerta del sistema para quitar ejercicios.
         .irreversiblePopup()
         .interactiveDismissDisabled(dirty)
         .onAppear { if draft.isEmpty { draft = original } }
@@ -305,10 +296,6 @@ struct PlanExerciseRow: View {
             .accessibilityAddTraits(open ? .isSelected : [])
             if open { editor }
         }
-        // Rediseño 12-2026: filas con filo, sin tarjeta; abierta, la raya dorada a la izquierda.
-        .overlay(alignment: .leading) {
-            if open { Rectangle().fill(Palette.gold).frame(width: 2).padding(.vertical, 12).offset(x: -10) }
-        }
         .contentShape(shape)
     }
 
@@ -337,7 +324,7 @@ struct PlanExerciseRow: View {
                 Button {
                     Haptics.tap()
                     IrreversibleConfirmCenter.shared.confirm(
-                        message: "¿Estás seguro? Se perderán las series, repeticiones y descansos de este ejercicio.",
+                        title: "¿Quitar este ejercicio?", message: "Perderás sus series, repeticiones y descansos.",
                         confirmTitle: "Quitar"
                     ) { Haptics.warning(); onRemove() }
                 } label: {
@@ -521,11 +508,10 @@ struct PlanExerciseRow: View {
         Button { Haptics.selection(); action() } label: {
             Text(title).font(.apSubhead.weight(on ? .semibold : .medium).monospacedDigit())
                 .lineLimit(1).minimumScaleFactor(0.8)
-                .foregroundStyle(on ? Palette.foreground : Palette.muted)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .overlay(alignment: .bottom) {
-                    Rectangle().fill(on ? Palette.gold : .clear).frame(height: 2).padding(.horizontal, 10).padding(.bottom, 6)
-                }
+                .foregroundStyle(on ? Palette.onGold : Palette.foreground)
+                .frame(maxWidth: .infinity).frame(height: 36)
+                .background(Capsule().fill(on ? Palette.gold : Palette.secondary))
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1084,9 +1070,7 @@ struct ExercisePickerView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Text("Cancelar").font(.apBody).foregroundStyle(Palette.foreground) }
-                }.withoutGlass()
+                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() }.tint(Palette.foreground) }
             }
         }
         #if os(macOS)
@@ -1171,9 +1155,6 @@ struct ExercisePickerView: View {
                 selectionMark(order)
             }
             .padding(.vertical, 10)
-            .overlay(alignment: .leading) {
-                if order != nil { Rectangle().fill(Palette.gold).frame(width: 2).padding(.vertical, 8).offset(x: -16) }
-            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1287,13 +1268,12 @@ struct ExercisePickerView: View {
 
     private func chip(_ label: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button { Haptics.selection(); action() } label: {
-            // Texto con la raya dorada (como los filtros de la biblioteca), sin cápsulas.
             Text(label).font(.apSubhead.weight(active ? .semibold : .medium))
-                .foregroundStyle(active ? Palette.foreground : Palette.muted)
-                .padding(.trailing, 16).frame(height: 40)
-                .overlay(alignment: .bottom) {
-                    Rectangle().fill(active ? Palette.gold : .clear).frame(height: 2).padding(.trailing, 16).padding(.bottom, 6)
-                }
+                .foregroundStyle(active ? Palette.onGold : Palette.foreground)
+                .padding(.horizontal, 14).frame(height: 36)
+                .background(Capsule().fill(active ? Palette.gold : Palette.secondary))
+                .padding(.trailing, 8).frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(active ? .isSelected : [])

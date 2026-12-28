@@ -292,12 +292,13 @@ body.keyboard-open main {
     --shadow-card: none;
     --shadow-premium: 0 0 0 1px hsl(41 58% 54% / 0.3);
 
-    /* Profundidad premium y contenida: un reflejo neutro casi imperceptible y
-       una sombra corta separan las superficies sin convertirlas en cajas. */
-    --surface-sheen: linear-gradient(180deg, hsl(var(--foreground) / 0.035), transparent 140px);
-    --surface-shadow: inset 0 1px 0 hsl(var(--foreground) / 0.04), 0 8px 18px -12px rgb(0 0 0 / 0.68);
-    --control-sheen: linear-gradient(180deg, hsl(var(--foreground) / 0.04), transparent 90%);
-    --control-shadow: inset 0 1px 0 hsl(var(--foreground) / 0.04), 0 4px 12px -10px rgb(0 0 0 / 0.85);
+    /* Como iOS agrupado: las tarjetas son un relleno plano; las separan el color y el espacio. */
+    --segment-track: 240 6% 50% / 0.24;
+    --segment-thumb: 240 2% 40%;
+    --surface-sheen: none;
+    --surface-shadow: none;
+    --control-sheen: none;
+    --control-shadow: none;
     --gold-sheen: none;
     --gold-shadow: none;
     --chrome-sheen: linear-gradient(180deg, hsl(240 5% 13% / 0.92), hsl(240 5% 7% / 0.92));
@@ -334,10 +335,12 @@ body.keyboard-open main {
     --sidebar-accent-foreground: 240 6% 9%;
     --sidebar-border: 240 4% 90%;
     --sidebar-ring: 41 85% 29%;
-    --surface-sheen: linear-gradient(180deg, hsl(var(--foreground) / 0.025), transparent 140px);
-    --surface-shadow: inset 0 1px 0 hsl(var(--foreground) / 0.025), 0 8px 18px -12px rgb(0 0 0 / 0.2);
-    --control-sheen: linear-gradient(180deg, hsl(var(--foreground) / 0.025), transparent 90%);
-    --control-shadow: inset 0 1px 0 hsl(var(--foreground) / 0.025), 0 4px 12px -10px rgb(0 0 0 / 0.18);
+    --segment-track: 240 6% 50% / 0.14;
+    --segment-thumb: 0 0% 100%;
+    --surface-sheen: none;
+    --surface-shadow: none;
+    --control-sheen: none;
+    --control-shadow: none;
     --gold-sheen: none;
     --gold-shadow: none;
     --chrome-sheen: linear-gradient(180deg, hsl(0 0% 100% / 0.94), hsl(240 5% 96% / 0.94));
@@ -382,7 +385,7 @@ body.keyboard-open main {
     outline-offset: 3px;
   }
 
-  /* Superficie compartida con reflejo neutro y sombra corta (tokens de profundidad). Está en la capa base,
+  /* Superficie compartida, plana (los tokens de profundidad valen `none`). Está en la capa base,
      así cualquier utilidad (`shadow-none`, `bg-none`, `ring-*`) sigue mandando. */
   .bg-card {
     background-image: var(--surface-sheen);
@@ -697,7 +700,7 @@ body.keyboard-open main {
 /* Título de sección (jerarquía 12-2026, como `sectionKicker` en la app): 20 px en negrita y en el color
    del texto, para que cada bloque se lea de un vistazo. La etiqueta pequeña (`type-kicker`) queda solo
    como antetítulo encima de un título grande. */
-/* Superficie compartida: contraste primero, microrelieve neutro después.
+/* Superficie compartida: relleno plano, como las listas agrupadas de iOS.
    No añade bordes ni acentos de color; se usa igual en app, Admin y web pública. */
 @layer components {
   .surface-card {

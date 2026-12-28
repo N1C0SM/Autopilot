@@ -286,7 +286,7 @@ struct BlogEditor: View {
             .formStyle(.grouped)
             .navigationTitle(post.id.isEmpty ? "Nuevo artículo" : "Editar artículo")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { onDone(nil) } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { onDone(nil) }.tint(Palette.foreground) }
                 ToolbarItem(placement: .confirmationAction) { Button { Task { await save() } } label: { if saving { BrandLoader() } else { Text("Guardar") } }.disabled(saving) }
             }
         }

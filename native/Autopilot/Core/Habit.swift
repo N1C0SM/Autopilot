@@ -5,7 +5,7 @@ import Foundation
 enum HabitRules {
     // MARK: Fechas
 
-    private static let calendar: Calendar = {
+    static let calendar: Calendar = {
         var c = Calendar(identifier: .iso8601)
         c.timeZone = .current
         return c

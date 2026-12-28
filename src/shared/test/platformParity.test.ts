@@ -251,7 +251,7 @@ describe("paridad web ↔ apps nativas", () => {
     const preview = read("src/app/components/PlanPreview.tsx");
     const app = read("native/Autopilot/Features/Auth/OnboardingView.swift");
     for (const text of [
-      "Entrenamiento adaptativo", "Tu entrenamiento,", "en piloto automático.",
+      "Tu entrenamiento,", "en piloto automático.",
       "Rutina adaptativa que sube las cargas cada semana", "Nutrición: macros y comidas del día",
       "Todo en automático, tú solo apareces", "Crear mi rutina gratis", "Ya tengo cuenta",
     ]) {
@@ -753,7 +753,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(native).toContain('from("notifications")');
     // En el móvil va junto al avatar (MobileHeader) y en escritorio, en la barra superior.
     expect(read("src/app/components/mobile/MobileHeader.tsx")).toContain("<NotificationsBell");
-    expect(read("native/Autopilot/Design/Components.swift")).toContain("NotificationsBell()");
+    expect(read("native/Autopilot/Features/Home/HomeView.swift")).toContain("NotificationsBell()");
     expect(read("src/app/pages/Dashboard.tsx")).toContain("<NotificationsBell");
     expect(read("native/Autopilot/Features/Shell/RootView.swift")).toContain("ToolbarItem(placement: .primaryAction) { NotificationsBell() }");
   });
@@ -906,17 +906,18 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("native/Autopilot/Features/Admin/AdminExercises.swift")).toContain("light.pick(ex.name, fallback: ex.image_url, scheme: scheme, hero: false)");
   });
 
-  it("La píldora del entreno reanuda al tocar el resumen y deja la papelera a la derecha, sin flecha", () => {
+  it("El entreno a medias va sobre la barra, como el reproductor de Música: tocar continúa y la equis descarta", () => {
     const web = read("src/app/components/dashboard/ResumeWorkoutBar.tsx");
     const app = swift.slice(swift.indexOf("private struct ResumeWorkoutBar"));
 
     expect(web).toContain("aria-label={`Reanudar entrenamiento. ${exerciseName}, ${detail}`}");
     expect(web.indexOf("Reanudar entrenamiento")).toBeLessThan(web.indexOf('aria-label="Descartar entreno"'));
     expect(web).not.toContain("ChevronUp");
-    expect(web).toContain('<Trash2 className="size-5"');
+    expect(web).toContain("<X className=");
 
     expect(app.indexOf("Button(action: onResume)")).toBeLessThan(app.indexOf("Button(action: onDiscard)"));
-    expect(app).toContain('Image(systemName: "trash")');
+    expect(app).toContain('Image(systemName: "xmark")');
+    expect(app).toContain(".tabViewBottomAccessory(");
     expect(app).not.toContain('"chevron.up"');
   });
 
@@ -1721,9 +1722,6 @@ describe("paridad web ↔ apps nativas", () => {
       expect(progressApp, text).toContain(text);
     }
     expect(progressApp).toContain('eyebrow: "Tu fuerza"');
-    // Tu constancia sin series con peso: entrenos en vez de «0 kg» y sin gráfica vacía.
-    const noKg = "Registra series con peso y aquí verás tus kilos de cada semana.";
-    expect(read("src/app/components/dashboard/TrainingOverviewCard.tsx")).toContain(noKg);
     expect(progressApp).toContain('Text("Tu último scan")');
     expect(progressWeb).toContain(">Tu último scan<");
   });
@@ -2371,22 +2369,20 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("native/Autopilot/Features/Admin/AdminExercises.swift")).toContain("AdminCatalogImportCard {");
   });
 
-  it("Superficies premium: microrelieve neutro y selección dorada contenida, igual en la web y en la app", () => {
+  it("Superficies planas, como las listas agrupadas de iOS, igual en la web y en la app", () => {
     const css = read("src/index.css");
     const theme = read("native/Autopilot/Design/Theme.swift");
     const components = read("native/Autopilot/Design/Components.swift");
-    // Reflejo neutral y sombra corta, sin borde de tarjeta ni glow de marca.
-    expect(css).toContain("--surface-sheen: linear-gradient(180deg, hsl(var(--foreground) / 0.035)");
-    expect(css).toContain("--surface-shadow: inset 0 1px 0 hsl(var(--foreground) / 0.04), 0 8px 18px -12px");
-    expect(theme).toContain("static let sheen = dynamic(dark: (1, 1, 1, 0.035)");
-    expect(theme).toContain("static let edge = dynamic(dark: (1, 1, 1, 0.045)");
-    expect(theme).toMatch(/struct SurfaceBackground[\s\S]*?\.shadow\(color: Palette\.shadow\.opacity\(0\.5\), radius: 8, y: 2\)/);
+    // Ni reflejos ni sombras: el color y el espacio separan las tarjetas.
+    expect(css).toContain("--surface-sheen: none;");
+    expect(css).toContain("--surface-shadow: none;");
+    expect(theme).toMatch(/struct SurfaceBackground[\s\S]*?shape\.fill\(fill\)/);
     expect(theme).toMatch(/struct Card<Content: View>[\s\S]*?\.surface\(radius\)/);
-    // Ninguna tarjeta nativa vuelve al relleno plano.
+    // Todas las tarjetas nativas pasan por `.surface`.
     for (const file of ["Home/HomeView.swift", "Train/TrainView.swift", "Progress/ProgressScreen.swift", "Other/OtherViews.swift"]) {
       expect(read(`native/Autopilot/Features/${file}`), file).not.toContain(".background(Palette.card, in: RoundedRectangle(");
     }
-    // Acciones doradas planas; los secundarios reciben microrelieve en los dos lados.
+    // Acciones doradas planas; los secundarios, en gris.
     const button = read("src/shared/components/ui/button.tsx");
     expect(button).toContain('const filled = "btn-gold bg-primary');
     expect(button).toContain('secondary: "btn-raised bg-secondary');
@@ -2548,7 +2544,7 @@ describe("paridad web ↔ apps nativas", () => {
   it("Progreso con el lenguaje nuevo: Title 3, tarjetas sin borde, carga con el AP, mismos avisos y cifras redondeadas, en la web y en la app", () => {
     const strengthWeb = read("src/app/components/dashboard/WorkoutProgress.tsx");
     const chartWeb = read("src/app/components/dashboard/ExerciseProgressChart.tsx");
-    const overviewWeb = read("src/app/components/dashboard/TrainingOverviewCard.tsx");
+    const overviewWeb = read("src/app/components/habit/HabitProgressSection.tsx") + read("src/app/components/habit/StreakSummary.tsx") + read("src/app/components/progress/ProgressRow.tsx");
     const recordsWeb = read("src/app/components/dashboard/PRsList.tsx");
     const photosWeb = read("src/app/components/dashboard/ProgressPhotos.tsx");
     const heroWeb = read("src/app/components/progress/ProgressHero.tsx");

@@ -203,9 +203,6 @@ struct MainShell: View {
     @EnvironmentObject private var session: SessionModel
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var selection: AppSection?
-    /// Pestañas abiertas alguna vez: al cambiar de pestaña no se destruyen (como la barra de iOS),
-    /// así al volver conservan su scroll, su estado y su pila. Solo se crea una al visitarla.
-    @State private var openedTabs: Set<AppSection> = [.home]
     /// Página abierta sobre cada pestaña: Nutrición, Físico y Ejercicios no son pestañas.
     @State private var pushedSections: [AppSection: AppSection] = [:]
     /// La pestaña visible (Hoy si todavía no hay ninguna).
@@ -262,10 +259,6 @@ struct MainShell: View {
         #endif
     }
 
-    private var initial: String {
-        String((accounts.accounts.first { $0.id == session.userIdString }?.name ?? "?").prefix(1)).uppercased()
-    }
-
     private var flatSections: [AppSection] {
         switch session.role {
         case .admin: AppSection.adminGroups.flatMap(\.items)
@@ -277,63 +270,24 @@ struct MainShell: View {
     private var defaultSection: AppSection { flatSections.first ?? .home }
 
     #if os(iOS)
-    /// Pestañas del usuario en iPhone: una pila de navegación por pestaña, todas las visitadas vivas
-    /// debajo y la barra flotante fuera de las pilas (como iOS: al abrir una página la barra sigue,
-    /// y cada pestaña recuerda dónde estaba). La visible se enseña; las demás ni se ven ni reciben
-    /// toques ni las lee VoiceOver.
+    /// Pestañas del usuario en iPhone: la barra del sistema, con su cristal, su animación y una pila de
+    /// navegación por pestaña. Cada una recuerda dónde estaba.
     private var userTabsShell: some View {
-        ZStack {
-            ForEach(AppSection.userTabs.filter { openedTabs.contains($0) || $0 == currentTab }) { section in
-                NavigationStack {
-                    SectionView(section: section, onNavigate: { open($0, from: section) })
-                        .toolbar(.hidden, for: .navigationBar)
-                        .safeAreaInset(edge: .top, spacing: 0) { tabHeader(section) }
-                        .navigationDestination(item: Binding(get: { pushedSections[section] }, set: { pushedSections[section] = $0 })) { page in
-                            SectionView(section: page, onNavigate: { open($0, from: section) }, pushed: true)
-                                .toolbar(.visible, for: .navigationBar)
-                                .plainBackButton()
-                        }
-                }
-                // Fundido suave al cambiar de pestaña (sujeto a «Reducir movimiento»).
-                .opacity(section == currentTab ? 1 : 0)
-                .animation(A11y.reduceMotion ? nil : .easeOut(duration: 0.18), value: currentTab)
-                .allowsHitTesting(section == currentTab)
-                .accessibilityHidden(section != currentTab)
+        TabView(selection: Binding(get: { currentTab }, set: { tab in
+            // Re-tocar la activa: vuelve arriba y a su raíz.
+            if tab == currentTab { NotificationCenter.default.post(name: .tabReselected, object: tab) }
+            selection = tab
+        })) {
+            ForEach(AppSection.userTabs) { section in
+                tabRoot(section)
+                    .tabItem { Label(section.tabTitle, systemImage: section.tabSymbol) }
+                    .tag(section)
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 0) {
-                // Entreno a medias: un aviso abajo en las demás pestañas, flotando encima de las pestañas,
-                // con Continuar y Descartar. En Hoy solo si su tarjeta no lo dice ya (no sale dos veces ni desaparece).
-                if let draft = resumeDraft, currentTab != .home || !homeShowsResume {
-                    ResumeWorkoutBar(draft: draft, onResume: {
-                        Haptics.tap()
-                        selection = .home
-                        Task {
-                            try? await Task.sleep(for: .milliseconds(150))
-                            NotificationCenter.default.post(name: .resumeActiveWorkout, object: nil)
-                        }
-                    }, onDiscard: {
-                        Haptics.selection()
-                        IrreversibleConfirmCenter.shared.confirm(
-                            message: "¿Estás seguro de que quieres descartar este entreno? Se perderá toda la información asociada a él.",
-                            confirmTitle: "Descartar"
-                        ) {
-                            WorkoutActivityController.shared.discard(sessionID: WorkoutActivityController.sessionID(draft))
-                            ActiveWorkout(draft: draft).discard()
-                            Haptics.warning()
-                            refreshResumeDraft()
-                            NotificationCenter.default.post(name: .refreshSection, object: nil)
-                        }
-                    })
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-                UndoToast()
-                FloatingTabBar(tabs: AppSection.userTabs, selection: Binding(get: { currentTab }, set: { selection = $0 }))
-            }
-            // Barra plana con filo: tapa el borde inferior ella misma.
-        }
-        .onChange(of: currentTab) { _, tab in openedTabs.insert(tab) }
+        // Entreno a medias: sobre la barra, donde Música lleva lo que suena.
+        .modifier(ResumeAccessory(visible: resumeDraft != nil && showsResume(currentTab)) {
+            if let draft = resumeDraft { resumeBar(draft) }
+        })
         // Avisos y atajos que piden una sección que no es pestaña: entra como página sobre Hoy.
         .onChange(of: selection, initial: true) { _, target in
             guard let target, !AppSection.userTabs.contains(target) else { return }
@@ -346,30 +300,47 @@ struct MainShell: View {
         }
     }
 
-    /// Cabecera de la web (MobileHeader) para una pestaña: campana y avatar en círculos, y su título.
-    /// Las pestañas con cabecera propia (`ScreenHeader`) no la llevan; antes Hoy mostraba dos campanas.
-    @ViewBuilder private func tabHeader(_ section: AppSection) -> some View {
-        if ![.home, .train, .progress, .settings, .library, .nutrition, .scan].contains(section) {
-            VStack(alignment: .leading, spacing: 4) {
-                ZStack {
-                    HStack {
-                        // 12-2026: sin el AP en la cabecera, como las apps de Apple: el logo ya está en el
-                        // icono y el arranque, y aquí competía con él en pequeño.
-                        Spacer()
-                        // En Hoy, el «+» junto a la campana.
-                        HeaderButtons(initial: initial, quickMenu: section == .home)
-                    }
-                }
-                .frame(height: 44)
-                // Progreso y Nutrición llevan su propia cabecera (`ScreenHeader`); Entreno y Ajustes
-                // también. Solo las secciones sin ScreenHeader usan el título del AP.
-                if section != .home && ![.train, .progress, .settings, .library, .nutrition].contains(section) {
-                    Text(section.navTitle).font(.heading(44, relativeTo: .largeTitle))
-                        .accessibilityAddTraits(.isHeader)
-                }
+    /// En Hoy solo si su tarjeta no lo dice ya (no sale dos veces).
+    private func showsResume(_ section: AppSection) -> Bool { section != .home || !homeShowsResume }
+
+    private func resumeBar(_ draft: WorkoutDraft) -> some View {
+        ResumeWorkoutBar(draft: draft, onResume: {
+            Haptics.tap()
+            selection = .home
+            Task {
+                try? await Task.sleep(for: .milliseconds(150))
+                NotificationCenter.default.post(name: .resumeActiveWorkout, object: nil)
             }
-            .padding(.horizontal, 16).padding(.bottom, 6)
-            .background(Palette.background)
+        }, onDiscard: {
+            Haptics.selection()
+            IrreversibleConfirmCenter.shared.confirm(
+                title: "¿Descartar este entreno?", message: "Perderás las series que has anotado.",
+                confirmTitle: "Descartar"
+            ) {
+                WorkoutActivityController.shared.discard(sessionID: WorkoutActivityController.sessionID(draft))
+                ActiveWorkout(draft: draft).discard()
+                Haptics.warning()
+                refreshResumeDraft()
+                NotificationCenter.default.post(name: .refreshSection, object: nil)
+            }
+        })
+    }
+
+    private func tabRoot(_ section: AppSection) -> some View {
+        NavigationStack {
+            SectionView(section: section, onNavigate: { open($0, from: section) })
+                .navigationDestination(item: Binding(get: { pushedSections[section] }, set: { pushedSections[section] = $0 })) { page in
+                    SectionView(section: page, onNavigate: { open($0, from: section) }, pushed: true)
+                }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                if #unavailable(iOS 26.1), let draft = resumeDraft, showsResume(section) {
+                    resumeBar(draft).surface(Radius.card).padding(.horizontal, 12).padding(.bottom, 8)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                UndoToast()
+            }
         }
     }
     #endif
@@ -627,8 +598,9 @@ struct SectionView: View {
     @EnvironmentObject private var session: SessionModel
     let section: AppSection
     var onNavigate: (AppSection) -> Void = { _ in }
-    /// Abierta como página: la barra solo lleva la flecha, el título ya lo pone la pantalla.
+    /// Abierta como página sobre una pestaña.
     var pushed = false
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         #if os(macOS)
@@ -698,10 +670,11 @@ struct SectionView: View {
         .navigationTitle(section.deskTitle)
         .navigationSubtitle(section.deskHint ?? "")
         #else
-        .navigationTitle(pushed ? "" : section.navTitle)
+        // El escáner abre con su propia portada: la barra solo lleva la flecha.
+        .navigationTitle(section == .scan ? "" : section.navTitle)
         #endif
         #if os(iOS)
-        .navigationBarTitleDisplayMode(section == .home || pushed ? .inline : .large)
+        .navigationBarTitleDisplayMode(section == .scan || (section == .home && sizeClass != .compact) ? .inline : .large)
         #endif
     }
 }
@@ -743,6 +716,7 @@ extension AppSection {
     var navTitle: String {
         switch self {
         case .home: "Hoy"
+        case .train: "Entreno"
         case .progress: "Progreso"
         default: title
         }
@@ -805,45 +779,46 @@ private struct ResumeWorkoutBar: View {
     }
 
     var body: some View {
-
-        HStack(spacing: 10) {
+        HStack(spacing: 0) {
             Button(action: onResume) {
                 HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Label("Entreno", systemImage: "dumbbell")
-                            .font(.apFootnote.weight(.semibold))
-                            .foregroundStyle(Palette.gold)
-                        Text(title)
-                            .font(.apHeadline)
-                            .foregroundStyle(Palette.foreground)
-                            .lineLimit(1)
-                        Text(detail)
-                            .font(.apSubhead.monospacedDigit())
-                            .foregroundStyle(Palette.muted)
-                            .lineLimit(1)
+                    Image(systemName: "dumbbell.fill").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.gold)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(title).font(.apSubhead.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
+                        Text(detail).font(.apCaption.monospacedDigit()).foregroundStyle(.primary.opacity(0.7)).lineLimit(1)
                     }
                     Spacer(minLength: 4)
+                    Text("Continuar").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.gold)
                 }
-                .frame(minHeight: 64)
+                .padding(.leading, 16)
+                .frame(maxHeight: .infinity)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Reanudar entrenamiento. \(title), \(detail)")
             .accessibilityHint("Abre el entreno donde lo dejaste")
-
-            // Papelera roja plana, como un botón destructivo de iOS (sin aro dibujado).
             Button(action: onDiscard) {
-                Image(systemName: "trash")
-                    .font(.system(size: 19, weight: .regular))
-                    .foregroundStyle(Palette.destructive)
-                    .frame(width: 56, height: 56)
-                    .contentShape(Circle())
+                Image(systemName: "xmark").font(.system(size: 15, weight: .semibold)).foregroundStyle(.primary)
+                    .frame(width: 48, height: 44).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Descartar entreno")
         }
-        .padding(10)
-        .surface(Radius.card)
-        .padding(.horizontal, 12).padding(.bottom, 8)
+        .frame(minHeight: 48)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// El accesorio inferior de la barra de pestañas (iOS 26.1), el mismo sitio del reproductor de Música.
+private struct ResumeAccessory<Bar: View>: ViewModifier {
+    let visible: Bool
+    @ViewBuilder let bar: () -> Bar
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if #available(iOS 26.1, *) { content.tabViewBottomAccessory(isEnabled: visible, content: bar) } else { content }
+        #else
+        content
+        #endif
     }
 }

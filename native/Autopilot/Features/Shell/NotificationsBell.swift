@@ -90,8 +90,7 @@ struct NotificationsBell: View {
     private var unread: Int { notices.filter { !$0.read }.count }
 
     var body: some View {
-        CircleIconButton(symbol: "bell", label: unread > 0 ? "Notificaciones, \(unread) sin leer" : "Notificaciones",
-                         dot: unread > 0) {
+        Button {
             let ids = notices.filter { !$0.read }.map(\.id)
             fresh = Set(ids.map { "\($0)" })
             if !ids.isEmpty {
@@ -99,18 +98,18 @@ struct NotificationsBell: View {
                 Task { await NoticesRepo.markRead(ids) }
             }
             open = true
+        } label: {
+            Image(systemName: unread > 0 ? "bell.badge" : "bell")
         }
+        .accessibilityLabel(unread > 0 ? "Notificaciones, \(unread) sin leer" : "Notificaciones")
         .task(id: session.userIdString) { await load() }
-        #if os(iOS)
-        .navigationDestination(isPresented: $open) {
-            NoticesScreen(notices: notices, fresh: $fresh)
-        }
-        #else
+        // Desde una barra, una hoja: el botón vive en la cabecera de varias pantallas.
         .sheet(isPresented: $open) {
             NavigationStack { NoticesScreen(notices: notices, fresh: $fresh) }
+                #if os(macOS)
                 .frame(minWidth: 460, minHeight: 520)
+                #endif
         }
-        #endif
     }
 
     private func load() async {
@@ -125,9 +124,7 @@ struct NoticesScreen: View {
     let notices: [AppNotice]
     @Binding var fresh: Set<String>
     @State private var category = 0
-    #if os(macOS)
     @Environment(\.dismiss) private var dismiss
-    #endif
 
     private static let categories = ["Todas", "Entreno", "Progreso", "Cuenta"]
 
@@ -144,7 +141,7 @@ struct NoticesScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                FilterChips(options: Self.categories, selection: $category, fill: true)
+                SegmentedPill(options: Self.categories, selection: $category)
                 let filtered = notices.filter { Self.belongs($0, to: category) }
                 if filtered.isEmpty {
                     EmptyStateView(symbol: "bell", title: "Todo al día",
@@ -175,24 +172,8 @@ struct NoticesScreen: View {
         .navigationTitle("Notificaciones")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
-        .plainBackButton()
         #endif
-        .toolbar {
-            #if os(macOS)
-            ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } }
-            #endif
-            ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    Button("Marcar todas como leídas", systemImage: "checkmark.circle") { fresh = [] }
-                        .disabled(fresh.isEmpty)
-                } label: {
-                    Image(systemName: "ellipsis").font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(Palette.foreground)
-                        .frame(width: 40, height: 40).background(Circle().fill(Palette.card))
-                }
-                .accessibilityLabel("Más opciones")
-            }.withoutGlass()
-        }
+        .toolbar { ToolbarItem(placement: .cancellationAction) { SheetCloseButton { dismiss() } } }
     }
 
     private func row(_ notice: AppNotice) -> some View {

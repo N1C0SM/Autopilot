@@ -48,10 +48,9 @@ const Welcome = () => {
       </div>
 
       <main className="relative mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-end px-6 pb-4">
-        {/* Rediseño 12-2026: el monograma dorado y el antetítulo, como la bienvenida de la app nativa. */}
+        {/* Rediseño 12-2026: el monograma dorado, como la bienvenida de la app nativa. */}
         <div className="mb-2 flex flex-col items-start gap-5">
           <BrandMark size={40} />
-          <p className="type-kicker text-white/60">Entrenamiento adaptativo</p>
         </div>
 
         <h1 className="type-large-title [font-size:50px] text-white">
@@ -62,8 +61,7 @@ const Welcome = () => {
         <ul className="mt-[18px] grid grid-cols-1 gap-[10px] pb-8">
           {features.map(({ icon: Icon, text }) => (
             <li key={text} className="flex min-h-7 items-center gap-3">
-              <span aria-hidden="true" className="h-[2px] w-3 shrink-0 bg-foreground/30" />
-              <span className="sr-only"><Icon /></span>
+              <Icon aria-hidden="true" className="size-5 shrink-0 text-primary" />
               <p className="type-subhead text-white/75">{text}</p>
             </li>
           ))}

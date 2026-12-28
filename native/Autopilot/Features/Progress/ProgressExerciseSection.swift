@@ -45,7 +45,7 @@ struct ExerciseProgressSection: View {
                 statsRow(entries)
             }
             // Profundidad (12-2026): el ejercicio, su cifra y la gráfica en una tarjeta.
-            .padding(16)
+            .padding(20)
             .surface(Radius.card)
         }
     }
@@ -166,6 +166,8 @@ struct ExerciseProgressSection: View {
                         .lineLimit(1).minimumScaleFactor(0.7)
                         .contentTransition(.numericText())
                         .animation(reduceMotion ? nil : .snappy, value: metric)
+                    // Con una sola sesión la cabecera ya lo dice.
+                    if history.count > 1 {
                     HStack(spacing: 0) {
                         if hasLine, let change {
                             Text("\(change > 0 ? "+" : "")\(r(change)) %").fontWeight(change > 0 ? .semibold : .medium)
@@ -177,6 +179,7 @@ struct ExerciseProgressSection: View {
                     }
                     .font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
                     .lineLimit(1).minimumScaleFactor(0.85)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

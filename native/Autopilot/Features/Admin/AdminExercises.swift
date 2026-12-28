@@ -802,7 +802,7 @@ struct ExerciseEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { onDone(false) } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { onDone(false) }.tint(Palette.foreground) }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Guardar") { Task { await save() } }
                         .fontWeight(.semibold)

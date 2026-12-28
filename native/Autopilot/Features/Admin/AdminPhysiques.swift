@@ -155,7 +155,7 @@ struct PhysiqueEditor: View {
             .formStyle(.grouped)
             .navigationTitle("Físico objetivo")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { onDone(nil) } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { onDone(nil) }.tint(Palette.foreground) }
                 ToolbarItem(placement: .confirmationAction) { Button("Guardar") { Task { await save() } } }
             }
         }

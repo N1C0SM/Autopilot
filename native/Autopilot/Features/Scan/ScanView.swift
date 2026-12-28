@@ -266,16 +266,19 @@ struct ScanView: View {
         }
     }
 
-    /// Ficha de objetivo: foto de 112 × 150, el nombre debajo como antetítulo y la elegida con la raya dorada
-    /// de los selectores (la misma forma de elegir en toda la app).
+    /// Ficha de objetivo: foto de 112 × 150, el nombre debajo como antetítulo y la elegida con el
+    /// contorno dorado, como en Apariencia.
     private func objectiveCard<Media: View>(name: String, selected: Bool, @ViewBuilder media: () -> Media) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             media()
                 .frame(width: 112, height: 150)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.media, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.media, style: .continuous)
+                        .strokeBorder(selected ? Palette.gold : .clear, lineWidth: 3)
+                }
             Text(name).font(.apFootnote.weight(.bold))
                 .foregroundStyle(selected ? Palette.foreground : Palette.muted).lineLimit(1)
-            Rectangle().fill(selected ? Palette.gold : .clear).frame(width: 112, height: 2)
         }
         .frame(width: 112, alignment: .leading)
     }
@@ -352,9 +355,8 @@ struct ScanView: View {
 
     /// Aviso de error (mismos mensajes que `scanErrors.ts`), en una fila con su icono.
     private func errorNotice(_ text: String) -> some View {
-        // Rediseño 12-2026: una raya roja a la izquierda y el texto, sin losa ni tarjeta.
         HStack(alignment: .top, spacing: 12) {
-            Rectangle().fill(Palette.destructive).frame(width: 2)
+            Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Palette.destructive).accessibilityHidden(true)
             Text(text).font(.apSubhead).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }

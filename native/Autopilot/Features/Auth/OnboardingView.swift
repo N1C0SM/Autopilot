@@ -62,14 +62,6 @@ struct WelcomeView: View {
             .ignoresSafeArea()
             .accessibilityHidden(true)
 
-            // Halo dorado
-            RadialGradient(
-                colors: [Palette.gold.opacity(0.08), .clear],
-                center: .bottom, startRadius: 0, endRadius: 400
-            )
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
-
             // Contenido
             VStack(alignment: .leading, spacing: 0) {
                 Spacer()
@@ -78,7 +70,6 @@ struct WelcomeView: View {
                 // Rediseño 12-2026: el monograma dorado y el antetítulo de la app.
                 VStack(alignment: .leading, spacing: 20) {
                     BrandMark(size: 40)
-                    Text("Entrenamiento adaptativo").eyebrow()
                 }
                 .padding(.bottom, 6)
 
@@ -131,7 +122,7 @@ struct WelcomeView: View {
 
     private func featureRow(_ symbol: String, _ text: String) -> some View {
         HStack(alignment: .center, spacing: 12) {
-            Rectangle().fill(Palette.foreground.opacity(0.3)).frame(width: 12, height: 2)
+            Image(systemName: symbol).font(.system(size: 17, weight: .medium)).foregroundStyle(Palette.brandGold).frame(width: 26)
                 .accessibilityHidden(true)
             Text(text)
                 .font(.apSubhead)

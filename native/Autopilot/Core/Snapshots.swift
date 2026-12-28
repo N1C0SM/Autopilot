@@ -79,6 +79,8 @@ enum Snapshots {
 /// Persiste en `UserDefaults` para que esté disponible incluso antes de que cargue Progreso.
 enum StreakStore {
     private static func key(_ userId: String) -> String { "streak-weeks.\(userId)" }
+    /// Copia de los días de la racha: Hoy la escribe y Progreso la lee, para que digan lo mismo.
+    static func daysKey(_ userId: String) -> String { "habit-days|\(userId.lowercased())" }
 
     @MainActor
     static func save(_ weeks: Int, userId: String) {

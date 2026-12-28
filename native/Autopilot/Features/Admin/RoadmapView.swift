@@ -423,7 +423,7 @@ struct RoadmapView: View {
             }
             .navigationTitle("Propuesta de orden")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { proposals = [] } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { proposals = [] }.tint(Palette.foreground) }
                 ToolbarItem(placement: .confirmationAction) { Button("Aplicar (\(proposals.count))") { Task { await applyProposals() } } }
             }
         }
@@ -573,7 +573,7 @@ struct TaskEditor: View {
             .formStyle(.grouped)
             .navigationTitle(isNew ? "Nueva tarea" : "Editar tarea")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() }.tint(Palette.foreground) }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Guardar tarea") { onSave(item) }.disabled(item.title.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
@@ -625,7 +625,7 @@ struct VersionEditor: View {
             .formStyle(.grouped)
             .navigationTitle("Versión \(version.id)")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { onDone(nil) } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { onDone(nil) }.tint(Palette.foreground) }
                 ToolbarItem(placement: .confirmationAction) { Button("Guardar versión") { Task { await save() } }.disabled(version.title.trimmingCharacters(in: .whitespaces).isEmpty || saving) }
             }
         }

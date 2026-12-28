@@ -6,15 +6,6 @@ import AppKit
 #endif
 
 /// Campo enfocado en la sesión: identifica el input activo para la barra del teclado.
-struct WorkoutField: Hashable {
-    enum Kind { case weight, reps }
-    let exercise: String
-    let set: Int
-    let kind: Kind
-    var drop: Int? = nil
-
-    var rowID: String { "\(exercise)_\(set)" }
-}
 
 /// «1 serie» / «3 series»: el plural va con la cifra (como `plural` en `WorkoutTracker.tsx`).
 func plural(_ n: Int, _ one: String, _ many: String) -> String {
@@ -42,7 +33,6 @@ struct WorkoutView: View {
     @State private var summaryOpen = false
     /// Campo numérico enfocado: mueve la barra del teclado (anterior/siguiente, ± y «Listo»)
     /// y permite centrar la serie sin que el teclado la tape.
-    @FocusState private var focus: WorkoutField?
     @State private var addingExercise = false
     /// Vista elegida en «···» o en Ajustes: lista de toda la sesión (por defecto) o ejercicio a ejercicio.
     @AppStorage("workout-view") private var workoutView = "focus"
@@ -238,35 +228,13 @@ struct WorkoutView: View {
         return h > 0 ? String(format: "%d:%02d:%02d", h, m, sec) : String(format: "%02d:%02d", m, sec)
     }
 
-    /// Píldora de la barra inferior con icono; la dorada es «Finalizar» (la única dorada de la pantalla).
-    /// El botón dorado de Hoy («Continuar»): mismo radio, misma letra. Sin series hechas, apagado
-    /// en gris (nunca un dorado translúcido).
-    private func barLabel(_ title: String, symbol: String, primary: Bool = false, enabled: Bool = true, height: CGFloat = 44) -> some View {
-        // Píldora completa, como los botones del resto de la app (no un rectángulo).
-        let shape = Capsule(style: .continuous)
-        return Text(title).font(.apSubhead.weight(.semibold)).lineLimit(1)
-        .foregroundStyle(!enabled ? Palette.muted : primary ? Palette.onGold : Palette.foreground)
-        .padding(.horizontal, height < 44 ? 16 : 22)
-        .frame(height: height)
-        .background {
-            if primary && enabled { GoldFill(shape: shape) } else { shape.fill(Palette.secondary) }
-        }
-        .contentShape(shape)
-    }
-
     /// «Finalizar» arriba a la derecha (como Symmetry): la única acción dorada de la pantalla.
     private var finishButton: some View {
         Button { finish() } label: {
-            if workout.saving {
-                BrandLoader(color: Palette.onGold)
-                    .frame(width: 96, height: 34)
-                    .background(GoldFill(shape: Capsule(style: .continuous)))
-            } else {
-                barLabel("Finalizar", symbol: "checkmark", primary: true, enabled: workout.doneSets > 0, height: 34)
-            }
+            if workout.saving { BrandLoader(color: Palette.onGold) }
+            else { Text("Finalizar").fontWeight(.semibold).foregroundStyle(workout.doneSets > 0 ? Palette.onGold : Palette.muted) }
         }
-        .buttonStyle(.plain)
-        .fixedSize()
+        .prominentBarButton()
         .disabled(workout.saving || workout.doneSets == 0)
         .accessibilityLabel("Finalizar entrenamiento")
         .keyboardShortcut(.return, modifiers: .command)
@@ -302,52 +270,6 @@ struct WorkoutView: View {
         }
     }
 
-    // MARK: Teclado (‹ › y ±)
-
-    private var orderedFields: [WorkoutField] {
-        var out: [WorkoutField] = []
-        let indices = focusMode
-            ? [min(workout.draft.currentExercise, max(workout.exercises.count - 1, 0))]
-            : Array(workout.exercises.indices).filter { !workout.closedExercises.contains($0) }
-        for i in indices where workout.exercises.indices.contains(i) {
-            let name = workout.exercises[i].name
-            for (si, set) in (workout.draft.logs[name] ?? []).enumerated() {
-                out.append(WorkoutField(exercise: name, set: si, kind: .weight))
-                out.append(WorkoutField(exercise: name, set: si, kind: .reps))
-                for di in 0..<(set.drops?.count ?? 0) {
-                    out.append(WorkoutField(exercise: name, set: si, kind: .weight, drop: di))
-                    out.append(WorkoutField(exercise: name, set: si, kind: .reps, drop: di))
-                }
-            }
-        }
-        return out
-    }
-
-    private func moveFocus(_ direction: Int) {
-        let fields = orderedFields
-        guard !fields.isEmpty else { return }
-        let current = focus.flatMap { fields.firstIndex(of: $0) }
-        let next = min(max((current ?? -1) + direction, 0), fields.count - 1)
-        Haptics.selection()
-        focus = fields[next]
-    }
-
-    private func adjustFocused(_ direction: Int) {
-        guard let field = focus else { return }
-        let name = field.exercise
-        let si = field.set
-        guard var sets = workout.draft.logs[name], sets.indices.contains(si) else { return }
-        if field.kind == .weight {
-            let current = Double(sets[si].weight) ?? 0
-            let next = max(0, current + Double(direction) * 2.5)
-            sets[si].weight = next > 0 ? String(next) : "0"
-        } else {
-            let current = sets[si].reps
-            sets[si].reps = max(1, current + direction)
-        }
-        workout.draft.logs[name] = sets
-    }
-
     // MARK: Cabecera de la lista: el nombre grande y el avance por ejercicios
 
     private var listHeader: some View {
@@ -360,11 +282,11 @@ struct WorkoutView: View {
             HStack(spacing: 12) {
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
-                        Rectangle().fill(Palette.separator)
-                        Rectangle().fill(Palette.gold).frame(width: geo.size.width * progress)
+                        Capsule().fill(Palette.secondary)
+                        Capsule().fill(Palette.gold).frame(width: geo.size.width * progress)
                     }
                 }
-                .frame(height: 2)
+                .frame(height: 5)
                 .accessibilityLabel("Avance de la sesión")
                 .accessibilityValue("\(Int(progress * 100)) por ciento")
                 Text("\(doneExercises) de \(plural(workout.exercises.count, "ejercicio", "ejercicios"))")
@@ -422,23 +344,16 @@ struct WorkoutView: View {
         // Cabecera como Symmetry: minimizar y tiempo total a la izquierda, «Finalizar» a la derecha.
         // Nada de líneas ni menús: la vista se elige en Ajustes y descartar va al final del entreno.
         ToolbarItem(placement: .cancellationAction) {
-            Button { Haptics.tap(); workout.persistNow(); onClose(false) } label: {
-                Image(systemName: "chevron.down").font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(Palette.foreground)
-                    .frame(width: 36, height: 36)
-                    .capsuleGlass()
-                    .frame(width: 44, height: 44).contentShape(Circle())
-            }
-            .buttonStyle(.plain)
+            Button { Haptics.tap(); workout.persistNow(); onClose(false) } label: { Image(systemName: "chevron.down") }
+            .tint(Palette.foreground)
             .accessibilityLabel("Minimizar")
             .accessibilityHint("El entrenamiento sigue guardado")
         }
-        .withoutGlass()
-        ToolbarItem(placement: .cancellationAction) { headerClock }.withoutGlass()
+        ToolbarItem(placement: .cancellationAction) { headerClock }
         // Sin título en medio: el ejercicio ya se nombra en grande debajo y así nada se aprieta.
         ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
         #if os(iOS)
-        ToolbarItem(placement: .topBarTrailing) { finishButton }.withoutGlass()
+        ToolbarItem(placement: .topBarTrailing) { finishButton }
         #else
         ToolbarItem(placement: .primaryAction) { finishButton }
         #endif
@@ -446,52 +361,10 @@ struct WorkoutView: View {
 
     // MARK: Pie fijo
 
-    private var editingField: Bool {
-        #if os(iOS)
-        focus != nil
-        #else
-        false
-        #endif
-    }
-
     @ViewBuilder private var footer: some View {
-        // El descanso aparece en la cápsula; si se escribe en iPhone, el teclado ocupa ese espacio.
-        if resting || focus != nil {
-            VStack(spacing: 12) {
-                if resting { controlBar }
-                if focus != nil {
-                    HStack(spacing: 8) {
-                    Button { moveFocus(-1) } label: {
-                        Label("Anterior", systemImage: "chevron.left")
-                            .font(.apSubhead.weight(.medium))
-                            .padding(.horizontal, 14).frame(height: 40)
-                            .background(RaisedFill(shape: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Campo anterior")
-                    Button { moveFocus(1) } label: {
-                        Label("Siguiente", systemImage: "chevron.right")
-                            .font(.apSubhead.weight(.medium))
-                            .padding(.horizontal, 14).frame(height: 40)
-                            .background(RaisedFill(shape: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Campo siguiente")
-                    Spacer(minLength: 0)
-                    Button { Haptics.tap(); focus = nil } label: {
-                        Text("Listo")
-                            .font(.apSubhead.weight(.semibold))
-                            .foregroundStyle(Palette.foreground)
-                            .padding(.horizontal, 16).frame(height: 40)
-                            .background(RaisedFill(shape: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Cerrar el teclado")
-                    }
-                    .foregroundStyle(Palette.foreground)
-                    .transition(.opacity)
-                }
-            }
+        // El descanso aparece en su cápsula.
+        if resting {
+            controlBar
             .frame(maxWidth: 680)
             .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 12)
             .frame(maxWidth: .infinity)
@@ -560,9 +433,8 @@ struct WorkoutView: View {
     private var rpeSheet: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Esfuerzo").eyebrow()
                 Text("¿Cómo de duro fue?").font(.heading(40, relativeTo: .largeTitle))
-                    .lineLimit(1).minimumScaleFactor(0.6).padding(.top, 4)
+                    .lineLimit(1).minimumScaleFactor(0.6)
                     .accessibilityAddTraits(.isHeader)
                 Text("Del 1 al 10. Así ajustamos tu próximo plan.")
                     .font(.apSubhead).foregroundStyle(Palette.muted).padding(.top, 2)
@@ -623,17 +495,13 @@ struct WorkoutView: View {
                 .foregroundStyle(Palette.muted)
                 .padding(.horizontal, 3)
 
-                HStack(alignment: .top, spacing: 14) {
-                    Rectangle().fill(Palette.gold).frame(width: 2)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Apunta a un 7 u 8").font(.apFootnote.weight(.semibold))
-                            .foregroundStyle(Palette.muted)
-                        Text("Es lo ideal en la mayoría de sesiones. Si llevas tres días seguidos en 9 o 10, tu próximo plan bajará un poco la intensidad.")
-                            .font(.apSubhead).foregroundStyle(Palette.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Apunta a un 7 u 8").font(.apHeadline)
+                    Text("Es lo ideal en la mayoría de sesiones. Si llevas tres días seguidos en 9 o 10, tu próximo plan bajará un poco la intensidad.")
+                        .font(.apSubhead).foregroundStyle(Palette.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .fixedSize(horizontal: false, vertical: true)
+                .padding(16).frame(maxWidth: .infinity, alignment: .leading).surface(Radius.card)
                 .padding(.top, 28)
 
                 VStack(spacing: 4) {
@@ -656,12 +524,7 @@ struct WorkoutView: View {
         }
         .frame(minWidth: 360)
         .presentationDetents([.large])
-        .presentationBackground {
-            ZStack {
-                Palette.background
-                RadialGradient(colors: [Palette.brandGold.opacity(0.14), .clear], center: .topLeading, startRadius: 0, endRadius: 380)
-            }
-        }
+        .presentationBackground(Palette.background)
         .interactiveDismissDisabled(true)
     }
 }

@@ -70,41 +70,6 @@ struct TrainView: View {
         ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                HStack(alignment: .center, spacing: 8) {
-                    ScreenHeader(kicker: "Tu entrenamiento", title: "Entreno")
-                    Spacer(minLength: 4)
-                    Button {
-                        Haptics.tap()
-                        routineEditor = RoutineEditorTarget(day: nil)
-                    } label: {
-                        Image(systemName: "plus")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(Palette.foreground)
-                            .frame(width: 44, height: 44)
-                            .background(Palette.card, in: Circle())
-                    }
-                    .buttonStyle(.pressableCard(scale: 0.94))
-                    .accessibilityLabel("Crear rutina")
-
-                    Menu {
-                        Button { Haptics.tap(); openEmptyWorkout() } label: {
-                            Label("Entreno vacío", systemImage: "play")
-                        }
-                        Button { Haptics.tap(); library = true } label: {
-                            Label("Biblioteca de ejercicios", systemImage: "book")
-                        }
-                        Button { Haptics.tap(); editing = true } label: {
-                            Label("Editar plan", systemImage: "slider.horizontal.3")
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(Palette.foreground)
-                            .frame(width: 44, height: 44)
-                            .background(Palette.card, in: Circle())
-                    }
-                    .accessibilityLabel("Más opciones de Entreno")
-                }
                 SegmentedPill(options: ["Mis rutinas", "Comunidad"], selection: $trainTab, gold: true)
                     .padding(.bottom, 4)
 
@@ -139,29 +104,13 @@ struct TrainView: View {
                                     onPersonalize: { day, name, icon, _ in await personalize(day: day, name: name, icon: icon) }) { day in
                         Task { await open(day) }
                     }
-                    Button { Haptics.tap(); routineEditor = RoutineEditorTarget(day: nil) } label: {
-                        HStack(spacing: 14) {
-                            Image(systemName: "plus").font(.system(size: 16, weight: .bold)).foregroundStyle(Palette.onGold)
-                                .frame(width: 40, height: 40).background(Palette.gold, in: Circle())
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Crear rutina").font(.apHeadline).foregroundStyle(Palette.foreground)
-                                Text("Tus ejercicios, tus días").font(.apFootnote).foregroundStyle(Palette.muted)
-                            }
-                            Spacer(minLength: 0)
-                        }
-                            .padding(.horizontal, 16)
-                            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-                            .surface(Radius.card)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.pressableCard(scale: 0.98))
                 }
                 } // end trainTab == 0
 
                 if trainTab == 1 {
                     VStack(alignment: .leading, spacing: 14) {
+                        // El nombre de la sección ya lo dice la pestaña de arriba: no se repite.
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("Comunidad").font(.apTitle2.bold()).accessibilityAddTraits(.isHeader)
                             Text("Rutinas creadas por la comunidad de Autopilot.").font(.apSubhead).foregroundStyle(Palette.muted)
                         }
                         if templates.isEmpty {
@@ -173,12 +122,26 @@ struct TrainView: View {
                     }
                 } // end trainTab == 1
             }
-            .padding(.top, wideLayout ? 24 : 8)
+            .padding(.horizontal, pagePadding).padding(.top, wideLayout ? 24 : 8)
             .frame(maxWidth: .infinity)
-            .padding(.bottom, wideLayout ? 40 : 104)
+            .padding(.bottom, wideLayout ? 40 : 24)
             .id("ap-top")
         }
         .screenBackground()
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button("Crear rutina", systemImage: "plus") { Haptics.tap(); routineEditor = RoutineEditorTarget(day: nil) }
+                    .tint(Palette.foreground)
+                Menu {
+                    Button("Entreno vacío", systemImage: "play") { Haptics.tap(); openEmptyWorkout() }
+                    Button("Biblioteca de ejercicios", systemImage: "book") { Haptics.tap(); library = true }
+                    Button("Editar plan", systemImage: "slider.horizontal.3") { Haptics.tap(); editing = true }
+                } label: {
+                    Label("Más opciones de Entreno", systemImage: "ellipsis")
+                }
+                .tint(Palette.foreground)
+            }
+        }
         .sheet(item: $selectedTemplate) { template in
             CommunityRoutineDetail(template: template, isAdmin: session.role == .admin,
                                    onApply: { Task { await applyTemplate(template) } },
@@ -294,7 +257,9 @@ struct TrainView: View {
     /// días y sesiones, y el marcador para guardarla como propia.
     private func communityCard(_ t: RoutineTemplate) -> some View {
         let exerciseCount = t.days.reduce(0) { $0 + ($1.exercises?.count ?? 0) }
-        return HStack(spacing: 14) {
+        // Un botón de verdad: se hunde al tocar y deja desplazar la lista empezando sobre la tarjeta.
+        return Button { Haptics.selection(); selectedTemplate = t } label: {
+        HStack(spacing: 14) {
             TemplateCover(url: t.cover_url, key: t.name)
                 .frame(width: 76, height: 76)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
@@ -310,6 +275,15 @@ struct TrainView: View {
                 .font(.apFootnote).foregroundStyle(Palette.muted).padding(.top, 2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            // Hueco del marcador, que va encima con su propio menú.
+            Color.clear.frame(width: 44, height: 44)
+        }
+        .padding(10)
+        .surface(Radius.card)
+        .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        }
+        .buttonStyle(.pressableCard(scale: 0.985))
+        .overlay(alignment: .trailing) {
             Menu {
                 Button { Haptics.selection(); Task { await addToOwnRoutines(t) } } label: { Label("Guardar en Mis rutinas", systemImage: "bookmark") }
                 Button { Haptics.selection(); Task { await applyTemplate(t) } } label: { Label("Aplicar al plan", systemImage: "checkmark.circle") }
@@ -328,14 +302,8 @@ struct TrainView: View {
             #if os(macOS)
             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
             #endif
+            .padding(.trailing, 10)
         }
-        .padding(10)
-        .surface(Radius.card)
-        .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-        // Se hunde al tocar como una tarjeta de iOS; el menú de la plantilla sigue siendo suyo.
-        .pressFeedback()
-        .onTapGesture { Haptics.selection(); selectedTemplate = t }
-        .accessibilityAddTraits(.isButton)
     }
 
     private func openEmptyWorkout() {
@@ -640,14 +608,7 @@ private struct CommunityRoutineDetail: View {
             }
             .screenBackground()
             .toolbar {
-                #if os(iOS)
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { dismiss() } label: { Image(systemName: "chevron.left").font(.system(size: 19, weight: .semibold)) }
-                        .foregroundStyle(Palette.foreground).accessibilityLabel("Atrás")
-                }.withoutGlass()
-                #else
-                ToolbarItem(placement: .primaryAction) { Button("Cerrar") { dismiss() } }
-                #endif
+                ToolbarItem(placement: .cancellationAction) { SheetCloseButton { dismiss() } }
                 if isAdmin {
                     ToolbarItem(placement: .primaryAction) {
                         Button("Editar") { Haptics.tap(); editing = true }.foregroundStyle(Palette.gold)
@@ -1121,7 +1082,6 @@ struct RoutineListView: View {
             HStack(spacing: 6) {
                 Text("\(done)/\(total) esta semana").font(.apCaption).foregroundStyle(Palette.muted)
                 Spacer(minLength: 4)
-                Text("\(percent)%").font(.apCaption.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.muted)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -1770,20 +1730,13 @@ struct RoutineDetailScreen: View {
         .navigationTitle("")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
-        .plainBackButton()
         #endif
         .toolbar {
             if let onEdit {
                 ToolbarItem(placement: .primaryAction) {
-                    Menu {
-                        Button("Editar rutina", systemImage: "pencil") { onEdit() }
-                    } label: {
-                        Image(systemName: "ellipsis").font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(Palette.foreground)
-                            .frame(width: 40, height: 40).background(Circle().fill(Palette.card))
-                    }
-                    .accessibilityLabel("Más opciones")
-                }.withoutGlass()
+                    // Una sola acción no necesita un menú.
+                    Button("Editar") { onEdit() }.tint(Palette.foreground).accessibilityLabel("Editar rutina")
+                }
             }
         }
         // Re-tocar Entreno en la barra cierra la sesión abierta (como iOS vuelve a su raíz).
@@ -1793,7 +1746,7 @@ struct RoutineDetailScreen: View {
         }
         .navigationDestination(item: $pushed) { plan in
             SessionDetailScreen(plan: plan, number: (days.firstIndex { $0.day == plan.day } ?? 0) + 1,
-                                done: doneToday.contains(plan.day), resumable: resumableDay == plan.day) { onOpen(plan.day) }
+                                done: doneToday.contains(plan.day), resumable: resumableDay == plan.day, onEdit: onEdit) { onOpen(plan.day) }
         }
     }
 
@@ -1889,6 +1842,7 @@ struct SessionDetailScreen: View {
     let number: Int
     var done = false
     var resumable = false
+    var onEdit: (() -> Void)?
     let onStart: () -> Void
     @State private var detail: GymExercise?
 
@@ -1898,17 +1852,24 @@ struct SessionDetailScreen: View {
         ZStack(alignment: .bottom) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    HStack(spacing: 10) {
+                    // Sin ejercicios no hay cifras que contar: la invitación a añadirlos ocupa la pantalla.
+                    if !exercises.isEmpty { HStack(spacing: 10) {
                         StatTile(symbol: "dumbbell", value: "\(exercises.count)", label: "Ejercicios")
                         StatTile(symbol: "square.stack.3d.up", value: "\(exercises.reduce(0) { $0 + $1.series })", label: "Series")
                         StatTile(symbol: "clock", value: plan.estimatedMinutes.map { "≈\($0)′" } ?? "—", label: "Duración")
-                    }
+                    } }
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("Ejercicios").font(.apTitle3).accessibilityAddTraits(.isHeader)
                         if exercises.isEmpty {
-                            Text("Añade sus ejercicios desde «Editar» y empiézala cuando quieras.")
-                                .font(.apSubhead).foregroundStyle(Palette.muted)
+                            VStack(spacing: 0) {
+                                EmptyStateView(symbol: "dumbbell", title: "Sin ejercicios",
+                                               message: "Añade los de esta sesión y empiézala cuando quieras.")
+                                if let onEdit {
+                                    Button("Añadir ejercicios") { Haptics.tap(); onEdit() }.buttonStyle(.pill).fixedSize()
+                                }
+                            }
+                            .frame(maxWidth: .infinity).padding(.top, 60)
                         } else {
+                            Text("Ejercicios").font(.apTitle3).accessibilityAddTraits(.isHeader)
                             VStack(spacing: 0) {
                                 ForEach(Array(exercises.enumerated()), id: \.offset) { index, ex in
                                     if index > 0 { Divider().overlay(Palette.secondary).padding(.leading, 82) }
@@ -1953,7 +1914,6 @@ struct SessionDetailScreen: View {
         .navigationTitle("Sesión \(number) · \(plan.sessionName)")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
-        .plainBackButton()
         #endif
         .sheet(item: $detail) { ex in
             TechniqueSheet(exercise: ex).presentationBackground(Palette.card)

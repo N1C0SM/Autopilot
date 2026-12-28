@@ -104,10 +104,6 @@ struct NutritionView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 32) {
                 VStack(alignment: .leading, spacing: 14) {
-                    #if os(iOS)
-                    // Misma cabecera que Progreso y Entreno (antetítulo + título): parecía otra app.
-                    ScreenHeader(kicker: "Tu alimentación", title: "Nutrición")
-                    #endif
                     SegmentedPill(options: ["Hoy", "Objetivos"], selection: $nutritionTab, gold: true)
                 }
                 .padding(.bottom, -12)
@@ -1071,15 +1067,7 @@ private struct MealDetailSheet: View {
             }
             .screenBackground()
             .toolbar {
-                #if os(iOS)
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Cerrar") { dismiss() }.foregroundStyle(Palette.gold)
-                }
-                #else
-                ToolbarItem(placement: .primaryAction) {
-                    Button("Cerrar") { dismiss() }.foregroundStyle(Palette.gold)
-                }
-                #endif
+                ToolbarItem(placement: .cancellationAction) { SheetCloseButton { dismiss() } }
             }
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

@@ -446,12 +446,7 @@ struct ExerciseLibraryView: View {
             .navigationBarTitleDisplayMode(.large)
             #endif
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: {
-                        Image(systemName: "chevron.left").font(.system(size: 19, weight: .semibold)).foregroundStyle(Palette.foreground)
-                    }
-                    .accessibilityLabel("Cerrar")
-                }.withoutGlass()
+                ToolbarItem(placement: .cancellationAction) { SheetCloseButton { dismiss() } }
             }
             .navigationDestination(for: LibraryExercise.self) { e in
                 ExerciseDetailView(exercise: e, model: model, userId: userId) { path.append($0) }
@@ -534,13 +529,12 @@ struct ExerciseLibraryView: View {
     private func chip(_ value: String, facet key: String) -> some View {
         let on = selected(key).contains(value)
         return Button { Haptics.selection(); toggle(value, facet: key) } label: {
-            // Opción como texto con la raya dorada de la selección (rediseño 12-2026), sin cajas.
             Text(value).font(.apSubhead.weight(on ? .semibold : .medium))
-                .foregroundStyle(on ? Palette.foreground : Palette.muted)
-                .padding(.trailing, 16).frame(height: 44)
-                .overlay(alignment: .bottom) {
-                    Rectangle().fill(on ? Palette.gold : .clear).frame(height: 2).padding(.trailing, 16).padding(.bottom, 6)
-                }
+                .foregroundStyle(on ? Palette.onGold : Palette.foreground)
+                .padding(.horizontal, 14).frame(height: 36)
+                .background(Capsule().fill(on ? Palette.gold : Palette.secondary))
+                .padding(.trailing, 8).frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])

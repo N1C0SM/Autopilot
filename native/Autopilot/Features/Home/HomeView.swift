@@ -52,6 +52,8 @@ struct HomeView: View {
     @State private var celebrating = false
     /// Racha semanal (estilo Duolingo): la llama de la cabecera y su hoja.
     @State private var streak = StreakInfo()
+    /// Días que cuentan para la racha (entrenos registrados y sesiones marcadas).
+    @State private var streakDays: Set<String> = []
     @State private var streakOpen = false
     /// Próximo entreno elegido al terminar el anterior, y logro recién conseguido.
     @State private var appointment: Date?
@@ -111,7 +113,7 @@ struct HomeView: View {
             Button {
                 Haptics.selection()
                 IrreversibleConfirmCenter.shared.confirm(
-                    message: "¿Estás seguro de que quieres descartar este entreno? Se perderá toda la información asociada a él.",
+                    title: "¿Descartar este entreno?", message: "Perderás las series que has anotado.",
                     confirmTitle: "Descartar"
                 ) { Haptics.warning(); discardDraft(draft) }
             } label: {
@@ -170,18 +172,21 @@ struct HomeView: View {
         }
     }
 
+    private var greeting: String {
+        let name = snapshot?.firstName.trimmingCharacters(in: .whitespaces) ?? ""
+        return name.isEmpty ? timeGreeting : "\(timeGreeting), \(name)"
+    }
+
     /// Cabecera de Hoy: saludo con el nombre si lo tenemos, racha si existe, título de pantalla.
     private var greetingHeader: some View {
-        let name = snapshot?.firstName.trimmingCharacters(in: .whitespaces) ?? ""
-        let kicker = name.isEmpty ? "Autopilot" : "\(timeGreeting), \(name)"
         return VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .center, spacing: 8) {
-                Text(kicker)
+                Text(greeting)
                     .font(.apSubhead.weight(.semibold))
                     .foregroundStyle(Palette.muted)
                     .lineLimit(1).minimumScaleFactor(0.75)
                     .transition(.opacity)
-                    .animation(.easeOut(duration: 0.3), value: name)
+                    .animation(.easeOut(duration: 0.3), value: greeting)
             }
             Text("Hoy")
                 .font(.largeTitle.bold())
@@ -644,7 +649,7 @@ struct HomeView: View {
                     if let d = pendingDraft {
                         Haptics.selection()
                         IrreversibleConfirmCenter.shared.confirm(
-                            message: "¿Estás seguro de que quieres descartar este entreno? Se perderá toda la información asociada a él.",
+                            title: "¿Descartar este entreno?", message: "Perderás las series que has anotado.",
                             confirmTitle: "Descartar"
                         ) { Haptics.warning(); discardDraft(d) }
                     }
@@ -849,7 +854,7 @@ struct HomeView: View {
         ScrollView {
             // Hoy sigue la referencia en iPhone; en iPad y Mac el resumen del día acompaña a la tarjeta.
             VStack(alignment: .leading, spacing: 20) {
-                headerRow
+                if wideLayout { headerRow }
                 // La semana a la vista (como Fitness o Hevy): toca un día y la tarjeta cambia.
                 weekStrip
                 // La referencia de Hoy prioriza sesión, resumen semanal, récords y accesos.
@@ -893,10 +898,22 @@ struct HomeView: View {
             .padding(.horizontal, horizontalPadding)
             .padding(.top, wideLayout ? 24 : 8)
             .frame(maxWidth: .infinity)
-            .padding(.bottom, 40)
+            .padding(.bottom, 24)
             .id("ap-top")
         }
         .screenBackground()
+        #if os(iOS)
+        .barSubtitle(greeting)
+        .toolbar {
+            if !wideLayout {
+                ToolbarItem(placement: .topBarTrailing) {
+                    StreakFlameButton(info: streak) { Haptics.selection(); streakOpen = true }
+                }
+                if #available(iOS 26, *) { ToolbarSpacer(.fixed, placement: .topBarTrailing) }
+                ToolbarItem(placement: .topBarTrailing) { NotificationsBell().tint(Palette.foreground) }
+            }
+        }
+        #endif
         // El popup centrado vive en la raíz (RootView): aquí no se coloca otro o saldría duplicado.
         // La primera aparición la carga `.task`; `onAppear` solo refresca al volver a Hoy. Antes cargaban los dos a
         // la vez al abrir la app y el perfil, la nutrición y el cuestionario se pedían dos veces (13 → 10 peticiones).
@@ -904,6 +921,7 @@ struct HomeView: View {
             if let uid = session.userIdString {
                 appliedKey = CustomRoutines.applied(userId: uid)
                 if streak.weeks == 0 { streak = StreakStore.loadInfo(userId: uid) }
+                if streakDays.isEmpty { streakDays = Set(Snapshots.load([String].self, StreakStore.daysKey(uid)) ?? []) }
                 appointment = NextSession.load(userId: uid)
             }
             guard hasAppeared else { hasAppeared = true; return }
@@ -961,9 +979,8 @@ struct HomeView: View {
         }) { request in sheetView(request) }
         .sheet(item: $newAchievement) { AchievementSheet(achievement: $0) }
         .sheet(isPresented: $streakOpen) {
-            StreakSheet(info: streak,
-                        days: weekDays.map { (letter: $0.letter, done: Set(snapshot?.trainedDates ?? []).contains($0.key), today: $0.isToday) })
-                .presentationDetents([.height(560), .large])
+            StreakSheet(info: streak, days: streakDays)
+                .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $pickingEmpty) {
@@ -1214,14 +1231,16 @@ struct HomeView: View {
         async let planLoad: Void = model.load(userId: id)
         async let name = fetchFirstName(userId: id)
         async let kcal = fetchCalories(userId: id)
-        async let streakDays = fetchTrainedDays(userId: id)
+        async let trainedFetch = fetchTrainedDays(userId: id)
         let (firstName, nutrition) = await (name, kcal)
         await planLoad
         // La racha con el historial de un año más lo hecho esta semana (sale aunque Progreso no se haya abierto).
-        let fetched = await streakDays
+        let fetched = await trainedFetch
         var days = fetched ?? []
         days.formUnion(model.completions.map { $0.date })
         if let uid = session.userIdString {
+            streakDays = days
+            if fetched != nil { Snapshots.save(days.sorted(), StreakStore.daysKey(uid)); NotificationCenter.default.post(name: .habitDaysChanged, object: nil) }
             let info = StreakInfo.compute(days: days)
             if fetched != nil || info.weeks > streak.weeks { streak = info; StreakStore.save(info, userId: uid) }
         }
@@ -1502,12 +1521,6 @@ private struct HomeDashboardExtras: View {
             }
             .frame(maxWidth: .infinity, minHeight: 128, alignment: .leading)
             .padding(12)
-            .background {
-                if highlighted {
-                    RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                        .fill(LinearGradient(colors: [Palette.gold.opacity(0.2), Palette.gold.opacity(0.03)], startPoint: .top, endPoint: .bottom))
-                }
-            }
             .surface(Radius.card)
             .contentShape(Rectangle())
         }
@@ -1574,10 +1587,6 @@ private struct HomeDashboardExtras: View {
             }
             .padding(.horizontal, 14).padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                    .fill(LinearGradient(colors: [Palette.gold.opacity(0.18), Palette.gold.opacity(0.04)], startPoint: .leading, endPoint: .trailing))
-            }
             .surface(Radius.card)
             .contentShape(Rectangle())
         }
@@ -1656,110 +1665,52 @@ struct StreakFlameButton: View {
     let info: StreakInfo
     let action: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var pulse = false
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 5) {
-                Text("🔥").font(.system(size: 18))
-                    .grayscale(info.trainedThisWeek ? 0 : 1).opacity(info.trainedThisWeek ? 1 : 0.55)
-                    .scaleEffect(info.atRisk && pulse ? 1.12 : 1)
-                Text("\(info.weeks)").font(.figure(size: 20)).monospacedDigit()
-                    .foregroundStyle(info.trainedThisWeek ? Palette.gold : Palette.foreground)
+            HStack(spacing: 4) {
+                Image(systemName: "flame.fill").font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(info.trainedThisWeek ? Palette.gold : Palette.muted)
+                    .symbolEffect(.pulse, options: .repeating, isActive: info.atRisk && !reduceMotion)
+                Text("\(info.weeks)").font(.apHeadline.monospacedDigit()).foregroundStyle(Palette.foreground)
                     .contentTransition(.numericText())
             }
-            .padding(.horizontal, 10).frame(height: 36)
-            .background(Palette.card, in: Capsule())
-            .overlay(Capsule().stroke(info.atRisk ? Color.orange.opacity(0.55) : Palette.foreground.opacity(0.08), lineWidth: 1))
-            .frame(minHeight: 44)
-        }
-        .buttonStyle(.pressableCard(scale: 0.94))
-        .onAppear {
-            guard info.atRisk, !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { pulse = true }
+            .padding(.horizontal, 4)
         }
         .accessibilityLabel(info.atRisk ? "Racha de \(info.weeks) semanas en peligro: entrena esta semana"
                                         : "Racha de \(info.weeks) \(info.weeks == 1 ? "semana" : "semanas")")
     }
 }
 
-/// Hoja de la racha: la llama grande, las semanas seguidas, la semana con un fuego por cada día entrenado y
-/// el próximo hito. El mensaje cambia según si la racha ya está a salvo, en peligro o por empezar.
+/// Hoja de la racha: la misma cifra y el mismo calendario que Progreso, el próximo hito y el comodín del mes.
 struct StreakSheet: View {
     let info: StreakInfo
-    let days: [(letter: String, done: Bool, today: Bool)]
+    let days: Set<String>
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var glow = false
-
-    private var message: (title: String, body: String) {
-        if info.weeks == 0 { return ("Enciende tu racha", "Entrena esta semana y empieza a sumar semanas seguidas.") }
-        if info.atRisk, info.freezeAvailable { return ("Aún no has entrenado esta semana", "Un solo entreno basta. Si no puedes, el comodín de este mes salva tu racha.") }
-        if info.atRisk { return ("Tu racha está en peligro", "Ya has usado el comodín de este mes. Entrena antes de que acabe el domingo.") }
-        return ("¡Racha a salvo esta semana!", "Vuelve la semana que viene para llegar a \(info.weeks + 1).")
-    }
 
     var body: some View {
-        VStack(spacing: 18) {
-            // Como Duolingo: el número enorme y la llama al lado, sin nada cortado arriba.
-            HStack(alignment: .center, spacing: 6) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("\(info.weeks)").font(.figure(size: 88)).monospacedDigit()
-                        .foregroundStyle(info.trainedThisWeek ? Palette.gold : Palette.foreground)
-                    Text(info.weeks == 1 ? "semana seguida" : "semanas seguidas")
-                        .font(.apHeadline).foregroundStyle(info.trainedThisWeek ? Palette.gold : Palette.muted)
-                }
-                Spacer(minLength: 0)
-                Text("🔥").font(.system(size: 86))
-                    .grayscale(info.trainedThisWeek ? 0 : 1).opacity(info.trainedThisWeek ? 1 : 0.45)
-                    .scaleEffect(glow ? 1.06 : 0.97)
-                    .shadow(color: Color.orange.opacity(info.trainedThisWeek ? (glow ? 0.55 : 0.25) : 0), radius: 24)
-            }
-            .padding(.top, 28)
-            .onAppear {
-                Haptics.success()
-                guard !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { glow = true }
-            }
-
-            HStack(spacing: 6) {
-                ForEach(Array(days.enumerated()), id: \.offset) { _, day in
-                    VStack(spacing: 6) {
-                        Text(day.letter).font(.caption.weight(.semibold)).foregroundStyle(day.today ? Palette.gold : Palette.muted)
-                        ZStack {
-                            Circle().fill(day.done ? Palette.gold.opacity(0.18) : Palette.secondary)
-                            if day.done { Text("🔥").font(.system(size: 17)) }
-                        }
-                        .frame(width: 36, height: 36)
-                        .overlay(Circle().stroke(day.today ? Palette.gold : .clear, lineWidth: 1.5))
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                StreakSummary(info: info, days: days).padding(20).surface(Radius.hero)
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text("Próximo hito").font(.apHeadline)
+                        Spacer()
+                        Text("\(info.nextMilestone) \(info.nextMilestone == 1 ? "semana" : "semanas")").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
                     }
-                    .frame(maxWidth: .infinity)
+                    ProgressView(value: Double(info.weeks), total: Double(info.nextMilestone)).tint(Palette.gold).accessibilityHidden(true)
+                    Text(info.freezeAvailable ? "Tienes el comodín de este mes: salva una semana sin entrenar."
+                                              : "Comodín de este mes usado. El próximo, el mes que viene.")
+                        .font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
                 }
+                .padding(20).surface(Radius.card)
             }
-            .padding(14)
-            .surface(Radius.card)
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text(message.title).font(.apHeadline).foregroundStyle(info.atRisk ? Color.orange : Palette.foreground)
-                Text(message.body).font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
-                HStack {
-                    Text("Próximo hito").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
-                    Spacer()
-                    Text("\(info.nextMilestone) semanas").font(.apFootnote.weight(.bold).monospacedDigit()).foregroundStyle(Palette.gold)
-                }
-                .padding(.top, 4)
-                ProgressView(value: Double(info.weeks), total: Double(info.nextMilestone)).tint(Palette.gold)
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .surface(Radius.card)
-
-            Button(info.trainedThisWeek ? "Seguir así" : "Vamos a entrenar") { Haptics.tap(); dismiss() }
-                .buttonStyle(.pill)
+            .padding(.horizontal, 16).padding(.top, 28).padding(.bottom, 16)
         }
-        .padding(.horizontal, 20)
-        .padding(.bottom, 16)
-        .frame(maxHeight: .infinity, alignment: .top)
+        .safeAreaInset(edge: .bottom) {
+            Button(info.trainedThisWeek ? "Seguir así" : "Vamos a entrenar") { Haptics.tap(); dismiss() }
+                .buttonStyle(.pill).padding(.horizontal, 16).padding(.vertical, 12)
+        }
         .background(Palette.background.ignoresSafeArea())
     }
 }

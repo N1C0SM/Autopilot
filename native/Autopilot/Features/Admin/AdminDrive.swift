@@ -457,7 +457,7 @@ struct DriveItemEditor: View {
             .formStyle(.grouped)
             .navigationTitle(book.title.isEmpty ? "Sin título" : book.title)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { onDone(nil) } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { onDone(nil) }.tint(Palette.foreground) }
                 ToolbarItem(placement: .confirmationAction) { Button("Guardar") { Task { await save() } } }
             }
         }

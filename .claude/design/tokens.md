@@ -4,12 +4,12 @@ Los valores viven en `src/index.css` (variables CSS y clases `type-*`, `btn-*`) 
 
 ## Color
 
-Escala de superficies: cuatro pasos sobre negro, ni uno más. La tarjeta no lleva borde; su reflejo y sombra corta son neutros y salen de los tokens compartidos.
+Escala de superficies: cuatro pasos sobre negro, ni uno más. La tarjeta no lleva borde; es un relleno plano.
 
 | Token | Valor | Uso |
 |---|---|---|
 | `bg-background` | `#000` | Fondo de toda pantalla. |
-| `bg-card` | `240 3.5% 11.4%` (`#1C1C1E`) | Tarjetas, grupos de ajustes, filas; microrelieve neutro compartido. |
+| `bg-card` | `240 3.5% 11.4%` (`#1C1C1E`) | Tarjetas, grupos de ajustes, filas. |
 | `bg-secondary` | `240 2% 17.6%` (`#2C2C2E`) | Superficie dentro de tarjeta: campos, chips, botón secundario. |
 | `bg-accent` | `240 1.6% 22.4%` (`#39393B`) | Solo pulsado / fila resaltada. |
 | `border` / `bg-border` | `240 1.6% 22.4%` (`#39393B`) | Separadores (`sep-b`, `sep-t`). **Nunca borde de tarjeta.** |
@@ -40,14 +40,15 @@ Prohibido: hex sueltos, otros acentos (azul, morado, verde decorativo), degradad
 
 ## Profundidad
 
-La profundidad se mantiene contenida y común a web y nativo. Todo sale de estos tokens (`src/index.css`, con valores propios en modo claro) y de sus gemelos nativos en `Theme.swift`; no se escriben sombras ni degradados a mano.
+Las superficies son planas en web y nativo. Los tokens siguen en `src/index.css` por si hiciera falta, pero valen `none`; no se escriben sombras ni degradados a mano.
 
 | Pieza | Web | Nativo |
 |---|---|---|
-| Tarjeta | `bg-card` / `.surface-card` usan `--surface-sheen` (3,5 % neutro) y `--surface-shadow` (filo neutro + sombra corta) | `.surface(radio)` / `Card` (`SurfaceBackground`) |
+| Tarjeta | `bg-card` / `.surface-card`, relleno plano | `.surface(radio)` / `Card` (`SurfaceBackground`) |
 | Botón dorado | `Button` por defecto (`.btn-gold`: dorado plano, sin halo) | `PillButtonStyle` `.primary` (`GoldFill`, plano) |
-| Botón secundario y segmento activo | `.btn-raised` / `TabsTrigger` activo (`--control-*`) | `.secondary` / `SegmentedPill` (`RaisedFill`) |
-| Barra de pestañas | `.nav-chrome` (`--chrome-*`) | `FloatingTabBar` (`Palette.chromeTop/Bottom`) |
+| Botón secundario | `.btn-raised`, plano | `.secondary` (`RaisedFill`) |
+| Control segmentado | `TabsList` / `TabsTrigger` (`--segment-track`, `--segment-thumb`) | `SegmentedPill` (`Picker(.segmented)`) |
+| Barra de pestañas | `.nav-chrome` (`--chrome-*`) | `TabView` del sistema |
 
 Para quitarla en un caso concreto: `shadow-none bg-none` en la web, `.background(Palette.card, in: …)` en nativo.
 
@@ -111,7 +112,7 @@ import { Kicker } from "@/shared/components/ui/kicker";
 
 ### Tarjetas de la app (sin borde)
 ```tsx
-// App, Admin y web pública: el contraste y el microrelieve neutro separan la tarjeta.
+// App, Admin y web pública: el contraste separa la tarjeta.
 <div className="surface-card rounded-card p-5">...</div>
 ```
 

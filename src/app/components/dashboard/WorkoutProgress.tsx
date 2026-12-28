@@ -15,7 +15,8 @@ import { buildExerciseHistory, buildTrainingOverview, exerciseRecord, type Exerc
 import { kgText } from "@/shared/lib/workoutSummaryFormat";
 import { readScreen, writeScreen } from "@/shared/lib/screenCache";
 import { HabitProgressSection } from "@/app/components/habit/HabitProgressSection";
-import { TrainingOverviewCard } from "@/app/components/dashboard/TrainingOverviewCard";
+import { HABIT_DAYS_CACHE } from "@/app/components/habit/StreakFlame";
+import { StreakSummary } from "@/app/components/habit/StreakSummary";
 import ExerciseProgressChart from "@/app/components/dashboard/ExerciseProgressChart";
 
 interface Props {
@@ -126,6 +127,11 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
   const exerciseImages = useExerciseImages(exercises);
   const history = historyByExercise[selectedExercise] || [];
   const overview = useMemo(() => buildTrainingOverview(historyByExercise), [historyByExercise]);
+  // Los mismos días que cuenta la racha de Hoy: el historial más las sesiones marcadas.
+  const streakDays = useMemo(() => new Set([
+    ...(readScreen<string[]>(userId, HABIT_DAYS_CACHE) ?? []),
+    ...Object.values(historyByExercise).flat().map((entry) => entry.date.slice(0, 10)),
+  ]), [userId, historyByExercise]);
   const latest = history[history.length - 1];
   // Respeta siempre la métrica elegida: sin series con peso, la gráfica explica por qué no hay volumen.
   const selectedMetric = metric;
@@ -150,9 +156,11 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
       className={compact ? "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain" : "flex flex-col"}
     >
       {!loading && !loadError && exercises.length > 0 && (
-        <div className="mb-2.5 shrink-0">
-          <h3 className="type-section">Tu fuerza</h3>
-        </div>
+        // Primero la racha con su calendario, como el Resumen de la app; debajo, la fuerza.
+        <>
+          <section aria-label="Tu racha" className="surface-card shrink-0 rounded-sheet p-5"><StreakSummary days={streakDays} /></section>
+          <h3 className="mb-2.5 mt-8 shrink-0 type-section">Tu fuerza</h3>
+        </>
       )}
 
       {loading ? (
@@ -295,10 +303,9 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
             </Button>
           )}
 
-          {/* Constancia: kilos, entrenos y racha de las últimas semanas, debajo de la fuerza. */}
-          <h3 className="mb-2.5 mt-8 shrink-0 type-section">Tu constancia</h3>
-          <TrainingOverviewCard overview={overview} />
-          <HabitProgressSection userId={userId} history={historyByExercise} />
+          <div className="mt-8 flex shrink-0 flex-col gap-4">
+            <HabitProgressSection userId={userId} history={historyByExercise} weeks={overview.weeks} />
+          </div>
         </>
       )}
     </div>

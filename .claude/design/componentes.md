@@ -5,7 +5,7 @@ Antes de escribir una pieza nueva, busca aquí. Si no encaja, amplía el compone
 ## Base (`src/shared/components/ui`)
 
 - **`Button`** — `variant="hero"` / por defecto = acción principal dorada; `tinted` = secundaria dorada suave; `secondary` = gris; `plain` = solo texto dorado. `size="lg"` y `md` son píldora. Una sola acción dorada por pantalla.
-- **`Surface`** — tarjeta compartida `rounded-card bg-card` con microrelieve neutro, sin borde.
+- **`Surface`** — tarjeta compartida `rounded-card bg-card` plana, sin borde.
 - **`ListGroup` / `ListRow`** — listas tipo Ajustes de iOS: `header`, `footer`, `leading` (miniatura o avatar), `trailing`, `chevron`, `destructive`.
 - **`SectionHeader`** — título de sección (`type-title2/3` en negrita) con acción opcional.
 - **`PageTitle`** — cabecera de pantalla: `eyebrow` opcional en dorado, título `type-large-title`, subtítulo de una línea y acción a la derecha. Toda pantalla de primer nivel la usa; no escribas el `h1` a mano.
@@ -60,4 +60,4 @@ Antes de escribir una pieza nueva, busca aquí. Si no encaja, amplía el compone
 - **Historias para compartir** (entreno y scan): rejilla común `STORY` (`shareStory.ts`) + `storyCanvas.ts` en la web y `ShareStory.swift` en la app (360 × 640 a ×3 = 1080 × 1920), con márgenes seguros. Entreno: foto real del primer ejercicio hecho fundida a negro (o el mapa muscular en dorado), fecha, sesión y músculos, una cifra redondeada, el logro en cápsula dorada si sube, dos o tres cifras de apoyo (`workoutStoryStats` / `ShareStory.workoutStats`) y la firma (AP + autopilotplan.com). Scan: la nota dentro de su anillo dorado, sin fotos de la persona.
 - **Live Activity del entreno** (solo iPhone, extensión `AutopilotWidgets`): el AP en la pantalla de bloqueo y en la isla (expandida, compacta y mínima), el ejercicio, «Serie X de Y», la cuenta atrás del descanso en dorado y el tiempo de sesión con `Text(timerInterval:)` (quietos en pausa, «En pausa»). La lleva `WorkoutActivityController`: empieza con la sesión, sigue cada cambio y se termina al finalizar (15 min con «Entreno completado») o al descartar (al momento). El AP sale de `Shared/BrandShape.swift`, compartido con `BrandMark`.
 - Selector de días del Plan: el día elegido en dorado macizo y hoy con anillo dorado.
-- Control segmentado de Progreso: 44 px, fondo de tarjeta y la sección activa en dorado (`SegmentedPill(gold: true)` en nativo). El resto de controles segmentados siguen en gris.
+- Control segmentado: el de iOS en toda la app (`SegmentedPill`) y su copia en la web (`Tabs`), siempre en gris.

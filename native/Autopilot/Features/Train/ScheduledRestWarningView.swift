@@ -42,25 +42,9 @@ struct ScheduledRestWarningView: View {
     }
 
     var body: some View {
-        GeometryReader { geometry in
+        NavigationStack { GeometryReader { geometry in
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    HStack {
-                        Text("Hoy · \(day)")
-                            .font(.apFootnote.weight(.semibold))
-                            .foregroundStyle(Palette.muted)
-                        Spacer()
-                        Button { Haptics.tap(); onKeepRest() } label: {
-                            Image(systemName: "xmark")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(Palette.muted)
-                                .frame(width: 44, height: 44)
-                                .background(Palette.secondary, in: Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Cerrar")
-                    }
-
                     RestCard(
                         title: completedToday ? "Ya has entrenado hoy" : "Hoy toca recuperar",
                         message: completedToday
@@ -124,5 +108,11 @@ struct ScheduledRestWarningView: View {
             }
         }
         .screenBackground()
+        .navigationTitle(day)
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .toolbar { ToolbarItem(placement: .cancellationAction) { SheetCloseButton { onKeepRest() } } }
+        }
     }
 }

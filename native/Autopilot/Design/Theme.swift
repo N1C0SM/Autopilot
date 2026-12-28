@@ -53,10 +53,6 @@ enum Palette {
     /// Resuelve el problema de los campos invisibles en exterior (0.03 de diferencia → 0.09).
     static let fieldSurface = dynamic(dark: (0.110, 0.110, 0.118), light: (1, 1, 1))
 
-    // Microrelieve compartido con `--surface-*` y `--control-*` de la web:
-    // contraste y espacio primero; luz neutra y sombra corta, casi imperceptibles.
-    static let sheen = dynamic(dark: (1, 1, 1, 0.035), light: (1, 1, 1, 0.025))
-    static let edge = dynamic(dark: (1, 1, 1, 0.045), light: (0, 0, 0, 0.035))
     static let shadow = dynamic(dark: (0, 0, 0, 0.16), light: (0, 0, 0, 0.06))
     /// Extremos del degradado dorado (`--gold-sheen`), con `gold` en el centro.
     static let goldLight = dynamic(dark: (0.831, 0.722, 0.478), light: (0.704, 0.537, 0.176))
@@ -75,53 +71,12 @@ enum Palette {
     static let onGold = Color(red: 0.07, green: 0.06, blue: 0.04)
 }
 
-/// Fondo de tarjeta estilo iOS agrupado: relleno plano y sombra corta, sin brillos ni filos.
-/// (Antes llevaba microrelieve; el rediseño Apple lo aplana en toda la app.)
+/// Tarjeta agrupada de iOS: el relleno del sistema y nada más. Ni brillos, ni filos, ni sombras: la separación
+/// la dan el color y el espacio, como en Salud o Ajustes.
 struct SurfaceBackground<S: InsettableShape>: View {
     let shape: S
     var fill: Color = Palette.card
-    @Environment(\.colorScheme) private var scheme
-
-    /// Profundidad (12-2026): en oscuro, la tarjeta recibe algo de luz arriba y un filo luminoso fino,
-    /// como los paneles de iOS; en claro, un contorno casi invisible además de la sombra. Así las tarjetas
-    /// se separan del fondo sin cajas pesadas.
-    var body: some View {
-        let dark = scheme == .dark
-        shape.fill(fill)
-            .overlay {
-                if dark {
-                    shape.fill(LinearGradient(colors: [Color.white.opacity(0.035), .clear], startPoint: .top, endPoint: .center))
-                }
-            }
-            .overlay(
-                shape.strokeBorder(
-                    LinearGradient(colors: dark ? [Color.white.opacity(0.10), Color.white.opacity(0.02)]
-                                                : [Color.black.opacity(0.05), Color.black.opacity(0.03)],
-                                   startPoint: .top, endPoint: .bottom),
-                    lineWidth: 0.7)
-            )
-            .shadow(color: Palette.shadow.opacity(0.5), radius: 8, y: 2)
-    }
-}
-
-/// Superficie con Liquid Glass en iOS 26+ (el material real del sistema) y, antes, la tarjeta plana.
-/// Es la pieza compartida para que el cristal sea el mismo en toda la app.
-struct GlassSurface<S: InsettableShape>: View {
-    let shape: S
-    var interactive = false
-
-    var body: some View {
-        #if compiler(>=6.2)
-        if #available(iOS 26, macOS 26, *) {
-            Color.clear
-                .glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
-        } else {
-            SurfaceBackground(shape: shape)
-        }
-        #else
-        SurfaceBackground(shape: shape)
-        #endif
-    }
+    var body: some View { shape.fill(fill) }
 }
 
 /// Relleno dorado (`.btn-gold` en la web): el dorado de marca, sin cambiar su tono.
@@ -166,11 +121,34 @@ extension Text {
     }
 }
 
-extension ToolbarContent {
-    /// Sin la burbuja de cristal de iOS 26 (rediseño 12-2026): los botones de la barra van sueltos,
-    /// como el resto de iconos de la app.
-    @ToolbarContentBuilder func withoutGlass() -> some ToolbarContent {
-        if #available(iOS 26.0, macOS 26.0, *) { self.sharedBackgroundVisibility(.hidden) } else { self }
+extension View {
+    /// La acción principal de una barra: cristal dorado en iOS 26 y botón relleno antes.
+    @ViewBuilder func prominentBarButton() -> some View {
+        if #available(iOS 26, macOS 26, *) {
+            self.buttonStyle(.glassProminent).tint(Palette.brandGold)
+        } else {
+            self.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Palette.brandGold)
+        }
+    }
+
+    /// Subtítulo bajo el título grande (iOS 26); antes no existía y no se simula.
+    @ViewBuilder func barSubtitle(_ text: String) -> some View {
+        #if os(iOS)
+        if #available(iOS 26, *) { self.navigationSubtitle(text) } else { self }
+        #else
+        self
+        #endif
+    }
+}
+
+/// Cerrar una hoja como el sistema: la equis de iOS 26 y «Cerrar» antes.
+struct SheetCloseButton: View {
+    let action: () -> Void
+    var body: some View {
+        Group {
+            if #available(iOS 26, macOS 26, *) { Button(role: .close, action: action) } else { Button("Cerrar", action: action) }
+        }
+        .tint(Palette.foreground)
     }
 }
 
@@ -341,31 +319,6 @@ struct PressableCardStyle: ButtonStyle {
 extension ButtonStyle where Self == PressableCardStyle {
     static var pressableCard: PressableCardStyle { PressableCardStyle() }
     static func pressableCard(scale: CGFloat) -> PressableCardStyle { PressableCardStyle(scale: scale) }
-}
-
-/// Respuesta al toque de una fila que no es un `Button` (una tarjeta con controles dentro): se
-/// hunde al tocar como una celda de iOS y se cancela al arrastrar (scroll). Solo es feedback
-/// visual: la acción la sigue llevando el gesto de la fila.
-struct PressFeedback: ViewModifier {
-    @GestureState private var pressed = false
-
-    func body(content: Content) -> some View {
-        content
-            .scaleEffect(pressed && !A11y.reduceMotion ? 0.985 : 1)
-            .opacity(pressed ? 0.9 : 1)
-            .animation(A11y.reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.8), value: pressed)
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 0)
-                    .updating($pressed) { value, state, _ in
-                        state = abs(value.translation.width) < 10 && abs(value.translation.height) < 10
-                    }
-            )
-    }
-}
-
-extension View {
-    /// Se hunde al tocar, como una celda de iOS (para filas que ya tienen su propio gesto).
-    func pressFeedback() -> some View { modifier(PressFeedback()) }
 }
 
 /// Campo en píldora con etiqueta accesible. Con `icon` lleva un SF Symbol gris a la izquierda y, si es `secure`, un ojo para mostrar la contraseña: igual que `AuthFieldRow` en la web.
@@ -557,32 +510,17 @@ enum NumberText {
 
 /// Interruptor a la derecha de su texto, como las filas de la web (en Mac el `.switch` se pega al texto).
 struct TrailingSwitchStyle: ToggleStyle {
-    /// Rediseño 12-2026: el check cuadrado de las series y las comidas en lugar del interruptor de iOS; una
-    /// sola forma de activar algo en toda la app. Toda la fila es el botón (44 pt o más).
+    /// El interruptor del sistema, siempre pegado al borde derecho de la fila (en Mac se pega al texto).
     func makeBody(configuration: Configuration) -> some View {
-        Button {
-            Haptics.selection()
-            configuration.isOn.toggle()
-        } label: {
-            HStack(spacing: 12) {
-                configuration.label.frame(maxWidth: .infinity, alignment: .leading)
-                ZStack {
-                    if configuration.isOn {
-                        Circle().fill(Palette.gold)
-                        Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 13, height: 13)
-                            .foregroundStyle(Palette.onGold)
-                    } else {
-                        Circle().strokeBorder(Palette.muted.opacity(0.5), lineWidth: 1.5)
-                    }
-                }
-                .frame(width: 24, height: 24)
-                .animation(A11y.reduceMotion ? nil : .snappy(duration: 0.18), value: configuration.isOn)
-            }
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+        HStack(spacing: 12) {
+            configuration.label.frame(maxWidth: .infinity, alignment: .leading)
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .tint(Palette.brandGold)
         }
-        .buttonStyle(.plain)
-        .accessibilityValue(configuration.isOn ? "Activado" : "Desactivado")
-        .accessibilityAddTraits(.isToggle)
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .combine)
+        .sensoryFeedback(.selection, trigger: configuration.isOn)
     }
 }

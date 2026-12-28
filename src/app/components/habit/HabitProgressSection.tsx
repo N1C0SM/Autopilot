@@ -1,23 +1,25 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, Medal, Share, TrendingUp, Users } from "lucide-react";
+import { ChevronRight, Share } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
-import { hapticNotify, shareFileOrImage } from "@/shared/lib/native";
+import { hapticNotify, hapticSelection, shareFileOrImage } from "@/shared/lib/native";
 import {
-  ACHIEVEMENTS, addDays, longestStreak, strengthLevel, unlockedAchievements, weeklyRecap,
+  ACHIEVEMENTS, achievementValue, addDays, longestStreak, strengthLevel, unlockedAchievements, weeklyRecap,
   type HabitEntry, type StrengthLevel, type WeeklyRecap,
 } from "@/shared/lib/habit";
 import { musclesForExercise } from "@/shared/lib/muscleMapping";
 import { STORY } from "@/shared/lib/shareStory";
 import { centerText, createStoryCanvas, drawBackdrop, drawCapsule, drawHeroFigure, drawSignature, drawStats, exportStory, loadStoryFonts, STORY_INK } from "@/shared/lib/storyCanvas";
-import type { ExerciseHistoryEntry } from "@/shared/lib/workoutMetrics";
+import type { ExerciseHistoryEntry, TrainingOverview } from "@/shared/lib/workoutMetrics";
 import { groupedInt, kgText } from "@/shared/lib/workoutSummaryFormat";
-import { AchievementsGrid } from "@/app/components/habit/AchievementsGrid";
+import { AchievementsGrid, Medal } from "@/app/components/habit/AchievementsGrid";
+import { ProgressRow } from "@/app/components/progress/ProgressRow";
+import { cn } from "@/shared/lib/utils";
 import { FriendsPanel, useFriends } from "@/app/components/habit/Friends";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
-import { ListGroup, ListRow } from "@/shared/components/ui/list";
 
 type Panel = "week" | "levels" | "achievements" | "friends";
+const TITLES: Record<Panel, string> = { week: "Tu semana", levels: "Niveles de fuerza", achievements: "Logros", friends: "Amigos" };
 
 const seenKey = (userId: string) => `autopilot:achievements-seen:${userId}`;
 /** Los nuevos desde la última vez; la primera vez no se anuncia lo que ya se tenía. */
@@ -61,8 +63,8 @@ async function shareWeek(recap: WeeklyRecap, gain: number) {
   await shareFileOrImage({ blob: await exportStory(canvas), filename: "autopilot-semana.png", title: "Mi semana en Autopilot" });
 }
 
-/** Una fila por cosa y el detalle en su hoja: semana, niveles, logros y amigos (como `HabitProgressSection` en la app). */
-export function HabitProgressSection({ userId, history }: { userId: string; history: Record<string, ExerciseHistoryEntry[]> }) {
+/** Los datos de Progreso en una sola lista y, debajo, los logros; el detalle, en su hoja (como `HabitProgressSection` en la app). */
+export function HabitProgressSection({ userId, history, weeks }: { userId: string; history: Record<string, ExerciseHistoryEntry[]>; weeks: TrainingOverview["weeks"] }) {
   const [sharing, setSharing] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
   // Al cerrar, la hoja conserva su contenido mientras se va.
@@ -101,21 +103,44 @@ export function HabitProgressSection({ userId, history }: { userId: string; hist
   const topLevel = levels.reduce<(typeof levels)[number] | null>((top, item) => (!top || item.level.index > top.level.index ? item : top), null);
   const muscles = recap ? topMuscles(recap.exercises) : "";
 
-  const rows: { key: Panel; icon: typeof Medal; title: string; value: string }[] = [
-    ...(recap ? [{ key: "week" as const, icon: CalendarDays, title: "Tu semana", value: recap.volumeKg > 0 ? `${groupedInt(recap.volumeKg)} kg` : `${recap.sessions} ${sessionsLabel(recap.sessions)}` }] : []),
-    ...(topLevel ? [{ key: "levels" as const, icon: TrendingUp, title: "Niveles de fuerza", value: topLevel.level.name }] : []),
-    { key: "achievements", icon: Medal, title: "Logros", value: `${unlocked.length} de ${ACHIEVEMENTS.length}` },
-    ...(friends.code ? [{ key: "friends" as const, icon: Users, title: "Amigos", value: friends.friends.length ? String(friends.friends.length) : "Invitar" }] : []),
+  // Los dos últimos conseguidos y los más cercanos; el resto, al tocar.
+  const done = unlocked.slice(-2).reverse();
+  const highlights = [
+    ...done.map((item) => ({ item, progress: 1 })),
+    ...ACHIEVEMENTS.filter((item) => !unlocked.some((a) => a.id === item.id))
+      .map((item) => ({ item, progress: Math.max(0, achievementValue(item, stats) / item.target) }))
+      .sort((a, b) => b.progress - a.progress).slice(0, 4 - done.length),
   ];
 
   return (
     <>
-      <ListGroup className="mt-6 shrink-0" aria-label="Tu constancia en detalle">
-        {rows.map(({ key, icon: Icon, title, value }) => (
-          <ListRow key={key} leading={<Icon className="h-5 w-5 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />} title={title} value={value} chevron onClick={() => setPanel(key)} />
-        ))}
-      </ListGroup>
-      <ResponsiveSheet open={panel !== null} onOpenChange={(open) => { if (!open) setPanel(null); }} title={rows.find((row) => row.key === shown)?.title ?? ""}>
+      <div className="surface-card shrink-0 px-5" role="group" aria-label="Tus datos">
+        <ProgressRow title="Entrenos" value={String(weeks[weeks.length - 1]?.sessions ?? 0)} unit="esta semana" bars={weeks.map((w) => w.sessions)} onClick={recap ? () => setPanel("week") : undefined} />
+        {weeks.some((w) => w.volumeKg > 0) && <ProgressRow title="Volumen de 4 semanas" value={groupedInt(weeks.slice(-4).reduce((sum, w) => sum + w.volumeKg, 0))} unit="kg" bars={weeks.map((w) => w.volumeKg)} />}
+        {topLevel && <ProgressRow title="Nivel de fuerza" value={topLevel.level.name} unit={topLevel.name} onClick={() => setPanel("levels")} />}
+        {friends.code && <ProgressRow title="Amigos" value={friends.friends.length ? String(friends.friends.length) : "Invitar"} onClick={() => setPanel("friends")} />}
+      </div>
+      <button
+        type="button"
+        aria-label={`Logros: ${unlocked.length} de ${ACHIEVEMENTS.length}`}
+        onClick={() => { void hapticSelection(); setPanel("achievements"); }}
+        className="surface-card block w-full shrink-0 p-5 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span className="flex items-center gap-2">
+          <span className="flex-1 type-headline">Logros</span>
+          <span className="type-subhead tabular-nums text-muted-foreground">{unlocked.length} de {ACHIEVEMENTS.length}</span>
+          <ChevronRight className="h-4 w-4 text-muted-foreground/70" strokeWidth={2.5} aria-hidden="true" />
+        </span>
+        <span className="mt-4 grid grid-cols-4 gap-2">
+          {highlights.map(({ item, progress }) => (
+            <span key={item.id} className="flex min-w-0 flex-col items-center gap-2 text-center">
+              <Medal item={item} progress={progress} small />
+              <span className={cn("line-clamp-2 type-footnote", progress < 1 && "text-muted-foreground")}>{item.title}</span>
+            </span>
+          ))}
+        </span>
+      </button>
+      <ResponsiveSheet open={panel !== null} onOpenChange={(open) => { if (!open) setPanel(null); }} title={shown ? TITLES[shown] : ""}>
         <div className="min-h-0 overflow-y-auto pb-6">
           {shown === "week" && recap && (
             <>

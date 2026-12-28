@@ -182,14 +182,7 @@ struct WorkoutSummaryView: View {
                 Spacer()
             }
         }
-        .background {
-            // Profundidad: un halo dorado que cae desde arriba sobre el negro de la app.
-            ZStack {
-                Palette.background
-                RadialGradient(colors: [Palette.brandGold.opacity(0.16), .clear], center: .topLeading, startRadius: 0, endRadius: 420)
-            }
-            .ignoresSafeArea()
-        }
+        .background(Palette.background.ignoresSafeArea())
         .overlay(alignment: .top) {
             if !workout.records.isEmpty && !confettiDone {
                 CelebrationConfetti()
@@ -481,7 +474,6 @@ struct WorkoutSummaryView: View {
                 }
             }
             HStack(alignment: .top, spacing: 14) {
-                Rectangle().fill(Palette.gold).frame(width: 2)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Próxima sesión").font(.apFootnote.weight(.semibold))
                         .foregroundStyle(Palette.muted)

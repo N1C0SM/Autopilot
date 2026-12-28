@@ -48,7 +48,6 @@ struct RoutineDetailSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    ScreenHeader(kicker: "Rutina · \(selectedDay)", title: name.isEmpty ? "Rutina" : name).padding(.bottom, -8)
                     // Portada + nombre
                     HStack(alignment: .center, spacing: 14) {
                         Button { Task { await generateCover() } } label: {
@@ -192,13 +191,12 @@ struct RoutineDetailSheet: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .screenBackground()
+            .navigationTitle(name.isEmpty ? "Rutina" : name)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Text("Cancelar").font(.apSubhead).foregroundStyle(Palette.muted) }
-                }.withoutGlass()
+                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() }.tint(Palette.foreground) }
             }
             .sheet(isPresented: $addingExercise) {
                 ExercisePickerView(existing: Set(exercises.map(\.name))) { picked in
