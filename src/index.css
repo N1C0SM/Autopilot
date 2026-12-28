@@ -763,3 +763,24 @@ body.keyboard-open main {
 /* En claro, el relleno dorado es el de la marca con tinta oscura, como en la app (`Palette.brandGold` / `onGold`);
    el dorado oscuro (`--primary`) queda para textos, trazos e iconos, que sí necesitan contraste. */
 :root.light .bg-primary:not(:disabled) { background-color: hsl(39.25 48.42% 56.67%); }
+
+/* Mascotas (la pantera y la tortuga) del recorrido y de la bienvenida a Plus: suben de un salto y respiran. */
+.mascot { transform-origin: bottom; }
+@media (prefers-reduced-motion: no-preference) {
+  .mascot { animation: mascot-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) var(--mascot-delay, 0ms) both, mascot-breathe 3.2s ease-in-out calc(var(--mascot-delay, 0ms) + 0.6s) infinite; }
+  .reveal-up { animation: reveal-up 0.4s ease-out both; }
+  .unlock-ring { stroke-dasharray: 1; animation: unlock-ring 0.8s ease-in-out both; }
+}
+@media (prefers-reduced-motion: no-preference) { .mascot-pop { transform-origin: bottom; animation: mascot-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); } }
+@keyframes mascot-pop { from { transform: scale(0.94); } }
+@keyframes mascot-in { from { opacity: 0; transform: translateY(50%) scale(0.7); } }
+@keyframes mascot-breathe { 50% { transform: scaleY(1.02); } }
+@keyframes reveal-up { from { opacity: 0; transform: translateY(14px); } }
+@keyframes unlock-ring { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* Pantallas oscuras en los dos modos (bienvenida a Plus y recorrido): los colores del modo oscuro, solo ahí dentro. */
+.on-dark {
+  color-scheme: dark;
+  --background: 0 0% 0%; --foreground: 0 0% 95%; --card: 240 3.5% 11.4%; --card-foreground: 0 0% 95%;
+  --primary: 39.25 48.42% 56.67%; --primary-foreground: 0 0% 0%; --secondary: 240 2% 17.6%; --secondary-foreground: 0 0% 95%;
+  --muted: 240 2% 17.6%; --muted-foreground: 240 2.2% 60%; --border: 240 1.6% 22.4%; --surface-sheen: none; --surface-shadow: none;
+}

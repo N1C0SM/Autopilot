@@ -50,7 +50,10 @@ import { isIOSNative } from "@/shared/lib/platform";
 import { useFreeCampaign } from "@/shared/lib/freeCampaign";
 import { describeCheckoutError } from "@/shared/lib/checkoutErrors";
 import BasicNutrition from "@/app/components/dashboard/BasicNutrition";
+import { OPEN_PLUS_WELCOME, OPEN_TOUR, plusJustUnlocked, takeFirstTour, type TourSection } from "@/shared/lib/plusWelcome";
 
+const AppTour = lazy(() => import("@/app/components/dashboard/AppTour"));
+const PlusWelcome = lazy(() => import("@/app/components/dashboard/PlusWelcome"));
 const Chat = lazy(() => import("@/app/components/Chat"));
 const MealsList = lazy(() => import("@/app/components/dashboard/MealsList"));
 const ProgressPhotos = lazy(() => import("@/app/components/dashboard/ProgressPhotos"));
@@ -224,6 +227,25 @@ const Dashboard = () => {
   const openSettingsPage = useCallback((page: string | null) => { setSettingsPage(page); window.scrollTo({ top: 0 }); }, []);
   useEffect(() => { if (section !== "settings") setSettingsPage(null); }, [section]);
   const settingsTitle = section === "settings" && settingsPage ? SETTINGS_PAGE_TITLES[settingsPage] ?? null : null;
+
+  const [tourOpen, setTourOpen] = useState(false);
+  const [plusWelcome, setPlusWelcome] = useState(false);
+  // Cuenta nueva: la app se enseña sola la primera vez. Al activar Plus, la bienvenida sale sola.
+  useEffect(() => {
+    if (!loading && !loadError && user && takeFirstTour(user.id, user.created_at)) setTourOpen(true);
+  }, [loading, loadError, user]);
+  useEffect(() => {
+    if (loading || loadError || campaign || !user) return;
+    if (plusJustUnlocked(user.id, nutrition && consumerPlan !== "free")) setPlusWelcome(true);
+  }, [loading, loadError, campaign, user, nutrition, consumerPlan]);
+  // Desde Ajustes se vuelven a ver.
+  useEffect(() => {
+    const tour = () => setTourOpen(true);
+    const plus = () => setPlusWelcome(true);
+    window.addEventListener(OPEN_TOUR, tour);
+    window.addEventListener(OPEN_PLUS_WELCOME, plus);
+    return () => { window.removeEventListener(OPEN_TOUR, tour); window.removeEventListener(OPEN_PLUS_WELCOME, plus); };
+  }, []);
 
   const [freePlans, setFreePlans] = useState<DayPlan[] | null>(null);
   const [trainingView, setTrainingView] = useState<"tracker" | "plan">(() => {
@@ -1255,8 +1277,34 @@ const Dashboard = () => {
     </>
   );
 
+  /** Recorrido y bienvenida a Plus, encima de todo: el recorrido mueve el panel de verdad por sus pestañas. */
+  const showInTour = (target: TourSection) => {
+    setSection(target === "scan" ? "progress" : target);
+    if (target === "scan" || target === "progress") setProgressTab(target === "scan" ? "scan" : "evolution");
+    window.scrollTo({ top: 0 });
+  };
+  const welcomeOverlay = tourOpen || plusWelcome ? (
+    <Suspense fallback={null}>
+      {tourOpen ? (
+        <AppTour
+          plusPrice={plans.plus && !campaign && !isIOSNative() && consumerPlan === "free" ? euro(plans.plusPrice) : null}
+          sidebar={!isMobile}
+          onShow={showInTour}
+          onBuy={() => handleCompletePayment("training")}
+          onClose={() => { setTourOpen(false); setProgressTab("evolution"); setSection("home"); }}
+        />
+      ) : (
+        <PlusWelcome
+          onNutrition={() => { setPlusWelcome(false); setSection("nutrition"); window.scrollTo({ top: 0 }); }}
+          onClose={() => setPlusWelcome(false)}
+        />
+      )}
+    </Suspense>
+  ) : null;
+
   const pageContent = (
     <>
+      {welcomeOverlay}
       {sharedSheets}
       {user && !workoutMode && section !== "settings" && <ResumeWorkoutBar userId={user.id} onResume={resumeFromDraft} />}
       {visited.map((s) => (

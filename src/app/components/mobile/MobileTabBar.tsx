@@ -28,7 +28,7 @@ export const TABS: { key: MobileTab; label: string; icon: TabIcon; activeIcon?: 
 
 /** Solo con acceso a nutrición (`AppSection.tabs(nutrition:)` en la app). */
 const NUTRITION_TAB: (typeof TABS)[number] = { key: "nutrition", label: "Nutrición", icon: NutritionIcon };
-const PLUS_TABS = TABS.flatMap((tab) => (tab.key === "training" ? [tab, NUTRITION_TAB] : [tab]));
+export const PLUS_TABS = TABS.flatMap((tab) => (tab.key === "training" ? [tab, NUTRITION_TAB] : [tab]));
 
 const MobileTabBar = ({ active, onChange, lockedTabs = [], hiddenTabs = [], nutrition = false }: Props) => {
   return (

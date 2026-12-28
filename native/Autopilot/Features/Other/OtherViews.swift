@@ -17,7 +17,12 @@ import Supabase
         if known != isOn { isOn = known }
     }
 
+    /// «Has desbloqueado Plus»: la bienvenida, encima de toda la app (`PlusWelcome`).
+    @Published var welcome = false
+
     func set(_ value: Bool, for id: UUID) {
+        // Solo al pasar de «sin Plus» a «con Plus»: quien ya lo tenía (o estrena el móvil) no la ve.
+        if value, UserDefaults.standard.object(forKey: Self.key(id)) as? Bool == false { Task { await celebrate(id) } }
         UserDefaults.standard.set(value, forKey: Self.key(id))
         if id == userId, value != isOn { isOn = value }
     }
@@ -41,6 +46,25 @@ import Supabase
         }
     }
 
+    /// La campaña gratuita abre Nutrición a todos sin ser Plus: ahí no se celebra.
+    private func celebrate(_ id: UUID) async {
+        let campaign: Bool? = try? await Backend.client.rpc("get_free_campaign").execute().value
+        guard campaign != true else { return }
+        // Deja que se cierre la pantalla de Plus.
+        try? await Task.sleep(for: .milliseconds(600))
+        if id == userId, isOn { welcome = true }
+    }
+
+    /// Tras comprar, Apple avisa al servidor y este activa Plus: se pregunta unos segundos hasta verlo.
+    func waitForActivation(_ id: UUID?) async -> Bool {
+        for _ in 0..<12 {
+            await refresh(id)
+            if isOn { return true }
+            try? await Task.sleep(for: .seconds(2))
+        }
+        return false
+    }
+
     /// Sin red no cambia nada.
     func refresh(_ id: UUID?) async {
         use(id)
@@ -48,6 +72,426 @@ import Supabase
         struct Params: Encodable { let _user_id: UUID }
         guard let value: Bool = try? await Backend.client.rpc("has_active_nutrition_access", params: Params(_user_id: id)).execute().value else { return }
         set(value, for: id)
+    }
+}
+
+/// Bienvenida a Plus (`PlusWelcome` en la web): el candado se abre, Nutrición entra en tu barra y aparece todo lo
+/// que has desbloqueado. Oscura en los dos modos. Con «reducir movimiento» sale todo de una vez, sin confeti.
+struct PlusWelcome: View {
+    let onNutrition: () -> Void
+    let onClose: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AccessibilityFocusState private var titleFocused: Bool
+    @State private var ring: CGFloat = 0
+    /// 0 candado · 1 abierto · 2 titular · 3 Nutrición en la barra · 4… cada ventaja · última, los botones.
+    @State private var step = 0
+
+    static let title = "Has desbloqueado Plus"
+    static let menuNote = "Nuevo en tu menú: Nutrición"
+    /// Lo que incluye de verdad (los mismos textos en la web).
+    static let perks: [(symbol: String, title: String, detail: String)] = [
+        ("fork.knife", "Nutrición", "Tus comidas de cada día, solo con lo que te gusta"),
+        ("figure.stand", "Escáner completo", "Tu físico a fondo y un plan listo para aplicar"),
+        ("arrow.up.right", "Progresión de cargas", "Cuánto peso subir, según tus registros"),
+        ("chart.bar.fill", "Estadísticas avanzadas", "Tu evolución, con más detalle"),
+    ]
+    private var tabs: [AppSection] { AppSection.withNutrition(AppSection.userTabs, step >= 3) }
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            RadialGradient(colors: [Palette.brandGold.opacity(step >= 1 ? 0.28 : 0), .clear], center: .top, startRadius: 0, endRadius: 460)
+                .ignoresSafeArea().accessibilityHidden(true)
+            ViewThatFits(in: .vertical) {
+                content
+                ScrollView { content }
+            }
+            .frame(maxWidth: 480)
+            if step >= 1 { CelebrationConfetti().ignoresSafeArea() }
+        }
+        .environment(\.colorScheme, .dark)
+        .accessibilityAddTraits(.isModal)
+        .task { await play() }
+    }
+
+    private var content: some View {
+        VStack(spacing: 18) {
+            Spacer(minLength: 8)
+            // El candado se abre y, en su sitio, la pantera y la tortuga chocan la mano.
+            ZStack {
+                if step >= 2 { Mascot(poses: ["choca"], size: CGSize(width: 200, height: 190)) } else { lock.transition(.scale(scale: 1.6).combined(with: .opacity)) }
+            }
+            .frame(height: 190)
+            .accessibilityHidden(true)
+
+            VStack(spacing: 6) {
+                Text(Self.title).font(.figure(size: 28, relativeTo: .largeTitle)).multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader).accessibilityFocused($titleFocused)
+                Text(Self.menuNote).font(.apBody).foregroundStyle(Palette.muted)
+            }
+            .modifier(Reveal(on: step >= 2))
+
+            // Tu barra de verdad: Nutrición entra en su sitio, entre Entreno y Progreso.
+            MiniTabBar(tabs: tabs, active: .nutrition, bounce: step >= 4)
+            .modifier(Reveal(on: step >= 2))
+            .accessibilityHidden(true)
+
+            PlusPerkList(shown: step - 3)
+            .modifier(Reveal(on: step >= 4))
+
+            Spacer(minLength: 0)
+            VStack(spacing: 4) {
+                Button("Ver Nutrición") { Haptics.tap(); onNutrition() }.buttonStyle(.pill)
+                Button { Haptics.tap(); onClose() } label: {
+                    Text("Ahora no").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted)
+                        .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            .modifier(Reveal(on: step >= last))
+            .allowsHitTesting(step >= last)
+        }
+        .padding(.horizontal, 20).padding(.bottom, 8)
+    }
+
+    private var lock: some View {
+        ZStack {
+            Circle().stroke(Palette.foreground.opacity(0.12), lineWidth: 5)
+            Circle().trim(from: 0, to: ring).stroke(Palette.brandGold, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
+            Circle().fill(Palette.brandGold).padding(10).scaleEffect(step >= 1 ? 1 : 0.4).opacity(step >= 1 ? 1 : 0)
+            Image(systemName: step >= 1 ? "lock.open.fill" : "lock.fill").font(.system(size: 34, weight: .semibold))
+                .foregroundStyle(step >= 1 ? Palette.onGold : Palette.foreground)
+                .contentTransition(.symbolEffect(.replace))
+        }
+        .frame(width: 104, height: 104)
+    }
+
+    private var last: Int { 4 + Self.perks.count }
+
+    private func play() async {
+        if reduceMotion {
+            ring = 1; step = last; Haptics.success(); titleFocused = true
+            return
+        }
+        withAnimation(.easeInOut(duration: 0.8)) { ring = 1 }
+        try? await Task.sleep(for: .milliseconds(850))
+        Haptics.success()
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.6)) { step = 1 }
+        try? await Task.sleep(for: .milliseconds(550))
+        withAnimation(.smooth(duration: 0.45)) { step = 2 }
+        titleFocused = true
+        try? await Task.sleep(for: .milliseconds(750))
+        Haptics.tap()
+        withAnimation(.spring(response: 0.5, dampingFraction: 0.62)) { step = 3 }
+        try? await Task.sleep(for: .milliseconds(600))
+        for next in 4...last {
+            withAnimation(.smooth(duration: 0.4)) { step = next }
+            try? await Task.sleep(for: .milliseconds(170))
+        }
+    }
+
+    /// Cada bloque sube un poco y aparece; ocupa su sitio desde el principio para que nada salte.
+    private struct Reveal: ViewModifier {
+        let on: Bool
+        func body(content: Content) -> some View {
+            content.opacity(on ? 1 : 0).offset(y: on ? 0 : 14).accessibilityHidden(!on)
+        }
+    }
+}
+
+/// La barra de pestañas en pequeño, para enseñar dónde ha entrado Nutrición (bienvenida a Plus).
+private struct MiniTabBar: View {
+    let tabs: [AppSection]
+    let active: AppSection
+    var bounce = false
+    @Namespace private var lens
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(tabs) { tab in
+                let on = tab == active
+                VStack(spacing: 4) {
+                    Image(systemName: tab.tabSymbol).font(.system(size: 18, weight: .semibold)).frame(height: 22)
+                        .symbolEffect(.bounce, value: on && bounce)
+                    Text(tab.tabTitle).font(.system(size: 10, weight: .semibold)).lineLimit(1).fixedSize()
+                }
+                .foregroundStyle(on ? Palette.brandGold : Palette.foreground.opacity(0.55))
+                .frame(width: 60, height: 50)
+                .background { if on { Capsule().fill(Palette.brandGold.opacity(0.16)).matchedGeometryEffect(id: "lens", in: lens) } }
+                .transition(.scale(scale: 0.2).combined(with: .opacity))
+            }
+        }
+        .padding(6)
+        .background(Capsule().fill(Palette.card))
+    }
+}
+
+/// Abre el recorrido por la app: solo, la primera vez que entra una cuenta nueva, o desde Ajustes.
+@MainActor final class AppTourState: ObservableObject {
+    static let shared = AppTourState()
+    @Published var open = false
+    /// Con la campaña gratuita no se vende Plus.
+    @Published private(set) var campaign = false
+
+    func show() {
+        open = true
+        Task { campaign = (try? await Backend.client.rpc("get_free_campaign").execute().value) ?? false }
+    }
+
+    /// Cuentas de menos de una semana que aún no lo han visto en este aparato: a quien ya usa la app no se le repite.
+    func openIfNew(_ id: UUID?, createdAt: Date?) {
+        guard let id, let createdAt, Date().timeIntervalSince(createdAt) < 7 * 86_400 else { return }
+        let key = "tour-seen.\(id.uuidString.lowercased())"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        Task {
+            // Un momento para que Hoy se pinte: el recorrido va encima.
+            try? await Task.sleep(for: .milliseconds(1200))
+            UserDefaults.standard.set(true, forKey: key)
+            show()
+        }
+    }
+}
+
+/// Recorrido por la app (`AppTour` en la web): va sobre las pantallas de verdad. La app cambia sola a cada pestaña y una
+/// tarjeta, que apunta a la suya en la barra, la explica: la tortuga pregunta y la pantera, la mascota, responde.
+/// Al final, Plus con la compra ahí mismo.
+struct AppTour: View {
+    /// Con Plus activo (o en campaña) no se ofrece.
+    let offersPlus: Bool
+    /// Pestañas de la barra del iPhone; `nil` con barra lateral, donde no hay a qué apuntar.
+    let tabs: [AppSection]?
+    let onShow: (AppSection) -> Void
+    let onClose: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AccessibilityFocusState private var titleFocused: Bool
+    @State private var index = 0
+
+    struct Page { let section: AppSection; let tab: AppSection; let panther: [String]; let turtle: [String]; let ask: String; let title: String; let detail: String }
+    static let pages: [Page] = [
+        Page(section: .home, tab: .home, panther: ["pantera-explica", "pantera-senala"], turtle: ["tortuga-duda", "tortuga-movil"], ask: "¿Y hoy qué me toca?",
+             title: "Tu sesión, lista cada día", detail: "Abres Hoy y sabes qué toca. Un toque y empiezas."),
+        Page(section: .train, tab: .train, panther: ["pantera-encoge", "pantera-explica"], turtle: ["tortuga-press-arriba", "tortuga-press-abajo"], ask: "¿Y si quiero otros ejercicios?",
+             title: "Tus rutinas, a tu manera", detail: "Aquí está tu semana. Cambia ejercicios o crea la tuya."),
+        Page(section: .progress, tab: .progress, panther: ["pantera-anima", "pantera-senala"], turtle: ["tortuga-sentadilla", "tortuga-salta"], ask: "¡Hoy he movido más!",
+             title: "Mira cómo avanzas", detail: "Tu racha, tus logros y tus récords, semana a semana."),
+        Page(section: .scan, tab: .progress, panther: ["pantera-alto", "pantera-encoge"], turtle: ["tortuga-selfie", "tortuga-dominada"], ask: "¿Qué tal estoy?",
+             title: "Escanea tu físico", detail: "Con tus fotos, te dice cómo estás y qué mejorar."),
+    ]
+    static let plusTitle = "Y con Plus, mucho más"
+    static let plusDetail = "Pruébalo 7 días gratis."
+    private var count: Int { Self.pages.count + (offersPlus ? 1 : 0) }
+    private var onPlus: Bool { index >= Self.pages.count }
+    private var page: Page { Self.pages[min(index, Self.pages.count - 1)] }
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            if onPlus {
+                plus.transition(.opacity)
+            } else {
+                // La pantalla se ve; solo se oscurece detrás de la tarjeta, y la barra queda a la vista.
+                Color.black.opacity(0.001).ignoresSafeArea()
+                LinearGradient(stops: [.init(color: .black.opacity(0.1), location: 0), .init(color: .black.opacity(0.75), location: 0.75),
+                                       .init(color: .black.opacity(tabs == nil ? 0.75 : 0), location: 1)], startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
+                card
+            }
+        }
+        .environment(\.colorScheme, .dark)
+        .accessibilityAddTraits(.isModal)
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 30).onEnded { value in
+            guard !onPlus, abs(value.translation.width) > abs(value.translation.height) else { return }
+            if value.translation.width < -50 { next() } else if value.translation.width > 50, index > 0 { go(index - 1) }
+        })
+        .onAppear { onShow(page.section); titleFocused = true }
+    }
+
+    private var card: some View {
+        VStack(spacing: 0) {
+            mascots.padding(.bottom, -26)
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(page.title).font(.apTitle2).foregroundStyle(Palette.foreground)
+                        .accessibilityAddTraits(.isHeader).accessibilityFocused($titleFocused)
+                    Text(page.detail).font(.apBody).foregroundStyle(Palette.muted)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .id(index).transition(.opacity)
+                HStack(spacing: 16) {
+                    dots
+                    Spacer()
+                    Button { Haptics.tap(); onClose() } label: {
+                        Text("Saltar").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted)
+                            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    Button { Haptics.tap(); next() } label: {
+                        Text(index == count - 1 ? "Empezar" : "Siguiente").font(.apSubhead.weight(.bold)).foregroundStyle(Palette.onGold)
+                            .padding(.horizontal, 20).frame(minHeight: 44).background(Capsule().fill(Palette.brandGold)).contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(20)
+            .background(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous).fill(Palette.secondary))
+            if let tabs, let i = tabs.firstIndex(of: page.tab) {
+                // La punta señala la pestaña que se está enseñando.
+                GeometryReader { geo in
+                    Image(systemName: "arrowtriangle.down.fill").font(.system(size: 18)).foregroundStyle(Palette.secondary)
+                        .position(x: 8 + (geo.size.width - 16) * (CGFloat(i) + 0.5) / CGFloat(tabs.count), y: 5)
+                }
+                .frame(height: 14).accessibilityHidden(true)
+            }
+        }
+        .frame(maxWidth: 480)
+        .padding(.horizontal, 16)
+        .padding(.bottom, tabs == nil ? 24 : 58)
+    }
+
+    /// Las dos mascotas asoman por detrás de la tarjeta: entran de un salto en cada paso y respiran.
+    private var mascots: some View {
+        HStack(alignment: .bottom, spacing: 0) {
+            Mascot(poses: page.panther, size: CGSize(width: 206, height: 205), every: 2.4)
+            Spacer(minLength: -40)
+            VStack(spacing: 6) {
+                Text(page.ask).font(.apFootnote.weight(.semibold)).foregroundStyle(.black).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.white))
+                    .frame(maxWidth: 150)
+                Mascot(poses: page.turtle, size: CGSize(width: 150, height: 150), every: page.section == .train ? 0.9 : 1.9, delay: 0.12)
+            }
+        }
+        .padding(.horizontal, 10)
+        .id(index)
+        .transition(.opacity)
+        .background(RadialGradient(colors: [Palette.brandGold.opacity(0.4), .clear], center: .init(x: 0.25, y: 0.6), startRadius: 0, endRadius: 190).padding(-60))
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("La tortuga pregunta: \(page.ask)")
+    }
+
+    private var dots: some View {
+        HStack(spacing: 6) {
+            ForEach(0..<count, id: \.self) { i in
+                Capsule().fill(i <= index ? Palette.brandGold : Palette.foreground.opacity(0.2)).frame(width: i == index ? 20 : 7, height: 6)
+            }
+        }
+        .accessibilityElement().accessibilityLabel("Paso \(index + 1) de \(count)")
+    }
+
+    private var plus: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            RadialGradient(colors: [Palette.brandGold.opacity(0.22), .clear], center: .top, startRadius: 0, endRadius: 420)
+                .ignoresSafeArea().accessibilityHidden(true)
+            VStack(spacing: 0) {
+                HStack {
+                    dots
+                    Spacer()
+                    Button { Haptics.tap(); onClose() } label: {
+                        Text("Seguir gratis").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted)
+                            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                ViewThatFits(in: .vertical) {
+                    plusContent
+                    ScrollView { plusContent }
+                }
+            }
+            .padding(.horizontal, 20).padding(.bottom, 12)
+            .frame(maxWidth: 520)
+        }
+    }
+
+    private var plusContent: some View {
+        VStack(spacing: 18) {
+            Spacer(minLength: 0)
+            Mascot(poses: ["choca"], size: CGSize(width: 200, height: 170), delay: 0.1)
+            VStack(spacing: 6) {
+                Text(Self.plusTitle).font(.figure(size: 28, relativeTo: .largeTitle)).multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader).accessibilityFocused($titleFocused)
+                Text(Self.plusDetail).font(.apBody).foregroundStyle(Palette.muted)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            PlusPerkList()
+            Spacer(minLength: 8)
+            PlusPurchase(onActive: onClose)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func next() { if index >= count - 1 { onClose() } else { go(index + 1) } }
+    private func go(_ to: Int) {
+        Haptics.selection()
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) { index = to }
+        if to < Self.pages.count { onShow(Self.pages[to].section) }
+        titleFocused = true
+    }
+}
+
+/// La pantera o la tortuga: sube de un salto, respira y va cambiando de gesto (`every` segundos).
+private struct Mascot: View {
+    let poses: [String]
+    let size: CGSize
+    var every: Double = 2.4
+    var delay: Double = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+    @State private var breathing = false
+    @State private var pose = 0
+    @State private var pop = false
+
+    var body: some View {
+        Image("mascota-\(poses[pose % poses.count])").resizable().scaledToFit()
+            .frame(width: size.width, height: size.height, alignment: .bottom)
+            .scaleEffect(x: 1, y: breathing ? 1.02 : 1, anchor: .bottom)
+            .scaleEffect(pop ? 0.94 : 1, anchor: .bottom)
+            .scaleEffect(shown || reduceMotion ? 1 : 0.7, anchor: .bottom)
+            .offset(y: shown || reduceMotion ? 0 : size.height * 0.5)
+            .opacity(shown || reduceMotion ? 1 : 0)
+            .accessibilityHidden(true)
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.spring(response: 0.45, dampingFraction: 0.6).delay(delay)) { shown = true }
+                withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true).delay(delay + 0.6)) { breathing = true }
+            }
+            .task {
+                guard !reduceMotion, poses.count > 1 else { return }
+                while !Task.isCancelled {
+                    guard (try? await Task.sleep(for: .seconds(every))) != nil else { return }
+                    // Cambio seco, como en un cómic, con un pequeño rebote.
+                    pose += 1; pop = true
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.45)) { pop = false }
+                }
+            }
+    }
+}
+
+/// Lo que incluye Plus, en una tarjeta de filas; con `shown`, aparecen de una en una.
+private struct PlusPerkList: View {
+    var shown = PlusWelcome.perks.count
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(PlusWelcome.perks.enumerated()), id: \.offset) { i, perk in
+                HStack(spacing: 12) {
+                    RoundIcon(symbol: perk.symbol, size: 40)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(perk.title).font(.apHeadline).foregroundStyle(Palette.foreground)
+                        Text(perk.detail).font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.vertical, 10)
+                .accessibilityElement(children: .combine)
+                .opacity(i < shown ? 1 : 0).offset(y: i < shown ? 0 : 14)
+            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 6)
+        .surface(Radius.card)
     }
 }
 

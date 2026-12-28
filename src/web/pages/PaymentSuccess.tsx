@@ -1,3 +1,4 @@
+import { expectPlusWelcome } from "@/shared/lib/plusWelcome";
 import { tierToPlan, type BillingProfile } from "@/shared/lib/entitlements";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -215,6 +216,7 @@ const PaymentSuccess = () => {
       // o suscripción vigente (o que check-subscription lo acabe de confirmar).
       if (hasConfirmedPayment(profile as BillingProfile | null, stripeSubscribed)) {
         setPaid(true);
+        expectPlusWelcome(user.id);
         setChecking(false);
         track("checkout_success", {});
         return;

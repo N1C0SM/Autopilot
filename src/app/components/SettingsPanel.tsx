@@ -1,5 +1,7 @@
+import { OPEN_PLUS_WELCOME, OPEN_TOUR } from "@/shared/lib/plusWelcome";
 import { FOOD_COPY, FOOD_LIKES, readAllergies, readLikes, writeLikes } from "@/shared/lib/foodPrefs";
 import { FoodPicker } from "@/app/components/FoodPicker";
+import PlanCard from "@/app/components/settings/PlanCard";
 import AccountSwitcher from "@/app/components/AccountSwitcher";
 import LinkedAccounts from "@/app/components/settings/LinkedAccounts";
 import { errorMessage } from "@/shared/lib/runtimeValues";
@@ -23,8 +25,7 @@ const ENABLE_CALENDAR = false;
 
 import {
   User, Crown, ExternalLink, Calendar, CalendarClock, Check, Unplug, Link2, RefreshCw,
-  Download, FileText, ChevronLeft, ChevronRight, Dumbbell, KeyRound, LogOut, Moon, ShieldCheck, Target, Users,
-} from "lucide-react";
+  Download, FileText, ChevronLeft, ChevronRight, Dumbbell, KeyRound, LogOut, Moon, ShieldCheck, Target, Users, Images, Sparkles } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -613,7 +614,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
       toast.success("Suscripción cancelada. Mantienes el acceso hasta el final del periodo.");
       void hapticNotify("success");
     } else {
-      toast.info("Tu acceso lo gestiona tu entrenador. Escríbenos y lo cancelamos.");
+      toast.info("No tienes ningún pago activo que cancelar.");
     }
   };
 
@@ -682,7 +683,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
         : currentPlan
           ? "Puedes cambiar a Mensual desde el portal de gestión cuando quieras."
           : undefined
-      : "No tienes una suscripción activa. Empieza cuando quieras: 7 días de prueba.";
+      : undefined;
 
   const setAvailability = (field: "days" | "hours", value: string) => {
     setAvailabilityEdited(true);
@@ -774,6 +775,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             { title: "Privacidad y legal", rows: [
               { id: "ajustes-privacidad", icon: ShieldCheck, title: "Privacidad y mis datos", show: true },
               { id: "ajustes-legal", icon: FileText, title: "Legal", show: true },
+              { id: OPEN_TOUR, icon: Images, title: "Ver cómo funciona la app", show: !adminMode },
             ] },
           ].map((group) => (
             <ListGroup key={group.title} aria-label={group.title}>
@@ -791,7 +793,8 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
                   chevron
                   onClick={() => {
                     void hapticTap();
-                    openPage(id);
+                    if (id === OPEN_TOUR) window.dispatchEvent(new Event(OPEN_TOUR));
+                    else openPage(id);
                   }}
                 />
               ))}
@@ -1148,16 +1151,15 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
 
       {/* Subscription */}
       {(!campaign || consumerPlan !== "free") && <div id="ajustes-plan" className={`order-6 scroll-mt-20 space-y-3${hideForAdmin}${only("ajustes-plan")}`}>
-        <ListGroup header="Suscripción" footer={subscriptionFooter}>
-          <ListRow
-            icon={<Crown className={hasPaidAccess ? undefined : "text-muted-foreground"} />}
-            title={`Plan ${planName}`}
-            subtitle={
-              isActive
-                ? (subscriptionStatus === "trialing" ? "Prueba gratuita activa" : "Suscripción activa")
-                : hasPaidAccess ? "Acceso activo (pago único)" : "Cuenta Free"
-            }
-          />
+        <PlanCard
+          title={`Plan ${planName}`}
+          current
+          status={isActive
+            ? (subscriptionStatus === "trialing" ? "Prueba gratuita activa" : "Suscripción activa")
+            : hasPaidAccess ? "Acceso activo (pago único)" : "Cuenta Free"}
+          perks={consumerPlan === "coach" ? TIERS.full.features : consumerPlan === "plus" ? TIERS.training.features : TIERS.free.features}
+        />
+        {hasPaidAccess && <ListGroup header="Suscripción" footer={subscriptionFooter}>
           {subscriptionEnd && isActive ? (
             <ListRow
               icon={<Calendar className="text-muted-foreground" />}
@@ -1168,15 +1170,15 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
           {hasPaidAccess && currentPlan ? (
             <ListRow title="Plan actual" value={iosNoPurchases ? planCycle : `${planCycle} (${planCyclePrice})`} />
           ) : null}
-          {hasPaidAccess && iosNoPurchases && isActive ? (
-            // En iOS se cancela dentro de la app: abrir un portal externo para
-            // gestionar el pago es justo lo que §3.1.1 no permite.
+          {hasPaidAccess && !campaign ? (
             <ListRow
-              destructive
-              title="Cancelar suscripción"
-              onClick={() => { void hapticNotify("warning"); setConfirmingCancel(true); }}
+              icon={<Sparkles className="text-muted-foreground" />}
+              title="Ver lo que has desbloqueado"
+              chevron
+              onClick={() => { void hapticTap(); window.dispatchEvent(new Event(OPEN_PLUS_WELCOME)); }}
             />
-          ) : hasPaidAccess && !iosNoPurchases ? (
+          ) : null}
+          {!iosNoPurchases ? (
             <ListRow
               icon={<ExternalLink className="text-muted-foreground" />}
               title="Gestionar suscripción"
@@ -1185,7 +1187,15 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
               onClick={() => { if (!loadingPortal) void handleManageSubscription(); }}
             />
           ) : null}
-        </ListGroup>
+          {isActive ? (
+            // Se cancela aquí mismo, sin portales: en iOS (§3.1.1) y también en la web.
+            <ListRow
+              destructive
+              title="Cancelar suscripción"
+              onClick={() => { void hapticNotify("warning"); setConfirmingCancel(true); }}
+            />
+          ) : null}
+        </ListGroup>}
 
         <AlertDialog open={confirmingCancel} onOpenChange={setConfirmingCancel}>
           <AlertDialogContent>
@@ -1204,11 +1214,11 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
           </AlertDialogContent>
         </AlertDialog>
         {!campaign && plans.plus && !iosNoPurchases && !hasPaidAccess && onUpgrade && (
-          <div className="space-y-1">
+          <PlanCard title={`Plan ${plans.plusName}`} current={false} status={`7 días de prueba, después ${euro(plans.plusPrice)} al mes`} perks={TIERS.training.features}>
             <Button variant="hero" size="lg" className="w-full" onClick={() => { void hapticTap(); onUpgrade("training"); }}>
               Mejorar a {plans.plusName} · {euro(plans.plusPrice)}/mes
             </Button>
-          </div>
+          </PlanCard>
         )}
       </div>}
 

@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { PLUS_WELCOME, TOUR_PAGES, TOUR_PLUS } from "@/shared/lib/plusWelcome";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -3147,5 +3148,21 @@ describe("paridad web ↔ apps nativas", () => {
     // Tarjeta vacía con foto (comidas en preparación): título en Title 1 en las dos.
     expect(read("src/shared/components/ui/empty-state.tsx")).toContain('<p className="mt-2 type-title1">{title}</p>');
     const meals = read("native/Autopilot/Features/Other/OtherViews.swift");
+  });
+
+  it("Recorrido y bienvenida a Plus: mismas mascotas, preguntas y textos, con la compra al final", () => {
+    const app = read("native/Autopilot/Features/Other/OtherViews.swift");
+    for (const page of TOUR_PAGES) {
+      for (const text of [...page.panther, ...page.turtle, page.ask, page.title, page.detail]) expect(app, text).toContain(`"${text}"`);
+    }
+    for (const text of [TOUR_PLUS.title, TOUR_PLUS.detail, PLUS_WELCOME.title, PLUS_WELCOME.menuNote]) expect(app, text).toContain(`"${text}"`);
+    const perks = read("src/app/components/dashboard/PlusPerkList.tsx");
+    for (const [, title, detail] of perks.matchAll(/title: "([^"]+)", detail: "([^"]+)"/g)) expect(app).toContain(`"${title}", "${detail}"`);
+    expect(app).toContain("PlusPurchase(onActive: onClose)");
+    expect(read("src/app/components/dashboard/AppTour.tsx")).toContain("Empezar prueba gratis");
+    for (const file of ["native/Autopilot/Features/Account/AccountView.swift", "src/app/components/SettingsPanel.tsx"]) {
+      expect(read(file)).toContain("Ver cómo funciona la app");
+      expect(read(file)).toContain("Ver lo que has desbloqueado");
+    }
   });
 });

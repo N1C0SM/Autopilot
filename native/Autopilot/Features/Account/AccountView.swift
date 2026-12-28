@@ -102,14 +102,31 @@ struct AccountView: View {
     /// Sección abierta desde el índice (su propia pantalla).
     @State private var openPage: SettingsPage?
     /// Igual que la web: «training» = Plus; «full», «transform», «personal» = Coach.
-    private var planName: String { ["full", "transform", "personal"].contains(subTier ?? "") ? "Coach" : subTier == "training" ? "Plus" : "Free" }
-    private var paid: Bool { planName != "Free" }
+    private var tierName: String { ["full", "transform", "personal"].contains(subTier ?? "") ? "Coach" : subTier == "training" ? "Plus" : "Free" }
+    /// El plan que tienes de verdad: si el pago ya no está en vigor es Free, aunque la ficha recuerde el nombre de antes.
+    private var planName: String { hasPlus ? tierName : "Free" }
+    private var paid: Bool { hasPlus }
     private var subActive: Bool { subStatus == "active" || subStatus == "trialing" }
     /// Plus o Coach pagado y en vigor, igual que `hasCoaching` (entitlements.ts). Sin esto,
     /// Ajustes no enseña nada de comida: eso llega con Plus y su propio onboarding.
     private var hasPlus: Bool {
-        guard paymentPaid, paid else { return false }
+        guard paymentPaid, tierName != "Free" else { return false }
         return oneTimePurchase || (subActive && (subEnd.map { $0 > Date() } ?? true))
+    }
+    /// Cancelada en este aparato: sigue en vigor hasta `subEnd`, pero ya no se renueva.
+    private var cancelledKey: String { "plus-cancelled.\(session.userIdString ?? "")" }
+    private var isCancelled: Bool {
+        guard let end = subEnd else { return false }
+        return abs(UserDefaults.standard.double(forKey: cancelledKey) - end.timeIntervalSince1970) < 60
+    }
+    private var planStatus: String {
+        guard paid else { return "Cuenta Free" }
+        guard subActive else { return "Acceso activo (pago único)" }
+        guard let end = subEnd?.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "es_ES"))) else {
+            return subStatus == "trialing" ? "Prueba gratuita activa" : "Suscripción activa"
+        }
+        if isCancelled { return "Cancelada. Lo tienes hasta el \(end)" }
+        return subStatus == "trialing" ? "Prueba gratuita hasta el \(end)" : "Se renueva el \(end)"
     }
 
     private func setRest(_ secs: Int) {
@@ -154,10 +171,16 @@ struct AccountView: View {
     /// La misma fila con algo antes del chevron (la insignia de «Mi plan»).
     private func hubRow<Trailing: View>(_ symbol: String, _ title: String, to target: SettingsPage,
                                         @ViewBuilder trailing: () -> Trailing) -> some View {
+        hubRow(symbol, title, trailing: trailing) { openPage = target }
+    }
+
+    /// La fila con una acción propia en vez de una pantalla («Ver cómo funciona la app»).
+    private func hubRow<Trailing: View>(_ symbol: String, _ title: String, @ViewBuilder trailing: () -> Trailing,
+                                        action: @escaping () -> Void) -> some View {
         let accessory = trailing()
         return Button {
             Haptics.tap()
-            openPage = target
+            action()
         } label: {
             HStack(spacing: 12) {
                 // Icono en su losa, como las filas de Ajustes de iOS (y las de la web): sin dorado, que aquí no hay acción principal.
@@ -198,6 +221,9 @@ struct AccountView: View {
         group("") {
             hubRow("checkmark.shield", "Privacidad y mis datos", to: .privacidad)
             hubRow("doc.text", "Legal", to: .legal)
+            if session.role == .user {
+                hubRow("photo.on.rectangle", "Ver cómo funciona la app", trailing: { EmptyView() }) { AppTourState.shared.show() }
+            }
         }
     }
 
@@ -474,62 +500,79 @@ struct AccountView: View {
     @ViewBuilder private var planSection: some View {
                 if !isAdmin, planKnown {
                     // Hasta tener la ficha (o la última guardada) no se enseña el plan: «Free» por defecto mentiría a quien paga.
-                    group("Suscripción") {
-                        HStack(spacing: 14) {
-                            RoundIcon(symbol: "crown", size: 52)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Autopilot \(planName)").font(.heading(24, relativeTo: .title2))
-                                Text(subActive ? (subStatus == "trialing" ? "Prueba gratuita activa" : "Suscripción activa") : paid ? "Acceso activo (pago único)" : "Cuenta Free")
-                                    .font(.apFootnote).foregroundStyle(Palette.muted)
-                            }
+                    if paid {
+                        planCard("Plan \(planName)", status: planStatus, perks: PlusPerks.all, current: true) {
+                            if subActive, !isCancelled { cancelButton }
                         }
-                        .frame(minHeight: 62)
-                        if subActive, let end = subEnd {
-                            row(subStatus == "trialing" ? "Fin de la prueba" : "Próxima renovación") {
-                                Text(end.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: "es_ES")))).foregroundStyle(Palette.muted)
-                            }
-                        }
-                    }
-                    if subActive {
-                        // Se cancela aquí mismo (como pide Apple): sin portales externos ni correos.
-                        group("", footer: "Mantienes el acceso hasta el final del periodo que ya has pagado y no se te volverá a cobrar.") {
-                            Button { Haptics.warning(); confirmingCancel = true } label: {
+                        group("") {
+                            Button { Haptics.tap(); NutritionAccess.shared.welcome = true } label: {
                                 HStack {
-                                    Text(cancelling ? "Cancelando…" : "Cancelar suscripción").font(.apBody).foregroundStyle(Palette.destructive)
+                                    Text("Ver lo que has desbloqueado").font(.apBody).foregroundStyle(Palette.foreground)
                                     Spacer()
-                                    if cancelling { BrandLoader(size: 16) }
+                                    DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.7)).accessibilityHidden(true)
                                 }
                                 .frame(minHeight: 44).contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain).disabled(cancelling)
+                            .buttonStyle(.plain)
                         }
-                        .confirmationDialog("¿Cancelar tu suscripción?", isPresented: $confirmingCancel, titleVisibility: .visible) {
-                            Button("Sí, cancelar suscripción", role: .destructive) { Task { await cancelSubscription() } }
-                            Button("Volver", role: .cancel) {}
-                        } message: {
-                            Text("Mantienes el acceso hasta el final del periodo que ya has pagado y no se te volverá a cobrar.")
-                        }
-                    }
-                    if !paid {
-                        // Quien no tiene Plus ve qué incluye (lo mismo que la web), no solo «Cuenta Free».
-                        Button { Haptics.tap(); plusOpen = true } label: { Text("Probar Plus 7 días gratis") }
-                            .buttonStyle(.pill)
-                            .sheet(isPresented: $plusOpen) { PlusView() }
-                        group("Qué incluye Plus", footer: "Plus · 14,99 € al mes · 7 días de prueba gratis.") {
-                            ForEach(PlusPerks.all, id: \.self) { perk in
-                                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                                    Image(systemName: "checkmark.circle.fill").font(.system(size: 17)).foregroundStyle(Palette.gold)
-                                        .accessibilityHidden(true)
-                                    Text(perk).font(.apBody).foregroundStyle(Palette.foreground)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                    Spacer(minLength: 0)
-                                }
-                                .padding(.vertical, 6)
-                            }
+                        planCard("Plan Free", status: "Lo que conservas si cancelas", perks: PlusPerks.free, current: false) {}
+                    } else {
+                        planCard("Plan Free", status: planStatus, perks: PlusPerks.free, current: true) {}
+                        planCard("Plan Plus", status: "7 días gratis, después 14,99 € al mes", perks: PlusPerks.all, current: false) {
+                            Button { Haptics.tap(); plusOpen = true } label: { Text("Probar Plus 7 días gratis") }
+                                .buttonStyle(.pill)
+                                .sheet(isPresented: $plusOpen) { PlusView() }
                         }
                     }
                 }
 
+    }
+
+    /// Un plan de «Mi plan» (`PlanCard` en la web): nombre, estado, qué incluye y, si es el tuyo, «Tu plan».
+    private func planCard<Actions: View>(_ title: String, status: String, perks: [String], current: Bool,
+                                         @ViewBuilder actions: () -> Actions) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.heading(24, relativeTo: .title2)).foregroundStyle(Palette.foreground).accessibilityAddTraits(.isHeader)
+                    Text(status).font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                if current {
+                    Text("Tu plan").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.background)
+                        .padding(.horizontal, 12).padding(.vertical, 6).background(Palette.foreground, in: Capsule())
+                }
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(perks, id: \.self) { perk in
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Image(systemName: "checkmark").font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(current ? Palette.gold : Palette.muted).accessibilityHidden(true)
+                        Text(perk).font(.apBody).foregroundStyle(Palette.foreground).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            actions()
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .surface(Radius.card)
+    }
+
+    /// Se cancela aquí mismo (como pide Apple): sin portales externos ni correos.
+    private var cancelButton: some View {
+        VStack(spacing: 8) {
+            Button { Haptics.warning(); confirmingCancel = true } label: { Text(cancelling ? "Cancelando…" : "Cancelar suscripción") }
+                .buttonStyle(.pillDestructive).disabled(cancelling)
+            Text("Mantienes el acceso hasta el final del periodo que ya has pagado y no se te volverá a cobrar.")
+                .font(.apFootnote).foregroundStyle(Palette.muted).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+        }
+        .confirmationDialog("¿Cancelar tu suscripción?", isPresented: $confirmingCancel, titleVisibility: .visible) {
+            Button("Sí, cancelar suscripción", role: .destructive) { Task { await cancelSubscription() } }
+            Button("Volver", role: .cancel) {}
+        } message: {
+            Text("Mantienes el acceso hasta el final del periodo que ya has pagado y no se te volverá a cobrar.")
+        }
     }
 
     @ViewBuilder private var privacySection: some View {
@@ -883,6 +926,8 @@ struct AccountView: View {
         // Con `id` se recarga al cambiar de cuenta: la pantalla puede quedar montada al entrar
         // con otra cuenta y antes seguía enseñando (y guardando) los datos de la anterior.
         .task(id: session.userId) { await load() }
+        // Al activar o perder Plus, «Mi plan» se pone al día solo.
+        .onReceive(NutritionAccess.shared.$isOn.dropFirst().removeDuplicates()) { _ in Task { await load(clear: false) } }
         .onChange(of: session.role) { _, role in isAdmin = role == .admin }
         .onChange(of: photo) { _, p in Task { await uploadAvatar(p) } }
         .fileExporter(isPresented: Binding(get: { exportDoc != nil }, set: { if !$0 { exportDoc = nil } }), document: exportDoc,
@@ -1194,15 +1239,18 @@ struct AccountView: View {
     private func cancelSubscription() async {
         cancelling = true
         defer { cancelling = false }
-        struct Reply: Decodable { let canceled: Bool?; let error: String? }
+        struct Reply: Decodable { let canceled: Bool?; let test: Bool?; let error: String? }
         do {
             let reply: Reply = try await Backend.client.functions.invoke("cancel-subscription")
             if reply.error != nil { throw URLError(.badServerResponse) }
             if reply.canceled == true {
-                Haptics.success(); show("Suscripción cancelada. Mantienes el acceso hasta el final del periodo.")
+                Haptics.success()
+                show(reply.test == true ? "Plus de prueba cancelado." : "Suscripción cancelada. Mantienes el acceso hasta el final del periodo.")
+                await NutritionAccess.shared.refresh(session.userId)
                 await load(clear: false)
+                if reply.test != true, let end = subEnd { UserDefaults.standard.set(end.timeIntervalSince1970, forKey: cancelledKey) }
             } else {
-                show("Tu acceso lo gestiona tu entrenador. Escríbenos y lo cancelamos.")
+                show("No tienes ningún pago activo que cancelar.")
             }
         } catch {
             Haptics.error(); show("No se pudo cancelar la suscripción. Inténtalo de nuevo.")
@@ -1655,6 +1703,13 @@ fileprivate func print(_ message: @autoclosure () -> String) {
 
 /// Lo que incluye Plus (igual que `TIERS.training.features` en la web).
 enum PlusPerks {
+    static let free = [
+        "Rutina inicial según tu objetivo, días y material",
+        "Registro de series, repeticiones y kg",
+        "Historial, peso y récords",
+        "Calorías y macros para tu objetivo",
+        "Scan básico: nota de tu físico y 2 mejoras",
+    ]
     static let all = [
         "Todo lo de Free",
         "Escáner completo: composición, músculos, postura, protocolo y tu yo futuro",
@@ -1771,6 +1826,25 @@ final class PlusStore: ObservableObject {
         }
     }
 
+    #if DEBUG
+    /// Solo en las versiones instaladas desde Xcode, nunca en la App Store: mientras no exista el producto de Apple, el
+    /// botón activa Plus al momento, sin pasarela. Lo hace el servidor, y solo con el pago en modo prueba.
+    func activateTestPlus() async -> Bool {
+        struct Body: Encodable { let plan = "training"; let instant = true }
+        struct Reply: Decodable { let activated: Bool?; let error: String? }
+        purchasing = true; message = nil
+        defer { purchasing = false }
+        do {
+            let reply: Reply = try await Backend.client.functions.invoke("create-checkout", options: FunctionInvokeOptions(body: Body()))
+            if reply.activated == true { return true }
+            message = reply.error ?? "No se pudo activar el Plus de prueba."
+        } catch let FunctionsError.httpError(_, data) {
+            message = (try? JSONDecoder().decode(Reply.self, from: data))?.error ?? "No se pudo activar el Plus de prueba."
+        } catch { message = "No se pudo activar el Plus de prueba." }
+        return false
+    }
+    #endif
+
     func restore() async {
         do { try await AppStore.sync(); message = "Compras restauradas." } catch { message = "No se pudieron restaurar las compras." }
     }
@@ -1779,9 +1853,6 @@ final class PlusStore: ObservableObject {
 /// Pantalla de Plus, como las de Hevy o Symmetry: qué ganas, precio claro, prueba gratis y legales.
 struct PlusView: View {
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var store = PlusStore.shared
-    @State private var legalDoc: LegalDocKey?
-    @State private var done = false
 
     var body: some View {
         NavigationStack {
@@ -1809,33 +1880,7 @@ struct PlusView: View {
                         }
                     }
                     .padding(.horizontal, 20)
-                    VStack(spacing: 10) {
-                        Text(priceLine).font(.apSubhead).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
-                        Button {
-                            Task { if await store.purchase() { Haptics.success(); done = true } }
-                        } label: {
-                            Text(store.purchasing ? "Un momento…" : "Empezar prueba gratis")
-                        }
-                        .buttonStyle(.pill)
-                        .disabled(store.product == nil || store.purchasing)
-                        if store.loaded && store.product == nil {
-                            Text("Muy pronto podrás activarlo desde aquí con tu cuenta de Apple.")
-                                .font(.apFootnote).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
-                        }
-                        if let message = store.message {
-                            Text(message).font(.apFootnote).foregroundStyle(Palette.muted)
-                        }
-                        Text("Se renueva cada mes hasta que lo canceles. Puedes cancelarlo cuando quieras en Ajustes › Mi plan o en los ajustes de tu cuenta de Apple.")
-                            .font(.apCaption).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                        HStack(spacing: 16) {
-                            Button("Restaurar compras") { Task { await store.restore() } }
-                            Button("Términos") { legalDoc = LegalDocKey(id: "terminos") }
-                            Button("Privacidad") { legalDoc = LegalDocKey(id: "privacidad") }
-                        }
-                        .font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
-                        .buttonStyle(.plain)
-                    }
+                    PlusPurchase { dismiss() }
                     .padding(.horizontal, 20)
                     .padding(.bottom, 30)
                 }
@@ -1847,11 +1892,77 @@ struct PlusView: View {
             .toolbarBackground(.hidden, for: .navigationBar)
             #endif
         }
+    }
+}
+
+/// Precio, prueba gratis, compra con Apple y legales: lo mismo en la pantalla de Plus y al final del recorrido.
+/// `onActive`: Plus ya está activo (o la compra está hecha y el servidor tarda); la bienvenida sale sola.
+struct PlusPurchase: View {
+    let onActive: () -> Void
+    @EnvironmentObject private var session: SessionModel
+    @StateObject private var store = PlusStore.shared
+    @State private var legalDoc: LegalDocKey?
+    @State private var done = false
+    @State private var activating = false
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Text(priceLine).font(.apSubhead).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+            Button {
+                Task {
+                    guard await buy() else { return }
+                    Haptics.success()
+                    activating = true
+                    // En cuanto el servidor lo activa, se cierra y sale la bienvenida.
+                    let on = await NutritionAccess.shared.waitForActivation(session.userId)
+                    activating = false
+                    if on { onActive() } else { done = true }
+                }
+            } label: {
+                Text(activating ? "Activando Plus…" : store.purchasing ? "Un momento…" : "Empezar prueba gratis")
+            }
+            .buttonStyle(.pill)
+            .disabled((store.product == nil && !Self.testPayments) || store.purchasing || activating)
+            if store.loaded && store.product == nil {
+                Text(Self.testPayments ? "Modo prueba: se activa al momento y no se cobra nada."
+                     : "Muy pronto podrás activarlo desde aquí con tu cuenta de Apple.")
+                    .font(.apFootnote).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+            }
+            if let message = store.message {
+                Text(message).font(.apFootnote).foregroundStyle(Palette.muted)
+            }
+            Text("Se renueva cada mes hasta que lo canceles. Puedes cancelarlo cuando quieras en Ajustes › Mi plan o en los ajustes de tu cuenta de Apple.")
+                .font(.apCaption).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 16) {
+                Button("Restaurar compras") { Task { await store.restore() } }
+                Button("Términos") { legalDoc = LegalDocKey(id: "terminos") }
+                Button("Privacidad") { legalDoc = LegalDocKey(id: "privacidad") }
+            }
+            .font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
+            .buttonStyle(.plain)
+        }
         .task { await store.load() }
         .sheet(item: $legalDoc) { key in LegalDocView(key: key.id) }
         .alert("¡Bienvenido a Plus!", isPresented: $done) {
-            Button("Empezar") { dismiss() }
-        } message: { Text("Tu prueba de 7 días ha empezado.") }
+            Button("Empezar") { onActive() }
+        } message: { Text("Tu prueba de 7 días ha empezado. En un momento verás Nutrición en tu menú.") }
+    }
+
+    private func buy() async -> Bool {
+        #if DEBUG
+        if store.product == nil { return await store.activateTestPlus() }
+        #endif
+        return await store.purchase()
+    }
+
+    /// Solo en las versiones de desarrollo.
+    private static var testPayments: Bool {
+        #if DEBUG
+        true
+        #else
+        false
+        #endif
     }
 
     private var priceLine: String {

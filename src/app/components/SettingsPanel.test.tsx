@@ -184,7 +184,7 @@ describe("settings purchase surfaces", () => {
     mocks.ios = true; mocks.tier = "free";
     const { container } = showWithUpgrade();
     expect(await screen.findByText("Plan Free")).toBeVisible();
-    expect(screen.queryByRole("button", { name: /Mejorar a|Ver /i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Mejorar a|Ver (planes|Plus)/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/7 días de prueba/)).not.toBeInTheDocument();
     expect(container).not.toHaveTextContent("€");
   });

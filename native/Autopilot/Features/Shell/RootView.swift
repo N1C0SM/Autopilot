@@ -210,6 +210,7 @@ struct MainShell: View {
     /// Página abierta sobre cada pestaña: Nutrición, Físico y Ejercicios no son pestañas.
     @State private var pushedSections: [AppSection: AppSection] = [:]
     @ObservedObject private var nutrition = NutritionAccess.shared
+    @ObservedObject private var tour = AppTourState.shared
     @Environment(\.scenePhase) private var scenePhase
     private var userTabs: [AppSection] { AppSection.withNutrition(AppSection.userTabs, nutrition.isOn) }
     /// La pestaña visible (Hoy si todavía no hay ninguna).
@@ -401,6 +402,28 @@ struct MainShell: View {
             .debounce(for: .milliseconds(250), scheduler: DispatchQueue.main)) { _ in
             refreshResumeDraft()
         }
+        // Bienvenida a Plus, encima de todo (también de la barra), al activarlo o desde Ajustes › Mi plan.
+        .overlay {
+            if tour.open, session.role == .user {
+                AppTour(offersPlus: !nutrition.isOn && !tour.campaign, tabs: sizeClass == .compact ? userTabs : nil, onShow: showInTour) {
+                    showInTour(.home)
+                    withAnimation(.easeOut(duration: 0.3)) { tour.open = false }
+                }
+                    .transition(.opacity)
+            } else if nutrition.welcome, session.role == .user {
+                PlusWelcome(onNutrition: {
+                    selection = .nutrition
+                    withAnimation(.easeOut(duration: 0.3)) { nutrition.welcome = false }
+                }, onClose: { withAnimation(.easeOut(duration: 0.3)) { nutrition.welcome = false } })
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.3), value: nutrition.welcome)
+        .animation(.easeOut(duration: 0.3), value: tour.open)
+        // Cuenta nueva: la app se enseña sola la primera vez que entra.
+        .task(id: "\(session.userIdString ?? "")|\(session.role)") {
+            if session.role == .user { tour.openIfNew(session.userId, createdAt: session.session?.user.createdAt) }
+        }
         // El plan se confirma al entrar y al volver a la app: al activar Plus, la pestaña sale sola.
         .task(id: session.userIdString) { await nutrition.refresh(session.userId) }
         .onChange(of: scenePhase) { _, phase in
@@ -427,6 +450,13 @@ struct MainShell: View {
                 }
             }
         }
+    }
+
+    /// El recorrido mueve la app de verdad: en el iPhone el escáner entra como página de Progreso.
+    private func showInTour(_ target: AppSection) {
+        guard sizeClass == .compact else { selection = target; return }
+        pushedSections = target == .scan ? [.progress: .scan] : [:]
+        selection = target == .scan ? .progress : target
     }
 
     private func sidebarRow(_ item: AppSection) -> some View {
