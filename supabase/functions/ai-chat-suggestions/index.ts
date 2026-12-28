@@ -1,4 +1,5 @@
 import { aiFetch } from "../_shared/ai-provider.ts";
+import { withinLimit } from "../_shared/rate-limit.ts";
 import { corsHeaders } from "https://esm.sh/@supabase/supabase-js@2.95.0/cors";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.95.0";
 
@@ -17,6 +18,11 @@ Deno.serve(async (req) => {
     }
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY missing");
+
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    if (!(await withinLimit(admin, `ai-chat-suggestions:${user.id}`, 60, 3600))) {
+      return new Response(JSON.stringify({ error: "Has pedido muchas sugerencias seguidas. Prueba en un rato." }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
 
     const sys = `Eres Nicolás, entrenador personal humano de Autopilot. Responde por chat al cliente en español, en tono cercano, breve (máx 3 frases), profesional y empático. Si el usuario menciona dolor/lesión: ofrece sustituir ejercicio y bajar carga. Si pide cambio de horario: confirma que reorganizas la semana. Si pregunta nutrición: da pauta concreta. Genera 3 respuestas alternativas distintas (corta, completa, motivadora). Devuelve SIEMPRE llamando la función suggest_replies.`;
 

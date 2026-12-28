@@ -1,3 +1,4 @@
+import { nutritionAllowed } from "../_shared/nutrition-access.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const corsHeaders = {
@@ -253,8 +254,10 @@ Deno.serve(async (req) => {
       .eq("user_id", tokenRow.user_id)
       .maybeSingle();
 
-    const meals = (np?.meals_json as Meal[]) || [];
-    const macros = (np?.macros_json as Macros) || null;
+    // El enlace no caduca: las comidas solo salen mientras el plan las incluya. Los entrenos, siempre.
+    const withMeals = !!np && await nutritionAllowed(supabase, tokenRow.user_id);
+    const meals = withMeals ? (np?.meals_json as Meal[]) || [] : [];
+    const macros = withMeals ? (np?.macros_json as Macros) || null : null;
     const schedule = sched as UserSchedule | null;
 
     const ics = buildICS({

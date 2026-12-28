@@ -2,6 +2,7 @@ import { jsonObject } from "../_shared/runtime-values.ts";
 import { corsHeaders } from "https://esm.sh/@supabase/supabase-js@2.95.0/cors";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.95.0";
 import { aiFetch, getAiConfig } from "../_shared/ai-provider.ts";
+import { withinLimit } from "../_shared/rate-limit.ts";
 
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -180,6 +181,9 @@ Deno.serve(async (req) => {
     const { data: existing } = await svc.storage.from("site-assets").list(folder, { search: key });
     const hit = existing?.find((f) => COVER_EXTS.some((ext) => f.name === `${key}.${ext}`));
     if (hit) return json({ url: publicUrl(`${folder}/${hit.name}`), cached: true });
+
+    // Solo cuenta lo que gasta IA (lo ya generado sale antes): 20 imágenes nuevas al día por persona.
+    if (!(await withinLimit(svc, `session-cover:${user.id}`, 20, 86400))) return json({ url: null, unavailable: "daily_limit" });
 
     const cfg = await getAiConfig();
     const apiKey = cfg.mediaOrder[0] === "openai" ? cfg.openaiKey : cfg.lovableKey;

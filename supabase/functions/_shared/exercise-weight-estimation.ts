@@ -126,7 +126,6 @@ export function estimateExerciseWeight(
   if (scanData?.lean_mass_kg && scanData.lean_mass_kg > 0) {
     const estimatedWeight = scanData.lean_mass_kg * coefficient.leanMass;
     const rounded = roundToGymWeight(estimatedWeight);
-    console.log(`[WEIGHT-EST] ${exerciseName}: ${rounded}kg (from scan lean mass ${scanData.lean_mass_kg}kg)`);
     return rounded > 0 ? String(rounded) : "";
   }
   
@@ -134,7 +133,6 @@ export function estimateExerciseWeight(
   if (scanData?.weight_kg && scanData.weight_kg > 0) {
     const estimatedWeight = scanData.weight_kg * coefficient.bodyWeight;
     const rounded = roundToGymWeight(estimatedWeight);
-    console.log(`[WEIGHT-EST] ${exerciseName}: ${rounded}kg (from scan weight ${scanData.weight_kg}kg)`);
     return rounded > 0 ? String(rounded) : "";
   }
   
@@ -147,7 +145,6 @@ export function estimateExerciseWeight(
       if (bodyWeight > 0) {
         const estimatedWeight = bodyWeight * coefficient.bodyWeight;
         const rounded = roundToGymWeight(estimatedWeight);
-        console.log(`[WEIGHT-EST] ${exerciseName}: ${rounded}kg (from onboarding weight ${bodyWeight}kg)`);
         return rounded > 0 ? String(rounded) : "";
       }
     }

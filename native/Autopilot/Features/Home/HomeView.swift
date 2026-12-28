@@ -880,7 +880,11 @@ struct HomeView: View {
                     mealsDone: mealsDone?.done ?? 0,
                     mealCount: snapshot?.mealCount ?? 0,
                     onWeek: { onNavigate(.train) },
-                    onRecords: { ProgressScreen.pendingRecordsOpen = true; onNavigate(.progress) },
+                    onRecords: {
+                        ProgressScreen.pendingRecordsOpen = true
+                        onNavigate(.progress)
+                        NotificationCenter.default.post(name: .openRecords, object: nil)
+                    },
                     onScan: { onNavigate(.scan) },
                     onNutrition: { onNavigate(.nutrition) }
                 )

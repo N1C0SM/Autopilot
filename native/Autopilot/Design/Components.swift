@@ -180,6 +180,8 @@ extension Notification.Name {
     /// Re-tocar la pestaña activa (`AppSection` en `object`): como iOS, vuelve arriba del todo
     /// y a la raíz de esa sección.
     static let tabReselected = Notification.Name("autopilot.tabReselected")
+    /// Abrir Récords con Progreso ya visitado: su pestaña sigue viva y no vuelve a aparecer (`onAppear`).
+    static let openRecords = Notification.Name("autopilot.openRecords")
 }
 
 /// El «+» redondo de la cabecera de Hoy (junto a la campana): la entrada discreta a Entrenar, que no es

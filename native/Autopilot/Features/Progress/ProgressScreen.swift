@@ -100,34 +100,15 @@ struct ProgressScreen: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        if recordsOpen {
-                            HStack(spacing: 8) {
-                                Button {
-                                    Haptics.selection()
-                                    if selectedRecord != nil { selectedRecord = nil } else { recordsOpen = false }
-                                } label: {
-                                    Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold))
-                                        .frame(width: 44, height: 44).contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain).accessibilityLabel(selectedRecord == nil ? "Volver a Progreso" : "Volver a récords")
-                                Spacer(minLength: 4)
-                                Text(selectedRecord ?? "Récords personales").font(.apHeadline).lineLimit(1)
-                                    .accessibilityAddTraits(.isHeader)
-                                Spacer(minLength: 4)
-                                Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
-                            }
-                            if let selectedRecord { recordDetail(selectedRecord) } else { records }
-                        } else {
-                            #if os(iOS)
-                            ScreenHeader(kicker: "Tu evolución", title: "Progreso")
-                            #endif
-                            SegmentedPill(options: ["Resumen", "Fuerza", "Composición"], selection: $tab, gold: true)
-                            switch tab {
-                            case 0: summary
-                            case 1: strength
-                            case 2: composition
-                            default: EmptyView()
-                            }
+                        #if os(iOS)
+                        ScreenHeader(kicker: "Tu evolución", title: "Progreso")
+                        #endif
+                        SegmentedPill(options: ["Resumen", "Fuerza", "Composición"], selection: $tab, gold: true)
+                        switch tab {
+                        case 0: summary
+                        case 1: strength
+                        case 2: composition
+                        default: EmptyView()
                         }
                     }
                     .padding(.horizontal, horizontalPadding).padding(.top, 8).padding(.bottom, isWide ? 16 : 96)
@@ -138,6 +119,13 @@ struct ProgressScreen: View {
                     .id("ap-top")
                 }
                 .screenBackground()
+                // Récords y su detalle son páginas de verdad: la flecha del sistema y deslizar para volver.
+                .navigationDestination(isPresented: $recordsOpen) {
+                    recordsPage("Récords personales") { records }
+                        .navigationDestination(item: $selectedRecord) { name in
+                            recordsPage(name) { recordDetail(name) }
+                        }
+                }
                 .onAppear {
                     if Self.pendingRecordsOpen {
                         Self.pendingRecordsOpen = false
@@ -167,6 +155,11 @@ struct ProgressScreen: View {
                         await model.load(userId: session.userId, force: true)
                         if tab == 2 { await model.loadPhotos(userId: session.userId, force: true) }
                     }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: .openRecords)) { _ in
+                    Self.pendingRecordsOpen = false
+                    selectedRecord = nil
+                    recordsOpen = true
                 }
                 // Re-tocar Progreso en la barra: como iOS, vuelve a la raíz (récords incluidos) y arriba.
                 .onReceive(NotificationCenter.default.publisher(for: .tabReselected)) { note in
@@ -803,6 +796,23 @@ struct ProgressScreen: View {
     }
 
     // MARK: Récords (como la web: tarjeta «Tu mejor marca» y lista «Tus récords personales»)
+
+    private func recordsPage(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+        ScrollView {
+            content()
+                .padding(.horizontal, horizontalPadding).padding(.top, 8).padding(.bottom, isWide ? 16 : 96)
+                .frame(maxWidth: 680)
+                .frame(maxWidth: .infinity)
+        }
+        .refreshable { await model.load(userId: session.userId, force: true) }
+        .screenBackground()
+        .navigationTitle(title)
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+        #endif
+        .plainBackButton()
+    }
 
     private var records: some View {
         Group {

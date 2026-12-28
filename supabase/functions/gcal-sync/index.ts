@@ -1,3 +1,4 @@
+import { nutritionAllowed } from "../_shared/nutrition-access.ts";
 import type { DayPlan } from "../_shared/training-types.ts";
 import type { MacroTargets } from "../_shared/nutrition.ts";
 
@@ -196,8 +197,10 @@ Deno.serve(async (req) => {
     ]);
 
     const plans = (tp?.workouts_json as DayPlan[]) || [];
-    const meals = (np?.meals_json as CalendarMeal[]) || [];
-    const macros = np?.macros_json as (MacroTargets & { kcal?: number }) | null;
+    // Sin plan de comidas en vigor no se envían, y las ya creadas se borran abajo como huérfanas.
+    const withMeals = !!np && await nutritionAllowed(admin, userId);
+    const meals = withMeals ? (np?.meals_json as CalendarMeal[]) || [] : [];
+    const macros = (withMeals ? np?.macros_json : null) as (MacroTargets & { kcal?: number }) | null;
     const schedule = sched as CalendarSchedule | null;
 
     const events: CalendarEvent[] = [];

@@ -952,7 +952,7 @@ serve(async (req) => {
       : null;
     
     if (scanData) {
-      console.log(`[GENERATE-PLAN] Scan data found: lean_mass=${scanData.lean_mass_kg}kg, weight=${scanData.weight_kg}kg, bf=${scanData.body_fat_pct}%`);
+      console.log(`[GENERATE-PLAN] Scan data found`);
     } else {
       console.log(`[GENERATE-PLAN] No scan data available, will use onboarding weight as fallback`);
     }
@@ -1003,7 +1003,6 @@ serve(async (req) => {
     const gymSlots = Array.isArray(scheduleResult.data?.gym_slots)
       ? (scheduleResult.data!.gym_slots as Array<{ day: number; start: string; duration: number }>)
       : [];
-    console.log(`[GENERATE-PLAN] onb.availability raw:`, onb.availability);
     // Los días concretos que eligió (horario real o cuestionario; 0 = domingo como getDay)
     // mandan: antes solo se usaba cuántos eran y el plan empezaba siempre el lunes.
     const toDayIdx = (d: unknown) => {
@@ -1050,7 +1049,7 @@ serve(async (req) => {
 
     const skillProfile = getSkillProfile(specificGoal);
     if (skillProfile) {
-      console.log(`[GENERATE-PLAN] Skill profile detected: "${specificGoal}" → muscles=${skillProfile.priorityMuscles.join(",")}, patterns=${skillProfile.priorityPatterns.join(",")}`);
+      console.log(`[GENERATE-PLAN] Skill profile detected: muscles=${skillProfile.priorityMuscles.join(",")}, patterns=${skillProfile.priorityPatterns.join(",")}`);
     }
 
     const config: UserConfig = {
@@ -1095,7 +1094,7 @@ serve(async (req) => {
       }
     }
 
-    console.log(`[GENERATE-PLAN] User: level=${userLevel}, intensity=${intensityLevel}, goal=${goal}, equipment=${equipmentType}, specificGoal="${specificGoal}"`);
+    console.log(`[GENERATE-PLAN] User: level=${userLevel}, intensity=${intensityLevel}, goal=${goal}, equipment=${equipmentType}`);
 
     // ─── LOAD EXISTING PLAN AND USER PREFERENCES TO PRESERVE ADJUSTMENTS ───
     const preferencesResult = await supabase
@@ -1184,7 +1183,7 @@ serve(async (req) => {
           // PRIORITY 1B: User has a preferred weight for this exercise
           const preferredWeight = exerciseWeights.get(ex.name);
           if (preferredWeight && preferredWeight.trim() !== "") {
-            console.log(`[GENERATE-PLAN] Applying user preferred weight for ${ex.name}: ${preferredWeight}`);
+            console.log(`[GENERATE-PLAN] Applying user preferred weight for ${ex.name}`);
             return {
               ...ex,
               weight: preferredWeight,
@@ -1195,7 +1194,7 @@ serve(async (req) => {
           
           // PRIORITY 1C: User has manually set this exercise in existing plan
           if (existing && existing.weight && existing.weight.trim() !== "") {
-            console.log(`[GENERATE-PLAN] Preserving existing plan weight for ${ex.name}: ${existing.weight}`);
+            console.log(`[GENERATE-PLAN] Preserving existing plan weight for ${ex.name}`);
             return {
               ...ex,
               weight: existing.weight,
@@ -1302,7 +1301,7 @@ serve(async (req) => {
       }
     }
 
-    console.log(`[GENERATE-PLAN] Nutrition: diet=${diet}, goal=${goal}, macros=${JSON.stringify(macros)}, meals=${includeNutrition ? meals.length : 0}`);
+    console.log(`[GENERATE-PLAN] Nutrition: goal=${goal}, macros=${macros ? "ok" : "none"}, meals=${includeNutrition ? meals.length : 0}`);
 
     // Reject inconsistent generated targets before writing either plan. Never
     // silently replace a generated prescription with capped/invented values.
@@ -1359,7 +1358,7 @@ serve(async (req) => {
     const { error: readyError } = await supabase.from("profiles").update({ plan_status: "plan_ready" }).eq("user_id", targetUserId);
     if (readyError) throw readyError;
 
-    console.log(`[GENERATE-PLAN] Plan generated for ${targetUserId}: ${autopilotCount} autopilot sessions + ${finalRun.kept.length} custom routines kept${finalRun.full ? " (custom routines fill the week)" : ""}, skill="${specificGoal}"`);
+    console.log(`[GENERATE-PLAN] Plan generated for ${targetUserId}: ${autopilotCount} autopilot sessions + ${finalRun.kept.length} custom routines kept${finalRun.full ? " (custom routines fill the week)" : ""}`);
 
     // Auto-sync Google Calendar (fire-and-forget) if user has connected
     try {

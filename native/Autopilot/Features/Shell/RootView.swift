@@ -206,8 +206,16 @@ struct MainShell: View {
     /// Pestañas abiertas alguna vez: al cambiar de pestaña no se destruyen (como la barra de iOS),
     /// así al volver conservan su scroll, su estado y su pila. Solo se crea una al visitarla.
     @State private var openedTabs: Set<AppSection> = [.home]
+    /// Página abierta sobre cada pestaña: Nutrición, Físico y Ejercicios no son pestañas.
+    @State private var pushedSections: [AppSection: AppSection] = [:]
     /// La pestaña visible (Hoy si todavía no hay ninguna).
-    private var currentTab: AppSection { selection ?? .home }
+    private var currentTab: AppSection { selection.flatMap { AppSection.userTabs.contains($0) ? $0 : nil } ?? .home }
+
+    /// Abre una sección en el iPhone: si es pestaña, cambia a ella; si no, entra como página en `tab`.
+    /// Antes se elegía como pestaña, no la pintaba nadie y la pantalla quedaba en negro.
+    private func open(_ target: AppSection, from tab: AppSection) {
+        if AppSection.userTabs.contains(target) { selection = target } else { pushedSections[tab] = target }
+    }
     /// Lo escribe Hoy: su tarjeta ya enseña «Continuar» (entonces el aviso no se repite allí).
     @AppStorage("home.showsResume") private var homeShowsResume = false
     /// Se incrementa al descartar el entreno a medias, para que la barra desaparezca al momento.
@@ -277,9 +285,14 @@ struct MainShell: View {
         ZStack {
             ForEach(AppSection.userTabs.filter { openedTabs.contains($0) || $0 == currentTab }) { section in
                 NavigationStack {
-                    SectionView(section: section, onNavigate: { selection = $0 })
+                    SectionView(section: section, onNavigate: { open($0, from: section) })
                         .toolbar(.hidden, for: .navigationBar)
                         .safeAreaInset(edge: .top, spacing: 0) { tabHeader(section) }
+                        .navigationDestination(item: Binding(get: { pushedSections[section] }, set: { pushedSections[section] = $0 })) { page in
+                            SectionView(section: page, onNavigate: { open($0, from: section) }, pushed: true)
+                                .toolbar(.visible, for: .navigationBar)
+                                .plainBackButton()
+                        }
                 }
                 // Fundido suave al cambiar de pestaña (sujeto a «Reducir movimiento»).
                 .opacity(section == currentTab ? 1 : 0)
@@ -321,6 +334,16 @@ struct MainShell: View {
             // Barra plana con filo: tapa el borde inferior ella misma.
         }
         .onChange(of: currentTab) { _, tab in openedTabs.insert(tab) }
+        // Avisos y atajos que piden una sección que no es pestaña: entra como página sobre Hoy.
+        .onChange(of: selection, initial: true) { _, target in
+            guard let target, !AppSection.userTabs.contains(target) else { return }
+            selection = .home
+            pushedSections[.home] = target
+        }
+        // Re-tocar la pestaña activa cierra la página abierta, como iOS.
+        .onReceive(NotificationCenter.default.publisher(for: .tabReselected)) { note in
+            if let tab = note.object as? AppSection { pushedSections[tab] = nil }
+        }
     }
 
     /// Cabecera de la web (MobileHeader) para una pestaña: campana y avatar en círculos, y su título.
@@ -408,7 +431,7 @@ struct MainShell: View {
         .onReceive(NotificationCenter.default.publisher(for: .goToSection)) { note in
             if let s = note.object as? AppSection { selection = s }
         }
-        .onChange(of: session.role) { _, _ in selection = nil; adminMenuOpen = false }
+        .onChange(of: session.role) { _, _ in selection = nil; pushedSections = [:]; adminMenuOpen = false }
         .onReceive(NotificationCenter.default.publisher(for: .startTodayWorkout)) { _ in
             if session.role == .user {
                 if selection == .train {
@@ -604,6 +627,8 @@ struct SectionView: View {
     @EnvironmentObject private var session: SessionModel
     let section: AppSection
     var onNavigate: (AppSection) -> Void = { _ in }
+    /// Abierta como página: la barra solo lleva la flecha, el título ya lo pone la pantalla.
+    var pushed = false
 
     var body: some View {
         #if os(macOS)
@@ -673,10 +698,10 @@ struct SectionView: View {
         .navigationTitle(section.deskTitle)
         .navigationSubtitle(section.deskHint ?? "")
         #else
-        .navigationTitle(section.navTitle)
+        .navigationTitle(pushed ? "" : section.navTitle)
         #endif
         #if os(iOS)
-        .navigationBarTitleDisplayMode(section == .home ? .inline : .large)
+        .navigationBarTitleDisplayMode(section == .home || pushed ? .inline : .large)
         #endif
     }
 }
