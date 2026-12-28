@@ -140,10 +140,17 @@ struct TrainView: View {
                         Task { await open(day) }
                     }
                     Button { Haptics.tap(); routineEditor = RoutineEditorTarget(day: nil) } label: {
-                        Label("Crear rutina", systemImage: "plus")
-                            .font(.apHeadline).foregroundStyle(Palette.foreground)
-                            .padding(.horizontal, 18)
-                            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+                        HStack(spacing: 14) {
+                            Image(systemName: "plus").font(.system(size: 16, weight: .bold)).foregroundStyle(Palette.onGold)
+                                .frame(width: 40, height: 40).background(Palette.gold, in: Circle())
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Crear rutina").font(.apHeadline).foregroundStyle(Palette.foreground)
+                                Text("Tus ejercicios, tus días").font(.apFootnote).foregroundStyle(Palette.muted)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                            .padding(.horizontal, 16)
+                            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
                             .surface(Radius.card)
                             .contentShape(Rectangle())
                     }
@@ -1062,23 +1069,28 @@ struct RoutineListView: View {
             Haptics.selection()
             pushedRoutine = group.id
         } label: {
-            VStack(alignment: .leading, spacing: 0) {
+            // Como la tarjeta de Hoy: la portada llena la tarjeta y el texto va encima, sobre un degradado.
+            ZStack(alignment: .bottomLeading) {
                 RoutineCardCover(url: group.days.first?.cover_url, key: group.name)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 150)
+                    .frame(height: 220)
                     .clipped()
-                HStack(alignment: .center, spacing: 12) {
+                LinearGradient(stops: [.init(color: .clear, location: 0.25), .init(color: .black.opacity(0.85), location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+                HStack(alignment: .bottom, spacing: 12) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(group.name).font(.heading(22, relativeTo: .title3)).foregroundStyle(Palette.foreground)
-                            .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                         Text("\(group.days.count) \(group.days.count == 1 ? "sesión" : "sesiones") · \(exerciseCount) \(exerciseCount == 1 ? "ejercicio" : "ejercicios")")
-                            .font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
-                        weekProgress(for: group).padding(.top, 4)
+                            .font(.apFootnote.weight(.semibold).monospacedDigit()).foregroundStyle(.white.opacity(0.75))
+                        Text(group.name).font(.heading(28, relativeTo: .title2)).foregroundStyle(.white)
+                            .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                        weekProgress(for: group).padding(.top, 4).environment(\.colorScheme, .dark)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    DisclosureChevron().accessibilityHidden(true)
+                    Image(systemName: "chevron.right").font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+                        .frame(width: 36, height: 36).background(.white.opacity(0.18), in: Circle())
+                        .accessibilityHidden(true)
                 }
-                .padding(16)
+                .padding(18)
             }
             .surface(Radius.card)
             .clipShape(shape)
