@@ -1334,6 +1334,7 @@ private struct HomeDashboardExtras: View {
     let onScan: () -> Void
     let onNutrition: () -> Void
     @State private var records: [Record] = []
+    @State private var plusOpen = false
     @State private var hasLoadedRecords = false
     @State private var recordsFailed = false
     @State private var latestScan: Scan?
@@ -1368,6 +1369,9 @@ private struct HomeDashboardExtras: View {
             ? AnyLayout(VStackLayout(spacing: 10))
             : AnyLayout(HStackLayout(spacing: 10))
         VStack(alignment: .leading, spacing: 20) {
+            // Nutrición a la vista, justo bajo la sesión del día: con Plus, tus comidas de hoy; sin Plus,
+            // lo que desbloquea (Plus no queda escondido en un acceso rápido).
+            nutritionBlock
             topCards {
                 Button(action: onWeek) {
                     VStack(alignment: .leading, spacing: 8) {
@@ -1424,16 +1428,113 @@ private struct HomeDashboardExtras: View {
             }
             }
 
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Accesos rápidos").font(.apHeadline).foregroundStyle(Palette.foreground)
-                HStack(spacing: 10) {
-                    quickLink("Nutrición", detail: nutritionDetail, icon: "fork.knife", progress: mealCount > 0 ? Double(mealsDone) / Double(mealCount) : nil, action: onNutrition)
-                    // El escáner ya tiene su tarjeta («Último escáner») arriba: no se repite.
-                }
-            }
         }
         .task(id: userId) { await load() }
+        .sheet(isPresented: $plusOpen) { PlusView() }
     }
+
+    /// Con comidas, el servidor ya confirmó Plus (la RLS solo las deja leer con Plus); si no, lo último que
+    /// recordó Nutrición para este usuario.
+    private var hasPlus: Bool {
+        if mealCount > 0 { return true }
+        guard let userId else { return false }
+        return UserDefaults.standard.bool(forKey: "nutrition-access.\(userId.uuidString.lowercased())")
+    }
+
+    @ViewBuilder private var nutritionBlock: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Comidas de hoy").font(.apHeadline).foregroundStyle(Palette.foreground)
+                Spacer()
+                if hasPlus {
+                    Button(action: onNutrition) { HStack(spacing: 3) { Text("Ver todo"); Image(systemName: "chevron.right") }
+                        .font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted) }
+                        .buttonStyle(.plain)
+                } else {
+                    PlusBadge()
+                }
+            }
+            if hasPlus { plusNutritionCard } else { freeNutritionCard }
+        }
+    }
+
+    /// Plus: anillo de comidas hechas, objetivo del día y a un toque de Nutrición.
+    private var plusNutritionCard: some View {
+        let progress = mealCount > 0 ? Double(mealsDone) / Double(mealCount) : 0
+        return Button { Haptics.selection(); onNutrition() } label: {
+            HStack(spacing: 16) {
+                ZStack {
+                    Circle().stroke(Palette.secondary, lineWidth: 7)
+                    Circle().trim(from: 0, to: progress).stroke(Palette.gold, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    Text("\(mealsDone)/\(max(mealCount, 0))").font(.figure(size: 18)).monospacedDigit()
+                }
+                .frame(width: 64, height: 64)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(mealCount == 0 ? "Prepara tus comidas" : mealsDone >= mealCount ? "Día completado" : "\(mealCount - mealsDone) por hacer")
+                        .font(.apHeadline).foregroundStyle(Palette.foreground)
+                    Text(calorieTarget.map { "Objetivo · \(NumberText.grouped(Double($0))) kcal" } ?? "Ajustadas a tus macros")
+                        .font(.apFootnote).foregroundStyle(Palette.muted)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .surface(Radius.card)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.pressableCard(scale: 0.98))
+        .accessibilityLabel("Comidas de hoy, \(mealsDone) de \(mealCount) hechas")
+    }
+
+    /// Sin Plus: un día de ejemplo difuminado y la llamada a Plus (se abre su pantalla, nunca un enlace externo).
+    private var freeNutritionCard: some View {
+        Button { Haptics.tap(); plusOpen = true } label: {
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Qué comer cada día, hecho para ti").font(.heading(22, relativeTo: .title3)).foregroundStyle(Palette.foreground)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Ajustado a tus macros, tus gustos y tus alergias.").font(.apFootnote).foregroundStyle(Palette.muted)
+                }
+                VStack(spacing: 10) {
+                    ForEach(Self.examples, id: \.0) { moment, dish, kcal in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(moment).font(.apFootnote.weight(.bold)).foregroundStyle(Palette.muted)
+                                Text(dish).font(.apSubhead).foregroundStyle(Palette.foreground).lineLimit(1)
+                            }
+                            Spacer()
+                            Text("\(kcal) kcal").font(.apSubhead.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.foreground)
+                        }
+                    }
+                }
+                .blur(radius: 3.5)
+                .mask(LinearGradient(colors: [.black, .black.opacity(0.35)], startPoint: .top, endPoint: .bottom))
+                .accessibilityHidden(true)
+                Text("Probar Plus 7 días gratis")
+                    .font(.apHeadline).foregroundStyle(Palette.onGold)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(Palette.gold, in: Capsule())
+            }
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                    .fill(LinearGradient(colors: [Palette.gold.opacity(0.16), Palette.gold.opacity(0.03)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            }
+            .surface(Radius.card)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.pressableCard(scale: 0.98))
+        .accessibilityLabel("Comidas de cada día, incluido en Plus. Probar Plus 7 días gratis")
+    }
+
+    private static let examples: [(String, String, String)] = [
+        ("Desayuno", "Avena con yogur griego y arándanos", "580"),
+        ("Comida", "Pollo a la plancha con arroz y verduras", "720"),
+        ("Cena", "Salmón al horno con patata", "640"),
+    ]
 
     private var nutritionDetail: String {
         let target = calorieTarget.map { "\(NumberText.grouped(Double($0))) kcal" }

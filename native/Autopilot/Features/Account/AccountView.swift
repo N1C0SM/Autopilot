@@ -1,4 +1,5 @@
 import SwiftUI
+import StoreKit
 import PhotosUI
 import UniformTypeIdentifiers
 import Supabase
@@ -62,6 +63,7 @@ struct AccountView: View {
     /// Documento legal abierto dentro de la app (sin salir al navegador).
     @State private var legalDoc: LegalDocKey?
     @State private var confirmingCancel = false
+    @State private var plusOpen = false
     @State private var cancelling = false
     @State private var sports = ""
     @State private var nutritionPrefs = ""
@@ -440,6 +442,9 @@ struct AccountView: View {
                     }
                     if !paid {
                         // Quien no tiene Plus ve qué incluye (lo mismo que la web), no solo «Cuenta Free».
+                        Button { Haptics.tap(); plusOpen = true } label: { Text("Probar Plus 7 días gratis") }
+                            .buttonStyle(.pill)
+                            .sheet(isPresented: $plusOpen) { PlusView() }
                         group("Qué incluye Plus", footer: "Plus · 14,99 € al mes · 7 días de prueba gratis.") {
                             ForEach(PlusPerks.all, id: \.self) { perk in
                                 HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -1581,5 +1586,140 @@ struct LegalDocView: View {
             }
         }
         .presentationBackground(Palette.background)
+    }
+}
+
+
+// MARK: - Plus (pantalla de suscripción)
+
+/// Compra de Plus con Apple (StoreKit 2). El producto se crea en App Store Connect con este identificador;
+/// mientras no exista (antes de dar de alta la app), la pantalla lo dice en vez de fingir una compra.
+@MainActor
+final class PlusStore: ObservableObject {
+    static let shared = PlusStore()
+    static let productID = "app.autopilotplan.plus.monthly"
+    @Published private(set) var product: Product?
+    @Published private(set) var loaded = false
+    @Published private(set) var purchasing = false
+    @Published var message: String?
+
+    func load() async {
+        guard !loaded else { return }
+        product = try? await Product.products(for: [Self.productID]).first
+        loaded = true
+    }
+
+    func purchase() async -> Bool {
+        guard let product else { return false }
+        purchasing = true
+        defer { purchasing = false }
+        do {
+            switch try await product.purchase() {
+            case .success(let verification):
+                guard case .verified(let transaction) = verification else { message = "No se pudo verificar la compra."; return false }
+                await transaction.finish()
+                // El servidor activa Plus al recibir la notificación de Apple (App Store Server Notifications).
+                return true
+            case .userCancelled, .pending: return false
+            @unknown default: return false
+            }
+        } catch {
+            message = "No se pudo completar la compra. Inténtalo de nuevo."
+            return false
+        }
+    }
+
+    func restore() async {
+        do { try await AppStore.sync(); message = "Compras restauradas." } catch { message = "No se pudieron restaurar las compras." }
+    }
+}
+
+/// Pantalla de Plus, como las de Hevy o Symmetry: qué ganas, precio claro, prueba gratis y legales.
+struct PlusView: View {
+    @Environment(\.dismiss) private var dismiss
+    @StateObject private var store = PlusStore.shared
+    @State private var legalDoc: LegalDocKey?
+    @State private var done = false
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    ZStack(alignment: .bottomLeading) {
+                        Image("cover-2").resizable().scaledToFill()
+                            .frame(height: 260).frame(maxWidth: .infinity).clipped()
+                            .overlay(LinearGradient(colors: [.clear, Palette.background], startPoint: .center, endPoint: .bottom))
+                        VStack(alignment: .leading, spacing: 8) {
+                            PlusBadge()
+                            Text("Autopilot Plus").font(.heading(36, relativeTo: .largeTitle)).foregroundStyle(Palette.foreground)
+                            Text("Te dice qué comer y cuánto subir.").font(.apBody).foregroundStyle(Palette.muted)
+                        }
+                        .padding(.horizontal, 20)
+                    }
+                    VStack(alignment: .leading, spacing: 16) {
+                        ForEach(Array(PlusPerks.all.dropFirst().enumerated()), id: \.offset) { _, perk in
+                            HStack(alignment: .firstTextBaseline, spacing: 14) {
+                                Image(systemName: "checkmark.circle.fill").font(.system(size: 20)).foregroundStyle(Palette.gold)
+                                    .accessibilityHidden(true)
+                                Text(perk).font(.apBody).foregroundStyle(Palette.foreground).fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                    VStack(spacing: 10) {
+                        Text(priceLine).font(.apSubhead).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+                        Button {
+                            Task { if await store.purchase() { Haptics.success(); done = true } }
+                        } label: {
+                            Text(store.purchasing ? "Un momento…" : "Empezar prueba gratis")
+                                .font(.apHeadline).foregroundStyle(Palette.onGold)
+                                .frame(maxWidth: .infinity, minHeight: 54)
+                                .background(Palette.gold.opacity(store.product == nil ? 0.4 : 1), in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(store.product == nil || store.purchasing)
+                        if store.loaded && store.product == nil {
+                            Text("Muy pronto podrás activarlo desde aquí con tu cuenta de Apple.")
+                                .font(.apFootnote).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+                        }
+                        if let message = store.message {
+                            Text(message).font(.apFootnote).foregroundStyle(Palette.muted)
+                        }
+                        Text("Se renueva cada mes hasta que lo canceles. Puedes cancelarlo cuando quieras en Ajustes › Mi plan o en los ajustes de tu cuenta de Apple.")
+                            .font(.apCaption).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                        HStack(spacing: 16) {
+                            Button("Restaurar compras") { Task { await store.restore() } }
+                            Button("Términos") { legalDoc = LegalDocKey(id: "terminos") }
+                            Button("Privacidad") { legalDoc = LegalDocKey(id: "privacidad") }
+                        }
+                        .font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 30)
+                }
+            }
+            .ignoresSafeArea(edges: .top)
+            Button { dismiss() } label: {
+                Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                    .frame(width: 34, height: 34).background(.black.opacity(0.45), in: Circle())
+                    .frame(width: 44, height: 44)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Cerrar")
+            .padding(.trailing, 12).padding(.top, 8)
+        }
+        .background(Palette.background.ignoresSafeArea())
+        .task { await store.load() }
+        .sheet(item: $legalDoc) { key in LegalDocView(key: key.id) }
+        .alert("¡Bienvenido a Plus!", isPresented: $done) {
+            Button("Empezar") { dismiss() }
+        } message: { Text("Tu prueba de 7 días ha empezado.") }
+    }
+
+    private var priceLine: String {
+        if let product = store.product { return "7 días gratis, después \(product.displayPrice) al mes" }
+        return "7 días gratis, después 14,99 € al mes"
     }
 }
