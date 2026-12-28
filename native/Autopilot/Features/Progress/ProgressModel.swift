@@ -927,8 +927,10 @@ extension ProgressCompute {
         result.thisWeekVolumeKg = volumeByWeek[thisMonday] ?? 0
 
         // Racha: semanas consecutivas hacia atrás con al menos un entreno (la actual cuenta si hay algo).
+        // Si esta semana aún no hay entreno, la racha sigue viva hasta el domingo: se cuenta desde la anterior.
         var streak = 0
-        for offset in stride(from: 0, through: -51, by: -1) {
+        let startOffset = (sessionsByWeek[thisMonday] ?? 0) > 0 ? 0 : -1
+        for offset in stride(from: startOffset, through: -51, by: -1) {
             guard let monday = cal.date(byAdding: .weekOfYear, value: offset, to: Self.startOfDay(thisMonday, cal: cal)) else { break }
             let key = ProgressCompute.ymd.string(from: monday)
             if (sessionsByWeek[key] ?? 0) > 0 { streak += 1 } else { break }

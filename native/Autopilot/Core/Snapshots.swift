@@ -1,4 +1,5 @@
 import Foundation
+import UserNotifications
 
 /// Caché en disco de la última respuesta buena de cada pantalla. Al abrir la app se pinta
 /// al instante con ella y la red la refresca por detrás (`TopScreens`), así que ni Inicio ni
@@ -86,5 +87,91 @@ enum StreakStore {
 
     static func load(userId: String) -> Int {
         UserDefaults.standard.integer(forKey: key(userId))
+    }
+}
+
+
+/// Racha semanal al estilo Duolingo: semanas seguidas entrenando y si esta semana ya cuenta. Si aún no
+/// has entrenado esta semana la racha no se pierde todavía: queda «en peligro» hasta el domingo.
+struct StreakInfo: Equatable {
+    var weeks: Int = 0
+    var trainedThisWeek = false
+    var atRisk: Bool { weeks > 0 && !trainedThisWeek }
+
+    static let milestones = [1, 2, 4, 8, 12, 16, 26, 52]
+    var nextMilestone: Int { Self.milestones.first { $0 > weeks } ?? (weeks + 4) }
+
+    static func parse(_ ymd: String) -> Date? {
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = .current; f.dateFormat = "yyyy-MM-dd"
+        return f.date(from: String(ymd.prefix(10)))
+    }
+
+    static func mondayKey(_ date: Date) -> String {
+        let cal = Calendar(identifier: .iso8601)
+        let comps = cal.dateComponents([.yearForWeekOfYear, .weekOfYear], from: date)
+        return LocalDate.string(cal.date(from: comps) ?? date)
+    }
+
+    /// `days`: fechas «yyyy-MM-dd» con algún entreno.
+    static func compute(days: Set<String>, now: Date = Date()) -> StreakInfo {
+        let cal = Calendar(identifier: .iso8601)
+        var weeksTrained = Set<String>()
+        for day in days {
+            if let date = StreakInfo.parse(day) { weeksTrained.insert(mondayKey(date)) }
+        }
+        let thisMonday = mondayKey(now)
+        var info = StreakInfo(trainedThisWeek: weeksTrained.contains(thisMonday))
+        guard let monday = StreakInfo.parse(thisMonday) else { return info }
+        for offset in stride(from: info.trainedThisWeek ? 0 : -1, through: -104, by: -1) {
+            guard let week = cal.date(byAdding: .weekOfYear, value: offset, to: monday),
+                  weeksTrained.contains(LocalDate.string(week)) else { break }
+            info.weeks += 1
+        }
+        return info
+    }
+}
+
+extension StreakStore {
+    private static func weekKey(_ userId: String) -> String { "streak-last-week.\(userId)" }
+
+    /// Guarda la racha y la semana en que se entrenó por última vez (para saber si esta ya cuenta).
+    @MainActor
+    static func save(_ info: StreakInfo, userId: String) {
+        save(info.weeks, userId: userId)
+        UserDefaults.standard.set(info.trainedThisWeek ? StreakInfo.mondayKey(Date()) : nil, forKey: weekKey(userId))
+        scheduleReminder(info)
+    }
+
+    static func loadInfo(userId: String) -> StreakInfo {
+        let thisWeek = UserDefaults.standard.string(forKey: weekKey(userId)) == StreakInfo.mondayKey(Date())
+        return StreakInfo(weeks: load(userId: userId), trainedThisWeek: thisWeek)
+    }
+
+    /// Si la racha está en peligro, un aviso el sábado por la mañana y otro el domingo por la tarde (solo si
+    /// ya diste permiso de notificaciones: aquí nunca se pide). Al entrenar la semana, se quitan.
+    static func scheduleReminder(_ info: StreakInfo) {
+        let center = UNUserNotificationCenter.current()
+        let ids = ["streak-sat", "streak-sun"]
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+        guard info.atRisk else { return }
+        center.getNotificationSettings { settings in
+            guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
+            let weeks = info.weeks
+            let plan: [(String, Int, Int, Int, String)] = [
+                (ids[0], 7, 10, 30, "Tu racha de \(weeks) \(weeks == 1 ? "semana" : "semanas") se apaga mañana. Un entreno y sigue viva."),
+                (ids[1], 1, 18, 0, "Último día para salvar tu racha de \(weeks) \(weeks == 1 ? "semana" : "semanas"). ¿Hoy toca?"),
+            ]
+            for (id, weekday, hour, minute, body) in plan {
+                let content = UNMutableNotificationContent()
+                content.title = "🔥 Tu racha está en peligro"
+                content.body = body
+                content.sound = .default
+                var date = DateComponents(); date.weekday = weekday; date.hour = hour; date.minute = minute
+                center.add(UNNotificationRequest(identifier: id, content: content,
+                                                 trigger: UNCalendarNotificationTrigger(dateMatching: date, repeats: false)))
+            }
+        }
     }
 }
