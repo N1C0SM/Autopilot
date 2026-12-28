@@ -1646,8 +1646,10 @@ struct PlusView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     ZStack(alignment: .bottomLeading) {
-                        Image("cover-2").resizable().scaledToFill()
-                            .frame(height: 260).frame(maxWidth: .infinity).clipped()
+                        // La foto llena un marco fijo: con scaledToFill suelto, su ancho empujaba toda la pantalla fuera.
+                        Color.clear.frame(height: 260).frame(maxWidth: .infinity)
+                            .overlay { Image("cover-2").resizable().scaledToFill() }
+                            .clipped()
                             .overlay(LinearGradient(colors: [.clear, Palette.background], startPoint: .center, endPoint: .bottom))
                         VStack(alignment: .leading, spacing: 8) {
                             PlusBadge()

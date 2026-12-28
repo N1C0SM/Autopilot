@@ -880,7 +880,6 @@ struct HomeView: View {
                     onScan: { onNavigate(.scan) },
                     onNutrition: { onNavigate(.nutrition) }
                 )
-                weekPlanSection
             }
             .frame(maxWidth: wideLayout ? .infinity : 680, alignment: .leading)
             .padding(.horizontal, horizontalPadding)
@@ -1367,30 +1366,25 @@ private struct HomeDashboardExtras: View {
         // Con letra de accesibilidad, las dos tarjetas de arriba van una debajo de otra.
         let topCards = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(spacing: 10))
-            : AnyLayout(HStackLayout(spacing: 10))
-        VStack(alignment: .leading, spacing: 20) {
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+        VStack(alignment: .leading, spacing: 14) {
             // Nutrición a la vista, justo bajo la sesión del día: con Plus, tus comidas de hoy; sin Plus,
             // lo que desbloquea (Plus no queda escondido en un acceso rápido).
-            nutritionBlock
+            // Tres cifras de un vistazo, mismo tamaño (como el resumen de Fitness o Symmetry).
             topCards {
-                Button(action: onWeek) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Label("Esta semana", systemImage: "chart.bar.fill").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
-                        Text(weekTotal > 0 ? "\(weekDone) / \(weekTotal) sesiones" : "Planifica tu primera sesión")
-                            .font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
-                        if weekTotal > 0 { ProgressView(value: Double(weekDone), total: Double(weekTotal)).tint(Palette.gold) }
+                if hasPlus {
+                    glanceTile(icon: "fork.knife", value: mealCount > 0 ? "\(mealsDone)/\(mealCount)" : "—", label: "Comidas",
+                               progress: mealCount > 0 ? Double(mealsDone) / Double(mealCount) : nil) { Haptics.selection(); onNutrition() }
+                } else {
+                    glanceTile(icon: "fork.knife", value: "Plus", label: "Comidas", detail: "7 días gratis", highlighted: true) {
+                        Haptics.tap(); plusOpen = true
                     }
-                    .frame(maxWidth: .infinity, minHeight: 78, alignment: .leading).padding(14).surface(Radius.card)
-                }.buttonStyle(.plain)
-
-                Button(action: onScan) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Label("Último escáner", systemImage: "viewfinder").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
-                        Text(!hasLoadedScan ? "Cargando…" : scanFailed ? "No se pudo cargar" : scanDescription)
-                            .font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(2).multilineTextAlignment(.leading)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 78, alignment: .leading).padding(14).surface(Radius.card)
-                }.buttonStyle(.plain)
+                }
+                glanceTile(icon: "chart.bar.fill", value: weekTotal > 0 ? "\(weekDone)/\(weekTotal)" : "—", label: "Semana",
+                           progress: weekTotal > 0 ? Double(weekDone) / Double(weekTotal) : nil, action: onWeek)
+                glanceTile(icon: "viewfinder",
+                           value: latestScan?.physique.map { NumberText.decimal($0, digits: 1) } ?? (hasLoadedScan ? "—" : "…"),
+                           label: "Físico", detail: scanFailed ? "Sin conexión" : (scanLabel ?? "Escanéate"), action: onScan)
             }
 
             // Sin marcas todavía, la sección no ocupa sitio (menos ruido en Hoy): aparece con la primera.
@@ -1433,6 +1427,39 @@ private struct HomeDashboardExtras: View {
         .sheet(isPresented: $plusOpen) { PlusView() }
     }
 
+    /// Cifra compacta: icono, número grande y etiqueta. Sin Plus, la de comidas lleva un leve tono dorado.
+    private func glanceTile(icon: String, value: String, label: String, detail: String? = nil, progress: Double? = nil,
+                            highlighted: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 0) {
+                Image(systemName: icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.gold)
+                Spacer(minLength: 10)
+                Text(value).font(.figure(size: 24)).monospacedDigit()
+                    .foregroundStyle(highlighted ? Palette.gold : Palette.foreground).lineLimit(1).minimumScaleFactor(0.7)
+                Text(label).font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.foreground).lineLimit(1)
+                Group {
+                    if let progress {
+                        ProgressView(value: min(1, max(0, progress))).tint(Palette.gold).padding(.top, 6)
+                    } else {
+                        Text(detail ?? " ").font(.apCaption).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 104, alignment: .leading)
+            .padding(12)
+            .background {
+                if highlighted {
+                    RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                        .fill(LinearGradient(colors: [Palette.gold.opacity(0.2), Palette.gold.opacity(0.03)], startPoint: .top, endPoint: .bottom))
+                }
+            }
+            .surface(Radius.card)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.pressableCard(scale: 0.97))
+        .accessibilityElement(children: .combine)
+    }
+
     /// Con comidas, el servidor ya confirmó Plus (la RLS solo las deja leer con Plus); si no, lo último que
     /// recordó Nutrición para este usuario.
     private var hasPlus: Bool {
@@ -1441,45 +1468,31 @@ private struct HomeDashboardExtras: View {
         return UserDefaults.standard.bool(forKey: "nutrition-access.\(userId.uuidString.lowercased())")
     }
 
+    /// Una sola fila, como las tarjetas de Symmetry: con Plus, el anillo de hoy; sin Plus, la invitación a probarlo.
     @ViewBuilder private var nutritionBlock: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Comidas de hoy").font(.apHeadline).foregroundStyle(Palette.foreground)
-                Spacer()
-                if hasPlus {
-                    Button(action: onNutrition) { HStack(spacing: 3) { Text("Ver todo"); Image(systemName: "chevron.right") }
-                        .font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted) }
-                        .buttonStyle(.plain)
-                } else {
-                    PlusBadge()
-                }
-            }
-            if hasPlus { plusNutritionCard } else { freeNutritionCard }
-        }
+        if hasPlus { plusNutritionCard } else { freeNutritionCard }
     }
 
     /// Plus: anillo de comidas hechas, objetivo del día y a un toque de Nutrición.
     private var plusNutritionCard: some View {
         let progress = mealCount > 0 ? Double(mealsDone) / Double(mealCount) : 0
         return Button { Haptics.selection(); onNutrition() } label: {
-            HStack(spacing: 16) {
+            HStack(spacing: 14) {
                 ZStack {
-                    Circle().stroke(Palette.secondary, lineWidth: 7)
-                    Circle().trim(from: 0, to: progress).stroke(Palette.gold, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                    Circle().stroke(Palette.secondary, lineWidth: 5)
+                    Circle().trim(from: 0, to: progress).stroke(Palette.gold, style: StrokeStyle(lineWidth: 5, lineCap: .round))
                         .rotationEffect(.degrees(-90))
-                    Text("\(mealsDone)/\(max(mealCount, 0))").font(.figure(size: 18)).monospacedDigit()
+                    Image(systemName: "fork.knife").font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.gold)
                 }
-                .frame(width: 64, height: 64)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(mealCount == 0 ? "Prepara tus comidas" : mealsDone >= mealCount ? "Día completado" : "\(mealCount - mealsDone) por hacer")
-                        .font(.apHeadline).foregroundStyle(Palette.foreground)
-                    Text(calorieTarget.map { "Objetivo · \(NumberText.grouped(Double($0))) kcal" } ?? "Ajustadas a tus macros")
-                        .font(.apFootnote).foregroundStyle(Palette.muted)
+                .frame(width: 46, height: 46)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Comidas de hoy").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
+                    Text(nutritionDetail).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
             }
-            .padding(16)
+            .padding(.horizontal, 14).padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .surface(Radius.card)
             .contentShape(Rectangle())
@@ -1488,46 +1501,33 @@ private struct HomeDashboardExtras: View {
         .accessibilityLabel("Comidas de hoy, \(mealsDone) de \(mealCount) hechas")
     }
 
-    /// Sin Plus: un día de ejemplo difuminado y la llamada a Plus (se abre su pantalla, nunca un enlace externo).
+    /// Sin Plus: una fila dorada que abre la pantalla de Plus (nunca un enlace externo).
     private var freeNutritionCard: some View {
         Button { Haptics.tap(); plusOpen = true } label: {
-            VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Qué comer cada día, hecho para ti").font(.heading(22, relativeTo: .title3)).foregroundStyle(Palette.foreground)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("Ajustado a tus macros, tus gustos y tus alergias.").font(.apFootnote).foregroundStyle(Palette.muted)
+            HStack(spacing: 14) {
+                Image(systemName: "fork.knife").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.onGold)
+                    .frame(width: 46, height: 46)
+                    .background(Palette.gold, in: Circle())
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Comidas para ti").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground).lineLimit(1)
+                    Text("Plus · 7 días gratis").font(.apFootnote.weight(.medium)).foregroundStyle(Palette.gold).lineLimit(1)
                 }
-                VStack(spacing: 10) {
-                    ForEach(Self.examples, id: \.0) { moment, dish, kcal in
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(moment).font(.apFootnote.weight(.bold)).foregroundStyle(Palette.muted)
-                                Text(dish).font(.apSubhead).foregroundStyle(Palette.foreground).lineLimit(1)
-                            }
-                            Spacer()
-                            Text("\(kcal) kcal").font(.apSubhead.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.foreground)
-                        }
-                    }
-                }
-                .blur(radius: 3.5)
-                .mask(LinearGradient(colors: [.black, .black.opacity(0.35)], startPoint: .top, endPoint: .bottom))
-                .accessibilityHidden(true)
-                Text("Probar Plus 7 días gratis")
-                    .font(.apHeadline).foregroundStyle(Palette.onGold)
-                    .frame(maxWidth: .infinity, minHeight: 50)
+                Spacer(minLength: 4)
+                Text("Probar").font(.apFootnote.weight(.bold)).foregroundStyle(Palette.onGold)
+                    .padding(.horizontal, 14).frame(height: 32)
                     .background(Palette.gold, in: Capsule())
             }
-            .padding(18)
+            .padding(.horizontal, 14).padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                    .fill(LinearGradient(colors: [Palette.gold.opacity(0.16), Palette.gold.opacity(0.03)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .fill(LinearGradient(colors: [Palette.gold.opacity(0.18), Palette.gold.opacity(0.04)], startPoint: .leading, endPoint: .trailing))
             }
             .surface(Radius.card)
             .contentShape(Rectangle())
         }
         .buttonStyle(.pressableCard(scale: 0.98))
-        .accessibilityLabel("Comidas de cada día, incluido en Plus. Probar Plus 7 días gratis")
+        .accessibilityLabel("Comidas para ti, incluido en Plus. Probar Plus 7 días gratis")
     }
 
     private static let examples: [(String, String, String)] = [
