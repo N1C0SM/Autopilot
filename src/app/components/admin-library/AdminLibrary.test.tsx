@@ -170,7 +170,7 @@ describe("ExerciseLibrary", () => {
   beforeEach(() => {
     db.tables.exercises = [
       {
-        id: "e1", name: "Press banca", muscle_group: "Pecho", exercise_type: "Gimnasio",
+        id: "e1", name: "Press landmine", muscle_group: "Pecho", exercise_type: "Gimnasio",
         image_url: "https://example.com/e1.jpg", video_url: "https://example.com/e1.mp4", media_style_version: 2,
       },
       {
@@ -184,7 +184,7 @@ describe("ExerciseLibrary", () => {
     render(<ExerciseLibrary />);
     expect(screen.getByRole("status", { name: "Cargando" })).toBeInTheDocument();
     expect(screen.queryByText("Aún no hay ejercicios")).not.toBeInTheDocument();
-    expect(await screen.findByText("Press banca")).toBeInTheDocument();
+    expect(await screen.findByText("Press landmine")).toBeInTheDocument();
     expect(screen.queryByRole("status", { name: "Cargando" })).not.toBeInTheDocument();
   });
 
@@ -197,11 +197,11 @@ describe("ExerciseLibrary", () => {
 
   it("lists the exercises and narrows them with the search", async () => {
     render(<ExerciseLibrary />);
-    expect(await screen.findByText("Press banca")).toBeInTheDocument();
+    expect(await screen.findByText("Press landmine")).toBeInTheDocument();
     expect(screen.getByText("2 de 2 ejercicios")).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Buscar ejercicio"), { target: { value: "domin" } });
-    expect(screen.queryByText("Press banca")).not.toBeInTheDocument();
+    expect(screen.queryByText("Press landmine")).not.toBeInTheDocument();
     expect(screen.getByText("1 de 2 ejercicios")).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Buscar ejercicio"), { target: { value: "zzz" } });
@@ -210,13 +210,13 @@ describe("ExerciseLibrary", () => {
 
   it("shows a clean row with only muscle group and type, without media status badges", async () => {
     render(<ExerciseLibrary />);
-    await screen.findByText("Press banca");
+    await screen.findByText("Press landmine");
     expect(screen.getAllByText("Pecho").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Gimnasio").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Espalda").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Calistenia").length).toBeGreaterThan(0);
     // Los estados de medios solo viven en las píldoras de filtro (arriba), nunca en la lista.
-    const list = screen.getByText("Press banca").closest("section") as HTMLElement;
+    const list = screen.getByText("Press landmine").closest("section") as HTMLElement;
     expect(list).not.toBeNull();
     for (const badge of [/Sin imagen/, /Sin vídeo/, /Estilo antiguo/, /Con error/]) {
       expect(within(list).queryByText(badge)).not.toBeInTheDocument();
@@ -225,7 +225,7 @@ describe("ExerciseLibrary", () => {
 
   it("replaces a broken thumbnail with the composed placeholder", async () => {
     const { container } = render(<ExerciseLibrary />);
-    await screen.findByText("Press banca");
+    await screen.findByText("Press landmine");
     const thumb = container.querySelector('img[src="https://example.com/e1.jpg"]');
     expect(thumb).not.toBeNull();
     fireEvent.error(thumb as HTMLImageElement);
@@ -234,8 +234,8 @@ describe("ExerciseLibrary", () => {
 
   it("offers the video preview only when there is media", async () => {
     render(<ExerciseLibrary />);
-    await screen.findByText("Press banca");
-    expect(screen.getByRole("button", { name: "Ver el vídeo de Press banca" })).toBeInTheDocument();
+    await screen.findByText("Press landmine");
+    expect(screen.getByRole("button", { name: "Ver el vídeo de Press landmine" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Ver el vídeo de Dominadas" })).not.toBeInTheDocument();
   });
 
@@ -258,7 +258,7 @@ describe("ExerciseLibrary", () => {
 
   it("opens an empty editor from the new exercise button", async () => {
     render(<ExerciseLibrary />);
-    await screen.findByText("Press banca");
+    await screen.findByText("Press landmine");
     fireEvent.click(screen.getByRole("button", { name: "Nuevo ejercicio" }));
     const sheet = await screen.findByRole("dialog");
     expect(within(sheet).getByText("Nuevo ejercicio")).toBeInTheDocument();
