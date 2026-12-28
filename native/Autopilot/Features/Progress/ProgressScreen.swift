@@ -232,7 +232,7 @@ struct ProgressScreen: View {
                     .buttonStyle(.pressableCard(scale: 0.97))
                     ProgressStatTile(icon: "flame.fill", label: "Racha", value: "\(model.overview.streakWeeks)",
                                      unit: model.overview.streakWeeks == 1 ? "semana" : "semanas", detail: nil,
-                                     chart: .bars(model.overview.weeks.map { Double(min($0.sessions, 1)) }))
+                                     chart: .weeks(model.overview.weeks.map { $0.sessions > 0 }))
                     ProgressStatTile(icon: "figure.strengthtraining.traditional", label: "Entrenos", value: NumberText.grouped(Double(model.overview.totalSessions)),
                                      unit: nil, detail: nil, chart: .bars(model.overview.weeks.map { Double($0.sessions) }))
                 }
@@ -723,31 +723,29 @@ struct ProgressScreen: View {
         Perk(symbol: "calendar", text: "El día en que rompiste cada uno"),
     ]
 
-    /// Aún sin pareja del mismo ángulo: su último scan en grande (foto real) y cómo conseguir la comparación.
+    /// Con una sola foto no hay nada que comparar: solo una fila discreta con el último escáner, que lo abre.
+    /// «Compara tu evolución» aparece cuando ya hay dos del mismo ángulo.
     @ViewBuilder private var compareTeaser: some View {
         if let latest = model.photos.first {
-            HStack(alignment: .top, spacing: 16) {
-                Button { viewing = latest } label: {
-                    Color.clear.frame(width: 112, height: 150)
+            Button { Haptics.tap(); viewing = latest } label: {
+                HStack(spacing: 12) {
+                    Color.clear.frame(width: 40, height: 52)
                         .overlay { RemoteThumb(url: latest.url) { Palette.secondary } }
-                        .clipShape(RoundedRectangle(cornerRadius: Radius.media, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Último escáner").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
+                        Text(latest.longDate.isEmpty ? "Sin fecha" : latest.longDate).font(.apFootnote).foregroundStyle(Palette.muted)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Ver tu último scan, del \(latest.shortDate)")
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Tu último scan").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
-                    Text(latest.longDate.isEmpty ? "Sin fecha" : latest.longDate).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted).padding(.top, 4)
-                    Text("Compara tu evolución").font(.apHeadline).padding(.top, 12).accessibilityAddTraits(.isHeader)
-                    Text("Con otro scan del mismo ángulo verás el antes y el ahora, lado a lado.").font(.apSubhead).foregroundStyle(Palette.muted)
-                        .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
-                    // Sin botón: «Hacer otro scan» ya está justo encima (salían dos seguidos).
-                }
+                .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .surface(Radius.card)
+                .contentShape(Rectangle())
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            // Sin borde, con la profundidad de las tarjetas (como la web).
-            .surface()
+            .buttonStyle(.pressableCard(scale: 0.98))
+            .accessibilityLabel("Ver tu último escáner, del \(latest.shortDate)")
         }
     }
 
@@ -792,15 +790,6 @@ struct ProgressScreen: View {
     /// Composición corporal: fotos de progreso y acceso al escáner en un solo tab.
     private var composition: some View {
         VStack(alignment: .leading, spacing: 20) {
-            // Las mismas teselas que Resumen y Fuerza: fotos guardadas y la última.
-            if model.photosLoaded, !model.photos.isEmpty, !scanActive {
-                HStack(spacing: 10) {
-                    ProgressStatTile(icon: "camera.fill", label: "Fotos", value: "\(model.photos.count)", unit: nil, detail: "de progreso")
-                    ProgressStatTile(icon: "calendar", label: "Última",
-                                     value: model.photos.compactMap(\.date).max().map { $0.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "es_ES"))) } ?? "—",
-                                     unit: nil, detail: "foto")
-                }
-            }
             // Escáner arriba: acceso directo
             ScanView(onScanned: { model.invalidatePhotos() }, onActiveChange: { scanActive = $0 })
                 .frame(minHeight: 400)
@@ -1460,7 +1449,7 @@ struct ProgressPhotoViewer: View {
 /// Tesela de cifra de Progreso (estilo Fitness): icono pequeño y etiqueta arriba, la cifra grande con su
 /// unidad en gris y, debajo, una minigráfica con tus datos reales o una línea de detalle.
 struct ProgressStatTile: View {
-    enum Chart { case line([Double]), bars([Double]) }
+    enum Chart { case line([Double]), bars([Double]), weeks([Bool]) }
     let icon: String
     let label: String
     let value: String
@@ -1500,12 +1489,24 @@ struct ProgressStatTile: View {
         var body: some View {
             switch chart {
             case .bars(let values):
+                // Barras finas y rectas (como Salud): la semana actual en dorado pleno.
                 let top = max(values.max() ?? 0, 1)
-                HStack(alignment: .bottom, spacing: 3) {
+                HStack(alignment: .bottom, spacing: 0) {
                     ForEach(Array(values.enumerated()), id: \.offset) { i, v in
-                        Capsule().fill(v > 0 ? Palette.gold.opacity(i == values.count - 1 ? 1 : 0.55) : Palette.secondary)
+                        RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                            .fill(v > 0 ? Palette.gold.opacity(i == values.count - 1 ? 1 : 0.5) : Palette.secondary)
+                            .frame(width: 6, height: max(2, 22 * CGFloat(v / top)))
                             .frame(maxWidth: .infinity)
-                            .frame(height: max(3, 22 * CGFloat(v / top)))
+                    }
+                }
+                .frame(maxHeight: .infinity, alignment: .bottom)
+            case .weeks(let trained):
+                // Una casilla por semana (las últimas 8): dorada si entrenaste.
+                HStack(spacing: 4) {
+                    ForEach(Array(trained.enumerated()), id: \.offset) { _, on in
+                        RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                            .fill(on ? Palette.gold : Palette.secondary)
+                            .frame(maxWidth: .infinity).frame(height: 8)
                     }
                 }
                 .frame(maxHeight: .infinity, alignment: .bottom)
@@ -1556,17 +1557,30 @@ struct TrainingCalendarCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.apHeadline).foregroundStyle(Palette.foreground)
-                    Text(monthCount == 1 ? "1 entreno" : "\(monthCount) entrenos").font(.apFootnote).foregroundStyle(Palette.gold)
+            // Cabecera con foto, como la tarjeta de Hoy: el mes y sus entrenos sobre la imagen.
+            ZStack(alignment: .bottomLeading) {
+                Color.clear.frame(height: 120)
+                    .overlay { Image("type-full-body").resizable().scaledToFill() }
+                    .clipped()
+                LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.8), location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+                HStack(alignment: .bottom) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(monthCount == 1 ? "1 entreno" : "\(monthCount) entrenos").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.gold)
+                        Text(title).font(.heading(26, relativeTo: .title2)).foregroundStyle(.white)
+                    }
+                    Spacer()
+                    HStack(spacing: 4) {
+                        arrow("chevron.left", -1, enabled: true)
+                        arrow("chevron.right", 1, enabled: monthOffset < 0)
+                    }
+                    .environment(\.colorScheme, .dark)
                 }
-                Spacer()
-                HStack(spacing: 4) {
-                    arrow("chevron.left", -1, enabled: true)
-                    arrow("chevron.right", 1, enabled: monthOffset < 0)
-                }
+                .padding(16)
             }
+            .frame(height: 120)
+            .clipShape(RoundedRectangle(cornerRadius: Radius.card - 4, style: .continuous))
+            .padding([.horizontal, .top], -10)
             let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 7)
             LazyVGrid(columns: columns, spacing: 8) {
                 ForEach(["L", "M", "X", "J", "V", "S", "D"], id: \.self) { d in

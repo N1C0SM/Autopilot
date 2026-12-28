@@ -43,7 +43,7 @@ struct RestCard<Action: View>: View {
             if !done { action.padding(.top, 16) }
         }
         .padding(wide ? 28 : 20)
-        .frame(maxWidth: .infinity, minHeight: wide ? 320 : 236, alignment: .bottomLeading)
+        .frame(maxWidth: .infinity, minHeight: wide ? 320 : 300, maxHeight: wide ? .infinity : 300, alignment: .bottomLeading)
         .background {
             // Foto oscura de marca, fundida a negro debajo del texto y el estado.
             ZStack {

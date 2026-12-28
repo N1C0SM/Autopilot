@@ -80,7 +80,8 @@ struct HomeView: View {
 
     /// Alto de la tarjeta del día: la sesión, el descanso, la invitación y el esqueleto miden lo mismo
     /// (`min-h-[196px] sm:min-h-[248px]` en la web), así la pantalla no salta al cambiar de día.
-    private var cardHeight: CGFloat { wideLayout ? 320 : 236 }
+    // Más alta en iPhone: la tarjeta del día llena la pantalla (antes quedaba hueco bajo las cifras).
+    private var cardHeight: CGFloat { wideLayout ? 320 : 300 }
     private var cardPadding: CGFloat { wideLayout ? 28 : 20 }
 
     /// Foto de hoy: la recién cargada o, si aún no hay, la cacheada en memoria para este usuario.
@@ -286,8 +287,8 @@ struct HomeView: View {
                             .foregroundStyle(isSelected ? Palette.onGold.opacity(0.7) : (day.isToday ? Palette.gold : Palette.muted))
                         Text("\(day.day)").font(.figure(size: 20)).monospacedDigit()
                             .foregroundStyle(isSelected ? Palette.onGold : Palette.foreground)
-                        // Día entrenado: una llamita (cada día cuenta para la racha).
-                        Text("🔥").font(.system(size: 9)).opacity(done ? 1 : 0).frame(height: 10)
+                        // Día entrenado: un punto dorado, discreto.
+                        Circle().fill(done ? (isSelected ? Palette.onGold : Palette.gold) : Color.clear).frame(width: 5, height: 5)
                     }
                     // El día elegido no crece con la pantalla (Mac, iPad): máximo 60 pt, centrado en su hueco.
                     // Con letra de accesibilidad, el hueco lo pone el texto y el área táctil sigue siendo ≥ 44 pt.
@@ -507,7 +508,7 @@ struct HomeView: View {
                 .buttonStyle(.pressableCard(scale: 0.95))
             }
         case let .rest(title, line):
-            RestCard(title: title, message: line, wide: wideLayout, kicker: dayKicker, imageName: CoverPhoto.name(for: dayKicker))
+            RestCard(title: title, message: line, wide: wideLayout, kicker: dayKicker, imageName: "rest-sunset")
         case let .trained(line):
             RestCard(title: "Entreno hecho", message: line, done: true, wide: wideLayout, kicker: dayKicker, imageName: CoverPhoto.name(for: dayKicker))
         case let .session(plan, status, doneOn, detail):
@@ -575,7 +576,8 @@ struct HomeView: View {
                 .padding(.bottom, status == .done ? 0 : (dynamicTypeSize.isAccessibilitySize ? 160 : 66))
                 // Portada a sangre (rediseño 12-2026): la foto ocupa la tarjeta entera y se funde a negro
                 // abajo, donde va el texto, como la landing y el icono.
-                .frame(maxWidth: .infinity, minHeight: cardHeight, alignment: .bottomLeading)
+                // Misma altura que el descanso: todas las tarjetas del día miden igual (salvo con letra enorme).
+                .frame(maxWidth: .infinity, minHeight: cardHeight, maxHeight: dynamicTypeSize.isAccessibilitySize ? .infinity : cardHeight, alignment: .bottomLeading)
                 .background {
                     ZStack {
                         Palette.card
@@ -662,7 +664,10 @@ struct HomeView: View {
             CachedAsyncImage(url: url, maxSide: MediaSizing.hero) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
                 .modifier(SoftCover())
         } else {
-            Image(CoverPhoto.name(for: plan.routine_name ?? plan.title)).resizable().scaledToFill()
+            // Sin portada propia: la del tipo de sesión (Push, Pull, Legs, Upper, Full Body) o la de marca.
+            let typeCover = [plan.day_title, plan.routine_name, plan.title].compactMap { $0 }.lazy
+                .compactMap { RoutineTypeCovers.bundled(for: $0) }.first
+            Image(typeCover ?? CoverPhoto.name(for: plan.routine_name ?? plan.title)).resizable().scaledToFill()
                 .modifier(SoftCover())
         }
     }
@@ -1460,7 +1465,7 @@ private struct HomeDashboardExtras: View {
                     }
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 104, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 128, alignment: .leading)
             .padding(12)
             .background {
                 if highlighted {
