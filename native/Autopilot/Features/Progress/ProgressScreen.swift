@@ -1426,7 +1426,8 @@ struct ProgressPhotoViewer: View {
 
 // MARK: - Cifras y calendario de Progreso
 
-/// Tesela de cifra de Progreso, gemela de las de Hoy: icono (o 🔥), número grande, etiqueta y detalle.
+/// Tesela de cifra de Progreso: icono en su losa dorada, número grande y etiqueta. La de la racha va
+/// al estilo Duolingo: el 🔥 grande en el centro con el número encima.
 struct ProgressStatTile: View {
     var icon: String? = nil
     var emoji: String? = nil
@@ -1436,21 +1437,54 @@ struct ProgressStatTile: View {
     var lit = true
 
     var body: some View {
+        Group {
+            if let emoji { streak(emoji) } else { standard }
+        }
+        .frame(maxWidth: .infinity, minHeight: 132)
+        .surface(Radius.card)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var standard: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Group {
-                if let emoji { Text(emoji).font(.system(size: 16)).grayscale(lit ? 0 : 1).opacity(lit ? 1 : 0.5) }
-                else if let icon { Image(systemName: icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.gold) }
+            if let icon {
+                Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.gold)
+                    .frame(width: 34, height: 34)
+                    .background(Palette.gold.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
             Spacer(minLength: 10)
-            Text(value).font(.figure(size: 24)).monospacedDigit().foregroundStyle(Palette.foreground)
+            Text(value).font(.figure(size: 30)).monospacedDigit().foregroundStyle(Palette.foreground)
                 .lineLimit(1).minimumScaleFactor(0.6)
             Text(label).font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.foreground).lineLimit(1)
             Text(detail).font(.apCaption).foregroundStyle(Palette.muted).lineLimit(1)
         }
-        .frame(maxWidth: .infinity, minHeight: 104, alignment: .leading)
-        .padding(12)
-        .surface(Radius.card)
-        .accessibilityElement(children: .combine)
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func streak(_ emoji: String) -> some View {
+        VStack(spacing: 2) {
+            ZStack {
+                if lit {
+                    Circle().fill(RadialGradient(colors: [Color.orange.opacity(0.35), .clear], center: .center, startRadius: 0, endRadius: 40))
+                        .frame(width: 80, height: 80)
+                }
+                Text(emoji).font(.system(size: 46))
+                    .grayscale(lit ? 0 : 1).opacity(lit ? 1 : 0.45)
+            }
+            .frame(height: 58)
+            Text(value).font(.figure(size: 26)).monospacedDigit()
+                .foregroundStyle(lit ? Palette.gold : Palette.foreground)
+            Text(detail).font(.apCaption.weight(.semibold)).foregroundStyle(Palette.muted).lineLimit(1)
+        }
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity)
+        .background {
+            if lit {
+                RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                    .fill(LinearGradient(colors: [Color.orange.opacity(0.14), Palette.gold.opacity(0.03)], startPoint: .top, endPoint: .bottom))
+            }
+        }
     }
 }
 

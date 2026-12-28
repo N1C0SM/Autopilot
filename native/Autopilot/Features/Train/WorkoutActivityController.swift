@@ -242,14 +242,21 @@ final class WorkoutActivityController {
         try? FileManager.default.removeItem(at: file.deletingLastPathComponent().appendingPathComponent("live-activity-thumb.jpg"))
         // LightMedia ya debería estar cargado por la app; si no, se usa lo que haya en caché
         // sin esperar — evita bloquear el arranque del entreno.
-        guard let url = Self.currentExercisePhotoURL(for: workout) else {
-            print("🏝️ [thumb] currentExercisePhotoURL nil — ejercicio sin foto")
-            try? FileManager.default.removeItem(at: file)
-            return (0, nil)
-        }
-        print("🏝️ [thumb] URL: \(url)")
-        var image = await ImageCache.shared.load(url, maxSide: Self.thumbnailSide)
+        // Figura nueva incluida en la app (fondo transparente): un fotograma de su animación propia,
+        // nunca la foto antigua. Sus direcciones `apfigura://` no se descargan, así que se lee del bundle.
+        var image: PlatformImage? = await Self.bundledFigureImage(for: workout)
+        var url: URL? = nil
         if image == nil {
+            url = Self.currentExercisePhotoURL(for: workout)
+            guard let url else {
+                print("🏝️ [thumb] currentExercisePhotoURL nil — ejercicio sin foto")
+                try? FileManager.default.removeItem(at: file)
+                return (0, nil)
+            }
+            print("🏝️ [thumb] URL: \(url)")
+            image = await ImageCache.shared.load(url, maxSide: Self.thumbnailSide)
+        }
+        if image == nil, let url {
             print("🏝️ [thumb] caché miss, descargando directamente…")
             if let (raw, response) = try? await URLSession.shared.data(from: url),
                (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? true {
@@ -390,6 +397,22 @@ final class WorkoutActivityController {
     /// Foto del ejercicio actual (la de la biblioteca si ya llegó o, mientras tanto, la que guarda el
     /// plan): la misma que pinta el carrusel del entreno, con el medio administrado por apariencia
     /// (`exercise_media`) por delante; la figura 3D propia solo si no hay ninguna imagen.
+    /// Fotograma central de la figura propia del ejercicio actual (o su miniatura oscura), si la tiene.
+    private static func bundledFigureImage(for workout: ActiveWorkout) async -> PlatformImage? {
+        let exercises = workout.exercises
+        let index = currentExerciseIndex(workout)
+        guard exercises.indices.contains(index) else { return nil }
+        let exercise = exercises[index]
+        let name = workout.swaps[exercise.name] ?? exercise.name
+        guard let slug = BundledFigure.slug(name) else { return nil }
+        let frame = await Task.detached(priority: .userInitiated) { () -> CGImage? in
+            guard let pack = FigurePack.load(slug) else { return nil }
+            return pack.frame(pack.ranges.count / 2)
+        }.value
+        if let frame { return UIImage(cgImage: frame) }
+        return UIImage(named: "mini-\(slug)-d")
+    }
+
     private static func currentExercisePhotoURL(for workout: ActiveWorkout) -> URL? {
         let exercises = workout.exercises
         let index = currentExerciseIndex(workout)
@@ -398,7 +421,7 @@ final class WorkoutActivityController {
         let name = workout.swaps[exercise.name] ?? exercise.name
         let fallback = workout.swaps[exercise.name] == nil ? exercise.image_url : nil
         let library = ExerciseLoops.shared.images[name] ?? fallback
-        let shown = LightMedia.shared.pick(name, fallback: library, scheme: .dark, hero: true) ?? library
+        let shown = LightMedia.shared.pick(name, fallback: library, scheme: .dark, hero: true, bundled: false) ?? library
         let raw = (shown ?? "").isEmpty ? ExerciseFigure.image(name: name, muscleGroup: exercise.muscle_group) : shown
         return raw.flatMap(URL.init(string:))
     }

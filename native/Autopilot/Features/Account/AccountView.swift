@@ -64,6 +64,7 @@ struct AccountView: View {
     @State private var legalDoc: LegalDocKey?
     @State private var confirmingCancel = false
     @State private var plusOpen = false
+    @State private var headerPlusOpen = false
     @State private var cancelling = false
     @State private var sports = ""
     @State private var nutritionPrefs = ""
@@ -984,35 +985,66 @@ struct AccountView: View {
     }
 
     /// Perfil arriba del índice (ref. 10): foto grande con aro dorado y cámara, nombre, plan y correo.
+    /// Perfil en una tarjeta (como las de Inicio): foto, nombre, correo y plan; sin Plus, la invitación dorada debajo.
     private var header: some View {
-        VStack(spacing: 10) {
-            PhotosPicker(selection: $photo, matching: .images) {
-                AvatarView(name: name.isEmpty ? "?" : name, url: avatar, size: 96)
-                    .padding(3)
-                    .overlay(Circle().strokeBorder(Palette.gold, lineWidth: 2))
-                    .overlay(alignment: .bottomTrailing) {
-                        Image(systemName: "camera.fill").font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Palette.foreground)
-                            .frame(width: 32, height: 32).background(Circle().fill(Palette.secondary))
-                            .overlay(Circle().strokeBorder(Palette.background, lineWidth: 2))
+        VStack(spacing: 12) {
+            HStack(spacing: 14) {
+                PhotosPicker(selection: $photo, matching: .images) {
+                    AvatarView(name: name.isEmpty ? "?" : name, url: avatar, size: 64)
+                        .padding(2)
+                        .overlay(Circle().strokeBorder(Palette.gold, lineWidth: 2))
+                        .overlay(alignment: .bottomTrailing) {
+                            Image(systemName: "camera.fill").font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(Palette.foreground)
+                                .frame(width: 24, height: 24).background(Circle().fill(Palette.secondary))
+                                .overlay(Circle().strokeBorder(Palette.card, lineWidth: 2))
+                        }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Cambiar foto de perfil")
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(name.isEmpty ? "Tu perfil" : name).font(.heading(22, relativeTo: .title3))
+                        .lineLimit(1).accessibilityAddTraits(.isHeader)
+                    Text(session.session?.user.email ?? "").font(.apFootnote).foregroundStyle(Palette.muted)
+                        .lineLimit(1).truncationMode(.middle)
+                    if planKnown, !isAdmin {
+                        Label("Autopilot \(planName)", systemImage: "crown.fill")
+                            .font(.apCaption.weight(.bold))
+                            .foregroundStyle(paid ? Palette.onGold : Palette.gold)
+                            .padding(.horizontal, 9).padding(.vertical, 4)
+                            .background(Capsule().fill(paid ? Palette.gold : Palette.gold.opacity(0.14)))
+                            .padding(.top, 3)
                     }
+                }
+                Spacer(minLength: 0)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Cambiar foto de perfil")
-            Text(name.isEmpty ? "Tu perfil" : name).font(.heading(26, relativeTo: .title2))
-                .multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
-            if planKnown, !isAdmin {
-                Label("Autopilot \(planName)", systemImage: "crown")
-                    .font(.apFootnote.weight(.semibold))
-                    .foregroundStyle(paid ? Palette.onGold : Palette.foreground)
-                    .padding(.horizontal, 12).padding(.vertical, 6)
-                    .background(Capsule().fill(paid ? Palette.gold : Palette.secondary))
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .surface(Radius.card)
+
+            if planKnown, !paid, !isAdmin {
+                Button { Haptics.tap(); headerPlusOpen = true } label: {
+                    HStack(spacing: 14) {
+                        Image(systemName: "sparkles").font(.system(size: 17, weight: .bold)).foregroundStyle(Palette.onGold)
+                            .frame(width: 44, height: 44).background(Palette.gold, in: Circle())
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Pásate a Plus").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
+                            Text("Comidas, escáner completo y más · 7 días gratis").font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
+                    }
+                    .padding(14)
+                    .background {
+                        RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                            .fill(LinearGradient(colors: [Palette.gold.opacity(0.2), Palette.gold.opacity(0.04)], startPoint: .leading, endPoint: .trailing))
+                    }
+                    .surface(Radius.card)
+                }
+                .buttonStyle(.pressableCard(scale: 0.98))
+                .sheet(isPresented: $headerPlusOpen) { PlusView() }
             }
-            Text(session.session?.user.email ?? "").font(.apFootnote).foregroundStyle(Palette.muted)
-                .lineLimit(1).truncationMode(.middle)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
     }
 
     /// Campo de «Editar perfil»: etiqueta pequeña encima y el valor dentro de una tarjeta.

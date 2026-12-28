@@ -23,6 +23,8 @@ struct WorkoutSummaryView: View {
     @State private var sharePack: SharePack?
     /// La hoja de compartir se abre sola una vez al terminar (como Hevy), no solo con el botón.
     @State private var autoShareShown = false
+    /// Al terminar se ve directamente la tarjeta nueva para compartir (sin el resumen antiguo debajo).
+    @State private var inlinePack: SharePack?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// El confeti solo se lanza una vez por resumen (y nunca con «Reducir movimiento»).
     @State private var confettiDone = false
@@ -168,9 +170,14 @@ struct WorkoutSummaryView: View {
                 .keyboardShortcut(.defaultAction)
             }
             .padding(.horizontal, 12)
-            pager
-            saveRoutine
-            shareButton
+            if let inlinePack {
+                WorkoutShareSheet(options: inlinePack.options, title: "¡Entreno completado!", embedded: true)
+                saveRoutine
+            } else {
+                Spacer()
+                BrandLoader()
+                Spacer()
+            }
         }
         .background {
             // Profundidad: un halo dorado que cae desde arriba sobre el negro de la app.
@@ -207,8 +214,7 @@ struct WorkoutSummaryView: View {
         .task {
             guard !autoShareShown else { return }
             autoShareShown = true
-            try? await Task.sleep(for: .milliseconds(reduceMotion ? 300 : 900))
-            await openShare()
+            await openShare(inline: true)
         }
         .sheet(item: $sharePack) { pack in
             WorkoutShareSheet(options: pack.options)
@@ -553,7 +559,7 @@ struct WorkoutSummaryView: View {
     /// Historia de 1080 × 1920 con la misma composición que `WorkoutStoryShare` en la web.
     /// Dibuja todos los estilos (como el carrusel de Hevy) y abre la hoja: la foto sale de la caché si ya está.
     @MainActor
-    private func openShare() async {
+    private func openShare(inline: Bool = false) async {
         var photo: PlatformImage? = nil
         var artwork = false
         if let art = await shareArtwork() { photo = art; artwork = true } else {
@@ -566,7 +572,8 @@ struct WorkoutSummaryView: View {
         if let url = renderSticker() { options.append(.init(id: "sticker", label: "Sticker", url: url, sticker: true)) }
         if !muscles.isEmpty, let url = renderStory(photo: nil, variant: .musculos) { options.append(.init(id: "muscles", label: "Músculos", url: url, sticker: false)) }
         if review.contains(where: { $0.trend == .up }), let url = renderStory(photo: nil, variant: .comparativa) { options.append(.init(id: "compare", label: "Progreso", url: url, sticker: false)) }
-        if !options.isEmpty { sharePack = SharePack(options: options) }
+        guard !options.isEmpty else { return }
+        if inline { inlinePack = SharePack(options: options) } else { sharePack = SharePack(options: options) }
     }
 
     /// Sticker transparente para pegar sobre tu foto en Instagram (como el de Hevy).
@@ -979,6 +986,8 @@ struct ShareOption: Identifiable, Hashable {
 struct WorkoutShareSheet: View {
     let options: [ShareOption]
     var title = "Comparte tu entreno"
+    /// Dentro del resumen final (sin botón de cerrar: ya está «Listo» arriba).
+    var embedded = false
     @Environment(\.dismiss) private var dismiss
     @State private var selection = 0
 
@@ -987,16 +996,16 @@ struct WorkoutShareSheet: View {
     var body: some View {
         VStack(spacing: 16) {
             HStack {
-                Text(title).font(.apHeadline).foregroundStyle(Palette.foreground)
+                Text(title).font(embedded ? .heading(26, relativeTo: .title2) : .apHeadline).foregroundStyle(Palette.foreground)
                 Spacer()
-                Button { dismiss() } label: {
+                if !embedded { Button { dismiss() } label: {
                     Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(Palette.muted)
                         .frame(width: 30, height: 30).background(Palette.secondary, in: Circle())
                         .frame(width: 44, height: 44)
                 }
-                .buttonStyle(.plain).accessibilityLabel("Cerrar")
+                .buttonStyle(.plain).accessibilityLabel("Cerrar") }
             }
-            .padding(.horizontal, 20).padding(.top, 14)
+            .padding(.horizontal, 20).padding(.top, embedded ? 0 : 14)
 
             TabView(selection: $selection) {
                 ForEach(Array(options.enumerated()), id: \.element.id) { i, option in
@@ -1029,7 +1038,7 @@ struct WorkoutShareSheet: View {
                     .padding(.horizontal, 20).padding(.bottom, 12)
             }
         }
-        .background(Palette.background.ignoresSafeArea())
+        .background { if !embedded { Palette.background.ignoresSafeArea() } }
     }
 
     @ViewBuilder private func preview(_ option: ShareOption) -> some View {
