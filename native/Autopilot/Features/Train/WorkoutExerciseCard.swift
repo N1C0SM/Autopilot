@@ -379,8 +379,8 @@ struct SessionExerciseCard: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 0) {
-                    Text("Tus series se mantienen.").font(.apSubhead).foregroundStyle(Palette.muted)
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 8)
+                    if !swapOptions.isEmpty { Text("Tus series se mantienen.").font(.apSubhead).foregroundStyle(Palette.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 8) }
                     if workout.swaps[exercise.name] != nil {
                         swapRow("Volver a \(exercise.name)", gold: true) { applySwap(nil) }
                     }
@@ -805,7 +805,7 @@ struct TechniqueSheet: View {
                 )
                 // Rediseño 12-2026, la voz de la app: el grupo como antetítulo y el nombre condensado.
                 VStack(alignment: .leading, spacing: 4) {
-                    if let g = exercise.muscle_group { Text(g).eyebrow() }
+                    // El grupo ya lo dice «Músculos» justo debajo: no se repite.
                     Text(exercise.name).font(.heading(34, relativeTo: .title))
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
