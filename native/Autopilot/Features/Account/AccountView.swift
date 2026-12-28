@@ -1850,48 +1850,48 @@ final class PlusStore: ObservableObject {
     }
 }
 
-/// Pantalla de Plus, como las de Hevy o Symmetry: qué ganas, precio claro, prueba gratis y legales.
+/// Pantalla de Plus: la pantera y la tortuga, qué ganas, precio claro, prueba gratis y legales. La misma composición que
+/// el final del recorrido (`AppTour`); oscura en los dos modos.
 struct PlusView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    ZStack(alignment: .bottomLeading) {
-                        // La foto llena un marco fijo: con scaledToFill suelto, su ancho empujaba toda la pantalla fuera.
-                        Color.clear.frame(height: 260).frame(maxWidth: .infinity)
-                            .overlay { Image("cover-2").resizable().scaledToFill() }
-                            .clipped()
-                            .overlay(LinearGradient(colors: [.clear, Palette.background], startPoint: .center, endPoint: .bottom))
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Autopilot Plus").font(.heading(36, relativeTo: .largeTitle)).foregroundStyle(Palette.foreground)
-                            Text("Te dice qué comer y cuánto subir.").font(.apBody).foregroundStyle(Palette.muted)
-                        }
-                        .padding(.horizontal, 20)
-                    }
-                    VStack(alignment: .leading, spacing: 16) {
-                        ForEach(Array(PlusPerks.all.dropFirst().enumerated()), id: \.offset) { _, perk in
-                            HStack(alignment: .firstTextBaseline, spacing: 14) {
-                                Image(systemName: "checkmark.circle.fill").font(.system(size: 20)).foregroundStyle(Palette.gold)
-                                    .accessibilityHidden(true)
-                                Text(perk).font(.apBody).foregroundStyle(Palette.foreground).fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                    PlusPurchase { dismiss() }
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 30)
-                }
+            ViewThatFits(in: .vertical) {
+                content
+                ScrollView { content }
             }
-            .ignoresSafeArea(edges: .top)
-            .background(Palette.background.ignoresSafeArea())
+            .frame(maxWidth: 520).frame(maxWidth: .infinity)
+            .background {
+                ZStack {
+                    Color.black
+                    RadialGradient(colors: [Palette.brandGold.opacity(0.25), .clear], center: .top, startRadius: 0, endRadius: 420)
+                }
+                .ignoresSafeArea().accessibilityHidden(true)
+            }
             .toolbar { ToolbarItem(placement: .cancellationAction) { SheetCloseButton { dismiss() } } }
             #if os(iOS)
             .toolbarBackground(.hidden, for: .navigationBar)
+            .navigationBarTitleDisplayMode(.inline)
             #endif
         }
+        .environment(\.colorScheme, .dark)
+        .presentationBackground(.black)
+    }
+
+    private var content: some View {
+        VStack(spacing: 18) {
+            Spacer(minLength: 0)
+            Mascot(poses: ["choca"], size: CGSize(width: 220, height: 190), delay: 0.15)
+            VStack(spacing: 6) {
+                Text("Autopilot Plus").font(.figure(size: 28, relativeTo: .largeTitle)).foregroundStyle(Palette.foreground).accessibilityAddTraits(.isHeader)
+                Text("Te dice qué comer y cuánto subir.").font(.apBody).foregroundStyle(Palette.muted)
+            }
+            PlusPerkList()
+            Spacer(minLength: 0)
+            PlusPurchase { dismiss() }
+        }
+        .padding(.horizontal, 20).padding(.bottom, 12)
     }
 }
 

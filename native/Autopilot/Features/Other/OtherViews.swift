@@ -433,7 +433,7 @@ struct AppTour: View {
 }
 
 /// La pantera o la tortuga: sube de un salto, respira y va cambiando de gesto (`every` segundos).
-private struct Mascot: View {
+struct Mascot: View {
     let poses: [String]
     let size: CGSize
     var every: Double = 2.4
@@ -471,7 +471,7 @@ private struct Mascot: View {
 }
 
 /// Lo que incluye Plus, en una tarjeta de filas; con `shown`, aparecen de una en una.
-private struct PlusPerkList: View {
+struct PlusPerkList: View {
     var shown = PlusWelcome.perks.count
 
     var body: some View {
