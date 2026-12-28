@@ -1,5 +1,5 @@
-import { ChevronRight, UserRound } from "lucide-react";
-import { IconTile } from "@/shared/components/ui/icon-tile";
+import { MoreHorizontal, UserRound } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import { hapticTap } from "@/shared/lib/native";
 import { groupedInt } from "@/shared/lib/workoutSummaryFormat";
 
@@ -28,7 +28,9 @@ const FillBar = ({ percent, className }: { percent: number; className: string })
  * marcado; sin ellas, la barra reparte la energía del día entre proteína, hidratos y grasas.
  * Igual que `nutritionHero` en la app nativa.
  */
-export default function NutritionHero({ target, eaten }: {
+export default function NutritionHero({ target, eaten, onEdit }: {
+  /** Sin comidas, «···» con «Actualizar mis datos» va aquí; con ellas, en su tarjeta. */
+  onEdit?: () => void;
   target: NutritionTotals;
   /** Lo marcado hoy (estimado con el reparto del plan); null = solo objetivos. */
   eaten?: NutritionTotals | null;
@@ -47,6 +49,19 @@ export default function NutritionHero({ target, eaten }: {
       <div className="flex items-center gap-2">
         <h2 className="flex-1 type-headline">Calorías</h2>
         {left !== null && <span className="type-subhead tabular-nums text-muted-foreground">{left === 0 ? "Día completo" : `Quedan ${fmt(left)}`}</span>}
+        {!eaten && onEdit && (
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <button type="button" aria-label="Más opciones" onClick={() => void hapticTap()}
+                className="-my-3 -mr-3 grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors active:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => onEdit()}><UserRound className="h-4 w-4" aria-hidden="true" /> Actualizar mis datos</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
       <p className="mt-4 flex items-baseline gap-1.5">
         <span className="type-figure text-[34px] leading-none tabular-nums">{fmt(eaten ? eaten.kcal : target.kcal)}</span>
@@ -81,27 +96,9 @@ export default function NutritionHero({ target, eaten }: {
   );
 }
 
-/**
- * Al final de la pantalla: «Actualizar mis datos» en su fila y, debajo, el aviso de que es una
- * estimación. Igual que `estimateNoteView` en la app.
- */
-export function NutritionEstimateNote({ onEdit }: { onEdit?: () => void }) {
-  return (
-    <div className="space-y-2.5">
-      {onEdit && (
-        <button type="button" onClick={() => { void hapticTap(); onEdit(); }}
-          className="surface-card flex w-full items-center gap-3 p-4 text-left transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <IconTile icon={UserRound} size="md" />
-          <span className="min-w-0 flex-1">
-            <span className="block type-headline">Actualizar mis datos</span>
-            <span className="mt-0.5 block type-subhead text-muted-foreground">Peso y objetivo</span>
-          </span>
-          <ChevronRight className="h-4 w-4 text-muted-foreground/70" strokeWidth={2.5} aria-hidden="true" />
-        </button>
-      )}
-      <p className="px-4 type-footnote text-muted-foreground">{NUTRITION_ESTIMATE_NOTE}</p>
-    </div>
-  );
+/** Al final de la pantalla, el aviso de que es una estimación (`estimateNoteView` en la app). */
+export function NutritionEstimateNote() {
+  return <p className="px-4 type-footnote text-muted-foreground">{NUTRITION_ESTIMATE_NOTE}</p>;
 }
 
 /** Esqueleto con la forma final (cifra, barra y tres columnas) mientras llegan los objetivos, como la app. */

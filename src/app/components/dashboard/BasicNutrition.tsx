@@ -108,10 +108,11 @@ export default function BasicNutrition({ userId, onEdit, onUpgrade }: { userId: 
     <section className="mx-auto w-full max-w-[680px] lg:max-w-none space-y-3.5 pb-4">
       {/* Solo cifras reales del plan o del cálculo inicial. */}
       <NutritionHero
+        onEdit={onEdit}
         target={{ kcal: targets.calories ?? 0, protein: targets.protein ?? 0, carbs: targets.carbs ?? 0, fats: targets.fats ?? 0 }}
       />
       <NutritionPlusSection onUpgrade={onUpgrade} />
-      <NutritionEstimateNote onEdit={onEdit} />
+      <NutritionEstimateNote />
     </section>
   );
 }

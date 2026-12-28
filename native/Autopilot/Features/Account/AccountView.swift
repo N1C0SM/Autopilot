@@ -70,6 +70,9 @@ struct AccountView: View {
     @State private var sports = ""
     @State private var nutritionPrefs = ""
     @State private var allergies = ""
+    /// Comida a medio escribir: al guardar también pasa a ser un chip.
+    @State private var likesDraft = ""
+    @State private var allergiesDraft = ""
     @State private var workoutView = UserDefaults.standard.string(forKey: "workout-view") ?? "focus"
     @State private var workoutLayout = UserDefaults.standard.string(forKey: "workout-layout") ?? "rows"
     @AppStorage("appearance") private var appearance: String = "system"
@@ -278,7 +281,7 @@ struct AccountView: View {
     }
 
     /// Lo escrito en «Tus datos», para saber si hay algo que guardar.
-    private var dataKey: [String] { [age, height, weight, days, minutes, goal, nutritionPrefs, allergies] }
+    private var dataKey: [String] { [age, height, weight, days, minutes, goal, nutritionPrefs, allergies, likesDraft, allergiesDraft] }
 
     /// Foto grande y centrada, como la cuenta de Apple en Ajustes.
     private var profileHero: some View {
@@ -354,19 +357,16 @@ struct AccountView: View {
                 }
                 // Deportes (calendario) es avanzado: fuera de Ajustes. Lo de comida, solo con Plus.
                 if hasPlus {
-                group("Lo que te gusta") {
-                    FoodChips(options: FoodPrefs.likes, isOn: { FoodPrefs.readLikes(nutritionPrefs).contains($0) }) { v in
-                        nutritionPrefs = FoodPrefs.writeLikes(nutritionPrefs, FoodPrefs.toggle(FoodPrefs.readLikes(nutritionPrefs), v))
-                    }
+                group("Lo que te gusta", footer: FoodPrefs.likesNote) {
+                    FoodPicker(options: FoodPrefs.likes, placeholder: FoodPrefs.likesPlaceholder, draft: $likesDraft,
+                               items: Binding(get: { FoodPrefs.readLikes(nutritionPrefs) },
+                                              set: { nutritionPrefs = FoodPrefs.writeLikes(nutritionPrefs, $0) }))
+                        .padding(.vertical, 14)
                 }
-                group("Lo que no comes") {
-                    FoodChips(options: FoodPrefs.avoid, isOn: { v in FoodPrefs.split(allergies).contains { $0.lowercased() == v.lowercased() } }) { v in
-                        allergies = FoodPrefs.toggle(FoodPrefs.split(allergies), v).joined(separator: ", ")
-                    }
-                }
-                group("Preferencias nutricionales") { TextField("Vegetariano, sin lactosa…", text: $nutritionPrefs, axis: .vertical).textFieldStyle(.plain).frame(minHeight: 44) }
-                group("Alergias y otros alimentos a evitar") {
-                    TextField("Frutos secos, marisco…", text: $allergies, axis: .vertical).textFieldStyle(.plain).frame(minHeight: 44)
+                group("Alergias") {
+                    FoodPicker(options: [], placeholder: FoodPrefs.allergiesPlaceholder, draft: $allergiesDraft,
+                               items: Binding(get: { FoodPrefs.readAllergies(allergies, nutritionPrefs) }, set: { allergies = $0.joined(separator: ", ") }))
+                        .padding(.vertical, 14)
                 }
                 }
 
@@ -1369,19 +1369,34 @@ struct AccountView: View {
         if !trimmed(days).isEmpty, Int(trimmed(days)) == nil { show("Revisa los días por semana"); return }
         if !trimmed(minutes).isEmpty, num(minutes) == nil { show("Revisa los minutos por sesión"); return }
         busy = true; defer { busy = false }
-        struct Avail: Encodable { let days: Int?; let hours: Double?; let auto_calculated: Bool }
+        nutritionPrefs = FoodPrefs.writeLikes(nutritionPrefs, FoodPrefs.add(FoodPrefs.readLikes(nutritionPrefs), likesDraft, options: FoodPrefs.likes))
+        allergies = FoodPrefs.add(FoodPrefs.readAllergies(allergies, nutritionPrefs), allergiesDraft).joined(separator: ", ")
+        likesDraft = ""; allergiesDraft = ""
+        // El horario lleva más cosas (días elegidos, comidas al día): se cambia solo lo de esta pantalla.
+        struct Stored: Decodable { let availability: [String: AnyJSON]? }
+        guard let stored: [Stored] = try? await Backend.client.from("onboarding").select("availability").eq("user_id", value: id).limit(1).execute().value else {
+            Haptics.error(); show("No se pudo guardar"); return
+        }
+        var availability = stored.first?.availability ?? [:]
+        availability["days"] = Int(days).map { .integer($0) } ?? .null
+        availability["hours"] = num(minutes).map { .double($0 / 60) } ?? .null
+        availability["auto_calculated"] = .bool(false)
         // Lo que no se ve aquí no se envía (deportes nunca, comida solo con Plus): un `nil` se omite
         // del JSON, así un fallo al cargar nunca borra lo guardado sin que se vea.
-        struct U: Encodable { let user_id: UUID; let age: Int?; let height: Double?; let weight: Double?; let goal: String; let availability: Avail; let nutrition_preferences: String?; let allergies: String? }
+        struct U: Encodable { let user_id: UUID; let age: Int?; let height: Double?; let weight: Double?; let goal: String; let availability: [String: AnyJSON]; let nutrition_preferences: String?; let allergies: String? }
         let row = U(user_id: id, age: Int(age), height: num(height), weight: num(weight), goal: goal,
-                    availability: Avail(days: Int(days), hours: num(minutes).map { $0 / 60 }, auto_calculated: false),
+                    availability: availability,
                     nutrition_preferences: hasPlus ? nutritionPrefs : nil,
                     allergies: hasPlus ? allergies.trimmingCharacters(in: .whitespaces) : nil)
         do {
             try await Backend.client.from("onboarding").upsert(row, onConflict: "user_id").execute()
             // El peso también va al registro del día: Progreso lee su evolución de `weight_logs`.
             if let kg = num(weight), (20...300).contains(kg) { _ = await WeightLog.save(userId: id, kg: kg) }
-            savedData = dataKey; Haptics.success(); show("Datos guardados")
+            // Peso, objetivo, gustos o alergias: las comidas se rehacen solas con lo nuevo.
+            let mealsChanged = hasPlus && [2, 5, 6, 7].contains { savedData.indices.contains($0) && savedData[$0] != dataKey[$0] }
+            savedData = dataKey; Haptics.success()
+            show(mealsChanged ? "Datos guardados. Preparando tus comidas…" : "Datos guardados")
+            if mealsChanged { NutritionAccess.shared.regenerateMeals(for: id) }
         } catch { Haptics.error(); show("No se pudo guardar") }
     }
 
@@ -1480,55 +1495,120 @@ private struct AccountUnlockSheet: View {
     }
 }
 
-/// Gustos y alimentos a evitar como chips (igual que `src/shared/lib/foodPrefs.ts`).
+/// Qué te gusta comer, en una sola lista: lo que no está, no sale en tus comidas (igual que `src/shared/lib/foodPrefs.ts`).
 enum FoodPrefs {
-    static let likes = ["Pollo", "Ternera", "Pescado", "Huevos", "Arroz", "Pasta", "Patata", "Legumbres",
-                        "Verduras", "Fruta", "Yogur", "Avena", "Pan", "Frutos secos", "Tofu"]
-    static let avoid = ["Lactosa", "Gluten", "Frutos secos", "Marisco", "Pescado", "Huevo", "Cerdo", "Carne roja",
-                        "Vegetariano", "Vegano", "Picante"]
+    static let likes = ["Pollo", "Pavo", "Ternera", "Cerdo", "Pescado", "Atún", "Marisco", "Huevos", "Arroz", "Pasta", "Patata", "Pan",
+                        "Avena", "Legumbres", "Verduras", "Fruta", "Yogur", "Queso", "Leche", "Frutos secos", "Tofu"]
+    static let minLikes = 3
+    static let likesNote = "Solo usaremos lo que elijas. Lo que no esté, no saldrá."
+    static let likesPlaceholder = "Añade otra comida"
+    static let allergiesPlaceholder = "Añade una alergia"
+    static let minimum = "Elige al menos 3 comidas"
     private static let prefix = "Le gusta: "
 
+    /// Lo que no es un gusto: cuántas comidas y cuánto cocina.
+    private static func isMeta(_ s: String) -> Bool {
+        s.range(of: "^\\d+ comidas al día$", options: .regularExpression) != nil || s.hasPrefix("Cocina: ")
+    }
+    private static func segments(_ prefs: String) -> [String] {
+        prefs.components(separatedBy: " · ").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+    private static func same(_ a: String, _ b: String) -> Bool {
+        a.compare(b, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+    }
     static func split(_ text: String) -> [String] {
-        text.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        text.components(separatedBy: CharacterSet(charactersIn: ",;\n")).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     }
     static func toggle(_ list: [String], _ item: String) -> [String] {
-        list.contains { $0.lowercased() == item.lowercased() } ? list.filter { $0.lowercased() != item.lowercased() } : list + [item]
+        list.contains { same($0, item) } ? list.filter { !same($0, item) } : list + [item]
+    }
+    /// Lo escrito a mano pasa a ser chips, sin repetidos y con el nombre de la lista si ya estaba.
+    static func add(_ list: [String], _ text: String, options: [String] = []) -> [String] {
+        var out = list
+        for raw in split(text.replacingOccurrences(of: "·", with: ",")) {
+            let word = String(raw.split(separator: " ").joined(separator: " ").prefix(40))
+            let item = options.first { same($0, word) } ?? word.prefix(1).uppercased() + word.dropFirst()
+            if !out.contains(where: { same($0, item) }) { out.append(item) }
+        }
+        return out
     }
     static func readLikes(_ prefs: String) -> [String] {
-        guard let seg = prefs.components(separatedBy: " · ").first(where: { $0.hasPrefix(prefix) }) else { return [] }
-        return split(String(seg.dropFirst(prefix.count)))
+        segments(prefs).filter { !isMeta($0) && !$0.hasPrefix("Evitar: ") }
+            .reduce([String]()) { add($0, $1.hasPrefix(prefix) ? String($1.dropFirst(prefix.count)) : $1, options: likes) }
+    }
+    /// Solo alergias: con gustos elegidos, los antiguos «Vegano» o «Picante» de «no comes» no cuentan
+    /// (`realAllergies` en `_shared/nutrition.ts`).
+    static func readAllergies(_ allergies: String, _ prefs: String) -> [String] {
+        let list = split(allergies)
+        guard prefs.contains(prefix) else { return list }
+        return list.filter { $0.range(of: "^(vegetarian[oa]|vegan[oa]|picante|cerdo|carne roja)$", options: [.regularExpression, .caseInsensitive]) == nil }
     }
     static func writeLikes(_ prefs: String, _ likes: [String]) -> String {
-        var parts = prefs.components(separatedBy: " · ").map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty && !$0.hasPrefix(prefix) }
-        if !likes.isEmpty { parts.append(prefix + likes.joined(separator: ", ")) }
-        return parts.joined(separator: " · ")
+        (segments(prefs).filter(isMeta) + (likes.isEmpty ? [] : [prefix + likes.joined(separator: ", ")])).joined(separator: " · ")
     }
 }
 
-/// Chips de selección múltiple en píldora (`ChipGroup` de la web).
-struct FoodChips: View {
+/// Lista de comidas en chips (`FoodPicker` en la web): las sugerencias se marcan y lo que se escribe pasa a ser
+/// un chip con Intro, con una coma o al salir del campo. Tocar un chip propio lo quita.
+struct FoodPicker: View {
     let options: [String]
-    let isOn: (String) -> Bool
-    let onToggle: (String) -> Void
+    let placeholder: String
+    @Binding var draft: String
+    @Binding var items: [String]
+    /// Color de las fichas sin elegir y del campo: gris dentro de una tarjeta, tarjeta sobre el fondo.
+    var idle: Color = Palette.secondary
+    @FocusState private var focused: Bool
+
+    private var own: [String] { items.filter { !options.contains($0) } }
 
     var body: some View {
-        FlowRow(spacing: 8) {
-            ForEach(options, id: \.self) { o in
-                let on = isOn(o)
-                Button { Haptics.selection(); onToggle(o) } label: {
-                    Text(o).font(.apSubhead.weight(on ? .semibold : .medium))
-                        .foregroundStyle(on ? Palette.background : Palette.foreground)
-                        .padding(.horizontal, 14).frame(height: 36)
-                        .background(Capsule().fill(on ? Palette.foreground : Palette.secondary))
-                        .padding(.vertical, 4)
-                        .contentShape(Rectangle())
+        VStack(alignment: .leading, spacing: 12) {
+            if !options.isEmpty || !own.isEmpty {
+                FlowRow(spacing: 8) {
+                    ForEach(options, id: \.self) { o in chip(o, on: items.contains(o), own: false) }
+                    ForEach(own, id: \.self) { o in chip(o, on: true, own: true) }
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
             }
+            HStack(spacing: 8) {
+                TextField(placeholder, text: $draft).font(.apBody).textFieldStyle(.plain)
+                    .focused($focused).submitLabel(.done)
+                    .onSubmit { commit(); focused = true }
+                if !draft.trimmingCharacters(in: .whitespaces).isEmpty {
+                    Button { commit() } label: {
+                        Image(systemName: "plus.circle.fill").font(.system(size: 22)).foregroundStyle(Palette.foreground)
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).padding(.trailing, -10)
+                    .accessibilityLabel("Añadir \(draft)")
+                }
+            }
+            .padding(.horizontal, 16).frame(height: 46)
+            .background(idle, in: Capsule())
         }
-        .padding(.vertical, 10)
+        .onChange(of: draft) { _, text in if text.contains(where: { ",;".contains($0) }) { commit() } }
+        .onChange(of: focused) { _, on in if !on { commit() } }
+    }
+
+    private func chip(_ o: String, on: Bool, own: Bool) -> some View {
+        Button { Haptics.selection(); items = FoodPrefs.toggle(items, o) } label: {
+            HStack(spacing: 6) {
+                Text(o).font(.apSubhead.weight(on ? .semibold : .medium)).lineLimit(1)
+                if own { Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).accessibilityHidden(true) }
+            }
+            .padding(.horizontal, 14).frame(height: 36)
+            .choiceFill(on, idle: idle)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(own ? "Quitar \(o)" : o)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func commit() {
+        guard !draft.isEmpty else { return }
+        let next = FoodPrefs.add(items, draft, options: options)
+        draft = ""
+        if next.count != items.count { Haptics.selection(); items = next }
     }
 }
 

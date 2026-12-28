@@ -1,12 +1,11 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { Button } from "@/shared/components/ui/button";
 import { DialogDescription, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
-import { Input } from "@/shared/components/ui/input";
-import { ChipGroup } from "@/shared/components/ui/chip-group";
+import { FoodPicker } from "@/app/components/FoodPicker";
 import { Spinner } from "@/shared/components/ui/spinner";
-import { COOKING, FOOD_AVOID, FOOD_LIKES, splitList, toggleInList, writeLikes } from "@/shared/lib/foodPrefs";
+import { COOKING, FOOD_COPY, FOOD_LIKES, MIN_LIKES, readAllergies, readLikes, writeLikes } from "@/shared/lib/foodPrefs";
 import { hapticImpact, hapticSelection } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
 
@@ -36,22 +35,33 @@ export default function NutritionSetup({ userId, onDone }: { userId: string; onD
   const [meals, setMeals] = useState(3);
   const [cooking, setCooking] = useState<string>("normal");
   const [likes, setLikes] = useState<string[]>([]);
-  const [dislikes, setDislikes] = useState<string[]>([]);
-  const [avoid, setAvoid] = useState("");
+  /** `null` hasta leerlas: sin leerlas y sin tocarlas no se escriben, para no borrar las que ya había. */
+  const [allergies, setAllergies] = useState<string[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    void supabase.from("onboarding").select("nutrition_preferences, allergies").eq("user_id", userId).maybeSingle().then(({ data, error }) => {
+      if (!alive || error) return;
+      const stored = readLikes(data?.nutrition_preferences ?? "");
+      if (stored.length) setLikes((now) => (now.length ? now : stored));
+      setAllergies((now) => now ?? readAllergies(data?.allergies ?? "", "Le gusta: "));
+    });
+    return () => { alive = false; };
+  }, [userId]);
 
   const save = async () => {
     void hapticImpact();
     setSaving(true);
     setFailed(false);
     const cookingLabel = COOKING.find((o) => o.v === cooking)?.l ?? cooking;
-    const nutrition = writeLikes([`${meals} comidas al día`, `Cocina: ${cookingLabel}`, avoid && `Evitar: ${avoid}`].filter(Boolean).join(" · "), likes);
+    const nutrition = writeLikes(`${meals} comidas al día · Cocina: ${cookingLabel}`, likes);
     const { data: current } = await supabase.from("onboarding").select("availability").eq("user_id", userId).maybeSingle();
-    const availability = { ...((current?.availability as Record<string, unknown> | null) ?? {}), meals_per_day: meals, avoid_foods: avoid, cooking };
+    const availability = { ...((current?.availability as Record<string, unknown> | null) ?? {}), meals_per_day: meals, cooking };
     const { error } = await supabase.from("onboarding").update({
       nutrition_preferences: nutrition,
-      allergies: [...dislikes, ...splitList(avoid)].join(", "),
+      ...(allergies ? { allergies: allergies.join(", ") } : {}),
       availability,
     }).eq("user_id", userId);
     setSaving(false);
@@ -101,21 +111,17 @@ export default function NutritionSetup({ userId, onDone }: { userId: string; onD
       </Group>
 
       <Group title="¿Qué te gusta comer?">
-        <ChipGroup options={FOOD_LIKES} isOn={(v) => likes.includes(v)} onToggle={(v) => setLikes(toggleInList(likes, v))} />
+        <FoodPicker options={FOOD_LIKES} value={likes} onChange={setLikes} placeholder={FOOD_COPY.likesPlaceholder} note={FOOD_COPY.likesNote} />
       </Group>
-      <Group title="¿Qué no comes?">
-        <ChipGroup options={FOOD_AVOID} isOn={(v) => dislikes.includes(v)} onToggle={(v) => setDislikes(toggleInList(dislikes, v))} />
-      </Group>
-
-      <Group title="¿Algo más que evitar?">
-        <Input autoComplete="off" enterKeyHint="done" aria-label="Otros alimentos que no quieres ver (opcional)" placeholder="Opcional: avena, champiñones…" value={avoid} onChange={(e) => setAvoid(e.target.value)} />
+      <Group title="¿Tienes alergias?">
+        <FoodPicker value={allergies ?? []} onChange={setAllergies} placeholder={FOOD_COPY.allergiesPlaceholder} />
       </Group>
 
       <div className="sticky bottom-0 -mx-5 space-y-2 bg-background px-5 pb-[max(1rem,var(--safe-bottom))] pt-3 sm:-mx-6 sm:px-6">
       {failed && <p role="alert" className="type-footnote text-destructive">No se pudo guardar. Revisa tu conexión e inténtalo otra vez.</p>}
-      <Button variant="hero" size="lg" className="w-full" onClick={() => void save()} disabled={saving}>
+      <Button variant="hero" size="lg" className="w-full" onClick={() => void save()} disabled={saving || likes.length < MIN_LIKES}>
         {saving && <Spinner size="sm" className="mr-2 text-primary-foreground" label="Guardando" />}
-        Preparar mis comidas
+        {likes.length < MIN_LIKES ? FOOD_COPY.minimum : "Preparar mis comidas"}
       </Button>
       </div>
     </div>

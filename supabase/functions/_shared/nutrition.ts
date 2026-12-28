@@ -96,13 +96,25 @@ const detectDietFromText = (value?: string | null): DietType => {
   return "estandar";
 };
 
+/** Fichas del antiguo «Lo que no comes» que no son alergias. */
+const NOT_ALLERGIES = /^(vegetarian[oa]|vegan[oa]|picante|cerdo|carne roja)$/i;
+
+/**
+ * Alergias de verdad. Con una lista de gustos («Le gusta: …»), lo que no está en ella ya no sale, así que
+ * los antiguos «Vegano» o «Picante» sobran y contradicen («Vegano» con «Pollo»). Sin gustos se respetan.
+ */
+export function realAllergies(allergies?: string | null, preferences?: string | null): string {
+  const list = (allergies ?? "").split(",").map((item) => item.trim()).filter(Boolean);
+  return (/Le gusta: /.test(preferences ?? "") ? list.filter((item) => !NOT_ALLERGIES.test(item)) : list).join(", ");
+}
+
 /**
  * Dieta efectiva del usuario: primero sus preferencias nutricionales y, si no
  * dicen nada, las alergias/intolerancias declaradas (sin gluten, sin lactosa).
  */
 export function detectDiet(preferences?: string | null, allergies?: string | null): DietType {
   const fromPreferences = detectDietFromText(preferences);
-  return fromPreferences === "estandar" ? detectDietFromText(allergies) : fromPreferences;
+  return fromPreferences === "estandar" ? detectDietFromText(realAllergies(allergies, preferences)) : fromPreferences;
 }
 
 // Gramos por kg de peso y objetivo.

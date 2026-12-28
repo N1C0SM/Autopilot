@@ -30,7 +30,7 @@ const parseIngredients = (value: unknown): Ingredient[] | undefined => {
 };
 
 const parseMeals = (value: unknown): Meal[] | null => {
-  if (!Array.isArray(value) || value.length < 3) return null;
+  if (!Array.isArray(value) || value.length < 2) return null;
   const meals: Meal[] = [];
   for (const item of value) {
     if (item === null || typeof item !== "object" || Array.isArray(item)) return null;

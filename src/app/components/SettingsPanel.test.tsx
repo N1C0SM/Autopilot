@@ -277,19 +277,20 @@ describe("settings nutrition feedback (A-01 / N-01)", () => {
     return view;
   };
 
-  it("informa de las macros actualizadas y avisa de que las comidas están desactualizadas", async () => {
+  it("al guardar rehace las comidas sola y, si no salen, deja el aviso para reintentar", async () => {
     await saveNutritionChange();
+    await waitFor(() => expect(mocks.invokeArgs).toContainEqual({ name: "sync-nutrition-macros", body: { regenerate_meals: true } }));
     expect(mocks.toast.success).toHaveBeenCalledWith("Datos guardados");
     expect(mocks.toast.success).toHaveBeenCalledWith("Macros actualizados");
-    expect(screen.getByRole("status")).toHaveTextContent(/plan de comidas está desactualizado/i);
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/plan de comidas está desactualizado/i));
   });
 
-  it("regenera las comidas solo tras confirmarlo y lo pide al servidor", async () => {
+  it("se pueden regenerar a mano, tras confirmarlo, y lo pide al servidor", async () => {
     await saveNutritionChange();
     // La regeneración la hace el servidor (sync-nutrition-macros), que sí puede
     // escribir nutrition_plan; el cliente no tiene permiso de escritura.
     mocks.syncResponse = { data: { updated: true, meals_updated: true }, error: null };
-    fireEvent.click(screen.getByRole("button", { name: "Regenerar comidas" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Regenerar comidas" }));
     const dialog = await screen.findByRole("alertdialog");
     expect(within(dialog).getByText(/Recalcularemos el plan de comidas/)).toBeVisible();
     fireEvent.click(within(dialog).getByRole("button", { name: "Regenerar comidas" }));

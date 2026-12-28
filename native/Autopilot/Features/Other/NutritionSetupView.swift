@@ -14,11 +14,6 @@ struct NutritionSetupView: View {
         ("normal", "Algo de cocina", "Platos sencillos y variados"),
         ("loves", "Me gusta cocinar", "Recetas más elaboradas"),
     ]
-    private static let likesOptions = ["Pollo", "Ternera", "Pescado", "Huevos", "Arroz", "Pasta", "Patata", "Legumbres",
-                                       "Verduras", "Fruta", "Yogur", "Avena", "Pan", "Frutos secos", "Tofu"]
-    private static let avoidOptions = ["Lactosa", "Gluten", "Frutos secos", "Marisco", "Pescado", "Huevo", "Cerdo", "Carne roja",
-                                       "Vegetariano", "Vegano", "Picante"]
-
     static let title = "Tus comidas, hechas para ti"
     static let detail = "Cuatro preguntas y te preparamos las comidas de cada día, ajustadas a tus macros."
 
@@ -26,8 +21,10 @@ struct NutritionSetupView: View {
     @State private var meals = 3
     @State private var cooking = "normal"
     @State private var likes: [String] = []
-    @State private var dislikes: [String] = []
-    @State private var avoid = ""
+    @State private var likesDraft = ""
+    /// `nil` hasta leerlas: sin leerlas y sin tocarlas no se escriben, para no borrar las que ya había.
+    @State private var allergies: [String]?
+    @State private var allergiesDraft = ""
     @State private var saving = false
     @State private var failed = false
 
@@ -48,6 +45,7 @@ struct NutritionSetupView: View {
             #endif
         }
         .interactiveDismissDisabled(saving)
+        .task { await loadStored() }
     }
 
     private var action: some View {
@@ -58,12 +56,12 @@ struct NutritionSetupView: View {
             Button { Task { await save() } } label: {
                 HStack(spacing: 8) {
                     if saving { BrandLoader(color: Palette.onGold).accessibilityHidden(true) }
-                    Text("Preparar mis comidas")
+                    Text(ready ? "Preparar mis comidas" : FoodPrefs.minimum)
                 }
                 .frame(maxWidth: .infinity)
             }
             .buttonStyle(.pill)
-            .disabled(saving)
+            .disabled(saving || !ready)
         }
         .padding(.horizontal, 16).padding(.vertical, 12)
         .frame(maxWidth: 680).frame(maxWidth: .infinity)
@@ -119,14 +117,13 @@ struct NutritionSetupView: View {
                 .surface()
             }
 
-            group("¿Qué te gusta comer?") { chips(Self.likesOptions, selection: $likes) }
-            group("¿Qué no comes?") { chips(Self.avoidOptions, selection: $dislikes) }
-            group("¿Algo más que evitar?") {
-                TextField("Opcional: avena, champiñones…", text: $avoid)
-                    .font(.apBody)
-                    .padding(.horizontal, 20).frame(minHeight: 46)
-                    .background(Palette.card, in: Capsule())
-                    .accessibilityLabel("Otros alimentos que no quieres ver (opcional)")
+            group("¿Qué te gusta comer?") {
+                FoodPicker(options: FoodPrefs.likes, placeholder: FoodPrefs.likesPlaceholder, draft: $likesDraft, items: $likes, idle: Palette.card)
+                Text(FoodPrefs.likesNote).font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+            }
+            group("¿Tienes alergias?") {
+                FoodPicker(options: [], placeholder: FoodPrefs.allergiesPlaceholder, draft: $allergiesDraft,
+                           items: Binding(get: { allergies ?? [] }, set: { allergies = $0 }), idle: Palette.card)
             }
         }
     }
@@ -139,26 +136,15 @@ struct NutritionSetupView: View {
         }
     }
 
-    /// Fichas de selección múltiple como `ChipGroup` en la web: a su medida, en dorado tenue con
-    /// check si están marcadas.
-    private func chips(_ options: [String], selection: Binding<[String]>) -> some View {
-        FlowRow(spacing: 8) {
-            ForEach(options, id: \.self) { o in
-                let on = selection.wrappedValue.contains(o)
-                Button {
-                    Haptics.selection()
-                    if on { selection.wrappedValue.removeAll { $0 == o } } else { selection.wrappedValue.append(o) }
-                } label: {
-                    HStack(spacing: 6) {
-                        Text(o).font(.apSubhead.weight(.medium)).lineLimit(1)
-                    }
-                    .padding(.horizontal, 16).frame(minHeight: 40)
-                    .choiceFill(on)
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
-            }
-        }
+    private var likesNow: [String] { FoodPrefs.add(likes, likesDraft, options: FoodPrefs.likes) }
+    private var ready: Bool { likesNow.count >= FoodPrefs.minLikes }
+
+    private func loadStored() async {
+        struct Row: Decodable { let nutrition_preferences: String?; let allergies: String? }
+        guard let row: Row = try? await Backend.client.from("onboarding").select("nutrition_preferences, allergies")
+            .eq("user_id", value: userId).single().execute().value else { return }
+        if likes.isEmpty { likes = FoodPrefs.readLikes(row.nutrition_preferences ?? "") }
+        if allergies == nil { allergies = FoodPrefs.readAllergies(row.allergies ?? "", "Le gusta: ") }
     }
 
     private func save() async {
@@ -166,23 +152,20 @@ struct NutritionSetupView: View {
         failed = false
         defer { saving = false }
         let cookingLabel = Self.cooking.first { $0.v == cooking }?.l ?? cooking
-        let trimmedAvoid = avoid.trimmingCharacters(in: .whitespaces)
-        var parts = ["\(meals) comidas al día", "Cocina: \(cookingLabel)"]
-        if !trimmedAvoid.isEmpty { parts.append("Evitar: \(trimmedAvoid)") }
-        if !likes.isEmpty { parts.append("Le gusta: \(likes.joined(separator: ", "))") }
-        let extraAvoid = trimmedAvoid.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        likes = likesNow; likesDraft = ""
+        let list = allergiesDraft.isEmpty ? allergies : FoodPrefs.add(allergies ?? [], allergiesDraft)
+        let preferences = FoodPrefs.writeLikes("\(meals) comidas al día · Cocina: \(cookingLabel)", likes)
 
         struct Row: Decodable { let availability: [String: AnyJSON]? }
         var availability = ((try? await Backend.client.from("onboarding").select("availability").eq("user_id", value: userId).single().execute().value as Row)?.availability) ?? [:]
         availability["meals_per_day"] = .integer(meals)
-        availability["avoid_foods"] = .string(trimmedAvoid)
         availability["cooking"] = .string(cooking)
 
-        struct Update: Encodable { let nutrition_preferences: String; let allergies: String; let availability: [String: AnyJSON] }
+        struct Update: Encodable { let nutrition_preferences: String; let allergies: String?; let availability: [String: AnyJSON] }
         do {
             try await Backend.client.from("onboarding")
-                .update(Update(nutrition_preferences: parts.joined(separator: " · "),
-                               allergies: (dislikes + extraAvoid).joined(separator: ", "),
+                .update(Update(nutrition_preferences: preferences,
+                               allergies: list?.joined(separator: ", "),
                                availability: availability))
                 .eq("user_id", value: userId)
                 .execute()

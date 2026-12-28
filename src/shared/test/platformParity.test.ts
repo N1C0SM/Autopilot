@@ -93,14 +93,14 @@ describe("paridad web ↔ apps nativas", () => {
     }
   });
 
-  it("Nutrición: sin portada y cada comida con su foto propia o ninguna, en la web y en la app", () => {
+  it("Nutrición: la portada es la comida que toca y cada comida va con su foto propia o ninguna, en la web y en la app", () => {
     const web = read("src/app/components/dashboard/MealsList.tsx");
     const app = read("native/Autopilot/Features/Other/OtherViews.swift");
-    expect(web).not.toMatch(/coverPhoto/);
-    expect(app).not.toMatch(/coverCard/);
-    // Círculo de 44: la foto propia del plato o el icono de su momento, nunca una foto repetida.
+    expect(web).toContain("photo={coverPhoto || emptyMealPhoto}");
+    expect(app).toContain("photo: photos[Self.dish(meal)]");
+    // Círculo de 54, como «Tu semana»: la foto propia del plato o el icono de su momento, nunca una foto repetida.
     expect(web).toContain("const Icon = mealIcon(name);");
-    expect(app).toContain("RoundIcon(symbol: Self.symbol(name))");
+    expect(app).toContain("RoundIcon(symbol: Self.symbol(name), size: 54)");
     expect(app).toMatch(/group\.addTask \{ \(dish, await AiCover\.ownMeal\(dish\)\) \}/);
   });
 
@@ -495,7 +495,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(nutritionApp).toContain("[Palette.gold, Palette.gold.opacity(0.62), Palette.gold.opacity(0.32)]");
     expect(nutritionApp).toContain("private func nutritionHero(kcal: Double, p: Double, c: Double, f: Double, eaten: MealMacros?) -> some View");
     expect(nutritionApp).not.toMatch(/kcalRing|macroRing|SegmentedPill/);
-    for (const text of ["Calorías", "Quedan ", "Día completo", "Peso y objetivo"]) {
+    for (const text of ["Calorías", "Quedan ", "Día completo"]) {
       expect(hero, text).toContain(text);
       expect(nutritionApp, text).toContain(text);
     }
@@ -503,7 +503,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("src/app/components/dashboard/BasicNutrition.tsx")).toContain("<NutritionHero");
     expect(nutritionApp).toContain("nutritionHero(kcal: kcal, p: p, c: c, f: f, eaten: hasMeals ? eatenToday : nil)");
     // Tus datos y el aviso de la estimación, al final de la pantalla, en las dos.
-    expect(read("src/app/components/dashboard/MealsList.tsx")).toContain("{showTargets && <NutritionEstimateNote onEdit={onOpenProfile} />}");
+    expect(read("src/app/components/dashboard/MealsList.tsx")).toContain("{showTargets && <NutritionEstimateNote />}");
     expect(nutritionApp).toContain("if showTargets { estimateNoteView }");
     // Carga: esqueleto con la forma final (cifra, barra y columnas), nunca un spinner suelto ni iOS.
     expect(read("src/app/components/dashboard/BasicNutrition.tsx")).toContain("<NutritionHeroSkeleton />");
@@ -516,7 +516,7 @@ describe("paridad web ↔ apps nativas", () => {
     const app = read("native/Autopilot/Features/Other/OtherViews.swift");
     // «Regenerar» ya no está a la vista: vive en el «···» de «Comidas de hoy», con «Actualizar mis datos».
     expect(web).toContain('aria-label="Más opciones de las comidas"');
-    expect(app).toContain('.accessibilityLabel("Más opciones de las comidas")');
+    expect(app).toContain('"Más opciones de las comidas"');
     for (const src of [web, app]) {
       expect(src).toContain("Regenerar comidas");
       expect(src).toContain("Actualizar mis datos");
@@ -524,7 +524,7 @@ describe("paridad web ↔ apps nativas", () => {
     }
     // Mismos textos (MEALS_COPY en la web, constantes de NutritionView en la app).
     const copy: [string, string][] = [
-      ["preparingTitle", "Preparando tus comidas…"], ["preparingDetail", "Con tus macros, tus gustos y lo que no comes."],
+      ["preparingTitle", "Preparando tus comidas…"], ["preparingDetail", "Con tus macros y lo que te gusta."],
       ["readyTitle", "Tus comidas de hoy"], ["readyDetail", "Te las preparamos con tus macros y lo que te gusta."],
       ["readyAction", "Preparar mis comidas"], ["regenerateFailed", "Tus comidas siguen aquí. Prueba a regenerarlas en unos minutos."],
       ["weightTitle", "Añade tu peso"], ["weightDetail", "Con tu peso calculamos tus macros. Hasta entonces, las comidas son orientativas."],
@@ -540,7 +540,12 @@ describe("paridad web ↔ apps nativas", () => {
     }
     expect(app).not.toContain("private struct EmptyCard: View");
     // Mientras se preparan, el AP; si no salieron, la acción secundaria para prepararlas.
-    expect(web).toContain("<Spinner size=\"lg\" label={MEALS_COPY.preparingTitle} />");
+    expect(read("src/app/components/dashboard/MealCover.tsx")).toContain("<Spinner size=\"lg\"");
+    // Arriba, la portada de la comida que toca con el dibujo de la sesión de Hoy, en las dos.
+    for (const text of ["Siguiente comida", "Marcar como hecha", "Comidas hechas", "g de proteína"]) {
+      expect(web, text).toContain(text);
+      expect(app, text).toContain(text);
+    }
     expect(app).toContain("BrandLoader(size: 28)");
     // Las tarjetas con foto de Nutrición van sin borde (tarjeta de 28).
     expect(web).not.toContain("border border-border");
@@ -557,7 +562,7 @@ describe("paridad web ↔ apps nativas", () => {
     const web = read("src/app/components/dashboard/NutritionSetup.tsx");
     const app = read("native/Autopilot/Features/Other/NutritionSetupView.swift");
     for (const text of ["hechas para ti", "Cuatro preguntas y te preparamos las comidas de cada día, ajustadas a tus macros.",
-      "Comidas al día", "¿Te gusta cocinar?", "¿Qué te gusta comer?", "¿Qué no comes?", "¿Algo más que evitar?", "Opcional: avena, champiñones…", "Preparar mis comidas"]) {
+      "Comidas al día", "¿Te gusta cocinar?", "¿Qué te gusta comer?", "¿Tienes alergias?", "Preparar mis comidas"]) {
       expect(web, text).toContain(text);
       expect(app, text).toContain(text);
     }
@@ -571,7 +576,19 @@ describe("paridad web ↔ apps nativas", () => {
     // Seleccionado = blanco sobre negro, como las fichas del resto de la app; el dorado queda para la acción.
     expect(web).toContain('meals === n ? "bg-foreground text-background" : "bg-card"');
     expect(app).toContain(".choiceFill(meals == n)");
-    expect(app).toContain(".choiceFill(on)");
+    // Una sola lista: lo que no está en «me gusta» no sale. Lo escrito se convierte en chip.
+    const lib = read("src/shared/lib/foodPrefs.ts");
+    const account = read("native/Autopilot/Features/Account/AccountView.swift");
+    for (const text of ["Solo usaremos lo que elijas. Lo que no esté, no saldrá.", "Añade otra comida", "Añade una alergia", "Elige al menos 3 comidas", '"Avena", "Legumbres", "Verduras", "Fruta", "Yogur", "Queso", "Leche", "Frutos secos", "Tofu"']) {
+      expect(lib, text).toContain(text);
+      expect(account, text).toContain(text);
+    }
+    for (const src of [web, app, lib, account]) expect(src).not.toMatch(/Lo que no comes"|¿Qué no comes|"Vegano"/);
+    // Guardar en Ajustes rehace las comidas solo, en las dos.
+    expect(read("src/app/components/SettingsPanel.tsx")).toContain("void regenerateMeals();");
+    expect(account).toContain("NutritionAccess.shared.regenerateMeals(for: id)");
+    expect(web).toContain("<FoodPicker options={FOOD_LIKES}");
+    expect(app).toContain("FoodPicker(options: FoodPrefs.likes");
   });
 
   it("Web ancha, iPad y Mac: Hoy, Nutrición, Ejercicios y Progreso en la misma columna centrada de 680, como el iPhone ampliado", () => {
@@ -802,7 +819,7 @@ describe("paridad web ↔ apps nativas", () => {
     const app = read("native/Autopilot/Features/Account/AccountView.swift");
     expect(web).not.toContain('header="Deportes"');
     expect(app).not.toContain('group("Deportes")');
-    for (const text of ["Lo que te gusta", "Lo que no comes", "Preferencias nutricionales", "Alergias y otros alimentos a evitar"]) {
+    for (const text of ["\"Lo que te gusta\"", "\"Alergias\""]) {
       expect(web.indexOf(text), text).toBeGreaterThan(web.indexOf("{hasPaidAccess && <>"));
       expect(app.indexOf(text), text).toBeGreaterThan(app.indexOf("if hasPlus {"));
     }

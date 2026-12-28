@@ -934,7 +934,7 @@ serve(async (req) => {
       supabase.from("training_rules").select("*").limit(1).single(),
       supabase.from("user_schedule").select("gym_slots").eq("user_id", targetUserId).maybeSingle(),
       supabase.from("physique_analysis").select("body_composition, created_at").eq("user_id", targetUserId).order("created_at", { ascending: false }).limit(1).maybeSingle(),
-      supabase.from("nutrition_plan").select("macros_json").eq("user_id", targetUserId).maybeSingle(),
+      supabase.from("nutrition_plan").select("macros_json, meals_json").eq("user_id", targetUserId).maybeSingle(),
     ]);
 
     // Sin cuestionario completo, perfil equilibrado de respaldo: nunca dejar al usuario sin rutina.
@@ -1269,6 +1269,7 @@ serve(async (req) => {
       ? calcNutritionMacros(weight, goal, diet, scanAdjustment)
       : null;
     let meals = getMeals(goal, diet, onb.allergies);
+    let aiMeals = false;
 
     // Try AI-personalized meals based on user's actual food preferences.
     // Gated by the same entitlement that grants the nutrition plan itself, so the
@@ -1291,8 +1292,9 @@ serve(async (req) => {
       });
       if (aiResp.ok) {
         const aiData = await aiResp.json();
-        if (Array.isArray(aiData.meals) && aiData.meals.length >= 3) {
+        if (Array.isArray(aiData.meals) && aiData.meals.length >= 2) {
           meals = aiData.meals;
+          aiMeals = true;
           console.log(`[GENERATE-PLAN] AI meals OK: ${meals.length}`);
         }
       } else {
@@ -1303,6 +1305,12 @@ serve(async (req) => {
       }
     }
 
+    // Si la IA falla y ya dijo qué le gusta, el banco genérico traería platos que no eligió: se conservan
+    // las comidas que tenía (o ninguna, y Nutrición las prepara al abrirse).
+    if (!aiMeals && /Le gusta: /.test(onb.nutrition_preferences || "")) {
+      const previous = nutritionResult.data?.meals_json;
+      meals = Array.isArray(previous) ? previous : [];
+    }
     console.log(`[GENERATE-PLAN] Nutrition: goal=${goal}, macros=${macros ? "ok" : "none"}, meals=${includeNutrition ? meals.length : 0}`);
 
     // Reject inconsistent generated targets before writing either plan. Never

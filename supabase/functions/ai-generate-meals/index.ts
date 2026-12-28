@@ -1,5 +1,6 @@
 import { errorMessage } from "../_shared/runtime-values.ts";
 import { aiFetch } from "../_shared/ai-provider.ts";
+import { realAllergies } from "../_shared/nutrition.ts";
 import { hasNutrition } from "../_shared/entitlements.ts";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -42,15 +43,25 @@ Deno.serve(async (req) => {
 
     const totalKcal = (macros?.protein || 0) * 4 + (macros?.carbs || 0) * 4 + (macros?.fats || 0) * 9;
 
-    const sys = `Eres un nutricionista deportivo. Diseñas planes de comidas SOLO con alimentos que le gustan al usuario, evitando estrictamente sus alergias. Cuadras macros y calorías diarias para que cumpla su objetivo. Devuelves entre 4 y 6 comidas (desayuno, media mañana, almuerzo, merienda, cena, opcional pre/post). Responde SIEMPRE llamando a generate_meal_plan.`;
+    // «3 comidas al día» sale de sus respuestas; sin ellas, cuatro.
+    const count = Math.min(6, Math.max(2, Number(/(\d+) comidas al día/.exec(preferences || "")?.[1]) || 4));
+    const names = ({ 2: "Comida y Cena", 3: "Desayuno, Comida y Cena", 4: "Desayuno, Comida, Merienda y Cena",
+      5: "Desayuno, Media mañana, Comida, Merienda y Cena" } as Record<number, string>)[count] ?? "los momentos del día";
+    // Lista cerrada: lo que no está en «Le gusta: …» es que no le gusta.
+    const likes = /Le gusta: ([^·]+)/.exec(preferences || "")?.[1]?.trim();
+
+    const sys = `Eres un nutricionista deportivo. Diseñas planes de comidas SOLO con los alimentos que el usuario ha elegido, evitando estrictamente sus alergias. Cuadras macros y calorías diarias para que cumpla su objetivo. Devuelves exactamente ${count} comidas (${names}). Responde SIEMPRE llamando a generate_meal_plan.`;
 
     const userMsg = `Objetivo: ${goal}
 Peso: ${weight}kg
 Macros diarios objetivo: P=${macros?.protein}g, C=${macros?.carbs}g, F=${macros?.fats}g (~${totalKcal} kcal)
-Preferencias / qué le gusta comer: ${preferences || "sin preferencias específicas"}
-Alergias / intolerancias: ${allergies || "ninguna"}
-
-Diseña un plan de comidas REAL, sabroso y realista usando SOLO alimentos coherentes con sus preferencias. El usuario pesa la comida con báscula: desglosa cada comida en sus ingredientes con el peso exacto en gramos (ml para líquidos), indicando si es en crudo o cocido cuando cambie el peso (p. ej. «Arroz basmati, en crudo»: 80 g). Nada de medidas caseras. La descripción es solo el nombre corto del plato, sin cantidades. Da los gramos de proteína, carbohidratos y grasas de cada comida calculados con esos pesos: la suma de todas las comidas debe dar exactamente los macros diarios objetivo. NO uses ningún alimento que el usuario haya marcado como alergia.`;
+${likes ? `Alimentos permitidos (lista cerrada): ${likes}` : "Alimentos permitidos: sin preferencias específicas"}
+Otros datos: ${(preferences || "").replace(/ ?·? ?Le gusta: [^·]+/, "") || "ninguno"}
+Alergias / intolerancias: ${realAllergies(allergies, preferences) || "ninguna"}
+${likes ? `
+REGLA PRINCIPAL: usa únicamente alimentos de la lista cerrada. Una categoría permite sus tipos («Verduras»: brócoli, calabacín…; «Pescado»: merluza, salmón…). Todo lo que no esté en la lista NO le gusta y no puede aparecer, ni como guarnición. Solo se añaden sin estar: agua, sal, especias, hierbas, ajo, limón, vinagre y aceite de oliva. Si con la lista no se llega a un macro, acércate todo lo posible sin salirte de ella. Las alergias mandan sobre la lista.
+` : ""}
+Diseña un plan de comidas REAL, sabroso y realista. El usuario pesa la comida con báscula: desglosa cada comida en sus ingredientes con el peso exacto en gramos (ml para líquidos), indicando si es en crudo o cocido cuando cambie el peso (p. ej. «Arroz basmati, en crudo»: 80 g). Nada de medidas caseras. La descripción es solo el nombre corto del plato, sin cantidades. Da los gramos de proteína, carbohidratos y grasas de cada comida calculados con esos pesos: la suma de todas las comidas debe acercarse lo máximo posible a los macros diarios objetivo. NO uses ningún alimento que el usuario haya marcado como alergia.`;
 
     const resp = await aiFetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -71,7 +82,7 @@ Diseña un plan de comidas REAL, sabroso y realista usando SOLO alimentos cohere
               properties: {
                 meals: {
                   type: "array",
-                  description: "Lista de 4 a 6 comidas",
+                  description: `Lista de ${count} comidas`,
                   items: {
                     type: "object",
                     properties: {

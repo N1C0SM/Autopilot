@@ -747,7 +747,7 @@ enum ScanMacros {
     private static let maintenance = (1.8, 3.5, 1.0)
 
     static func diet(_ preferences: String?, _ allergies: String?) -> Diet {
-        read(preferences) ?? read(allergies) ?? .standard
+        read(preferences) ?? read(FoodPrefs.readAllergies(allergies ?? "", preferences ?? "").joined(separator: ", ")) ?? .standard
     }
     /// `nil` solo si el texto no dice nada: vegetariana, sin gluten y sin lactosa cuentan como estándar.
     private static func read(_ value: String?) -> Diet? {

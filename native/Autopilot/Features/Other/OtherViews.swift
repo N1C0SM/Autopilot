@@ -22,6 +22,25 @@ import Supabase
         if id == userId, value != isOn { isOn = value }
     }
 
+    /// Comidas que se están rehaciendo tras guardar tus datos en Ajustes: Nutrición lo enseña y se actualiza al acabar.
+    @Published private(set) var regenerating = false
+    @Published private(set) var regenerationFailed = false
+
+    /// Rehace macros y comidas con lo que acabas de guardar (la web lo hace igual). Sigue aunque cambies de pantalla.
+    func regenerateMeals(for id: UUID) {
+        guard !regenerating else { return }
+        regenerating = true; regenerationFailed = false
+        Task {
+            struct Body: Encodable { let regenerate_meals = true }
+            struct Result: Decodable { let meals_updated: Bool?; let reason: String? }
+            let result: Result? = try? await Backend.client.functions.invoke("sync-nutrition-macros", options: FunctionInvokeOptions(body: Body()))
+            regenerationFailed = result?.meals_updated != true && result?.reason != "no_access"
+            regenerating = false
+            // También sin comidas nuevas: los macros pueden haber cambiado.
+            NotificationCenter.default.post(name: .refreshSection, object: nil)
+        }
+    }
+
     /// Sin red no cambia nada.
     func refresh(_ id: UUID?) async {
         use(id)
@@ -93,8 +112,12 @@ struct NutritionView: View {
     @State private var accessChecked = false
     /// Mientras el servidor confirma el acceso no se enseña ninguna tarjeta (ni «Preparando…» ni «Sin comidas»).
     @State private var preparing = false
-    @State private var generating = false
-    @State private var generateFailed = false
+    @State private var generatingHere = false
+    @State private var generateFailedHere = false
+    @ObservedObject private var access = NutritionAccess.shared
+    /// Se rehacen aquí (con «···») o al guardar tus datos en Ajustes.
+    private var generating: Bool { generatingHere || access.regenerating }
+    private var generateFailed: Bool { generateFailedHere || access.regenerationFailed }
     /// Confirmación de «Regenerar comidas» (como en la web).
     @State private var confirmingNew = false
     /// Plus sin preferencias de comidas: se le preguntan antes de prepararlas (como la web).
@@ -195,7 +218,7 @@ struct NutritionView: View {
     static let loadErrorMessage = "Revisa tu conexión y vuelve a intentarlo. Tus datos siguen guardados."
     /// Textos de Plus sin comidas y de las filas (`MEALS_COPY` de la web).
     static let preparingTitle = "Preparando tus comidas…"
-    static let preparingDetail = "Con tus macros, tus gustos y lo que no comes."
+    static let preparingDetail = "Con tus macros y lo que te gusta."
     static let readyTitle = "Tus comidas de hoy"
     static let readyDetail = "Te las preparamos con tus macros y lo que te gusta."
     static let readyAction = "Preparar mis comidas"
@@ -266,18 +289,13 @@ struct NutritionView: View {
             // Sin Plus (la RLS no deja leer el plan): lo de Plus debajo, como la web.
             if hasAccess == false { plusRow }
         } else {
-            if showTargets {
-                nutritionHero(kcal: kcal, p: p, c: c, f: f, eaten: hasMeals ? eatenToday : nil)
-            } else if hasMeals {
-                mealsSummary
-            }
-            if hasMeals && macros == nil { macroNotice }
+            // Como Hoy: primero la foto (la comida que toca o la invitación), luego la tarjeta del día y la lista.
             if hasMeals {
-                mealsSection
+                mealCover
             } else if needsSetup, let id = session.userId {
                 // Primera vez con Plus: una invitación; las preguntas van en su hoja, no en medio de la pantalla.
-                MealsStateCard(title: NutritionSetupView.title, message: NutritionSetupView.detail, loading: false,
-                               action: ("Empezar", { Haptics.tap(); setupOpen = true }))
+                MealCover(kicker: "Nutrición", title: NutritionSetupView.title, lines: [NutritionSetupView.detail],
+                          action: ("Empezar", nil, { Haptics.tap(); setupOpen = true }))
                     .sheet(isPresented: $setupOpen) {
                         NutritionSetupView(userId: id) {
                             setupOpen = false
@@ -290,44 +308,75 @@ struct NutritionView: View {
                         .frame(minWidth: 460, minHeight: 620)
                         #endif
                     }
+            } else if hasAccess != false {
+                if generating || hasAccess == nil || preparing {
+                    // «Preparando…» cubre tanto la reconfirmación (ya sabíamos que es Plus por
+                    // caché) como la primerísima vez sin caché: nunca una pantalla en blanco.
+                    MealCover(kicker: "Nutrición", title: Self.preparingTitle, lines: [Self.preparingDetail], loading: true)
+                } else {
+                    MealCover(kicker: "Nutrición", title: Self.readyTitle, lines: [Self.readyDetail],
+                              action: (Self.readyAction, nil, { Haptics.tap(); Task { await generateMeals() } }))
+                }
+            }
+            if showTargets {
+                nutritionHero(kcal: kcal, p: p, c: c, f: f, eaten: hasMeals ? eatenToday : nil)
+            } else if hasMeals {
+                mealsSummary
+            }
+            if hasMeals && macros == nil { macroNotice }
+            if hasMeals {
+                mealsSection
             } else if hasAccess == false {
                 // Como `NutritionPlusSection` de la web; en iOS sin enlace a pagos externos.
                 plusRow
-            } else if generating || hasAccess == nil || preparing {
-                // «Preparando…» cubre tanto la reconfirmación (ya sabíamos que es Plus por
-                // caché) como la primerísima vez sin caché: nunca una pantalla en blanco.
-                MealsStateCard(title: Self.preparingTitle, message: Self.preparingDetail, loading: true)
-            } else {
-                MealsStateCard(title: Self.readyTitle, message: Self.readyDetail, loading: false,
-                               action: (Self.readyAction, { Haptics.tap(); Task { await generateMeals() } }))
             }
             if showTargets { estimateNoteView }
         }
     }
 
-    /// Al final de la pantalla: «Actualizar mis datos» en su fila y, debajo, el aviso de que es una
-    /// estimación, como `NutritionEstimateNote` en la web.
+    /// Al final de la pantalla, el aviso de que es una estimación (`NutritionEstimateNote` en la web).
     private var estimateNoteView: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Button { openSettings() } label: {
-                HStack(spacing: 12) {
-                    RoundIcon(symbol: "person.fill", size: 40)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Actualizar mis datos").font(.apHeadline).foregroundStyle(Palette.foreground)
-                        Text("Peso y objetivo").font(.apSubhead).foregroundStyle(Palette.muted)
-                    }
-                    Spacer(minLength: 0)
-                    DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.7)).accessibilityHidden(true)
+        Text(Self.estimateNote).font(.apFootnote).foregroundStyle(Palette.muted)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 16)
+    }
+
+    /// La comida que toca, con la portada de la sesión de Hoy: su foto a sangre, qué es y un botón para marcarla.
+    /// Con todas hechas, la última y «Comidas hechas».
+    private var mealCover: some View {
+        let index = meals.firstIndex { !done.contains($0.name ?? "Comida") }
+        let i = index ?? meals.count - 1
+        let meal = meals[i], split = perMeal
+        let name = meal.name ?? "Comida"
+        let own = split.indices.contains(i) ? split[i] : nil
+        let figures = own.map { "\(NumberText.grouped(Double($0.kcal))) kcal · \($0.protein) g de proteína" }
+        return MealCover(kicker: index == nil ? "Comidas hechas" : "Siguiente comida", done: index == nil, title: name,
+                         lines: [meal.description, figures].compactMap { $0 }.filter { !$0.isEmpty },
+                         photo: photos[Self.dish(meal)],
+                         onOpen: { Haptics.tap(); selectedMealMacros = own; selectedMeal = meal },
+                         action: index == nil ? nil : ("Marcar como hecha", "checkmark", { withAnimation(reduceMotion ? nil : .snappy) { toggle(name) } }))
+    }
+
+    /// «···»: lo secundario de Nutrición. Con comidas va en su tarjeta; sin ellas, en la de calorías.
+    private func moreMenu(meals: Bool) -> some View {
+        Menu {
+            if meals {
+                Button { Haptics.selection(); confirmingNew = true } label: {
+                    Label("Regenerar comidas", systemImage: "arrow.triangle.2.circlepath")
                 }
-                .padding(16).surface(Radius.card).contentShape(Rectangle())
-                .accessibilityElement(children: .combine)
             }
-            .buttonStyle(.plain)
-            .accessibilityHint("Abre Ajustes para revisar tu peso y tu objetivo")
-            Text(Self.estimateNote).font(.apFootnote).foregroundStyle(Palette.muted)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 16)
+            Button { openSettings() } label: {
+                Label("Actualizar mis datos", systemImage: "person")
+            }
+        } label: {
+            Image(systemName: "ellipsis").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.muted)
+                .frame(width: 44, height: 44).contentShape(Circle())
         }
+        #if os(macOS)
+        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+        #endif
+        .padding(.trailing, -12)
+        .accessibilityLabel(meals ? "Más opciones de las comidas" : "Más opciones")
     }
 
     /// Comidas sin macros personalizados: aviso tranquilo con «Añadir peso» (como `QuietNotice` en la web).
@@ -365,22 +414,7 @@ struct NutritionView: View {
                     .frame(minHeight: 44)
                     .accessibilityElement(children: .combine)
                 } else {
-                    Menu {
-                        Button { Haptics.selection(); confirmingNew = true } label: {
-                            Label("Regenerar comidas", systemImage: "arrow.triangle.2.circlepath")
-                        }
-                        Button { openSettings() } label: {
-                            Label("Actualizar mis datos", systemImage: "person")
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.muted)
-                            .frame(width: 44, height: 44).contentShape(Circle())
-                    }
-                    #if os(macOS)
-                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                    #endif
-                    .padding(.trailing, -12)
-                    .accessibilityLabel("Más opciones de las comidas")
+                    moreMenu(meals: true)
                 }
             }
             .padding(.top, 4)
@@ -440,6 +474,8 @@ struct NutritionView: View {
                 if let left {
                     Text(left == 0 ? "Día completo" : "Quedan \(NumberText.grouped(Double(left)))")
                         .font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
+                } else {
+                    moreMenu(meals: false).padding(.vertical, -12)
                 }
             }
             VStack(alignment: .leading, spacing: 14) {
@@ -569,14 +605,14 @@ struct NutritionView: View {
                         // Su foto en círculo, como las sesiones de «Tu semana»; sin foto propia, un icono neutro.
                         Group {
                             if let url = photos[dish] {
-                                CachedAsyncImage(url: url, maxSide: MediaSizing.thumbSide(44)) { image in
+                                CachedAsyncImage(url: url, maxSide: MediaSizing.thumbSide(54)) { image in
                                     image.resizable().scaledToFill()
                                 } placeholder: {
                                     Palette.secondary
                                 }
-                                .frame(width: 44, height: 44).clipShape(Circle())
+                                .frame(width: 54, height: 54).clipShape(Circle())
                             } else {
-                                RoundIcon(symbol: Self.symbol(name))
+                                RoundIcon(symbol: Self.symbol(name), size: 54)
                             }
                         }
                         .opacity(isDone ? 0.5 : 1)
@@ -628,7 +664,7 @@ struct NutritionView: View {
                 .accessibilityValue(isDone ? "Hecha" : "Pendiente")
             }
             .padding(.vertical, 8)
-            if !last { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 56) }
+            if !last { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 66) }
         }
     }
 
@@ -746,7 +782,7 @@ struct NutritionView: View {
         setAccess(true)
         guard hasPrefs else { needsSetup = true; return }
         // Una vez al día como mucho: si ya se intentó hoy, queda «Volver a intentarlo».
-        if Self.claimAutoGenerate(id) { await generateMeals() } else { generateFailed = true }
+        if Self.claimAutoGenerate(id) { await generateMeals() } else { generateFailedHere = true }
     }
 
     /// Las comidas con IA cuestan dinero: la preparación automática se intenta como mucho una vez
@@ -763,12 +799,12 @@ struct NutritionView: View {
     private func generateMeals() async {
         struct Body: Encodable { let regenerate_meals = true }
         struct Result: Decodable { let meals_updated: Bool?; let reason: String? }
-        generating = true; generateFailed = false
+        generatingHere = true; generateFailedHere = false
         let result: Result? = try? await Backend.client.functions.invoke("sync-nutrition-macros", options: FunctionInvokeOptions(body: Body()))
-        generating = false
+        generatingHere = false
         if result?.reason == "no_access" { setAccess(false); return }
         if result != nil { setAccess(true) }
-        guard result?.meals_updated == true, let id = session.userId, let row = (try? await fetchPlan(id)) ?? nil else { generateFailed = true; return }
+        guard result?.meals_updated == true, let id = session.userId, let row = (try? await fetchPlan(id)) ?? nil else { generateFailedHere = true; return }
         // Copia en disco al día, como `load()`: sin red se abren las comidas nuevas, no las viejas.
         Snapshots.save(row, Self.cacheKey(id))
         macros = row.macros_json
@@ -991,6 +1027,7 @@ private struct NutritionSkeleton: View {
     var body: some View {
         // La misma columna que el contenido real (resumen arriba, comidas debajo): nada salta al cargar.
         VStack(alignment: .leading, spacing: 14) {
+            RoundedRectangle(cornerRadius: Radius.hero, style: .continuous).fill(Palette.card).frame(height: MealCover.height)
             summarySkeleton
             mealsSkeleton
         }
@@ -1027,7 +1064,7 @@ private struct NutritionSkeleton: View {
             bar(width: 132, height: 14)
             ForEach(0..<3, id: \.self) { _ in
                 HStack(spacing: 12) {
-                    Circle().fill(Palette.secondary).frame(width: 44, height: 44)
+                    Circle().fill(Palette.secondary).frame(width: 54, height: 54)
                     VStack(alignment: .leading, spacing: 8) { bar(width: 110, height: 12); bar(height: 10) }
                     Circle().strokeBorder(Palette.secondary, lineWidth: 1.5).frame(width: 28, height: 28)
                 }
@@ -1124,65 +1161,83 @@ private struct MacrosWeightCard: View {
     }
 }
 
-/// Plus sin comidas todavía (EmptyState con foto de la web): la foto del plato de referencia fundida
-/// a la tarjeta y el texto abajo. Mientras se preparan, el AP latiendo; si no salieron, la acción
-/// para prepararlas. Sin adornos ni iconos sueltos.
-private struct MealsStateCard: View {
+/// Portada de Nutrición (`MealCover` en la web), con el dibujo exacto de la sesión de Hoy: foto a sangre fundida a
+/// negro, oscura en los dos modos, antetítulo, nombre grande, una o dos líneas y el botón dorado a todo el ancho.
+private struct MealCover: View {
+    static let height: CGFloat = 270
+    let kicker: String
+    var done = false
     let title: String
-    let message: String
-    let loading: Bool
-    var action: (label: String, run: () -> Void)? = nil
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var url: URL?
-
-    init(title: String, message: String, loading: Bool, action: (label: String, run: () -> Void)? = nil) {
-        self.title = title
-        self.message = message
-        self.loading = loading
-        self.action = action
-        // Caché sincrónica: si el plato ya tiene portada, se pinta en el primer frame.
-        _url = State(initialValue: AiCover.cachedMeal(NutritionView.defaultDish) ?? AiCover.mealFallback)
-    }
+    let lines: [String]
+    var photo: URL? = nil
+    var loading = false
+    var onOpen: (() -> Void)? = nil
+    var action: (label: String, symbol: String?, run: () -> Void)? = nil
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Title 1, como el título de `EmptyState` con foto en la web (`type-title1`).
-            Text(title).font(.apTitle1)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            Text(message).font(.apSubhead).foregroundStyle(Palette.muted).padding(.top, 4)
-                .fixedSize(horizontal: false, vertical: true)
-            if loading {
-                BrandLoader(size: 28).padding(.top, 20)
-            } else if let action {
-                Button(action.label, action: action.run)
-                    .buttonStyle(.pill)
-                    .padding(.top, 16)
+        let shape = RoundedRectangle(cornerRadius: Radius.hero, style: .continuous)
+        ZStack(alignment: .bottomLeading) {
+            Button { onOpen?() } label: {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 8) {
+                        if done {
+                            Image(systemName: "checkmark.circle.fill").font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(Palette.foreground.opacity(0.85))
+                        }
+                        Text(kicker).font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.foreground.opacity(0.8))
+                    }
+                    Text(title).font(.figure(size: 34, relativeTo: .largeTitle)).foregroundStyle(Palette.foreground)
+                        .lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+                    ForEach(Array(lines.enumerated()), id: \.offset) { i, text in
+                        Text(text).font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.foreground.opacity(0.75))
+                            .multilineTextAlignment(.leading)
+                            .lineLimit(2).fixedSize(horizontal: false, vertical: true).padding(.top, i == 0 ? 6 : 2)
+                    }
+                    if loading { BrandLoader(size: 28).padding(.top, 16) }
+                }
+                .padding(20)
+                .padding(.bottom, action == nil ? 0 : 66)
+                .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: dynamicTypeSize.isAccessibilitySize ? .infinity : Self.height, alignment: .bottomLeading)
+                .background {
+                    ZStack {
+                        Palette.card
+                        // El plato incluido en la app debajo y, cuando llega, su foto encima: nunca un hueco vacío.
+                        Color.clear.overlay { EmptyCardPhoto(url: photo) }.clipped()
+                        LinearGradient(stops: [.init(color: .black.opacity(0), location: 0.25),
+                                               .init(color: .black.opacity(0.6), location: 0.6),
+                                               .init(color: Palette.background.opacity(0.92), location: 1)],
+                                       startPoint: .top, endPoint: .bottom)
+                    }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
+                .clipShape(shape)
+                .background(SurfaceBackground(shape: shape))
+                .contentShape(shape)
+            }
+            .buttonStyle(.pressableCard)
+            .allowsHitTesting(onOpen != nil)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(onOpen == nil ? "" : "Abre los ingredientes y sus macros")
+
+            if let action {
+                Button(action: action.run) {
+                    HStack(spacing: 8) {
+                        if let symbol = action.symbol { Image(systemName: symbol).font(.system(size: 14, weight: .bold)) }
+                        Text(action.label).font(.apHeadline)
+                    }
+                    .foregroundStyle(Palette.onGold)
+                    .frame(maxWidth: .infinity).frame(height: 50)
+                    .background(GoldFill(shape: Capsule(style: .continuous)))
+                    .contentShape(Capsule(style: .continuous))
+                }
+                .buttonStyle(.pressableCard(scale: 0.95))
+                .padding(20)
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, minHeight: 260, alignment: .bottomLeading)
-        .background {
-            // La foto se ajusta al hueco de la tarjeta (en Mac la tarjeta es ancha y, sin este marco,
-            // la imagen no se dibujaba). El plato va en el propio paquete: se ve al instante y, si la
-            // foto de la IA no llega, nunca queda en blanco.
-            Color.clear
-                .overlay { EmptyCardPhoto(url: url) }
-                .clipped()
-                .opacity(0.9)
-                .overlay { LinearGradient(stops: [.init(color: Palette.card, location: 0), .init(color: Palette.card.opacity(0.94), location: 0.5),
-                                                       .init(color: .clear, location: 0.85)], startPoint: .bottom, endPoint: .top) }
-        }
-        .background(Palette.card)
-        .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
-        .task {
-            // Solo se usa una foto que de verdad descarga; si no, la del plato de referencia.
-            let cached = AiCover.cachedMeal(NutritionView.defaultDish)
-            if let cached, await ImageCache.shared.load(cached) != nil { url = cached } else { url = AiCover.mealFallback }
-            let resolved = await AiCover.meal(NutritionView.defaultDish)
-            guard !Task.isCancelled, let resolved, resolved != url, await ImageCache.shared.load(resolved) != nil else { return }
-            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { url = resolved }
-        }
+        // Portada oscura en los dos modos, como la sesión de Hoy.
+        .environment(\.colorScheme, .dark)
     }
 }
 

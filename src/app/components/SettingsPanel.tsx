@@ -1,5 +1,5 @@
-import { ChipGroup } from "@/shared/components/ui/chip-group";
-import { FOOD_AVOID, FOOD_LIKES, readLikes, splitList, toggleInList, writeLikes } from "@/shared/lib/foodPrefs";
+import { FOOD_COPY, FOOD_LIKES, readAllergies, readLikes, writeLikes } from "@/shared/lib/foodPrefs";
+import { FoodPicker } from "@/app/components/FoodPicker";
 import AccountSwitcher from "@/app/components/AccountSwitcher";
 import LinkedAccounts from "@/app/components/settings/LinkedAccounts";
 import { errorMessage } from "@/shared/lib/runtimeValues";
@@ -486,7 +486,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
         : originalAvailability,
       // Lo que no se ve aquí no se envía (deportes nunca, comida solo con Plus): así un fallo
       // al cargar nunca borra lo guardado sin que se vea.
-      ...(hasPaidAccess ? { nutrition_preferences: onboarding.nutrition_preferences, allergies: onboarding.allergies } : {}),
+      ...(hasPaidAccess ? { nutrition_preferences: onboarding.nutrition_preferences, allergies: readAllergies(onboarding.allergies, onboarding.nutrition_preferences).join(", ") } : {}),
     }, { onConflict: "user_id" });
     if (error) {
       console.error("saveOnboarding", error);
@@ -508,7 +508,11 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
     } else if (sync?.updated) {
       toast.success("Macros actualizados");
       window.dispatchEvent(new Event("autopilot:nutrition-plan-updated"));
-      if (nutritionInputsChanged) setMealsOutdated(true);
+      // Las comidas se rehacen solas con los datos nuevos; si falla, el aviso se queda para reintentar.
+      if (nutritionInputsChanged) {
+        setMealsOutdated(true);
+        void regenerateMeals();
+      }
     } else {
       switch (sync?.reason) {
         case "no_access":
@@ -907,9 +911,9 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
         <div id="ajustes-datos" className={`order-2 flex scroll-mt-20 flex-col gap-6${hideForAdmin}${only("ajustes-datos")}`}>
           {mealsOutdated && (
             <div className="rounded-card bg-card px-4 py-3" role="status">
-              <p className="type-body font-semibold">Tu plan de comidas está desactualizado</p>
+              <p className="type-body font-semibold">{regeneratingMeals ? "Preparando tus comidas…" : "Tu plan de comidas está desactualizado"}</p>
               <p className="mt-1 type-footnote text-muted-foreground">
-                Has cambiado datos que afectan a tus macros. Regenera las comidas para que cuadren con tu nueva dieta y objetivo.
+                {regeneratingMeals ? "Con tus macros y lo que te gusta." : "Has cambiado datos que afectan a tus comidas. Regenéralas para que cuadren."}
               </p>
               <Button
                 variant="hero"
@@ -961,20 +965,12 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
 
           {/* Deportes (calendario) es avanzado: fuera de Ajustes. Lo de comida, solo con Plus. */}
           {hasPaidAccess && <>
-          <div className="space-y-6">
-            <ChipGroup header="Lo que te gusta" options={FOOD_LIKES}
-              isOn={(v) => readLikes(onboarding.nutrition_preferences).includes(v)}
-              onToggle={(v) => editOnboarding({ nutrition_preferences: writeLikes(onboarding.nutrition_preferences, toggleInList(readLikes(onboarding.nutrition_preferences), v)) })} />
-            <ChipGroup header="Lo que no comes" options={FOOD_AVOID}
-              isOn={(v) => splitList(onboarding.allergies).some((x) => x.toLowerCase() === v.toLowerCase())}
-              onToggle={(v) => editOnboarding({ allergies: toggleInList(splitList(onboarding.allergies), v).join(", ") })} />
-          </div>
-          <ListGroup header="Preferencias nutricionales">
-            <Textarea aria-label="Preferencias nutricionales" value={onboarding.nutrition_preferences} onChange={(e) => editOnboarding({ nutrition_preferences: e.target.value })} className={blockTextarea} rows={2} />
-          </ListGroup>
-          <ListGroup header="Alergias y otros alimentos a evitar">
-            <Textarea aria-label="Alergias" value={onboarding.allergies} onChange={(e) => editOnboarding({ allergies: e.target.value })} className={blockTextarea} rows={2} />
-          </ListGroup>
+            <FoodPicker header="Lo que te gusta" note={FOOD_COPY.likesNote} options={FOOD_LIKES} placeholder={FOOD_COPY.likesPlaceholder}
+              value={readLikes(onboarding.nutrition_preferences)}
+              onChange={(likes) => editOnboarding({ nutrition_preferences: writeLikes(onboarding.nutrition_preferences, likes) })} />
+            <FoodPicker header="Alergias" placeholder={FOOD_COPY.allergiesPlaceholder}
+              value={readAllergies(onboarding.allergies, onboarding.nutrition_preferences)}
+              onChange={(list) => editOnboarding({ allergies: list.join(", ") })} />
           </>}
 
           <ListGroup>

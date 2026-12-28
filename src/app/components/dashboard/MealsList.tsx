@@ -30,6 +30,7 @@ import { fastImage, THUMB_SIDE } from "@/shared/lib/fastImage";
 import { BRAND_PHOTOS } from "@/shared/lib/brandPhotos";
 import { groupedInt } from "@/shared/lib/workoutSummaryFormat";
 import { mealIngredients, mealMacroDetail, mealMacroLabel, mealMacros, sumMacros, type PlanMeal } from "@/shared/lib/mealMacros";
+import MealCover from "@/app/components/dashboard/MealCover";
 import NutritionHero, { NutritionEstimateNote } from "@/app/components/dashboard/NutritionHero";
 import NutritionPlusSection from "@/app/components/dashboard/NutritionPlusSection";
 import NutritionSetup, { NUTRITION_SETUP_COPY } from "@/app/components/dashboard/NutritionSetup";
@@ -38,7 +39,7 @@ import { MacrosWeightCard } from "@/app/components/dashboard/BasicNutrition";
 /** Textos de Nutrición con Plus que la app repite tal cual (NutritionView). */
 export const MEALS_COPY = {
   preparingTitle: "Preparando tus comidas…",
-  preparingDetail: "Con tus macros, tus gustos y lo que no comes.",
+  preparingDetail: "Con tus macros y lo que te gusta.",
   readyTitle: "Tus comidas de hoy",
   readyDetail: "Te las preparamos con tus macros y lo que te gusta.",
   readyAction: "Preparar mis comidas",
@@ -63,11 +64,11 @@ const mealIcon = (name: string) => {
 const MealPhoto = ({ name, dish, dim }: { name: string; dish: string; dim: boolean }) => {
   const src = useMealPhoto(dish);
   const Icon = mealIcon(name);
-  return <span aria-hidden="true" className={cn("relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-secondary transition-opacity", dim && "opacity-50")}>
+  return <span aria-hidden="true" className={cn("relative grid h-[54px] w-[54px] shrink-0 place-items-center overflow-hidden rounded-full bg-secondary transition-opacity", dim && "opacity-50")}>
     {/* Miniatura: 192 px, no la foto de 1000 de la tarjeta grande. */}
     {src
       ? <img src={fastImage(src, THUMB_SIDE)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover animate-in fade-in duration-500" />
-      : <Icon className="h-[18px] w-[18px]" strokeWidth={2.25} />}
+      : <Icon className="h-[22px] w-[22px]" strokeWidth={2.25} />}
   </span>;
 };
 
@@ -188,8 +189,14 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
   const kcal = dayKcal(macros?.calories, p, c, f);
   const targetError = macros ? nutritionMacroError(macros) : null;
 
+  const hasMeals = meals.length > 0;
+  // La portada: la primera comida sin marcar o, con todas hechas, la última.
+  const nextIndex = meals.findIndex((meal) => !done.has(meal.name));
+  const coverMeal = meals[nextIndex < 0 ? meals.length - 1 : nextIndex];
+  const coverPhoto = useMealPhoto(coverMeal?.description || coverMeal?.name);
+
   // Sin comidas ni objetivos: sin peso no hay macros, así que se piden aquí mismo (como la app).
-  if (!meals.length && kcal <= 0) {
+  if (!hasMeals && kcal <= 0) {
     return (
       <div className="mx-auto w-full max-w-[680px] lg:max-w-none space-y-3.5">
         {userId ? (
@@ -209,7 +216,6 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
     );
   }
 
-  const hasMeals = meals.length > 0;
   const showTargets = Boolean(macros) && kcal > 0 && !targetError;
   const doneCount = meals.filter((meal) => done.has(meal.name)).length;
   const remaining = meals.length - doneCount;
@@ -218,14 +224,37 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
   const tracking = hasMeals && showTargets;
   const perMeal = tracking ? mealMacros(meals, { kcal, protein: p, carbs: c, fats: f }) : [];
   const eaten = sumMacros(perMeal.filter((_, i) => done.has(meals[i].name)));
+  const coverMacros = perMeal[nextIndex < 0 ? meals.length - 1 : nextIndex];
   const selectedMealIndex = selectedMeal ? meals.indexOf(selectedMeal) : -1;
   const selectedMealMacros = perMeal[selectedMealIndex];
 
   return (
     <div className="mx-auto w-full max-w-[680px] lg:max-w-none space-y-3.5">
+      {/* Como Hoy: primero la foto (la comida que toca o la invitación), luego la tarjeta del día y la lista. */}
+      {hasMeals && coverMeal ? (
+        <MealCover
+          kicker={nextIndex < 0 ? "Comidas hechas" : "Siguiente comida"}
+          done={nextIndex < 0}
+          title={coverMeal.name}
+          lines={[coverMeal.description, coverMacros && `${fmt(coverMacros.kcal)} kcal · ${coverMacros.protein} g de proteína`].filter(Boolean)}
+          photo={coverPhoto || emptyMealPhoto}
+          onOpen={() => { void hapticTap(); setSelectedMealName(coverMeal.name); }}
+          action={nextIndex < 0 ? undefined : { label: "Marcar como hecha", check: true, run: () => toggle(coverMeal.name) }}
+        />
+      ) : noAccess ? null : needsSetup && userId && !generating ? (
+        // Primera vez con Plus: una invitación; las preguntas van en su hoja, no en medio de la pantalla.
+        <MealCover kicker="Nutrición" title={NUTRITION_SETUP_COPY.title} lines={[NUTRITION_SETUP_COPY.detail]} photo={emptyMealPhoto}
+          action={{ label: "Empezar", run: () => { void hapticTap(); setSetupOpen(true); } }} />
+      ) : generating || (onMealsGenerated && !generateFailed) ? (
+        <MealCover kicker="Nutrición" title={MEALS_COPY.preparingTitle} lines={[MEALS_COPY.preparingDetail]} photo={emptyMealPhoto} loading />
+      ) : (
+        <MealCover kicker="Nutrición" title={MEALS_COPY.readyTitle} lines={[MEALS_COPY.readyDetail]} photo={emptyMealPhoto}
+          action={{ label: MEALS_COPY.readyAction, run: () => { void hapticTap(); void generate(); } }} />
+      )}
+
       {showTargets ? (
         // La tarjeta del día: con comidas suma lo marcado.
-        <NutritionHero target={{ kcal, protein: p, carbs: c, fats: f }} eaten={tracking ? eaten : null} />
+        <NutritionHero target={{ kcal, protein: p, carbs: c, fats: f }} eaten={tracking ? eaten : null} onEdit={onOpenProfile} />
       ) : hasMeals && (
         <section aria-label="Resumen de hoy" className="surface-card p-4">
           <div className="flex items-center gap-2">
@@ -266,40 +295,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
         </QuietNotice>
       )}
 
-      {!hasMeals && noAccess ? (
-        <NutritionPlusSection />
-      ) : !hasMeals && needsSetup && userId && !generating ? (
-        // Primera vez con Plus: una invitación; las preguntas van en su hoja, no en medio de la pantalla.
-        <EmptyState
-          photo={emptyMealPhoto ?? undefined}
-          card
-          className="rounded-card border-0"
-          title={NUTRITION_SETUP_COPY.title}
-          description={NUTRITION_SETUP_COPY.detail}
-          action={<Button size="lg" className="w-full" onClick={() => { void hapticTap(); setSetupOpen(true); }}>Empezar</Button>}
-        />
-      ) : !hasMeals ? (
-        // Plus sin comidas todavía: mientras se preparan, el AP; si no salió, la acción para prepararlas.
-        generating || (onMealsGenerated && !generateFailed) ? (
-          <EmptyState
-            photo={emptyMealPhoto ?? undefined}
-            card
-            className="rounded-card border-0"
-            title={MEALS_COPY.preparingTitle}
-            description={MEALS_COPY.preparingDetail}
-            action={<Spinner size="lg" label={MEALS_COPY.preparingTitle} />}
-          />
-        ) : (
-          <EmptyState
-            photo={emptyMealPhoto ?? undefined}
-            card
-            className="rounded-card border-0"
-            title={MEALS_COPY.readyTitle}
-            description={MEALS_COPY.readyDetail}
-            action={<Button size="lg" className="w-full" onClick={() => { void hapticTap(); void generate(); }}>{MEALS_COPY.readyAction}</Button>}
-          />
-        )
-      ) : (
+      {!hasMeals ? (noAccess ? <NutritionPlusSection /> : null) : (
         // «Comidas de hoy», en una sola tarjeta como «Tu semana»: título, lo hecho, «···» y una fila por comida.
         <section aria-labelledby="meals-today-title" className="surface-card px-4">
           <div className="flex min-h-11 items-center gap-1 pt-1">
@@ -386,7 +382,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
           )}
         </section>
       )}
-      {showTargets && <NutritionEstimateNote onEdit={onOpenProfile} />}
+      {showTargets && <NutritionEstimateNote />}
       <Dialog open={setupOpen} onOpenChange={setSetupOpen}>
         <DialogContent className="max-h-[92dvh] pb-0 sm:max-w-md">
           {userId && <NutritionSetup userId={userId} onDone={() => { setSetupOpen(false); setNeedsSetup(false); void generate(); }} />}
