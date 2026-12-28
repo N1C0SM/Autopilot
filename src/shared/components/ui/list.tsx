@@ -25,10 +25,10 @@ interface ListGroupProps extends Omit<React.HTMLAttributes<HTMLElement>, "title"
 
 const ListGroup = ({ header, footer, inset, className, children, ...props }: ListGroupProps) => (
   <section className={className} {...props}>
-    {/* Rediseño 12-2026: como los grupos de Ajustes en la app nativa (antetítulo y filas entre filos). */}
-    {header ? <h2 className="type-section pb-2">{header}</h2> : null}
+    {/* Cabecera de grupo, como en los formularios de iOS: gris y alineada con el texto de las filas (`group` en la app). */}
+    {header ? <h2 className="px-4 pb-2 type-subhead font-semibold text-muted-foreground">{header}</h2> : null}
     <div className={cn("surface-card px-4", inset && "bg-secondary")}>{children}</div>
-    {footer ? <p className="pt-1.5 type-footnote text-muted-foreground">{footer}</p> : null}
+    {footer ? <p className="px-4 pt-1.5 type-footnote text-muted-foreground">{footer}</p> : null}
   </section>
 );
 

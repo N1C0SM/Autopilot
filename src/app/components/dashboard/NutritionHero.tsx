@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { ProgressRing } from "@/shared/components/ui/progress-ring";
+import { ChevronRight, UserRound } from "lucide-react";
+import { IconTile } from "@/shared/components/ui/icon-tile";
 import { hapticTap } from "@/shared/lib/native";
 import { groupedInt } from "@/shared/lib/workoutSummaryFormat";
 
@@ -11,40 +11,22 @@ const fmt = groupedInt;
 /** Dorado de marca en tres intensidades: macros distintos sin competir con la cifra principal. */
 const SPLIT_SHADES = ["hsl(var(--primary))", "hsl(var(--primary) / 0.62)", "hsl(var(--primary) / 0.32)"];
 
-/** Aviso de los objetivos estimados, bajo el anillo (el mismo texto en la app). */
+/** Aviso de los objetivos estimados, al final de la pantalla (el mismo texto en la app). */
 export const NUTRITION_ESTIMATE_NOTE = "Estimación según tus datos y objetivo. No sustituye una valoración nutricional individual.";
 
-const SplitRing = ({ parts, size, stroke, children, label }: { parts: number[]; size: number; stroke: number; children: ReactNode; label: string }) => {
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const total = Math.max(1, parts.reduce((a, b) => a + b, 0));
-  const gap = c * 0.012;
-  let start = 0;
-  return (
-    <div role="img" aria-label={label} className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="hsl(var(--secondary))" strokeWidth={stroke} />
-        {parts.map((part, i) => {
-          const len = (part / total) * c;
-          const dash = Math.max(0, len - gap * 2);
-          const offset = -(start + gap);
-          start += len;
-          return dash > 0 ? (
-            <circle key={i} cx={size / 2} cy={size / 2} r={r} fill="none" stroke={SPLIT_SHADES[i]} strokeWidth={stroke}
-              strokeLinecap="round" strokeDasharray={`${dash} ${c}`} strokeDashoffset={offset} />
-          ) : null;
-        })}
-      </svg>
-      <div className="absolute inset-0 flex items-center justify-center">{children}</div>
-    </div>
-  );
-};
+/** Avance a todo el ancho, como los tramos de «Comidas» en Hoy (`fillBar` en la app). */
+const FillBar = ({ percent, className }: { percent: number; className: string }) => (
+  <span aria-hidden="true" className={`block overflow-hidden rounded-full bg-secondary ${className}`}>
+    <span className="block h-full rounded-full bg-primary transition-[width] duration-500 ease-out motion-reduce:transition-none"
+      style={{ width: `${Math.min(100, Math.max(0, percent))}%` }} />
+  </span>
+);
 
 /**
- * Cabecera de Nutrición, la única protagonista de la pantalla: el anillo de calorías y, a su lado,
- * las tres barras de macros, en una tarjeta de 28 sin textos de relleno. Con comidas marcables el
- * anillo y las barras suman lo marcado; sin ellas, el anillo reparte la energía del día entre
- * proteína, hidratos y grasas. Igual que `nutritionHero` en la app nativa.
+ * Cabecera de Nutrición: el mismo dibujo que «Comidas» en Hoy y que el plan del escáner. La cifra
+ * del día, una barra a todo el ancho y los tres macros en columnas. Con comidas marcables suman lo
+ * marcado; sin ellas, la barra reparte la energía del día entre proteína, hidratos y grasas.
+ * Igual que `nutritionHero` en la app nativa.
  */
 export default function NutritionHero({ target, eaten }: {
   target: NutritionTotals;
@@ -56,92 +38,82 @@ export default function NutritionHero({ target, eaten }: {
     { label: "Proteína", value: target.protein, eaten: eaten?.protein ?? 0, energy: target.protein * 4 },
     { label: "Hidratos", value: target.carbs, eaten: eaten?.carbs ?? 0, energy: target.carbs * 4 },
     { label: "Grasas", value: target.fats, eaten: eaten?.fats ?? 0, energy: target.fats * 9 },
-  ].map((m) => {
-    const share = energy > 0 ? Math.round((m.energy / energy) * 100) : 0;
-    const bar = eaten ? (m.value > 0 ? Math.min(100, (m.eaten / Math.max(1, Math.round(m.value))) * 100) : 0) : share;
-    return { ...m, share, bar };
-  });
-  const center = (
-    <span className="flex max-w-[104px] flex-col items-center">
-      <span className="type-figure text-[32px] font-bold leading-none tabular-nums text-foreground">{fmt(eaten ? eaten.kcal : target.kcal)}</span>
-      <span className="mt-1 whitespace-nowrap type-footnote tabular-nums text-muted-foreground">{eaten ? `de ${fmt(target.kcal)} kcal` : "kcal al día"}</span>
-    </span>
-  );
+  ].map((m) => ({ ...m, share: energy > 0 ? Math.round((m.energy / energy) * 100) : 0 }));
+  const left = eaten ? Math.max(0, Math.round(target.kcal) - eaten.kcal) : null;
+  const percent = eaten && target.kcal > 0 ? Math.min(100, (eaten.kcal / target.kcal) * 100) : 0;
 
   return (
-    // Rediseño 12-2026: sin tarjeta, entre filos (como Nutrición en la app nativa).
-    <section aria-label="Resumen de hoy" className="surface-card p-[18px]">
-      {/* Con letra grande el anillo pasa arriba y las barras debajo, sin cortar ninguna cifra. */}
-      <div className="flex flex-wrap items-center gap-5">
-        {eaten ? (
-          <ProgressRing value={target.kcal > 0 ? (eaten.kcal / target.kcal) * 100 : 0} size={136} stroke={12}
-            label={`${fmt(eaten.kcal)} de ${fmt(target.kcal)} kcal`}>
-            {center}
-          </ProgressRing>
-        ) : (
-          <SplitRing parts={rows.map((m) => m.energy)} size={136} stroke={12}
-            label={`Objetivo de ${fmt(target.kcal)} kcal: ${rows.map((m) => `${fmt(m.value)} g de ${m.label.toLowerCase()}`).join(", ")}`}>
-            {center}
-          </SplitRing>
-        )}
-        <ul aria-label="Macros del día" className="min-w-[160px] flex-1 space-y-3.5">
-          {rows.map((m, i) => (
-            <li key={m.label} aria-label={eaten
-              ? `${m.label}: ${fmt(m.eaten)} de ${fmt(m.value)} gramos`
-              : `${m.label}: objetivo diario de ${fmt(m.value)} gramos, ${m.share} % de las calorías`}>
-              <div aria-hidden="true" className="flex items-baseline justify-between gap-2">
-                <span className="flex min-w-0 items-center gap-1.5 truncate type-kicker text-muted-foreground">
-                  {!eaten && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: SPLIT_SHADES[i] }} />}
-                  {m.label}
-                </span>
-                <span className="shrink-0 whitespace-nowrap font-figure text-[20px] font-bold tabular-nums">
-                  {eaten ? <>{fmt(m.eaten)}<span className="text-muted-foreground">/{fmt(m.value)} g</span></> : `${fmt(m.value)} g`}
-                </span>
-              </div>
-              <div aria-hidden="true" className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-primary/20">
-                <div className="h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none"
-                  style={{ width: `${m.bar}%`, background: eaten ? "hsl(var(--primary))" : SPLIT_SHADES[i] }} />
-              </div>
-            </li>
-          ))}
-        </ul>
+    <section aria-label="Resumen de hoy" className="surface-card p-4">
+      <div className="flex items-center gap-2">
+        <h2 className="flex-1 type-headline">Calorías</h2>
+        {left !== null && <span className="type-subhead tabular-nums text-muted-foreground">{left === 0 ? "Día completo" : `Quedan ${fmt(left)}`}</span>}
       </div>
+      <p className="mt-4 flex items-baseline gap-1.5">
+        <span className="type-figure text-[34px] leading-none tabular-nums">{fmt(eaten ? eaten.kcal : target.kcal)}</span>
+        <span className="type-title3 tabular-nums text-muted-foreground">{eaten ? `de ${fmt(target.kcal)} kcal` : "kcal al día"}</span>
+      </p>
+      {eaten ? (
+        <div role="progressbar" aria-label={`${fmt(eaten.kcal)} de ${fmt(target.kcal)} kcal`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)} className="mt-3.5">
+          <FillBar percent={percent} className="h-2" />
+        </div>
+      ) : (
+        <div role="img" aria-label={`Objetivo de ${fmt(target.kcal)} kcal: ${rows.map((m) => `${fmt(m.value)} g de ${m.label.toLowerCase()}`).join(", ")}`} className="mt-3.5 flex gap-1">
+          {rows.map((m, i) => <span key={m.label} className="h-2 rounded-full" style={{ flex: `${m.energy} 1 0%`, background: SPLIT_SHADES[i] }} />)}
+        </div>
+      )}
+      <ul aria-label="Macros del día" className="mt-4 grid grid-cols-3 gap-4">
+        {rows.map((m, i) => (
+          <li key={m.label} aria-label={eaten
+            ? `${m.label}: ${fmt(m.eaten)} de ${fmt(m.value)} gramos`
+            : `${m.label}: objetivo diario de ${fmt(m.value)} gramos, ${m.share} % de las calorías`}>
+            <span aria-hidden="true" className="block whitespace-nowrap type-title3 tabular-nums">
+              {eaten ? <>{fmt(m.eaten)}<span className="type-subhead font-normal text-muted-foreground">/{fmt(m.value)} g</span></> : `${fmt(m.value)} g`}
+            </span>
+            <span aria-hidden="true" className="mt-1 flex items-center gap-1.5 type-footnote text-muted-foreground">
+              {!eaten && <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: SPLIT_SHADES[i] }} />}
+              {m.label}
+            </span>
+            {eaten && <FillBar percent={m.value > 0 ? (m.eaten / Math.max(1, Math.round(m.value))) * 100 : 0} className="mt-2 h-1" />}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
 
 /**
- * Pie de los objetivos estimados (sin comidas): el aviso en una línea tranquila y «Actualizar mis
- * datos» como acción de texto, sin otra tarjeta. Va justo debajo del anillo. Igual que
- * `estimateNote` en la app.
+ * Al final de la pantalla: «Actualizar mis datos» en su fila y, debajo, el aviso de que es una
+ * estimación. Igual que `estimateNoteView` en la app.
  */
 export function NutritionEstimateNote({ onEdit }: { onEdit?: () => void }) {
   return (
-    <div className="px-1">
-      <p className="type-footnote text-muted-foreground">{NUTRITION_ESTIMATE_NOTE}</p>
+    <div className="space-y-2.5">
       {onEdit && (
-        <button
-          type="button"
-          onClick={() => { void hapticTap(); onEdit(); }}
-          className="-ml-1 mt-0.5 inline-flex min-h-11 items-center rounded-chip px-1 type-footnote font-semibold text-foreground transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          Actualizar mis datos
+        <button type="button" onClick={() => { void hapticTap(); onEdit(); }}
+          className="surface-card flex w-full items-center gap-3 p-4 text-left transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <IconTile icon={UserRound} size="md" />
+          <span className="min-w-0 flex-1">
+            <span className="block type-headline">Actualizar mis datos</span>
+            <span className="mt-0.5 block type-subhead text-muted-foreground">Peso y objetivo</span>
+          </span>
+          <ChevronRight className="h-4 w-4 text-muted-foreground/70" strokeWidth={2.5} aria-hidden="true" />
         </button>
       )}
+      <p className="px-4 type-footnote text-muted-foreground">{NUTRITION_ESTIMATE_NOTE}</p>
     </div>
   );
 }
 
-/** Esqueleto con la forma final (anillo y tres barras) mientras llegan los objetivos, como la app. */
+/** Esqueleto con la forma final (cifra, barra y tres columnas) mientras llegan los objetivos, como la app. */
 export function NutritionHeroSkeleton() {
   return (
-    <div role="status" aria-label="Cargando tus objetivos" className="rounded-sheet bg-card p-5">
-      <div aria-hidden="true" className="flex animate-pulse items-center gap-5 motion-reduce:animate-none">
-        <span className="h-[136px] w-[136px] shrink-0 rounded-full border-[12px] border-secondary" />
-        <span className="flex-1 space-y-[22px]">
-          <span className="block h-3 rounded-full bg-secondary" />
-          <span className="block h-3 rounded-full bg-secondary" />
-          <span className="block h-3 rounded-full bg-secondary" />
+    <div role="status" aria-label="Cargando tus objetivos" className="surface-card p-4">
+      <div aria-hidden="true" className="animate-pulse space-y-4 motion-reduce:animate-none">
+        <span className="block h-3.5 w-20 rounded-full bg-secondary" />
+        <span className="block h-8 w-44 rounded-full bg-secondary" />
+        <span className="block h-2 rounded-full bg-secondary" />
+        <span className="grid grid-cols-3 gap-4">
+          {[0, 1, 2].map((i) => <span key={i} className="block h-8 rounded-chip bg-secondary" />)}
         </span>
       </div>
     </div>

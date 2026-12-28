@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { calcNutritionMacros, detectDiet, nutritionMacroError, type CalculatedMacros } from "../_shared/nutrition.ts";
+import { calcNutritionMacros, detectDiet, macrosToStore, nutritionMacroError, storedScanAdjustment, type CalculatedMacros } from "../_shared/nutrition.ts";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -126,15 +126,20 @@ Deno.serve(async (req) => {
   if (!Number.isFinite(weight) || weight <= 30 || weight > 300) return json({ updated: false, reason: "no_weight" });
 
   const diet = detectDiet(ob?.nutrition_preferences, ob?.allergies);
-  const macros = calcNutritionMacros(weight, ob?.goal || "general_health", diet);
+  const goal = ob?.goal || "general_health";
+  const { data: plan, error: planError } = await admin.from("nutrition_plan").select("id, macros_json").eq("user_id", userId).maybeSingle();
+  if (planError) return json({ error: planError.message }, 500);
+  // Lo que se aplicó desde el scan se conserva mientras no cambie el objetivo.
+  const adjustment = storedScanAdjustment(plan?.macros_json, goal);
+  const macros = calcNutritionMacros(weight, goal, diet, adjustment);
   if (!macros) return json({ updated: false, reason: "no_weight" });
   if (nutritionMacroError(macros)) return json({ updated: false, reason: "invalid" });
 
-  const { data: plan } = await admin.from("nutrition_plan").select("id").eq("user_id", userId).maybeSingle();
+  const stored = macrosToStore(macros, goal, adjustment);
   const now = new Date().toISOString();
   const { error } = plan
-    ? await admin.from("nutrition_plan").update({ macros_json: macros, updated_at: now }).eq("user_id", userId)
-    : await admin.from("nutrition_plan").insert({ user_id: userId, macros_json: macros, meals_json: [] });
+    ? await admin.from("nutrition_plan").update({ macros_json: stored, updated_at: now }).eq("user_id", userId)
+    : await admin.from("nutrition_plan").insert({ user_id: userId, macros_json: stored, meals_json: [] });
   if (error) return json({ error: error.message }, 500);
 
   // Primero los macros (siempre); después, si se pidió, las comidas. Si la IA

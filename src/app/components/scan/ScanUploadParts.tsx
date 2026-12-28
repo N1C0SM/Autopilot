@@ -142,12 +142,12 @@ export function ScanObjectivePicker({ presets, objective, presetId, onPick, onPr
       </div>
       <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1 pt-0.5" data-no-swipe>
         <label className={cn("relative flex h-28 w-20 shrink-0 cursor-pointer flex-col items-center justify-center gap-1.5 overflow-hidden rounded-chip bg-card text-center transition-transform duration-150 active:scale-[0.97] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
-          own && "ring-2 ring-primary")}>
+          own && "ring-[2.5px] ring-foreground")}>
           {own ? (
             <img src={objective!} alt="Tu objetivo" className="scan-photo-in absolute inset-0 h-full w-full object-cover" />
           ) : (
             <>
-              <span className="flex h-9 w-9 items-center justify-center rounded-media bg-primary/15 text-primary">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-foreground">
                 <Plus className="h-[18px] w-[18px]" strokeWidth={2.5} aria-hidden="true" />
               </span>
               <span className="type-footnote text-muted-foreground">Subir foto</span>
@@ -166,7 +166,7 @@ export function ScanObjectivePicker({ presets, objective, presetId, onPick, onPr
               aria-label={`Objetivo: ${p.name}`}
               onClick={() => { void hapticSelection(); onPreset(p); }}
               className={cn("relative h-28 w-20 shrink-0 overflow-hidden rounded-chip bg-card transition-transform duration-150 active:scale-[0.97]",
-                selected && "ring-2 ring-primary")}
+                selected && "ring-[2.5px] ring-foreground")}
             >
               <img src={p.image_url} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />
               <span aria-hidden="true" className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-1.5 pb-1.5 pt-5 text-left">

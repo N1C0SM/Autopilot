@@ -20,6 +20,10 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     static let userSections: [AppSection] = [.home, .train, .progress, .settings]
     /// Pestañas del iPhone (MobileTabBar): Hoy, Entreno, Progreso, Ajustes.
     static let userTabs: [AppSection] = [.home, .train, .progress, .settings]
+    /// Con Plus, Nutrición es una más, detrás de Entreno (en la barra del iPhone y en la lateral del Mac).
+    static func withNutrition(_ sections: [AppSection], _ on: Bool) -> [AppSection] {
+        on ? sections.flatMap { $0 == .train ? [$0, .nutrition] : [$0] } : sections
+    }
     static let trainerSections: [AppSection] = [.trainerClients, .trainerProfile, .settings]
 
     static let adminGroups: [(label: String, items: [AppSection])] = [
@@ -205,13 +209,16 @@ struct MainShell: View {
     @State private var selection: AppSection?
     /// Página abierta sobre cada pestaña: Nutrición, Físico y Ejercicios no son pestañas.
     @State private var pushedSections: [AppSection: AppSection] = [:]
+    @ObservedObject private var nutrition = NutritionAccess.shared
+    @Environment(\.scenePhase) private var scenePhase
+    private var userTabs: [AppSection] { AppSection.withNutrition(AppSection.userTabs, nutrition.isOn) }
     /// La pestaña visible (Hoy si todavía no hay ninguna).
-    private var currentTab: AppSection { selection.flatMap { AppSection.userTabs.contains($0) ? $0 : nil } ?? .home }
+    private var currentTab: AppSection { selection.flatMap { userTabs.contains($0) ? $0 : nil } ?? .home }
 
     /// Abre una sección en el iPhone: si es pestaña, cambia a ella; si no, entra como página en `tab`.
     /// Antes se elegía como pestaña, no la pintaba nadie y la pantalla quedaba en negro.
     private func open(_ target: AppSection, from tab: AppSection) {
-        if AppSection.userTabs.contains(target) { selection = target } else { pushedSections[tab] = target }
+        if userTabs.contains(target) { selection = target } else { pushedSections[tab] = target }
     }
     /// Lo escribe Hoy: su tarjeta ya enseña «Continuar» (entonces el aviso no se repite allí).
     @AppStorage("home.showsResume") private var homeShowsResume = false
@@ -263,7 +270,7 @@ struct MainShell: View {
         switch session.role {
         case .admin: AppSection.adminGroups.flatMap(\.items)
         case .trainer: AppSection.trainerSections
-        case .user: AppSection.userSections
+        case .user: AppSection.withNutrition(AppSection.userSections, nutrition.isOn)
         }
     }
 
@@ -278,7 +285,7 @@ struct MainShell: View {
             if tab == currentTab { NotificationCenter.default.post(name: .tabReselected, object: tab) }
             selection = tab
         })) {
-            ForEach(AppSection.userTabs) { section in
+            ForEach(userTabs) { section in
                 tabRoot(section)
                     .tabItem { Label(section.tabTitle, systemImage: section.tabSymbol) }
                     .tag(section)
@@ -290,7 +297,7 @@ struct MainShell: View {
         })
         // Avisos y atajos que piden una sección que no es pestaña: entra como página sobre Hoy.
         .onChange(of: selection, initial: true) { _, target in
-            guard let target, !AppSection.userTabs.contains(target) else { return }
+            guard let target, !userTabs.contains(target) else { return }
             selection = .home
             pushedSections[.home] = target
         }
@@ -394,6 +401,11 @@ struct MainShell: View {
             .debounce(for: .milliseconds(250), scheduler: DispatchQueue.main)) { _ in
             refreshResumeDraft()
         }
+        // El plan se confirma al entrar y al volver a la app: al activar Plus, la pestaña sale sola.
+        .task(id: session.userIdString) { await nutrition.refresh(session.userId) }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await nutrition.refresh(session.userId) } }
+        }
         .task(id: session.userIdString) {
             refreshResumeDraft()
             // Versiones de modo claro de las imágenes de ejercicio (una consulta por sesión).
@@ -466,7 +478,6 @@ struct MainShell: View {
                                 .buttonStyle(.plain)
                                 .accessibilityLabel("Menú de administración")
                                 Spacer()
-                                BrandMark(size: 28).accessibilityHidden(true)
                             }
                             Text("Admin").eyebrow()
                             Text(adminSection.navTitle).font(.heading(44, relativeTo: .largeTitle))
@@ -775,14 +786,15 @@ private struct ResumeWorkoutBar: View {
 
     private var detail: String {
         guard currentExercise != nil else { return "\(done) de \(total) series" }
-        return "\(weight) kg × \(reps)"
+        // Sin peso todavía, solo las repeticiones: nunca «0 kg».
+        return weight == "0" ? "\(reps) repeticiones" : "\(weight) kg × \(reps)"
     }
 
     var body: some View {
         HStack(spacing: 0) {
             Button(action: onResume) {
                 HStack(spacing: 12) {
-                    Image(systemName: "dumbbell.fill").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.gold)
+                    Image(systemName: "dumbbell.fill").font(.system(size: 17, weight: .semibold)).foregroundStyle(.primary)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(title).font(.apSubhead.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)

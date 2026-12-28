@@ -58,7 +58,7 @@ struct WorkoutSummaryView: View {
 
     private var title: (String, String) {
         let parts = workout.draft.day.title.components(separatedBy: " · ")
-        return (parts.first ?? "", parts.dropFirst().joined(separator: " · "))
+        return (workout.draft.day.sessionName, parts.dropFirst().joined(separator: " · "))
     }
     /// «18 de noviembre», como la web.
     private var dateLabel: String { Date().formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "es_ES"))) }
@@ -80,6 +80,10 @@ struct WorkoutSummaryView: View {
             let sets = workout.draft.logs[ex.name] ?? []
             return !sets.isEmpty && sets.allSatisfy(\.done)
         }.count
+    }
+    /// Ejercicios con alguna serie hecha: los que cuentan las tarjetas (parar a medias no es «0 ejercicios»).
+    private var startedExercises: Int {
+        workout.exercises.filter { ex in (workout.draft.logs[ex.name] ?? []).contains(where: \.done) }.count
     }
     /// Series por músculo (sinergistas a la mitad), como `addExerciseLoad` en la web.
     private var muscleCounts: [String: Double] {
@@ -162,6 +166,7 @@ struct WorkoutSummaryView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
+                saveRoutine
                 Spacer()
                 Button { Haptics.success(); onDone() } label: {
                     Text("Listo").font(.apHeadline).foregroundStyle(Palette.gold).frame(minWidth: 44, minHeight: 44)
@@ -172,10 +177,6 @@ struct WorkoutSummaryView: View {
             .padding(.horizontal, 12)
             if let inlinePack {
                 WorkoutShareSheet(options: inlinePack.options, title: "¡Entreno completado!", embedded: true)
-                if let id = session.userIdString {
-                    NextSessionPicker(userId: id).padding(.horizontal, 20).padding(.bottom, 8)
-                }
-                saveRoutine
             } else {
                 Spacer()
                 BrandLoader()
@@ -357,7 +358,7 @@ struct WorkoutSummaryView: View {
                     }
                     if now > 0 { Text("\(fmt(now)) kg").font(.figure(size: 22)).monospacedDigit().foregroundStyle(Palette.foreground) }
                 }
-                .frame(minHeight: 52)
+                .frame(minHeight: 50)
                 .overlay(alignment: .top) { hairline() }
             }
         }
@@ -378,29 +379,24 @@ struct WorkoutSummaryView: View {
         return out
     }
 
-    /// Cifras en columnas con filo (como las de Hoy), sin cajas grises.
+    /// Las cifras en una sola tarjeta, de dos en dos, como el resumen de un entreno en Fitness.
     private var statsGrid: some View {
-        let items = stats
-        return HStack(alignment: .top, spacing: 8) {
-            ForEach(Array(items.enumerated()), id: \.offset) { i, stat in
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(stat.label).eyebrow()
+        LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: 18) {
+            ForEach(Array(stats.enumerated()), id: \.offset) { _, stat in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(stat.label).font(.apSubhead).foregroundStyle(Palette.muted)
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
                         Text(stat.value).font(.figure(size: 30)).monospacedDigit()
-                        if let unit = stat.unit { Text(unit).font(.apFootnote).foregroundStyle(Palette.muted) }
+                        if let unit = stat.unit { Text(unit).font(.apSubhead).foregroundStyle(Palette.muted) }
                     }
                     .lineLimit(1).minimumScaleFactor(0.6)
                 }
-                .padding(.horizontal, 10).padding(.vertical, 12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                // Profundidad (12-2026): cada cifra del resumen en su tarjeta.
-                .surface(Radius.card)
                 .accessibilityElement(children: .combine)
             }
         }
-        .padding(.vertical, 14)
-        .overlay(alignment: .top) { hairline() }
-        .overlay(alignment: .bottom) { hairline() }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .surface(Radius.card)
     }
 
     /// Músculos como barras de series (sin siluetas): el más trabajado manda la escala.
@@ -467,7 +463,7 @@ struct WorkoutSummaryView: View {
                         .foregroundStyle(tag.highlight ? Palette.gold : Palette.muted)
                         .fixedSize()
                     }
-                    .frame(minHeight: 52)
+                    .frame(minHeight: 50)
                     .accessibilityElement(children: .combine)
                     .accessibilityValue(tag.highlight ? "Mejora" : "")
                     .overlay(alignment: .top) { hairline() }
@@ -497,7 +493,6 @@ struct WorkoutSummaryView: View {
             SaveRoutineButton(exercises: performed,
                               suggestedName: SessionIdentity.suggestedName(DayPlan(day: "", type: "gimnasio", exercises: performed)),
                               limitReached: routineLimitReached, onSave: onSaveRoutine)
-                .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 8)
         }
     }
 
@@ -574,11 +569,13 @@ struct WorkoutSummaryView: View {
     /// Sticker transparente para pegar sobre tu foto en Instagram (como el de Hevy).
     @MainActor
     private func renderSticker() -> URL? {
-        let sticker = WorkoutShareSticker(
-            title: workout.draft.day.title, date: dateLabel, volumeKg: volume, sets: workout.doneSets,
-            stats: ShareStory.workoutStats(volumeKg: volume, sets: workout.doneSets, exercises: completedExercises,
-                                           muscles: muscles.count, durationSeconds: workout.finishedAt != nil ? workout.duration : nil),
-            record: workout.records.first)
+        let sticker = ShareSticker(
+            title: workout.draft.day.sessionName.isEmpty ? "Sesión de hoy" : workout.draft.day.sessionName,
+            date: dateLabel, value: NumberText.grouped(volume > 0 ? volume : Double(workout.doneSets)),
+            unit: volume > 0 ? "kg" : workout.doneSets == 1 ? "serie" : "series",
+            highlight: workout.records.first.map { "Nuevo récord · \($0)" },
+            stats: ShareStory.workoutStats(volumeKg: volume, sets: workout.doneSets, exercises: startedExercises,
+                                           muscles: muscles.count, durationSeconds: workout.finishedAt != nil ? workout.duration : nil))
         let renderer = ImageRenderer(content: sticker)
         renderer.scale = 3
         renderer.isOpaque = false
@@ -623,10 +620,9 @@ struct WorkoutSummaryView: View {
         let card = WorkoutShareCard(
             variant: forced ?? (currentPage == .muscles ? .musculos : currentPage == .compare ? .comparativa : .resumen),
             title: title.0.isEmpty ? workout.draft.day.title : title.0, date: dateLabel, volumeKg: volume, sets: workout.doneSets,
-            exercises: completedExercises, records: workout.records, muscles: muscles, muscleCounts: muscleCounts,
+            exercises: startedExercises, records: workout.records, muscles: muscles, muscleCounts: muscleCounts,
             previousVolumeKg: previousVolume, streakWeeks: streakWeeks, photo: photo, artwork: artwork,
             durationSeconds: workout.finishedAt != nil ? workout.duration : nil,
-            nextStep: review.first?.proposal ?? "Mantén tu plan como referencia para la próxima sesión.",
             compare: review.prefix(5).map { item in
                 let tag = Self.compareTag(item)
                 return WorkoutShareCard.CompareLine(name: item.name, tag: tag.text, up: tag.highlight)
@@ -693,7 +689,6 @@ struct WorkoutShareCard: View {
     var artwork = false
     /// Duración real (sin pausas), para la cifra de apoyo «Minutos».
     var durationSeconds: TimeInterval? = nil
-    var nextStep: String? = nil
     var compare: [CompareLine] = []
     @Environment(\.colorScheme) private var scheme
     private var ink: ShareStoryInk { .of(scheme) }
@@ -712,7 +707,8 @@ struct WorkoutShareCard: View {
     private var highlight: String? {
         if let first = records.first { return "Nuevo récord · \(first)" }
         let gain = volumeKg - previousVolumeKg
-        return previousVolumeKg > 0 && gain > 0 ? "+\(NumberText.grouped(gain)) kg más que la última vez" : nil
+        if previousVolumeKg > 0 && gain > 0 { return "+\(NumberText.grouped(gain)) kg más que la última vez" }
+        return streakWeeks > 1 ? "\(streakWeeks) semanas seguidas" : nil
     }
 
     /// «Pecho, hombros y tríceps»: los tres con más series (`muscleLine` en la web).
@@ -737,111 +733,11 @@ struct WorkoutShareCard: View {
                 figures
             }
 
-            if variant != .comparativa {
-                // Antetítulo dorado: «Completado · 18 nov»
-                ShareStoryLine(
-                    text: "Completado · \(date)",
-                    y: ShareStory.sessionLabel,
-                    size: 32 / ShareStory.scale,
-                    weight: .bold,
-                    color: ShareStoryInk.of(.dark).gold,
-                    kicker: true
-                )
-                // Nombre de la sesión — el protagonista, grande y en negrita.
-                ShareStoryLine(
-                    text: title.isEmpty ? "Sesión de hoy" : title,
-                    y: ShareStory.title,
-                    size: 88 / ShareStory.scale,
-                    weight: .heavy,
-                    display: true
-                )
-                // Músculos trabajados en gris claro.
-                ShareStoryLine(
-                    text: subtitle,
-                    y: ShareStory.subtitle,
-                    size: 38 / ShareStory.scale,
-                    weight: .medium,
-                    color: ShareStoryInk.of(.dark).secondary
-                )
-                // Racha si existe (≥1 semana).
-                if streakWeeks >= 1 {
-                    ShareStoryStreak(weeks: streakWeeks, y: ShareStory.streakY)
-                }
-                // Label de la cifra protagonista.
-                ShareStoryLine(
-                    text: hero.label,
-                    y: ShareStory.heroLabel,
-                    size: 34 / ShareStory.scale,
-                    weight: .semibold,
-                    color: ShareStoryInk.of(.dark).secondary
-                )
-                // Cifra protagonista — volumen o series.
-                ShareStoryFigure(
-                    value: hero.value,
-                    unit: hero.unit,
-                    baseline: ShareStory.hero,
-                    size: ShareStory.heroSize
-                )
-                // Récord o mejora de volumen en cápsula dorada.
-                if let highlight { ShareStoryCapsule(label: highlight, y: ShareStory.highlight) }
-                // Stats: Series · Ejercicios · Tiempo.
-                ShareStoryStats(stats: ShareStory.workoutStats(
-                    volumeKg: volumeKg, sets: sets, exercises: exercises,
-                    muscles: muscles.count, durationSeconds: durationSeconds
-                ))
-            } else {
-                // Variante Comparativa.
-                ShareStoryLine(
-                    text: "Frente a la última vez · \(date)",
-                    y: ShareStory.eyebrow,
-                    size: 32 / ShareStory.scale,
-                    weight: .bold,
-                    color: ShareStoryInk.of(.dark).gold,
-                    kicker: true
-                )
-                ShareStoryLine(
-                    text: title.isEmpty ? "Sesión de hoy" : title,
-                    y: ShareStory.title,
-                    size: 88 / ShareStory.scale,
-                    weight: .heavy,
-                    display: true
-                )
-                ShareStoryLine(
-                    text: subtitle,
-                    y: ShareStory.subtitle,
-                    size: 38 / ShareStory.scale,
-                    weight: .medium,
-                    color: ShareStoryInk.of(.dark).secondary
-                )
-                ShareStoryLine(
-                    text: hero.label,
-                    y: ShareStory.heroLabel,
-                    size: 34 / ShareStory.scale,
-                    weight: .semibold,
-                    color: ShareStoryInk.of(.dark).secondary
-                )
-                ShareStoryFigure(value: hero.value, unit: hero.unit, baseline: ShareStory.hero, size: ShareStory.heroSize)
-                if let nextStep {
-                    HStack(alignment: .top, spacing: 36 / ShareStory.scale) {
-                        Rectangle().fill(ShareStoryInk.of(.dark).gold).frame(width: 6 / ShareStory.scale)
-                        VStack(alignment: .leading, spacing: 12 / ShareStory.scale) {
-                            Text("Próxima sesión")
-                                .font(ShareStory.font(32 / ShareStory.scale, .semibold))
-                                .foregroundStyle(ShareStoryInk.of(.dark).secondary)
-                            Text(nextStep)
-                                .font(ShareStory.font(42 / ShareStory.scale, .semibold))
-                                .foregroundStyle(ShareStoryInk.of(.dark).primary)
-                                .lineLimit(3).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(width: ShareStory.width - ShareStory.side * 2)
-                    .position(x: ShareStory.width / 2, y: (ShareStory.stats + ShareStory.statLabel) / 2 - 10 / ShareStory.scale)
-                }
-            }
-
-            ShareStorySignature()
+            ShareStoryText(
+                eyebrow: date, title: title.isEmpty ? "Sesión de hoy" : title, subtitle: subtitle,
+                label: hero.label, value: hero.value, unit: hero.unit, highlight: highlight,
+                stats: ShareStory.workoutStats(volumeKg: volumeKg, sets: sets, exercises: exercises,
+                                               muscles: muscles.count, durationSeconds: durationSeconds))
         }
         .frame(width: ShareStory.width, height: ShareStory.height)
         .environment(\.colorScheme, .dark)
@@ -885,19 +781,18 @@ struct WorkoutShareCard: View {
                 let v = muscleCounts[m] ?? 0
                 VStack(alignment: .leading, spacing: 12 / ShareStory.scale) {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(m).font(ShareStory.font(40 / ShareStory.scale, .bold))
+                        Text(m).font(ShareStory.font(38 / ShareStory.scale, .semibold))
                             .foregroundStyle(ink.primary)
                         Spacer()
                         Text(NumberText.decimal(v, digits: v.rounded() == v ? 0 : 1))
-                            .font(.figure(size: 52 / ShareStory.scale)).foregroundStyle(v >= 3 ? ink.gold : ink.secondary)
+                            .font(ShareStory.figure(44 / ShareStory.scale)).foregroundStyle(ink.secondary)
                     }
                     ZStack(alignment: .leading) {
                         Capsule().fill(ink.separator)
-                        Capsule().fill(LinearGradient(colors: [ink.gold.opacity(v >= 3 ? 1 : 0.5), ink.gold.opacity(v >= 3 ? 0.75 : 0.35)],
-                                                      startPoint: .leading, endPoint: .trailing))
+                        Capsule().fill(ink.gold.opacity(v >= 3 ? 1 : 0.5))
                             .frame(width: max(inner * v / top, 24 / ShareStory.scale))
                     }
-                    .frame(width: inner, height: 22 / ShareStory.scale)
+                    .frame(width: inner, height: 12 / ShareStory.scale)
                 }
             }
         }
@@ -989,18 +884,24 @@ struct WorkoutShareSheet: View {
     private var current: ShareOption? { options.indices.contains(selection) ? options[selection] : nil }
 
     var body: some View {
-        VStack(spacing: 16) {
-            HStack {
-                Text(title).font(embedded ? .heading(26, relativeTo: .title2) : .apHeadline).foregroundStyle(Palette.foreground)
-                Spacer()
-                if !embedded { Button { dismiss() } label: {
-                    Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(Palette.muted)
-                        .frame(width: 30, height: 30).background(Palette.secondary, in: Circle())
-                        .frame(width: 44, height: 44)
-                }
-                .buttonStyle(.plain).accessibilityLabel("Cerrar") }
+        if embedded { content } else {
+            NavigationStack {
+                content
+                    .navigationTitle(title)
+                    #if os(iOS)
+                    .navigationBarTitleDisplayMode(.inline)
+                    #endif
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { SheetCloseButton { dismiss() } } }
             }
-            .padding(.horizontal, 20).padding(.top, embedded ? 0 : 14)
+        }
+    }
+
+    private var content: some View {
+        VStack(spacing: 16) {
+            if embedded {
+                Text(title).font(.heading(28, relativeTo: .title)).foregroundStyle(Palette.foreground)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20)
+            }
 
             TabView(selection: $selection) {
                 ForEach(Array(options.enumerated()), id: \.element.id) { i, option in
@@ -1011,16 +912,8 @@ struct WorkoutShareSheet: View {
             .tabViewStyle(.page(indexDisplayMode: .never))
             #endif
 
-            HStack(spacing: 8) {
-                ForEach(Array(options.enumerated()), id: \.element.id) { i, option in
-                    Button { Haptics.selection(); withAnimation(.snappy) { selection = i } } label: {
-                        Text(option.label).font(.apFootnote.weight(.semibold))
-                            .foregroundStyle(i == selection ? Palette.onGold : Palette.foreground)
-                            .padding(.horizontal, 14).frame(height: 34)
-                            .background(i == selection ? Palette.gold : Palette.secondary, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                }
+            if options.count > 1 {
+                SegmentedPill(options: options.map(\.label), selection: $selection.animation(.snappy)).padding(.horizontal, 20)
             }
 
             if current?.sticker == true {
@@ -1054,8 +947,7 @@ struct WorkoutShareSheet: View {
         }
         .clipped()
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Palette.foreground.opacity(0.08)))
-        .shadow(color: .black.opacity(0.35), radius: 24, y: 12)
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Palette.separator, lineWidth: 0.5))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityLabel(option.label)
     }
@@ -1074,76 +966,16 @@ extension PlatformImage {
     }
 }
 
-/// Sticker del entreno: sin fondo, letra blanca con sombra suave para leerse sobre cualquier foto.
-struct WorkoutShareSticker: View {
-    let title: String
-    let date: String
-    let volumeKg: Double
-    let sets: Int
-    let stats: [(value: String, label: String)]
-    let record: String?
-
-    var body: some View {
-        VStack(spacing: 14) {
-            HStack(spacing: 8) {
-                AppIconMark(size: 26)
-                Text("AUTOPILOT").font(.system(size: 13, weight: .heavy)).tracking(2.4).foregroundStyle(.white)
-            }
-            VStack(spacing: 2) {
-                Text(title.components(separatedBy: " · ").first.flatMap { $0.isEmpty ? nil : $0 } ?? "Sesión de hoy")
-                    .font(ShareStory.figure(44)).foregroundStyle(.white)
-                    .lineLimit(1).minimumScaleFactor(0.5)
-                Text(date.uppercased()).font(.system(size: 12, weight: .bold)).tracking(1.8).foregroundStyle(Palette.gold)
-            }
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(volumeKg > 0 ? NumberText.grouped(volumeKg) : "\(sets)").font(ShareStory.figure(96)).foregroundStyle(.white)
-                Text(volumeKg > 0 ? "kg" : (sets == 1 ? "serie" : "series")).font(.system(size: 22, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
-            }
-            .lineLimit(1).minimumScaleFactor(0.5)
-            HStack(spacing: 0) {
-                ForEach(Array(stats.enumerated()), id: \.offset) { i, stat in
-                    if i > 0 { Rectangle().fill(.white.opacity(0.35)).frame(width: 1, height: 34) }
-                    VStack(spacing: 2) {
-                        Text(stat.value).font(ShareStory.figure(30)).foregroundStyle(.white)
-                        Text(stat.label).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-            }
-            if let record {
-                Label("Nuevo récord · \(record)", systemImage: "trophy.fill")
-                    .font(.system(size: 13, weight: .bold)).foregroundStyle(Color.black)
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                    .padding(.horizontal, 14).frame(height: 30)
-                    .background(Palette.gold, in: Capsule())
-            }
-        }
-        .shadow(color: .black.opacity(0.45), radius: 8, y: 2)
-        .padding(28)
-        .frame(width: 360)
-        .environment(\.colorScheme, .dark)
-        .environment(\.dynamicTypeSize, .large)
-    }
-}
-
-
-/// La figura del ejercicio (fondo transparente) entera en la mitad de arriba, sobre un halo dorado.
+/// La figura del ejercicio (fondo transparente) entera en la mitad de arriba, sobre el fondo.
 struct ShareStoryArtwork: View {
     let image: PlatformImage
 
     var body: some View {
-        let top: CGFloat = 150 / ShareStory.scale
-        let height: CGFloat = 760 / ShareStory.scale
+        let top: CGFloat = 200 / ShareStory.scale
+        let height: CGFloat = 600 / ShareStory.scale
         ZStack(alignment: .top) {
-            RadialGradient(colors: [Palette.gold.opacity(0.28), .clear], center: .center, startRadius: 0, endRadius: 420 / ShareStory.scale)
-                .frame(width: ShareStory.width, height: height + 120 / ShareStory.scale)
-                .offset(y: top - 40 / ShareStory.scale)
-            Ellipse().fill(Palette.gold.opacity(0.18)).blur(radius: 18 / ShareStory.scale)
-                .frame(width: 520 / ShareStory.scale, height: 60 / ShareStory.scale)
-                .offset(y: top + height - 50 / ShareStory.scale)
             platformImage.resizable().interpolation(.high).scaledToFit()
                 .frame(width: ShareStory.width - ShareStory.side, height: height)
-                .shadow(color: .black.opacity(0.5), radius: 20 / ShareStory.scale, y: 10 / ShareStory.scale)
                 .offset(y: top)
         }
         .frame(width: ShareStory.width, height: ShareStory.height, alignment: .top)

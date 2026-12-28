@@ -34,10 +34,10 @@ struct LoginView: View {
                         .padding(.bottom, 28)
                         .accessibilityLabel("Autopilot")
                     Text(session.addingAccount ? "Añadir cuenta" : "Hola de nuevo")
-                        .font(.heading(46, relativeTo: .largeTitle))
+                        .font(.apLargeTitle)
                         .accessibilityAddTraits(.isHeader)
                     Text(session.addingAccount ? "Entra con otra cuenta o crea una nueva para alguien más." : "Inicia sesión para acceder a tu plan.")
-                        .font(.apSubhead)
+                        .font(.apBody)
                         .foregroundStyle(Palette.muted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -58,7 +58,7 @@ struct LoginView: View {
                             .accessibilityAddTraits(.updatesFrequently)
                     }
                     Button("¿Olvidaste la contraseña?") { Haptics.tap(); forgot = true }
-                        .font(.apSubhead).foregroundStyle(Palette.gold).frame(minHeight: 44)
+                        .font(.apSubhead).foregroundStyle(Palette.muted).frame(minHeight: 44)
                         .frame(maxWidth: .infinity, alignment: .trailing).padding(.horizontal, 8)
                     if offerLock {
                         Toggle(isOn: $lockAccount) {
@@ -185,8 +185,7 @@ struct ForgotPasswordSheet: View {
     var body: some View {
         VStack(spacing: 24) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Contraseña").eyebrow()
-                Text(sent ? "Revisa tu correo" : "Recuperar contraseña").font(.heading(34, relativeTo: .title)).accessibilityAddTraits(.isHeader)
+                Text(sent ? "Revisa tu correo" : "Recuperar contraseña").font(.apTitle1).accessibilityAddTraits(.isHeader)
                 Text(sent ? "Te hemos enviado un enlace a \(email) para restablecer tu contraseña." : "Te enviaremos un enlace a tu correo.")
                     .font(.apSubhead).foregroundStyle(Palette.muted)
             }

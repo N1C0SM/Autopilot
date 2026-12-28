@@ -19,24 +19,25 @@ struct WhoIsTrainingView: View {
                 // Misma cabecera que «Hola de nuevo» (LoginView y `WhoIsTraining` en la web).
                 VStack(alignment: .leading, spacing: 4) {
                     BrandMark(size: 44).padding(.bottom, 28).accessibilityLabel("Autopilot")
-                    Text("Autopilot").eyebrow()
                     Text("¿Quién entrena?")
-                        .font(.heading(46, relativeTo: .largeTitle)).lineLimit(1).minimumScaleFactor(0.6)
+                        .font(.apLargeTitle).lineLimit(1).minimumScaleFactor(0.6)
                         .accessibilityAddTraits(.isHeader)
                     Text("Elige tu cuenta. Marca una como predeterminada y entrará sola al abrir la app.")
-                        .font(.apSubhead).foregroundStyle(Palette.muted)
+                        .font(.apBody).foregroundStyle(Palette.muted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 48)
 
-                VStack(spacing: 10) {
-                    ForEach(accounts.accounts) { account in accountRow(account) }
+                VStack(spacing: 0) {
+                    ForEach(accounts.accounts) { account in
+                        accountRow(account)
+                        Divider().overlay(Palette.secondary).padding(.leading, 82)
+                    }
                     Button { session.addAnotherAccount() } label: {
                         HStack(spacing: 14) {
-                            Text("+").font(.figure(size: 30)).foregroundStyle(Palette.gold)
-                                .frame(width: 52, height: 52)
+                            RoundIcon(symbol: "plus", size: 52)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Añadir cuenta").font(.apBody.weight(.semibold)).foregroundStyle(Palette.gold)
+                                Text("Añadir cuenta").font(.apHeadline).foregroundStyle(Palette.foreground)
                                 Text("Otra persona en este dispositivo").font(.apSubhead).foregroundStyle(Palette.muted)
                             }
                             Spacer(minLength: 0)
@@ -50,6 +51,7 @@ struct WhoIsTrainingView: View {
                     .accessibilityHint("Inicia sesión con otra cuenta")
                     .accessibilityAddTraits(.isButton)
                 }
+                .surface(Radius.card)
 
                 if let message {
                     Text(message).font(.apFootnote).foregroundStyle(Palette.destructive)
@@ -210,7 +212,7 @@ struct AvatarView: View {
     private var initial: some View {
         Text(String(name.prefix(1)).uppercased())
             .font(.inter(size: size * 0.42, weight: .bold))
-            .foregroundStyle(Palette.gold)
+            .foregroundStyle(Palette.foreground)
             .frame(width: size, height: size)
             .background(Palette.secondary)
     }
@@ -221,8 +223,7 @@ private extension View {
     func accountCard() -> some View {
         // Ref. 11 («Cuentas»): cada cuenta en su tarjeta, como el resto de la app.
         padding(.horizontal, 16).padding(.vertical, 12)
-            .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
-            .surface(Radius.card)
+            .frame(maxWidth: .infinity, minHeight: 62, alignment: .leading)
             .contentShape(Rectangle())
     }
 }

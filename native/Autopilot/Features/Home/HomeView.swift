@@ -56,7 +56,6 @@ struct HomeView: View {
     @State private var streakDays: Set<String> = []
     @State private var streakOpen = false
     /// Próximo entreno elegido al terminar el anterior, y logro recién conseguido.
-    @State private var appointment: Date?
     @State private var newAchievement: HabitRules.Achievement?
     /// Instante de inicio del confeti: se guarda aquí para que un redibujado de Inicio no
     /// reinicie las partículas a mitad de la caída.
@@ -86,7 +85,7 @@ struct HomeView: View {
     /// Alto de la tarjeta del día: la sesión, el descanso, la invitación y el esqueleto miden lo mismo
     /// (`min-h-[196px] sm:min-h-[248px]` en la web), así la pantalla no salta al cambiar de día.
     // Más alta en iPhone: la tarjeta del día llena la pantalla (antes quedaba hueco bajo las cifras).
-    private var cardHeight: CGFloat { wideLayout ? 320 : 300 }
+    private var cardHeight: CGFloat { wideLayout ? 380 : 270 }
     private var cardPadding: CGFloat { wideLayout ? 28 : 20 }
 
     /// Foto de hoy: la recién cargada o, si aún no hay, la cacheada en memoria para este usuario.
@@ -139,25 +138,6 @@ struct HomeView: View {
         WorkoutActivityController.shared.discard(sessionID: WorkoutActivityController.sessionID(workout.draft))
         workout.discard()
         Task { await load() }
-    }
-
-    /// Aplica una rutina (por clave) al plan: tu semana pasa a ser esa rutina (`TrainingRepo.applyRoutine`).
-    private func applyRoutine(_ key: String) async {
-        guard let userId = session.userId else { return }
-        let ownRoutines = session.userIdString.map { CustomRoutines.mine(userId: $0) } ?? []
-        let routineDays = ownRoutines.filter { CustomRoutines.routineKey($0) == key }
-        guard let first = routineDays.first else { A11y.announce("Rutina no encontrada"); return }
-        Haptics.tap()
-        do {
-            model.days = try await TrainingRepo.applyRoutine(userId: userId, days: routineDays, routineId: first.routine_id ?? key, name: first.routine_name)
-            appliedKey = first.routine_id ?? key
-            await load()
-            A11y.announce("Rutina \(CustomRoutines.name(first)) aplicada: \(model.days.count) sesiones")
-            Haptics.success()
-        } catch {
-            A11y.announce("No se pudo aplicar la rutina. Comprueba la conexión e inténtalo de nuevo.")
-            Haptics.error()
-        }
     }
 
     // MARK: Saludo
@@ -275,39 +255,33 @@ struct HomeView: View {
         return phrase.hasPrefix("el ") ? "del \(phrase.dropFirst(3))" : "de \(phrase)"
     }
 
-    /// La semana en píldoras: cada día se toca y cambia la tarjeta. El elegido en dorado, hoy con un aro
-    /// discreto si se elige otro y un punto en los días entrenados (como la tira de `HomeOverview.tsx`).
+    /// La semana con el mismo dibujo que el calendario de la racha: los días entrenados en círculo dorado, hoy con
+    /// su aro. Cada día se toca y cambia la tarjeta; el elegido va sobre una ficha gris.
     private var weekStrip: some View {
         let trained = Set(snapshot?.trainedDates ?? [])
         let selected = selectedDay
-        // `gap-1 sm:gap-2` en la web: 4 pt en el iPhone y 8 en la columna ancha.
-        // Rediseño 12-2026 (que acompañe al logo): el día elegido es una tesela dorada plana (sin brillo), como el
-        // propio icono de la app; hoy con la letra en dorado y un punto en los días entrenados. Sin filos.
         // Con letra de accesibilidad los siete días se envuelven en filas en vez de encogerse.
-        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(FlowRow(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(FlowRow(spacing: 4)) : AnyLayout(HStackLayout(spacing: 0))
         return layout {
             ForEach(weekDays, id: \.key) { day in
                 let done = trained.contains(day.key)
                 let isSelected = day.key == selected.key
                 Button { select(day) } label: {
-                    VStack(spacing: 3) {
-                        Text(day.letter).font(.caption.weight(.semibold))
-                            .foregroundStyle(isSelected ? Palette.onGold.opacity(0.7) : (day.isToday ? Palette.gold : Palette.muted))
-                        Text("\(day.day)").font(.figure(size: 20)).monospacedDigit()
-                            .foregroundStyle(isSelected ? Palette.onGold : Palette.foreground)
-                        // Día entrenado: un punto dorado, discreto.
-                        Circle().fill(done ? (isSelected ? Palette.onGold : Palette.gold) : Color.clear).frame(width: 5, height: 5)
+                    VStack(spacing: 6) {
+                        Text(day.letter).font(.apFootnote).foregroundStyle(isSelected ? Palette.foreground : Palette.muted)
+                        Text("\(day.day)").font(.apSubhead.weight(done || day.isToday ? .semibold : .regular).monospacedDigit())
+                            .foregroundStyle(done ? Palette.onGold : Palette.foreground)
+                            .frame(minWidth: 36, minHeight: 36)
+                            .background { if done { Circle().fill(Palette.brandGold) } }
+                            .overlay { if day.isToday && !done { Circle().strokeBorder(Palette.gold, lineWidth: 1.5) } }
                     }
+                    .padding(.vertical, 8)
                     // El día elegido no crece con la pantalla (Mac, iPad): máximo 60 pt, centrado en su hueco.
-                    // Con letra de accesibilidad, el hueco lo pone el texto y el área táctil sigue siendo ≥ 44 pt.
-                    .frame(minWidth: dynamicTypeSize.isAccessibilitySize ? 44 : nil,
-                           maxWidth: dynamicTypeSize.isAccessibilitySize ? nil : 60, minHeight: 56)
+                    .frame(maxWidth: 60, minHeight: 50)
                     .background {
-                        if isSelected {
-                            GoldGlass(cornerRadius: Radius.media)
-                        }
+                        if isSelected { RoundedRectangle(cornerRadius: Radius.media, style: .continuous).fill(Palette.card) }
                     }
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? nil : .infinity)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.pressableCard(scale: 0.95))
@@ -318,58 +292,6 @@ struct HomeView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Esta semana")
-    }
-
-    /// «Tu plan esta semana»: cada sesión con su portada, sus ejercicios y si ya está hecha. Es el
-    /// resumen que da contexto a la tarjeta del día (qué queda y qué toca), como en las apps de entreno.
-    @ViewBuilder private var weekPlanSection: some View {
-        let sessions = snapshot?.scheduled ?? []
-        if !sessions.isEmpty {
-            let done = Set(snapshot?.doneDays ?? [])
-            let next = sessions.first { !done.contains($0.day) }
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Text("Tu plan esta semana").font(.apHeadline).foregroundStyle(Palette.foreground)
-                    Spacer()
-                    Text("\(sessions.filter { done.contains($0.day) }.count)/\(sessions.count)")
-                        .font(.apFootnote.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.muted)
-                }
-                VStack(spacing: 0) {
-                    ForEach(Array(sessions.enumerated()), id: \.offset) { index, plan in
-                        let isDone = done.contains(plan.day)
-                        let isNext = plan.day == next?.day
-                        Button { Haptics.selection(); onNavigate(.train) } label: {
-                            HStack(spacing: 12) {
-                                Image(CoverPhoto.name(for: plan.routine_name ?? plan.title)).resizable().scaledToFill()
-                                    .frame(width: 46, height: 46)
-                                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                    .opacity(isDone ? 0.6 : 1)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(plan.day_title?.nilIfEmpty ?? plan.sessionName)
-                                        .font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground).lineLimit(1)
-                                    let count = DayPlan.countLabel(plan.exercises?.count ?? 0, "ejercicio", "ejercicios")
-                                    let muscles = plan.sessionMuscles
-                                    Text([isNext ? "Siguiente" : nil, muscles.isEmpty ? nil : muscles, count].compactMap { $0 }.joined(separator: " · "))
-                                        .font(.apFootnote).foregroundStyle(isNext ? Palette.gold : Palette.muted).lineLimit(1)
-                                }
-                                Spacer(minLength: 8)
-                                if isDone {
-                                    Image(systemName: "checkmark.circle.fill").font(.system(size: 22)).foregroundStyle(Palette.gold)
-                                } else {
-                                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
-                                }
-                            }
-                            .padding(.horizontal, 14).frame(minHeight: 66)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Sesión \(index + 1)\(isDone ? ", hecha" : isNext ? ", la siguiente" : "")")
-                        if index < sessions.count - 1 { Divider().overlay(Palette.separator.opacity(0.35)).padding(.leading, 72) }
-                    }
-                }
-                .surface(Radius.card)
-            }
-        }
     }
 
     /// Elegir un día desde la tira: vibración de selección, el carrusel se desliza hasta él y
@@ -441,7 +363,7 @@ struct HomeView: View {
 
     /// «Siguiente: Upper B.» o la semana completa, en una línea (como `nextLine` en la web).
     private func nextLine(_ s: TodaySnapshot) -> String? {
-        if let plan = s.plan { return "Siguiente: \(plan.title.components(separatedBy: " · ")[0])." }
+        if let plan = s.plan { return "Siguiente: \(plan.sessionName)." }
         return s.scheduled.isEmpty ? nil : weekDoneLine(s.scheduled.count)
     }
 
@@ -453,7 +375,7 @@ struct HomeView: View {
         case .empty: "Tu plan aún no tiene sesiones"
         case let .rest(title, _): title
         case .trained: "Sesión completada"
-        case let .session(plan, status, _, _): "\(plan.title.components(separatedBy: " · ")[0])\(status == .done ? ", hecha" : "")"
+        case let .session(plan, status, _, _): "\(plan.sessionName)\(status == .done ? ", hecha" : "")"
         }
     }
 
@@ -534,7 +456,7 @@ struct HomeView: View {
     /// «45 min · 6 ejercicios», con la foto (o el ejercicio en movimiento) fundida a la derecha. La tarjeta
     /// abre la hoja con los ejercicios; la píldora dorada empieza a un toque. Hecha, la marca «Hecha».
     private func sessionCard(_ plan: DayPlan, status: SessionStatus, doneOn: String?, detail: String?) -> some View {
-        let name = plan.title.components(separatedBy: " · ")[0]
+        let name = plan.sessionName
         // Músculos y duración: la misma regla que Entrenar (`DayPlan.sessionMuscles`, `estimatedMinutes`).
         let muscles = plan.sessionMuscles
         let count = plan.exercises?.count ?? 0
@@ -563,20 +485,10 @@ struct HomeView: View {
                         .foregroundStyle(Palette.foreground)
                         .lineLimit(2).minimumScaleFactor(0.85)
                         .fixedSize(horizontal: false, vertical: true).padding(.top, 8)
-                    if !muscles.isEmpty {
-                        Text(muscles).font(.apSubhead).foregroundStyle(Palette.foreground.opacity(0.75))
-                            .lineLimit(2).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
-                    }
-                    if !line.isEmpty {
-                        // Los datos de la sesión en chips de cristal sobre la foto (min, ejercicios o series hechas).
-                        HStack(spacing: 6) {
-                            ForEach(line.components(separatedBy: " · "), id: \.self) { part in
-                                Text(part).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.foreground.opacity(0.8))
-                                    .padding(.horizontal, 10).padding(.vertical, 5)
-                                    .background(Palette.foreground.opacity(0.1), in: Capsule())
-                            }
-                        }
-                        .padding(.top, 8)
+                    // Una línea de contexto, como en Fitness: los músculos y, debajo, minutos y ejercicios.
+                    ForEach([muscles, line].filter { !$0.isEmpty }, id: \.self) { text in
+                        Text(text).font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.foreground.opacity(0.75))
+                            .lineLimit(2).fixedSize(horizontal: false, vertical: true).padding(.top, text == line ? 2 : 6)
                     }
                 }
                 .padding(cardPadding)
@@ -610,8 +522,7 @@ struct HomeView: View {
             .accessibilityHint(status == .done ? "Abre lo registrado" : "Abre los ejercicios de la sesión")
 
             if status != .done {
-                // F4 (ref. 01): doble botón — acción gold + "Ver sesión" secundario. Con letra de
-                // accesibilidad se apilan para que el texto no se recorte.
+                // Una sola acción. Tocar la tarjeta abre los ejercicios; con un entreno a medias aparece «Descartar».
                 let actions = dynamicTypeSize.isAccessibilitySize
                     ? AnyLayout(VStackLayout(spacing: 10))
                     : AnyLayout(HStackLayout(spacing: 10))
@@ -630,19 +541,6 @@ struct HomeView: View {
                     .buttonStyle(.pressableCard(scale: 0.95))
                     .accessibilityLabel("\(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver la actividad") \(name)")
 
-                    // Con un entreno a medias solo «Continuar» y «Descartar» (tres botones no cabían).
-                    if status != .resume {
-                    Button { openSheet(plan, done: false, doneOn: nil) } label: {
-                        Text("Ver sesión").font(.apHeadline)
-                            .foregroundStyle(Palette.foreground)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 50)
-                            .background(Palette.secondary, in: Capsule(style: .continuous))
-                            .contentShape(Capsule(style: .continuous))
-                    }
-                    .buttonStyle(.pressableCard(scale: 0.95))
-                    .accessibilityLabel("Ver sesión \(name)")
-                    }
                 }
                 // Entreno a medias: «Continuar» o «Descartar» (con popup centrado tipo Symmetry).
                 .modifier(ResumeDiscard(show: status == .resume) {
@@ -702,40 +600,6 @@ struct HomeView: View {
         .accessibilityAddTraits(.updatesFrequently)
     }
 
-    // MARK: Las cifras del día
-
-    /// Tu día en tres cifras: objetivo de kcal y de proteína (la barra = comidas marcadas hoy) y las
-    /// sesiones de la semana (como `DayFigure` en la web).
-    private var dayFigures: some View {
-        let sessions = snapshot?.scheduled ?? []
-        let done = Set(snapshot?.doneDays ?? [])
-        let doneCount = sessions.filter { done.contains($0.day) }.count
-        let kcal = snapshot?.calories.flatMap { $0 > 0 ? NumberText.grouped(Double($0)) : nil }
-        let protein = snapshot?.macros.flatMap { $0.p > 0 ? NumberText.grouped($0.p) : nil }
-        let meals = mealsDone
-        let mealsDetail = meals.map { "\($0.done) de \(plural($0.total, "comida hecha", "comidas hechas")) hoy" }
-        let mealsProgress = meals.map { Double($0.done) / Double($0.total) }
-        // En iPhone, las cifras se leen juntas en una fila. En ancho grande, forman
-        // la columna lateral junto a la sesión, como la web de escritorio.
-        // En ventana ancha o con letra de accesibilidad, una cifra por fila (en fila se montarían).
-        let vertical = wideLayout || dynamicTypeSize.isAccessibilitySize
-        let layout = vertical
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
-        return layout {
-            dayFigure(label: "Calorías", value: kcal, unit: "kcal al día", progress: kcal == nil ? nil : mealsProgress,
-                      detail: mealsDetail) { onNavigate(.nutrition) }
-            dayFigure(label: "Proteína", value: protein, unit: "g al día", progress: protein == nil ? nil : mealsProgress,
-                      detail: mealsDetail) { onNavigate(.nutrition) }
-            dayFigure(label: "Sesiones", value: sessions.isEmpty ? nil : "\(doneCount)/\(sessions.count)", unit: "esta semana",
-                      progress: sessions.isEmpty ? nil : Double(doneCount) / Double(sessions.count),
-                      spoken: "\(doneCount) de \(sessions.count) esta semana", empty: "Por planificar") { onNavigate(.train) }
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Tu día")
-    }
-
     /// Comidas marcadas hoy de las del plan; sin plan de comidas, nil (sin barra).
     private var mealsDone: (done: Int, total: Int)? {
         let total = snapshot?.mealCount ?? 0
@@ -746,57 +610,7 @@ struct HomeView: View {
         return (min(done, total), total)
     }
 
-    /// Cifra del día: su nombre, la cifra en Big Shoulders, la unidad en gris y una barra fina. Sin cifra,
-    /// «Por calcular» (o «Por planificar»), nunca un guion.
-    private func dayFigure(label: String, value: String?, unit: String, progress: Double?, detail: String? = nil,
-                           spoken: String? = nil, empty: String = "Por calcular", action: @escaping () -> Void) -> some View {
-        Button { Haptics.tap(); action() } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(label).font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
-                    .lineLimit(1).minimumScaleFactor(0.8)
-                Group {
-                    if let value {
-                        Text(value).font(.figure(size: wideLayout ? 36 : 32)).foregroundStyle(Palette.foreground)
-                            .lineLimit(1).minimumScaleFactor(0.6)
-                    } else {
-                        Text(empty).font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted)
-                            .lineLimit(2).minimumScaleFactor(0.8)
-                    }
-                }
-                .frame(minHeight: wideLayout ? 44 : 36, alignment: .bottomLeading)
-                .padding(.top, 8)
-                if value != nil {
-                    // La unidad baja de línea con la letra grande (nunca «kcal al…»), como `line-clamp-2` en la web.
-                    Text(unit).font(.apFootnote).foregroundStyle(Palette.muted)
-                        .lineLimit(2).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
-                }
-                Spacer(minLength: 12)
-                if let progress {
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Palette.foreground.opacity(0.08))
-                            Capsule().fill(progress >= 1 ? Palette.gold : Palette.foreground.opacity(0.85))
-                                .frame(width: geo.size.width * min(1, max(0, progress)))
-                        }
-                    }
-                    .frame(height: 4)
-                }
-            }
-            .padding(.horizontal, 12).padding(.vertical, 14)
-            .frame(maxWidth: .infinity, minHeight: wideLayout ? 140 : 118, alignment: .topLeading)
-            .surface(Radius.card)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.pressableCard)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(value.map { "\(label): \(spoken ?? "\($0) \(unit)")\(detail.map { ", \($0)" } ?? "")" } ?? "\(label): \(empty.lowercased())")
-        .accessibilityAddTraits(.isButton)
-    }
-
     // MARK: Pantalla
-
-    /// Rutina aplicada al plan (su clave), para mostrarla en el desplegable de Inicio.
-    @State private var appliedKey: String? = nil
 
     /// Día del plan del entreno a medias; nil si es un entreno vacío o de una rutina guardada. Antes el
     /// entreno vacío de hoy contaba como la sesión de hoy (mismo día) y, con la sesión ya hecha, quedaba
@@ -812,32 +626,6 @@ struct HomeView: View {
         return ActiveWorkout(draft: draft)
     }
 
-    /// Desplegable de rutinas aplicadas: saber en qué rutina estás.
-    private var routinePicker: some View {
-        let ownRoutines = session.userIdString.map { CustomRoutines.mine(userId: $0) } ?? []
-        let groups = Dictionary(grouping: ownRoutines, by: { CustomRoutines.routineKey($0) })
-        let keys = groups.keys.sorted()
-        guard !keys.isEmpty else { return AnyView(EmptyView()) }
-        let appliedName = appliedKey.flatMap { k in groups[k]?.first.map { CustomRoutines.name($0) } } ?? groups[keys.first!]?.first.map { CustomRoutines.name($0) } ?? "Rutina"
-        return AnyView(Menu {
-            ForEach(keys, id: \.self) { key in
-                let name = groups[key]?.first.map { CustomRoutines.name($0) } ?? key
-                Button {
-                    Haptics.selection()
-                    Task { await applyRoutine(key) }
-                } label: { Text(name) }
-            }
-        } label: {
-            HStack(spacing: 6) {
-                Text(appliedName).font(.apSubhead.weight(.semibold))
-                Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold))
-            }
-            .foregroundStyle(Palette.gold)
-            .padding(.horizontal, 12).frame(height: 36)
-            .background(Palette.secondary, in: Capsule())
-        })
-    }
-
     var body: some View {
         ScrollViewReader { proxy in
             mainContent
@@ -849,6 +637,23 @@ struct HomeView: View {
         }
     }
 
+    /// La semana, las comidas y el físico: debajo de la sesión en el iPhone y a su lado en ancho.
+    private var extras: some View {
+        let sessions = snapshot?.scheduled ?? []
+        let done = Set(snapshot?.doneDays ?? [])
+        return HomeDashboardExtras(
+            userId: session.userId,
+            sessions: sessions,
+            done: done,
+            calorieTarget: snapshot?.calories,
+            mealsDone: mealsDone?.done ?? 0,
+            mealCount: snapshot?.mealCount ?? 0,
+            onWeek: { onNavigate(.train) },
+            onScan: { onNavigate(.scan) },
+            onNutrition: { onNavigate(.nutrition) }
+        )
+    }
+
     /// Todo lo de Hoy, dentro del `ScrollViewReader` de su pestaña.
     private var mainContent: some View {
         ScrollView {
@@ -857,42 +662,15 @@ struct HomeView: View {
                 if wideLayout { headerRow }
                 // La semana a la vista (como Fitness o Hevy): toca un día y la tarjeta cambia.
                 weekStrip
-                // La referencia de Hoy prioriza sesión, resumen semanal, récords y accesos.
-                // Las cifras laterales se mantienen en iPad/Mac; en iPhone quedan recogidas en los accesos.
                 if wideLayout {
                     HStack(alignment: .top, spacing: 24) {
                         daySection.frame(maxWidth: .infinity, alignment: .leading)
-                        dayFigures.frame(width: 280, alignment: .topLeading)
+                        extras.frame(width: 360, alignment: .topLeading)
                     }
                 } else {
                     daySection
+                    extras
                 }
-                if let appointment {
-                    NextSessionRow(date: appointment) {
-                        guard let uid = session.userIdString else { return }
-                        NextSession.clear(userId: uid)
-                        self.appointment = nil
-                        Task { await load() }
-                    }
-                }
-                let sessions = snapshot?.scheduled ?? []
-                let done = Set(snapshot?.doneDays ?? [])
-                HomeDashboardExtras(
-                    userId: session.userId,
-                    weekDone: sessions.filter { done.contains($0.day) }.count,
-                    weekTotal: sessions.count,
-                    calorieTarget: snapshot?.calories,
-                    mealsDone: mealsDone?.done ?? 0,
-                    mealCount: snapshot?.mealCount ?? 0,
-                    onWeek: { onNavigate(.train) },
-                    onRecords: {
-                        ProgressScreen.pendingRecordsOpen = true
-                        onNavigate(.progress)
-                        NotificationCenter.default.post(name: .openRecords, object: nil)
-                    },
-                    onScan: { onNavigate(.scan) },
-                    onNutrition: { onNavigate(.nutrition) }
-                )
             }
             .frame(maxWidth: wideLayout ? .infinity : 680, alignment: .leading)
             .padding(.horizontal, horizontalPadding)
@@ -919,10 +697,8 @@ struct HomeView: View {
         // la vez al abrir la app y el perfil, la nutrición y el cuestionario se pedían dos veces (13 → 10 peticiones).
         .onAppear {
             if let uid = session.userIdString {
-                appliedKey = CustomRoutines.applied(userId: uid)
                 if streak.weeks == 0 { streak = StreakStore.loadInfo(userId: uid) }
                 if streakDays.isEmpty { streakDays = Set(Snapshots.load([String].self, StreakStore.daysKey(uid)) ?? []) }
-                appointment = NextSession.load(userId: uid)
             }
             guard hasAppeared else { hasAppeared = true; return }
             Task { await load() }
@@ -938,7 +714,6 @@ struct HomeView: View {
             // Hoy: cuenta hasta la primera foto (Instruments) y precarga la sesión de hoy por detrás,
             // primero con lo guardado y, al llegar la red, con lo nuevo. Como `todayMedia` en la web.
             MediaTiming.begin("Hoy")
-            if let uid = session.userIdString { appliedKey = CustomRoutines.applied(userId: uid) }
             prefetchToday()
             await load()
             prefetchToday()
@@ -1255,20 +1030,14 @@ struct HomeView: View {
         // Sin historial fiable (sin red) se dejan los avisos que ya hubiera.
         let next = snap.plan ?? snap.scheduled.first
         if let uid = session.userIdString {
-            appointment = NextSession.load(userId: uid)
-            // La cita de hoy ya está cumplida.
-            if snap.completedToday, let date = appointment, Calendar.current.isDateInToday(date) {
-                NextSession.clear(userId: uid)
-                appointment = nil
-            }
-            HabitWidget.save(streak: streak, session: next?.title.components(separatedBy: " · ").first, appointment: appointment)
+            HabitWidget.save(streak: streak, session: next?.sessionName)
             if fetched != nil {
                 let stats = HabitRules.Stats(sessions: days.count, longestStreak: HabitRules.longestStreak(days: days))
                 newAchievement = AchievementStore.takeNew(HabitRules.unlocked(stats), userId: uid).last ?? newAchievement
             }
         }
         if fetched != nil {
-            await HabitReminders.reschedule(userId: id, next: next, trained: days, streak: streak, appointment: appointment)
+            await HabitReminders.reschedule(userId: id, sessions: snap.scheduled, done: Set(snap.doneDays ?? []), trained: days, streak: streak)
         }
     }
 
@@ -1380,44 +1149,33 @@ struct HomeView: View {
 
 }
 
-/// Extensiones de Hoy de la referencia principal: carga marcas y último escáner del propio usuario.
+/// Debajo de la sesión, lo que completa el día en tarjetas a todo el ancho, las mismas que Progreso
+/// (`ProgressPanel`): la semana, las comidas y el físico. Los récords viven solo en Progreso.
 private struct HomeDashboardExtras: View {
-    private struct Record: Decodable, Identifiable {
-        let exercise_name: String
-        let exercise_id: String?
-        let weight: Double
-        let reps: Int
-        let estimated_1rm: Double?
-        var id: String { "\(exercise_id ?? exercise_name)-\(weight)-\(reps)" }
-    }
     private struct Scan: Decodable {
         let taken_at: String
         let physique: Double?
     }
+    private struct WeekSession: Identifiable {
+        let id: Int
+        let plan: DayPlan
+        let done: Bool
+    }
 
     let userId: UUID?
-    let weekDone: Int
-    let weekTotal: Int
+    let sessions: [DayPlan]
+    let done: Set<String>
     let calorieTarget: Int?
     let mealsDone: Int
     let mealCount: Int
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let onWeek: () -> Void
-    let onRecords: () -> Void
     let onScan: () -> Void
     let onNutrition: () -> Void
-    @State private var records: [Record] = []
     @State private var plusOpen = false
-    @State private var hasLoadedRecords = false
-    @State private var recordsFailed = false
+    @ObservedObject private var nutrition = NutritionAccess.shared
     @State private var latestScan: Scan?
     @State private var hasLoadedScan = false
     @State private var scanFailed = false
-
-    private var bestRecords: [Record] {
-        var seen = Set<String>()
-        return records.filter { seen.insert($0.exercise_id ?? $0.exercise_name.lowercased()).inserted }.prefix(3).map { $0 }
-    }
 
     private var scanLabel: String? {
         guard let value = latestScan?.taken_at else { return nil }
@@ -1429,228 +1187,118 @@ private struct HomeDashboardExtras: View {
         return "Hace \(days) días"
     }
 
-    private var scanDescription: String {
-        guard let scanLabel else { return "Aún no has hecho tu primer escáner" }
-        // La nota de físico es sobre 10 (7,2/10), no un porcentaje: antes salía «7 % físico».
-        if let physique = latestScan?.physique { return "Físico \(NumberText.decimal(physique, digits: 1))/10 · \(scanLabel)" }
-        return scanLabel
-    }
-
     var body: some View {
-        // Con letra de accesibilidad, las dos tarjetas de arriba van una debajo de otra.
-        let topCards = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: 10))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
         VStack(alignment: .leading, spacing: 14) {
-            // Nutrición a la vista, justo bajo la sesión del día: con Plus, tus comidas de hoy; sin Plus,
-            // lo que desbloquea (Plus no queda escondido en un acceso rápido).
-            // Tres cifras de un vistazo, mismo tamaño (como el resumen de Fitness o Symmetry).
-            topCards {
-                if hasPlus {
-                    glanceTile(icon: "fork.knife", value: mealCount > 0 ? "\(mealsDone)/\(mealCount)" : "—", label: "Comidas",
-                               progress: mealCount > 0 ? Double(mealsDone) / Double(mealCount) : nil) { Haptics.selection(); onNutrition() }
-                } else {
-                    glanceTile(icon: "fork.knife", value: "Plus", label: "Comidas", detail: "7 días gratis", highlighted: true) {
-                        Haptics.tap(); plusOpen = true
-                    }
-                }
-                glanceTile(icon: "chart.bar.fill", value: weekTotal > 0 ? "\(weekDone)/\(weekTotal)" : "—", label: "Semana",
-                           progress: weekTotal > 0 ? Double(weekDone) / Double(weekTotal) : nil, action: onWeek)
-                glanceTile(icon: "viewfinder",
-                           value: latestScan?.physique.map { NumberText.decimal($0, digits: 1) } ?? (hasLoadedScan ? "—" : "…"),
-                           label: "Físico", detail: scanFailed ? "Sin conexión" : (scanLabel ?? "Escanéate"), action: onScan)
-            }
-
-            // Sin marcas todavía, la sección no ocupa sitio (menos ruido en Hoy): aparece con la primera.
-            if !(hasLoadedRecords && !recordsFailed && bestRecords.isEmpty) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Text("Mejores marcas").font(.apHeadline).foregroundStyle(Palette.foreground)
-                    Spacer()
-                    Button(action: onRecords) { HStack(spacing: 3) { Text("Ver todas"); Image(systemName: "chevron.right") }.font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted) }
-                        .buttonStyle(.plain)
-                }
-                VStack(spacing: 0) {
-                    if !hasLoadedRecords {
-                        Text("Cargando tus marcas…").font(.apFootnote).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, alignment: .leading).padding(16)
-                    } else if recordsFailed {
-                        Text("No se pudieron cargar tus marcas.").font(.apFootnote).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, alignment: .leading).padding(16)
-                    } else if bestRecords.isEmpty {
-                        Button(action: onRecords) { Label(userId == nil ? "Inicia sesión para consultar tus marcas." : "Registra tus entrenos para ver aquí tus mejores marcas.", systemImage: "trophy").font(.apFootnote).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, minHeight: 58, alignment: .leading).padding(.horizontal, 16) }
-                            .buttonStyle(.plain)
-                    } else {
-                        ForEach(Array(bestRecords.enumerated()), id: \.element.id) { index, record in
-                            Button(action: onRecords) {
-                                HStack(spacing: 10) {
-                                    Image(systemName: "trophy").font(.system(size: 15, weight: .medium)).foregroundStyle(Palette.gold)
-                                    Text(record.exercise_name).font(.apSubhead).foregroundStyle(Palette.foreground).lineLimit(1)
-                                    Spacer(minLength: 4)
-                                    Text("\(Progression.kgText(record.weight)) kg × \(record.reps)").font(.apSubhead.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.foreground)
-                                    Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.muted)
-                                }.padding(.horizontal, 15).frame(minHeight: 52)
-                            }.buttonStyle(.plain)
-                            if index < bestRecords.count - 1 { Divider().overlay(Palette.separator.opacity(0.35)).padding(.leading, 42) }
-                        }
-                    }
-                }.surface(Radius.card)
-            }
-            }
-
+            if !sessions.isEmpty { weekPanel }
+            if hasPlus { mealsPanel } else { plusRow }
+            scanPanel
         }
         .task(id: userId) { await load() }
-        .sheet(isPresented: $plusOpen) { PlusView() }
+        .sheet(isPresented: $plusOpen, onDismiss: { Task { await nutrition.refresh(userId) } }) { PlusView() }
     }
 
-    /// Cifra compacta: icono, número grande y etiqueta. Sin Plus, la de comidas lleva un leve tono dorado.
-    private func glanceTile(icon: String, value: String, label: String, detail: String? = nil, progress: Double? = nil,
-                            highlighted: Bool = false, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 0) {
-                Image(systemName: icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.gold)
-                Spacer(minLength: 10)
-                Text(value).font(.figure(size: 24)).monospacedDigit()
-                    .foregroundStyle(highlighted ? Palette.gold : Palette.foreground).lineLimit(1).minimumScaleFactor(0.7)
-                Text(label).font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.foreground).lineLimit(1)
-                Group {
-                    if let progress {
-                        ProgressView(value: min(1, max(0, progress))).tint(Palette.gold).padding(.top, 6)
-                    } else {
-                        Text(detail ?? " ").font(.apCaption).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8)
+    /// Tus sesiones de la semana en círculos: su foto y, al hacerla, el dorado con la marca (como los logros).
+    private var weekPanel: some View {
+        let items = sessions.enumerated().map { WeekSession(id: $0.offset, plan: $0.element, done: done.contains($0.element.day)) }
+        return ProgressPanel(title: "Tu semana", detail: "\(items.filter(\.done).count) de \(items.count)", action: onWeek) {
+            VStack(spacing: 16) {
+                ForEach(Array(stride(from: 0, to: items.count, by: 4)), id: \.self) { start in
+                    ProgressCircles(items: Array(items[start..<min(start + 4, items.count)]),
+                                    caption: { (text: $0.plan.sessionName, detail: nil, on: !$0.done) }) { item in
+                        Image(CoverPhoto.name(for: item.plan.routine_name ?? item.plan.title)).resizable().scaledToFill()
+                            .frame(width: 54, height: 54)
+                            .overlay {
+                                if item.done {
+                                    Palette.brandGold
+                                    Image(systemName: "checkmark").font(.system(size: 24, weight: .bold)).foregroundStyle(Palette.onGold)
+                                }
+                            }
+                            .clipShape(Circle())
+                            .accessibilityLabel(item.done ? "Hecha" : "Pendiente")
                     }
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 128, alignment: .leading)
-            .padding(12)
-            .surface(Radius.card)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.pressableCard(scale: 0.97))
-        .accessibilityElement(children: .combine)
     }
 
-    /// Con comidas, el servidor ya confirmó Plus (la RLS solo las deja leer con Plus); si no, lo último que
-    /// recordó Nutrición para este usuario.
-    private var hasPlus: Bool {
-        if mealCount > 0 { return true }
-        guard let userId else { return false }
-        return UserDefaults.standard.bool(forKey: "nutrition-access.\(userId.uuidString.lowercased())")
-    }
-
-    /// Una sola fila, como las tarjetas de Symmetry: con Plus, el anillo de hoy; sin Plus, la invitación a probarlo.
-    @ViewBuilder private var nutritionBlock: some View {
-        if hasPlus { plusNutritionCard } else { freeNutritionCard }
-    }
-
-    /// Plus: anillo de comidas hechas, objetivo del día y a un toque de Nutrición.
-    private var plusNutritionCard: some View {
-        let progress = mealCount > 0 ? Double(mealsDone) / Double(mealCount) : 0
-        return Button { Haptics.selection(); onNutrition() } label: {
-            HStack(spacing: 14) {
-                ZStack {
-                    Circle().stroke(Palette.secondary, lineWidth: 5)
-                    Circle().trim(from: 0, to: progress).stroke(Palette.gold, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                    Image(systemName: "fork.knife").font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.gold)
+    /// Con Plus: las calorías del día y un tramo por comida.
+    private var mealsPanel: some View {
+        ProgressPanel(title: "Comidas", detail: mealCount > 0 ? "\(mealsDone) de \(mealCount)" : nil, action: onNutrition) {
+            VStack(alignment: .leading, spacing: 16) {
+                if let calorieTarget {
+                    ProgressFigure(value: NumberText.grouped(Double(calorieTarget)), unit: "kcal al día")
+                } else {
+                    Text("Diario y objetivos").font(.apSubhead).foregroundStyle(Palette.muted)
                 }
-                .frame(width: 46, height: 46)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Comidas de hoy").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
-                    Text(nutritionDetail).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
+                if mealCount > 0 {
+                    HStack(spacing: 6) {
+                        ForEach(0..<mealCount, id: \.self) { i in
+                            Capsule().fill(i < mealsDone ? Palette.gold : Palette.secondary).frame(height: 8)
+                        }
+                    }
+                    .accessibilityHidden(true)
                 }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
             }
-            .padding(.horizontal, 14).padding(.vertical, 12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .surface(Radius.card)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.pressableCard(scale: 0.98))
-        .accessibilityLabel("Comidas de hoy, \(mealsDone) de \(mealCount) hechas")
     }
 
-    /// Sin Plus: una fila dorada que abre la pantalla de Plus (nunca un enlace externo).
-    private var freeNutritionCard: some View {
+    /// Sin Plus: una fila tranquila que abre la pantalla de Plus (nunca un enlace externo).
+    private var plusRow: some View {
         Button { Haptics.tap(); plusOpen = true } label: {
             HStack(spacing: 14) {
-                Image(systemName: "fork.knife").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.onGold)
-                    .frame(width: 46, height: 46)
-                    .background(Palette.gold, in: Circle())
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Comidas para ti").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground).lineLimit(1)
-                    Text("Plus · 7 días gratis").font(.apFootnote.weight(.medium)).foregroundStyle(Palette.gold).lineLimit(1)
+                Image(systemName: "fork.knife").font(.system(size: 20, weight: .semibold)).foregroundStyle(Palette.foreground)
+                    .frame(width: 48, height: 48).background(Palette.secondary, in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Comidas para ti").font(.apHeadline).foregroundStyle(Palette.foreground)
+                    Text("Con Plus, 7 días gratis").font(.apSubhead).foregroundStyle(Palette.muted)
                 }
                 Spacer(minLength: 4)
-                Text("Probar").font(.apFootnote.weight(.bold)).foregroundStyle(Palette.onGold)
-                    .padding(.horizontal, 14).frame(height: 32)
-                    .background(Palette.gold, in: Capsule())
+                DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.7))
             }
-            .padding(.horizontal, 14).padding(.vertical, 12)
+            .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .surface(Radius.card)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.pressableCard(scale: 0.98))
+        .buttonStyle(.plain)
         .accessibilityLabel("Comidas para ti, incluido en Plus. Probar Plus 7 días gratis")
     }
 
-    private static let examples: [(String, String, String)] = [
-        ("Desayuno", "Avena con yogur griego y arándanos", "580"),
-        ("Comida", "Pollo a la plancha con arroz y verduras", "720"),
-        ("Cena", "Salmón al horno con patata", "640"),
-    ]
-
-    private var nutritionDetail: String {
-        let target = calorieTarget.map { "\(NumberText.grouped(Double($0))) kcal" }
-        if mealCount > 0 { return "\(mealsDone)/\(mealCount) comidas" + (target.map { " · \($0)" } ?? "") }
-        return target ?? "Diario y objetivos"
-    }
-
-    private func quickLink(_ title: String, detail: String, icon: String, progress: Double? = nil, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 10) {
-                Image(systemName: icon).font(.system(size: 18, weight: .medium)).foregroundStyle(Palette.gold)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
-                    Text(detail).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
-                    if let progress { ProgressView(value: min(1, max(0, progress))).tint(Palette.gold).padding(.top, 2) }
+    /// El último escáner: la nota sobre diez y su arco. Sin escáner, la invitación.
+    private var scanPanel: some View {
+        ProgressPanel(title: "Tu físico", detail: scanFailed ? "Sin conexión" : scanLabel, action: onScan) {
+            if let physique = latestScan?.physique {
+                HStack(spacing: 16) {
+                    ProgressFigure(value: NumberText.decimal(physique, digits: 1), unit: "de 10")
+                    Spacer(minLength: 0)
+                    ZStack {
+                        Circle().stroke(Palette.secondary, lineWidth: 7)
+                        Circle().trim(from: 0, to: min(1, max(0, physique / 10)))
+                            .stroke(Palette.gold, style: StrokeStyle(lineWidth: 7, lineCap: .round)).rotationEffect(.degrees(-90))
+                        Image(systemName: "figure.arms.open").font(.system(size: 24, weight: .medium)).foregroundStyle(Palette.foreground)
+                    }
+                    .frame(width: 54, height: 54)
+                    .accessibilityHidden(true)
                 }
-                Spacer(minLength: 0)
-            }.frame(maxWidth: .infinity, minHeight: 64, alignment: .leading).padding(.horizontal, 13).surface(Radius.card)
-        }.buttonStyle(.plain)
+            } else {
+                Text(hasLoadedScan ? "Hazte una foto y sabrás qué mejorar." : "Cargando…").font(.apSubhead).foregroundStyle(Palette.muted)
+            }
+        }
     }
+
+    /// Con comidas, el servidor ya confirmó Plus (la RLS solo las deja leer con Plus).
+    private var hasPlus: Bool { mealCount > 0 || nutrition.isOn }
 
     @MainActor private func load() async {
-        records = []; latestScan = nil; hasLoadedRecords = false; hasLoadedScan = false; recordsFailed = false; scanFailed = false
-        guard let userId else { hasLoadedRecords = true; hasLoadedScan = true; return }
-        async let recordResult = fetchRecords(userId)
-        async let scanResult = fetchScan(userId)
-        let (recordRows, recordError) = await recordResult
-        let (scanRows, scanError) = await scanResult
-        records = recordRows
-        latestScan = scanRows.first
-        recordsFailed = recordError
-        scanFailed = scanError
-        hasLoadedRecords = true
-        hasLoadedScan = true
-    }
-
-    private func fetchRecords(_ userId: UUID) async -> ([Record], Bool) {
-        do {
-            let rows: [Record] = try await Backend.client.from("personal_records")
-                .select("exercise_name, weight, reps, estimated_1rm")
-                .eq("user_id", value: userId).order("estimated_1rm", ascending: false).limit(30).execute().value
-            return (rows, false)
-        } catch { return ([], true) }
-    }
-
-    private func fetchScan(_ userId: UUID) async -> ([Scan], Bool) {
+        guard let userId else { latestScan = nil; hasLoadedScan = true; return }
         do {
             let rows: [Scan] = try await Backend.client.from("scan_history")
                 .select("taken_at, physique").eq("user_id", value: userId)
                 .order("taken_at", ascending: false).limit(1).execute().value
-            return (rows, false)
-        } catch { return ([], true) }
+            latestScan = rows.first
+            scanFailed = false
+        } catch { scanFailed = true }
+        hasLoadedScan = true
     }
 }
 
@@ -1691,7 +1339,7 @@ struct StreakSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                StreakSummary(info: info, days: days).padding(20).surface(Radius.hero)
+                StreakSummary(info: info, days: days).padding(16).surface(Radius.hero)
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         Text("Próximo hito").font(.apHeadline)
@@ -1703,7 +1351,7 @@ struct StreakSheet: View {
                                               : "Comodín de este mes usado. El próximo, el mes que viene.")
                         .font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(20).surface(Radius.card)
+                .padding(16).surface(Radius.card)
             }
             .padding(.horizontal, 16).padding(.top, 28).padding(.bottom, 16)
         }

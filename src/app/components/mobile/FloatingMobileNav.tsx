@@ -96,7 +96,7 @@ const FloatingMobileNav = ({ active, items, label, onChange, className }: Props)
                   )}
                 </span>
                 {/* Al contraerse, la etiqueta se pliega: solo quedan los iconos, como en iOS 26. */}
-                <span className={`relative max-w-full overflow-hidden truncate px-0.5 text-[12px] transition-all duration-300 ease-out ${compact ? "h-0 opacity-0" : "h-[15px] opacity-100"} ${isActive ? "font-semibold" : "font-medium"}`}>
+                <span className={`relative max-w-full overflow-hidden truncate px-0.5 ${items.length > 4 ? "text-[11px]" : "text-[12px]"} transition-all duration-300 ease-out ${compact ? "h-0 opacity-0" : "h-[15px] opacity-100"} ${isActive ? "font-semibold" : "font-medium"}`}>
                   {itemLabel}
                 </span>
               </button>

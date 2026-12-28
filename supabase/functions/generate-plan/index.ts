@@ -1,7 +1,7 @@
 import type { DayPlan, GymExerciseEntry } from "../_shared/training-types.ts";
 import { jsonObject, errorMessage } from "../_shared/runtime-values.ts";
 import { getConsumerPlan, hasCoaching, resolveFeatures } from "../_shared/entitlements.ts";
-import { calcNutritionMacros, detectDiet, parseBodyWeight, nutritionMacroError, type DietType } from "../_shared/nutrition.ts";
+import { calcNutritionMacros, detectDiet, macrosToStore, storedScanAdjustment, parseBodyWeight, nutritionMacroError, type DietType } from "../_shared/nutrition.ts";
 import { parsePriorityMuscles } from "../_shared/scan-focus.ts";
 import { parseScanProtocol, type ScanProtocolPlan } from "../_shared/scan-protocol.ts";
 import { autopilotDays, customDays, hasAutopilotSessions, hasRunnableSessions, mergePlan, planAutopilotRun } from "../_shared/planMerge.ts";
@@ -929,11 +929,12 @@ serve(async (req) => {
     if (force) console.log("[GENERATE-PLAN] force: only the autopilot's own sessions are redone; the user's routines stay");
 
     // Fetch rules, onboarding, user_schedule AND scan data in parallel
-    const [onbResult, rulesResult, scheduleResult, scanResult] = await Promise.all([
+    const [onbResult, rulesResult, scheduleResult, scanResult, nutritionResult] = await Promise.all([
       supabase.from("onboarding").select("*").eq("user_id", targetUserId).single(),
       supabase.from("training_rules").select("*").limit(1).single(),
       supabase.from("user_schedule").select("gym_slots").eq("user_id", targetUserId).maybeSingle(),
       supabase.from("physique_analysis").select("body_composition, created_at").eq("user_id", targetUserId).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+      supabase.from("nutrition_plan").select("macros_json").eq("user_id", targetUserId).maybeSingle(),
     ]);
 
     // Sin cuestionario completo, perfil equilibrado de respaldo: nunca dejar al usuario sin rutina.
@@ -1257,14 +1258,15 @@ serve(async (req) => {
 
     const diet = detectDiet(onb.nutrition_preferences, onb.allergies);
     // El protocolo del scan (si viene al aplicar el scan) ajusta la proteína por
-    // kilo y las calorías; sin protocolo, el resultado es el de siempre.
+    // kilo y las calorías; sin protocolo, se conserva el que ya se aplicó para este objetivo.
+    const scanAdjustment = scanProtocol && (scanProtocol.proteinPerKg !== undefined || scanProtocol.calorieAdjustmentKcal !== undefined)
+      ? {
+        proteinPerKg: scanProtocol.proteinPerKg,
+        calorieAdjustmentKcal: scanProtocol.calorieAdjustmentKcal,
+      }
+      : storedScanAdjustment(nutritionResult.data?.macros_json, goal);
     const macros = includeNutrition && weight !== null
-      ? calcNutritionMacros(weight, goal, diet, scanProtocol
-        ? {
-          proteinPerKg: scanProtocol.proteinPerKg,
-          calorieAdjustmentKcal: scanProtocol.calorieAdjustmentKcal,
-        }
-        : null)
+      ? calcNutritionMacros(weight, goal, diet, scanAdjustment)
       : null;
     let meals = getMeals(goal, diet, onb.allergies);
 
@@ -1350,7 +1352,7 @@ serve(async (req) => {
     const autopilotCount = autopilotDays(mergedPlan).length;
     if (writeNutrition) {
       const { error } = await supabase.from("nutrition_plan").upsert(
-        { user_id: targetUserId, macros_json: macros, meals_json: meals, updated_at: new Date().toISOString() },
+        { user_id: targetUserId, macros_json: macros && macrosToStore(macros, goal, scanAdjustment), meals_json: meals, updated_at: new Date().toISOString() },
         { onConflict: "user_id" },
       );
       if (error) throw error;

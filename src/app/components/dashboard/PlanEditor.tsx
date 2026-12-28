@@ -127,7 +127,7 @@ const PlanEditor = ({ open, onOpenChange, userId, dayPlans, initialDay, onSaved 
           aria-label={`${d}${has ? `: ${daySummary(p)}` : ", sin sesión"}`}
           className={cn(
             "flex min-h-11 min-w-[52px] flex-1 shrink-0 flex-col items-center justify-center gap-1 rounded-media px-2 py-2 transition-colors",
-            active ? "bg-primary/15 text-foreground" : "bg-secondary text-muted-foreground",
+            active ? "bg-foreground text-background" : "bg-secondary text-muted-foreground",
           )}>
           <span className="type-footnote font-semibold">{d.slice(0, 3)}</span>
           <span className={cn("h-1.5 w-1.5 rounded-full", has ? "bg-primary" : "bg-border")} aria-hidden />
@@ -139,11 +139,11 @@ const PlanEditor = ({ open, onOpenChange, userId, dayPlans, initialDay, onSaved 
         onClick={() => { setDay(d); setCopyOpen(false); }}
         className={cn(
           "flex w-full items-center gap-3 rounded-media px-3 py-2.5 text-left transition-colors",
-          active ? "bg-primary/15 text-foreground" : "text-muted-foreground hover:bg-secondary",
+          active ? "bg-foreground text-background" : "text-muted-foreground hover:bg-secondary",
         )}>
         <span className={cn("h-2 w-2 shrink-0 rounded-full", has ? "bg-primary" : "bg-border")} aria-hidden />
         <span className="min-w-0 flex-1">
-          <span className="block type-subhead font-medium text-foreground">{d}</span>
+          <span className={cn("block type-subhead font-medium", !active && "text-foreground")}>{d}</span>
           <span className="block truncate type-footnote">{p?.routine_name ? `${p.routine_name} · ` : ""}{daySummary(p)}</span>
         </span>
       </button>
@@ -187,13 +187,13 @@ const PlanEditor = ({ open, onOpenChange, userId, dayPlans, initialDay, onSaved 
               // Día sin ejercicios: una tarjeta grande que invita a añadirlos (como `PlanEditorView`).
               <button type="button" onClick={() => setPicker(true)}
                 className="flex min-h-[200px] w-full flex-col items-center justify-center gap-2 rounded-sheet bg-card px-6 text-center text-muted-foreground transition-transform duration-150 active:scale-[0.985]">
-                <span aria-hidden className="mb-1 grid h-12 w-12 place-items-center rounded-media bg-primary/15 text-primary"><Plus className="h-6 w-6" /></span>
+                <span aria-hidden className="mb-1 grid h-12 w-12 place-items-center rounded-full bg-secondary text-foreground"><Plus className="h-6 w-6" /></span>
                 <span className="type-headline text-foreground">Día de descanso</span>
                 <span className="type-footnote">Añade ejercicios para entrenar el {day.toLowerCase()}</span>
               </button>
             ) : (
               <>
-                <ul className="space-y-3">
+                <ul className="surface-card overflow-hidden px-3 [&>li:last-child]:border-b-0">
                   {exercises.map((ex, i) => (
                     <ExerciseRowEditor key={keys[i]} ex={ex} index={i} total={exercises.length}
                       onChange={(e) => setExercises((l) => l.map((x, k) => (k === i ? e : x)))}

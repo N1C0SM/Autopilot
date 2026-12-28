@@ -45,12 +45,13 @@ struct PlanEditorView: View {
                             // Día sin ejercicios: una tarjeta grande que invita a añadirlos (como la web).
                             Button { picking = true } label: {
                                 VStack(alignment: .leading, spacing: 6) {
-                                    Text("Día de descanso").eyebrow()
+                                    Text("Día de descanso").font(.apFootnote).foregroundStyle(Palette.muted)
                                     Label("Añadir ejercicios", systemImage: "plus").font(.apHeadline).foregroundStyle(Palette.gold)
                                     Text("Para entrenar el \(day.lowercased())").font(.apSubhead).foregroundStyle(Palette.muted)
                                 }
-                                .padding(.vertical, 24)
+                                .padding(16)
                                 .frame(maxWidth: .infinity, alignment: .leading)
+                                .surface(Radius.card)
                             }
                             .buttonStyle(.pressableCard)
                         } else {
@@ -67,6 +68,7 @@ struct PlanEditorView: View {
                                                     onRemove: { editExercises { $0.remove(at: index) } })
                                 }
                             }
+                            .padding(.horizontal, 16).surface(Radius.card)
                             Button { picking = true } label: {
                                 Text("+ Añadir ejercicios").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.gold)
                                     .frame(minHeight: 44)
@@ -114,14 +116,14 @@ struct PlanEditorView: View {
                 let p = draft.first { $0.day == d }
                 let has = p != nil && (p?.type == "actividad" || !(p?.exercises ?? []).isEmpty)
                 Button { Haptics.selection(); day = d } label: {
-                    // Como la semana de Hoy: letra, punto si hay sesión y la raya dorada del elegido.
+                    // Letra y punto si hay sesión; el elegido, en blanco sobre negro como toda opción.
                     VStack(spacing: 6) {
                         Text(d.hasPrefix("Mi") ? "X" : String(d.prefix(1))).font(.apFootnote.weight(.semibold)).tracking(1)
                         Circle().fill(has ? Palette.gold : .clear).frame(width: 4, height: 4)
-                        Rectangle().fill(day == d ? Palette.gold : .clear).frame(width: 18, height: 2)
                     }
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .foregroundStyle(day == d ? Palette.foreground : Palette.muted)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .foregroundStyle(day == d ? Palette.background : Palette.muted)
+                    .background { if day == d { Capsule().fill(Palette.foreground) } }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -278,13 +280,14 @@ struct PlanExerciseRow: View {
             } label: {
                 HStack(spacing: 12) {
                     ExerciseThumb(url: exercise.image_url, size: 48, name: exercise.name, muscleGroup: exercise.muscle_group, video: exercise.video_url)
+                        .clipShape(Circle())
                     VStack(alignment: .leading, spacing: 2) {
                         Text(exercise.name).font(.apBody.weight(.semibold)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                         Text(PlanEditorValues.summary(exercise)).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted).lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.down").font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(open ? Palette.gold : Palette.muted)
+                        .foregroundStyle(Palette.muted)
                         .rotationEffect(.degrees(open ? 180 : 0))
                         .accessibilityHidden(true)
                 }
@@ -508,9 +511,9 @@ struct PlanExerciseRow: View {
         Button { Haptics.selection(); action() } label: {
             Text(title).font(.apSubhead.weight(on ? .semibold : .medium).monospacedDigit())
                 .lineLimit(1).minimumScaleFactor(0.8)
-                .foregroundStyle(on ? Palette.onGold : Palette.foreground)
+                .foregroundStyle(on ? Palette.background : Palette.foreground)
                 .frame(maxWidth: .infinity).frame(height: 36)
-                .background(Capsule().fill(on ? Palette.gold : Palette.secondary))
+                .background(Capsule().fill(on ? Palette.foreground : Palette.secondary))
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -1173,7 +1176,7 @@ struct ExercisePickerView: View {
     private func selectionMark(_ order: Int?) -> some View {
         ZStack {
             if let order {
-                Circle().fill(Palette.gold)
+                Circle().fill(Palette.brandGold)
                 Text("\(order + 1)").font(.figure(size: 16)).monospacedDigit().foregroundStyle(Palette.onGold)
             } else {
                 Circle().strokeBorder(Palette.muted.opacity(0.4), lineWidth: 1.5)
@@ -1269,9 +1272,9 @@ struct ExercisePickerView: View {
     private func chip(_ label: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button { Haptics.selection(); action() } label: {
             Text(label).font(.apSubhead.weight(active ? .semibold : .medium))
-                .foregroundStyle(active ? Palette.onGold : Palette.foreground)
+                .foregroundStyle(active ? Palette.background : Palette.foreground)
                 .padding(.horizontal, 14).frame(height: 36)
-                .background(Capsule().fill(active ? Palette.gold : Palette.secondary))
+                .background(Capsule().fill(active ? Palette.foreground : Palette.secondary))
                 .padding(.trailing, 8).frame(minHeight: 44)
                 .contentShape(Rectangle())
         }

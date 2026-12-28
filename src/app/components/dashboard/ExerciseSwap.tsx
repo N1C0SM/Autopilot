@@ -127,7 +127,7 @@ export function ExerciseSwap({ original, current, movementPattern, muscleGroup, 
           {/* Rediseño 12-2026: como la hoja de la app nativa (antetítulo y titular a la izquierda). */}
           <DialogHeader className="text-left sm:text-left">
             <p className="type-kicker text-muted-foreground">Cambiar ejercicio</p>
-            <DialogTitle className="type-large-title [font-size:34px]">Alternativas</DialogTitle>
+            <DialogTitle className="type-title1">Alternativas</DialogTitle>
             <DialogDescription>Tus series se mantienen.</DialogDescription>
           </DialogHeader>
 

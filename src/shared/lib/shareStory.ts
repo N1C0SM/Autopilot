@@ -11,33 +11,29 @@ export const STORY = {
   height: 1920,
   /** Margen lateral seguro. */
   side: 96,
-  /** Visual de arriba (foto real del ejercicio): de 0 a `visualEnd`, fundida a negro desde `fadeFrom`. */
-  visualEnd: 980,
-  fadeFrom: 400,
-  /** Sin foto: el mapa muscular (frente y espalda), dos figuras de `figureHeight` de alto desde `figureTop`. */
-  figureTop: 240,
-  figureHeight: 440,
-  figureGap: 48,
-  /** Scan: anillo de la nota de físico, centrado en `ringCenter` con su diámetro y su trazo. */
-  ringCenter: 480,
-  ringSize: 420,
-  ringStroke: 20,
-  /** Fecha (36), título (76) y su línea (38). */
-  eyebrow: 750,
-  title: 818,
-  subtitle: 880,
-  /** Etiqueta de la cifra protagonista (32) y la cifra, en su línea base y su tamaño. */
-  heroLabel: 972,
-  hero: 1170,
-  heroSize: 200,
-  /** Cápsula dorada del logro (64 de alto). */
-  highlight: 1262,
-  /** Cifras de apoyo (88) y sus etiquetas (34). */
-  stats: 1392,
-  statLabel: 1452,
-  /** Firma: el nombre de la marca (46) y autopilotplan.com (30). */
-  mark: 1588,
-  url: 1660,
+  /** Foto de arriba: de 0 a `visualEnd`, fundida al fondo desde `fadeFrom`, antes del texto. */
+  visualEnd: 1120,
+  fadeFrom: 380,
+  /** Sin foto: los músculos como barras doradas, en esta caja. */
+  figureTop: 270,
+  figureHeight: 460,
+  /** Texto alineado a la izquierda, como las pantallas de la app: contexto (34), título (76) y su línea (38). */
+  eyebrow: 850,
+  title: 924,
+  subtitle: 994,
+  /** Etiqueta de la cifra protagonista (34) y la cifra, en su línea base y su tamaño. */
+  heroLabel: 1078,
+  hero: 1258,
+  heroSize: 190,
+  /** Lo que mejora, en dorado (38), y la línea que lo separa de las cifras. */
+  highlight: 1312,
+  divider: 1370,
+  /** Cifras de apoyo (76) y sus etiquetas (32). */
+  stats: 1432,
+  statLabel: 1490,
+  /** Firma en una línea: el icono con el nombre (40) y autopilotplan.com (32). */
+  mark: 1604,
+  url: 1604,
 } as const;
 
 /** La web, al pie de todo lo que sale de Autopilot (sin la palabra «Autopilot»). */

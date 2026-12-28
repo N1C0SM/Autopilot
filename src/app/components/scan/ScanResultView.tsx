@@ -16,7 +16,9 @@ import ScanPlusCard from "./ScanPlusCard";
  * resumen, «Qué mejorar», la lectura estimada por IA (Plus) y lo que desbloquea Plus.
  * Lo usan Progreso → Scan y el scan público; cada pantalla pone debajo sus acciones.
  */
-export default function ScanResultView({ result, photo, objectivePhoto, objectiveName, onUpgrade }: {
+export default function ScanResultView({ result, photo, objectivePhoto, objectiveName, onUpgrade, plan }: {
+  /** «Tu plan recomendado»: va antes de la lectura detallada, que es larga. */
+  plan?: ReactNode;
   result: ScanResultData;
   /** La foto del propio scan (delante o, si no hay, espalda). */
   photo?: string | null;
@@ -109,6 +111,8 @@ export default function ScanResultView({ result, photo, objectivePhoto, objectiv
 
       <ScanImprovements result={result} />
 
+      {plan}
+
       <ScanDetail result={result} />
 
       {result.basic && <ScanPlusCard sections={result.locked_sections} onUpgrade={onUpgrade} />}
@@ -130,7 +134,7 @@ function ScanHero({ result, photo }: { result: ScanResultData; photo?: string | 
         <div className="min-w-0 flex-1">
           <p className="type-title3">Tu físico</p>
           <p className="mt-2 whitespace-nowrap">
-            <span className="type-figure text-[51px] leading-none">{scoreText(result.physique)}</span>
+            <span className="type-figure text-[38px] leading-none">{scoreText(result.physique)}</span>
             {has && <span className="ml-1 type-title3 text-muted-foreground">/10</span>}
           </p>
           <p className="mt-1.5 type-footnote text-muted-foreground">{has ? "Puntuación global de tu físico" : "Sin puntuación global"}</p>
@@ -192,7 +196,7 @@ function ScanImprovements({ result }: { result: ScanResultData }) {
           {list.map((item, i) => (
             <li key={i} className={cn("flex items-start gap-3 px-4 py-3.5", i > 0 && "sep-t")}>
               <span className="sr-only">{`Mejora ${i + 1}: ${sentence(item.label)}${item.priority ? `. Prioridad ${item.priority.toLowerCase()}` : ""}`}</span>
-              <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-primary/15 type-footnote font-bold tabular-nums text-primary">
+              <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-secondary type-footnote font-bold tabular-nums text-foreground">
                 {i + 1}
               </span>
               <span className="min-w-0 flex-1" aria-hidden="true">

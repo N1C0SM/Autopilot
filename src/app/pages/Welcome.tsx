@@ -1,5 +1,4 @@
 import { useNavigate, Navigate, Link } from "react-router-dom";
-import { ArrowRight, Dumbbell, Sparkles, Utensils } from "lucide-react";
 import { useAuth } from "@/shared/contexts/AuthContext";
 import { Helmet } from "react-helmet-async";
 import { hapticTap } from "@/shared/lib/native";
@@ -23,12 +22,6 @@ const Welcome = () => {
 
   if (user) return <Navigate to="/dashboard" replace />;
 
-  const features = [
-    { icon: Dumbbell, text: "Rutina adaptativa que sube las cargas cada semana" },
-    { icon: Utensils, text: "Nutrición: macros y comidas del día" },
-    { icon: Sparkles, text: "Todo en automático, tú solo apareces" },
-  ];
-
   return (
     <div
       className="relative flex min-h-screen flex-col bg-background text-foreground"
@@ -44,28 +37,21 @@ const Welcome = () => {
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black" />
         <div className="absolute inset-x-0 bottom-0 h-[68%] bg-gradient-to-t from-black via-black/85 to-transparent" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,hsl(var(--primary)/0.08),transparent_60%)]" />
       </div>
 
       <main className="relative mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-end px-6 pb-4">
         {/* Rediseño 12-2026: el monograma dorado, como la bienvenida de la app nativa. */}
         <div className="mb-2 flex flex-col items-start gap-5">
-          <BrandMark size={40} />
+          <BrandMark size={40} className="text-[#C6A15B]" />
         </div>
 
-        <h1 className="type-large-title [font-size:50px] text-white">
+        <h1 className="type-large-title text-white">
           Tu entrenamiento,<br />
           <span>en piloto automático.</span>
         </h1>
 
-        <ul className="mt-[18px] grid grid-cols-1 gap-[10px] pb-8">
-          {features.map(({ icon: Icon, text }) => (
-            <li key={text} className="flex min-h-7 items-center gap-3">
-              <Icon aria-hidden="true" className="size-5 shrink-0 text-primary" />
-              <p className="type-subhead text-white/75">{text}</p>
-            </li>
-          ))}
-        </ul>
+        {/* Una línea y dos botones: lo demás se ve dentro (igual que en la app). */}
+        <p className="mt-2.5 pb-8 type-body text-white/75">Tu rutina, tus cargas y tu progreso, siempre al día.</p>
 
         <div className="flex flex-col gap-[10px]">
           <button
@@ -73,12 +59,12 @@ const Welcome = () => {
             onClick={() => { void hapticTap(); navigate("/onboarding"); }}
             className="btn-gold inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary type-headline text-primary-foreground transition-transform duration-150 active:scale-[0.98]"
           >
-            Crear mi rutina gratis <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            Crear mi rutina gratis
           </button>
           <button
             type="button"
             onClick={() => { void hapticTap(); navigate("/login"); }}
-            className="inline-flex h-11 w-full items-center justify-center rounded-full type-subhead font-semibold text-primary transition-opacity active:opacity-75"
+            className="inline-flex h-11 w-full items-center justify-center rounded-full type-subhead font-semibold text-white transition-opacity active:opacity-75"
           >
             Ya tengo cuenta
           </button>

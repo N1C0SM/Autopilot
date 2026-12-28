@@ -1,6 +1,6 @@
 import { generatePlanGuarded } from "@/shared/lib/planShield";
 import {
-  addRoutine, canAddRoutine, canCompleteWithAutopilot, commitRoutineChange, deleteRoutine, duplicateRoutine, FREE_WORKOUT_NAME,
+  addRoutine, canAddRoutine, canCompleteWithAutopilot, commitRoutineChange, deleteRoutine, duplicateRoutine, FREE_WORKOUT_NAME, freeSessionKey,
   myRoutines, routineKey, saveRoutineSessions, SESSION_LIMIT_MESSAGE, type RoutineChange, type RoutineCommit,
 } from "@/shared/lib/customRoutines";
 import { planTrainingDays } from "@/shared/lib/availability";
@@ -901,7 +901,6 @@ const Dashboard = () => {
             // «Ver plan» y la cifra de Sesiones: Entrenar, con la rutina y lo hecho esta semana.
             onOpenPlan={() => openTraining()}
             onEditRoutine={() => setEditorOpen(true)}
-            onOpenRecords={() => { setSection("progress"); setProgressTab("records"); }}
             onOpenScan={() => { setSection("progress"); setProgressTab("scan"); }}
             onStartWorkout={(day) => {
               setResumeWorkout(false);
@@ -1239,12 +1238,12 @@ const Dashboard = () => {
             onOpenChange={setFreeOpen}
             onStart={(exercises) => {
               setResumeWorkout(false);
-              const today = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"][(new Date().getDay() + 6) % 7];
+              const key = freeSessionKey();
               setFreePlans([
-                ...dayPlans.filter((p) => p.day !== today),
-                { day: today, type: "gimnasio", routine_name: "Entrenamiento libre", muscle_focus: "", exercises },
+                ...dayPlans,
+                { day: key, type: "gimnasio", routine_name: FREE_WORKOUT_NAME, muscle_focus: "", exercises },
               ]);
-              setTrainingDay(today);
+              setTrainingDay(key);
               setFreeOpen(false);
               setTrainingView("tracker");
               setAutoStartWorkout(true);
@@ -1297,6 +1296,7 @@ const Dashboard = () => {
         userId={user?.id}
         lockedTabs={[]}
         hiddenTabs={hideChat ? ["chat"] : []}
+        nutritionTab={nutrition}
         onSettings={() => setSection("settings")}
         pushedTabs={PUSHED_TABS}
         onRefresh={() => fetchData()}
@@ -1331,6 +1331,7 @@ const Dashboard = () => {
             profileAvatar={profileAvatar}
             lockedSections={[]}
             hiddenSections={hideChat ? ["chat"] : []}
+            nutrition={nutrition}
           />
         </div>
 

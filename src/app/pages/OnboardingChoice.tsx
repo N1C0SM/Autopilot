@@ -68,7 +68,7 @@ export default function OnboardingChoice() {
             className="mb-8"
           >
             <p className="mb-1 type-kicker text-muted-foreground">Paso 1 · Empezar</p>
-            <h1 className="type-large-title [font-size:44px] md:[font-size:56px]">¿Cómo creamos tu plan?</h1>
+            <h1 className="type-large-title md:[font-size:36px]">¿Cómo creamos tu plan?</h1>
             <p className="mt-2 type-body text-muted-foreground">
               Las dos opciones terminan en tu rutina. Elige la que te resulte más cómoda.
             </p>

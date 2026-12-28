@@ -33,7 +33,7 @@ struct RestCard<Action: View>: View {
                     .foregroundStyle(Palette.foreground.opacity(0.8))
             }
             Text(title)
-                .font(.figure(size: wide ? 48 : 34, relativeTo: .largeTitle))
+                .font(.figure(size: wide ? 44 : 34, relativeTo: .largeTitle))
                 .foregroundStyle(Palette.foreground)
                 .lineLimit(2).minimumScaleFactor(0.8)
                 .fixedSize(horizontal: false, vertical: true).padding(.top, 8)
@@ -43,7 +43,7 @@ struct RestCard<Action: View>: View {
             if !done { action.padding(.top, 16) }
         }
         .padding(wide ? 28 : 20)
-        .frame(maxWidth: .infinity, minHeight: wide ? 320 : 300, maxHeight: wide ? .infinity : 300, alignment: .bottomLeading)
+        .frame(maxWidth: .infinity, minHeight: wide ? 380 : 270, maxHeight: wide ? .infinity : 270, alignment: .bottomLeading)
         .background {
             // Foto oscura de marca, fundida a negro debajo del texto y el estado.
             ZStack {
@@ -80,7 +80,7 @@ struct DoneChip: View {
             Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 13, height: 13)
                 .foregroundStyle(Palette.onGold)
                 .frame(width: 24, height: 24)
-                .background(Palette.gold, in: Circle())
+                .background(Palette.brandGold, in: Circle())
             Text("Sesión hecha").font(.heading(22)).foregroundStyle(Palette.foreground)
         }
         .frame(height: 44)
@@ -208,12 +208,12 @@ struct HomeQuickMenu: View {
             }
         } label: {
             HStack(spacing: 14) {
-                // Icono en círculo teñido, como las hojas de iOS: dorado macizo solo la acción principal.
+                // Icono en círculo neutro, como las hojas de iOS: dorado macizo solo la acción principal.
                 Image(systemName: symbol).font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(gold ? Palette.onGold : Palette.gold)
+                    .foregroundStyle(gold ? Palette.onGold : Palette.foreground)
                     .frame(width: 40, height: 40)
                     .background {
-                        Circle().fill(gold ? Palette.gold : Palette.gold.opacity(0.15))
+                        Circle().fill(gold ? Palette.brandGold : Palette.secondary)
                     }
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
@@ -224,7 +224,7 @@ struct HomeQuickMenu: View {
                 DisclosureChevron().foregroundStyle(Palette.muted)
             }
             .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 62, alignment: .leading)
             .surface(Radius.card)
             .contentShape(Rectangle())
         }
@@ -735,18 +735,19 @@ final class AnimatedFrames {
 struct IconTile: View {
     let symbol: String
     var size: CGFloat = 32
-    var tint: Color = Palette.gold
+    /// Solo para avisos (rojo) o el panel de Admin; los iconos que decoran van en el color del texto.
+    var tint: Color?
     var body: some View {
         Group {
             if symbol.hasPrefix("lu-") || symbol.hasPrefix("ph-") {
                 Image(symbol).renderingMode(.template).resizable().frame(width: size * 0.5, height: size * 0.5)
             } else {
-                Image(systemName: symbol).font(.inter(size: size * 0.5625, weight: .semibold))
+                Image(systemName: symbol).font(.system(size: size * 0.42, weight: .semibold))
             }
         }
-            .foregroundStyle(tint)
+            .foregroundStyle(tint ?? Palette.foreground)
             .frame(width: size, height: size)
-            .background(tint.opacity(0.15), in: RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
+            .background(tint?.opacity(0.15) ?? Palette.secondary, in: Circle())
             .accessibilityHidden(true)
     }
 }
@@ -878,15 +879,15 @@ struct SearchPill: View {
     }
 }
 
-/// Carga con la firma de marca en lugar del `ProgressView` genérico. Gris por defecto; dentro de
-/// un botón dorado va en el color de su texto (`Palette.background`), como `text-primary-foreground`
-/// en la web. (`.tint` no le afecta: el color se pasa aquí.)
+/// Carga: el indicador del sistema, como en las apps de Apple. Sin la marca: decisión del dueño (28-12-2026).
 struct BrandLoader: View {
     var size: CGFloat = 20
     var color: Color = Palette.muted
     var body: some View {
-        BrandMark(size: size, beat: true, color: color)
-            .accessibilityElement()
+        ProgressView()
+            .controlSize(size >= 28 ? .regular : .small)
+            .tint(color)
+            .frame(minWidth: size, minHeight: size)
             .accessibilityLabel("Cargando")
     }
 }
@@ -907,7 +908,7 @@ struct MacroRingSmall: View {
                 Circle().trim(from: start + 0.02, to: max(start + 0.02, start + parts[i] / total - 0.02))
                     .stroke(shades[i], style: StrokeStyle(lineWidth: 3.5, lineCap: .round)).rotationEffect(.degrees(-90))
             }
-            Image(systemName: "fork.knife").resizable().scaledToFit().frame(width: 14, height: 14).foregroundStyle(Palette.gold)
+            Image(systemName: "fork.knife").resizable().scaledToFit().frame(width: 14, height: 14).foregroundStyle(Palette.foreground)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
@@ -1064,12 +1065,10 @@ struct FilterChips: View {
             } label: {
                 Text(options[i]).font(.inter(size: 15, weight: on ? .semibold : .medium)).lineLimit(1)
                     .minimumScaleFactor(0.8)
-                    .foregroundStyle(on ? Palette.onGold : Palette.foreground)
                     .padding(.horizontal, fill ? 4 : 16)
                     .frame(maxWidth: fill ? .infinity : nil)
                     .frame(height: 40)
-                    .background(Capsule(style: .continuous).fill(on ? Palette.gold : Palette.card))
-                    .contentShape(Capsule())
+                    .choiceFill(on)
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(on ? .isSelected : [])
@@ -1084,7 +1083,7 @@ struct RoundIcon: View {
     var size: CGFloat = 44
 
     var body: some View {
-        Image(systemName: symbol).font(.system(size: size * 0.4, weight: .regular))
+        Image(systemName: symbol).font(.system(size: size * 0.42, weight: .semibold))
             .foregroundStyle(tint)
             .frame(width: size, height: size)
             .background(Circle().fill(Palette.secondary))

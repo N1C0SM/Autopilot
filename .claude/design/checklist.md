@@ -39,6 +39,6 @@ Pásala en cada pantalla nueva o cambiada. Si algo falla, no se publica.
 ## Test sin logo
 
 - [ ] Si tapo el logo y la palabra «Autopilot», ¿se sigue sabiendo que es Autopilot? (el AP, cifras en `.type-figure`, dorado, tratamiento de foto)
-- [ ] La carga usa `Spinner` o `BrandLoader`, nunca aspas ni `ProgressView`.
+- [ ] La carga usa `Spinner` o `BrandLoader`, que son el indicador del sistema; nunca el AP.
 - [ ] Solo un `BrandMark` por vista, y nunca como relleno.
 - [ ] Ningún dorado fuera del token (`--primary` / `Palette.gold`).

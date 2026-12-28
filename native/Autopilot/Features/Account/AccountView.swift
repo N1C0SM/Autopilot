@@ -135,7 +135,7 @@ struct AccountView: View {
 
     // Los mismos objetivos que el cuestionario de inicio (antes eran otros y no coincidían).
     private static let goals = [("lose_weight", "Perder grasa"), ("gain_muscle", "Ganar músculo"), ("recomp", "Recomposición"), ("general_health", "Fuerza y salud")]
-    private static let rests = [(45, "45 s"), (60, "1 min"), (90, "1.5 min"), (120, "2 min"), (180, "3 min")]
+    private static let rests = [(45, "45 s"), (60, "1 min"), (90, "1,5 min"), (120, "2 min"), (180, "3 min")]
 
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -157,9 +157,11 @@ struct AccountView: View {
             openPage = target
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: symbol).font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(Palette.gold)
-                    .frame(width: 24)
+                // Icono en su losa, como las filas de Ajustes de iOS (y las de la web): sin dorado, que aquí no hay acción principal.
+                Image(systemName: symbol).font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Palette.foreground)
+                    .frame(width: 30, height: 30)
+                    .background(Palette.secondary, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .accessibilityHidden(true)
                 Text(title).font(.apBody).foregroundStyle(Palette.foreground)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -167,16 +169,16 @@ struct AccountView: View {
                 DisclosureChevron()
                     .foregroundStyle(Palette.muted.opacity(0.6)).accessibilityHidden(true)
             }
-            .frame(minHeight: 40)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
 
-    /// Índice agrupado de Ajustes, como `SettingsPanel.tsx`: solo títulos; cada fila abre su sección en su pantalla.
+    /// Índice agrupado de Ajustes, como `SettingsPanel.tsx`: arriba tu cuenta y, debajo, grupos sin título; cada fila abre su pantalla.
     @ViewBuilder private var hub: some View {
-        group("Mi cuenta") {
-            hubRow("person", "Perfil", to: .perfil)
+        accountCard
+        group("") {
             hubRow("target", "Tus datos y objetivo", to: .datos)
             // Siempre en su sitio (antes aparecía al llegar la ficha y empujaba las filas de debajo).
             // El plan va en una insignia; hasta saberlo, un hueco del mismo tamaño.
@@ -185,15 +187,62 @@ struct AccountView: View {
             }
             hubRow("person.2", "Cuentas en este dispositivo", to: .cuentas)
         }
-        group("Preferencias") {
+        group("") {
             hubRow("dumbbell", "Tu forma de entrenar", to: .entreno)
             hubRow("moon", "Apariencia", to: .apariencia)
             hubRow("key", "Contraseña", to: .contrasena)
         }
-        group("Privacidad y legal") {
+        group("") {
             hubRow("checkmark.shield", "Privacidad y mis datos", to: .privacidad)
             hubRow("doc.text", "Legal", to: .legal)
         }
+    }
+
+    /// Tu cuenta, como la primera fila de Ajustes de iOS: foto, nombre y correo; abre «Perfil».
+    private var accountCard: some View {
+        VStack(spacing: 14) {
+            Button { Haptics.tap(); openPage = .perfil } label: {
+                HStack(spacing: 14) {
+                    AvatarView(name: name.isEmpty ? "?" : name, url: avatar, size: 54)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(name.isEmpty ? "Tu perfil" : name).font(.apTitle3).foregroundStyle(Palette.foreground).lineLimit(1)
+                        Text(session.session?.user.email ?? "").font(.apSubhead).foregroundStyle(Palette.muted)
+                            .lineLimit(1).truncationMode(.middle)
+                    }
+                    Spacer(minLength: 0)
+                    DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.6)).accessibilityHidden(true)
+                }
+                .padding(16)
+                .surface(Radius.card)
+                .contentShape(Rectangle())
+                .accessibilityElement(children: .combine)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Abre tu perfil")
+            if planKnown, !paid { plusBanner }
+        }
+    }
+
+    /// Sin plan de pago: Plus en una fila tranquila.
+    private var plusBanner: some View {
+        Button { Haptics.tap(); headerPlusOpen = true } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "sparkles").font(.system(size: 20, weight: .semibold)).foregroundStyle(Palette.gold)
+                    .frame(width: 48, height: 48).background(Palette.secondary, in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Pásate a Plus").font(.apHeadline).foregroundStyle(Palette.foreground)
+                    Text("Comidas y escáner completo, 7 días gratis").font(.apSubhead).foregroundStyle(Palette.muted)
+                        .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.6)).accessibilityHidden(true)
+            }
+            .padding(16)
+            .surface(Radius.card)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .sheet(isPresented: $headerPlusOpen) { PlusView() }
     }
 
     @State private var savedName = ""
@@ -203,19 +252,19 @@ struct AccountView: View {
 
     @ViewBuilder private var appearanceSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Modo de apariencia").sectionKicker().accessibilityAddTraits(.isHeader)
+            Text("Modo de apariencia").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted).padding(.horizontal, 16).accessibilityAddTraits(.isHeader)
             HStack(spacing: 10) {
                 ForEach([("light", "Claro", "sun.max"), ("dark", "Oscuro", "moon"), ("system", "Sistema", "iphone")], id: \.0) { mode in
                     let on = appearance == mode.0
                     Button { appearance = mode.0; Haptics.selection() } label: {
                         VStack(spacing: 8) {
-                            Image(systemName: mode.2).font(.system(size: 22)).foregroundStyle(on ? Palette.gold : Palette.foreground)
+                            Image(systemName: mode.2).font(.system(size: 22)).foregroundStyle(Palette.foreground)
                             Text(mode.1).font(.apSubhead.weight(on ? .semibold : .regular)).foregroundStyle(Palette.foreground)
                         }
                         .frame(maxWidth: .infinity, minHeight: 84)
                         .surface(Radius.tile)
                         .overlay(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
-                            .strokeBorder(on ? Palette.gold : .clear, lineWidth: 2))
+                            .strokeBorder(on ? Palette.foreground : .clear, lineWidth: 2.5))
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -236,7 +285,7 @@ struct AccountView: View {
         VStack(spacing: 10) {
             PhotosPicker(selection: $photo, matching: .images) {
                 VStack(spacing: 10) {
-                    AvatarView(name: name.isEmpty ? "?" : name, url: avatar, size: 104)
+                    AvatarView(name: name.isEmpty ? "?" : name, url: avatar, size: 84)
                     Text("Cambiar foto").font(.apSubhead.weight(.medium)).foregroundStyle(Palette.gold)
                 }
                 .contentShape(Rectangle())
@@ -365,7 +414,7 @@ struct AccountView: View {
                 }
                 #if os(iOS)
                 group("Recordatorios") {
-                    toggleRow("Avisarme de entrenar", "Tus días habituales, poco antes de tu hora, y si tu racha peligra.",
+                    toggleRow("Avisarme de entrenar", "Solo si tienes una sesión pendiente o tu racha peligra. Y en tu día libre, que descanses.",
                               Binding(get: { trainingReminders }, set: { setTrainingReminders($0) }))
                 }
                 #endif
@@ -427,18 +476,14 @@ struct AccountView: View {
                     // Hasta tener la ficha (o la última guardada) no se enseña el plan: «Free» por defecto mentiría a quien paga.
                     group("Suscripción") {
                         HStack(spacing: 14) {
-                            Image(systemName: "crown").font(.system(size: 22)).foregroundStyle(Palette.gold)
-                                .frame(width: 52, height: 52)
-                                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.gold.opacity(0.14)))
-                                .accessibilityHidden(true)
+                            RoundIcon(symbol: "crown", size: 52)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Autopilot \(planName)").font(.heading(24, relativeTo: .title2))
-                                    .foregroundStyle(paid ? Palette.gold : Palette.foreground)
                                 Text(subActive ? (subStatus == "trialing" ? "Prueba gratuita activa" : "Suscripción activa") : paid ? "Acceso activo (pago único)" : "Cuenta Free")
                                     .font(.apFootnote).foregroundStyle(Palette.muted)
                             }
                         }
-                        .frame(minHeight: 76)
+                        .frame(minHeight: 62)
                         if subActive, let end = subEnd {
                             row(subStatus == "trialing" ? "Fin de la prueba" : "Próxima renovación") {
                                 Text(end.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: "es_ES")))).foregroundStyle(Palette.muted)
@@ -677,7 +722,7 @@ struct AccountView: View {
                     ForEach(["Tu perfil y configuración.", "Todos tus entrenos, progreso y récords.", "Tu histórico de nutrición.",
                              "Tus escaneos y fotografías.", "La información de tu suscripción."], id: \.self) { item in
                         HStack(spacing: 10) {
-                            Image(systemName: "checkmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.gold)
+                            Image(systemName: "minus").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
                             Text(item).font(.apSubhead)
                         }
                     }
@@ -802,7 +847,6 @@ struct AccountView: View {
                 } else {
                     // Solo el índice (perfil arriba y una fila por sección): cada fila abre su
                     // pantalla. Antes debajo del índice seguían todas las secciones de antes.
-                    header
                     hub
                 }
                 sessionSection
@@ -997,7 +1041,7 @@ struct AccountView: View {
             Spacer(minLength: 8)
             ZStack {
                 if a.id == session.userIdString {
-                    Circle().fill(Palette.gold)
+                    Circle().fill(Palette.brandGold)
                     Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Palette.onGold)
                 } else {
                     Circle().strokeBorder(Palette.muted.opacity(0.6), lineWidth: 1.5)
@@ -1016,7 +1060,7 @@ struct AccountView: View {
         VStack(spacing: 12) {
             HStack(spacing: 14) {
                 PhotosPicker(selection: $photo, matching: .images) {
-                    AvatarView(name: name.isEmpty ? "?" : name, url: avatar, size: 64)
+                    AvatarView(name: name.isEmpty ? "?" : name, url: avatar, size: 54)
                         .padding(2)
                         .overlay(Circle().strokeBorder(Palette.gold, lineWidth: 2))
                         .overlay(alignment: .bottomTrailing) {
@@ -1033,49 +1077,22 @@ struct AccountView: View {
                         .lineLimit(1).accessibilityAddTraits(.isHeader)
                     Text(session.session?.user.email ?? "").font(.apFootnote).foregroundStyle(Palette.muted)
                         .lineLimit(1).truncationMode(.middle)
-                    if planKnown, !isAdmin {
-                        Label("Autopilot \(planName)", systemImage: "crown.fill")
-                            .font(.apCaption.weight(.bold))
-                            .foregroundStyle(paid ? Palette.onGold : Palette.gold)
-                            .padding(.horizontal, 9).padding(.vertical, 4)
-                            .background(Capsule().fill(paid ? Palette.gold : Palette.gold.opacity(0.14)))
-                            .padding(.top, 3)
-                    }
                 }
                 Spacer(minLength: 0)
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .surface(Radius.card)
-
-            if planKnown, !paid, !isAdmin {
-                Button { Haptics.tap(); headerPlusOpen = true } label: {
-                    HStack(spacing: 14) {
-                        Image(systemName: "sparkles").font(.system(size: 17, weight: .bold)).foregroundStyle(Palette.onGold)
-                            .frame(width: 44, height: 44).background(Palette.gold, in: Circle())
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Pásate a Plus").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
-                            Text("Comidas, escáner completo y más · 7 días gratis").font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
-                    }
-                    .padding(14)
-                    .surface(Radius.card)
-                }
-                .buttonStyle(.pressableCard(scale: 0.98))
-                .sheet(isPresented: $headerPlusOpen) { PlusView() }
-            }
         }
     }
 
     /// Cabecera de una subpantalla de Ajustes (ref. 10/11): icono dorado en su losa, titular y una línea.
     private func pageHero(_ symbol: String, _ title: String, _ message: String, destructive: Bool = false) -> some View {
-        let tint = destructive ? Palette.destructive : Palette.gold
+        let tint = destructive ? Palette.destructive : Palette.foreground
         return VStack(spacing: 10) {
             Image(systemName: symbol).font(.system(size: 28, weight: .regular)).foregroundStyle(tint)
                 .frame(width: 64, height: 64)
-                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(tint.opacity(0.14)))
+                .background(Circle().fill(destructive ? tint.opacity(0.14) : Palette.secondary))
                 .accessibilityHidden(true)
             Text(title).font(.heading(24, relativeTo: .title2)).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
             Text(message).font(.apSubhead).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
@@ -1087,11 +1104,10 @@ struct AccountView: View {
 
     private func group<Content: View>(_ title: String, footer: String? = nil, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            // Se ve en mayúsculas, pero VoiceOver lee el título natural y lo usa como cabecera
-            // para navegar entre secciones.
+            // Cabecera de grupo, como en los formularios de iOS: gris y alineada con el texto de las filas.
             if !title.isEmpty {
-                Text(title).sectionKicker()
-                    .accessibilityLabel(title)
+                Text(title).font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted)
+                    .padding(.horizontal, 16)
                     .accessibilityAddTraits(.isHeader)
             }
             VStack(alignment: .leading, spacing: 0) {
@@ -1101,7 +1117,7 @@ struct AccountView: View {
             .padding(.horizontal, 16)
             .surface(Radius.card)
             .accessibilityElement(children: .contain)
-            if let footer { Text(footer).font(.apFootnote).foregroundStyle(Palette.muted) }
+            if let footer { Text(footer).font(.apFootnote).foregroundStyle(Palette.muted).padding(.horizontal, 16) }
         }
     }
 
@@ -1502,9 +1518,9 @@ struct FoodChips: View {
                 let on = isOn(o)
                 Button { Haptics.selection(); onToggle(o) } label: {
                     Text(o).font(.apSubhead.weight(on ? .semibold : .medium))
-                        .foregroundStyle(on ? Palette.onGold : Palette.foreground)
+                        .foregroundStyle(on ? Palette.background : Palette.foreground)
                         .padding(.horizontal, 14).frame(height: 36)
-                        .background(Capsule().fill(on ? Palette.gold : Palette.secondary))
+                        .background(Capsule().fill(on ? Palette.foreground : Palette.secondary))
                         .padding(.vertical, 4)
                         .contentShape(Rectangle())
                 }
@@ -1609,7 +1625,7 @@ struct LegalDocView: View {
                                 }
                                 ForEach(section.list ?? [], id: \.self) { item in
                                     HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                        Circle().fill(Palette.gold).frame(width: 5, height: 5).accessibilityHidden(true)
+                                        Circle().fill(Palette.brandGold).frame(width: 5, height: 5).accessibilityHidden(true)
                                         Text(item).font(.apBody).foregroundStyle(Palette.foreground.opacity(0.85))
                                             .fixedSize(horizontal: false, vertical: true)
                                     }
@@ -1617,7 +1633,7 @@ struct LegalDocView: View {
                             }
                         }
                     }
-                    .padding(20)
+                    .padding(16)
                     .frame(maxWidth: 680, alignment: .leading)
                     .frame(maxWidth: .infinity)
                 } else {

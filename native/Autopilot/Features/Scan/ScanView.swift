@@ -117,60 +117,50 @@ struct ScanView: View {
 
     /// Introducción (ref. 06 · 4): la silueta, «Escáner corporal», tres ventajas y «Comenzar escáner».
     private var intro: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: 16) {
             Image("pose-front").renderingMode(.template).resizable().scaledToFit()
                 .foregroundStyle(LinearGradient(colors: [Palette.foreground.opacity(0.35), Palette.foreground.opacity(0.04)],
                                                 startPoint: .top, endPoint: .bottom))
-                .frame(height: 230).frame(maxWidth: .infinity)
+                .frame(height: 132).frame(maxWidth: .infinity)
                 .accessibilityHidden(true)
             VStack(spacing: 8) {
-                Text("Escáner corporal").font(.heading(34, relativeTo: .largeTitle)).accessibilityAddTraits(.isHeader)
-                Text("Analiza tu composición, evolución y cambios físicos con fotos guiadas e IA.")
-                    .font(.apSubhead).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+                Text("Escáner corporal").font(.apTitle1).accessibilityAddTraits(.isHeader)
+                Text("Dos fotos y menos de un minuto.")
+                    .font(.apBody).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            VStack(spacing: 0) {
-                introRow("chart.bar", "Composición corporal", "Peso, masa muscular y grasa estimada")
-                Divider().overlay(Palette.secondary).padding(.leading, 62)
-                introRow("camera", "Progreso visual", "Comparativas realistas y objetivas")
-                Divider().overlay(Palette.secondary).padding(.leading, 62)
-                introRow("square.stack.3d.up", "Análisis con IA", "Detecta cambios y tendencias")
+            // Tres motivos sin caja, como las pantallas de bienvenida de Apple.
+            VStack(alignment: .leading, spacing: 18) {
+                introRow("figure.arms.open", "Tu físico, en una nota", "Masa muscular, grasa estimada y qué mejorar.")
+                introRow("square.on.square", "Tu cambio, foto a foto", "Compara este escáner con los anteriores.")
+                introRow("lock", "Solo para ti", "Tus fotos son privadas y las borras cuando quieras.")
             }
-            .surface(Radius.card)
+            .padding(.vertical, 4)
             Button("Comenzar escáner") { Haptics.tap(); withAnimation(reduceMotion ? nil : .snappy) { started = true } }
                 .buttonStyle(.pill)
-            privacyNote
         }
         .frame(maxWidth: .infinity)
     }
 
     private func introRow(_ symbol: String, _ title: String, _ detail: String) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: symbol).font(.system(size: 22)).foregroundStyle(Palette.gold).frame(width: 34)
+        HStack(spacing: 18) {
+            Image(systemName: symbol).font(.system(size: 28, weight: .regular)).foregroundStyle(Palette.gold).frame(width: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.apHeadline)
-                Text(detail).font(.apFootnote).foregroundStyle(Palette.muted)
+                Text(detail).font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 14).padding(.vertical, 12)
         .accessibilityElement(children: .combine)
     }
 
     /// Captura (ref. 07 · 5): pasos arriba, «Fotos del progreso» y la frase de delante y detrás.
     private var header: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 6) {
-                ForEach(0..<3, id: \.self) { i in
-                    let filled = i == 0 || (i == 1 && front != nil) || (i == 2 && front != nil && back != nil)
-                    Capsule().fill(filled ? Palette.gold : Palette.secondary).frame(height: 5)
-                }
-            }
-            .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
-                Text("Fotos del progreso").font(.heading(30, relativeTo: .title)).accessibilityAddTraits(.isHeader)
-                Text("Haz dos fotografías de tu cuerpo: delante y detrás.")
-                    .font(.apSubhead).foregroundStyle(Palette.muted)
+                Text("Tus fotos").font(.apTitle1).accessibilityAddTraits(.isHeader)
+                Text("Con una de frente basta; con las dos es más completo.")
+                    .font(.apBody).foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -244,7 +234,7 @@ struct ScanView: View {
         .buttonStyle(.pressableCard(scale: 0.97))
         .accessibilityLabel("Subir la foto de tu físico objetivo")
         #else
-        PhotosPicker(selection: $objectiveItem, matching: .images) { ownObjectiveLabel }
+        PhotosPicker(selection: $objectiveItem, matching: .images, preferredItemEncoding: .current) { ownObjectiveLabel }
             .buttonStyle(.pressableCard(scale: 0.97))
             .accessibilityLabel("Subir la foto de tu físico objetivo")
         #endif
@@ -275,7 +265,7 @@ struct ScanView: View {
                 .clipShape(RoundedRectangle(cornerRadius: Radius.media, style: .continuous))
                 .overlay {
                     RoundedRectangle(cornerRadius: Radius.media, style: .continuous)
-                        .strokeBorder(selected ? Palette.gold : .clear, lineWidth: 3)
+                        .strokeBorder(selected ? Palette.foreground : .clear, lineWidth: 2.5)
                 }
             Text(name).font(.apFootnote.weight(.bold))
                 .foregroundStyle(selected ? Palette.foreground : Palette.muted).lineLimit(1)
@@ -386,12 +376,12 @@ struct ScanView: View {
         .accessibilityLabel(image == nil ? "\(title), \(hint), \(badge). Pulsa para elegir foto" : "\(title) elegida. Pulsa para cambiarla")
         .accessibilityHint("Abre una ventana para elegir el archivo de la foto")
         #else
-        PhotosPicker(selection: item, matching: .images) {
+        PhotosPicker(selection: item, matching: .images, preferredItemEncoding: .current) {
             photoTileLabel(title: title, hint: hint, badge: badge, image: image)
                 .overlay {
                     if loadingPhotos.contains(target) {
-                        ZStack { Rectangle().fill(.ultraThinMaterial); BrandLoader() }
-                            .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
+                        // Solo se ve si la foto aún se está bajando de iCloud.
+                        BrandLoader(size: 28)
                             .transition(.opacity)
                     }
                 }
@@ -511,8 +501,8 @@ struct ScanView: View {
         presets = rows.filter { ($0.image_url ?? "").lowercased().hasPrefix("http") }
     }
 
-    /// Foto elegida: se decodifica y se reduce fuera del hilo principal (una foto de 12 Mpx
-    /// decodificada en el MainActor era un tirón visible al elegirla) y se guarda ya en JPEG.
+    /// Foto elegida: se decodifica y se reduce fuera del hilo principal. Se pide en su formato original
+    /// (`.current`): convertir el HEIC a JPEG antes de enseñarla era lo que tardaba.
     private func pick(_ item: PhotosPickerItem?, target: ImportTarget) async {
         // Mientras carga, la tarjeta lo dice (una foto grande de iCloud tarda) y, si eliges otra antes
         // de que termine, solo cuenta la última: nunca aparece una foto que ya no habías elegido.
@@ -540,19 +530,19 @@ struct ScanView: View {
         show(picked, target: target, requested: true)
     }
 
-    private func show(_ picked: (image: PlatformImage, jpeg: Data)?, target: ImportTarget, requested: Bool) {
+    private func show(_ picked: PlatformImage?, target: ImportTarget, requested: Bool) {
         switch target {
         case .front:
-            front = picked?.image
-            frontJPEG = picked?.jpeg
+            front = picked
+            frontJPEG = nil
         case .back:
-            back = picked?.image
-            backJPEG = picked?.jpeg
+            back = picked
+            backJPEG = nil
         case .objective:
             // Sin elegir nada (p. ej. al quitar el objetivo) no se toca la referencia elegida.
             guard requested else { return }
-            objectiveImage = picked?.image
-            objectiveJPEG = picked?.jpeg
+            objectiveImage = picked
+            objectiveJPEG = nil
             if picked != nil { presetId = nil; objectiveURL = nil }
         }
         // No se deja la foto anterior en pantalla si la nueva no se pudo abrir.
@@ -560,18 +550,15 @@ struct ScanView: View {
         else if requested { error = nil }
     }
 
-    private static func picked(_ item: PhotosPickerItem?) async -> (image: PlatformImage, jpeg: Data)? {
+    private static func picked(_ item: PhotosPickerItem?) async -> PlatformImage? {
         guard let item else { return nil }
         return await prepared(try? await item.loadTransferable(type: Data.self))
     }
 
-    private static func prepared(_ data: Data?) async -> (image: PlatformImage, jpeg: Data)? {
+    /// Solo se decodifica y se reduce: la foto se ve al momento y el JPEG se hace al analizar.
+    private static func prepared(_ data: Data?) async -> PlatformImage? {
         guard let data else { return nil }
-        return await Task.detached(priority: .userInitiated) { () -> (image: PlatformImage, jpeg: Data)? in
-            guard let image = PlatformImage.downscaled(from: data, maxSide: 1600),
-                  let jpeg = image.jpegData() else { return nil }
-            return (image, jpeg)
-        }.value
+        return await Task.detached(priority: .userInitiated) { PlatformImage.downscaled(from: data, maxSide: 1600) }.value
     }
 
     private func analyze() async {
@@ -585,7 +572,12 @@ struct ScanView: View {
         if !bioLoaded { await loadBiometrics() }
 
         // El base64 de las fotos (ya reducidas) se prepara fuera del MainActor: eran varios MB.
-        let frontData = frontJPEG, backData = backJPEG, objectiveData = objectiveJPEG
+        let photos = (front, back, objectiveImage)
+        let known = (frontJPEG, backJPEG, objectiveJPEG)
+        let (frontData, backData, objectiveData) = await Task.detached(priority: .userInitiated) {
+            (known.0 ?? photos.0?.jpegData(), known.1 ?? photos.1?.jpegData(), known.2 ?? photos.2?.jpegData())
+        }.value
+        (frontJPEG, backJPEG, objectiveJPEG) = (frontData, backData, objectiveData)
         let (frontURL, backURL, ownObjective) = await Task.detached(priority: .userInitiated) { () -> (String?, String?, String?) in
             (frontData?.dataURL, backData?.dataURL, objectiveData?.dataURL)
         }.value

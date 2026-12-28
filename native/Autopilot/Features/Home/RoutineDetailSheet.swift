@@ -56,7 +56,7 @@ struct RoutineDetailSheet: View {
                                 .clipShape(RoundedRectangle(cornerRadius: Radius.media, style: .continuous))
                                 .overlay(alignment: .bottomTrailing) {
                                     Image(systemName: "sparkles").font(.system(size: 12, weight: .bold)).foregroundStyle(Palette.onGold)
-                                        .frame(width: 24, height: 24).background(Palette.gold, in: Circle())
+                                        .frame(width: 24, height: 24).background(Palette.brandGold, in: Circle())
                                         .overlay(Circle().strokeBorder(Palette.background, lineWidth: 2))
                                         .offset(x: 6, y: 6)
                                 }
@@ -114,9 +114,7 @@ struct RoutineDetailSheet: View {
                                     Image(systemName: symbol)
                                         .font(.inter(size: 18, weight: .semibold))
                                         .frame(width: 44, height: 44)
-                                        .foregroundStyle(icon == symbol ? Palette.gold : Palette.foreground)
-                                        .background(icon == symbol ? Palette.gold.opacity(0.15) : Palette.secondary,
-                                                    in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+                                        .choiceFill(icon == symbol, idle: Palette.secondary)
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityAddTraits(icon == symbol ? .isSelected : [])
@@ -185,7 +183,7 @@ struct RoutineDetailSheet: View {
                     .disabled(saving || name.trimmingCharacters(in: .whitespaces).isEmpty)
                     .frame(maxWidth: .infinity)
                 }
-                .padding(20)
+                .padding(16)
                 .frame(maxWidth: 680)
                 .frame(maxWidth: .infinity)
             }
@@ -217,7 +215,7 @@ struct RoutineDetailSheet: View {
             if let url = coverUrl, let u = URL(string: url) {
                 CachedAsyncImage(url: u, maxSide: 88) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
             } else if let icon, !icon.isEmpty, !icon.hasPrefix("http") {
-                Image(systemName: icon).font(.inter(size: 28, weight: .semibold)).foregroundStyle(Palette.gold)
+                Image(systemName: icon).font(.inter(size: 28, weight: .semibold)).foregroundStyle(Palette.foreground)
             } else if let photo = URL(string: exercises.compactMap(\.image_url).first(where: { !$0.isEmpty }) ?? BrandPhotos.string(.gym)) {
                 CachedAsyncImage(url: photo, maxSide: 88) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
             } else {

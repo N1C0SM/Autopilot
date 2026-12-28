@@ -77,7 +77,7 @@ const SessionRow = ({ number, plan, state, expanded, photo, muscles, onSelect }:
   const gym = plan.type === "gimnasio";
   const ids = gym && expanded && !plan.cover_url ? (plan.exercises ?? []).map((exercise) => exercise.exercise_id) : [];
   const cover = useSessionCover(ids, photo);
-  const name = sessionName(sessionTitle(plan));
+  const name = plan.day_title?.trim() || sessionName(sessionTitle(plan));
   const line = sessionLine(plan);
   const emoji = cleanSessionIcon(plan.session_icon);
   return (
@@ -339,10 +339,10 @@ const TrainingPlanView = ({
         </DropdownMenu>
       </div>
 
-      <div role="tablist" aria-label="Secciones de Entreno" className="flex h-11 items-center gap-1 rounded-chip bg-card p-1">
+      <div role="tablist" aria-label="Secciones de Entreno" className="flex h-11 items-center gap-1 rounded-full bg-[hsl(var(--segment-track,var(--secondary)))] p-1">
         {([ ["plan", "Mis rutinas"], ["community", "Comunidad"] ] as const).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={trainTab === id} onClick={() => { void hapticSelection(); setTrainTab(id); }}
-            className={cn("h-full flex-1 rounded-chip px-3 type-subhead transition-colors", trainTab === id ? "bg-primary font-semibold text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+            className={cn("h-full flex-1 rounded-full px-3 type-subhead transition-colors", trainTab === id ? "bg-[hsl(var(--segment-thumb))] font-semibold text-foreground" : "text-muted-foreground hover:text-foreground")}>
             {label}
           </button>
         ))}
@@ -355,17 +355,18 @@ const TrainingPlanView = ({
           {routineGroups.map((group) => {
             const first = group.days[0];
             const photo = first ? usableImage(rowPhoto(first)) || homeGymPhoto : homeGymPhoto;
+            // Las que se pueden hacer, como en Hoy: una sesión aún sin ejercicios no cuenta en la semana.
+            const doable = group.days.filter((day) => day.type !== "gimnasio" || (day.exercises?.length ?? 0) > 0);
             const exerciseCount = group.days.reduce((count, day) => count + (day.exercises?.length ?? 0), 0);
-            const done = group.days.filter((day) => doneThisWeek.includes(day.day)).length;
-            const progress = group.days.length ? Math.round((done / group.days.length) * 100) : 0;
+            const done = doable.filter((day) => doneThisWeek.includes(day.day)).length;
             const isSelected = selectedRoutineId === group.id;
             const nextGroupDay = group.days.find((day) => !doneThisWeek.includes(day.day)) ?? group.days[0];
             return (
-              <li key={group.id} className="overflow-hidden rounded-card bg-card">
+              <li key={group.id} className="overflow-hidden rounded-sheet bg-card">
                 <button
                   type="button"
                   aria-expanded={isSelected}
-                  aria-label={`${group.name}, ${group.days.length} sesiones, ${exerciseCount} ejercicios, ${done} de ${group.days.length} esta semana`}
+                  aria-label={`${group.name}, ${doable.length} sesiones, ${exerciseCount} ejercicios, ${done} de ${doable.length} esta semana`}
                   onClick={() => {
                     void hapticSelection();
                     if (isSelected) {
@@ -376,21 +377,16 @@ const TrainingPlanView = ({
                       setExpandedDay(nextGroupDay?.day ?? null);
                     }
                   }}
-                  className="relative flex min-h-[112px] w-full items-center gap-3 overflow-hidden px-4 py-4 text-left transition-colors active:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="dark relative flex h-[190px] w-full flex-col justify-end overflow-hidden rounded-sheet bg-black p-4 text-left text-white transition-opacity active:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  {photo && <img src={fastImage(photo, 640)} alt="" aria-hidden="true" decoding="async" loading="lazy" className={cn("absolute inset-y-0 right-0 h-full w-[54%] opacity-95 brightness-125", isArtwork(photo) ? "object-contain" : "object-cover object-[50%_30%]")} />}
-                  <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-card via-card/65 to-transparent" />
-                  <span className="relative min-w-0 flex-1">
-                    <span className="block line-clamp-2 type-title3">{group.name}</span>
-                    <span className="mt-1 block type-footnote text-muted-foreground">{group.days.length} {group.days.length === 1 ? "sesión" : "sesiones"} · {exerciseCount} {exerciseCount === 1 ? "ejercicio" : "ejercicios"}</span>
-                    <span className="mt-3 block">
-                      <span aria-hidden="true" className="block h-1.5 w-full overflow-hidden rounded-full bg-secondary"><span className="block h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${progress}%` }} /></span>
-                      <span className="mt-1 flex items-center justify-between gap-2 type-footnote tabular-nums text-muted-foreground">
-                        <span>{done}/{group.days.length} esta semana</span><span>{progress}%</span>
-                      </span>
-                    </span>
+                  {/* Como `RoutineHero` en la app: la portada entera, el nombre grande, una línea y un tramo por sesión. */}
+                  {photo && <img src={fastImage(photo, 640)} alt="" aria-hidden="true" decoding="async" loading="lazy" className={cn("absolute inset-0 h-full w-full", isArtwork(photo) ? "object-contain" : "object-cover object-[50%_30%]")} />}
+                  <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_top,rgb(0_0_0/0.9),transparent_70%)]" />
+                  <span className="relative line-clamp-2 pb-1 type-figure text-[32px] leading-[1.15]">{group.name}</span>
+                  <span className="relative mt-1 type-subhead tabular-nums text-white/75">{doable.length} {doable.length === 1 ? "sesión" : "sesiones"} · {exerciseCount} {exerciseCount === 1 ? "ejercicio" : "ejercicios"}</span>
+                  <span aria-hidden="true" className="relative mt-4 flex gap-1.5">
+                    {doable.map((day) => <span key={day.day} className={cn("h-1.5 flex-1 rounded-full", doneThisWeek.includes(day.day) ? "bg-[#C6A15B]" : "bg-white/25")} />)}
                   </span>
-                  <ChevronRight aria-hidden="true" className={cn("relative h-4 w-4 shrink-0 text-muted-foreground transition-transform", isSelected && "rotate-90 text-primary")} />
                 </button>
                 {isSelected && <ul data-session-list className="border-t border-border/70">
                   {group.days.map((session, index) => {
@@ -419,8 +415,8 @@ const TrainingPlanView = ({
         </ul>
       ) : (
         // Plan sin sesiones: tarjeta sin borde con su icono en dorado y el siguiente paso (como la app).
-        <div className="flex min-h-[260px] flex-col items-center justify-center rounded-sheet bg-card px-5 py-6 text-center">
-          <span aria-hidden className="grid h-16 w-16 place-items-center rounded-media bg-primary/15 text-primary">
+        <div className="flex min-h-[190px] flex-col items-center justify-center rounded-sheet bg-card px-5 py-6 text-center">
+          <span aria-hidden className="grid h-[54px] w-[54px] place-items-center rounded-full bg-secondary text-foreground">
             <CalendarDays className="h-[26px] w-[26px]" strokeWidth={1.75} />
           </span>
           <p className="mt-4 type-headline">Tu plan aún no tiene sesiones</p>

@@ -23,7 +23,7 @@ const ENABLE_CALENDAR = false;
 
 import {
   User, Crown, ExternalLink, Calendar, CalendarClock, Check, Unplug, Link2, RefreshCw,
-  Download, FileText, ChevronLeft, Dumbbell, KeyRound, LogOut, Moon, ShieldCheck, Target, Users,
+  Download, FileText, ChevronLeft, ChevronRight, Dumbbell, KeyRound, LogOut, Moon, ShieldCheck, Target, Users,
 } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -737,9 +737,26 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
       {/* Ajustes minimalistas, como Ajustes de iOS: el perfil y el índice agrupado, solo títulos; cada fila abre su sección. */}
       {hubOpen && (
         <div className="order-2 flex flex-col gap-6">
+          {/* Tu cuenta, como la primera fila de Ajustes de iOS: foto, nombre y correo; abre «Perfil». */}
+          <button
+            type="button"
+            aria-label="Perfil"
+            onClick={() => { void hapticTap(); openPage("ajustes-perfil"); }}
+            className="surface-card flex w-full items-center gap-3.5 p-4 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span aria-hidden="true" className="flex h-[54px] w-[54px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary type-title2 text-primary">
+              {avatarUrl && avatarUrl !== failedAvatarUrl
+                ? <img decoding="async" src={avatarUrl} alt="" onError={() => setFailedAvatarUrl(avatarUrl)} className="h-full w-full object-cover" />
+                : initial || <User className="h-7 w-7 text-muted-foreground" />}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate type-title3">{name || "Tu perfil"}</span>
+              <span className="block truncate type-subhead text-muted-foreground">{email}</span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" strokeWidth={2.5} aria-hidden="true" />
+          </button>
           {[
-            { title: "Mi cuenta", rows: [
-              { id: "ajustes-perfil", icon: User, title: "Perfil", show: true },
+            { title: "Tu cuenta", rows: [
               { id: "ajustes-datos", icon: Target, title: "Tus datos y objetivo", show: hasOnboarding },
               // El plan va en una insignia a la derecha (igual que el iPhone).
               { id: "ajustes-plan", icon: Crown, title: "Mi plan", value: <SubscriptionBadge name={planName} paid={hasPaidAccess} />, show: !campaign || consumerPlan !== "free" },
@@ -755,14 +772,14 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
               { id: "ajustes-legal", icon: FileText, title: "Legal", show: true },
             ] },
           ].map((group) => (
-            <ListGroup key={group.title} header={group.title}>
+            <ListGroup key={group.title} aria-label={group.title}>
               {group.rows.filter((row) => row.show).map(({ id, icon: Icon, title, ...row }) => (
                 <ListRow
                   key={id}
                   // Icono en una losa redondeada, como las filas de Plus en Nutrición y el iPhone.
                   leading={(
                     <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-secondary">
-                      <Icon className="h-[18px] w-[18px] text-muted-foreground" strokeWidth={1.75} />
+                      <Icon className="h-[17px] w-[17px] text-foreground" strokeWidth={2.25} />
                     </span>
                   )}
                   title={title}
@@ -780,9 +797,9 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
       )}
 
       {/* Profile */}
-      <div id="ajustes-perfil" className={`order-1 flex scroll-mt-20 flex-col gap-6${hubOpen ? "" : only("ajustes-perfil")}`}>
-        {/* Foto y nombre: encabezan el índice (y el admin). */}
-        <div className={`flex flex-col items-center px-4 pt-2 text-center${onHub}`}>
+      <div id="ajustes-perfil" className={`order-1 flex scroll-mt-20 flex-col gap-6${only("ajustes-perfil")}`}>
+        {/* Foto grande y centrada: encabeza «Perfil» (y el admin). */}
+        <div className="flex flex-col items-center px-4 pt-2 text-center">
           <button
             type="button"
             aria-label="Cambiar foto de perfil"

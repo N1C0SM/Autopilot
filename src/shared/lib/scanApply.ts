@@ -11,6 +11,8 @@ import {
   hasScanProtocolSignal, parseScanProtocol, type ScanProtocolInput, type ScanProtocolPlan,
 } from "../../../supabase/functions/_shared/scan-protocol";
 
+import { calcNutritionMacros, detectDiet, type CalculatedMacros } from "@/shared/lib/nutritionMacros";
+
 type Client = typeof import("@/shared/integrations/supabase/client").supabase;
 
 export { parseScanProtocol } from "../../../supabase/functions/_shared/scan-protocol";
@@ -99,6 +101,21 @@ function protocolChangesPlan(r: ScanInferences): boolean {
   return protocol.proteinPerKg !== undefined ||
     protocol.calorieAdjustmentKcal !== undefined ||
     protocol.keyLifts.length > 0;
+}
+
+/** Lo que hace falta de `onboarding` para enseñar los números del plan antes de aplicarlo. */
+export type ScanProfile = Partial<Pick<Tables<"onboarding">, "goal" | "specific_goal" | "weight" | "nutrition_preferences" | "allergies">>;
+
+/** Calorías y macros que dejará el scan: la misma fórmula que guarda generate-plan. `null` sin peso. */
+export function scanMacroTargets(r: ScanInferences, profile?: ScanProfile | null): CalculatedMacros | null {
+  const weight = Number(profile?.weight);
+  if (!Number.isFinite(weight) || weight <= 30 || weight > 300) return null;
+  const goal = buildScanPlanUpdates(r, profile).goal ?? profile?.goal ?? "general_health";
+  const protocol = parseScanProtocol(r.protocol);
+  return calcNutritionMacros(weight, goal, detectDiet(profile?.nutrition_preferences, profile?.allergies), protocol && {
+    proteinPerKg: protocol.proteinPerKg,
+    calorieAdjustmentKcal: protocol.calorieAdjustmentKcal,
+  });
 }
 
 /** ¿El scan trae algo con lo que decidir (un objetivo válido, notas por grupo o protocolo)? */

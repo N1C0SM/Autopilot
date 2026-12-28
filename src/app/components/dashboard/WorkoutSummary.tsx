@@ -123,7 +123,7 @@ export function WorkoutSummary({
         {h.detail && <p className="mt-0.5 truncate type-subhead text-white/70">{h.detail}</p>}
       </header>
       <p className="mt-6 type-footnote font-semibold text-white/70">{h.label}</p>
-      <p className="mt-1 whitespace-nowrap font-figure text-[76px] font-bold leading-[0.9] tabular-nums text-white">
+      <p className="mt-1 whitespace-nowrap font-figure text-[53px] font-bold leading-[0.9] tabular-nums text-white">
         {h.value}
         <span className="ml-2 font-figure text-[22px] text-white/70">{h.unit}</span>
       </p>
@@ -180,13 +180,13 @@ export function WorkoutSummary({
             </motion.section>
           )}
 
-          <motion.dl {...enter(0.4)} className="mt-7 grid gap-2" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
+          <motion.dl {...enter(0.4)} className="surface-card mt-7 grid grid-cols-2 gap-x-3 gap-y-[18px] p-4">
             {stats.map((stat) => (
-              <div key={stat.label} className="surface-card min-w-0 px-2.5 py-3">
-                <dt className="truncate type-footnote font-semibold text-muted-foreground">{stat.label}</dt>
-                <dd className="mt-1 whitespace-nowrap type-figure text-[24px] leading-none tabular-nums">
+              <div key={stat.label} className="min-w-0">
+                <dt className="truncate type-subhead text-muted-foreground">{stat.label}</dt>
+                <dd className="mt-0.5 whitespace-nowrap type-figure text-[30px] leading-tight tabular-nums">
                   {stat.value}
-                  {stat.unit && <span className="ml-0.5 type-footnote text-muted-foreground">{stat.unit}</span>}
+                  {stat.unit && <span className="ml-0.5 type-subhead text-muted-foreground">{stat.unit}</span>}
                 </dd>
               </div>
             ))}
@@ -335,12 +335,14 @@ export function WorkoutSummary({
 
   const share = (
     <WorkoutStoryShare
-      variant={pages[activePage]?.key === "muscles" ? "musculos" : "resumen"}
+      variant={sheet ? undefined : pages[activePage]?.key === "muscles" ? "musculos" : "resumen"}
+      preview={sheet}
       title={sessionTitle}
       date={dateLabel}
       volumeKg={totalVolume}
       sets={completedSets}
-      exercises={completedExercises}
+      // Los que tienen alguna serie hecha: parar a medias no es «0 ejercicios».
+      exercises={current.filter((exercise) => exercise.sets.some((set) => set.done)).length}
       records={records}
       muscles={muscles}
       muscleSetCounts={muscleSetCounts}
@@ -363,7 +365,8 @@ export function WorkoutSummary({
   return (
     <section aria-label="Resumen de la sesión" className="flex max-h-full min-h-0 flex-col">
       {/* Barra de navegación de la hoja: «Listo» arriba a la derecha, como en iOS. */}
-      <div className="flex h-11 shrink-0 items-center justify-end px-3">
+      <div className="flex h-11 shrink-0 items-center justify-between px-3">
+        <span>{extraAction}</span>
         <button
           type="button"
           onClick={() => { void hapticTap(); onDone?.(); }}
@@ -372,9 +375,10 @@ export function WorkoutSummary({
           Listo
         </button>
       </div>
-      {pager}
-      {extraAction && <div className="shrink-0 px-4 pb-3">{extraAction}</div>}
-      <div className="shrink-0 px-4">{share}</div>
+      {/* Al terminar, solo las tarjetas: la vista previa de lo que se comparte y su botón. */}
+      <Title className="shrink-0 px-5 pb-3 text-left type-title1">¡Entreno completado!</Title>
+      <Desc className="sr-only">{sessionTitle}. {dateLabel}</Desc>
+      <div className="min-h-0 flex-1 overflow-y-auto px-4">{share}</div>
     </section>
   );
 }

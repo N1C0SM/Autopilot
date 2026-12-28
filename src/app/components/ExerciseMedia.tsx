@@ -2,7 +2,6 @@ import { memo, useState } from "react";
 import { Check, Pause, Play } from "lucide-react";
 import VideoEmbed, { toEmbedUrl } from "@/web/components/VideoEmbed";
 import { cn } from "@/shared/lib/utils";
-import { BrandMark } from "@/shared/components/ui/brand-mark";
 import { fastImage, HERO_SIDE, THUMB_SIDE } from "@/shared/lib/fastImage";
 import { loopUrl } from "@/shared/lib/exerciseLoop";
 import { animationThumb, isAnimatedImage } from "@/shared/lib/exerciseDrive";
@@ -192,7 +191,6 @@ const ExerciseMedia = ({ video: ownVideo, image: libraryImage, name, pattern, mu
       )}
 
       {clip && <ExerciseLoop src={clip} poster={still} priority force={manual} className={figure || artwork ? "[&_video]:object-contain" : undefined} />}
-      {clip && !figure && !licensed && <BrandMark size={18} className="pointer-events-none absolute bottom-3 right-3 opacity-60" />}
       {clip && !loopsAllowed && (
         <button
           type="button"

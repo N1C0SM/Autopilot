@@ -152,7 +152,7 @@ export const ExerciseFocus = ({
 
         <div className="mt-5 pr-8">
           {/* Nombre grande, como la ficha de la biblioteca y `TechniqueSheet` en la app. */}
-          <DialogTitle className="break-words type-large-title [font-size:38px]">{name}</DialogTitle>
+          <DialogTitle className="break-words type-title1">{name}</DialogTitle>
           {(exercise?.muscleGroup || exercise?.exerciseType) && (
             <p className="mt-1 type-subhead text-muted-foreground">
               {[exercise?.muscleGroup, exercise?.exerciseType].filter(Boolean).join(" · ")}
@@ -177,9 +177,9 @@ export const ExerciseFocus = ({
         )}
 
         {(exercise?.series || exercise?.reps || exercise?.rest) && (
-          <dl className="mt-0 grid grid-cols-3 gap-2.5">
+          <dl className="surface-card mt-0 grid grid-cols-3 gap-3 p-4">
             {stats.map((item) => (
-              <div key={item.label} className="surface-card min-w-0 px-3 py-3.5">
+              <div key={item.label} className="min-w-0">
                 <dt className="type-kicker text-muted-foreground">{item.label}</dt>
                 <dd className="mt-1 type-figure text-[21px] tabular-nums">{item.value ?? "—"}</dd>
               </div>

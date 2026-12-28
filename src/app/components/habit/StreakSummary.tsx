@@ -20,7 +20,7 @@ export function StreakSummary({ days }: { days: ReadonlySet<string> }) {
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-baseline gap-x-2">
-            <span className="type-figure text-[56px] leading-none tabular-nums">{streak.weeks}</span>
+            <span className="type-figure text-[41px] leading-none tabular-nums">{streak.weeks}</span>
             <span className="type-title3 font-normal text-muted-foreground">{streak.weeks === 1 ? "semana seguida" : "semanas seguidas"}</span>
           </p>
           <p className="mt-1.5 type-subhead text-muted-foreground">{message(streak)}</p>

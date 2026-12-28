@@ -191,10 +191,10 @@ struct NoticesScreen: View {
             VStack(alignment: .trailing, spacing: 8) {
                 Text(NoticesRepo.stamp(notice.created_at)).font(.apFootnote).monospacedDigit()
                     .foregroundStyle(Palette.muted).lineLimit(1).fixedSize()
-                Circle().fill(Palette.gold).frame(width: 8, height: 8).opacity(isNew ? 1 : 0)
+                Circle().fill(Palette.brandGold).frame(width: 8, height: 8).opacity(isNew ? 1 : 0)
             }
         }
-        .padding(.horizontal, 14).padding(.vertical, 14)
+        .padding(.horizontal, 16).padding(.vertical, 14)
         .accessibilityElement(children: .combine)
         .accessibilityValue(isNew ? "Nueva" : "")
     }

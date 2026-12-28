@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { Button } from "@/shared/components/ui/button";
+import { DialogDescription, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
 import { Input } from "@/shared/components/ui/input";
 import { ChipGroup } from "@/shared/components/ui/chip-group";
 import { Spinner } from "@/shared/components/ui/spinner";
@@ -10,6 +11,12 @@ import { hapticImpact, hapticSelection } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
 
 const MEALS = [2, 3, 4, 5];
+
+/** Invitación y título de la hoja (`NutritionSetupView.title` / `.detail` en la app). */
+export const NUTRITION_SETUP_COPY = {
+  title: "Tus comidas, hechas para ti",
+  detail: "Cuatro preguntas y te preparamos las comidas de cada día, ajustadas a tus macros.",
+} as const;
 
 /** Bloque del cuestionario: título en Title 3 (solo la primera en mayúscula) y su contenido. */
 const Group = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -53,18 +60,19 @@ export default function NutritionSetup({ userId, onDone }: { userId: string; onD
   };
 
   return (
-    <section aria-labelledby="nutrition-setup-title" className="mx-auto w-full max-w-[680px] lg:max-w-none space-y-8">
-      <div>
-        <h2 id="nutrition-setup-title" className="type-title1">Tus comidas, <span className="text-primary">hechas para ti</span></h2>
-        <p className="mt-2 type-subhead text-muted-foreground">Cuatro preguntas y te preparamos las comidas de cada día, ajustadas a tus macros.</p>
-      </div>
+    // Va dentro de su hoja: las preguntas se desplazan y la acción se queda siempre a mano, abajo.
+    <div className="space-y-7">
+      <DialogHeader className="px-0 pr-10 text-left">
+        <DialogTitle className="type-title1">{NUTRITION_SETUP_COPY.title}</DialogTitle>
+        <DialogDescription>{NUTRITION_SETUP_COPY.detail}</DialogDescription>
+      </DialogHeader>
 
       <Group title="Comidas al día">
         <div role="radiogroup" aria-label="Comidas al día" className="grid grid-cols-4 gap-2">
           {MEALS.map((n) => (
             <button key={n} type="button" role="radio" aria-checked={meals === n}
               onClick={() => { void hapticSelection(); setMeals(n); }}
-              className={cn("h-12 rounded-full type-headline tabular-nums transition-colors active:scale-[0.97]", meals === n ? "bg-primary/15 text-primary" : "bg-card")}>
+              className={cn("h-[46px] rounded-full type-headline tabular-nums transition-colors active:scale-[0.97]", meals === n ? "bg-foreground text-background" : "bg-card")}>
               {n}
             </button>
           ))}
@@ -103,11 +111,13 @@ export default function NutritionSetup({ userId, onDone }: { userId: string; onD
         <Input autoComplete="off" enterKeyHint="done" aria-label="Otros alimentos que no quieres ver (opcional)" placeholder="Opcional: avena, champiñones…" value={avoid} onChange={(e) => setAvoid(e.target.value)} />
       </Group>
 
+      <div className="sticky bottom-0 -mx-5 space-y-2 bg-background px-5 pb-[max(1rem,var(--safe-bottom))] pt-3 sm:-mx-6 sm:px-6">
       {failed && <p role="alert" className="type-footnote text-destructive">No se pudo guardar. Revisa tu conexión e inténtalo otra vez.</p>}
       <Button variant="hero" size="lg" className="w-full" onClick={() => void save()} disabled={saving}>
         {saving && <Spinner size="sm" className="mr-2 text-primary-foreground" label="Guardando" />}
         Preparar mis comidas
       </Button>
-    </section>
+      </div>
+    </div>
   );
 }

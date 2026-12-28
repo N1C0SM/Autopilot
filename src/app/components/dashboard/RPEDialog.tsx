@@ -68,13 +68,13 @@ const RPEDialog = ({ open, onConfirm, session = null }: Props) => {
             la escala como una regla del 1 al 10 y el consejo con la raya dorada. */}
         <DialogHeader className="px-1 text-left sm:text-left">
           <p className="type-kicker text-muted-foreground">Esfuerzo</p>
-          <DialogTitle className="type-large-title [font-size:40px]">¿Cómo de duro fue?</DialogTitle>
+          <DialogTitle className="type-title1">¿Cómo de duro fue?</DialogTitle>
           <DialogDescription>Del 1 al 10. Así ajustamos tu próximo plan.</DialogDescription>
         </DialogHeader>
 
         <div className="px-1">
           <div className="flex items-baseline gap-3" aria-live="polite">
-            <p className="text-foreground font-figure text-[96px] font-bold leading-[0.85] tabular-nums">{rpe}</p>
+            <p className="text-foreground font-figure text-[72px] font-bold leading-[0.85] tabular-nums">{rpe}</p>
             <p className="type-figure text-[22px] text-foreground">{RPE_LABELS[rpe]}</p>
           </div>
           {session && (

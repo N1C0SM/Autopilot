@@ -214,7 +214,7 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
           <ChevronLeft className="h-5 w-5" aria-hidden /> Récords personales
         </button>
         <section className="surface-card flex items-center gap-3 p-4" aria-label={`Récord personal de ${selectedName}`}>
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-media bg-secondary">
+          <span className="flex h-[54px] w-[54px] shrink-0 items-center justify-center overflow-hidden rounded-media bg-secondary">
             {images[selectedName]
               ? <img src={fastImage(images[selectedName], THUMB_SIDE)} alt="" className={`h-full w-full ${isArtwork(images[selectedName]) ? "object-contain" : "object-cover object-[50%_30%]"}`} />
               : <Dumbbell className="h-6 w-6 text-muted-foreground" aria-hidden />}
@@ -283,12 +283,12 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
           <img src={topImage} alt="" decoding="async" className="absolute inset-y-3 right-2 h-[calc(100%-1.5rem)] w-3/5 object-contain object-right animate-in fade-in duration-500" />
           <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-card via-card/40 to-transparent" />
         </>}
-        <div className={`relative flex flex-col justify-end p-5 ${topImage ? "min-h-[16rem]" : ""}`}>
+        <div className={`relative flex flex-col justify-end p-4 ${topImage ? "min-h-[16rem]" : ""}`}>
           <p className="type-kicker text-white/70">
             Tu mejor marca
           </p>
           <p className={`mt-2 whitespace-nowrap text-foreground`}>
-            <span className="type-figure text-[70px] leading-none">{kg(topHasEstimate ? top.estimated_1rm! : top.weight)}</span>
+            <span className="type-figure text-[49px] leading-none">{kg(topHasEstimate ? top.estimated_1rm! : top.weight)}</span>
             <span className={`ml-1.5 type-title3 text-muted-foreground`}>kg</span>
           </p>
           <p className={`mt-2 line-clamp-2 type-subhead text-muted-foreground`}>
@@ -300,15 +300,16 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
       </section>
 
       <div className="space-y-6">
-      <div className="grid grid-cols-3 gap-2.5" role="group" aria-label="Resumen de tus récords">
+      {/* Las tres cifras en una sola tarjeta, como en la app: nada de fichas sueltas. */}
+      <div className="surface-card grid grid-cols-3 gap-3 p-4" role="group" aria-label="Resumen de tus récords">
         {[
-          { value: String(prs.length), label: "Ejercicios con récord", accent: false },
-          { value: String(thisMonth), label: "Nuevos este mes", accent: thisMonth > 0 },
-          { value: shortDate(latest.achieved_at), label: "Último récord", accent: false },
+          { value: String(prs.length), label: "Ejercicios" },
+          { value: String(thisMonth), label: "Este mes" },
+          { value: shortDate(latest.achieved_at), label: "Último" },
         ].map((stat) => (
-          <div key={stat.label} className="surface-card flex min-w-0 flex-col-reverse items-start gap-1 px-3 py-3.5">
-            <p className={`max-w-full truncate type-figure text-[22px] leading-none ${stat.accent ? "text-primary" : ""}`}>{stat.value}</p>
-            <p className="type-kicker text-muted-foreground">{stat.label}</p>
+          <div key={stat.label} className="min-w-0">
+            <p className="truncate type-figure text-[28px] leading-tight">{stat.value}</p>
+            <p className="truncate type-subhead text-muted-foreground">{stat.label}</p>
           </div>
         ))}
       </div>

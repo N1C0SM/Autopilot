@@ -658,7 +658,7 @@ struct ChatView: View {
                         .font(.inter(size: 17, weight: .bold))
                         .foregroundStyle(.black)
                         .frame(width: 44, height: 44)
-                        .background(Palette.gold, in: Circle())
+                        .background(Palette.brandGold, in: Circle())
                         .opacity(canSend ? 1 : 0.45)
                 }
                 .buttonStyle(.plain)

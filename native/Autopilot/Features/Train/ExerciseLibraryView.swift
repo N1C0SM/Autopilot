@@ -469,7 +469,7 @@ struct ExerciseLibraryView: View {
 
     private var facetRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 0) {
+            HStack(spacing: 8) {
                 ForEach(facets, id: \.key) { f in
                     let count = selected(f.key).count
                     Button {
@@ -483,8 +483,9 @@ struct ExerciseLibraryView: View {
                                 .rotationEffect(.degrees(facet == f.key ? 180 : 0))
                         }
                         .font(.apSubhead.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(count > 0 || facet == f.key ? Palette.gold : Palette.foreground)
-                        .padding(.trailing, 18).frame(height: 44)
+                        .padding(.horizontal, 14).frame(height: 36)
+                        .choiceFill(count > 0 || facet == f.key)
+                        .frame(height: 44)
                     }
                     .buttonStyle(.plain)
                     // «Grupo · 2» se lee «Grupo: 2 filtros», como `facetLabel` en la web.
@@ -519,9 +520,9 @@ struct ExerciseLibraryView: View {
             if filters.activeCount > 0 { Button("Quitar filtros", role: .destructive) { clearFilters() } }
         } label: {
             Image(systemName: "line.3.horizontal.decrease").font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(count > 0 ? Palette.onGold : Palette.foreground)
+                .foregroundStyle(count > 0 ? Palette.background : Palette.foreground)
                 .frame(width: 48, height: 48)
-                .background(Circle().fill(count > 0 ? Palette.gold : Palette.card))
+                .background(Circle().fill(count > 0 ? Palette.foreground : Palette.card))
         }
         .accessibilityLabel(count > 0 ? "Más filtros, \(count) activos" : "Más filtros")
     }
@@ -530,9 +531,9 @@ struct ExerciseLibraryView: View {
         let on = selected(key).contains(value)
         return Button { Haptics.selection(); toggle(value, facet: key) } label: {
             Text(value).font(.apSubhead.weight(on ? .semibold : .medium))
-                .foregroundStyle(on ? Palette.onGold : Palette.foreground)
+                .foregroundStyle(on ? Palette.background : Palette.foreground)
                 .padding(.horizontal, 14).frame(height: 36)
-                .background(Capsule().fill(on ? Palette.gold : Palette.secondary))
+                .background(Capsule().fill(on ? Palette.foreground : Palette.secondary))
                 .padding(.trailing, 8).frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -646,7 +647,7 @@ struct ExerciseLibraryView: View {
             DisclosureChevron().foregroundStyle(Palette.muted)
         }
         .padding(.vertical, 12)
-        .frame(minHeight: 72)
+        .frame(minHeight: 62)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(name), \(ExerciseLibraryCatalog.count(count))")
@@ -786,11 +787,10 @@ private struct ExerciseRows: View {
                         DisclosureChevron()
                             .foregroundStyle(Palette.muted.opacity(0.6)).accessibilityHidden(true)
                     }
-                    .padding(.vertical, 8).contentShape(Rectangle())
+                    .padding(.vertical, 12).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                // Sin líneas entre filas: el aire separa (como Symmetry).
-                .padding(.vertical, index == 0 ? 0 : 2)
+                .overlay(alignment: .top) { if index > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 64) } }
             }
         }
         .padding(.horizontal, 16)
@@ -824,7 +824,7 @@ struct ExerciseDetailView: View {
                 hero
                 // Nombre grande (Title 1 que crece con el tamaño de letra) y sus datos clave.
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(exercise.name).font(.heading(36, relativeTo: .title))
+                    Text(exercise.name).font(.apTitle1)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     if !exercise.altNames.isEmpty {
@@ -836,7 +836,7 @@ struct ExerciseDetailView: View {
                 .padding(.top, 4)
                 // Datos clave como antetítulo (rediseño 12-2026): músculo · material · nivel, sin chips.
                 if !chips.isEmpty {
-                    Text(chips.joined(separator: " · ")).eyebrow()
+                    Text(chips.joined(separator: " · ")).font(.apBody).foregroundStyle(Palette.muted)
                 }
                 sections.padding(.top, 16)
             }
@@ -877,7 +877,8 @@ struct ExerciseDetailView: View {
                 }
             }
         }
-        .padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+        .surface(Radius.card)
     }
 
     @ViewBuilder private var sections: some View {
@@ -901,7 +902,9 @@ struct ExerciseDetailView: View {
                             muscleRow("Secundarios", e.secondaryMuscles.joined(separator: ", "))
                         }
                     }
+                    .padding(.horizontal, 16)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .surface(Radius.card)
                 }
             }
             if !e.mistakes.isEmpty { section("Errores frecuentes") { list(e.mistakes) } }
@@ -1001,13 +1004,6 @@ struct ExerciseHeroMedia: View {
         ZStack(alignment: .bottomLeading) {
             themed ? (LightMedia.resolved(scheme) == .light ? Color.white : Color.black) : figureImage != nil && !licensed ? Color.black : Palette.card
             ExerciseLoopView(url: videoURL, hero: true, force: playVideo) { still }
-            if videoURL != nil, figureImage == nil, !licensed {
-                BrandMark(size: 18).opacity(0.6)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                    .padding(12)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
             if videoURL != nil, !moving {
                 // Con la foto fija, el clip solo si se pide (y se para igual).
                 Button {
@@ -1051,8 +1047,8 @@ struct ExerciseHeroMedia: View {
                 }
             }
         } else {
-            // Sin foto: el monograma en calma, nunca una silueta (rediseño 12-2026).
-            BrandMark(size: 44).opacity(0.35)
+            // Sin foto: el mapa del músculo que trabaja, nunca la marca ni un hueco.
+            ExerciseSilhouette(muscleGroup: muscleGroup).padding(.vertical, 28)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }

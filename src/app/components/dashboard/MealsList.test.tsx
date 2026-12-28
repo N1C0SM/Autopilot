@@ -36,6 +36,8 @@ describe("meal check-ins", () => {
     expect(screen.getByRole("listitem", { name: "Grasas: 65 de 65 gramos" })).toBeVisible();
     // Minimalista: el anillo sin textos de relleno debajo.
     expect(screen.queryByText(/Es una estimación/)).not.toBeInTheDocument();
+    expect(screen.getByText("2 de 2")).toBeVisible();
+    expect(screen.getAllByText("Día completo")).toHaveLength(1);
   });
   it("flags existing invalid targets while preserving the saved meal", () => {
     render(<MealsList meals={[{ name: "Cena", description: "Guardada" }]} macros={{ protein: 50, carbs: 100, fats: 500 }} />);
@@ -221,8 +223,9 @@ describe("meal rows", () => {
 
     // La fila abre el detalle; el check va aparte (como en la app).
     const meal = screen.getByRole("button", { name: "Ver detalle de Comida" });
-    expect(meal.querySelector(".line-clamp-2")).toHaveTextContent("Pollo con arroz y verduras");
-    expect(meal).toHaveTextContent("2.025 kcal · P 140 g · H 220 g · G 65 g");
+    expect(meal.querySelector(".line-clamp-1")).toHaveTextContent("Pollo con arroz y verduras");
+    expect(meal).toHaveTextContent("2.025 kcal");
+    expect(meal).toHaveTextContent("P 140 g · H 220 g · G 65 g");
     expect(meal).toHaveTextContent("2.025 kcal: 140 g de proteína, 220 g de hidratos y 65 g de grasas");
     expect(meal).not.toHaveTextContent("Arroz integral");
     expect(meal).not.toHaveTextContent("80 g");

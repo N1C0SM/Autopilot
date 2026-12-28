@@ -97,7 +97,7 @@ const RestChip = ({ on, label, spoken, onClick }: { on: boolean; label: string; 
     onClick={() => { void hapticSelection(); onClick(); }}
     className={cn(
       "h-11 min-w-0 truncate rounded-full px-1 type-footnote font-semibold tabular-nums transition-colors",
-      on ? "bg-primary/15 text-primary" : "bg-secondary text-foreground",
+      on ? "bg-foreground text-background" : "bg-secondary text-foreground",
     )}>
     {label}
   </button>

@@ -21,6 +21,8 @@ interface Props {
   userId?: string;
   lockedTabs?: MobileTab[];
   hiddenTabs?: MobileTab[];
+  /** Nutrición como pestaña (Plus). */
+  nutritionTab?: boolean;
   onSettings?: () => void;
   /** Entrada a Recursos (el Dashboard pasa el handler; en web también funciona). */
   onResources?: () => void;
@@ -68,6 +70,7 @@ const MobileAppShell = ({
   userId,
   lockedTabs,
   hiddenTabs,
+  nutritionTab = false,
   onSettings,
   onResources,
   workoutMode = false,
@@ -354,7 +357,7 @@ const MobileAppShell = ({
       {!workoutMode && !online && (
         <OfflineBanner onRetry={onRefresh ? () => onRefresh() : undefined} />
       )}
-      {!workoutMode && <MobileTabBar active={active} onChange={handleTabChange} lockedTabs={lockedTabs} hiddenTabs={hiddenTabs} />}
+      {!workoutMode && <MobileTabBar active={active} onChange={handleTabChange} lockedTabs={lockedTabs} hiddenTabs={hiddenTabs} nutrition={nutritionTab} />}
     </div>
   );
 };

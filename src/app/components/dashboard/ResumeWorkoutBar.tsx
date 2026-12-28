@@ -47,7 +47,7 @@ const ResumeWorkoutBar = ({ userId, onResume }: Props) => {
   const weight = pendingSet?.weight.trim() || pendingExercise?.weight.trim() || "0";
   const reps = pendingSet?.reps || pendingExercise?.reps || 0;
   const detail = pendingExercise
-    ? `${weight} kg × ${reps}`
+    ? weight === "0" ? `${reps} repeticiones` : `${weight} kg × ${reps}`
     : `${done} de ${sets.length} series`;
 
   return (

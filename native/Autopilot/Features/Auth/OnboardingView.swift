@@ -75,20 +75,19 @@ struct WelcomeView: View {
 
                 // Titular
                 Text("Tu entrenamiento,\nen piloto automático.")
-                    .font(.heading(44, relativeTo: .largeTitle))
+                    .font(.apLargeTitle)
                     .foregroundStyle(.white)
                     .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
 
-                // Features compactas
-                VStack(alignment: .leading, spacing: 10) {
-                    featureRow("dumbbell.fill", "Rutina adaptativa que sube las cargas cada semana")
-                    featureRow("fork.knife", "Nutrición: macros y comidas del día")
-                    featureRow("sparkles", "Todo en automático, tú solo apareces")
-                }
-                .padding(.top, 18)
-                .padding(.bottom, 32)
+                // Una línea y dos botones: lo demás se ve dentro.
+                Text("Tu rutina, tus cargas y tu progreso, siempre al día.")
+                    .font(.apBody)
+                    .foregroundStyle(.white.opacity(0.75))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 10)
+                    .padding(.bottom, 32)
 
                 // CTAs
                 VStack(spacing: 10) {
@@ -118,18 +117,6 @@ struct WelcomeView: View {
         .ignoresSafeArea(edges: .top)
         .screenBackground()
 
-    }
-
-    private func featureRow(_ symbol: String, _ text: String) -> some View {
-        HStack(alignment: .center, spacing: 12) {
-            Image(systemName: symbol).font(.system(size: 17, weight: .medium)).foregroundStyle(Palette.brandGold).frame(width: 26)
-                .accessibilityHidden(true)
-            Text(text)
-                .font(.apSubhead)
-                .foregroundStyle(.white.opacity(0.75))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -334,20 +321,18 @@ struct OnboardingQuizView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 0).id("issue-0")
-                    // Barra de avance de 6 pt en píldora, como la de la web (`h-1.5 rounded-full`), no la de iOS.
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Rectangle().fill(Palette.separator)
-                            Rectangle().fill(Palette.gold)
-                                .frame(width: geo.size.width * CGFloat(step + 1) / CGFloat(max(1, titles.count)))
+                    // El avance, un tramo por paso: el mismo dibujo que el entreno.
+                    HStack(spacing: 5) {
+                        ForEach(titles.indices, id: \.self) { i in
+                            Capsule().fill(i <= step ? Palette.gold : Palette.secondary)
                         }
                     }
-                    .frame(height: 2)
+                    .frame(height: 4)
                     .apAnimation(.snappy, value: step, reduceMotion: A11y.reduceMotion)
                     .accessibilityElement()
                     .accessibilityLabel("Paso \(step + 1) de \(titles.count)")
-                    Text(titles[step]).font(.heading(40, relativeTo: .largeTitle)).padding(.top, 28).accessibilityAddTraits(.isHeader)
-                    Text(leads[step]).font(.apSubhead).foregroundStyle(Palette.muted).padding(.top, 8)
+                    Text(titles[step]).font(.apLargeTitle).padding(.top, 28).accessibilityAddTraits(.isHeader)
+                    Text(leads[step]).font(.apBody).foregroundStyle(Palette.muted).padding(.top, 8)
                     VStack(alignment: .leading, spacing: 32) { content }.padding(.top, 32).padding(.bottom, 16)
                 }
                 .frame(maxWidth: 560).padding(.horizontal, 16).frame(maxWidth: .infinity)
@@ -411,10 +396,10 @@ struct OnboardingQuizView: View {
                     ForEach(Quiz.week) { d in
                         let on = c.days.contains(d.v)
                         Button { Haptics.selection(); if on { c.days.removeAll { $0 == d.v } } else { c.days.append(d.v) } } label: {
-                            // Día elegido en dorado macizo (como el plan semanal de Entreno): se ve de un vistazo.
-                            Text(d.s).font(.apHeadline).foregroundStyle(on ? Palette.onGold : Palette.foreground)
+                            // Día elegido en blanco sobre negro, como toda opción.
+                            Text(d.s).font(.apHeadline).foregroundStyle(on ? Palette.background : Palette.foreground)
                                 .frame(width: 44, height: 44)
-                                .background(on ? Palette.gold : Palette.card, in: Circle())
+                                .background(on ? Palette.foreground : Palette.card, in: Circle())
                         }
                         .buttonStyle(.plain).frame(maxWidth: .infinity)
                         .accessibilityLabel(d.l).accessibilityAddTraits(on ? .isSelected : [])
@@ -461,7 +446,7 @@ struct OnboardingQuizView: View {
                 summaryRow(c.duo ? "person.2" : "person", "Modalidad", Quiz.label(Quiz.modes, c.mode))
                 summaryRow("calendar", t("Tu semana", "Vuestra semana"), "\(c.days.count) días (\(dayNames)) · \(Quiz.label(Quiz.durations, String(c.minutes)))")
             }
-            .surface(Radius.hero)
+            .surface(Radius.card)
             Text((c.structure == "coach" ? "Distribución: Autopilot elige la mejor para \(c.days.count) días." : "Distribución: \(Quiz.label(Quiz.structures, c.structure)).")
                  + (c.duo ? " Mismo calendario, cargas adaptadas a cada uno." : ""))
                 .font(.apFootnote).foregroundStyle(Palette.muted).padding(.horizontal, 4)
@@ -485,14 +470,15 @@ struct OnboardingQuizView: View {
 
     private func summaryRow(_ symbol: String, _ k: String, _ v: String, first: Bool = false) -> some View {
         HStack(spacing: 16) {
-            Image(systemName: symbol).font(.inter(size: 20)).foregroundStyle(Palette.gold).frame(width: 28).accessibilityHidden(true)
+            RoundIcon(symbol: symbol)
             VStack(alignment: .leading, spacing: 1) {
                 Text(k).font(.apFootnote).foregroundStyle(Palette.muted)
                 Text(v).font(.apHeadline).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 20).padding(.vertical, 14)
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .overlay(alignment: .top) { if !first { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 76) } }
         .accessibilityElement(children: .combine)
     }
 
@@ -516,7 +502,7 @@ struct OnboardingQuizView: View {
     private func selectMark(_ on: Bool) -> some View {
         ZStack {
             if on {
-                Circle().fill(Palette.gold)
+                Circle().fill(Palette.brandGold)
                 Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 13, height: 13).foregroundStyle(Palette.onGold)
             } else {
                 Circle().strokeBorder(Palette.foreground.opacity(0.25), lineWidth: 1.5)
@@ -528,7 +514,7 @@ struct OnboardingQuizView: View {
 
     /// Cada opción en su tarjeta (maqueta de ChatGPT): icono, texto y círculo; la elegida con borde dorado.
     private func choices(_ header: String?, _ options: [Quiz.Option], _ value: String, columns: Bool = false, iconTiles: Bool = false, _ set: @escaping (String) -> Void) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
         let cards = ForEach(options) { o in
             let on = o.v == value
             Button { Haptics.selection(); set(o.v) } label: {
@@ -536,12 +522,12 @@ struct OnboardingQuizView: View {
                     if let icon = o.icon {
                         if iconTiles {
                             Image(systemName: icon).font(.system(size: 21, weight: .semibold))
-                                .foregroundStyle(on ? Palette.gold : Palette.muted)
+                                .foregroundStyle(Palette.foreground)
                                 .frame(width: 44, height: 44)
-                                .background(on ? Palette.gold.opacity(0.15) : Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+                                .background(Palette.secondary, in: Circle())
                                 .accessibilityHidden(true)
                         } else {
-                            Image(systemName: icon).font(.system(size: 18)).foregroundStyle(on ? Palette.gold : Palette.muted)
+                            Image(systemName: icon).font(.system(size: 18, weight: .semibold)).foregroundStyle(on ? Palette.foreground : Palette.muted)
                                 .frame(width: 22).accessibilityHidden(true)
                         }
                     }
@@ -553,10 +539,9 @@ struct OnboardingQuizView: View {
                     Spacer(minLength: 0)
                     selectMark(on)
                 }
-                .padding(.horizontal, columns ? 12 : 16).padding(.vertical, 12).frame(minHeight: 56)
-                .background(on ? Palette.gold.opacity(0.08) : Palette.card, in: shape)
-                // Elegida con el filo dorado entero, como Apariencia y Plan (ref. 10/11).
-                .overlay { shape.strokeBorder(on ? Palette.gold : .clear, lineWidth: 2) }
+                .padding(.horizontal, columns ? 12 : 16).padding(.vertical, 12).frame(minHeight: 50)
+                // Elegida: la marca dorada basta, sin filo ni tinte.
+                .background(Palette.card, in: shape)
                 .contentShape(shape)
             }
             .buttonStyle(.plain)
@@ -583,7 +568,7 @@ struct OnboardingQuizView: View {
                 }
             .overlay(alignment: .topTrailing) { selectMark(on).padding(8) }
             .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).stroke(on ? Palette.gold : .clear, lineWidth: 2))
+            .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(on ? Palette.foreground : .clear, lineWidth: 2.5))
         }
         .buttonStyle(.pressableCard)
         .accessibilityLabel(o.l).accessibilityAddTraits(on ? .isSelected : [])
@@ -635,8 +620,7 @@ struct PlanPreviewView: View {
                     .font(.apFootnote).foregroundStyle(Palette.muted).padding(.horizontal, 16)
             }
             HStack(alignment: .top, spacing: 16) {
-                Image(systemName: "fork.knife").font(.system(size: 24, weight: .semibold)).foregroundStyle(Palette.gold)
-                    .frame(width: 28).accessibilityHidden(true)
+                RoundIcon(symbol: "fork.knife")
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Tu nutrición diaria").font(.apHeadline)
                     if let n {
@@ -652,7 +636,9 @@ struct PlanPreviewView: View {
                     }
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .surface()
         }
     }
 
@@ -693,12 +679,11 @@ struct CreateAccountView: View {
                 VStack(spacing: 28) {
                     VStack(alignment: .leading, spacing: 4) {
                         BrandMark(size: 44).padding(.bottom, 24).accessibilityLabel("Autopilot")
-                        Text(codeSent ? "Autopilot · Verificación" : "Autopilot · Registro").eyebrow()
-                        Text(codeSent ? "Introduce el código" : "Crea tu cuenta").font(.heading(40, relativeTo: .largeTitle))
+                        Text(codeSent ? "Introduce el código" : "Crea tu cuenta").font(.apLargeTitle)
                             .lineLimit(1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
                         Text(codeSent ? "Te hemos enviado un código de 8 dígitos a \(email). Escríbelo aquí para activar tu cuenta."
-                                      : "Desbloquea tu plan.")
-                            .font(.apSubhead).foregroundStyle(Palette.muted)
+                                      : "Y tu plan queda guardado.")
+                            .font(.apBody).foregroundStyle(Palette.muted)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     VStack(spacing: 12) {

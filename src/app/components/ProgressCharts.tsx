@@ -196,7 +196,7 @@ const ProgressCharts = ({ userId, compact = false }: Props) => {
 
       {ready && latestWeight && (
         <section aria-label="Evolución de peso">
-          <p className="type-figure text-[45px] font-bold leading-none tabular-nums">
+          <p className="type-figure text-[34px] font-bold leading-none tabular-nums">
             {formatKg(latestWeight.weight)}
             <span className="ml-1.5 type-title3 text-muted-foreground">kg</span>
           </p>

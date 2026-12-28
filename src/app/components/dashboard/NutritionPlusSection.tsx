@@ -2,6 +2,7 @@ import { hapticTap } from "@/shared/lib/native";
 import { isIOSNative } from "@/shared/lib/platform";
 import { usePlanAvailability } from "@/shared/lib/planCatalog";
 import { Button } from "@/shared/components/ui/button";
+import { PlusBadge } from "@/shared/components/ui/plus-badge";
 
 /** Lo que Plus añade a Nutrición (el mismo texto en la app). */
 export const NUTRITION_PLUS_ROW = { title: "Comidas de cada día", detail: "Ajustadas a tus macros y a lo que te gusta." } as const;
@@ -14,7 +15,7 @@ export const NUTRITION_PLUS_PREVIEW = [
 ] as const;
 
 /**
- * Nutrición en Gratis (rediseño 12-2026, igual que `plusRow` en la app): «Incluido en Plus», el titular
+ * Nutrición en Gratis (rediseño 12-2026, igual que `plusRow` en la app): el titular con su insignia
  * y tres filas de ejemplo que se funden hacia abajo. Si Plus está oculto en Admin → Planes no se
  * muestra; en iOS no enlaza a pagos externos (normas de la App Store).
  */
@@ -23,17 +24,21 @@ export default function NutritionPlusSection({ onUpgrade }: { onUpgrade?: () => 
   if (!plus) return null;
   const canUpgrade = Boolean(onUpgrade) && !isIOSNative();
   return (
-    <section aria-label={`${NUTRITION_PLUS_ROW.title}, incluido en Plus. ${NUTRITION_PLUS_ROW.detail}`} className="border-t border-border pt-[18px]">
-      <p className="type-kicker text-muted-foreground">Incluido en Plus</p>
-      <h3 className="mt-1.5 type-title2">{NUTRITION_PLUS_ROW.title}</h3>
-      <p className="mt-1.5 type-subhead text-muted-foreground">{NUTRITION_PLUS_ROW.detail}</p>
-      <p aria-hidden="true" className="type-section mt-5">Ejemplo de un día</p>
+    <section aria-label={`${NUTRITION_PLUS_ROW.title}, incluido en Plus. ${NUTRITION_PLUS_ROW.detail}`} className="surface-card p-4">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <h3 className="type-title3">{NUTRITION_PLUS_ROW.title}</h3>
+          <p className="mt-1 type-subhead text-muted-foreground">{NUTRITION_PLUS_ROW.detail}</p>
+        </div>
+        <PlusBadge />
+      </div>
+      <p aria-hidden="true" className="mt-4 type-footnote text-muted-foreground">Ejemplo de un día</p>
       <ul aria-hidden="true" className="pointer-events-none mt-1 [mask-image:linear-gradient(to_bottom,black,rgba(0,0,0,0.6),transparent)]">
         {NUTRITION_PLUS_PREVIEW.map(([moment, dish, kcal]) => (
-          <li key={moment} className="flex items-start gap-3.5 border-t border-border py-3">
+          <li key={moment} className="flex items-start gap-3.5 py-3">
             <span className="min-w-0 flex-1">
-              <span className="block type-kicker text-muted-foreground">{moment}</span>
-              <span className="block truncate type-subhead text-foreground/90">{dish}</span>
+              <span className="block type-headline">{moment}</span>
+              <span className="block truncate type-subhead text-muted-foreground">{dish}</span>
             </span>
             <span className="text-right">
               <span className="block type-figure text-[21px] tabular-nums">{kcal}</span>

@@ -397,7 +397,7 @@ struct StepNumber: View {
         Text("\(value)").font(.apFootnote.weight(.bold)).monospacedDigit()
             .foregroundStyle(Palette.onGold)
             .frame(width: 26, height: 26)
-            .background(Circle().fill(Palette.gold))
+            .background(Circle().fill(Palette.brandGold))
             .accessibilityHidden(true)
     }
 }

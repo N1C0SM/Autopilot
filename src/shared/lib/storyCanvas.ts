@@ -4,8 +4,8 @@ import { STORY, STORY_URL } from "@/shared/lib/shareStory";
 
 /**
  * Piezas de dibujo de las historias para compartir (entreno y scan), comunes a las dos para que
- * salgan iguales: fondo, foto real fundida a negro, textos que caben en una línea, la cápsula
- * dorada, las cifras de apoyo y la firma (el AP y autopilotplan.com). Su gemelo en la app es
+ * salgan iguales: fondo, foto real fundida a negro, el bloque de texto a la izquierda,
+ * las cifras de apoyo y la firma (el AP y autopilotplan.com). Su gemelo en la app es
  * `ShareStory.swift`. La letra del sistema para el texto y cifras redondeadas (Nunito, como SF Rounded en la app).
  */
 export const STORY_FONT = `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", "Inter", system-ui, sans-serif`;
@@ -140,41 +140,47 @@ export function drawPhoto(ctx: CanvasRenderingContext2D, img: HTMLImageElement, 
   ctx.fillRect(0, STORY.fadeFrom, W, boxH - STORY.fadeFrom + 1);
 }
 
-/** Texto centrado en `y` (centro de la línea) que se encoge hasta caber en una línea. */
-export function centerText(ctx: CanvasRenderingContext2D, text: string, y: number, weight: number, size: number, min: number, color: string, family = STORY_FONT) {
+/** Línea de texto a la izquierda, centrada en `y`, que se encoge hasta caber. */
+export function storyText(ctx: CanvasRenderingContext2D, text: string, y: number, weight: number, size: number, color: string, x: number = SIDE, max: number = MAX_W, family = STORY_FONT) {
   let s = size;
+  const min = Math.round(size * 0.62);
   ctx.font = `${weight} ${s}px ${family}`;
-  while (ctx.measureText(text).width > MAX_W && s > min) { s -= 2; ctx.font = `${weight} ${s}px ${family}`; }
+  while (ctx.measureText(text).width > max && s > min) { s -= 2; ctx.font = `${weight} ${s}px ${family}`; }
   let shown = text;
-  while (ctx.measureText(shown).width > MAX_W && shown.length > 2) shown = `${shown.slice(0, -2).trimEnd()}…`;
-  ctx.fillStyle = color; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillText(shown, W / 2, y);
+  while (ctx.measureText(shown).width > max && shown.length > 2) shown = `${shown.slice(0, -2).trimEnd()}…`;
+  ctx.fillStyle = color; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.fillText(shown, x, y);
 }
 
-/** Hasta `max` líneas centradas desde `firstY`; la última termina en «…» si no cabe. */
-export function wrapCentered(ctx: CanvasRenderingContext2D, text: string, firstY: number, lineHeight: number, max: number) {
-  const words = text.split(/\s+/);
-  const lines: string[] = [];
-  let line = "";
-  for (const word of words) {
-    const next = line ? `${line} ${word}` : word;
-    if (ctx.measureText(next).width <= MAX_W || !line) { line = next; continue; }
-    lines.push(line);
-    line = word;
-    if (lines.length === max) break;
-  }
-  if (lines.length < max && line) lines.push(line);
-  const cut = lines.length === max && lines.join(" ").length < text.length;
-  if (cut) {
-    let last = lines[max - 1];
-    while (ctx.measureText(`${last}…`).width > MAX_W && last.includes(" ")) last = last.slice(0, last.lastIndexOf(" "));
-    lines[max - 1] = `${last.replace(/[.,;:]$/, "")}…`;
-  }
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  lines.forEach((l, i) => ctx.fillText(l, W / 2, firstY + i * lineHeight));
+export interface StoryTextInput {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  label: string;
+  value: string;
+  unit: string;
+  highlight?: string | null;
+  stats: [string, string][];
 }
 
-/** Cifra protagonista con su unidad al lado («12.450 kg», «7,5 /10»), centrada y en una línea. */
+/**
+ * Todo el texto de una historia (entreno, escáner y semana), siempre igual: contexto, título, su línea, una
+ * cifra protagonista, lo que mejora en dorado, dos o tres cifras y la firma (`ShareStoryText` en la app).
+ */
+export function drawStoryText(ctx: CanvasRenderingContext2D, t: StoryTextInput, ink: StoryInk = STORY_INK.dark) {
+  storyText(ctx, t.eyebrow, STORY.eyebrow, 500, 34, ink.secondary);
+  storyText(ctx, t.title, STORY.title, 700, 76, ink.primary);
+  storyText(ctx, t.subtitle, STORY.subtitle, 500, 38, ink.secondary);
+  storyText(ctx, t.label, STORY.heroLabel, 500, 34, ink.secondary);
+  drawHeroFigure(ctx, t.value, t.unit, STORY.hero, STORY.heroSize, ink);
+  if (t.highlight) storyText(ctx, t.highlight, STORY.highlight, 600, 38, ink.gold);
+  ctx.fillStyle = ink.separator;
+  ctx.fillRect(SIDE, STORY.divider - 1, MAX_W, 2);
+  drawStats(ctx, t.stats, ink);
+  drawSignature(ctx, ink);
+}
+
+/** Cifra protagonista con su unidad al lado («12.450 kg», «7,5 /10»), a la izquierda y en una línea. */
 export function drawHeroFigure(ctx: CanvasRenderingContext2D, value: string, unit: string, baseline: number, size: number, ink: StoryInk = STORY_INK.dark) {
   let s = size;
   const unitFont = () => `600 ${Math.round(s * 0.27)}px ${STORY_FONT}`;
@@ -186,8 +192,7 @@ export function drawHeroFigure(ctx: CanvasRenderingContext2D, value: string, uni
   };
   while (measure() > MAX_W && s > 80) s -= 8;
   ctx.font = `800 ${s}px ${STORY_FIGURE}`; const nw = ctx.measureText(value).width;
-  ctx.font = unitFont(); const uw = unit ? ctx.measureText(unit).width : 0;
-  const x0 = W / 2 - (nw + uw + gap()) / 2;
+  const x0 = SIDE;
   ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
   ctx.font = `800 ${s}px ${STORY_FIGURE}`; ctx.fillStyle = ink.primary;
   ctx.fillText(value, x0, baseline);
@@ -197,55 +202,28 @@ export function drawHeroFigure(ctx: CanvasRenderingContext2D, value: string, uni
   }
 }
 
-/** Cápsula dorada tenue centrada en `y` (el logro o el foco): el único acento junto al AP. */
-export function drawCapsule(ctx: CanvasRenderingContext2D, label: string, y: number, ink: StoryInk = STORY_INK.dark) {
-  let fs = 32;
-  ctx.font = `600 ${fs}px ${STORY_FONT}`;
-  while (ctx.measureText(label).width + 72 > MAX_W && fs > 24) { fs -= 1; ctx.font = `600 ${fs}px ${STORY_FONT}`; }
-  let text = label;
-  while (ctx.measureText(text).width + 72 > MAX_W && text.length > 4) text = `${text.slice(0, -2).trimEnd()}…`;
-  const bw = ctx.measureText(text).width + 72, bh = 64, bx = (W - bw) / 2;
-  ctx.fillStyle = ink.dark ? "rgba(216,178,94,0.14)" : "rgba(149,106,15,0.12)";
-  ctx.beginPath(); ctx.roundRect(bx, y - bh / 2, bw, bh, bh / 2); ctx.fill();
-  ctx.fillStyle = ink.gold; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillText(text, W / 2, y + 1);
-}
-
-/** Dos o tres cifras de apoyo en columnas, sin cajas y separadas por líneas finas. */
+/** Dos o tres cifras de apoyo en tres columnas fijas, sin cajas ni líneas. */
 export function drawStats(ctx: CanvasRenderingContext2D, stats: [string, string][], ink: StoryInk = STORY_INK.dark) {
-  if (!stats.length) return;
-  const cw = MAX_W / stats.length;
-  stats.forEach(([value, label], i) => {
-    const cx = SIDE + cw * i + cw / 2;
-    if (i) { ctx.fillStyle = ink.separator; ctx.fillRect(SIDE + cw * i - 1, STORY.stats - 52, 2, STORY.statLabel - STORY.stats + 74); }
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    let s = 88;
-    ctx.font = `800 ${s}px ${STORY_FIGURE}`;
-    while (ctx.measureText(value).width > cw - 24 && s > 48) { s -= 4; ctx.font = `800 ${s}px ${STORY_FIGURE}`; }
-    ctx.fillStyle = ink.primary;
-    ctx.fillText(value, cx, STORY.stats);
-    ctx.fillStyle = ink.secondary; ctx.font = `500 34px ${STORY_FONT}`;
-    ctx.fillText(label, cx, STORY.statLabel);
+  const cw = MAX_W / 3;
+  stats.slice(0, 3).forEach(([value, label], i) => {
+    storyText(ctx, value, STORY.stats, 800, 68, ink.primary, SIDE + cw * i, cw - 16, STORY_FIGURE);
+    storyText(ctx, label, STORY.statLabel, 500, 32, ink.secondary, SIDE + cw * i, cw - 16);
   });
 }
 
-/**
- * Firma común a todo lo que sale de Autopilot (historias del entreno y del scan): el icono de la
- * app con el nombre al lado (el logo completo, nunca el AP suelto) y, debajo, la web.
- */
+/** Firma común a todo lo que sale de Autopilot: el icono con el nombre a la izquierda y la web a la derecha. */
 export function drawSignature(ctx: CanvasRenderingContext2D, ink: StoryInk = STORY_INK.dark) {
   const icon = 64;
-  const gap = 22;
-  ctx.font = `600 46px ${STORY_FONT}`;
-  const nameW = ctx.measureText("Autopilot").width;
-  const x0 = W / 2 - (icon + gap + nameW) / 2;
+  const gap = 20;
+  const x0 = SIDE;
   drawAppIcon(ctx, x0, STORY.mark - icon / 2, icon);
+  ctx.font = `600 40px ${STORY_FONT}`;
   ctx.textAlign = "left"; ctx.textBaseline = "middle";
   ctx.fillStyle = ink.primary;
   ctx.fillText("Autopilot", x0 + icon + gap, STORY.mark);
-  ctx.textAlign = "center";
-  ctx.fillStyle = ink.secondary; ctx.font = `500 30px ${STORY_FONT}`;
-  ctx.fillText(STORY_URL, W / 2, STORY.url);
+  ctx.textAlign = "right";
+  ctx.fillStyle = ink.secondary; ctx.font = `500 32px ${STORY_FONT}`;
+  ctx.fillText(STORY_URL, W - SIDE, STORY.url);
 }
 
 /** Lienzo de 1080 × 1920 listo para dibujar. */

@@ -152,6 +152,16 @@ struct SheetCloseButton: View {
     }
 }
 
+extension View {
+    /// Opción elegida en toda la app (filtros, fichas, descansos, iconos): blanco sobre negro, como las cápsulas de
+    /// Apple. El dorado queda para la acción, el avance y lo hecho.
+    func choiceFill(_ on: Bool, idle: Color = Palette.card) -> some View {
+        foregroundStyle(on ? Palette.background : Palette.foreground)
+            .background(on ? Palette.foreground : idle, in: Capsule(style: .continuous))
+            .contentShape(Capsule(style: .continuous))
+    }
+}
+
 enum Radius {
     // Esquinas suaves y uniformes en toda la app (web, iPhone, Android y Mac): 22/28 px de tarjeta, como
     // en `.claude/design/README.md`. Un solo lenguaje de forma para que todas las pantallas encajen.
@@ -219,24 +229,24 @@ extension View {
 
 /// Escala tipográfica de la web (`type-*`) en Inter; crece con el tamaño de texto (Dynamic Type).
 extension Font {
-    static let apLargeTitle = inter(size: 34, weight: .bold, relativeTo: .largeTitle)
-    static let apTitle1 = inter(size: 28, weight: .bold, relativeTo: .title)
-    static let apTitle2 = inter(size: 22, weight: .bold, relativeTo: .title2)
-    static let apTitle3 = inter(size: 20, weight: .bold, relativeTo: .title3)
-    static let apHeadline = inter(size: 17, weight: .semibold, relativeTo: .headline)
-    static let apBody = inter(size: 17, relativeTo: .body)
-    static let apSubhead = inter(size: 15, relativeTo: .subheadline)
+    static let apLargeTitle = inter(size: 28, weight: .bold, relativeTo: .largeTitle)
+    static let apTitle1 = inter(size: 24, weight: .bold, relativeTo: .title)
+    static let apTitle2 = inter(size: 20, weight: .bold, relativeTo: .title2)
+    static let apTitle3 = inter(size: 17, weight: .bold, relativeTo: .title3)
+    static let apHeadline = inter(size: 16, weight: .semibold, relativeTo: .headline)
+    static let apBody = inter(size: 16, relativeTo: .body)
+    static let apSubhead = inter(size: 14, relativeTo: .subheadline)
     static let apFootnote = inter(size: 13, relativeTo: .footnote)
     static let apCaption = inter(size: 12, relativeTo: .caption2)
-    static let apFigure = inter(size: 34, weight: .bold, relativeTo: .largeTitle).monospacedDigit()
-    static let apFigureSmall = inter(size: 28, weight: .bold, relativeTo: .title).monospacedDigit()
+    static let apFigure = inter(size: 28, weight: .bold, relativeTo: .largeTitle).monospacedDigit()
+    static let apFigureSmall = inter(size: 22, weight: .bold, relativeTo: .title).monospacedDigit()
 
-    /// Títulos de pantalla y de sección: la letra del sistema en negrita, encajada en la escala real de
-    /// iOS (34 / 28 / 22 / 20 / 17 / 15 / 13) para que todas las pantallas tengan el mismo ritmo que una
+    /// Títulos de pantalla y de sección: la letra del sistema en negrita, encajada en la escala de
+    /// la app (28 / 24 / 20 / 17 / 16 / 14 / 13) para que todas las pantallas tengan el mismo ritmo que una
     /// app de Apple. La letra redondeada (`figure`) queda para las cifras.
     static func heading(_ figureSize: CGFloat, relativeTo style: Font.TextStyle = .title) -> Font {
-        let scale: [CGFloat] = [34, 28, 22, 20, 17, 15, 13]
-        let raw = (figureSize * 0.74).rounded()
+        let scale: [CGFloat] = [28, 24, 20, 17, 16, 14, 13]
+        let raw = (figureSize * 0.66).rounded()
         let snapped = scale.min { abs($0 - raw) < abs($1 - raw) } ?? raw
         return inter(size: snapped, weight: .bold, relativeTo: style)
     }
@@ -260,7 +270,7 @@ struct Card<Content: View>: View {
 struct PillButtonStyle: ButtonStyle {
     enum Kind { case primary, secondary, outline, destructive }
     var kind: Kind = .primary
-    var height: CGFloat = 50
+    var height: CGFloat = 46
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {

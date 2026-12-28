@@ -125,7 +125,7 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
     >
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain pb-2">
         {blocked && (
-          <p role="status" className="rounded-card bg-primary/10 px-4 py-3 type-subhead text-foreground">{SESSION_LIMIT_MESSAGE}.</p>
+          <p role="status" className="rounded-card bg-card px-4 py-3 type-subhead text-foreground">{SESSION_LIMIT_MESSAGE}.</p>
         )}
         <label className="block">
           <span className="sr-only">Nombre de la rutina</span>
@@ -144,7 +144,7 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
           return (
             <section key={session.id} aria-label={`Sesión ${index + 1}`} className="surface-card space-y-3.5 rounded-card p-4">
               <div className="flex items-center justify-between">
-                <p className="type-kicker text-muted-foreground">Sesión {index + 1}</p>
+                <p className="type-title3">Sesión {index + 1}</p>
                 <button
                   type="button"
                   aria-label={`Quitar sesión ${index + 1}`}
@@ -154,7 +154,7 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
-              {/* El día como la semana de Hoy: el elegido en su tesela dorada plana. */}
+              {/* El día como la semana de Hoy: el elegido, en blanco sobre negro. */}
               <div role="radiogroup" aria-label="Día de la sesión" className="grid grid-cols-7 gap-1">
                 {ROUTINE_KEYS.map((d) => {
                   const on = session.day === d;
@@ -168,8 +168,8 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
                       aria-label={d}
                       disabled={taken}
                       onClick={() => { void hapticSelection(); update(session.id, { day: d }); }}
-                      className={cn("flex h-11 items-center justify-center rounded-media type-figure text-[18px] transition-colors",
-                        on ? "gold-glass text-foreground" : taken ? "text-muted-foreground/40" : "text-foreground")}
+                      className={cn("flex h-11 items-center justify-center rounded-full type-figure text-[18px] transition-colors",
+                        on ? "bg-foreground text-background" : taken ? "text-muted-foreground/40" : "text-foreground")}
                     >
                       {LETTERS[d]}
                     </button>
@@ -218,7 +218,7 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
           type="button"
           disabled={!nextDay}
           onClick={() => { if (!nextDay) return; void hapticTap(); setSessions((current) => [...current, { id: newId(), day: nextDay, title: "", exercises: [] }]); }}
-          className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-media border border-dashed border-primary/35 type-headline text-primary transition-opacity active:opacity-70 disabled:opacity-40"
+          className="flex h-[46px] w-full items-center justify-center gap-2 rounded-full bg-secondary type-headline text-primary transition-opacity active:opacity-70 disabled:opacity-40"
         >
           <Plus aria-hidden="true" className="h-5 w-5" /> {sessions.length === 0 ? "Añadir la primera sesión" : "Añadir sesión"}
         </button>

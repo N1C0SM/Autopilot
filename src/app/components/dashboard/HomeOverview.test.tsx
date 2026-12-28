@@ -31,7 +31,7 @@ const SUNDAY = new Date("2026-10-04T12:00:00");
 
 
 describe("dashboard home overview", () => {
-  it("opens like the iPhone: «Autopilot» over «Hoy» and the day's session card with Empezar and Ver sesión", () => {
+  it("opens like the iPhone: «Autopilot» over «Hoy» and the day's session card with one action, Empezar", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(SUNDAY);
     const onStartWorkout = vi.fn();
@@ -48,15 +48,16 @@ describe("dashboard home overview", () => {
     const card = screen.getByRole("button", { name: "Ver la sesión Pull B · Espalda y bíceps" });
     expect(within(card).getByText("Sesión de hoy")).toBeVisible();
     expect(within(card).getByText("Pull B")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Ver sesión" })).toBeVisible();
+    expect(screen.getByRole("button", { name: /^Ver la sesión/ })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Ver sesión" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Empezar Pull B/ }));
     expect(onStartWorkout).toHaveBeenCalled();
   });
 
-  it("shows the three iPhone glance tiles under the card (Comidas, Semana, Físico) and no quick links", () => {
+  it("shows the same full-width panels as the iPhone under the card (Tu semana, Comidas, Tu físico)", () => {
     render(<HomeOverview dayPlans={[{ day: today, type: "gimnasio", routine_name: "Full Body A", exercises: [] }]} onNavigate={vi.fn()} />);
-    for (const name of [/^Comidas:/, /^Semana:/, /^Físico:/]) expect(screen.getByRole("button", { name })).toBeVisible();
-    expect(screen.queryByText("Accesos rápidos")).toBeNull();
+    for (const name of [/^Tu semana/, /^Comidas/, /^Tu físico/]) expect(screen.getByRole("button", { name })).toBeVisible();
+    expect(screen.queryByText("Mejores marcas")).toBeNull();
   });
 
   it("starts the session in one tap from the gold «Empezar» pill", () => {
@@ -83,7 +84,7 @@ describe("dashboard home overview", () => {
     expect(container.querySelector("img")).toHaveAttribute("src", "https://cdn.example.com/cover.jpg");
   });
 
-  it("sums up the day in three honest figures that open Nutrición and Entrenar", () => {
+  it("sums up the day in panels that open Nutrición and Entrenar", () => {
     const onNavigate = vi.fn();
     const onOpenPlan = vi.fn();
     render(
@@ -101,12 +102,10 @@ describe("dashboard home overview", () => {
       />,
     );
 
-    const figures = screen.getByRole("region", { name: "Tu día" });
-    const kcal = within(figures).getByRole("button", { name: "Calorías: 2.230 kcal al día" });
-    expect(within(kcal).getByText("2.230")).toHaveClass("type-figure");
-    expect(within(figures).getByRole("button", { name: "Proteína: 150 g al día" })).toBeVisible();
-    const sessions = within(figures).getByRole("button", { name: "Sesiones: 1 de 3 esta semana" });
-    fireEvent.click(kcal);
+    const meals = screen.getByRole("button", { name: /^Comidas/ });
+    expect(within(meals).getByText("2.230")).toHaveClass("type-figure");
+    const sessions = screen.getByRole("button", { name: /^Tu semana 1 de 3/ });
+    fireEvent.click(meals);
     expect(onNavigate).toHaveBeenLastCalledWith("nutrition");
     fireEvent.click(sessions);
     expect(onOpenPlan).toHaveBeenCalledOnce();
@@ -135,8 +134,7 @@ describe("dashboard home overview", () => {
     );
 
     const card = screen.getByRole("button", { name: "Ver la sesión Pull B" });
-    expect(within(card).getByText("20 min")).toBeVisible();
-    expect(within(card).getByText("2 ejercicios")).toBeVisible();
+    expect(within(card).getByText(/^20\smin · 2\sejercicios$/)).toBeVisible();
     // Sin foco en el plan, los músculos salen de sus ejercicios.
     expect(within(card).getByText("Espalda y bíceps")).toBeVisible();
   });
@@ -179,7 +177,7 @@ describe("dashboard home overview", () => {
       mocks.ios = ios;
       render(<HomeOverview {...props} />);
       expect(screen.queryByText(/Plus/)).not.toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Calorías: por calcular" })).toBeVisible();
+      expect(screen.getByText("Diario y objetivos")).toBeVisible();
       expect(screen.queryByText("—")).not.toBeInTheDocument();
       cleanup();
     }

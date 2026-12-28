@@ -169,7 +169,7 @@ struct RoadmapView: View {
                             Button { selected = v.id; Haptics.selection() } label: {
                                 HStack(spacing: 4) {
                                     Text(v.id).font(.apSubhead.monospacedDigit())
-                                    if v.is_current == true { Circle().fill(Palette.gold).frame(width: 6, height: 6) }
+                                    if v.is_current == true { Circle().fill(Palette.brandGold).frame(width: 6, height: 6) }
                                     Spacer(minLength: 0)
                                 }
                                 .padding(.horizontal, 10).frame(minHeight: 44)

@@ -289,17 +289,17 @@ struct TodaySessionSheet: View {
                 Group {
                     if completed {
                         Button("Ver mi progreso", action: onProgress)
-                            .buttonStyle(PillButtonStyle(kind: .primary, height: 54))
+                            .buttonStyle(PillButtonStyle(kind: .primary, height: 48))
                             .accessibilityHint("Abre el histórico de tus entrenamientos")
                     } else if plan?.isGym == true {
                         Button(action: onStart) {
                             Label(resumable ? "Continuar entreno" : "Empezar entrenamiento", systemImage: "play.fill")
                         }
-                        .buttonStyle(PillButtonStyle(kind: .primary, height: 54))
+                        .buttonStyle(PillButtonStyle(kind: .primary, height: 48))
                         .accessibilityHint(resumable ? "Retoma el entreno que dejaste a medias" : "Abre el entreno de hoy para registrar series")
                     } else {
                         Button("Marcar actividad como hecha", action: onActivityDone)
-                            .buttonStyle(PillButtonStyle(kind: .primary, height: 54))
+                            .buttonStyle(PillButtonStyle(kind: .primary, height: 48))
                             .accessibilityHint("Marca la actividad de hoy como completada")
                     }
                 }

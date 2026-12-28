@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronRight, Share } from "lucide-react";
+import { Dumbbell, Plus, Share } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { hapticNotify, hapticSelection, shareFileOrImage } from "@/shared/lib/native";
@@ -8,12 +8,12 @@ import {
   type HabitEntry, type StrengthLevel, type WeeklyRecap,
 } from "@/shared/lib/habit";
 import { musclesForExercise } from "@/shared/lib/muscleMapping";
-import { STORY } from "@/shared/lib/shareStory";
-import { centerText, createStoryCanvas, drawBackdrop, drawCapsule, drawHeroFigure, drawSignature, drawStats, exportStory, loadStoryFonts, STORY_INK } from "@/shared/lib/storyCanvas";
+import { BRAND_PHOTOS } from "@/shared/lib/brandPhotos";
+import { createStoryCanvas, drawBackdrop, drawPhoto, drawStoryText, exportStory, loadStoryFonts, loadStoryImage, STORY_INK } from "@/shared/lib/storyCanvas";
 import type { ExerciseHistoryEntry, TrainingOverview } from "@/shared/lib/workoutMetrics";
 import { groupedInt, kgText } from "@/shared/lib/workoutSummaryFormat";
-import { AchievementsGrid, Medal } from "@/app/components/habit/AchievementsGrid";
-import { ProgressRow } from "@/app/components/progress/ProgressRow";
+import { AchievementsGrid, Medal, MEDAL_GOLD } from "@/app/components/habit/AchievementsGrid";
+import { ProgressCircles, ProgressPanel, WeekBars } from "@/app/components/progress/ProgressPanel";
 import { cn } from "@/shared/lib/utils";
 import { FriendsPanel, useFriends } from "@/app/components/habit/Friends";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
@@ -46,24 +46,26 @@ const topMuscles = (exercises: string[]) => {
 };
 
 async function shareWeek(recap: WeeklyRecap, gain: number) {
-  await loadStoryFonts();
+  const [photo] = await Promise.all([loadStoryImage(BRAND_PHOTOS.gym), loadStoryFonts()]);
   const { canvas, ctx } = createStoryCanvas();
   const ink = STORY_INK.dark;
   const hasKg = recap.volumeKg > 0;
+  const sessions = recap.sessions === 1 ? "Entreno" : "Entrenos";
   drawBackdrop(ctx, ink);
-  centerText(ctx, "Mi semana", STORY.title, 700, 76, 48, ink.primary);
-  centerText(ctx, weekTitle(recap.monday), STORY.subtitle, 500, 38, 28, ink.secondary);
-  drawHeroFigure(ctx, groupedInt(hasKg ? recap.volumeKg : recap.sessions), hasKg ? "kg" : sessionsLabel(recap.sessions), STORY.hero, STORY.heroSize, ink);
-  if (gain > 0) drawCapsule(ctx, `+${groupedInt(gain)} kg más que la anterior`, STORY.highlight, ink);
-  drawStats(ctx, [
-    [String(recap.sessions), sessionsLabel(recap.sessions)],
-    ...(recap.records.length ? [[String(recap.records.length), recap.records.length === 1 ? "récord" : "récords"] as [string, string]] : []),
-  ], ink);
-  drawSignature(ctx, ink);
+  if (photo) drawPhoto(ctx, photo, ink);
+  drawStoryText(ctx, {
+    eyebrow: weekTitle(recap.monday), title: "Mi semana", subtitle: topMuscles(recap.exercises) || "Resumen semanal",
+    label: hasKg ? "Volumen total" : sessions, value: groupedInt(hasKg ? recap.volumeKg : recap.sessions), unit: hasKg ? "kg" : "",
+    highlight: gain > 0 ? `+${groupedInt(gain)} kg más que la anterior` : null,
+    stats: [
+      [String(recap.sessions), sessions],
+      ...(recap.records.length ? [[String(recap.records.length), recap.records.length === 1 ? "Récord" : "Récords"] as [string, string]] : []),
+    ],
+  }, ink);
   await shareFileOrImage({ blob: await exportStory(canvas), filename: "autopilot-semana.png", title: "Mi semana en Autopilot" });
 }
 
-/** Los datos de Progreso en una sola lista y, debajo, los logros; el detalle, en su hoja (como `HabitProgressSection` en la app). */
+/** Los datos de Progreso cada uno en su tarjeta, empezando por los logros; el detalle, en su hoja (como `HabitProgressSection` en la app). */
 export function HabitProgressSection({ userId, history, weeks }: { userId: string; history: Record<string, ExerciseHistoryEntry[]>; weeks: TrainingOverview["weeks"] }) {
   const [sharing, setSharing] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -100,8 +102,12 @@ export function HabitProgressSection({ userId, history, weeks }: { userId: strin
   }, [userId, unlocked, empty]);
 
   const gain = recap && recap.previousVolumeKg > 0 ? recap.volumeKg - recap.previousVolumeKg : 0;
-  const topLevel = levels.reduce<(typeof levels)[number] | null>((top, item) => (!top || item.level.index > top.level.index ? item : top), null);
   const muscles = recap ? topMuscles(recap.exercises) : "";
+
+  const current = weeks[weeks.length - 1];
+  const thisWeek = current?.sessions ?? 0;
+  // Kilos si los hay; con peso corporal, los entrenos.
+  const byKg = weeks.some((w) => w.volumeKg > 0);
 
   // Los dos últimos conseguidos y los más cercanos; el resto, al tocar.
   const done = unlocked.slice(-2).reverse();
@@ -114,39 +120,54 @@ export function HabitProgressSection({ userId, history, weeks }: { userId: strin
 
   return (
     <>
-      <div className="surface-card shrink-0 px-5" role="group" aria-label="Tus datos">
-        <ProgressRow title="Entrenos" value={String(weeks[weeks.length - 1]?.sessions ?? 0)} unit="esta semana" bars={weeks.map((w) => w.sessions)} onClick={recap ? () => setPanel("week") : undefined} />
-        {weeks.some((w) => w.volumeKg > 0) && <ProgressRow title="Volumen de 4 semanas" value={groupedInt(weeks.slice(-4).reduce((sum, w) => sum + w.volumeKg, 0))} unit="kg" bars={weeks.map((w) => w.volumeKg)} />}
-        {topLevel && <ProgressRow title="Nivel de fuerza" value={topLevel.level.name} unit={topLevel.name} onClick={() => setPanel("levels")} />}
-        {friends.code && <ProgressRow title="Amigos" value={friends.friends.length ? String(friends.friends.length) : "Invitar"} onClick={() => setPanel("friends")} />}
-      </div>
-      <button
-        type="button"
-        aria-label={`Logros: ${unlocked.length} de ${ACHIEVEMENTS.length}`}
-        onClick={() => { void hapticSelection(); setPanel("achievements"); }}
-        className="surface-card block w-full shrink-0 p-5 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <span className="flex items-center gap-2">
-          <span className="flex-1 type-headline">Logros</span>
-          <span className="type-subhead tabular-nums text-muted-foreground">{unlocked.length} de {ACHIEVEMENTS.length}</span>
-          <ChevronRight className="h-4 w-4 text-muted-foreground/70" strokeWidth={2.5} aria-hidden="true" />
-        </span>
-        <span className="mt-4 grid grid-cols-4 gap-2">
-          {highlights.map(({ item, progress }) => (
-            <span key={item.id} className="flex min-w-0 flex-col items-center gap-2 text-center">
-              <Medal item={item} progress={progress} small />
-              <span className={cn("line-clamp-2 type-footnote", progress < 1 && "text-muted-foreground")}>{item.title}</span>
-            </span>
-          ))}
-        </span>
-      </button>
+      <ProgressPanel title="Logros" detail={`${unlocked.length} de ${ACHIEVEMENTS.length}`} onClick={() => setPanel("achievements")}>
+        <ProgressCircles items={highlights.map(({ item, progress }) => ({ id: item.id, circle: <Medal item={item} progress={progress} small />, text: item.title, on: progress >= 1 }))} />
+      </ProgressPanel>
+      {weeks.some((w) => w.sessions > 0) && (
+        <ProgressPanel title="Esta semana" onClick={() => setPanel("week")}>
+          <span className="flex items-baseline gap-1.5">
+            <span className="type-figure text-[34px] leading-none tabular-nums">{groupedInt(byKg ? current?.volumeKg ?? 0 : thisWeek)}</span>
+            <span className="type-title3 text-muted-foreground">{byKg ? "kg" : sessionsLabel(thisWeek)}</span>
+          </span>
+          {byKg && <span className="mt-1 block type-subhead tabular-nums text-muted-foreground">{thisWeek} {sessionsLabel(thisWeek)}</span>}
+          <WeekBars values={weeks.slice(-8).map((w) => (byKg ? w.volumeKg : w.sessions))} />
+        </ProgressPanel>
+      )}
+      {levels.length > 0 && (
+        <ProgressPanel title="Niveles de fuerza" onClick={() => setPanel("levels")}>
+          <ProgressCircles items={levels.map((item) => ({
+            id: item.name, text: item.name, detail: item.level.name,
+            circle: (
+              <span aria-hidden="true" className="relative flex h-[54px] w-[54px] items-center justify-center rounded-full bg-secondary text-foreground">
+                <svg viewBox="0 0 64 64" className="absolute inset-0 -rotate-90"><circle cx="32" cy="32" r="30.5" fill="none" strokeWidth="3" strokeLinecap="round" pathLength={1} strokeDasharray={`${Math.max(0.02, item.level.progress)} 1`} className="stroke-primary" /></svg>
+                <Dumbbell className="h-5 w-5" strokeWidth={2.25} />
+              </span>
+            ),
+          }))} />
+        </ProgressPanel>
+      )}
+      {friends.code && (
+        <ProgressPanel title="Amigos" onClick={() => setPanel("friends")}>
+          <ProgressCircles items={[
+            ...friends.friends.slice(0, 3).map((friend) => ({
+              id: friend.friend_id, text: friend.name, on: friend.trained_this_week,
+              // Dorado si ha entrenado esta semana, como el día en el calendario.
+              circle: <span aria-hidden="true" className={cn("flex h-[54px] w-[54px] items-center justify-center rounded-full type-figure text-[26px]", friend.trained_this_week ? MEDAL_GOLD : "bg-secondary text-muted-foreground")}>{friend.name.slice(0, 1).toUpperCase()}</span>,
+            })),
+            { id: "invitar", text: "Invitar", circle: <span aria-hidden="true" className="flex h-[54px] w-[54px] items-center justify-center rounded-full border-[1.5px] border-dashed border-muted-foreground/50 text-primary"><Plus className="h-6 w-6" strokeWidth={2.5} /></span> },
+          ]} />
+        </ProgressPanel>
+      )}
       <ResponsiveSheet open={panel !== null} onOpenChange={(open) => { if (!open) setPanel(null); }} title={shown ? TITLES[shown] : ""}>
         <div className="min-h-0 overflow-y-auto pb-6">
+          {shown === "week" && !recap && (
+            <p className="type-body text-muted-foreground">Registra las series de un entreno y aquí verás tu semana.</p>
+          )}
           {shown === "week" && recap && (
             <>
               <p className="type-footnote text-muted-foreground">{weekTitle(recap.monday)}</p>
               <p className="mt-3 flex items-baseline gap-1.5">
-                <span className="type-figure text-[56px] leading-none">{groupedInt(recap.volumeKg > 0 ? recap.volumeKg : recap.sessions)}</span>
+                <span className="type-figure text-[41px] leading-none">{groupedInt(recap.volumeKg > 0 ? recap.volumeKg : recap.sessions)}</span>
                 <span className="type-title3 text-muted-foreground">{recap.volumeKg > 0 ? "kg" : sessionsLabel(recap.sessions)}</span>
               </p>
               {gain > 0 && <p className="mt-2 type-subhead font-semibold text-primary">+{groupedInt(gain)} kg más que la anterior</p>}

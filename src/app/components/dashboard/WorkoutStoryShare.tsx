@@ -1,22 +1,22 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Share, Download } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { hapticSelection, hapticTap, isNative, shareFileOrImage } from "@/shared/lib/native";
 import { toast } from "sonner";
-import { bodyRegions, regionMuscles, smoothPath } from "@/app/components/dashboard/MuscleMapFigure";
-import { INK, SHARE_MUSCLE } from "@/shared/lib/palette";
 import { groupedInt, muscleLine, sessionHighlight } from "@/shared/lib/workoutSummaryFormat";
 import { STORY, workoutStoryStats } from "@/shared/lib/shareStory";
 import {
-  centerText, createStoryCanvas, drawBackdrop, drawCapsule, drawHeroFigure, drawPhoto, drawSignature, drawStats,
-  exportStory, loadStoryFonts, loadStoryImage, STORY_INK, type StoryInk,
+  createStoryCanvas, drawBackdrop, drawPhoto, drawStoryText,
+  exportStory, loadStoryFonts, loadStoryImage, STORY_FIGURE, STORY_FONT, STORY_INK, type StoryInk,
 } from "@/shared/lib/storyCanvas";
 import { useTheme } from "next-themes";
 
 interface Props {
   /** Imagen que se comparte. Si se indica, no se muestra el selector. */
   variant?: Variant;
+  /** Enseña la tarjeta tal como se comparte (la hoja final). */
+  preview?: boolean;
   title: string;
   date: string;
   volumeKg: number;
@@ -26,7 +26,7 @@ interface Props {
   muscles: string[];
   muscleSetCounts?: Record<string, number>;
   previousVolumeKg?: number;
-  /** Foto real de un ejercicio hecho (la del primero con series hechas); sin ella, el mapa muscular. */
+  /** Foto real de un ejercicio hecho (la del primero con series hechas); sin ella, las barras de músculos. */
   photo?: string | null;
   /** Duración real de la sesión (sin pausas), para la cifra de apoyo «Minutos». */
   durationMs?: number | null;
@@ -37,36 +37,29 @@ type Variant = "resumen" | "musculos";
 const W = STORY.width;
 const fmt = groupedInt;
 
-/**
- * Mapa muscular de la sesión (frente y espalda), el mismo cuerpo vectorial que la app y solo en
- * el dorado de la marca: 3 series o más, dorado; menos, dorado tenue (como `MuscleBodyFigure`).
- */
-function drawFigure(ctx: CanvasRenderingContext2D, side: "front" | "back", p: Props, x: number, y: number, scale: number, ink: StoryInk) {
-  const owner = regionMuscles(p.muscles);
+/** Los músculos de la sesión como barras doradas, sin siluetas: el más trabajado manda la escala (`figures` en la app). */
+function drawMuscleBars(ctx: CanvasRenderingContext2D, p: Props, ink: StoryInk) {
   const counts = p.muscleSetCounts || {};
-  ctx.save();
-  ctx.translate(x, y); ctx.scale(scale, scale);
-  const regions = bodyRegions(side).flatMap((region) => region.svgPoints.map((points) => ({ muscle: owner.get(region.muscle), path: new Path2D(smoothPath(points)) })));
-  // Silueta continua bajo las zonas, como en la app (gris claro sobre el fondo claro).
-  const silhouette = ink.dark ? INK.line : "#D9D9DE";
-  ctx.fillStyle = silhouette; ctx.strokeStyle = silhouette; ctx.lineWidth = 3.2; ctx.lineJoin = "round";
-  for (const r of regions) { ctx.fill(r.path); ctx.stroke(r.path); }
-  for (const r of regions) {
-    const n = r.muscle ? counts[r.muscle] || 1 : 0;
-    ctx.shadowColor = r.muscle ? SHARE_MUSCLE.glow : "transparent";
-    ctx.shadowBlur = r.muscle ? 6 : 0;
-    ctx.fillStyle = !r.muscle ? SHARE_MUSCLE.none : n >= 3 ? SHARE_MUSCLE.strong : SHARE_MUSCLE.light;
-    ctx.fill(r.path);
-  }
-  ctx.restore();
-}
-
-/** Las dos figuras arriba, centradas en la zona del visual (el cuerpo vectorial mide 100 × 200). */
-function drawFigures(ctx: CanvasRenderingContext2D, p: Props, ink: StoryInk) {
-  const scale = STORY.figureHeight / 200;
-  const width = 100 * scale;
-  drawFigure(ctx, "front", p, W / 2 - width - STORY.figureGap / 2, STORY.figureTop, scale, ink);
-  drawFigure(ctx, "back", p, W / 2 + STORY.figureGap / 2, STORY.figureTop, scale, ink);
+  const list = [...p.muscles].sort((a, b) => (counts[b] || 0) - (counts[a] || 0)).slice(0, 5);
+  const top = Math.max(1, ...Object.values(counts));
+  const row = 92;
+  const x = STORY.side, inner = W - STORY.side * 2;
+  const y0 = STORY.figureTop + (STORY.figureHeight - list.length * row) / 2;
+  list.forEach((name, i) => {
+    const y = y0 + i * row;
+    const n = counts[name] || 0;
+    ctx.textBaseline = "alphabetic";
+    ctx.textAlign = "left"; ctx.fillStyle = ink.primary; ctx.font = `600 38px ${STORY_FONT}`;
+    ctx.fillText(name, x, y + 40);
+    ctx.textAlign = "right"; ctx.fillStyle = ink.secondary; ctx.font = `800 40px ${STORY_FIGURE}`;
+    ctx.fillText(Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ","), x + inner, y + 40);
+    ctx.fillStyle = ink.separator;
+    ctx.beginPath(); ctx.roundRect(x, y + 56, inner, 12, 6); ctx.fill();
+    ctx.globalAlpha = n >= 3 ? 1 : 0.5;
+    ctx.fillStyle = ink.gold;
+    ctx.beginPath(); ctx.roundRect(x, y + 56, Math.max(24, (inner * n) / top), 12, 6); ctx.fill();
+    ctx.globalAlpha = 1;
+  });
 }
 
 /** Volumen de hoy, o las series si la sesión es de peso corporal: nunca «0 kg». */
@@ -80,30 +73,19 @@ function muscleSubtitle(p: Props) {
 }
 
 /**
- * Historia del entreno (1080 × 1920), igual que `WorkoutShareCard` en la app: arriba la foto real
- * de un ejercicio hecho fundida a negro (o, sin foto o en «Músculos», el mapa muscular en dorado);
- * debajo la fecha, el nombre de la sesión y sus músculos, una sola cifra protagonista en Big
- * Shoulders, el logro en dorado (solo si sube), dos o tres cifras de apoyo y el AP con
- * autopilotplan.com al pie, todo dentro de los márgenes seguros de las historias.
+ * Historia del entreno (1080 × 1920), igual que `WorkoutShareCard` en la app: arriba la foto real de un
+ * ejercicio hecho (o, sin foto o en «Músculos», las barras de músculos) y debajo el bloque común de texto.
  */
 export function drawWorkoutStory(ctx: CanvasRenderingContext2D, p: Props, variant: Variant, photo: HTMLImageElement | null, ink: StoryInk = STORY_INK.dark) {
   drawBackdrop(ctx, ink);
   if (variant === "resumen" && photo) drawPhoto(ctx, photo, ink);
-  else drawFigures(ctx, p, ink);
-
-  centerText(ctx, `Completado · ${p.date}`, STORY.eyebrow, 500, 36, 26, ink.secondary);
-  centerText(ctx, p.title || "Sesión de hoy", STORY.title, 800, 76, 48, ink.primary);
-  centerText(ctx, muscleSubtitle(p), STORY.subtitle, 500, 38, 28, ink.secondary);
+  else drawMuscleBars(ctx, p, ink);
 
   const hero = heroFigure(p);
-  centerText(ctx, hero.label, STORY.heroLabel, 600, 32, 26, ink.secondary);
-  drawHeroFigure(ctx, hero.value, hero.unit, STORY.hero, STORY.heroSize, ink);
-
-  const highlight = sessionHighlight(p);
-  if (highlight) drawCapsule(ctx, highlight, STORY.highlight, ink);
-
-  drawStats(ctx, workoutStoryStats(p), ink);
-  drawSignature(ctx, ink);
+  drawStoryText(ctx, {
+    eyebrow: p.date, title: p.title || "Sesión de hoy", subtitle: muscleSubtitle(p),
+    ...hero, highlight: sessionHighlight(p), stats: workoutStoryStats(p),
+  }, ink);
 }
 
 export async function renderStory(p: Props, variant: Variant, photo?: HTMLImageElement | null, ink: StoryInk = STORY_INK.dark): Promise<Blob> {
@@ -116,7 +98,7 @@ export async function renderStory(p: Props, variant: Variant, photo?: HTMLImageE
   try {
     return await draw(photo ?? null);
   } catch (error) {
-    // Una foto sin permiso de CORS «mancha» el lienzo: se repite sin ella (con el mapa muscular).
+    // Una foto sin permiso de CORS «mancha» el lienzo: se repite sin ella (con las barras de músculos).
     if (photo) return await draw(null);
     throw error;
   }
@@ -132,6 +114,21 @@ export function WorkoutStoryShare(props: Props) {
   // La foto y las fuentes se piden al abrir el resumen: al tocar «Compartir» ya están listas.
   const photoReady = useMemo(() => loadStoryImage(props.photo), [props.photo]);
   useEffect(() => { void loadStoryFonts(); }, []);
+
+  const [card, setCard] = useState<string | null>(null);
+  const latest = useRef(props);
+  latest.current = props;
+  useEffect(() => {
+    if (!props.preview) return;
+    let url: string | null = null;
+    let active = true;
+    void photoReady.then((img) => renderStory(latest.current, activeVariant, img, ink)).then((blob) => {
+      if (!active) return;
+      url = URL.createObjectURL(blob);
+      setCard(url);
+    }).catch(() => undefined);
+    return () => { active = false; if (url) URL.revokeObjectURL(url); };
+  }, [props.preview, activeVariant, ink, photoReady, props.records.length]);
 
   const download = (blob: Blob, filename: string) => {
     const url = URL.createObjectURL(blob);
@@ -200,6 +197,11 @@ export function WorkoutStoryShare(props: Props) {
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-3">
+      {props.preview && (
+        <div className="mx-auto aspect-[9/16] h-[min(52dvh,520px)] overflow-hidden rounded-card bg-card">
+          {card && <img src={card} alt={`Tarjeta de ${props.title || "tu entreno"}`} className="h-full w-full animate-in fade-in object-contain duration-200" />}
+        </div>
+      )}
       {/* Control segmentado: qué imagen se comparte (solo si no la decide la página del resumen). */}
       {!props.variant && <div className="grid h-11 grid-cols-2 rounded-full bg-card p-1" role="radiogroup" aria-label="Imagen para compartir">
         {(["resumen", "musculos"] as Variant[]).map((v) => (

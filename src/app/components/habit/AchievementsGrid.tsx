@@ -5,6 +5,9 @@ import { cn } from "@/shared/lib/utils";
 
 const ICONS = { sessions: Dumbbell, volume: Weight, streak: Flame, level: Trophy };
 
+/** El oro de las medallas y de las fichas de Progreso. */
+export const MEDAL_GOLD = "bg-[linear-gradient(135deg,#E8CA82,#C6A15B_50%,#8C6B30)] text-black/80";
+
 /** Medalla de Autopilot: moneda dorada con su cifra; pendiente, gris con el avance en el borde. */
 export function Medal({ item, progress, small = false }: { item: HabitAchievement; progress: number; small?: boolean }) {
   const Icon = ICONS[item.kind];
@@ -12,7 +15,7 @@ export function Medal({ item, progress, small = false }: { item: HabitAchievemen
   return (
     <span
       aria-hidden="true"
-      className={cn("relative flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-full", small ? "h-16 w-16" : "h-[88px] w-[88px]", done ? "bg-[linear-gradient(135deg,#E8CA82,#C6A15B_50%,#8C6B30)] text-black/80" : "bg-secondary text-muted-foreground")}
+      className={cn("relative flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-full", small ? "h-[54px] w-[54px]" : "h-[88px] w-[88px]", done ? MEDAL_GOLD : "bg-secondary text-muted-foreground")}
     >
       {done
         ? <span className={cn("absolute rounded-full border-black/20", small ? "inset-1.5 border" : "inset-2 border-2")} />

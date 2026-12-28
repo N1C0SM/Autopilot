@@ -201,7 +201,7 @@ struct ProgressScreen: View {
 
     // MARK: Resumen (dashboard — ref. 06)
 
-    /// Tres bloques y ninguno más: la racha con su calendario, los datos en una sola lista y los logros.
+    /// Tres bloques y ninguno más: la racha con su calendario, los logros y los datos, cada uno en su tarjeta.
     private var summary: some View {
         VStack(alignment: .leading, spacing: 16) {
             if !model.detailsLoaded && model.detailsError == nil {
@@ -209,19 +209,11 @@ struct ProgressScreen: View {
             } else if model.detailsLoaded {
                 let days = habitDays.union(model.overview.sessionDates)
                 StreakSummary(info: StreakInfo.compute(days: days), days: days)
-                    .padding(20).surface(Radius.hero)
-                HabitProgressSection(history: model.history, userId: session.userIdString, weeks: model.overview.weeks.map(\.sessions)) {
-                    Button { Haptics.selection(); weightOpen = true } label: {
-                        ProgressRow(title: "Peso", value: weightValue, unit: model.weights.isEmpty ? "Registrar" : "kg",
-                                    chart: model.weights.count > 1 ? .line(model.weights.suffix(10).map(\.kg)) : nil, separator: false)
-                    }
-                    .buttonStyle(.plain)
-                    Button { Haptics.selection(); recordsOpen = true } label: {
-                        ProgressRow(title: "Récords", value: model.recordsLoaded ? "\(model.records.count)" : "—",
-                                    unit: model.bestRecord.map { "mejor, \($0.weightText) kg" })
-                    }
-                    .buttonStyle(.plain)
-                }
+                    .padding(16).surface(Radius.hero)
+                HabitProgressSection(history: model.history, userId: session.userIdString,
+                                     weeks: model.overview.weeks.map { (sessions: $0.sessions, kg: $0.volumeKg) },
+                                     weights: model.weights.map(\.kg), weightNote: weightDelta, records: model.records,
+                                     onWeight: { weightOpen = true }, onRecords: { recordsOpen = true })
             } else if model.detailsError != nil {
                 retryState(title: "No hemos podido cargar tu resumen", message: Self.strengthRetryMessage) {
                     Task { await model.load(userId: session.userId, force: true) }
@@ -310,11 +302,11 @@ struct ProgressScreen: View {
             Text("Evolución (8 semanas)").sectionKicker().accessibilityAddTraits(.isHeader)
             Chart(points, id: \.date) { point in
                 AreaMark(x: .value("Fecha", point.date), yStart: .value("Base", low), yEnd: .value("Peso", point.kg))
-                    .foregroundStyle(Palette.gold.opacity(0.10))
+                    .foregroundStyle(LinearGradient(colors: [Palette.gold.opacity(0.28), Palette.gold.opacity(0)], startPoint: .top, endPoint: .bottom))
                     .interpolationMethod(.catmullRom)
                 LineMark(x: .value("Fecha", point.date), y: .value("Peso", point.kg))
                     .foregroundStyle(Palette.gold)
-                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
                     .interpolationMethod(.catmullRom)
                 PointMark(x: .value("Fecha", point.date), y: .value("Peso", point.kg))
                     .foregroundStyle(Palette.gold)
@@ -361,14 +353,10 @@ struct ProgressScreen: View {
                 // La misma lista que Resumen, solo cuando hay series con peso: ni guiones ni «0 kg».
                 if let best = model.bestRecord {
                     VStack(spacing: 0) {
-                        Button { Haptics.selection(); recordsOpen = true } label: {
-                            ProgressRow(title: "Mejor marca", value: best.weightText, unit: "kg en \(best.name)", separator: false)
-                        }
-                        .buttonStyle(.plain)
+                        ProgressRow(title: "Mejor marca", value: best.weightText, unit: "kg", separator: false)
                         if model.overview.last4WeeksVolumeKg > 0 {
                             ProgressRow(title: "Volumen de 4 semanas", value: Self.compactKg(model.overview.last4WeeksVolumeKg),
-                                        unit: model.overview.last4WeeksVolumeKg >= 10_000 ? nil : "kg",
-                                        chart: .bars(model.overview.weeks.map(\.volumeKg)), chevron: false)
+                                        unit: model.overview.last4WeeksVolumeKg >= 10_000 ? nil : "kg")
                         }
                     }
                     .padding(.horizontal, 20).surface(Radius.card)
@@ -451,19 +439,6 @@ struct ProgressScreen: View {
                 // Título de sección en Title 3 con las semanas entre las dos fotos (`evolutionLabel` en la web).
                 Text(Self.evolutionLabel(from: before, to: after)).sectionKicker().accessibilityAddTraits(.isHeader)
                 HStack(alignment: .top, spacing: 12) { heroTile(before, caption: "Antes"); heroTile(after, caption: "Ahora") }
-                    // El cambio de sentido entre las dos fotos: se lee «antes ⇄ ahora» y abre el comparador.
-                    .overlay {
-                        Button { Haptics.tap(); comparing = ComparePair(before: before, after: after) } label: {
-                            Image(systemName: "arrow.left.arrow.right").font(.system(size: 15, weight: .bold))
-                                .foregroundStyle(Palette.onGold)
-                                .frame(width: 40, height: 40)
-                                .background(Palette.gold, in: Circle())
-                                .overlay(Circle().stroke(Palette.background, lineWidth: 3))
-                        }
-                        .buttonStyle(.plain)
-                        .offset(y: -20)
-                        .accessibilityLabel("Comparar antes y después")
-                    }
                 // «Comparar»: las dos fotos superpuestas con un deslizador (como `BeforeAfterCompare` en la web).
                 Button {
                     Haptics.tap()
@@ -763,7 +738,7 @@ struct ProgressScreen: View {
                 .foregroundStyle(onPhoto ? Color.white.opacity(0.75) : Palette.muted)
                 .lineLimit(2)
         }
-        .padding(20)
+        .padding(16)
     }
 
     /// Cifras de los propios récords (como `PRsList` de la web): cuántos, nuevos este mes y el último.
@@ -771,27 +746,25 @@ struct ProgressScreen: View {
         let month = String(LocalDate.string().prefix(7))
         let thisMonth = model.records.filter { $0.day.hasPrefix(month) }.count
         let latest = model.records.max { $0.day < $1.day }
-        // Profundidad (12-2026): tres tarjetas, como las cifras de Hoy.
-        return HStack(spacing: 10) {
-            recordStat(String(model.records.count), "Ejercicios con récord").surface(Radius.card)
-            recordStat(String(thisMonth), "Nuevos este mes", accent: thisMonth > 0).surface(Radius.card)
-            recordStat(latest?.shortDateText ?? "—", "Último récord").surface(Radius.card)
+        // Las tres cifras en una sola tarjeta, como el resumen de Fitness: nada de fichas sueltas.
+        return HStack(alignment: .top, spacing: 12) {
+            recordStat(String(model.records.count), "Ejercicios")
+            recordStat(String(thisMonth), "Este mes")
+            recordStat(latest?.shortDateText ?? "—", "Último")
         }
-        .fixedSize(horizontal: false, vertical: true)
+        .padding(16)
+        .surface(Radius.card)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Resumen de tus récords")
     }
 
-    private func recordStat(_ value: String, _ label: String, accent: Bool = false) -> some View {
-        VStack(spacing: 6) {
-            Text(value).font(.figure(size: 28)).foregroundStyle(accent ? Palette.gold : Palette.foreground)
+    private func recordStat(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value).font(.figure(size: 28)).monospacedDigit().foregroundStyle(Palette.foreground)
                 .lineLimit(1).minimumScaleFactor(0.6)
-            Text(label).font(.apFootnote).foregroundStyle(Palette.muted)
-                .multilineTextAlignment(.center).lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(label).font(.apSubhead).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .padding(.horizontal, 8).padding(.vertical, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var recordsHeader: some View {
@@ -869,9 +842,9 @@ struct ProgressScreen: View {
                             Text("\(Progression.kgText(last)) kg").font(.figure(size: 40)).monospacedDigit()
                             if change != 0 {
                                 Text("\(change > 0 ? "+" : "")\(change) %").font(.apFootnote.weight(.semibold))
-                                    .foregroundStyle(change > 0 ? Palette.success : Palette.muted)
+                                    .foregroundStyle(change > 0 ? Palette.gold : Palette.muted)
                                     .padding(.horizontal, 8).padding(.vertical, 3)
-                                    .background(Capsule().fill((change > 0 ? Palette.success : Palette.muted).opacity(0.15)))
+                                    .background(Capsule().fill((change > 0 ? Palette.gold : Palette.muted).opacity(0.15)))
                             }
                         }
                     }
@@ -880,9 +853,9 @@ struct ProgressScreen: View {
                         ForEach(points.indices, id: \.self) { index in
                             let item = points[index]
                         AreaMark(x: .value("Fecha", item.0.date), yStart: .value("Base", low), yEnd: .value("1RM", item.1))
-                            .foregroundStyle(Palette.gold.opacity(0.10))
+                            .foregroundStyle(LinearGradient(colors: [Palette.gold.opacity(0.28), Palette.gold.opacity(0)], startPoint: .top, endPoint: .bottom))
                         LineMark(x: .value("Fecha", item.0.date), y: .value("1RM", item.1))
-                            .foregroundStyle(Palette.gold).lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
+                            .foregroundStyle(Palette.gold).lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
                         PointMark(x: .value("Fecha", item.0.date), y: .value("1RM", item.1))
                             .foregroundStyle(Palette.gold).symbolSize(28)
                         }
@@ -949,7 +922,7 @@ struct ProgressScreen: View {
                             }
                         }
                         .padding(.horizontal, 16).padding(.vertical, 13)
-                        if index < allEntries.count - 1 { Divider().overlay(Palette.background) }
+                        if index < allEntries.count - 1 { Divider().overlay(Palette.secondary).padding(.leading, 16) }
                     }
                 }
                 .surface()
@@ -961,14 +934,13 @@ struct ProgressScreen: View {
     private func recordHistorySummary(entries: [ExerciseEntry]) -> some View {
         let weighted = entries.compactMap(\.best1Rm)
         let totalVolume = entries.reduce(0) { $0 + $1.volumeKg }
-        return HStack(spacing: 8) {
+        return HStack(alignment: .top, spacing: 12) {
             recordStat(String(entries.count), entries.count == 1 ? "Sesión" : "Sesiones")
-                .surface(Radius.card)
             recordStat(weighted.last.map { "~\(Progression.kgText($0)) kg" } ?? "—", "Último 1RM")
-                .surface(Radius.card)
-            recordStat("\(NumberText.grouped(totalVolume)) kg", "Volumen registrado")
-                .surface(Radius.card)
+            recordStat("\(NumberText.grouped(totalVolume)) kg", "Volumen")
         }
+        .padding(16)
+        .surface(Radius.card)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Resumen: \(entries.count) sesiones, volumen total \(NumberText.grouped(totalVolume)) kg")
     }
@@ -991,7 +963,7 @@ struct ProgressScreen: View {
                             if pr.day.hasPrefix(String(LocalDate.string().prefix(7))) {
                                 Text("Nuevo").font(.apCaption.weight(.semibold)).foregroundStyle(Palette.onGold)
                                     .padding(.horizontal, 7).padding(.vertical, 1)
-                                    .background(Palette.gold, in: Capsule())
+                                    .background(Palette.brandGold, in: Capsule())
                                     .fixedSize()
                             }
                         }
@@ -1004,7 +976,7 @@ struct ProgressScreen: View {
                         Text("\(pr.weightText) kg").font(.apHeadline.monospacedDigit())
                     }
                     .lineLimit(1).minimumScaleFactor(0.7)
-                    Text("× \(pr.reps) · 1RM ~\(pr.e1rmText)").font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.gold)
+                    Text("× \(pr.reps) · 1RM ~\(pr.e1rmText)").font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
                         .lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .fixedSize(horizontal: true, vertical: false)
@@ -1019,7 +991,7 @@ struct ProgressScreen: View {
             .accessibilityHint("Abre la evolución de este ejercicio")
             .overlay(alignment: .bottom) {
                 if i < model.records.count - 1 {
-                    Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 74)
+                    Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 82)
                 }
             }
         }
@@ -1284,9 +1256,9 @@ struct ProgressPhotoViewer: View {
                         HStack(alignment: .top, spacing: 12) {
                             Text("\(index + 1)")
                                 .font(.apFootnote.weight(.bold).monospacedDigit())
-                                .foregroundStyle(Palette.onGold)
-                                .frame(width: 24, height: 24)
-                                .background(Palette.gold, in: Circle())
+                                .foregroundStyle(Palette.foreground)
+                                .frame(width: 28, height: 28)
+                                .background(Palette.secondary, in: Circle())
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.label ?? "").font(.apSubhead).fixedSize(horizontal: false, vertical: true)
@@ -1329,66 +1301,23 @@ struct ProgressRow: View {
     let title: String
     let value: String
     var unit: String? = nil
-    var chart: ProgressMiniChart.Chart? = nil
-    var chevron = true
     var separator = true
 
+    /// Una línea, como en Salud: nombre a la izquierda y dato a la derecha.
     var body: some View {
-        HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.apSubhead).foregroundStyle(Palette.muted)
-                HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    Text(value).font(.figure(size: 24)).monospacedDigit().foregroundStyle(Palette.foreground)
-                        .contentTransition(.numericText()).fixedSize()
-                    if let unit { Text(unit).font(.apSubhead).foregroundStyle(Palette.muted).lineLimit(1) }
-                }
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(title).font(.apBody).foregroundStyle(Palette.foreground)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(value).font(.apBody.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.foreground)
+                    .contentTransition(.numericText())
+                if let unit { Text(unit).font(.apBody).foregroundStyle(Palette.muted) }
             }
-            Spacer(minLength: 8)
-            if let chart { ProgressMiniChart(chart: chart).frame(width: 84, height: 30).accessibilityHidden(true) }
-            // Sin destino, el hueco de la flecha se queda: las gráficas caen en la misma columna.
-            DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.7)).opacity(chevron ? 1 : 0).accessibilityHidden(true)
+            .lineLimit(1)
         }
-        .padding(.vertical, 14)
-        .frame(minHeight: 76)
+        .frame(minHeight: 54)
         .overlay(alignment: .top) { if separator { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-    }
-}
-
-struct ProgressMiniChart: View {
-    enum Chart { case line([Double]), bars([Double]) }
-    let chart: Chart
-    var body: some View {
-        switch chart {
-        case .bars(let values):
-            // Barras finas y rectas (como Salud): la semana actual en dorado pleno.
-            let top = max(values.max() ?? 0, 1)
-            HStack(alignment: .bottom, spacing: 0) {
-                ForEach(Array(values.enumerated()), id: \.offset) { i, v in
-                    RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                        .fill(v > 0 ? Palette.gold.opacity(i == values.count - 1 ? 1 : 0.5) : Palette.secondary)
-                        .frame(width: 6, height: max(3, 30 * CGFloat(v / top)))
-                        .frame(maxWidth: .infinity)
-                }
-            }
-            .frame(maxHeight: .infinity, alignment: .bottom)
-        case .line(let values):
-            GeometryReader { geo in
-                let lo = values.min() ?? 0, hi = values.max() ?? 1
-                let span = max(hi - lo, 0.5)
-                let pts = values.enumerated().map { i, v in
-                    CGPoint(x: values.count > 1 ? geo.size.width * CGFloat(i) / CGFloat(values.count - 1) : geo.size.width / 2,
-                            y: geo.size.height * (1 - CGFloat((v - lo) / span)))
-                }
-                if pts.count > 1 {
-                    Path { p in p.addLines(pts) }
-                        .stroke(Palette.gold, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                    if let last = pts.last { Circle().fill(Palette.gold).frame(width: 6, height: 6).position(last) }
-                } else {
-                    Capsule().fill(Palette.secondary).frame(height: 2).frame(maxHeight: .infinity)
-                }
-            }
-        }
     }
 }

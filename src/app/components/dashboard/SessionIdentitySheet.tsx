@@ -79,13 +79,13 @@ const SessionIdentitySheet = ({ plan, number, onOpenChange, onSave }: Props) => 
           </p>
           <div role="radiogroup" aria-labelledby="session-icon" className="flex flex-wrap gap-2.5">
             <button type="button" role="radio" aria-checked={icon === null} aria-label={gym ? "Foto de la sesión" : "Icono de actividad"} onClick={() => pick(null)}
-              className={cn(tile, "bg-secondary text-muted-foreground", icon === null && "ring-2 ring-primary")}>
+              className={cn(tile, "bg-secondary text-muted-foreground", icon === null && "ring-[2.5px] ring-foreground")}>
               {gym ? <ImageIcon className="h-5 w-5" aria-hidden /> : <Flame className="h-5 w-5 text-primary" aria-hidden />}
             </button>
             {[suggestedIcon, ...SESSION_EMOJIS.filter((emoji) => emoji !== suggestedIcon)].map((emoji) => (
               <button key={emoji} type="button" role="radio" aria-checked={icon === emoji}
                 aria-label={emoji === suggestedIcon ? `${emoji}, sugerido` : emoji} onClick={() => pick(emoji)}
-                className={cn(tile, "relative bg-secondary", icon === emoji && "ring-2 ring-primary")}>
+                className={cn(tile, "relative bg-secondary", icon === emoji && "ring-[2.5px] ring-foreground")}>
                 <span aria-hidden>{emoji}</span>
                 {emoji === suggestedIcon && <span aria-hidden className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-card" />}
               </button>

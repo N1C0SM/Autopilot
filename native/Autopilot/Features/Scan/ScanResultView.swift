@@ -52,8 +52,10 @@ struct ScanResultView: View {
                     .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
             }
             improvementsSection
+            // La recomendación, antes de la lectura detallada (que es larga).
+            if result.basic != true { ScanApplyCard(result: result, objectiveName: hasObjective ? (objectiveName ?? "Tu objetivo") : nil) }
             if hasDetail { detail }
-            if result.basic == true { plusCard } else { ScanApplyCard(result: result, objectiveName: hasObjective ? (objectiveName ?? "Tu objetivo") : nil) }
+            if result.basic == true { plusCard }
             shareButton
             Button("Hacer otro scan") { Haptics.tap(); onAgain() }.buttonStyle(.pillSecondary)
         }
@@ -111,10 +113,18 @@ struct ScanResultView: View {
                                                        objectiveName: name), name: "autopilot-escaner") {
             options.append(.init(id: "story", label: "Historia", url: url, sticker: false))
         }
-        if let url = ShareRender.png(ScanShareSticker(result: result, objectiveName: name), name: "autopilot-escaner-sticker", transparent: true) {
+        if let url = ShareRender.png(scanSticker(name), name: "autopilot-escaner-sticker", transparent: true) {
             options.append(.init(id: "sticker", label: "Sticker", url: url, sticker: true))
         }
         shareOptions = options
+    }
+
+    private func scanSticker(_ name: String?) -> ShareSticker {
+        let similarity = name == nil ? nil : result.similarity.flatMap { $0 > 0 ? Int($0.rounded()) : nil }
+        return ShareSticker(title: name.map { "Yo vs \($0)" } ?? ScanFormat.shareTitle, date: ScanFormat.shareDate(),
+                            value: similarity.map(String.init) ?? ScanFormat.score(result.physique),
+                            unit: similarity != nil ? "%" : result.physique != nil ? "/10" : "",
+                            stats: ScanFormat.shareStats(result).map { (value: $0.1, label: $0.0) })
     }
 
     /// Historia de 1080 × 1920 con la misma composición que `renderScanStory` en la web.
@@ -216,12 +226,15 @@ struct ScanResultView: View {
                         }
                         .monospacedDigit()
                     }
-                    .padding(.vertical, 12)
+                    .padding(.vertical, 14)
                     .frame(maxWidth: .infinity)
+                    .overlay(alignment: .bottom) { if row.label != rows.last?.label { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(row.label): tú \(row.mine), \(name) \(row.theirs)")
                 }
             }
+            .padding(.horizontal, rows.isEmpty ? 0 : 16)
+            .background { if !rows.isEmpty { SurfaceBackground(shape: RoundedRectangle(cornerRadius: Radius.card, style: .continuous)) } }
             if rows.isEmpty {
                 Text(result.basic == true ? "La comparativa medida a medida es de Plus."
                      : "La comparativa medida a medida sale con el análisis por foto.")
@@ -315,8 +328,9 @@ struct ScanResultView: View {
                 meterRow("Similitud con tu objetivo", "\(similarity) %", Double(similarity) / 100, strong: similarity >= 70, note: nil)
             }
         }
-        .padding(.vertical, 18)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .surface(Radius.card)
     }
 
     @ViewBuilder private var objectiveThumb: some View {
@@ -356,16 +370,16 @@ struct ScanResultView: View {
                             .foregroundStyle(Palette.muted).accessibilityHidden(true)
                         Text(item).font(.apSubhead.weight(.medium)).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
-                        PlusBadge()
                     }
                     .padding(.horizontal, 16).padding(.vertical, 12)
-                    .frame(minHeight: 56)
+                    .frame(minHeight: 50)
                     .overlay(alignment: .top) {
+                        if index > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 46) }
                     }
                     .accessibilityElement(children: .combine)
                 }
             }
-            Text("Incluido en Plus").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
+            .surface(Radius.card)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -402,9 +416,10 @@ struct ScanResultView: View {
                     if !tiles.isEmpty {
                         HStack(spacing: 12) {
                             ForEach(Array(tiles.enumerated()), id: \.offset) { _, t in
-                                UnitTile(label: t.0, value: t.1, unit: t.2, accent: t.3)
+                                UnitTile(label: t.0, value: t.1, unit: t.2)
                             }
                         }
+                        .padding(.horizontal, 16).surface(Radius.card)
                     }
                     let infos: [PanelRow?] = [
                         bc.somatotype.map { PanelRow.info("Somatotipo", ScanFormat.sentence($0)) },
@@ -526,15 +541,17 @@ struct ScanResultView: View {
                             .foregroundStyle(muted ? Palette.muted : Palette.foreground)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.vertical, 10)
+                            .padding(.vertical, 14)
                     }
                 }
                 .overlay(alignment: .top) {
+                    if index > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) }
                 }
             }
         }
-        .padding(.horizontal, 18).padding(.vertical, 10)
+        .padding(.horizontal, 16).padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .surface(Radius.card)
     }
 
     private func infoRow(_ label: String, _ value: String) -> some View {
@@ -543,7 +560,7 @@ struct ScanResultView: View {
             Spacer(minLength: 8)
             Text(value).font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted).multilineTextAlignment(.trailing)
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, 14)
         .accessibilityElement(children: .combine)
     }
 
@@ -569,7 +586,7 @@ struct ScanResultView: View {
                 Text(note).font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, 14)
         .accessibilityElement(children: .combine)
     }
 
@@ -582,15 +599,9 @@ struct ScanResultView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Qué mejorar").sectionKicker().accessibilityAddTraits(.isHeader)
                 if !bottleneck.isEmpty {
-                    // Tarjeta con la raya dorada, como «Próxima sesión» y la historia para compartir.
-                    HStack(alignment: .top, spacing: 14) {
-                        Rectangle().fill(Palette.gold).frame(width: 3).clipShape(Capsule())
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Lo que más te frena").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.gold)
-                            Text(ScanFormat.sentence(bottleneck)).font(.apHeadline)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: 0)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Lo que más te frena").font(.apSubhead).foregroundStyle(Palette.muted)
+                        Text(ScanFormat.sentence(bottleneck)).font(.apTitle3)
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(16)
@@ -604,25 +615,22 @@ struct ScanResultView: View {
                             HStack(alignment: .top, spacing: 12) {
                                 Text("\(index + 1)")
                                     .font(.apFootnote.weight(.bold).monospacedDigit())
-                                    .foregroundStyle(Palette.gold)
-                                    .frame(width: 24, height: 24).background(Palette.gold.opacity(0.15), in: Circle())
+                                    .foregroundStyle(Palette.foreground)
+                                    .frame(width: 28, height: 28).background(Palette.secondary, in: Circle())
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(ScanFormat.sentence(item.label)).font(.apHeadline)
                                         .fixedSize(horizontal: false, vertical: true)
                                     if let priority = item.priority {
                                         let high = ScanFormat.isHighPriority(priority)
-                                        Text("Prioridad \(priority.lowercased())")
-                                            .font(.apFootnote.weight(.semibold))
-                                            .foregroundStyle(high ? Palette.gold : Palette.muted)
-                                            .padding(.horizontal, 8).padding(.vertical, 3)
-                                            .background(high ? Palette.gold.opacity(0.15) : Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+                                        Text("Prioridad \(priority.lowercased())").font(.apSubhead)
+                                            .foregroundStyle(high ? Palette.foreground : Palette.muted)
                                     }
                                 }
                                 Spacer(minLength: 0)
                             }
                             .padding(.horizontal, 16).padding(.vertical, 14)
                             .overlay(alignment: .top) {
-                                if index > 0 { Rectangle().fill(Palette.separator).frame(height: 1).padding(.leading, 52) }
+                                if index > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 56) }
                             }
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel("Mejora \(index + 1): \(ScanFormat.sentence(item.label))\(item.priority.map { ". Prioridad \($0.lowercased())" } ?? "")")

@@ -14,31 +14,26 @@ enum ShareStory {
     static let height: CGFloat = 1920 / scale
     static let side: CGFloat = 96 / scale
 
-    // Foto a sangre completa: ocupa toda la historia.
-    static let visualEnd: CGFloat = 1920 / scale
-    static let fadeFrom: CGFloat = 760 / scale   // el fundido empieza más abajo → más foto visible
+    // Foto arriba, fundida al fondo antes del texto.
+    static let visualEnd: CGFloat = 1120 / scale
+    static let fadeFrom: CGFloat = 380 / scale
 
-    static let figureTop: CGFloat = 240 / scale
-    static let figureHeight: CGFloat = 440 / scale
-    static let figureGap: CGFloat = 48 / scale
-    static let ringCenter: CGFloat = 480 / scale
-    static let ringSize: CGFloat = 420 / scale
-    static let ringStroke: CGFloat = 20 / scale
+    static let figureTop: CGFloat = 270 / scale
+    static let figureHeight: CGFloat = 460 / scale
 
-    // Bloque de texto: más abajo para dar más aire a la foto
-    static let sessionLabel: CGFloat = 980 / scale  // «Completado ·» en dorado
-    static let eyebrow: CGFloat = 980 / scale       // alias para compatibilidad con el scan
-    static let title: CGFloat = 1056 / scale        // nombre de la sesión — el protagonista
-    static let subtitle: CGFloat = 1118 / scale     // músculos
-    static let streakY: CGFloat = 1190 / scale      // cápsula de racha (si existe)
-    static let heroLabel: CGFloat = 1270 / scale    // «Volumen total»
-    static let hero: CGFloat = 1440 / scale         // cifra protagonista (línea base)
-    static let heroSize: CGFloat = 220 / scale      // más grande que antes
-    static let highlight: CGFloat = 1540 / scale    // récord o subida
-    static let stats: CGFloat = 1640 / scale
-    static let statLabel: CGFloat = 1700 / scale
-    static let mark: CGFloat = 1810 / scale
-    static let url: CGFloat = 1864 / scale
+    // Texto alineado a la izquierda, como las pantallas de la app.
+    static let eyebrow: CGFloat = 850 / scale
+    static let title: CGFloat = 924 / scale
+    static let subtitle: CGFloat = 994 / scale
+    static let heroLabel: CGFloat = 1078 / scale
+    static let hero: CGFloat = 1258 / scale         // línea base de la cifra
+    static let heroSize: CGFloat = 190 / scale
+    static let highlight: CGFloat = 1312 / scale
+    static let divider: CGFloat = 1370 / scale
+    static let stats: CGFloat = 1432 / scale
+    static let statLabel: CGFloat = 1490 / scale
+    static let mark: CGFloat = 1604 / scale
+    static let url: CGFloat = 1604 / scale
 
     /// La web, al pie de todo lo que sale de Autopilot (sin la palabra «Autopilot»).
     static let urlText = "autopilotplan.com"
@@ -120,35 +115,18 @@ struct ShareStoryBackdrop: View {
     }
 }
 
-/// Foto real a sangre completa, con el sujeto centrado y un velo oscuro progresivo desde el centro
-/// hacia abajo donde va el texto. Ocupa los 1920 px completos — no la mitad superior.
+/// Foto real a sangre arriba, fundida al fondo antes del texto (`drawPhoto` en la web).
 struct ShareStoryPhoto: View {
     let image: PlatformImage
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let ink = ShareStoryInk.of(scheme)
-        ZStack(alignment: .topLeading) {
-            platformImage
-                .resizable()
-                .scaledToFill()
-                .frame(width: ShareStory.width, height: ShareStory.height)
-                .saturation(0.80).contrast(1.06).brightness(-0.04)
-            // Velo superior muy leve: la firma se lee sobre cualquier foto.
-            LinearGradient(stops: [
-                .init(color: .black.opacity(0.45), location: 0),
-                .init(color: .clear, location: 0.18),
-            ], startPoint: .top, endPoint: .bottom)
-            // Velo inferior fuerte: el texto flota sobre la foto sin competir con ella.
-            LinearGradient(stops: [
-                .init(color: .clear, location: 0),
-                .init(color: ink.background.opacity(0.55), location: 0.42),
-                .init(color: ink.background.opacity(0.88), location: 0.68),
-                .init(color: ink.background.opacity(0.97), location: 1),
-            ], startPoint: .top, endPoint: .bottom)
-        }
-        .frame(width: ShareStory.width, height: ShareStory.height, alignment: .topLeading)
-        .clipped()
+        Color.clear
+            .frame(width: ShareStory.width, height: ShareStory.visualEnd)
+            .overlay { platformImage.resizable().scaledToFill().saturation(0.85).contrast(1.04) }
+            .clipped()
+            .overlay(alignment: .bottom) { ShareStoryFade() }
+            .frame(width: ShareStory.width, height: ShareStory.height, alignment: .top)
     }
 
     private var platformImage: Image {
@@ -160,32 +138,76 @@ struct ShareStoryPhoto: View {
     }
 }
 
-/// Línea de texto centrada en `y` que se encoge hasta caber en una línea (`centerText` en la web).
+/// El fundido de la foto al fondo de la historia.
+struct ShareStoryFade: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let ink = ShareStoryInk.of(scheme)
+        LinearGradient(stops: [
+            .init(color: ink.background.opacity(0), location: 0),
+            .init(color: ink.background.opacity(0.62), location: 0.55),
+            .init(color: ink.background, location: 1),
+        ], startPoint: .top, endPoint: .bottom)
+        .frame(width: ShareStory.width, height: ShareStory.visualEnd - ShareStory.fadeFrom)
+    }
+}
+
+/// Línea de texto a la izquierda, centrada en `y`, que se encoge hasta caber (`storyText` en la web).
 struct ShareStoryLine: View {
     let text: String
     let y: CGFloat
     let size: CGFloat
-    var weight: Font.Weight = .regular
+    var weight: Font.Weight = .medium
     var color: Color? = nil
-    /// Titular con la cifra redondeada de la app, en minúsculas como la web (12-2026).
-    var display = false
-    /// Antetítulo en mayúsculas espaciadas.
-    var kicker = false
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Text(text)
-            .font(display ? ShareStory.figure(size * 1.3) : ShareStory.font(size, weight))
-            .tracking(kicker ? size * 0.14 : 0)
-            .foregroundStyle(color ?? ShareStoryInk.of(scheme).primary)
+            .font(ShareStory.font(size, weight))
+            .foregroundStyle(color ?? ShareStoryInk.of(scheme).secondary)
             .lineLimit(1).minimumScaleFactor(0.62).truncationMode(.tail)
-            .frame(width: ShareStory.width - ShareStory.side * 2)
+            .frame(width: ShareStory.width - ShareStory.side * 2, alignment: .leading)
             .position(x: ShareStory.width / 2, y: y)
     }
 }
 
-/// Cifra protagonista con su unidad al lado, centrada y con la línea base en `baseline`
-/// (`drawHeroFigure` en la web).
+/// Todo el texto de una historia (entreno, escáner y semana), siempre igual: contexto, título, su línea,
+/// una cifra protagonista, lo que mejora en dorado y dos o tres cifras de apoyo (`drawStoryText` en la web).
+struct ShareStoryText: View {
+    let eyebrow: String
+    let title: String
+    let subtitle: String
+    let label: String
+    let value: String
+    let unit: String
+    var highlight: String? = nil
+    let stats: [(value: String, label: String)]
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let ink = ShareStoryInk.of(scheme)
+        let u = ShareStory.scale
+        ZStack(alignment: .topLeading) {
+            ShareStoryLine(text: eyebrow, y: ShareStory.eyebrow, size: 34 / u)
+            ShareStoryLine(text: title, y: ShareStory.title, size: 76 / u, weight: .bold, color: ink.primary)
+            ShareStoryLine(text: subtitle, y: ShareStory.subtitle, size: 38 / u)
+            ShareStoryLine(text: label, y: ShareStory.heroLabel, size: 34 / u)
+            ShareStoryFigure(value: value, unit: unit, baseline: ShareStory.hero, size: ShareStory.heroSize)
+            if let highlight {
+                ShareStoryLine(text: highlight, y: ShareStory.highlight, size: 38 / u, weight: .semibold, color: ink.gold)
+            }
+            Rectangle().fill(ink.separator)
+                .frame(width: ShareStory.width - ShareStory.side * 2, height: 2 / u)
+                .position(x: ShareStory.width / 2, y: ShareStory.divider)
+            ShareStoryStats(stats: stats)
+            ShareStorySignature()
+        }
+        .frame(width: ShareStory.width, height: ShareStory.height)
+    }
+}
+
+/// Cifra protagonista con su unidad al lado y la línea base en `baseline` (`drawHeroFigure` en la web).
 struct ShareStoryFigure: View {
     let value: String
     let unit: String
@@ -202,59 +224,31 @@ struct ShareStoryFigure: View {
             }
         }
         .lineLimit(1).minimumScaleFactor(0.4)
-        .frame(width: ShareStory.width - ShareStory.side * 2)
+        .frame(width: ShareStory.width - ShareStory.side * 2, alignment: .leading)
         .alignmentGuide(.top) { d in d[.firstTextBaseline] }
         .offset(y: baseline)
         .frame(width: ShareStory.width, height: ShareStory.height, alignment: .top)
     }
 }
 
-/// Cápsula dorada tenue centrada en `y` (el logro o el foco): el único acento junto al AP.
-struct ShareStoryCapsule: View {
-    let label: String
-    let y: CGFloat
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        let ink = ShareStoryInk.of(scheme)
-        Text(label)
-            .font(ShareStory.font(30 / ShareStory.scale, .bold)).tracking(30 / ShareStory.scale * 0.12).foregroundStyle(ink.gold)
-            .lineLimit(1).minimumScaleFactor(0.75).truncationMode(.tail)
-            .padding(.horizontal, 36 / ShareStory.scale)
-            .frame(height: 64 / ShareStory.scale)
-            .background(ink.gold.opacity(0.14), in: RoundedRectangle(cornerRadius: 14 / ShareStory.scale, style: .continuous))
-            .frame(maxWidth: ShareStory.width - ShareStory.side * 2)
-            .position(x: ShareStory.width / 2, y: y)
-    }
-}
-
-/// Dos o tres cifras de apoyo en columnas, sin cajas y separadas por líneas finas (`drawStats`).
+/// Dos o tres cifras de apoyo en tres columnas fijas, sin cajas ni líneas (`drawStats` en la web).
 struct ShareStoryStats: View {
     let stats: [(value: String, label: String)]
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let ink = ShareStoryInk.of(scheme)
-        let inner = ShareStory.width - ShareStory.side * 2
-        let column = inner / CGFloat(max(stats.count, 1))
+        let column = (ShareStory.width - ShareStory.side * 2) / 3
         ZStack {
-            ForEach(Array(stats.enumerated()), id: \.offset) { i, stat in
+            ForEach(Array(stats.prefix(3).enumerated()), id: \.offset) { i, stat in
                 let cx = ShareStory.side + column * CGFloat(i) + column / 2
-                if i > 0 {
-                    Rectangle().fill(ink.separator)
-                        .frame(width: 2 / ShareStory.scale, height: (ShareStory.statLabel - ShareStory.stats) + 74 / ShareStory.scale)
-                        .position(x: ShareStory.side + column * CGFloat(i),
-                                  y: (ShareStory.stats - 52 / ShareStory.scale) + ((ShareStory.statLabel - ShareStory.stats) + 74 / ShareStory.scale) / 2)
-                }
-                // La caja de línea de Big Shoulders deja las cifras 7 px más abajo que el `middle` del
-                // lienzo de la web: se suben para que caigan igual (y la coma de «8,5» no toque la etiqueta).
-                Text(stat.value).font(ShareStory.figure(88 / ShareStory.scale)).foregroundStyle(ink.primary)
+                Text(stat.value).font(ShareStory.figure(76 / ShareStory.scale)).foregroundStyle(ink.primary)
                     .lineLimit(1).minimumScaleFactor(0.55)
-                    .frame(width: column - 24 / ShareStory.scale)
-                    .position(x: cx, y: ShareStory.stats - 7 / ShareStory.scale)
-                Text(stat.label).font(ShareStory.font(34 / ShareStory.scale, .medium)).foregroundStyle(ink.secondary)
+                    .frame(width: column, alignment: .leading)
+                    .position(x: cx, y: ShareStory.stats)
+                Text(stat.label).font(ShareStory.font(32 / ShareStory.scale, .medium)).foregroundStyle(ink.secondary)
                     .lineLimit(1).minimumScaleFactor(0.8)
-                    .frame(width: column)
+                    .frame(width: column, alignment: .leading)
                     .position(x: cx, y: ShareStory.statLabel)
             }
         }
@@ -262,53 +256,72 @@ struct ShareStoryStats: View {
     }
 }
 
-/// Firma común a todo lo que sale de Autopilot: solo el monograma y la URL — discreta, al pie.
+/// Sticker sin fondo para pegar sobre tu foto: la misma composición que la historia, en pequeño.
+struct ShareSticker: View {
+    let title: String
+    let date: String
+    let value: String
+    let unit: String
+    var highlight: String? = nil
+    let stats: [(value: String, label: String)]
+
+    var body: some View {
+        let soft = Color.white.opacity(0.8)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(date).font(.system(size: 14, weight: .medium)).foregroundStyle(soft)
+            Text(title).font(.system(size: 26, weight: .bold)).foregroundStyle(.white)
+                .lineLimit(1).minimumScaleFactor(0.6).padding(.top, 2)
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                Text(value).font(ShareStory.figure(92)).foregroundStyle(.white)
+                Text(unit).font(.system(size: 22, weight: .semibold)).foregroundStyle(soft)
+            }
+            .lineLimit(1).minimumScaleFactor(0.5).padding(.top, 6)
+            if let highlight {
+                Text(highlight).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.gold)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+            }
+            HStack(alignment: .top, spacing: 0) {
+                ForEach(Array(stats.prefix(3).enumerated()), id: \.offset) { _, stat in
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(stat.value).font(ShareStory.figure(30)).foregroundStyle(.white)
+                        Text(stat.label).font(.system(size: 13, weight: .medium)).foregroundStyle(soft)
+                    }
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .frame(width: 96, alignment: .leading)
+                }
+            }
+            .padding(.top, 14)
+            HStack(spacing: 7) {
+                AppIconMark(size: 20)
+                Text(ShareStory.urlText).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+            }
+            .padding(.top, 20)
+        }
+        .shadow(color: .black.opacity(0.45), radius: 8, y: 2)
+        .padding(28)
+        .frame(width: 344, alignment: .leading)
+        .environment(\.colorScheme, .dark)
+        .environment(\.dynamicTypeSize, .large)
+    }
+}
+
+/// Firma común a todo lo que sale de Autopilot: el icono con el nombre a la izquierda y la web a la derecha.
 struct ShareStorySignature: View {
-    var mark: CGFloat = ShareStory.mark
-    var url: CGFloat = ShareStory.url
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let ink = ShareStoryInk.of(scheme)
-        ZStack {
-            HStack(spacing: 22 / ShareStory.scale) {
-                AppIconMark(size: 64 / ShareStory.scale)
-                Text("Autopilot")
-                    .font(ShareStory.font(46 / ShareStory.scale, .semibold))
-                    .tracking(-1 / ShareStory.scale)
-                    .foregroundStyle(ink.primary)
-            }
-            .position(x: ShareStory.width / 2, y: mark)
-            Text(ShareStory.urlText)
-                .font(ShareStory.font(34 / ShareStory.scale, .medium)).foregroundStyle(ink.secondary)
-                .position(x: ShareStory.width / 2, y: url)
+        HStack(spacing: 20 / ShareStory.scale) {
+            AppIconMark(size: 64 / ShareStory.scale)
+            Text("Autopilot").font(ShareStory.font(40 / ShareStory.scale, .semibold)).foregroundStyle(ink.primary)
+            Spacer(minLength: 0)
+            Text(ShareStory.urlText).font(ShareStory.font(32 / ShareStory.scale, .medium)).foregroundStyle(ink.secondary)
         }
+        .frame(width: ShareStory.width - ShareStory.side * 2)
+        .position(x: ShareStory.width / 2, y: ShareStory.mark)
         .frame(width: ShareStory.width, height: ShareStory.height)
     }
 }
-
-/// Cápsula de racha: «🔥 N semanas seguidas» en dorado sobre un fondo tenue.
-/// Solo aparece si `weeks >= 1`.
-struct ShareStoryStreak: View {
-    let weeks: Int
-    let y: CGFloat
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        let ink = ShareStoryInk.of(scheme)
-        let u = ShareStory.scale
-        let label = weeks == 1 ? "🔥  1 semana seguida" : "🔥  \(weeks) semanas seguidas"
-        Text(label)
-            .font(ShareStory.font(34 / u, .bold))
-            .foregroundStyle(ink.gold)
-            .lineLimit(1)
-            .padding(.horizontal, 40 / u)
-            .frame(height: 72 / u)
-            .background(ink.gold.opacity(0.14), in: Capsule())
-            .position(x: ShareStory.width / 2, y: y)
-    }
-}
-
 
 /// Dibuja una vista para compartir en un PNG temporal (opaco o con fondo transparente para stickers).
 enum ShareRender {

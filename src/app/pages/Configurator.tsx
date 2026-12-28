@@ -98,7 +98,7 @@ const PhotoChoices = ({ header, options, value, onChange }: {
       {options.map((o) => {
         const on = o.v === value;
         return <button key={o.v} type="button" aria-pressed={on} onClick={() => { void hapticSelection(); onChange(o.v); }}
-          className={cn("relative flex aspect-[4/5] items-end overflow-hidden rounded-media bg-card p-3 text-left transition-[transform,box-shadow] duration-200 ease-out active:scale-[0.97]", on ? "ring-2 ring-primary" : "ring-0")}>
+          className={cn("relative flex aspect-[4/5] items-end overflow-hidden rounded-media bg-card p-3 text-left transition-[transform,box-shadow] duration-200 ease-out active:scale-[0.97]", on ? "ring-[2.5px] ring-foreground" : "ring-0")}>
           <img src={o.photo} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[50%_35%]" />
           <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent" />
           <span className="relative type-headline text-white">{o.l}</span>
@@ -119,7 +119,7 @@ const Choices = ({ header, options, value, onChange, columns = false, stackOnMob
 }) => (
   <section>
     {header ? <h2 className="pb-3 type-section">{header}</h2> : null}
-    {/* Cada opción en su tarjeta: icono, texto y círculo de selección; la elegida con borde dorado. */}
+    {/* Cada opción en su tarjeta: icono, texto y círculo de selección; la elegida, con su marca dorada. */}
     <div className={columns ? stackOnMobile ? "grid grid-cols-1 gap-2.5 sm:grid-cols-2" : "grid grid-cols-2 gap-2.5" : "space-y-2.5"}>
       {options.map((o) => {
         const on = o.v === value;
@@ -128,15 +128,15 @@ const Choices = ({ header, options, value, onChange, columns = false, stackOnMob
           <button key={o.v} type="button" aria-pressed={on}
             onClick={() => { void hapticSelection(); onChange(o.v); }}
             className={cn(
-              "flex min-h-[56px] sm:min-h-[60px] w-full items-center gap-3 rounded-chip border bg-card px-4 py-3 text-left transition-[transform,background-color,border-color] duration-150 active:scale-[0.985]",
-              on ? "border-primary" : "border-transparent",
+              "flex min-h-[56px] sm:min-h-[60px] w-full items-center gap-3 rounded-card border bg-card px-4 py-3 text-left transition-[transform,background-color,border-color] duration-150 active:scale-[0.985]",
+              "border-transparent",
             )}>
             {Icon ? iconTiles ? (
-              <span aria-hidden="true" className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-chip", on ? "bg-primary/15 text-primary" : "bg-secondary text-muted-foreground")}>
+              <span aria-hidden="true" className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary", on ? "text-foreground" : "text-muted-foreground")}>
                 <Icon className="h-6 w-6" strokeWidth={2} />
               </span>
             ) : (
-              <Icon aria-hidden="true" className={cn("h-5 w-5 shrink-0", on ? "text-primary" : "text-muted-foreground")} strokeWidth={1.9} />
+              <Icon aria-hidden="true" className={cn("h-5 w-5 shrink-0", on ? "text-foreground" : "text-muted-foreground")} strokeWidth={2.25} />
             ) : null}
             <span className="min-w-0 flex-1">
               <span className="block type-headline sm:text-[18px]">{o.l}</span>
@@ -162,7 +162,7 @@ const DayPicker = ({ header, isOn, onToggle, pressed }: {
           <button key={d.v} type="button" aria-label={d.l} aria-pressed={pressed ? on : undefined}
             onClick={() => { void hapticSelection(); onToggle(d.v); }}
             className={cn("mx-auto flex aspect-square w-full min-w-[44px] max-w-[52px] items-center justify-center rounded-full type-headline transition-colors active:opacity-70",
-              on ? "bg-primary text-primary-foreground" : "bg-card")}>
+              on ? "bg-foreground text-background" : "bg-card")}>
             {d.s}
           </button>
         );
@@ -418,7 +418,7 @@ const Configurator = () => {
         </div>
       ) : null}
       <p className="mt-6 sm:mt-8 type-kicker text-muted-foreground">Paso {step + 1} de {titles.length}</p>
-      <h1 className="mt-1 type-large-title [font-size:42px] sm:[font-size:52px]">{titles[step]}</h1>
+      <h1 className="mt-1 type-large-title sm:[font-size:36px]">{titles[step]}</h1>
       <p className="mt-2 type-subhead sm:text-[17px] sm:leading-[24px] text-muted-foreground">{leads[step]}</p>
 
       <div className="mt-8 space-y-8 pb-4">

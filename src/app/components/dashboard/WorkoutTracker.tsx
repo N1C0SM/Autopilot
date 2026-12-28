@@ -1,7 +1,6 @@
 import { exerciseFigure } from "@/shared/lib/exerciseFigure";
 import { isGymVisual } from "@/shared/lib/gymVisual";
 import { ChallengeStrip } from "@/app/components/habit/ChallengeStrip";
-import { NextSessionPicker } from "@/app/components/habit/NextSession";
 import { habitChallenge, meetsChallenge } from "@/shared/lib/habit";
 import RecordCelebration, { type RecordMoment } from "@/app/components/dashboard/RecordCelebration";
 import { useSessionCover } from "@/shared/hooks/useSessionCover";
@@ -77,7 +76,7 @@ import { addExerciseLoad } from "@/shared/lib/muscleMapping";
 import { FreeWorkoutPicker } from "@/app/components/dashboard/FreeWorkoutPicker";
 import { celebratePersonalRecord } from "@/shared/lib/confetti";
 import SaveRoutineSheet, { type SaveRoutineResult } from "@/app/components/dashboard/SaveRoutineSheet";
-import { routineFromWorkout } from "@/shared/lib/customRoutines";
+import { FREE_WORKOUT_NAME, routineFromWorkout } from "@/shared/lib/customRoutines";
 import { suggestSessionName } from "@/shared/lib/sessionIdentity";
 
 interface Props {
@@ -439,6 +438,12 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
       setExerciseLogs({});
       setPreviousLogs({});
       setPreviousSessionRpe(null);
+      // Un entreno libre tiene clave propia: su «Previa» se busca por ejercicio, como en la app.
+      const freeSession = activePlan?.routine_name === FREE_WORKOUT_NAME;
+      const history = supabase
+        .from("workout_logs")
+        .select("exercise_name, sets_completed, logged_at, rpe")
+        .eq("user_id", userId);
       const [currentResult, completionResult, previousResult] = await Promise.all([
         supabase
           .from("workout_logs")
@@ -453,14 +458,12 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
           .eq("day_label", selectedDay)
           .eq("completed_at", selectedDate)
           .maybeSingle(),
-        supabase
-          .from("workout_logs")
-          .select("exercise_name, sets_completed, logged_at, rpe")
-          .eq("user_id", userId)
-          .eq("day_label", selectedDay)
+        (freeSession
+          ? history.in("exercise_name", (activePlan?.exercises ?? []).map((exercise) => exercise.name))
+          : history.eq("day_label", selectedDay))
           .lt("logged_at", selectedDate)
           .order("logged_at", { ascending: false })
-          .limit(20),
+          .limit(freeSession ? 200 : 20),
       ]);
 
       if (!active) return;
@@ -482,9 +485,9 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
       if (prevData && prevData.length > 0) {
         const lastDate = prevData[0].logged_at;
         prevData
-          .filter((row) => row.logged_at === lastDate)
+          .filter((row) => freeSession ? !(row.exercise_name in prev) : row.logged_at === lastDate)
           .forEach((row) => {
-            prev[row.exercise_name] = row.sets_completed as unknown as WorkoutSetLog[];
+            prev[row.exercise_name] ??= row.sets_completed as unknown as WorkoutSetLog[];
           });
       }
       if (data && data.length > 0) {
@@ -1320,6 +1323,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
       suggestedName={suggestSessionName({ day: "", type: "gimnasio", exercises: performedRoutine })}
       limitReached={routineLimitReached}
       saved={routineSaved}
+      compact={showCompletionSummary}
       onSave={async (name, exercises) => {
         const result = await onSaveAsRoutine(name, exercises);
         if (result === "ok") setRoutineSaved(true);
@@ -1348,7 +1352,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
       intensityFor={(muscle) => getMuscleIntensity(muscleSetCounts[muscle]).fill}
       current={Object.entries(exerciseLogs).map(([name, sets]) => ({ name, sets }))}
       previous={Object.entries(previousLogs).map(([name, sets]) => ({ name, sets }))}
-      extraAction={inDialog ? <div className="flex flex-col gap-3"><NextSessionPicker userId={userId} />{saveAsRoutine}</div> : saveAsRoutine}
+      extraAction={saveAsRoutine}
       sharePhoto={sharePhoto}
     />
   );
@@ -1861,7 +1865,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
             const NameTag = focused ? "h2" : "span";
             const exerciseText = (
               <TextBox className="min-w-0 flex-1 text-left">
-                <NameTag className={cn("block", focused ? "line-clamp-2 type-large-title [font-size:38px]" : `line-clamp-2 type-headline ${allDone ? "text-muted-foreground" : ""}`)}>
+                <NameTag className={cn("block", focused ? "line-clamp-2 type-title1" : `line-clamp-2 type-headline ${allDone ? "text-muted-foreground" : ""}`)}>
                   {displayName}
                 </NameTag>
                 {swaps[ex.name] && <span className="block truncate type-footnote text-muted-foreground">En lugar de {ex.name}</span>}

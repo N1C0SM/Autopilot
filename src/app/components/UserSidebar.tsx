@@ -10,7 +10,7 @@ import {
   SidebarFooter,
   useSidebar,
 } from "@/shared/components/ui/sidebar";
-import { ProgressIcon, StrengthIcon, TodayIcon } from "@/app/components/mobile/tabIcons";
+import { NutritionIcon, ProgressIcon, StrengthIcon, TodayIcon } from "@/app/components/mobile/tabIcons";
 import { MessageCircle, Settings, LogOut, Lock, ArrowLeftRight } from "lucide-react";
 import { openAccountPicker } from "@/shared/lib/accounts";
 import { supportsMultipleAccounts } from "@/shared/lib/platform";
@@ -39,6 +39,8 @@ interface Props {
   profileAvatar?: string;
   lockedSections?: UserSection[];
   hiddenSections?: UserSection[];
+  /** Con Plus, Nutrición es una fila más, bajo «Mis rutinas». */
+  nutrition?: boolean;
 }
 
 const NAV_ITEMS: { title: string; section: UserSection; icon: import("react").ComponentType<{ className?: string; strokeWidth?: number | string }> }[] = [
@@ -48,6 +50,9 @@ const NAV_ITEMS: { title: string; section: UserSection; icon: import("react").Co
   { title: "Chat",          section: "chat",       icon: MessageCircle },
   { title: "Ajustes",       section: "settings",   icon: Settings },
 ];
+
+const NUTRITION_ITEM: (typeof NAV_ITEMS)[number] = { title: "Nutrición", section: "nutrition", icon: NutritionIcon };
+const PLUS_ITEMS = NAV_ITEMS.flatMap((item) => (item.section === "training" ? [item, NUTRITION_ITEM] : [item]));
 
 /**
  * Barra lateral del usuario: la misma que Admin y Entrenador (logo, filas de 44 pt,
@@ -61,6 +66,7 @@ const UserSidebar = ({
   profileAvatar,
   lockedSections = [],
   hiddenSections = [],
+  nutrition = false,
 }: Props) => {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
@@ -82,7 +88,7 @@ const UserSidebar = ({
       <SidebarContent>
         <SidebarGroup className="py-1">
           <SidebarMenu className="gap-1">
-            {NAV_ITEMS.filter((item) => !hiddenSections.includes(item.section)).map((item) => {
+            {(nutrition ? PLUS_ITEMS : NAV_ITEMS).filter((item) => !hiddenSections.includes(item.section)).map((item) => {
               const isActive = section === item.section;
               const isLocked = lockedSections.includes(item.section);
               const hint = isLocked ? `${item.title} — no incluido en tu plan` : TOOLTIPS[item.section];

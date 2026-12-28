@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Plus } from "lucide-react";
+import { Bookmark, Check, Plus } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Field } from "@/shared/components/ui/field";
 import { Input } from "@/shared/components/ui/input";
@@ -19,6 +19,8 @@ interface Props {
   limitReached: boolean;
   /** Ya se guardó (el resumen se pinta dos veces: en la hoja y en la página). */
   saved?: boolean;
+  /** En la hoja final: un icono en la esquina, para que manden las tarjetas. */
+  compact?: boolean;
   onSave: (name: string, exercises: GymExerciseEntry[]) => Promise<SaveRoutineResult>;
 }
 
@@ -26,7 +28,7 @@ interface Props {
  * «Guardar como rutina» al terminar un entreno vacío (`SaveRoutineSheet` en la app): pide un
  * nombre y guarda los ejercicios y las series hechas como una rutina de «Mis rutinas».
  */
-const SaveRoutineSheet = ({ exercises, suggestedName, limitReached, saved: alreadySaved = false, onSave }: Props) => {
+const SaveRoutineSheet = ({ exercises, suggestedName, limitReached, saved: alreadySaved = false, compact = false, onSave }: Props) => {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(suggestedName);
   const [saving, setSaving] = useState(false);
@@ -48,7 +50,11 @@ const SaveRoutineSheet = ({ exercises, suggestedName, limitReached, saved: alrea
 
   return (
     <>
-      {saved ? (
+      {compact ? (
+        <button type="button" disabled={saved} aria-label={saved ? "Guardada en Mis rutinas" : "Guardar como rutina"} onClick={() => { void hapticTap(); setOpen(true); }} className="flex h-11 w-11 items-center justify-center transition-opacity active:opacity-60">
+          <Bookmark className={saved ? "h-5 w-5 fill-primary text-primary" : "h-5 w-5"} aria-hidden="true" />
+        </button>
+      ) : saved ? (
         <p role="status" className="flex min-h-12 items-center justify-center gap-2 rounded-chip bg-primary/10 px-4 type-headline text-primary">
           <Check className="h-4 w-4" aria-hidden="true" />Guardada en Mis rutinas
         </p>
@@ -67,7 +73,7 @@ const SaveRoutineSheet = ({ exercises, suggestedName, limitReached, saved: alrea
           </DrawerHeader>
           <div className="space-y-3 px-5">
             {(limitReached || problem === "limit") && (
-              <p role="status" className="rounded-card bg-primary/10 px-4 py-3 type-subhead">{SESSION_LIMIT_MESSAGE}.</p>
+              <p role="status" className="rounded-card bg-card px-4 py-3 type-subhead">{SESSION_LIMIT_MESSAGE}.</p>
             )}
             <Field label="Nombre" error={problem === "error" ? "No se pudo guardar la rutina. Inténtalo de nuevo." : undefined}>
               <Input value={name} maxLength={60} autoComplete="off" placeholder="Ej.: Pierna pesada" onChange={(event) => setName(event.target.value)} className="h-12" />

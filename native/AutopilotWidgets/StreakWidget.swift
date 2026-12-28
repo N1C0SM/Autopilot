@@ -8,7 +8,6 @@ struct StreakEntry: TimelineEntry {
     var weeks = 0
     var trainedThisWeek = false
     var session: String?
-    var appointment: Date?
 }
 
 struct StreakProvider: TimelineProvider {
@@ -19,7 +18,7 @@ struct StreakProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<StreakEntry>) -> Void) {
         let now = Date()
-        // Al cambiar el día pueden cambiar la semana y la cita.
+        // Al cambiar el día puede cambiar la semana.
         let tomorrow = Calendar.current.startOfDay(for: now.addingTimeInterval(86_400))
         completion(Timeline(entries: [entry(at: now), entry(at: tomorrow)], policy: .after(tomorrow.addingTimeInterval(3600))))
     }
@@ -31,10 +30,9 @@ struct StreakProvider: TimelineProvider {
         let monday = iso.dateInterval(of: .weekOfYear, for: date)?.start ?? date
         let c = iso.dateComponents([.year, .month, .day], from: monday)
         let week = String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
-        let appointment = (shared?.object(forKey: "widget.appointment") as? Date).flatMap { $0 >= iso.startOfDay(for: date) ? $0 : nil }
         return StreakEntry(date: date, weeks: shared?.integer(forKey: "widget.streak") ?? 0,
                            trainedThisWeek: shared?.string(forKey: "widget.trainedWeek") == week,
-                           session: shared?.string(forKey: "widget.session"), appointment: appointment)
+                           session: shared?.string(forKey: "widget.session"))
     }
 }
 
@@ -44,12 +42,7 @@ struct StreakWidgetView: View {
     private let gold = Color(red: 0.776, green: 0.631, blue: 0.357)
 
     private var weeksText: String { entry.weeks == 1 ? "semana" : "semanas" }
-    private var next: String {
-        if let date = entry.appointment {
-            return date.formatted(.dateTime.weekday(.abbreviated).hour().minute().locale(Locale(identifier: "es_ES")))
-        }
-        return entry.session ?? "Abre Autopilot"
-    }
+    private var next: String { entry.session ?? "Abre Autopilot" }
 
     var body: some View {
         switch family {

@@ -16,6 +16,15 @@ struct WorkoutDraft: Codable {
     var supersets: [[String]]? = nil
     /// Marca de pausa (como `pausedAt` en la web). Al reanudar, inicio y descanso se desplazan.
     var pausedAt: Date? = nil
+
+    /// Con qué nombre se guarda (`day_label`). El entreno libre lleva el suyo con la hora de inicio: con el del
+    /// día de la semana, al terminarlo se borraban las series de la sesión del plan ya hecha ese día.
+    /// Igual que `freeSessionKey` en la web.
+    var saveLabel: String {
+        guard day.routine_name == CustomRoutines.freeWorkoutName else { return day.day }
+        let c = Calendar.current.dateComponents([.hour, .minute], from: startedAt)
+        return String(format: "%@ %02d:%02d", CustomRoutines.freeWorkoutName, c.hour ?? 0, c.minute ?? 0)
+    }
 }
 
 @MainActor
@@ -517,6 +526,8 @@ final class ActiveWorkout: ObservableObject {
     /// Guarda las series y marca el día como completado. Las series sin hacer no se guardan.
     func finish(userId: UUID, rpe: Int?) async -> Bool {
         saving = true
+        // Fijo durante todo el guardado: reanudar la pausa mueve `startedAt`.
+        let label = draft.saveLabel
         saveError = nil
         defer { saving = false }
         let done = draft.logs.compactMapValues { sets -> [SetLog]? in
@@ -524,13 +535,14 @@ final class ActiveWorkout: ObservableObject {
             return d.isEmpty ? nil : d
         }
         do {
-            try await TrainingRepo.saveLogs(userId: userId, day: draft.day.day, date: draft.date, logs: done, rpe: rpe)
-            try await TrainingRepo.complete(userId: userId, day: draft.day.day, date: draft.date, rpe: rpe)
+            try await TrainingRepo.saveLogs(userId: userId, day: label, date: draft.date, logs: done, rpe: rpe)
+            try await TrainingRepo.complete(userId: userId, day: label, date: draft.date, rpe: rpe)
             finishedAt = Date()
             HabitReminders.trained(startedAt: draft.startedAt)
             records = await detectRecords(userId: userId)
             skipRest()
             // El borrador ya no hace falta: se cancela el guardado diferido y se borra el de disco.
+            isDiscarded = true   // terminado: ir a segundo plano con el resumen abierto no lo resucita
             cancelPersist()
             Self.clear(userId: draft.userId)
             
@@ -549,14 +561,15 @@ final class ActiveWorkout: ObservableObject {
         } catch where PendingWorkouts.isConnectivityError(error) {
             // Sin conexión (sótano del gimnasio): no se pide reintentar. El entreno se guarda en el
             // dispositivo, el día queda hecho y se sube solo en cuanto vuelve la red.
-            PendingWorkouts.shared.enqueue(PendingWorkout(userId: userId, day: draft.day.day, date: draft.date,
+            PendingWorkouts.shared.enqueue(PendingWorkout(userId: userId, day: label, date: draft.date,
                                                           logs: done, rpe: rpe, queuedAt: Date()))
-            TrainingRepo.rememberCompletionLocally(userId: userId, day: draft.day.day, date: draft.date)
+            TrainingRepo.rememberCompletionLocally(userId: userId, day: label, date: draft.date)
             TrainingRepo.rememberPreviousLocally(userId: userId, logs: done)
             finishedAt = Date()
             HabitReminders.trained(startedAt: draft.startedAt)
             savedOffline = true
             skipRest()
+            isDiscarded = true   // terminado: ir a segundo plano con el resumen abierto no lo resucita
             cancelPersist()
             Self.clear(userId: draft.userId)
             Task {

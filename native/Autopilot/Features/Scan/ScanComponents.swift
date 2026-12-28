@@ -146,7 +146,7 @@ struct ScanAnalyzingView: View {
                         }
                     }
                     .padding(.vertical, 12)
-                    .frame(minHeight: 56)
+                    .frame(minHeight: 50)
                     .accessibilityElement(children: .combine)
                     .accessibilityValue(step.state == .done ? "hecho" : step.state == .active ? "en curso" : "pendiente")
                 }
@@ -187,9 +187,9 @@ struct ScanAnalyzingView: View {
         switch state {
         case .done:
             Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 13, height: 13).foregroundStyle(Palette.onGold)
-                .frame(width: 24, height: 24).background(Palette.gold, in: Circle())
+                .frame(width: 24, height: 24).background(Palette.brandGold, in: Circle())
         case .active:
-            BrandMark(size: 20, beat: true)
+            BrandLoader(size: 24, color: Palette.gold)
         case .pending:
             Circle().strokeBorder(Palette.muted.opacity(0.4), lineWidth: 1.5).frame(width: 24, height: 24)
         }
@@ -506,46 +506,123 @@ struct ScanApplyCard: View {
 
     private static let goals: Set<String> = ["lose_weight", "gain_muscle", "recomp", "improve_endurance", "general_health"]
 
+    @State private var targets: ScanMacros.Targets?
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Tu plan").eyebrow()
-            Text(objectiveName.map { "Tu plan para llegar a \($0)" } ?? "Aplicar el scan a tu plan")
-                .font(.heading(30, relativeTo: .title2)).fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            ForEach(summaryLines, id: \.self) { line in
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Rectangle().fill(Palette.foreground.opacity(0.3)).frame(width: 10, height: 2).offset(y: -4)
-                    Text(line).font(.apSubhead).fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(objectiveName.map { "Tu plan para llegar a \($0)" } ?? "Tu plan recomendado")
+                    .font(.apHeadline).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text("Según lo que ha visto el escáner.").font(.apFootnote).foregroundStyle(Palette.muted)
+            }
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "dumbbell.fill").font(.system(size: 15, weight: .semibold))
+                    .frame(width: 40, height: 40).background(Palette.secondary, in: Circle()).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Rutina").font(.apHeadline)
+                    ForEach(routineLines, id: \.self) { line in
+                        Text(line).font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .accessibilityElement(children: .combine)
+            Rectangle().fill(Palette.separator).frame(height: 0.5)
+            nutrition
+            status
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .surface(Radius.card)
+        .task(id: session.userId) { await loadTargets() }
+    }
+
+    /// Calorías y gramos exactos que quedarán (`scanMacroTargets` en la web); sin peso, el ajuste que propone.
+    @ViewBuilder private var nutrition: some View {
+        if let targets {
+            VStack(alignment: .leading, spacing: 12) {
+                ProgressFigure(value: NumberText.grouped(Double(targets.kcal)), unit: "kcal al día")
+                HStack(alignment: .top, spacing: 12) {
+                    macro("Proteína", targets.protein); macro("Hidratos", targets.carbs); macro("Grasas", targets.fats)
                 }
             }
-            switch state {
-            case .done(let msg):
-                Label(msg, systemImage: "checkmark").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.gold)
-            case .failed(let msg):
-                Text(msg).font(.apFootnote).foregroundStyle(Palette.destructive)
-            default: EmptyView()
+        } else {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Nutrición").font(.apHeadline)
+                ForEach(nutritionLines, id: \.self) { Text($0).font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true) }
             }
-            Button {
-                Haptics.tap(); Task { await apply() }
-            } label: {
-                if state == .running { BrandLoader(color: Palette.onGold) } else { Text(objectiveName == nil ? "Aplicar a mi plan" : "Aplicar el plan") }
+        }
+    }
+
+    private func macro(_ label: String, _ grams: Int) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("\(grams) g").font(.apTitle3).monospacedDigit()
+            Text(label).font(.apFootnote).foregroundStyle(Palette.muted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var status: some View {
+        if case .done(let msg) = state {
+            Label(msg, systemImage: "checkmark").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.gold)
+            HStack(spacing: 10) {
+                Button("Ver mi rutina") { go(.train) }
+                Button("Ver nutrición") { go(.nutrition) }
+            }
+            .buttonStyle(.pillSecondary)
+        } else {
+            if case .failed(let msg) = state {
+                Text(msg).font(.apFootnote).foregroundStyle(Palette.destructive).fixedSize(horizontal: false, vertical: true)
+            }
+            Button { Haptics.tap(); Task { await apply() } } label: {
+                if state == .running { BrandLoader(color: Palette.onGold) } else { Text("Aplicar todo") }
             }
             .buttonStyle(.pill)
             .disabled(state == .running)
+            .accessibilityLabel(state == .running ? "Aplicando…" : "Aplicar todo")
+            Text("Cambia tu rutina, tus macros y tus comidas. Si tienes rutina propia, se guarda en Mis rutinas.")
+                .font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.vertical, 18)
     }
 
-    /// Lo que va a cambiar, en frases cortas.
-    private var summaryLines: [String] {
+    private func go(_ section: AppSection) {
+        Haptics.tap()
+        NotificationCenter.default.post(name: .goToSection, object: section)
+    }
+
+    private var routineLines: [String] {
         var out: [String] = []
         let pri = Self.priorities(result.muscle_breakdown ?? [])
-        if !pri.isEmpty { out.append("Rutina: más volumen para \(pri.map { $0.lowercased() }.joined(separator: " y ")).") }
-        if let lifts = result.protocol?.key_lifts, !lifts.isEmpty { out.append("Ejercicios clave: \(lifts.prefix(3).joined(separator: ", ")).") }
-        if let p = result.protocol?.protein_g_per_kg { out.append("Proteína: \(String(format: "%.1f", p).replacingOccurrences(of: ".", with: ",")) g por kg al día.") }
+        if !pri.isEmpty { out.append("Más volumen para \(pri.map { $0.lowercased() }.joined(separator: " y ")).") }
+        if let lifts = result.protocol?.key_lifts, !lifts.isEmpty { out.append("Clave: \(lifts.prefix(3).joined(separator: ", ")).") }
+        return out.isEmpty ? ["Se recalcula con tu objetivo y tu semana."] : out
+    }
+
+    private var nutritionLines: [String] {
+        var out: [String] = []
+        if let p = result.protocol?.protein_g_per_kg { out.append("Proteína: \(NumberText.decimal(p)) g por kg al día.") }
         if let k = result.protocol?.calorie_adjustment_kcal, k != 0 { out.append("Calorías: \(k > 0 ? "+" : "−")\(Int(abs(k))) kcal al día.") }
-        if out.isEmpty { out.append("Rutina y nutrición ajustadas a tu objetivo.") }
-        return out
+        return out.isEmpty ? ["Macros y comidas calculados para tu objetivo."] : out
+    }
+
+    /// El objetivo con el que se generará el plan: el del scan, salvo que entrenes por una habilidad.
+    private func goal(from current: String?) -> String {
+        if let g = result.inferred_goal, Self.goals.contains(g), current != "skill_based" { return g }
+        return current ?? "general_health"
+    }
+
+    private func loadTargets() async {
+        struct Row: Decodable { let weight: Double?; let goal: String?; let nutrition_preferences: String?; let allergies: String? }
+        guard let id = session.userId,
+              let row: Row = try? await Backend.client.from("onboarding").select("weight, goal, nutrition_preferences, allergies")
+                .eq("user_id", value: id).single().execute().value,
+              let weight = row.weight else { return }
+        targets = ScanMacros.targets(weight: weight, goal: goal(from: row.goal),
+                                     diet: ScanMacros.diet(row.nutrition_preferences, row.allergies),
+                                     proteinPerKg: result.protocol?.protein_g_per_kg,
+                                     calorieAdjustment: result.protocol?.calorie_adjustment_kcal)
     }
 
     // MARK: Reglas (las de `_shared/scan-focus.ts`)
@@ -649,10 +726,68 @@ struct ScanApplyCard: View {
         }
         NotificationCenter.default.post(name: .refreshSection, object: nil)
         Haptics.success()
+        await NutritionAccess.shared.refresh(userId)
         state = .done(custom.isEmpty ? "Rutina y nutrición actualizadas" : "Aplicado. Tu rutina anterior está en Mis rutinas")
     }
 }
 
+
+// MARK: - Macros del plan recomendado
+
+/// La fórmula de `supabase/functions/_shared/nutrition.ts` (`calcNutritionMacros`), para enseñar antes de aplicar
+/// los mismos números que guardará el servidor. Cambia las dos a la vez.
+enum ScanMacros {
+    struct Targets: Equatable { let kcal: Int; let protein: Int; let carbs: Int; let fats: Int }
+    enum Diet { case standard, keto, paleo, vegan, mediterranean }
+
+    private static let base: [String: (Double, Double, Double)] = [
+        "gain_muscle": (2.2, 4.0, 1.0), "lose_weight": (2.4, 2.0, 0.8), "recomp": (2.2, 3.0, 0.9),
+        "improve_endurance": (1.8, 4.5, 0.9), "skill_based": (2.0, 3.5, 1.0),
+    ]
+    private static let maintenance = (1.8, 3.5, 1.0)
+
+    static func diet(_ preferences: String?, _ allergies: String?) -> Diet {
+        read(preferences) ?? read(allergies) ?? .standard
+    }
+    /// `nil` solo si el texto no dice nada: vegetariana, sin gluten y sin lactosa cuentan como estándar.
+    private static func read(_ value: String?) -> Diet? {
+        guard let t = value?.lowercased() else { return nil }
+        if t.contains("keto") || t.contains("cetog") { return .keto }
+        if t.contains("paleo") { return .paleo }
+        if t.contains("vegan"), !t.contains("vegetar") { return .vegan }
+        if t.contains("vegetar") || t.contains("ovolac") { return .standard }
+        if t.contains("mediterr") { return .mediterranean }
+        if t.contains("sin gluten") || t.contains("celiac") || t.contains("sin lactosa") || t.contains("intoleran") { return .standard }
+        return nil
+    }
+
+    static func targets(weight w: Double, goal: String, diet: Diet, proteinPerKg: Double?, calorieAdjustment: Double?) -> Targets? {
+        guard w > 30, w <= 300 else { return nil }
+        var (p, c, f) = base[goal] ?? maintenance
+        switch diet {
+        case .keto: c = 0.5; f = max(f * 2.2, 1.8); p = max(p, 2)
+        case .paleo: c *= 0.7; f *= 1.3
+        case .vegan: p *= 1.1; c *= 1.1
+        case .mediterranean: f *= 1.15
+        case .standard: break
+        }
+        if let proteinPerKg { p = min(3, max(1, proteinPerKg)) }
+        let protein = (w * p).rounded()
+        var carbs = (w * c).rounded(), fats = (w * f).rounded()
+        // Frente al mantenimiento, nunca por debajo de 1.200 kcal; solo mueve hidratos y grasas.
+        if let k = calorieAdjustment, k != 0 {
+            let flexible = carbs * 4 + fats * 9
+            if flexible > 0 {
+                let upkeep = w * (maintenance.0 * 4 + maintenance.1 * 4 + maintenance.2 * 9)
+                let target = max(1200, upkeep + min(1000, max(-1000, k)))
+                let scale = min(1.45, max(0.55, (target - protein * 4) / flexible))
+                carbs = (carbs * scale).rounded(); fats = (fats * scale).rounded()
+            }
+        }
+        let P = Int(min(protein, 350)), C = Int(min(carbs, 700)), F = Int(min(fats, 180))
+        return Targets(kcal: P * 4 + C * 4 + F * 9, protein: P, carbs: C, fats: F)
+    }
+}
 
 // MARK: - Estimación sin IA
 

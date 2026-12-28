@@ -45,7 +45,7 @@ struct ExerciseProgressSection: View {
                 statsRow(entries)
             }
             // Profundidad (12-2026): el ejercicio, su cifra y la gráfica en una tarjeta.
-            .padding(20)
+            .padding(16)
             .surface(Radius.card)
         }
     }

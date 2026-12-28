@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { BrandMark } from "@/shared/components/ui/brand-mark";
+import { Trophy } from "lucide-react";
 
 export type RecordMoment = { exercise: string; diff: string; key: number };
 
@@ -24,7 +24,7 @@ export default function RecordCelebration({ moment, onDone }: { moment: RecordMo
       className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 px-8 backdrop-blur-sm animate-in fade-in duration-200"
     >
       <span className="relative flex flex-col items-center text-center animate-in fade-in duration-300 motion-reduce:animate-none">
-        <BrandMark size={40} />
+        <Trophy className="h-10 w-10 text-primary" strokeWidth={1.75} aria-hidden="true" />
         {/* Sobre el velo negro el texto va en blanco también en modo claro; la cifra en cifra redondeada y
             sin partirse («+2,5 kg» entero), y el titular en minúsculas, nunca un antetítulo en mayúsculas. */}
         <span className="mt-6 type-headline text-primary">Nuevo récord personal</span>

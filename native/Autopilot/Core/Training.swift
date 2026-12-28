@@ -124,8 +124,12 @@ extension DayPlan {
     /// «1 ejercicio» / «7 ejercicios», con espacio que no se parte (`countLabel` en la web).
     static func countLabel(_ count: Int, _ one: String, _ many: String) -> String { "\(count)\u{00A0}\(count == 1 ? one : many)" }
 
-    /// El nombre sin sus músculos: «Full Body A» de «Full Body A · Pecho y espalda».
-    var sessionName: String { title.components(separatedBy: " · ")[0] }
+    /// Cómo se llama la sesión: «Push» (la rutina es «Push Pull Legs») o, sin nombre propio, «Full Body A» de
+    /// «Full Body A · Pecho y espalda».
+    var sessionName: String {
+        let own = day_title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return own.isEmpty ? title.components(separatedBy: " · ")[0] : own
+    }
 
     /// Duración orientativa: unos 45 s por serie más su descanso, redondeada a 5 min (nil sin series).
     var estimatedMinutes: Int? {

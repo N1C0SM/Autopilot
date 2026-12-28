@@ -65,6 +65,10 @@ describe("paridad web ↔ apps nativas", () => {
     expect(webItems("src/web/components/LandingSections.tsx", "PHONE_TABS", "label", "key")).toEqual(tabs);
     const tabTitles: Record<string, string> = { home: "Hoy", train: "Entreno", progress: "Progreso", settings: "Ajustes" };
     expect(swiftList("userTabs").map((t) => tabTitles[t] ?? titles[t])).toEqual(tabs);
+    // Con Plus, Nutrición va detrás de Entreno en la barra del móvil y en la lateral, en los dos lados.
+    expect(swift).toContain("$0 == .train ? [$0, .nutrition] : [$0]");
+    expect(read("src/app/components/mobile/MobileTabBar.tsx")).toContain('tab.key === "training" ? [tab, NUTRITION_TAB] : [tab]');
+    expect(read("src/app/components/UserSidebar.tsx")).toContain('item.section === "training" ? [item, NUTRITION_ITEM] : [item]');
   });
 
   it("Admin: mismos grupos y secciones en la web y en la app", () => {
@@ -94,9 +98,9 @@ describe("paridad web ↔ apps nativas", () => {
     const app = read("native/Autopilot/Features/Other/OtherViews.swift");
     expect(web).not.toMatch(/coverPhoto/);
     expect(app).not.toMatch(/coverCard/);
-    // Sin foto por comida: lista limpia y uniforme.
-    expect(web).not.toMatch(/<MealPhoto /);
-    expect(app).not.toMatch(/MealPhoto\(url: url\)/);
+    // Círculo de 44: la foto propia del plato o el icono de su momento, nunca una foto repetida.
+    expect(web).toContain("const Icon = mealIcon(name);");
+    expect(app).toContain("RoundIcon(symbol: Self.symbol(name))");
     expect(app).toMatch(/group\.addTask \{ \(dish, await AiCover\.ownMeal\(dish\)\) \}/);
   });
 
@@ -110,16 +114,15 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).not.toContain(note);
     const webRow = web.slice(web.indexOf("{meals.map((meal, i) => {"), web.indexOf("MEALS_COPY.regenerateFailed}</p>"));
     const appRow = app.slice(app.indexOf("private func mealRow"), app.indexOf("private func toggle", app.indexOf("private func mealRow")));
-    // Foto de 48 con radio 14 a la izquierda, nombre, plato en dos líneas, kcal y macros en una línea tranquila y el check.
+    // Círculo a la izquierda, nombre con sus kcal, plato en una línea, macros en otra más tranquila y el check.
     expect(webRow).toContain("min-h-[72px]");
-    expect(webRow).toContain("line-clamp-2");
+    expect(webRow).toContain("line-clamp-1");
     expect(webRow).toContain("{fmt(own.kcal)} kcal");
     expect(webRow).toContain("mealMacroDetail(own)");
     expect(webRow).toContain("mealMacroLabel(own)");
-    expect(appRow).toContain(".lineLimit(2)");
+    expect(appRow).toContain("Text(d).font(.apSubhead).foregroundStyle(Palette.muted).lineLimit(1)");
     expect(appRow).toContain("Self.macroDetail(own)");
     expect(appRow).toContain(".accessibilityLabel(Self.macroLabel(own))");
-    expect(appRow).toContain(".frame(minHeight: 72)");
     // La línea de macros es la misma: «P 40 g · H 62 g · G 14 g» y su lectura para VoiceOver.
     expect(lib).toContain("`P ${m.protein} g · H ${m.carbs} g · G ${m.fats} g`");
     expect(app).toContain('"P \\(m.protein) g · H \\(m.carbs) g · G \\(m.fats) g"');
@@ -128,8 +131,8 @@ describe("paridad web ↔ apps nativas", () => {
     // Cifras con punto de miles siempre («2.366 kcal»), como el resto de la app.
     expect(read("src/app/components/dashboard/NutritionHero.tsx")).toContain("const fmt = groupedInt;");
     expect(web).toContain("const fmt = groupedInt;");
-    expect(appRow).toContain("Text(NumberText.grouped(Double(own.kcal)))");
-    expect(app).toContain('caption: "de \\(NumberText.grouped(target)) kcal"');
+    expect(appRow).toContain("NumberText.grouped(Double(own.kcal))");
+    expect(app).toContain('"de \\(NumberText.grouped(kcal)) kcal"');
     // Sin ingredientes pesados en la fila (ni en la web ni en la app).
     for (const row of [webRow, appRow]) expect(row).not.toMatch(/mealIngredients|weighed/);
     // El reparto exacto vive en mealMacros.ts y la app lo replica.
@@ -428,8 +431,8 @@ describe("paridad web ↔ apps nativas", () => {
     // Ajustes de ChatGPT: índice agrupado con iconos que lleva a cada sección, en las dos.
     const settingsWeb = read("src/app/components/SettingsPanel.tsx");
     const settingsApp = read("native/Autopilot/Features/Account/AccountView.swift");
-    for (const text of ["Mi cuenta", "Perfil", "Tus datos y objetivo", "Mi plan", "Cuentas en este dispositivo",
-      "Preferencias", "Tu forma de entrenar", "Contraseña", "Privacidad y legal", "Privacidad y mis datos", "Legal"]) {
+    for (const text of ["Tus datos y objetivo", "Mi plan", "Cuentas en este dispositivo",
+      "Tu forma de entrenar", "Contraseña", "Privacidad y mis datos", "Legal"]) {
       expect(settingsWeb, text).toContain(text);
       expect(settingsApp, text).toContain(text);
     }
@@ -460,7 +463,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(quizApp).toContain("selectMark(on)");
   });
 
-  it("Nutrición minimalista: el anillo con las barras de macros como única protagonista y lo de Plus en una sola fila tranquila, igual en la web y en la app", () => {
+  it("Nutrición: la tarjeta del día con el dibujo de «Comidas» en Hoy (cifra, barra y macros en columnas) y lo de Plus en una tarjeta, igual en la web y en la app", () => {
     const nutritionWeb = read("src/app/components/dashboard/BasicNutrition.tsx") + read("src/app/components/dashboard/NutritionPlusSection.tsx") + read("src/app/components/dashboard/NutritionHero.tsx");
     const nutritionApp = read("native/Autopilot/Features/Other/OtherViews.swift");
     for (const text of ["kcal al día", "Proteína", "Hidratos", "Grasas", "Objetivo de", "Resumen de hoy",
@@ -477,29 +480,32 @@ describe("paridad web ↔ apps nativas", () => {
     }
     // La fila de Plus: losa de 32 con radio 9, título, una línea y la insignia; en iOS sin pagos externos.
     // Rediseño 12-2026: «Incluido en Plus», el titular y tres platos de ejemplo que se funden hacia abajo.
-    for (const text of ["Incluido en Plus", "Ejemplo de un día", "Avena con yogur griego, arándanos y almendras", "Salmón al horno con patata y ensalada"]) {
+    for (const text of ["Ejemplo de un día", "Avena con yogur griego, arándanos y almendras", "Salmón al horno con patata y ensalada"]) {
       expect(nutritionWeb, text).toContain(text);
       expect(nutritionApp, text).toContain(text);
     }
     expect(nutritionWeb).toContain("Boolean(onUpgrade) && !isIOSNative()");
     expect(nutritionWeb).toContain("carbs: targets.carbs");
     expect(nutritionWeb).toContain("fats: targets.fats");
-    // La misma cabecera en las dos: anillo de 136 con trazo 12 (tres tonos de dorado, o lo marcado).
+    // La misma cabecera en las dos: cifra, barra a todo el ancho y tres columnas, sin anillo ni pestañas.
     const hero = read("src/app/components/dashboard/NutritionHero.tsx");
-    expect(hero).toMatch(/size=\{136\} stroke=\{12\}/);
     expect(hero).toContain('"hsl(var(--primary) / 0.62)", "hsl(var(--primary) / 0.32)"');
-    expect(hero).not.toMatch(/footnote:|children\?: ReactNode;\n\}\) \{/);
+    expect(hero).toContain("grid-cols-3");
+    expect(hero).not.toContain("ProgressRing");
     expect(nutritionApp).toContain("[Palette.gold, Palette.gold.opacity(0.62), Palette.gold.opacity(0.32)]");
-    expect(nutritionApp).toMatch(/\.frame\(width: 136, height: 136\)/);
-    expect(nutritionApp).toContain(".surface(Radius.hero)");
     expect(nutritionApp).toContain("private func nutritionHero(kcal: Double, p: Double, c: Double, f: Double, eaten: MealMacros?) -> some View");
+    expect(nutritionApp).not.toMatch(/kcalRing|macroRing|SegmentedPill/);
+    for (const text of ["Calorías", "Quedan ", "Día completo", "Peso y objetivo"]) {
+      expect(hero, text).toContain(text);
+      expect(nutritionApp, text).toContain(text);
+    }
     expect(read("src/app/components/dashboard/MealsList.tsx")).toContain("<NutritionHero");
     expect(read("src/app/components/dashboard/BasicNutrition.tsx")).toContain("<NutritionHero");
     expect(nutritionApp).toContain("nutritionHero(kcal: kcal, p: p, c: c, f: f, eaten: hasMeals ? eatenToday : nil)");
-    // El aviso de la estimación va bajo el anillo solo sin comidas que marcar, en las dos.
-    expect(read("src/app/components/dashboard/MealsList.tsx")).toContain("{estimate && <NutritionEstimateNote onEdit={onOpenProfile} />}");
-    expect(nutritionApp).toContain("if !hasMeals { estimateNoteView }");
-    // Carga: esqueleto con la forma final (anillo y barras), nunca un spinner suelto ni iOS.
+    // Tus datos y el aviso de la estimación, al final de la pantalla, en las dos.
+    expect(read("src/app/components/dashboard/MealsList.tsx")).toContain("{showTargets && <NutritionEstimateNote onEdit={onOpenProfile} />}");
+    expect(nutritionApp).toContain("if showTargets { estimateNoteView }");
+    // Carga: esqueleto con la forma final (cifra, barra y columnas), nunca un spinner suelto ni iOS.
     expect(read("src/app/components/dashboard/BasicNutrition.tsx")).toContain("<NutritionHeroSkeleton />");
     expect(nutritionApp).toContain("NutritionSkeleton()");
     expect(nutritionApp + read("native/Autopilot/Features/Other/NutritionSetupView.swift")).not.toContain("ProgressView(");
@@ -539,13 +545,15 @@ describe("paridad web ↔ apps nativas", () => {
     // Las tarjetas con foto de Nutrición van sin borde (tarjeta de 28).
     expect(web).not.toContain("border border-border");
     expect(read("src/app/components/dashboard/BasicNutrition.tsx")).not.toContain("border border-border");
-    expect(app).toContain(".clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))");
+    // Primera vez: una invitación y las preguntas en su hoja, en las dos.
+    expect(web).toContain("setSetupOpen(true)");
+    expect(app).toContain("setupOpen = true");
     // Plus sin peso: al guardarlo, Nutrición vuelve a leer el plan (en la app, `load()`).
     expect(web).toContain('onSaved={() => window.dispatchEvent(new Event("autopilot:nutrition-plan-updated"))}');
     expect(app).toContain("MacrosWeightCard(userId: id) { await load() }");
   });
 
-  it("Nutrición (Plus, primera vez): el cuestionario con títulos en Title 3, fichas en dorado tenue y una sola acción dorada, igual en la web y en la app", () => {
+  it("Nutrición (Plus, primera vez): el cuestionario con títulos en Title 3, fichas en blanco sobre negro y una sola acción dorada, igual en la web y en la app", () => {
     const web = read("src/app/components/dashboard/NutritionSetup.tsx");
     const app = read("native/Autopilot/Features/Other/NutritionSetupView.swift");
     for (const text of ["hechas para ti", "Cuatro preguntas y te preparamos las comidas de cada día, ajustadas a tus macros.",
@@ -560,10 +568,10 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).not.toContain("sparkles");
     expect(web).toContain('<h3 className="type-title3">{title}</h3>');
     expect(app).toContain("Text(title).font(.apTitle3)");
-    // Seleccionado = dorado al 15 %, como las fichas del resto de la app.
-    expect(web).toContain('meals === n ? "bg-primary/15 text-primary" : "bg-card"');
-    expect(app).toContain("background(meals == n ? Palette.gold.opacity(0.15) : Palette.card, in: Capsule())");
-    expect(app).toContain("background(on ? Palette.gold.opacity(0.15) : Palette.card, in: Capsule())");
+    // Seleccionado = blanco sobre negro, como las fichas del resto de la app; el dorado queda para la acción.
+    expect(web).toContain('meals === n ? "bg-foreground text-background" : "bg-card"');
+    expect(app).toContain(".choiceFill(meals == n)");
+    expect(app).toContain(".choiceFill(on)");
   });
 
   it("Web ancha, iPad y Mac: Hoy, Nutrición, Ejercicios y Progreso en la misma columna centrada de 680, como el iPhone ampliado", () => {
@@ -995,9 +1003,6 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).not.toContain("ExerciseMotionBadge");
     expect(web).toContain("<MuscleMap primary={activeMuscle ? [activeMuscle] : []} size={84} dots={false} />");
     expect(app).toContain("ExerciseSilhouette(muscleGroup: item.muscle_group)");
-    // El carrusel del entreno son números: solo se mueve el ejercicio grande.
-    expect(web).toContain('aria-label={`${idx + 1}. ${swaps[item.name] || item.name}${done ? ", hecho" : ""}`}');
-    expect(app).toContain('.accessibilityLabel("\\(i + 1). \\(workout.swaps[item.name] ?? item.name)\\(done ? ", hecho" : "")")');
   });
 
   it("Ejercicio en movimiento en todas partes: entreno (lista y visor), ficha, biblioteca, añadir ejercicios, Hoy, rutina y Mis rutinas, igual en la web y en la app", () => {
@@ -1323,8 +1328,8 @@ describe("paridad web ↔ apps nativas", () => {
     expect(share).toContain('return { label: "Series completadas", value: fmt(p.sets), unit: p.sets === 1 ? "serie" : "series" };');
     expect(app).toContain('("Series completadas", NumberText.grouped(Double(sets)), sets == 1 ? "serie" : "series")');
     // Firma: el nombre de la marca y la web (piezas comunes de las historias), sin el monograma suelto ni el dominio antiguo.
-    expect(share).toContain("drawSignature(ctx, ink);");
-    expect(app).toContain("ShareStorySignature()");
+    expect(share).toContain("drawStoryText(ctx, {");
+    expect(app).toContain("ShareStoryText(");
     expect(read("native/Autopilot/Design/ShareStory.swift")).toContain('Text("Autopilot")');
     expect(app).not.toContain("autopilotplan.app");
     expect(app).not.toContain('eyebrow("');
@@ -1377,9 +1382,9 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("src/app/components/scan/ProgressScan.tsx")).toMatch(/setStage\("saving"\)[\s\S]*?setStage\("done"\)/);
     expect(app).toMatch(/stage = \.saving[\s\S]*?stage = \.done/);
     for (const text of ["Analizando tu físico", "Pasos del análisis"]) expect(view, text).toContain(text);
-    // Carga con el AP latiendo; nunca el anillo con un porcentaje que no mide nada.
+    // Carga con el indicador del sistema; nunca el anillo con un porcentaje que no mide nada.
     expect(view).toContain("<Spinner");
-    expect(app).toContain("BrandMark(size: 20, beat: true)");
+    expect(app).toContain("BrandLoader(size: 24, color: Palette.gold)");
     for (const src of [view, shared]) expect(src).not.toMatch(/ProgressRing|scanProgressAt|Math\.exp/);
     expect(app).not.toMatch(/trim\(from: 0, to:|95 \* \(1 - exp/);
     // La línea dorada que recorre la foto: 2,4 s y nada con «reducir movimiento».
@@ -1397,7 +1402,11 @@ describe("paridad web ↔ apps nativas", () => {
     const app = read("native/Autopilot/Features/Scan/ScanView.swift");
     // Título alineado a la izquierda en Title 3, como «Tu fuerza» (antes iba centrado en Title 1).
     expect(upload).toContain('<h2 className="type-title3">{title}</h2>');
-    expect(progress).not.toContain("text-center");
+    // Portada centrada con tres motivos (`intro`), con los mismos textos en las dos.
+    for (const text of ["Escáner corporal", "Dos fotos y menos de un minuto.", "Tu físico, en una nota", "Tu cambio, foto a foto", "Solo para ti", "Comenzar escáner", "Tus fotos"]) {
+      expect(progress, text).toContain(text);
+      expect(app, text).toContain(text);
+    }
     expect(app).not.toMatch(/Text\("Análisis físico con IA"\)\.font\(\.apTitle1\)/);
     // Sin bordes alrededor de las tarjetas: profundidad de `bg-card` / `.surface`.
     for (const f of ["ProgressScan", "ScanUploadParts", "ScanResultView", "ScanPlusCard", "ScanApplyPlanCard", "ScanCoverageCard", "ScanProgressPanel", "BeforeAfterCompare", "ProjectionTimeline", "LockedInsightsGrid", "SocialProofStrip"]) {
@@ -1412,7 +1421,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(result).toMatch(/whitespace-nowrap/);
     expect(app).toContain('Text("/10").font(.apTitle3).foregroundStyle(Palette.muted).fixedSize()');
     // Tu propia foto junto a la nota (el formulario la tiene): nunca una silueta.
-    expect(progress).toContain("<ScanResultView result={result} photo={photo} objectivePhoto={objective} />");
+    expect(progress).toContain("<ScanResultView result={result} photo={photo} objectivePhoto={objective} plan={");
     expect(app).toContain("ScanResultView(result: result, photo: front ?? back, objectiveImage: objectiveImage,");
     expect(read("src/app/pages/Scan.tsx")).not.toMatch(/pose-front|pose-back|poseFrontImg/);
     // El mismo orden: foto y nota, tres notas, objetivo, resumen, qué mejorar, lectura IA, Plus, compartir y otro scan.
@@ -1449,17 +1458,18 @@ describe("paridad web ↔ apps nativas", () => {
     const web = read("src/app/components/scan/ScanShareCard.tsx");
     const format = read("src/shared/lib/scanResultFormat.ts");
     const app = read("native/Autopilot/Features/Scan/ScanShareCardView.swift");
-    const appFormat = read("native/Autopilot/Features/Scan/ScanView.swift");
+    const appFormat = read("native/Autopilot/Features/Scan/ScanComponents.swift");
     // Firma y rejilla comunes con el entreno (storyCanvas.ts / ShareStory.swift); sin el nombre de la marca.
-    expect(web).toContain("drawSignature(ctx, ink);");
-    expect(app).toContain("ShareStorySignature()");
+    expect(web).toContain("drawStoryText(ctx, {");
+    expect(app).toContain("ShareStoryText(");
     for (const src of [web, app]) expect(src).not.toMatch(/>Autopilot<|Text\("Autopilot"\)|autopilot-logo|autopilotplan\.com\/scan"\)/);
-    // Mismo lienzo (1080 × 1920 = 360 × 640 a ×3), la nota redondeadas dentro de su anillo dorado y mismos textos.
+    // Mismo lienzo (1080 × 1920 = 360 × 640 a ×3) y mismos textos.
     expect(web).toContain("createStoryCanvas()");
     expect(app).toContain(".frame(width: ShareStory.width, height: ShareStory.height)");
-    expect(appFormat).toContain("renderer.scale = 3");
-    expect(app).toContain("Circle().trim(from: 0, to: fraction)");
-    expect(app).toContain("baseline: ShareStory.ringCenter + 62 / ShareStory.scale, size: 170 / ShareStory.scale)");
+    // La lista de mejoras no se publica: solo el foco.
+    for (const src of [web, app]) expect(src).not.toContain("Qué mejorar");
+    expect(web).toContain("scanShareFocus(r)");
+    expect(app).toContain("ScanFormat.shareFocus(result)");
     for (const [key, text] of [["title", "Mi análisis físico"], ["subtitle", "Estimación visual con IA"], ["hero", "Físico"], ["focus", "Foco"]]) {
       expect(format, text).toContain(`${key}: "${text}"`);
       expect(appFormat, text).toContain(`static let share${key[0].toUpperCase()}${key.slice(1)} = "${text}"`);
@@ -1480,7 +1490,7 @@ describe("paridad web ↔ apps nativas", () => {
     // Cada medida de la web (`STORY`) existe en la app dividida entre 3.
     const block = spec.slice(spec.indexOf("export const STORY = {"), spec.indexOf("} as const;"));
     const entries = [...block.matchAll(/^\s+(\w+): (\d+),$/gm)].map((m) => [m[1], m[2]]);
-    expect(entries.length).toBeGreaterThan(20);
+    expect(entries.length).toBeGreaterThan(15);
     for (const [key, value] of entries) {
       expect(app, key).toContain(`static let ${key}: CGFloat = ${value} / scale`);
     }
@@ -1499,18 +1509,20 @@ describe("paridad web ↔ apps nativas", () => {
     expect(canvas).toContain('export const STORY_FONT = `-apple-system, BlinkMacSystemFont, "SF Pro Text"');
     expect(canvas).toContain("export const STORY_FIGURE = `\"Nunito Variable\", ${STORY_FONT}`;");
     expect(app).toContain(".system(size: size, weight: weight)");
-    // Foto real arriba fundida a negro (con el mismo tratamiento), o el mapa muscular solo en dorado.
+    // Un solo bloque de texto para todas, a la izquierda, con la firma dentro.
+    expect(canvas).toContain("export function drawStoryText(");
+    expect(app).toContain("struct ShareStoryText: View");
+    // Foto real arriba fundida a negro (con el mismo tratamiento), o los músculos como barras doradas.
     expect(canvas).toContain('ctx.filter = "saturate(0.85) contrast(1.04)";');
     expect(app).toContain(".saturation(0.85).contrast(1.04)");
     expect(canvas).toContain('fade.addColorStop(0.55, ink.dark ? "rgba(0,0,0,0.62)" : "rgba(242,242,247,0.62)");');
     expect(app).toContain(".init(color: ink.background.opacity(0.62), location: 0.55)");
-    expect(read("src/shared/lib/palette.ts")).toContain('light: "rgba(198, 161, 91, 0.45)"');
     const story = read("src/app/components/dashboard/WorkoutStoryShare.tsx");
-    expect(story).toContain("n >= 3 ? SHARE_MUSCLE.strong : SHARE_MUSCLE.light");
+    expect(story).toContain("ctx.globalAlpha = n >= 3 ? 1 : 0.5;");
     expect(story).not.toContain("MUSCLE_HEAT");
     // La foto: la del primer ejercicio hecho (sin cambiar) con foto, a 1000 px, en las dos.
     expect(read("src/app/components/dashboard/WorkoutTracker.tsx")).toContain("if (swaps[exercise.name]) continue;");
-    const workoutApp = read("native/Autopilot/Features/Train/WorkoutView.swift");
+    const workoutApp = read("native/Autopilot/Features/Train/WorkoutSummaryView.swift");
     expect(workoutApp).toContain("for ex in workout.exercises where workout.swaps[ex.name] == nil {");
     // «Compartir» no espera a la red: la historia sale al momento (con la foto si ya está en caché) y se rehace al llegar.
     expect(workoutApp).toContain("let cached = source.flatMap { ImageCache.shared.cached($0, maxSide: MediaSizing.hero) }");
@@ -1522,13 +1534,13 @@ describe("paridad web ↔ apps nativas", () => {
       expect(app, text).toContain(text);
     }
     expect(workoutApp).toContain("ShareStory.workoutStats(volumeKg: volumeKg, sets: sets, exercises: exercises,");
-    expect(story).toContain("drawStats(ctx, workoutStoryStats(p), ink);");
+    expect(story).toContain("stats: workoutStoryStats(p),");
     // Una historia por apariencia: la oscura de siempre y la clara, como la isla del entreno.
     expect(canvas).toContain("export const STORY_INK: Record<\"dark\" | \"light\", StoryInk>");
     expect(app).toContain("struct ShareStoryInk");
     expect(app).toContain("static func of(_ scheme: ColorScheme) -> ShareStoryInk { scheme == .dark ? .dark : .light }");
     // Sin crecer con la letra del sistema: la imagen siempre sale igual.
-    for (const file of ["native/Autopilot/Features/Train/WorkoutView.swift", "native/Autopilot/Features/Scan/ScanShareCardView.swift"]) {
+    for (const file of ["native/Autopilot/Features/Train/WorkoutSummaryView.swift", "native/Autopilot/Features/Scan/ScanShareCardView.swift"]) {
       expect(read(file), file).toContain(".environment(\\.dynamicTypeSize, .large)");
     }
   });
@@ -1698,7 +1710,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain('eyebrow: "Tus récords"');
     expect(photos).toContain("Sin fotos no se muestra nada aquí");
     expect(app).toContain("Sin fotos no se muestra nada aquí");
-    for (const text of ["Ejercicios con récord", "Nuevos este mes", "Último récord", "Nuevo"]) {
+    for (const text of ['"Ejercicios"', '"Este mes"', '"Último"', "Resumen de tus récords", "Nuevo"]) {
       expect(records, text).toContain(text);
       expect(app, text).toContain(text);
     }
@@ -2049,7 +2061,11 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("src/app/components/dashboard/HomeOverview.tsx")).toContain("onOpenPlan?.()");
     expect(dash).toContain("onOpenPlan={() => openTraining()}");
     // Mismo nombre del entreno guardado en los dos lados.
-    expect(dash).toContain('routine_name: "Entrenamiento libre"');
+    expect(dash).toContain("routine_name: FREE_WORKOUT_NAME");
+    expect(read("src/shared/lib/customRoutines.ts")).toContain('FREE_WORKOUT_NAME = "Entrenamiento libre"');
+    // Un entreno libre nunca comparte clave con la sesión del plan de ese día: guardarlo o descartarlo borraba sus series.
+    expect(dash).toContain("const key = freeSessionKey();");
+    expect(read("native/Autopilot/Features/Train/ActiveWorkout.swift")).toContain("let label = draft.saveLabel");
     expect(app).toContain('routine_name: "Entrenamiento libre"');
     expect(read("src/app/components/dashboard/FreeSessionBuilder.tsx")).toContain('title="Entreno vacío"');
     expect(read("src/app/components/dashboard/HomeOverview.tsx")).not.toContain("Tu rutina semanal");
@@ -2544,7 +2560,7 @@ describe("paridad web ↔ apps nativas", () => {
   it("Progreso con el lenguaje nuevo: Title 3, tarjetas sin borde, carga con el AP, mismos avisos y cifras redondeadas, en la web y en la app", () => {
     const strengthWeb = read("src/app/components/dashboard/WorkoutProgress.tsx");
     const chartWeb = read("src/app/components/dashboard/ExerciseProgressChart.tsx");
-    const overviewWeb = read("src/app/components/habit/HabitProgressSection.tsx") + read("src/app/components/habit/StreakSummary.tsx") + read("src/app/components/progress/ProgressRow.tsx");
+    const overviewWeb = read("src/app/components/habit/HabitProgressSection.tsx") + read("src/app/components/habit/StreakSummary.tsx") + read("src/app/components/progress/ProgressPanel.tsx");
     const recordsWeb = read("src/app/components/dashboard/PRsList.tsx");
     const photosWeb = read("src/app/components/dashboard/ProgressPhotos.tsx");
     const heroWeb = read("src/app/components/progress/ProgressHero.tsx");
@@ -2918,20 +2934,16 @@ describe("paridad web ↔ apps nativas", () => {
     expect(detailApp).toContain(".toolbar { ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) } }");
   });
 
-  it("Nutrición: el anillo y los macros con las mismas cifras, barras y pista que la app", () => {
+  it("Nutrición: la cifra del día y las barras con las mismas medidas que la app", () => {
     const web = read("src/app/components/dashboard/NutritionHero.tsx");
     const app = read("native/Autopilot/Features/Other/OtherViews.swift");
-    // Cifra del centro y de cada macro al mismo tamaño, y barras de 6 px en cápsula, en las dos.
-    expect(web).toContain("type-figure text-[32px] font-bold leading-none tabular-nums");
-    expect(app).toContain("ringCenter(value: Int(kcal.rounded()), caption: \"kcal al día\")");
-    expect(app).toContain(".font(.figure(size: 32))");
-    expect(web).toContain("font-figure text-[20px] font-bold tabular-nums");
-    expect(app).toContain("figure.font(.figure(size: 20)).monospacedDigit()");
-    expect(web).toContain("mt-1.5 h-1.5 overflow-hidden rounded-full bg-primary/20");
-    expect(app).toContain(".frame(height: 6)");
-    // La pista del anillo es el dorado al 20 %, nunca un gris.
-    expect(read("src/shared/components/ui/progress-ring.tsx")).toContain("strokeOpacity={0.2}");
-    expect(app).toContain("Palette.gold.opacity(0.2)");
+    // La cifra es la de los paneles de Hoy; la barra del día, de 8, y la de cada macro, de 4, sobre pista neutra.
+    expect(web).toContain("type-figure text-[34px] leading-none tabular-nums");
+    expect(app).toContain("ProgressFigure(value: NumberText.grouped(eaten.map { Double($0.kcal) } ?? kcal)");
+    expect(web).toContain('className="h-2" />');
+    expect(app).toContain("height: 8) } else { splitBar(shares) }");
+    expect(web).toContain('className="mt-2 h-1" />');
+    expect(app).toContain("height: 4).padding(.top, 4)");
   });
 
   it("Inicio con más presencia: saludo en título grande, chips de cristal en la sesión, barra dorada al completar y rebote en la pestaña, igual en la web y en la app", () => {
@@ -3105,11 +3117,12 @@ describe("paridad web ↔ apps nativas", () => {
   });
 
   it("Repaso final: la bienvenida legible (AA) y la tarjeta vacía con foto en Title 1, igual en la web y en la app", () => {
-    // Bienvenida: titular de 34, subtítulo al 60 %, ventajas al 75 % sin cortar y el texto legal a 13 al 55 % (enlaces al 80 %).
+    // Bienvenida: titular grande, una línea al 75 % y dos botones; el texto legal a 13 al 55 % (enlaces al 80 %).
     const welcome = read("src/app/pages/Welcome.tsx");
     const app = read("native/Autopilot/Features/Auth/OnboardingView.swift");
-    expect(welcome).toContain('<p className="type-subhead text-white/75">{text}</p>');
-    expect(app).toMatch(/\.font\(\.apSubhead\)\s*\.foregroundStyle\(\.white\.opacity\(0\.75\)\)\s*\.fixedSize/);
+    expect(welcome).toContain("Tu rutina, tus cargas y tu progreso, siempre al día.");
+    expect(app).toContain("Tu rutina, tus cargas y tu progreso, siempre al día.");
+    expect(app).toMatch(/\.font\(\.apBody\)\s*\.foregroundStyle\(\.white\.opacity\(0\.75\)\)\s*\.fixedSize/);
     expect(welcome).toContain('className="mt-2 text-center type-footnote text-white/55"');
     expect(welcome).toContain('className="text-white/80 underline-offset-2 hover:underline"');
     expect(app).toMatch(/\.font\(\.apFootnote\)\s*\.foregroundStyle\(\.white\.opacity\(0\.55\)\)\s*\.multilineTextAlignment\(\.center\)\s*\.tint\(\.white\.opacity\(0\.8\)\)/);

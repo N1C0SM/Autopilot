@@ -172,13 +172,13 @@ extension StreakStore {
 
 // MARK: - Recordatorios de entreno
 
-/// Aviso local los días que sueles entrenar, media hora antes de tu hora habitual, con la sesión que toca y
-/// tu última marca real. Límites: uno al día y tres por semana, nunca si ya has entrenado hoy, y si dejas de
-/// abrir la app se agotan solos (no se repiten). Solo iPhone: con el Mac abierto llegarían dos veces.
+/// Avisos locales según tu rutina: los días con sesión, y solo si aún queda alguna por hacer esta semana, media
+/// hora antes de tu hora habitual; y en el día libre que sigue a uno de entreno, por la mañana, que descanses.
+/// Uno al día como mucho, nunca si ya has entrenado, y si dejas de abrir la app se agotan solos (no se repiten).
+/// Solo iPhone: con el Mac abierto llegarían dos veces.
 enum HabitReminders {
     static let enabledKey = "training-reminders"
     private static let startsKey = "training-start-minutes"
-    private static let maxPerWeek = 3
 
     /// Encendido salvo que se apague en Ajustes; sin permiso de notificaciones no sale nada.
     static var enabled: Bool { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
@@ -199,12 +199,6 @@ enum HabitReminders {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id(Date()), "streak-sat", "streak-sun"])
     }
 
-    /// Tu hora habitual de empezar, en minutos (las 18:00 mientras no se sepa).
-    static var usualStart: Int {
-        let starts = UserDefaults.standard.array(forKey: startsKey) as? [Int] ?? []
-        return starts.isEmpty ? 18 * 60 : starts.sorted()[starts.count / 2]
-    }
-
     private static func add(_ identifier: String, title: String, body: String, at date: Date) async {
         let content = UNMutableNotificationContent()
         content.title = title
@@ -215,55 +209,49 @@ enum HabitReminders {
             identifier: identifier, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: when, repeats: false)))
     }
 
-    /// La cita que acabas de elegir: aquí sí se pide permiso, porque el aviso lo has pedido tú. `false` si no se avisará.
-    static func scheduleAppointment(_ date: Date) async -> Bool {
-        #if os(iOS)
-        let center = UNUserNotificationCenter.current()
-        // Cambiar de día no deja el aviso del anterior.
-        let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("habit-") }
-        center.removePendingNotificationRequests(withIdentifiers: old)
-        let alert = date.addingTimeInterval(-30 * 60)
-        guard enabled, alert > Date(),
-              (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return false }
-        await add(id(alert), title: "Hoy entrenas", body: "Quedaste contigo a esta hora. Tu sesión está lista.", at: alert)
-        return true
-        #else
-        return false
-        #endif
-    }
-
     /// Minuto del día del aviso: media hora antes de la mediana de los últimos inicios, entre las 7:00 y las 21:30.
     static func minuteOfDay(starts: [Int]) -> Int {
         guard !starts.isEmpty else { return 18 * 60 }
         return min(max(starts.sorted()[starts.count / 2] - 30, 7 * 60), 21 * 60 + 30)
     }
 
-    /// Próximas fechas de aviso (siete días): los días de la semana con dos o más entrenos en las últimas cuatro
-    /// semanas. Sin costumbre todavía, una sola: dos días después del último entreno (o mañana).
-    static func dates(trained: Set<String>, minute: Int, skipWeekend: Bool, now: Date = Date()) -> [Date] {
+    enum Kind: Equatable { case train(session: Int), rest }
+
+    /// Los próximos siete días. `sessions` son los días de la rutina en orden y `done`, los ya hechos esta semana.
+    /// Una sesión atrasada pasa a ser la siguiente (el orden manda), así que el aviso nombra la que toca de verdad.
+    static func plan(sessions: [String], done: Set<String>, trained: Set<String>, minute: Int, skipWeekend: Bool,
+                     now: Date = Date()) -> [(date: Date, kind: Kind)] {
+        guard !sessions.isEmpty else { return [] }
         let cal = Calendar.current
         let today = cal.startOfDay(for: now)
-        guard let since = cal.date(byAdding: .day, value: -28, to: today) else { return [] }
-        let past = trained.compactMap(StreakInfo.parse).filter { $0 <= today }
-        let counts = Dictionary(grouping: past.filter { $0 > since }) { cal.component(.weekday, from: $0) }.mapValues(\.count)
-        let usual = Set(counts.filter { $0.value >= 2 }.keys)
-        let week = (0...6).compactMap { cal.date(byAdding: .day, value: $0, to: today) }
-        var days = week.filter { usual.contains(cal.component(.weekday, from: $0)) }
-        if usual.isEmpty, let tomorrow = cal.date(byAdding: .day, value: 1, to: today) {
-            let rested = past.max().flatMap { cal.date(byAdding: .day, value: 2, to: $0) } ?? tomorrow
-            days = [max(rested, tomorrow)]
-        }
-        return Array(days.compactMap { day -> Date? in
+        /// Lunes = 0.
+        func weekday(_ day: Date) -> Int { (cal.component(.weekday, from: day) + 5) % 7 }
+        func planned(_ day: Date) -> Bool { sessions.contains(DayNames.all[weekday(day)]) }
+        var pending = sessions.indices.filter { !done.contains(sessions[$0]) }
+        var out: [(date: Date, kind: Kind)] = []
+        var trainsBefore = cal.date(byAdding: .day, value: -1, to: today).map { trained.contains(LocalDate.string($0)) } ?? false
+        for offset in 0...6 {
+            guard let day = cal.date(byAdding: .day, value: offset, to: today) else { continue }
+            // Semana nueva: vuelve a estar toda por hacer.
+            if offset > 0, weekday(day) == 0 { pending = Array(sessions.indices) }
+            let already = trained.contains(LocalDate.string(day))
+            var kind: Kind?
+            if planned(day), !already, !pending.isEmpty {
+                kind = .train(session: pending.removeFirst())
+            } else if !planned(day), !already, trainsBefore {
+                kind = .rest
+            }
+            if already { trainsBefore = true } else if case .train = kind { trainsBefore = true } else { trainsBefore = false }
             // Con la racha en peligro, el sábado y el domingo ya llevan su propio aviso.
-            if skipWeekend, [1, 7].contains(cal.component(.weekday, from: day)) { return nil }
-            if trained.contains(LocalDate.string(day)) { return nil }
-            guard let at = cal.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: day), at > now else { return nil }
-            return at
-        }.prefix(maxPerWeek))
+            guard let kind, !(skipWeekend && weekday(day) >= 5) else { continue }
+            let at = kind == .rest ? 10 * 60 : minute
+            if let date = cal.date(bySettingHour: at / 60, minute: at % 60, second: 0, of: day), date > now { out.append((date, kind)) }
+        }
+        return out
     }
 
     /// Rehace los avisos con lo último que se sabe. Nunca pide permiso.
-    static func reschedule(userId: UUID, next: DayPlan?, trained: Set<String>, streak: StreakInfo, appointment: Date?) async {
+    static func reschedule(userId: UUID, sessions: [DayPlan], done: Set<String>, trained: Set<String>, streak: StreakInfo) async {
         #if os(iOS)
         let center = UNUserNotificationCenter.current()
         let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("habit-") }
@@ -271,29 +259,21 @@ enum HabitReminders {
         guard enabled else { return }
         let status = await center.notificationSettings().authorizationStatus
         guard status == .authorized || status == .provisional else { return }
-        let citation = appointment?.addingTimeInterval(-30 * 60)
-        guard let next else {
-            // Sin rutina (entrenos libres) no hay sesión que anunciar, pero la cita elegida sí se avisa.
-            if let citation, citation > Date() { await add(id(citation), title: "Hoy entrenas", body: "Quedaste contigo a esta hora.", at: citation) }
-            return
-        }
         let starts = UserDefaults.standard.array(forKey: startsKey) as? [Int] ?? []
-        var upcoming = dates(trained: trained, minute: minuteOfDay(starts: starts), skipWeekend: streak.atRisk)
-        // La cita manda sobre la costumbre: su día, solo su aviso.
-        if let alert = citation, alert > Date() {
-            upcoming = [alert] + upcoming.filter { !Calendar.current.isDate($0, inSameDayAs: alert) }.prefix(maxPerWeek - 1)
-        }
-        let body = await message(userId: userId, next: next)
-        // Apagado o sesión cerrada mientras se leía la última marca: no se programa nada.
-        guard enabled, !Task.isCancelled else { return }
-        for date in upcoming {
-            await add(id(date), title: "Te toca \(next.title.components(separatedBy: " · ").first ?? next.title)", body: body, at: date)
-        }
-        // Domingo por la tarde, el resumen: solo si has entrenado y ese día no hay otro aviso.
-        let sunday = HabitRules.addDays(6, HabitRules.monday(Date()))
-        if streak.trainedThisWeek, !upcoming.contains(where: { Calendar.current.isDate($0, inSameDayAs: sunday) }),
-           let at = Calendar.current.date(bySettingHour: 19, minute: 30, second: 0, of: sunday), at > Date() {
-            await add("habit-recap", title: "Tu semana está lista", body: "Mira tus kilos y tus récords en Progreso.", at: at)
+        for item in plan(sessions: sessions.map(\.day), done: done, trained: trained, minute: minuteOfDay(starts: starts), skipWeekend: streak.atRisk) {
+            let title: String, body: String
+            switch item.kind {
+            case .train(let index):
+                let session = sessions[index]
+                title = "Te toca \(session.sessionName)"
+                body = await message(userId: userId, next: session)
+            case .rest:
+                title = "Hoy, descanso"
+                body = "Tómate el día: el músculo crece cuando paras."
+            }
+            // Apagado o sesión cerrada mientras se leía la última marca: no se programa nada más.
+            guard enabled, !Task.isCancelled else { return }
+            await add(id(item.date), title: title, body: body, at: item.date)
         }
         #endif
     }

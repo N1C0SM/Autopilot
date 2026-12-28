@@ -313,7 +313,7 @@ body.keyboard-open main {
     --popover: 0 0% 100%;
     --popover-foreground: 240 6% 9%;
     --primary: 41 85% 29%;
-    --primary-foreground: 0 0% 100%;
+    --primary-foreground: 40 27% 6%;
     --secondary: 240 10.6% 90.8%;
     --secondary-foreground: 240 6% 9%;
     --muted: 240 10.6% 90.8%;
@@ -427,14 +427,14 @@ body.keyboard-open main {
   /* Títulos de pantalla, de hoja y de sección (rediseño 12-2026, más cercano, igual que `Font.heading` en
      la app): la letra de la interfaz en negrita y en minúsculas normales. La condensada (`type-figure`)
      queda para las cifras y la portada de la sesión. */
-  .type-large-title { font-size: calc(33px * var(--type-scale)); line-height: 1.1; font-weight: 700; letter-spacing: -0.025em; }
-  .type-title1      { font-size: calc(27px * var(--type-scale)); line-height: 1.15; font-weight: 700; letter-spacing: -0.022em; }
-  .type-title2      { font-size: calc(21px * var(--type-scale)); line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; }
-  .type-title3      { font-family: var(--font-display); font-size: calc(20px * var(--type-scale)); line-height: calc(25px * var(--type-scale)); font-weight: 700; letter-spacing: -0.02em; }
-  .type-headline    { font-size: calc(17px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); font-weight: 600; letter-spacing: -0.01em; }
-  .type-body        { font-size: calc(17px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); font-weight: 400; letter-spacing: -0.011em; }
-  .type-callout     { font-size: calc(16px * var(--type-scale)); line-height: calc(21px * var(--type-scale)); font-weight: 400; letter-spacing: -0.009em; }
-  .type-subhead     { font-size: calc(15px * var(--type-scale)); line-height: calc(20px * var(--type-scale)); font-weight: 400; letter-spacing: -0.006em; }
+  .type-large-title { font-size: calc(28px * var(--type-scale)); line-height: 1.1; font-weight: 700; letter-spacing: -0.025em; }
+  .type-title1      { font-size: calc(24px * var(--type-scale)); line-height: 1.15; font-weight: 700; letter-spacing: -0.022em; }
+  .type-title2      { font-size: calc(20px * var(--type-scale)); line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; }
+  .type-title3      { font-family: var(--font-display); font-size: calc(17px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); font-weight: 700; letter-spacing: -0.02em; }
+  .type-headline    { font-size: calc(16px * var(--type-scale)); line-height: calc(21px * var(--type-scale)); font-weight: 600; letter-spacing: -0.01em; }
+  .type-body        { font-size: calc(16px * var(--type-scale)); line-height: calc(21px * var(--type-scale)); font-weight: 400; letter-spacing: -0.011em; }
+  .type-callout     { font-size: calc(15px * var(--type-scale)); line-height: calc(20px * var(--type-scale)); font-weight: 400; letter-spacing: -0.009em; }
+  .type-subhead     { font-size: calc(14px * var(--type-scale)); line-height: calc(19px * var(--type-scale)); font-weight: 400; letter-spacing: -0.006em; }
   .type-footnote    { font-size: calc(13px * var(--type-scale)); line-height: calc(18px * var(--type-scale)); font-weight: 400; letter-spacing: normal; }
   .type-caption1    { font-size: calc(12px * var(--type-scale)); line-height: calc(16px * var(--type-scale)); font-weight: 400; letter-spacing: normal; }
   /* 12 px, no 11: es el suelo real de la interfaz (etiquetas de la barra de
@@ -455,11 +455,11 @@ body.keyboard-open main {
      the components layer so a utility at the call site (h-8, text-xs, rounded-lg)
      still wins on every breakpoint. La etiqueta crece con Dynamic Type; la altura
      se mantiene en los 44 pt táctiles de la HIG. */
-  .btn-md   { height: 44px; padding-inline: 20px; border-radius: 9999px; font-size: calc(17px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); }
+  .btn-md   { height: 44px; padding-inline: 20px; border-radius: 9999px; font-size: calc(16px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); }
   .btn-sm   { position: relative; height: 34px; padding-inline: 16px; border-radius: 9999px; font-size: calc(15px * var(--type-scale)); line-height: calc(20px * var(--type-scale)); }
   /* El botón pequeño se ve compacto pero su zona táctil mide 44 pt. */
   .btn-sm::before { content: ""; position: absolute; inset: -6px 0; }
-  .btn-lg   { height: 48px; padding-inline: 28px; border-radius: 9999px; font-size: calc(16px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); font-weight: 600; letter-spacing: -0.01em; }
+  .btn-lg   { height: 46px; padding-inline: 28px; border-radius: 9999px; font-size: calc(16px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); font-weight: 600; letter-spacing: -0.01em; }
   /* Kicker — etiqueta de sección igual que la landing: 11px bold uppercase tracking-[0.2em] dorado */
   .kicker { font-size: 13px; line-height: 18px; font-weight: 600; color: hsl(var(--primary)); }
   .btn-icon { height: 44px; width: 44px; border-radius: 9999px; }
@@ -711,7 +711,7 @@ body.keyboard-open main {
   }
 }
 .type-section {
-  font-size: calc(20px * var(--type-scale));
+  font-size: calc(17px * var(--type-scale));
   line-height: 1.25;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -759,3 +759,7 @@ body.keyboard-open main {
 @keyframes scan-photo-in { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: scale(1); } }
 .scan-photo-in { animation: scan-photo-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @media (prefers-reduced-motion: reduce) { .scan-photo-in { animation: none; } }
+
+/* En claro, el relleno dorado es el de la marca con tinta oscura, como en la app (`Palette.brandGold` / `onGold`);
+   el dorado oscuro (`--primary`) queda para textos, trazos e iconos, que sí necesitan contraste. */
+:root.light .bg-primary:not(:disabled) { background-color: hsl(39.25 48.42% 56.67%); }

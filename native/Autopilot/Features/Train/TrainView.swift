@@ -92,7 +92,7 @@ struct TrainView: View {
                         Button { Haptics.tap(); routineEditor = RoutineEditorTarget(day: nil) } label: { Text("Nueva rutina") }
                             .buttonStyle(.pillSecondary)
                     }
-                    .padding(20)
+                    .padding(16)
                     .surface(Radius.hero)
                 } else {
                     RoutineListView(days: model.days,
@@ -261,24 +261,21 @@ struct TrainView: View {
         return Button { Haptics.selection(); selectedTemplate = t } label: {
         HStack(spacing: 14) {
             TemplateCover(url: t.cover_url, key: t.name)
-                .frame(width: 76, height: 76)
-                .clipShape(RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+                .frame(width: 72, height: 72)
+                .clipShape(Circle())
             VStack(alignment: .leading, spacing: 4) {
                 Text(t.name).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(2)
                 if let d = t.description, !d.isEmpty {
-                    Text(d).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
+                    Text(d).font(.apSubhead).foregroundStyle(Palette.muted).lineLimit(1)
                 }
-                HStack(spacing: 14) {
-                    Label(DayPlan.countLabel(t.days.count, "día", "días"), systemImage: "calendar")
-                    Label(DayPlan.countLabel(exerciseCount, "ejercicio", "ejercicios"), systemImage: "bolt")
-                }
-                .font(.apFootnote).foregroundStyle(Palette.muted).padding(.top, 2)
+                Text("\(DayPlan.countLabel(t.days.count, "sesión", "sesiones")) · \(DayPlan.countLabel(exerciseCount, "ejercicio", "ejercicios"))")
+                    .font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.85)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             // Hueco del marcador, que va encima con su propio menú.
             Color.clear.frame(width: 44, height: 44)
         }
-        .padding(10)
+        .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 14)
         .surface(Radius.card)
         .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
         }
@@ -295,14 +292,14 @@ struct TrainView: View {
                     templates.removeAll { $0.id == t.id }
                 } label: { Label("Ocultar", systemImage: "eye.slash") }
             } label: {
-                Image(systemName: "bookmark").font(.system(size: 18, weight: .regular)).foregroundStyle(Palette.gold)
+                Image(systemName: "ellipsis").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.muted)
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .accessibilityLabel("Opciones de la plantilla")
             #if os(macOS)
             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
             #endif
-            .padding(.trailing, 10)
+            .padding(.trailing, 6)
         }
     }
 
@@ -560,25 +557,15 @@ private struct CommunityRoutineDetail: View {
                     TemplateCover(url: template.cover_url, key: template.name)
                         .frame(maxWidth: .infinity).frame(height: 190).clipped()
                         .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
-                    HStack(alignment: .center, spacing: 12) {
-                        Text(template.name).font(.heading(26, relativeTo: .title2)).accessibilityAddTraits(.isHeader)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Button("Importar") { Haptics.tap(); onSave(); dismiss() }
-                            .buttonStyle(PillButtonStyle(kind: .primary, height: 40)).fixedSize()
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(template.name).font(.apLargeTitle).accessibilityAddTraits(.isHeader)
+                        Text([DayPlan.countLabel(template.days.count, "sesión", "sesiones"), DayPlan.countLabel(exerciseCount, "ejercicio", "ejercicios"),
+                              template.days.compactMap(\.estimatedMinutes).max().map { "\($0) min" }].compactMap { $0 }.joined(separator: " · "))
+                            .font(.apBody.monospacedDigit()).foregroundStyle(Palette.muted)
                     }
-                    HStack(spacing: 0) {
-                        stat("calendar", "\(template.days.count) días\n/ semana")
-                        Divider().frame(height: 36).overlay(Palette.secondary)
-                        stat("dumbbell", "\(exerciseCount) ejercicios")
-                        Divider().frame(height: 36).overlay(Palette.secondary)
-                        stat("clock", template.days.compactMap(\.estimatedMinutes).max().map { "≈ \($0) min" } ?? "Libre")
-                    }
-                    .padding(.vertical, 12).surface(Radius.card)
+                    .fixedSize(horizontal: false, vertical: true)
                     if let description = template.description, !description.isEmpty {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("Descripción").font(.apTitle3)
-                            Text(description).font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
-                        }
+                        Text(description).font(.apBody).fixedSize(horizontal: false, vertical: true)
                     }
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Plan semanal").font(.apTitle3)
@@ -587,31 +574,32 @@ private struct CommunityRoutineDetail: View {
                                 if index > 0 { Divider().overlay(Palette.secondary).padding(.leading, 56) }
                                 HStack(spacing: 12) {
                                     Text(day.day.hasPrefix("Mi") ? "X" : String(day.day.prefix(1)))
-                                        .font(.apFootnote.weight(.bold)).foregroundStyle(Palette.gold)
-                                        .frame(width: 30, height: 30).background(Circle().fill(Palette.secondary))
+                                        .font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.foreground)
+                                        .frame(width: 32, height: 32).background(Circle().fill(Palette.secondary))
                                     (Text(day.day_title ?? day.routine_name ?? day.day).font(.apSubhead.weight(.semibold))
                                      + Text(day.muscle_focus.map { $0.isEmpty ? "" : " (\($0))" } ?? "").font(.apFootnote).foregroundStyle(Palette.muted))
                                         .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                                     Text(DayPlan.countLabel(day.exercises?.count ?? 0, "ejercicio", "ejercicios"))
                                         .font(.apFootnote).foregroundStyle(Palette.muted)
                                 }
-                                .padding(.horizontal, 14).frame(minHeight: 52)
+                                .padding(.horizontal, 16).frame(minHeight: 50)
                             }
                         }
                         .surface(Radius.card)
                     }
-                    Button { Haptics.tap(); onApply(); dismiss() } label: {
-                        Label("Aplicar al plan", systemImage: "checkmark")
-                    }.buttonStyle(.pillSecondary)
+                    VStack(spacing: 10) {
+                        Button("Aplicar al plan") { Haptics.tap(); onApply(); dismiss() }.buttonStyle(.pill)
+                        Button("Guardar en Mis rutinas") { Haptics.tap(); onSave(); dismiss() }.buttonStyle(.pillSecondary)
+                    }
                 }
-                .padding(20).padding(.bottom, 24).frame(maxWidth: 680).frame(maxWidth: .infinity)
+                .padding(16).padding(.bottom, 24).frame(maxWidth: 680).frame(maxWidth: .infinity)
             }
             .screenBackground()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { SheetCloseButton { dismiss() } }
                 if isAdmin {
                     ToolbarItem(placement: .primaryAction) {
-                        Button("Editar") { Haptics.tap(); editing = true }.foregroundStyle(Palette.gold)
+                        Button("Editar") { Haptics.tap(); editing = true }.tint(Palette.foreground)
                     }
                 }
             }
@@ -623,14 +611,6 @@ private struct CommunityRoutineDetail: View {
                     .presentationBackground(Palette.background)
             }
         }
-    }
-
-    private func stat(_ symbol: String, _ text: String) -> some View {
-        VStack(spacing: 4) {
-            Image(systemName: symbol).font(.system(size: 18)).foregroundStyle(Palette.gold)
-            Text(text).font(.apFootnote).multilineTextAlignment(.center).foregroundStyle(Palette.foreground)
-        }
-        .frame(maxWidth: .infinity)
     }
 }
 
@@ -695,7 +675,7 @@ struct TemplateEditSheet: View {
                     }
                     if let failed { Text(failed).font(.apFootnote).foregroundStyle(Palette.destructive) }
                 }
-                .padding(20).frame(maxWidth: 680).frame(maxWidth: .infinity)
+                .padding(16).frame(maxWidth: 680).frame(maxWidth: .infinity)
             }
             .screenBackground()
             .navigationTitle("Editar rutina")
@@ -719,7 +699,7 @@ struct TemplateEditSheet: View {
     private func field<C: View>(_ label: String, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label).font(.apFootnote).foregroundStyle(Palette.muted)
-            content().font(.apBody).padding(.horizontal, 14).padding(.vertical, 12).surface(Radius.chip)
+            content().font(.apBody).padding(.horizontal, 16).padding(.vertical, 12).surface(Radius.chip)
         }
     }
 
@@ -1022,70 +1002,21 @@ struct RoutineListView: View {
         }
     }
 
-    /// Tarjeta principal de rutina (estilo Fitness+): portada a sangre arriba y datos debajo, sobre la
-    /// superficie del sistema. La foto es una imagen completa, sin máscaras ni filtros, así que se ve igual
-    /// de bien en modo oscuro y claro; la portada propia aparece con un fundido sobre la incluida.
+    /// Tarjeta de rutina, con el mismo dibujo que la sesión de Hoy: la portada entera y el texto encima.
     private func routineCard(_ group: RoutineGroup) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.hero, style: .continuous)
         let exerciseCount = group.days.reduce(0) { $0 + ($1.exercises?.count ?? 0) }
-        let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
         return Button {
             Haptics.selection()
             pushedRoutine = group.id
         } label: {
-            // Como la tarjeta de Hoy: la portada llena la tarjeta y el texto va encima, sobre un degradado.
-            ZStack(alignment: .bottomLeading) {
-                RoutineCardCover(url: group.days.first?.cover_url, key: group.name)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 220)
-                    .clipped()
-                LinearGradient(stops: [.init(color: .clear, location: 0.25), .init(color: .black.opacity(0.85), location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-                HStack(alignment: .bottom, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("\(group.days.count) \(group.days.count == 1 ? "sesión" : "sesiones") · \(exerciseCount) \(exerciseCount == 1 ? "ejercicio" : "ejercicios")")
-                            .font(.apFootnote.weight(.semibold).monospacedDigit()).foregroundStyle(.white.opacity(0.75))
-                        Text(group.name).font(.heading(28, relativeTo: .title2)).foregroundStyle(.white)
-                            .lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                        weekProgress(for: group).padding(.top, 4).environment(\.colorScheme, .dark)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.right").font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
-                        .frame(width: 36, height: 36).background(.white.opacity(0.18), in: Circle())
-                        .accessibilityHidden(true)
-                }
-                .padding(18)
-            }
-            .surface(Radius.card)
-            .clipShape(shape)
-            .contentShape(shape)
+            RoutineHero(name: group.name, days: group.days, doneThisWeek: doneThisWeek)
+                .contentShape(shape)
         }
         .buttonStyle(PressScaleStyle())
         .modifier(ZoomSource(id: group.id, ns: cardZoom))
         .accessibilityLabel("\(group.name), \(group.days.count) sesiones, \(exerciseCount) ejercicios")
         .accessibilityHint("Abre la rutina y su plan semanal")
-    }
-
-    /// Progreso por rutina en la tarjeta de lista; cada tramo representa una sesión de ese plan.
-    private func weekProgress(for group: RoutineGroup) -> some View {
-        let done = group.days.filter { doneThisWeek.contains($0.day) }.count
-        let total = group.days.count
-        let fraction = total > 0 ? CGFloat(done) / CGFloat(total) : 0
-        let percent = Int((fraction * 100).rounded())
-        return VStack(alignment: .leading, spacing: 4) {
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Palette.secondary)
-                    Capsule().fill(Palette.gold).frame(width: proxy.size.width * fraction)
-                }
-            }
-            .frame(height: 5)
-            HStack(spacing: 6) {
-                Text("\(done)/\(total) esta semana").font(.apCaption).foregroundStyle(Palette.muted)
-                Spacer(minLength: 4)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Esta semana: \(done) de \(total) sesiones, \(percent) por ciento")
     }
 
     /// «Hoy» es la siguiente sesión mientras hoy no se haya entrenado (la misma que propone Hoy).
@@ -1178,12 +1109,12 @@ struct RoutineListView: View {
         let shape = RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
         if let emoji = SessionIdentity.clean(plan.session_icon) {
             Text(emoji).font(.system(size: 28))
-                .frame(width: 56, height: 56)
+                .frame(width: 48, height: 48)
                 .background(Palette.secondary, in: shape)
                 .accessibilityHidden(true)
         } else if plan.isGym {
             let exercise = plan.exercises?.first
-            ExerciseThumb(url: exercise?.image_url, size: 56,
+            ExerciseThumb(url: exercise?.image_url, size: 48,
                           name: exercise?.name ?? plan.sessionName,
                           muscleGroup: exercise?.muscle_group ?? plan.sessionMuscles,
                           video: exercise?.video_url)
@@ -1191,7 +1122,7 @@ struct RoutineListView: View {
         } else {
             Image(systemName: "flame").font(.system(size: 22, weight: .medium))
                 .foregroundStyle(Palette.gold)
-                .frame(width: 56, height: 56)
+                .frame(width: 48, height: 48)
                 .background(Palette.secondary, in: shape)
                 .accessibilityHidden(true)
         }
@@ -1262,7 +1193,7 @@ struct RoutineListView: View {
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, 16).padding(.vertical, 8)
-            .frame(minHeight: 56)
+            .frame(minHeight: 50)
             .overlay(alignment: .bottom) {
                 // 16 + 40 (foto) + 12: el separador empieza donde el texto.
                 if !last {
@@ -1346,8 +1277,8 @@ struct RoutineListView: View {
     private func emptyCard(icon: String, title: String, message: String) -> some View {
         VStack(spacing: 0) {
             ZStack {
-                Circle().fill(Palette.gold.opacity(0.15)).frame(width: 64, height: 64)
-                Image(icon).renderingMode(.template).resizable().frame(width: 26, height: 26).foregroundStyle(Palette.gold)
+                Circle().fill(Palette.secondary).frame(width: 64, height: 64)
+                Image(icon).renderingMode(.template).resizable().frame(width: 26, height: 26).foregroundStyle(Palette.foreground)
             }
             .accessibilityHidden(true)
             Text(title).font(.apHeadline).padding(.top, 16)
@@ -1406,6 +1337,42 @@ private struct PressScaleStyle: ButtonStyle {
 
 /// Portada de la tarjeta de rutina: la incluida desde el primer fotograma y, si la rutina tiene la suya,
 /// esta entra con un fundido (sin saltos ni recuadros vacíos al cargar o al volver atrás).
+/// Portada de una rutina (en Entreno y al abrirla): foto a sangre, nombre grande, una línea y un tramo por
+/// sesión, dorado al hacerla. El mismo dibujo que la sesión de Hoy.
+struct RoutineHero: View {
+    let name: String
+    let days: [DayPlan]
+    let doneThisWeek: Set<String>
+
+    var body: some View {
+        // Las que se pueden hacer, como en Hoy: una sesión aún sin ejercicios no cuenta en la semana.
+        let days = self.days.filter { !$0.isGym || !($0.exercises ?? []).isEmpty }
+        let exercises = days.reduce(0) { $0 + ($1.exercises?.count ?? 0) }
+        let done = days.filter { doneThisWeek.contains($0.day) }.count
+        return ZStack(alignment: .bottomLeading) {
+            RoutineCardCover(url: self.days.first?.cover_url, key: name).frame(maxWidth: .infinity).frame(height: 190).clipped()
+            LinearGradient(stops: [.init(color: .black.opacity(0), location: 0.3), .init(color: .black.opacity(0.9), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(name).font(.figure(size: 34, relativeTo: .largeTitle)).foregroundStyle(.white)
+                    .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading).accessibilityAddTraits(.isHeader)
+                Text("\(DayPlan.countLabel(days.count, "sesión", "sesiones")) · \(DayPlan.countLabel(exercises, "ejercicio", "ejercicios"))")
+                    .font(.apSubhead.monospacedDigit()).foregroundStyle(.white.opacity(0.75))
+                HStack(spacing: 6) {
+                    ForEach(days, id: \.day) { plan in
+                        Capsule().fill(doneThisWeek.contains(plan.day) ? Palette.brandGold : .white.opacity(0.25)).frame(height: 6)
+                    }
+                }
+                .padding(.top, 12)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Esta semana: \(done) de \(days.count) sesiones")
+            }
+            .padding(16)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
+    }
+}
+
 private struct RoutineCardCover: View {
     let url: String?
     let key: String
@@ -1568,10 +1535,10 @@ struct SessionIdentitySheet: View {
             }
             .frame(width: 48, height: 48)
             .background(Palette.secondary, in: shape)
-            .overlay(shape.strokeBorder(selected ? Palette.gold : .clear, lineWidth: 2))
+            .overlay(shape.strokeBorder(selected ? Palette.foreground : .clear, lineWidth: 2.5))
             .overlay(alignment: .topTrailing) {
                 if value == suggestedIcon {
-                    Circle().fill(Palette.gold).frame(width: 10, height: 10)
+                    Circle().fill(Palette.brandGold).frame(width: 10, height: 10)
                         .overlay(Circle().stroke(Palette.card, lineWidth: 2)).offset(x: 2, y: -2)
                 }
             }
@@ -1667,25 +1634,6 @@ struct BottomGoldAction: View {
     }
 }
 
-/// Cifra en una tesela: icono dorado, valor y etiqueta (detalle de sesión y de plantilla).
-struct StatTile: View {
-    let symbol: String
-    let value: String
-    let label: String
-
-    var body: some View {
-        VStack(spacing: 6) {
-            Image(systemName: symbol).font(.system(size: 20, weight: .regular)).foregroundStyle(Palette.gold)
-            Text(value).font(.figure(size: 20)).monospacedDigit().foregroundStyle(Palette.foreground)
-                .lineLimit(1).minimumScaleFactor(0.7)
-            Text(label).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
-        }
-        .frame(maxWidth: .infinity).padding(.vertical, 14)
-        .surface(Radius.tile)
-        .accessibilityElement(children: .combine)
-    }
-}
-
 struct RoutineDetailScreen: View {
     let name: String
     let days: [DayPlan]
@@ -1696,20 +1644,20 @@ struct RoutineDetailScreen: View {
     let onOpen: (String) -> Void
     @State private var pushed: DayPlan?
 
-    private var next: DayPlan? { days.first { !doneThisWeek.contains($0.day) } }
+    /// La misma que propone Hoy: la primera pendiente que ya tiene ejercicios.
+    private var next: DayPlan? { days.first { !doneThisWeek.contains($0.day) && (!$0.isGym || !($0.exercises ?? []).isEmpty) } }
     private var doneCount: Int { days.filter { doneThisWeek.contains($0.day) }.count }
-    private var exerciseCount: Int { days.reduce(0) { $0 + ($1.exercises?.count ?? 0) } }
 
     var body: some View {
         ZStack(alignment: .bottom) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    hero
+                    RoutineHero(name: name, days: days, doneThisWeek: doneThisWeek)
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Plan semanal").font(.apTitle3).accessibilityAddTraits(.isHeader)
                         VStack(spacing: 0) {
                             ForEach(Array(days.enumerated()), id: \.element.day) { index, plan in
-                                if index > 0 { Divider().overlay(Palette.secondary).padding(.leading, 60) }
+                                if index > 0 { Divider().overlay(Palette.secondary).padding(.leading, 84) }
                                 sessionRow(index + 1, plan)
                             }
                         }
@@ -1750,86 +1698,32 @@ struct RoutineDetailScreen: View {
         }
     }
 
-    private var hero: some View {
-        let fraction = days.isEmpty ? 0 : CGFloat(doneCount) / CGFloat(days.count)
-        return VStack(alignment: .leading, spacing: 0) {
-            ZStack(alignment: .bottomLeading) {
-                cover.frame(height: 190).frame(maxWidth: .infinity).clipped()
-                LinearGradient(colors: [.clear, Palette.card.opacity(0.95)], startPoint: .center, endPoint: .bottom)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(name).font(.heading(26, relativeTo: .title2)).foregroundStyle(.white)
-                        .lineLimit(2).accessibilityAddTraits(.isHeader)
-                    let muscles = days.map(\.sessionMuscles).filter { !$0.isEmpty }.prefix(2).joined(separator: " · ")
-                    if !muscles.isEmpty { Text(muscles).font(.apSubhead).foregroundStyle(.white.opacity(0.75)).lineLimit(1) }
-                }
-                .padding(16)
-            }
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 18) {
-                    Label(DayPlan.countLabel(days.count, "sesión", "sesiones"), systemImage: "calendar")
-                    Label(DayPlan.countLabel(exerciseCount, "ejercicio", "ejercicios"), systemImage: "dumbbell")
-                }
-                .font(.apFootnote).foregroundStyle(Palette.foreground)
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text("Esta semana: \(doneCount) de \(days.count)").font(.apFootnote).foregroundStyle(Palette.muted)
-                        Spacer()
-                        Text("\(Int((fraction * 100).rounded())) %").font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
-                    }
-                    GeometryReader { proxy in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Palette.secondary)
-                            Capsule().fill(Palette.gold).frame(width: proxy.size.width * fraction)
-                        }
-                    }
-                    .frame(height: 5)
-                }
-                .accessibilityElement(children: .combine)
-            }
-            .padding(16)
-        }
-        .surface(Radius.hero)
-        .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
-    }
-
-    @ViewBuilder private var cover: some View {
-        if let raw = days.first?.cover_url, let url = URL(string: raw), url.scheme == "https" {
-            CachedAsyncImage(url: url, maxSide: 900) { $0.resizable().scaledToFill() } placeholder: {
-                Image(CoverPhoto.name(for: name)).resizable().scaledToFill()
-            }
-        } else {
-            Image(CoverPhoto.name(for: name)).resizable().scaledToFill()
-        }
-    }
-
     private func sessionRow(_ number: Int, _ plan: DayPlan) -> some View {
         let done = doneThisWeek.contains(plan.day)
         let isNext = next?.day == plan.day
         return Button { Haptics.selection(); pushed = plan } label: {
             HStack(spacing: 14) {
-                ZStack {
-                    if done {
-                        Circle().fill(Palette.gold)
-                        Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(Palette.onGold)
-                    } else if isNext {
-                        Circle().fill(Palette.gold.opacity(0.2))
-                        Image(systemName: "play.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(Palette.gold)
-                    } else {
-                        Circle().strokeBorder(Palette.muted.opacity(0.6), lineWidth: 1.5)
+                // El mismo círculo que «Tu semana» en Hoy: su foto y, al hacerla, el dorado con la marca.
+                Image(RoutineTypeCovers.bundled(for: plan.sessionName) ?? CoverPhoto.name(for: plan.sessionName)).resizable().scaledToFill()
+                    .frame(width: 52, height: 52)
+                    .overlay {
+                        if done {
+                            Palette.brandGold
+                            Image(systemName: "checkmark").font(.system(size: 20, weight: .bold)).foregroundStyle(Palette.onGold)
+                        }
                     }
-                }
-                .frame(width: 28, height: 28)
+                    .clipShape(Circle())
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Sesión \(number) · \(plan.sessionName)").font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(2)
+                    Text(plan.sessionName).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(2)
                     let sub = plan.sessionMuscles.isEmpty ? plan.summaryLine : plan.sessionMuscles
-                    Text(sub).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
+                    Text(sub).font(.apSubhead).foregroundStyle(Palette.muted).lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                if isNext { Text("Siguiente").font(.apSubhead).foregroundStyle(Palette.muted).fixedSize() }
                 DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.6))
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
             .frame(minHeight: 62)
-            .background(isNext ? Palette.gold.opacity(0.08) : .clear)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1852,12 +1746,16 @@ struct SessionDetailScreen: View {
         ZStack(alignment: .bottom) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    // Sin ejercicios no hay cifras que contar: la invitación a añadirlos ocupa la pantalla.
-                    if !exercises.isEmpty { HStack(spacing: 10) {
-                        StatTile(symbol: "dumbbell", value: "\(exercises.count)", label: "Ejercicios")
-                        StatTile(symbol: "square.stack.3d.up", value: "\(exercises.reduce(0) { $0 + $1.series })", label: "Series")
-                        StatTile(symbol: "clock", value: plan.estimatedMinutes.map { "≈\($0)′" } ?? "—", label: "Duración")
-                    } }
+                    // Título grande y una línea, sin fichas de cifras.
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(plan.sessionName).font(.apLargeTitle).accessibilityAddTraits(.isHeader)
+                        if !exercises.isEmpty {
+                            Text([plan.estimatedMinutes.map { "\($0) min" }, DayPlan.countLabel(exercises.count, "ejercicio", "ejercicios"),
+                                  DayPlan.countLabel(exercises.reduce(0) { $0 + $1.series }, "serie", "series")].compactMap { $0 }.joined(separator: " · "))
+                                .font(.apBody.monospacedDigit()).foregroundStyle(Palette.muted)
+                        }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
                     VStack(alignment: .leading, spacing: 10) {
                         if exercises.isEmpty {
                             VStack(spacing: 0) {
@@ -1875,8 +1773,8 @@ struct SessionDetailScreen: View {
                                     if index > 0 { Divider().overlay(Palette.secondary).padding(.leading, 82) }
                                     Button { Haptics.tap(); detail = ex } label: {
                                         HStack(spacing: 14) {
-                                            ExerciseThumb(url: ex.image_url, size: 52, name: ex.name, muscleGroup: ex.muscle_group, video: ex.video_url)
-                                                .clipShape(RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+                                            ExerciseThumb(url: ex.image_url, size: 46, name: ex.name, muscleGroup: ex.muscle_group, video: ex.video_url)
+                                                .clipShape(Circle())
                                             VStack(alignment: .leading, spacing: 2) {
                                                 Text(ex.name).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(2)
                                                 Text("\(DayPlan.countLabel(ex.series, "serie", "series")) · \(ex.reps) reps")
@@ -1885,7 +1783,7 @@ struct SessionDetailScreen: View {
                                             .frame(maxWidth: .infinity, alignment: .leading)
                                             DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.6))
                                         }
-                                        .padding(.horizontal, 14).padding(.vertical, 10)
+                                        .padding(.horizontal, 16).padding(.vertical, 10)
                                         .contentShape(Rectangle())
                                     }
                                     .buttonStyle(.plain)
@@ -1911,7 +1809,7 @@ struct SessionDetailScreen: View {
             }
         }
         .screenBackground()
-        .navigationTitle("Sesión \(number) · \(plan.sessionName)")
+        .navigationTitle("")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif

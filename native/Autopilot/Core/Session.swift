@@ -111,8 +111,9 @@ final class SessionModel: ObservableObject {
         // si sigue siendo la misma cuenta (antes, al cambiar de admin a usuario, podía quedar .admin).
         // No se pone `.user` por defecto a propósito: MainShell reinicia la sección al cambiar el rol
         // y un cambio transitorio devolvería al usuario a Inicio.
-        @Sendable func has(_ r: String) async -> Bool {
-            (try? await Backend.client.rpc("has_role", params: ["_user_id": id.uuidString, "_role": r]).execute().value as Bool) ?? false
+        // `nil` es «no se ha podido saber» (sin red): se queda el rol que ya había, nunca se degrada a usuario.
+        @Sendable func has(_ r: String) async -> Bool? {
+            try? await Backend.client.rpc("has_role", params: ["_user_id": id.uuidString, "_role": r]).execute().value as Bool
         }
         // Las dos consultas a la vez (antes, una detrás de otra).
         async let adminCheck = has("admin")
@@ -126,12 +127,12 @@ final class SessionModel: ObservableObject {
             return
         }
         #endif
+        guard let isAdmin else { return }
         if isAdmin {
             setRole(.admin, for: id)
             return
         }
-        let isTrainer = await trainerCheck
-        guard userId == id else { return }
+        guard let isTrainer = await trainerCheck, userId == id else { return }
         setRole(isTrainer ? .trainer : .user, for: id)
     }
 

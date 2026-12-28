@@ -136,7 +136,7 @@ const NotificationsBell = ({ userId }: Props) => {
       <SheetContent side="bottom" className="min-h-[50dvh] sm:mx-auto sm:max-w-md" onOpenAutoFocus={skipAutoFocusOnTouch}>
         <SheetHeader className="text-left">
           <p className="type-kicker text-muted-foreground">{fresh.size > 0 ? `${fresh.size} ${fresh.size === 1 ? "nueva" : "nuevas"}` : "Avisos"}</p>
-          <SheetTitle className="type-large-title [font-size:34px]">Notificaciones</SheetTitle>
+          <SheetTitle className="type-title1">Notificaciones</SheetTitle>
           <SheetDescription className="sr-only">Tus avisos recientes</SheetDescription>
         </SheetHeader>
         {notifications.length === 0 ? (

@@ -17,7 +17,7 @@ Fuentes: guías de Apple y sesiones de la WWDC 2025 («Meet Liquid Glass» y «G
 1. **El producto es el protagonista.** Fotos reales de ejercicios, el teléfono con la interfaz real, cifras de verdad. Nada de ilustraciones infantiles ni iconos sueltos donde cabe una imagen.
 2. **La paleta de Autopilot.** Fondo negro puro (#000; en claro, gris cálido muy claro), tarjetas antracita #1C1C1E, controles #2C2C2E y texto secundario de alto contraste. El dorado de marca (#C6A15B) es el único acento.
 3. **Superficies planas.** Tarjetas sin borde, brillo ni sombra, como las listas agrupadas de iOS: las separan el color y el espacio.
-4. **Un solo acento, plano y escaso.** El dorado del icono (#C6A15B), sin degradado ni halo, solo en la acción principal, lo elegido y los logros: como mucho dos cosas doradas por pantalla. Las cifras grandes van en blanco.
+4. **Un solo acento, plano y escaso.** El dorado del icono (#C6A15B), sin degradado ni halo, solo para tres cosas: la acción principal, el avance y lo hecho. **Lo elegido** (filtros, fichas, descansos, iconos) va en blanco sobre negro (`choiceFill` en la app, `bg-foreground text-background` en la web); una foto o tarjeta elegida, con filo del color del texto; en listas, la marca dorada. **Los iconos que decoran** van en el color del texto sobre un círculo neutro (`RoundIcon` / `IconTile`), nunca en dorado. Las cifras grandes van en blanco.
 5. **La letra del sistema.** SF Pro para todo (en la web, `-apple-system` con Inter de respaldo) y SF Pro Rounded para las cifras. Escala de iOS: 34 / 28 / 22 / 20 / 17 / 15 / 13, títulos en negrita y alineados a la izquierda.
 6. **Sin mayúsculas.** Títulos y etiquetas en minúsculas normales. La etiqueta pequeña encima de un título es una línea de 13 pt en gris (`.eyebrow()` / `type-kicker`), nunca en mayúsculas espaciadas.
 7. **Formas de iOS.** Tarjetas de 22, portadas y hojas de 28, cápsula en botones, campos y barra de pestañas, y radios concéntricos dentro de las tarjetas. Los mismos radios en la web y en la app.
@@ -49,3 +49,5 @@ Si algo de esta tabla no sirve, se amplía el componente común. No se copia y s
 ## Firma de marca
 
 Lee `marca.md`. La regla es que **Autopilot se reconozca sin logo**: el monograma AP, las cifras redondeadas, el dorado único, el loader con el AP y la háptica 2-1-2.
+
+**Densidad (28-12-2026, decisión del dueño):** la del entreno activo, en todas las pantallas. Letra 28 / 24 / 20 / 17 / 16 / 14 / 13, tarjetas con 16 de margen, botones de 46, portadas de 190–270 y círculos de 54. Nada de texto, cifras o aire gigantes: parecía una app para gente con baja visión. Quien necesite más tamaño lo tiene con el texto del sistema.

@@ -35,14 +35,21 @@ describe("ScanApplyPlanCard", () => {
       />,
     );
 
-    expect(screen.getByText("Aplicar el scan a mi plan")).toBeTruthy();
-    expect(screen.getByText("hombros y pecho")).toBeTruthy();
+    expect(screen.getByText("Tu plan recomendado")).toBeTruthy();
+    expect(screen.getByText(/Más volumen para hombros y pecho/)).toBeTruthy();
     expect(screen.getByText("−300 kcal/día")).toBeTruthy();
     expect(screen.getByText(/2,2 g de proteína por kg/)).toBeTruthy();
     expect(screen.getByText(/Clave: Press militar/)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: /Aplicar a mi plan/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Aplicar todo" }));
     expect(onApply).toHaveBeenCalledTimes(1);
+  });
+
+  it("con tu peso enseña las calorías y los gramos exactos que quedarán", () => {
+    render(<ScanApplyPlanCard canApply hasChanges onApply={vi.fn()} onUpgrade={vi.fn()} targets={{ calories: 2350, protein: 160, carbs: 240, fats: 83 }} />);
+    expect(screen.getByText("2.350")).toBeTruthy();
+    expect(screen.getByText("160 g")).toBeTruthy();
+    expect(screen.getByText("Hidratos")).toBeTruthy();
   });
 
   it("Free ve la misma opción bloqueada y puede ir a los planes", () => {
@@ -58,7 +65,7 @@ describe("ScanApplyPlanCard", () => {
     );
 
     expect(screen.getByText("Bloqueado hasta tener Plus.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Aplicar a mi plan$/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Aplicar todo" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Aplicar con Plus/ }));
     expect(onUpgrade).toHaveBeenCalledTimes(1);
   });
@@ -92,13 +99,13 @@ describe("ScanApplyPlanCard", () => {
   it("con Plus siempre ofrece aplicar: rutina y nutrición se rehacen con el scan", () => {
     render(<ScanApplyPlanCard canApply hasChanges={false} onApply={vi.fn()} onUpgrade={vi.fn()} />);
 
-    expect(screen.getByRole("button", { name: /Aplicar a mi plan/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Aplicar todo" })).toBeTruthy();
   });
 
   it("con físico objetivo, el plan es el camino hacia él", () => {
     render(<ScanApplyPlanCard canApply hasChanges onApply={vi.fn()} onUpgrade={vi.fn()} objectiveName="David Laid" />);
 
     expect(screen.getByText("Tu plan para llegar a David Laid")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Aplicar el plan/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Aplicar todo" })).toBeTruthy();
   });
 });

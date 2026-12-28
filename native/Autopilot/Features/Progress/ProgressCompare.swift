@@ -29,14 +29,10 @@ struct BeforeAfterView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Tu evolución").eyebrow()
-                    Text("Antes y después").font(.heading(34, relativeTo: .title)).accessibilityAddTraits(.isHeader)
-                }
+                Text("Antes y después").font(.apTitle1).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button { Haptics.tap(); onClose() } label: {
-                    Image(systemName: "xmark").font(.system(size: 16, weight: .semibold))
-                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                    RoundIcon(symbol: "xmark", size: 36).frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).foregroundStyle(Palette.foreground)
                 .accessibilityLabel("Cerrar")
@@ -49,17 +45,17 @@ struct BeforeAfterView: View {
                     photo(before)
                         .mask(alignment: .leading) { Rectangle().frame(width: max(0, w * split)) }
                     // Línea y tirador.
-                    Rectangle().fill(Palette.gold).frame(width: 2)
+                    Rectangle().fill(.white).frame(width: 2)
                         .offset(x: w * split - 1)
-                    Circle().fill(Palette.gold).frame(width: 34, height: 34)
-                        .overlay(Image(systemName: "chevron.left.chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(Palette.onGold))
+                    Circle().fill(.white).frame(width: 34, height: 34)
+                        .overlay(Image(systemName: "chevron.left.chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(.black))
                         .offset(x: w * split - 17)
                         .frame(maxHeight: .infinity)
                     VStack {
                         HStack {
-                            Text("Antes").eyebrow().padding(8)
+                            Text("Antes").font(.apFootnote.weight(.semibold)).foregroundStyle(.white).padding(12)
                             Spacer()
-                            Text("Ahora").eyebrow().padding(8)
+                            Text("Ahora").font(.apFootnote.weight(.semibold)).foregroundStyle(.white).padding(12)
                         }
                         Spacer()
                     }
@@ -89,7 +85,7 @@ struct BeforeAfterView: View {
             }
             CompareSummary(before: before, after: after)
         }
-        .padding(20)
+        .padding(16)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Palette.background.ignoresSafeArea())
         .wrapInScroll()
@@ -188,9 +184,12 @@ struct CompareSummary: View {
                         Spacer()
                         Text(value).font(.figure(size: 22)).foregroundStyle(good ? Palette.gold : Palette.muted)
                     }
-                    .frame(minHeight: 44)
+                    .frame(minHeight: 50)
+                    .overlay(alignment: .top) { if label != items.first?.0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
                 }
             }
+            .padding(.horizontal, 16)
+            .surface(Radius.card)
         }
     }
 

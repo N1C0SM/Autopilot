@@ -1,5 +1,7 @@
 import type { ComponentType } from "react";
-import { Apple, Dumbbell, LockKeyhole, Sparkles } from "lucide-react";
+import { Dumbbell, LockKeyhole, Utensils } from "lucide-react";
+import type { CalculatedMacros } from "@/shared/lib/nutritionMacros";
+import { groupedInt } from "@/shared/lib/workoutSummaryFormat";
 import { Button } from "@/shared/components/ui/button";
 import { IconTile } from "@/shared/components/ui/icon-tile";
 import { formatDecimal } from "@/shared/lib/numberFormat";
@@ -16,7 +18,7 @@ function PlanRow({
 }: {
   icon: ComponentType<{ className?: string; strokeWidth?: number | string }>;
   title: string;
-  value: string;
+  value?: string;
   detail: string;
 }) {
   return (
@@ -25,7 +27,7 @@ function PlanRow({
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-3">
           <p className="type-headline">{title}</p>
-          <p className="min-w-0 truncate text-right type-subhead tabular-nums text-muted-foreground">{value}</p>
+          {value && <p className="min-w-0 truncate text-right type-subhead tabular-nums text-muted-foreground">{value}</p>}
         </div>
         <p className="mt-0.5 type-footnote text-muted-foreground">{detail}</p>
       </div>
@@ -49,7 +51,10 @@ export default function ScanApplyPlanCard({
   onApply,
   onUpgrade,
   objectiveName,
+  targets,
 }: {
+  /** Calorías y macros que quedarán al aplicarlo (`scanMacroTargets`). */
+  targets?: CalculatedMacros | null;
   /** Con un físico objetivo, el plan se presenta como el camino hacia él. */
   objectiveName?: string | null;
   protocol?: ScanProtocolInput | null;
@@ -73,12 +78,14 @@ export default function ScanApplyPlanCard({
   // La semana no se toca: los días los eligió el usuario. El scan cambia el
   // enfoque de la rutina (grupos atrasados y ejercicios clave) y la nutrición.
   const priorityText = priorities.slice(0, 2).map((m) => m.toLowerCase()).join(" y ");
-  const routineValue = priorityText || (canApply ? "Tu semana" : "A tu medida");
-  const routineDetail = keyLifts.length
-    ? `Clave: ${keyLifts.slice(0, 2).join(", ")}`
-    : priorities.length
-      ? "Más series y ejercicios para esos grupos."
-      : canApply
+  // Dos frases, como `routineLines` en la app: qué grupos suben y con qué ejercicios.
+  const routineLines = [
+    ...(priorityText ? [`Más volumen para ${priorityText}.`] : []),
+    ...(keyLifts.length ? [`Clave: ${keyLifts.slice(0, 3).join(", ")}.`] : []),
+  ];
+  const routineDetail = routineLines.length
+    ? routineLines.join(" ")
+    : canApply
         ? "Se recalcula con tu objetivo y tu semana."
         : "Tu rutina se ajusta a lo que ve el análisis.";
 
@@ -102,13 +109,12 @@ export default function ScanApplyPlanCard({
   return (
     <section aria-labelledby="scan-apply-title" className="overflow-hidden rounded-card bg-card p-4 sm:p-5">
       <header className="flex items-start gap-3">
-        <IconTile icon={Sparkles} />
         <div className="min-w-0 flex-1">
-          <h3 id="scan-apply-title" className="type-headline">{objectiveName ? `Tu plan para llegar a ${objectiveName}` : "Aplicar el scan a mi plan"}</h3>
+          <h3 id="scan-apply-title" className="type-headline">{objectiveName ? `Tu plan para llegar a ${objectiveName}` : "Tu plan recomendado"}</h3>
           <p className="mt-0.5 type-footnote text-muted-foreground">
             {!canApply
               ? "Lleva a tu plan la rutina y la nutrición que recomienda este scan."
-              : "Rutina y nutrición nuevas con lo que ha visto el scan, en un solo paso."}
+              : "Según lo que ha visto el escáner."}
           </p>
         </div>
         {!canApply && (
@@ -123,8 +129,25 @@ export default function ScanApplyPlanCard({
       </header>
 
       <div className="mt-4 space-y-4">
-        <PlanRow icon={Dumbbell} title="Rutina" value={routineValue} detail={routineDetail} />
-        <PlanRow icon={Apple} title="Nutrición" value={nutritionValue} detail={nutritionDetail} />
+        <PlanRow icon={Dumbbell} title="Rutina" detail={routineDetail} />
+        {targets ? (
+          <div className="border-t border-border/60 pt-4">
+            <p className="flex items-baseline gap-1.5">
+              <span className="type-figure text-[34px] leading-none tabular-nums">{groupedInt(targets.calories)}</span>
+              <span className="type-title3 text-muted-foreground">kcal al día</span>
+            </p>
+            <dl className="mt-3 grid grid-cols-3 gap-3">
+              {([["Proteína", targets.protein], ["Hidratos", targets.carbs], ["Grasas", targets.fats]] as const).map(([label, value]) => (
+                <div key={label} className="flex flex-col">
+                  <dt className="order-2 type-footnote text-muted-foreground">{label}</dt>
+                  <dd className="type-title3 tabular-nums">{value} g</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ) : (
+          <PlanRow icon={Utensils} title="Nutrición" value={nutritionValue} detail={nutritionDetail} />
+        )}
       </div>
 
       {!canApply ? (
@@ -142,15 +165,12 @@ export default function ScanApplyPlanCard({
           <p className="mt-4 type-footnote font-semibold text-primary">Incluido en {plusName}.</p>
         )
       ) : (
-        <Button
-          variant="tinted"
-          size="lg"
-          className="mt-4 w-full"
-          onClick={onApply}
-        >
-          <Sparkles className="size-4" aria-hidden="true" />
-          {objectiveName ? "Aplicar el plan" : "Aplicar a mi plan"}
-        </Button>
+        <div className="mt-4 space-y-2">
+          <Button size="lg" className="w-full" onClick={onApply}>Aplicar todo</Button>
+          <p className="text-center type-footnote text-muted-foreground">
+            Cambia tu rutina, tus macros y tus comidas. Si tienes rutina propia, se guarda en Mis rutinas.
+          </p>
+        </div>
       )}
     </section>
   );

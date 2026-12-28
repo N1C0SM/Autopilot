@@ -145,13 +145,7 @@ struct SetLine: View {
     /// Hoja «Tipo de serie» (como Hevy): se abre tocando el número.
     @State private var choosingType = false
 
-    private var kind: SetKind {
-        if isWarmup { return .warmup }
-        // Un dropset es por definición todas sus bajadas al fallo: manda sobre la marca de fallo.
-        if !(self.set.drops ?? []).isEmpty { return .drop }
-        if self.set.failure == true { return .failure }
-        return .normal
-    }
+    private var kind: SetKind { SetKind.of(self.set) }
 
     /// Superserie del ejercicio (es del ejercicio entero, no de la serie) y con cuál va.
     private var inSuperset: Bool { workout.supersetPosition(of: exercise.name) != nil }
@@ -247,10 +241,10 @@ struct SetLine: View {
             .accessibilityValue(set.rpe.map { "\($0) de 10" } ?? "sin definir")
             }
             // ✓: marca la serie (bajadas incluidas) y arranca el descanso.
-            Button { workout.toggleDone(exercise, set: index) } label: {
+            Button { NumberFieldFocus.shared.active?.done(); workout.toggleDone(exercise, set: index) } label: {
                 ZStack {
                     // Check redondo (como Symmetry y Hevy): lleno y dorado al hacerla, gris si no.
-                    Circle().fill(set.done ? (isWarmup ? Palette.muted : Palette.gold) : Palette.secondary)
+                    Circle().fill(set.done ? (isWarmup ? Palette.muted : Palette.brandGold) : Palette.secondary)
                         // Rebote al marcar: el círculo crece desde 0.6 cuando pasa a hecho (muelle).
                         .scaleEffect(set.done ? 1.0 : 0.85)
                         .animation(A11y.reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.5), value: set.done)
@@ -333,15 +327,28 @@ struct SetLine: View {
         }
     }
 
-    /// Un toque en la hoja y la serie cambia de tipo. Drop set añade su primera bajada ya calculada (−20 %).
-    private func apply(_ choice: SetKind?) {
-        guard let choice else { Haptics.warning(); workout.removeSet(exercise.name, at: index); return }
-        workout.update(exercise.name, set: index) { s in
+    private func apply(_ choice: SetKind?) { workout.apply(choice, to: exercise.name, set: index) }
+}
+
+extension SetKind {
+    static func of(_ set: SetLog) -> SetKind {
+        if set.isWarmup == true { return .warmup }
+        // Un dropset es por definición todas sus bajadas al fallo: manda sobre la marca de fallo.
+        if !(set.drops ?? []).isEmpty { return .drop }
+        return set.failure == true ? .failure : .normal
+    }
+}
+
+extension ActiveWorkout {
+    /// Un toque en la hoja y la serie cambia de tipo. Drop set añade su primera bajada ya calculada (−20 %); nil la quita.
+    func apply(_ choice: SetKind?, to exercise: String, set index: Int) {
+        guard let choice else { Haptics.warning(); removeSet(exercise, at: index); return }
+        update(exercise, set: index) { s in
             s.isWarmup = choice == .warmup ? true : nil
             s.failure = choice == .failure ? true : nil
             if choice != .drop { s.drops = nil }
         }
-        if choice == .drop, (set.drops ?? []).isEmpty { workout.addDrop(exercise.name, set: index) }
+        if choice == .drop, (draft.logs[exercise]?[safe: index]?.drops ?? []).isEmpty { addDrop(exercise, set: index) }
     }
 }
 
@@ -363,6 +370,7 @@ struct NumberField: View {
 
     @State private var text: String
     @State private var commitTask: Task<Void, Never>?
+    @State private var id = UUID()
     @FocusState private var focused: Bool
     @Environment(\.colorScheme) private var scheme
 
@@ -394,23 +402,15 @@ struct NumberField: View {
             .keyboardType(decimal ? .decimalPad : .numberPad)
             #endif
             .focused($focused)
-            #if os(iOS)
-            // Ajuste rápido sobre el teclado (solo el campo activo): ±2,5 kg o ±1 rep, y «Listo».
-            .toolbar {
-                ToolbarItemGroup(placement: .keyboard) {
-                    if focused {
-                        keyStep(decimal ? "−2,5" : "−1", by: decimal ? -2.5 : -1)
-                        keyStep(decimal ? "+2,5" : "+1", by: decimal ? 2.5 : 1)
-                        Spacer()
-                        Button { focused = false } label: {
-                            Text("Listo").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.gold)
-                        }
-                    }
+            .onChange(of: text) { _, newValue in scheduleCommit(newValue) }
+            .onChange(of: focused) { _, isFocused in
+                if isFocused {
+                    NumberFieldFocus.shared.active = .init(id: id, decimal: decimal, step: step, done: { focused = false })
+                } else {
+                    commitNow()
+                    if NumberFieldFocus.shared.active?.id == id { NumberFieldFocus.shared.active = nil }
                 }
             }
-            #endif
-            .onChange(of: text) { _, newValue in scheduleCommit(newValue) }
-            .onChange(of: focused) { _, isFocused in if !isFocused { commitNow() } }
             .onChange(of: value) { _, newValue in
                 // El modelo cambió desde fuera (p. ej. «Aplicar» progresión): sincroniza sin editar.
                 guard !focused, text != newValue else { return }
@@ -418,22 +418,19 @@ struct NumberField: View {
                 commitTask = nil
                 text = newValue
             }
-            .onDisappear { commitNow() }
+            .onDisappear {
+                commitNow()
+                if NumberFieldFocus.shared.active?.id == id { NumberFieldFocus.shared.active = nil }
+            }
     }
 
-    private func keyStep(_ title: String, by delta: Double) -> some View {
-        Button {
-            let base = Double((text.isEmpty ? placeholder : text).replacingOccurrences(of: ",", with: ".")) ?? 0
-            let v = max(0, base + delta)
-            text = decimal
-                ? (v.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(v)) : String(format: "%.1f", v).replacingOccurrences(of: ".", with: ","))
-                : String(Int(v))
-            Haptics.selection()
-        } label: {
-            Text(title).font(.figure(size: 20)).monospacedDigit().foregroundStyle(Palette.foreground)
-                .frame(minWidth: 56, minHeight: 36)
-        }
-        .accessibilityLabel(delta > 0 ? "Sumar \(title.dropFirst())" : "Restar \(title.dropFirst())")
+    private func step(_ delta: Double) {
+        let base = Double((text.isEmpty ? placeholder : text).replacingOccurrences(of: ",", with: ".")) ?? 0
+        let v = max(0, base + delta)
+        text = decimal
+            ? (v.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(v)) : String(format: "%.1f", v).replacingOccurrences(of: ".", with: ","))
+            : String(Int(v))
+        Haptics.selection()
     }
 
     private func scheduleCommit(_ newValue: String) {
@@ -450,6 +447,48 @@ struct NumberField: View {
         commitTask?.cancel()
         commitTask = nil
         onCommit(text)
+    }
+}
+
+/// El campo de series que se está escribiendo: la barra de encima del teclado actúa sobre él.
+@MainActor final class NumberFieldFocus: ObservableObject {
+    struct Field {
+        let id: UUID
+        let decimal: Bool
+        let step: (Double) -> Void
+        let done: () -> Void
+    }
+    static let shared = NumberFieldFocus()
+    @Published var active: Field?
+}
+
+/// Ajuste rápido sobre el teclado: ±2,5 kg o ±1 repetición, y «Listo». Una sola barra para todos los campos:
+/// con una por campo en la barra del sistema, no salía ninguna.
+struct NumberKeyBar: View {
+    @ObservedObject private var focus = NumberFieldFocus.shared
+
+    var body: some View {
+        if let field = focus.active {
+            HStack(spacing: 8) {
+                step(field.decimal ? "−2,5" : "−1", field.decimal ? -2.5 : -1, field)
+                step(field.decimal ? "+2,5" : "+1", field.decimal ? 2.5 : 1, field)
+                Spacer()
+                Button("Listo") { field.done() }
+                    .font(.apBody.weight(.semibold)).foregroundStyle(Palette.gold)
+                    .frame(minWidth: 60, minHeight: 44)
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 16).padding(.vertical, 6)
+            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 0.5) }
+        }
+    }
+
+    private func step(_ title: String, _ delta: Double, _ field: NumberFieldFocus.Field) -> some View {
+        Button { field.step(delta) } label: {
+            Text(title).font(.apBody.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.foreground)
+                .frame(minWidth: 68, minHeight: 44).background(Palette.secondary, in: Capsule())
+        }
+        .accessibilityLabel(delta > 0 ? "Sumar \(title.dropFirst())" : "Restar \(title.dropFirst())")
     }
 }
 

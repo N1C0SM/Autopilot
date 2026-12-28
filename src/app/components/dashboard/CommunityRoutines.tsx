@@ -108,7 +108,7 @@ const CommunityRoutines = ({ userId, onApplied }: { userId: string; onApplied: (
             return <li key={routine.id} className="relative">
               {index > 0 && <span aria-hidden="true" className="absolute left-[76px] right-4 top-0 sep-t" />}
               <button type="button" onClick={() => { void hapticSelection(); setSelected(routine); }} className="flex min-h-[84px] w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-accent focus-visible:bg-accent focus-visible:outline-none">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-chip bg-primary/15 text-primary"><Dumbbell className="h-5 w-5" aria-hidden="true" /></span>
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-secondary text-foreground"><Dumbbell className="h-5 w-5" aria-hidden="true" /></span>
                 <span className="min-w-0 flex-1"><span className="block type-headline">{routine.name}</span><span className="mt-1 block type-footnote text-muted-foreground">{label}</span>{routine.description && <span className="mt-1 line-clamp-2 block type-footnote text-muted-foreground">{routine.description}</span>}</span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" aria-hidden="true" />
               </button>

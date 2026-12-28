@@ -28,7 +28,7 @@ const EmptyState = ({ icon: Icon, title, description, action, className, card, p
   <div className={cn("relative overflow-hidden rounded-[28px] bg-card", className)}>
     {photo ? <>
       <img src={photo} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[50%_25%] opacity-90" />
-      <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-card via-card/70 to-transparent" />
+      <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-card via-card/95 via-50% to-transparent to-85%" />
     </> : rest ? <>
       <span aria-hidden="true" className="absolute right-8 top-8 h-16 w-16 rounded-full border border-foreground/15 [mask-image:radial-gradient(circle_at_30%_35%,transparent_42%,#000_43%)] bg-foreground/[0.06]" />
     </> : <>

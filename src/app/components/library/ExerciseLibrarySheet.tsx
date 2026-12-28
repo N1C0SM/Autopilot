@@ -337,7 +337,7 @@ const ExerciseDetail = ({ exercise: e, all, byId, favorites, favorite, canFavori
       <ExerciseMedia key={e.id} video={e.video} image={e.image} name={e.name} pattern={e.pattern} stimulus={e.stimulus} load={e.load} muscleGroup={e.groups[0]} className="rounded-sheet" />
       {/* Nombre grande (Title 1 que crece con el tamaño de letra, como `.apTitle1` en la app) y sus datos clave. */}
       <div className="mt-5">
-        <h2 className="break-words type-large-title [font-size:38px]">{e.name}</h2>
+        <h2 className="break-words type-title1">{e.name}</h2>
         {e.altNames.length > 0 && <p className="mt-1 type-subhead text-muted-foreground">{e.altNames.join(" · ")}</p>}
       </div>
       {/* Datos clave como antetítulo: músculo · material · nivel (como `.eyebrow()` en la app). */}

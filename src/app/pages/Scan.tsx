@@ -39,7 +39,7 @@ import { Checkbox } from "@/shared/components/ui/checkbox";
 import NavBar from "@/shared/components/native/NavBar";
 import { hapticNotify, hapticTap, hapticSelection } from "@/shared/lib/native";
 import { supabase } from "@/shared/integrations/supabase/client";
-import { applyScanPlan, canApplyScanToPlan, hasScanInferences, parseScanProtocol, scanPriorities, userSpecificGoal, type ScanApplyResult } from "@/shared/lib/scanApply";
+import { applyScanPlan, canApplyScanToPlan, hasScanInferences, parseScanProtocol, scanPriorities, userSpecificGoal, type ScanApplyResult, scanMacroTargets, type ScanProfile } from "@/shared/lib/scanApply";
 import { toast } from "sonner";
 import { useAuth } from "@/shared/contexts/AuthContext";
 import ProjectionTimeline from "@/app/components/scan/ProjectionTimeline";
@@ -255,7 +255,7 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
   const applyInFlight = useRef(false);
   const lastApply = useRef<ScanApplyResult | null>(null);
   // Objetivo y objetivo concreto del usuario: el botón solo aparece si el scan trae algo nuevo para él.
-  const [scanOnboarding, setScanOnboarding] = useState<{ goal: string | null; specific_goal: string | null } | null>(null);
+  const [scanOnboarding, setScanOnboarding] = useState<ScanProfile | null>(null);
   const [canApplyPlan, setCanApplyPlan] = useState(false);
   const [autoSaving, setAutoSaving] = useState(false);
   const [autoSaved, setAutoSaved] = useState(false);
@@ -305,7 +305,7 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
       });
     supabase
       .from("onboarding")
-      .select("goal_photo_url, goal, specific_goal, height, weight, age, sex")
+      .select("goal_photo_url, goal, specific_goal, height, weight, age, sex, nutrition_preferences, allergies")
       .eq("user_id", user.id)
       .maybeSingle()
       .then(({ data }) => {
@@ -329,7 +329,7 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
             })
           );
         }
-        setScanOnboarding({ goal: data?.goal ?? null, specific_goal: data?.specific_goal ?? null });
+        setScanOnboarding(data ?? null);
         const txt = (userSpecificGoal(data?.specific_goal) || data?.goal || "").toString().trim();
         if (txt) setSavedGoalText(txt);
       });
@@ -763,7 +763,7 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
         return { outcome: "failed" as const, priorities: [] };
       })
       .finally(() => { applyInFlight.current = false; });
-    if (res.saved) setScanOnboarding(res.saved);
+    if (res.saved) setScanOnboarding((prev) => ({ ...prev, ...res.saved }));
     const outcome = res.outcome;
     if (run !== applyRun.current) {
       // «Hacer otro scan» durante la aplicación: la pantalla ya es de otro scan, pero se avisa de cómo acabó.
@@ -1477,21 +1477,12 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
                   objectivePhoto={objectiveImg}
                   objectiveName={objectiveImg ? (goalPresets.find((p) => p.id === selectedPresetId)?.name ?? "Tu objetivo") : null}
                   onUpgrade={plans.plus ? () => navigate(user ? "/planes" : signupWithPlan) : undefined}
-                />
-                <ScanShareButton result={result} variant="secondary" photo={currentImg ?? backImg}
-                  objectivePhoto={objectiveImg}
-                  objectiveName={objectiveImg ? (goalPresets.find((p) => p.id === selectedPresetId)?.name ?? "Mi objetivo") : null} />
-                <p className="type-footnote text-muted-foreground">
-                  Orientación visual aproximada. No sustituye una valoración profesional.
-                </p>
-              </div>
-
-              {/* Aplicar al plan: la tarjeta y su estado */}
-              {(user || routeUserId) && (
+                  plan={(user || routeUserId) && (
                 <section aria-label="Tu plan">
                   {planApplyState === "idle" && (
                     <ScanApplyPlanCard
                       protocol={result.protocol}
+                      targets={scanMacroTargets(result, scanOnboarding)}
                       priorities={scanPriorities(result)}
                       canApply={canApplyPlan}
                       hasChanges={hasScanInferences(result, scanOnboarding)}
@@ -1556,6 +1547,14 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
                   )}
                 </section>
               )}
+                />
+                <ScanShareButton result={result} variant="secondary" photo={currentImg ?? backImg}
+                  objectivePhoto={objectiveImg}
+                  objectiveName={objectiveImg ? (goalPresets.find((p) => p.id === selectedPresetId)?.name ?? "Mi objetivo") : null} />
+                <p className="type-footnote text-muted-foreground">
+                  Orientación visual aproximada. No sustituye una valoración profesional.
+                </p>
+              </div>
 
               {user && routeUserId && !inline && <ScanProgressPanel userId={user.id} compact />}
               {user && routeUserId && !inline && !result.basic && typeof result.physique === "number" && (
@@ -1764,7 +1763,7 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
   return (
     <SidebarProvider>
     <div className="min-h-screen bg-background relative overflow-hidden flex w-full">
-      {user && <UserSidebar section="progress" onNavigate={openDashboard} onSignOut={() => { void supabase.auth.signOut(); navigate("/"); }} />}
+      {user && <UserSidebar nutrition={canApplyPlan} section="progress" onNavigate={openDashboard} onSignOut={() => { void supabase.auth.signOut(); navigate("/"); }} />}
       <div className="flex-1 min-w-0 relative">
       <>{scanBody}{resetDialog}</>
       </div>

@@ -19,6 +19,15 @@ export const DEFAULT_ROUTINE_NAME = "Mi rutina";
 /** `routine_name` del entreno vacío (el mismo en la app): tras él se ofrece «Guardar como rutina». */
 export const FREE_WORKOUT_NAME = "Entrenamiento libre";
 
+/**
+ * Clave (`day_label`) de un entreno libre: la suya, con la hora. Con la del día de la semana se mezclaba con
+ * la sesión del plan de ese día, y descartarlo borraba sus series. Igual que `WorkoutDraft.saveLabel` en la app.
+ */
+export function freeSessionKey(now = new Date()): string {
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${FREE_WORKOUT_NAME} ${two(now.getHours())}:${two(now.getMinutes())}`;
+}
+
 export type RoutineChange =
   | { ok: true; plans: DayPlan[]; day: string }
   | { ok: false; reason: "limit" | "missing" };

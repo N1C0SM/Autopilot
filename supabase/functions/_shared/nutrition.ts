@@ -129,6 +129,8 @@ const CALORIE_ADJUSTMENT_LIMIT = 1_000;
 /** El ajuste mueve carbohidratos y grasas sin desmontar la dieta (keto sigue keto). */
 const CALORIE_SCALE_MIN = 0.55;
 const CALORIE_SCALE_MAX = 1.45;
+/** Un scan nunca propone menos de estas calorías al día (el mismo suelo que la estimación gratuita). */
+const CALORIE_FLOOR = 1_200;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -186,14 +188,21 @@ export function calcNutritionMacros(
     fats: Math.round(weightKg * fats),
   };
 
-  // El ajuste calórico se reparte entre carbohidratos y grasas en su proporción:
-  // el déficit/superávit del scan no toca la proteína ni convierte una dieta en otra.
+  // El ajuste es frente al mantenimiento, no frente al objetivo: «perder grasa» ya va en
+  // déficit y restarle otra vez el del scan lo contaría dos veces. Se reparte entre
+  // carbohidratos y grasas en su proporción: no toca la proteína ni convierte una dieta en otra.
   const adjustmentKcal = adjustment?.calorieAdjustmentKcal;
   if (adjustmentKcal != null && Number.isFinite(adjustmentKcal) && adjustmentKcal !== 0) {
     const flexibleKcal = macros.carbs * 4 + macros.fats * 9;
     if (flexibleKcal > 0) {
+      const [p, c, f] = DEFAULT_GOAL_MACROS;
+      const maintenance = weightKg * (p * 4 + c * 4 + f * 9);
+      const target = Math.max(
+        CALORIE_FLOOR,
+        maintenance + clamp(adjustmentKcal, -CALORIE_ADJUSTMENT_LIMIT, CALORIE_ADJUSTMENT_LIMIT),
+      );
       const scale = clamp(
-        1 + clamp(adjustmentKcal, -CALORIE_ADJUSTMENT_LIMIT, CALORIE_ADJUSTMENT_LIMIT) / flexibleKcal,
+        (target - macros.protein * 4) / flexibleKcal,
         CALORIE_SCALE_MIN,
         CALORIE_SCALE_MAX,
       );
@@ -212,4 +221,27 @@ export function calcNutritionMacros(
     ...macros,
     calories: macros.protein * 4 + macros.carbs * 4 + macros.fats * 9,
   };
+}
+
+/**
+ * El ajuste del scan viaja dentro de `macros_json` (`scan_adjustment`) con el objetivo para el que se
+ * calculó: así, actualizar el peso o regenerar las comidas no borra lo que aplicaste desde el scan, y
+ * cambiar de objetivo sí lo descarta.
+ */
+export function storedScanAdjustment(macrosJson: unknown, goal: string): MacroAdjustment | null {
+  if (!macrosJson || typeof macrosJson !== "object" || Array.isArray(macrosJson)) return null;
+  const stored = (macrosJson as Record<string, unknown>).scan_adjustment;
+  if (!stored || typeof stored !== "object" || Array.isArray(stored)) return null;
+  const { goal: storedGoal, proteinPerKg, calorieAdjustmentKcal } = stored as Record<string, unknown>;
+  if (storedGoal !== goal) return null;
+  const adjustment: MacroAdjustment = {
+    ...(typeof proteinPerKg === "number" && Number.isFinite(proteinPerKg) ? { proteinPerKg } : {}),
+    ...(typeof calorieAdjustmentKcal === "number" && Number.isFinite(calorieAdjustmentKcal) ? { calorieAdjustmentKcal } : {}),
+  };
+  return Object.keys(adjustment).length ? adjustment : null;
+}
+
+/** Macros listos para guardar, con el ajuste del scan que los explica (si lo hay). */
+export function macrosToStore(macros: CalculatedMacros, goal: string, adjustment: MacroAdjustment | null) {
+  return adjustment ? { ...macros, scan_adjustment: { goal, ...adjustment } } : macros;
 }

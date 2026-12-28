@@ -8,19 +8,18 @@ import { BRAND_GOLD, INK_TEXT } from "@/shared/lib/palette";
 import { STORY } from "@/shared/lib/shareStory";
 import { BRAND_PHOTOS } from "@/shared/lib/brandPhotos";
 import {
-  STORY_FONT, centerText, createStoryCanvas, drawBackdrop, drawHeroFigure, drawPhoto, drawSignature,
+  STORY_FONT, createStoryCanvas, drawBackdrop, drawPhoto, drawStoryText,
   exportStory, loadStoryFonts, STORY_INK, type StoryInk,
 } from "@/shared/lib/storyCanvas";
 import { useTheme } from "next-themes";
 import {
-  SCAN_SHARE_COPY, scanShareDate, scoreText, type ScanResultData,
+  SCAN_SHARE_COPY, scanShareDate, scanShareFocus, scanShareStats, scoreText, type ScanResultData,
 } from "@/shared/lib/scanResultFormat";
 
 /**
- * Imagen del scan para compartir (historia 1080 × 1920), con la misma rejilla y la misma firma
- * que la del entreno (`WorkoutStoryShare`) y la misma composición que `ScanShareCardView` en la
- * app: foto de marca arriba, fecha en dorado, «Mi análisis físico», la nota de físico en grande, el
- * qué mejorar y el AP al pie. Al compartir lleva tu foto (y la del objetivo si te comparas); al email, nunca.
+ * Imagen del scan para compartir (1080 × 1920), con la misma composición que la del entreno y que
+ * `ScanShareCardView` en la app: tu foto arriba, la nota en grande, lo primero que vas a trabajar en
+ * dorado y tres cifras. La lista de mejoras se queda en la app. Al email nunca va tu foto.
  */
 
 const W = STORY.width;
@@ -50,33 +49,16 @@ function drawVersus(ctx: CanvasRenderingContext2D, mine: HTMLImageElement | null
   fade.addColorStop(0, "rgba(0,0,0,0)"); fade.addColorStop(1, ink.bg);
   ctx.fillStyle = fade; ctx.fillRect(0, STORY.fadeFrom, W, h - STORY.fadeFrom);
   const label = (text: string, x: number, color: string) => {
-    ctx.font = `800 30px ${STORY_FONT}`;
-    const tw = ctx.measureText(text).width;
-    ctx.fillStyle = "rgba(0,0,0,0.55)";
-    ctx.beginPath(); ctx.roundRect(x, 36, tw + 48, 56, 28); ctx.fill();
+    ctx.save();
+    ctx.font = `600 34px ${STORY_FONT}`;
+    ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 12;
     ctx.fillStyle = color; ctx.textAlign = "left"; ctx.textBaseline = "middle";
-    ctx.fillText(text, x + 24, 65);
+    // Por debajo de la franja que tapa Instagram.
+    ctx.fillText(text, x, 284);
+    ctx.restore();
   };
-  label("TÚ", 36, INK_TEXT.primary);
+  label("Tú", 36, INK_TEXT.primary);
   label(name, half + 38, BRAND_GOLD);
-}
-
-/** «Qué mejorar»: las tres primeras, con el guion dorado de la app. */
-function drawImprovements(ctx: CanvasRenderingContext2D, r: ScanResultData, ink: StoryInk) {
-  const items = (r.improvements ?? []).map((i) => i?.label?.trim()).filter((t): t is string => !!t).slice(0, 3);
-  if (!items.length) return;
-  const x = STORY.side;
-  ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = ink.gold; ctx.font = `700 28px ${STORY_FONT}`;
-  ctx.fillText("Qué mejorar", x, 1290);
-  items.forEach((text, i) => {
-    const y = 1360 + i * 64;
-    ctx.fillStyle = ink.gold; ctx.fillRect(x, y - 14, 28, 5);
-    ctx.fillStyle = ink.primary; ctx.font = `500 38px ${STORY_FONT}`;
-    let t = text;
-    while (ctx.measureText(t).width > W - x * 2 - 48 && t.length > 4) t = t.slice(0, -2);
-    ctx.fillText(t === text ? t : `${t.trimEnd()}…`, x + 48, y);
-  });
 }
 
 export function drawScanStory(ctx: CanvasRenderingContext2D, r: ScanResultData, date = new Date(), photos: ScanStoryPhotos & { brand?: HTMLImageElement | null } = {}, ink: StoryInk = STORY_INK.dark) {
@@ -86,19 +68,18 @@ export function drawScanStory(ctx: CanvasRenderingContext2D, r: ScanResultData, 
   if (comparing) drawVersus(ctx, photos.photo ?? photos.brand ?? null, photos.objectivePhoto ?? null, name, ink);
   else if (photos.photo ?? photos.brand) drawPhoto(ctx, (photos.photo ?? photos.brand)!, ink);
 
-  centerText(ctx, scanShareDate(date), STORY.eyebrow, 700, 32, 26, ink.gold);
-  centerText(ctx, comparing ? `Yo vs ${name}` : SCAN_SHARE_COPY.title, STORY.title, 800, 76, 48, ink.primary);
-  centerText(ctx, SCAN_SHARE_COPY.subtitle, STORY.subtitle, 500, 38, 28, ink.secondary);
-  const similarity = typeof r.similarity === "number" && r.similarity > 0 ? Math.round(r.similarity) : null;
-  if (comparing && similarity !== null) {
-    centerText(ctx, "Similitud", STORY.heroLabel, 600, 32, 26, ink.secondary);
-    drawHeroFigure(ctx, String(similarity), "%", STORY.hero, STORY.heroSize, ink);
-  } else {
-    centerText(ctx, comparing ? "Tu físico" : SCAN_SHARE_COPY.hero, STORY.heroLabel, 600, 32, 26, ink.secondary);
-    drawHeroFigure(ctx, scoreText(r.physique), typeof r.physique === "number" ? "/10" : "", STORY.hero, STORY.heroSize, ink);
-  }
-  drawImprovements(ctx, r, ink);
-  drawSignature(ctx, ink);
+  const similarity = comparing && typeof r.similarity === "number" && r.similarity > 0 ? Math.round(r.similarity) : null;
+  const focus = scanShareFocus(r);
+  drawStoryText(ctx, {
+    eyebrow: scanShareDate(date),
+    title: comparing ? `Yo vs ${name}` : SCAN_SHARE_COPY.title,
+    subtitle: SCAN_SHARE_COPY.subtitle,
+    label: similarity !== null ? "Similitud" : SCAN_SHARE_COPY.hero,
+    value: similarity !== null ? String(similarity) : scoreText(r.physique),
+    unit: similarity !== null ? "%" : typeof r.physique === "number" ? "/10" : "",
+    highlight: focus ? `${SCAN_SHARE_COPY.focus}: ${focus}` : null,
+    stats: scanShareStats(r).map(([label, value]) => [value, label]),
+  }, ink);
 }
 
 function loadImage(src: string | null | undefined): Promise<HTMLImageElement | null> {

@@ -75,7 +75,7 @@ export const AuthHero = ({
     {kicker ? <p className="mt-6 type-kicker text-muted-foreground">{kickerText}</p> : null}
     <h1 className={cn("type-large-title", kicker ? "mt-1.5" : "mt-6")}>{title}</h1>
     {description ? (
-      <p className="mt-3 max-w-[30ch] type-subhead leading-relaxed text-muted-foreground">{description}</p>
+      <p className="mt-3 max-w-[30ch] type-body text-muted-foreground">{description}</p>
     ) : null}
     {children}
   </div>

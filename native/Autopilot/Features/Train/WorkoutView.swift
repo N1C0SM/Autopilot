@@ -170,6 +170,9 @@ struct WorkoutView: View {
         VStack(spacing: 0) {
             sessionScrollView
             footer
+            #if os(iOS)
+            NumberKeyBar()
+            #endif
         }
         .animation(reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.35, dampingFraction: 0.9), value: workout.draft.restEndsAt)
         .screenBackground()

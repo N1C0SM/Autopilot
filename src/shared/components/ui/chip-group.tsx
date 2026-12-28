@@ -22,11 +22,9 @@ export function ChipGroup({ header, options, isOn, onToggle }: {
               role="checkbox"
               aria-checked={on}
               onClick={() => { void hapticSelection(); onToggle(o); }}
-              className={cn(
-                // Texto con la raya dorada (rediseño 12-2026), sin cápsulas.
-                "relative flex h-10 items-center gap-1.5 pr-3 type-subhead transition-colors after:absolute after:bottom-1.5 after:left-0 after:right-3 after:h-[2px] active:opacity-60",
-                on ? "font-semibold text-foreground after:bg-primary" : "font-medium text-muted-foreground after:bg-transparent",
-              )}
+              // Fichas como en la app (`choiceFill`): la elegida, en blanco sobre negro.
+              className={cn("flex h-9 items-center rounded-full px-3.5 type-subhead transition-colors active:opacity-60",
+                on ? "bg-foreground font-semibold text-background" : "bg-card text-foreground")}
             >
               {o}
             </button>

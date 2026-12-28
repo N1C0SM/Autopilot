@@ -19,6 +19,10 @@ struct NutritionSetupView: View {
     private static let avoidOptions = ["Lactosa", "Gluten", "Frutos secos", "Marisco", "Pescado", "Huevo", "Cerdo", "Carne roja",
                                        "Vegetariano", "Vegano", "Picante"]
 
+    static let title = "Tus comidas, hechas para ti"
+    static let detail = "Cuatro preguntas y te preparamos las comidas de cada día, ajustadas a tus macros."
+
+    @Environment(\.dismiss) private var dismiss
     @State private var meals = 3
     @State private var cooking = "normal"
     @State private var likes: [String] = []
@@ -27,13 +31,52 @@ struct NutritionSetupView: View {
     @State private var saving = false
     @State private var failed = false
 
+    /// En su hoja: las preguntas se desplazan y la acción se queda siempre a mano, abajo.
     var body: some View {
-        VStack(alignment: .leading, spacing: 32) {
-            VStack(alignment: .leading, spacing: 8) {
-                (Text("Tus comidas, ") + Text("hechas para ti").foregroundStyle(Palette.gold)).font(.apTitle1)
+        NavigationStack {
+            ScrollView {
+                questions
+                    .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24)
+                    .frame(maxWidth: 680).frame(maxWidth: .infinity)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .screenBackground()
+            .safeAreaInset(edge: .bottom) { action }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { SheetCloseButton { dismiss() } } }
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+        }
+        .interactiveDismissDisabled(saving)
+    }
+
+    private var action: some View {
+        VStack(spacing: 8) {
+            if failed {
+                Text("No se pudo guardar. Revisa tu conexión e inténtalo otra vez.").font(.apFootnote).foregroundStyle(Palette.destructive)
+            }
+            Button { Task { await save() } } label: {
+                HStack(spacing: 8) {
+                    if saving { BrandLoader(color: Palette.onGold).accessibilityHidden(true) }
+                    Text("Preparar mis comidas")
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.pill)
+            .disabled(saving)
+        }
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .frame(maxWidth: 680).frame(maxWidth: .infinity)
+        .background(Palette.background)
+    }
+
+    private var questions: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(Self.title).font(.apTitle1)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text("Cuatro preguntas y te preparamos las comidas de cada día, ajustadas a tus macros.")
+                Text(Self.detail)
                     .font(.apSubhead).foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -42,10 +85,8 @@ struct NutritionSetupView: View {
                 HStack(spacing: 8) {
                     ForEach([2, 3, 4, 5], id: \.self) { n in
                         Button { Haptics.selection(); meals = n } label: {
-                            Text("\(n)").font(.apHeadline.monospacedDigit()).frame(maxWidth: .infinity, minHeight: 48)
-                                .foregroundStyle(meals == n ? Palette.gold : Palette.foreground)
-                                .background(meals == n ? Palette.gold.opacity(0.15) : Palette.card, in: Capsule())
-                                .contentShape(Capsule())
+                            Text("\(n)").font(.apHeadline.monospacedDigit()).frame(maxWidth: .infinity, minHeight: 46)
+                                .choiceFill(meals == n)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("\(n) comidas al día")
@@ -57,6 +98,7 @@ struct NutritionSetupView: View {
             group("¿Te gusta cocinar?") {
                 VStack(spacing: 0) {
                     ForEach(Array(Self.cooking.enumerated()), id: \.offset) { index, o in
+                        if index > 0 { Divider().overlay(Palette.secondary).padding(.leading, 16) }
                         Button { Haptics.selection(); cooking = o.v } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -67,7 +109,7 @@ struct NutritionSetupView: View {
                                 Image(systemName: "checkmark").font(.apHeadline).foregroundStyle(Palette.gold).opacity(cooking == o.v ? 1 : 0)
                                     .accessibilityHidden(true)
                             }
-                            .padding(.horizontal, 16).padding(.vertical, 8).frame(minHeight: 56).contentShape(Rectangle())
+                            .padding(.horizontal, 16).padding(.vertical, 8).frame(minHeight: 50).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityElement(children: .combine)
@@ -82,23 +124,10 @@ struct NutritionSetupView: View {
             group("¿Algo más que evitar?") {
                 TextField("Opcional: avena, champiñones…", text: $avoid)
                     .font(.apBody)
-                    .padding(.horizontal, 20).frame(minHeight: 52)
-                    .background(Palette.secondary, in: Capsule())
+                    .padding(.horizontal, 20).frame(minHeight: 46)
+                    .background(Palette.card, in: Capsule())
                     .accessibilityLabel("Otros alimentos que no quieres ver (opcional)")
             }
-
-            if failed {
-                Text("No se pudo guardar. Revisa tu conexión e inténtalo otra vez.").font(.apFootnote).foregroundStyle(Palette.destructive)
-            }
-            Button { Task { await save() } } label: {
-                HStack(spacing: 8) {
-                    if saving { BrandLoader(color: Palette.onGold).accessibilityHidden(true) }
-                    Text("Preparar mis comidas")
-                }
-                .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.pill)
-            .disabled(saving)
         }
     }
 
@@ -121,13 +150,10 @@ struct NutritionSetupView: View {
                     if on { selection.wrappedValue.removeAll { $0 == o } } else { selection.wrappedValue.append(o) }
                 } label: {
                     HStack(spacing: 6) {
-                        if on { Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).accessibilityHidden(true) }
                         Text(o).font(.apSubhead.weight(.medium)).lineLimit(1)
                     }
                     .padding(.horizontal, 16).frame(minHeight: 40)
-                    .foregroundStyle(on ? Palette.gold : Palette.foreground)
-                    .background(on ? Palette.gold.opacity(0.15) : Palette.card, in: Capsule())
-                    .contentShape(Capsule())
+                    .choiceFill(on)
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? .isSelected : [])

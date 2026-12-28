@@ -418,7 +418,7 @@ struct SessionExerciseCard: View {
                 Spacer(minLength: 8)
                 if selected {
                     Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 13, height: 13).foregroundStyle(Palette.onGold)
-                        .frame(width: 24, height: 24).background(Palette.gold, in: Circle())
+                        .frame(width: 24, height: 24).background(Palette.brandGold, in: Circle())
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
@@ -829,12 +829,13 @@ struct TechniqueSheet: View {
                     .padding(.vertical, 14)
                 }
 
-                // Tres cifras en tarjetas, como las de Hoy (profundidad 12-2026).
-                HStack(alignment: .top, spacing: 10) {
-                    techniqueFigure("Series", "\(exercise.series)").surface(Radius.card)
-                    techniqueFigure("Reps", exercise.reps).surface(Radius.card)
-                    techniqueFigure("Descanso", exercise.rest).surface(Radius.card)
+                // Las tres cifras en una sola tarjeta, como en el resto de la app.
+                HStack(alignment: .top, spacing: 0) {
+                    techniqueFigure("Series", "\(exercise.series)")
+                    techniqueFigure("Reps", exercise.reps)
+                    techniqueFigure("Descanso", exercise.rest)
                 }
+                .surface(Radius.card)
                 .fixedSize(horizontal: false, vertical: true)
                 // La técnica (ExerciseTechnique en la web): pasos 1., 2., …; en qué fijarte y qué evitar.
                 ExerciseTechniqueView(name: exercise.name, muscleGroup: exercise.muscle_group)

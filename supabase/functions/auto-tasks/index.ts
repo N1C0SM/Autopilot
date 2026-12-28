@@ -2,7 +2,7 @@ import { errorMessage } from "../_shared/runtime-values.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { persistAutoMacroAdjustment } from "../_shared/auto-macro-adjustment.ts";
-import { calcNutritionMacros, detectDiet } from "../_shared/nutrition.ts";
+import { calcNutritionMacros, detectDiet, macrosToStore, storedScanAdjustment } from "../_shared/nutrition.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -127,11 +127,7 @@ serve(async (req) => {
 
         if (onboarding && Math.abs(Number(latestWeight.weight) - Number(onboarding.weight)) >= 1) {
           const currentWeight = Number(latestWeight.weight);
-          const newMacros = calcNutritionMacros(
-            currentWeight,
-            onboarding.goal || "general_health",
-            detectDiet(onboarding.nutrition_preferences, onboarding.allergies),
-          );
+          const goal = onboarding.goal || "general_health";
 
           // Get current macros
           const { data: currentPlan, error: currentPlanError } = await supabase
@@ -139,6 +135,15 @@ serve(async (req) => {
             .select("macros_json")
             .eq("user_id", userId)
             .single();
+
+          // Lo aplicado desde el scan se conserva al ajustar por peso.
+          const scanAdjustment = storedScanAdjustment(currentPlan?.macros_json, goal);
+          const newMacros = calcNutritionMacros(
+            currentWeight,
+            goal,
+            detectDiet(onboarding.nutrition_preferences, onboarding.allergies),
+            scanAdjustment,
+          );
 
           if (!newMacros) {
             log("Skipped macro adjustment: weight inválido", { userId, currentWeight });
@@ -149,7 +154,7 @@ serve(async (req) => {
             // have saved nutrition but failed to update the weight reference.
             const adjustment = await persistAutoMacroAdjustment(newMacros, {
               saveNutrition: async () => await supabase.from("nutrition_plan").update({
-                macros_json: newMacros,
+                macros_json: macrosToStore(newMacros, goal, scanAdjustment),
                 updated_at: now.toISOString(),
               }).eq("user_id", userId).select("user_id").single(),
               saveBaseline: async () => await supabase.from("onboarding")

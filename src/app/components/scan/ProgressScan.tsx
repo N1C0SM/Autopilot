@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, Target } from "lucide-react";
+import { ArrowRight, Copy, Lock, PersonStanding } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { useAuth } from "@/shared/contexts/AuthContext";
 import { Button } from "@/shared/components/ui/button";
-import { IconTile } from "@/shared/components/ui/icon-tile";
+import poseFront from "@/shared/assets/pose-front.png";
 import { compressImage, toBrowserFriendlyImage } from "@/shared/lib/imageCompression";
 import { toLocalDateString } from "@/shared/lib/localDates";
 import { recordAcquisitionEvent } from "@/shared/lib/acquisition";
 import { hapticNotify, hapticTap } from "@/shared/lib/native";
 import { scanErrorMessage } from "@/shared/lib/scanErrors";
-import { applyScanPlan, canApplyScanToPlan, hasScanInferences, scanPriorities, type ScanApplyResult } from "@/shared/lib/scanApply";
+import { applyScanPlan, canApplyScanToPlan, hasScanInferences, scanPriorities, type ScanApplyResult, scanMacroTargets, type ScanProfile } from "@/shared/lib/scanApply";
 import { SCAN_REVEAL_MS, type ScanStage } from "@/shared/lib/scanLoading";
 import { SCAN_GOAL_LABELS, type ScanResultData } from "@/shared/lib/scanResultFormat";
 import { usePlanAvailability } from "@/shared/lib/planCatalog";
@@ -25,13 +25,20 @@ import {
 
 /**
  * Progreso → Scan con cuenta: calcado de la app (`ScanView.swift`), que es la referencia.
- * Mismas piezas y en el mismo orden: fotos de delante y de atrás, «Tu objetivo», «Tu físico
+ * Mismas piezas y en el mismo orden: portada, fotos de delante y de atrás, «Tu físico
  * objetivo», «Cómo tomar las fotos» y «Analizar mi físico»; la misma espera por pasos y el mismo
  * resultado (con el detalle de Plus y «Compartir resumen»). El scan público de la landing
  * (`pages/Scan.tsx`) sigue siendo el embudo para visitantes.
  */
 
 export type ScanResult = ScanResultData;
+
+/** Portada del escáner: los mismos tres motivos que `intro` en la app. */
+const INTRO = [
+  [PersonStanding, "Tu físico, en una nota", "Masa muscular, grasa estimada y qué mejorar."],
+  [Copy, "Tu cambio, foto a foto", "Compara este escáner con los anteriores."],
+  [Lock, "Solo para ti", "Tus fotos son privadas y las borras cuando quieras."],
+] as const;
 
 // HEIC pasa a JPEG y la foto se reduce a 1600 px, como en la app: el servidor reconoce la
 // misma foto venga del dispositivo que venga (mismo resultado).
@@ -50,9 +57,10 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
   const navigate = useNavigate();
   const plans = usePlanAvailability();
   const reduceMotion = useReducedMotion();
+  const [started, setStarted] = useState(false);
   const [front, setFront] = useState<string | null>(null);
   const [back, setBack] = useState<string | null>(null);
-  const [goal, setGoal] = useState("");
+  const [preparing, setPreparing] = useState(0);
   // Físico objetivo, igual que el Scan público y la app: referencias del admin o foto propia.
   const [presets, setPresets] = useState<ObjectivePreset[]>([]);
   const [objective, setObjective] = useState<string | null>(null);
@@ -63,7 +71,7 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
   const [canApplyPlan, setCanApplyPlan] = useState(false);
-  const [scanOnboarding, setScanOnboarding] = useState<{ goal: string | null; specific_goal: string | null } | null>(null);
+  const [scanOnboarding, setScanOnboarding] = useState<ScanProfile | null>(null);
   const [applyState, setApplyState] = useState<"idle" | "applying" | "done" | "sent" | "nochanges" | "error">("idle");
   const [applyMessage, setApplyMessage] = useState("");
   const lastApply = useRef<ScanApplyResult | null>(null);
@@ -75,11 +83,11 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
       supabase.from("profiles").select("payment_status, subscription_tier, subscription_status, subscription_end, stripe_payment_id")
         .eq("user_id", user.id).maybeSingle(),
       supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }),
-      supabase.from("onboarding").select("goal, specific_goal").eq("user_id", user.id).maybeSingle(),
+      supabase.from("onboarding").select("goal, specific_goal, weight, nutrition_preferences, allergies").eq("user_id", user.id).maybeSingle(),
     ]).then(([profile, role, onboarding]) => {
       if (!active) return;
       setCanApplyPlan(canApplyScanToPlan(profile.data, Boolean(role.data)));
-      setScanOnboarding(onboarding.data ? { goal: onboarding.data.goal, specific_goal: onboarding.data.specific_goal } : null);
+      setScanOnboarding(onboarding.data ?? null);
     }).catch(() => {
       if (active) setCanApplyPlan(false);
     });
@@ -103,17 +111,24 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
           gender: data.sex || undefined,
         });
         // Sin objetivo conocido se deja vacío y la tarjeta dice «Sin definir».
-        setGoal(SCAN_GOAL_LABELS[data.goal ?? ""] ?? "");
       });
   }, [user]);
 
   const pick = async (file: File, isFront: boolean) => {
+    const set = isFront ? setFront : setBack;
+    // La foto se ve al momento; la reducida que se envía la sustituye en cuanto está.
+    const preview = /hei[cf]/i.test(file.type + file.name) ? null : URL.createObjectURL(file);
+    if (preview) set(preview);
+    setPreparing((n) => n + 1);
     try {
-      const url = await toDataUrl(file);
-      (isFront ? setFront : setBack)(url);
+      set(await toDataUrl(file));
       setError(null);
     } catch {
+      set(null);
       setError("No se pudo abrir esa foto. Prueba con otra.");
+    } finally {
+      if (preview) URL.revokeObjectURL(preview);
+      setPreparing((n) => n - 1);
     }
   };
 
@@ -217,7 +232,7 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
     const applied = await applyScanPlan(supabase, user.id, result, { retryOf: retry ? lastApply.current : null })
       .catch(() => ({ outcome: "failed" as const, priorities: [] }));
     lastApply.current = applied;
-    if (applied.saved) setScanOnboarding(applied.saved);
+    if (applied.saved) setScanOnboarding((prev) => ({ ...prev, ...applied.saved }));
     switch (applied.outcome) {
       case "applied":
         setApplyMessage("Tu rutina y nutrición se actualizaron con el scan.");
@@ -279,11 +294,11 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
       {result ? (
         <motion.div key="result" initial={enter} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
           transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }} className="flex flex-col gap-[18px]">
-          <ScanResultView result={result} photo={photo} objectivePhoto={objective} />
-          {!result.basic && (
+          <ScanResultView result={result} photo={photo} objectivePhoto={objective} plan={!result.basic && (
             applyState === "idle" ? (
               <ScanApplyPlanCard
                 protocol={result.protocol}
+                targets={scanMacroTargets(result, scanOnboarding)}
                 priorities={scanPriorities(result)}
                 canApply={canApplyPlan}
                 hasChanges={hasScanInferences(result, scanOnboarding ?? undefined)}
@@ -298,10 +313,11 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
                 <p className="type-headline">{applyState === "applying" ? "Aplicando el scan…" : applyState === "done" ? "Plan actualizado" : applyState === "sent" ? "Scan guardado" : applyState === "nochanges" ? "Sin cambios nuevos" : "No se pudo aplicar"}</p>
                 <p className="mt-1 type-subhead text-muted-foreground">{applyState === "applying" ? "Recalculando entrenamiento y nutrición." : applyMessage}</p>
                 {applyState === "error" && <Button variant="plain" size="sm" className="mt-2 px-0" onClick={() => void applyResultToPlan(true)}>Reintentar</Button>}
-                {applyState === "done" && <Button variant="plain" size="sm" className="mt-2 px-0" onClick={() => navigate("/dashboard?section=training")}>Ver mi plan</Button>}
+                {applyState === "done" && <Button variant="plain" size="sm" className="mt-2 px-0" onClick={() => navigate("/dashboard?section=training")}>Ver mi rutina</Button>}
+                {applyState === "done" && <Button variant="plain" size="sm" className="ml-4 mt-2 px-0" onClick={() => navigate("/dashboard?section=nutrition")}>Ver nutrición</Button>}
               </section>
             )
-          )}
+          )} />
           <ScanShareButton result={result} />
           <Button variant="secondary" size="lg" className="w-full" disabled={applyState === "applying"} onClick={() => { void hapticTap(); reset(); }}>
             Hacer otro scan
@@ -314,26 +330,39 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
           transition={{ duration: 0.2 }}>
           <ScanAnalyzing photo={photo} stage={stage} saves />
         </motion.div>
+      ) : !started ? (
+        <motion.div key="intro" initial={false} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}
+          className="mx-auto flex w-full max-w-[420px] flex-col items-center gap-4">
+          <span aria-hidden="true" className="h-[132px] w-full bg-gradient-to-b from-foreground/35 to-foreground/5"
+            style={{ mask: `url(${poseFront}) center / contain no-repeat`, WebkitMask: `url(${poseFront}) center / contain no-repeat` }} />
+          <div className="text-center">
+            <h2 className="type-title1">Escáner corporal</h2>
+            <p className="mt-2 type-body text-muted-foreground">Dos fotos y menos de un minuto.</p>
+          </div>
+          <ul className="w-full space-y-[18px] py-1">
+            {INTRO.map(([Icon, title, detail]) => (
+              <li key={title} className="flex items-center gap-[18px]">
+                <Icon aria-hidden="true" className="h-7 w-10 shrink-0 text-primary" strokeWidth={1.75} />
+                <span>
+                  <span className="block type-headline">{title}</span>
+                  <span className="mt-0.5 block type-subhead text-muted-foreground">{detail}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <Button size="lg" className="w-full" onClick={() => { void hapticTap(); setStarted(true); }}>Comenzar escáner</Button>
+        </motion.div>
       ) : (
         <motion.div key="upload" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }} className="flex flex-col gap-[18px]">
           <ScanHeader
-            title="Análisis físico con IA"
-            subtitle="Sube tus fotos y la IA analiza tu físico y tu potencial para personalizar aún más tu plan."
+            title="Tus fotos"
+            subtitle="Con una de frente basta; con las dos es más completo."
           />
 
           <div className="grid grid-cols-2 gap-3">
             <ScanPhotoTile title="Foto de delante" hint="Cuerpo completo" badge="Recomendada" image={front} onFile={(f) => pick(f, true)} />
             <ScanPhotoTile title="Foto de atrás" hint="Cuerpo completo" badge="Opcional" image={back} onFile={(f) => pick(f, false)} />
-          </div>
-
-          <div className="flex items-center gap-3.5 rounded-card bg-card p-[18px]">
-            <IconTile icon={Target} size="md" />
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <p className="type-headline">Tu objetivo</p>
-              <p className="type-subhead text-muted-foreground">{goal || "Sin definir"}</p>
-              <p className="type-footnote text-muted-foreground">Se usa para personalizar el análisis.</p>
-            </div>
           </div>
 
           <ScanObjectivePicker
@@ -348,7 +377,7 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
           <ScanTips />
 
           {error && <ScanErrorNotice message={error} />}
-          <Button size="lg" className="h-14 w-full" disabled={!front && !back} onClick={() => void analyze()}>
+          <Button size="lg" className="h-14 w-full" disabled={(!front && !back) || preparing > 0} onClick={() => void analyze()}>
             Analizar mi físico
             <ArrowRight className="h-5 w-5" aria-hidden="true" />
           </Button>

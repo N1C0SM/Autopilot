@@ -85,7 +85,8 @@ extension Font {
     /// Crece con el tamaño de texto (Dynamic Type) como el resto, hasta 1,5 veces: más allá, una cifra de
     /// 60 pt ya no cabe en su tarjeta, y a esos tamaños el texto que la acompaña ya la explica.
     static func figure(size: CGFloat, relativeTo style: Font.TextStyle = .largeTitle) -> Font {
-        let base = (size * 0.8).rounded()
+        // Las cifras grandes crecen menos: destacan sin comerse la pantalla.
+        let base = (size <= 26 ? size * 0.8 : 21 + (size - 26) * 0.6).rounded()
         #if canImport(UIKit)
         let scaled = UIFontMetrics(forTextStyle: style.uiTextStyle).scaledValue(for: base)
         #else
