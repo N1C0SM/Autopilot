@@ -185,6 +185,15 @@ struct ProgressScreen: View {
         guard let w = model.weights.last else { return "—" }
         return String(format: "%.1f", w.kg).replacingOccurrences(of: ".", with: ",")
     }
+    /// «+0,4 kg en 4 semanas» o nil con un solo registro.
+    private var weightDelta: String? {
+        guard let latest = model.weights.last, model.weights.count > 1 else { return model.weights.isEmpty ? "Toca para registrar" : nil }
+        let fourAgo = Calendar.current.date(byAdding: .day, value: -28, to: latest.date) ?? latest.date
+        guard let ref = model.weights.last(where: { $0.date <= fourAgo }) ?? model.weights.first else { return nil }
+        let d = latest.kg - ref.kg
+        return "\(d >= 0 ? "+" : "")\(String(format: "%.1f", d).replacingOccurrences(of: ".", with: ",")) kg en 4 sem"
+    }
+
     private var weightDetail: String {
         guard let latest = model.weights.last, model.weights.count > 1 else { return model.weights.isEmpty ? "toca para registrar" : "kg · toca para registrar" }
         let fourAgo = Calendar.current.date(byAdding: .day, value: -28, to: latest.date) ?? latest.date
@@ -212,16 +221,20 @@ struct ProgressScreen: View {
                 let grid = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
                 LazyVGrid(columns: grid, spacing: 10) {
                     Button { Haptics.selection(); withAnimation(.snappy) { weightEntryOpen.toggle() } } label: {
-                        ProgressStatTile(emoji: "⚖️", value: weightValue, label: "Peso", detail: weightDetail, glow: Palette.gold)
+                        ProgressStatTile(icon: "scalemass.fill", label: "Peso", value: weightValue, unit: "kg",
+                                         detail: weightDelta, chart: .line(model.weights.suffix(10).map(\.kg)))
                     }
                     .buttonStyle(.pressableCard(scale: 0.97))
                     Button { Haptics.selection(); recordsOpen = true } label: {
-                        ProgressStatTile(emoji: "🏆", value: model.recordsLoaded ? "\(model.records.count)" : "…", label: "Récords", detail: "récords", glow: Palette.gold)
+                        ProgressStatTile(icon: "trophy.fill", label: "Récords", value: model.recordsLoaded ? "\(model.records.count)" : "…",
+                                         unit: nil, detail: "Ver todos", chevron: true)
                     }
                     .buttonStyle(.pressableCard(scale: 0.97))
-                    ProgressStatTile(emoji: "🔥", value: "\(model.overview.streakWeeks)", label: "Racha",
-                                     detail: model.overview.streakWeeks == 1 ? "semana seguida" : "semanas seguidas", lit: model.overview.streakWeeks > 0)
-                    ProgressStatTile(emoji: "🏋️", value: NumberText.grouped(Double(model.overview.totalSessions)), label: "Entrenos", detail: "entrenos", glow: Palette.gold)
+                    ProgressStatTile(icon: "flame.fill", label: "Racha", value: "\(model.overview.streakWeeks)",
+                                     unit: model.overview.streakWeeks == 1 ? "semana" : "semanas", detail: nil,
+                                     chart: .bars(model.overview.weeks.map { Double(min($0.sessions, 1)) }))
+                    ProgressStatTile(icon: "figure.strengthtraining.traditional", label: "Entrenos", value: NumberText.grouped(Double(model.overview.totalSessions)),
+                                     unit: nil, detail: nil, chart: .bars(model.overview.weeks.map { Double($0.sessions) }))
                 }
                 if weightEntryOpen || model.weights.isEmpty { weightEntry.transition(.opacity.combined(with: .move(edge: .top))) }
             } else if model.detailsError != nil {
@@ -484,12 +497,14 @@ struct ProgressScreen: View {
     @ViewBuilder private var strengthExercises: some View {
         if model.detailsLoaded {
             if !model.history.isEmpty {
-                // Tres cifras arriba, con la misma tesela que Resumen (emoji grande centrado).
-                HStack(spacing: 10) {
-                    ProgressStatTile(emoji: "💪", value: "\(model.exerciseNames.count)", label: "Ejercicios", detail: "ejercicios", glow: Palette.gold)
-                    ProgressStatTile(emoji: "🏆", value: model.bestRecord.map { "\($0.weightText)" } ?? "—", label: "Mejor marca",
-                                     detail: model.bestRecord.map { "kg · \($0.name)" } ?? "sin marcas", glow: Palette.gold)
-                    ProgressStatTile(emoji: "📈", value: Self.compactKg(model.overview.last4WeeksVolumeKg), label: "Volumen", detail: "kg en 4 sem", glow: Palette.gold)
+                // Mismas teselas que Resumen: mejor marca, volumen por semana y ejercicios seguidos.
+                let grid = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+                LazyVGrid(columns: grid, spacing: 10) {
+                    ProgressStatTile(icon: "trophy.fill", label: "Mejor marca", value: model.bestRecord?.weightText ?? "—",
+                                     unit: model.bestRecord == nil ? nil : "kg", detail: model.bestRecord?.name)
+                    ProgressStatTile(icon: "chart.bar.fill", label: "Volumen", value: Self.compactKg(model.overview.last4WeeksVolumeKg),
+                                     unit: model.overview.last4WeeksVolumeKg >= 10_000 ? nil : "kg", detail: nil,
+                                     chart: .bars(model.overview.weeks.map { $0.volumeKg }))
                 }
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Tu fuerza").sectionKicker().accessibilityAddTraits(.isHeader)
@@ -780,9 +795,10 @@ struct ProgressScreen: View {
             // Las mismas teselas que Resumen y Fuerza: fotos guardadas y la última.
             if model.photosLoaded, !model.photos.isEmpty, !scanActive {
                 HStack(spacing: 10) {
-                    ProgressStatTile(emoji: "📸", value: "\(model.photos.count)", label: "Fotos", detail: model.photos.count == 1 ? "foto" : "fotos", glow: Palette.gold)
-                    ProgressStatTile(emoji: "🗓️", value: model.photos.compactMap(\.date).max().map { $0.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "es_ES"))) } ?? "—",
-                                     label: "Última", detail: "última foto", glow: Palette.gold)
+                    ProgressStatTile(icon: "camera.fill", label: "Fotos", value: "\(model.photos.count)", unit: nil, detail: "de progreso")
+                    ProgressStatTile(icon: "calendar", label: "Última",
+                                     value: model.photos.compactMap(\.date).max().map { $0.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "es_ES"))) } ?? "—",
+                                     unit: nil, detail: "foto")
                 }
             }
             // Escáner arriba: acceso directo
@@ -1441,66 +1457,74 @@ struct ProgressPhotoViewer: View {
 
 // MARK: - Cifras y calendario de Progreso
 
-/// Tesela de cifra de Progreso: icono en su losa dorada, número grande y etiqueta. La de la racha va
-/// al estilo Duolingo: el 🔥 grande en el centro con el número encima.
+/// Tesela de cifra de Progreso (estilo Fitness): icono pequeño y etiqueta arriba, la cifra grande con su
+/// unidad en gris y, debajo, una minigráfica con tus datos reales o una línea de detalle.
 struct ProgressStatTile: View {
-    var icon: String? = nil
-    var emoji: String? = nil
-    let value: String
+    enum Chart { case line([Double]), bars([Double]) }
+    let icon: String
     let label: String
-    let detail: String
-    var lit = true
-    /// Color del brillo detrás del emoji (naranja para la racha, dorado para el resto).
-    var glow: Color = .orange
+    let value: String
+    let unit: String?
+    let detail: String?
+    var chart: Chart? = nil
+    var chevron = false
 
     var body: some View {
-        Group {
-            if let emoji { streak(emoji) } else { standard }
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6) {
+                Image(systemName: icon).font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.gold)
+                Text(label).font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted).lineLimit(1)
+                Spacer(minLength: 0)
+                if chevron { Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.muted) }
+            }
+            Spacer(minLength: 8)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(value).font(.figure(size: 28)).monospacedDigit().foregroundStyle(Palette.foreground)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                if let unit { Text(unit).font(.apFootnote.weight(.medium)).foregroundStyle(Palette.muted).lineLimit(1) }
+            }
+            if let chart {
+                MiniChart(chart: chart).frame(height: 22).padding(.top, 8)
+            } else if let detail {
+                Text(detail).font(.apCaption).foregroundStyle(Palette.muted).lineLimit(1).padding(.top, 2)
+            }
         }
-        .frame(maxWidth: .infinity, minHeight: 132)
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
         .surface(Radius.card)
         .accessibilityElement(children: .combine)
     }
 
-    private var standard: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if let icon {
-                Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.gold)
-                    .frame(width: 34, height: 34)
-                    .background(Palette.gold.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            }
-            Spacer(minLength: 10)
-            Text(value).font(.figure(size: 30)).monospacedDigit().foregroundStyle(Palette.foreground)
-                .lineLimit(1).minimumScaleFactor(0.6)
-            Text(label).font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.foreground).lineLimit(1)
-            Text(detail).font(.apCaption).foregroundStyle(Palette.muted).lineLimit(1)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func streak(_ emoji: String) -> some View {
-        VStack(spacing: 2) {
-            ZStack {
-                if lit {
-                    Circle().fill(RadialGradient(colors: [glow.opacity(0.35), .clear], center: .center, startRadius: 0, endRadius: 40))
-                        .frame(width: 80, height: 80)
+    private struct MiniChart: View {
+        let chart: Chart
+        var body: some View {
+            switch chart {
+            case .bars(let values):
+                let top = max(values.max() ?? 0, 1)
+                HStack(alignment: .bottom, spacing: 3) {
+                    ForEach(Array(values.enumerated()), id: \.offset) { i, v in
+                        Capsule().fill(v > 0 ? Palette.gold.opacity(i == values.count - 1 ? 1 : 0.55) : Palette.secondary)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: max(3, 22 * CGFloat(v / top)))
+                    }
                 }
-                Text(emoji).font(.system(size: 46))
-                    .grayscale(lit ? 0 : 1).opacity(lit ? 1 : 0.45)
-            }
-            .frame(height: 58)
-            Text(value).font(.figure(size: 26)).monospacedDigit()
-                .foregroundStyle(lit ? Palette.gold : Palette.foreground)
-                .lineLimit(1).minimumScaleFactor(0.6)
-            Text(detail).font(.apCaption.weight(.semibold)).foregroundStyle(Palette.muted).lineLimit(1)
-        }
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity)
-        .background {
-            if lit {
-                RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                    .fill(LinearGradient(colors: [glow.opacity(0.14), Palette.gold.opacity(0.03)], startPoint: .top, endPoint: .bottom))
+                .frame(maxHeight: .infinity, alignment: .bottom)
+            case .line(let values):
+                GeometryReader { geo in
+                    let lo = values.min() ?? 0, hi = values.max() ?? 1
+                    let span = max(hi - lo, 0.5)
+                    let pts = values.enumerated().map { i, v in
+                        CGPoint(x: values.count > 1 ? geo.size.width * CGFloat(i) / CGFloat(values.count - 1) : geo.size.width / 2,
+                                y: geo.size.height * (1 - CGFloat((v - lo) / span)))
+                    }
+                    if pts.count > 1 {
+                        Path { p in p.addLines(pts) }
+                            .stroke(Palette.gold, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                        if let last = pts.last { Circle().fill(Palette.gold).frame(width: 6, height: 6).position(last) }
+                    } else {
+                        Capsule().fill(Palette.secondary).frame(height: 2).frame(maxHeight: .infinity)
+                    }
+                }
             }
         }
     }
