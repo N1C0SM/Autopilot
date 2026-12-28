@@ -33,6 +33,7 @@ import {
 import ExerciseMedia from "@/app/components/ExerciseMedia";
 import { ExercisePreviewSheet, type ExercisePreviewData } from "@/app/components/ExercisePreviewSheet";
 import { useExerciseImage, pickExerciseImage, useLightMedia } from "@/shared/lib/exerciseLightMedia";
+import { figureSlug } from "@/shared/lib/bundledFigure";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
 import { skipAutoFocusOnTouch } from "@/app/components/admin-library/touchAutoFocus";
@@ -815,11 +816,6 @@ const ExerciseFormDialog = ({
 /** Los filtros de medios de Admin → Ejercicios, iguales en la web y en la app. */
 type MediaFilter = "all" | "noImage" | "noVideo" | "complete" | "old";
 
-/** Ejercicios con figura propia incluida en la app (mismo índice que `BundledFigure` en la app nativa). */
-const BUNDLED_FIGURE_KEYS = new Set<string>(["press banca", "press inclinado mancuernas", "jalon pecho", "remo unilateral polea", "pec deck", "elevacion lateral unilateral polea", "curl biceps polea", "extension triceps por encima cabeza", "prensa", "extension cuadriceps", "curl femoral sentado", "hip thrust", "abductores maquina", "gemelos maquina", "press inclinado maquina", "press pecho maquina", "aperturas polea", "extension triceps polea", "remo maquina", "pullover polea", "pajaros maquina", "pajaros polea", "curl martillo", "peso muerto rumano mancuernas", "curl femoral", "curl femoral tumbado", "patada gluteo maquina", "aductores maquina", "crunch polea", "elevaciones piernas", "plancha lateral", "serratus punch polea", "respiracion 90 90", "movilidad toracica", "paseo suave"]);
-const FIGURE_FILLERS = new Set(["de", "del", "en", "con", "la", "el", "al", "a"]);
-const figureKey = (name: string) => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
-  .split(/[^a-z0-9]+/).filter((w) => w && !FIGURE_FILLERS.has(w)).join(" ");
 const MEDIA_FILTERS: { key: MediaFilter; label: string }[] = [
   { key: "all", label: "Todos" },
   { key: "noImage", label: "Sin imagen" },
@@ -1162,7 +1158,7 @@ const ExerciseLibrary = () => {
   /** ¿Tiene medios nuevos (los de Admin → Ejercicios) o figura propia en la app? */
   const hasNewMedia = useCallback((e: ExerciseRow) => {
     const m = lightMedia;
-    return Boolean(m && (m.light[e.name] || m.dark[e.name] || m.plain[e.name])) || BUNDLED_FIGURE_KEYS.has(figureKey(e.name));
+    return Boolean(m && (m.light[e.name] || m.dark[e.name] || m.plain[e.name])) || figureSlug(e.name) !== null;
   }, [lightMedia]);
 
   /** Cuántos tienen miniatura y animación y cuántos no, para las píldoras (como en la app). */

@@ -1,5 +1,6 @@
 import { supabase } from "@/shared/integrations/supabase/client";
 import { withExerciseAlias } from "@/shared/lib/exerciseIdentity";
+import { isFigureAnimation } from "@/shared/lib/bundledFigure";
 
 /**
  * Puente entre Autopilot Drive y la biblioteca de ejercicios.
@@ -17,7 +18,7 @@ export const exerciseFolderPath = (type?: string | null, muscle?: string | null)
 
 const extOf = (name: string) => (name.match(/\.([a-z0-9]{1,8})$/i)?.[1] || "").toLowerCase();
 
-export const isAnimatedImage = (url?: string | null) => /\.(apng|gif)(\?|$)/i.test(url || "");
+export const isAnimatedImage = (url?: string | null) => isFigureAnimation(url) || /\.(apng|gif)(\?|$)/i.test(url || "");
 
 /**
  * Versión pequeña de una animación APNG para las listas (`…-thumb.apng`, la guarda el admin al

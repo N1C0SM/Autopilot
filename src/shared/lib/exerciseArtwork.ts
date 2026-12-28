@@ -1,5 +1,6 @@
 import { isGymVisual } from "@/shared/lib/gymVisual";
 import { isAnimatedImage } from "@/shared/lib/exerciseDrive";
+import { isFigure } from "@/shared/lib/bundledFigure";
 
 /**
  * Arte de ejercicio (ilustración con fondo quitado o animación): se enseña entero, sin recortar ni
@@ -7,4 +8,4 @@ import { isAnimatedImage } from "@/shared/lib/exerciseDrive";
  * en la app (`Components.swift`).
  */
 export const isArtwork = (url?: string | null) =>
-  Boolean(url && (isGymVisual(url) || isAnimatedImage(url) || /\.(apng|gif|png)(\?|$)/i.test(url)));
+  Boolean(url && (isFigure(url) || isGymVisual(url) || isAnimatedImage(url) || /\.(apng|gif|png)(\?|$)/i.test(url)));

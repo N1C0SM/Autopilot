@@ -738,7 +738,9 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
     /// coincidan con la referencia y con la Live Activity.
     var body: some View {
         Group {
-            if let frames {
+            if let url, BundledFigure.isFigure(url) {
+                BundledFigurePlayer(url: url, content: content)
+            } else if let frames {
                 if reduceMotion, let first = frames.images.first {
                     content(Image(platformImage: first))
                 } else {
@@ -756,7 +758,7 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
             }
         }
         .task(id: "\(url?.absoluteString ?? "")|\(Int(maxSide))") {
-            guard let url else { image = nil; imageURL = nil; frames = nil; needsFade = false; return }
+            guard let url, !BundledFigure.isFigure(url) else { image = nil; imageURL = nil; frames = nil; needsFade = false; return }
             if AnimatedFrames.isAnimated(url) {
                 if frames?.url == url { return }
                 // Primero el fotograma fijo (rápido) para no dejar el hueco vacío mientras se decodifica
@@ -814,7 +816,7 @@ final class AnimatedFrames {
     }
     private static let cache = NSCache<NSURL, AnimatedFrames>()
 
-    static func isAnimated(_ url: URL) -> Bool { ["apng", "gif"].contains(url.pathExtension.lowercased()) }
+    static func isAnimated(_ url: URL) -> Bool { BundledFigure.isFigure(url) || ["apng", "gif"].contains(url.pathExtension.lowercased()) }
 
     func frame(at date: Date) -> PlatformImage {
         var t = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: total)
@@ -1502,7 +1504,11 @@ struct KeyedArtwork<Placeholder: View>: View {
 
     var body: some View {
         Group {
-            if let result {
+            if BundledFigure.isFigure(url) {
+                // Figura propia: su miniatura ya viene recortada y con la luz de cada apariencia.
+                Image(decorative: BundledFigure.thumbName(url, dark: LightMedia.resolved(scheme) == .dark))
+                    .resizable().interpolation(.high).scaledToFit()
+            } else if let result {
                 Image(decorative: result.image, scale: 1)
                     .resizable()
                     .interpolation(.high)
@@ -1513,6 +1519,7 @@ struct KeyedArtwork<Placeholder: View>: View {
             }
         }
         .task(id: key) {
+            guard !BundledFigure.isFigure(url) else { return }
             let k = key
             if let hit = ArtworkKeyer.cached(k) { result = hit; return }
             guard let img = await ImageCache.shared.load(url, maxSide: maxSide), let cg = img.keyerCGImage else { return }
@@ -1573,5 +1580,142 @@ struct ArtTile<S: InsettableShape>: View {
                                  startPoint: .top, endPoint: .bottom))
             .overlay(shape.strokeBorder(LinearGradient(colors: [Color.white.opacity(dark ? 0.12 : 0.9), Color.black.opacity(dark ? 0.2 : 0.06)],
                                                        startPoint: .top, endPoint: .bottom), lineWidth: 1))
+    }
+}
+
+// MARK: - Figuras propias incluidas en la app (12-2026)
+
+/// Los ejercicios con animación propia (figura grafito y músculo dorado), guardados en
+/// `Assets.xcassets/Figuras`: se ven sin conexión y al instante. Tienen el fondo transparente, así que la
+/// misma animación vale para oscuro y claro; la miniatura (`mini-…-d` / `mini-…-l`) sí tiene una
+/// versión por apariencia, con más luz en oscuro para que se distinga a 40–60 pt.
+/// Se piden por nombre de ejercicio y viajan por la app como una URL propia (`apfigura://slug`).
+enum BundledFigure {
+    static let scheme = "apfigura"
+
+    /// Nombre del ejercicio (sin tildes, mayúsculas ni preposiciones) → figura.
+    private static let slugs: [String: String] = [
+        "press banca": "press-banca",
+        "press horizontal barra": "press-banca",
+        "press horizontal maquina": "press-pecho-maquina",
+        "peck deck": "pec-deck",
+        "jalon pecho agarre ancho": "jalon-pecho",
+        "remo pecho apoyado": "remo-maquina",
+        "elevacion lateral polea": "elevacion-lateral-unilateral-polea",
+        "extension triceps cuerda": "extension-triceps-polea",
+        "peso muerto rumano": "peso-muerto-rumano-mancuernas",
+        "gemelos": "gemelos-maquina",
+        "serratus punches": "serratus-punch-polea",
+        "press inclinado mancuernas": "press-inclinado-mancuernas",
+        "jalon pecho": "jalon-pecho",
+        "remo unilateral polea": "remo-unilateral-polea",
+        "pec deck": "pec-deck",
+        "elevacion lateral unilateral polea": "elevacion-lateral-unilateral-polea",
+        "curl biceps polea": "curl-biceps-polea",
+        "extension triceps por encima cabeza": "extension-triceps-cabeza",
+        "prensa": "prensa",
+        "extension cuadriceps": "extension-cuadriceps",
+        "curl femoral sentado": "curl-femoral-sentado",
+        "hip thrust": "hip-thrust",
+        "abductores maquina": "abductores-maquina",
+        "gemelos maquina": "gemelos-maquina",
+        "press inclinado maquina": "press-inclinado-maquina",
+        "press pecho maquina": "press-pecho-maquina",
+        "aperturas polea": "aperturas-polea",
+        "extension triceps polea": "extension-triceps-polea",
+        "remo maquina": "remo-maquina",
+        "pullover polea": "pullover-polea",
+        "pajaros maquina": "pajaros-maquina",
+        "pajaros polea": "pajaros-polea",
+        "curl martillo": "curl-martillo",
+        "peso muerto rumano mancuernas": "peso-muerto-rumano-mancuernas",
+        "curl femoral": "curl-femoral",
+        "curl femoral tumbado": "curl-femoral",
+        "patada gluteo maquina": "patada-gluteo-maquina",
+        "aductores maquina": "aductores-maquina",
+        "crunch polea": "crunch-polea",
+        "elevaciones piernas": "elevaciones-piernas",
+        "plancha lateral": "plancha-lateral",
+        "serratus punch polea": "serratus-punch-polea",
+        "respiracion 90 90": "respiracion-90-90",
+        "movilidad toracica": "movilidad-toracica",
+        "paseo suave": "paseo-suave",
+    ]
+    private static let fillers: Set<String> = ["de", "del", "en", "con", "la", "el", "al", "a"]
+
+    static func slug(_ name: String) -> String? {
+        let words = name.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es"))
+            .lowercased()
+            .split { !$0.isLetter && !$0.isNumber }
+            .map(String.init)
+            .filter { !fillers.contains($0) }
+        return slugs[words.joined(separator: " ")]
+    }
+
+    static func url(_ name: String) -> String? { slug(name).map { "\(scheme)://\($0)" } }
+    static func isFigure(_ url: URL?) -> Bool { url?.scheme == scheme }
+    static func isFigure(_ url: String?) -> Bool { url?.hasPrefix(scheme + "://") == true }
+    static func thumbName(_ url: URL, dark: Bool) -> String { "mini-\(url.host ?? "")-\(dark ? "d" : "l")" }
+}
+
+/// Animación `.apfig`: cabecera «APF1», nº de fotogramas, ms por fotograma, ancho y alto (u16), la longitud
+/// de cada fotograma (u32) y los fotogramas en WebP con transparencia. Cada uno se decodifica solo cuando
+/// toca, fuera del hilo principal: nunca está la animación entera en memoria.
+struct FigurePack: Sendable {
+    let data: Data
+    let ranges: [Range<Int>]
+    let step: Double
+
+    static func load(_ slug: String) -> FigurePack? {
+        guard let data = NSDataAsset(name: "fig-\(slug)")?.data, data.count > 12, data.prefix(4) == Data("APF1".utf8) else { return nil }
+        func u16(_ i: Int) -> Int { Int(data[data.startIndex + i]) | Int(data[data.startIndex + i + 1]) << 8 }
+        let count = u16(4), ms = u16(6)
+        guard count > 0, data.count > 12 + count * 4 else { return nil }
+        var start = 12 + count * 4
+        var ranges: [Range<Int>] = []
+        for i in 0..<count {
+            let length = u16(12 + i * 4) | u16(14 + i * 4) << 16
+            guard start + length <= data.count else { return nil }
+            ranges.append((data.startIndex + start)..<(data.startIndex + start + length))
+            start += length
+        }
+        return FigurePack(data: data, ranges: ranges, step: Double(max(ms, 20)) / 1000)
+    }
+
+    func frame(_ i: Int) -> CGImage? {
+        guard let src = CGImageSourceCreateWithData(data.subdata(in: ranges[i]) as CFData, nil) else { return nil }
+        return CGImageSourceCreateImageAtIndex(src, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
+    }
+}
+
+/// La figura en bucle, a su ritmo. Se para sola al salir de la pantalla y, con «Reducir movimiento», se
+/// queda en el primer fotograma.
+struct BundledFigurePlayer<Content: View>: View {
+    let url: URL
+    @ViewBuilder var content: (Image) -> Content
+    @State private var frame: CGImage?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            if let frame { content(Image(decorative: frame, scale: 1)) } else { Color.clear }
+        }
+        .task(id: "\(url.absoluteString)|\(reduceMotion)") {
+            let slug = url.host ?? ""
+            guard let pack = await Task.detached(priority: .userInitiated, operation: { FigurePack.load(slug) }).value else { return }
+            let clock = ContinuousClock(), start = clock.now
+            var tick = 0
+            while !Task.isCancelled {
+                let i = tick % pack.ranges.count
+                let image = await Task.detached(priority: .userInitiated) { pack.frame(i) }.value
+                guard !Task.isCancelled else { return }
+                if let image { frame = image }
+                if reduceMotion { return }
+                // El fotograma lo marca el reloj: si el iPhone va cargado se salta alguno, no se ralentiza.
+                let elapsed = (clock.now - start) / .seconds(1)
+                tick = max(tick + 1, Int(elapsed / pack.step))
+                try? await clock.sleep(until: start + .seconds(Double(tick) * pack.step))
+            }
+        }
     }
 }

@@ -750,7 +750,7 @@ private struct ExerciseThumbView: View {
             if let url = shown, let u = URL(string: url) {
                 KeyedArtwork(url: u, maxSide: MediaSizing.thumbSide(max(width, height))) { Color.clear }
                     .id(u)
-                    .padding(min(width, height) * 0.04)
+                    .padding(BundledFigure.isFigure(u) ? 0 : min(width, height) * 0.04)
             } else {
                 fallback
             }

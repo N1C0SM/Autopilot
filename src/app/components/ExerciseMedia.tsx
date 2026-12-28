@@ -11,6 +11,7 @@ import ExerciseLoop, { useLoopsAllowed } from "@/app/components/ExerciseLoop";
 import { exerciseFigure } from "@/shared/lib/exerciseFigure";
 import { isGymVisual } from "@/shared/lib/gymVisual";
 import { isArtwork } from "@/shared/lib/exerciseArtwork";
+import { isFigure } from "@/shared/lib/bundledFigure";
 import { pickExerciseImage, useExerciseImage, useLightMedia } from "@/shared/lib/exerciseLightMedia";
 import { useTheme } from "next-themes";
 
@@ -75,7 +76,7 @@ export const ExerciseThumb = memo(function ExerciseThumb({
   // Foto de su apariencia: el hueco del color de su fondo (blanco en claro, negro en oscuro) y se funde.
   const { resolvedTheme } = useTheme();
   // GymVisual tiene fondo blanco propio; en modo oscuro el contenedor también va en blanco para que case.
-  const themedTile = !own && lightImage !== libraryImage ? (resolvedTheme === "light" ? "bg-white" : "bg-black") : isGymVisual(ownImage) ? "bg-white" : null;
+  const themedTile = isFigure(ownImage) ? null : !own && lightImage !== libraryImage ? (resolvedTheme === "light" ? "bg-white" : "bg-black") : isGymVisual(ownImage) ? "bg-white" : null;
   // La imagen del ejercicio manda (la que se administra en Admin → Ejercicios: `exercise_media` o
   // `image_url`); la figura 3D propia solo rellena el hueco de un ejercicio que no tiene ninguna.
   const figure = own || ownImage ? null : exerciseFigure({ name, pattern, muscleGroup });
@@ -110,7 +111,7 @@ export const ExerciseThumb = memo(function ExerciseThumb({
           onError={() => setBroken(source)}
           className={cn(
             "absolute inset-0 h-full w-full transition-opacity duration-200",
-            figure ? (circular ? "object-contain p-[12%]" : "scale-[1.35] object-cover") : artwork ? cn("object-contain", circular && "p-[12%]") : "object-cover",
+            figure ? (circular ? "object-contain p-[12%]" : "scale-[1.35] object-cover") : artwork ? cn("object-contain", circular && !isFigure(image) && "p-[12%]") : "object-cover",
             loaded ? "opacity-100" : "opacity-0",
             completed && "opacity-70",
           )}

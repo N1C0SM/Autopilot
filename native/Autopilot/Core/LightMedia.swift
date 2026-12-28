@@ -87,7 +87,10 @@ final class LightMedia: ObservableObject {
     /// La imagen de `name` para esta apariencia: la animación en la ficha y la miniatura en listas
     /// (si no hay miniatura, la animación). Manda la versión de la apariencia actual y, si no hay,
     /// la única; sin ningún medio, `fallback`.
-    func pick(_ name: String, fallback: String?, scheme: ColorScheme, hero: Bool) -> String? {
+    /// La figura propia incluida en la app va siempre por delante; `bundled: false` la salta (la Live
+    /// Activity necesita una imagen descargable).
+    func pick(_ name: String, fallback: String?, scheme: ColorScheme, hero: Bool, bundled: Bool = true) -> String? {
+        if bundled, let own = BundledFigure.url(name) { return own }
         let entry = (Self.resolved(scheme) == .light ? light : dark)[name] ?? plain[name]
         if let entry {
             return (hero ? entry.loop ?? entry.image : entry.image ?? entry.loop) ?? fallback
@@ -98,6 +101,7 @@ final class LightMedia: ObservableObject {
     /// Miniatura a color, la misma en las dos apariencias: la versión de modo claro (o la única) si la
     /// hay; si no, `fallback`.
     func colorThumb(_ name: String, fallback: String?) -> String? {
+        if let own = BundledFigure.url(name) { return own }
         guard let entry = light[name] ?? plain[name] else { return fallback }
         return entry.image ?? entry.loop ?? fallback
     }
@@ -105,6 +109,7 @@ final class LightMedia: ObservableObject {
     /// Animación a color para el visor: la única (transparente) en las dos apariencias y, en claro, la de
     /// modo claro si la hay. `whiteBackground` indica que es la de fondo blanco (va en su tarjeta blanca).
     func colorHero(_ name: String, lightMode: Bool) -> (url: String, whiteBackground: Bool)? {
+        if let own = BundledFigure.url(name) { return (own, false) }
         if lightMode, let e = light[name], let u = e.loop ?? e.image { return (u, true) }
         if let e = plain[name], let u = e.loop ?? e.image { return (u, false) }
         return nil
@@ -116,5 +121,5 @@ final class LightMedia: ObservableObject {
     }
 
     /// ¿Tiene versión única (transparente)? En ese caso manda su GIF en la ficha y no la figura 3D.
-    func hasPlain(_ name: String) -> Bool { plain[name] != nil }
+    func hasPlain(_ name: String) -> Bool { plain[name] != nil || BundledFigure.slug(name) != nil }
 }

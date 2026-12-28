@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 import { supabase } from "@/shared/integrations/supabase/client";
+import { figureImage } from "@/shared/lib/bundledFigure";
 
 /**
  * Miniatura y animación de cada ejercicio POR APARIENCIA (12-2026), como `LightMedia.swift`.
@@ -55,6 +56,9 @@ export const pickExerciseImage = (
   light: boolean,
   hero: boolean,
 ): string | null | undefined => {
+  // La figura propia de Autopilot manda siempre (como `BundledFigure` en la app).
+  const own = figureImage(name, light, hero);
+  if (own) return own;
   if (!name || !map) return fallback;
   const entry = map[light ? "light" : "dark"][name] ?? map.plain[name];
   if (entry) return (hero ? entry.loop ?? entry.image : entry.image ?? entry.loop) ?? fallback;

@@ -961,7 +961,7 @@ struct WorkoutThumb: View {
                     fallback
                 }
             }
-            .padding(size * inset)
+            .padding(BundledFigure.isFigure(url) ? 0 : size * inset)
             if completed { ThumbDoneOverlay() }
         }
         .frame(width: size, height: size)
