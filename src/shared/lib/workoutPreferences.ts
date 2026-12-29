@@ -3,12 +3,12 @@ export const REST_PRESETS = [45, 60, 90, 120, 180] as const;
 export type WorkoutView = "list" | "focus";
 export type WorkoutLayout = "rows" | "columns";
 export const WORKOUT_VIEW_EVENT = "autopilot:workout-view-changed";
-const viewKey = (userId: string) => `autopilot:workout-view:${userId}`;
+const viewKey = (userId: string) => `autopilot:workout-mode:${userId}`;
 const layoutKey = (userId: string) => `autopilot:workout-layout:${userId}`;
-/** La sesión entera a la vista, como un registro; «Ejercicio a ejercicio» se elige en Ajustes. */
+/** Un ejercicio cada vez, con las miniaturas arriba; la lista entera se elige en Ajustes. */
 export function getWorkoutView(userId: string): WorkoutView {
-  try { return localStorage.getItem(viewKey(userId)) === "focus" ? "focus" : "list"; }
-  catch { return "list"; }
+  try { return localStorage.getItem(viewKey(userId)) === "list" ? "list" : "focus"; }
+  catch { return "focus"; }
 }
 export function setWorkoutView(userId: string, view: WorkoutView) {
   try { localStorage.setItem(viewKey(userId), view); } catch { /* storage unavailable */ }

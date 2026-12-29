@@ -10,7 +10,7 @@ private enum LA {
     // Dorado: más brillante en oscuro, más sobrio en claro.
     static let gold = Color(uiColor: UIColor { trait in
         trait.userInterfaceStyle == .dark
-            ? UIColor(red: 1.0, green: 0.886, blue: 0.478, alpha: 1)
+            ? UIColor(red: 0.939, green: 0.809, blue: 0.381, alpha: 1)
             : UIColor(red: 0.580, green: 0.420, blue: 0.110, alpha: 1)
     })
 
@@ -63,20 +63,25 @@ private struct ActivityThumbnail<Fallback: View>: View {
     @ViewBuilder var fallback: () -> Fallback
 
     private var image: UIImage? {
-        // Primero los bytes del ContentState (siempre frescos, sin caché del proceso).
-        if let data, let img = UIImage(data: data) { return img }
-        // Respaldo: PNG en disco del App Group (pantalla de bloqueo e isla expandida).
-        guard let path = WorkoutActivityThumbnail.fileURL?.path else { return nil }
-        return UIImage(contentsOfFile: path)
+        // La isla compacta, de los bytes del estado; en grande, el PNG del App Group, reducido al hueco exacto:
+        // el sistema no dibuja una imagen mayor que su sitio (salía un cuadrado gris).
+        if size <= 30, let data, let img = UIImage(data: data) { return img }
+        if let path = WorkoutActivityThumbnail.fileURL?.path, let img = UIImage(contentsOfFile: path) {
+            let top = max(img.size.width, img.size.height), target = size * 3
+            guard top > target else { return img }
+            return img.preparingThumbnail(of: CGSize(width: img.size.width * target / top, height: img.size.height * target / top)) ?? img
+        }
+        return data.flatMap(UIImage.init(data:))
     }
 
     var body: some View {
         Group {
             if let img = image {
-                Image(uiImage: img)
-                    .resizable()
-                    .scaledToFit()
+                // Ficha clara: la figura es oscura y sobre negro no se distinguía.
+                Image(uiImage: img).resizable().scaledToFit()
+                    .padding(size > 30 ? size * 0.07 : 0)
                     .frame(width: size, height: size)
+                    .background(Color(white: 0.93))
             } else {
                 fallback()
             }
@@ -94,6 +99,8 @@ struct AutopilotWidgetBundle: WidgetBundle {
     var body: some Widget {
         WorkoutLiveActivity()
         StreakWidget()
+        SessionWidget()
+        RingsWidget()
     }
 }
 
@@ -436,11 +443,6 @@ private struct LockScreenView: View {
             }
             .frame(minHeight: 52)
             .padding(.vertical, 9)
-        }
-        // Cristal oscuro (rediseño 12-2026): sin fondo propio, el tinte translúcido de la actividad y un
-        // brillo dorado muy tenue abajo, como la pestaña activa de la barra.
-        .background {
-            RadialGradient(colors: [LA.gold.opacity(0.16), .clear], center: .bottom, startRadius: 0, endRadius: 220)
         }
         .dynamicTypeSize(...DynamicTypeSize.large)
         .accessibilityElement(children: .combine)

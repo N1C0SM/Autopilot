@@ -23,7 +23,6 @@ import { toast } from "sonner";
 import type { DayPlan, ExerciseTrackingMode, GymExerciseEntry } from "@/shared/types/training";
 import ExercisePicker from "@/app/components/dashboard/ExercisePicker";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
-import { FigureRow } from "@/app/components/session/SessionCover";
 import { isFigure } from "@/shared/lib/bundledFigure";
 import { isArtwork } from "@/shared/lib/exerciseArtwork";
 import ExerciseLoop, { prefetchMedia, preloadExerciseLoop, useLoopsAllowed } from "@/app/components/ExerciseLoop";
@@ -1390,6 +1389,12 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
   useEffect(() => {
     if (started && workoutView === "focus" && expandedExercise === null && planExercises?.length) setExpandedExercise(0);
   }, [started, workoutView, expandedExercise, planExercises?.length]);
+  // La miniatura del ejercicio que toca, siempre a la vista.
+  const stripRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const strip = stripRef.current, tab = strip?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (strip && tab) strip.scrollTo?.({ left: tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2, behavior: "smooth" });
+  }, [expandedExercise, focusMode]);
   // Las hojas que se abren desde un menú esperan a que el menú se cierre (foco y capas limpias).
   const afterMenu = (open: () => void) => { window.setTimeout(open, 0); };
 
@@ -1582,7 +1587,6 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
 
             {/* Antes de empezar, la única protagonista es la acción principal. */}
             <div className={completedSets > 0 ? "mt-4 flex items-center gap-3" : "sr-only"}>
-              <Progress value={progressPercent} aria-valuenow={Math.round(progressPercent)} aria-label="Progreso de la sesión" className="flex-1" />
               <p role="status" className="shrink-0 type-footnote tabular-nums text-muted-foreground">
                 {completedSets} de {plural(totalSets, "serie", "series")}
               </p>
@@ -1680,31 +1684,32 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
             const activeMuscle = active.muscle_group || meta?.muscle_group;
             return (
               <div className="mx-auto w-full max-w-[680px] lg:max-w-none">
-                {/* Un tramo por ejercicio, como «Tu semana» en Hoy: se llena serie a serie. Tocar uno va a ese ejercicio. */}
-                <div className="flex items-center gap-3">
-                  <div role="tablist" aria-label="Ejercicios de la sesión" className="flex min-w-0 flex-1 gap-1.5">
-                    {(currentPlan.exercises || []).map((item, idx) => {
-                      const itemSets = exerciseLogs[item.name] || [];
-                      const share = itemSets.length ? itemSets.filter((set) => set.done).length / itemSets.length : 0;
-                      const isActive = idx === expandedExercise;
-                      return (
-                        <button
-                          key={`${item.name}-${idx}`}
-                          type="button"
-                          role="tab"
-                          aria-selected={isActive}
-                          aria-label={`${idx + 1}. ${swaps[item.name] || item.name}${share === 1 ? ", hecho" : ""}`}
-                          onClick={() => { if (!isActive) { setExpandedExercise(idx); void hapticSelection(); } }}
-                          className="flex h-9 min-w-0 flex-1 items-center [touch-action:manipulation]"
-                        >
-                          <span className={cn("block h-1.5 w-full overflow-hidden rounded-full", isActive ? "bg-foreground/30" : "bg-secondary")}>
-                            <span className="block h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${share * 100}%` }} />
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <span aria-hidden="true" className="shrink-0 type-footnote tabular-nums text-muted-foreground">{expandedExercise + 1} de {total}</span>
+                {/* Los ejercicios en miniatura, como Symmetry: el que toca, marcado; los hechos, con su check. Al final, añadir otro. */}
+                <div ref={stripRef} role="tablist" aria-label="Ejercicios de la sesión" data-no-swipe className="-mx-4 flex gap-2.5 overflow-x-auto px-4 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {(currentPlan.exercises || []).map((item, idx) => {
+                    const itemSets = exerciseLogs[item.name] || [];
+                    const done = itemSets.length > 0 && itemSets.every((set) => set.done);
+                    const isActive = idx === expandedExercise;
+                    const itemMeta = exerciseMetadata.byId[item.exercise_id] || exerciseMetadata.byName[item.name];
+                    return (
+                      <button
+                        key={`${item.name}-${idx}`}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        aria-label={`${idx + 1}. ${swaps[item.name] || item.name}${done ? ", hecho" : ""}`}
+                        onClick={() => { if (!isActive) { setExpandedExercise(idx); void hapticSelection(); } }}
+                        className={cn("relative shrink-0 rounded-[18px] bg-card p-1.5 transition-opacity [touch-action:manipulation]", isActive ? "ring-2 ring-inset ring-foreground" : done && "opacity-60")}
+                      >
+                        <ExerciseThumb image={itemMeta?.image_url || item.image_url} name={item.name} muscleGroup={item.muscle_group || itemMeta?.muscle_group} />
+                        {done && <span aria-hidden="true" className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-[7px] bg-[hsl(var(--brand))]"><Check className="h-3 w-3 text-black" strokeWidth={3.5} /></span>}
+                      </button>
+                    );
+                  })}
+                  <button type="button" aria-label="Añadir ejercicio" disabled={paused} onClick={() => { void hapticTap(); setExtraPickerOpen(true); }}
+                    className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[18px] bg-card text-muted-foreground transition-opacity active:opacity-60">
+                    <Plus className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+                  </button>
                 </div>
                 <motion.div
                   key={expandedExercise}
@@ -2227,21 +2232,6 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
           {started && !workoutCompleted && (
             <>
               {/* Al final, en las dos vistas: añadir ejercicio y, tranquilo y en rojo, descartar (como Hevy). */}
-              {focusMode && expandedExercise !== null && (() => {
-                const next = currentPlan.exercises?.[expandedExercise + 1];
-                return (
-                  <div className="mt-3.5">
-                    {next && (
-                      <button type="button" disabled={paused} onClick={() => { void hapticSelection(); setExpandedExercise(expandedExercise + 1); }} className="block w-full text-left transition-opacity active:opacity-60 disabled:opacity-40">
-                        <FigureRow caption="Después" title={swaps[next.name] || next.name} trailing={`${next.series}\u00a0×\u00a0${next.reps}`} exercises={[next.name]} />
-                      </button>
-                    )}
-                    <Button type="button" variant="ghost" disabled={paused} className="mt-2 w-full text-muted-foreground" onClick={() => { void hapticTap(); setExtraPickerOpen(true); }}>
-                      <Plus aria-hidden="true" />Añadir ejercicio
-                    </Button>
-                  </div>
-                );
-              })()}
               {!focusMode && <Button type="button" variant="plain" size="lg" disabled={paused} className="mt-3 w-full" onClick={() => { void hapticTap(); setExtraPickerOpen(true); }}>
                 <Plus aria-hidden="true" />Añadir ejercicio a esta sesión
               </Button>}
@@ -2289,9 +2279,10 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                 className="sticky bottom-0 z-20 -mx-4 mt-auto px-4 pb-[max(0.75rem,var(--safe-bottom))] pt-3"
               >
                 <div className="mx-auto w-full max-w-[680px] lg:max-w-none">
-                  {/* El tiempo, dos ajustes y «Saltar»; la línea amarilla se vacía con el descanso. */}
-                  <div className={cn("overflow-hidden rounded-card bg-card/85 shadow-[0_6px_24px_rgba(0,0,0,0.22)] backdrop-blur-2xl backdrop-saturate-150 transition-opacity", paused && "opacity-45")}>
-                    <div role="timer" aria-label="Descanso entre series" aria-disabled={paused || undefined} className="flex items-center gap-1 py-2.5 pl-[18px] pr-2">
+                  {/* El tiempo, dos ajustes y «Saltar»; la propia tarjeta se vacía con el descanso. */}
+                  <div className={cn("relative overflow-hidden rounded-card bg-card/85 shadow-[0_6px_24px_rgba(0,0,0,0.22)] backdrop-blur-2xl backdrop-saturate-150 transition-opacity", paused && "opacity-45")}>
+                    <div aria-hidden="true" className="absolute inset-y-0 left-0 bg-foreground/10 transition-[width] duration-1000 ease-linear motion-reduce:transition-none" style={{ width: `${Math.min(100, (restTimer / Math.max(1, restTarget)) * 100)}%` }} />
+                    <div role="timer" aria-label="Descanso entre series" aria-disabled={paused || undefined} className="relative flex items-center gap-1 py-2.5 pl-[18px] pr-2">
                       <div className="min-w-0 flex-1">
                         <span className="block type-footnote text-muted-foreground">Descanso</span>
                         <span className="type-title1 leading-none tabular-nums">{restClock(restTimer)}</span>
@@ -2300,7 +2291,6 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                       <Button type="button" variant="plain" aria-label="Añadir 15 segundos al descanso" disabled={paused} onClick={() => { void hapticTap(); adjustRest(15); }} className="h-11 px-2.5 type-subhead tabular-nums text-muted-foreground [touch-action:manipulation]">+15 s</Button>
                       <Button type="button" variant="plain" aria-label="Saltar descanso" disabled={paused} onClick={() => { void hapticTap(); skipRest(); }} className="h-11 px-2.5 type-headline text-foreground [touch-action:manipulation]">Saltar</Button>
                     </div>
-                    <div aria-hidden="true" className="h-[3px] bg-secondary"><div className="h-full bg-primary transition-[width] duration-1000 ease-linear motion-reduce:transition-none" style={{ width: `${Math.min(100, (restTimer / Math.max(1, restTarget)) * 100)}%` }} /></div>
                   </div>
                 </div>
               </motion.div>

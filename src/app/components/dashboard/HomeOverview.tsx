@@ -1,7 +1,7 @@
 import { dayKcal } from "@/shared/lib/dayKcal";
 import { readMealsDone as readMealsDoneFor } from "@/shared/lib/mealsDone";
 import { useCallback, useEffect, useRef, useState, type ReactNode, type MouseEvent, type TouchEvent } from "react";
-import { CalendarDays, Camera, ChevronRight, Clock, Dumbbell, Flame, Play, Sparkles, Utensils } from "lucide-react";
+import { CalendarDays, Camera, ChevronRight, Clock, Dumbbell, Flame, Play, Sparkles } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { supabase } from "@/shared/integrations/supabase/client";
@@ -17,10 +17,9 @@ import { discardActiveWorkout } from "@/shared/lib/discardWorkout";
 import { useIsMobile } from "@/shared/hooks/use-mobile";
 import { useExerciseMetadata } from "@/shared/hooks/useExerciseMetadata";
 import { nextPendingSession, routineSessions, ROUTINE_KEYS } from "@/shared/lib/routineOrder";
-import { ProgressPanel } from "@/app/components/progress/ProgressPanel";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
 import GreetingHeader from "@/app/components/dashboard/GreetingHeader";
-import RecentWorkouts from "@/app/components/dashboard/RecentWorkouts";
+import { HomeNutritionCard, HomeScanCard } from "@/app/components/dashboard/HomeCards";
 import PlusSheet from "@/app/components/dashboard/PlusSheet";
 import { homeGreeting, plusStep, type HomeMoment } from "@/shared/lib/greetings";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
@@ -58,6 +57,8 @@ interface Props {
   /** Marca una actividad como hecha en la fecha local. */
   onCompleteActivity?: (day: string) => Promise<boolean>;
   onResumeWorkout?: () => void;
+  /** Abre el escáner (Progreso → Cuerpo). */
+  onOpenScan?: () => void;
   /** «Ver plan» y la cifra de Sesiones: abre Entrenar (la rutina con lo hecho esta semana). */
   onOpenPlan?: () => void;
   /** «Editar plan» en la tarjeta de un plan sin sesiones: abre el editor de la rutina. */
@@ -143,6 +144,7 @@ const HomeOverview = ({
   onStartWorkout,
   onCompleteActivity,
   onResumeWorkout,
+  onOpenScan,
   onOpenPlan,
   onEditRoutine,
   macros,
@@ -460,22 +462,17 @@ const HomeOverview = ({
       </section>
 
       <HomeExtras
+        userId={userId}
         calorieTarget={calorieTarget}
+        macros={macros && !macroError ? macros : null}
         mealCount={meals.length}
         mealsDone={doneMealCount}
-        onNutrition={nutrition ? undefined : () => onNavigate("nutrition")}
-// Tras entrenar, lo que Plus haría con esos kilos; el resto del día, las calorías. Nunca las dos.
+        onNutrition={() => onNavigate("nutrition")}
+        onScan={onOpenScan}
+        offersPlus={Boolean(onUpgrade)}
+        // Las comidas ya las ofrece la tarjeta de Nutrición: aquí, solo lo que Plus haría con lo que acabas de levantar.
         plus={onUpgrade && (moment === "done" || moment === "week") ? { ...plusStep(moment), onUpgrade } : null}
       />
-
-      {userId && (
-        <RecentWorkouts
-          userId={userId}
-          refreshKey={trainedDates.join()}
-          plans={sessions.map((session) => ({ name: planName(session), exercises: (session.exercises ?? []).map((exercise) => exercise.name) }))}
-          images={Object.fromEntries(Object.entries(exerciseMetadata.byName).map(([name, meta]) => [name, meta?.image_url]))}
-        />
-      )}
 
       <ResponsiveSheet
         open={preview.open}
@@ -583,32 +580,28 @@ const CalmCard = ({ title, line, figure, done = false, action, next }: { title: 
   </div>
 );
 
-/** Debajo de la portada, una línea o ninguna: las calorías (si no hay pestaña Nutrición) o, tras entrenar, lo que Plus haría ahora. Lo demás vive en su pestaña. */
-const HomeExtras = ({ calorieTarget, mealCount, mealsDone, onNutrition, plus }: {
+/** Debajo de la sesión, lo importante del día: nutrición, escáner y, sin Plus, lo que Plus haría justo ahora (`HomeDashboardExtras` en la app). */
+const HomeExtras = ({ userId, calorieTarget, macros, mealCount, mealsDone, onNutrition, onScan, offersPlus, plus }: {
+  offersPlus: boolean;
+  userId?: string;
   /** Lo que Plus haría justo ahora; una sola fila, sin repetirse en otra parte de Hoy. */
   plus: { title: string; detail: string; onUpgrade: () => void | Promise<void> } | null;
   calorieTarget: number | null;
+  macros: Macros | null;
   mealCount: number;
   mealsDone: number;
-  /** Ausente con la pestaña Nutrición a la vista: no se repite. */
-  onNutrition?: () => void;
+  onNutrition: () => void;
+  onScan?: () => void;
 }) => {
   const [plusOpen, setPlusOpen] = useState(false);
   return (
     <div className="grid gap-3.5 lg:content-start">
-      {!plus && onNutrition && (
-        <ProgressPanel title={mealCount > 0 ? "Comidas" : "Calorías"} icon={Utensils} detail={calorieTarget ? `${groupedInt(calorieTarget)} kcal` : "Diario y objetivos"} strong={Boolean(calorieTarget)} onClick={onNutrition}>
-          {mealsDone > 0 ? (
-            <span role="img" aria-label={`${mealsDone} de ${mealCount} hechas`} className="flex gap-1.5">
-              {Array.from({ length: mealCount }, (_, i) => <span key={i} className={cn("h-1 flex-1 rounded-full", i < mealsDone ? "bg-primary" : "bg-secondary")} />)}
-            </span>
-          ) : null}
-        </ProgressPanel>
-      )}
+      <HomeNutritionCard kcal={calorieTarget} macros={macros} mealsDone={mealsDone} mealCount={mealCount} offersPlus={offersPlus} onClick={onNutrition} />
+      {onScan && <HomeScanCard userId={userId} onClick={onScan} />}
       {plus && (
         <button type="button" onClick={() => { void hapticTap(); setPlusOpen(true); }}
           className="surface-card flex w-full items-center gap-3 p-4 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <span aria-hidden="true" className="flex h-[26px] w-[26px] shrink-0 items-center justify-center text-primary"><Sparkles className="h-[21px] w-[21px]" strokeWidth={1.75} /></span>
+          <span aria-hidden="true" className="flex h-[26px] w-[26px] shrink-0 items-center justify-center text-[hsl(var(--brand))]"><Sparkles className="h-[21px] w-[21px]" strokeWidth={1.75} /></span>
           <span className="min-w-0 flex-1"><span className="block type-headline">{plus.title}</span><span className="mt-0.5 block type-subhead text-muted-foreground">{plus.detail}</span></span>
           <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/70" strokeWidth={2.5} aria-hidden="true" />
         </button>

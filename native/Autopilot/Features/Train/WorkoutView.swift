@@ -34,16 +34,16 @@ struct WorkoutView: View {
     /// Campo numérico enfocado: mueve la barra del teclado (anterior/siguiente, ± y «Listo»)
     /// y permite centrar la serie sin que el teclado la tape.
     @State private var addingExercise = false
-    /// Vista elegida en «···» o en Ajustes: lista de toda la sesión (por defecto) o ejercicio a ejercicio.
-    @AppStorage("workout-view") private var workoutView = "list"
+    /// Vista elegida en Ajustes: ejercicio a ejercicio (por defecto) o la lista de toda la sesión.
+    @AppStorage("workout-mode") private var workoutView = "focus"
     @AppStorage("workout-layout") private var workoutLayout = "rows"
-    private var focusMode: Bool { workoutView == "focus" }
+    /// El recorrido usa la lista: la tortuga busca ahí los controles.
+    private var focusMode: Bool { workoutView == "focus" && !workout.isTour }
     /// RPE, bajadas, calentamiento y fallo: ocultos por defecto para que anotar sea serie, kg y reps.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     /// Ancla fija para que cambios de borrador mientras se edita no reinicien la fase del reloj.
     @State private var elapsedClock = Date()
-    private var progress: Double { workout.totalSets > 0 ? Double(workout.doneSets) / Double(workout.totalSets) : 0 }
 
     private func handleScenePhase(_ phase: ScenePhase) {
         if phase != .active { workout.persistNow() }
@@ -300,15 +300,6 @@ struct WorkoutView: View {
                 stat("Series", "\(workout.doneSets) de \(workout.totalSets)")
                 stat("Ejercicios", "\(doneExercises) de \(workout.exercises.count)")
             }
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Palette.secondary)
-                    Capsule().fill(Palette.brandGold).frame(width: geo.size.width * progress)
-                }
-            }
-            .frame(height: 3)
-            .accessibilityLabel("Avance de la sesión")
-            .accessibilityValue("\(Int(progress * 100)) por ciento")
         }
         .padding(.horizontal, 4).padding(.bottom, 4)
     }
@@ -329,7 +320,7 @@ struct WorkoutView: View {
         if !focusMode { listHeader }
         let currentIdx = min(workout.draft.currentExercise, max(workout.exercises.count - 1, 0))
         if focusMode, !workout.exercises.isEmpty {
-            // Ejercicio a ejercicio: el avance, una sola tarjeta por ejercicio que se desliza entera y lo que viene después.
+            // Ejercicio a ejercicio: las miniaturas arriba y una sola tarjeta que se desliza entera.
             FocusViewer(workout: workout, index: currentIdx, userId: userId, onAddExercise: { addingExercise = true })
                 // En pausa no se anota (como la web): se atenúa hasta reanudar.
                 .disabled(workout.isPaused)

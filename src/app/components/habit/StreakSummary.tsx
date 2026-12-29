@@ -25,7 +25,7 @@ export function StreakSummary({ days }: { days: ReadonlySet<string> }) {
           </p>
           <p className="mt-1.5 type-subhead text-muted-foreground">{message(streak)}</p>
         </div>
-        <Flame className={cn("mt-2.5 h-9 w-9 shrink-0", streak.trainedThisWeek ? "fill-primary text-primary" : "text-muted-foreground/50")} strokeWidth={1.5} aria-hidden="true" />
+        <Flame className={cn("mt-2.5 h-9 w-9 shrink-0", streak.trainedThisWeek ? "fill-[hsl(var(--data-flame))] text-[hsl(var(--data-flame))]" : "text-muted-foreground/50")} strokeWidth={1.5} aria-hidden="true" />
       </div>
       <StreakCalendar days={days} frozen={streak.frozen} />
     </div>

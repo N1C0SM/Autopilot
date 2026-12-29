@@ -55,13 +55,22 @@ describe("dashboard home overview", () => {
     expect(onStartWorkout).toHaveBeenCalled();
   });
 
-  it("keeps one line under the cover, and none when Nutrición has its own tab", () => {
+  it("shows nutrition and the scan under the cover, with or without its own tab", () => {
     const plans = [{ day: today, type: "gimnasio" as const, routine_name: "Full Body A", exercises: [] }];
-    const { rerender } = render(<HomeOverview dayPlans={plans} onNavigate={vi.fn()} />);
-    expect(screen.getByRole("button", { name: /^Calorías/ })).toBeVisible();
-    for (const name of [/^Esta semana/, /^Físico/]) expect(screen.queryByRole("button", { name })).toBeNull();
-    rerender(<HomeOverview dayPlans={plans} onNavigate={vi.fn()} nutrition />);
-    expect(screen.queryByRole("button", { name: /^Calorías/ })).toBeNull();
+    const { rerender } = render(<HomeOverview dayPlans={plans} onNavigate={vi.fn()} onOpenScan={vi.fn()} />);
+    expect(screen.getByRole("button", { name: /^Nutrición/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: /^Escáner/ })).toBeVisible();
+    expect(screen.queryByText("Últimos entrenos")).toBeNull();
+    rerender(<HomeOverview dayPlans={plans} onNavigate={vi.fn()} onOpenScan={vi.fn()} nutrition />);
+    expect(screen.getByRole("button", { name: /^Nutrición/ })).toBeVisible();
+  });
+
+  it("says in the nutrition card what Plus adds, only without Plus", () => {
+    const plans = [{ day: today, type: "gimnasio" as const, routine_name: "Full Body A", exercises: [] }];
+    const { rerender } = render(<HomeOverview dayPlans={plans} onNavigate={vi.fn()} onUpgrade={vi.fn()} />);
+    expect(screen.getByRole("button", { name: /^Nutrición/ })).toHaveTextContent("Con Plus, tus comidas del día ya preparadas.");
+    rerender(<HomeOverview dayPlans={plans} onNavigate={vi.fn()} />);
+    expect(screen.queryByText(/Con Plus/)).toBeNull();
   });
 
   it("starts the session in one tap from the gold «Empezar» pill", () => {
@@ -115,7 +124,7 @@ describe("dashboard home overview", () => {
     expect(screen.queryByRole("button", { name: /^Empezar/ })).toBeNull();
   });
 
-  it("opens Nutrición from the calories line", () => {
+  it("opens Nutrición from its card", () => {
     const onNavigate = vi.fn();
     render(
       <HomeOverview
@@ -131,8 +140,8 @@ describe("dashboard home overview", () => {
       />,
     );
 
-    const meals = screen.getByRole("button", { name: /^Calorías/ });
-    expect(within(meals).getByText("2.230 kcal")).toBeVisible();
+    const meals = screen.getByRole("button", { name: /^Nutrición/ });
+    expect(within(meals).getByText("2.230")).toBeVisible();
     fireEvent.click(meals);
     expect(onNavigate).toHaveBeenLastCalledWith("nutrition");
   });
@@ -200,7 +209,7 @@ describe("dashboard home overview", () => {
       mocks.ios = ios;
       render(<HomeOverview {...props} />);
       expect(screen.queryByText(/Plus/)).not.toBeInTheDocument();
-      expect(screen.getByText("Diario y objetivos")).toBeVisible();
+      expect(screen.getByText("Calcula tus calorías y macros.")).toBeVisible();
       expect(screen.queryByText("—")).not.toBeInTheDocument();
       cleanup();
     }

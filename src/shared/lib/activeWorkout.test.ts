@@ -33,14 +33,10 @@ describe("active workout recovery", () => {
     expect(remainingRestSeconds(61000, 61000)).toBeNull();
     expect(remainingRestSeconds(61000, 91000)).toBeNull();
   });
-  it("defaults to the list, keeps explicit display choices per account", () => {
-    expect(getWorkoutView("athlete")).toBe("list");
-    setWorkoutView("athlete", "focus");
+  it("defaults to one exercise at a time, keeps explicit display choices per account", () => {
     expect(getWorkoutView("athlete")).toBe("focus");
-    expect(getWorkoutView("other")).toBe("list");
-    setWorkoutView("other", "focus");
-    expect(getWorkoutView("other")).toBe("focus");
     setWorkoutView("athlete", "list");
     expect(getWorkoutView("athlete")).toBe("list");
+    expect(getWorkoutView("other")).toBe("focus");
   });
 });

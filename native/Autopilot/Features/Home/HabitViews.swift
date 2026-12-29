@@ -559,12 +559,12 @@ struct HabitProgressSection: View {
         }
     }
 
-    /// Por delante y por detrás; lo más trabajado, en tinta plena.
+    /// Por delante y por detrás; lo más trabajado, en pleno.
     private func bodyPair(_ loads: [HabitProgress.MuscleLoad]) -> some View {
         let strong = loads.filter { $0.share >= 0.5 }.map(\.id), soft = loads.filter { $0.share < 0.5 }.map(\.id)
         return HStack(spacing: 8) {
-            MuscleBodyFigure(back: false, primary: strong, synergists: soft, accent: Palette.foreground)
-            MuscleBodyFigure(back: true, primary: strong, synergists: soft, accent: Palette.foreground)
+            MuscleBodyFigure(back: false, primary: strong, synergists: soft)
+            MuscleBodyFigure(back: true, primary: strong, synergists: soft)
         }
     }
 }
@@ -949,19 +949,33 @@ struct FriendsSection: View {
 
 // MARK: - Widget
 
-/// Deja en el App Group lo que pinta el widget de racha (`AutopilotWidgets/StreakWidget.swift`).
+/// Deja en el App Group lo que pintan los widgets (`AutopilotWidgets/StreakWidget.swift`): racha, próximo entreno y anillos.
 enum HabitWidget {
-    static func save(streak: StreakInfo, session: String?) {
+    #if os(iOS)
+    static func save(_ snapshot: WidgetSnapshot, figure: String?) {
+        snapshot.save()
+        let slug = figure.flatMap { BundledFigure.slug($0) }
+        Task.detached(priority: .utility) {
+            if let url = WidgetSnapshot.figureURL {
+                if let slug, let still = FigurePack.load(slug)?.frame(0) {
+                    // 420 px: un widget no dibuja imágenes enormes.
+                    let scale = min(1, 420 / CGFloat(max(still.width, still.height)))
+                    let size = CGSize(width: CGFloat(still.width) * scale, height: CGFloat(still.height) * scale)
+                    let format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = false
+                    let data = UIGraphicsImageRenderer(size: size, format: format).pngData { _ in UIImage(cgImage: still).draw(in: CGRect(origin: .zero, size: size)) }
+                    try? data.write(to: url, options: .atomic)
+                } else { try? FileManager.default.removeItem(at: url) }
+            }
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+    }
+    #endif
+
+    static func clear() {
         #if os(iOS)
-        guard let shared = UserDefaults(suiteName: WorkoutActivityThumbnail.appGroupID) else { return }
-        shared.set(streak.weeks, forKey: "widget.streak")
-        shared.set(streak.trainedThisWeek ? HabitRules.ymd(HabitRules.monday(Date())) : nil, forKey: "widget.trainedWeek")
-        shared.set(session, forKey: "widget.session")
-        WidgetCenter.shared.reloadTimelines(ofKind: "StreakWidget")
+        save(WidgetSnapshot(), figure: nil)
         #endif
     }
-
-    static func clear() { save(streak: StreakInfo(), session: nil) }
 }
 
 /// La frase que te recibe en cada pestaña: grande, cercana y sin personajes (`GreetingHeader` en la web).

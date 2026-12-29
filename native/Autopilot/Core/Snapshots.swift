@@ -212,6 +212,29 @@ enum HabitReminders {
             identifier: identifier, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: when, repeats: false)))
     }
 
+    /// Pide permiso una sola vez, cuando ya has entrenado algún día. Con permiso, un primer aviso para que sepas que llegan.
+    static func askOnce() async {
+        #if os(iOS)
+        guard enabled, !UserDefaults.standard.bool(forKey: "notifications-welcome") else { return }
+        let center = UNUserNotificationCenter.current()
+        if await center.notificationSettings().authorizationStatus == .notDetermined {
+            _ = try? await center.requestAuthorization(options: [.alert, .sound])
+        }
+        guard await center.notificationSettings().authorizationStatus == .authorized else { return }
+        await welcome()
+        #endif
+    }
+
+    static func welcome() async {
+        UserDefaults.standard.set(true, forKey: "notifications-welcome")
+        let content = UNMutableNotificationContent()
+        content.title = "Avisos activados"
+        content.body = "Te avisaré antes de cada entreno y cuando toque descansar."
+        content.sound = .default
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(
+            identifier: "welcome", content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 4, repeats: false)))
+    }
+
     /// Minuto del día del aviso: media hora antes de la mediana de los últimos inicios, entre las 7:00 y las 21:30.
     static func minuteOfDay(starts: [Int]) -> Int {
         guard !starts.isEmpty else { return 18 * 60 }
@@ -263,7 +286,9 @@ enum HabitReminders {
         let status = await center.notificationSettings().authorizationStatus
         guard status == .authorized || status == .provisional else { return }
         let starts = UserDefaults.standard.array(forKey: startsKey) as? [Int] ?? []
-        for item in plan(sessions: sessions.map(\.day), done: done, trained: trained, minute: minuteOfDay(starts: starts), skipWeekend: streak.atRisk) {
+        let items = plan(sessions: sessions.map(\.day), done: done, trained: trained, minute: minuteOfDay(starts: starts), skipWeekend: streak.atRisk)
+        await remindScan(userId: userId, busy: Set(items.map { LocalDate.string($0.date) }))
+        for item in items {
             let title: String, body: String
             switch item.kind {
             case .train(let index):
@@ -281,6 +306,18 @@ enum HabitReminders {
         #endif
     }
 
+    /// A las cuatro semanas del último escáner, el primer día sin otro aviso.
+    private static func remindScan(userId: UUID, busy: Set<String>) async {
+        guard let last = await MainActor.run(body: { HomeScanCard.lastDate(userId) }),
+              let due = Calendar.current.date(byAdding: .day, value: 28, to: last) else { return }
+        for offset in 0...6 {
+            guard let day = Calendar.current.date(byAdding: .day, value: offset, to: Date()), !busy.contains(LocalDate.string(day)),
+                  let at = Calendar.current.date(bySettingHour: 11, minute: 0, second: 0, of: day), at > Date(), at >= due else { continue }
+            await add(id(at), title: "Toca repetir el escáner", body: "Han pasado cuatro semanas. Una foto y ves qué ha cambiado.", at: at)
+            return
+        }
+    }
+
     /// La última marca del primer ejercicio de la sesión; sin historial, una frase neutra.
     private static func message(userId: UUID, next: DayPlan) async -> String {
         let fallback = "Tu sesión está lista. Ábrela y empieza por la primera serie."
@@ -291,5 +328,13 @@ enum HabitReminders {
         guard let best = sets.max(by: { (kg($0), $0.reps) < (kg($1), $1.reps) }) else { return fallback }
         let mark = kg(best) > 0 ? "\(best.weight) kg × \(best.reps)" : "\(best.reps) repeticiones"
         return "La última vez: \(mark) en \(exercise). ¿A por una más?"
+    }
+}
+
+/// Con la app abierta los avisos también salen (antes el sistema los callaba), salvo el del descanso, que ya vibra y suena dentro.
+final class NoticePresenter: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = NoticePresenter()
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        notification.request.identifier == "rest" ? [] : [.banner, .sound, .list]
     }
 }

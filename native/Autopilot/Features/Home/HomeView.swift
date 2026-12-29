@@ -604,15 +604,17 @@ struct HomeView: View {
         }
     }
 
-    /// Una línea o ninguna: las calorías o, tras entrenar, lo que Plus haría. Debajo de la portada en el iPhone y a su lado en ancho.
+    /// El resumen del día: nutrición, escáner y, sin Plus, lo que Plus haría ahora. Debajo de la portada en el iPhone y a su lado en ancho.
     private var extras: some View {
         HomeDashboardExtras(
             moment: todayMoment,
             userId: session.userId,
             calorieTarget: snapshot?.calories,
+            macros: snapshot?.macros,
             mealsDone: mealsDone?.done ?? 0,
             mealCount: snapshot?.mealCount ?? 0,
-            onNutrition: { onNavigate(.nutrition) }
+            onNutrition: { onNavigate(.nutrition) },
+            onScan: { onNavigate(.scan) }
         )
     }
 
@@ -635,7 +637,6 @@ struct HomeView: View {
                     daySection
                     extras
                 }
-                RecentWorkouts(userId: session.userId, plans: snapshot?.scheduled ?? [], refreshKey: (snapshot?.trainedDates ?? []).joined())
             }
             .frame(maxWidth: wideLayout ? .infinity : 680, alignment: .leading)
             .padding(.horizontal, horizontalPadding)
@@ -982,13 +983,27 @@ struct HomeView: View {
         // Sin historial fiable (sin red) se dejan los avisos que ya hubiera.
         let next = snap.plan ?? snap.scheduled.first
         if let uid = session.userIdString {
-            HabitWidget.save(streak: streak, session: next?.sessionName)
+            #if os(iOS)
+            var widget = WidgetSnapshot()
+            widget.weeks = streak.weeks
+            widget.trained = Array(days.sorted().suffix(14))
+            widget.planned = snap.scheduled.compactMap { DayNames.all.firstIndex(of: $0.day) }
+            widget.session = next?.sessionName
+            widget.line = next?.coverLine
+            widget.sessionsDone = snap.doneDays?.count ?? 0
+            widget.sessionsTotal = snap.scheduled.count
+            widget.mealsDone = mealsDone?.done ?? 0
+            widget.mealsTotal = snap.mealCount ?? 0
+            widget.scan = HomeScanCard.lastScore(id)
+            HabitWidget.save(widget, figure: next.flatMap { $0.coverFigure(in: snap.scheduled).first })
+            #endif
             if fetched != nil {
                 let stats = HabitRules.Stats(sessions: days.count, longestStreak: HabitRules.longestStreak(days: days))
                 newAchievement = AchievementStore.takeNew(HabitRules.unlocked(stats), userId: uid).last ?? newAchievement
             }
         }
         if fetched != nil {
+            if !days.isEmpty { await HabitReminders.askOnce() }
             await HabitReminders.reschedule(userId: id, sessions: snap.scheduled, done: Set(snap.doneDays ?? []), trained: days, streak: streak)
         }
     }
@@ -1101,43 +1116,29 @@ struct HomeView: View {
 
 }
 
-/// Debajo de la sesión, lo que completa el día en tarjetas a todo el ancho, las mismas que Progreso
-/// (`ProgressPanel`): la semana, las comidas y el físico. Los récords viven solo en Progreso.
+/// Debajo de la sesión, lo importante del día en tarjetas: nutrición, escáner y, sin Plus, lo que Plus haría justo ahora
+/// (`HomeExtras` en la web).
 private struct HomeDashboardExtras: View {
     /// Cómo va el día: con ello se elige qué propone la fila de Plus.
     let moment: Greeting.Moment?
     let userId: UUID?
     let calorieTarget: Int?
+    let macros: MacroSum?
     let mealsDone: Int
     let mealCount: Int
     let onNutrition: () -> Void
+    let onScan: () -> Void
     @State private var plusOpen = false
     @ObservedObject private var nutrition = NutritionAccess.shared
 
     var body: some View {
-        // Con la pestaña Nutrición a la vista no se repite nada; sin ella, una sola fila.
-        Group {
-            if !hasPlus {
-                if moment == .done || moment == .week { plusRow } else { mealsPanel }
-            }
+        VStack(spacing: 14) {
+            HomeNutritionCard(kcal: calorieTarget, macros: macros, mealsDone: mealsDone, mealCount: mealCount, offersPlus: !hasPlus, action: onNutrition)
+            HomeScanCard(userId: userId, action: onScan)
+            // Las comidas ya las ofrece la tarjeta de Nutrición: aquí, solo lo que Plus haría con lo que acabas de levantar.
+            if !hasPlus, moment == .done || moment == .week { plusRow }
         }
         .sheet(isPresented: $plusOpen, onDismiss: { Task { await nutrition.refresh(userId) } }) { PlusView() }
-    }
-
-    /// Las calorías del día en una línea; con comidas del plan, un tramo por comida debajo.
-    private var mealsPanel: some View {
-        ProgressPanel(title: mealCount > 0 ? "Comidas" : "Calorías", icon: "fork.knife",
-                      detail: calorieTarget.map { "\(NumberText.grouped(Double($0))) kcal" } ?? "Diario y objetivos",
-                      strong: calorieTarget != nil, action: onNutrition) {
-            if mealsDone > 0 {
-                HStack(spacing: 6) {
-                    ForEach(0..<mealCount, id: \.self) { i in
-                        Capsule().fill(i < mealsDone ? Palette.brandGold : Palette.secondary).frame(height: 4)
-                    }
-                }
-                .accessibilityElement().accessibilityLabel("\(mealsDone) de \(mealCount) hechas")
-            }
-        }
     }
 
     /// Sin Plus: lo que haría justo ahora (`plusStep`), en una sola fila. Abre la pantalla de Plus, nunca un enlace externo.
@@ -1145,7 +1146,7 @@ private struct HomeDashboardExtras: View {
         let step = Greeting.plusStep(moment)
         return Button { Haptics.tap(); plusOpen = true } label: {
             HStack(spacing: 12) {
-                Image(systemName: "sparkles").font(.system(size: 19, weight: .regular)).foregroundStyle(Palette.gold)
+                Image(systemName: "sparkles").font(.system(size: 19, weight: .regular)).foregroundStyle(Palette.brandGold)
                     .frame(width: 26, height: 26)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(step.title).font(.apHeadline).foregroundStyle(Palette.foreground)

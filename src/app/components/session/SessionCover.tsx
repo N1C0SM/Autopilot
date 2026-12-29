@@ -46,8 +46,8 @@ interface Props {
 }
 
 /**
- * Portada de una sesión: la figura de su ejercicio en grafito, grande y con luz de estudio, su nombre, una línea y un
- * botón. Nada más. La misma en Hoy y Entreno (`SessionCover` en la app); el amarillo, solo en lo hecho.
+ * Portada de una sesión: la figura de su ejercicio a color, grande y con luz de estudio, su nombre, una línea y un
+ * botón. Nada más. La misma en Hoy y Entreno (`SessionCover` en la app).
  */
 export function SessionCover({ name, line, exercises, size = "hero", done = false, children, heading: Heading = "h3" }: Props) {
   const figure = sessionFigure(exercises), hero = size === "hero";
@@ -85,20 +85,3 @@ const CoverCheck = () => (
     <Check className="h-3.5 w-3.5 text-black" strokeWidth={3} aria-hidden="true" />
   </span>
 );
-
-/** Fila de «lo que viene»: figura, antetítulo, nombre y un dato a la derecha (`FigureRow` en la app). */
-export const FigureRow = ({ caption, title, trailing, exercises }: { caption: string; title: string; trailing?: string; exercises: string[] }) => {
-  const figure = sessionFigure(exercises);
-  return (
-    <span className="surface-card flex items-center gap-3 p-3">
-      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[16px] bg-secondary p-1">
-        {figure ? <img src={figure} alt="" decoding="async" className="h-full w-full object-contain" /> : <Dumbbell className="h-6 w-6 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block type-footnote text-muted-foreground">{caption}</span>
-        <span className="block truncate type-headline">{title}</span>
-      </span>
-      {trailing && <span className="shrink-0 pr-1 type-subhead tabular-nums text-muted-foreground">{trailing}</span>}
-    </span>
-  );
-};

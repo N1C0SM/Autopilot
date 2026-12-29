@@ -82,7 +82,7 @@ function HoyScreen() {
         ))}
       </div>
       <div className={`mt-3 ${card} p-3.5`}>
-        <img src="/figuras/poster/press-banca.webp" alt="" className="mx-auto h-[8.6rem] w-full object-contain brightness-[1.5] grayscale" />
+        <img src="/figuras/poster/press-banca.webp" alt="" className="mx-auto h-[8.6rem] w-full object-contain brightness-[1.25]" />
         <p className="mt-1 text-[21px] font-bold leading-tight">Push</p>
         <p className="mb-2.5 text-[11px] text-white/55">40 min · 6 ejercicios</p>
         <span className="mt-1.5 flex h-9 items-center justify-center rounded-[0.8rem] bg-[#F2F2F2] text-[12px] font-semibold text-black">Empezar</span>

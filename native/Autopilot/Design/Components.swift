@@ -909,14 +909,14 @@ struct BrandLoader: View {
 }
 
 
-/// Anillo pequeño con el reparto de macros (proteína, carbos, grasas) en tres tonos de dorado.
+/// Anillo pequeño con el reparto de macros (proteína, carbos, grasas) cada uno en su color.
 struct MacroRingSmall: View {
     let p: Double, c: Double, f: Double
     var size: CGFloat = 32
     var body: some View {
         let parts = [p * 4, c * 4, f * 9]
         let total = max(1, parts.reduce(0, +))
-        let shades = [Palette.brandGold, Palette.foreground.opacity(0.75), Palette.foreground.opacity(0.25)]
+        let shades = Palette.macros
         ZStack {
             Circle().stroke(Palette.secondary, lineWidth: 3.5)
             ForEach(0..<3, id: \.self) { i in

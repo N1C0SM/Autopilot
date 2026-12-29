@@ -78,7 +78,7 @@ struct AccountView: View {
     /// Comida a medio escribir: al guardar también pasa a ser un chip.
     @State private var likesDraft = ""
     @State private var allergiesDraft = ""
-    @State private var workoutView = UserDefaults.standard.string(forKey: "workout-view") ?? "list"
+    @State private var workoutView = UserDefaults.standard.string(forKey: "workout-mode") ?? "focus"
     @State private var workoutLayout = UserDefaults.standard.string(forKey: "workout-layout") ?? "rows"
     @AppStorage("appearance") private var appearance: String = "dark"
     @AppStorage(HabitReminders.enabledKey) private var trainingReminders = true
@@ -488,7 +488,7 @@ struct AccountView: View {
                         Text("Vista del entrenamiento").font(.apBody)
                         SegmentedPill(options: ["Lista vertical", "Ejercicio a ejercicio"], selection: Binding(
                             get: { workoutView == "focus" ? 1 : 0 },
-                            set: { workoutView = $0 == 1 ? "focus" : "list"; UserDefaults.standard.set(workoutView, forKey: "workout-view") }))
+                            set: { workoutView = $0 == 1 ? "focus" : "list"; UserDefaults.standard.set(workoutView, forKey: "workout-mode") }))
                     }
                     .padding(.vertical, 6)
                     VStack(alignment: .leading, spacing: 10) {
@@ -538,7 +538,7 @@ struct AccountView: View {
         guard on else { HabitReminders.clear(); return }
         Task {
             let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
-            if !granted {
+            if granted { await HabitReminders.welcome() } else {
                 trainingReminders = false
                 show("Activa las notificaciones de Autopilot en los Ajustes del iPhone")
             }

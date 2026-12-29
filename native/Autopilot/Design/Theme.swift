@@ -97,7 +97,13 @@ enum Palette {
     static let brandGold = dynamic(dark: (0.939, 0.809, 0.381), light: (0.906, 0.7055, 0.154))
     static let brandGoldTop = Color(red: 1.0, green: 0.925, blue: 0.62)
     static let brandGoldBottom = Color(red: 0.878, green: 0.745, blue: 0.33)
-    static let flame = brandGold
+    /// Colores de los datos, los mismos en toda la app (`--data-*` en la web): dan vida a Hoy y Nutrición sin tocar los botones.
+    static let flame = dynamic(dark: (1.0, 0.584, 0.243), light: (0.886, 0.420, 0.055))
+    static let protein = dynamic(dark: (1.0, 0.467, 0.408), light: (0.851, 0.286, 0.220))
+    static let fats = dynamic(dark: (0.380, 0.651, 1.0), light: (0.157, 0.455, 0.863))
+    static let scan = dynamic(dark: (0.298, 0.839, 0.698), light: (0.055, 0.557, 0.435))
+    /// Proteína, hidratos y grasas, siempre en ese orden.
+    static let macros = [protein, brandGold, fats]
     /// Texto sobre el botón principal, que es de tinta: negro sobre blanco en oscuro y al revés en claro.
     static let onPrimary = dynamic(dark: (0.04, 0.04, 0.043), light: (1, 1, 1))
     /// Tinta sobre dorado: casi negro cálido, como el AP del icono. En los dos modos.

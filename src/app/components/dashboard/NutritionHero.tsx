@@ -1,4 +1,4 @@
-import { BRAND_GOLD } from "@/shared/lib/palette";
+import { MACRO_COLORS } from "@/shared/lib/macroColors";
 import { MoreHorizontal, UserRound } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import { hapticTap } from "@/shared/lib/native";
@@ -9,8 +9,8 @@ export type NutritionTotals = { kcal: number; protein: number; carbs: number; fa
 /** Enteros con punto de miles siempre («2.366 kcal»), como `NumberText.grouped` en la app. */
 const fmt = groupedInt;
 
-/** El acento, la tinta y un gris: los tres colores de la app, igual en claro y en oscuro (`splitShades` en la app). */
-const SPLIT_SHADES = [BRAND_GOLD, "hsl(var(--foreground) / 0.75)", "hsl(var(--foreground) / 0.25)"];
+/** Cada macro en su color, el mismo que en Hoy (`splitShades` en la app). */
+const SPLIT_SHADES = MACRO_COLORS;
 
 /** Aviso de los objetivos estimados, al final de la pantalla (el mismo texto en la app). */
 export const NUTRITION_ESTIMATE_NOTE = "Estimación según tus datos y objetivo. No sustituye una valoración nutricional individual.";

@@ -883,25 +883,29 @@ private struct ResumeWorkoutBar: View {
     }
 
     private var detail: String {
-        guard currentExercise != nil else { return "\(done) de \(total) series" }
+        guard let currentExercise, let currentSet else { return "\(done) de \(total) series" }
+        let sets = (draft.logs[currentExercise.name] ?? []).filter { $0.isWarmup != true }
+        let number = (sets.firstIndex { !$0.done } ?? 0) + 1
         // Sin peso todavía, solo las repeticiones: nunca «0 kg».
-        return weight == "0" ? "\(reps) repeticiones" : "\(weight) kg × \(reps)"
+        return "Serie \(number) de \(sets.count) · " + (weight == "0" ? "\(currentSet.reps) reps" : "\(weight) kg × \(reps)")
     }
 
     var body: some View {
         HStack(spacing: 0) {
             Button(action: onResume) {
-                HStack(spacing: 12) {
-                    Image(systemName: "dumbbell.fill").font(.system(size: 17, weight: .semibold)).foregroundStyle(.primary)
-                        .accessibilityHidden(true)
+                HStack(spacing: 11) {
+                    // La figura del ejercicio que toca, a color.
+                    WorkoutThumb(url: currentExercise.flatMap { ExerciseLoops.shared.images[$0.name] ?? $0.image_url }, size: 34, muscleGroup: currentExercise?.muscle_group)
+                        .padding(3).background(Palette.foreground.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     VStack(alignment: .leading, spacing: 1) {
                         Text(title).font(.apSubhead.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
                         Text(detail).font(.apCaption.monospacedDigit()).foregroundStyle(.primary.opacity(0.7)).lineLimit(1)
                     }
                     Spacer(minLength: 4)
-                    Text("Continuar").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.gold)
+                    Image(systemName: "play.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(Palette.onPrimary)
+                        .frame(width: 32, height: 32).background(Palette.foreground, in: Circle()).accessibilityHidden(true)
                 }
-                .padding(.leading, 16)
+                .padding(.leading, 8)
                 .frame(maxHeight: .infinity)
                 .contentShape(Rectangle())
             }
@@ -909,8 +913,8 @@ private struct ResumeWorkoutBar: View {
             .accessibilityLabel("Reanudar entrenamiento. \(title), \(detail)")
             .accessibilityHint("Abre el entreno donde lo dejaste")
             Button(action: onDiscard) {
-                Image(systemName: "xmark").font(.system(size: 15, weight: .semibold)).foregroundStyle(.primary)
-                    .frame(width: 48, height: 44).contentShape(Rectangle())
+                Image(systemName: "xmark").font(.system(size: 15, weight: .semibold)).foregroundStyle(.primary.opacity(0.6))
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Descartar entreno")

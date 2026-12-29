@@ -1721,7 +1721,7 @@ struct RoutineDetailScreen: View {
         let isNext = next?.day == plan.day
         return Button { Haptics.selection(); pushed = plan } label: {
             HStack(spacing: 14) {
-                SessionFigure(exercises: (plan.exercises ?? []).map(\.name), mono: true).padding(4)
+                SessionFigure(exercises: (plan.exercises ?? []).map(\.name)).padding(4)
                     .frame(width: 56, height: 56)
                     .background(Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {

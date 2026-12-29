@@ -182,7 +182,7 @@ const BodyPair = ({ loads, className }: { loads: MuscleLoad[]; className?: strin
   <span aria-hidden="true" className={cn("flex justify-center gap-2 [&_svg]:h-full [&_svg]:w-auto", className)}>
     {(["front", "back"] as const).map((side) => (
       <MuscleMapFigure key={side} side={side} muscles={loads.map((l) => l.id)}
-        intensityFor={(m) => `hsl(var(--foreground) / ${(loads.find((l) => l.id === m)?.share ?? 0) >= 0.5 ? 0.92 : 0.5})`} />
+        intensityFor={(m) => `hsl(var(--brand) / ${(loads.find((l) => l.id === m)?.share ?? 0) >= 0.5 ? 1 : 0.5})`} />
     ))}
   </span>
 );
@@ -194,7 +194,7 @@ const MuscleBars = ({ loads }: { loads: MuscleLoad[] }) => (
       <span key={id} className="block">
         <span className="block truncate type-subhead text-foreground">{id}</span>
         <span aria-hidden="true" className="mt-1.5 block h-[5px] overflow-hidden rounded-full bg-secondary">
-          <span className={cn("block h-full rounded-full bg-foreground", share < 0.5 && "opacity-50")} style={{ width: `${Math.round(share * 100)}%` }} />
+          <span className={cn("block h-full rounded-full bg-[hsl(var(--brand))]", share < 0.5 && "opacity-50")} style={{ width: `${Math.round(share * 100)}%` }} />
         </span>
       </span>
     ))}

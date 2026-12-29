@@ -127,6 +127,37 @@ public enum WorkoutActivityThumbnail {
 
 }
 
+// MARK: - Datos de los widgets (los deja la app; los widgets no usan la red)
+
+public struct WidgetSnapshot: Codable, Equatable {
+    public var weeks = 0
+    /// Días entrenados de las últimas dos semanas («yyyy-MM-dd»).
+    public var trained: [String] = []
+    /// Días de la semana con sesión (lunes = 0).
+    public var planned: [Int] = []
+    public var session: String?
+    /// «Pecho y tríceps · 45 min».
+    public var line: String?
+    public var sessionsDone = 0
+    public var sessionsTotal = 0
+    public var mealsDone = 0
+    public var mealsTotal = 0
+    /// Nota del último escáner, de 0 a 10.
+    public var scan: Double?
+    public init() {}
+
+    private static let key = "widget.snapshot"
+    private static var defaults: UserDefaults? { UserDefaults(suiteName: WorkoutActivityThumbnail.appGroupID) }
+    /// La figura de la próxima sesión, a color y sin fondo.
+    public static var figureURL: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: WorkoutActivityThumbnail.appGroupID)?.appendingPathComponent("widget-figure.png")
+    }
+    public static func load() -> WidgetSnapshot {
+        defaults?.data(forKey: key).flatMap { try? JSONDecoder().decode(WidgetSnapshot.self, from: $0) } ?? WidgetSnapshot()
+    }
+    public func save() { Self.defaults?.set(try? JSONEncoder().encode(self), forKey: Self.key) }
+}
+
 // MARK: - Buzón de comandos Live Activity (App Group)
 // El intent (extensión) escribe, la app lee al volver al primer plano.
 

@@ -1,5 +1,6 @@
 import SwiftUI
 import Combine
+import UserNotifications
 
 @main
 struct AutopilotApp: App {
@@ -7,6 +8,7 @@ struct AutopilotApp: App {
 
     init() {
         #if os(iOS)
+        UNUserNotificationCenter.current().delegate = NoticePresenter.shared
         // Botones de la Live Activity con la pantalla del entreno cerrada (o la app sin abrir).
         LiveActivityCommand.headlessHandler = { WorkoutActivityController.shared.handleHeadless($0) }
         #endif

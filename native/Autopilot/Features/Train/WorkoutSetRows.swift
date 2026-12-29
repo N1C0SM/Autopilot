@@ -550,15 +550,15 @@ struct RestTimerRow: View {
                     .accessibilityLabel("Saltar descanso")
                 }
                 .padding(.leading, 18).padding(.trailing, 8).padding(.vertical, 10)
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Rectangle().fill(Palette.secondary)
-                        Rectangle().fill(Palette.brandGold)
+                // Sin raya: la propia tarjeta se vacía con el descanso.
+                .background(alignment: .leading) {
+                    GeometryReader { geo in
+                        Rectangle().fill(Palette.foreground.opacity(0.10))
                             .frame(width: geo.size.width * min(1, CGFloat(left) / CGFloat(max(1, workout.restTarget))))
                             .animation(A11y.reduceMotion ? nil : .linear(duration: 1), value: left)
                     }
+                    .accessibilityHidden(true)
                 }
-                .frame(height: 3).accessibilityHidden(true)
             }
             .onChange(of: left == 0) { _, done in if done { Haptics.success(); workout.skipRest() } }
             // Si se vuelve después de que acabara el descanso, no dejar «0:00».

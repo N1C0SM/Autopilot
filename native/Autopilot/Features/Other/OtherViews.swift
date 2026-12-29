@@ -1514,8 +1514,8 @@ struct NutritionView: View {
             .reduce(MealMacros()) { s, m in MealMacros(kcal: s.kcal + m.1.kcal, protein: s.protein + m.1.protein, carbs: s.carbs + m.1.carbs, fats: s.fats + m.1.fats) }
     }
 
-    /// El acento, la tinta y un gris: los tres colores de la app, igual en claro y en oscuro (`SPLIT_SHADES` en la web).
-    static let splitShades = [Palette.brandGold, Palette.foreground.opacity(0.75), Palette.foreground.opacity(0.25)]
+    /// Cada macro en su color, el mismo que en Hoy (`SPLIT_SHADES` en la web).
+    static let splitShades = Palette.macros
 
     /// Avance a todo el ancho, como los tramos de «Comidas» en Hoy.
     private func fillBar(_ ratio: Double, height: CGFloat) -> some View {

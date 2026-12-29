@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Check, Lock, UtensilsCrossed } from "lucide-react";
-import { FigureRow, SessionCover } from "@/app/components/session/SessionCover";
+import { SessionCover } from "@/app/components/session/SessionCover";
 import ExerciseProgressChart from "@/app/components/dashboard/ExerciseProgressChart";
 import { cn } from "@/shared/lib/utils";
 import { previewExercises, previewHistory } from "@/web/components/previewData";
@@ -38,14 +38,18 @@ export function PublicProgressScreen() {
 
 const GRID = "grid grid-cols-[28px_minmax(0,1fr)_minmax(0,1fr)_36px] items-center gap-2 px-3";
 
-/** El entreno activo de la app (`FocusViewer`): tramos, una tarjeta por ejercicio y «Después». */
-function Tracker({ name, figure, line, rows, segments, footer }: { name: string; figure: string; line: string; rows: { kg: string; reps: string; done: boolean }[]; segments: number; footer: ReactNode }) {
+const THUMBS = ["press-banca", "extension-triceps-polea", "elevacion-lateral-mancuernas", "aperturas-polea"].map((slug) => `/figuras/poster/${slug}.webp`);
+
+/** El entreno activo de la app (`FocusViewer`): las miniaturas y una tarjeta por ejercicio. */
+function Tracker({ name, figure, line, rows, segments, footer }: { name: string; figure: string; line: string; rows: { kg: string; reps: string; done: boolean }[]; segments: number; footer?: ReactNode }) {
   const current = rows.findIndex((row) => !row.done);
-  const share = rows.filter((row) => row.done).length / rows.length;
   return <div className="flex h-full min-h-0 flex-col gap-3">
-    <div className="flex items-center gap-1.5">
-      {Array.from({ length: segments }, (_, i) => <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary">{i === 0 && <span className="block h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${share * 100}%` }} />}</span>)}
-      <span className="ml-2 type-footnote tabular-nums text-muted-foreground">{`1 de ${segments}`}</span>
+    <div aria-hidden="true" className="flex gap-2 overflow-hidden">
+      {[figure, ...THUMBS.filter((image) => image !== figure)].slice(0, segments).map((image, i) => (
+        <span key={image} className={cn("h-[58px] w-[58px] shrink-0 rounded-[16px] bg-card p-1.5", i === 0 && "ring-2 ring-inset ring-foreground")}>
+          <img src={image} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain dark:brightness-[1.25]" />
+        </span>
+      ))}
     </div>
     <div className="surface-card overflow-hidden rounded-sheet pb-4">
       <img src={figure} alt="" loading="lazy" decoding="async" className="mx-auto h-[170px] w-full object-contain p-3 dark:brightness-[1.35]" />
@@ -71,8 +75,7 @@ function Tracker({ name, figure, line, rows, segments, footer }: { name: string;
 function ActiveWorkout({ done = 2 }: { done?: number }) {
   const exercise = previewExercises[0];
   return <Tracker name={exercise.name} figure={exercise.image} line={`${exercise.sets} series · ${exercise.reps} reps · 90 s`} segments={DEMO_SESSION.exercises}
-    rows={[0, 1, 2].map((i) => ({ kg: "20", reps: String(exercise.reps), done: i < done }))}
-    footer={<FigureRow caption="Después" title={previewExercises[1].name} trailing={`${previewExercises[1].sets} × ${previewExercises[1].reps}`} exercises={[previewExercises[1].name]} />} />;
+    rows={[0, 1, 2].map((i) => ({ kg: "20", reps: String(exercise.reps), done: i < done }))} />;
 }
 
 /** Entreno: una portada por sesión, como en la app. */

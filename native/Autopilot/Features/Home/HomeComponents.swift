@@ -440,8 +440,8 @@ struct FigureStill: View {
     }
 }
 
-/// Portada de una sesión: la figura de su ejercicio en grafito, grande y con luz de estudio, su nombre, una línea y un
-/// botón. Nada más. La misma en Hoy y Entreno (`SessionCover` en la web); el amarillo, solo en lo hecho.
+/// Portada de una sesión: la figura de su ejercicio, a color y con el músculo encendido, su nombre, una línea y un
+/// botón. Nada más. La misma en Hoy y Entreno (`SessionCover` en la web).
 struct SessionCover<Actions: View>: View {
     let name: String
     var line = ""
@@ -463,7 +463,7 @@ struct SessionCover<Actions: View>: View {
 
     private var poster: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SessionFigure(exercises: exercises, mono: true).frame(maxWidth: .infinity).frame(height: 216)
+            SessionFigure(exercises: exercises).frame(maxWidth: .infinity).frame(height: 216)
             titles.padding(.top, 14)
             if !done { actions().padding(.top, 16) }
         }
@@ -480,7 +480,7 @@ struct SessionCover<Actions: View>: View {
         .padding(16)
         .background(alignment: .trailing) {
             if !typeSize.isAccessibilitySize {
-                SessionFigure(exercises: exercises, mono: true).frame(width: 128, height: 128).opacity(done ? 0.6 : 1).padding(.trailing, 12)
+                SessionFigure(exercises: exercises).frame(width: 128, height: 128).opacity(done ? 0.6 : 1).padding(.trailing, 12)
             }
         }
     }
@@ -525,7 +525,7 @@ struct RoutineCover: View {
         let names = DayPlan.coverFigures(days)
         let figures = names.reduce(into: [String]()) { if !$1.isEmpty, !$0.contains($1) { $0.append($1) } }.prefix(3)
         HStack(spacing: -12) {
-            ForEach(Array(figures), id: \.self) { SessionFigure(exercises: [$0], mono: true).frame(maxWidth: .infinity, maxHeight: .infinity) }
+            ForEach(Array(figures), id: \.self) { SessionFigure(exercises: [$0]).frame(maxWidth: .infinity, maxHeight: .infinity) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { StudioLight() }
@@ -563,197 +563,148 @@ extension DayPlan {
 /// La figura quieta de unos ejercicios (la del primero que la tiene) o una mancuerna fina: la imagen de cada sesión y rutina.
 struct SessionFigure: View {
     let exercises: [String]
-    /// En las portadas, en grafito: el amarillo no compite con la acción.
-    var mono = false
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         if let slug = exercises.lazy.compactMap({ BundledFigure.slug($0) }).first {
-            FigureStill(slug: slug).grayscale(mono ? 1 : 0).brightness(scheme == .dark ? (mono ? 0.12 : 0.08) : 0)
+            FigureStill(slug: slug).brightness(scheme == .dark ? 0.08 : 0).saturation(1.12)
         } else {
             Image(systemName: "dumbbell").resizable().scaledToFit().fontWeight(.light).opacity(0.3).padding(12).accessibilityHidden(true)
         }
     }
 }
 
-/// Fila de «lo que viene»: figura, antetítulo, nombre y un dato a la derecha.
-struct FigureRow: View {
-    let caption: String
-    let title: String
-    var trailing: String?
-    let exercises: [String]
+/// Nutrición de un vistazo (`HomeNutritionCard` en la web): las calorías en un anillo repartido por macros y los gramos de cada uno.
+struct HomeNutritionCard: View {
+    let kcal: Int?
+    let macros: MacroSum?
+    let mealsDone: Int
+    let mealCount: Int
+    /// Sin Plus, la tarjeta dice qué te falta: las comidas ya hechas.
+    var offersPlus = false
+    let action: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            Group {
-                if let slug = exercises.lazy.compactMap({ BundledFigure.slug($0) }).first { FigureStill(slug: slug).padding(4) }
-                else { Image(systemName: "dumbbell").font(.system(size: 20)).foregroundStyle(Palette.muted) }
+        ProgressPanel(title: "Nutrición", detail: mealCount > 0 ? "\(mealsDone) de \(mealCount) comidas" : nil, action: action) {
+            if let kcal, let macros {
+                HStack(spacing: 22) {
+                    ring(kcal, macros)
+                    VStack(spacing: 11) {
+                        row("Proteína", macros.p, Palette.protein)
+                        row("Hidratos", macros.c, Palette.brandGold)
+                        row("Grasas", macros.f, Palette.fats)
+                    }
+                }
+            } else {
+                Text("Calcula tus calorías y macros.").font(.apSubhead).foregroundStyle(Palette.muted)
             }
-            .frame(width: 56, height: 56)
-            .background(Palette.secondary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            VStack(alignment: .leading, spacing: 1) {
-                Text(caption).font(.apFootnote).foregroundStyle(Palette.muted)
-                Text(title).font(.apHeadline).foregroundStyle(Palette.foreground).rowLine()
+            if offersPlus {
+                Divider().overlay(Palette.separator)
+                HStack(spacing: 9) {
+                    Image(systemName: "sparkles").font(.system(size: 16)).foregroundStyle(Palette.brandGold).accessibilityHidden(true)
+                    Text("Con Plus, tus comidas del día ya preparadas.").font(.apSubhead).foregroundStyle(Palette.foreground)
+                        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                }
             }
-            Spacer(minLength: 8)
-            if let trailing { Text(trailing).font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted).fixedSize() }
         }
-        .padding(.leading, 12).padding(.trailing, 16).padding(.vertical, 12)
-        .surface(Radius.card)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+    }
+
+    private func row(_ name: String, _ grams: Double, _ color: Color) -> some View {
+        HStack(spacing: 9) {
+            Circle().fill(color).frame(width: 9, height: 9)
+            Text(name).font(.apSubhead).foregroundStyle(Palette.foreground)
+            Spacer(minLength: 4)
+            Text("\(NumberText.grouped(grams)) g").font(.apHeadline.monospacedDigit()).foregroundStyle(Palette.foreground)
+        }
+    }
+
+    private func ring(_ kcal: Int, _ m: MacroSum) -> some View {
+        let parts = [m.p * 4, m.c * 4, m.f * 9], total = max(1, parts.reduce(0, +))
+        return ZStack {
+            ForEach(0..<3, id: \.self) { i in
+                let start = parts[..<i].reduce(0, +) / total
+                Circle().trim(from: start + 0.022, to: max(start + 0.022, start + parts[i] / total - 0.022))
+                    .stroke(Palette.macros[i], style: StrokeStyle(lineWidth: 10, lineCap: .round)).rotationEffect(.degrees(-90))
+            }
+            VStack(spacing: 0) {
+                Text(NumberText.grouped(Double(kcal))).font(.inter(size: 22, weight: .bold, relativeTo: .title2).monospacedDigit()).foregroundStyle(Palette.foreground)
+                Text("kcal").font(.apCaption).foregroundStyle(Palette.muted)
+            }
+            .minimumScaleFactor(0.7).lineLimit(1).padding(14)
+        }
+        .padding(5).frame(width: 112, height: 112)
     }
 }
 
-/// Un entreno ya hecho, como se cuenta en Hoy. Mismas reglas que `recentSessions.ts` en la web: cambia los dos a la vez.
-struct RecentSession: Identifiable {
-    struct Row: Codable { let exercise_name: String; let day_label: String?; let logged_at: String; let sets_completed: [SetLog]? }
-    struct Exercise: Identifiable { let id = UUID(); let name: String; let sets: Int; let best: String }
-    let id: String, date: String, title: String
-    let volumeKg: Double, sets: Int
-    let exercises: [Exercise]
-
-    private static func kilos(_ text: String) -> Double {
-        let value = Double(text.replacingOccurrences(of: ",", with: ".")) ?? 0
-        return value.isFinite && value > 0 ? value : 0
-    }
-
-    /// Los últimos, del más nuevo al más viejo. El nombre es el de la sesión con la que comparte al menos la mitad de los ejercicios.
-    static func build(_ rows: [Row], plans: [DayPlan], limit: Int = 3) -> [RecentSession] {
-        var order: [String] = []
-        var groups: [String: [Row]] = [:]
-        for row in rows where row.logged_at.count >= 10 && !row.exercise_name.isEmpty {
-            let key = "\(row.logged_at.prefix(10))|\(row.day_label ?? "")"
-            if groups[key] == nil { order.append(key) }
-            groups[key, default: []].append(row)
-        }
-        let sessions = order.compactMap { key -> RecentSession? in
-            var volume = 0.0, sets = 0
-            var exercises: [Exercise] = []
-            for row in groups[key] ?? [] {
-                let done = (row.sets_completed ?? []).filter { $0.done && $0.isWarmup != true }
-                guard let first = done.first else { continue }
-                sets += done.count
-                for set in done {
-                    volume += kilos(set.weight) * Double(max(0, set.reps))
-                    for drop in set.drops ?? [] { volume += kilos(drop.weight) * Double(max(0, drop.reps)) }
-                }
-                let best = done.dropFirst().reduce(first) { top, set in
-                    let a = kilos(set.weight), b = kilos(top.weight)
-                    return a > b || (a == b && set.reps > top.reps) ? set : top
-                }
-                let kg = kilos(best.weight)
-                let text = kg.formatted(.number.precision(.fractionLength(0...1)).locale(Locale(identifier: "es_ES")))
-                exercises.append(Exercise(name: row.exercise_name, sets: done.count,
-                                          best: kg > 0 ? "\(text)\u{00A0}kg\u{00A0}×\u{00A0}\(best.reps)" : "\(best.reps)\u{00A0}reps"))
-            }
-            guard !exercises.isEmpty else { return nil }
-            let names = Set(exercises.map(\.name))
-            var title = "Entreno", shared = 0
-            for plan in plans {
-                let common = (plan.exercises ?? []).filter { names.contains($0.name) }.count
-                if common > shared { shared = common; title = plan.day_title ?? plan.sessionName }
-            }
-            return RecentSession(id: key, date: String(key.prefix(10)), title: shared * 2 >= names.count ? title : "Entreno",
-                                 volumeKg: volume, sets: sets, exercises: exercises)
-        }
-        return Array(sessions.sorted { $0.date > $1.date }.prefix(limit))
-    }
-
-    /// «Hoy», «Ayer» o «Lunes 21 dic».
-    var day: String {
-        if date == LocalDate.string() { return "Hoy" }
-        if date == LocalDate.daysAgo(1) { return "Ayer" }
-        let parts = date.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3, let value = Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12)) else { return date }
-        let es = Locale(identifier: "es_ES")
-        let month = value.formatted(.dateTime.month(.abbreviated).locale(es)).replacingOccurrences(of: ".", with: "")
-        let text = "\(value.formatted(.dateTime.weekday(.wide).locale(es))) \(parts[2]) \(month)"
-        return text.prefix(1).uppercased() + text.dropFirst()
-    }
-}
-
-/// Tus últimos entrenos, como el inicio de Hevy: qué hiciste, cuánto y tu mejor serie de cada ejercicio (`RecentWorkouts.tsx`).
-/// Sin entrenos no se muestra.
-struct RecentWorkouts: View {
+/// Tu físico según el último escáner (`HomeScanCard` en la web): la nota, cuánto ha cambiado y cuándo fue. Sin escáneres, la invitación.
+struct HomeScanCard: View {
     let userId: UUID?
-    let plans: [DayPlan]
-    /// Cambia al terminar un entreno: vuelve a leer.
-    let refreshKey: String
-    @State private var rows: [RecentSession.Row] = []
-    @State private var open: String?
-    @Environment(\.dynamicTypeSize) private var typeSize
-    private static let shown = 3
+    let action: () -> Void
 
-    var body: some View {
-        let sessions = RecentSession.build(rows, plans: plans)
-        VStack(alignment: .leading, spacing: 12) {
-            if !sessions.isEmpty {
-                Text("Últimos entrenos").font(.apTitle3).foregroundStyle(Palette.foreground).accessibilityAddTraits(.isHeader)
-                ForEach(sessions) { card($0) }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .task(id: "\(userId?.uuidString ?? "")|\(refreshKey)") { await load() }
-    }
+    struct Last: Codable, Equatable { let score: Double; let previous: Double?; let date: Date }
+    @State private var last: Last?
+
+    private static func key(_ id: UUID) -> String { "home-scan|\(id.uuidString.lowercased())" }
+    /// Cuándo fue el último, para recordarte repetirlo a las cuatro semanas.
+    static func lastDate(_ id: UUID) -> Date? { Snapshots.load(Last.self, key(id))?.date }
+
+    static func lastScore(_ id: UUID) -> Double? { Snapshots.load(Last.self, key(id))?.score }
 
     private func load() async {
         guard let userId else { return }
-        let key = "home-recent|\(userId.uuidString.lowercased())"
-        if rows.isEmpty { rows = Snapshots.load([RecentSession.Row].self, key) ?? [] }
-        let fresh: [RecentSession.Row]? = try? await Backend.client.from("workout_logs")
-            .select("exercise_name, day_label, logged_at, sets_completed").eq("user_id", value: userId)
-            .order("logged_at", ascending: false).order("created_at", ascending: true).limit(60).execute().value
-        guard let fresh else { return }
-        rows = fresh
-        Snapshots.save(fresh, key)
+        if last == nil { last = Snapshots.load(Last.self, Self.key(userId)) }
+        struct Row: Decodable { let physique: Double?; let taken_at: String }
+        guard let rows: [Row] = try? await Backend.client.from("scan_history").select("physique, taken_at")
+            .eq("user_id", value: userId).order("taken_at", ascending: false).limit(6).execute().value else { return }
+        let scored = rows.filter { $0.physique != nil }
+        guard let first = scored.first, let score = first.physique else { last = nil; return }
+        let iso = ISO8601DateFormatter(); iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let date = iso.date(from: first.taken_at) ?? ISO8601DateFormatter().date(from: first.taken_at) ?? Date()
+        let next = Last(score: score, previous: scored.dropFirst().first?.physique, date: date)
+        last = next
+        Snapshots.save(next, Self.key(userId))
     }
 
-    private func card(_ session: RecentSession) -> some View {
-        let all = open == session.id, hidden = session.exercises.count - Self.shown
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(session.title).font(.apHeadline).foregroundStyle(Palette.foreground).rowLine().accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 0)
-                Text(session.day).font(.apFootnote).foregroundStyle(Palette.muted)
-            }
-            HStack(spacing: 32) {
-                if session.volumeKg > 0 { stat("Volumen", "\(NumberText.grouped(session.volumeKg)) kg") }
-                stat("Series", "\(session.sets)")
-                stat("Ejercicios", "\(session.exercises.count)")
-            }
-            VStack(spacing: 10) {
-                ForEach(all ? session.exercises : Array(session.exercises.prefix(Self.shown))) { exercise in
-                    HStack(spacing: 12) {
-                        ExerciseThumb(url: nil, size: 40, name: exercise.name, moves: false).accessibilityHidden(true)
-                        Text("\(exercise.sets) × \(exercise.name)").font(.apSubhead).foregroundStyle(Palette.foreground).rowLine()
-                        Spacer(minLength: 8)
-                        Text(exercise.best).font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
-                            .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
+    private func one(_ value: Double) -> String { String(format: "%.1f", value).replacingOccurrences(of: ".", with: ",") }
+
+    private func ago(_ date: Date) -> String {
+        let days = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: date), to: Date()).day ?? 0
+        return days <= 0 ? "Hoy" : days == 1 ? "Ayer" : days < 28 ? "Hace \(days) días" : "Toca repetirlo"
+    }
+
+    var body: some View {
+        ProgressPanel(title: "Escáner", detail: last.map { ago($0.date) }, action: action) {
+            HStack(spacing: 18) {
+                if let last {
+                    ZStack {
+                        Circle().stroke(Palette.secondary, lineWidth: 9)
+                        Circle().trim(from: 0, to: min(1, last.score / 10)).stroke(Palette.scan, style: StrokeStyle(lineWidth: 9, lineCap: .round)).rotationEffect(.degrees(-90))
+                        Text(one(last.score)).font(.inter(size: 22, weight: .bold, relativeTo: .title2).monospacedDigit()).foregroundStyle(Palette.foreground)
                     }
-                    .accessibilityElement(children: .combine)
+                    .padding(5).frame(width: 84, height: 84)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Nota de tu físico").font(.apHeadline).foregroundStyle(Palette.foreground)
+                        if let previous = last.previous, last.score - previous >= 0.05 {
+                            Label("+\(one(last.score - previous)) desde el anterior", systemImage: "arrow.up").font(.apSubhead.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.scan)
+                        } else {
+                            Text("Repítelo cada cuatro semanas.").font(.apSubhead).foregroundStyle(Palette.muted)
+                        }
+                    }
+                } else {
+                    HStack(spacing: 4) {
+                        MuscleBodyFigure(back: false, primary: ["Pecho", "Hombros", "Cuádriceps"], synergists: ["Core", "Bíceps"], accent: Palette.scan)
+                        MuscleBodyFigure(back: true, primary: ["Espalda", "Glúteos"], synergists: ["Isquiotibiales", "Gemelos"], accent: Palette.scan)
+                    }
+                    .frame(height: 104).fixedSize(horizontal: true, vertical: false).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Escanea tu físico").font(.apHeadline).foregroundStyle(Palette.foreground)
+                        Text("Con una foto sabes en qué centrarte.").font(.apSubhead).foregroundStyle(Palette.muted)
+                    }
                 }
+                Spacer(minLength: 0)
             }
-            if hidden > 0 {
-                Button {
-                    Haptics.tap()
-                    withAnimation(A11y.reduceMotion ? nil : .smooth(duration: 0.3)) { open = all ? nil : session.id }
-                } label: {
-                    Text(all ? "Ver menos" : "Ver \(hidden) más").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
-                        .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain).padding(.vertical, -8)
-            }
+            .multilineTextAlignment(.leading)
         }
-        .padding(16)
-        .surface(Radius.card)
-    }
-
-    private func stat(_ title: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(title).font(.apCaption).foregroundStyle(Palette.muted)
-            Text(value).font(.apSubhead.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.foreground)
-        }
-        .accessibilityElement(children: .combine)
+        .task(id: userId) { await load() }
     }
 }

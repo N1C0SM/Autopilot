@@ -47,7 +47,7 @@ export function StreakFlame({ userId, trainedDates }: { userId: string; trainedD
         className="flex min-h-11 shrink-0 items-center"
       >
         <span className={cn("flex h-9 items-center gap-1.5 rounded-full bg-card px-3", atRisk && "ring-1 ring-primary/50")}>
-          <Flame className={cn("h-[18px] w-[18px]", streak.trainedThisWeek ? "fill-primary text-primary" : "text-muted-foreground")} aria-hidden="true" />
+          <Flame className={cn("h-[18px] w-[18px]", streak.trainedThisWeek ? "fill-[hsl(var(--data-flame))] text-[hsl(var(--data-flame))]" : "text-muted-foreground")} aria-hidden="true" />
           <span className={cn("type-figure text-[20px] leading-none tabular-nums", streak.trainedThisWeek && "text-primary")}>{streak.weeks}</span>
         </span>
       </button>

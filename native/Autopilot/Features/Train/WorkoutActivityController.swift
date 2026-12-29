@@ -213,9 +213,9 @@ final class WorkoutActivityController {
         }
     }
 
-    /// Lado (en puntos) de la miniatura de la Live Activity: grande para máxima fidelidad en la isla
-    /// dinámica y en la pantalla de bloqueo.
-    private static let thumbnailSide: CGFloat = 256
+    /// Lado en píxeles de la miniatura: 56 pt a 3×, lo mayor que se pinta. Una imagen más grande que su hueco no la dibuja
+    /// el sistema en una Live Activity: salía un cuadrado gris.
+    private static let thumbnailSide: CGFloat = 168
 
     /// Contador persistido en el App Group: sube cada vez que se escribe un PNG nuevo.
     /// El widget lo recibe en el ContentState y iOS lo fuerza a rerenderizar desde disco.
@@ -277,25 +277,24 @@ final class WorkoutActivityController {
         }
         // PNG en disco para pantalla de bloqueo e isla expandida.
         try? pngData.write(to: file, options: .atomic)
-        // JPEG 40×40 calidad 0.3 ≈ 0.5 KB para el ContentState inline.
-        // ActivityKit limita el payload total a ~4 KB; si no cabe se deja nil y el widget
-        // cae al PNG en disco (que sí funciona en isla expandida y pantalla de bloqueo).
-        let inlineData: Data?
-        if let small = Self.resized(image, to: CGSize(width: 40, height: 40)),
-           let jpeg = small.jpegData(compressionQuality: 0.3),
-           jpeg.count < 2048 {
-            inlineData = jpeg
-        } else {
-            inlineData = nil
-        }
+        // La de la isla compacta viaja dentro del estado (límite de 4 KB): 66 px, lo justo para 22 pt a 3×.
+        let inlineData = Self.inlineThumbnail(PlatformImage(data: pngData) ?? image)
         let v = Self.nextThumbnailVersion()
         print("🏝️ [thumb] ✅ PNG \(pngData.count) bytes, inline \(inlineData?.count ?? 0) bytes → v\(v)")
         return (v, inlineData)
     }
 
-    private static func resized(_ image: UIImage, to size: CGSize) -> UIImage? {
-        let renderer = UIGraphicsImageRenderer(size: size)
-        return renderer.image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
+    /// Sobre la misma ficha clara que pinta el widget; baja la calidad hasta que quepa.
+    private static func inlineThumbnail(_ image: UIImage) -> Data? {
+        let side: CGFloat = 66, format = UIGraphicsImageRendererFormat()
+        format.scale = 1; format.opaque = true
+        let small = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { context in
+            UIColor(white: 0.93, alpha: 1).setFill(); context.fill(CGRect(x: 0, y: 0, width: side, height: side))
+            let scale = min((side - 6) / image.size.width, (side - 6) / image.size.height)
+            let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+            image.draw(in: CGRect(x: (side - size.width) / 2, y: (side - size.height) / 2, width: size.width, height: size.height))
+        }
+        return [0.6, 0.45, 0.3, 0.15].lazy.compactMap { small.jpegData(compressionQuality: $0) }.first { $0.count < 2000 }
     }
 
     /// Recorta solo el margen transparente del artwork: la figura completa queda visible y gana

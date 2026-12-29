@@ -552,20 +552,8 @@ struct FocusViewer: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            steps
+            strip
             pager
-            if let next = workout.exercises[safe: index + 1] {
-                Button { go(index + 1) } label: {
-                    FigureRow(caption: "Después", title: name(next), trailing: "\(next.series)\u{00A0}×\u{00A0}\(next.reps)", exercises: [next.name])
-                }
-                .buttonStyle(.pressableCard)
-                .accessibilityHint("Pasa al siguiente ejercicio")
-            }
-            Button { Haptics.selection(); onAddExercise() } label: {
-                Label("Añadir ejercicio", systemImage: "plus").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted)
-                    .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
         }
         .task(id: index) {
             // Las figuras vecinas ya están decodificadas: el deslizamiento no espera a la red.
@@ -584,29 +572,45 @@ struct FocusViewer: View {
         }
     }
 
-    /// Un tramo por ejercicio, como «Tu semana» en Hoy: se llena serie a serie. Tocar uno va a ese ejercicio.
-    private var steps: some View {
-        HStack(spacing: 6) {
-            ForEach(Array(workout.exercises.enumerated()), id: \.offset) { i, item in
-                let sets = workout.draft.logs[item.name] ?? []
-                let done = sets.isEmpty ? 0 : CGFloat(sets.filter(\.done).count) / CGFloat(sets.count)
-                Button { go(i) } label: {
-                    Capsule().fill(i == index ? Palette.foreground.opacity(0.32) : Palette.secondary)
-                        .overlay(alignment: .leading) {
-                            GeometryReader { geo in Capsule().fill(Palette.brandGold).frame(width: geo.size.width * done) }
+    /// Los ejercicios de la sesión en miniatura, como Symmetry: el que toca, marcado; los hechos, con su check. Al final, añadir otro.
+    private var strip: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                HStack(spacing: 10) {
+                    ForEach(Array(workout.exercises.enumerated()), id: \.offset) { i, item in
+                        let sets = workout.draft.logs[item.name] ?? []
+                        let done = !sets.isEmpty && sets.allSatisfy(\.done), current = i == index
+                        Button { go(i) } label: {
+                            WorkoutThumb(url: loops.images[item.name] ?? item.image_url, size: 52, muscleGroup: item.muscle_group)
+                                .padding(6)
+                                .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Palette.foreground, lineWidth: 2).opacity(current ? 1 : 0) }
+                                .opacity(done && !current ? 0.55 : 1)
+                                .overlay(alignment: .bottomTrailing) {
+                                    if done {
+                                        Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy)).foregroundStyle(Palette.onGold)
+                                            .frame(width: 20, height: 20).background(Palette.brandGold, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                                            .offset(x: 3, y: 3).transition(.scale.combined(with: .opacity))
+                                    }
+                                }
                         }
-                        .clipShape(Capsule())
-                        .frame(height: 6)
-                        .frame(maxWidth: .infinity, minHeight: 36).contentShape(Rectangle())
+                        .buttonStyle(.plain).id(i)
+                        .accessibilityLabel("\(i + 1). \(name(item))\(done ? ", hecho" : "")")
+                        .accessibilityAddTraits(current ? .isSelected : [])
+                    }
+                    Button { Haptics.selection(); onAddExercise() } label: {
+                        Image(systemName: "plus").font(.system(size: 20, weight: .regular)).foregroundStyle(Palette.muted)
+                            .frame(width: 64, height: 64).background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    }
+                    .buttonStyle(.plain).accessibilityLabel("Añadir ejercicio")
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(i + 1). \(name(item))\(done == 1 ? ", hecho" : "")")
-                .accessibilityAddTraits(i == index ? .isSelected : [])
+                .padding(.horizontal, 16).padding(.vertical, 4)
             }
-            Text("\(index + 1) de \(workout.exercises.count)").font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted).fixedSize()
-                .padding(.leading, 6).accessibilityHidden(true)
+            .scrollIndicators(.hidden)
+            .padding(.horizontal, -16)
+            .onChange(of: index, initial: true) { _, i in withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) { proxy.scrollTo(i, anchor: .center) } }
         }
-        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: workout.doneSets)
+        .animation(reduceMotion ? nil : .snappy, value: workout.doneSets)
     }
 
     /// Las tarjetas, con la paginación del sistema: se deslizan enteras, figura y series juntas.

@@ -757,8 +757,8 @@ body.keyboard-open main {
 
 /* El amarillo es la identidad, no un adorno: solo en lo hecho, el progreso, la racha y el logo. Textos, iconos y botones
    van en tinta (`--primary`), en los dos modos, como en la app (`Palette.gold` / `Palette.brandGold`). */
-:root.light { --brand: 44 80% 53%; }
-:root:not(.light), .on-dark { --brand: 46 82% 66%; }
+:root.light { --brand: 44 80% 53%; --data-protein: 6 68% 54%; --data-fat: 215 69% 51%; --data-scan: 165 82% 31%; --data-flame: 26 88% 48%; }
+:root:not(.light), .on-dark { --brand: 46 82% 66%; --data-protein: 6 100% 70%; --data-fat: 214 100% 69%; --data-scan: 164 66% 57%; --data-flame: 27 100% 62%; }
 :root .bg-primary:not(:disabled),
 :root :is([role="switch"], [role="checkbox"], [role="radio"])[data-state="checked"] { background-color: hsl(var(--brand)); }
 :root :is([role="checkbox"], [role="radio"])[data-state="checked"] { border-color: hsl(var(--brand)); }
@@ -786,8 +786,8 @@ body.keyboard-open main {
   box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.9), 0 1px 2px rgb(20 20 40 / 0.05), 0 10px 28px -14px rgb(20 20 40 / 0.16);
 }
 :root.light .cover-light-row { background-image: radial-gradient(48% 100% at 80% 45%, #fff, transparent), linear-gradient(180deg, #fff, hsl(240 10% 96%)); }
-.cover-figure { filter: grayscale(1) brightness(1.4) drop-shadow(0 14px 12px rgb(0 0 0 / 0.4)); }
-:root.light .cover-figure { filter: grayscale(1) drop-shadow(0 12px 10px rgb(20 20 40 / 0.18)); }
+.cover-figure { filter: brightness(1.25) saturate(1.12) drop-shadow(0 14px 12px rgb(0 0 0 / 0.4)); }
+:root.light .cover-figure { filter: saturate(1.12) drop-shadow(0 12px 10px rgb(20 20 40 / 0.18)); }
 
 /* Las barras de la semana crecen al entrar, de izquierda a derecha. */
 @keyframes bar-grow { from { transform: scaleY(0); } }
