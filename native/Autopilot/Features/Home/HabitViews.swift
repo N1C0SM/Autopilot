@@ -458,14 +458,6 @@ struct VolumeCard: View {
 struct HabitProgressSection: View {
     let history: [String: [ExerciseEntry]]
     let userId: String?
-    /// Entrenos y kilos por semana, la última es la actual.
-    let weeks: [(sessions: Int, kg: Double)]
-    /// Los pesos registrados, del más antiguo al último, y su cambio ya escrito.
-    let weights: [Double]
-    let weightNote: String?
-    let records: [ProgressModel.Record]
-    let onWeight: () -> Void
-    let onRecords: () -> Void
     /// La tarjeta de volumen, arriba en Resumen, abre «Tu semana».
     var weekRequest = 0
     @State private var data: HabitProgress?
@@ -474,39 +466,26 @@ struct HabitProgressSection: View {
     /// El servidor ya tiene la función de amigos: sin ella no se enseña la fila.
     @State private var friendsReady = false
     @State private var friends: [FriendsSection.Friend] = []
-    @State private var ranking: [Ranked] = []
 
     private enum Panel: String, Identifiable {
-        case week = "Tu semana", muscles = "Músculos", levels = "Niveles de fuerza", achievements = "Logros", friends = "Amigos"
+        case week = "Tu semana", muscles = "Músculos", achievements = "Logros", friends = "Amigos"
         var id: String { rawValue }
     }
 
-    private struct RecordItem: Identifiable { let id: String; let kg: String }
-    private struct FriendItem: Identifiable { let id: String; let name: String; let trained: Bool; var invite = false }
-
     var body: some View {
-        VStack(spacing: 16) {
-            if let data { achievements(data) }
-            muscles
-            weight
-            if let data, !data.levels.isEmpty {
-                ProgressPanel(title: "Niveles de fuerza", icon: "chart.line.uptrend.xyaxis", action: { panel = .levels }) {
-                    ProgressCircles(items: data.levels, caption: { ($0.id, $0.level.name, true) }) { item in
-                        Circle().fill(Palette.secondary)
-                            .overlay { Circle().trim(from: 0, to: max(item.level.progress, 0.02)).stroke(Palette.brandGold, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                                .rotationEffect(.degrees(-90)).padding(1.5) }
-                            .overlay { Image(systemName: "dumbbell.fill").font(.system(size: 18, weight: .semibold)).foregroundStyle(Palette.foreground) }
-                    }
-                }
-            }
-            if friendsReady { friendsPanel }
+        // Lo demás, en una sola lista: una fila por dato y su detalle en una hoja (como la web).
+        VStack(spacing: 0) {
+            if let top = data?.muscles.first { row("Músculos", top.id) { panel = .muscles } }
+            if let data { row("Logros", "\(data.unlocked.count) de \(HabitRules.achievements.count)", first: data.muscles.isEmpty) { panel = .achievements } }
+            if friendsReady { row("Amigos", friends.isEmpty ? "Invitar" : "\(friends.count)") { panel = .friends } }
         }
+        .padding(.horizontal, 16)
+        .surface(Radius.card)
         .task {
             let code: String? = try? await Backend.client.rpc("get_friend_code").execute().value
             friendsReady = code != nil
             guard code != nil, let list: [FriendsSection.Friend] = try? await Backend.client.rpc("get_friends", params: ["p_today": LocalDate.string()]).execute().value else { return }
             friends = list
-            ranking = await Ranked.load()
         }
         .task(id: history) {
             let source = history
@@ -528,8 +507,7 @@ struct HabitProgressSection: View {
                                     ContentUnavailableView("Aún no hay resumen", systemImage: "calendar",
                                                            description: Text("Registra las series de un entreno y aquí verás tu semana."))
                                 }
-                            case .muscles: MuscleBars(loads: data.muscles)
-                            case .levels: levels(data.levels)
+                            case .muscles: muscles(data.muscles)
                             case .achievements: AchievementsGrid(stats: data.stats)
                             case .friends: FriendsSection()
                             }
@@ -546,88 +524,50 @@ struct HabitProgressSection: View {
         }
     }
 
-    /// El cuerpo por delante y por detrás con lo trabajado este mes, y los que más.
-    @ViewBuilder private var muscles: some View {
-        if let loads = data?.muscles, !loads.isEmpty {
-            let strong = loads.filter { $0.share >= 0.5 }.map(\.id), soft = loads.filter { $0.share < 0.5 }.map(\.id)
-            ProgressPanel(title: "Músculos", icon: "figure.arms.open", detail: "30 días", action: { panel = .muscles }) {
-                HStack(spacing: 20) {
-                    HStack(spacing: 4) {
-                        MuscleBodyFigure(back: false, primary: strong, synergists: soft)
-                        MuscleBodyFigure(back: true, primary: strong, synergists: soft)
-                    }
-                    .frame(height: 150)
-                    MuscleBars(loads: Array(loads.prefix(4)))
-                }
+    private func row(_ title: String, _ value: String, first: Bool = false, action: @escaping () -> Void) -> some View {
+        Button { Haptics.selection(); action() } label: {
+            HStack(spacing: 12) {
+                Text(title).font(.apBody).foregroundStyle(Palette.foreground)
+                Spacer(minLength: 8)
+                Text(value).font(.apBody.monospacedDigit()).foregroundStyle(Palette.muted).lineLimit(1)
+                DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.6)).accessibilityHidden(true)
             }
+            .frame(minHeight: 54).contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .overlay(alignment: .top) { if !first, title != "Músculos" { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
+        .accessibilityElement(children: .combine)
     }
 
-    private var weight: some View {
-        ProgressPanel(title: "Peso", icon: "scalemass", action: onWeight) {
+    /// El cuerpo por delante y por detrás con lo trabajado este mes, y sus barras.
+    private func muscles(_ loads: [HabitProgress.MuscleLoad]) -> some View {
+        let strong = loads.filter { $0.share >= 0.5 }.map(\.id), soft = loads.filter { $0.share < 0.5 }.map(\.id)
+        return VStack(alignment: .leading, spacing: 20) {
+            Text("Últimos 30 días").font(.apFootnote).foregroundStyle(Palette.muted)
+            HStack(spacing: 8) {
+                MuscleBodyFigure(back: false, primary: strong, synergists: soft)
+                MuscleBodyFigure(back: true, primary: strong, synergists: soft)
+            }
+            .frame(height: 220).frame(maxWidth: .infinity)
+            MuscleBars(loads: loads)
+        }
+    }
+}
+
+/// Tu peso: la cifra, su cambio y la curva; al tocar, el registro.
+struct WeightPanel: View {
+    let weights: [Double]
+    let note: String?
+    let action: () -> Void
+
+    var body: some View {
+        ProgressPanel(title: "Peso", action: action) {
             if let last = weights.last {
-                ProgressFigure(value: String(format: "%.1f", last).replacingOccurrences(of: ".", with: ","), unit: "kg", note: weightNote)
+                ProgressFigure(value: String(format: "%.1f", last).replacingOccurrences(of: ".", with: ","), unit: "kg", note: note)
                 if weights.count > 1 { WeightCurve(values: Array(weights.suffix(12))) }
             } else {
                 Text("Añade tu peso y verás aquí cómo cambia.").font(.apSubhead).foregroundStyle(Palette.muted)
             }
-        }
-    }
-
-    private var friendsPanel: some View {
-        let shown = friends.prefix(3).map { FriendItem(id: $0.friend_id.uuidString, name: $0.name, trained: $0.trained_this_week) }
-            + [FriendItem(id: "invitar", name: "Invitar", trained: false, invite: true)]
-        return ProgressPanel(title: "Amigos", icon: "person.2", detail: ranking.count > 1 ? "Esta semana" : nil, action: { panel = .friends }) {
-            if ranking.count > 1 { RankingRows(ranking: ranking, limit: 3) { _ in EmptyView() } } else { ProgressCircles(items: shown, caption: { ($0.name, nil, $0.trained || $0.invite) }) { item in
-                if item.invite {
-                    Circle().strokeBorder(Palette.muted.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [5, 5]))
-                        .overlay { Image(systemName: "plus").font(.system(size: 22, weight: .semibold)).foregroundStyle(Palette.gold) }
-                } else {
-                    // Dorado si ha entrenado esta semana, como el día en el calendario.
-                    MedalDisc(earned: item.trained).overlay {
-                        Text(item.name.prefix(1).uppercased()).font(.figure(size: 26)).foregroundStyle(item.trained ? Color.black.opacity(0.8) : Palette.muted)
-                    }
-                }
-            } }
-        }
-    }
-
-    private struct AchievementItem: Identifiable { let item: HabitRules.Achievement; let progress: Double; var id: String { item.id } }
-
-    /// Los dos últimos conseguidos y los más cercanos; el resto, al tocar.
-    private func achievements(_ data: HabitProgress) -> some View {
-        let done = data.unlocked.suffix(2).reversed().map { AchievementItem(item: $0, progress: 1) }
-        let pending = HabitRules.achievements.filter { item in !data.unlocked.contains { $0.id == item.id } }
-            .map { AchievementItem(item: $0, progress: max(0, HabitRules.value($0, data.stats) / $0.target)) }
-            .sorted { $0.progress > $1.progress }
-        return ProgressPanel(title: "Logros", icon: "medal", detail: "\(data.unlocked.count) de \(HabitRules.achievements.count)", action: { panel = .achievements }) {
-            ProgressCircles(items: done + pending.prefix(4 - done.count), caption: { ($0.item.title, nil, $0.progress >= 1) }) {
-                AchievementMedal(achievement: $0.item, progress: $0.progress)
-            }
-        }
-    }
-
-    private func levels(_ items: [HabitProgress.ExerciseLevel]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            VStack(spacing: 0) {
-                ForEach(items) { item in
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(item.id).font(.apBody.weight(.semibold)).rowLine()
-                            Spacer()
-                            Text(item.level.name).font(.apSubhead.weight(.bold)).foregroundStyle(Palette.gold)
-                        }
-                        ProgressView(value: item.level.progress).tint(Palette.brandGold).accessibilityHidden(true)
-                        Text(item.level.next.map { "Te faltan \(Progression.kgText(item.level.remainingKg)) kg para \($0)" } ?? "Nivel máximo")
-                            .font(.apFootnote).foregroundStyle(Palette.muted)
-                    }
-                    .padding(.vertical, 12)
-                    .accessibilityElement(children: .combine)
-                }
-            }
-            .padding(.horizontal, 16)
-            .surface(Radius.card)
-            Text("Según tu 1RM estimado frente a tu primera marca.").font(.apFootnote).foregroundStyle(Palette.muted)
         }
     }
 }

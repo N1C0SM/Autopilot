@@ -16,7 +16,6 @@ import { kgText } from "@/shared/lib/workoutSummaryFormat";
 import { readScreen, writeScreen } from "@/shared/lib/screenCache";
 import { HabitProgressSection } from "@/app/components/habit/HabitProgressSection";
 import { HABIT_DAYS_CACHE } from "@/app/components/habit/StreakFlame";
-import { StreakSummary } from "@/app/components/habit/StreakSummary";
 import ExerciseProgressChart from "@/app/components/dashboard/ExerciseProgressChart";
 
 interface Props {
@@ -127,11 +126,6 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
   const exerciseImages = useExerciseImages(exercises);
   const history = historyByExercise[selectedExercise] || [];
   const overview = useMemo(() => buildTrainingOverview(historyByExercise), [historyByExercise]);
-  // Los mismos días que cuenta la racha de Hoy: el historial más las sesiones marcadas.
-  const streakDays = useMemo(() => new Set([
-    ...(readScreen<string[]>(userId, HABIT_DAYS_CACHE) ?? []),
-    ...Object.values(historyByExercise).flat().map((entry) => entry.date.slice(0, 10)),
-  ]), [userId, historyByExercise]);
   const latest = history[history.length - 1];
   // Respeta siempre la métrica elegida: sin series con peso, la gráfica explica por qué no hay volumen.
   const selectedMetric = metric;
@@ -141,9 +135,9 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
   const fill = compact ? "flex flex-1 flex-col" : undefined;
 
   const record = exerciseRecord(history);
-  // Las marcas con kilos, los ejercicios con más historial primero; 4 a la vista y el resto al pedirlo.
+  // Las marcas con kilos, los ejercicios con más historial primero; 3 a la vista y el resto al pedirlo.
   const allMarks = exercises.filter((exercise) => exerciseRecord(historyByExercise[exercise]).label);
-  const marks = showAll ? allMarks : allMarks.slice(0, 4);
+  const marks = showAll ? allMarks : allMarks.slice(0, 3);
   const pickExercise = (exercise: string) => {
     void hapticSelection();
     setSelectedExercise(exercise);
@@ -156,10 +150,10 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
       className={compact ? "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain" : "flex flex-col"}
     >
       {!loading && !loadError && exercises.length > 0 && (
-        // Primero el dato: el volumen por semana y las mejores marcas; debajo, la gráfica del ejercicio elegido.
+        // De lo general a lo concreto: volumen, mejores marcas, la gráfica de cada ejercicio y, en una lista, lo demás.
         <div className="flex shrink-0 flex-col gap-3 pb-3">
           <VolumeCard weeks={overview.weeks} onClick={() => setWeekRequest((n) => n + 1)} />
-          <section aria-label="Mejores marcas" className="surface-card px-[18px] pb-1 pt-4">
+          {marks.length > 0 && <section aria-label="Mejores marcas" className="surface-card px-[18px] pb-1 pt-4">
             <h3 className="pb-3 type-title3">Mejores marcas</h3>
             <ul>
               {marks.map((exercise) => {
@@ -183,11 +177,11 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
                 );
               })}
             </ul>
-            {allMarks.length > 4 && (
+            {allMarks.length > 3 && (
               <button type="button" aria-expanded={showAll} onClick={() => { void hapticTap(); setShowAll((value) => !value); }}
                 className="flex min-h-11 w-full items-center type-subhead text-muted-foreground sep-t">{showAll ? "Ver menos" : `Ver las ${allMarks.length}`}</button>
             )}
-          </section>
+          </section>}
         </div>
       )}
 
@@ -231,7 +225,7 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
         <>
           {/* Ejercicio principal: foto (o su huella), mejor marca (la serie de más 1RM) y su subida, con la gráfica en la misma tarjeta. */}
           {/* Rediseño 12-2026: sin tarjeta, entre filos (como Fuerza en la app nativa). */}
-          <div id="exercise-detail" className={compact ? "surface-card flex flex-1 scroll-mt-4 flex-col p-[18px]" : "surface-card scroll-mt-4 p-[18px]"}>
+          <div id="exercise-detail" className="surface-card shrink-0 scroll-mt-4 p-[18px]">
             <div className="relative flex items-start gap-3.5 rounded-card transition-opacity duration-150 active:opacity-70 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
               <ExerciseThumb image={exerciseImages[selectedExercise]} name={selectedExercise} size="lg" />
               <span className="min-w-0 flex-1">
@@ -264,9 +258,8 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
                 {exercises.map((exercise) => <option key={exercise} value={exercise}>{exercise} · {sessionsText(historyByExercise[exercise].length)}</option>)}
               </select>
             </div>
-            <div className={compact ? "mt-4 flex flex-1 flex-col" : "mt-4"}>
+            <div className="mt-4">
               <ExerciseProgressChart
-                compact={compact}
                 exerciseName={selectedExercise}
                 history={history}
                 metric={selectedMetric}
@@ -288,10 +281,7 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
             )}
           </div>
 
-          <div className="mt-3 flex shrink-0 flex-col gap-3">
-            <HabitProgressSection userId={userId} history={historyByExercise} weeks={overview.weeks} weekRequest={weekRequest} />
-            <section aria-label="Tu racha" className="surface-card p-[18px]"><StreakSummary days={streakDays} /></section>
-          </div>
+          <div className="mt-3 shrink-0"><HabitProgressSection userId={userId} history={historyByExercise} weekRequest={weekRequest} /></div>
         </>
       )}
     </div>

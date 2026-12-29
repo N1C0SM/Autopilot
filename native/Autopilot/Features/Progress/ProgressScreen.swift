@@ -103,11 +103,10 @@ struct ProgressScreen: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         GreetingHeader(.progress(streak: HabitRules.streak(days: habitDays.union(model.overview.sessionDates)).weeks))
-                        SegmentedPill(options: ["Resumen", "Fuerza", "Composición"], selection: $tab, gold: true)
+                        SegmentedPill(options: ["Fuerza", "Cuerpo"], selection: $tab, gold: true)
                         switch tab {
                         case 0: summary
-                        case 1: strength
-                        case 2: composition
+                        case 1: composition
                         default: EmptyView()
                         }
                     }
@@ -137,7 +136,7 @@ struct ProgressScreen: View {
                     // El gesto espera la descarga (el indicador debe durar lo que tarda) y renueva también
                     // las fotos si estamos en «Físico».
                     await model.load(userId: session.userId, force: true)
-                    if tab == 2 { await model.loadPhotos(userId: session.userId, force: true) }
+                    if tab == 1 { await model.loadPhotos(userId: session.userId, force: true) }
                 }
                 // `task(id:)` reinicia la carga al cambiar de cuenta y no repite el trabajo al volver a la pestaña:
                 // si hay caché, se pinta al instante y el refresco va en segundo plano.
@@ -148,14 +147,14 @@ struct ProgressScreen: View {
                     // se precarga en segundo plano. Solo se reintenta si esa precarga falló.
                     // Siempre se pide: `loadPhotos` no hace nada si las firmas tienen menos de 45 min.
                     // Antes, con fotos ya guardadas, nunca se volvían a firmar y caducaban (InvalidJWT).
-                    if newValue == 2 {
+                    if newValue == 1 {
                         Task { await model.loadPhotos(userId: session.userId) }
                     }
                 }
                 .onReceive(NotificationCenter.default.publisher(for: .refreshSection)) { _ in
                     Task {
                         await model.load(userId: session.userId, force: true)
-                        if tab == 2 { await model.loadPhotos(userId: session.userId, force: true) }
+                        if tab == 1 { await model.loadPhotos(userId: session.userId, force: true) }
                     }
                 }
                 .onReceive(NotificationCenter.default.publisher(for: .openRecords)) { _ in
@@ -204,13 +203,13 @@ struct ProgressScreen: View {
 
     @State private var weekRequest = 0
 
-    /// Las cuatro mejores marcas en filas; todas, en Récords (`Mejores marcas` en la web).
+    /// Las tres mejores marcas en filas; todas, en Récords (`Mejores marcas` en la web).
     @ViewBuilder private var bestMarks: some View {
         let records = model.records.filter { $0.weight > 0 }.sorted { $0.e1rm > $1.e1rm }
         if !records.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Mejores marcas").font(.apTitle3).accessibilityAddTraits(.isHeader).padding(.bottom, 12)
-                ForEach(records.prefix(4), id: \.name) { record in
+                ForEach(records.prefix(3), id: \.name) { record in
                     Rectangle().fill(Palette.separator).frame(height: 0.5)
                     Button { Haptics.selection(); recordsOpen = true; selectedRecord = record.name } label: {
                         HStack(spacing: 12) {
@@ -226,7 +225,7 @@ struct ProgressScreen: View {
                     }
                     .buttonStyle(.plain)
                 }
-                if records.count > 4 {
+                if records.count > 3 {
                     Rectangle().fill(Palette.separator).frame(height: 0.5)
                     Button { Haptics.selection(); recordsOpen = true } label: {
                         Text("Ver las \(records.count)").font(.apSubhead).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
@@ -244,24 +243,20 @@ struct ProgressScreen: View {
         VStack(alignment: .leading, spacing: 16) {
             if !model.detailsLoaded && model.detailsError == nil {
                 progressLoader("Cargando tu resumen")
+            } else if model.detailsLoaded, model.history.isEmpty {
+                strengthExercises
             } else if model.detailsLoaded {
-                // Primero el dato: volumen y mejores marcas; la racha y su calendario, al final.
+                // De lo general a lo concreto: volumen, mejores marcas, la gráfica de cada ejercicio y, en una lista, lo demás.
                 VolumeCard(weeks: model.overview.weeks.map { (weekStart: $0.weekStart, sessions: $0.sessions, kg: $0.volumeKg) }) { weekRequest += 1 }
                 bestMarks
-                HabitProgressSection(history: model.history, userId: session.userIdString,
-                                     weeks: model.overview.weeks.map { (sessions: $0.sessions, kg: $0.volumeKg) },
-                                     weights: model.weights.map(\.kg), weightNote: weightDelta, records: model.records,
-                                     onWeight: { weightOpen = true }, onRecords: { recordsOpen = true }, weekRequest: weekRequest)
-                let days = habitDays.union(model.overview.sessionDates)
-                StreakSummary(info: StreakInfo.compute(days: days), days: days)
-                    .padding(18).surface(Radius.card)
+                strengthExercises
+                HabitProgressSection(history: model.history, userId: session.userIdString, weekRequest: weekRequest)
             } else if model.detailsError != nil {
                 retryState(title: "No hemos podido cargar tu resumen", message: Self.strengthRetryMessage) {
                     Task { await model.load(userId: session.userId, force: true) }
                 }
             }
         }
-        .sheet(isPresented: $weightOpen) { weightSheet }
     }
 
     /// Peso: la cifra de hoy, su cambio, la curva de ocho semanas y el registro, todo en su hoja.
@@ -375,33 +370,11 @@ struct ProgressScreen: View {
 
     // MARK: Fuerza
 
-    private var strength: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            if !model.detailsLoaded && model.detailsError == nil {
-                // Carga con la firma de marca (el AP latiendo), nunca bloques grises (como la web).
-                progressLoader("Cargando tu progreso")
-            } else {
-                strengthExercises
-            }
-        }
-    }
-
     /// «Tu fuerza» por ejercicio o la portada sin entrenos (mismo texto que `WorkoutProgress` en la web).
     @ViewBuilder private var strengthExercises: some View {
         if model.detailsLoaded {
             if !model.history.isEmpty {
                 ExerciseProgressSection(history: model.history, images: model.exerciseImages, names: model.exerciseNames)
-                // La misma lista que Resumen, solo cuando hay series con peso: ni guiones ni «0 kg».
-                if let best = model.bestRecord {
-                    VStack(spacing: 0) {
-                        ProgressRow(title: "Mejor marca", value: best.weightText, unit: "kg", separator: false)
-                        if model.overview.last4WeeksVolumeKg > 0 {
-                            ProgressRow(title: "Volumen de 4 semanas", value: Self.compactKg(model.overview.last4WeeksVolumeKg),
-                                        unit: model.overview.last4WeeksVolumeKg >= 10_000 ? nil : "kg")
-                        }
-                    }
-                    .padding(.horizontal, 20).surface(Radius.card)
-                }
             } else {
                 // Cuenta recién creada: portada con foto real y el camino a Entrenar (en la app, desde Hoy).
                 progressHero(title: "Tu progreso empieza con tu primer entreno",
@@ -645,16 +618,17 @@ struct ProgressScreen: View {
 
     /// Composición corporal: fotos de progreso y acceso al escáner en un solo tab.
     private var composition: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            // Escáner arriba: acceso directo
+        VStack(alignment: .leading, spacing: 16) {
+            // Tu cuerpo, por orden: el peso, las fotos y el escáner. Durante el escáner, va solo.
+            if !scanActive {
+                WeightPanel(weights: model.weights.map(\.kg), note: weightDelta) { weightOpen = true }
+                physique
+            }
             ScanView(onScanned: { model.invalidatePhotos() }, onActiveChange: { scanActive = $0 })
                 .frame(minHeight: 400)
                 .frame(maxWidth: .infinity, alignment: .center)
-
-            // Fotos de progreso debajo, solo con el escáner en reposo: durante la captura, el análisis
-            // y el resultado, el escáner va solo (antes «Tu evolución» aparecía a veces debajo).
-            if !scanActive { physique }
         }
+        .sheet(isPresented: $weightOpen) { weightSheet }
     }
 
     // MARK: Récords (como la web: tarjeta «Tu mejor marca» y lista «Tus récords personales»)

@@ -393,7 +393,6 @@ struct HomeView: View {
     }
 
     /// Kilos, series y última vez, de los registros de ocho semanas.
-    @State private var glance: TrainingGlance?
 
     /// Lo que lee VoiceOver al cambiar de día.
     private func summary(_ card: DayCard) -> String {
@@ -417,7 +416,6 @@ struct HomeView: View {
             VStack(spacing: 12) {
                 dayPager(selected)
                 // Con lo de hoy hecho, lo próximo a la vista, fuera del carrusel.
-                if selected.isToday, snapshot?.completedToday == true, let next = snapshot?.plan { NextUp(plan: next).transition(.opacity) }
             }
         }
     }
@@ -452,10 +450,10 @@ struct HomeView: View {
 
     /// La tarjeta de un día, a su alto.
     private func dayStack(_ day: WeekDay) -> some View {
-        dayCard(card(for: day)).fixedSize(horizontal: false, vertical: true)
+        dayCard(card(for: day), today: day.isToday).fixedSize(horizontal: false, vertical: true)
     }
 
-    @ViewBuilder private func dayCard(_ card: DayCard) -> some View {
+    @ViewBuilder private func dayCard(_ card: DayCard, today: Bool) -> some View {
         switch card {
         case .loading:
             todaySkeleton
@@ -480,9 +478,9 @@ struct HomeView: View {
         case let .rest(title, line):
             calmCard(title, line, figure: title == "Descanso" ? "Paseo suave" : "Respiración 90 90") { EmptyView() }
         case let .trained(line):
-            calmCard("Hoy ya has entrenado", line, figure: "Movilidad torácica", done: true) { EmptyView() }
+            calmCard("Hoy ya has entrenado", doneLine(line, today: today), figure: "Movilidad torácica", done: true) { EmptyView() }
         case let .session(plan, status, doneOn, detail):
-            sessionCard(plan, status: status, doneOn: doneOn, detail: detail)
+            sessionCard(plan, status: status, doneOn: doneOn, detail: detail, today: today)
         }
     }
 
@@ -491,16 +489,11 @@ struct HomeView: View {
     private func plural(_ count: Int, _ one: String, _ many: String) -> String { "\(count)\u{00A0}\(count == 1 ? one : many)" }
 
     /// La portada del día (como `SessionCard` en la web).
-    private func sessionCard(_ plan: DayPlan, status: SessionStatus, doneOn: String?, detail: String?) -> some View {
+    private func sessionCard(_ plan: DayPlan, status: SessionStatus, doneOn: String?, detail: String?, today: Bool) -> some View {
         let name = plan.day_title ?? plan.sessionName
-        let exercises = plan.isGym ? plan.exercises ?? [] : []
-        let line = detail ?? (plan.isGym
-            ? [plan.estimatedMinutes.map { "\($0)\u{00A0}min" }, exercises.isEmpty ? nil : plural(exercises.count, "ejercicio", "ejercicios")]
-                .compactMap { $0 }.joined(separator: " · ")
-            : [plan.intensity, plan.duration].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
         // Solo informa: deslizar encima no abre nada, el entreno empieza únicamente con su botón (dueño, 29-12-2026).
-        return SessionCover(name: name, line: status == .done ? "Completado" : line, exercises: exercises.map(\.name), done: status == .done,
-                            rows: status == .done ? [] : rows(exercises), note: status == .done ? nil : lastNote(exercises)) {
+        return SessionCover(name: name, line: status == .done ? doneLine("Completado.", today: today) : detail ?? plan.coverLine,
+                            exercises: plan.coverFigure(in: snapshot?.scheduled ?? []), done: status == .done) {
             Button { cardAction(plan, status: status) } label: {
                 Text(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver actividad")
             }
@@ -524,19 +517,10 @@ struct HomeView: View {
         }
     }
 
-    /// Lo que toca, en filas: nombre, series y el último peso (`SessionCard` en la web).
-    private func rows(_ exercises: [GymExercise]) -> [SessionRow] {
-        var rows = exercises.prefix(5).enumerated().map { i, ex in
-            SessionRow(id: i, name: ex.name, sets: "\(ex.series) × \(ex.reps)", load: glance?.lastKg[ex.name].map { "\($0)\u{00A0}kg" })
-        }
-        if exercises.count > 5 { rows.append(SessionRow(id: 5, name: "\(plural(exercises.count - 5, "ejercicio", "ejercicios")) más", sets: "", load: nil)) }
-        return rows
-    }
-
-    private func lastNote(_ exercises: [GymExercise]) -> (label: String, value: String)? {
-        guard let last = glance?.last(exercises.map(\.name)) else { return nil }
-        let days = HabitRules.parse(last.day).map { Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: $0), to: Calendar.current.startOfDay(for: Date())).day ?? 0 } ?? 0
-        return ("Última vez, \(days <= 0 ? "hoy" : days == 1 ? "ayer" : "hace \(days) días")", "\(NumberText.grouped(last.kg)) kg")
+    /// Con lo de hoy hecho, lo próximo en la misma línea: «Completado. Lo próximo, Pull.» (`doneLine` en la web).
+    private func doneLine(_ line: String, today: Bool) -> String {
+        guard today, snapshot?.completedToday == true, let next = snapshot?.plan else { return line }
+        return "\(line) Lo próximo, \(next.day_title ?? next.sessionName)."
     }
 
     /// Descanso, semana completa o entreno hecho: la misma portada, con una figura de recuperación (`CalmCard` en la web).
@@ -604,21 +588,14 @@ struct HomeView: View {
         }
     }
 
-    /// La semana, las comidas y el físico: debajo de la sesión en el iPhone y a su lado en ancho.
+    /// Una línea o ninguna: las calorías o, tras entrenar, lo que Plus haría. Debajo de la portada en el iPhone y a su lado en ancho.
     private var extras: some View {
-        let sessions = snapshot?.scheduled ?? []
-        let done = Set(snapshot?.doneDays ?? [])
-        return HomeDashboardExtras(
+        HomeDashboardExtras(
             moment: todayMoment,
             userId: session.userId,
-            sessions: sessions,
-            done: done,
             calorieTarget: snapshot?.calories,
-            glance: glance,
             mealsDone: mealsDone?.done ?? 0,
             mealCount: snapshot?.mealCount ?? 0,
-            onWeek: { onNavigate(.train) },
-            onScan: { onNavigate(.scan) },
             onNutrition: { onNavigate(.nutrition) }
         )
     }
@@ -954,7 +931,6 @@ struct HomeView: View {
 
     private func load() async {
         guard let id = session.userId else { return }
-        Task { if let fresh = await TrainingGlance.load(userId: id) { glance = fresh } }
         // Lo de la última visita ya se pinta desde `TodayCache` (memoria o disco); la red lo sustituye sin parpadeo.
         // Plan (sesiones y días hechos), perfil, nutrición y resultado de hoy, todo a la vez.
         async let planLoad: Void = model.load(userId: id)
@@ -1106,73 +1082,24 @@ struct HomeView: View {
 /// Debajo de la sesión, lo que completa el día en tarjetas a todo el ancho, las mismas que Progreso
 /// (`ProgressPanel`): la semana, las comidas y el físico. Los récords viven solo en Progreso.
 private struct HomeDashboardExtras: View {
-    private struct Scan: Decodable {
-        let taken_at: String
-        let physique: Double?
-    }
-
     /// Cómo va el día: con ello se elige qué propone la fila de Plus.
     let moment: Greeting.Moment?
     let userId: UUID?
-    let sessions: [DayPlan]
-    let done: Set<String>
     let calorieTarget: Int?
-    let glance: TrainingGlance?
     let mealsDone: Int
     let mealCount: Int
-    let onWeek: () -> Void
-    let onScan: () -> Void
     let onNutrition: () -> Void
     @State private var plusOpen = false
     @ObservedObject private var nutrition = NutritionAccess.shared
-    @State private var latestScan: Scan?
-    @State private var hasLoadedScan = false
-    @State private var scanFailed = false
-
-    private var scanLabel: String? {
-        guard let value = latestScan?.taken_at else { return nil }
-        let date = ISO8601DateFormatter().date(from: value) ?? DateFormatter.ymd.date(from: String(value.prefix(10)))
-        guard let date else { return nil }
-        let days = max(0, Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: date), to: Calendar.current.startOfDay(for: Date())).day ?? 0)
-        if days == 0 { return "Hoy" }
-        if days == 1 { return "Ayer" }
-        return "Hace \(days) días"
-    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            if !sessions.isEmpty { weekPanel }
-            if hasPlus { mealsPanel } else { plusRow }
-            scanPanel
-        }
-        .task(id: userId) { await load() }
-        .sheet(isPresented: $plusOpen, onDismiss: { Task { await nutrition.refresh(userId) } }) { PlusView() }
-    }
-
-    /// Tres cifras de la semana en una sola tarjeta (`WeekFigure` en la web).
-    private var weekPanel: some View {
-        let count = sessions.filter { done.contains($0.day) }.count
-        return Button { Haptics.selection(); onWeek() } label: {
-            HStack(alignment: .top, spacing: 12) {
-                // Sin kilos anotados (peso corporal), la cifra no aporta: no se enseña «0».
-                if glance?.weekKg != 0 { weekFigure(glance.map { NumberText.grouped($0.weekKg) } ?? "–", "kg esta semana") }
-                weekFigure("\(count) de \(sessions.count)", "sesiones")
-                weekFigure(glance.map { "\($0.weekSets)" } ?? "–", "series")
+        // Con la pestaña Nutrición a la vista no se repite nada; sin ella, una sola fila.
+        Group {
+            if !hasPlus {
+                if moment == .done || moment == .week { plusRow } else { mealsPanel }
             }
-            .padding(.horizontal, 18).padding(.vertical, 16)
-            .surface(Radius.card)
         }
-        .buttonStyle(.pressableCard(scale: 0.985))
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("Abre tu semana")
-    }
-
-    private func weekFigure(_ value: String, _ label: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(value).font(.apTitle2.monospacedDigit()).foregroundStyle(Palette.foreground).lineLimit(1).minimumScaleFactor(0.7)
-            Text(label).font(.apCaption).foregroundStyle(Palette.muted)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .sheet(isPresented: $plusOpen, onDismiss: { Task { await nutrition.refresh(userId) } }) { PlusView() }
     }
 
     /// Las calorías del día en una línea; con comidas del plan, un tramo por comida debajo.
@@ -1216,42 +1143,8 @@ private struct HomeDashboardExtras: View {
         .accessibilityHint("Abre Plus, con 7 días gratis")
     }
 
-    /// El último escáner: la nota sobre diez y su arco. Sin escáner, la invitación.
-    private var scanPanel: some View {
-        ProgressPanel(title: "Tu físico", icon: "camera", detail: scanFailed ? "Sin conexión" : scanLabel, action: onScan) {
-            if let physique = latestScan?.physique {
-                HStack(spacing: 16) {
-                    ProgressFigure(value: NumberText.decimal(physique, digits: 1), unit: "de 10")
-                    Spacer(minLength: 0)
-                    ZStack {
-                        Circle().stroke(Palette.secondary, lineWidth: 7)
-                        Circle().trim(from: 0, to: min(1, max(0, physique / 10)))
-                            .stroke(Palette.brandGold, style: StrokeStyle(lineWidth: 7, lineCap: .round)).rotationEffect(.degrees(-90))
-                        Image(systemName: "figure.arms.open").font(.system(size: 24, weight: .medium)).foregroundStyle(Palette.foreground)
-                    }
-                    .frame(width: 54, height: 54)
-                    .accessibilityHidden(true)
-                }
-            } else {
-                Text(hasLoadedScan ? "Hazte una foto y sabrás qué mejorar." : "Cargando…").font(.apSubhead).foregroundStyle(Palette.muted)
-            }
-        }
-    }
-
     /// Con comidas, el servidor ya confirmó Plus (la RLS solo las deja leer con Plus).
     private var hasPlus: Bool { mealCount > 0 || nutrition.isOn }
-
-    @MainActor private func load() async {
-        guard let userId else { latestScan = nil; hasLoadedScan = true; return }
-        do {
-            let rows: [Scan] = try await Backend.client.from("scan_history")
-                .select("taken_at, physique").eq("user_id", value: userId)
-                .order("taken_at", ascending: false).limit(1).execute().value
-            latestScan = rows.first
-            scanFailed = false
-        } catch { scanFailed = true }
-        hasLoadedScan = true
-    }
 }
 
 // MARK: - Estado y caché de «hoy»

@@ -8,10 +8,10 @@ import { hapticSelection, hapticTap } from "@/shared/lib/native";
 import type { DayPlan } from "@/shared/types/training";
 import { formatTrainingTitle } from "@/shared/lib/trainingDisplay";
 import { restLabel } from "@/shared/lib/planEditorValues";
-import { sessionLine, sessionMuscles, sessionName } from "@/shared/lib/sessionSummary";
+import { coverLine, sessionLine, sessionMuscles, sessionName } from "@/shared/lib/sessionSummary";
 import AIDisclaimer from "@/shared/components/AIDisclaimer";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
-import { SessionCover, sessionFigure } from "@/app/components/session/SessionCover";
+import { coverFigures, SessionCover, sessionFigure } from "@/app/components/session/SessionCover";
 import { isArtwork } from "@/shared/lib/exerciseArtwork";
 import ExerciseFocus from "@/app/components/ExerciseFocus";
 import { useExerciseMetadata } from "@/shared/hooks/useExerciseMetadata";
@@ -383,6 +383,7 @@ const TrainingPlanView = ({
                 </button>
                 {/* Una portada por sesión: el nombre, lo que lleva, su figura y un botón (como `sessionCard` en la app). */}
                 {!isSelected && group.days.map((session) => {
+                  const figures = coverFigures(group.days);
                   const state = stateOf(session);
                   const name = session.day_title?.trim() || sessionName(sessionTitle(session));
                   const resume = resumableDay === session.day;
@@ -390,7 +391,7 @@ const TrainingPlanView = ({
                   const gym = session.type === "gimnasio";
                   const main = state === "today" || resume;
                   return (
-                    <SessionCover key={session.day} size="row" heading="p" name={name} line={sessionLine(session)} exercises={names} done={state === "done"}>
+                    <SessionCover key={session.day} size="row" heading="p" name={name} line={coverLine(session, metaMuscle)} exercises={figures[session.day] ? [figures[session.day]] : []} done={state === "done"}>
                       {(!gym || names.length > 0) && (
                         <Button type="button" variant={main ? "default" : "secondary"} className="px-6"
                           aria-label={`${resume ? "Continuar" : "Empezar"} ${name}`}

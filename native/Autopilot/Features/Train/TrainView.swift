@@ -256,34 +256,36 @@ struct TrainView: View {
         }
     }
 
+    /// «Push, Pull, Legs»: los nombres de sus sesiones, sin repetir.
+    private func sessionNames(_ t: RoutineTemplate) -> String {
+        t.days.compactMap { $0.day_title?.nilIfEmpty }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }.prefix(4).joined(separator: ", ")
+    }
+
     /// Tarjeta de plantilla de la comunidad (ref. 05): foto a la izquierda, nombre, descripción,
     /// días y sesiones, y el marcador para guardarla como propia.
     private func communityCard(_ t: RoutineTemplate) -> some View {
-        let exerciseCount = t.days.reduce(0) { $0 + ($1.exercises?.count ?? 0) }
         // Un botón de verdad: se hunde al tocar y deja desplazar la lista empezando sobre la tarjeta.
         return Button { Haptics.selection(); selectedTemplate = t } label: {
-        HStack(spacing: 14) {
-            TemplateCover(url: t.cover_url, exercises: t.exerciseNames)
-                .frame(width: 64, height: 64)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            VStack(alignment: .leading, spacing: 4) {
-                Text(t.name).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(2)
-                if let d = t.description, !d.isEmpty {
-                    Text(d).font(.apSubhead).foregroundStyle(Palette.muted).rowLine()
-                }
-                Text("\(DayPlan.countLabel(t.days.count, "sesión", "sesiones")) · \(DayPlan.countLabel(exerciseCount, "ejercicio", "ejercicios"))")
-                    .font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.85)
+        VStack(alignment: .leading, spacing: 0) {
+            Group {
+                if t.cover_url?.nilIfEmpty != nil { TemplateCover(url: t.cover_url, exercises: t.exerciseNames) }
+                else { RoutineCover(days: t.days).padding(.horizontal, 12).padding(.top, 10) }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            // Hueco del marcador, que va encima con su propio menú.
-            Color.clear.frame(width: 44, height: 44)
+            .frame(maxWidth: .infinity).frame(height: 150).clipped()
+            VStack(alignment: .leading, spacing: 2) {
+                Text(t.name).font(.apTitle2).foregroundStyle(Palette.foreground).lineLimit(2)
+                Text(([DayPlan.countLabel(t.days.count, "sesión", "sesiones")] + [sessionNames(t)].filter { !$0.isEmpty }).joined(separator: " · "))
+                    .font(.apSubhead).foregroundStyle(Palette.muted).lineLimit(2)
+            }
+            .multilineTextAlignment(.leading)
+            .padding(.leading, 16).padding(.trailing, 56).padding(.top, 10).padding(.bottom, 16)
         }
-        .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .surface(Radius.card)
         .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
         }
         .buttonStyle(.pressableCard(scale: 0.985))
-        .overlay(alignment: .trailing) {
+        .overlay(alignment: .bottomTrailing) {
             Menu {
                 Button { Haptics.selection(); Task { await addToOwnRoutines(t) } } label: { Label("Guardar en Mis rutinas", systemImage: "bookmark") }
                 Button { Haptics.selection(); Task { await applyTemplate(t) } } label: { Label("Aplicar al plan", systemImage: "checkmark.circle") }
@@ -551,7 +553,10 @@ private struct CommunityRoutineDetail: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    TemplateCover(url: template.cover_url, exercises: template.exerciseNames)
+                    Group {
+                        if template.cover_url?.nilIfEmpty != nil { TemplateCover(url: template.cover_url, exercises: template.exerciseNames) }
+                        else { RoutineCover(days: template.days).padding(12) }
+                    }
                         .frame(maxWidth: .infinity).frame(height: 190).clipped()
                         .surface(Radius.hero)
                         .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
@@ -1009,14 +1014,14 @@ struct RoutineListView: View {
             .modifier(ZoomSource(id: group.id, ns: cardZoom))
             .accessibilityLabel("\(group.name), \(done) de \(group.days.count) sesiones esta semana")
             .accessibilityHint("Abre la rutina y su plan semanal")
-            ForEach(group.days, id: \.day) { sessionCard($0) }
+            ForEach(group.days, id: \.day) { sessionCard($0, in: group.days) }
         }
     }
 
-    private func sessionCard(_ plan: DayPlan) -> some View {
+    private func sessionCard(_ plan: DayPlan, in days: [DayPlan]) -> some View {
         let state = state(of: plan), exercises = plan.exercises ?? []
         let main = state == .today || resumableDay == plan.day
-        return SessionCover(name: plan.sessionName, line: plan.summaryLine, exercises: exercises.map(\.name), hero: false, done: state == .done) {
+        return SessionCover(name: plan.sessionName, line: plan.coverLine, exercises: plan.coverFigure(in: days), hero: false, done: state == .done) {
             if !plan.isGym || !exercises.isEmpty {
                 Button { onOpen(plan.day) } label: { Text(resumableDay == plan.day ? "Continuar" : plan.isGym ? "Empezar" : "Ver actividad") }
                     .buttonStyle(PillButtonStyle(kind: main ? .primary : .secondary, height: 44))

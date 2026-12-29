@@ -119,7 +119,7 @@ const todayText = () => {
   return text.charAt(0).toLocaleUpperCase("es") + text.slice(1);
 };
 
-/** «Hoy» de la app con datos de ejemplo: la fecha, la semana, la sesión en filas y sus cifras, como `HomeOverview`. Sin red ni cuentas. */
+/** «Hoy» de la app con datos de ejemplo: la fecha, la semana, la portada de la sesión y las calorías, como `HomeOverview`. Sin red ni cuentas. */
 export function PhoneHome({ heading, onSession, onNutrition, wide = false }: PhoneHomeProps) {
   const Title = heading ? "h2" : "p";
   const done = DEMO_ROUTINE.filter((session) => session.done).length;
@@ -140,18 +140,12 @@ export function PhoneHome({ heading, onSession, onNutrition, wide = false }: Pho
         ))}
       </ol>
 
-      <SessionCover heading="p" name={DEMO_SESSION.title} line={`${DEMO_SESSION.minutes} min · ${DEMO_SESSION.exercises} ejercicios`} exercises={DEMO_SESSION.names}
-        rows={DEMO_SESSION.names.map((name, i) => ({ name, sets: "3 × 10", load: ["60 kg", "55 kg", "120 kg"][i] }))}>
+      <SessionCover heading="p" name={DEMO_SESSION.title} line={`${DEMO_SESSION.minutes} min · ${DEMO_SESSION.exercises} ejercicios`} exercises={DEMO_SESSION.names}>
         {onSession
           ? <button type="button" onClick={onSession} aria-label={`Empezar ${DEMO_SESSION.title}`} className="btn-gold flex h-12 w-full items-center justify-center rounded-full bg-primary type-headline text-primary-foreground transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Empezar</button>
           : <span className="flex h-12 w-full items-center justify-center rounded-[14px] bg-foreground type-headline text-background">Empezar</span>}
       </SessionCover>
 
-      <div className="surface-card grid grid-cols-3 gap-3 px-[18px] py-4">
-        {[["4.860", "kg esta semana"], [`${done} de ${DEMO_ROUTINE.length}`, "sesiones"], [String(DEMO_SESSION.series), "series"]].map(([value, label]) => (
-          <span key={label} className="min-w-0"><span className="block truncate type-title2 tabular-nums">{value}</span><span className="mt-0.5 block type-caption1 text-muted-foreground">{label}</span></span>
-        ))}
-      </div>
       <PhoneCard icon={UtensilsCrossed} title="Calorías" detail="2.300 kcal" onClick={onNutrition} />
     </div>
   );

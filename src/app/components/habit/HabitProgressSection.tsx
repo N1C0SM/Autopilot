@@ -13,14 +13,15 @@ import { createStoryCanvas, drawBackdrop, drawPhoto, drawStoryText, exportStory,
 import type { ExerciseHistoryEntry, TrainingOverview } from "@/shared/lib/workoutMetrics";
 import { groupedInt, kgText } from "@/shared/lib/workoutSummaryFormat";
 import { AchievementsGrid, Medal, MEDAL_GOLD } from "@/app/components/habit/AchievementsGrid";
+import { ListGroup, ListRow } from "@/shared/components/ui/list";
 import { ProgressCircles, ProgressPanel, WeekBars } from "@/app/components/progress/ProgressPanel";
 import { cn } from "@/shared/lib/utils";
 import { FriendsPanel, RankingRows, useFriends } from "@/app/components/habit/Friends";
 import { MuscleMapFigure } from "@/app/components/dashboard/MuscleMapFigure";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
 
-type Panel = "week" | "muscles" | "levels" | "achievements" | "friends";
-const TITLES: Record<Panel, string> = { week: "Tu semana", muscles: "Músculos", levels: "Niveles de fuerza", achievements: "Logros", friends: "Amigos" };
+type Panel = "week" | "muscles" | "achievements" | "friends";
+const TITLES: Record<Panel, string> = { week: "Tu semana", muscles: "Músculos", achievements: "Logros", friends: "Amigos" };
 
 const seenKey = (userId: string) => `autopilot:achievements-seen:${userId}`;
 /** Los nuevos desde la última vez; la primera vez no se anuncia lo que ya se tenía. */
@@ -66,8 +67,8 @@ async function shareWeek(recap: WeeklyRecap, gain: number) {
   await shareFileOrImage({ blob: await exportStory(canvas), filename: "autopilot-semana.png", title: "Mi semana en Autopilot" });
 }
 
-/** Los datos de Progreso cada uno en su tarjeta, empezando por los logros; el detalle, en su hoja (como `HabitProgressSection` en la app). */
-export function HabitProgressSection({ userId, history, weeks, weekRequest = 0 }: { /** La tarjeta de volumen, arriba, abre «Tu semana». */ weekRequest?: number; userId: string; history: Record<string, ExerciseHistoryEntry[]>; weeks: TrainingOverview["weeks"] }) {
+/** Lo demás de Progreso, en una sola lista: una fila por dato y su detalle en una hoja (como `HabitProgressSection` en la app). */
+export function HabitProgressSection({ userId, history, weekRequest = 0 }: {  /** La tarjeta de volumen, arriba, abre «Tu semana». */ weekRequest?: number; userId: string; history: Record<string, ExerciseHistoryEntry[]> }) {
   const [sharing, setSharing] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
   // Al cerrar, la hoja conserva su contenido mientras se va.
@@ -107,63 +108,17 @@ export function HabitProgressSection({ userId, history, weeks, weekRequest = 0 }
   const muscles = recap ? topMuscles(recap.exercises) : "";
 
   const loads = useMemo(() => muscleLoads(history, toYmd(addDays(-29, new Date()))), [history]);
-  const current = weeks[weeks.length - 1];
-  const thisWeek = current?.sessions ?? 0;
-  // Kilos si los hay; con peso corporal, los entrenos.
-  const byKg = weeks.some((w) => w.volumeKg > 0);
-
-  // Los dos últimos conseguidos y los más cercanos; el resto, al tocar.
-  const done = unlocked.slice(-2).reverse();
-  const highlights = [
-    ...done.map((item) => ({ item, progress: 1 })),
-    ...ACHIEVEMENTS.filter((item) => !unlocked.some((a) => a.id === item.id))
-      .map((item) => ({ item, progress: Math.max(0, achievementValue(item, stats) / item.target) }))
-      .sort((a, b) => b.progress - a.progress).slice(0, 4 - done.length),
+  const rows: { title: string; value?: string; open: () => void }[] = [
+    ...(loads.length ? [{ title: "Músculos", value: loads[0].id, open: () => setPanel("muscles") }] : []),
+    { title: "Logros", value: `${unlocked.length} de ${ACHIEVEMENTS.length}`, open: () => setPanel("achievements") },
+    ...(friends.code ? [{ title: "Amigos", value: friends.friends.length ? String(friends.friends.length) : "Invitar", open: () => setPanel("friends") }] : []),
   ];
 
   return (
     <>
-      <ProgressPanel title="Logros" icon={Award} detail={`${unlocked.length} de ${ACHIEVEMENTS.length}`} onClick={() => setPanel("achievements")}>
-        <ProgressCircles items={highlights.map(({ item, progress }) => ({ id: item.id, circle: <Medal item={item} progress={progress} small />, text: item.title, on: progress >= 1 }))} />
-      </ProgressPanel>
-      {loads.length > 0 && (
-        <ProgressPanel title="Músculos" icon={PersonStanding} detail="30 días" onClick={() => setPanel("muscles")}>
-          <span className="flex items-center gap-5">
-            <span aria-hidden="true" className="flex h-[150px] shrink-0 gap-1 [&_svg]:h-full [&_svg]:w-auto">
-              {(["front", "back"] as const).map((side) => (
-                <MuscleMapFigure key={side} side={side} muscles={loads.map((l) => l.id)}
-                  intensityFor={(m) => `hsl(47 100% 74% / ${(loads.find((l) => l.id === m)?.share ?? 0) >= 0.5 ? 1 : 0.45})`} />
-              ))}
-            </span>
-            <MuscleBars loads={loads.slice(0, 4)} />
-          </span>
-        </ProgressPanel>
-      )}
-      {levels.length > 0 && (
-        <ProgressPanel title="Niveles de fuerza" icon={TrendingUp} onClick={() => setPanel("levels")}>
-          <ProgressCircles items={levels.map((item) => ({
-            id: item.name, text: item.name, detail: item.level.name,
-            circle: (
-              <span aria-hidden="true" className="relative flex h-[54px] w-[54px] items-center justify-center rounded-full bg-secondary text-foreground">
-                <svg viewBox="0 0 64 64" className="absolute inset-0 -rotate-90"><circle cx="32" cy="32" r="30.5" fill="none" strokeWidth="3" strokeLinecap="round" pathLength={1} strokeDasharray={`${Math.max(0.02, item.level.progress)} 1`} className="stroke-primary" /></svg>
-                <Dumbbell className="h-5 w-5" strokeWidth={2.25} />
-              </span>
-            ),
-          }))} />
-        </ProgressPanel>
-      )}
-      {friends.code && (
-        <ProgressPanel title="Amigos" icon={Users} detail={friends.ranking.length > 1 ? "Esta semana" : undefined} onClick={() => setPanel("friends")}>
-          {friends.ranking.length > 1 ? <RankingRows ranking={friends.ranking} limit={3} /> : <ProgressCircles items={[
-            ...friends.friends.slice(0, 3).map((friend) => ({
-              id: friend.friend_id, text: friend.name, on: friend.trained_this_week,
-              // Dorado si ha entrenado esta semana, como el día en el calendario.
-              circle: <span aria-hidden="true" className={cn("flex h-[54px] w-[54px] items-center justify-center rounded-full type-figure text-[26px]", friend.trained_this_week ? MEDAL_GOLD : "bg-secondary text-muted-foreground")}>{friend.name.slice(0, 1).toUpperCase()}</span>,
-            })),
-            { id: "invitar", text: "Invitar", circle: <span aria-hidden="true" className="flex h-[54px] w-[54px] items-center justify-center rounded-full border-[1.5px] border-dashed border-muted-foreground/50 text-primary"><Plus className="h-6 w-6" strokeWidth={2.5} /></span> },
-          ]} />}
-        </ProgressPanel>
-      )}
+      <ListGroup aria-label="Más de tu progreso">
+        {rows.map((row) => <ListRow key={row.title} title={row.title} value={row.value} chevron onClick={row.open} />)}
+      </ListGroup>
       <ResponsiveSheet open={panel !== null} onOpenChange={(open) => { if (!open) setPanel(null); }} title={shown ? TITLES[shown] : ""}>
         <div className="min-h-0 overflow-y-auto pb-6">
           {shown === "week" && !recap && (
@@ -197,11 +152,16 @@ export function HabitProgressSection({ userId, history, weeks, weekRequest = 0 }
               </Button>
             </>
           )}
-          {shown === "muscles" && <MuscleBars loads={loads} />}
-          {shown === "levels" && (
+          {shown === "muscles" && (
             <>
-              <ul>{levels.map(({ name, level }) => <LevelRow key={name} name={name} level={level} />)}</ul>
-              <p className="mt-2 type-footnote text-muted-foreground">Según tu 1RM estimado frente a tu primera marca.</p>
+              <p className="type-footnote text-muted-foreground">Últimos 30 días</p>
+              <span aria-hidden="true" className="my-5 flex h-[220px] justify-center gap-2 [&_svg]:h-full [&_svg]:w-auto">
+                {(["front", "back"] as const).map((side) => (
+                  <MuscleMapFigure key={side} side={side} muscles={loads.map((l) => l.id)}
+                    intensityFor={(m) => `hsl(var(--brand) / ${(loads.find((l) => l.id === m)?.share ?? 0) >= 0.5 ? 1 : 0.45})`} />
+                ))}
+              </span>
+              <MuscleBars loads={loads} />
             </>
           )}
           {shown === "achievements" && <AchievementsGrid stats={stats} />}
@@ -224,19 +184,4 @@ const MuscleBars = ({ loads }: { loads: MuscleLoad[] }) => (
       </span>
     ))}
   </span>
-);
-
-const LevelRow = ({ name, level }: { name: string; level: StrengthLevel }) => (
-  <li className="py-3">
-    <div className="flex items-baseline justify-between gap-3">
-      <span className="truncate type-body font-semibold">{name}</span>
-      <span className="shrink-0 type-subhead font-bold text-primary">{level.name}</span>
-    </div>
-    <div aria-hidden="true" className="mt-2 h-1 overflow-hidden rounded-full bg-secondary">
-      <div className="h-full rounded-full bg-primary" style={{ width: `${Math.round(level.progress * 100)}%` }} />
-    </div>
-    <p className="mt-2 type-footnote text-muted-foreground">
-      {level.next ? `Te faltan ${kgText(level.remainingKg)} kg para ${level.next}` : "Nivel máximo"}
-    </p>
-  </li>
 );

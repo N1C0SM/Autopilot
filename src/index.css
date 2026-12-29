@@ -774,6 +774,12 @@ body.keyboard-open main {
 
 :root .on-dark :is(button, a, .btn-gold).bg-primary:not(:disabled) { background-color: hsl(0 0% 95%); color: hsl(0 0% 4%); }
 
+/* Portadas: luz de estudio neutra detrás de la figura, sin dorado. */
+.cover-light { background-image: radial-gradient(75% 55% at 50% 34%, hsl(240 3% 30%), transparent); }
+.cover-light-row { background-image: radial-gradient(45% 95% at 82% 50%, hsl(240 3% 27%), transparent); }
+:root.light .cover-light { background-image: radial-gradient(75% 55% at 50% 34%, hsl(240 8% 90%), transparent); }
+:root.light .cover-light-row { background-image: radial-gradient(45% 95% at 82% 50%, hsl(240 8% 91%), transparent); }
+
 /* Dónde estás: el día elegido, el tramo activo y la pestaña llevan el amarillo en un tinte suave. En claro, el texto sigue en tinta para que se lea. */
 :root :is(.here, .segment-here[data-state="active"]) { background-color: hsl(var(--brand) / 0.16); color: hsl(var(--brand)); }
 :root.light :is(.here, .segment-here[data-state="active"]) { background-color: hsl(var(--brand) / 0.28); color: hsl(var(--foreground)); }

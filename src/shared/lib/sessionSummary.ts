@@ -61,3 +61,10 @@ export const sessionLine = (plan: DayPlan) => {
   }
   return [plan.intensity ? `Intensidad ${plan.intensity.toLocaleLowerCase("es-ES")}` : null, plan.duration].filter(Boolean).join(" · ") || "Actividad";
 };
+
+/** La línea de la portada: qué trabajas y cuánto dura, «Espalda y bíceps · 20 min» (`coverLine` en la app). */
+export const coverLine = (plan: DayPlan, metaMuscle?: Parameters<typeof sessionMuscles>[1]) => {
+  if (plan.type !== "gimnasio") return sessionLine(plan);
+  const minutes = estimateMinutes(plan);
+  return [sessionMuscles(plan, metaMuscle), minutes ? `${minutes}\u00a0min` : ""].filter(Boolean).join(" · ") || sessionLine(plan);
+};

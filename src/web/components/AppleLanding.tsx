@@ -83,16 +83,12 @@ function HoyScreen() {
         ))}
       </div>
       <div className={`mt-3 ${card} p-3.5`}>
-        <div className="flex items-center"><div className="flex-1"><p className="text-[19px] font-bold leading-tight">Push</p><p className="text-[10.5px] text-white/55">40 min · 6 ejercicios</p></div>
-          <img src="/figuras/poster/press-banca.webp" alt="" className="h-[4.6rem] w-[4.6rem] object-contain brightness-[1.35]" /></div>
-        {[["Press banca", "3 × 10", "60 kg"], ["Press inclinado", "3 × 10", "50 kg"], ["Elevaciones laterales", "3 × 12", "10 kg"]].map(([name, sets, kg]) => (
-          <p key={name} className="flex h-7 items-center gap-2 border-t border-white/10 text-[10.5px]"><span className="min-w-0 flex-1 truncate">{name}</span><span className="text-white/55">{sets}</span><span className="w-9 text-right font-semibold">{kg}</span></p>
-        ))}
+        <img src="/figuras/poster/press-banca.webp" alt="" className="mx-auto h-[8.6rem] w-full object-contain brightness-[1.5] grayscale" />
+        <p className="mt-1 text-[21px] font-bold leading-tight">Push</p>
+        <p className="mb-2.5 text-[11px] text-white/55">40 min · 6 ejercicios</p>
         <span className="mt-1.5 flex h-9 items-center justify-center rounded-[0.8rem] bg-[#F2F2F2] text-[12px] font-semibold text-black">Empezar</span>
       </div>
-      <div className={`mt-2.5 grid grid-cols-3 ${card} p-3`}>
-        {[["7.380", "kg esta semana"], ["1 de 3", "sesiones"], ["18", "series"]].map(([value, label]) => <p key={label} className="text-[13px] font-bold">{value}<span className="block text-[8px] font-normal text-white/55">{label}</span></p>)}
-      </div>
+      <p className={`mt-2.5 flex justify-between ${card} p-3 text-[11px] font-semibold`}>Calorías<span>2.496 kcal</span></p>
       <TabBar active="hoy" />
     </>
   );

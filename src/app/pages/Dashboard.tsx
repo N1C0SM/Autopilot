@@ -35,7 +35,6 @@ import GreetingHeader from "@/app/components/dashboard/GreetingHeader";
 import { screenGreeting } from "@/shared/lib/greetings";
 import { habitStreak } from "@/shared/lib/habit";
 import HomeOverview from "@/app/components/dashboard/HomeOverview";
-import HomeQuickMenu from "@/app/components/dashboard/HomeQuickMenu";
 import ScheduledRestWarning from "@/app/components/dashboard/ScheduledRestWarning";
 import RenewalFlow from "@/app/components/dashboard/RenewalFlow";
 import UserSidebar from "@/app/components/UserSidebar";
@@ -65,7 +64,6 @@ const ProgressCharts = lazy(() => import("@/app/components/ProgressCharts"));
 const WorkoutTracker = lazy(() => import("@/app/components/dashboard/WorkoutTracker"));
 const TrainingPlanView = lazy(() => import("@/app/components/dashboard/TrainingPlanView"));
 const WorkoutProgress = lazy(() => import("@/app/components/dashboard/WorkoutProgress"));
-const PRsList = lazy(() => import("@/app/components/dashboard/PRsList"));
 const Recursos = lazy(() => import("@/web/pages/Recursos"));
 const ProgressScan = lazy(() => import("@/app/components/scan/ProgressScan"));
 const PlanEditor = lazy(() => import("@/app/components/dashboard/PlanEditor"));
@@ -186,7 +184,7 @@ const Dashboard = () => {
   useEffect(() => {
     if (section !== "training") { setPlanFocusDay(undefined); setRoutinesFocus(false); }
   }, [section]);
-  const [progressTab, setProgressTab] = useState<"evolution" | "photos" | "records" | "scan">("evolution");
+  const [progressTab, setProgressTab] = useState<"evolution" | "photos" | "scan">("evolution");
   // Tras un scan, «Físico» vuelve a pedir las fotos (como la app).
   const [photosVersion, setPhotosVersion] = useState(0);
   // «Scan» se monta la primera vez que se abre y queda oculto en las otras pestañas, como la app
@@ -510,7 +508,6 @@ const Dashboard = () => {
         import("@/app/components/dashboard/MealsList"),
         import("@/app/components/ProgressCharts"),
         import("@/app/components/dashboard/WorkoutProgress"),
-        import("@/app/components/dashboard/PRsList"),
         import("@/app/components/dashboard/ProgressPhotos"),
         import("@/app/components/library/ExerciseLibrarySheet"),
       ]);
@@ -828,11 +825,6 @@ const Dashboard = () => {
     setFreeOpen(true);
   };
 
-  /**
-   * El «+» de la cabecera de Hoy, junto a la campana: Entrenar no es pestaña ni fila de la barra
-   * lateral, así que «Entreno vacío», «Nueva rutina», «Mis rutinas» y «Editar plan» viven aquí
-   * (igual que `HomeQuickMenu` en el iPhone y el Mac).
-   */
   /** Abre el entreno de una sesión: la siguiente pendiente, no la del día de la semana. */
   const startSession = (day: string) => {
     setResumeWorkout(false);
@@ -845,16 +837,9 @@ const Dashboard = () => {
   };
   const todaySession = completedToday ? undefined : nextPendingSession(routineSessions(dayPlans), completedDays);
 
-  /** Arriba a la derecha en Hoy: la racha y el «+», como en la app. */
+  /** Arriba a la derecha en Hoy: la racha, como en la app. */
   const homeQuickMenu = (<>
     {user && <StreakFlame userId={user.id} trainedDates={trainedDates} />}
-    <HomeQuickMenu
-      onEmptyWorkout={openFreeWorkout}
-      onNewRoutine={() => setRoutineEditor({ day: null })}
-      onOpenRoutines={() => openTraining(true)}
-      onEditPlan={() => setEditorOpen(true)}
-      onNutrition={() => setSection("nutrition")}
-    />
   </>);
 
   /** La frase que recibe en cada pestaña; en Hoy la lleva `HomeOverview`. */
@@ -948,7 +933,6 @@ const Dashboard = () => {
             onOpenPlan={() => openTraining()}
             onUpgrade={plans.plus && !campaign && !isIOSNative() && consumerPlan === "free" && !nutrition ? () => handleCompletePayment("training") : undefined}
             onEditRoutine={() => setEditorOpen(true)}
-            onOpenScan={() => { setSection("progress"); setProgressTab("scan"); }}
             onStartWorkout={startSession}
             onCompleteActivity={async (day) => {
               if (!user) return false;
@@ -1148,13 +1132,18 @@ const Dashboard = () => {
           }}
           className="mx-auto w-full min-w-0 max-w-[680px] lg:max-w-none space-y-4"
         >
-          {/* Control segmentado del rediseño: 44 px, fondo de tarjeta y la sección activa en dorado (igual que `SegmentedPill(gold:)` en nativo). */}
-          {/* Rediseño 12-2026: pestañas de texto con la raya dorada, como Progreso en la app nativa. */}
-          <TabsList aria-label="Tu progreso" className="mb-4 flex h-11 w-full">
-            {([["evolution", "Fuerza"], ["photos", "Físico"], ["records", "Récords"], ["scan", "Scan"]] as const).map(([value, label]) => (
-              <TabsTrigger key={value} value={value}>{label}</TabsTrigger>
-            ))}
-          </TabsList>
+          {/* Dos preguntas: cuánto levantas y cómo está tu cuerpo. El escáner se abre desde Cuerpo. */}
+          {progressTab === "scan" ? (
+            <button type="button" onClick={() => { void hapticSelection(); setProgressTab("photos"); }} className="-ml-1 flex h-11 items-center gap-1 type-body transition-opacity active:opacity-60">
+              <ChevronLeft className="h-5 w-5" aria-hidden="true" /> Cuerpo
+            </button>
+          ) : (
+            <TabsList aria-label="Tu progreso" className="mb-4 flex h-11 w-full">
+              {([["evolution", "Fuerza"], ["photos", "Cuerpo"]] as const).map(([value, label]) => (
+                <TabsTrigger key={value} value={value}>{label}</TabsTrigger>
+              ))}
+            </TabsList>
+          )}
           {/* Deslizar a los lados cambia de sección, como las páginas nativas. */}
           <div
             onTouchStart={(e) => {
@@ -1169,7 +1158,8 @@ const Dashboard = () => {
               const dy = t.clientY - Number(el.dataset.sy ?? t.clientY);
               if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return;
               if ((e.target as HTMLElement).closest("[data-no-swipe], .recharts-wrapper, input, [role=slider]")) return;
-              const order = ["evolution", "photos", "records", "scan"] as const;
+              if (progressTab === "scan") return;
+              const order = ["evolution", "photos"] as const;
               const i = order.indexOf(progressTab as (typeof order)[number]);
               const next = order[i + (dx < 0 ? 1 : -1)];
               if (!next) return;
@@ -1189,9 +1179,6 @@ const Dashboard = () => {
             </TabsContent>
             <TabsContent value="photos" forceMount tabIndex={-1} className="mt-0 data-[state=inactive]:hidden">
               <ProgressPhotos key={photosVersion} userId={user.id} onGoScan={() => setProgressTab("scan")} />
-            </TabsContent>
-            <TabsContent value="records" forceMount tabIndex={-1} className="mt-0 data-[state=inactive]:hidden">
-              <PRsList userId={user.id} onGoTrain={() => setSection("training")} />
             </TabsContent>
             <TabsContent value="scan" forceMount tabIndex={-1} className="mt-0 data-[state=inactive]:hidden">
               {/* Igual que la app (iPhone/Mac): el scan público de la landing es otra pantalla. */}

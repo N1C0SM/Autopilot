@@ -426,11 +426,8 @@ struct FigureStill: View {
     }
 }
 
-/// Una fila de la portada: ejercicio, series y su último peso.
-struct SessionRow: Identifiable { let id: Int; let name: String; let sets: String; let load: String? }
-
-/// Portada de una sesión: su nombre, una línea, la figura de su ejercicio, lo que toca en filas y un botón. La misma en
-/// Hoy y Entreno (`SessionCover` en la web). Siempre sobre la superficie de la app; el amarillo, solo para lo hecho.
+/// Portada de una sesión: la figura de su ejercicio en grafito, grande y con luz de estudio, su nombre, una línea y un
+/// botón. Nada más. La misma en Hoy y Entreno (`SessionCover` en la web); el amarillo, solo en lo hecho.
 struct SessionCover<Actions: View>: View {
     let name: String
     var line = ""
@@ -438,51 +435,52 @@ struct SessionCover<Actions: View>: View {
     /// La portada de Hoy; si no, la de cada sesión en Entreno.
     var hero = true
     var done = false
-    var rows: [SessionRow] = []
-    var note: (label: String, value: String)?
     @ViewBuilder var actions: () -> Actions
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 8) {
-                        Text(name).font(hero ? .apTitle1 : .apTitle3).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                        if done { check }
-                    }
-                    if !line.isEmpty { Text(line).font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 2) }
-                    if let note {
-                        Text(note.label).font(.apSubhead).foregroundStyle(Palette.muted).padding(.top, 10)
-                        Text(note.value).font(.apHeadline.monospacedDigit())
-                    }
-                    if !hero, !done { actions().fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false).padding(.top, 12) }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if !typeSize.isAccessibilitySize {
-                    SessionFigure(exercises: exercises).frame(width: hero ? 128 : 92, height: hero ? 128 : 92).opacity(done && !hero ? 0.6 : 1)
-                }
-            }
-            if !rows.isEmpty {
-                VStack(spacing: 0) {
-                    ForEach(rows) { row in
-                        Rectangle().fill(Palette.separator).frame(height: 0.5)
-                        HStack(spacing: 12) {
-                            Text(row.name).font(.apCallout).rowLine().frame(maxWidth: .infinity, alignment: .leading)
-                            Text(row.sets).font(.apCallout.monospacedDigit()).foregroundStyle(Palette.muted).fixedSize()
-                            if let load = row.load { Text(load).font(.apCallout.weight(.semibold).monospacedDigit()).fixedSize().frame(minWidth: 58, alignment: .trailing) }
-                        }
-                        .frame(minHeight: 42)
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-            }
-            if hero, !done { actions() }
+        Group { if hero { poster } else { row } }
+            .foregroundStyle(Palette.foreground)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background { StudioLight(center: hero ? UnitPoint(x: 0.5, y: 0.34) : UnitPoint(x: 0.82, y: 0.5), radius: hero ? 230 : 130) }
+            .surface(Radius.card)
+            .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+    }
+
+    private var poster: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SessionFigure(exercises: exercises, mono: true).frame(maxWidth: .infinity).frame(height: 232)
+            titles.padding(.top, 12)
+            if !done { actions().padding(.top, 16) }
         }
-        .foregroundStyle(Palette.foreground)
-        .padding(hero ? 18 : 16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .surface(Radius.card)
+        .padding(18)
+    }
+
+    private var row: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            titles
+            if !done { actions().fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false).padding(.top, 12) }
+        }
+        .padding(.trailing, typeSize.isAccessibilitySize ? 0 : 140)
+        .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
+        .padding(16)
+        .background(alignment: .trailing) {
+            if !typeSize.isAccessibilitySize {
+                SessionFigure(exercises: exercises, mono: true).frame(width: 150, height: 150).opacity(done ? 0.6 : 1).offset(x: 8)
+            }
+        }
+    }
+
+    private var titles: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
+                Text(name).font(hero ? .apLargeTitle : .apTitle2).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                if done { check }
+            }
+            if !line.isEmpty {
+                Text(line).font((hero ? Font.apBody : .apSubhead).monospacedDigit()).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 
     private var check: some View {
@@ -492,27 +490,75 @@ struct SessionCover<Actions: View>: View {
     }
 }
 
+/// Luz de estudio neutra detrás de la figura, sin dorado (`.cover-light` en la web).
+struct StudioLight: View {
+    var center: UnitPoint = .center
+    var radius: CGFloat = 160
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        RadialGradient(colors: [scheme == .dark ? Color(red: 0.29, green: 0.29, blue: 0.31) : Color(red: 0.89, green: 0.89, blue: 0.91), .clear],
+                       center: center, startRadius: 0, endRadius: radius)
+            .allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+/// La portada de una rutina: las figuras de sus tres primeras sesiones juntas, para reconocerla de un vistazo (`RoutineCover` en la web).
+struct RoutineCover: View {
+    let days: [DayPlan]
+
+    var body: some View {
+        let names = DayPlan.coverFigures(days)
+        let figures = names.reduce(into: [String]()) { if !$1.isEmpty, !$0.contains($1) { $0.append($1) } }.prefix(3)
+        HStack(spacing: -12) {
+            ForEach(Array(figures), id: \.self) { SessionFigure(exercises: [$0], mono: true).frame(maxWidth: .infinity, maxHeight: .infinity) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { StudioLight() }
+        .accessibilityHidden(true)
+    }
+}
+
+extension DayPlan {
+    /// El ejercicio que representa a cada sesión, en su orden: el primero con figura que no lleve ya otra de la misma rutina (`coverFigures` en la web).
+    static func coverFigures(_ days: [DayPlan]) -> [String] {
+        var used: Set<String> = []
+        return days.map { day in
+            let drawn = (day.exercises ?? []).map(\.name).filter { BundledFigure.slug($0) != nil }
+            guard let pick = drawn.first(where: { !used.contains(BundledFigure.slug($0) ?? "") }) ?? drawn.first else { return "" }
+            used.insert(BundledFigure.slug(pick) ?? "")
+            return pick
+        }
+    }
+
+    /// La suya dentro de su rutina.
+    func coverFigure(in days: [DayPlan]) -> [String] {
+        let list = days.contains { $0.day == day } ? days : [self]
+        guard let i = list.firstIndex(where: { $0.day == day }) else { return [] }
+        return [DayPlan.coverFigures(list)[i]].filter { !$0.isEmpty }
+    }
+
+    /// Qué trabajas y cuánto dura: «Espalda y bíceps · 20 min» (`coverLine` en la web).
+    var coverLine: String {
+        guard isGym else { return summaryLine }
+        let parts = [sessionMuscles, estimatedMinutes.map { "\($0)\u{00A0}min" } ?? ""].filter { !$0.isEmpty }
+        return parts.isEmpty ? summaryLine : parts.joined(separator: " · ")
+    }
+}
+
 /// La figura quieta de unos ejercicios (la del primero que la tiene) o una mancuerna fina: la imagen de cada sesión y rutina.
 struct SessionFigure: View {
     let exercises: [String]
+    /// En las portadas, en grafito: el amarillo no compite con la acción.
+    var mono = false
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         if let slug = exercises.lazy.compactMap({ BundledFigure.slug($0) }).first {
-            FigureStill(slug: slug).brightness(scheme == .dark ? 0.08 : 0)
+            FigureStill(slug: slug).grayscale(mono ? 1 : 0).brightness(scheme == .dark ? (mono ? 0.12 : 0.08) : 0)
         } else {
             Image(systemName: "dumbbell").resizable().scaledToFit().fontWeight(.light).opacity(0.3).padding(12).accessibilityHidden(true)
         }
-    }
-}
-
-/// Lo próximo, cuando lo de hoy ya está: su figura, su nombre y lo que dura (`NextUp` en la web).
-struct NextUp: View {
-    let plan: DayPlan
-
-    var body: some View {
-        FigureRow(caption: "Próximo entreno", title: plan.day_title ?? plan.sessionName, trailing: plan.estimatedMinutes.map { "\($0)\u{00A0}min" },
-                  exercises: (plan.exercises ?? []).map(\.name))
     }
 }
 

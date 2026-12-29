@@ -12,7 +12,7 @@ import { ExerciseThumb } from "@/app/components/ExerciseMedia";
 import { useExerciseImage } from "@/shared/lib/exerciseLightMedia";
 import { COMMUNITY_ROUTINES } from "@/shared/lib/communityRoutines";
 import { cn } from "@/shared/lib/utils";
-import { sessionFigure } from "@/app/components/session/SessionCover";
+import { RoutineCover } from "@/app/components/session/SessionCover";
 
 type Template = { id: string; name: string; description: string | null; days: DayPlan[]; cover_url?: string | null };
 type TemplateClient = {
@@ -27,15 +27,6 @@ type TemplateClient = {
 type LibraryClient = Parameters<typeof fetchLibrary>[0];
 const templateDb = supabase as unknown as TemplateClient;
 const libraryDb = supabase as unknown as LibraryClient;
-
-/** La figura de la rutina, como en Entreno; su portada propia manda. */
-const CommunityFigure = ({ routine }: { routine: Template }) => {
-  if (routine.cover_url) return <img src={routine.cover_url} alt="" className="h-14 w-14 shrink-0 rounded-[16px] object-cover" />;
-  const figure = sessionFigure(routine.days.flatMap((day) => (day.exercises ?? []).map((exercise) => exercise.name)));
-  return figure
-    ? <img src={figure} alt="" loading="lazy" decoding="async" className="h-14 w-14 shrink-0 object-contain dark:brightness-[1.35]" />
-    : <Dumbbell className="mx-4 h-6 w-6 shrink-0" strokeWidth={1.6} aria-hidden="true" />;
-};
 
 /** Un ejercicio de la rutina con su figura; al tocarlo se abre su animación. */
 const RoutineExercise = ({ exercise }: { exercise: GymExerciseEntry }) => {
@@ -129,16 +120,15 @@ const CommunityRoutines = ({ userId, onApplied }: { userId: string; onApplied: (
       </label>
       {loading ? <div role="status" className="rounded-card bg-card px-4 py-8 text-center type-subhead text-muted-foreground">Cargando rutinas…</div>
         : filtered.length === 0 ? <div className="rounded-card bg-card px-4 py-8 text-center"><Users className="mx-auto h-7 w-7 text-primary" aria-hidden="true" /><p className="mt-3 type-headline">{query ? "No hay resultados" : "Aún no hay rutinas compartidas"}</p><p className="mt-1 type-footnote text-muted-foreground">{query ? "Prueba con otro nombre." : "Las plantillas públicas aparecerán aquí."}</p></div>
-        : <ul className="overflow-hidden rounded-card bg-card">
-          {filtered.map((routine, index) => {
-            const count = routine.days.reduce((n, day) => n + (day.exercises?.length ?? 0), 0);
-            const label = `${routine.days.length} ${routine.days.length === 1 ? "sesión" : "sesiones"} · ${count} ${count === 1 ? "ejercicio" : "ejercicios"}`;
-            return <li key={routine.id} className="relative">
-              {index > 0 && <span aria-hidden="true" className="absolute left-[84px] right-4 top-0 sep-t" />}
-              <button type="button" onClick={() => { void hapticSelection(); setSelected(routine); }} className="flex min-h-[84px] w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-accent focus-visible:bg-accent focus-visible:outline-none">
-                <CommunityFigure routine={routine} />
-                <span className="min-w-0 flex-1"><span className="block type-headline">{routine.name}</span><span className="mt-1 block type-footnote text-muted-foreground">{label}</span>{routine.description && <span className="mt-1 line-clamp-2 block type-footnote text-muted-foreground">{routine.description}</span>}</span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" aria-hidden="true" />
+        : <ul className="grid gap-3 lg:grid-cols-2">
+          {filtered.map((routine) => {
+            const muscles = [...new Set(routine.days.map((day) => day.day_title?.trim()).filter(Boolean))].slice(0, 4).join(", ");
+            return <li key={routine.id}>
+              <button type="button" onClick={() => { void hapticSelection(); setSelected(routine); }} className="surface-card block w-full overflow-hidden text-left transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                {routine.cover_url
+                  ? <img src={routine.cover_url} alt="" loading="lazy" decoding="async" className="h-[150px] w-full object-cover" />
+                  : <RoutineCover days={routine.days} className="h-[150px] w-full px-5 pt-3" />}
+                <span className="block p-4 pt-2.5"><span className="block type-title2">{routine.name}</span><span className="mt-0.5 block type-subhead text-muted-foreground">{routine.days.length} {routine.days.length === 1 ? "sesión" : "sesiones"}{muscles && ` · ${muscles}`}</span></span>
               </button>
             </li>;
           })}
