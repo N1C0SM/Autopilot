@@ -824,7 +824,7 @@ body.keyboard-open main {
 }
 
 /* Luz suave de marca detrás de las mascotas en las pantallas de Plus. */
-.soft-glow { background: radial-gradient(360px circle at 50% 30%, hsl(48 100% 65% / 0.22), transparent); }
+.soft-glow { background: radial-gradient(360px circle at 50% 30%, hsl(var(--brand) / 0.16), transparent); }
 .comic-bubble { transform-origin: 50% 100%; }
 .comic-bubble::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 12px; height: 12px; translate: -50% 0; rotate: 45deg; background: #fff; border-radius: 2px; }
 .comic-bubble.beside { transform-origin: 100% 50%; }

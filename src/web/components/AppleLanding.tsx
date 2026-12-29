@@ -15,19 +15,22 @@ import coverDumbbell from "@/shared/assets/academy/tempo-de-ejecucion.jpg";
 /*
  * Landing con la voz de una página de producto de Apple (12-2026): poco texto, titulares enormes,
  * mucho aire y el producto de protagonista. Las pantallas del iPhone reproducen el diseño actual de la
- * app nativa (negro, tarjetas #1C1C1E de 22 pt, dorado #FFD84D) con datos de ejemplo.
+ * app nativa (negro, tarjetas carbón, blanco roto y oliva) con datos de ejemplo.
  */
 
-const GOLD = "#EFCE61";
+/** Los colores de la app en oscuro: oliva para el progreso, naranja solo para la racha y blanco roto detrás de cada figura. */
+const OLIVE = "#A7B573";
+const STREAK = "#FF943D";
+const figureTile = "bg-[linear-gradient(135deg,#F1EDE4,#DDD7CA)]";
 const cta = (source: string) => () => { void hapticTap(); track("cta_click", { cta: "free_signup", source }); };
-const mainPill = "inline-flex h-12 items-center justify-center rounded-[14px] bg-[#F2F2F2] px-8 text-[17px] font-semibold text-black transition-[opacity,transform] hover:opacity-90 active:scale-[0.98]";
+const mainPill = "inline-flex h-12 items-center justify-center rounded-[14px] bg-[#F6F2E9] px-8 text-[17px] font-semibold text-[#13120F] transition-[opacity,transform] hover:opacity-90 active:scale-[0.98]";
 
 // ─── iPhone ──────────────────────────────────────────────────────────────────
 
 function IPhone({ children, className = "", label, locked = false }: { children: ReactNode; className?: string; label: string; locked?: boolean }) {
   return (
-    <div role="img" aria-label={label} className={`relative aspect-[9/19.5] rounded-[3.4rem] bg-[#1b1b1d] p-[0.55rem] shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_40px_80px_-30px_rgba(0,0,0,0.9),inset_0_0_0_1px_rgba(255,255,255,0.06)] ${className}`}>
-      <div className="relative flex h-full flex-col overflow-hidden rounded-[2.9rem] bg-black text-white">
+    <div role="img" aria-label={label} className={`relative aspect-[9/19.5] rounded-[3.4rem] bg-[#1d1c19] p-[0.55rem] shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_40px_80px_-30px_rgba(0,0,0,0.9),inset_0_0_0_1px_rgba(255,255,255,0.06)] ${className}`}>
+      <div className="relative flex h-full flex-col overflow-hidden rounded-[2.9rem] bg-[#13120F] text-white">
         <div aria-hidden className="absolute left-1/2 top-[0.7rem] z-20 h-[1.6rem] w-[5.6rem] -translate-x-1/2 rounded-full bg-black" />
         <div aria-hidden className="flex shrink-0 items-center justify-between px-7 pb-1 pt-[0.95rem] text-[12px] font-semibold">
           {/* Bloqueado, la hora ya va en grande. */}
@@ -54,7 +57,7 @@ function TabBar({ active }: { active: "hoy" | "entreno" | "progreso" }) {
   return (
     <div aria-hidden className="absolute bottom-[1.1rem] left-1/2 z-10 flex h-[2.9rem] w-[11.5rem] -translate-x-1/2 items-stretch rounded-full border border-white/15 bg-white/10 p-[3px] backdrop-blur-xl">
       {tabs.map(({ id, label, Icon }) => (
-        <span key={id} className={`flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[8.5px] font-medium ${id === active ? "bg-white/15" : ""}`} style={{ color: id === active ? GOLD : "rgba(255,255,255,0.75)" }}>
+        <span key={id} className={`flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[8.5px] font-medium ${id === active ? "bg-white/15" : ""}`} style={{ color: id === active ? OLIVE : "rgba(255,255,255,0.75)" }}>
           <Icon className="h-[15px] w-[15px]" strokeWidth={1.6} />{label}
         </span>
       ))}
@@ -62,30 +65,30 @@ function TabBar({ active }: { active: "hoy" | "entreno" | "progreso" }) {
   );
 }
 
-const card = "rounded-[1.35rem] bg-[#1C1C1E]";
+const card = "rounded-[1.35rem] bg-[#1F1E1A]";
 
 function HoyScreen() {
   const week = [["L", 5, 2], ["M", 6, 1], ["X", 7, 0], ["J", 8, 0], ["V", 9, 0], ["S", 10, 0], ["D", 11, 0]] as const;
   return (
     <>
       <div className="flex items-center justify-end gap-3 pt-1">
-        <span className="flex items-center gap-1 text-[13px] font-bold"><Flame className="h-3.5 w-3.5 fill-current" style={{ color: GOLD }} />8</span>
+        <span className="flex items-center gap-1 text-[13px] font-bold"><Flame className="h-3.5 w-3.5 fill-current" style={{ color: STREAK }} />8</span>
         <Bell className="h-4 w-4" strokeWidth={1.6} />
       </div>
       <p className="mt-1 text-[10.5px] text-white/55">Martes, 6 de octubre</p>
       <p className="text-[22px] font-bold leading-tight">Hoy</p>
       <div className="mt-3 grid grid-cols-7 text-center">
         {week.map(([letter, day, state]) => (
-          <span key={letter} className="flex flex-col items-center gap-0.5 rounded-[0.6rem] py-1 text-[9px] text-white/55" style={state === 1 ? { background: "#1c1c1e", boxShadow: "inset 0 0.5px 0 rgba(255,255,255,0.14)", color: "#f2f2f2" } : undefined}>{letter}
-            <span className={`mt-0.5 flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold ${state === 0 ? "text-white/60" : "text-white"}`} style={state === 0 ? undefined : { boxShadow: `inset 0 0 0 1.5px ${state === 2 ? GOLD : "rgba(255,255,255,0.4)"}` }}>{day}</span>
+          <span key={letter} className="flex flex-col items-center gap-0.5 rounded-[0.6rem] py-1 text-[9px] text-white/55" style={state === 1 ? { background: "#262520", boxShadow: "inset 0 0.5px 0 rgba(255,255,255,0.14)", color: "#F6F2E9" } : undefined}>{letter}
+            <span className={`mt-0.5 flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold ${state === 0 ? "text-white/60" : state === 2 ? "text-[#13120F]" : "text-white"}`} style={state === 0 ? undefined : state === 2 ? { background: OLIVE } : { boxShadow: `inset 0 0 0 1.5px ${OLIVE}` }}>{day}</span>
           </span>
         ))}
       </div>
-      <div className={`mt-3 ${card} p-3.5`}>
-        <img src="/figuras/poster/press-banca.webp" alt="" className="mx-auto h-[8.6rem] w-full object-contain brightness-[1.25]" />
+      <div className={`mt-3 rounded-[1.35rem] ${figureTile} p-3.5 text-[#13120F]`}>
+        <img src="/figuras/poster/press-banca.webp" alt="" className="mx-auto h-[8.6rem] w-full object-contain" />
         <p className="mt-1 text-[21px] font-bold leading-tight">Push</p>
-        <p className="mb-2.5 text-[11px] text-white/55">40 min · 6 ejercicios</p>
-        <span className="mt-1.5 flex h-9 items-center justify-center rounded-[0.8rem] bg-[#F2F2F2] text-[12px] font-semibold text-black">Empezar</span>
+        <p className="mb-2.5 text-[11px] text-[#13120F]/65">40 min · 6 ejercicios</p>
+        <span className="mt-1.5 flex h-9 items-center justify-center rounded-[0.8rem] bg-[#13120F] text-[12px] font-semibold text-[#F6F2E9]">Empezar</span>
       </div>
       <p className={`mt-2.5 flex justify-between ${card} p-3 text-[11px] font-semibold`}>Calorías<span>2.496 kcal</span></p>
       <TabBar active="hoy" />
@@ -99,30 +102,29 @@ function WorkoutScreen({ animated = false }: { animated?: boolean }) {
     <>
       <div className="flex items-center justify-between pt-1">
         <span className="text-[12px] font-semibold tabular-nums">24:18</span>
-        <span className="rounded-[0.6rem] bg-[#F2F2F2] px-3 py-1 text-[10px] font-semibold text-black">Finalizar</span>
+        <span className="rounded-[0.6rem] bg-[#F6F2E9] px-3 py-1 text-[10px] font-semibold text-[#13120F]">Finalizar</span>
       </div>
-      {/* La figura de la app: grafito con el músculo en dorado. Animada solo donde protagoniza (pesa 1,3 MB). */}
-      <div className="mt-3 flex h-[9.5rem] items-center justify-center">
+      {/* La figura de la app: grafito con el músculo en dorado, sobre blanco roto. Animada solo donde protagoniza (pesa 1,3 MB). */}
+      <div className={`mt-3 flex h-[9.5rem] items-center justify-center rounded-[1.1rem] ${figureTile} p-2`}>
         <img src={`/figuras/${animated ? "" : "poster/"}press-banca.webp`} alt="" loading={animated ? "lazy" : "eager"} decoding="async" className="h-full w-full object-contain" />
       </div>
       <p className="mt-3 text-[17px] font-bold leading-tight">Press de banca</p>
       <p className="text-[10px] text-white/50">3 series · 8–10 reps · 2 min</p>
-      <div className="mt-2.5 grid grid-cols-[1.2rem_1fr_auto] gap-y-1.5 text-[11px]">
+      <div className="mt-2.5 grid grid-cols-[1.9rem_1fr_auto] gap-y-1.5 text-[11px]">
         <span className="text-[9px] text-white/60">Serie</span><span className="text-[9px] text-white/60">kg × reps</span><span />
         {sets.map(([n, v, done]) => (
           <div key={n} className="contents">
             <span className="flex items-center text-white/60">{n}</span>
-            <span className={`flex h-8 items-center rounded-[0.7rem] px-2.5 font-semibold tabular-nums ${done ? "bg-white/[0.04] text-white/60" : "bg-[#1C1C1E]"}`}>{v}</span>
-            <span className="ml-2 flex h-7 w-7 items-center justify-center self-center rounded-[0.5rem]" style={done ? { background: GOLD, color: "#000" } : { background: "rgba(255,255,255,0.1)" }}><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
+            <span className={`flex h-8 items-center rounded-[0.7rem] px-2.5 font-semibold tabular-nums ${done ? "bg-white/[0.04] text-white/60" : "bg-[#1F1E1A]"}`}>{v}</span>
+            <span className="ml-2 flex h-7 w-7 items-center justify-center self-center rounded-[0.5rem]" style={done ? { background: OLIVE, color: "#000" } : { background: "rgba(255,255,255,0.1)" }}><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
           </div>
         ))}
       </div>
-      <div className="absolute inset-x-3 bottom-4 overflow-hidden rounded-[1.1rem] bg-[#1C1C1E]">
+      <div className="absolute inset-x-3 bottom-4 overflow-hidden rounded-[1.1rem] bg-[#1F1E1A]">
         <div className="flex h-[3.1rem] items-center gap-3 px-4">
           <div className="flex-1"><p className="text-[8.5px] text-white/50">Descanso</p><p className="text-[15px] font-bold tabular-nums leading-none">01:24</p></div>
           <span className="text-[10px] text-white/60">+15 s</span><span className="text-[11px] font-semibold">Saltar</span>
         </div>
-        <div className="h-[2px] bg-white/10"><div className="h-full w-[70%]" style={{ background: GOLD }} /></div>
       </div>
     </>
   );
@@ -132,22 +134,22 @@ function ProgressScreen() {
   return (
     <>
       <div className="pt-1"><p className="text-[26px] font-bold leading-tight">Progreso</p></div>
-      <div className="mt-2 flex rounded-full bg-[#1C1C1E] p-1 text-[10px] font-semibold">
-        <span className="flex-1 rounded-full py-1.5 text-center" style={{ background: "#636366", color: "#f2f2f2" }}>Fuerza</span>
+      <div className="mt-2 flex rounded-full bg-[#1F1E1A] p-1 text-[10px] font-semibold">
+        <span className="flex-1 rounded-full py-1.5 text-center" style={{ background: "#5E5C54", color: "#F6F2E9" }}>Fuerza</span>
         <span className="flex-1 py-1.5 text-center text-white/60">Cuerpo</span>
       </div>
       <div className={`mt-2.5 ${card} p-3.5`}>
         <p className="text-[9.5px] text-white/50">Volumen esta semana</p>
         <p className="text-[20px] font-bold leading-tight">7.380 kg</p>
         <div className="mt-3 flex h-[4.8rem] items-end gap-1.5">
-          {[38, 46, 44, 58, 66, 62, 80, 100].map((height, i) => <span key={i} className="flex-1 rounded-[4px] bg-white/20" style={{ height: `${height}%`, ...(i === 7 ? { background: GOLD } : {}) }} />)}
+          {[38, 46, 44, 58, 66, 62, 80, 100].map((height, i) => <span key={i} className="flex-1 rounded-[4px] bg-white/20" style={{ height: `${height}%`, ...(i === 7 ? { background: OLIVE } : {}) }} />)}
         </div>
       </div>
       <div className={`mt-2.5 ${card} px-3.5 pb-1 pt-3`}>
         <p className="pb-2 text-[12px] font-semibold">Mejores marcas</p>
         {[["press-banca", "Press banca", "82 kg × 10"], ["jalon-pecho", "Jalón al pecho", "75 kg × 10"], ["prensa", "Prensa", "180 kg × 8"]].map(([figure, name, mark]) => (
           <p key={name} className="flex h-10 items-center gap-2 border-t border-white/10 text-[10.5px]">
-            <img src={`/figuras/poster/${figure}.webp`} alt="" loading="lazy" className="h-7 w-7 object-contain brightness-[1.35]" /><span className="min-w-0 flex-1 truncate font-semibold">{name}</span><span className="font-semibold tabular-nums">{mark}</span>
+            <img src={`/figuras/poster/${figure}.webp`} alt="" loading="lazy" className={`h-7 w-7 rounded-[0.5rem] object-contain ${figureTile}`} /><span className="min-w-0 flex-1 truncate font-semibold">{name}</span><span className="font-semibold tabular-nums">{mark}</span>
           </p>
         ))}
       </div>
@@ -167,19 +169,19 @@ function StreakScreen() {
       </div>
       <div className={`mt-3 ${card} p-4`}>
         <div className="flex items-center justify-between">
-          <p><span className="block text-[52px] font-bold leading-none" style={{ color: GOLD }}>8</span><span className="text-[11px] font-semibold text-white/60">semanas seguidas</span></p>
-          <Flame className="h-16 w-16 fill-current" style={{ color: GOLD }} strokeWidth={1.2} />
+          <p><span className="block text-[52px] font-bold leading-none text-[#F8F4EA]">8</span><span className="text-[11px] font-semibold text-white/60">semanas seguidas</span></p>
+          <Flame className="h-16 w-16 fill-current" style={{ color: STREAK }} strokeWidth={1.2} />
         </div>
         <div className="mt-4 grid grid-cols-7 gap-1">
           {["L", "M", "X", "J", "V", "S", "D"].map((d, i) => (
             <span key={d} className="flex flex-col items-center gap-1 text-[8.5px] font-semibold text-white/50">{d}
-              <span className="flex h-6 w-6 items-center justify-center rounded-full" style={{ background: i === 0 || i === 2 ? "rgba(255,255,255,0.09)" : "rgba(255,255,255,0.07)", boxShadow: i === 3 ? `0 0 0 1.5px ${GOLD}` : undefined }}>{(i === 0 || i === 2) && <Flame className="h-3 w-3 fill-current" style={{ color: GOLD }} />}</span>
+              <span className="flex h-6 w-6 items-center justify-center rounded-full" style={{ background: i === 0 || i === 2 ? "rgba(255,255,255,0.09)" : "rgba(255,255,255,0.07)", boxShadow: i === 3 ? `0 0 0 1.5px ${OLIVE}` : undefined }}>{(i === 0 || i === 2) && <Flame className="h-3 w-3 fill-current" style={{ color: STREAK }} />}</span>
             </span>
           ))}
         </div>
       </div>
       <div className={`mt-3 flex items-center gap-2.5 ${card} p-3`}>
-        <Medal className="h-5 w-5" style={{ color: GOLD }} /><div><p className="text-[9.5px] text-white/50">Logro desbloqueado</p><p className="text-[12px] font-semibold">Diez toneladas</p></div>
+        <Medal className="h-5 w-5" style={{ color: OLIVE }} /><div><p className="text-[9.5px] text-white/50">Logro desbloqueado</p><p className="text-[12px] font-semibold">Diez toneladas</p></div>
       </div>
     </>
   );
@@ -189,10 +191,10 @@ function StreakScreen() {
 
 export function AppleHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
   return (
-    <section aria-labelledby="hero-t" className="relative isolate overflow-hidden bg-black pt-20 sm:pt-28">
+    <section aria-labelledby="hero-t" className="relative isolate overflow-hidden bg-[#13120F] pt-20 sm:pt-28">
       <div aria-hidden className="pointer-events-none absolute left-1/2 top-[22rem] -z-10 h-[46rem] w-[70rem] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.09),transparent)] blur-2xl" />
       <div className="mx-auto max-w-[980px] px-6 text-center">
-        <p className="text-[17px] font-semibold" style={{ color: GOLD }}>Autopilot</p>
+        <p className="text-[17px] font-semibold" style={{ color: OLIVE }}>Autopilot</p>
         <h1 id="hero-t" className="mt-2 text-[clamp(48px,8vw,96px)] font-semibold leading-[1.02] tracking-[-0.045em] text-white">
           Entrena con plan.<br /><span className="text-white/55">Progresa sin pensar.</span>
         </h1>
@@ -201,7 +203,7 @@ export function AppleHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
         </p>
         <div ref={ctaRef} className="mt-9 flex flex-wrap items-center justify-center gap-x-8 gap-y-4">
           <AppLink to="/signup" onClick={cta("hero")} className={mainPill}>Empezar gratis</AppLink>
-          <Link to="#producto" className="inline-flex min-h-11 items-center gap-0.5 text-[17px] font-medium" style={{ color: GOLD }}>
+          <Link to="#producto" className="inline-flex min-h-11 items-center gap-0.5 text-[17px] font-medium" style={{ color: OLIVE }}>
             Ver cómo funciona <ChevronRight className="h-4 w-4" />
           </Link>
         </div>
@@ -212,7 +214,7 @@ export function AppleHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
         <IPhone label="Pantalla de entreno de ejemplo" className="hidden w-[15rem] translate-x-10 translate-y-10 rotate-[-4deg] opacity-80 md:block"><WorkoutScreen /></IPhone>
         <IPhone label="Pantalla Hoy de ejemplo" className="relative z-10 w-[min(82vw,18.5rem)] landing-hero-phone"><HoyScreen /></IPhone>
         <IPhone label="Pantalla de progreso de ejemplo" className="hidden w-[15rem] -translate-x-10 translate-y-10 rotate-[4deg] opacity-80 md:block"><ProgressScreen /></IPhone>
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black to-transparent" />
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#13120F] to-transparent" />
       </div>
     </section>
   );
@@ -224,13 +226,13 @@ function Feature({ kicker, title, text, points, flip, children }: { kicker: stri
     <ScrollReveal>
       <div className={`mx-auto grid max-w-[1100px] items-center gap-12 px-6 py-24 sm:py-32 lg:grid-cols-2 lg:gap-20 ${flip ? "lg:[&>*:first-child]:order-2" : ""}`}>
         <div className="text-center lg:text-left">
-          <p className="text-[17px] font-semibold" style={{ color: GOLD }}>{kicker}</p>
+          <p className="text-[17px] font-semibold" style={{ color: OLIVE }}>{kicker}</p>
           <h2 className="mt-2 text-[clamp(40px,5.5vw,64px)] font-semibold leading-[1.04] tracking-[-0.04em] text-white">{title}</h2>
           <p className="mx-auto mt-5 max-w-[460px] text-[19px] leading-[1.5] text-white/60 lg:mx-0">{text}</p>
           <ul className="mx-auto mt-8 max-w-[460px] space-y-3 text-left lg:mx-0">
             {points.map((p) => (
               <li key={p} className="flex items-start gap-3 text-[16px] text-white/80">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full" style={{ background: "rgba(255,255,255,0.09)", color: GOLD }}><Check className="h-3 w-3" strokeWidth={3} /></span>{p}
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full" style={{ background: "rgba(255,255,255,0.09)", color: OLIVE }}><Check className="h-3 w-3" strokeWidth={3} /></span>{p}
               </li>
             ))}
           </ul>
@@ -246,7 +248,7 @@ function Feature({ kicker, title, text, points, flip, children }: { kicker: stri
 
 export function AppleFeatures() {
   return (
-    <section id="producto" aria-label="Cómo funciona Autopilot" className="scroll-mt-16 bg-black">
+    <section id="producto" aria-label="Cómo funciona Autopilot" className="scroll-mt-16 bg-[#13120F]">
       <Feature kicker="Entreno" title={<>Cada serie,<br />recordada.</>}
         text="Marca la serie y empieza el descanso. Antes de cada una ves lo que levantaste la última vez."
         points={["Peso y repeticiones de la vez anterior", "Descanso automático con aviso", "En la pantalla de bloqueo y en la Isla Dinámica"]}>
@@ -274,15 +276,15 @@ export function AppleHighlights() {
     { Icon: Utensils, title: "Nutrición a tu medida", text: "Calorías y macros calculados con tu peso y tu objetivo." },
   ];
   return (
-    <section aria-labelledby="hl-t" className="bg-black px-6 py-24 sm:py-32">
+    <section aria-labelledby="hl-t" className="bg-[#13120F] px-6 py-24 sm:py-32">
       <ScrollReveal>
         <h2 id="hl-t" className="mx-auto max-w-[900px] text-center text-[clamp(40px,5.5vw,64px)] font-semibold leading-[1.04] tracking-[-0.04em] text-white">
           El plan piensa.<br /><span className="text-white/55">Tú entrenas.</span>
         </h2>
         <div className="mx-auto mt-16 grid max-w-[1100px] gap-4 md:grid-cols-3">
           {items.map(({ Icon, title, text }) => (
-            <div key={title} className="rounded-[2rem] bg-[#141416] p-8 ring-1 ring-white/[0.06]">
-              <span className="flex h-12 w-12 items-center justify-center rounded-full" style={{ background: "rgba(255,255,255,0.09)", color: GOLD }}><Icon className="h-6 w-6" strokeWidth={1.8} /></span>
+            <div key={title} className="rounded-[2rem] bg-[#171612] p-8 ring-1 ring-white/[0.06]">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full" style={{ background: "rgba(255,255,255,0.09)", color: OLIVE }}><Icon className="h-6 w-6" strokeWidth={1.8} /></span>
               <p className="mt-6 text-[24px] font-semibold tracking-[-0.02em] text-white">{title}</p>
               <p className="mt-2 text-[17px] leading-[1.5] text-white/60">{text}</p>
             </div>
@@ -300,17 +302,17 @@ export function AppleFigures() {
     ["peso-muerto-rumano-mancuernas", "Peso muerto rumano", "Femoral"], ["elevacion-lateral-mancuernas", "Elevación lateral", "Hombro"], ["prensa", "Prensa", "Pierna"],
   ];
   return (
-    <section aria-labelledby="fig-t" className="bg-black px-6 py-24 sm:py-32">
+    <section aria-labelledby="fig-t" className="bg-[#13120F] px-6 py-24 sm:py-32">
       <ScrollReveal>
         <div className="mx-auto max-w-[1100px]">
           <h2 id="fig-t" className="text-center text-[clamp(40px,5.5vw,64px)] font-semibold leading-[1.04] tracking-[-0.04em] text-white">Mira. Y hazlo.</h2>
           <p className="mx-auto mt-5 max-w-[560px] text-center text-[19px] leading-[1.5] text-white/60">Cada ejercicio se mueve en la app. En dorado, el músculo que trabaja.</p>
           <ul className="mt-14 grid grid-cols-2 gap-3 md:grid-cols-3">
             {figures.map(([slug, name, muscle]) => (
-              <li key={slug} className="rounded-[1.75rem] bg-[#141416] p-5 ring-1 ring-white/[0.06]">
-                <img src={`/figuras/poster/${slug}.webp`} alt="" loading="lazy" decoding="async" className="mx-auto h-32 w-full object-contain sm:h-48" />
-                <p className="mt-4 text-[17px] font-semibold leading-tight text-white sm:text-[19px]">{name}</p>
-                <p className="mt-0.5 text-[15px]" style={{ color: GOLD }}>{muscle}</p>
+              <li key={slug} className="rounded-[1.75rem] bg-[#171612] p-3 pb-5 ring-1 ring-white/[0.06]">
+                <img src={`/figuras/poster/${slug}.webp`} alt="" loading="lazy" decoding="async" className={`h-36 w-full rounded-[1.1rem] object-contain p-3 sm:h-52 ${figureTile}`} />
+                <p className="mt-4 px-2 text-[17px] font-semibold leading-tight text-white sm:text-[19px]">{name}</p>
+                <p className="mt-0.5 px-2 text-[15px]" style={{ color: OLIVE }}>{muscle}</p>
               </li>
             ))}
           </ul>
@@ -330,14 +332,14 @@ export function AppleAnywhere() {
     { src: coverPark, label: "Al aire libre" },
   ];
   return (
-    <section aria-labelledby="any-t" className="bg-black px-6 py-24 sm:py-32">
+    <section aria-labelledby="any-t" className="bg-[#13120F] px-6 py-24 sm:py-32">
       <ScrollReveal>
         <div className="mx-auto max-w-[1100px]">
           <h2 id="any-t" className="text-center text-[clamp(40px,5.5vw,64px)] font-semibold leading-[1.04] tracking-[-0.04em] text-white">Donde entrenes.</h2>
           <p className="mx-auto mt-5 max-w-[560px] text-center text-[19px] leading-[1.5] text-white/60">Pesas, barra y anillas en el mismo plan. Dices con qué entrenas y la rutina se adapta.</p>
           <div className="mt-14 grid auto-rows-[11rem] grid-cols-2 gap-3 sm:auto-rows-[14rem] md:grid-cols-4">
             {tiles.map(({ src, label, big }) => (
-              <figure key={label} className={`group relative overflow-hidden rounded-[1.75rem] bg-[#141416] ${big ? "col-span-2 row-span-2" : ""}`}>
+              <figure key={label} className={`group relative overflow-hidden rounded-[1.75rem] bg-[#171612] ${big ? "col-span-2 row-span-2" : ""}`}>
                 <img src={src} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
                 <figcaption className="absolute bottom-4 left-5 text-[19px] font-semibold text-white">{label}</figcaption>
