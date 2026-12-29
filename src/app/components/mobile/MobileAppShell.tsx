@@ -14,6 +14,8 @@ const NO_PUSHED_TABS: MobileTab[] = [];
 
 interface Props {
   title: string;
+  /** La frase que hace de cabecera de la pestaña. */
+  greeting?: ReactNode;
   active: MobileTab;
   onChange: (tab: MobileTab) => void;
   profileName?: string;
@@ -76,6 +78,7 @@ const MobileAppShell = ({
   workoutMode = false,
   onQuickTrain,
   largeTitle = false,
+  greeting,
   titleInContent = false,
   pushedTabs = NO_PUSHED_TABS,
   onRefresh,
@@ -84,7 +87,7 @@ const MobileAppShell = ({
   children,
 }: Props) => {
   const scrollRef = useRef<HTMLElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
+  const titleRef = useRef<HTMLDivElement>(null);
   const contentTitleRef = useRef<HTMLElement | null>(null);
   const barRef = useRef<HTMLElement>(null);
   const tabContentRef = useRef<HTMLDivElement>(null);
@@ -340,11 +343,11 @@ const MobileAppShell = ({
         )}
         {showLargeTitle && (
           // Cabecera de la app nativa (`ScreenHeader`): antetítulo pequeño y titular condensado.
-          <div className="shrink-0 pb-3 pt-1">
-            {SCREEN_KICKERS[active] && <p className="type-kicker text-muted-foreground">{SCREEN_KICKERS[active]}</p>}
-            <h1 ref={titleRef} className="type-large-title mt-1">
-              {title}
-            </h1>
+          // Con la frase de la pestaña, ella hace de cabecera y el título queda para lectores de pantalla.
+          <div ref={titleRef} className="relative shrink-0 pb-3 pt-1">
+            {!greeting && SCREEN_KICKERS[active] && <p className="type-kicker text-muted-foreground">{SCREEN_KICKERS[active]}</p>}
+            <h1 className={greeting ? "sr-only" : "type-large-title mt-1"}>{title}</h1>
+            {greeting}
           </div>
         )}
         {/* Cambio de pestaña con fundido corto, como UITabBarController; se respeta «reducir movimiento». */}

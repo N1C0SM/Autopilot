@@ -102,6 +102,7 @@ struct ProgressScreen: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
+                        GreetingHeader(.progress(streak: HabitRules.streak(days: habitDays.union(model.overview.sessionDates)).weeks))
                         SegmentedPill(options: ["Resumen", "Fuerza", "Composición"], selection: $tab, gold: true)
                         switch tab {
                         case 0: summary

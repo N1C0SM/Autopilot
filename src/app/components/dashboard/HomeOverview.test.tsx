@@ -31,7 +31,7 @@ const SUNDAY = new Date("2026-10-04T12:00:00");
 
 
 describe("dashboard home overview", () => {
-  it("opens like the iPhone: «Autopilot» over «Hoy» and the day's session card with one action, Empezar", () => {
+  it("opens like the iPhone: a sentence with your name and the day's session card with one action, Empezar", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(SUNDAY);
     const onStartWorkout = vi.fn();
@@ -43,7 +43,7 @@ describe("dashboard home overview", () => {
         profileName="Nicolás Pérez"
       />,
     );
-    expect(screen.getByText("Autopilot")).toBeVisible();
+    expect(screen.getByText("Nicolás, ¿entrenamos?")).toBeVisible();
     expect(screen.getAllByRole("heading", { level: 2, name: "Hoy" })[0]).toBeVisible();
     const card = screen.getByRole("button", { name: "Ver la sesión Pull B · Espalda y bíceps" });
     expect(within(card).getByText("Sesión de hoy")).toBeVisible();

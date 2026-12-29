@@ -377,7 +377,7 @@ struct AppTour: View {
              title: "También te lo digo", detail: "Con Plus miro lo que has hecho y te pongo los kilos que tocan.", reply: "¡Entonces lo quiero!", plus: true),
     ]
     static let freshTitle = "¡Esta es tu app!"
-    static let freshDetail = "Tu plan ya está puesto. Ven y te la enseño en un momento."
+    static let freshDetail = "Tu plan ya está puesto. ¿Entrenamos o te la enseño antes?"
     private var fresh: Bool { tour.fresh && page.scene == .hello }
     static let plusTitle = "¡De 60 a 62,5!"
     static let plusAsk = "¡Lo quiero todo!"
@@ -492,7 +492,7 @@ struct AppTour: View {
 
     private var card: some View {
         ComicCard(panther: page.panther, turtle: page.turtle, ask: replied ? page.reply : page.ask, title: fresh ? Self.freshTitle : page.title, detail: fresh ? Self.freshDetail : page.detail, hello: page.scene == .hello, index: index, count: count,
-                  forward: forward, last: "Empezar", doing: doing, pressing: pressing, small: small,
+                  forward: forward, last: "Empezar", doing: doing, pressing: pressing, small: small, onStart: fresh ? { close(); NotificationCenter.default.post(name: .startTodayWorkout, object: nil) } : nil,
                   onExpand: { withAnimation(.smooth(duration: 0.4)) { small = false } }, onSkip: close, onNext: next)
     }
 
@@ -552,6 +552,8 @@ struct ComicCard: View {
     var pressing = false
     /// Encogidas: solo las dos y «Siguiente», para que se vea la pantalla. Tocando a la pantera lo repite.
     var small = false
+    /// Cuenta nueva: entrenar ya, sin ver el recorrido (queda en Ajustes).
+    var onStart: (() -> Void)?
     var onExpand: () -> Void = {}
     let onSkip: () -> Void
     let onNext: () -> Void
@@ -591,7 +593,16 @@ struct ComicCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .id(index)
                 .task(id: index) { await speak() }
-                HStack(spacing: 16) {
+                if let onStart {
+                    VStack(spacing: 6) {
+                        Button("Empezar a entrenar") { Haptics.tap(); onStart() }.buttonStyle(.pill)
+                        Button { onNext() } label: {
+                            Text("Enséñame la app primero").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted)
+                                .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                } else { HStack(spacing: 16) {
                     StepDots(index: index, count: count)
                     Spacer()
                     Button { Haptics.tap(); onSkip() } label: {
@@ -600,7 +611,7 @@ struct ComicCard: View {
                     }
                     .buttonStyle(.plain)
                     nextButton
-                }
+                } }
             }
             .padding(.horizontal, hello ? 20 : 18).padding(.vertical, hello ? 20 : 12)
             .background(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous).fill(Palette.secondary))
@@ -1150,6 +1161,7 @@ struct NutritionView: View {
         ScrollView {
             // Tarjetas apiladas como en Hoy: el día, las comidas y tus datos. Sin pestañas.
             VStack(alignment: .leading, spacing: 14) {
+                GreetingHeader(.nutrition)
                 if failed {
                     retryCard
                 } else if loaded {

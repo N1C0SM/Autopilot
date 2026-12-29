@@ -370,9 +370,17 @@ struct WorkoutView: View {
     // MARK: Pie fijo
 
     @ViewBuilder private var footer: some View {
-        // El descanso aparece en su cápsula.
-        if resting {
-            controlBar
+        // El descanso aparece en su cápsula; con todo hecho, terminar queda bajo el pulgar.
+        if resting || allSetsDone {
+            Group {
+                if allSetsDone {
+                    Button { finish() } label: {
+                        if workout.saving { BrandLoader(color: Palette.onGold) } else { Text("Terminar entreno") }
+                    }
+                    .buttonStyle(PillButtonStyle(kind: .primary, height: 54)).disabled(workout.saving)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                } else { controlBar }
+            }
             .frame(maxWidth: 680)
             .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 12)
             .frame(maxWidth: .infinity)

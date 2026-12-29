@@ -328,6 +328,8 @@ struct OnboardingQuizView: View {
     @State private var step = OnboardingDraft.load().map { d in !d.validStep0 ? (d.name.isEmpty ? QuizStep.name : .goal) : d.days.count < 2 ? .days : .plan } ?? .hello
     @State private var accept = OnboardingDraft.pendingEmail != nil
     @State private var showValidation = false
+    /// La pregunta que está a punto de pasar sola.
+    @State private var turning: Task<Void, Never>?
     @State private var creatingAccount = OnboardingDraft.pendingEmail != nil
     /// La respuesta recién dada en esta pantalla: la pantera contesta a eso.
     @State private var reply: String?
@@ -422,6 +424,7 @@ struct OnboardingQuizView: View {
     }
 
     private func go(_ s: QuizStep) {
+        turning?.cancel()
         typing = false
         withAnimation(A11y.reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85)) {
             step = s
@@ -444,7 +447,7 @@ struct OnboardingQuizView: View {
             guard reply == nil else { return }
             Haptics.success(); typing = false
             reply = QuizReply.name(c.firstName)
-            Task { try? await Task.sleep(for: .milliseconds(1700)); if step == .name { go(.goal) } }
+            Task { try? await Task.sleep(for: .milliseconds(1200)); if step == .name { go(.goal) } }
         } else if step == .plan {
             Haptics.signature()
             withAnimation { creatingAccount = true }
@@ -457,13 +460,26 @@ struct OnboardingQuizView: View {
     private func answer(_ key: String) {
         Haptics.selection()
         withAnimation(A11y.reduceMotion ? nil : .smooth(duration: 0.3)) { reply = QuizReply.texts[key]; showValidation = false }
+        advance()
+    }
+
+    /// Una sola respuesta: con tocarla basta, la pantera contesta y sigue sola (con VoiceOver, «Continuar»).
+    private func advance() {
+        let from = step
+        guard [.goal, .focus, .mode, .minutes].contains(from), !(from == .mode && c.duo), !A11y.voiceOver else { return }
+        turning?.cancel()
+        turning = Task {
+            try? await Task.sleep(for: .milliseconds(1100))
+            guard !Task.isCancelled, step == from else { return }
+            next()
+        }
     }
 
     /// Repasa tus respuestas, una a una, y enseña el plan que sale de ellas.
     private func build() async {
         built = 0
         for i in 1...recap.count {
-            try? await Task.sleep(for: .milliseconds(650))
+            try? await Task.sleep(for: .milliseconds(380))
             guard !Task.isCancelled else { return }
             Haptics.selection()
             withAnimation(A11y.reduceMotion ? nil : .smooth(duration: 0.3)) { built = i }

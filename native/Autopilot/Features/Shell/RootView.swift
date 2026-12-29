@@ -774,12 +774,16 @@ struct SectionView: View {
         .navigationTitle(section == .scan ? "" : section.navTitle)
         #endif
         #if os(iOS)
-        .navigationBarTitleDisplayMode(section == .scan || (section == .home && sizeClass != .compact) ? .inline : .large)
+        // El título va pequeño en la barra: la frase de la pestaña es la cabecera.
+        .navigationBarTitleDisplayMode(section.hasGreeting || section == .scan ? .inline : .large)
         #endif
     }
 }
 
 extension AppSection {
+    /// Pestañas con su frase arriba (`GreetingHeader`).
+    var hasGreeting: Bool { [.home, .train, .progress, .nutrition, .settings, .account].contains(self) }
+
     /// Título de la barra como en la web: «Hoy», «Plan», «Nutrición», «Progreso».
     /// Icono Lucide de la barra lateral de escritorio (`UserSidebar.tsx`).
     var lucide: String? {

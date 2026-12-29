@@ -184,8 +184,17 @@ const Configurator = () => {
       default: return null;
     }
   })();
-  const go = (next: number) => { setReply(null); setShowValidation(false); setBuilt(0); setStep(next); window.scrollTo({ top: 0 }); };
-  const answer = (key: string) => { setReply(QUIZ_REPLIES[key] ?? null); setShowValidation(false); };
+  const go = (next: number) => { setReply(null); setShowValidation(false); setBuilt(0); setAnswered(0); setStep(next); window.scrollTo({ top: 0 }); };
+  const answer = (key: string) => { setReply(QUIZ_REPLIES[key] ?? null); setShowValidation(false); setAnswered((n) => n + 1); };
+  /** Una sola respuesta: con tocarla basta, la pantera contesta y sigue sola. */
+  const [answered, setAnswered] = useState(0);
+  const nextRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (!answered || !["goal", "focus", "mode", "minutes"].includes(id) || (id === "mode" && duo)) return;
+    const timer = window.setTimeout(() => nextRef.current(), 1100);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answered, id]);
 
   /**
    * El toast genérico ocultaba la causa real del fallo del upsert. Además de
@@ -308,7 +317,7 @@ const Configurator = () => {
   useEffect(() => {
     if (id !== "building") return;
     const timer = built < recap.length
-      ? window.setTimeout(() => { void hapticSelection(); setBuilt((n) => n + 1); }, 650)
+      ? window.setTimeout(() => { void hapticSelection(); setBuilt((n) => n + 1); }, 380)
       : window.setTimeout(() => go(LAST), 700);
     return () => window.clearTimeout(timer);
   }, [id, built, recap.length]);
@@ -324,11 +333,12 @@ const Configurator = () => {
     if (id === "name") {
       if (reply) return;
       setReply(nameReply(first));
-      window.setTimeout(() => go(step + 1), 1700);
+      window.setTimeout(() => go(step + 1), 1200);
       return;
     }
     go(step + 1);
   };
+  nextRef.current = next;
   const action = id === "hello" ? "¡Vamos!" : id === "weight" && !(kilos > 30) ? "Ahora no" : id === "plan" ? (user ? "Guardar mi plan" : "Guardar mi plan gratis") : "Continuar";
   const { title: plain, detail: hint, panther } = QUIZ_STEPS[step];
   const title = NAMED_STEPS.includes(id) ? withName(first, plain) : plain;

@@ -17,13 +17,15 @@ interface Props {
   onShow: (section: TourSection) => void;
   onBuy: () => Promise<void> | void;
   onClose: () => void;
+  /** Empieza el entreno de hoy (cuenta nueva con una sesión pendiente). */
+  onStart?: () => void;
 }
 
 /**
  * Recorrido por la app (`AppTour` en la app): va sobre las pantallas de verdad. El panel cambia solo a cada pestaña y
  * una tarjeta la explica: la tortuga pregunta y la pantera, la mascota, responde. Al final, Plus con la compra ahí mismo.
  */
-export default function AppTour({ fresh = false, plusPrice, nutrition, onShow, onBuy, onClose }: Props) {
+export default function AppTour({ fresh = false, plusPrice, nutrition, onShow, onBuy, onClose, onStart }: Props) {
   const [index, setIndex] = useState(0);
   const [buying, setBuying] = useState(false);
   const touchX = useRef<number | null>(null);
@@ -93,7 +95,7 @@ export default function AppTour({ fresh = false, plusPrice, nutrition, onShow, o
           ) : (
             <>
               <div className="absolute inset-x-4 bottom-[calc(var(--safe-bottom)+84px)] mx-auto lg:bottom-6 max-w-[480px]">
-                <ComicCard panther={page.panther} turtle={page.turtle} ask={page.ask} reply={page.reply} title={page.title} detail={page.detail} index={index} count={count} last="Empezar" onSkip={onClose} onNext={() => go(index + 1)} />
+                <ComicCard panther={page.panther} turtle={page.turtle} ask={page.ask} reply={page.reply} title={page.title} detail={page.detail} index={index} count={count} last="Empezar" onSkip={onClose} onNext={() => go(index + 1)} onStart={fresh && index === 0 ? onStart : undefined} />
               </div>
             </>
           )}

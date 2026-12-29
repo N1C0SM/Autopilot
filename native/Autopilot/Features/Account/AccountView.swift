@@ -208,6 +208,7 @@ struct AccountView: View {
 
     /// Índice agrupado de Ajustes, como `SettingsPanel.tsx`: arriba tu cuenta y, debajo, grupos sin título; cada fila abre su pantalla.
     @ViewBuilder private var hub: some View {
+        GreetingHeader(.settings)
         accountCard
         group("") {
             hubRow("target", "Tus datos y objetivo", to: .datos)
@@ -1991,7 +1992,6 @@ struct PlusView: View {
     private var content: some View {
         VStack(spacing: 18) {
             Spacer(minLength: 0)
-            Mascot(name: "choca", size: CGSize(width: 220, height: 190), delay: 0.15)
             VStack(spacing: 6) {
                 Text("Autopilot Plus").font(.figure(size: 28, relativeTo: .largeTitle)).foregroundStyle(Palette.foreground).accessibilityAddTraits(.isHeader)
                 Text("Te dice qué comer y cuánto subir.").font(.apBody).foregroundStyle(Palette.muted)

@@ -18,6 +18,8 @@ interface Props {
   panther: string; turtle: string; ask: string; reply: string; title: string; detail: string;
   index: number; count: number; last: string;
   onSkip: () => void; onNext: () => void;
+  /** Cuenta nueva: entrenar ya, sin ver el recorrido (queda en Ajustes). */
+  onStart?: () => void;
 }
 
 /**
@@ -25,7 +27,7 @@ interface Props {
  * contesta. Cuando acaban se encogen a una barra, para que se vea la pantalla entera; tocando a la pantera lo repite.
  * El saludo (primer paso) va en grande y no se encoge.
  */
-export default function ComicCard({ panther, turtle, ask, reply, title, detail, index, count, last, onSkip, onNext }: Props) {
+export default function ComicCard({ panther, turtle, ask, reply, title, detail, index, count, last, onSkip, onNext, onStart }: Props) {
   // La pantera habla letra a letra y, al acabar, la tortuga contesta.
   const total = title.length + detail.length;
   const [said, setSaid] = useState(0);
@@ -75,11 +77,16 @@ export default function ComicCard({ panther, turtle, ask, reply, title, detail, 
           <Dialog.Title className={cn("type-figure", hello ? "text-[28px]" : "text-[21px]")}>{spoken(title, 0)}</Dialog.Title>
           <p className={cn("text-muted-foreground", hello ? "type-body" : "min-h-[2lh] type-subhead")}>{spoken(detail, title.length)}</p>
         </div>
-        <div className="mt-2 flex items-center gap-4">
+        {onStart ? (
+          <div className="mt-4 flex flex-col gap-1.5">
+            <Button variant="hero" size="lg" className="w-full" onClick={onStart}>Empezar a entrenar</Button>
+            <button type="button" onClick={onNext} className="min-h-11 type-subhead font-semibold text-muted-foreground transition-opacity active:opacity-60">Enséñame la app primero</button>
+          </div>
+        ) : <div className="mt-2 flex items-center gap-4">
           <StepDots index={index} count={count} />
           <button type="button" onClick={onSkip} className="ml-auto min-h-11 type-subhead font-semibold text-muted-foreground transition-opacity active:opacity-60">Saltar</button>
           <Button variant="hero" className="min-h-11 px-5" onClick={onNext}>{index === count - 1 ? last : "Siguiente"}</Button>
-        </div>
+        </div>}
       </div>
     </>
   );

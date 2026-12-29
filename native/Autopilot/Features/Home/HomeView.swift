@@ -369,6 +369,34 @@ struct HomeView: View {
         return .rest(title: "Descanso", line: "Recuperar también forma parte del plan.")
     }
 
+    /// La frase es de hoy, elijas el día que elijas (`homeGreeting` en la web).
+    private var greetingLine: Greeting? {
+        guard let moment = todayMoment else { return nil }
+        let name = Greeting.callName(snapshot?.firstName)
+        switch moment {
+        case .resume:
+            let draft = session.userIdString.flatMap { ActiveWorkout.restore(userId: $0) }
+            let left = draft?.logs.values.flatMap { $0 }.filter { $0.isWarmup != true && !$0.done }.count ?? 0
+            return .home(.resume, name: name, setsLeft: left)
+        case .start:
+            guard case let .session(plan, _, _, _) = card(for: weekDays[todayIndex]) else { return .home(.start, name: name) }
+            return .home(.start, name: name, minutes: plan.isGym ? plan.estimatedMinutes : nil)
+        default: return .home(moment, name: name)
+        }
+    }
+
+    /// Cómo va el día de hoy, elijas el que elijas en la tira.
+    private var todayMoment: Greeting.Moment? {
+        switch card(for: weekDays[todayIndex]) {
+        case .loading: return nil
+        case .starter: return .starter
+        case .empty: return .empty
+        case .rest: return .week
+        case .trained: return .done
+        case let .session(_, status, _, _): return status == .done ? .done : status == .resume ? .resume : .start
+        }
+    }
+
     /// «3 de 12 series»: lo hecho del entreno a medias, sin calentamientos (el `detail` de «resume» en la web).
     private var resumeDetail: String? {
         guard let id = session.userIdString, let draft = ActiveWorkout.restore(userId: id) else { return nil }
@@ -659,6 +687,7 @@ struct HomeView: View {
         let sessions = snapshot?.scheduled ?? []
         let done = Set(snapshot?.doneDays ?? [])
         return HomeDashboardExtras(
+            moment: todayMoment,
             userId: session.userId,
             sessions: sessions,
             done: done,
@@ -677,6 +706,8 @@ struct HomeView: View {
             // Hoy sigue la referencia en iPhone; en iPad y Mac el resumen del día acompaña a la tarjeta.
             VStack(alignment: .leading, spacing: 20) {
                 if wideLayout { headerRow }
+                // Una frase según cómo va el día.
+                if let greetingLine { GreetingHeader(greetingLine) }
                 // La semana a la vista (como Fitness o Hevy): toca un día y la tarjeta cambia.
                 weekStrip
                 if wideLayout {
@@ -699,7 +730,6 @@ struct HomeView: View {
         }
         .screenBackground()
         #if os(iOS)
-        .barSubtitle(greeting)
         .toolbar {
             if !wideLayout {
                 // Sueltos sobre el fondo, sin cápsulas de cristal: racha, avisos y tu foto, que abre Ajustes.
@@ -1158,6 +1188,8 @@ private struct HomeDashboardExtras: View {
         let physique: Double?
     }
 
+    /// Cómo va el día: con ello se elige qué propone la fila de Plus.
+    let moment: Greeting.Moment?
     let userId: UUID?
     let sessions: [DayPlan]
     let done: Set<String>
@@ -1196,7 +1228,7 @@ private struct HomeDashboardExtras: View {
     /// Tu semana en una línea: un tramo por sesión, lleno el que ya está hecho.
     private var weekPanel: some View {
         let count = sessions.filter { done.contains($0.day) }.count
-        return ProgressPanel(title: "Tu semana", detail: "\(count) de \(sessions.count)", action: onWeek) {
+        return ProgressPanel(title: "Tu semana", icon: "calendar", detail: "\(count) de \(sessions.count)", action: onWeek) {
             HStack(spacing: 6) {
                 ForEach(sessions.indices, id: \.self) { i in
                     Capsule().fill(i < count ? Palette.gold : Palette.secondary).frame(height: 6)
@@ -1208,7 +1240,7 @@ private struct HomeDashboardExtras: View {
 
     /// Con Plus: las calorías del día y un tramo por comida.
     private var mealsPanel: some View {
-        ProgressPanel(title: "Comidas", detail: mealCount > 0 ? "\(mealsDone) de \(mealCount)" : nil, action: onNutrition) {
+        ProgressPanel(title: "Comidas", icon: "fork.knife", detail: mealCount > 0 ? "\(mealsDone) de \(mealCount)" : nil, action: onNutrition) {
             VStack(alignment: .leading, spacing: 16) {
                 if let calorieTarget {
                     ProgressFigure(value: NumberText.grouped(Double(calorieTarget)), unit: "kcal al día")
@@ -1227,16 +1259,18 @@ private struct HomeDashboardExtras: View {
         }
     }
 
-    /// Sin Plus: una fila tranquila que abre la pantalla de Plus (nunca un enlace externo).
+    /// Sin Plus: lo que haría justo ahora (`plusStep`), en una sola fila. Abre la pantalla de Plus, nunca un enlace externo.
     private var plusRow: some View {
-        Button { Haptics.tap(); plusOpen = true } label: {
-            HStack(spacing: 14) {
-                Image(systemName: "fork.knife").font(.system(size: 20, weight: .semibold)).foregroundStyle(Palette.foreground)
-                    .frame(width: 48, height: 48).background(Palette.secondary, in: Circle())
+        let step = Greeting.plusStep(moment)
+        return Button { Haptics.tap(); plusOpen = true } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "sparkles").font(.system(size: 18, weight: .semibold)).foregroundStyle(Palette.onGold)
+                    .frame(width: 44, height: 44).background(Palette.brandGold, in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Comidas para ti").font(.apHeadline).foregroundStyle(Palette.foreground)
-                    Text("Con Plus, 7 días gratis").font(.apSubhead).foregroundStyle(Palette.muted)
+                    Text(step.title).font(.apHeadline).foregroundStyle(Palette.foreground)
+                    Text(step.detail).font(.apSubhead).foregroundStyle(Palette.muted)
                 }
+                .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
                 DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.7))
             }
@@ -1246,12 +1280,13 @@ private struct HomeDashboardExtras: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Comidas para ti, incluido en Plus. Probar Plus 7 días gratis")
+        .accessibilityLabel("\(step.title) \(step.detail)")
+        .accessibilityHint("Abre Plus, con 7 días gratis")
     }
 
     /// El último escáner: la nota sobre diez y su arco. Sin escáner, la invitación.
     private var scanPanel: some View {
-        ProgressPanel(title: "Tu físico", detail: scanFailed ? "Sin conexión" : scanLabel, action: onScan) {
+        ProgressPanel(title: "Tu físico", icon: "camera.fill", detail: scanFailed ? "Sin conexión" : scanLabel, action: onScan) {
             if let physique = latestScan?.physique {
                 HStack(spacing: 16) {
                     ProgressFigure(value: NumberText.decimal(physique, digits: 1), unit: "de 10")

@@ -1,17 +1,18 @@
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { hapticSelection } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
 
 /** Tarjeta de Progreso, siempre igual: título, dato a la derecha y su contenido a todo el ancho (`ProgressPanel` en la app). */
-export function ProgressPanel({ title, detail, onClick, children }: { title: string; detail?: string; onClick: () => void; children: ReactNode }) {
+export function ProgressPanel({ title, icon: Icon, detail, onClick, children }: { title: string; /** En su círculo, como las respuestas del cuestionario. */ icon?: ComponentType<{ className?: string; strokeWidth?: number | string }>; detail?: string; onClick: () => void; children: ReactNode }) {
   return (
     <button
       type="button"
       onClick={() => { void hapticSelection(); onClick(); }}
       className="surface-card block w-full shrink-0 p-4 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <span className="flex items-center gap-2">
+      <span className="flex items-center gap-3">
+        {Icon && <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary"><Icon className="h-5 w-5" strokeWidth={2} /></span>}
         <span className="flex-1 type-headline">{title}</span>
         {detail && <span className="type-subhead tabular-nums text-muted-foreground">{detail}</span>}
         <ChevronRight className="h-4 w-4 text-muted-foreground/70" strokeWidth={2.5} aria-hidden="true" />

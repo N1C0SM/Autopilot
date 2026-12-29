@@ -27,14 +27,6 @@ vi.mock("@/app/components/ExerciseMedia", () => ({ ExerciseThumb: () => null }))
 vi.mock("@/app/components/ExerciseFocus", () => ({ default: () => null }));
 vi.mock("@/app/components/dashboard/WorkoutSummary", () => ({ WorkoutSummary: ({ onDone }: { onDone?: () => void }) => <><p>Resumen guardado</p>{onDone && <button onClick={onDone}>Cerrar resumen</button>}</> }));
 vi.mock("@/app/components/dashboard/ExerciseSwap", () => ({ ExerciseSwap: () => null }));
-vi.mock("@/app/components/dashboard/RPEDialog", () => ({
-  default: ({ open, onConfirm }: { open: boolean; onConfirm: (rpe: number | null) => void }) => open ? (
-    <>
-      <button onClick={() => onConfirm(7)}>Guardar esfuerzo</button>
-      <button onClick={() => onConfirm(null)}>Completar sin valorar esfuerzo</button>
-    </>
-  ) : null,
-}));
 const plan = (day: string, name: string): DayPlan => ({ day, type: "gimnasio", routine_name: name, exercises: [{ exercise_id: name, name, series: 1, reps: 8, weight: "20", rest: "60 s" }] });
 const week = "Elige la sesión";
 beforeEach(() => {
@@ -59,7 +51,7 @@ describe("routine navigation and saved session dates", () => {
     expect(screen.getByRole("button", { name: "Desmarcar serie 1 de Remo libre" })).toBeVisible();
   });
   it("resynchronizes rest after 45 seconds without waiting for 45 interval ticks", async () => {
-    render(<WorkoutTracker userId="user" dayPlans={[plan("Lunes", "Remo")]} initialDay="Lunes" />);
+    render(<WorkoutTracker userId="user" dayPlans={[{ ...plan("Lunes", "Remo"), exercises: [{ ...plan("Lunes", "Remo").exercises![0], series: 2 }] }]} initialDay="Lunes" />);
     fireEvent.click(await screen.findByRole("button", { name: "Empezar entrenamiento" }));
     fireEvent.click(screen.getByRole("button", { name: "Marcar serie 1 de Remo" }));
     vi.setSystemTime(new Date("2026-10-04T12:00:45"));
@@ -70,7 +62,7 @@ describe("routine navigation and saved session dates", () => {
     await waitFor(() => expect(screen.queryByRole("timer")).not.toBeInTheDocument());
   });
   it("pausa la sesión: congela tiempo y descanso, la guarda en el borrador y al reanudar sigue donde estaba", async () => {
-    render(<WorkoutTracker userId="user" dayPlans={[plan("Lunes", "Remo")]} initialDay="Lunes" />);
+    render(<WorkoutTracker userId="user" dayPlans={[{ ...plan("Lunes", "Remo"), exercises: [{ ...plan("Lunes", "Remo").exercises![0], series: 2 }] }]} initialDay="Lunes" />);
     fireEvent.click(await screen.findByRole("button", { name: "Empezar entrenamiento" }));
     fireEvent.click(screen.getByRole("button", { name: "Marcar serie 1 de Remo" }));
     vi.setSystemTime(new Date("2026-10-04T12:00:10"));
@@ -170,9 +162,7 @@ describe("routine navigation and saved session dates", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Empezar entrenamiento" }));
     fireEvent.click(screen.getByRole("button", { name: "Marcar serie 1 de Press banca" }));
     expect(hapticImpact).toHaveBeenCalledWith("medium");
-    fireEvent.click(screen.getByRole("button", { name: "Finalizar" }));
-    // El cierre pasa por el RPE: se puede omitir con este botón.
-    fireEvent.click(await screen.findByRole("button", { name: "Completar sin valorar esfuerzo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Terminar entreno" }));
     fireEvent.click(await screen.findByRole("button", { name: "Cerrar resumen" }));
     expect(hapticNotify).toHaveBeenCalledWith("success");
     await waitFor(() => expect(screen.getByRole("tablist", { name: week })).toBeVisible());

@@ -346,7 +346,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("native/Autopilot/Features/Progress/ProgressScreen.swift")).toContain("selection: $tab, gold: true)");
     // Barra de pestañas en burbuja de cristal, como Hevy: la del sistema en la app; un solo tono, sin dorado.
     const nav = read("src/app/components/mobile/FloatingMobileNav.tsx");
-    expect(nav).toContain('isActive ? "text-foreground" : "text-muted-foreground"');
+    expect(nav).toContain('isActive ? "text-foreground" : "text-foreground/80"');
     expect(nav).toContain("tabbar-glass");
     expect(nav).toContain("tabbar-lens");
     expect(nav).not.toContain("text-primary");
@@ -1207,12 +1207,10 @@ describe("paridad web ↔ apps nativas", () => {
     expect(web).toContain("Llevas {seriesProgress}. Puedes terminar ahora y guardar lo hecho, o seguir entrenando.");
     expect(app).toContain('"Llevas \\(seriesProgress). Puedes terminar ahora y guardar lo hecho, o seguir entrenando."');
     expect(web + app).not.toContain("Te quedan");
-    // Esfuerzo: la escala 1–10 y las dos salidas de la web también en la app.
-    const rpe = read("src/app/components/dashboard/RPEDialog.tsx");
-    for (const text of ["¿Cómo de duro fue?", "Del 1 al 10. Así ajustamos tu próximo plan.", "Guardar y completar", "Completar sin valorar", "Apunta a un 7 u 8", "Casi al fallo", "Al fallo total"]) {
-      expect(rpe, text).toContain(text);
-      expect(app, text).toContain(text);
-    }
+    // Al terminar no se pregunta nada; con todo hecho, «Terminar entreno» queda abajo, en la web y en la app.
+    expect(web).not.toContain("RPEDialog");
+    expect(web + "").toContain('"Terminar entreno"');
+    expect(app).toContain('Text("Terminar entreno")');
     // Cambiar ejercicio sin alternativas: el mismo aviso en positivo (nunca «Buscando…» para siempre).
     for (const text of ["Sin alternativas", "Sigue con este ejercicio: aún no hay otro equivalente en la biblioteca."]) {
       expect(read("src/app/components/dashboard/ExerciseSwap.tsx"), text).toContain(text);
@@ -3141,5 +3139,15 @@ describe("paridad web ↔ apps nativas", () => {
       expect(read(file)).toContain("Ver cómo funciona la app");
       expect(read(file)).toContain("Ver lo que has desbloqueado");
     }
+  });
+
+  it("La frase de cada pestaña y la fila de Plus dicen lo mismo en la web y en la app, sin personajes", () => {
+    const web = read("src/shared/lib/greetings.ts");
+    const app = read("native/Autopilot/Core/Habit.swift");
+    for (const text of ["¿Entrenamos?", "¡No lo dejes a medias!", "Por hoy ya está. Descansa.", "¡Semana completa!", "Nos falta una sesión", "¿Qué entrenamos?", "¿Qué comemos hoy?", "Ponla a tu gusto", "Aquí se ve tu esfuerzo", "¿Cuánto peso la próxima vez?", "¿Subimos un poco?", "¿Y qué como hoy?"]) {
+      expect(web, text).toContain(text);
+      expect(app, text).toContain(text);
+    }
+    expect(web + read("src/app/components/dashboard/HomeOverview.tsx")).not.toMatch(/pantera|Mascot/);
   });
 });

@@ -329,8 +329,17 @@ const TrainingPlanView = ({
     <div className="mx-auto flex w-full max-w-[680px] lg:max-w-none flex-col gap-8" onErrorCapture={handleImageError}>
       <h2 className="sr-only">Entrenar</h2>
 
-      <div className="flex min-h-11 items-center justify-end gap-2 -mb-5">
-        {onNewRoutine && <button type="button" aria-label="Crear rutina" onClick={() => { void hapticTap(); onNewRoutine(); }} className="grid h-11 w-11 place-items-center rounded-full bg-card text-foreground transition-colors active:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Plus className="h-5 w-5" aria-hidden="true" /></button>}
+      {/* Las secciones y sus dos botones, en la misma línea. */}
+      <div className="flex items-center gap-2">
+      <div role="tablist" aria-label="Secciones de Entreno" className="flex h-11 min-w-0 flex-1 items-center gap-1 rounded-full bg-[hsl(var(--segment-track,var(--secondary)))] p-1">
+        {([ ["plan", "Mis rutinas"], ["community", "Comunidad"] ] as const).map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={trainTab === id} onClick={() => { void hapticSelection(); setTrainTab(id); }}
+            className={cn("h-full flex-1 rounded-full px-3 type-subhead transition-colors", trainTab === id ? "bg-[hsl(var(--segment-thumb))] font-semibold text-foreground" : "text-muted-foreground hover:text-foreground")}>
+            {label}
+          </button>
+        ))}
+      </div>
+              {onNewRoutine && <button type="button" aria-label="Crear rutina" onClick={() => { void hapticTap(); onNewRoutine(); }} className="grid h-11 w-11 place-items-center rounded-full bg-card text-foreground transition-colors active:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Plus className="h-5 w-5" aria-hidden="true" /></button>}
         <DropdownMenu>
           <DropdownMenuTrigger asChild><button type="button" aria-label="Más opciones de Entreno" onClick={() => void hapticSelection()} className="grid h-11 w-11 place-items-center rounded-full bg-card text-foreground transition-colors active:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></button></DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -339,15 +348,6 @@ const TrainingPlanView = ({
             {onEditPlan && <DropdownMenuItem onSelect={() => { void hapticTap(); onEditPlan(); }}><Pencil className="h-4 w-4" aria-hidden="true" />Editar plan</DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>
-      </div>
-
-      <div role="tablist" aria-label="Secciones de Entreno" className="flex h-11 items-center gap-1 rounded-full bg-[hsl(var(--segment-track,var(--secondary)))] p-1">
-        {([ ["plan", "Mis rutinas"], ["community", "Comunidad"] ] as const).map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={trainTab === id} onClick={() => { void hapticSelection(); setTrainTab(id); }}
-            className={cn("h-full flex-1 rounded-full px-3 type-subhead transition-colors", trainTab === id ? "bg-[hsl(var(--segment-thumb))] font-semibold text-foreground" : "text-muted-foreground hover:text-foreground")}>
-            {label}
-          </button>
-        ))}
       </div>
 
       {trainTab === "plan" ? <>

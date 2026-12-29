@@ -30,6 +30,10 @@ import NotificationsBell from "@/app/components/NotificationsBell";
 import { toast } from "sonner";
 import ResumeWorkoutBar from "@/app/components/dashboard/ResumeWorkoutBar";
 import type { DayPlan } from "@/shared/types/training";
+import { HABIT_DAYS_CACHE, StreakFlame } from "@/app/components/habit/StreakFlame";
+import GreetingHeader from "@/app/components/dashboard/GreetingHeader";
+import { screenGreeting } from "@/shared/lib/greetings";
+import { habitStreak } from "@/shared/lib/habit";
 import HomeOverview from "@/app/components/dashboard/HomeOverview";
 import HomeQuickMenu from "@/app/components/dashboard/HomeQuickMenu";
 import ScheduledRestWarning from "@/app/components/dashboard/ScheduledRestWarning";
@@ -829,7 +833,21 @@ const Dashboard = () => {
    * lateral, así que «Entreno vacío», «Nueva rutina», «Mis rutinas» y «Editar plan» viven aquí
    * (igual que `HomeQuickMenu` en el iPhone y el Mac).
    */
-  const homeQuickMenu = (
+  /** Abre el entreno de una sesión: la siguiente pendiente, no la del día de la semana. */
+  const startSession = (day: string) => {
+    setResumeWorkout(false);
+    setFreePlans(null);
+    setTrainingDay(day);
+    setTrainingView("tracker");
+    setAutoStartWorkout(true);
+    setWorkoutMode(true);
+    setSection("training");
+  };
+  const todaySession = completedToday ? undefined : nextPendingSession(routineSessions(dayPlans), completedDays);
+
+  /** Arriba a la derecha en Hoy: la racha y el «+», como en la app. */
+  const homeQuickMenu = (<>
+    {user && <StreakFlame userId={user.id} trainedDates={trainedDates} />}
     <HomeQuickMenu
       onEmptyWorkout={openFreeWorkout}
       onNewRoutine={() => setRoutineEditor({ day: null })}
@@ -837,7 +855,13 @@ const Dashboard = () => {
       onEditPlan={() => setEditorOpen(true)}
       onNutrition={() => setSection("nutrition")}
     />
-  );
+  </>);
+
+  /** La frase que recibe en cada pestaña; en Hoy la lleva `HomeOverview`. */
+  const greetingHeader = !settingsTitle && (section === "training" || section === "progress" || section === "nutrition" || section === "settings")
+    ? <GreetingHeader greeting={screenGreeting(section, section === "progress" && user
+        ? habitStreak([...(readScreen<string[]>(user.id, HABIT_DAYS_CACHE) ?? []), ...trainedDates]).weeks : 0)} />
+    : null;
 
   /** Reabre el entreno a medias guardado en el borrador local (barra flotante y tarjeta de Hoy). */
   const resumeFromDraft = () => {
@@ -922,18 +946,10 @@ const Dashboard = () => {
             }}
             // «Ver plan» y la cifra de Sesiones: Entrenar, con la rutina y lo hecho esta semana.
             onOpenPlan={() => openTraining()}
+            onUpgrade={plans.plus && !campaign && !isIOSNative() && consumerPlan === "free" && !nutrition ? () => handleCompletePayment("training") : undefined}
             onEditRoutine={() => setEditorOpen(true)}
             onOpenScan={() => { setSection("progress"); setProgressTab("scan"); }}
-            onStartWorkout={(day) => {
-              setResumeWorkout(false);
-              setFreePlans(null);
-              // La siguiente sesión pendiente, no la del día de la semana.
-              setTrainingDay(day);
-              setTrainingView("tracker");
-              setAutoStartWorkout(true);
-              setWorkoutMode(true);
-              setSection("training");
-            }}
+            onStartWorkout={startSession}
             onCompleteActivity={async (day) => {
               if (!user) return false;
               const { error } = await supabase.from("day_completions").upsert({
@@ -1294,6 +1310,7 @@ const Dashboard = () => {
           onShow={showInTour}
           onBuy={() => handleCompletePayment("training")}
           onClose={() => { setTourOpen(false); setProgressTab("evolution"); setSection("home"); }}
+          onStart={todaySession?.type === "gimnasio" ? () => { setTourOpen(false); startSession(todaySession.day); } : undefined}
         />
       ) : (
         <PlusWelcome
@@ -1338,6 +1355,7 @@ const Dashboard = () => {
         title={settingsTitle ?? MOBILE_TITLES[section]}
         back={settingsTitle ? { label: "Ajustes", onClick: () => { void hapticTap(); openSettingsPage(null); } } : undefined}
         largeTitle={LARGE_TITLE_TABS.includes(section)}
+        greeting={greetingHeader}
         titleInContent={section === "home"}
         active={section}
         onChange={setSection}
@@ -1416,6 +1434,7 @@ const Dashboard = () => {
 
           <main className={`min-w-0 flex-1 overflow-y-auto bg-background ${workoutMode ? "h-dvh p-0" : "p-4 md:p-8 lg:p-10 lg:pt-8"}`}>
             <div className={`${workoutMode ? "h-full w-full" : "w-full"}`}>
+              {!workoutMode && greetingHeader && <div className="mb-5">{greetingHeader}</div>}
               {pageContent}
             </div>
           </main>

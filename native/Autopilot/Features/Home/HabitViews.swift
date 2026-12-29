@@ -252,6 +252,8 @@ enum AchievementStore {
 /// Tarjeta de Progreso, siempre igual: título, dato a la derecha y su contenido a todo el ancho.
 struct ProgressPanel<Content: View>: View {
     let title: String
+    /// En su círculo, como las respuestas del cuestionario.
+    var icon: String? = nil
     var detail: String? = nil
     let action: () -> Void
     @ViewBuilder let content: Content
@@ -259,7 +261,11 @@ struct ProgressPanel<Content: View>: View {
     var body: some View {
         Button { Haptics.selection(); action() } label: {
             VStack(alignment: .leading, spacing: 16) {
-                HStack(spacing: 8) {
+                HStack(spacing: 12) {
+                    if let icon {
+                        Image(systemName: icon).font(.system(size: 18, weight: .semibold)).foregroundStyle(Palette.foreground)
+                            .frame(width: 44, height: 44).background(Palette.secondary, in: SwiftUI.Circle()).accessibilityHidden(true)
+                    }
                     Text(title).font(.apHeadline).foregroundStyle(Palette.foreground)
                     Spacer()
                     if let detail { Text(detail).font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted) }
@@ -432,7 +438,7 @@ struct HabitProgressSection: View {
             muscles
             weight
             if !records.isEmpty {
-                ProgressPanel(title: "Récords", detail: "\(records.count)", action: onRecords) {
+                ProgressPanel(title: "Récords", icon: "trophy.fill", detail: "\(records.count)", action: onRecords) {
                     ProgressCircles(items: records.sorted { $0.e1rm > $1.e1rm }.map { RecordItem(id: $0.name, kg: $0.weightText) },
                                     caption: { ($0.id, nil, true) }) { item in
                         MedalDisc(earned: true).overlay {
@@ -446,7 +452,7 @@ struct HabitProgressSection: View {
                 }
             }
             if let data, !data.levels.isEmpty {
-                ProgressPanel(title: "Niveles de fuerza", action: { panel = .levels }) {
+                ProgressPanel(title: "Niveles de fuerza", icon: "chart.line.uptrend.xyaxis", action: { panel = .levels }) {
                     ProgressCircles(items: data.levels, caption: { ($0.id, $0.level.name, true) }) { item in
                         Circle().fill(Palette.secondary)
                             .overlay { Circle().trim(from: 0, to: max(item.level.progress, 0.02)).stroke(Palette.gold, style: StrokeStyle(lineWidth: 3, lineCap: .round))
@@ -505,7 +511,7 @@ struct HabitProgressSection: View {
     @ViewBuilder private var muscles: some View {
         if let loads = data?.muscles, !loads.isEmpty {
             let strong = loads.filter { $0.share >= 0.5 }.map(\.id), soft = loads.filter { $0.share < 0.5 }.map(\.id)
-            ProgressPanel(title: "Músculos", detail: "30 días", action: { panel = .muscles }) {
+            ProgressPanel(title: "Músculos", icon: "figure.arms.open", detail: "30 días", action: { panel = .muscles }) {
                 HStack(spacing: 20) {
                     HStack(spacing: 4) {
                         MuscleBodyFigure(back: false, primary: strong, synergists: soft)
@@ -523,7 +529,7 @@ struct HabitProgressSection: View {
             let now = weeks.last ?? (sessions: 0, kg: 0)
             // Kilos si los hay; con peso corporal, los entrenos.
             let byKg = weeks.contains { $0.kg > 0 }
-            ProgressPanel(title: "Esta semana", action: { panel = .week }) {
+            ProgressPanel(title: "Esta semana", icon: "calendar", action: { panel = .week }) {
                 ProgressFigure(value: byKg ? NumberText.grouped(now.kg) : "\(now.sessions)", unit: byKg ? "kg" : now.sessions == 1 ? "entreno" : "entrenos",
                                note: byKg ? "\(now.sessions) \(now.sessions == 1 ? "entreno" : "entrenos")" : nil)
                 WeekBars(values: weeks.suffix(8).map { byKg ? $0.kg : Double($0.sessions) })
@@ -532,7 +538,7 @@ struct HabitProgressSection: View {
     }
 
     private var weight: some View {
-        ProgressPanel(title: "Peso", action: onWeight) {
+        ProgressPanel(title: "Peso", icon: "scalemass.fill", action: onWeight) {
             if let last = weights.last {
                 ProgressFigure(value: String(format: "%.1f", last).replacingOccurrences(of: ".", with: ","), unit: "kg", note: weightNote)
                 if weights.count > 1 { WeightCurve(values: Array(weights.suffix(12))) }
@@ -545,7 +551,7 @@ struct HabitProgressSection: View {
     private var friendsPanel: some View {
         let shown = friends.prefix(3).map { FriendItem(id: $0.friend_id.uuidString, name: $0.name, trained: $0.trained_this_week) }
             + [FriendItem(id: "invitar", name: "Invitar", trained: false, invite: true)]
-        return ProgressPanel(title: "Amigos", detail: ranking.count > 1 ? "Esta semana" : nil, action: { panel = .friends }) {
+        return ProgressPanel(title: "Amigos", icon: "person.2.fill", detail: ranking.count > 1 ? "Esta semana" : nil, action: { panel = .friends }) {
             if ranking.count > 1 { RankingRows(ranking: ranking, limit: 3) { _ in EmptyView() } } else { ProgressCircles(items: shown, caption: { ($0.name, nil, $0.trained || $0.invite) }) { item in
                 if item.invite {
                     Circle().strokeBorder(Palette.muted.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [5, 5]))
@@ -568,7 +574,7 @@ struct HabitProgressSection: View {
         let pending = HabitRules.achievements.filter { item in !data.unlocked.contains { $0.id == item.id } }
             .map { AchievementItem(item: $0, progress: max(0, HabitRules.value($0, data.stats) / $0.target)) }
             .sorted { $0.progress > $1.progress }
-        return ProgressPanel(title: "Logros", detail: "\(data.unlocked.count) de \(HabitRules.achievements.count)", action: { panel = .achievements }) {
+        return ProgressPanel(title: "Logros", icon: "medal.fill", detail: "\(data.unlocked.count) de \(HabitRules.achievements.count)", action: { panel = .achievements }) {
             ProgressCircles(items: done + pending.prefix(4 - done.count), caption: { ($0.item.title, nil, $0.progress >= 1) }) {
                 AchievementMedal(achievement: $0.item, progress: $0.progress)
             }
@@ -975,4 +981,21 @@ enum HabitWidget {
     }
 
     static func clear() { save(streak: StreakInfo(), session: nil) }
+}
+
+/// La frase que te recibe en cada pestaña: grande, cercana y sin personajes (`GreetingHeader` en la web).
+struct GreetingHeader: View {
+    let greeting: Greeting
+
+    init(_ greeting: Greeting) { self.greeting = greeting }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(greeting.title).font(.apLargeTitle).foregroundStyle(Palette.foreground).accessibilityAddTraits(.isHeader)
+            Text(greeting.detail).font(.apBody).foregroundStyle(Palette.muted)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, 4)
+    }
 }

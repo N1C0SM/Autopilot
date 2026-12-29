@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Dumbbell, Plus, Share } from "lucide-react";
+import { CalendarDays, Dumbbell, Award, PersonStanding, Plus, Share, TrendingUp, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { hapticNotify, hapticSelection, shareFileOrImage } from "@/shared/lib/native";
@@ -122,11 +122,11 @@ export function HabitProgressSection({ userId, history, weeks }: { userId: strin
 
   return (
     <>
-      <ProgressPanel title="Logros" detail={`${unlocked.length} de ${ACHIEVEMENTS.length}`} onClick={() => setPanel("achievements")}>
+      <ProgressPanel title="Logros" icon={Award} detail={`${unlocked.length} de ${ACHIEVEMENTS.length}`} onClick={() => setPanel("achievements")}>
         <ProgressCircles items={highlights.map(({ item, progress }) => ({ id: item.id, circle: <Medal item={item} progress={progress} small />, text: item.title, on: progress >= 1 }))} />
       </ProgressPanel>
       {weeks.some((w) => w.sessions > 0) && (
-        <ProgressPanel title="Esta semana" onClick={() => setPanel("week")}>
+        <ProgressPanel title="Esta semana" icon={CalendarDays} onClick={() => setPanel("week")}>
           <span className="flex items-baseline gap-1.5">
             <span className="type-figure text-[34px] leading-none tabular-nums">{groupedInt(byKg ? current?.volumeKg ?? 0 : thisWeek)}</span>
             <span className="type-title3 text-muted-foreground">{byKg ? "kg" : sessionsLabel(thisWeek)}</span>
@@ -136,7 +136,7 @@ export function HabitProgressSection({ userId, history, weeks }: { userId: strin
         </ProgressPanel>
       )}
       {loads.length > 0 && (
-        <ProgressPanel title="Músculos" detail="30 días" onClick={() => setPanel("muscles")}>
+        <ProgressPanel title="Músculos" icon={PersonStanding} detail="30 días" onClick={() => setPanel("muscles")}>
           <span className="flex items-center gap-5">
             <span aria-hidden="true" className="flex h-[150px] shrink-0 gap-1 [&_svg]:h-full [&_svg]:w-auto">
               {(["front", "back"] as const).map((side) => (
@@ -149,7 +149,7 @@ export function HabitProgressSection({ userId, history, weeks }: { userId: strin
         </ProgressPanel>
       )}
       {levels.length > 0 && (
-        <ProgressPanel title="Niveles de fuerza" onClick={() => setPanel("levels")}>
+        <ProgressPanel title="Niveles de fuerza" icon={TrendingUp} onClick={() => setPanel("levels")}>
           <ProgressCircles items={levels.map((item) => ({
             id: item.name, text: item.name, detail: item.level.name,
             circle: (
@@ -162,7 +162,7 @@ export function HabitProgressSection({ userId, history, weeks }: { userId: strin
         </ProgressPanel>
       )}
       {friends.code && (
-        <ProgressPanel title="Amigos" detail={friends.ranking.length > 1 ? "Esta semana" : undefined} onClick={() => setPanel("friends")}>
+        <ProgressPanel title="Amigos" icon={Users} detail={friends.ranking.length > 1 ? "Esta semana" : undefined} onClick={() => setPanel("friends")}>
           {friends.ranking.length > 1 ? <RankingRows ranking={friends.ranking} limit={3} /> : <ProgressCircles items={[
             ...friends.friends.slice(0, 3).map((friend) => ({
               id: friend.friend_id, text: friend.name, on: friend.trained_this_week,

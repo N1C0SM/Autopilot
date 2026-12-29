@@ -22,7 +22,6 @@ import NavBar from "@/shared/components/native/NavBar";
 import { toast } from "sonner";
 import type { DayPlan, ExerciseTrackingMode, GymExerciseEntry } from "@/shared/types/training";
 import ExercisePicker from "@/app/components/dashboard/ExercisePicker";
-import RPEDialog from "@/app/components/dashboard/RPEDialog";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
 import { isArtwork } from "@/shared/lib/exerciseArtwork";
 import ExerciseLoop, { prefetchMedia, preloadExerciseLoop, useLoopsAllowed } from "@/app/components/ExerciseLoop";
@@ -223,7 +222,6 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
   /** Duración de la sesión al cerrarla (para el resumen); sin dato si se reabre la pantalla después. */
   const [completedDurationMs, setCompletedDurationMs] = useState<number | null>(null);
   const [restTarget, setRestTarget] = useState(0);
-  const [rpeOpen, setRpeOpen] = useState(false);
   const [technique, setTechnique] = useState<{
     name: string;
     image?: string | null;
@@ -1063,14 +1061,14 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
       setFinishIncompleteOpen(true);
       return;
     }
-    // Con todas hechas, el RPE (con opción de omitirlo) forma parte del cierre.
-    setRpeOpen(true);
+    // Sin preguntas al final (como la app): se guarda y salen las tarjetas.
+    await handleRPEConfirm(null);
   };
 
   /** Cierra la sesión aunque falten series, tras la confirmación del usuario. */
   const finishWorkoutConfirmed = async () => {
     setFinishIncompleteOpen(false);
-    setRpeOpen(true);
+    await handleRPEConfirm(null);
   };
 
   const saveAndExit = async () => {
@@ -1137,7 +1135,6 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
   };
 
   const handleRPEConfirm = async (rpe: number | null) => {
-    setRpeOpen(false);
     setCompletedDurationMs(sessionStartedAt !== null ? Math.max(0, (pausedAt ?? Date.now()) - sessionStartedAt) : null);
     setSaving(true);
     setSaveStatus("saving");
@@ -2258,9 +2255,17 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                       : "Se guarda automáticamente"}
             </p>
           )}
+          {/* Con todo hecho, terminar queda bajo el pulgar. */}
+          {started && !workoutCompleted && totalSets > 0 && completedSets >= totalSets && (
+            <div className="sticky bottom-0 z-20 -mx-4 mt-auto bg-gradient-to-t from-background to-transparent px-4 pb-[max(0.75rem,var(--safe-bottom))] pt-6 animate-in fade-in slide-in-from-bottom-4 duration-300 motion-reduce:animate-none">
+              <Button size="lg" className="mx-auto flex h-[54px] w-full max-w-[680px] lg:max-w-none" disabled={saving} onClick={() => { void hapticTap(); void finishWorkout(); }}>
+                {saving ? "Guardando…" : "Terminar entreno"}
+              </Button>
+            </div>
+          )}
           {/* Descanso: cápsula flotante con el tiempo y los controles, solo mientras está activo. */}
           <AnimatePresence initial={false}>
-            {started && !workoutCompleted && restTimer !== null && (
+            {started && !workoutCompleted && restTimer !== null && completedSets < totalSets && (
               <motion.div
                 initial={prefersReducedMotion ? { y: 0, opacity: 0 } : { y: 120, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
@@ -2313,12 +2318,6 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
         onClose={() => setTechnique(null)}
       />
 
-
-      <RPEDialog
-        open={rpeOpen}
-        onConfirm={handleRPEConfirm}
-        session={{ sets: completedSets, exercises: finishedExercises, volumeKg: totalVolume }}
-      />
       <Drawer open={setTypeTarget !== null} onOpenChange={(open) => { if (!open) setSetTypeTarget(null); }}>
         <DrawerContent className="mx-auto max-w-md">
           <DrawerHeader className="px-5 pt-4 text-center">

@@ -23,7 +23,7 @@ interface Props {
 
 /**
  * Barra de pestañas en burbuja de cristal, como la de iOS 26 que lleva Hevy (en la app es la del sistema): flota sobre
- * el contenido y una lente se desliza hasta la elegida. Un solo tono: la elegida, en el color del texto; las demás, en gris.
+ * el contenido y una lente se desliza hasta la elegida. Un solo tono: la elegida, en el color del texto; las demás, algo más suaves.
  */
 const FloatingMobileNav = ({ active, items, label, onChange, className }: Props) => (
   createPortal(
@@ -44,8 +44,8 @@ const FloatingMobileNav = ({ active, items, label, onChange, className }: Props)
       }}
       aria-label={label}
     >
-      <ul className="tabbar-glass pointer-events-auto relative mx-auto flex h-[var(--mobile-nav-height)] max-w-[26rem] items-stretch rounded-full p-1">
-        <li aria-hidden="true" role="presentation" className="pointer-events-none absolute inset-1">
+      <ul className="tabbar-glass pointer-events-auto relative mx-auto flex h-[var(--mobile-nav-height)] items-stretch rounded-full p-[3px]" style={{ maxWidth: `${items.length * 5.25}rem` }}>
+        <li aria-hidden="true" role="presentation" className="pointer-events-none absolute inset-[3px]">
           <span
             className="tabbar-lens block h-full rounded-full transition-transform duration-300 ease-ios motion-reduce:transition-none"
             style={{ width: `${100 / items.length}%`, transform: `translateX(${Math.max(0, items.findIndex((i) => i.key === active)) * 100}%)`, opacity: items.some((i) => i.key === active) ? 1 : 0 }}
@@ -65,16 +65,16 @@ const FloatingMobileNav = ({ active, items, label, onChange, className }: Props)
                 aria-current={isActive ? "page" : undefined}
                 aria-label={itemLabel}
                 className={`relative flex h-full w-full flex-col items-center justify-center gap-0.5 px-0.5 transition-[transform,color] duration-150 ease-out active:scale-[0.94] ${
-                  isActive ? "text-foreground" : "text-muted-foreground"
+                  isActive ? "text-foreground" : "text-foreground/80"
                 }`}
               >
-                <span className="relative flex h-[25px] items-center justify-center">
-                  {isActive && ActiveIcon ? <ActiveIcon className="h-6 w-6" /> : <Icon className="h-6 w-6" strokeWidth={1.6} />}
+                <span className="relative flex h-[22px] items-center justify-center">
+                  {isActive && ActiveIcon ? <ActiveIcon className="h-[21px] w-[21px]" /> : <Icon className="h-[21px] w-[21px]" strokeWidth={1.6} />}
                   {locked && (
                     <Lock className="absolute -bottom-0.5 -right-2 h-3 w-3 rounded-full bg-card p-[1px] text-muted-foreground" />
                   )}
                 </span>
-                <span className="max-w-full truncate px-0.5 text-[11px] font-medium">
+                <span className="max-w-full truncate px-0.5 text-[10px] font-medium leading-3">
                   {itemLabel}
                 </span>
               </button>

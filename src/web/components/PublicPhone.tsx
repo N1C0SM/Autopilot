@@ -55,7 +55,7 @@ export type PhoneTab = { key: string; label: string; icon: import("react").Compo
 export function PhoneTabBar({ tabs, active, onSelect, label = "Secciones de la demo", disabled = false }: { tabs: readonly PhoneTab[]; active: string; onSelect: (key: string) => void; label?: string; disabled?: boolean }) {
   return (
     <div className="absolute inset-x-0 bottom-2 z-10 px-3" role="group" aria-label={label}>
-      <ul className="mx-auto flex h-[62px] max-w-[32.5rem] items-stretch tabbar-glass rounded-full p-1">
+      <ul className="mx-auto flex h-[52px] items-stretch tabbar-glass rounded-full p-[3px]" style={{ maxWidth: `${tabs.length * 5.25}rem` }}>
         {tabs.map(({ key, label: text, icon }) => {
           const isActive = active === key;
           const app = APP_TABS.find((tab) => tab.key === key);
@@ -66,10 +66,10 @@ export function PhoneTabBar({ tabs, active, onSelect, label = "Secciones de la d
               <button type="button" aria-pressed={isActive} onClick={() => onSelect(key)} disabled={disabled}
                 className={cn("relative flex h-full w-full flex-col items-center justify-center gap-0.5 px-0.5 transition-transform duration-150 ease-out active:scale-[0.94]", isActive ? "text-foreground" : "text-foreground/70")}>
                 {isActive && <span aria-hidden="true" className="tabbar-lens absolute inset-0 rounded-full" />}
-                <span className="relative flex h-7 items-center justify-center">
+                <span className="relative flex h-[22px] items-center justify-center">
                   {isActive && ActiveIcon ? <ActiveIcon className="h-[22px] w-[22px]" /> : <Icon className="h-[22px] w-[22px]" strokeWidth={1.5} aria-hidden="true" />}
                 </span>
-                <span className="relative max-w-full truncate px-0.5 text-[10.5px] font-medium tracking-[0.01em]">{text}</span>
+                <span className="relative max-w-full truncate px-0.5 text-[10px] font-medium leading-3">{text}</span>
               </button>
             </li>
           );

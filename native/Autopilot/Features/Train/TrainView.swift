@@ -70,6 +70,7 @@ struct TrainView: View {
         ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                GreetingHeader(.training)
                 SegmentedPill(options: ["Mis rutinas", "Comunidad"], selection: $trainTab, gold: true)
                     .tourTarget("trainTab")
                     .onReceive(TourBus.taps) { if $0 == "train.community" { withAnimation { trainTab = 1 } } else if $0 == "train.routines" { trainTab = 0 } }
