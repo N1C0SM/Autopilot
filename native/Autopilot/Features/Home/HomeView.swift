@@ -414,9 +414,6 @@ struct HomeView: View {
         }
     }
 
-    /// Alto de la tarjeta de cada día: la sección mide lo que la elegida.
-    @State private var dayHeights: [String: CGFloat] = [:]
-
     /// La tarjeta del día elegido. Deslizar pasa de un día a otro siguiendo el dedo, con la paginación del sistema: al
     /// desplazar, los botones no se pulsan sin querer.
     @ViewBuilder private var daySection: some View {
@@ -429,17 +426,13 @@ struct HomeView: View {
 
     private func dayPager(_ selected: WeekDay) -> some View {
         let days = weekDays, edge = wideLayout ? 0 : horizontalPadding
-        return ScrollView(.horizontal) {
+        // La sección mide siempre lo que la tarjeta elegida (una copia oculta le da el alto): nunca un hueco debajo.
+        return dayStack(selected).hidden().accessibilityHidden(true).overlay(alignment: .top) {
+        ScrollView(.horizontal) {
             HStack(alignment: .top, spacing: 16) {
                 ForEach(days, id: \.key) { day in
-                    VStack(spacing: 12) {
-                        dayCard(card(for: day))
-                        // Con lo de hoy hecho, lo próximo a la vista.
-                        if day.isToday, snapshot?.completedToday == true, let next = snapshot?.plan { NextUp(plan: next) }
-                    }
+                    dayStack(day)
                         .containerRelativeFrame(.horizontal)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dayHeights[day.key] = $0 }
                         .accessibilityHidden(day.key != selected.key)
                 }
             }
@@ -453,10 +446,19 @@ struct HomeView: View {
             selectedDate = key
         }))
         .scrollClipDisabled()
-        .frame(height: dayHeights[selected.key], alignment: .top)
         // Las vecinas entran desde el borde de la pantalla, sin pisar lo de debajo.
         .mask { Rectangle().padding(.horizontal, -edge) }
-        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: dayHeights[selected.key])
+        }
+        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: selected.key)
+    }
+
+    /// La tarjeta de un día y, con lo de hoy hecho, lo próximo a la vista.
+    private func dayStack(_ day: WeekDay) -> some View {
+        VStack(spacing: 12) {
+            dayCard(card(for: day))
+            if day.isToday, snapshot?.completedToday == true, let next = snapshot?.plan { NextUp(plan: next) }
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder private func dayCard(_ card: DayCard) -> some View {
