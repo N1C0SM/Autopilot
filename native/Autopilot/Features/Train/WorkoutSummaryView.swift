@@ -17,6 +17,9 @@ struct WorkoutSummaryView: View {
     var onSaveRoutine: ((String, [GymExercise]) async -> TrainingRepo.RoutineCommit)? = nil
     /// Ya hay siete sesiones en el plan: «Guardar como rutina» lo explica.
     var routineLimitReached = false
+    /// Un paso por pantalla: resultado, racha y compartir. El recorrido entra directo a las tarjetas.
+    private let steps: Bool
+    @State private var step = 0
     @State private var page = 0
     /// Las tarjetas del entreno, fijadas al terminar: es lo único que se ve (como Hevy).
     @State private var cardPack: CardPack?
@@ -31,12 +34,13 @@ struct WorkoutSummaryView: View {
     }
 
     init(workout: ActiveWorkout, rpe: Int?, onSaveRoutine: ((String, [GymExercise]) async -> TrainingRepo.RoutineCommit)? = nil,
-         routineLimitReached: Bool = false, onDone: @escaping () -> Void) {
+         routineLimitReached: Bool = false, steps: Bool = true, onDone: @escaping () -> Void) {
         self.workout = workout
         self.rpe = rpe
         self.onDone = onDone
         self.onSaveRoutine = onSaveRoutine
         self.routineLimitReached = routineLimitReached
+        self.steps = steps
         #if DEBUG
         // Solo para capturas de QA: `-summaryPage=2` abre esa página del resumen.
         if let arg = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("-summaryPage=") }),
@@ -160,6 +164,109 @@ struct WorkoutSummaryView: View {
     private var currentPage: Page { pages[min(page, pages.count - 1)] }
 
     var body: some View {
+        Group {
+            if steps, step < 2 { finishSteps } else { shareStep }
+        }
+        .background(Palette.background.ignoresSafeArea())
+        .overlay(alignment: .top) {
+            if !workout.records.isEmpty && !confettiDone {
+                CelebrationConfetti()
+                    .onAppear {
+                        Haptics.success()
+                        Task {
+                            try? await Task.sleep(for: .seconds(3.2))
+                            confettiDone = true
+                        }
+                    }
+            }
+        }
+        .task { if cardPack == nil { cardPack = CardPack(cards: cards) } }
+        .onChange(of: workout.records) { cardPack = CardPack(cards: cards) }
+    }
+
+    /// Al terminar, un paso por pantalla y un solo botón (como la web).
+    private var finishSteps: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 6) {
+                ForEach(0..<3, id: \.self) { i in Capsule().fill(i <= step ? Palette.brandGold : Palette.secondary).frame(height: 4) }
+            }
+            .padding(.top, 28)
+            .accessibilityElement().accessibilityLabel("Paso \(step + 1) de 3")
+            GeometryReader { geo in
+                ScrollView {
+                    Group { if step == 0 { resultStep } else { FinishStreak(userId: session.userIdString) } }
+                        .frame(maxWidth: .infinity, minHeight: geo.size.height)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
+            .id(step)
+            .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
+            Button("Continuar") {
+                Haptics.tap()
+                withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) { step += 1 }
+            }
+            .buttonStyle(PillButtonStyle(kind: .primary, height: 54))
+            .keyboardShortcut(.defaultAction)
+            .padding(.bottom, 12)
+        }
+        .padding(.horizontal, 20)
+        .frame(maxWidth: 560).frame(maxWidth: .infinity)
+    }
+
+    /// La figura, el nombre, tres cifras y los récords si los hay.
+    private var resultStep: some View {
+        VStack(spacing: 0) {
+            SessionFigure(exercises: workout.exercises.map(\.name)).frame(width: 176, height: 176)
+            Text(title.0).font(.apLargeTitle).multilineTextAlignment(.center).padding(.top, 20).accessibilityAddTraits(.isHeader)
+            Text("Completado").font(.apBody).foregroundStyle(Palette.muted).padding(.top, 4)
+            HStack(spacing: 12) {
+                if let time = durationParts { finishFigure(time.value, time.unit == "min" ? "minutos" : "horas") }
+                if hasVolume { finishFigure(NumberText.grouped(volume), "kg") }
+                finishFigure(NumberText.integer(workout.doneSets), workout.doneSets == 1 ? "serie" : "series")
+            }
+            .padding(.top, 28)
+            if !workout.records.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(Array(workout.records.prefix(3).enumerated()), id: \.offset) { _, name in
+                        Rectangle().fill(Palette.separator).frame(height: 0.5)
+                        recordRow(name)
+                    }
+                }
+                .padding(.top, 28)
+            }
+            if workout.savedOffline {
+                Label("Guardado en este iPhone. Se subirá solo cuando vuelva la conexión.", systemImage: "icloud.and.arrow.up")
+                    .font(.apFootnote).foregroundStyle(Palette.muted).padding(.top, 20)
+            }
+        }
+        .foregroundStyle(Palette.foreground)
+        .padding(.vertical, 20)
+    }
+
+    private func recordRow(_ name: String) -> some View {
+        HStack(spacing: 12) {
+            Text(name).font(.apCallout).rowLine().frame(maxWidth: .infinity, alignment: .leading)
+            Text("Récord").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.onGold)
+                .padding(.horizontal, 8).padding(.vertical, 2)
+                .background(Palette.brandGold, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            if bestWeight(workout.draft.logs[name]) > 0 {
+                Text("\(fmt(bestWeight(workout.draft.logs[name]))) kg").font(.apCallout.weight(.semibold).monospacedDigit()).fixedSize()
+            }
+        }
+        .frame(minHeight: 46)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func finishFigure(_ value: String, _ label: String) -> some View {
+        VStack(spacing: 2) {
+            Text(value).font(.apTitle1.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.6)
+            Text(label).font(.apFootnote).foregroundStyle(Palette.muted)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var shareStep: some View {
         VStack(spacing: 0) {
             HStack {
                 saveRoutine
@@ -179,21 +286,6 @@ struct WorkoutSummaryView: View {
                 Spacer()
             }
         }
-        .background(Palette.background.ignoresSafeArea())
-        .overlay(alignment: .top) {
-            if !workout.records.isEmpty && !confettiDone {
-                CelebrationConfetti()
-                    .onAppear {
-                        Haptics.success()
-                        Task {
-                            try? await Task.sleep(for: .seconds(3.2))
-                            confettiDone = true
-                        }
-                    }
-            }
-        }
-        .task { if cardPack == nil { cardPack = CardPack(cards: cards) } }
-        .onChange(of: workout.records) { cardPack = CardPack(cards: cards) }
     }
 
     // MARK: Páginas
@@ -723,7 +815,67 @@ struct WorkoutCard: Identifiable, View {
     }
 }
 
-/// Al terminar: las tarjetas se deslizan y se comparten. Nada más.
+/// Las semanas seguidas y esta semana, con el día de hoy recién marcado (`FinishStreak` en la web).
+struct FinishStreak: View {
+    let userId: String?
+    @State private var marked = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private struct Day: Identifiable { let id: String; let letter: String; let on: Bool; let isToday: Bool }
+
+    private var days: Set<String> {
+        Set(userId.flatMap { Snapshots.load([String].self, StreakStore.daysKey($0)) } ?? []).union([HabitRules.ymd(Date())])
+    }
+
+    private func week(_ days: Set<String>) -> [Day] {
+        let monday = HabitRules.monday(Date()), today = HabitRules.ymd(Date())
+        return Array("LMXJVSD").enumerated().map { i, letter in
+            let key = HabitRules.ymd(HabitRules.addDays(i, monday))
+            return Day(id: key, letter: String(letter), on: days.contains(key), isToday: key == today)
+        }
+    }
+
+    var body: some View {
+        let days = days
+        let weeks = HabitRules.streak(days: days).weeks
+        let week = week(days)
+        let count = week.filter(\.on).count
+        VStack(spacing: 0) {
+            Image(systemName: "flame.fill").font(.system(size: 60)).foregroundStyle(Palette.brandGold).accessibilityHidden(true)
+            Text("\(weeks)").font(.figure(size: 76)).monospacedDigit().padding(.top, 12)
+            Text(weeks == 1 ? "semana seguida" : "semanas seguidas").font(.apTitle2)
+            HStack(spacing: 0) { ForEach(week) { cell($0) } }
+                .frame(maxWidth: 340).padding(.top, 36)
+                .accessibilityElement().accessibilityLabel("\(plural(count, "día entrenado", "días entrenados")) esta semana")
+            Text(count == 1 ? "Esta semana ya cuenta." : "\(count) días entrenados esta semana.").font(.apBody).foregroundStyle(Palette.muted).padding(.top, 28)
+        }
+        .foregroundStyle(Palette.foreground)
+        .padding(.vertical, 20)
+        .task {
+            try? await Task.sleep(for: .milliseconds(400))
+            withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) { marked = true }
+            Haptics.success()
+        }
+    }
+
+    private func cell(_ day: Day) -> some View {
+        let filled = day.on && (!day.isToday || marked)
+        return VStack(spacing: 8) {
+            Text(day.letter).font(.apFootnote.weight(day.isToday ? .semibold : .regular)).foregroundStyle(day.isToday ? Palette.foreground : Palette.muted)
+            RoundedRectangle(cornerRadius: 11, style: .continuous).fill(filled ? Palette.brandGold : Palette.secondary)
+                .frame(width: 36, height: 36)
+                .overlay {
+                    if filled {
+                        Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)).foregroundStyle(Palette.onGold)
+                            .transition(.scale(scale: 0.4).combined(with: .opacity))
+                    }
+                }
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// Las tarjetas se deslizan y se comparten. Nada más.
 struct WorkoutCardsView: View {
     let cards: [WorkoutCard]
     @State private var selection = 0
@@ -734,7 +886,7 @@ struct WorkoutCardsView: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            Text("¡Entreno completado!").font(.heading(28, relativeTo: .title)).foregroundStyle(Palette.foreground)
+            Text("Comparte tu entreno").font(.heading(28, relativeTo: .title)).foregroundStyle(Palette.foreground)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20)
             Spacer(minLength: 0)
             TabView(selection: $selection) {

@@ -1010,7 +1010,7 @@ private struct TourScene: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
-        case .summary: WorkoutSummaryView(workout: demo.workout, rpe: 7, onDone: {})
+        case .summary: WorkoutSummaryView(workout: demo.workout, rpe: 7, steps: false, onDone: {})
         case .editor: RoutineEditorView { _, _, _ in false }
         case .template: TourTemplate()
         case .picker: ExercisePickerView(existing: []) { _ in }

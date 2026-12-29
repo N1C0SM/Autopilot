@@ -68,6 +68,19 @@ struct WorkoutView: View {
     private func handleLiveCompleteSet(_ n: Notification) { workout.completeLiveTarget() }
 
     private var sessionScrollView: some View {
+        ScrollViewReader { proxy in
+            sessionScroll
+                .onChange(of: workout.draft.currentExercise) { _, next in
+                    guard !focusMode, !workout.isTour, workout.exercises.indices.contains(next) else { return }
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(350))
+                        withAnimation(reduceMotion ? nil : .smooth(duration: 0.5)) { proxy.scrollTo(workout.exercises[next].id, anchor: .top) }
+                    }
+                }
+        }
+    }
+
+    private var sessionScroll: some View {
         ScrollView {
             // Columna centrada de 680 en iPad y Mac, como Hoy y Nutrición (y la web ancha).
             Group {

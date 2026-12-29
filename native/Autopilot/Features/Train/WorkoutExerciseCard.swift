@@ -315,7 +315,8 @@ struct SessionExerciseCard: View {
         .onChange(of: allDone) { _, done in
             guard done else { justCompleted = false; return }
             withAnimation(reduceMotion ? nil : .snappy) { justCompleted = true }
-            if focused, workout.exercises.indices.contains(index) {
+            // También en la lista: la pantalla te lleva al siguiente (las superseries llevan su propio orden).
+            if focused || workout.supersetPosition(of: exercise.name) == nil, workout.exercises.indices.contains(index) {
                 let count = workout.exercises.count
                 let candidates = Array((index + 1)..<count) + Array(0..<index)
                 if let next = candidates.first(where: { candidate in

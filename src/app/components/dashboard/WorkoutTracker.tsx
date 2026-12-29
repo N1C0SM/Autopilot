@@ -893,7 +893,11 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
         const nextIndex = (activePlan?.exercises || []).findIndex((candidate, candidateIndex) =>
           candidateIndex > exerciseIndex && (exerciseLogs[candidate.name] || []).some((candidateSet) => !candidateSet.done),
         );
-        if (nextIndex >= 0) setExpandedExercise(nextIndex);
+        if (nextIndex >= 0) {
+          setExpandedExercise(nextIndex);
+          // En la lista, la pantalla te lleva al siguiente ejercicio.
+          window.setTimeout(() => document.querySelector(`[data-exercise-card="${nextIndex}"]`)?.scrollIntoView?.({ block: "start", behavior: prefersReducedMotion ? "auto" : "smooth" }), 350);
+        }
       }
     }
   };
@@ -1337,6 +1341,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
   const renderSummary = (inDialog: boolean) => (
     <WorkoutSummary
       sheet={inDialog}
+      userId={userId}
       onDone={inDialog ? () => setShowCompletionSummary(false) : undefined}
       Title={inDialog ? DialogTitle : "h2"}
       Desc={inDialog ? DialogDescription : "p"}
@@ -1909,7 +1914,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
             );
 
             return (
-              <div key={`${selectedDay}-${i}`} className={focused ? "rounded-b-sheet bg-card" : "surface-card px-3"}>
+              <div key={`${selectedDay}-${i}`} data-exercise-card={i} className={focused ? "rounded-b-sheet bg-card" : "surface-card scroll-mt-20 px-3"}>
                 {focused ? (
                   <div className="flex items-start gap-2 pl-4 pr-1.5 pt-1.5">
                     {exerciseText}
