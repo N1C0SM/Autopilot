@@ -532,7 +532,7 @@ struct WorkoutSummaryView: View {
         let order = muscles.sorted { (muscleCounts[$0] ?? 0) > (muscleCounts[$1] ?? 0) }
         if !order.isEmpty {
             out.append(WorkoutCard(id: "musculos", content: .muscles(
-                title: name, names: order.prefix(3).map { let n = muscleCounts[$0] ?? 0; return .init(label: "\(fmt(n)) \(n == 1 ? "serie" : "series")", value: $0) },
+                title: name, lines: lines, back: WorkoutCard.showsBack(muscleCounts, order),
                 strong: order.filter { (muscleCounts[$0] ?? 0) >= 3 }, soft: order.filter { (muscleCounts[$0] ?? 0) < 3 })))
         }
         if let like = WorkoutCard.equivalence(volume) {
@@ -563,7 +563,7 @@ struct WorkoutCard: Identifiable, View {
     enum Content {
         case summary(title: String, sub: String, stats: [Stat], figure: CGImage?)
         case record(name: String, value: String, figure: CGImage?)
-        case muscles(title: String, names: [Stat], strong: [String], soft: [String])
+        case muscles(title: String, lines: [Line], back: Bool, strong: [String], soft: [String])
         case lifted(kg: String, count: Int, name: String, image: String)
         case exercises(title: String, lines: [Line])
     }
@@ -571,12 +571,24 @@ struct WorkoutCard: Identifiable, View {
     static let size = CGSize(width: 360, height: 450)
     let id: String
     let content: Content
+    /// En claro u oscuro según el modo de la app: no se elige.
+    var light = false
 
     private let pad: CGFloat = 26
     private var inner: CGFloat { Self.size.width - pad * 2 }
-    private let ink = Color.white, soft = Color.white.opacity(0.6), accent = Palette.brandGold
+    private var ink: Color { light ? Color(red: 0.055, green: 0.055, blue: 0.063) : .white }
+    private var soft: Color { ink.opacity(0.6) }
+    /// En claro, las cifras van en tinta (el amarillo no se lee sobre blanco) y el acento queda para el dibujo.
+    private var accent: Color { light ? ink : Palette.brandGold }
+    private var worked: Color { light ? Color(red: 0.969, green: 0.796, blue: 0.271) : Palette.brandGold }
 
     static func exerciseCount(_ n: Int) -> String { "\(n) \(n == 1 ? "ejercicio" : "ejercicios")" }
+
+    /// La cara del cuerpo donde más se ha trabajado (`showsBack` en la web).
+    static func showsBack(_ counts: [String: Double], _ muscles: [String]) -> Bool {
+        let back: Set<String> = ["Espalda", "Dorsales", "Trapecios", "Romboides", "Lumbares", "Glúteos", "Isquiotibiales", "Gemelos"]
+        return muscles.reduce(0.0) { $0 + (back.contains($1) ? 1 : -1) * max(counts[$1] ?? 1, 0.5) } > 0
+    }
 
     /// Con qué se compara lo levantado. Mismos pesos y textos que `EQUIVALENTS` en la web.
     static func equivalence(_ kg: Double) -> (count: Int, name: String, image: String)? {
@@ -591,12 +603,13 @@ struct WorkoutCard: Identifiable, View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            Color(red: 0.043, green: 0.043, blue: 0.051)
+            light ? Color(red: 0.949, green: 0.949, blue: 0.969) : Color(red: 0.043, green: 0.043, blue: 0.051)
             // Una luz tenue detrás, la misma en todas: despega las figuras oscuras del fondo.
-            RadialGradient(colors: [.white.opacity(0.13), .clear], center: UnitPoint(x: 0.5, y: 196.0 / 450), startRadius: 0, endRadius: 190)
+            RadialGradient(colors: [.white.opacity(light ? 0.9 : 0.13), .white.opacity(0)], center: UnitPoint(x: 0.5, y: 196.0 / 450), startRadius: 0, endRadius: 190)
             main
             HStack(spacing: 7) {
-                FoldedA().frame(width: 22)
+                if light { ZStack { BrandShape(part: .down).fill(ink.opacity(0.7)); BrandShape(part: .up).fill(ink) }.aspectRatio(BrandShape.ratio, contentMode: .fit).frame(width: 22) }
+                else { FoldedA().frame(width: 22) }
                 Text("Autopilot").font(.system(size: 16, weight: .bold)).foregroundStyle(ink)
                 Spacer()
                 Text(ShareStory.urlText).font(.system(size: 12, weight: .medium)).foregroundStyle(soft)
@@ -605,7 +618,7 @@ struct WorkoutCard: Identifiable, View {
         }
         .frame(width: Self.size.width, height: Self.size.height)
         .clipped()
-        .environment(\.colorScheme, .dark)
+        .environment(\.colorScheme, light ? .light : .dark)
         .environment(\.dynamicTypeSize, .large)
     }
 
@@ -624,18 +637,20 @@ struct WorkoutCard: Identifiable, View {
             header(name, "Nuevo récord")
             art(figure)
             big(value)
-        case let .muscles(title, names, strong, softer):
+        case let .muscles(title, lines, back, strong, softer):
             header(title, "Músculos trabajados")
-            // El cuerpo entero, de frente y de espaldas.
-            ForEach([false, true], id: \.self) { back in
-                BodyShape(back: back, primary: strong, synergists: softer, accent: accent, ink: ink).frame(width: 104 * 1.18, height: 204 * 1.18).position(x: back ? 246 : 114, y: 206)
-            }
-            columns(names.map { item in
-                VStack(spacing: 1) {
-                    Text(item.value).font(.system(size: 17, weight: .bold)).foregroundStyle(ink).minimumScaleFactor(0.6)
-                    Text(item.label).font(.system(size: 13, weight: .medium)).foregroundStyle(soft)
+            // Como Hevy: los ejercicios a la izquierda y el cuerpo, grande, a la derecha.
+            BodyShape(back: back, primary: strong, synergists: softer, accent: worked, ink: ink, rest: light ? 0.16 : 0.24).frame(width: 104 * 1.46, height: 204 * 1.46).position(x: 268, y: 238)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(lines.prefix(6).enumerated()), id: \.offset) { _, line in
+                    HStack(spacing: 0) {
+                        Text("\(line.sets)×").font(.system(size: 17, weight: .heavy)).foregroundStyle(accent).frame(width: 32, alignment: .leading)
+                        Text(line.text).font(.system(size: 14, weight: .semibold)).foregroundStyle(ink).lineLimit(2).frame(width: 126, alignment: .leading)
+                    }
+                    .frame(height: 46)
                 }
-            })
+            }
+            .position(x: pad + 79, y: 238)
         case let .lifted(kg, count, name, image):
             header("Has levantado", kg)
             // Uno por cada uno, hasta seis.
@@ -659,8 +674,8 @@ struct WorkoutCard: Identifiable, View {
                 ForEach(Array(lines.prefix(6).enumerated()), id: \.offset) { _, line in
                     HStack(spacing: 11) {
                         ZStack {
-                            Circle().fill(ink.opacity(0.1))
-                            if let slug = BundledFigure.slug(line.text) { Image("mini-\(slug)-d").resizable().scaledToFit().padding(1) }
+                            Circle().fill(light ? .white : ink.opacity(0.1))
+                            if let slug = BundledFigure.slug(line.text) { Image("mini-\(slug)-\(light ? "l" : "d")").resizable().scaledToFit().padding(1) }
                             else { Text(line.text.prefix(1)).font(.system(size: 15, weight: .bold)).foregroundStyle(soft) }
                         }
                         .frame(width: 36, height: 36).clipShape(Circle())
@@ -713,6 +728,9 @@ struct WorkoutCardsView: View {
     let cards: [WorkoutCard]
     @State private var selection = 0
     @State private var url: URL?
+    @Environment(\.colorScheme) private var scheme
+
+    private func card(_ i: Int) -> WorkoutCard { var c = cards[i]; c.light = scheme == .light; return c }
 
     var body: some View {
         VStack(spacing: 20) {
@@ -739,16 +757,16 @@ struct WorkoutCardsView: View {
             }
             .buttonStyle(.pill).padding(.horizontal, 20).padding(.bottom, 12)
         }
-        .task(id: selection) {
+        .task(id: "\(selection)\(scheme)") {
             guard cards.indices.contains(selection) else { return }
-            url = ShareRender.png(cards[selection], name: "autopilot-\(cards[selection].id)", transparent: true, scheme: .dark)
+            url = ShareRender.png(card(selection), name: "autopilot-\(cards[selection].id)-\(scheme)", transparent: true, scheme: scheme)
         }
     }
 
     private func preview(_ i: Int) -> some View {
         GeometryReader { geo in
             let k = min(geo.size.width / WorkoutCard.size.width, geo.size.height / WorkoutCard.size.height)
-            cards[i].scaleEffect(k).frame(width: WorkoutCard.size.width * k, height: WorkoutCard.size.height * k)
+            card(i).scaleEffect(k).frame(width: WorkoutCard.size.width * k, height: WorkoutCard.size.height * k)
                 .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
                 .overlay { RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(Palette.foreground.opacity(0.12), lineWidth: 0.5) }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

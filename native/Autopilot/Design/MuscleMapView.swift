@@ -158,6 +158,8 @@ struct BodyShape: View {
     var synergists: [String] = []
     var accent: Color = Palette.brandGold
     var ink: Color = Palette.foreground
+    /// Opacidad de lo no trabajado.
+    var rest = 0.15
 
     var body: some View {
         Canvas { ctx, size in
@@ -166,7 +168,7 @@ struct BodyShape: View {
             ctx.scaleBy(x: k, y: k)
             let strong = Set(primary.flatMap { BodyMap.regions[$0] ?? [] }), soft = Set(synergists.flatMap { BodyMap.regions[$0] ?? [] })
             for zone in back ? BodyMap.zones.back : BodyMap.zones.front {
-                let color = strong.contains(zone.name) ? accent : soft.contains(zone.name) ? accent.opacity(0.5) : ink.opacity(0.15)
+                let color = strong.contains(zone.name) ? accent : soft.contains(zone.name) ? accent.opacity(0.5) : ink.opacity(rest)
                 ctx.fill(zone.path, with: .color(color))
             }
         }

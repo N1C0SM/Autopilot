@@ -8,6 +8,7 @@ import { hapticSelection, hapticTap, isNative, shareFileOrImage } from "@/shared
 import { BRAND_GOLD } from "@/shared/lib/palette";
 import { STORY_URL } from "@/shared/lib/shareStory";
 import { drawBrandA, exportStory, loadStoryFonts, loadStoryImage, STORY_FONT } from "@/shared/lib/storyCanvas";
+import { useLightMedia } from "@/shared/lib/exerciseLightMedia";
 import { figureImage } from "@/shared/lib/bundledFigure";
 import pantherWin from "@/shared/assets/mascotas/pantera-anima.webp";
 import avion from "@/shared/assets/vehiculos/avion.webp";
@@ -15,7 +16,7 @@ import autobus from "@/shared/assets/vehiculos/autobus.webp";
 import camion from "@/shared/assets/vehiculos/camion.webp";
 import coche from "@/shared/assets/vehiculos/coche.webp";
 import { cn } from "@/shared/lib/utils";
-import { durationParts, groupedInt, kgText } from "@/shared/lib/workoutSummaryFormat";
+import { durationParts, groupedInt } from "@/shared/lib/workoutSummaryFormat";
 
 interface Props {
   /** Una sola tarjeta con su botón (el resumen en línea); sin ella, el carrusel entero. */
@@ -37,7 +38,7 @@ type Line = { text: string; detail: string; sets: number };
 export type WorkoutCard =
   | { id: "resumen"; title: string; sub: string; stats: Stat[]; figure: string | null }
   | { id: "record"; name: string; value: string; figure: string | null }
-  | { id: "musculos"; title: string; strong: string[]; soft: string[]; names: string[]; sets: string[] }
+  | { id: "musculos"; title: string; strong: string[]; soft: string[]; lines: Line[]; back: boolean }
   | { id: "volumen"; kg: string; count: number; name: string; image: string }
   | { id: "ejercicios"; title: string; lines: Line[] };
 
@@ -53,6 +54,9 @@ export const EQUIVALENTS: Array<{ kg: number; one: string; many: string; image: 
   { kg: 1500, one: "un coche", many: "coches", image: coche },
 ];
 const exerciseCount = (n: number) => `${groupedInt(n)} ${n === 1 ? "ejercicio" : "ejercicios"}`;
+/** La cara del cuerpo donde más se ha trabajado (`WorkoutCard.showsBack` en la app). */
+const BACK = new Set(["Espalda", "Dorsales", "Trapecios", "Romboides", "Lumbares", "Glúteos", "Isquiotibiales", "Gemelos"]);
+const showsBack = (counts: Record<string, number>, muscles: string[]) => muscles.reduce((sum, m) => sum + (BACK.has(m) ? 1 : -1) * (counts[m] || 1), 0) > 0;
 /** Una tarjeta por idea: resumen, récord, músculos, con qué se compara lo levantado y ejercicios (`cards` en la app). */
 export function workoutCards(p: Props): WorkoutCard[] {
   const time = p.durationMs && p.durationMs > 0 ? durationParts(p.durationMs) : null;
@@ -69,7 +73,7 @@ export function workoutCards(p: Props): WorkoutCard[] {
     figure: (p.lines ?? []).map((l) => figureImage(l.text, false, true)).find(Boolean) ?? null,
   }];
   if (p.record?.value) cards.push({ id: "record", name: p.record.name, value: p.record.value, figure: figureImage(p.record.name, false, true) });
-  if (order.length) cards.push({ id: "musculos", title, names: order.slice(0, 3), sets: order.slice(0, 3).map((m) => { const n = counts[m] ?? 0; return `${kgText(n)} ${n === 1 ? "serie" : "series"}`; }), strong: order.filter((m) => (counts[m] ?? 0) >= 3), soft: order.filter((m) => (counts[m] ?? 0) < 3) });
+  if (order.length) cards.push({ id: "musculos", title, lines: p.lines ?? [], back: showsBack(counts, order), strong: order.filter((m) => (counts[m] ?? 0) >= 3), soft: order.filter((m) => (counts[m] ?? 0) < 3) });
   const like = EQUIVALENTS.find((e) => p.volumeKg >= e.kg);
   if (like) { const count = Math.floor(p.volumeKg / like.kg); cards.push({ id: "volumen", kg: `${groupedInt(p.volumeKg)} kg`, count, name: count > 1 ? like.many : like.one.split(" ")[1], image: like.image }); }
   if (p.lines?.length) cards.push({ id: "ejercicios", title, lines: p.lines });
@@ -78,21 +82,22 @@ export function workoutCards(p: Props): WorkoutCard[] {
 
 type Art = Record<string, HTMLImageElement | null>;
 /** Lo que hay que tener cargado antes de dibujar: la letra, las figuras y los vehículos. */
-async function loadArt(card: WorkoutCard): Promise<Art> {
+async function loadArt(card: WorkoutCard, light: boolean): Promise<Art> {
   const urls = card.id === "resumen" || card.id === "record" ? [card.figure ?? pantherWin] : card.id === "volumen" ? [card.image]
-    : card.id === "ejercicios" ? card.lines.slice(0, 6).map((l) => figureImage(l.text, false, false)).filter((x): x is string => !!x) : [];
+    : card.id === "ejercicios" ? card.lines.slice(0, 6).map((l) => figureImage(l.text, light, false)).filter((x): x is string => !!x) : [];
   const [images] = await Promise.all([Promise.all(urls.map((url) => loadStoryImage(url))), loadStoryFonts()]);
   return Object.fromEntries(urls.map((url, i) => [url, images[i]]));
 }
 
 /** Dibuja una tarjeta, igual que `WorkoutCard` en la app: mismo fondo y misma plantilla en todas. */
-export function drawWorkoutCard(ctx: CanvasRenderingContext2D, card: WorkoutCard, art: Art = {}) {
-  const ink = "#fff", soft = "rgba(255,255,255,0.6)", accent = BRAND_GOLD;
+export function drawWorkoutCard(ctx: CanvasRenderingContext2D, card: WorkoutCard, art: Art = {}, light = false) {
+  // En claro, las cifras van en tinta (el amarillo no se lee sobre blanco) y el acento queda para el dibujo.
+  const rgb = light ? "14,14,16" : "255,255,255", ink = `rgb(${rgb})`, soft = `rgba(${rgb},0.6)`, accent = light ? ink : BRAND_GOLD, worked = light ? "#F7CB45" : BRAND_GOLD;
   const pad = u(26), inner = W - pad * 2, mid = W / 2;
-  ctx.fillStyle = "#0B0B0D"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = light ? "#F2F2F7" : "#0B0B0D"; ctx.fillRect(0, 0, W, H);
   // Una luz tenue detrás, la misma en todas: despega las figuras oscuras del fondo.
   const glow = ctx.createRadialGradient(mid, u(196), 0, mid, u(196), u(190));
-  glow.addColorStop(0, "rgba(255,255,255,0.13)"); glow.addColorStop(1, "rgba(255,255,255,0)");
+  glow.addColorStop(0, light ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.13)"); glow.addColorStop(1, "rgba(255,255,255,0)");
   ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
 
   /** Texto que cabe: baja de tamaño hasta el 60 % y, si aun así no entra, se corta con puntos. */
@@ -127,23 +132,26 @@ export function drawWorkoutCard(ctx: CanvasRenderingContext2D, card: WorkoutCard
     big(card.value);
   } else if (card.id === "musculos") {
     header(card.title, "Músculos trabajados");
-    // El cuerpo entero, de frente y de espaldas.
-    const k = u(236) / 200, owner = regionMuscles([...card.strong, ...card.soft]);
-    (["front", "back"] as const).forEach((side, i) => {
-      ctx.save(); ctx.translate(mid + u(i === 0 ? -66 : 66) - 50 * k, u(206) - 100 * k); ctx.scale(k, k);
-      for (const region of bodyRegions(side)) {
-        const muscle = owner.get(region.muscle);
-        ctx.fillStyle = muscle ? accent : ink;
-        ctx.globalAlpha = muscle ? (card.strong.includes(muscle) ? 1 : 0.55) : 0.2;
-        region.paths.forEach((d) => ctx.fill(new Path2D(d)));
-      }
-      ctx.restore();
-    });
-    const col = inner / card.names.length;
-    card.names.forEach((name, i) => {
-      const x = pad + col * (i + 0.5);
-      text(name, x, u(348), 17, 700, ink, "center", col - u(6));
-      text(card.sets[i], x, u(368), 13, 500, soft, "center", col);
+    // Como Hevy: los ejercicios a la izquierda y el cuerpo, grande, a la derecha.
+    const k = u(292) / 200, owner = regionMuscles([...card.strong, ...card.soft]);
+    ctx.save(); ctx.translate(u(268) - 50 * k, u(238) - 100 * k); ctx.scale(k, k);
+    for (const region of bodyRegions(card.back ? "back" : "front")) {
+      const muscle = owner.get(region.muscle);
+      ctx.fillStyle = muscle ? worked : ink;
+      ctx.globalAlpha = muscle ? (card.strong.includes(muscle) ? 1 : 0.55) : light ? 0.16 : 0.24;
+      region.paths.forEach((d) => ctx.fill(new Path2D(d)));
+    }
+    ctx.restore();
+    const rows = card.lines.slice(0, 6), step = u(46), top = u(238) - (rows.length * step) / 2 + step / 2;
+    rows.forEach((line, i) => {
+      const y = top + i * step, x = pad + u(32), max = u(126);
+      text(`${line.sets}×`, pad, y, 17, 800, accent);
+      // El nombre, en una o dos líneas.
+      ctx.font = `600 ${u(14)}px ${STORY_FONT}`;
+      const words = line.text.split(" "); let first = words.shift() ?? "";
+      while (words.length && ctx.measureText(`${first} ${words[0]}`).width <= max) first += ` ${words.shift()}`;
+      if (!words.length) text(first, x, y, 14, 600, ink, "left", max, false);
+      else { text(first, x, y - u(8.5), 14, 600, ink, "left", max, false); text(words.join(" "), x, y + u(8.5), 14, 600, ink, "left", max, false); }
     });
   } else if (card.id === "volumen") {
     header("Has levantado", card.kg);
@@ -158,8 +166,8 @@ export function drawWorkoutCard(ctx: CanvasRenderingContext2D, card: WorkoutCard
   } else {
     header(card.title, exerciseCount(card.lines.length));
     card.lines.slice(0, 6).forEach((line, i) => {
-      const y = u(118) + i * u(46), url = figureImage(line.text, false, false);
-      ctx.beginPath(); ctx.arc(pad + u(18), y, u(18), 0, Math.PI * 2); ctx.fillStyle = "rgba(255,255,255,0.1)"; ctx.fill();
+      const y = u(118) + i * u(46), url = figureImage(line.text, light, false);
+      ctx.beginPath(); ctx.arc(pad + u(18), y, u(18), 0, Math.PI * 2); ctx.fillStyle = light ? "#fff" : "rgba(255,255,255,0.1)"; ctx.fill();
       const img = url ? art[url] : null;
       if (img) { ctx.save(); ctx.clip(); image(img, pad + u(18), y, u(34), u(34)); ctx.restore(); }
       else text(line.text.slice(0, 1), pad + u(18), y, 15, 700, soft, "center");
@@ -172,28 +180,28 @@ export function drawWorkoutCard(ctx: CanvasRenderingContext2D, card: WorkoutCard
   }
 
   const foot = H - u(34);
-  drawBrandA(ctx, pad, foot - u(11), u(22), BRAND_GOLD);
+  drawBrandA(ctx, pad, foot - u(11), u(22), accent);
   text("Autopilot", pad + u(29), foot, 16, 700, ink);
   text(STORY_URL, W - pad, foot, 12, 500, soft, "right");
 }
 
-export async function renderCard(card: WorkoutCard): Promise<Blob> {
-  const art = await loadArt(card);
+export async function renderCard(card: WorkoutCard, light = false): Promise<Blob> {
+  const art = await loadArt(card, light);
   const canvas = document.createElement("canvas");
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("canvas unavailable");
-  drawWorkoutCard(ctx, card, art);
+  drawWorkoutCard(ctx, card, art, light);
   return exportStory(canvas);
 }
 
-function CardPreview({ card, label }: { card: WorkoutCard; label: string }) {
+function CardPreview({ card, light, label }: { card: WorkoutCard; light: boolean; label: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let active = true;
-    void loadArt(card).then((art) => { const ctx = ref.current?.getContext?.("2d"); if (active && ctx) drawWorkoutCard(ctx, card, art); });
+    void loadArt(card, light).then((art) => { const ctx = ref.current?.getContext?.("2d"); if (active && ctx) drawWorkoutCard(ctx, card, art, light); });
     return () => { active = false; };
-  }, [card]);
+  }, [card, light]);
   return <canvas ref={ref} width={W} height={H} role="img" aria-label={label} className="aspect-[4/5] w-full rounded-[28px] border-[0.5px] border-foreground/10" />;
 }
 
@@ -207,6 +215,8 @@ export function WorkoutStoryShare(props: Props) {
     return props.variant ? all.filter((c) => c.id === props.variant) : all;
   }, [key, props.variant]);
   const [index, setIndex] = useState(0);
+  // La tarjeta sale en claro u oscuro según el modo de la app.
+  const light = useLightMedia().light;
   const [busy, setBusy] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const card = cards[Math.min(index, cards.length - 1)] ?? workoutCards(props)[0];
@@ -222,7 +232,7 @@ export function WorkoutStoryShare(props: Props) {
     setBusy(true);
     try {
       const filename = `autopilot-${card.id}.png`;
-      const blob = await renderCard(card);
+      const blob = await renderCard(card, light);
       setBusy(false);
       if (mode === "download") {
         const url = URL.createObjectURL(blob);
@@ -252,7 +262,7 @@ export function WorkoutStoryShare(props: Props) {
         <>
           <div ref={scroller} onScroll={(e) => { const el = e.currentTarget; if (el.clientWidth) setIndex(Math.min(cards.length - 1, Math.max(0, Math.round(el.scrollLeft / el.clientWidth)))); }}
             className="mx-auto flex w-full max-w-[420px] snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {cards.map((c) => <div key={c.id} className="w-full min-w-full shrink-0 snap-start snap-always px-1"><CardPreview card={c} label={`Tarjeta ${NAMES[c.id]}`} /></div>)}
+            {cards.map((c) => <div key={c.id} className="w-full min-w-full shrink-0 snap-start snap-always px-1"><CardPreview card={c} light={light} label={`Tarjeta ${NAMES[c.id]}`} /></div>)}
           </div>
           <div className="flex justify-center gap-[7px]" role="group" aria-label={`Tarjeta ${index + 1} de ${cards.length}`}>
             {cards.map((c, i) => (
