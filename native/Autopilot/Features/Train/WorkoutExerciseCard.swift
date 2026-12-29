@@ -111,7 +111,7 @@ struct SessionExerciseCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.heading(22, relativeTo: .title3))
                         .foregroundStyle(gold ? Palette.gold : Palette.foreground)
-                    Text(detail).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
+                    Text(detail).font(.apFootnote).foregroundStyle(Palette.muted).rowLine()
                 }
                 Spacer(minLength: 8)
                 DisclosureChevron().foregroundStyle(Palette.muted)
@@ -179,7 +179,7 @@ struct SessionExerciseCard: View {
                 .foregroundStyle(allDone && !focused ? Palette.muted : Palette.foreground)
                 .accessibilityAddTraits(focused ? .isHeader : [])
             if workout.swaps[exercise.name] != nil {
-                Text("En lugar de \(exercise.name)").font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
+                Text("En lugar de \(exercise.name)").font(.apFootnote).foregroundStyle(Palette.muted).rowLine()
             }
             HStack(spacing: 8) {
                 Text("\(plural(exercise.series, "serie", "series")) · \(exercise.reps) reps · \(exercise.rest)")

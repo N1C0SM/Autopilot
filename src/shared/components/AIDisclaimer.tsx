@@ -19,7 +19,7 @@ const AIDisclaimer = ({ variant = "default", className = "" }: Props) => {
     return (
       <p className={cn("type-footnote text-muted-foreground", className)}>
         Análisis asistido por IA · tu plan se adapta a ti ·{" "}
-        <Link to="/legal/disclaimer-medico" className="text-primary active:opacity-60">
+        <Link to="/legal/disclaimer-medico" className="text-primary underline underline-offset-2 active:opacity-60">
           no sustituye consejo médico
         </Link>
       </p>
@@ -33,7 +33,7 @@ const AIDisclaimer = ({ variant = "default", className = "" }: Props) => {
         El análisis inicial se apoya en <strong className="font-semibold text-foreground">IA</strong>. Tu plan se genera y se adapta
         automáticamente a lo que registras{plans.coach ? <>; con el plan <strong className="font-semibold text-foreground">{plans.coachName}</strong>, además, Nicolás
         lo revisa y lo ajusta</> : null}. No sustituye el consejo de un médico ni de un profesional sanitario.{" "}
-        <Link to="/legal/disclaimer-medico" className="text-primary active:opacity-60">
+        <Link to="/legal/disclaimer-medico" className="text-primary underline underline-offset-2 active:opacity-60">
           Leer aviso completo
         </Link>
         .

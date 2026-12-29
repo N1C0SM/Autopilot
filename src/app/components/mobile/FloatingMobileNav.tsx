@@ -22,19 +22,19 @@ interface Props {
 }
 
 /**
- * Barra de pestañas plana, como la de Hevy: a todo el ancho, sobre el fondo, con iconos finos. La elegida, en el color
- * del texto; las demás, en gris. Sin cápsula, cristal ni dorado (`FlatTabBar` en la app).
+ * Barra de pestañas en burbuja de cristal, como la de iOS 26 que lleva Hevy (en la app es la del sistema): flota sobre
+ * el contenido y una lente se desliza hasta la elegida. Un solo tono: la elegida, en el color del texto; las demás, en gris.
  */
 const FloatingMobileNav = ({ active, items, label, onChange, className }: Props) => (
   createPortal(
     <nav
-      className={`${className} fixed z-50 border-t-[0.5px] border-border/60 bg-background md:hidden`}
+      className={`${className} pointer-events-none fixed z-50 px-5 md:hidden`}
       style={{
         position: "fixed",
         left: 0,
         right: 0,
         bottom: 0,
-        paddingBottom: "env(safe-area-inset-bottom, 0px)",
+        paddingBottom: "max(env(safe-area-inset-bottom, 0px), var(--mobile-nav-offset))",
         // Capa GPU propia: iOS la mantiene clavada durante el scroll inercial
         transform: "translate3d(0,0,0)",
         WebkitTransform: "translate3d(0,0,0)",
@@ -44,7 +44,13 @@ const FloatingMobileNav = ({ active, items, label, onChange, className }: Props)
       }}
       aria-label={label}
     >
-      <ul className="mx-auto flex h-[var(--mobile-nav-height)] max-w-[32.5rem] items-stretch">
+      <ul className="tabbar-glass pointer-events-auto relative mx-auto flex h-[var(--mobile-nav-height)] max-w-[26rem] items-stretch rounded-full p-1">
+        <li aria-hidden="true" role="presentation" className="pointer-events-none absolute inset-1">
+          <span
+            className="tabbar-lens block h-full rounded-full transition-transform duration-300 ease-ios motion-reduce:transition-none"
+            style={{ width: `${100 / items.length}%`, transform: `translateX(${Math.max(0, items.findIndex((i) => i.key === active)) * 100}%)`, opacity: items.some((i) => i.key === active) ? 1 : 0 }}
+          />
+        </li>
         {items.map(({ key, label: itemLabel, icon: Icon, activeIcon: ActiveIcon, locked }) => {
           const isActive = active === key;
           return (
@@ -58,7 +64,7 @@ const FloatingMobileNav = ({ active, items, label, onChange, className }: Props)
                 }}
                 aria-current={isActive ? "page" : undefined}
                 aria-label={itemLabel}
-                className={`relative flex h-full w-full flex-col items-center justify-center gap-1 px-0.5 transition-[transform,color] duration-150 ease-out active:scale-[0.94] ${
+                className={`relative flex h-full w-full flex-col items-center justify-center gap-0.5 px-0.5 transition-[transform,color] duration-150 ease-out active:scale-[0.94] ${
                   isActive ? "text-foreground" : "text-muted-foreground"
                 }`}
               >

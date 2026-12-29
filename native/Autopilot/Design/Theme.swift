@@ -55,10 +55,10 @@ enum Palette {
     /// --secondary: relleno de controles de iOS (#2C2C2E / #E5E5EA)
     static let secondary = dynamic(dark: (0.173, 0.173, 0.180), light: (0.898, 0.898, 0.918))
     /// --muted-foreground: el gris del sistema (#8E8E93), un punto frío, no el gris apagado
-    static let muted = dynamic(dark: (0.591, 0.591, 0.609), light: (0.403, 0.403, 0.42),
+    static let muted = dynamic(dark: (0.591, 0.591, 0.609), light: (0.365, 0.365, 0.395),
                                darkHigh: (0.813, 0.813, 0.827), lightHigh: (0.288, 0.288, 0.312))
     /// Amarillo de marca (#FFE27A), el del logo; en claro, un ámbar oscuro que se lee como texto
-    static let gold = dynamic(dark: (1.0, 0.886, 0.478), light: (0.541, 0.388, 0.0))
+    static let gold = dynamic(dark: (1.0, 0.886, 0.478), light: (0.46, 0.33, 0.0))
     /// --destructive: en claro, un rojo más oscuro que se lee como texto
     static let destructive = dynamic(dark: (1.0, 0.271, 0.227), light: (0.774, 0.158, 0.126))
     /// --success
@@ -92,6 +92,16 @@ enum Palette {
     static let brandGoldBottom = Color(red: 0.878, green: 0.745, blue: 0.33)
     /// Tinta sobre dorado: casi negro cálido, como el AP del icono. En los dos modos.
     static let onGold = Color(red: 0.07, green: 0.06, blue: 0.04)
+}
+
+/// Una línea en tamaños normales y las que hagan falta con el texto de accesibilidad: un nombre nunca queda en «Pres…».
+private struct RowLine: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var size
+    func body(content: Content) -> some View { content.lineLimit(size.isAccessibilitySize ? nil : 1) }
+}
+
+extension View {
+    func rowLine() -> some View { modifier(RowLine()) }
 }
 
 /// Tarjeta agrupada de iOS: el relleno del sistema y nada más. Ni brillos, ni filos, ni sombras: la separación
@@ -299,6 +309,8 @@ struct PillButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.apHeadline)
+            .multilineTextAlignment(.center)
+            .padding(.vertical, 6)
             .frame(maxWidth: .infinity, minHeight: height)
             .padding(.horizontal, 24)
             // Desactivado, el dorado pasa a gris (rediseño 12-2026): nunca un dorado transparente y turbio.

@@ -149,7 +149,7 @@ const NumericWeightPicker = ({
         {/* Drag hint */}
         {!isDragging && (
           <div className="absolute bottom-8 left-0 right-0 text-center">
-            <span className="type-footnote text-muted-foreground/60">
+            <span className="type-footnote text-muted-foreground">
               Desliza para cambiar
             </span>
           </div>

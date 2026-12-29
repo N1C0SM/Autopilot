@@ -756,8 +756,8 @@ struct RoutinesPreview: View {
                                 ExerciseThumb(url: first?.image_url, size: 48, name: first?.name ?? CustomRoutines.name(routine),
                                               muscleGroup: first?.muscle_group, video: first?.video_url)
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text(CustomRoutines.name(routine)).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(1)
-                                    Text(CustomRoutines.meta(routine)).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted).lineLimit(1)
+                                    Text(CustomRoutines.name(routine)).font(.apHeadline).foregroundStyle(Palette.foreground).rowLine()
+                                    Text(CustomRoutines.meta(routine)).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted).rowLine()
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 DisclosureChevron()
@@ -953,7 +953,7 @@ struct RoutineExerciseRow: View {
                             .clipShape(Circle())
                         VStack(alignment: .leading, spacing: 2) {
                             Text(exercise.name).font(.apSubhead.weight(.semibold)).lineLimit(2).foregroundStyle(Palette.foreground)
-                            Text(PlanEditorValues.summary(exercise)).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted).lineLimit(1)
+                            Text(PlanEditorValues.summary(exercise)).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted).rowLine()
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))

@@ -331,17 +331,23 @@ struct MainShell: View {
     private var defaultSection: AppSection { flatSections.first ?? .home }
 
     #if os(iOS)
-    /// Pestañas del usuario en iPhone: una pila de navegación por pestaña (cada una recuerda dónde estaba) y la barra
-    /// plana debajo.
+    /// Pestañas del usuario en iPhone: una pila de navegación por pestaña (cada una recuerda dónde estaba) en la barra
+    /// del sistema: burbuja de Liquid Glass con su lente en iOS 26, como la de Hevy. Un solo tono: la elegida, en el color del texto.
     private var userTabsShell: some View {
         TabView(selection: Binding(get: { currentTab }, set: pick)) {
             ForEach(userTabs) { section in
                 tabRoot(section)
-                    // La barra es la nuestra (`FlatTabBar`): plana y sin cápsula.
-                    .toolbar(.hidden, for: .tabBar)
+                    // Dentro de cada pestaña el acento sigue siendo el amarillo.
+                    .tint(Palette.gold)
+                    .tabItem { Label(section.tabTitle, systemImage: section.tabSymbol) }
                     .tag(section)
             }
         }
+        .tint(Palette.foreground)
+        // Entreno a medias: sobre la barra, donde Música lleva lo que suena.
+        .modifier(ResumeAccessory(visible: resumeDraft != nil && showsResume(currentTab)) {
+            if let draft = resumeDraft { resumeBar(draft) }
+        })
         // Avisos y atajos que piden una sección que no es pestaña: entra como página sobre Hoy.
         .onChange(of: selection, initial: true) { _, target in
             guard let target, !userTabs.contains(target) else { return }
@@ -395,12 +401,11 @@ struct MainShell: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
-                if let draft = resumeDraft, showsResume(section) {
+                if #unavailable(iOS 26.1), let draft = resumeDraft, showsResume(section) {
                     resumeBar(draft).surface(Radius.card).padding(.horizontal, 12).padding(.bottom, 8)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
                 UndoToast()
-                FlatTabBar(tabs: userTabs, active: currentTab, onPick: pick)
             }
         }
     }
@@ -907,51 +912,12 @@ private struct ResumeWorkoutBar: View {
 }
 
 #if os(iOS)
-/// Barra de pestañas plana, como la de Hevy: a todo el ancho, sobre el fondo, con iconos finos. La elegida, en blanco y
-/// rellena; las demás, en gris. Igual que `FloatingMobileNav` en la web. Con el teclado abierto se quita.
-private struct FlatTabBar: View {
-    let tabs: [AppSection]
-    let active: AppSection
-    let onPick: (AppSection) -> Void
-    @State private var typing = false
-
-    var body: some View {
-        VStack(spacing: 0) {
-            if !typing {
-                HStack(spacing: 0) {
-                    ForEach(tabs) { tab in
-                        let on = tab == active
-                        Button { Haptics.selection(); onPick(tab) } label: {
-                            VStack(spacing: 4) {
-                                Image(systemName: tab.tabSymbol).symbolVariant(on ? .fill : .none)
-                                    .font(.system(size: 21, weight: .regular)).frame(height: 25)
-                                Text(tab.tabTitle).font(.system(size: 11, weight: .medium))
-                            }
-                            .foregroundStyle(on ? Palette.foreground : Palette.muted)
-                            .frame(maxWidth: .infinity, minHeight: 52)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(tab.tabTitle)
-                        .accessibilityAddTraits(on ? .isSelected : [])
-                        // Con texto grande la barra no crece (como la de iOS): al mantener pulsado se ve ampliada.
-                        .accessibilityShowsLargeContentViewer {
-                            Image(systemName: tab.tabSymbol)
-                            Text(tab.tabTitle)
-                        }
-                    }
-                }
-                .dynamicTypeSize(...DynamicTypeSize.large)
-                .padding(.top, 4)
-                .frame(maxWidth: 520).frame(maxWidth: .infinity)
-                .background { Palette.background.ignoresSafeArea(edges: .bottom) }
-                .overlay(alignment: .top) { Rectangle().fill(Palette.separator.opacity(0.6)).frame(height: 0.5) }
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel("Navegación principal")
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
+/// La barra del entreno a medias, dentro del cristal de la barra de pestañas (iOS 26.1).
+private struct ResumeAccessory<Bar: View>: ViewModifier {
+    let visible: Bool
+    @ViewBuilder let bar: () -> Bar
+    func body(content: Content) -> some View {
+        if #available(iOS 26.1, *) { content.tabViewBottomAccessory(isEnabled: visible, content: bar) } else { content }
     }
 }
 #endif

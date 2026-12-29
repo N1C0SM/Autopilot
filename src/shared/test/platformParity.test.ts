@@ -121,7 +121,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(webRow).toContain("{fmt(own.kcal)} kcal");
     expect(webRow).toContain("mealMacroDetail(own)");
     expect(webRow).toContain("mealMacroLabel(own)");
-    expect(appRow).toContain("Text(d).font(.apSubhead).foregroundStyle(Palette.muted).lineLimit(1)");
+    expect(appRow).toContain("Text(d).font(.apSubhead).foregroundStyle(Palette.muted).rowLine()");
     expect(appRow).toContain("Self.macroDetail(own)");
     expect(appRow).toContain(".accessibilityLabel(Self.macroLabel(own))");
     // La línea de macros es la misma: «P 40 g · H 62 g · G 14 g» y su lectura para VoiceOver.
@@ -344,13 +344,16 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("native/Autopilot/Features/Train/TrainView.swift")).toContain("Capsule().fill(doneThisWeek.contains(plan.day) ? Palette.gold : Palette.secondary)");
     // Progreso: control segmentado con la sección activa en dorado.
     expect(read("native/Autopilot/Features/Progress/ProgressScreen.swift")).toContain("selection: $tab, gold: true)");
-    // Barra de pestañas plana, como Hevy: la elegida en el color del texto; sin cápsula, cristal ni dorado.
+    // Barra de pestañas en burbuja de cristal, como Hevy: la del sistema en la app; un solo tono, sin dorado.
     const nav = read("src/app/components/mobile/FloatingMobileNav.tsx");
     expect(nav).toContain('isActive ? "text-foreground" : "text-muted-foreground"');
-    expect(nav).not.toMatch(/tabbar-lens|backdrop-blur|text-primary/);
+    expect(nav).toContain("tabbar-glass");
+    expect(nav).toContain("tabbar-lens");
+    expect(nav).not.toContain("text-primary");
     const tabBar = read("native/Autopilot/Features/Shell/RootView.swift");
-    expect(tabBar).toContain(".foregroundStyle(on ? Palette.foreground : Palette.muted)");
-    expect(tabBar).toContain(".toolbar(.hidden, for: .tabBar)");
+    expect(tabBar).toContain(".tabItem { Label(section.tabTitle, systemImage: section.tabSymbol) }");
+    expect(tabBar).toContain(".tint(Palette.foreground)");
+    expect(tabBar).not.toContain(".toolbar(.hidden, for: .tabBar)");
     // Hoy minimalista (26-11-2026): la fecha, el nombre grande y una línea; la semana en píldoras que se
     // tocan (la elegida en dorado, hoy con un aro discreto y un punto en los días entrenados); la tarjeta
     // del día con su píldora dorada y tres cifras (kcal, proteína y sesiones). Nada más.

@@ -268,7 +268,7 @@ struct TrainView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(t.name).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(2)
                 if let d = t.description, !d.isEmpty {
-                    Text(d).font(.apSubhead).foregroundStyle(Palette.muted).lineLimit(1)
+                    Text(d).font(.apSubhead).foregroundStyle(Palette.muted).rowLine()
                 }
                 Text("\(DayPlan.countLabel(t.days.count, "sesión", "sesiones")) · \(DayPlan.countLabel(exerciseCount, "ejercicio", "ejercicios"))")
                     .font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.85)
@@ -1705,7 +1705,7 @@ struct RoutineDetailScreen: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(plan.sessionName).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(2)
                     let sub = plan.sessionMuscles.isEmpty ? plan.summaryLine : plan.sessionMuscles
-                    Text(sub).font(.apSubhead).foregroundStyle(Palette.muted).lineLimit(1)
+                    Text(sub).font(.apSubhead).foregroundStyle(Palette.muted).rowLine()
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if isNext { Text("Siguiente").font(.apSubhead).foregroundStyle(Palette.muted).fixedSize() }

@@ -85,13 +85,13 @@ struct WhoIsTrainingView: View {
                 AvatarView(name: account.name, url: account.avatar, size: 52)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text(account.name).font(.apHeadline).lineLimit(1)
+                        Text(account.name).font(.apHeadline).rowLine()
                         if account.requirePassword {
                             Image(systemName: "lock.fill").font(.inter(.caption)).foregroundStyle(Palette.muted)
                         }
                     }
                     Text(account.expired ? "Vuelve a entrar" : isDefault ? "Predeterminada" : account.email)
-                        .font(.apSubhead).lineLimit(1)
+                        .font(.apSubhead).rowLine()
                         .foregroundStyle(account.expired || isDefault ? Palette.gold : Palette.muted)
                 }
                 Spacer(minLength: 0)

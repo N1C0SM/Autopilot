@@ -284,7 +284,7 @@ struct PlanExerciseRow: View {
                         .clipShape(Circle())
                     VStack(alignment: .leading, spacing: 2) {
                         Text(exercise.name).font(.apBody.weight(.semibold)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                        Text(PlanEditorValues.summary(exercise)).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted).lineLimit(1)
+                        Text(PlanEditorValues.summary(exercise)).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted).rowLine()
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.down").font(.system(size: 13, weight: .semibold))
@@ -1157,8 +1157,8 @@ struct ExercisePickerView: View {
                 ExerciseThumb(url: row.image_url, size: 52, name: row.name, muscleGroup: row.muscle_group,
                               pattern: row.movement_pattern, stimulus: row.stimulus_type, load: row.load_level, video: row.video_url)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(row.name).font(.apBody.weight(.semibold)).lineLimit(1)
-                    if !info.isEmpty { Text(info).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1) }
+                    Text(row.name).font(.apBody.weight(.semibold)).rowLine()
+                    if !info.isEmpty { Text(info).font(.apFootnote).foregroundStyle(Palette.muted).rowLine() }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 selectionMark(order)

@@ -239,7 +239,7 @@ struct AccountView: View {
                 HStack(spacing: 14) {
                     AvatarView(name: name.isEmpty ? "?" : name, url: avatar, size: 54)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(name.isEmpty ? "Tu perfil" : name).font(.apTitle3).foregroundStyle(Palette.foreground).lineLimit(1)
+                        Text(name.isEmpty ? "Tu perfil" : name).font(.apTitle3).foregroundStyle(Palette.foreground).rowLine()
                         Text(session.session?.user.email ?? "").font(.apSubhead).foregroundStyle(Palette.muted)
                             .lineLimit(1).truncationMode(.middle)
                     }
@@ -1225,7 +1225,7 @@ struct AccountView: View {
                 .accessibilityLabel("Cambiar foto de perfil")
                 VStack(alignment: .leading, spacing: 3) {
                     Text(name.isEmpty ? "Tu perfil" : name).font(.heading(22, relativeTo: .title3))
-                        .lineLimit(1).accessibilityAddTraits(.isHeader)
+                        .rowLine().accessibilityAddTraits(.isHeader)
                     Text(session.session?.user.email ?? "").font(.apFootnote).foregroundStyle(Palette.muted)
                         .lineLimit(1).truncationMode(.middle)
                 }
@@ -1612,7 +1612,7 @@ private struct AccountUnlockSheet: View {
         VStack(spacing: 14) {
             VStack(spacing: 4) {
                 Text(target.name).font(.apTitle2)
-                Text(target.email).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
+                Text(target.email).font(.apFootnote).foregroundStyle(Palette.muted).rowLine()
             }
             .padding(.top, 8)
 

@@ -133,7 +133,7 @@ export function ScanObjectivePicker({ presets, objective, presetId, onPick, onPr
     <section className="flex flex-col gap-2.5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="type-title3">Tu físico objetivo</h3>
+          <h2 className="type-title3">Tu físico objetivo</h2>
           <p className="mt-0.5 type-footnote text-muted-foreground">Elige una referencia o sube la tuya.</p>
         </div>
         {objective && (

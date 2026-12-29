@@ -1286,7 +1286,7 @@ struct ProgressPhotoViewer: View {
                 Text(unit).font(.apFootnote).foregroundStyle(Palette.muted)
             }
             .lineLimit(1).minimumScaleFactor(0.7)
-            Text(label).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
+            Text(label).font(.apFootnote).foregroundStyle(Palette.muted).rowLine()
         }
         .accessibilityElement(children: .combine)
     }

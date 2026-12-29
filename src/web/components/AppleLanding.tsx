@@ -117,7 +117,7 @@ function WorkoutScreen({ animated = false }: { animated?: boolean }) {
       <p className="mt-3 text-[17px] font-bold leading-tight">Press de banca</p>
       <p className="text-[10px] text-white/50">3 series · 8–10 reps · 2 min</p>
       <div className="mt-2.5 grid grid-cols-[1.2rem_1fr_auto] gap-y-1.5 text-[11px]">
-        <span className="text-[9px] text-white/40">Serie</span><span className="text-[9px] text-white/40">kg × reps</span><span />
+        <span className="text-[9px] text-white/60">Serie</span><span className="text-[9px] text-white/60">kg × reps</span><span />
         {sets.map(([n, v, done]) => (
           <div key={n} className="contents">
             <span className="flex items-center text-white/60">{n}</span>

@@ -67,7 +67,7 @@ function Engines({ plusName, plus }: { plusName: string; plus: boolean }) {
     <div className="mt-6 grid gap-5 md:grid-cols-3">
       {items.map((i) => <article key={i.n} className="overflow-hidden rounded-[22px] bg-card">
         <img src={i.img} alt="" aria-hidden="true" loading="lazy" className="h-44 w-full object-cover opacity-80" />
-        <div className="p-6"><p className="text-[13px] font-semibold tabular-nums text-foreground/50">{i.n}</p><h2 className="mt-1 text-[20px] font-bold">{i.t}</h2><p className="mt-2 text-[15px] leading-[22px] text-foreground/80">{i.s}</p></div>
+        <div className="p-6"><p className="text-[13px] font-semibold tabular-nums text-muted-foreground">{i.n}</p><h2 className="mt-1 text-[20px] font-bold">{i.t}</h2><p className="mt-2 text-[15px] leading-[22px] text-foreground/80">{i.s}</p></div>
       </article>)}
     </div>
   </section>;
@@ -105,7 +105,7 @@ export default function PublicInfo({ page }: { page: Page }) {
           <PlanDifferences />
         </Suspense>
         {plans.coach && <details className="group mt-8 rounded-media bg-card px-4"><summary className="flex min-h-12 list-none items-center justify-between gap-3 py-3 type-body transition-opacity active:opacity-60 [&::-webkit-details-marker]:hidden">¿Qué tipo de ayuda necesito?<ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground/60 transition-transform duration-200 ease-ios group-open:rotate-180" aria-hidden="true" /></summary><ComparisonTable /></details>}
-        <p className="mx-auto mt-8 max-w-2xl text-center type-footnote text-muted-foreground">Los planes mensuales se renuevan automáticamente. Gestiona la cancelación desde Ajustes → Suscripción. <Link to="/preguntas-frecuentes" className="text-primary">Resolver dudas</Link></p>
+        <p className="mx-auto mt-8 max-w-2xl text-center type-footnote text-muted-foreground">Los planes mensuales se renuevan automáticamente. Gestiona la cancelación desde Ajustes → Suscripción. <Link to="/preguntas-frecuentes" className="text-primary underline underline-offset-2">Resolver dudas</Link></p>
       </section>}
       {page === "how" && <>
         <Engines plus={plans.plus} plusName={plans.plusName} />

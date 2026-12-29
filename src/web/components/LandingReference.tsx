@@ -126,7 +126,7 @@ export function RefPlans({ onSelect, innerRef }: { onSelect: (plan: PlanKey) => 
                   </li>
                 ))}
                 {free.notIncluded.slice(0, 2).map((f) => (
-                  <li key={f} className="flex gap-3 type-footnote text-muted-foreground/60">
+                  <li key={f} className="flex gap-3 type-footnote text-muted-foreground">
                     <X className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{f}
                   </li>
                 ))}
@@ -148,7 +148,7 @@ export function RefPlans({ onSelect, innerRef }: { onSelect: (plan: PlanKey) => 
               <p className="mt-1 type-footnote text-muted-foreground">
                 al mes{plus.trial_days > 0 ? ` · ${plus.trial_days} días de prueba` : ""}
               </p>
-              <p className="mt-0.5 type-footnote text-muted-foreground/80">
+              <p className="mt-0.5 type-footnote text-muted-foreground">
                 {[perDayAnchor(plus.price), "sin permanencia"].filter(Boolean).join(" · ")}
               </p>
               <ul className="mt-8 flex-1 space-y-3 sep-t pt-6">

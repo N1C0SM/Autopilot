@@ -14,6 +14,7 @@ import { groupedInt } from "@/shared/lib/workoutSummaryFormat";
 import { cn } from "@/shared/lib/utils";
 import { readActiveWorkout, isActiveWorkoutToday, ACTIVE_WORKOUT_EVENT, type ActiveWorkout } from "@/shared/lib/activeWorkout";
 import { discardActiveWorkout } from "@/shared/lib/discardWorkout";
+import { useIsMobile } from "@/shared/hooks/use-mobile";
 import { useSessionCover } from "@/shared/hooks/useSessionCover";
 import { useExerciseMetadata } from "@/shared/hooks/useExerciseMetadata";
 import homeGymPhoto from "@/shared/assets/landing/home-gym-hero.png";
@@ -241,6 +242,8 @@ const HomeOverview = ({
   // si aún no hay ninguna, la de marca (siempre hay una foto real en una sesión de gimnasio).
   const exerciseMetadata = useExerciseMetadata(dayPlans);
   const metaOf = (exercise: { exercise_id: string; name: string }) => exerciseMetadata.byId[exercise.exercise_id] || exerciseMetadata.byName[exercise.name];
+  // En ancho, el título principal ya lo pone la barra de arriba.
+  const Title = useIsMobile() ? "h1" : "h2";
   const isGymCard = cardPlan?.type === "gimnasio";
   const coverExercises = isGymCard ? cardPlan.exercises ?? [] : [];
   const firstExercise = coverExercises[0];
@@ -349,7 +352,7 @@ const HomeOverview = ({
       <header className="flex items-start justify-between gap-3 lg:col-span-2">
         <div>
           <p className="type-subhead font-semibold text-muted-foreground">Autopilot</p>
-          <h2 data-nav-title className="mt-0.5 type-large-title text-foreground">Hoy</h2>
+          <Title data-nav-title className="mt-0.5 type-large-title text-foreground">Hoy</Title>
         </div>
         {userId && <StreakFlame userId={userId} trainedDates={trainedDates} />}
       </header>
@@ -381,7 +384,7 @@ const HomeOverview = ({
       {/* La tarjeta del día elegido: su sesión del plan, el descanso o lo hecho */}
       <section aria-labelledby="hoy-dia">
         {/* El día va dentro de la tarjeta (como la app nativa); aquí solo para lectores de pantalla. */}
-        <h3 id="hoy-dia" className="sr-only">{dayTitle(selected, todayIndex)}</h3>
+        <h2 id="hoy-dia" className="sr-only">{dayTitle(selected, todayIndex)}</h2>
         <p className="sr-only" aria-live="polite">{announce}</p>
         <div
           key={selected.key}

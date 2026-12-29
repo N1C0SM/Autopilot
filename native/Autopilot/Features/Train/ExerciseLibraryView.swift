@@ -789,8 +789,8 @@ private struct ExerciseRows: View {
                         ExerciseThumbView(url: e.image, name: e.name, pattern: e.pattern, stimulus: e.stimulus, load: e.load, muscleGroup: e.groups.first, video: e.video,
                                           width: 52, height: 52, circular: true)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(e.name).font(.apHeadline).lineLimit(1)
-                            Text(e.subtitle).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
+                            Text(e.name).font(.apHeadline).rowLine()
+                            Text(e.subtitle).font(.apFootnote).foregroundStyle(Palette.muted).rowLine()
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         if favorites.contains(e.id) {

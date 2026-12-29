@@ -60,7 +60,7 @@ const Screen = ({
   children,
 }: ScreenProps) => {
   const navigate = useNavigate();
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const barRef = useRef<HTMLElement>(null);
   const showLargeTitle = largeTitle && Boolean(title);
@@ -101,7 +101,7 @@ const Screen = ({
         />
       ) : null}
 
-      <div
+      <main
         ref={scrollRef}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
         style={{
@@ -139,7 +139,7 @@ const Screen = ({
             </div>
           ) : null}
         </div>
-      </div>
+      </main>
     </div>
   );
 };

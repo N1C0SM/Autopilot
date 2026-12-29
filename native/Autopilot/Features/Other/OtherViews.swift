@@ -215,9 +215,9 @@ private struct MiniTabBar: View {
                         .symbolEffect(.bounce, value: on && bounce)
                     Text(tab.tabTitle).font(.system(size: 10, weight: .semibold)).lineLimit(1).fixedSize()
                 }
-                .foregroundStyle(on ? Palette.brandGold : Palette.foreground.opacity(0.55))
+                .foregroundStyle(on ? Palette.foreground : Palette.muted)
                 .frame(width: 60, height: 50)
-                .background { if on { Capsule().fill(Palette.brandGold.opacity(0.16)).matchedGeometryEffect(id: "lens", in: lens) } }
+                .background { if on { Capsule().fill(Palette.foreground.opacity(0.12)).matchedGeometryEffect(id: "lens", in: lens) } }
                 .transition(.scale(scale: 0.2).combined(with: .opacity))
             }
         }
@@ -1248,7 +1248,7 @@ struct NutritionView: View {
                     HStack(alignment: .top, spacing: 14) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(moment).font(.apHeadline)
-                            Text(dish).font(.apSubhead).foregroundStyle(Palette.muted).lineLimit(1)
+                            Text(dish).font(.apSubhead).foregroundStyle(Palette.muted).rowLine()
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         VStack(alignment: .trailing, spacing: 0) {
@@ -1620,7 +1620,7 @@ struct NutritionView: View {
                             }
                             .foregroundStyle(isDone ? Palette.muted : Palette.foreground)
                             if let d = meal.description, !d.isEmpty {
-                                Text(d).font(.apSubhead).foregroundStyle(Palette.muted).lineLimit(1)
+                                Text(d).font(.apSubhead).foregroundStyle(Palette.muted).rowLine()
                             }
                             if let own {
                                 Text(Self.macroDetail(own)).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
@@ -2006,7 +2006,7 @@ private struct MealDetailSheet: View {
 
     private func macro(_ title: String, _ amount: Int, suffix: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
+            Text(title).font(.apFootnote).foregroundStyle(Palette.muted).rowLine()
             Text("\(amount) \(suffix)").font(.apHeadline.monospacedDigit())
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -172,7 +172,7 @@ export default function LandingFeatures() {
                         <span className="mt-2 block w-fit rounded-[6px] bg-primary/10 px-2.5 py-1 type-caption1 font-semibold text-primary">{plusPlan.name}</span>
                       )}
                     </td>
-                    <td className="px-2.5 py-4 type-footnote leading-relaxed text-foreground/50 sm:px-5 sm:type-subhead">{row.hevy}</td>
+                    <td className="px-2.5 py-4 type-footnote leading-relaxed text-muted-foreground sm:px-5 sm:type-subhead">{row.hevy}</td>
                   </tr>
                 ))}
               </tbody>

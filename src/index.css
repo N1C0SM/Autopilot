@@ -123,7 +123,7 @@ input, textarea, select, [contenteditable="true"] {
   --safe-right: env(safe-area-inset-right, 0px);
   /* UINavigationBar: 44pt of content below the status bar. */
   --nav-bar-height: 44px;
-  --mobile-nav-height: 3.5rem;
+  --mobile-nav-height: 3.875rem;
   --mobile-nav-offset: 0.75rem;
   --mobile-nav-content-padding: calc(var(--mobile-nav-height) + var(--mobile-nav-offset) + 2.5rem + env(safe-area-inset-bottom, 0px));
 }
@@ -313,12 +313,12 @@ body.keyboard-open main {
     --card-foreground: 240 6% 9%;
     --popover: 0 0% 100%;
     --popover-foreground: 240 6% 9%;
-    --primary: 43 100% 27%;
+    --primary: 43 100% 23%;
     --primary-foreground: 40 27% 6%;
     --secondary: 240 10.6% 90.8%;
     --secondary-foreground: 240 6% 9%;
     --muted: 240 10.6% 90.8%;
-    --muted-foreground: 240 4% 42%;
+    --muted-foreground: 240 4% 38%;
     --accent: 240 5% 88%;
     --accent-foreground: 240 6% 9%;
     --destructive: 3 72% 45%;
@@ -327,15 +327,15 @@ body.keyboard-open main {
     --success-foreground: 0 0% 100%;
     --border: 240 1.8% 78%;
     --input: 240 1.8% 78%;
-    --ring: 43 100% 27%;
+    --ring: 43 100% 23%;
     --sidebar-background: 0 0% 100%;
     --sidebar-foreground: 240 6% 9%;
-    --sidebar-primary: 43 100% 27%;
+    --sidebar-primary: 43 100% 23%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 240 5% 94%;
     --sidebar-accent-foreground: 240 6% 9%;
     --sidebar-border: 240 4% 90%;
-    --sidebar-ring: 43 100% 27%;
+    --sidebar-ring: 43 100% 23%;
     --segment-track: 240 6% 50% / 0.14;
     --segment-thumb: 0 0% 100%;
     --surface-sheen: none;
@@ -463,6 +463,7 @@ body.keyboard-open main {
   .btn-lg   { height: 46px; padding-inline: 28px; border-radius: 9999px; font-size: calc(16px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); font-weight: 600; letter-spacing: -0.01em; }
   /* Kicker — etiqueta de sección igual que la landing: 11px bold uppercase tracking-[0.2em] dorado */
   .kicker { font-size: 13px; line-height: 18px; font-weight: 600; color: hsl(var(--primary)); }
+  [data-large-type] .btn-md, [data-large-type] .btn-lg { height: auto; min-height: 46px; padding-block: 8px; white-space: normal; border-radius: 24px; }
   .btn-icon { height: 44px; width: 44px; border-radius: 9999px; }
   /* Relieve de los botones: dorado como el icono y secundario con luz arriba. */
   /* Solo si el color sigue siendo el de la variante: un `bg-*` del que llama lo quita (twMerge). */
@@ -791,3 +792,20 @@ body.keyboard-open main {
   .comic-bubble { animation: bubble-in 0.35s ease-out 0.35s both; }
 }
 @keyframes bubble-in { from { opacity: 0; transform: scale(0.94); } }
+
+/* Texto muy grande: los nombres de las listas ocupan las líneas que hagan falta (la app nativa, con `rowLine`). */
+[data-large-type] main .truncate { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+
+/* Barra de pestañas de cristal (`FloatingMobileNav`): translúcida, con el filo de luz arriba, como Liquid Glass. */
+.tabbar-glass {
+  background: hsl(var(--card) / 0.62);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: inset 0 0 0 0.5px hsl(0 0% 100% / 0.14), inset 0 1px 0 hsl(0 0% 100% / 0.18), 0 8px 28px hsl(0 0% 0% / 0.32);
+}
+.tabbar-lens { background: hsl(var(--foreground) / 0.12); box-shadow: inset 0 0 0 0.5px hsl(0 0% 100% / 0.1); }
+:root.light .tabbar-glass { background: hsl(var(--card) / 0.72); box-shadow: inset 0 0 0 0.5px hsl(0 0% 0% / 0.06), inset 0 1px 0 hsl(0 0% 100%), 0 8px 24px hsl(0 0% 0% / 0.12); }
+:root.light .tabbar-lens { background: hsl(var(--foreground) / 0.08); }
+@media (prefers-reduced-transparency: reduce) {
+  .tabbar-glass, :root.light .tabbar-glass { background: hsl(var(--card)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

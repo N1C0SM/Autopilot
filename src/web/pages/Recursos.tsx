@@ -198,7 +198,7 @@ const Recursos = ({ embedded = false }: { embedded?: boolean } = {}) => {
   const hasPosts = flags.blog && posts.length > 0;
 
   const body = (
-      <main className={embedded ? "mx-auto w-full max-w-[680px] space-y-10 py-2" : "mx-auto w-full max-w-5xl space-y-20 px-4 pb-safe pt-6 md:space-y-28 md:py-10"}>
+      <div className={embedded ? "mx-auto w-full max-w-[680px] space-y-10 py-2" : "mx-auto w-full max-w-5xl space-y-20 px-4 pb-safe pt-6 md:space-y-28 md:py-10"}>
         {/* Embebida, el título grande lo pinta la pantalla anfitriona: aquí solo va la descripción. */}
         <header className={embedded ? undefined : "mx-auto max-w-3xl pb-4 pt-10 text-center animate-in fade-in duration-1000 motion-reduce:animate-none md:pt-14"}>
           {embedded ? null : (
@@ -334,7 +334,7 @@ const Recursos = ({ embedded = false }: { embedded?: boolean } = {}) => {
           </section>
         )}
 
-      </main>
+      </div>
   );
 
   if (embedded) return body;

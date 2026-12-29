@@ -54,8 +54,8 @@ export type PhoneTab = { key: string; label: string; icon: import("react").Compo
 /** Navegación del mock con las mismas pestañas y el mismo realce que la app móvil. */
 export function PhoneTabBar({ tabs, active, onSelect, label = "Secciones de la demo", disabled = false }: { tabs: readonly PhoneTab[]; active: string; onSelect: (key: string) => void; label?: string; disabled?: boolean }) {
   return (
-    <nav className="absolute inset-x-0 bottom-2 z-10 px-3" role="group" aria-label={label}>
-      <ul className="mx-auto flex h-[62px] max-w-[32.5rem] items-stretch rounded-full border border-white/[0.1] bg-[hsl(var(--card)/0.82)] p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.38)] backdrop-blur-xl">
+    <div className="absolute inset-x-0 bottom-2 z-10 px-3" role="group" aria-label={label}>
+      <ul className="mx-auto flex h-[62px] max-w-[32.5rem] items-stretch tabbar-glass rounded-full p-1">
         {tabs.map(({ key, label: text, icon }) => {
           const isActive = active === key;
           const app = APP_TABS.find((tab) => tab.key === key);
@@ -65,7 +65,7 @@ export function PhoneTabBar({ tabs, active, onSelect, label = "Secciones de la d
             <li key={key} className="min-w-0 flex-1">
               <button type="button" aria-pressed={isActive} onClick={() => onSelect(key)} disabled={disabled}
                 className={cn("relative flex h-full w-full flex-col items-center justify-center gap-0.5 px-0.5 transition-transform duration-150 ease-out active:scale-[0.94]", isActive ? "text-foreground" : "text-foreground/70")}>
-                {isActive && <span aria-hidden="true" className="gold-glass absolute inset-y-0 inset-x-1.5 rounded-card" />}
+                {isActive && <span aria-hidden="true" className="tabbar-lens absolute inset-0 rounded-full" />}
                 <span className="relative flex h-7 items-center justify-center">
                   {isActive && ActiveIcon ? <ActiveIcon className="h-[22px] w-[22px]" /> : <Icon className="h-[22px] w-[22px]" strokeWidth={1.5} aria-hidden="true" />}
                 </span>
@@ -75,7 +75,7 @@ export function PhoneTabBar({ tabs, active, onSelect, label = "Secciones de la d
           );
         })}
       </ul>
-    </nav>
+    </div>
   );
 }
 

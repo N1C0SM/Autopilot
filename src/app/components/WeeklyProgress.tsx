@@ -233,7 +233,7 @@ const WeeklyProgress = ({ userId, dayPlans, compact = false }: Props) => {
               } ${
                 isCompleted
                   ? "gold-glass text-foreground"
-                  : `${hasPlan ? "bg-secondary" : ""} ${isToday ? "text-primary" : hasPlan ? "text-muted-foreground" : "text-muted-foreground/60"}`
+                  : `${hasPlan ? "bg-secondary" : ""} ${isToday ? "text-primary" : "text-muted-foreground"}`
               } ${canSelfReport ? "active:opacity-60" : "cursor-default"}`}
             >
               {DAYS_SHORT[index]}

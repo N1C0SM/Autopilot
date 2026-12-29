@@ -328,7 +328,7 @@ private struct MuscleBars: View {
         VStack(alignment: .leading, spacing: 14) {
             ForEach(loads) { load in
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(load.id).font(.apSubhead).foregroundStyle(Palette.foreground).lineLimit(1)
+                    Text(load.id).font(.apSubhead).foregroundStyle(Palette.foreground).rowLine()
                     Capsule().fill(Palette.secondary).frame(height: 5)
                         .overlay(alignment: .leading) {
                             GeometryReader { geo in Capsule().fill(Palette.brandGold.opacity(load.share >= 0.5 ? 1 : 0.55)).frame(width: max(5, geo.size.width * load.share)) }
@@ -581,7 +581,7 @@ struct HabitProgressSection: View {
                 ForEach(items) { item in
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(alignment: .firstTextBaseline) {
-                            Text(item.id).font(.apBody.weight(.semibold)).lineLimit(1)
+                            Text(item.id).font(.apBody.weight(.semibold)).rowLine()
                             Spacer()
                             Text(item.level.name).font(.apSubhead.weight(.bold)).foregroundStyle(Palette.gold)
                         }
@@ -836,13 +836,13 @@ struct RankingRows<Accessory: View>: View {
             ForEach(shown) { item in
                 let place = 1 + ranking.filter { $0.workouts > item.workouts }.count, first = place == 1 && item.workouts > 0
                 HStack(spacing: 12) {
-                    Text("\(place)").font(.figure(size: 24)).foregroundStyle(first ? Palette.gold : Palette.muted).frame(width: 24)
+                    Text("\(place)").font(.figure(size: 24)).foregroundStyle(first ? Palette.gold : Palette.muted).fixedSize().frame(minWidth: 24)
                     ZStack {
                         if first { MedalDisc(earned: true) } else { Circle().fill(Palette.foreground.opacity(0.1)) }
                         Text(item.name.prefix(1).uppercased()).font(.system(size: 15, weight: .bold)).foregroundStyle(first ? Color.black.opacity(0.8) : Palette.foreground)
                     }
                     .frame(width: 36, height: 36).accessibilityHidden(true)
-                    Text(item.is_me ? "Tú" : item.name).font(.apBody.weight(.semibold)).foregroundStyle(Palette.foreground).lineLimit(1)
+                    Text(item.is_me ? "Tú" : item.name).font(.apBody.weight(.semibold)).foregroundStyle(Palette.foreground).rowLine()
                         .frame(maxWidth: .infinity, alignment: .leading)
                     (Text("\(item.workouts)").font(.apHeadline).foregroundColor(Palette.foreground) + Text(item.workouts == 1 ? " entreno" : " entrenos").font(.apSubhead).foregroundColor(Palette.muted))
                         .monospacedDigit().fixedSize()
@@ -893,7 +893,7 @@ struct FriendsSection: View {
                         Image(systemName: friend.trained_this_week ? "checkmark.circle.fill" : "circle")
                             .foregroundStyle(friend.trained_this_week ? Palette.gold : Palette.muted).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(friend.name).font(.apBody.weight(.semibold)).lineLimit(1)
+                            Text(friend.name).font(.apBody.weight(.semibold)).rowLine()
                             Text(friend.trained_this_week ? "Ya ha entrenado esta semana" : "Aún no ha entrenado esta semana")
                                 .font(.apFootnote).foregroundStyle(Palette.muted)
                         }

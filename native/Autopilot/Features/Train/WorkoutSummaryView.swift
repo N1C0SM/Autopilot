@@ -327,7 +327,7 @@ struct WorkoutSummaryView: View {
                 let now = bestWeight(workout.draft.logs[name])
                 let before = bestWeight(workout.previous[name])
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(name).font(.apBody.weight(.semibold)).lineLimit(1)
+                    Text(name).font(.apBody.weight(.semibold)).rowLine()
                     Spacer(minLength: 8)
                     if now > 0, before > 0, now > before {
                         Text("+\(fmt(now - before))").font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
@@ -429,7 +429,7 @@ struct WorkoutSummaryView: View {
                 ForEach(Array(items.enumerated()), id: \.offset) { _, it in
                     let tag = Self.compareTag(it)
                     HStack(spacing: 12) {
-                        Text(it.name).font(.apBody.weight(.semibold)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(it.name).font(.apBody.weight(.semibold)).rowLine().frame(maxWidth: .infinity, alignment: .leading)
                         // La mejora no depende solo del dorado: lleva su flecha (Diferenciar sin color).
                         HStack(spacing: 4) {
                             if tag.highlight { Image(systemName: "arrow.up.right").font(.caption2.weight(.bold)) }

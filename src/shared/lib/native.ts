@@ -73,6 +73,8 @@ export function syncDynamicType() {
   if (!Number.isFinite(size) || size < 10 || size > 60) return;
   const scale = Math.min(MAX_TYPE_SCALE, Math.max(MIN_TYPE_SCALE, size / BODY_TEXT_SIZE));
   document.documentElement.style.setProperty("--type-scale", scale.toFixed(3));
+  // Con texto muy grande, botones y filas crecen a varias líneas en vez de cortarse (`index.css`).
+  document.documentElement.toggleAttribute("data-large-type", scale >= 1.3);
 }
 
 let splashHidden = false;
