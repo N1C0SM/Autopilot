@@ -926,7 +926,7 @@ private struct ResumeAccessory<Bar: View>: ViewModifier {
     let visible: Bool
     @ViewBuilder let bar: () -> Bar
     func body(content: Content) -> some View {
-        if #available(iOS 26.1, *) { content.tabViewBottomAccessory(isEnabled: visible, content: bar).tabBarMinimizeBehavior(.onScrollDown) } else { content }
+        if #available(iOS 26.1, *) { content.tabViewBottomAccessory(isEnabled: visible, content: bar).tabBarMinimizeBehavior(.never) } else { content }
     }
 }
 #endif

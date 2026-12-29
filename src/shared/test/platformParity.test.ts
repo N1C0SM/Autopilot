@@ -351,7 +351,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(nav).toContain("tabbar-lens");
     const tabBar = read("native/Autopilot/Features/Shell/RootView.swift");
     expect(tabBar).toContain("Image(systemName: section.tabSymbol).environment(\\.symbolVariants, .none)");
-    expect(tabBar).toContain(".tabBarMinimizeBehavior(.onScrollDown)");
+    expect(tabBar).toContain(".tabBarMinimizeBehavior(.never)");
     expect(tabBar).not.toContain(".toolbar(.hidden, for: .tabBar)");
     // Hoy minimalista (26-11-2026): la fecha, el nombre grande y una línea; la semana en píldoras que se
     // tocan (la elegida en dorado, hoy con un aro discreto y un punto en los días entrenados); la tarjeta
