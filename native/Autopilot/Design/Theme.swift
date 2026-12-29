@@ -61,9 +61,9 @@ enum Palette {
     /// hecho, el progreso, la racha y el logo (`brandGold`, `goldTint`).
     static let gold = foreground
     /// Fondo suave de lo elegido o lo hecho.
-    static let goldTint = dynamic(dark: (1.0, 0.847, 0.302, 0.12), light: (0.949, 0.725, 0.0, 0.13))
+    static let goldTint = dynamic(dark: (0.939, 0.809, 0.381, 0.12), light: (0.906, 0.7055, 0.154, 0.13))
     /// La pestaña activa: amarillo en oscuro; en claro, tinta.
-    static let here = dynamic(dark: (1.0, 0.847, 0.302), light: (0.06, 0.06, 0.07))
+    static let here = dynamic(dark: (0.939, 0.809, 0.381), light: (0.06, 0.06, 0.07))
     /// La cápsula del control segmentado, neutra como la de iOS. Nunca un amarillo translúcido: sobre negro se ve verdoso.
     static let segment = dynamic(dark: (0.39, 0.39, 0.40), light: (1, 1, 1))
     /// --destructive: en claro, un rojo más oscuro que se lee como texto
@@ -93,8 +93,8 @@ enum Palette {
     static let chromeTop = dynamic(dark: (0.110, 0.110, 0.118, 0.94), light: (1, 1, 1, 0.94))
     static let chromeBottom = dynamic(dark: (0.110, 0.110, 0.118, 0.94), light: (1, 1, 1, 0.94))
 
-    /// Amarillo de marca: #FFD84D en oscuro y un punto más hondo en claro, para que se vea sobre blanco.
-    static let brandGold = dynamic(dark: (1.0, 0.847, 0.302), light: (1.0, 0.790, 0.100))
+    /// Amarillo dentro de la app: el de marca (#FFD84D, que sigue en el logo) un punto más apagado, para que no chille.
+    static let brandGold = dynamic(dark: (0.939, 0.809, 0.381), light: (0.906, 0.7055, 0.154))
     static let brandGoldTop = Color(red: 1.0, green: 0.925, blue: 0.62)
     static let brandGoldBottom = Color(red: 0.878, green: 0.745, blue: 0.33)
     static let flame = brandGold
@@ -114,12 +114,22 @@ extension View {
     func rowLine() -> some View { modifier(RowLine()) }
 }
 
-/// Tarjeta agrupada de iOS: el relleno del sistema y nada más. Ni brillos, ni filos, ni sombras: la separación
-/// la dan el color y el espacio, como en Salud o Ajustes.
+/// Tarjeta de la app: el relleno del sistema con una profundidad callada (`--surface-sheen` y `--surface-shadow` en la web):
+/// en oscuro, un filo de luz arriba; en claro, una sombra larga y muy leve.
 struct SurfaceBackground<S: InsettableShape>: View {
     let shape: S
     var fill: Color = Palette.card
-    var body: some View { shape.fill(fill) }
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        if scheme == .dark {
+            shape.fill(fill)
+                .overlay { shape.fill(LinearGradient(colors: [.white.opacity(0.04), .clear], startPoint: .top, endPoint: .bottom)) }
+                .overlay { shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.11), .white.opacity(0.02)], startPoint: .top, endPoint: .bottom), lineWidth: 0.5) }
+        } else {
+            shape.fill(fill).shadow(color: Color(red: 0.08, green: 0.08, blue: 0.16).opacity(0.07), radius: 10, y: 6)
+        }
+    }
 }
 
 /// Relleno dorado (`.btn-gold` en la web): el dorado de marca, sin cambiar su tono.

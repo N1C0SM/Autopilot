@@ -20,6 +20,7 @@ import { nextPendingSession, routineSessions, ROUTINE_KEYS } from "@/shared/lib/
 import { ProgressPanel } from "@/app/components/progress/ProgressPanel";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
 import GreetingHeader from "@/app/components/dashboard/GreetingHeader";
+import RecentWorkouts from "@/app/components/dashboard/RecentWorkouts";
 import PlusSheet from "@/app/components/dashboard/PlusSheet";
 import { homeGreeting, plusStep, type HomeMoment } from "@/shared/lib/greetings";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
@@ -205,7 +206,8 @@ const HomeOverview = ({
     : weekComplete
       ? sessions.length === 1 ? "Has hecho tu sesión de esta semana." : `Has hecho tus ${sessions.length} sesiones de esta semana.`
       : "";
-  const doneDateOf = (day: string) => Object.keys(doneByDate).find((date) => doneByDate[date]?.includes(day));
+
+  const pendingDays = new Set(sessions.filter((session) => !completedDays.includes(session.day)).map((session) => session.day));
 
   const cardFor = (day: WeekDay): DayCard => {
     if (!hasPlan) return { kind: "starter" };
@@ -229,7 +231,7 @@ const HomeOverview = ({
     const planned = sessions.find((session) => session.day === day.planKey);
     if (planned) {
       return completedDays.includes(planned.day)
-        ? { kind: "session", plan: planned, status: "done", doneOn: doneDateOf(planned.day) }
+        ? { kind: "rest", title: "Descanso", line: `${planName(planned)} ya está hecha esta semana.` }
         : { kind: "session", plan: planned, status: "start" };
     }
     return { kind: "rest", title: "Descanso", line: "Recuperar también forma parte del plan." };
@@ -388,11 +390,12 @@ const HomeOverview = ({
               key={day.key}
               className="flex min-w-0 flex-1 justify-center transition-transform duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <span className={cn("flex w-full max-w-[60px] flex-col items-center gap-1 rounded-[12px] py-1.5", isSelected && "here")}>
-                <span className={cn("type-footnote", !isSelected && "text-muted-foreground")}>{day.letter}</span>
-                <span className={cn("flex h-6 items-center justify-center type-callout tabular-nums",
-                  done || day.isToday || isSelected ? "font-semibold" : "text-muted-foreground")}>{day.day}</span>
-                <span aria-hidden="true" className={cn("h-[3px] w-[18px] rounded-full", done ? (isSelected ? "bg-black" : "bg-primary") : day.isToday && !isSelected ? "bg-foreground" : "bg-transparent")} />
+              {/* Entrenado: anillo cerrado. Por hacer: un punto. Elegido: la ficha con relieve. */}
+              <span className={cn("flex w-full max-w-[60px] flex-col items-center gap-1.5 rounded-[16px] pb-2 pt-2", isSelected && "here")}>
+                <span className={cn("type-caption1", isSelected ? "font-semibold" : "text-muted-foreground")}>{day.letter}</span>
+                <span className={cn("flex h-9 w-9 items-center justify-center rounded-full type-callout tabular-nums",
+                  done ? "border-2 border-[hsl(var(--brand))] font-semibold" : day.isToday ? "border border-foreground/40 font-semibold" : isSelected ? "font-semibold" : "text-muted-foreground")}>{day.day}</span>
+                <span aria-hidden="true" className={cn("h-1 w-1 rounded-full", !done && pendingDays.has(day.planKey) ? "bg-foreground/45" : "bg-transparent")} />
               </span>
             </button>
           );
@@ -464,6 +467,15 @@ const HomeOverview = ({
 // Tras entrenar, lo que Plus haría con esos kilos; el resto del día, las calorías. Nunca las dos.
         plus={onUpgrade && (moment === "done" || moment === "week") ? { ...plusStep(moment), onUpgrade } : null}
       />
+
+      {userId && (
+        <RecentWorkouts
+          userId={userId}
+          refreshKey={trainedDates.join()}
+          plans={sessions.map((session) => ({ name: planName(session), exercises: (session.exercises ?? []).map((exercise) => exercise.name) }))}
+          images={Object.fromEntries(Object.entries(exerciseMetadata.byName).map(([name, meta]) => [name, meta?.image_url]))}
+        />
+      )}
 
       <ResponsiveSheet
         open={preview.open}

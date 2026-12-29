@@ -26,7 +26,7 @@ export const RoutineCover = ({ days, className }: { days: { day: string; exercis
   return (
     <span aria-hidden="true" className={cn("cover-light flex items-center justify-center overflow-hidden", className)}>
       {figures.length ? figures.map((name) => (
-        <img key={name} src={sessionFigure([name]) ?? undefined} alt="" loading="lazy" decoding="async" className="-mx-2 h-full min-w-0 flex-1 object-contain grayscale dark:brightness-[1.5]" />
+        <img key={name} src={sessionFigure([name]) ?? undefined} alt="" loading="lazy" decoding="async" className="cover-figure -mx-2 h-full min-w-0 flex-1 object-contain" />
       )) : <Dumbbell className="h-10 w-10 opacity-20" strokeWidth={1} />}
     </span>
   );
@@ -52,26 +52,26 @@ interface Props {
 export function SessionCover({ name, line, exercises, size = "hero", done = false, children, heading: Heading = "h3" }: Props) {
   const figure = sessionFigure(exercises), hero = size === "hero";
   const image = figure
-    ? <img src={figure} alt="" decoding="async" draggable={false} className="h-full w-full object-contain grayscale dark:brightness-[1.5]" />
+    ? <img src={figure} alt="" decoding="async" draggable={false} className="cover-figure h-full w-full object-contain" />
     : <Dumbbell aria-hidden="true" strokeWidth={0.75} className="h-full w-full p-14 opacity-15" />;
   const text = (
     <>
       <div className="flex items-center gap-2">
-        <Heading className={cn("min-w-0 break-words", hero ? "type-large-title" : "type-title2")}>{name}</Heading>
+        <Heading className={cn("min-w-0 break-words", hero ? "type-large-title !text-[30px] !leading-[34px]" : "type-title2")}>{name}</Heading>
         {done && <CoverCheck />}
       </div>
       {line && <p className={cn("mt-0.5 tabular-nums text-muted-foreground", hero ? "type-body" : "type-subhead")}>{line}</p>}
     </>
   );
   return hero ? (
-    <div data-cover className="cover-light surface-card overflow-hidden p-[18px]">
-      <div aria-hidden="true" className="mx-auto h-[clamp(216px,34svh,300px)] w-full max-w-[340px]">{image}</div>
-      <div className="mt-3">{text}</div>
+    <div data-cover className="cover-light relative overflow-hidden rounded-[22px] p-[18px]">
+      <div aria-hidden="true" className="mx-auto h-[clamp(176px,26svh,240px)] w-full max-w-[320px]">{image}</div>
+      <div className="mt-4">{text}</div>
       {children && <div className="mt-4">{children}</div>}
     </div>
   ) : (
-    <div data-cover className="cover-light cover-light-row surface-card relative overflow-hidden p-4">
-      <div aria-hidden="true" className={cn("pointer-events-none absolute right-3 top-1/2 h-[128px] w-[128px] -translate-y-1/2", done && "opacity-60")}>{image}</div>
+    <div data-cover className="cover-light cover-light-row relative overflow-hidden rounded-[22px] p-4">
+      <div aria-hidden="true" className={cn("pointer-events-none absolute right-2 top-1/2 h-[138px] w-[138px] -translate-y-1/2", done && "opacity-60")}>{image}</div>
       <div className="relative flex min-h-[112px] flex-col justify-center pr-[42%]">
         {text}
         {!done && children && <div className="mt-3">{children}</div>}

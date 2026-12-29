@@ -263,11 +263,12 @@ struct HomeView: View {
         return phrase.hasPrefix("el ") ? "del \(phrase.dropFirst(3))" : "de \(phrase)"
     }
 
-    /// La semana con el mismo dibujo que el calendario de la racha: los días entrenados con su raya amarilla y hoy con
-    /// la suya en blanco. Cada día se toca y cambia la tarjeta; el elegido va sobre una ficha gris.
+    /// La semana: anillo en lo entrenado, un punto en lo que falta y el día elegido sobre su ficha. Cada día se toca y
+    /// cambia la tarjeta.
     private var weekStrip: some View {
         let trained = Set(snapshot?.trainedDates ?? [])
         let selected = selectedDay
+        let pending = Set((snapshot?.scheduled ?? []).map(\.day)).subtracting(snapshot?.doneDays ?? [])
         // Con letra de accesibilidad los siete días se envuelven en filas en vez de encogerse.
         let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(FlowRow(spacing: 4)) : AnyLayout(HStackLayout(spacing: 0))
         return layout {
@@ -275,17 +276,23 @@ struct HomeView: View {
                 let done = trained.contains(day.key)
                 let isSelected = day.key == selected.key
                 Button { select(day) } label: {
+                    // Entrenado: anillo cerrado. Por hacer: un punto. Elegido: la ficha con relieve.
                     VStack(spacing: 6) {
-                        Text(day.letter).font(.apFootnote).foregroundStyle(isSelected ? Palette.onGold : Palette.muted)
-                        Text("\(day.day)").font(.apBody.weight(done || day.isToday ? .semibold : .regular).monospacedDigit())
-                            .foregroundStyle(isSelected ? Palette.onGold : done || day.isToday ? Palette.foreground : Palette.muted)
-                        Capsule().fill(done ? (isSelected ? Palette.onGold : Palette.brandGold) : day.isToday && !isSelected ? Palette.foreground : .clear).frame(width: 18, height: 3)
+                        Text(day.letter).font(.apCaption.weight(isSelected ? .semibold : .regular)).foregroundStyle(isSelected ? Palette.foreground : Palette.muted)
+                        Text("\(day.day)").font(.apCallout.weight(done || day.isToday || isSelected ? .semibold : .regular).monospacedDigit())
+                            .foregroundStyle(done || day.isToday || isSelected ? Palette.foreground : Palette.muted)
+                            .frame(minWidth: 36, minHeight: 36)
+                            .overlay {
+                                if done { Circle().strokeBorder(Palette.brandGold, lineWidth: 2) }
+                                else if day.isToday { Circle().strokeBorder(Palette.foreground.opacity(0.4), lineWidth: 1) }
+                            }
+                        Circle().fill(!done && pending.contains(day.planKey) ? Palette.foreground.opacity(0.45) : .clear).frame(width: 4, height: 4)
                     }
                     .padding(.vertical, 8)
                     // El día elegido no crece con la pantalla (Mac, iPad): máximo 60 pt, centrado en su hueco.
                     .frame(maxWidth: 60, minHeight: 50)
                     .background {
-                        if isSelected { RoundedRectangle(cornerRadius: Radius.media, style: .continuous).fill(Palette.brandGold) }
+                        if isSelected { SurfaceBackground(shape: RoundedRectangle(cornerRadius: Radius.media, style: .continuous)) }
                     }
                     .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? nil : .infinity)
                     .contentShape(Rectangle())
@@ -351,8 +358,8 @@ struct HomeView: View {
         if (s.trainedDates ?? []).contains(day.key) { return .trained(line: "Ya cuenta en tu semana.") }
         if let planned = sessions.first(where: { $0.day == day.planKey }) {
             if Set(s.doneDays ?? []).contains(planned.day) {
-                let date = doneByDate.first { $0.value.contains(planned.day) }?.key
-                return .session(planned, status: .done, doneOn: date, detail: nil)
+                // La hiciste otro día: aquí no se dice «completado», porque ese día no la entrenaste.
+                return .rest(title: "Descanso", line: "\(planned.sessionName) ya está hecha esta semana.")
             }
             return .session(planned, status: .start, doneOn: nil, detail: nil)
         }
@@ -621,6 +628,7 @@ struct HomeView: View {
                     daySection
                     extras
                 }
+                RecentWorkouts(userId: session.userId, plans: snapshot?.scheduled ?? [], refreshKey: (snapshot?.trainedDates ?? []).joined())
             }
             .frame(maxWidth: wideLayout ? .infinity : 680, alignment: .leading)
             .padding(.horizontal, horizontalPadding)
@@ -1114,7 +1122,7 @@ private struct HomeDashboardExtras: View {
         ProgressPanel(title: mealCount > 0 ? "Comidas" : "Calorías", icon: "fork.knife",
                       detail: calorieTarget.map { "\(NumberText.grouped(Double($0))) kcal" } ?? "Diario y objetivos",
                       strong: calorieTarget != nil, action: onNutrition) {
-            if mealCount > 0 {
+            if mealsDone > 0 {
                 HStack(spacing: 6) {
                     ForEach(0..<mealCount, id: \.self) { i in
                         Capsule().fill(i < mealsDone ? Palette.brandGold : Palette.secondary).frame(height: 4)

@@ -463,8 +463,8 @@ struct SessionCover<Actions: View>: View {
 
     private var poster: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SessionFigure(exercises: exercises, mono: true).frame(maxWidth: .infinity).frame(height: 264)
-            titles.padding(.top, 12)
+            SessionFigure(exercises: exercises, mono: true).frame(maxWidth: .infinity).frame(height: 216)
+            titles.padding(.top, 14)
             if !done { actions().padding(.top, 16) }
         }
         .padding(18)
@@ -488,7 +488,7 @@ struct SessionCover<Actions: View>: View {
     private var titles: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 8) {
-                Text(name).font(hero ? .apLargeTitle : .apTitle2).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                Text(name).font(hero ? .inter(size: 30, weight: .bold, relativeTo: .largeTitle) : .apTitle2).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 if done { check }
             }
             if !line.isEmpty {
@@ -601,6 +601,159 @@ struct FigureRow: View {
         .padding(.leading, 12).padding(.trailing, 16).padding(.vertical, 12)
         .surface(Radius.card)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Un entreno ya hecho, como se cuenta en Hoy. Mismas reglas que `recentSessions.ts` en la web: cambia los dos a la vez.
+struct RecentSession: Identifiable {
+    struct Row: Codable { let exercise_name: String; let day_label: String?; let logged_at: String; let sets_completed: [SetLog]? }
+    struct Exercise: Identifiable { let id = UUID(); let name: String; let sets: Int; let best: String }
+    let id: String, date: String, title: String
+    let volumeKg: Double, sets: Int
+    let exercises: [Exercise]
+
+    private static func kilos(_ text: String) -> Double {
+        let value = Double(text.replacingOccurrences(of: ",", with: ".")) ?? 0
+        return value.isFinite && value > 0 ? value : 0
+    }
+
+    /// Los últimos, del más nuevo al más viejo. El nombre es el de la sesión con la que comparte al menos la mitad de los ejercicios.
+    static func build(_ rows: [Row], plans: [DayPlan], limit: Int = 3) -> [RecentSession] {
+        var order: [String] = []
+        var groups: [String: [Row]] = [:]
+        for row in rows where row.logged_at.count >= 10 && !row.exercise_name.isEmpty {
+            let key = "\(row.logged_at.prefix(10))|\(row.day_label ?? "")"
+            if groups[key] == nil { order.append(key) }
+            groups[key, default: []].append(row)
+        }
+        let sessions = order.compactMap { key -> RecentSession? in
+            var volume = 0.0, sets = 0
+            var exercises: [Exercise] = []
+            for row in groups[key] ?? [] {
+                let done = (row.sets_completed ?? []).filter { $0.done && $0.isWarmup != true }
+                guard let first = done.first else { continue }
+                sets += done.count
+                for set in done {
+                    volume += kilos(set.weight) * Double(max(0, set.reps))
+                    for drop in set.drops ?? [] { volume += kilos(drop.weight) * Double(max(0, drop.reps)) }
+                }
+                let best = done.dropFirst().reduce(first) { top, set in
+                    let a = kilos(set.weight), b = kilos(top.weight)
+                    return a > b || (a == b && set.reps > top.reps) ? set : top
+                }
+                let kg = kilos(best.weight)
+                let text = kg.formatted(.number.precision(.fractionLength(0...1)).locale(Locale(identifier: "es_ES")))
+                exercises.append(Exercise(name: row.exercise_name, sets: done.count,
+                                          best: kg > 0 ? "\(text)\u{00A0}kg\u{00A0}×\u{00A0}\(best.reps)" : "\(best.reps)\u{00A0}reps"))
+            }
+            guard !exercises.isEmpty else { return nil }
+            let names = Set(exercises.map(\.name))
+            var title = "Entreno", shared = 0
+            for plan in plans {
+                let common = (plan.exercises ?? []).filter { names.contains($0.name) }.count
+                if common > shared { shared = common; title = plan.day_title ?? plan.sessionName }
+            }
+            return RecentSession(id: key, date: String(key.prefix(10)), title: shared * 2 >= names.count ? title : "Entreno",
+                                 volumeKg: volume, sets: sets, exercises: exercises)
+        }
+        return Array(sessions.sorted { $0.date > $1.date }.prefix(limit))
+    }
+
+    /// «Hoy», «Ayer» o «Lunes 21 dic».
+    var day: String {
+        if date == LocalDate.string() { return "Hoy" }
+        if date == LocalDate.daysAgo(1) { return "Ayer" }
+        let parts = date.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3, let value = Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12)) else { return date }
+        let es = Locale(identifier: "es_ES")
+        let month = value.formatted(.dateTime.month(.abbreviated).locale(es)).replacingOccurrences(of: ".", with: "")
+        let text = "\(value.formatted(.dateTime.weekday(.wide).locale(es))) \(parts[2]) \(month)"
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+}
+
+/// Tus últimos entrenos, como el inicio de Hevy: qué hiciste, cuánto y tu mejor serie de cada ejercicio (`RecentWorkouts.tsx`).
+/// Sin entrenos no se muestra.
+struct RecentWorkouts: View {
+    let userId: UUID?
+    let plans: [DayPlan]
+    /// Cambia al terminar un entreno: vuelve a leer.
+    let refreshKey: String
+    @State private var rows: [RecentSession.Row] = []
+    @State private var open: String?
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private static let shown = 3
+
+    var body: some View {
+        let sessions = RecentSession.build(rows, plans: plans)
+        VStack(alignment: .leading, spacing: 12) {
+            if !sessions.isEmpty {
+                Text("Últimos entrenos").font(.apTitle3).foregroundStyle(Palette.foreground).accessibilityAddTraits(.isHeader)
+                ForEach(sessions) { card($0) }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .task(id: "\(userId?.uuidString ?? "")|\(refreshKey)") { await load() }
+    }
+
+    private func load() async {
+        guard let userId else { return }
+        let key = "home-recent|\(userId.uuidString.lowercased())"
+        if rows.isEmpty { rows = Snapshots.load([RecentSession.Row].self, key) ?? [] }
+        let fresh: [RecentSession.Row]? = try? await Backend.client.from("workout_logs")
+            .select("exercise_name, day_label, logged_at, sets_completed").eq("user_id", value: userId)
+            .order("logged_at", ascending: false).order("created_at", ascending: true).limit(60).execute().value
+        guard let fresh else { return }
+        rows = fresh
+        Snapshots.save(fresh, key)
+    }
+
+    private func card(_ session: RecentSession) -> some View {
+        let all = open == session.id, hidden = session.exercises.count - Self.shown
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(session.title).font(.apHeadline).foregroundStyle(Palette.foreground).rowLine().accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                Text(session.day).font(.apFootnote).foregroundStyle(Palette.muted)
+            }
+            HStack(spacing: 32) {
+                if session.volumeKg > 0 { stat("Volumen", "\(NumberText.grouped(session.volumeKg)) kg") }
+                stat("Series", "\(session.sets)")
+                stat("Ejercicios", "\(session.exercises.count)")
+            }
+            VStack(spacing: 10) {
+                ForEach(all ? session.exercises : Array(session.exercises.prefix(Self.shown))) { exercise in
+                    HStack(spacing: 12) {
+                        ExerciseThumb(url: nil, size: 40, name: exercise.name, moves: false).accessibilityHidden(true)
+                        Text("\(exercise.sets) × \(exercise.name)").font(.apSubhead).foregroundStyle(Palette.foreground).rowLine()
+                        Spacer(minLength: 8)
+                        Text(exercise.best).font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
+                            .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            if hidden > 0 {
+                Button {
+                    Haptics.tap()
+                    withAnimation(A11y.reduceMotion ? nil : .smooth(duration: 0.3)) { open = all ? nil : session.id }
+                } label: {
+                    Text(all ? "Ver menos" : "Ver \(hidden) más").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
+                        .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).padding(.vertical, -8)
+            }
+        }
+        .padding(16)
+        .surface(Radius.card)
+    }
+
+    private func stat(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(title).font(.apCaption).foregroundStyle(Palette.muted)
+            Text(value).font(.apSubhead.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.foreground)
+        }
         .accessibilityElement(children: .combine)
     }
 }
