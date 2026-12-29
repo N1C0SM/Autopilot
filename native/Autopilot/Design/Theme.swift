@@ -46,7 +46,7 @@ enum Palette {
         #endif
     }
 
-    /// Neutros cálidos en toda la app: negro carbón, blanco roto y beige cálido (nunca el gris azulado del sistema), para que combinen con la oliva.
+    /// Neutros cálidos en toda la app: negro carbón, blanco roto y beige cálido (nunca el gris azulado del sistema), para que combinen con el beige y el naranja.
     /// --background: negro carbón y, en claro, blanco roto
     static let background = dynamic(dark: (0.071, 0.067, 0.059), light: (0.963, 0.948, 0.917))
     /// --foreground (#F2F2F2)
@@ -63,10 +63,10 @@ enum Palette {
     static let gold = foreground
     /// Fondo suave de lo elegido o lo hecho: neutro, porque el amarillo translúcido se ve verdoso sobre negro.
     static let goldTint = dynamic(dark: (0.949, 0.949, 0.949, 0.10), light: (0.06, 0.06, 0.07, 0.07))
-    /// La pestaña activa: oliva.
+    /// La pestaña activa.
     static let here = brandGold
-    /// La cápsula del control segmentado: oliva, con tinta crema.
-    static let segment = dynamic(dark: (0.418, 0.468, 0.205), light: (0.480, 0.530, 0.250))
+    /// La cápsula del control segmentado, neutra como la de iOS.
+    static let segment = dynamic(dark: (0.375, 0.362, 0.330), light: (1, 1, 1))
     /// --destructive: en claro, un rojo más oscuro que se lee como texto
     static let destructive = dynamic(dark: (1.0, 0.271, 0.227), light: (0.774, 0.158, 0.126))
     /// --success
@@ -94,18 +94,17 @@ enum Palette {
     static let chromeTop = dynamic(dark: (0.112, 0.110, 0.098, 0.94), light: (0.994, 0.990, 0.976, 0.94))
     static let chromeBottom = dynamic(dark: (0.112, 0.110, 0.098, 0.94), light: (0.994, 0.990, 0.976, 0.94))
 
-    /// El acento dentro de la app: oliva claro, para que lo hecho, las gráficas y la pestaña combinen con las portadas. El amarillo #FFD84D queda en el logo.
-    static let brandGold = dynamic(dark: (0.698, 0.754, 0.426), light: (0.430, 0.479, 0.201))
+    /// El único acento de la app: el naranja de la racha (dueño, 29-12-2026), en lo hecho, el progreso, hoy y la pestaña activa. El amarillo #FFD84D queda en el logo.
+    static let brandGold = dynamic(dark: (1.000, 0.582, 0.240), light: (0.902, 0.424, 0.058))
     static let brandGoldTop = Color(red: 1.0, green: 0.925, blue: 0.62)
     static let brandGoldBottom = Color(red: 0.878, green: 0.745, blue: 0.33)
     /// Colores de los datos, los mismos en toda la app (`--data-*` en la web): dan vida a Hoy y Nutrición sin tocar los botones.
-    static let flame = dynamic(dark: (1.0, 0.584, 0.243), light: (0.886, 0.420, 0.055))
+    static let flame = brandGold
     static let protein = dynamic(dark: (0.855, 0.330, 0.430), light: (0.620, 0.150, 0.250))
-    static let olive = brandGold
-    static let fats = dynamic(dark: (0.930, 0.885, 0.790), light: (0.300, 0.280, 0.240))
+        static let fats = dynamic(dark: (0.930, 0.885, 0.790), light: (0.300, 0.280, 0.240))
     static let scan = dynamic(dark: (0.930, 0.885, 0.790), light: (0.300, 0.280, 0.240))
     /// Proteína, hidratos y grasas, siempre en ese orden.
-    static let macros = [protein, olive, fats]
+    static let macros = [protein, brandGold, fats]
     /// Texto sobre el botón principal, que es de tinta: negro sobre blanco en oscuro y al revés en claro.
     static let onPrimary = dynamic(dark: (0.04, 0.04, 0.043), light: (1, 1, 1))
     /// Tinta sobre dorado: casi negro cálido, como el AP del icono. En los dos modos.
@@ -140,29 +139,11 @@ struct SurfaceBackground<S: InsettableShape>: View {
     }
 }
 
-/// Los colores se visten como un outfit (dueño, 29-12-2026): base negra, oliva de prenda principal (entrenar), crema para
-/// combinar (descanso y comida) y granate solo de detalle. Nunca más de estos a la vez (`.tone-*` en la web).
-enum Tone: String {
-    case oliva, crema
-
-    var top: Color { self == .oliva ? Color(red: 0.530, green: 0.580, blue: 0.290) : Color(red: 0.965, green: 0.930, blue: 0.850) }
-    var bottom: Color { self == .oliva ? Color(red: 0.365, green: 0.415, blue: 0.170) : Color(red: 0.910, green: 0.855, blue: 0.745) }
-    /// Lleva tinta clara.
-    var isDark: Bool { self == .oliva }
-    var fill: LinearGradient { LinearGradient(colors: [top, bottom], startPoint: .topLeading, endPoint: .bottomTrailing) }
-    /// El detalle.
-    static let granate = Color(red: 0.655, green: 0.165, blue: 0.265)
-    /// Tres datos sobre crema: proteína, hidratos y grasas.
-    static let data = [granate, Color(red: 0.530, green: 0.580, blue: 0.290), Color(red: 0.16, green: 0.15, blue: 0.13)]
-}
-
-extension View {
-    /// Tarjeta de datos: con tono, el bloque de color; sin él, la de siempre.
-    @ViewBuilder func card(_ tone: Tone?) -> some View {
-        if let tone {
-            background(tone.fill, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous)).environment(\.colorScheme, tone.isDark ? .dark : .light)
-        } else { surface(Radius.card) }
-    }
+/// El beige cálido de las portadas y miniaturas, con tinta carbón, igual en claro y en oscuro (`.tone-beige` en la web).
+/// Es el único bloque de color de cada pantalla (dueño, 29-12-2026): lo demás, carbón y blanco roto; el naranja de la racha, solo en detalles.
+enum Beige {
+    static let fill = LinearGradient(colors: [Color(red: 0.912, green: 0.857, blue: 0.768), Color(red: 0.809, green: 0.720, blue: 0.611)],
+                                     startPoint: .topLeading, endPoint: .bottomTrailing)
 }
 
 /// Relleno dorado (`.btn-gold` en la web): el dorado de marca, sin cambiar su tono.

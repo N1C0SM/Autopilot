@@ -800,7 +800,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
                   // Icono suelto y fino, sin cajita, como en el iPhone.
                   leading={(
                     <span aria-hidden className="flex h-8 w-7 items-center justify-center">
-                      <Icon className="h-5 w-5 text-[hsl(var(--brand))]" strokeWidth={1.9} />
+                      <Icon className="h-5 w-5 text-foreground" strokeWidth={1.75} />
                     </span>
                   )}
                   title={title}

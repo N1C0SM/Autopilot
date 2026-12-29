@@ -1029,7 +1029,7 @@ struct RoutineListView: View {
         return SessionCover(name: plan.sessionName, line: plan.coverLine, exercises: plan.coverFigure(in: days), hero: false, done: state == .done) {
             if !plan.isGym || !exercises.isEmpty {
                 Button { onOpen(plan.day) } label: { Text(resumableDay == plan.day ? "Continuar" : plan.isGym ? "Empezar" : "Ver actividad") }
-                    .buttonStyle(PillButtonStyle(kind: .primary, height: 44))
+                    .buttonStyle(PillButtonStyle(kind: next?.day == plan.day || resumableDay == plan.day ? .primary : .secondary, height: 44))
                     .accessibilityLabel("Empezar \(plan.sessionName)")
             }
         }

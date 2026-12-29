@@ -257,7 +257,6 @@ struct ProgressPanel<Content: View>: View {
     var detail: String? = nil
     /// El dato es la noticia: en tinta.
     var strong = false
-    var tone: Tone? = nil
     let action: () -> Void
     @ViewBuilder let content: Content
 
@@ -271,14 +270,14 @@ struct ProgressPanel<Content: View>: View {
                     }
                     Text(title).font(.apHeadline).foregroundStyle(Palette.foreground)
                     Spacer()
-                    if let detail { Text(detail).font((strong ? Font.apHeadline : .apSubhead).monospacedDigit()).foregroundStyle(tone != nil ? Palette.foreground.opacity(0.75) : strong ? Palette.foreground : Palette.muted) }
-                    DisclosureChevron().foregroundStyle(tone != nil ? Palette.foreground.opacity(0.6) : Palette.muted.opacity(0.7)).accessibilityHidden(true)
+                    if let detail { Text(detail).font((strong ? Font.apHeadline : .apSubhead).monospacedDigit()).foregroundStyle(strong ? Palette.foreground : Palette.muted) }
+                    DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.7)).accessibilityHidden(true)
                 }
                 content
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .card(tone)
+            .surface(Radius.card)
             .contentShape(Rectangle())
             .accessibilityElement(children: .combine)
         }
@@ -433,7 +432,7 @@ struct VolumeCard: View {
                     HStack(alignment: .bottom, spacing: 8) {
                         ForEach(values.indices, id: \.self) { i in
                             RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .fill(i == values.count - 1 ? Palette.foreground : Palette.foreground.opacity(values[i] > 0 ? 0.34 : 0.16))
+                                .fill(i == values.count - 1 ? Palette.brandGold : Palette.foreground.opacity(values[i] > 0 ? 0.2 : 0.08))
                                 .frame(height: values[i] > 0 ? max(12, 112 * CGFloat(values[i] / top)) : 6)
                                 .scaleEffect(y: grown ? 1 : 0, anchor: .bottom)
                                 .animation(.smooth(duration: 0.5).delay(Double(i) * 0.035), value: grown)
@@ -446,7 +445,7 @@ struct VolumeCard: View {
                     .font(.apCaption).foregroundStyle(Palette.foreground.opacity(0.8)).padding(.top, 8)
                 }
                 .padding(18)
-                .card(.oliva)
+                .surface(Radius.card)
             }
             .buttonStyle(.pressableCard(scale: 0.985))
             .accessibilityElement(children: .combine)
@@ -478,9 +477,9 @@ struct HabitProgressSection: View {
         VStack(spacing: 12) {
         // El cuerpo con lo trabajado este mes: de un vistazo, qué llevas y qué falta.
         if let loads = data?.muscles, !loads.isEmpty {
-            ProgressPanel(title: "Músculos", detail: "30 días", tone: .crema, action: { panel = .muscles }) {
+            ProgressPanel(title: "Músculos", detail: "30 días", action: { panel = .muscles }) {
                 HStack(spacing: 20) {
-                    bodyPair(loads, accent: Tone.granate).frame(height: 156).fixedSize(horizontal: true, vertical: false)
+                    bodyPair(loads).frame(height: 156).fixedSize(horizontal: true, vertical: false)
                     MuscleBars(loads: Array(loads.prefix(4)))
                 }
             }

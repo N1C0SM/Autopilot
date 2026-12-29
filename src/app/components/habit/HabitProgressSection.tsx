@@ -118,9 +118,9 @@ export function HabitProgressSection({ userId, history, weekRequest = 0 }: {  /*
       {/* El cuerpo con lo trabajado este mes: de un vistazo, qué llevas y qué falta. */}
       {loads.length > 0 && (
         <div className="mb-3">
-          <ProgressPanel tone="crema" title="Músculos" detail="30 días" onClick={() => setPanel("muscles")}>
+          <ProgressPanel title="Músculos" detail="30 días" onClick={() => setPanel("muscles")}>
             <span className="flex items-center gap-5">
-              <BodyPair loads={loads} color="var(--granate)" className="h-[156px] shrink-0" />
+              <BodyPair loads={loads} className="h-[156px] shrink-0" />
               <MuscleBars loads={loads.slice(0, 4)} />
             </span>
           </ProgressPanel>
@@ -178,11 +178,11 @@ export function HabitProgressSection({ userId, history, weekRequest = 0 }: {  /*
 }
 
 /** El cuerpo por delante y por detrás; lo más trabajado, en pleno. */
-const BodyPair = ({ loads, className, color = "var(--brand)" }: { loads: MuscleLoad[]; className?: string; color?: string }) => (
+const BodyPair = ({ loads, className }: { loads: MuscleLoad[]; className?: string }) => (
   <span aria-hidden="true" className={cn("flex justify-center gap-2 [&_svg]:h-full [&_svg]:w-auto", className)}>
     {(["front", "back"] as const).map((side) => (
       <MuscleMapFigure key={side} side={side} muscles={loads.map((l) => l.id)}
-        intensityFor={(m) => `hsl(${color} / ${(loads.find((l) => l.id === m)?.share ?? 0) >= 0.5 ? 1 : 0.5})`} />
+        intensityFor={(m) => `hsl(var(--brand) / ${(loads.find((l) => l.id === m)?.share ?? 0) >= 0.5 ? 1 : 0.5})`} />
     ))}
   </span>
 );

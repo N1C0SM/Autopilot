@@ -97,7 +97,7 @@ const SessionRow = ({ number, plan, state, expanded, photo, muscles, summary, on
           {emoji}
         </span>
       ) : gym ? (
-        <span aria-hidden className={cn("relative h-14 w-14 shrink-0 overflow-hidden rounded-[15px]", figure ? "tone tone-oliva" : "bg-secondary")}>
+        <span aria-hidden className={cn("relative h-14 w-14 shrink-0 overflow-hidden rounded-[15px]", figure ? "tone-beige" : "bg-secondary")}>
           {/* Miniatura de 56 px: 192 px, la misma que las de ejercicio (no la portada de 1000). */}
           {cover && <img src={figure ?? fastImage(cover, THUMB_SIDE)} alt="" decoding="async" loading="lazy" className={cn("absolute inset-0 h-full w-full", figure && "cover-figure", figure || isArtwork(cover) ? "object-contain p-1" : "object-cover object-[50%_30%]")} />}
         </span>

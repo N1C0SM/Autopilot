@@ -10,7 +10,7 @@ private enum LA {
     // Dorado: más brillante en oscuro, más sobrio en claro.
     static let gold = Color(uiColor: UIColor { trait in
         trait.userInterfaceStyle == .dark
-            ? UIColor(red: 0.939, green: 0.809, blue: 0.381, alpha: 1)
+            ? UIColor(red: 1.000, green: 0.582, blue: 0.240, alpha: 1)
             : UIColor(red: 0.580, green: 0.420, blue: 0.110, alpha: 1)
     })
 

@@ -687,7 +687,7 @@ struct FocusViewer: View {
                     }
                 }
             }
-            .background { if BundledFigure.slug(name(item)) != nil { StudioLight(radius: 170).background(Tone.oliva.fill) } }
+            .background { if BundledFigure.slug(name(item)) != nil { StudioLight(radius: 170).background(Beige.fill) } }
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .accessibilityHidden(true)
     }

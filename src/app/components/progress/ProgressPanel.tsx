@@ -4,12 +4,12 @@ import { hapticSelection } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
 
 /** Tarjeta de Progreso, siempre igual: título, dato a la derecha y su contenido a todo el ancho (`ProgressPanel` en la app). */
-export function ProgressPanel({ title, icon: Icon, detail, strong = false, onClick, tone, children }: { /** En bloque de color, con su tinta. */ tone?: "crema" | "oliva"; /** El dato es la noticia: en tinta. */ strong?: boolean; title: string; /** Icono de línea, suelto. */ icon?: ComponentType<{ className?: string; strokeWidth?: number | string }>; detail?: string; onClick: () => void; children: ReactNode }) {
+export function ProgressPanel({ title, icon: Icon, detail, strong = false, onClick, children }: { /** El dato es la noticia: en tinta. */ strong?: boolean; title: string; /** Icono de línea, suelto. */ icon?: ComponentType<{ className?: string; strokeWidth?: number | string }>; detail?: string; onClick: () => void; children: ReactNode }) {
   return (
     <button
       type="button"
       onClick={() => { void hapticSelection(); onClick(); }}
-      className={cn("surface-card block w-full shrink-0 p-4 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", tone && `tone tone-${tone}`)}
+      className="surface-card block w-full shrink-0 p-4 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <span className="flex items-center gap-3">
         {Icon && <span aria-hidden="true" className="flex h-[26px] w-[26px] shrink-0 items-center justify-center"><Icon className="h-[21px] w-[21px]" strokeWidth={1.75} /></span>}

@@ -15,7 +15,7 @@ export function VolumeCard({ weeks, onClick }: { weeks: WeekSummary[]; onClick: 
   const top = Math.max(...values), current = values[values.length - 1], previous = values[values.length - 2];
   const change = previous > 0 ? Math.round(((current - previous) / previous) * 100) : null;
   return (
-    <button type="button" aria-haspopup="dialog" onClick={() => { void hapticSelection(); onClick(); }} className="surface-card tone tone-oliva block w-full shrink-0 p-[18px] text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <button type="button" aria-haspopup="dialog" onClick={() => { void hapticSelection(); onClick(); }} className="surface-card block w-full shrink-0 p-[18px] text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <span className="block type-subhead font-semibold">{byKg ? "Volumen esta semana" : "Entrenos esta semana"}</span>
       <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
         <span className="type-large-title tabular-nums">{groupedInt(current)}{byKg ? " kg" : ""}</span>
@@ -24,7 +24,7 @@ export function VolumeCard({ weeks, onClick }: { weeks: WeekSummary[]; onClick: 
       {/* Una barra por semana: esta, llena; las demás, más suaves; sin entrenos, solo la base. */}
       <span aria-hidden="true" className="mt-5 flex h-[112px] items-end gap-2">
         {values.map((value, i) => (
-          <span key={weeks[i].weekStart} className={i === values.length - 1 ? "bar-grow flex-1 rounded-[7px] bg-foreground" : value ? "bar-grow flex-1 rounded-[7px] bg-foreground/35" : "bar-grow flex-1 rounded-[7px] bg-foreground/15"}
+          <span key={weeks[i].weekStart} className={i === values.length - 1 ? "bar-grow flex-1 rounded-[7px] bg-[hsl(var(--brand))]" : value ? "bar-grow flex-1 rounded-[7px] bg-foreground/20" : "bar-grow flex-1 rounded-[7px] bg-foreground/10"}
             style={{ animationDelay: `${i * 35}ms`, height: value ? `${Math.max(10, (value / top) * 100)}%` : 6 }} />
         ))}
       </span>

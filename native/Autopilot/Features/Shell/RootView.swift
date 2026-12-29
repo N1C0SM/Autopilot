@@ -340,7 +340,7 @@ struct MainShell: View {
                     // Dentro de cada pestaña el acento es la tinta; el amarillo dice dónde estás.
                     .tint(Palette.gold)
                     .tabItem {
-                        // De línea; el elegido, relleno y en oliva.
+                        // De línea; el elegido, relleno y en el acento.
                         Image(systemName: section.tabSymbol).environment(\.symbolVariants, section == currentTab ? .fill : .none)
                         Text(section.tabTitle)
                     }

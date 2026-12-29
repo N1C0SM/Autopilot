@@ -392,10 +392,10 @@ const HomeOverview = ({
               key={day.key}
               className="flex min-w-0 flex-1 justify-center transition-transform duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {/* Entrenado: oliva lleno. Por hacer: oliva suave. Elegido: la ficha con relieve. */}
+              {/* Entrenado: el acento, lleno. Por hacer: un círculo suave. Elegido: la ficha con relieve. */}
               <span className={cn("flex w-full max-w-[60px] flex-col items-center gap-[7px] rounded-[16px] py-2", isSelected && "here")}>
                 <span className={cn("type-caption1 font-semibold", !isSelected && "text-muted-foreground")}>{day.letter}</span>
-                <span className={cn("flex h-[38px] w-[38px] items-center justify-center rounded-full type-callout font-bold tabular-nums", done ? "tone tone-oliva" : planned ? "bg-[hsl(var(--oliva)/0.36)]" : !day.isToday && !isSelected && "text-muted-foreground")}
+                <span className={cn("flex h-[38px] w-[38px] items-center justify-center rounded-full type-callout font-bold tabular-nums", done ? "bg-[hsl(var(--brand))] text-black" : planned ? "bg-foreground/10" : !day.isToday && !isSelected && "text-muted-foreground")}
                   style={day.isToday && !done ? { boxShadow: "inset 0 0 0 2px hsl(var(--brand))" } : undefined}>{day.day}</span>
               </span>
             </button>
@@ -573,7 +573,7 @@ const doneLine = (line: string, next?: DayPlan) => (next ? `${line} Lo próximo,
 /** Descanso, semana completa o entreno hecho: la misma portada, con una figura de recuperación (`calmCard` en la app). */
 const CalmCard = ({ title, line, figure, done = false, action, next }: { title: string; line: string; figure: string; done?: boolean; action?: ReactNode; next?: DayPlan }) => (
   <div className="space-y-3">
-    <SessionCover name={title} line={doneLine(line, next)} exercises={[figure]} done={done} live tone="crema">{!done && action ? <div className="flex">{action}</div> : null}</SessionCover>
+    <SessionCover name={title} line={doneLine(line, next)} exercises={[figure]} done={done} live>{!done && action ? <div className="flex">{action}</div> : null}</SessionCover>
   </div>
 );
 

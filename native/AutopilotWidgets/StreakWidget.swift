@@ -8,11 +8,10 @@ import WidgetKit
 private enum W {
     static let flame = Color(red: 1.0, green: 0.584, blue: 0.243), ember = Color(red: 0.93, green: 0.30, blue: 0.16)
     static let letters = ["L", "M", "X", "J", "V", "S", "D"]
-    /// El outfit de la app (`Tone`): oliva, crema y granate de detalle.
+    /// Los colores de la app: carbón, beige y el naranja de la racha.
     static let cream = Color(red: 0.985, green: 0.960, blue: 0.900), ink = Color(red: 0.10, green: 0.09, blue: 0.08)
-    static let olive = Color(red: 0.530, green: 0.580, blue: 0.290), granate = Color(red: 0.655, green: 0.165, blue: 0.265)
-    static var oliva: LinearGradient { LinearGradient(colors: [olive, Color(red: 0.365, green: 0.415, blue: 0.170)], startPoint: .topLeading, endPoint: .bottomTrailing) }
-    static var crema: LinearGradient { LinearGradient(colors: [Color(red: 0.965, green: 0.930, blue: 0.850), Color(red: 0.910, green: 0.855, blue: 0.745)], startPoint: .topLeading, endPoint: .bottomTrailing) }
+    static var beige: LinearGradient { LinearGradient(colors: [Color(red: 0.912, green: 0.857, blue: 0.768), Color(red: 0.809, green: 0.720, blue: 0.611)], startPoint: .topLeading, endPoint: .bottomTrailing) }
+    static var carbon: LinearGradient { LinearGradient(colors: [Color(red: 0.145, green: 0.138, blue: 0.122), Color(red: 0.071, green: 0.067, blue: 0.059)], startPoint: .top, endPoint: .bottom) }
     static var fire: LinearGradient { LinearGradient(colors: [Color(red: 1.0, green: 0.68, blue: 0.27), ember], startPoint: .topLeading, endPoint: .bottomTrailing) }
 }
 
@@ -156,7 +155,7 @@ struct StreakWidget: Widget {
         StaticConfiguration(kind: "StreakWidget", provider: HabitProvider()) { entry in
             StreakWidgetView(entry: entry)
                 // Encendida cuando la semana ya cuenta; de noche mientras no.
-                .containerBackground(entry.trainedThisWeek ? W.fire : W.oliva, for: .widget)
+                .containerBackground(entry.trainedThisWeek ? W.fire : W.carbon, for: .widget)
         }
         .configurationDisplayName("Racha")
         .description("Tus semanas seguidas y los días que has entrenado.")
@@ -170,7 +169,7 @@ struct SessionWidgetView: View {
     let entry: HabitEntry
     @Environment(\.widgetFamily) private var family
 
-    private var ink: Color { W.cream }
+    private var ink: Color { W.ink }
 
     private var figure: some View {
         Group {
@@ -198,7 +197,7 @@ struct SessionWidgetView: View {
                     titles
                     Spacer(minLength: 8)
                     Label(entry.trainedToday ? "Hecho" : "Empezar", systemImage: entry.trainedToday ? "checkmark" : "play.fill")
-                        .font(.system(size: 14, weight: .bold)).foregroundStyle(W.ink)
+                        .font(.system(size: 14, weight: .bold)).foregroundStyle(W.cream)
                         .padding(.horizontal, 14).frame(height: 34)
                         .background(ink, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                 }
@@ -219,7 +218,7 @@ struct SessionWidgetView: View {
 struct SessionWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "SessionWidget", provider: HabitProvider()) { entry in
-            SessionWidgetView(entry: entry).containerBackground(W.oliva, for: .widget)
+            SessionWidgetView(entry: entry).containerBackground(W.beige, for: .widget)
         }
         .configurationDisplayName("Próximo entreno")
         .description("La sesión que te toca, con su ejercicio.")
@@ -236,9 +235,9 @@ struct RingsWidgetView: View {
     private struct Item { let name: String, value: String, share: Double, color: Color }
     private var items: [Item] {
         let d = entry.data
-        var list = [Item(name: "Entrenos", value: "\(entry.sessionsDone) de \(d.sessionsTotal)", share: d.sessionsTotal > 0 ? Double(entry.sessionsDone) / Double(d.sessionsTotal) : 0, color: W.granate)]
-        if d.mealsTotal > 0 { list.append(Item(name: "Comidas", value: "\(entry.mealsDone) de \(d.mealsTotal)", share: Double(entry.mealsDone) / Double(d.mealsTotal), color: W.olive)) }
-        list.append(Item(name: "Físico", value: d.scan.map { String(format: "%.1f", $0).replacingOccurrences(of: ".", with: ",") } ?? "Sin escanear", share: (d.scan ?? 0) / 10, color: W.ink))
+        var list = [Item(name: "Entrenos", value: "\(entry.sessionsDone) de \(d.sessionsTotal)", share: d.sessionsTotal > 0 ? Double(entry.sessionsDone) / Double(d.sessionsTotal) : 0, color: W.flame)]
+        if d.mealsTotal > 0 { list.append(Item(name: "Comidas", value: "\(entry.mealsDone) de \(d.mealsTotal)", share: Double(entry.mealsDone) / Double(d.mealsTotal), color: Color(red: 0.912, green: 0.857, blue: 0.768))) }
+        list.append(Item(name: "Físico", value: d.scan.map { String(format: "%.1f", $0).replacingOccurrences(of: ".", with: ",") } ?? "Sin escanear", share: (d.scan ?? 0) / 10, color: Color(red: 0.62, green: 0.60, blue: 0.55)))
         return list
     }
 
@@ -265,7 +264,7 @@ struct RingsWidgetView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                             VStack(alignment: .leading, spacing: 0) {
-                                Text(item.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(W.ink)
+                                Text(item.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(W.cream)
                                 Text(item.value).font(.system(size: 19, weight: .bold)).monospacedDigit().foregroundStyle(item.color).lineLimit(1).minimumScaleFactor(0.7)
                             }
                         }
@@ -284,7 +283,7 @@ struct RingsWidgetView: View {
 struct RingsWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "RingsWidget", provider: HabitProvider()) { entry in
-            RingsWidgetView(entry: entry).containerBackground(W.crema, for: .widget)
+            RingsWidgetView(entry: entry).containerBackground(W.carbon, for: .widget)
         }
         .configurationDisplayName("Anillos")
         .description("Entrenos de la semana, comidas de hoy y tu físico.")

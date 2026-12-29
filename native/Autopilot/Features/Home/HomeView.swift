@@ -276,16 +276,16 @@ struct HomeView: View {
                 let done = trained.contains(day.key)
                 let isSelected = day.key == selected.key
                 Button { select(day) } label: {
-                    // Entrenado: oliva lleno. Por hacer: oliva suave. Elegido: la ficha con relieve.
+                    // Entrenado: el acento, lleno. Por hacer: un círculo suave. Elegido: la ficha con relieve.
                     let planned = pending.contains(day.planKey)
                     VStack(spacing: 7) {
                         Text(day.letter).font(.apCaption.weight(.semibold)).foregroundStyle(isSelected ? Palette.foreground : Palette.muted)
                         Text("\(day.day)").font(.apCallout.weight(.bold).monospacedDigit())
-                            .foregroundStyle(done ? .white : planned || day.isToday || isSelected ? Palette.foreground : Palette.muted)
+                            .foregroundStyle(done ? Palette.onGold : planned || day.isToday || isSelected ? Palette.foreground : Palette.muted)
                             .frame(minWidth: 38, minHeight: 38)
                             .background {
-                                if done { Circle().fill(Tone.oliva.fill) }
-                                else if planned { Circle().fill(Tone.oliva.top.opacity(0.36)) }
+                                if done { Circle().fill(Palette.brandGold) }
+                                else if planned { Circle().fill(Palette.foreground.opacity(0.10)) }
                             }
                             .overlay { if day.isToday, !done { Circle().strokeBorder(Palette.brandGold, lineWidth: 2) } }
                     }
@@ -543,7 +543,7 @@ struct HomeView: View {
     /// Descanso, semana completa o entreno hecho: la misma portada, con una figura de recuperación (`CalmCard` en la web).
     private func calmCard<Action: View>(_ title: String, _ line: String, figure: String, done: Bool = false, live: Bool = false, @ViewBuilder action: () -> Action) -> some View {
         let button = action()
-        return SessionCover(name: title, line: line, exercises: [figure], done: done, live: live, tone: .crema) { button }
+        return SessionCover(name: title, line: line, exercises: [figure], done: done, live: live) { button }
     }
 
     /// La acción dorada: empezar (o continuar) el entreno a un toque; una actividad abre su hoja.
