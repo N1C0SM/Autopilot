@@ -704,8 +704,6 @@ body.keyboard-open main {
 /* Superficie compartida: relleno plano, como las listas agrupadas de iOS.
    No añade bordes ni acentos de color; se usa igual en app, Admin y web pública. */
 @layer components {
-  /* Portada de lo que toca ahora: el amarillo de la marca con luz desde arriba, igual en claro y en oscuro. */
-  .cover-accent { background: radial-gradient(120% 90% at 50% 0%, #FFF0B3 0%, #FFE27A 62%, #FBD75C 100%); }
   .surface-card {
     border-radius: 22px;
     background-color: hsl(var(--card));

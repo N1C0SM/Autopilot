@@ -688,9 +688,7 @@ struct FocusViewer: View {
         let animated = photo.map(AnimatedFrames.isAnimated) == true
         let clip = figure != nil ? ExerciseFigure.video(name: item.name, muscleGroup: item.muscle_group)
             : animated ? nil : loops.video(item.name, plan: item.video_url)
-        // La portada amarilla, si la figura lleva fondo transparente; una foto o un clip van en la superficie de la app.
-        let cover = photo == nil || BundledFigure.slug(item.name) != nil
-        ZStack { if cover { CoverFill() } else { Palette.card } }
+        Palette.card
             .overlay {
                 ExerciseLoopView(url: current ? clip : nil, hero: true, adaptive: !ownLight) {
                     if let url = photo {
@@ -709,7 +707,7 @@ struct FocusViewer: View {
     }
 
     private func silhouette(_ item: GymExercise) -> some View {
-        ExerciseSilhouette(muscleGroup: item.muscle_group, onCover: true)
+        ExerciseSilhouette(muscleGroup: item.muscle_group)
             .frame(height: mediaHeight * 0.78)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

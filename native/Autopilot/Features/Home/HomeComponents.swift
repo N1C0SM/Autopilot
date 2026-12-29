@@ -383,8 +383,7 @@ struct ResumeDiscard: ViewModifier {
                 Button(action: onDiscard) {
                     Text("Descartar").font(.apHeadline)
                         .frame(maxWidth: .infinity).frame(height: 48)
-                        // Sobre la portada amarilla: tinta suave.
-                        .foregroundStyle(Color.black.opacity(0.92)).background(Color.black.opacity(0.1), in: Capsule(style: .continuous))
+                        .foregroundStyle(Palette.foreground).background(Palette.secondary, in: Capsule(style: .continuous))
                         .contentShape(Capsule(style: .continuous))
                 }
                 .buttonStyle(.pressableCard(scale: 0.95))
@@ -405,14 +404,6 @@ struct SoftCover: ViewModifier {
 }
 
 // MARK: - Portada de una sesión (`SessionCover` en la web)
-
-/// El amarillo de la marca con luz desde arriba, igual en claro y en oscuro (`.cover-accent` en la web).
-struct CoverFill: View {
-    var body: some View {
-        LinearGradient(stops: [.init(color: Color(red: 1, green: 0.94, blue: 0.70), location: 0), .init(color: Palette.brandGold, location: 0.55),
-                               .init(color: Color(red: 0.984, green: 0.843, blue: 0.36), location: 1)], startPoint: .top, endPoint: .bottom)
-    }
-}
 
 /// La figura quieta de un ejercicio (primer fotograma de su animación).
 struct FigureStill: View {
@@ -436,14 +427,12 @@ struct FigureStill: View {
 }
 
 /// Portada de una sesión: su nombre, una línea, la figura de su ejercicio y un botón. La misma en Hoy, Entreno y el entreno
-/// activo. Sin fotos de archivo: la imagen es siempre el ejercicio.
+/// activo. Sin fotos de archivo: la imagen es siempre el ejercicio. Siempre del mismo color, la superficie de la app; el
+/// amarillo queda para el botón y lo hecho.
 struct SessionCover<Actions: View>: View {
-    static var ink: Color { Color(red: 0.055, green: 0.055, blue: 0.063) }
     let name: String
     var line = ""
     let exercises: [String]
-    /// Lo que toca ahora va en el amarillo de la marca; el resto, en la superficie de la app.
-    let accent: Bool
     /// La portada de Hoy; si no, la de cada sesión en Entreno.
     var hero = true
     var done = false
@@ -476,15 +465,15 @@ struct SessionCover<Actions: View>: View {
                 .padding(16)
             }
         }
-        .foregroundStyle(accent ? Self.ink : Palette.foreground)
+        .foregroundStyle(Palette.foreground)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(CoverSurface(accent: accent))
+        .surface(Radius.hero)
     }
 
     private var heading: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(name).font(hero ? .apTitle1 : .apTitle3).fixedSize(horizontal: false, vertical: true)
-            if !line.isEmpty { Text(line).font(.apSubhead.monospacedDigit()).foregroundStyle(accent ? Self.ink.opacity(0.7) : Palette.muted).fixedSize(horizontal: false, vertical: true) }
+            if !line.isEmpty { Text(line).font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -499,18 +488,10 @@ struct SessionCover<Actions: View>: View {
 
     @ViewBuilder private var figure: some View {
         if let slug = exercises.lazy.compactMap({ BundledFigure.slug($0) }).first {
-            FigureStill(slug: slug).brightness(!accent && scheme == .dark ? 0.08 : 0)
+            FigureStill(slug: slug).brightness(scheme == .dark ? 0.08 : 0)
         } else {
             Image(systemName: "dumbbell").resizable().scaledToFit().fontWeight(.light).opacity(0.15).padding(hero ? 40 : 24).accessibilityHidden(true)
         }
-    }
-}
-
-private struct CoverSurface: ViewModifier {
-    let accent: Bool
-    func body(content: Content) -> some View {
-        if accent { content.background { CoverFill() }.clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous)) }
-        else { content.surface(Radius.hero) }
     }
 }
 

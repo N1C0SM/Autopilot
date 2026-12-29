@@ -11,7 +11,7 @@ import { restLabel } from "@/shared/lib/planEditorValues";
 import { sessionLine, sessionMuscles, sessionName } from "@/shared/lib/sessionSummary";
 import AIDisclaimer from "@/shared/components/AIDisclaimer";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
-import { COVER_BUTTON, SessionCover } from "@/app/components/session/SessionCover";
+import { SessionCover } from "@/app/components/session/SessionCover";
 import { isArtwork } from "@/shared/lib/exerciseArtwork";
 import ExerciseFocus from "@/app/components/ExerciseFocus";
 import { useExerciseMetadata } from "@/shared/hooks/useExerciseMetadata";
@@ -392,9 +392,9 @@ const TrainingPlanView = ({
                   const gym = session.type === "gimnasio";
                   const main = state === "today" || resume;
                   return (
-                    <SessionCover key={session.day} size="row" heading="p" name={name} line={sessionLine(session)} exercises={names} tone={main ? "accent" : "plain"} done={state === "done"}>
+                    <SessionCover key={session.day} size="row" heading="p" name={name} line={sessionLine(session)} exercises={names} done={state === "done"}>
                       {(!gym || names.length > 0) && (
-                        <Button type="button" variant={main ? "default" : "secondary"} className={cn("px-6", main && COVER_BUTTON)}
+                        <Button type="button" variant={main ? "default" : "secondary"} className="px-6"
                           aria-label={`${resume ? "Continuar" : "Empezar"} ${name}`}
                           onClick={() => { void hapticTap(); onOpenWorkout?.(session.day); }}>
                           {resume ? "Continuar" : gym ? "Empezar" : "Ver actividad"}

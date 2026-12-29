@@ -251,13 +251,11 @@ struct MuscleBodyFigure: View {
 /// `dots={false}` en la web (`ExerciseThumb`, `ExerciseMedia`, el visor de `WorkoutTracker`).
 struct ExerciseSilhouette: View {
     let muscleGroup: String?
-    /// Sobre la portada amarilla, en tinta.
-    var onCover = false
 
     var body: some View {
         let group = muscleGroup?.trimmingCharacters(in: .whitespaces) ?? ""
         let primary = group.isEmpty ? [] : [group]
-        MuscleBodyFigure(back: resolveView(primary: primary, synergists: []), primary: primary, accent: onCover ? .black : Palette.brandGold, ink: onCover ? .black : Palette.foreground)
+        MuscleBodyFigure(back: resolveView(primary: primary, synergists: []), primary: primary)
     }
 }
 

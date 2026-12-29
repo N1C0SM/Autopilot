@@ -23,7 +23,7 @@ import GreetingHeader from "@/app/components/dashboard/GreetingHeader";
 import PlusSheet from "@/app/components/dashboard/PlusSheet";
 import { callName, homeGreeting, plusStep, type HomeMoment } from "@/shared/lib/greetings";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
-import { COVER_BUTTON, SessionCover, sessionFigure } from "@/app/components/session/SessionCover";
+import { SessionCover, sessionFigure } from "@/app/components/session/SessionCover";
 import { prefetchMedia } from "@/app/components/ExerciseLoop";
 import { todayMedia } from "@/shared/lib/mediaPrefetch";
 import { beginFirstImage } from "@/shared/lib/mediaTiming";
@@ -557,13 +557,13 @@ const SessionCard = ({ plan, status, detail, next, onAction, onDiscard }: {
   const gym = plan.type === "gimnasio", name = planName(plan), done = status === "done";
   return (
     <div role="group" aria-label={`${planTitle(plan)}${done ? ", hecha" : ""}`} className="space-y-3">
-      <SessionCover name={name} line={done ? "Hecho. Ahora toca descansar." : detail ?? sessionLineOf(plan)} exercises={namesOf(plan)} tone={done ? "plain" : "accent"} done={done}>
+      <SessionCover name={name} line={done ? "Hecho. Ahora toca descansar." : detail ?? sessionLineOf(plan)} exercises={namesOf(plan)} done={done}>
         {!done && (
           <div className="flex items-center gap-2">
-            <Button size="lg" className={cn("flex-1", COVER_BUTTON)} onClick={onAction} aria-label={`${status === "resume" ? "Continuar" : gym ? "Empezar" : "Ver la actividad"} ${name}`}>
+            <Button size="lg" className="flex-1" onClick={onAction} aria-label={`${status === "resume" ? "Continuar" : gym ? "Empezar" : "Ver la actividad"} ${name}`}>
               {status === "resume" ? "Continuar" : gym ? "Empezar" : "Ver actividad"}
             </Button>
-            {onDiscard && <Button size="lg" variant="secondary" className="flex-1 bg-[#0E0E10]/10 text-[#0E0E10] hover:bg-[#0E0E10]/15" onClick={onDiscard}>Descartar</Button>}
+            {onDiscard && <Button size="lg" variant="secondary" className="flex-1" onClick={onDiscard}>Descartar</Button>}
           </div>
         )}
       </SessionCover>

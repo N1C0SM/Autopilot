@@ -98,7 +98,7 @@ describe("dashboard home overview", () => {
     render(<HomeOverview dayPlans={[{ day: today, type: "gimnasio", cover_url: "https://cdn.example.com/cover.jpg", exercises: ["Sentadilla", "Press banca"].map((name) => ({ exercise_id: name, name, series: 3, reps: 8, weight: "", rest: "90 s" })) }]} onNavigate={vi.fn()} />);
     const card = screen.getByRole("group", { name: /^(?!Esta semana)/ });
     expect(card.querySelector("img")).toHaveAttribute("src", "/figuras/poster/press-banca.webp");
-    expect(card.querySelector("[data-cover]")).toHaveClass("cover-accent");
+    expect(card.querySelector("[data-cover]")).toHaveClass("surface-card");
   });
 
   it("with today done, rests and shows the next session below", () => {

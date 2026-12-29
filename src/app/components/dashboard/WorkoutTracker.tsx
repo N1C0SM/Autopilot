@@ -4,7 +4,7 @@ import { ChallengeStrip } from "@/app/components/habit/ChallengeStrip";
 import { habitChallenge, meetsChallenge } from "@/shared/lib/habit";
 import RecordCelebration, { type RecordMoment } from "@/app/components/dashboard/RecordCelebration";
 import { useSessionCover } from "@/shared/hooks/useSessionCover";
-import { useState, useEffect, useMemo, useRef, useCallback, type CSSProperties } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -1680,8 +1680,6 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
             const total = currentPlan.exercises?.length ?? 0;
             const activeName = swaps[active.name] || active.name;
             const activeMuscle = active.muscle_group || meta?.muscle_group;
-            // La portada amarilla, si la figura lleva fondo transparente; una foto o un clip van en la superficie de la app.
-            const cover = isFigure(ownImage) || !img;
             return (
               <div className="mx-auto w-full max-w-[680px] lg:max-w-none">
                 {/* Las figuras de la sesión: la que ves con aro, las hechas con su check y el resto, atenuadas.
@@ -1732,11 +1730,11 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                   aria-label="Desliza para cambiar de ejercicio"
                   // El ejercicio en grande: su clip en bucle sobre la foto; sin foto, el ejercicio por su
                   // músculo en la silueta (nunca un hueco). Portada de 28, como las de Hoy.
-                  className={cn("relative mt-3 h-[27dvh] min-h-[210px] w-full overflow-hidden rounded-sheet md:h-[300px] md:cursor-grab md:active:cursor-grabbing", cover ? "cover-accent p-3" : "bg-card")}>
+                  className={cn("relative mt-3 h-[27dvh] min-h-[210px] w-full overflow-hidden rounded-sheet md:h-[300px] md:cursor-grab md:active:cursor-grabbing", isFigure(ownImage) || !img ? "surface-card p-3" : "bg-card")}>
                   {img ? (
                     <img src={img} alt={activeName} draggable={false} decoding="async" onLoad={noteImageShown} {...{ fetchpriority: "high" }} loading="eager" className={cn("h-full w-full", figure ? "bg-black object-contain" : artwork ? cn("object-contain", !isFigure(ownImage) && (isGymVisual(ownImage) || themed) && (lightMedia.light ? "bg-white" : "bg-black")) : "object-cover")} />
                   ) : (
-                    <div className="pointer-events-none flex h-full w-full items-center justify-center px-6 py-4" style={{ "--primary": "240 7% 6%", "--foreground": "240 7% 6%" } as CSSProperties}>
+                    <div className="pointer-events-none flex h-full w-full items-center justify-center px-6 py-4">
                       <MuscleMap primary={activeMuscle ? [activeMuscle] : []} size={84} dots={false} />
                     </div>
                   )}
@@ -1748,7 +1746,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                     onClick={() => { void hapticTap(); setTechnique({ name: active.name, image: img, video: vid, series: active.series != null ? String(active.series) : undefined, reps: active.reps != null ? String(active.reps) : undefined, rest: active.rest, category: active.muscle_group || meta?.muscle_group, type: active.exercise_type || meta?.exercise_type, pattern: meta?.movement_pattern || inferMotionPattern(active.name, active.muscle_group || meta?.muscle_group), stimulus: meta?.stimulus_type, load: meta?.load_level }); }}
                     className="absolute right-1.5 top-1.5 flex h-11 w-11 items-center justify-center transition-opacity active:opacity-60"
                   >
-                    <Info className={cn("h-5 w-5", cover ? "text-[#0E0E10]/70" : artwork || figure ? "text-muted-foreground" : "text-white drop-shadow")} strokeWidth={1.75} aria-hidden="true" />
+                    <Info className={cn("h-5 w-5", artwork || figure || !img ? "text-muted-foreground" : "text-white drop-shadow")} strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 </motion.div>
               </div>

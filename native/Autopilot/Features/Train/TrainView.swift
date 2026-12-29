@@ -1016,10 +1016,10 @@ struct RoutineListView: View {
     private func sessionCard(_ plan: DayPlan) -> some View {
         let state = state(of: plan), exercises = plan.exercises ?? []
         let main = state == .today || resumableDay == plan.day
-        return SessionCover(name: plan.sessionName, line: plan.summaryLine, exercises: exercises.map(\.name), accent: main && state != .done, hero: false, done: state == .done) {
+        return SessionCover(name: plan.sessionName, line: plan.summaryLine, exercises: exercises.map(\.name), hero: false, done: state == .done) {
             if !plan.isGym || !exercises.isEmpty {
                 Button { onOpen(plan.day) } label: { Text(resumableDay == plan.day ? "Continuar" : plan.isGym ? "Empezar" : "Ver actividad") }
-                    .buttonStyle(PillButtonStyle(kind: main ? .ink : .secondary, height: 44))
+                    .buttonStyle(PillButtonStyle(kind: main ? .primary : .secondary, height: 44))
                     .accessibilityLabel("Empezar \(plan.sessionName)")
             }
         }

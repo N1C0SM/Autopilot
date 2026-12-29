@@ -503,11 +503,11 @@ struct HomeView: View {
                 .compactMap { $0 }.joined(separator: " · ")
             : [plan.intensity, plan.duration].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
         // Solo informa: deslizar encima no abre nada, el entreno empieza únicamente con su botón (dueño, 29-12-2026).
-        return SessionCover(name: name, line: status == .done ? "Hecho. Ahora toca descansar." : line, exercises: exercises.map(\.name), accent: status != .done, done: status == .done) {
+        return SessionCover(name: name, line: status == .done ? "Hecho. Ahora toca descansar." : line, exercises: exercises.map(\.name), done: status == .done) {
             Button { cardAction(plan, status: status) } label: {
                 Text(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver actividad")
             }
-            .buttonStyle(PillButtonStyle(kind: .ink, height: 48))
+            .buttonStyle(PillButtonStyle(kind: .primary, height: 48))
             .tourTarget(plan.day == DayNames.today ? "start" : nil)
             .accessibilityLabel("\(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver la actividad") \(name)")
             // Entreno a medias: «Continuar» o «Descartar» (con popup centrado tipo Symmetry).
