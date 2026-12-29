@@ -1,6 +1,6 @@
-import { useBrandPhotos } from "@/shared/lib/brandPhotos";
-import { useState } from "react";
-import { BookOpen, Check, Crown, Flame, Lock, Pause, Play, UtensilsCrossed } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Check, Lock, UtensilsCrossed } from "lucide-react";
+import { FigureRow, SessionCover } from "@/app/components/session/SessionCover";
 import ExerciseProgressChart from "@/app/components/dashboard/ExerciseProgressChart";
 import { cn } from "@/shared/lib/utils";
 import { previewExercises, previewHistory } from "@/web/components/previewData";
@@ -16,110 +16,77 @@ const card = "rounded-media bg-card";
 
 /** Progreso con el diseño de la app (rediseño 12-2026): cabecera condensada, pestañas con raya dorada y la gráfica real. */
 export function PublicProgressScreen() {
-  useBrandPhotos();
   return <div className="pb-4">
-    <p className="type-kicker text-muted-foreground">Fuerza, físico y récords</p>
-    <h2 className="mt-1 text-[30px] font-bold leading-[1.1] tracking-[-0.025em]">Progreso</h2>
-    <div aria-hidden="true" className="mt-4 grid grid-cols-4 border-b border-border type-subhead">
-      {["Fuerza", "Físico", "Récords", "Scan"].map((tab, i) => (
-        <span key={tab} className={cn("relative flex h-10 items-center justify-center", i === 0 ? "font-semibold text-foreground after:absolute after:inset-x-2 after:bottom-[-1px] after:h-[2px] after:bg-primary" : "text-muted-foreground")}>{tab}</span>
-      ))}
+    <h2 className="type-large-title">Aquí se ve tu esfuerzo</h2>
+    <div aria-hidden="true" className="mt-4 grid grid-cols-4 rounded-full bg-secondary p-1 type-footnote">
+      {["Fuerza", "Físico", "Récords", "Scan"].map((tab, i) => <span key={tab} className={cn("flex h-8 items-center justify-center rounded-full", i === 0 ? "bg-card font-semibold" : "text-muted-foreground")}>{tab}</span>)}
     </div>
-    <p className="mt-5 type-kicker text-muted-foreground">Tu fuerza</p>
-    <div className="mt-3 border-t border-border pt-4">
+    <div className="surface-card mt-4 p-4">
       <div className="flex items-center gap-3">
-        <img src={previewExercises[0].image} alt="" loading="lazy" decoding="async" className="h-14 w-14 shrink-0 rounded-chip bg-secondary object-cover" />
+        <img src={previewExercises[0].image} alt="" loading="lazy" decoding="async" className="h-14 w-14 shrink-0 object-contain dark:brightness-[1.35]" />
         <div className="min-w-0">
-          <p className="truncate text-[17px] font-semibold leading-tight">Sentadilla goblet</p>
-          <p className="mt-1 type-kicker text-muted-foreground">Mejor marca</p>
-          <p className="mt-1 whitespace-nowrap type-figure text-[27px] leading-none">20 kg × 10</p>
+          <p className="truncate type-headline">{previewExercises[0].name}</p>
+          <p className="type-footnote text-muted-foreground">Mejor marca</p>
+          <p className="whitespace-nowrap type-figure text-[24px] leading-tight">20 kg × 10</p>
         </div>
       </div>
-      <div className="mt-4 h-72"><ExerciseProgressChart exerciseName="Sentadilla goblet" history={previewHistory} metric="bestEstimated1RmKg" onMetricChange={() => undefined} compact /></div>
+      <div className="mt-4 h-72"><ExerciseProgressChart exerciseName={previewExercises[0].name} history={previewHistory} metric="bestEstimated1RmKg" onMetricChange={() => undefined} compact /></div>
     </div>
     <p className="mt-4 type-footnote text-muted-foreground">Datos de ejemplo</p>
   </div>;
 }
 
-/** Entreno en curso como el tracker de la app (rediseño 12-2026): tira de números, foto, nombre condensado, series entre filos y una sola barra abajo. */
-function ActiveWorkout({ done = 2 }: { done?: number }) {
-  useBrandPhotos();
-  const exercise = previewExercises[0];
-  return <div className="flex h-full min-h-0 flex-col px-4">
-    <div aria-hidden="true" className="flex gap-1">
-      {[1, 2, 3].map((n) => <span key={n} className={cn("relative flex h-10 w-10 items-center justify-center font-figure text-[14px] font-bold", n === 1 ? "text-foreground" : "text-muted-foreground")}>{n}{n === 1 && <span className="absolute bottom-0 h-[2px] w-5 bg-primary" />}</span>)}
+const GRID = "grid grid-cols-[28px_minmax(0,1fr)_minmax(0,1fr)_36px] items-center gap-2 px-3";
+
+/** El entreno activo de la app (`FocusViewer`): tramos, una tarjeta por ejercicio y «Después». */
+function Tracker({ name, figure, line, rows, segments, footer }: { name: string; figure: string; line: string; rows: { kg: string; reps: string; done: boolean }[]; segments: number; footer: ReactNode }) {
+  const current = rows.findIndex((row) => !row.done);
+  const share = rows.filter((row) => row.done).length / rows.length;
+  return <div className="flex h-full min-h-0 flex-col gap-3">
+    <div className="flex items-center gap-1.5">
+      {Array.from({ length: segments }, (_, i) => <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary">{i === 0 && <span className="block h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${share * 100}%` }} />}</span>)}
+      <span className="ml-2 type-footnote tabular-nums text-muted-foreground">{`1 de ${segments}`}</span>
     </div>
-    <img src={exercise.image} alt="" loading="lazy" decoding="async" className="mt-2 aspect-[16/10] w-full rounded-sheet bg-card object-cover" />
-    <h2 className="mt-4 text-[26px] font-bold leading-[1.1] tracking-[-0.022em]">{exercise.name}</h2>
-    <p className="mt-1 type-footnote tabular-nums text-muted-foreground">{`${exercise.sets} series · ${exercise.reps} reps · 90 s`}</p>
-    <p aria-hidden="true" className="mt-2 flex gap-5 type-kicker text-foreground/85"><span>Técnica</span><span>Cambiar</span><span>Superserie</span></p>
-    <div className="mt-3 grid grid-cols-[28px_44px_minmax(0,1fr)_minmax(0,1fr)_34px] items-center gap-2 px-1 pb-1.5 type-caption2 text-muted-foreground"><span className="text-center">Serie</span><span>Previa</span><span className="text-center">kg</span><span className="text-center">Reps</span><span /></div>
-    <div className="border-t border-border">
-    {[0, 1, 2].map((i) => (
-      <div key={i} className={cn("relative grid grid-cols-[28px_44px_minmax(0,1fr)_minmax(0,1fr)_34px] items-center gap-2 border-b border-border px-1 py-1.5", i < done && "bg-primary/[0.07]")}>
-        {i === done && <span aria-hidden="true" className="absolute inset-y-1.5 left-0 w-[2px] bg-primary" />}
-        <span className={cn("text-center font-figure text-[12px] font-bold tabular-nums", i === done ? "text-primary" : "text-muted-foreground")}>{i + 1}</span>
-        <span className="type-caption2 tabular-nums text-muted-foreground">18×10</span>
-        <span className={cn("rounded-[8px] py-2 text-center font-figure text-[13px] font-bold tabular-nums", i < done ? "bg-transparent" : "bg-secondary")}>20</span>
-        <span className={cn("rounded-[8px] py-2 text-center font-figure text-[13px] font-bold tabular-nums", i < done ? "bg-transparent" : "bg-secondary")}>{exercise.reps}</span>
-        <span className={cn("mx-auto flex h-7 w-7 items-center justify-center rounded-[7px] transition-colors duration-200", i < done ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground")}><Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" /></span>
-      </div>
-    ))}
+    <div className="surface-card overflow-hidden rounded-sheet pb-4">
+      <img src={figure} alt="" loading="lazy" decoding="async" className="mx-auto h-[170px] w-full object-contain p-3 dark:brightness-[1.35]" />
+      <h2 className="px-4 type-title2">{name}</h2>
+      <p className="px-4 type-subhead tabular-nums text-muted-foreground">{line}</p>
+      <div className={cn(GRID, "mt-3 pb-1 type-caption1 text-muted-foreground")}><span>Serie</span><span className="text-center">kg</span><span className="text-center">Reps</span><span /></div>
+      <ol>
+        {rows.map((row, i) => (
+          <li key={i} className={cn(GRID, "min-h-[48px]", row.done ? "bg-primary/15" : i === current && "bg-foreground/[0.04]")}>
+            <span className="text-center type-footnote tabular-nums text-muted-foreground">{i + 1}</span>
+            <span className="text-center type-headline tabular-nums">{row.kg}</span>
+            <span className="text-center type-headline tabular-nums">{row.reps}</span>
+            <span className={cn("mx-auto grid h-8 w-8 place-items-center rounded-full transition-colors duration-200", row.done ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground")}><Check aria-label={row.done ? "Serie completada" : undefined} className="h-4 w-4" strokeWidth={3} /></span>
+          </li>
+        ))}
+      </ol>
+      <span className="mx-4 mt-3 flex h-10 items-center justify-center rounded-full bg-secondary type-subhead font-semibold">Añadir serie</span>
     </div>
-    <p className="mt-2 type-subhead font-semibold text-primary">+ Añadir serie</p>
-    <div aria-hidden="true" className="-mx-4 mt-auto flex items-center gap-3 border-t border-border px-4 pb-6 pt-3">
-      <Pause className="h-5 w-5 fill-current" />
-      <span className="flex-1"><span className="block font-figure text-[22px] font-bold leading-none tabular-nums">12:48</span><span className="type-footnote tabular-nums text-muted-foreground">{`${done} de ${DEMO_SESSION.series} series`}</span></span>
-      <span className="btn-gold flex h-11 items-center rounded-full bg-primary px-5 type-subhead font-semibold text-primary-foreground">Finalizar</span>
-    </div>
+    {footer}
   </div>;
 }
 
-/** Entrenar: modo del plan arriba, lo hecho esta semana y las sesiones en orden; la siguiente, abierta. */
+function ActiveWorkout({ done = 2 }: { done?: number }) {
+  const exercise = previewExercises[0];
+  return <Tracker name={exercise.name} figure={exercise.image} line={`${exercise.sets} series · ${exercise.reps} reps · 90 s`} segments={DEMO_SESSION.exercises}
+    rows={[0, 1, 2].map((i) => ({ kg: "20", reps: String(exercise.reps), done: i < done }))}
+    footer={<FigureRow caption="Después" title={previewExercises[1].name} trailing={`${previewExercises[1].sets} × ${previewExercises[1].reps}`} exercises={[previewExercises[1].name]} />} />;
+}
+
+/** Entreno: una portada por sesión, como en la app. */
 function RoutineList() {
-  useBrandPhotos(); // repinta las fotos de marca cuando llega su URL actual
-  const nextIndex = DEMO_ROUTINE.findIndex((session) => !session.done);
+  const next = DEMO_ROUTINE.findIndex((session) => !session.done);
   return <div className="pb-4">
-    <h2 className="type-large-title leading-tight">Entrenar</h2>
-    <p className="mt-1 type-subhead text-muted-foreground">Tus sesiones en orden. Hazlas el día que te venga bien.</p>
-    <div className="mt-5 flex items-center gap-3 rounded-[22px] bg-card py-3.5 pl-5 pr-3">
-      <div className="min-w-0 flex-1">
-        <p className="type-kicker text-primary">Piloto automático</p>
-        <p className="mt-1 truncate type-subhead text-muted-foreground">Preparada por Autopilot.</p>
-      </div>
-      <span aria-hidden="true" className="flex shrink-0 items-center gap-1 text-primary">
-        <Play className="h-5 w-5" strokeWidth={1.75} /><BookOpen className="ml-3 h-5 w-5" strokeWidth={1.75} /><span className="ml-3 type-subhead font-semibold">Editar</span>
-      </span>
-    </div>
-    <div className="mt-5 flex items-center gap-3">
-      <div aria-hidden="true" className="flex flex-1 gap-1.5">{DEMO_ROUTINE.map((s) => <span key={s.name} className={cn("h-1.5 flex-1 rounded-full", s.done ? "bg-primary" : "bg-secondary")} />)}</div>
-      <span className="shrink-0 type-footnote tabular-nums text-muted-foreground">{`${DEMO_ROUTINE.filter((s) => s.done).length} de ${DEMO_ROUTINE.length} esta semana`}</span>
-    </div>
+    <h2 className="type-large-title">¿Qué entrenamos?</h2>
+    <p className="mt-0.5 type-subhead text-muted-foreground">Elige una o crea la tuya.</p>
     <ul className="mt-5 space-y-3">
       {DEMO_ROUTINE.map((session, i) => (
-        <li key={session.name} className="space-y-3">
-          <div className={cn("flex min-h-[80px] items-center gap-3.5 rounded-[22px] border bg-card p-3 pr-4", i === nextIndex ? "border-primary/60" : "border-border")}>
-            <img src={previewExercises[i % previewExercises.length].image} alt="" loading="lazy" decoding="async" className="h-14 w-14 shrink-0 rounded-chip bg-secondary object-cover" />
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-1.5 type-footnote font-medium text-muted-foreground">
-                {`Sesión ${i + 1}`}
-                {session.done ? <span className="inline-flex items-center gap-0.5 text-success">· <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />Hecha</span>
-                  : i === nextIndex ? <span className="text-primary">· Siguiente</span> : null}
-              </span>
-              <span className="mt-0.5 block truncate type-headline">{session.name}</span>
-              <span className="mt-0.5 block type-footnote tabular-nums text-muted-foreground">{i === nextIndex ? `${DEMO_SESSION.exercises} ejercicios · ${DEMO_SESSION.series} series` : "4 ejercicios · 12 series"}</span>
-            </span>
-          </div>
-          {i === nextIndex && <>
-            <span className="flex h-[50px] w-full items-center justify-center rounded-full bg-primary type-headline text-primary-foreground">Empezar sesión</span>
-            <div className="overflow-hidden rounded-[22px] bg-card">{previewExercises.map((ex) => (
-              <div key={ex.name} className="flex items-center gap-3 border-b border-border/60 p-3 last:border-0">
-                <img src={ex.image} alt="" loading="lazy" decoding="async" className="h-11 w-11 shrink-0 rounded-xl bg-secondary object-cover" />
-                <div className="min-w-0 flex-1"><p className="truncate type-subhead font-semibold">{ex.name}</p><p className="type-footnote text-muted-foreground">90 s</p></div>
-                <span className="type-subhead tabular-nums text-muted-foreground">{`${ex.sets} × ${ex.reps}`}</span>
-              </div>
-            ))}</div>
-          </>}
+        <li key={session.name}>
+          <SessionCover size="row" heading="p" name={session.name} line={`3 ejercicios · ≈ ${DEMO_SESSION.minutes} min`} exercises={[session.figure]} done={session.done}>
+            <span className={cn("inline-flex h-10 items-center rounded-full px-5 type-subhead font-semibold", i === next ? "bg-primary text-primary-foreground" : "bg-secondary")}>Empezar</span>
+          </SessionCover>
         </li>
       ))}
     </ul>
@@ -128,14 +95,12 @@ function RoutineList() {
 
 /** Exercise library preview for the public iPhone mockup; static isolated examples only. */
 export function PublicExerciseLibraryScreen() {
-  useBrandPhotos();
   return <div className="pb-4">
-    <p className="type-kicker text-muted-foreground">Biblioteca</p>
-    <h2 className="mt-1 text-[30px] font-bold leading-[1.1] tracking-[-0.025em]">Ejercicios</h2>
-    <p className="mt-2 type-subhead text-muted-foreground">Fotos y nombres para consultar cada movimiento.</p>
+    <h2 className="type-large-title">Ejercicios</h2>
+    <p className="mt-0.5 type-subhead text-muted-foreground">Cómo se hace cada movimiento.</p>
     <ul className="mt-5 divide-y divide-border overflow-hidden rounded-[22px] bg-card">
       {previewExercises.map((exercise) => <li key={exercise.name} className="flex min-h-[76px] items-center gap-3 p-3">
-        <img src={exercise.image} alt="" loading="lazy" decoding="async" className="h-12 w-12 shrink-0 rounded-xl bg-secondary object-cover" />
+        <img src={exercise.image} alt="" loading="lazy" decoding="async" className="h-14 w-14 shrink-0 object-contain dark:brightness-[1.35]" />
         <span className="min-w-0 flex-1 truncate type-subhead font-semibold">{exercise.name}</span>
       </li>)}
     </ul>
@@ -150,47 +115,11 @@ export function PublicTrainingScreen({ active = false, done }: { active?: boolea
 
 /** Tracker aislado para la landing con el diseño de la app (rediseño 12-2026), sin datos ni escrituras de clientes. */
 export function PublicLiveWorkoutScreen() {
-  const rows = [
-    { number: 1, weight: "34", reps: "8", status: "done" },
-    { number: 2, weight: "36", reps: "8", status: "active" },
-    { number: 3, weight: "36", reps: "8", status: "pending" },
-  ] as const;
   return (
-    <section aria-label="Registro de press inclinado en directo" className="flex h-full flex-col px-4 pt-3">
-      <div aria-hidden="true" className="flex gap-1">
-        {[1, 2, 3, 4].map((n) => <span key={n} className={cn("relative flex h-10 w-10 items-center justify-center font-figure text-[14px] font-bold", n === 1 ? "text-foreground" : "text-muted-foreground")}>{n}{n === 1 && <span className="absolute bottom-0 h-[2px] w-5 bg-primary" />}</span>)}
-      </div>
-      <header className="mt-3">
-        <h2 className="text-[26px] font-bold leading-[1.1] tracking-[-0.022em]">Press inclinado con mancuernas</h2>
-        <p className="mt-1 type-footnote tabular-nums text-muted-foreground">Pecho · 3 series · 8 reps · 2:30</p>
-        <p aria-hidden="true" className="mt-2 flex gap-5 type-kicker text-foreground/85"><span>Técnica</span><span>Cambiar</span><span>Superserie</span></p>
-      </header>
-      <div className="mt-4 grid grid-cols-[36px_1fr_1fr_36px] gap-2 px-1 pb-1.5 type-caption1 text-muted-foreground">
-        <span className="text-center">Serie</span><span className="text-center">kg</span><span className="text-center">Reps</span><span />
-      </div>
-      <ol aria-label="Series de press inclinado" className="border-t border-border">
-        {rows.map((row) => (
-          <li key={row.number} className={cn("relative grid grid-cols-[36px_1fr_1fr_36px] items-center gap-2 border-b border-border px-1 py-2", row.status === "done" && "bg-primary/[0.07]")}>
-            {row.status === "active" && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-[2px] bg-primary" />}
-            <span className={cn("text-center font-figure text-[13px] font-bold tabular-nums", row.status === "active" ? "text-primary" : "text-muted-foreground")}>{row.number}</span>
-            <span className={cn("rounded-[8px] py-2 text-center font-figure text-[14px] font-bold tabular-nums", row.status === "done" ? "bg-transparent" : "bg-secondary")}>{row.weight}</span>
-            <span className={cn("rounded-[8px] py-2 text-center font-figure text-[14px] font-bold tabular-nums", row.status === "done" ? "bg-transparent" : "bg-secondary")}>{row.reps}</span>
-            <span className={cn("mx-auto flex h-7 w-7 items-center justify-center rounded-[7px]", row.status === "done" ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground")}>
-              <Check aria-label={row.status === "done" ? "Serie completada" : undefined} className="h-4 w-4" strokeWidth={3} />
-            </span>
-          </li>
-        ))}
-      </ol>
-      <p className="mt-2 type-subhead font-semibold text-primary">+ Añadir serie</p>
-      <div aria-hidden="true" className="-mx-4 mt-auto flex items-center gap-3 border-t border-border px-4 pb-6 pt-3">
-        <Pause className="h-5 w-5 fill-current" />
-        <span className="min-w-0 flex-1">
-          <span className="block font-figure text-[26px] font-bold leading-none text-primary tabular-nums">1:45</span>
-          <span className="mt-2 block h-[2px] bg-border"><span className="block h-full w-[70%] bg-primary" /></span>
-        </span>
-        <span className="type-subhead font-semibold">Saltar</span>
-        <span className="btn-gold flex h-11 items-center rounded-full bg-primary px-4 type-subhead font-semibold text-primary-foreground">Finalizar</span>
-      </div>
+    <section aria-label="Registro de press inclinado en directo" className="h-full px-4 pt-3">
+      <Tracker name="Press inclinado con mancuernas" figure="/figuras/poster/press-inclinado-mancuernas.webp" line="3 series · 8 reps · 2:30" segments={4}
+        rows={[{ kg: "34", reps: "8", done: true }, { kg: "36", reps: "8", done: false }, { kg: "36", reps: "8", done: false }]}
+        footer={<div className="surface-card flex items-center gap-3 rounded-full px-5 py-3"><span className="flex-1"><span className="block type-caption1 text-muted-foreground">Descanso</span><span className="type-figure text-[22px] tabular-nums">1:45</span></span><span className="type-subhead font-semibold">Saltar</span></div>} />
     </section>
   );
 }
@@ -256,16 +185,16 @@ export function PublicRestProgressionScreen() {
 
 /** Nutrición en Gratis: calorías y macros del cálculo inicial y, debajo, lo que añade Plus. */
 export function PublicBasicNutrition({ plus = true, plusName = "Plus" }: { plus?: boolean; plusName?: string }) {
-  const macros = [{ label: "Proteína", value: 150, dot: "bg-primary" }, { label: "Carbohidratos", value: 260, dot: "bg-primary/60" }, { label: "Grasas", value: 70, dot: "bg-primary/30" }];
+  const macros = [{ label: "Proteína", value: 150, dot: "bg-primary" }, { label: "Carbohidratos", value: 260, dot: "bg-foreground/75" }, { label: "Grasas", value: 70, dot: "bg-foreground/25" }];
   return <section className="space-y-7 pb-4">
     <div>
-      <h2 className="type-large-title leading-tight">Nutrición</h2>
-      <p className="mt-1 type-subhead text-muted-foreground">Plan de alimentación básico.</p>
+      <h2 className="type-large-title">¿Qué comemos hoy?</h2>
+      <p className="mt-1 type-subhead text-muted-foreground">Lo tienes todo aquí.</p>
     </div>
     <div className={cn(card, "p-5")}>
       <div className="flex items-center gap-4">
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-1.5 whitespace-nowrap type-footnote text-muted-foreground"><Flame aria-hidden="true" className="h-4 w-4 shrink-0 fill-primary text-primary" strokeWidth={1.75} />Calorías diarias</span>
+          <span className="flex items-center gap-1.5 whitespace-nowrap type-footnote text-muted-foreground">Calorías diarias</span>
           <span className="block whitespace-nowrap text-[28px] font-bold leading-tight tracking-tight tabular-nums">2.300<span className="ml-1 text-[17px] font-semibold">kcal</span></span>
         </span>
         <ul aria-label="Macros del día" className="shrink-0 space-y-1.5 border-l border-border pl-4">
@@ -279,9 +208,9 @@ export function PublicBasicNutrition({ plus = true, plusName = "Plus" }: { plus?
       <div className={cn(card, "mt-3 flex items-center gap-3.5 p-4")}>
         <UtensilsCrossed className="h-6 w-6 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
         <span className="min-w-0 flex-1"><span className="block type-headline">Comidas de cada día</span><span className="block type-footnote text-muted-foreground">Ajustadas a tus macros y a lo que te gusta.</span></span>
-        <Lock className="h-5 w-5 shrink-0 text-primary" strokeWidth={1.75} aria-hidden="true" />
+        <Lock className="h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
       </div>
-      <div className="mt-3 flex h-12 items-center gap-2 rounded-full border border-primary/60 px-5 type-headline text-primary"><Crown className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />{`Descubre Autopilot ${plusName}`}</div>
+      <div className="btn-gold mt-3 flex h-12 items-center justify-center rounded-full bg-primary type-headline text-primary-foreground">{`Ver Autopilot ${plusName}`}</div>
     </div>}
   </section>;
 }

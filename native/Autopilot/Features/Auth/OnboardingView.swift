@@ -235,20 +235,12 @@ private enum Quiz {
     static let week = [Day(v: 1, s: "L", l: "Lunes"), Day(v: 2, s: "M", l: "Martes"), Day(v: 3, s: "X", l: "Miércoles"),
                        Day(v: 4, s: "J", l: "Jueves"), Day(v: 5, s: "V", l: "Viernes"), Day(v: 6, s: "S", l: "Sábado"),
                        Day(v: 0, s: "D", l: "Domingo")]
-    /// Las mismas fotos de marca que la web (`brandPhotos.ts`).
-    static func photo(_ focus: String) -> URL? {
+    /// La figura de cada modalidad, la misma que la web (`Configurator.tsx`).
+    static func figure(_ focus: String) -> String {
         switch focus {
-        case "gimnasio": BrandPhotos.url(.gym)
-        case "calistenia": BrandPhotos.url(.pullupBar)
-        case "mixto": BrandPhotos.url(.dumbbells)
-        default: nil
-        }
-    }
-    static func photoAsset(_ focus: String) -> String {
-        switch focus {
-        case "calistenia": "onboarding-calisthenics"
-        case "mixto": "onboarding-hybrid"
-        default: "onboarding-gym"
+        case "calistenia": "elevaciones-piernas"
+        case "mixto": "prensa"
+        default: "press-banca"
         }
     }
     static func label(_ options: [Option], _ v: String) -> String { options.first { $0.v == v }?.l ?? "—" }
@@ -713,16 +705,13 @@ struct OnboardingQuizView: View {
     private func photoChoice(_ o: Quiz.Option) -> some View {
         let on = c.focus == o.v
         return Button { c.focus = o.v; answer(o.v) } label: {
-            // El hueco 4:5 manda (tres iguales, como `grid-cols-3` en la web); la foto solo lo rellena.
-            // Cada modalidad con su foto propia incluida en la app (gimnasio, calistenia y, en Mixto, el collage
-            // de las dos): antes las tres salían iguales cuando la biblioteca no tenía las fotos de marca.
+            // El hueco 4:5 manda (tres iguales, como `grid-cols-3` en la web); dentro, la figura de la app.
             Color.clear.aspectRatio(4 / 5, contentMode: .fit).frame(maxWidth: .infinity)
-                .background { Image(Quiz.photoAsset(o.v)).resizable().scaledToFill() }
-                .clipped()
-                .overlay { LinearGradient(colors: [.clear, .black.opacity(0.9)], startPoint: .center, endPoint: .bottom) }
+                .overlay { FigureStill(slug: Quiz.figure(o.v)).padding(.horizontal, 4).padding(.top, 24).padding(.bottom, 40) }
                 .overlay(alignment: .bottomLeading) {
-                    Text(o.l).font(.apHeadline).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8).padding(12)
+                    Text(o.l).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(1).minimumScaleFactor(0.8).padding(12)
                 }
+                .background(Palette.card)
             .overlay(alignment: .topTrailing) { selectMark(on).padding(8) }
             .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(on ? Palette.foreground : .clear, lineWidth: 2.5))

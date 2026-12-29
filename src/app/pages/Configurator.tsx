@@ -1,3 +1,4 @@
+import { sessionFigure } from "@/app/components/session/SessionCover";
 import { generatePlanGuarded } from "@/shared/lib/planShield";
 import { clearConfiguratorDraft, readConfiguratorDraft, saveConfiguratorDraft } from "@/shared/lib/configuratorDraft";
 import { useEffect, useRef, useState } from "react";
@@ -20,9 +21,6 @@ import { figureImage } from "@/shared/lib/bundledFigure";
 import { NAMED_STEPS, QUIZ_REPLIES, QUIZ_STEPS, daysReply, nameReply, quizProgress, withName, type QuizStepId } from "@/shared/lib/onboardingSteps";
 import PageHead from "@/web/components/PageHead";
 import PlanPreview from "@/app/components/PlanPreview";
-import onboardingGym from "@/shared/assets/onboarding/onboarding-gym.jpg";
-import onboardingCalisthenics from "@/shared/assets/onboarding/onboarding-calisthenics.jpg";
-import onboardingHybrid from "@/shared/assets/onboarding/onboarding-hybrid.jpg";
 
 const DOW = [
   { v: 1, s: "L", l: "Lunes" }, { v: 2, s: "M", l: "Martes" }, { v: 3, s: "X", l: "Miércoles" },
@@ -34,9 +32,9 @@ const GOALS = [
 ];
 const FOCUS = [
   // Foto propia por modalidad (igual que la app): gimnasio, calistenia y el collage de las dos en Mixto.
-  { v: "gimnasio", l: "Pesas", photo: onboardingGym },
-  { v: "calistenia", l: "Calistenia", photo: onboardingCalisthenics },
-  { v: "mixto", l: "Híbrido", photo: onboardingHybrid },
+  { v: "gimnasio", l: "Pesas", figure: "Press banca" },
+  { v: "calistenia", l: "Calistenia", figure: "Elevaciones de piernas" },
+  { v: "mixto", l: "Híbrido", figure: "Prensa" },
 ];
 const DURATION = [{ v: 40, l: "30–45 min" }, { v: 55, l: "45–60 min" }, { v: 75, l: "60–90 min" }];
 const STRUCTURE = [
@@ -81,18 +79,17 @@ const SelectMark = ({ on }: { on: boolean }) => (
   </span>
 );
 
-/** Opciones con foto, como las fichas de material de la landing: misma identidad dentro y fuera. */
-const PhotoChoices = ({ options, value, onChange }: {
-  options: { v: string; l: string; photo: string }[]; value: string; onChange: (v: string) => void;
+/** Opciones con la figura de la app sobre su superficie, como las portadas de sesión. */
+const FigureChoices = ({ options, value, onChange }: {
+  options: { v: string; l: string; figure: string }[]; value: string; onChange: (v: string) => void;
 }) => (
   <div className="grid grid-cols-3 gap-2.5">
     {options.map((o) => {
       const on = o.v === value;
       return <button key={o.v} type="button" aria-pressed={on} onClick={() => { void hapticSelection(); onChange(o.v); }}
         className={cn("relative flex aspect-[4/5] items-end overflow-hidden rounded-card bg-card p-3 text-left transition-[transform,box-shadow] duration-200 ease-out active:scale-[0.97]", on ? "ring-[2.5px] ring-foreground" : "ring-0")}>
-        <img src={o.photo} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[50%_35%]" />
-        <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent" />
-        <span className="relative type-headline text-white">{o.l}</span>
+        <img src={sessionFigure([o.figure]) ?? undefined} alt="" decoding="async" className="absolute inset-x-1 bottom-10 top-6 h-[calc(100%-4rem)] w-[calc(100%-0.5rem)] object-contain dark:brightness-[1.35]" />
+        <span className="relative type-headline">{o.l}</span>
         <span className="absolute right-2 top-2"><SelectMark on={on} /></span>
       </button>;
     })}
@@ -108,7 +105,7 @@ const Choices = ({ options, isOn, onChange }: { options: Option[]; isOn: (v: str
       return (
         <button key={o.v} type="button" aria-pressed={on} onClick={() => { void hapticSelection(); onChange(o.v); }}
           className={cn("flex w-full items-center gap-3.5 rounded-card bg-card px-4 py-2.5 text-left transition-[transform,box-shadow] duration-150 active:scale-[0.97]", Icon ? "min-h-[68px]" : "min-h-[54px]", on && "ring-[2.5px] ring-foreground")}>
-          {Icon ? <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary"><Icon className="h-5 w-5" strokeWidth={2.25} /></span> : null}
+          {Icon ? <Icon aria-hidden="true" className="mx-1 h-6 w-6 shrink-0" strokeWidth={1.6} /> : null}
           <span className="min-w-0 flex-1">
             <span className="block type-headline">{o.l}</span>
             {o.d ? <span className="block type-subhead text-muted-foreground">{o.d}</span> : null}
@@ -375,7 +372,7 @@ const Configurator = () => {
             className="h-16 rounded-card text-center text-[24px] font-bold" onKeyDown={(e) => { if (e.key === "Enter") next(); }} onChange={(e) => { set("name", e.target.value); setShowValidation(false); }} />
         )}
         {id === "goal" && <Choices options={GOALS} isOn={(v) => v === c.goal} onChange={(v) => { set("goal", String(v)); answer(String(v)); }} />}
-        {id === "focus" && <PhotoChoices options={FOCUS} value={c.focus} onChange={(v) => { set("focus", v); answer(v); }} />}
+        {id === "focus" && <FigureChoices options={FOCUS} value={c.focus} onChange={(v) => { set("focus", v); answer(v); }} />}
         {id === "mode" && (
           <div className="space-y-2.5">
             <Choices options={MODE} isOn={(v) => v === c.mode} onChange={(v) => { set("mode", String(v)); answer(String(v)); }} />

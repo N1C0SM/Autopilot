@@ -11,12 +11,10 @@ import { restLabel } from "@/shared/lib/planEditorValues";
 import { sessionLine, sessionMuscles, sessionName } from "@/shared/lib/sessionSummary";
 import AIDisclaimer from "@/shared/components/AIDisclaimer";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
-import { SessionCover } from "@/app/components/session/SessionCover";
+import { SessionCover, sessionFigure } from "@/app/components/session/SessionCover";
 import { isArtwork } from "@/shared/lib/exerciseArtwork";
 import ExerciseFocus from "@/app/components/ExerciseFocus";
 import { useExerciseMetadata } from "@/shared/hooks/useExerciseMetadata";
-import { cachedSessionCover, useSessionCover } from "@/shared/hooks/useSessionCover";
-import { BRAND_PHOTOS, useBrandPhotos } from "@/shared/lib/brandPhotos";
 import { fastImage, THUMB_SIDE } from "@/shared/lib/fastImage";
 import { nextPendingSession, routineSessions } from "@/shared/lib/routineOrder";
 import { cleanSessionIcon } from "@/shared/lib/sessionIdentity";
@@ -77,8 +75,9 @@ interface SessionRowProps {
 // venga bien. Solo la fila abierta pide la portada con IA; las demás usan la caché o su respaldo.
 const SessionRow = ({ number, plan, state, expanded, photo, muscles, onSelect }: SessionRowProps) => {
   const gym = plan.type === "gimnasio";
-  const ids = gym && expanded && !plan.cover_url ? (plan.exercises ?? []).map((exercise) => exercise.exercise_id) : [];
-  const cover = useSessionCover(ids, photo);
+  // La figura de su ejercicio, como la portada; sin ella, su foto.
+  const figure = gym ? sessionFigure((plan.exercises ?? []).map((exercise) => exercise.name)) : null;
+  const cover = figure ?? photo;
   const name = plan.day_title?.trim() || sessionName(sessionTitle(plan));
   const line = sessionLine(plan);
   const emoji = cleanSessionIcon(plan.session_icon);
@@ -97,7 +96,7 @@ const SessionRow = ({ number, plan, state, expanded, photo, muscles, onSelect }:
       ) : gym ? (
         <span aria-hidden className="relative h-14 w-14 shrink-0 overflow-hidden rounded-chip bg-secondary">
           {/* Miniatura de 56 px: 192 px, la misma que las de ejercicio (no la portada de 1000). */}
-          {cover && <img src={fastImage(cover, THUMB_SIDE)} alt="" decoding="async" loading="lazy" className={cn("absolute inset-0 h-full w-full", isArtwork(cover) ? "object-contain" : "object-cover object-[50%_30%]")} />}
+          {cover && <img src={figure ?? fastImage(cover, THUMB_SIDE)} alt="" decoding="async" loading="lazy" className={cn("absolute inset-0 h-full w-full", figure || isArtwork(cover) ? "object-contain p-1" : "object-cover object-[50%_30%]")} />}
         </span>
       ) : (
         <span aria-hidden className="flex h-14 w-14 shrink-0 items-center justify-center rounded-chip bg-secondary text-primary">
@@ -137,7 +136,6 @@ const TrainingPlanView = ({
   onEmptyWorkout, onOpenLibrary, onNewRoutine, onEditPlan, onPersonalize, routines,
   userId, advice = true, onTemplateApplied,
 }: Props) => {
-  useBrandPhotos(); // repinta las fotos de marca cuando llega su URL actual
   // La rutina en orden: solo sesiones, sin días de la semana ni días de descanso.
   const sessions = useMemo(() => routineSessions(dayPlans), [dayPlans]);
   const routineGroups = useMemo(() => {
@@ -233,7 +231,7 @@ const TrainingPlanView = ({
     const exercises = plan.exercises ?? [];
     const first = exercises[0];
     const image = first ? (exerciseMetadata.byId[first.exercise_id] || exerciseMetadata.byName[first.name])?.image_url || first.image_url : null;
-    return cachedSessionCover(exercises.map((exercise) => exercise.exercise_id)) || usableImage(image) || BRAND_PHOTOS.gym;
+    return usableImage(image) || null;
   };
 
   // Estado «hecho» de la sesión elegida: misma forma y alto que la píldora de acción, en dorado y sin acción.
@@ -257,7 +255,7 @@ const TrainingPlanView = ({
             ) : null}
           </div>
           {hasExercises ? (
-            <div role="group" aria-label="Ejercicios">
+            <div role="group" aria-label="Ejercicios" className="px-4">
               {selectedPlan.exercises?.map((ex, i) => {
                 const metadata = exerciseMetadata.byId[ex.exercise_id] || exerciseMetadata.byName[ex.name];
                 const video = metadata?.video_url || ex.video_url;

@@ -495,6 +495,20 @@ struct SessionCover<Actions: View>: View {
     }
 }
 
+/// La figura quieta de unos ejercicios (la del primero que la tiene) o una mancuerna fina: la imagen de cada sesión y rutina.
+struct SessionFigure: View {
+    let exercises: [String]
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        if let slug = exercises.lazy.compactMap({ BundledFigure.slug($0) }).first {
+            FigureStill(slug: slug).brightness(scheme == .dark ? 0.08 : 0)
+        } else {
+            Image(systemName: "dumbbell").resizable().scaledToFit().fontWeight(.light).opacity(0.3).padding(12).accessibilityHidden(true)
+        }
+    }
+}
+
 /// Lo próximo, cuando lo de hoy ya está: su figura, su nombre y lo que dura (`NextUp` en la web).
 struct NextUp: View {
     let plan: DayPlan

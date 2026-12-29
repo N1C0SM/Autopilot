@@ -223,7 +223,7 @@ const MyRoutines = ({ routines, limitReached, resumableDay = null, doneToday = [
       {/* Borrar: hoja de confirmación, como «¿Descartar entrenamiento?». */}
       <Drawer open={deleting !== null} onOpenChange={(open) => { if (!open) setDeleting(null); }}>
         <DrawerContent className="mx-auto max-w-md">
-          <DrawerHeader className="px-5 pt-4 text-center">
+          <DrawerHeader className="px-5 pt-4 text-left">
             <DrawerTitle>{`¿Borrar «${deleting ? routineName(deleting) : ""}»?`}</DrawerTitle>
             <DrawerDescription>Se quita de tu plan. Tu historial y tus récords se quedan como están.</DrawerDescription>
           </DrawerHeader>

@@ -2032,7 +2032,7 @@ private struct NutritionSkeleton: View {
     var body: some View {
         // La misma columna que el contenido real (resumen arriba, comidas debajo): nada salta al cargar.
         VStack(alignment: .leading, spacing: 14) {
-            RoundedRectangle(cornerRadius: Radius.hero, style: .continuous).fill(Palette.card).frame(height: MealCover.height)
+            RoundedRectangle(cornerRadius: Radius.hero, style: .continuous).fill(Palette.card).frame(height: 360)
             summarySkeleton
             mealsSkeleton
         }
@@ -2166,10 +2166,9 @@ private struct MacrosWeightCard: View {
     }
 }
 
-/// Portada de Nutrición (`MealCover` en la web), con el dibujo exacto de la sesión de Hoy: foto a sangre fundida a
-/// negro, oscura en los dos modos, antetítulo, nombre grande, una o dos líneas y el botón dorado a todo el ancho.
+/// Portada de Nutrición (`MealCover` en la web), como la de la sesión de Hoy: la superficie de la app, el nombre,
+/// una o dos líneas, el plato en redondo y el botón.
 private struct MealCover: View {
-    static let height: CGFloat = 270
     let kicker: String
     var done = false
     let title: String
@@ -2178,50 +2177,35 @@ private struct MealCover: View {
     var loading = false
     var onOpen: (() -> Void)? = nil
     var action: (label: String, symbol: String?, run: () -> Void)? = nil
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Radius.hero, style: .continuous)
-        ZStack(alignment: .bottomLeading) {
+        VStack(alignment: .leading, spacing: 16) {
             Button { onOpen?() } label: {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 8) {
-                        if done {
-                            Image(systemName: "checkmark.circle.fill").font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(Palette.foreground.opacity(0.85))
-                        }
-                        Text(kicker).font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.foreground.opacity(0.8))
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        if done { Image(systemName: "checkmark.circle").font(.system(size: 14)) }
+                        Text(kicker).font(.apFootnote)
                     }
-                    Text(title).font(.figure(size: 34, relativeTo: .largeTitle)).foregroundStyle(Palette.foreground)
-                        .lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
-                    ForEach(Array(lines.enumerated()), id: \.offset) { i, text in
-                        Text(text).font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.foreground.opacity(0.75))
-                            .multilineTextAlignment(.leading)
-                            .lineLimit(2).fixedSize(horizontal: false, vertical: true).padding(.top, i == 0 ? 6 : 2)
+                    .foregroundStyle(Palette.muted)
+                    Text(title).font(.apTitle1).foregroundStyle(Palette.foreground)
+                        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    ForEach(Array(lines.enumerated()), id: \.offset) { _, text in
+                        Text(text).font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
+                            .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     }
-                    if loading { BrandLoader(size: 28).padding(.top, 16) }
+                    // El plato incluido en la app debajo y, cuando llega, su foto encima: nunca un hueco vacío.
+                    Color.clear.frame(width: 172, height: 172)
+                        .overlay { EmptyCardPhoto(url: photo) }
+                        .clipShape(Circle())
+                        .overlay { if loading { BrandLoader(size: 28) } }
+                        .frame(maxWidth: .infinity).padding(.top, 14)
+                        .accessibilityHidden(true)
                 }
-                .padding(20)
-                .padding(.bottom, action == nil ? 0 : 66)
-                .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: dynamicTypeSize.isAccessibilitySize ? .infinity : Self.height, alignment: .bottomLeading)
-                .background {
-                    ZStack {
-                        Palette.card
-                        // El plato incluido en la app debajo y, cuando llega, su foto encima: nunca un hueco vacío.
-                        Color.clear.overlay { EmptyCardPhoto(url: photo) }.clipped()
-                        LinearGradient(stops: [.init(color: .black.opacity(0), location: 0.25),
-                                               .init(color: .black.opacity(0.6), location: 0.6),
-                                               .init(color: Palette.background.opacity(0.92), location: 1)],
-                                       startPoint: .top, endPoint: .bottom)
-                    }
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                }
-                .clipShape(shape)
-                .background(SurfaceBackground(shape: shape))
-                .contentShape(shape)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            .buttonStyle(.pressableCard)
+            .buttonStyle(.plain)
             .allowsHitTesting(onOpen != nil)
             .accessibilityElement(children: .combine)
             .accessibilityHint(onOpen == nil ? "" : "Abre los ingredientes y sus macros")
@@ -2238,11 +2222,10 @@ private struct MealCover: View {
                     .contentShape(Capsule(style: .continuous))
                 }
                 .buttonStyle(.pressableCard(scale: 0.95))
-                .padding(20)
             }
         }
-        // Portada oscura en los dos modos, como la sesión de Hoy.
-        .environment(\.colorScheme, .dark)
+        .padding(20)
+        .surface(Radius.hero)
     }
 }
 

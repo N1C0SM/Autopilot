@@ -1,12 +1,11 @@
 import type { ReactNode, Ref } from "react";
 import { Link } from "react-router-dom";
-import { Bell, ChevronRight, Dumbbell, House, TrendingUp, Check, ScanLine, Utensils, Play, Timer, Flame, Medal, Target } from "lucide-react";
+import { Bell, ChevronRight, Dumbbell, House, TrendingUp, Check, ScanLine, Utensils, Timer, Flame, Medal, Target } from "lucide-react";
 import { AppLink } from "@/shared/ui/AppLink";
 import { track } from "@/shared/lib/analytics";
 import { hapticTap } from "@/shared/lib/native";
 import ScrollReveal from "@/web/components/ScrollReveal";
 import coverGym from "@/shared/assets/landing/home-gym-hero.png";
-import coverBench from "@/shared/assets/academy/fases-de-la-repeticion.jpg";
 import coverRack from "@/shared/assets/academy/pausas-en-las-repeticiones.jpg";
 import coverRings from "@/shared/assets/academy/muscle-up.jpg";
 import coverParallettes from "@/shared/assets/academy/palancas-en-calistenia.jpg";
@@ -51,11 +50,12 @@ function TabBar({ active }: { active: "hoy" | "entreno" | "progreso" }) {
     { id: "entreno", label: "Entreno", Icon: Dumbbell },
     { id: "progreso", label: "Progreso", Icon: TrendingUp },
   ] as const;
+  // La burbuja de la app: flotante, traslúcida y con su lente en la pestaña elegida.
   return (
-    <div aria-hidden className="absolute inset-x-0 bottom-0 flex h-[4.1rem] items-start justify-around border-t-[0.5px] border-white/10 bg-black pt-2">
+    <div aria-hidden className="absolute bottom-[1.1rem] left-1/2 z-10 flex h-[2.9rem] w-[11.5rem] -translate-x-1/2 items-stretch rounded-full border border-white/15 bg-white/10 p-[3px] backdrop-blur-xl">
       {tabs.map(({ id, label, Icon }) => (
-        <span key={id} className="flex flex-col items-center gap-0.5 text-[9px] font-medium" style={{ color: id === active ? "#fff" : "rgba(255,255,255,0.5)" }}>
-          <Icon className="h-[17px] w-[17px]" strokeWidth={1.8} />{label}
+        <span key={id} className={`flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[8.5px] font-medium ${id === active ? "bg-white/15" : ""}`} style={{ color: id === active ? GOLD : "rgba(255,255,255,0.75)" }}>
+          <Icon className="h-[15px] w-[15px]" strokeWidth={1.6} />{label}
         </span>
       ))}
     </div>
@@ -65,37 +65,31 @@ function TabBar({ active }: { active: "hoy" | "entreno" | "progreso" }) {
 const card = "rounded-[1.35rem] bg-[#1C1C1E]";
 
 function HoyScreen() {
+  const week = [["L", 5, 2], ["M", 6, 1], ["X", 7, 0], ["J", 8, 0], ["V", 9, 0], ["S", 10, 0], ["D", 11, 0]] as const;
   return (
     <>
-      <div className="flex items-end justify-between pt-1">
-        <div><p className="text-[10px] text-white/50">Autopilot</p><p className="text-[26px] font-bold leading-tight">Hoy</p></div>
-        <div className="flex gap-1.5">
-          <span className="flex h-8 items-center gap-1 rounded-full bg-[#1C1C1E] px-2.5 text-[13px] font-bold" style={{ color: GOLD }}><Flame className="h-3.5 w-3.5 fill-current" />8</span>
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1C1C1E]"><Bell className="h-3.5 w-3.5" /></span>
-        </div>
+      <div className="flex items-center justify-end gap-3 pt-1">
+        <span className="flex items-center gap-1 text-[13px] font-bold"><Flame className="h-3.5 w-3.5 fill-current" style={{ color: GOLD }} />8</span>
+        <Bell className="h-4 w-4" strokeWidth={1.6} />
       </div>
-      <div className={`relative mt-3 h-[11.5rem] overflow-hidden ${card}`}>
-        <img src={coverBench} alt="" className="absolute inset-0 h-full w-full object-cover opacity-90" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
-        <div className="absolute inset-x-3.5 bottom-3.5">
-          <p className="text-[10px] text-white/70">Sesión de hoy</p>
-          <p className="text-[19px] font-bold leading-tight">Full Body A</p>
-          <p className="text-[10px] text-white/70">Pecho, espalda y piernas · 6 ejercicios</p>
-          <div className="mt-2.5 flex gap-2">
-            <span className="flex h-8 flex-1 items-center justify-center gap-1 rounded-full text-[11px] font-semibold text-black" style={{ background: GOLD }}><Play className="h-3 w-3 fill-current" />Empezar</span>
-            <span className="flex h-8 flex-1 items-center justify-center rounded-full bg-white/15 text-[11px] font-semibold">Ver sesión</span>
-          </div>
-        </div>
-      </div>
-      <div className="mt-2.5 grid grid-cols-2 gap-2.5">
-        <div className={`${card} p-3`}><p className="text-[11px] font-semibold">Esta semana</p><p className="mt-0.5 text-[9.5px] text-white/50">2 de 3 sesiones</p><div className="mt-2 h-1 rounded-full bg-white/10"><div className="h-1 w-2/3 rounded-full" style={{ background: GOLD }} /></div></div>
-        <div className={`${card} p-3`}><p className="text-[11px] font-semibold">Último escáner</p><p className="mt-0.5 text-[9.5px] text-white/50">Físico 7,2/10 · Ayer</p></div>
-      </div>
-      <div className="mt-3 flex items-center justify-between"><p className="text-[12px] font-semibold">Mejores marcas</p><p className="text-[9.5px] text-white/50">Ver todas ›</p></div>
-      <div className={`mt-1.5 ${card} divide-y divide-white/[0.06]`}>
-        {[["Press banca", "82,5 kg"], ["Dominadas lastradas", "+20 kg"]].map(([n, v]) => (
-          <div key={n} className="flex items-center justify-between px-3 py-2.5 text-[10.5px]"><span>{n}</span><span className="font-semibold">{v}</span></div>
+      <p className="mt-1 text-[22px] font-bold leading-tight">Álex, ¿entrenamos?</p>
+      <p className="text-[11px] text-white/55">Son unos 40 minutos.</p>
+      <div className="mt-3 grid grid-cols-7 text-center">
+        {week.map(([letter, day, state]) => (
+          <span key={letter} className="flex flex-col items-center gap-1 text-[9px] text-white/55">{letter}
+            <span className="grid h-6 w-6 place-items-center rounded-full text-[10px] font-semibold text-white" style={state === 2 ? { background: GOLD, color: "#000" } : state === 1 ? { boxShadow: "0 0 0 1.2px #fff" } : undefined}>{day}</span>
+          </span>
         ))}
+      </div>
+      <div className={`mt-3 ${card} p-3.5`}>
+        <p className="text-[19px] font-bold leading-tight">Push</p>
+        <p className="text-[10.5px] text-white/55">40 min · 6 ejercicios</p>
+        <img src="/figuras/poster/press-banca.webp" alt="" className="mx-auto h-[7.4rem] w-full object-contain brightness-[1.35]" />
+        <span className="mt-1 flex h-9 items-center justify-center rounded-full text-[12px] font-semibold text-black" style={{ background: GOLD }}>Empezar</span>
+      </div>
+      <div className={`mt-2.5 ${card} p-3`}>
+        <p className="flex justify-between text-[11px] font-semibold">Tu semana<span className="font-normal text-white/55">1 de 3</span></p>
+        <div className="mt-2 flex gap-1.5">{[1, 0, 0].map((on, i) => <span key={i} className="h-1 flex-1 rounded-full bg-white/10" style={on ? { background: GOLD } : undefined} />)}</div>
       </div>
       <TabBar active="hoy" />
     </>

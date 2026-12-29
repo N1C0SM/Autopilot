@@ -75,7 +75,7 @@ struct SetTypeSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Tipo de serie").font(.apHeadline).frame(maxWidth: .infinity).padding(.top, 20).padding(.bottom, 12)
+            Text("Tipo de serie").font(.apTitle1).accessibilityAddTraits(.isHeader).padding(.horizontal, 20).padding(.top, 24).padding(.bottom, 12)
             ForEach(SetKind.allCases, id: \.self) { k in
                 Button { Haptics.selection(); onPick(k) } label: {
                     HStack(spacing: 14) {

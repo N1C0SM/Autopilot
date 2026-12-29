@@ -29,7 +29,7 @@ const PlanShieldDialog = () => {
     <Drawer open={open} onOpenChange={setOpen}>
       <DrawerContent className="mx-auto max-w-md">
         <DrawerHeader className="px-5 pt-4 text-left">
-          <DrawerTitle className="type-title3">{keptRoutinesTitle(notice.count)}</DrawerTitle>
+          <DrawerTitle>{keptRoutinesTitle(notice.count)}</DrawerTitle>
           <DrawerDescription>{SHIELD_COPY.description}</DrawerDescription>
         </DrawerHeader>
         <div className="px-5">

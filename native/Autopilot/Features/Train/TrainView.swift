@@ -263,9 +263,9 @@ struct TrainView: View {
         // Un botón de verdad: se hunde al tocar y deja desplazar la lista empezando sobre la tarjeta.
         return Button { Haptics.selection(); selectedTemplate = t } label: {
         HStack(spacing: 14) {
-            TemplateCover(url: t.cover_url, key: t.name)
-                .frame(width: 72, height: 72)
-                .clipShape(Circle())
+            TemplateCover(url: t.cover_url, exercises: t.exerciseNames)
+                .frame(width: 64, height: 64)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
                 Text(t.name).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(2)
                 if let d = t.description, !d.isEmpty {
@@ -551,8 +551,9 @@ private struct CommunityRoutineDetail: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    TemplateCover(url: template.cover_url, key: template.name)
+                    TemplateCover(url: template.cover_url, exercises: template.exerciseNames)
                         .frame(maxWidth: .infinity).frame(height: 190).clipped()
+                        .surface(Radius.hero)
                         .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
                     VStack(alignment: .leading, spacing: 4) {
                         Text(template.name).font(.apLargeTitle).accessibilityAddTraits(.isHeader)
@@ -604,23 +605,22 @@ private struct CommunityRoutineDetail: View {
     }
 }
 
-/// Portada de una rutina de la comunidad: la suya si la tiene; si no, la foto de marca del gimnasio
-/// (nunca la de un ejercicio suelto).
+extension RoutineTemplate {
+    var exerciseNames: [String] { days.flatMap { ($0.exercises ?? []).map(\.name) } }
+}
+
+/// Portada de una rutina de la comunidad: la suya si la tiene; si no, la figura de su primer ejercicio, como las sesiones.
 struct TemplateCover: View {
     let url: String?
-    var key: String? = nil
-    /// Sin portada propia: la del tipo de rutina (Push, Pull, Legs…) o, si no es ninguno, la de marca.
-    private var fallback: String { key.flatMap { RoutineTypeCovers.bundled(for: $0) } ?? CoverPhoto.name(for: key) }
+    var exercises: [String] = []
 
     var body: some View {
         Color.clear.overlay {
             if let url, let u = URL(string: url), u.scheme == "https" {
-                CachedAsyncImage(url: u, maxSide: 900) { $0.resizable().scaledToFill() } placeholder: {
-                    Image(fallback).resizable().scaledToFill()
-                }
+                CachedAsyncImage(url: u, maxSide: 900) { $0.resizable().scaledToFill() } placeholder: { SessionFigure(exercises: exercises) }
                 .id(u)
             } else {
-                Image(fallback).resizable().scaledToFill()
+                SessionFigure(exercises: exercises).padding(4)
             }
         }
         .clipped()
@@ -642,7 +642,7 @@ struct TemplateEditSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     PhotosPicker(selection: $photoItem, matching: .images) {
-                        TemplateCover(url: template.cover_url, key: template.name)
+                        TemplateCover(url: template.cover_url, exercises: template.exerciseNames)
                             .frame(maxWidth: .infinity).frame(height: 190)
                             .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
                             .overlay(alignment: .bottomTrailing) {
@@ -1119,7 +1119,8 @@ struct RoutineListView: View {
                 .background(Palette.secondary, in: shape)
                 .accessibilityHidden(true)
         } else if plan.isGym {
-            let exercise = plan.exercises?.first
+            // El ejercicio con figura, como la portada; si no hay, el primero.
+            let exercise = plan.exercises?.first { BundledFigure.slug($0.name) != nil } ?? plan.exercises?.first
             ExerciseThumb(url: exercise?.image_url, size: 48,
                           name: exercise?.name ?? plan.sessionName,
                           muscleGroup: exercise?.muscle_group ?? plan.sessionMuscles,
@@ -1710,7 +1711,7 @@ struct RoutineDetailScreen: View {
         return Button { Haptics.selection(); pushed = plan } label: {
             HStack(spacing: 14) {
                 // El mismo círculo que «Tu semana» en Hoy: su foto y, al hacerla, el dorado con la marca.
-                Image(RoutineTypeCovers.bundled(for: plan.sessionName) ?? CoverPhoto.name(for: plan.sessionName)).resizable().scaledToFill()
+                SessionFigure(exercises: (plan.exercises ?? []).map(\.name))
                     .frame(width: 52, height: 52)
                     .overlay {
                         if done {

@@ -94,7 +94,7 @@ export function FreeWorkoutPicker({ open, onClose, onAdd, added = [] }: Props) {
         className="flex h-[85dvh] flex-col rounded-t-[20px] p-0"
       >
         <SheetHeader className="shrink-0 px-5 pb-0 pt-5">
-          <SheetTitle className="type-title2 text-left">Añadir ejercicio</SheetTitle>
+          <SheetTitle>Añadir ejercicio</SheetTitle>
         </SheetHeader>
 
         {/* Barra de búsqueda */}

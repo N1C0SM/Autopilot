@@ -64,11 +64,11 @@ const mealIcon = (name: string) => {
 const MealPhoto = ({ name, dish, dim }: { name: string; dish: string; dim: boolean }) => {
   const src = useMealPhoto(dish);
   const Icon = mealIcon(name);
-  return <span aria-hidden="true" className={cn("relative grid h-[54px] w-[54px] shrink-0 place-items-center overflow-hidden rounded-full bg-secondary transition-opacity", dim && "opacity-50")}>
+  return <span aria-hidden="true" className={cn("relative grid h-[54px] w-[54px] shrink-0 place-items-center overflow-hidden rounded-full transition-opacity", dim && "opacity-50")}>
     {/* Miniatura: 192 px, no la foto de 1000 de la tarjeta grande. */}
     {src
       ? <img src={fastImage(src, THUMB_SIDE)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover animate-in fade-in duration-500" />
-      : <Icon className="h-[22px] w-[22px]" strokeWidth={2.25} />}
+      : <Icon className="h-6 w-6" strokeWidth={1.6} />}
   </span>;
 };
 
@@ -406,8 +406,8 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
         {selectedMeal && (
           <DialogContent className="max-h-[88dvh] overflow-y-auto sm:max-w-md">
             <DialogHeader>
-              <DialogTitle className="type-title2">{selectedMeal.name}</DialogTitle>
-              <DialogDescription>{selectedMeal.description || "Ingredientes y estimación nutricional de esta comida."}</DialogDescription>
+              <DialogTitle className="text-left type-title1">{selectedMeal.name}</DialogTitle>
+              <DialogDescription className="text-left">{selectedMeal.description || "Ingredientes y estimación nutricional de esta comida."}</DialogDescription>
             </DialogHeader>
             {selectedMealPhoto && <img src={fastImage(selectedMealPhoto, 960)} alt="" className="aspect-[4/3] w-full rounded-media object-cover" />}
             {selectedMealMacros && (

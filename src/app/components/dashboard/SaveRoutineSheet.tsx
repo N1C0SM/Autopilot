@@ -66,7 +66,7 @@ const SaveRoutineSheet = ({ exercises, suggestedName, limitReached, saved: alrea
       <Drawer open={open} onOpenChange={setOpen} repositionInputs={false}>
         <DrawerContent className="mx-auto max-w-md">
           <DrawerHeader className="px-5 pt-4 text-left">
-            <DrawerTitle className="type-title3">Guardar como rutina</DrawerTitle>
+            <DrawerTitle>Guardar como rutina</DrawerTitle>
             <DrawerDescription className="tabular-nums">
               {`${exerciseCount(exercises.length)} · ${sets} ${sets === 1 ? "serie" : "series"}, tal como las has hecho.`}
             </DrawerDescription>

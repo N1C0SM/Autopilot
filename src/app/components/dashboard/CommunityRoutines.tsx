@@ -12,6 +12,7 @@ import { ExerciseThumb } from "@/app/components/ExerciseMedia";
 import { useExerciseImage } from "@/shared/lib/exerciseLightMedia";
 import { COMMUNITY_ROUTINES } from "@/shared/lib/communityRoutines";
 import { cn } from "@/shared/lib/utils";
+import { sessionFigure } from "@/app/components/session/SessionCover";
 
 type Template = { id: string; name: string; description: string | null; days: DayPlan[]; cover_url?: string | null };
 type TemplateClient = {
@@ -26,6 +27,15 @@ type TemplateClient = {
 type LibraryClient = Parameters<typeof fetchLibrary>[0];
 const templateDb = supabase as unknown as TemplateClient;
 const libraryDb = supabase as unknown as LibraryClient;
+
+/** La figura de la rutina, como en Entreno; su portada propia manda. */
+const CommunityFigure = ({ routine }: { routine: Template }) => {
+  if (routine.cover_url) return <img src={routine.cover_url} alt="" className="h-14 w-14 shrink-0 rounded-[16px] object-cover" />;
+  const figure = sessionFigure(routine.days.flatMap((day) => (day.exercises ?? []).map((exercise) => exercise.name)));
+  return figure
+    ? <img src={figure} alt="" loading="lazy" decoding="async" className="h-14 w-14 shrink-0 object-contain dark:brightness-[1.35]" />
+    : <Dumbbell className="mx-4 h-6 w-6 shrink-0" strokeWidth={1.6} aria-hidden="true" />;
+};
 
 /** Un ejercicio de la rutina con su figura; al tocarlo se abre su animación. */
 const RoutineExercise = ({ exercise }: { exercise: GymExerciseEntry }) => {
@@ -110,9 +120,8 @@ const CommunityRoutines = ({ userId, onApplied }: { userId: string; onApplied: (
   return (
     <section className="space-y-5" aria-labelledby="community-routines-title">
       <div>
-        <p className="type-kicker text-muted-foreground">Rutinas compartidas</p>
-        <h3 id="community-routines-title" className="type-title2">Comunidad</h3>
-        <p className="mt-1 type-subhead text-muted-foreground">Explora una rutina y revisa sus sesiones antes de usarla.</p>
+        <h3 id="community-routines-title" className="sr-only">Comunidad</h3>
+        <p className="type-subhead text-muted-foreground">Explora una rutina y revisa sus sesiones antes de usarla.</p>
       </div>
       <label className="relative block">
         <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -125,9 +134,9 @@ const CommunityRoutines = ({ userId, onApplied }: { userId: string; onApplied: (
             const count = routine.days.reduce((n, day) => n + (day.exercises?.length ?? 0), 0);
             const label = `${routine.days.length} ${routine.days.length === 1 ? "sesión" : "sesiones"} · ${count} ${count === 1 ? "ejercicio" : "ejercicios"}`;
             return <li key={routine.id} className="relative">
-              {index > 0 && <span aria-hidden="true" className="absolute left-[76px] right-4 top-0 sep-t" />}
+              {index > 0 && <span aria-hidden="true" className="absolute left-[84px] right-4 top-0 sep-t" />}
               <button type="button" onClick={() => { void hapticSelection(); setSelected(routine); }} className="flex min-h-[84px] w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-accent focus-visible:bg-accent focus-visible:outline-none">
-                {routine.cover_url ? <img src={routine.cover_url} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" /> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-secondary text-foreground"><Dumbbell className="h-5 w-5" aria-hidden="true" /></span>}
+                <CommunityFigure routine={routine} />
                 <span className="min-w-0 flex-1"><span className="block type-headline">{routine.name}</span><span className="mt-1 block type-footnote text-muted-foreground">{label}</span>{routine.description && <span className="mt-1 line-clamp-2 block type-footnote text-muted-foreground">{routine.description}</span>}</span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" aria-hidden="true" />
               </button>
@@ -136,7 +145,7 @@ const CommunityRoutines = ({ userId, onApplied }: { userId: string; onApplied: (
         </ul>}
       <Dialog open={selected !== null} onOpenChange={(open) => { if (!open) setSelected(null); }}>
         {selected && <DialogContent className="max-h-[88dvh] overflow-y-auto sm:max-w-lg">
-          <DialogHeader><DialogTitle className="type-title2">{selected.name}</DialogTitle><DialogDescription>{selected.description || "Revisa las sesiones y ejercicios de esta rutina."}</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>{selected.name}</DialogTitle><DialogDescription>{selected.description || "Revisa las sesiones y ejercicios de esta rutina."}</DialogDescription></DialogHeader>
           <div className="space-y-3">
             {selected.days.map((day, index) => <section key={`${day.day}-${index}`} className="rounded-card bg-card px-4 py-3">
               <div className="flex items-baseline justify-between gap-3"><h4 className="type-headline">{day.day_title || day.routine_name || day.day}</h4><span className="type-footnote text-muted-foreground">{day.day}</span></div>

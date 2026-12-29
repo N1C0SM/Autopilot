@@ -36,7 +36,7 @@ export const ExercisePreviewSheet = ({
       <ExerciseMedia video={exercise?.video} image={exercise?.image} name={exercise?.name} pattern={exercise?.pattern} stimulus={exercise?.stimulus} load={exercise?.load} className="mt-7 rounded-sheet sm:mt-6" />
 
       <div className="mt-5 pr-8">
-        <DialogTitle className="type-title2 sm:type-title2">{exercise?.name}</DialogTitle>
+        <DialogTitle>{exercise?.name}</DialogTitle>
         {exercise?.detail && <DialogDescription className="mt-1">{exercise.detail}</DialogDescription>}
       </div>
 

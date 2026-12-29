@@ -126,7 +126,7 @@ const RoutineLibrary = ({ userId, plans, onApplied }: {
 
       <Drawer open={applying !== null} onOpenChange={(open) => { if (!open) setApplying(null); }}>
         <DrawerContent className="mx-auto max-w-md">
-          <DrawerHeader className="px-5 pt-4 text-center">
+          <DrawerHeader className="px-5 pt-4 text-left">
             <DrawerTitle>{`¿Aplicar «${applying?.name ?? ""}»?`}</DrawerTitle>
             <DrawerDescription>Tu semana pasa a ser esta rutina: sus sesiones aparecen en Hoy desde ahora. Tu historial y tus récords no cambian.</DrawerDescription>
           </DrawerHeader>
@@ -141,7 +141,7 @@ const RoutineLibrary = ({ userId, plans, onApplied }: {
 
       <Drawer open={deleting !== null} onOpenChange={(open) => { if (!open) setDeleting(null); }}>
         <DrawerContent className="mx-auto max-w-md">
-          <DrawerHeader className="px-5 pt-4 text-center">
+          <DrawerHeader className="px-5 pt-4 text-left">
             <DrawerTitle>{`¿Borrar «${deleting?.name ?? ""}»?`}</DrawerTitle>
             <DrawerDescription>Se quita de tus rutinas guardadas. Tu plan actual no cambia.</DrawerDescription>
           </DrawerHeader>

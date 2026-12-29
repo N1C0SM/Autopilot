@@ -3,8 +3,8 @@ import { Check, CheckCircle2 } from "lucide-react";
 import { Spinner } from "@/shared/components/ui/spinner";
 
 /**
- * Portada de Nutrición (`MealCover` en la app), con el dibujo exacto de la sesión de Hoy: foto a sangre
- * fundida a negro, oscura en los dos modos, antetítulo, nombre grande, una o dos líneas y el botón dorado.
+ * Portada de Nutrición (`MealCover` en la app), como la portada de la sesión de Hoy: la
+ * superficie de la app, el nombre, una o dos líneas, el plato en redondo y el botón.
  */
 export default function MealCover({ kicker, done = false, title, lines, photo, loading = false, onOpen, action }: {
   kicker: string;
@@ -18,30 +18,25 @@ export default function MealCover({ kicker, done = false, title, lines, photo, l
 }) {
   const body = (
     <>
-      <span className="flex items-center gap-2 type-kicker text-white/80">
-        {done && <CheckCircle2 aria-hidden="true" className="h-4 w-4" strokeWidth={2.5} />}
+      <span className="flex items-center gap-2 type-footnote text-muted-foreground">
+        {done && <CheckCircle2 aria-hidden="true" className="h-4 w-4" strokeWidth={2} />}
         {kicker}
       </span>
-      <span className="mt-2 line-clamp-2 break-words pb-1 type-figure text-[28px] leading-[1.05] text-white sm:text-[30px]">{title}</span>
-      {lines.map((line, i) => <span key={i} className={`${i === 0 ? "mt-1.5" : "mt-0.5"} line-clamp-2 type-subhead tabular-nums text-white/75`}>{line}</span>)}
-      {loading && <span className="mt-4"><Spinner size="lg" label={title} className="text-white" /></span>}
+      <span className="mt-0.5 line-clamp-2 break-words type-title1">{title}</span>
+      {lines.map((line, i) => <span key={i} className="mt-0.5 line-clamp-2 type-subhead tabular-nums text-muted-foreground">{line}</span>)}
+      {photo && <img key={photo} src={photo} alt="" decoding="async" className="mx-auto mt-4 h-[172px] w-[172px] rounded-full object-cover" />}
+      {loading && <span className="mt-4 self-center"><Spinner size="lg" label={title} /></span>}
     </>
   );
-  const box = `relative flex min-h-[270px] w-full flex-col justify-end px-5 pt-6 text-left ${action ? "pb-[88px]" : "pb-6"} sm:min-h-[320px] lg:min-h-[440px] sm:px-7`;
+  const box = "flex w-full flex-col text-left";
   return (
-    <section aria-label={kicker} className="dark relative overflow-hidden rounded-sheet bg-black text-white">
-      {photo && (
-        <span aria-hidden="true" className="absolute inset-0">
-          <img key={photo} src={photo} alt="" decoding="async" className="h-full w-full object-cover" />
-          <span className="absolute inset-0 bg-[linear-gradient(to_top,rgb(0_0_0/0.92)_0%,rgb(0_0_0/0.6)_40%,transparent_75%)]" />
-        </span>
-      )}
+    <section aria-label={kicker} className="surface-card rounded-sheet p-5">
       {onOpen
-        ? <button type="button" onClick={onOpen} className={`${box} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}>{body}</button>
+        ? <button type="button" onClick={onOpen} className={`${box} rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}>{body}</button>
         : <div className={box}>{body}</div>}
       {action && (
         <button type="button" onClick={action.run}
-          className="btn-gold absolute inset-x-5 bottom-5 flex h-12 items-center justify-center gap-2 rounded-full bg-primary type-headline text-primary-foreground transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:inset-x-7">
+          className="btn-gold mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary type-headline text-primary-foreground transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           {action.check && <Check aria-hidden="true" className="h-4 w-4" strokeWidth={3} />}
           {action.label}
         </button>

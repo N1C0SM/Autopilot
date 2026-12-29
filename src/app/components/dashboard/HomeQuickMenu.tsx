@@ -45,19 +45,18 @@ const HomeQuickMenu = ({ onEmptyWorkout, onNewRoutine, onOpenRoutines, onEditPla
   const body = (
     <div className="flex flex-col gap-2.5">
       <div className="mb-2">
-        <p className="type-kicker text-muted-foreground">Entrenar</p>
         <QuickTitle mobile={mobile} />
         <QuickDescription mobile={mobile} />
       </div>
-      {items.map(({ label, detail, icon: ItemIcon, action, gold }) => (
+      {items.map(({ label, detail, icon: ItemIcon, action }) => (
         <button
           key={label}
           type="button"
           onClick={() => run(action)}
           className="surface-card flex min-h-[72px] w-full items-center gap-3.5 rounded-card px-3.5 text-left transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <span aria-hidden="true" className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full", gold ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground")}>
-            <ItemIcon className="h-[18px] w-[18px]" strokeWidth={2.25} fill={ItemIcon === Play ? "currentColor" : undefined} />
+          <span aria-hidden="true" className="flex w-8 shrink-0 items-center justify-center">
+            <ItemIcon className="h-6 w-6" strokeWidth={1.6} />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block type-headline">{label}</span>

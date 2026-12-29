@@ -2329,8 +2329,8 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
 
       <Drawer open={setTypeTarget !== null} onOpenChange={(open) => { if (!open) setSetTypeTarget(null); }}>
         <DrawerContent className="mx-auto max-w-md">
-          <DrawerHeader className="px-5 pt-4 text-center">
-            <DrawerTitle>Tipo de serie</DrawerTitle>
+          <DrawerHeader className="px-5 pt-4 text-left">
+            <DrawerTitle className="type-title1">Tipo de serie</DrawerTitle>
             <DrawerDescription className="sr-only">Calentamiento, normal, al fallo, dropset o superserie</DrawerDescription>
           </DrawerHeader>
           <div className="flex flex-col pb-[max(1rem,var(--safe-bottom))]">
@@ -2392,7 +2392,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
       </Drawer>
       <Drawer open={finishIncompleteOpen} onOpenChange={setFinishIncompleteOpen}>
         <DrawerContent className="mx-auto max-w-md">
-          <DrawerHeader className="px-5 pt-4 text-center">
+          <DrawerHeader className="px-5 pt-4 text-left">
             <DrawerTitle>¿Terminar con series pendientes?</DrawerTitle>
             <DrawerDescription className="tabular-nums">
               Llevas {seriesProgress}. Puedes terminar ahora y guardar lo hecho, o seguir entrenando.
@@ -2410,7 +2410,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
       </Drawer>
       <Drawer open={discardOpen} onOpenChange={setDiscardOpen}>
         <DrawerContent className="mx-auto max-w-md">
-          <DrawerHeader className="px-5 pt-4 text-center">
+          <DrawerHeader className="px-5 pt-4 text-left">
             <DrawerTitle>¿Descartar entrenamiento?</DrawerTitle>
             <DrawerDescription>
               Se borrarán las series de esta sesión y no contará como hecha. Podrás empezarla de nuevo cuando quieras.

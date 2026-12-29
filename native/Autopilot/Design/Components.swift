@@ -175,13 +175,10 @@ struct HomeQuickMenu: View {
 
     private var sheet: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Entrenar").eyebrow()
-                Text("¿Qué hacemos?").font(.heading(34, relativeTo: .title)).accessibilityAddTraits(.isHeader)
-            }
-            .padding(.bottom, 16)
+            Text("¿Qué hacemos?").font(.apTitle1).accessibilityAddTraits(.isHeader)
+                .padding(.bottom, 16)
             VStack(spacing: 10) {
-                item("Entreno vacío", detail: "Empieza ya y elige los ejercicios sobre la marcha", symbol: "play.fill", .emptyWorkout, gold: true)
+                item("Entreno vacío", detail: "Empieza ya y elige los ejercicios sobre la marcha", symbol: "play", .emptyWorkout)
                 item("Nueva rutina", detail: "Crea una sesión para tu semana", symbol: "plus", .newRoutine)
                 item("Mis rutinas", detail: "Las que has guardado", symbol: "list.bullet", .myRoutines)
                 item("Editar plan", detail: "Ejercicios, series y descansos de cada día", symbol: "slider.horizontal.3", .editPlan)
@@ -196,9 +193,8 @@ struct HomeQuickMenu: View {
         .presentationCornerRadius(Radius.hero)
     }
 
-    /// Una opción en su tarjeta (12-2026): el icono en su tesela (dorada la principal, como el icono de
-    /// la app), el título, una línea y la flecha. Igual que `HomeQuickMenu` en la web.
-    private func item(_ title: String, detail: String, symbol: String, _ action: HomeQuickAction, gold: Bool = false) -> some View {
+    /// Una opción en su tarjeta (12-2026): el icono fino y suelto, el título, una línea y la flecha. Igual que `HomeQuickMenu` en la web.
+    private func item(_ title: String, detail: String, symbol: String, _ action: HomeQuickAction) -> some View {
         Button {
             Haptics.tap()
             open = false
@@ -209,14 +205,7 @@ struct HomeQuickMenu: View {
             }
         } label: {
             HStack(spacing: 14) {
-                // Icono en círculo neutro, como las hojas de iOS: dorado macizo solo la acción principal.
-                Image(systemName: symbol).font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(gold ? Palette.onGold : Palette.foreground)
-                    .frame(width: 40, height: 40)
-                    .background {
-                        Circle().fill(gold ? Palette.brandGold : Palette.secondary)
-                    }
-                    .accessibilityHidden(true)
+                RoundIcon(symbol: symbol, size: 36)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.apHeadline).foregroundStyle(Palette.foreground)
                     Text(detail).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(2)
@@ -1109,10 +1098,9 @@ struct RoundIcon: View {
     var size: CGFloat = 44
 
     var body: some View {
-        Image(systemName: symbol).font(.system(size: size * 0.42, weight: .semibold))
+        Image(systemName: symbol).font(.system(size: size * 0.5, weight: .light))
             .foregroundStyle(tint)
             .frame(width: size, height: size)
-            .background(Circle().fill(Palette.secondary))
             .accessibilityHidden(true)
     }
 }

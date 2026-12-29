@@ -1,6 +1,5 @@
 import { useState, type ComponentType, type ReactNode } from "react";
 import { BrandMark } from "@/shared/components/ui/brand-mark";
-import { BRAND_PHOTOS } from "@/shared/lib/brandPhotos";
 import { cn } from "@/shared/lib/utils";
 
 /**
@@ -50,7 +49,6 @@ export const AuthHero = ({
   description,
   kicker = true,
   kickerText = "Autopilot",
-  photo = true,
   children,
 }: {
   mark: ReactNode;
@@ -58,19 +56,11 @@ export const AuthHero = ({
   description?: ReactNode;
   kicker?: boolean;
   kickerText?: string;
-  photo?: boolean;
   children?: ReactNode;
 }) => (
   // Rediseño 12-2026: a la izquierda, como la app nativa (monograma, antetítulo y titular condensado),
-  // sobre la misma foto del gimnasio que la bienvenida, fundida en negro (profundidad, no decoración).
+  // sobre el fondo liso de la app.
   <div className="relative isolate text-left">
-    {photo ? (
-      <div aria-hidden="true" className="pointer-events-none absolute -inset-x-6 -top-28 bottom-[-24px] -z-10 overflow-hidden">
-        <img src={BRAND_PHOTOS.gym} alt="" className="h-full w-full object-cover object-[50%_28%] opacity-50" />
-        <div className="absolute inset-0 bg-gradient-to-b from-background/75 via-background/35 to-background" />
-        <div className="absolute inset-0 bg-gradient-to-r from-background/85 via-background/20 to-transparent" />
-      </div>
-    ) : null}
     {mark}
     {kicker ? <p className="mt-6 type-kicker text-muted-foreground">{kickerText}</p> : null}
     <h1 className={cn("type-large-title", kicker ? "mt-1.5" : "mt-6")}>{title}</h1>

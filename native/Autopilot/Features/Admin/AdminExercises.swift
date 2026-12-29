@@ -1280,7 +1280,7 @@ struct AdminRoutinesView: View {
         return HStack(spacing: 14) {
             Button { Haptics.tap(); open(template) } label: {
                 HStack(spacing: 14) {
-                    TemplateCover(url: template.cover_url, key: template.name).frame(width: 52, height: 52).clipShape(Circle())
+                    TemplateCover(url: template.cover_url, exercises: template.exerciseNames).frame(width: 52, height: 52)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(template.name).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(2)
                         Text("\(DayPlan.countLabel(template.days.count, "sesión", "sesiones")) · \(DayPlan.countLabel(count, "ejercicio", "ejercicios"))")

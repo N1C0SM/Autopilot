@@ -46,7 +46,7 @@ describe("public product preview", () => {
     expect(screen.getByRole("tab", { name: "Nutrición" })).toHaveAttribute("aria-selected", "true");
 
     fireEvent.click(screen.getByRole("tab", { name: "Entrenar" }));
-    expect(screen.getByRole("heading", { name: "Sentadilla goblet" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Press banca" })).toBeVisible();
     expect(screen.queryByRole("group", { name: "Secciones de la demo" })).toBeNull();
 
     fireEvent.click(screen.getByRole("tab", { name: "Progreso" }));

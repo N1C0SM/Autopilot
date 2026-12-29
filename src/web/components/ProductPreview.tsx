@@ -41,9 +41,9 @@ const titles: Record<Exclude<View, "home">, string> = {
 };
 
 const exercises = [
-  { name: "Sentadilla goblet", sets: 3, reps: 9, load: "20 kg", last: "Última vez: 18 kg × 10", get image() { return BRAND_PHOTOS.home; } },
-  { name: "Remo con mancuerna", sets: 3, reps: 11, load: "16 kg", last: "Última vez: 14 kg × 12", get image() { return BRAND_PHOTOS.dumbbells; } },
-  { name: "Press con mancuernas", sets: 3, reps: 9, load: "14 kg", last: "Última vez: 14 kg × 8", get image() { return BRAND_PHOTOS.gym; } },
+  { name: "Press banca", sets: 3, reps: 9, load: "20 kg", last: "Última vez: 18 kg × 10", image: "/figuras/poster/press-banca.webp" },
+  { name: "Remo en máquina", sets: 3, reps: 11, load: "16 kg", last: "Última vez: 14 kg × 12", image: "/figuras/poster/remo-maquina.webp" },
+  { name: "Prensa", sets: 3, reps: 9, load: "14 kg", last: "Última vez: 14 kg × 8", image: "/figuras/poster/prensa.webp" },
 ];
 
 const baseSide: Record<View, { title: string; points: string[] }> = {
@@ -70,18 +70,18 @@ const baseSide: Record<View, { title: string; points: string[] }> = {
 };
 
 const demoHistory = buildExerciseHistory([
-  ["Sentadilla goblet", "2026-09-04", "18", 10],
-  ["Sentadilla goblet", "2026-09-11", "18", 11],
-  ["Sentadilla goblet", "2026-09-18", "20", 9],
-  ["Sentadilla goblet", "2026-09-25", "20", 10],
-  ["Remo con mancuerna", "2026-09-04", "14", 12],
-  ["Remo con mancuerna", "2026-09-11", "16", 10],
-  ["Remo con mancuerna", "2026-09-18", "16", 11],
-  ["Remo con mancuerna", "2026-09-25", "16", 12],
-  ["Press con mancuernas", "2026-09-04", "12", 10],
-  ["Press con mancuernas", "2026-09-11", "12", 11],
-  ["Press con mancuernas", "2026-09-18", "14", 9],
-  ["Press con mancuernas", "2026-09-25", "14", 10],
+  ["Press banca", "2026-09-04", "18", 10],
+  ["Press banca", "2026-09-11", "18", 11],
+  ["Press banca", "2026-09-18", "20", 9],
+  ["Press banca", "2026-09-25", "20", 10],
+  ["Remo en máquina", "2026-09-04", "14", 12],
+  ["Remo en máquina", "2026-09-11", "16", 10],
+  ["Remo en máquina", "2026-09-18", "16", 11],
+  ["Remo en máquina", "2026-09-25", "16", 12],
+  ["Prensa", "2026-09-04", "12", 10],
+  ["Prensa", "2026-09-11", "12", 11],
+  ["Prensa", "2026-09-18", "14", 9],
+  ["Prensa", "2026-09-25", "14", 10],
 ].map(([exercise_name, logged_at, weight, reps]) => ({
   exercise_name: String(exercise_name),
   logged_at: String(logged_at),

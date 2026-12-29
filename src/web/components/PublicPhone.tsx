@@ -1,9 +1,8 @@
-import { useBrandPhotos } from "@/shared/lib/brandPhotos";
-import athletePhoto from "@/shared/assets/landing/hero-athlete.jpg";
 import { useState, type ReactNode } from "react";
-import { Bell, Play, Plus, type LucideIcon } from "lucide-react";
+import { Bell, CalendarDays, Plus, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import type { PlanAvailability } from "@/shared/lib/planCatalogCore";
 import { TABS as APP_TABS } from "@/app/components/mobile/MobileTabBar";
+import { SessionCover } from "@/app/components/session/SessionCover";
 import { cn } from "@/shared/lib/utils";
 
 /**
@@ -80,13 +79,13 @@ export function PhoneTabBar({ tabs, active, onSelect, label = "Secciones de la d
 }
 
 /** Sesión de ejemplo de los móviles; la misma del tracker de la demo (3 ejercicios × 3 series, 90 s). */
-export const DEMO_SESSION = { title: "Cuerpo completo", focus: "Piernas, espalda y pecho", exercises: 3, series: 9, minutes: 20 };
+export const DEMO_SESSION = { title: "Cuerpo completo", focus: "Piernas, espalda y pecho", exercises: 3, series: 9, minutes: 20, names: ["Press banca", "Remo en máquina", "Prensa"] };
 
 /** Rutina de ejemplo en orden (sin días de la semana): la 1 hecha y la 2 es la siguiente. */
 export const DEMO_ROUTINE = [
-  { name: "Pierna", focus: "Cuádriceps, femoral y glúteo", done: true },
-  { name: DEMO_SESSION.title, focus: DEMO_SESSION.focus, done: false },
-  { name: "Torso", focus: "Pecho, espalda y hombros", done: false },
+  { name: "Pierna", figure: "Hip thrust", focus: "Cuádriceps, femoral y glúteo", done: true },
+  { name: DEMO_SESSION.title, figure: "Press banca", focus: DEMO_SESSION.focus, done: false },
+  { name: "Torso", figure: "Jalón al pecho", focus: "Pecho, espalda y hombros", done: false },
 ];
 
 interface PhoneHomeProps {
@@ -115,74 +114,50 @@ function demoWeek() {
   }));
 }
 
-/**
- * «Hoy» de la app con datos de ejemplo y el mismo diseño que `HomeOverview` (rediseño 12-2026):
- * la fecha y «HOLA» condensado, la semana con la raya dorada, la tarjeta de la sesión a sangre con
- * el botón dorado a todo el ancho y las tres cifras del día entre filos. Sin red ni cuentas.
- */
+/** «Hoy» de la app con datos de ejemplo: saludo, semana, portada de la sesión y dos tarjetas, como `HomeOverview`. Sin red ni cuentas. */
 export function PhoneHome({ heading, onSession, onNutrition, name, wide = false }: PhoneHomeProps) {
-  useBrandPhotos();
   const Title = heading ? "h2" : "p";
   const done = DEMO_ROUTINE.filter((session) => session.done).length;
-  const date = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
-  const card = (
-    <>
-      <span aria-hidden="true" className="absolute inset-0">
-        <img src={athletePhoto} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-[60%_25%]" />
-        <span className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/5" />
-      </span>
-      <span className={cn("relative flex min-w-0 flex-1 flex-col justify-end px-5 pb-[84px] pt-6", wide && "px-7")}>
-        <span className="type-kicker text-primary">Sesión de hoy</span>
-        <span className={cn("mt-2 line-clamp-2 font-figure text-[28px] font-bold leading-[1.05] text-white", wide && "text-[45px]")}>{DEMO_SESSION.title}</span>
-        <span className="mt-1 line-clamp-2 type-subhead text-white/75">{DEMO_SESSION.focus}</span>
-        <span className="mt-1 type-footnote tabular-nums text-white/60">{`${DEMO_SESSION.minutes} min · ${DEMO_SESSION.exercises} ejercicios`}</span>
-      </span>
-      <span aria-hidden="true" className={cn("btn-gold absolute inset-x-5 bottom-5 flex h-12 items-center justify-center gap-2 rounded-full bg-primary type-headline text-primary-foreground", wide && "inset-x-7")}>
-        <Play className="h-4 w-4 fill-current" strokeWidth={0} />
-        Empezar
-      </span>
-    </>
-  );
-  const cardClass = cn("dark relative flex min-h-[300px] w-full overflow-hidden rounded-sheet bg-black text-left", wide && "min-h-[340px]");
-  const figure = (label: string, value: string, unit: string, progress: number, onClick?: () => void) => {
-    const Tile = onClick ? "button" : "span";
-    return (
-      <Tile {...(onClick ? { type: "button" as const, onClick, "aria-label": `${label}: ${value} ${unit}` } : {})} className="surface-card flex min-w-0 flex-col items-start px-3 py-3.5 text-left">
-        <span className="max-w-full truncate type-footnote font-semibold text-muted-foreground">{label}</span>
-        <span className={cn("mt-2 max-w-full truncate type-figure tabular-nums", wide ? "text-[32px]" : "text-[24px]")}>{value}</span>
-        <span className="mt-0.5 max-w-full truncate type-footnote text-muted-foreground">{unit}</span>
-        <span aria-hidden="true" className="mt-3 block h-[2px] w-full bg-border"><span className="block h-full bg-primary" style={{ width: `${progress * 100}%` }} /></span>
-      </Tile>
-    );
-  };
   return (
     <div className={cn("mx-auto flex w-full flex-col gap-5 pb-4", wide && "max-w-[680px]")}>
       <header>
-        <p className="type-kicker text-muted-foreground">{date}</p>
-        <Title className={cn("mt-1 truncate text-[32px] font-bold leading-[1.1] tracking-[-0.025em] text-foreground", wide && "text-[40px]")}>{name ? `Hola, ${name}` : "Hola, Nicolás"}</Title>
+        <Title className="type-large-title">{`${name || "Nicolás"}, ¿entrenamos?`}</Title>
+        <p className="mt-0.5 type-subhead text-muted-foreground">{`Son unos ${DEMO_SESSION.minutes} minutos.`}</p>
       </header>
 
-      {/* La semana como en la app: el día de hoy en una tesela dorada plana, como el icono. */}
       <ol aria-hidden="true" className="grid grid-cols-7 gap-1">
         {demoWeek().map((day) => (
-          <li key={day.letter} className={cn("flex h-16 min-w-0 flex-col items-center justify-center gap-[3px] rounded-[16px]", day.isToday ? "gold-glass text-foreground" : "text-foreground")}>
-            <span className={cn("text-[11px] font-semibold", day.isToday ? "text-foreground/75" : "text-muted-foreground")}>{day.letter}</span>
-            <span className="font-figure text-[18px] font-bold leading-none tabular-nums">{day.day}</span>
-            <span className={cn("h-1 w-1 rounded-full", day.trained ? (day.isToday ? "bg-foreground" : "bg-primary") : "bg-transparent")} />
+          <li key={day.letter} className="flex flex-col items-center gap-1.5">
+            <span className="type-caption1 text-muted-foreground">{day.letter}</span>
+            <span className={cn("grid h-9 w-9 place-items-center rounded-full type-subhead font-semibold tabular-nums", day.trained && "bg-primary text-primary-foreground", day.isToday && "ring-[1.5px] ring-foreground")}>{day.day}</span>
           </li>
         ))}
       </ol>
 
-      {onSession
-        ? <button type="button" onClick={onSession} aria-label={`Empezar ${DEMO_SESSION.title}`} className={cn(cardClass, "transition-transform duration-150 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring")}>{card}</button>
-        : <div className={cardClass}>{card}</div>}
+      <SessionCover heading="p" name={DEMO_SESSION.title} line={`${DEMO_SESSION.minutes} min · ${DEMO_SESSION.exercises} ejercicios`} exercises={DEMO_SESSION.names}>
+        {onSession
+          ? <button type="button" onClick={onSession} aria-label={`Empezar ${DEMO_SESSION.title}`} className="btn-gold flex h-12 w-full items-center justify-center rounded-full bg-primary type-headline text-primary-foreground transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Empezar</button>
+          : <span className="btn-gold flex h-12 w-full items-center justify-center rounded-full bg-primary type-headline text-primary-foreground">Empezar</span>}
+      </SessionCover>
 
-      <div className="grid grid-cols-3 gap-2">
-        {figure("Calorías", (2300).toLocaleString("es-ES"), "kcal al día", 0.4, onNutrition)}
-        {figure("Proteína", "150", "g al día", 0.4, onNutrition)}
-        {figure("Sesiones", `${done}/${DEMO_ROUTINE.length}`, "esta semana", done / DEMO_ROUTINE.length, onSession)}
-      </div>
+      <PhoneCard icon={CalendarDays} title="Tu semana" detail={`${done} de ${DEMO_ROUTINE.length}`}>
+        <span className="mt-3 flex gap-1.5">{DEMO_ROUTINE.map((s) => <span key={s.name} className={cn("h-1.5 flex-1 rounded-full", s.done ? "bg-primary" : "bg-secondary")} />)}</span>
+      </PhoneCard>
+      <PhoneCard icon={UtensilsCrossed} title="Calorías" onClick={onNutrition}>
+        <span className="mt-1 block type-figure text-[28px] tabular-nums">{(2300).toLocaleString("es-ES")}<span className="ml-1 type-subhead text-muted-foreground">kcal al día</span></span>
+      </PhoneCard>
     </div>
+  );
+}
+
+/** Tarjeta de Hoy: icono suelto, título, un dato y su contenido. */
+function PhoneCard({ icon: Icon, title, detail, onClick, children }: { icon: LucideIcon; title: string; detail?: string; onClick?: () => void; children: ReactNode }) {
+  const Tag = onClick ? "button" : "div";
+  return (
+    <Tag {...(onClick ? { type: "button" as const, onClick } : {})} className="surface-card block w-full p-4 text-left">
+      <span className="flex items-center gap-2.5"><Icon className="h-5 w-5 shrink-0" strokeWidth={1.6} aria-hidden="true" /><span className="flex-1 type-headline">{title}</span>{detail && <span className="type-footnote tabular-nums text-muted-foreground">{detail}</span>}</span>
+      {children}
+    </Tag>
   );
 }
 
