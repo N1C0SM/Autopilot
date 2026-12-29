@@ -22,8 +22,8 @@ export const AppIconMark = ({ size = 64, className }: { size?: number; className
     >
       <defs>
         <linearGradient id={`${id}t`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#17171A" /><stop offset="1" stopColor="#060607" /></linearGradient>
-        <linearGradient id={`${id}u`} gradientUnits="userSpaceOnUse" x1="0" y1="230" x2="0" y2="806"><stop offset="0" stopColor="#FFD633" /><stop offset="1" stopColor="#FFC400" /></linearGradient>
-        <linearGradient id={`${id}d`} gradientUnits="userSpaceOnUse" x1="500" y1="250" x2="770" y2="800"><stop offset="0" stopColor="#9A6A00" /><stop offset="1" stopColor="#E0A100" /></linearGradient>
+        <linearGradient id={`${id}u`} gradientUnits="userSpaceOnUse" x1="0" y1="230" x2="0" y2="806"><stop offset="0" stopColor="#FFE88F" /><stop offset="1" stopColor="#FFDC66" /></linearGradient>
+        <linearGradient id={`${id}d`} gradientUnits="userSpaceOnUse" x1="500" y1="250" x2="770" y2="800"><stop offset="0" stopColor="#8A742E" /><stop offset="1" stopColor="#E0BE54" /></linearGradient>
       </defs>
       <rect width="1024" height="1024" fill={`url(#${id}t)`} />
       <g transform="translate(28.6 21.9) scale(0.944)" strokeWidth="28" strokeLinejoin="round">

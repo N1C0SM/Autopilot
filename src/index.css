@@ -228,8 +228,8 @@ body.keyboard-open main {
     --popover: 240 3.5% 11.4%;
     --popover-foreground: 0 0% 95%;
 
-    /* Amarillo de marca (el del logo) — #FFC91F */
-    --primary: 45.5 100% 56%;
+    /* Amarillo de marca (el del logo) — #FFE27A */
+    --primary: 47 100% 74%;
     --primary-foreground: 0 0% 0%;
 
     --secondary: 240 2% 17.6%;
@@ -250,7 +250,7 @@ body.keyboard-open main {
 
     --border: 240 1.6% 22.4%;
     --input: 240 1.6% 22.4%;
-    --ring: 45.5 100% 56%;
+    --ring: 47 100% 74%;
 
     /* Radios semánticos: úsalos en pantallas nuevas en vez de md/lg/xl/3xl. */
     --radius: 0.75rem;
@@ -267,12 +267,12 @@ body.keyboard-open main {
 
     --sidebar-background: 240 5% 7%;
     --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 45.5 100% 56%;
+    --sidebar-primary: 47 100% 74%;
     --sidebar-primary-foreground: 0 0% 0%;
     --sidebar-accent: 240 5% 16%;
     --sidebar-accent-foreground: 0 0% 100%;
     --sidebar-border: 240 4% 15%;
-    --sidebar-ring: 45.5 100% 56%;
+    --sidebar-ring: 47 100% 74%;
 
     /* Inter (self-hosted, variable) on every platform: one typeface, typography-led design. */
     --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", "Inter", system-ui, sans-serif;
@@ -282,7 +282,7 @@ body.keyboard-open main {
     /* Firma de marca (.claude/design/marca.md): cifras protagonistas redondeadas. */
     /* Cifras redondeadas (identidad 12-2026), como la app: SF Rounded en Apple, Nunito en el resto. */
     --font-figure: ui-rounded, "SF Pro Rounded", "Nunito Variable", "Inter Variable", system-ui, sans-serif;
-    --ease-brand: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
     --dur-brand: 360ms;
 
     --gradient-hero: linear-gradient(135deg, hsl(41 78% 72%) 0%, hsl(37 66% 52%) 100%);
@@ -762,53 +762,38 @@ body.keyboard-open main {
 
 /* En claro, el relleno dorado es el de la marca con tinta oscura, como en la app (`Palette.brandGold` / `onGold`);
    el dorado oscuro (`--primary`) queda para textos, trazos e iconos, que sí necesitan contraste. */
-:root.light .bg-primary:not(:disabled) { background-color: hsl(45.5 100% 56%); }
+:root.light .bg-primary:not(:disabled) { background-color: hsl(47 100% 74%); }
 
-/* Mascotas (la pantera y la tortuga) del recorrido y de la bienvenida a Plus: suben de un salto y respiran. */
+/* Mascotas (la pantera y la tortuga) del recorrido y de la bienvenida a Plus: entran suaves y respiran. */
 .mascot { transform-origin: bottom; }
 @media (prefers-reduced-motion: no-preference) {
-  .mascot { animation: mascot-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) var(--mascot-delay, 0ms) both, mascot-alive 2.6s ease-in-out calc(var(--mascot-delay, 0ms) + 0.8s) infinite; }
-  .mascot .mascot-body { transform-origin: bottom; animation: mascot-land 0.75s ease-out var(--mascot-delay, 0ms) both; }
-  .mascot .mascot-body.hop { animation: mascot-hop 0.6s ease-out; }
+  .mascot { animation: mascot-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--mascot-delay, 0ms) both, mascot-alive 4.4s ease-in-out calc(var(--mascot-delay, 0ms) + 0.8s) infinite; }
+  .mascot .mascot-body { transform-origin: bottom; }
+  .mascot .mascot-body.hop { animation: mascot-hop 0.55s ease-in-out; }
   .reveal-up { animation: reveal-up 0.4s ease-out both; }
   .unlock-ring { stroke-dasharray: 1; animation: unlock-ring 0.8s ease-in-out both; }
 }
-@keyframes mascot-in { from { opacity: 0; transform: translate(var(--mx, 0), var(--my, 50%)) rotate(var(--mr, 0deg)) scale(var(--ms, 0.7)); } }
-/* Se balancean, se aplastan al caer y, al tocarlas, saltan. */
-@keyframes mascot-alive { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg) scale(0.99, 1.035); } }
-@keyframes mascot-land { 45% { transform: none; } 58% { transform: scale(1.16, 0.84); } 76% { transform: scale(0.94, 1.07); } 100% { transform: none; } }
-@keyframes mascot-hop { 0%, 100% { transform: none; } 35% { transform: translateY(-34px) scale(0.92, 1.12); } 65% { transform: scale(1.16, 0.84); } 82% { transform: scale(0.95, 1.06); } }
+@keyframes mascot-in { from { opacity: 0; transform: translate(var(--mx, 0), var(--my, 0)); } }
+/* Solo respiran y, al tocarlas, un gesto pequeño: ni giros ni aplastamientos. */
+@keyframes mascot-alive { 50% { transform: scale(1, 1.012); } }
+@keyframes mascot-hop { 40% { transform: translateY(-8px); } }
 @keyframes reveal-up { from { opacity: 0; transform: translateY(14px); } }
 @keyframes unlock-ring { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 /* Pantallas oscuras en los dos modos (bienvenida a Plus y recorrido): los colores del modo oscuro, solo ahí dentro. */
 .on-dark {
   color-scheme: dark;
   --background: 0 0% 0%; --foreground: 0 0% 95%; --card: 240 3.5% 11.4%; --card-foreground: 0 0% 95%;
-  --primary: 45.5 100% 56%; --primary-foreground: 0 0% 0%; --secondary: 240 2% 17.6%; --secondary-foreground: 0 0% 95%;
+  --primary: 47 100% 74%; --primary-foreground: 0 0% 0%; --secondary: 240 2% 17.6%; --secondary-foreground: 0 0% 95%;
   --muted: 240 2% 17.6%; --muted-foreground: 240 2.2% 60%; --border: 240 1.6% 22.4%; --surface-sheen: none; --surface-shadow: none;
 }
 
-/* Rayos dorados de cómic detrás de las mascotas en las pantallas de Plus. */
-.comic-rays {
-  background: repeating-conic-gradient(from var(--ray-turn) at 50% 40%, hsl(45.5 100% 56% / 0.3) 0 12.857deg, transparent 0 25.714deg), #000;
-}
-.comic-rays { -webkit-mask-image: linear-gradient(#000 25%, transparent); mask-image: linear-gradient(#000 25%, transparent); }
-@property --ray-turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-.comic-burst i { position: absolute; width: 130px; height: 130px; margin: -65px; border: 14px solid hsl(45.5 100% 56%); border-radius: 50%; }
-.comic-burst b { position: absolute; width: 5px; height: 46px; margin: -23px -2px; border-radius: 3px; }
-.comic-burst, .comic-burst * { opacity: 0; }
-.comic-bubble { rotate: 3deg; transform-origin: 50% 100%; }
+/* Luz suave de marca detrás de las mascotas en las pantallas de Plus. */
+.soft-glow { background: radial-gradient(360px circle at 50% 30%, hsl(47 100% 74% / 0.22), transparent); }
+.comic-bubble { transform-origin: 50% 100%; }
 .comic-bubble::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 12px; height: 12px; translate: -50% 0; rotate: 45deg; background: #fff; border-radius: 2px; }
-.comic-bubble.beside { rotate: -2deg; transform-origin: 100% 50%; }
+.comic-bubble.beside { transform-origin: 100% 50%; }
 .comic-bubble.beside::after { left: auto; right: -5px; bottom: 50%; translate: 0 50%; }
 @media (prefers-reduced-motion: no-preference) {
-  .comic-rays { animation: ray-turn 52s linear infinite; }
-  .comic-burst { opacity: 1; }
-  .comic-burst i { animation: burst-ring 0.65s ease-out; }
-  .comic-burst b { animation: burst-spark 0.65s ease-out; }
-  .comic-bubble { animation: bubble-in 0.4s cubic-bezier(0.34, 1.8, 0.5, 1) 0.42s both; }
+  .comic-bubble { animation: bubble-in 0.35s ease-out 0.35s both; }
 }
-@keyframes ray-turn { to { --ray-turn: 360deg; } }
-@keyframes burst-ring { from { opacity: 1; transform: scale(0.3); } to { opacity: 0; transform: scale(4); border-width: 1px; } }
-@keyframes burst-spark { from { opacity: 1; transform: rotate(var(--a)) translateY(-50px); } to { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--r) * -1)) scaleY(0.2); } }
-@keyframes bubble-in { from { transform: rotate(-23deg) scale(0); } }
+@keyframes bubble-in { from { opacity: 0; transform: scale(0.94); } }

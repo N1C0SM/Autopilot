@@ -385,7 +385,7 @@ struct OnboardingQuizView: View {
                         }
                 }
                 .frame(height: 14).padding(.trailing, 16)
-                .apAnimation(.spring(response: 0.5, dampingFraction: 0.7), value: step, reduceMotion: A11y.reduceMotion)
+                .apAnimation(.smooth(duration: 0.4), value: step, reduceMotion: A11y.reduceMotion)
                 .accessibilityElement().accessibilityLabel("Paso \(step.rawValue + 1) de \(QuizStep.allCases.count)")
             }
             .padding(.leading, 8).padding(.top, 4)
@@ -456,7 +456,7 @@ struct OnboardingQuizView: View {
 
     private func answer(_ key: String) {
         Haptics.selection()
-        withAnimation(A11y.reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.6)) { reply = QuizReply.texts[key]; showValidation = false }
+        withAnimation(A11y.reduceMotion ? nil : .smooth(duration: 0.3)) { reply = QuizReply.texts[key]; showValidation = false }
     }
 
     /// Repasa tus respuestas, una a una, y enseña el plan que sale de ellas.
@@ -466,7 +466,7 @@ struct OnboardingQuizView: View {
             try? await Task.sleep(for: .milliseconds(650))
             guard !Task.isCancelled else { return }
             Haptics.selection()
-            withAnimation(A11y.reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.6)) { built = i }
+            withAnimation(A11y.reduceMotion ? nil : .smooth(duration: 0.3)) { built = i }
         }
         try? await Task.sleep(for: .milliseconds(700))
         guard !Task.isCancelled, step == .building else { return }
@@ -579,7 +579,7 @@ struct OnboardingQuizView: View {
                     Button {
                         guard !setDone else { return }
                         Haptics.success()
-                        withAnimation(A11y.reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.5)) { setDone = true }
+                        withAnimation(A11y.reduceMotion ? nil : .smooth(duration: 0.3)) { setDone = true }
                         answer("try")
                     } label: {
                         Image(systemName: "checkmark").font(.system(size: 20, weight: .bold))

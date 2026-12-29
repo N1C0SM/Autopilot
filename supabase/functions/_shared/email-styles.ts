@@ -1,12 +1,12 @@
 /**
  * Estilos compartidos para todos los templates de email de Autopilot.
- * Identidad 12-2026, la de la app y el icono: negro, el amarillo del logo (#FFC91F), titulares en la
+ * Identidad 12-2026, la de la app y el icono: negro, el amarillo del logo (#FFE27A), titulares en la
  * letra del sistema en negrita y en minúsculas normales, títulos de sección claros y tarjetas.
  *
  * Paleta:
  *   --background: #000000  (systemBackground dark, negro puro como la app)
  *   --card:       #1C1C1E  (bg-card)
- *   --primary:    #FFC91F  (amarillo de la app, hsl(45.5 100% 56%))
+ *   --primary:    #FFE27A  (amarillo de la app, hsl(47 100% 74%))
  *   --foreground: #F7F5F3
  *   --muted-fg:   #8E8E93  (muted-foreground)
  *   --border:     #38383A  (separador)
@@ -105,7 +105,7 @@ export const email = {
 
   /** Botón CTA principal: la píldora dorada de la app (una sola por correo). */
   button: {
-    backgroundColor: '#FFC91F',
+    backgroundColor: '#FFE27A',
     color: '#120F0A',
     fontSize: '15px',
     fontWeight: 700 as const,
@@ -146,7 +146,7 @@ export const email = {
     fontFamily: '"SF Mono", "Fira Code", "Courier New", Courier, monospace',
     fontSize: '32px',
     fontWeight: 700 as const,
-    color: '#FFC91F',
+    color: '#FFE27A',
     letterSpacing: '0.18em',
     backgroundColor: '#1C1C1E',
     padding: '16px 22px',
@@ -157,7 +157,7 @@ export const email = {
   },
 
   link: {
-    color: '#FFC91F',
+    color: '#FFE27A',
     textDecoration: 'underline' as const,
     wordBreak: 'break-all' as const,
   },

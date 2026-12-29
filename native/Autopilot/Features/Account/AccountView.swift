@@ -189,11 +189,10 @@ struct AccountView: View {
             action()
         } label: {
             HStack(spacing: 12) {
-                // Icono en su losa, como las filas de Ajustes de iOS (y las de la web): sin dorado, que aquí no hay acción principal.
-                Image(systemName: symbol).font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Palette.foreground)
-                    .frame(width: 30, height: 30)
-                    .background(Palette.secondary, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                // Icono suelto y fino, sin cajita (igual en la web): la fila respira y manda el texto.
+                Image(systemName: symbol).font(.system(size: 18, weight: .regular))
+                    .foregroundStyle(Palette.muted)
+                    .frame(width: 28, height: 30)
                     .accessibilityHidden(true)
                 Text(title).font(.apBody).foregroundStyle(Palette.foreground)
                     .frame(maxWidth: .infinity, alignment: .leading)

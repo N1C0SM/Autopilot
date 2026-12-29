@@ -101,17 +101,12 @@ struct PlusWelcome: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            if step >= 1 { ComicRays().ignoresSafeArea().accessibilityHidden(true).transition(.opacity) }
-            LinearGradient(stops: [.init(color: .clear, location: 0.1), .init(color: .black.opacity(0.92), location: 0.45)], startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea().accessibilityHidden(true)
-            RadialGradient(colors: [Palette.brandGold.opacity(step >= 1 ? 0.28 : 0), .clear], center: .top, startRadius: 0, endRadius: 460)
-                .ignoresSafeArea().accessibilityHidden(true)
+            if step >= 1 { SoftGlow().transition(.opacity) }
             ViewThatFits(in: .vertical) {
                 content
                 ScrollView { content }
             }
             .frame(maxWidth: 480)
-            if step >= 2, !reduceMotion { ComicBurst().frame(maxHeight: .infinity, alignment: .top).padding(.top, 60) }
             if step >= 1 { CelebrationConfetti().ignoresSafeArea() }
         }
         .environment(\.colorScheme, .dark)
@@ -124,7 +119,7 @@ struct PlusWelcome: View {
             Spacer(minLength: 8)
             // El candado se abre y, en su sitio, la pantera y la tortuga chocan la mano.
             ZStack {
-                if step >= 2 { Mascot(name: "choca", size: CGSize(width: 200, height: 190)) } else { lock.transition(.scale(scale: 1.6).combined(with: .opacity)) }
+                if step >= 2 { Mascot(name: "choca", size: CGSize(width: 200, height: 190)) } else { lock.transition(.scale(scale: 1.04).combined(with: .opacity)) }
             }
             .frame(height: 190)
             .accessibilityHidden(true)
@@ -181,13 +176,13 @@ struct PlusWelcome: View {
         withAnimation(.easeInOut(duration: 0.8)) { ring = 1 }
         try? await Task.sleep(for: .milliseconds(850))
         Haptics.success()
-        withAnimation(.spring(response: 0.45, dampingFraction: 0.6)) { step = 1 }
+        withAnimation(.smooth(duration: 0.45)) { step = 1 }
         try? await Task.sleep(for: .milliseconds(550))
         withAnimation(.smooth(duration: 0.45)) { step = 2 }
         titleFocused = true
         try? await Task.sleep(for: .milliseconds(750))
         Haptics.tap()
-        withAnimation(.spring(response: 0.5, dampingFraction: 0.62)) { step = 3 }
+        withAnimation(.smooth(duration: 0.5)) { step = 3 }
         try? await Task.sleep(for: .milliseconds(600))
         for next in 4...last {
             withAnimation(.smooth(duration: 0.4)) { step = next }
@@ -395,7 +390,7 @@ struct AppTour: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             if onPlus {
-                plus.transition(.opacity.combined(with: .scale(scale: 1.15)))
+                plus.transition(.opacity)
             } else {
                 Color.black.opacity(0.001).ignoresSafeArea()
                 if page.scene != .app {
@@ -439,7 +434,7 @@ struct AppTour: View {
         // La misma pantalla sigue por donde iba; una nueva empieza arriba.
         if to >= pages.count || onPlus || pages[to].scene != page.scene { TourLift.shared.demo = 0 }
         if to < pages.count { demo.prepare(pages[to]); onShow(pages[to].section) }
-        withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.7)) { index = to }
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.4)) { index = to }
         titleFocused = true
         act()
     }
@@ -461,7 +456,7 @@ struct AppTour: View {
             if page.scene == .workout, let table = TourBus.frames["check2"] ?? TourBus.frames["kg0"], !visible.contains(table.maxY + 60) { scroll(by: table.maxY + 60 - visible.upperBound) }
             guard (try? await Task.sleep(for: .milliseconds(700 + 32 * (page.title.count + page.detail.count)))) != nil else { return }
             if page.scene != .hello, !voiceOver {
-                withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.78)) { small = true }
+                withAnimation(reduceMotion ? nil : .smooth(duration: 0.4)) { small = true }
                 guard (try? await Task.sleep(for: .milliseconds(450))) != nil else { return }
             }
             // Ya ha preguntado: se sienta con su móvil y lo hace. Lo que se ve es su pantalla.
@@ -485,20 +480,20 @@ struct AppTour: View {
                 Haptics.tap()
                 demo.tap(id)
                 TourBus.taps.send(id == "trainTab" ? "train.community" : id)
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { pressing = false }
+                withAnimation(.smooth(duration: 0.25)) { pressing = false }
                 guard (try? await Task.sleep(for: .milliseconds(id == "routineName" || id == "librarySearch" ? 1300 : 800))) != nil else { return }
             }
             withAnimation(.easeOut(duration: 0.3)) { finger = nil }
             // La sesión recién creada, a la vista.
             if page.taps.last == "addSession", let frame = TourBus.frames["addExercise"], !visible.contains(frame.maxY) { scroll(by: frame.midY - (visible.lowerBound + visible.upperBound) / 2) }
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { replied = true }
+            withAnimation(.smooth(duration: 0.35)) { replied = true }
         }
     }
 
     private var card: some View {
         ComicCard(panther: page.panther, turtle: page.turtle, ask: replied ? page.reply : page.ask, title: fresh ? Self.freshTitle : page.title, detail: fresh ? Self.freshDetail : page.detail, hello: page.scene == .hello, index: index, count: count,
                   forward: forward, last: "Empezar", doing: doing, pressing: pressing, small: small,
-                  onExpand: { withAnimation(.spring(response: 0.42, dampingFraction: 0.78)) { small = false } }, onSkip: close, onNext: next)
+                  onExpand: { withAnimation(.smooth(duration: 0.4)) { small = false } }, onSkip: close, onNext: next)
     }
 
     private var dots: some View { StepDots(index: index, count: count) }
@@ -506,10 +501,7 @@ struct AppTour: View {
     private var plus: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            ComicRays().ignoresSafeArea().accessibilityHidden(true)
-            // El texto de abajo necesita fondo tranquilo: los rayos solo se ven detrás de las mascotas.
-            LinearGradient(stops: [.init(color: .clear, location: 0.1), .init(color: .black.opacity(0.92), location: 0.42)], startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea().accessibilityHidden(true)
+            SoftGlow()
             VStack(spacing: 0) {
                 HStack {
                     dots
@@ -567,7 +559,6 @@ struct ComicCard: View {
     @AccessibilityFocusState private var titleFocused: Bool
     /// Letras que ya ha dicho la pantera: habla como en un cómic, y se mueve mientras lo hace.
     @State private var said = 0
-    @State private var beat = false
 
     /// Lo dicho se ve; el resto guarda su sitio para que la ficha no cambie de tamaño.
     private func spoken(_ text: String, from start: Int) -> Text {
@@ -582,10 +573,8 @@ struct ComicCard: View {
         guard (try? await Task.sleep(for: .milliseconds(hello ? 450 : 750))) != nil else { return }
         while said < total {
             said = min(said + 2, total)
-            if said % 8 == 0 { withAnimation(.easeInOut(duration: 0.12)) { beat.toggle() } }
             guard (try? await Task.sleep(for: .milliseconds(28))) != nil else { return }
         }
-        withAnimation(.easeOut(duration: 0.15)) { beat = false }
     }
 
     var body: some View {
@@ -620,7 +609,7 @@ struct ComicCard: View {
             .overlay(alignment: .topLeading) {
                 Image(systemName: "arrowtriangle.up.fill").font(.system(size: 22)).foregroundStyle(Palette.secondary).offset(x: hello ? 74 : 42, y: -15)
             }
-            .transition(.scale(scale: 0.2, anchor: .topLeading).combined(with: .opacity)) }
+            .transition(.scale(scale: 0.96, anchor: .topLeading).combined(with: .opacity)) }
         }
         .frame(maxWidth: 480)
         .padding(.horizontal, hello ? 16 : 12)
@@ -629,15 +618,14 @@ struct ComicCard: View {
         .onChange(of: index) { titleFocused = true }
     }
 
-    /// Las dos mascotas, de pie sobre la ficha: cada una salta desde su lado en cada paso. En los pasos van pequeñas y el
+    /// Las dos mascotas, de pie sobre la ficha: cada una entra suave desde su lado en cada paso. En los pasos van pequeñas y el
     /// bocadillo de la tortuga a su lado, para dejar la pantalla entera a la app.
     private var mascots: some View {
         HStack(alignment: .bottom, spacing: 0) {
             Mascot(name: panther, size: hello ? CGSize(width: 220, height: 220) : small ? CGSize(width: 70, height: 66) : CGSize(width: 88, height: 84), delay: 0.05, from: -1, talking: said > 0 && said < title.count + detail.count)
-                .scaleEffect(x: beat ? 1.02 : 1, y: beat ? 0.965 : 1, anchor: .bottom)
-                .id("p\(index)").transition(.asymmetric(insertion: .identity, removal: .move(edge: .leading).combined(with: .opacity)))
+                .id("p\(index)").transition(.asymmetric(insertion: .identity, removal: .opacity))
                 .overlay { if small { Color.clear.contentShape(Rectangle()).onTapGesture { Haptics.tap(); onExpand() }.accessibilityLabel("Repetir la explicación").accessibilityAddTraits(.isButton) } }
-            if small { nextButton.padding(.leading, 6).padding(.bottom, 8).transition(.scale.combined(with: .opacity)) }
+            if small { nextButton.padding(.leading, 6).padding(.bottom, 8).transition(.opacity) }
             Spacer(minLength: hello ? -40 : 4)
             if hello {
                 VStack(spacing: 6) { bubble; tortoise }
@@ -667,12 +655,12 @@ private extension ComicCard {
         .accessibilityLabel(index == count - 1 ? last : "Siguiente")
     }
     var bubble: some View {
-        SpeechBubble(text: ask, beside: !hello).id("b\(index)\(ask)").transition(.asymmetric(insertion: .identity, removal: .scale.combined(with: .opacity)))
+        SpeechBubble(text: ask, beside: !hello).id("b\(index)\(ask)").transition(.asymmetric(insertion: .identity, removal: .opacity))
     }
     var tortoise: some View {
         Mascot(name: doing ? "tortuga-movil" : turtle, size: hello ? CGSize(width: 160, height: 170) : small ? CGSize(width: 66, height: 64) : CGSize(width: 84, height: 80), delay: doing ? 0 : 0.16, from: 1)
-            .scaleEffect(x: pressing ? 1.05 : 1, y: pressing ? 0.92 : 1, anchor: .bottom)
-            .id("t\(index)\(doing)").transition(.asymmetric(insertion: .identity, removal: .move(edge: .trailing).combined(with: .opacity)))
+            .scaleEffect(pressing ? 0.97 : 1, anchor: .bottom)
+            .id("t\(index)\(doing)").transition(.asymmetric(insertion: .identity, removal: .opacity))
     }
 }
 
@@ -822,7 +810,6 @@ struct Mascot: View {
     var talking = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
-    @State private var squash: CGFloat = 0
     @State private var hop = false
     @State private var alive = false
 
@@ -830,24 +817,19 @@ struct Mascot: View {
         let on = shown || reduceMotion
         art
             .frame(width: size.width, height: size.height, alignment: .bottom)
-            .scaleEffect(x: alive ? 0.99 : 1, y: alive ? 1.035 : 1, anchor: .bottom)
-            .rotationEffect(.degrees(alive ? 1.6 : -1.6), anchor: .bottom)
-            // Se aplasta al caer y se estira al saltar, como un dibujo animado.
-            .scaleEffect(x: 1 + squash * 0.16, y: 1 - squash * 0.16, anchor: .bottom)
-            .offset(y: hop ? -34 : 0)
-            .scaleEffect(on ? 1 : from == 0 ? 1.9 : 0.6, anchor: .bottom)
-            .rotationEffect(.degrees(on ? 0 : from == 0 ? -14 : 35 * from), anchor: .bottom)
-            .offset(x: on ? 0 : from * 190, y: on ? 0 : from == 0 ? -60 : size.height * 0.35)
+            // Solo respira: ni giros ni aplastamientos.
+            .scaleEffect(x: 1, y: alive ? 1.012 : 1, anchor: .bottom)
+            .offset(y: hop ? -8 : 0)
+            .offset(x: on ? 0 : from * 28, y: on || from != 0 ? 0 : 16)
             .opacity(on ? 1 : 0)
             .contentShape(Rectangle())
             .onTapGesture { Haptics.tap(); Task { await jump() } }
             .accessibilityHidden(true)
             .task {
                 guard !reduceMotion else { return }
-                withAnimation(.spring(response: 0.48, dampingFraction: 0.55).delay(delay)) { shown = true }
-                try? await Task.sleep(for: .seconds(delay + 0.22))
-                await land()
-                withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) { alive = true }
+                withAnimation(.smooth(duration: 0.55).delay(delay)) { shown = true }
+                try? await Task.sleep(for: .seconds(delay + 0.55))
+                withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) { alive = true }
             }
     }
 
@@ -857,24 +839,16 @@ struct Mascot: View {
         else { Image("mascota-\(name)").resizable().scaledToFit() }
     }
 
-    private func land() async {
-        withAnimation(.easeOut(duration: 0.09)) { squash = 1 }
-        try? await Task.sleep(for: .milliseconds(90))
-        withAnimation(.spring(response: 0.34, dampingFraction: 0.35)) { squash = 0 }
-    }
-
-    /// Al tocarla, da un salto.
+    /// Al tocarla, un gesto pequeño.
     private func jump() async {
         guard !reduceMotion, !hop else { return }
-        withAnimation(.easeOut(duration: 0.17)) { hop = true; squash = -0.8 }
-        try? await Task.sleep(for: .milliseconds(180))
-        withAnimation(.easeIn(duration: 0.14)) { hop = false }
-        try? await Task.sleep(for: .milliseconds(140))
-        await land()
+        withAnimation(.smooth(duration: 0.2)) { hop = true }
+        try? await Task.sleep(for: .milliseconds(200))
+        withAnimation(.smooth(duration: 0.35)) { hop = false }
     }
 }
 
-/// Bocadillo de cómic: sale de golpe después de la mascota.
+/// Bocadillo de la mascota: aparece suave cuando ella ya está.
 private struct SpeechBubble: View {
     let text: String
     /// Al lado de quien habla (pico a la derecha) en vez de encima.
@@ -883,7 +857,7 @@ private struct SpeechBubble: View {
     @State private var shown = false
 
     var body: some View {
-        Text(text).font(.apFootnote.weight(.bold)).foregroundStyle(.black).multilineTextAlignment(.center)
+        Text(text).font(.apFootnote.weight(.semibold)).foregroundStyle(.black).multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 12).padding(.vertical, 8)
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.white))
@@ -891,53 +865,17 @@ private struct SpeechBubble: View {
                 Image(systemName: beside ? "arrowtriangle.right.fill" : "arrowtriangle.down.fill").font(.system(size: 12)).foregroundStyle(.white).offset(x: beside ? 8 : 0, y: beside ? 0 : 8)
             }
             .frame(maxWidth: 156)
-            .rotationEffect(.degrees(shown || reduceMotion ? (beside ? -2 : 3) : -20))
-            .scaleEffect(shown || reduceMotion ? 1 : 0.01, anchor: beside ? .trailing : .bottom)
-            .onAppear { withAnimation(.spring(response: 0.38, dampingFraction: 0.5).delay(0.42)) { shown = true } }
+            .opacity(shown || reduceMotion ? 1 : 0)
+            .scaleEffect(shown || reduceMotion ? 1 : 0.94, anchor: beside ? .trailing : .bottom)
+            .onAppear { withAnimation(.smooth(duration: 0.35).delay(0.35)) { shown = true } }
     }
 }
 
-/// Rayos dorados de cómic que giran despacio detrás de todo.
-struct ComicRays: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
+/// Luz suave de marca detrás de las mascotas en las pantallas de Plus. Quieta, sin rayos.
+struct SoftGlow: View {
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { time in
-            Canvas { context, size in
-                let center = CGPoint(x: size.width / 2, y: size.height * 0.36)
-                let reach = hypot(size.width, size.height), wedge = Double.pi / 14
-                let turn = reduceMotion ? 0 : time.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1000) * 0.12
-                var rays = Path()
-                for i in 0..<14 {
-                    let start = turn + Double(i) * wedge * 2
-                    rays.move(to: center)
-                    rays.addLine(to: CGPoint(x: center.x + cos(start) * reach, y: center.y + sin(start) * reach))
-                    rays.addLine(to: CGPoint(x: center.x + cos(start + wedge) * reach, y: center.y + sin(start + wedge) * reach))
-                    rays.closeSubpath()
-                }
-                context.fill(rays, with: .radialGradient(Gradient(colors: [Palette.brandGold.opacity(0.5), Palette.brandGold.opacity(0.05)]), center: center, startRadius: 0, endRadius: reach * 0.65))
-            }
-        }
-    }
-}
-
-/// Estallido de un golpe: una onda y chispas doradas que salen disparadas. Una sola vez.
-struct ComicBurst: View {
-    @State private var out = false
-
-    var body: some View {
-        ZStack {
-            Circle().stroke(Palette.brandGold, lineWidth: out ? 1 : 16).frame(width: 130, height: 130).scaleEffect(out ? 4 : 0.3)
-            ForEach(0..<18, id: \.self) { i in
-                Capsule().fill(i % 3 == 0 ? Color.white : Palette.brandGold)
-                    .frame(width: i % 2 == 0 ? 6 : 4, height: out ? 10 : 46)
-                    .offset(y: out ? -(i % 2 == 0 ? 330 : 250) : -50)
-                    .rotationEffect(.degrees(Double(i) * 20))
-            }
-        }
-        .opacity(out ? 0 : 1)
-        .allowsHitTesting(false).accessibilityHidden(true)
-        .onAppear { withAnimation(.easeOut(duration: 0.65)) { out = true } }
+        RadialGradient(colors: [Palette.brandGold.opacity(0.22), .clear], center: UnitPoint(x: 0.5, y: 0.18), startRadius: 0, endRadius: 360)
+            .ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 

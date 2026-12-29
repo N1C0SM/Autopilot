@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Lock, LockOpen } from "lucide-react";
-import ComicBurst from "@/app/components/dashboard/ComicBurst";
 import Mascot from "@/app/components/dashboard/Mascot";
 import PlusPerkList from "@/app/components/dashboard/PlusPerkList";
 import { PLUS_TABS } from "@/app/components/mobile/MobileTabBar";
@@ -31,8 +30,7 @@ export default function PlusWelcome({ onNutrition, onClose }: { onNutrition: () 
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
       <Dialog.Portal>
         <Dialog.Content aria-describedby={undefined} onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement | null)?.focus(); }} className="on-dark fixed inset-0 z-[70] overflow-y-auto bg-background text-foreground outline-none animate-in fade-in duration-300">
-          <div aria-hidden className={`comic-rays pointer-events-none fixed inset-x-0 top-0 h-[60dvh] transition-opacity duration-500 ${step >= 1 ? "opacity-100" : "opacity-0"}`} />
-          {step >= 2 && <ComicBurst className="top-[115px]" />}
+          <div aria-hidden className={`soft-glow pointer-events-none fixed inset-x-0 top-0 h-[60dvh] transition-opacity duration-500 ${step >= 1 ? "opacity-100" : "opacity-0"}`} />
           <div className="relative mx-auto flex min-h-full w-full max-w-[480px] flex-col items-center justify-center gap-[18px] px-5 pb-[calc(var(--safe-bottom)+12px)] pt-[calc(var(--safe-top)+20px)] text-center">
             <div className="flex h-[190px] items-center justify-center">
               {step >= 2 ? <Mascot name="choca" className="h-[190px]" /> : (
@@ -55,7 +53,7 @@ export default function PlusWelcome({ onNutrition, onClose }: { onNutrition: () 
               {PLUS_TABS.map(({ key, label, icon: Icon }) => {
                 const isNew = key === "nutrition";
                 return (
-                  <span key={key} className={`flex h-[50px] flex-col items-center justify-center gap-1 overflow-hidden rounded-full text-[10px] font-semibold transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${isNew ? `bg-primary/15 text-primary ${step >= 3 ? "w-[60px] scale-100 opacity-100" : "w-0 scale-0 opacity-0"}` : "w-[60px] text-foreground/55"}`}>
+                  <span key={key} className={`flex h-[50px] flex-col items-center justify-center gap-1 overflow-hidden rounded-full text-[10px] font-semibold transition-all duration-500 ease-out ${isNew ? `bg-primary/15 text-primary ${step >= 3 ? "w-[60px] scale-100 opacity-100" : "w-0 scale-0 opacity-0"}` : "w-[60px] text-foreground/55"}`}>
                     <Icon className="h-[22px] w-[22px]" strokeWidth={1.8} />{label}
                   </span>
                 );

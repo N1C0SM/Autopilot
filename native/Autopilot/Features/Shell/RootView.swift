@@ -187,7 +187,6 @@ private struct LaunchIntro: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var up: CGFloat = 0
     @State private var down: CGFloat = 0
-    @State private var squash: CGFloat = 0
     @State private var played = false
     @State private var leaving = false
 
@@ -195,8 +194,7 @@ private struct LaunchIntro: View {
         ZStack {
             Color("LaunchBackground").ignoresSafeArea()
             FoldedA(up: up, down: down).frame(width: 168)
-                .scaleEffect(x: 1 + squash * 0.08, y: 1 - squash * 0.12, anchor: .bottom)
-                .scaleEffect(leaving ? 7 : 1)
+                .scaleEffect(leaving ? 1.06 : 1)
         }
         .opacity(leaving ? 0 : 1)
         .accessibilityHidden(true)
@@ -213,22 +211,20 @@ private struct LaunchIntro: View {
             return
         }
         try? await Task.sleep(for: .milliseconds(80))
-        withAnimation(.easeOut(duration: 0.3)) { up = 1 }
-        try? await Task.sleep(for: .milliseconds(270))
-        withAnimation(.easeIn(duration: 0.2)) { down = 1 }
-        try? await Task.sleep(for: .milliseconds(200))
-        Haptics.signature()
-        withAnimation(.easeOut(duration: 0.07)) { squash = 1 }
-        try? await Task.sleep(for: .milliseconds(70))
-        withAnimation(.spring(response: 0.32, dampingFraction: 0.38)) { squash = 0 }
+        // Un solo trazo: arranca despacio, no frena en el vértice y se posa al final.
+        withAnimation(.easeIn(duration: 0.38)) { up = 1 }
+        try? await Task.sleep(for: .milliseconds(380))
+        withAnimation(.easeOut(duration: 0.42)) { down = 1 }
         try? await Task.sleep(for: .milliseconds(420))
+        Haptics.signature()
+        try? await Task.sleep(for: .milliseconds(260))
         played = true
     }
 
     private func leave() {
         guard ready, played, !leaving else { return }
-        withAnimation(.easeIn(duration: 0.28)) { leaving = true }
-        Task { try? await Task.sleep(for: .milliseconds(300)); onEnd() }
+        withAnimation(.smooth(duration: 0.35)) { leaving = true }
+        Task { try? await Task.sleep(for: .milliseconds(360)); onEnd() }
     }
 }
 

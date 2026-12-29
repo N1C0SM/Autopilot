@@ -36,7 +36,7 @@ export interface StoryInk {
 export const STORY_INK: Record<"dark" | "light", StoryInk> = {
   dark: {
     dark: true, bg: INK.base, primary: INK_TEXT.primary, secondary: INK_TEXT.secondary,
-    gold: BRAND_GOLD, separator: "rgba(255,255,255,0.12)", glow: "rgba(255, 201, 31, 0.12)",
+    gold: BRAND_GOLD, separator: "rgba(255,255,255,0.12)", glow: "rgba(255, 226, 122, 0.12)",
   },
   light: {
     // El gris claro de la app (#F2F2F7), tinta oscura y el dorado de texto del modo claro (#956A0F).
@@ -92,8 +92,8 @@ export function drawAppIcon(ctx: CanvasRenderingContext2D, x: number, y: number,
   ctx.beginPath(); ctx.roundRect(0, 0, 1024, 1024, 1024 * 0.2237);
   ctx.fillStyle = fade([0, 0], [0, 1024], "#17171A", "#060607"); ctx.fill();
   ctx.translate(28.6, 21.9); ctx.scale(0.944, 0.944);
-  drawLeg(ctx, ICON_DOWN, fade([500, 250], [770, 800], "#9A6A00", "#E0A100"));
-  drawLeg(ctx, ICON_UP, fade([0, 230], [0, 806], "#FFD633", "#FFC400"));
+  drawLeg(ctx, ICON_DOWN, fade([500, 250], [770, 800], "#8A742E", "#E0BE54"));
+  drawLeg(ctx, ICON_UP, fade([0, 230], [0, 806], "#FFE88F", "#FFDC66"));
   ctx.restore();
 }
 

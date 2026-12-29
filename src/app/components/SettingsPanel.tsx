@@ -797,10 +797,10 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
               {group.rows.filter((row) => row.show).map(({ id, icon: Icon, title, ...row }) => (
                 <ListRow
                   key={id}
-                  // Icono en una losa redondeada, como las filas de Plus en Nutrición y el iPhone.
+                  // Icono suelto y fino, sin cajita, como en el iPhone.
                   leading={(
-                    <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-secondary">
-                      <Icon className="h-[17px] w-[17px] text-foreground" strokeWidth={2.25} />
+                    <span aria-hidden className="flex h-8 w-7 items-center justify-center">
+                      <Icon className="h-5 w-5 text-muted-foreground" strokeWidth={1.75} />
                     </span>
                   )}
                   title={title}

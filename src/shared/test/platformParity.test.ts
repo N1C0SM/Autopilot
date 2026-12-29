@@ -593,8 +593,8 @@ describe("paridad web ↔ apps nativas", () => {
     }
   });
 
-  it("Ajustes: cada icono del índice en una losa redondeada de 32 (como las filas de Plus), en la web y en la app", () => {
-    expect(read("src/app/components/SettingsPanel.tsx")).toContain('className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-secondary"');
+  it("Ajustes: cada icono del índice suelto y fino, sin losa, en la web y en la app", () => {
+    expect(read("src/app/components/SettingsPanel.tsx")).toContain('className="flex h-8 w-7 items-center justify-center"');
   });
 
   it("Nutrición sin peso: Gratis ve «Calcula tus macros» en la web y en la app, no solo la tarjeta de Plus", () => {
@@ -1588,8 +1588,8 @@ describe("paridad web ↔ apps nativas", () => {
     // Un entreno ya guardado no empieza otra actividad.
     expect(controller).toContain("guard workout.finishedAt == nil, ActivityAuthorizationInfo().areActivitiesEnabled else { return }");
     // Solo el dorado de la marca como acento, cifra redondeada en las cifras.
-    expect(widget).toContain("static let gold = Color(red: 1.0, green: 0.788, blue: 0.122)");
-    expect(read("native/Autopilot/Design/Theme.swift")).toContain("static let gold = dynamic(dark: (1.0, 0.788, 0.122)");
+    expect(widget).toContain("static let gold = Color(red: 1.0, green: 0.886, blue: 0.478)");
+    expect(read("native/Autopilot/Design/Theme.swift")).toContain("static let gold = dynamic(dark: (1.0, 0.886, 0.478)");
     expect(widget).not.toMatch(/Color\.(orange|red|green|blue|yellow)|systemImage: "dumbbell/);
     expect(widget).toContain('.custom("BigShoulders-Bold", size: size, relativeTo: style).weight(.heavy).monospacedDigit()');
     expect(widget).toContain(".keylineTint(LA.gold)");

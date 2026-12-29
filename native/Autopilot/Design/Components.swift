@@ -845,10 +845,10 @@ struct FoldedA: View {
     var body: some View {
         ZStack {
             BrandShape(part: .down)
-                .fill(LinearGradient(colors: [tone(0x9A6A00), tone(0xE0A100)], startPoint: UnitPoint(x: 0.48, y: 0.05), endPoint: UnitPoint(x: 0.85, y: 1)))
+                .fill(LinearGradient(colors: [tone(0x8A742E), tone(0xE0BE54)], startPoint: UnitPoint(x: 0.48, y: 0.05), endPoint: UnitPoint(x: 0.85, y: 1)))
                 .mask(alignment: .top) { GeometryReader { g in Rectangle().frame(height: g.size.height * down) } }
             BrandShape(part: .up)
-                .fill(LinearGradient(colors: [tone(0xFFD633), tone(0xFFC400)], startPoint: .top, endPoint: .bottom))
+                .fill(LinearGradient(colors: [tone(0xFFE88F), tone(0xFFDC66)], startPoint: .top, endPoint: .bottom))
                 .mask(alignment: .bottom) { GeometryReader { g in Rectangle().frame(height: g.size.height * up).frame(maxHeight: .infinity, alignment: .bottom) } }
         }
         .aspectRatio(BrandShape.ratio, contentMode: .fit)

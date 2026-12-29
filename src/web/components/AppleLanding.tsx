@@ -16,10 +16,10 @@ import coverDumbbell from "@/shared/assets/academy/tempo-de-ejecucion.jpg";
 /*
  * Landing con la voz de una página de producto de Apple (12-2026): poco texto, titulares enormes,
  * mucho aire y el producto de protagonista. Las pantallas del iPhone reproducen el diseño actual de la
- * app nativa (negro, tarjetas #1C1C1E de 22 pt, dorado #FFC91F) con datos de ejemplo.
+ * app nativa (negro, tarjetas #1C1C1E de 22 pt, dorado #FFE27A) con datos de ejemplo.
  */
 
-const GOLD = "#FFC91F";
+const GOLD = "#FFE27A";
 const cta = (source: string) => () => { void hapticTap(); track("cta_click", { cta: "free_signup", source }); };
 const goldPill = "inline-flex h-12 items-center justify-center rounded-full bg-primary px-8 text-[17px] font-semibold text-primary-foreground transition-[opacity,transform] hover:opacity-90 active:scale-[0.98]";
 

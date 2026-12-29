@@ -387,7 +387,7 @@ const TrainingPlanView = ({
                   <span className="relative line-clamp-2 pb-1 type-figure text-[32px] leading-[1.15]">{group.name}</span>
                   <span className="relative mt-1 type-subhead tabular-nums text-white/75">{doable.length} {doable.length === 1 ? "sesión" : "sesiones"} · {exerciseCount} {exerciseCount === 1 ? "ejercicio" : "ejercicios"}</span>
                   <span aria-hidden="true" className="relative mt-4 flex gap-1.5">
-                    {doable.map((day) => <span key={day.day} className={cn("h-1.5 flex-1 rounded-full", doneThisWeek.includes(day.day) ? "bg-[#FFC91F]" : "bg-white/25")} />)}
+                    {doable.map((day) => <span key={day.day} className={cn("h-1.5 flex-1 rounded-full", doneThisWeek.includes(day.day) ? "bg-[#FFE27A]" : "bg-white/25")} />)}
                   </span>
                 </button>
                 {isSelected && <ul data-session-list className="border-t border-border/70">

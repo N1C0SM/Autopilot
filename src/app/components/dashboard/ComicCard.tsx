@@ -56,7 +56,7 @@ export default function ComicCard({ panther, turtle, ask, reply, title, detail, 
         <Dialog.Title className="sr-only">{title}</Dialog.Title>
         <button type="button" aria-label="Repetir la explicación" onClick={() => setSmall(false)} className="shrink-0"><Mascot name={panther} from="left" className="pointer-events-none h-[66px] w-[66px]" /></button>
         <Button variant="hero" size="icon" aria-label={index === count - 1 ? last : "Siguiente"} className="mb-2 h-11 w-11 shrink-0 rounded-full" onClick={onNext}><ArrowRight className="h-5 w-5" /></Button>
-        <p className="comic-bubble beside relative mb-2.5 ml-auto max-w-[180px] rounded-2xl bg-white px-3 py-1.5 text-center type-footnote font-bold leading-tight text-black">{reply}</p>
+        <p className="comic-bubble beside relative mb-2.5 ml-auto max-w-[180px] rounded-2xl bg-white px-3 py-1.5 text-center type-footnote font-semibold leading-tight text-black">{reply}</p>
         <Mascot name={turtle} from="right" className="h-16 w-16 shrink-0" />
       </div>
     );
@@ -66,7 +66,7 @@ export default function ComicCard({ panther, turtle, ask, reply, title, detail, 
       <div key={index} className={cn("relative flex items-end justify-between px-2.5", hello ? "mb-2" : "mb-0.5")}>
         <Mascot name={panther} from="left" delay={50} talking={said > 0 && said < total} className={cn("relative shrink-0", hello ? "-mr-10 h-[156px] w-[156px]" : "h-[84px] w-[88px]")} />
         <div className={cn("relative flex items-center", hello ? "flex-col gap-1.5" : "gap-2.5")}>
-          <p key={String(replied)} className={cn("comic-bubble relative max-w-[156px] rounded-2xl bg-white px-3 py-2 text-center type-footnote font-bold text-black", !hello && "beside")}>{replied ? reply : ask}</p>
+          <p key={String(replied)} className={cn("comic-bubble relative max-w-[156px] rounded-2xl bg-white px-3 py-2 text-center type-footnote font-semibold text-black", !hello && "beside")}>{replied ? reply : ask}</p>
           <Mascot name={turtle} from="right" delay={160} className={hello ? "h-[116px] w-[116px]" : "h-20 w-20"} />
         </div>
       </div>
