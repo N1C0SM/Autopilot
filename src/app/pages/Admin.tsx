@@ -30,6 +30,7 @@ const AdminNotifications = lazy(() => import("@/app/components/admin/AdminNotifi
 const UserList = lazy(() => import("@/app/components/admin/UserList"));
 const UserDetail = lazy(() => import("@/app/components/admin/UserDetail"));
 const PaymentModeToggle = lazy(() => import("@/app/components/admin/PaymentModeToggle"));
+const AdminRoutines = lazy(() => import("@/app/components/admin/AdminRoutines"));
 const ExerciseLibrary = lazy(() => import("@/app/components/admin/ExerciseLibrary"));
 const TrainingRulesEditor = lazy(() => import("@/app/components/admin/TrainingRulesEditor"));
 const PaymentReminders = lazy(() => import("@/app/components/admin/PaymentReminders"));
@@ -75,7 +76,7 @@ export interface Profile {
   renewal_decision?: string | null;
 }
 
-export type AdminSection = "dashboard" | "alerts" | "metrics" | "acquisition" | "users" | "trainers" | "reminders" | "exercises" | "drive" | "rules" | "landing" | "blog" | "physiques" | "payments" | "emails" | "products" | "account" | "roadmap";
+export type AdminSection = "dashboard" | "alerts" | "metrics" | "acquisition" | "users" | "trainers" | "reminders" | "exercises" | "routines" | "drive" | "rules" | "landing" | "blog" | "physiques" | "payments" | "emails" | "products" | "account" | "roadmap";
 
 const SECTION_TITLES: Record<AdminSection, string> = {
   dashboard: "Dashboard",
@@ -86,6 +87,7 @@ const SECTION_TITLES: Record<AdminSection, string> = {
   trainers: "Entrenadores",
   reminders: "Recordatorios",
   exercises: "Ejercicios",
+  routines: "Rutinas",
   drive: "Drive · Libros",
   rules: "Reglas",
   landing: "Landing",
@@ -460,6 +462,12 @@ const Admin = () => {
             {section === "exercises" && (
               <div className="w-full">
                 <ExerciseLibraryFull />
+              </div>
+            )}
+
+            {section === "routines" && (
+              <div className="w-full">
+                <AdminRoutines />
               </div>
             )}
 

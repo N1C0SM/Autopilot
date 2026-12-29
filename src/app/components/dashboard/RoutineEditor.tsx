@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
@@ -23,6 +23,9 @@ interface Props {
   takenDays?: string[];
   /** Ya hay siete sesiones: una rutina nueva no cabe (se dice arriba y «Guardar» no se activa). */
   limitReached?: boolean;
+  /** Admin → Rutinas: portada y descripción, encima de las sesiones; `extraDirty` avisa de que han cambiado. */
+  extra?: (name: string) => ReactNode;
+  extraDirty?: boolean;
   /** Guarda nombre y sesiones; devuelve false si no se pudo (el editor sigue abierto). */
   onSave: (routine: { name: string; sessions: RoutineSessionDraft[] }) => Promise<boolean>;
 }
@@ -39,7 +42,7 @@ const newId = () => `s${++seq}`;
  * las sesiones de la semana, cada una en su tarjeta con su día (la tesela dorada, como Hoy), su título
  * y sus ejercicios con el editor compartido. Una sola acción dorada: «Guardar rutina».
  */
-const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], takenDays = [], limitReached = false, onSave }: Props) => {
+const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], takenDays = [], limitReached = false, extra, extraDirty = false, onSave }: Props) => {
   const editing = Boolean(routine);
   const [name, setName] = useState("");
   const [sessions, setSessions] = useState<Draft[]>([]);
@@ -65,7 +68,7 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
 
   const snapshot = JSON.stringify({ n: name.trim(), s: sessions.map(({ id: _id, ...rest }) => rest) });
   const blocked = !editing && limitReached;
-  const dirty = snapshot !== baseline;
+  const dirty = snapshot !== baseline || extraDirty;
   const exercises = sessions.flatMap((session) => session.exercises);
   const ready = name.trim().length > 0 && sessions.length > 0 && sessions.every((s) => s.exercises.length > 0) && dirty && !blocked;
   const sets = exercises.reduce((total, exercise) => total + (Number(exercise.series) || 0), 0);
@@ -138,6 +141,7 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
             className={`w-full border-0 border-b bg-transparent pb-2 type-title1 outline-none placeholder:text-muted-foreground/50 ${name.trim() ? "border-primary" : "border-border"}`}
           />
         </label>
+        {extra?.(name)}
 
         {sessions.map((session, index) => {
           const used = usedDays(session.id);

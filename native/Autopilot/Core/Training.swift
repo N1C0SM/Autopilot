@@ -321,9 +321,21 @@ struct RoutineTemplate: Codable, Identifiable, Hashable {
     let id: UUID
     var name: String
     var description: String?
-    let days: [DayPlan]
+    var days: [DayPlan]
     /// Portada propia (la sube el admin); sin ella se usa la foto de marca.
     var cover_url: String? = nil
+    /// `false` = borrador: solo la ve el admin (Admin → Rutinas).
+    var is_public: Bool? = nil
+
+    /// Ejercicios de la rutina que aún no tienen animación: con alguno no se puede publicar.
+    @MainActor var withoutAnimation: [String] {
+        var seen = Set<String>()
+        return days.flatMap { $0.exercises ?? [] }.map(\.name).filter { name in
+            guard seen.insert(name).inserted, BundledFigure.slug(name) == nil else { return false }
+            let media = LightMedia.shared
+            return ![media.plain, media.dark, media.light].contains { ($0[name]?.loop ?? "").isEmpty == false }
+        }
+    }
 }
 
 extension Notification.Name {
@@ -937,19 +949,33 @@ enum TrainingRepo {
             rows = try? await Backend.client.from("routine_templates")
                 .select("id, name, description, days").eq("is_public", value: true).order("name").execute().value
         }
-        // Los programas de la app siempre están; los de la tabla (o su versión editada por el admin) se suman.
+        // Manda la tabla (Admin → Rutinas); los programas de la app solo cubren que no exista, esté vacía o falle la red.
         let stored = (rows ?? []).map { RoutineTemplate(id: $0.id, name: $0.name, description: $0.description, days: $0.days, cover_url: $0.cover_url) }
-        let storedIds = Set(stored.map(\.id))
-        let storedNames = Set(stored.map { $0.name.lowercased() })
-        let builtins = Self.builtinTemplates.filter { !storedIds.contains($0.id) && !storedNames.contains($0.name.lowercased()) }
-        return builtins + stored.filter { t in !Self.builtinTemplates.contains { $0.id == t.id } } + stored.filter { t in Self.builtinTemplates.contains { $0.id == t.id } }
+        return stored.isEmpty ? Self.builtinTemplates : stored
+    }
+
+    /// Todas, también los borradores (solo admin, por RLS); `nil` si la tabla no responde.
+    static func allTemplates() async -> [RoutineTemplate]? {
+        func read() async -> [RoutineTemplate]? {
+            try? await Backend.client.from("routine_templates")
+                .select("id, name, description, days, cover_url, is_public").order("name").execute().value
+        }
+        let rows = await read()
+        guard rows?.isEmpty == true else { return rows }
+        // Vacía: se guardan las de Autopilot para poder editarlas.
+        for template in builtinTemplates { _ = await saveTemplate(template) }
+        return await read()
+    }
+
+    static func deleteTemplate(_ id: UUID) async -> Bool {
+        (try? await Backend.client.from("routine_templates").delete().eq("id", value: id).execute()) != nil
     }
 
     /// Guarda nombre, descripción y portada de una rutina de la comunidad (solo admin, por RLS).
     /// Si es una de las integradas (aún no está en la tabla), la crea con sus días.
     static func saveTemplate(_ t: RoutineTemplate) async -> Bool {
         struct Payload: Encodable { let id: UUID; let name: String; let description: String?; let days: [DayPlan]; let cover_url: String?; let is_public: Bool }
-        let payload = Payload(id: t.id, name: t.name, description: t.description, days: t.days, cover_url: t.cover_url, is_public: true)
+        let payload = Payload(id: t.id, name: t.name, description: t.description, days: t.days, cover_url: t.cover_url, is_public: t.is_public ?? true)
         do {
             try await Backend.client.from("routine_templates").upsert(payload, onConflict: "id").execute()
             return true

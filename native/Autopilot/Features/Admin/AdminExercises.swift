@@ -1211,3 +1211,162 @@ enum TransparentMedia {
         return url
     }
 }
+
+// MARK: - Rutinas de la comunidad (`AdminRoutines.tsx` en la web)
+
+/// Admin → Rutinas: crear, editar (nombre, foto propia o con IA, descripción y ejercicios), publicar en Comunidad o dejar
+/// en borrador. Una rutina con algún ejercicio sin animación se queda en borrador hasta que la tenga.
+struct AdminRoutinesView: View {
+    @State private var items: [RoutineTemplate] = []
+    @State private var fetched = false
+    @State private var failed = false
+    @State private var editing: RoutineTemplate?
+    @State private var about = ""
+    @State private var notice: String?
+    @ObservedObject private var media = LightMedia.shared
+
+    var body: some View {
+        ScrollView {
+            if !fetched {
+                AdminLoadingView(message: "Cargando las rutinas")
+            } else if failed {
+                AdminErrorCard(message: "No se pudieron cargar las rutinas. Comprueba la conexión y vuelve a intentarlo.") {
+                    fetched = false
+                    Task { await load() }
+                }
+                .padding(20)
+            } else {
+                VStack(alignment: .leading, spacing: 24) {
+                    AdminPaneHeader("Las rutinas de Comunidad. En borrador solo las ves tú; para publicar una, todos sus ejercicios necesitan animación.") {
+                        Button("Nueva rutina") { open(RoutineTemplate(id: UUID(), name: "", description: nil, days: [], is_public: false)) }
+                            .buttonStyle(.pill).frame(maxWidth: 260)
+                    }
+                    if let notice {
+                        Text(notice).font(.apSubhead).fixedSize(horizontal: false, vertical: true)
+                            .padding(16).frame(maxWidth: .infinity, alignment: .leading).surface(Radius.card)
+                    }
+                    group("Publicadas", items.filter { $0.is_public != false }, empty: "Ninguna publicada todavía.")
+                    group("Borradores", items.filter { $0.is_public == false }, empty: "Sin borradores.")
+                }
+                .padding(20).frame(maxWidth: 680, alignment: .leading).frame(maxWidth: .infinity)
+            }
+        }
+        .screenBackground()
+        .task { await media.load(); await load() }
+        .refreshable { await load() }
+        .sheet(item: $editing) { template in
+            RoutineEditorView(routines: template.editorDays, about: $about) { name, days, _ in await save(template, name, days) }
+                .presentationBackground(Palette.background)
+        }
+    }
+
+    private func group(_ title: String, _ list: [RoutineTemplate], empty: String) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle(title: title, hint: "\(list.count)")
+            VStack(spacing: 0) {
+                if list.isEmpty { Text(empty).font(.apSubhead).foregroundStyle(Palette.muted).padding(16).frame(maxWidth: .infinity, alignment: .leading) }
+                ForEach(Array(list.enumerated()), id: \.element.id) { index, template in
+                    if index > 0 { Divider().overlay(Palette.secondary).padding(.leading, 82) }
+                    row(template)
+                }
+            }
+            .surface(Radius.card)
+        }
+    }
+
+    private func row(_ template: RoutineTemplate) -> some View {
+        let missing = template.withoutAnimation
+        let count = template.days.reduce(0) { $0 + ($1.exercises?.count ?? 0) }
+        return HStack(spacing: 14) {
+            Button { Haptics.tap(); open(template) } label: {
+                HStack(spacing: 14) {
+                    TemplateCover(url: template.cover_url, key: template.name).frame(width: 52, height: 52).clipShape(Circle())
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(template.name).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(2)
+                        Text("\(DayPlan.countLabel(template.days.count, "sesión", "sesiones")) · \(DayPlan.countLabel(count, "ejercicio", "ejercicios"))")
+                            .font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
+                        if !missing.isEmpty {
+                            Text("Sin animación: \(missing.joined(separator: ", "))").font(.apFootnote).foregroundStyle(Palette.destructive)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            Menu {
+                Button("Editar", systemImage: "pencil") { open(template) }
+                if template.is_public == false {
+                    Button("Publicar en Comunidad", systemImage: "person.2") { Task { await publish(template, true) } }.disabled(!missing.isEmpty)
+                } else {
+                    Button("Pasar a borrador", systemImage: "eye.slash") { Task { await publish(template, false) } }
+                }
+                Button("Eliminar", systemImage: "trash", role: .destructive) {
+                    IrreversibleConfirmCenter.shared.confirm(title: "¿Eliminar «\(template.name)»?", message: "Desaparece de Comunidad. Quien ya la aplicó a su plan la conserva.",
+                                                             confirmTitle: "Eliminar") { Task { await remove(template) } }
+                }
+            } label: {
+                Image(systemName: "ellipsis").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.foreground)
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .accessibilityLabel("Opciones de \(template.name)")
+        }
+        .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 12)
+    }
+
+    private func open(_ template: RoutineTemplate) { about = template.description ?? ""; notice = nil; editing = template }
+
+    private func load() async {
+        let list = await TrainingRepo.allTemplates()
+        failed = list == nil
+        items = list ?? items
+        fetched = true
+    }
+
+    private func save(_ original: RoutineTemplate, _ name: String, _ days: [RoutineDay]) async -> Bool {
+        var next = original
+        next.name = name
+        next.description = about.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+        next.cover_url = days.first?.cover
+        next.days = days.map { day in
+            var plan = DayPlan(day: day.day, type: "gimnasio", routine_name: name,
+                               muscle_focus: day.exercises.compactMap(\.muscle_group).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }.joined(separator: ", "),
+                               custom: true, exercises: day.exercises)
+            plan.day_title = day.title.nilIfEmpty
+            return plan
+        }
+        let missing = next.withoutAnimation
+        if !missing.isEmpty { next.is_public = false }
+        guard await TrainingRepo.saveTemplate(next) else { return false }
+        notice = missing.isEmpty ? nil : "«\(name)» se queda en borrador: falta la animación de \(missing.joined(separator: ", "))."
+        await load()
+        return true
+    }
+
+    private func publish(_ template: RoutineTemplate, _ on: Bool) async {
+        var next = template
+        next.is_public = on
+        if await TrainingRepo.saveTemplate(next) {
+            Haptics.success()
+            notice = on ? "«\(template.name)» ya está en Comunidad." : "«\(template.name)» ha pasado a borrador."
+        } else { Haptics.error(); notice = "No se pudo guardar. Inténtalo de nuevo." }
+        await load()
+    }
+
+    private func remove(_ template: RoutineTemplate) async {
+        if await TrainingRepo.deleteTemplate(template.id) { Haptics.success(); notice = nil } else { Haptics.error(); notice = "No se pudo eliminar. Inténtalo de nuevo." }
+        await load()
+    }
+}
+
+private extension RoutineTemplate {
+    /// Sus sesiones como las espera el editor de rutinas: con el nombre y la portada de la rutina.
+    var editorDays: [DayPlan] {
+        days.map { day in
+            var plan = day
+            plan.routine_name = name; plan.routine_id = id.uuidString; plan.cover_url = cover_url
+            return plan
+        }
+    }
+}

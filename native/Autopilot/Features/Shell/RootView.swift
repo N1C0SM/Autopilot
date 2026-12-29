@@ -11,7 +11,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     case trainerClients, trainerProfile
     // Admin
     case adminDashboard, adminAlerts, adminMetrics, adminAcquisition, adminRoadmap, adminUsers, adminTrainers, adminReminders,
-         adminExercises, adminRules, adminPhysiques, adminDrive, adminLanding, adminBlog, adminEmails,
+         adminExercises, adminRoutines, adminRules, adminPhysiques, adminDrive, adminLanding, adminBlog, adminEmails,
          adminProducts, adminPayments, account
 
     var id: String { rawValue }
@@ -29,7 +29,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     static let adminGroups: [(label: String, items: [AppSection])] = [
         ("General", [.adminDashboard, .adminAlerts, .adminAcquisition, .adminRoadmap]),
         ("Personas", [.adminUsers, .adminTrainers, .adminReminders]),
-        ("Entrenamiento", [.adminExercises, .adminRules, .adminPhysiques, .adminDrive]),
+        ("Entrenamiento", [.adminExercises, .adminRoutines, .adminRules, .adminPhysiques, .adminDrive]),
         ("Contenido", [.adminLanding, .adminBlog, .adminEmails]),
         ("Negocio", [.adminProducts, .adminPayments]),
         ("Cuenta", [.account]),
@@ -66,6 +66,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .adminTrainers: "Entrenadores"
         case .adminReminders: "Recordatorios"
         case .adminExercises: "Ejercicios"
+        case .adminRoutines: "Rutinas"
         case .adminRules: "Reglas"
         case .adminPhysiques: "Físicos"
         case .adminDrive: "Drive · Libros"
@@ -98,6 +99,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .adminTrainers: "person.badge.key"
         case .adminReminders: "envelope"
         case .adminExercises: "dumbbell"
+        case .adminRoutines: "list.bullet.rectangle"
         case .adminRules: "slider.horizontal.3"
         case .adminPhysiques: "target"
         case .adminDrive: "folder"
@@ -701,6 +703,7 @@ struct SectionView: View {
             case .adminBlog: AdminBlogView()
             case .adminEmails: AdminEmailsView()
             case .adminExercises: AdminExercisesView()
+            case .adminRoutines: AdminRoutinesView()
             case .adminDrive: AdminDriveView()
             case .adminLanding: AdminLandingView()
             }

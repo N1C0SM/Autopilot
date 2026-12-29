@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { figureImage, figureSlug } from "./bundledFigure";
-import { COMMUNITY_ROUTINES } from "./communityRoutines";
+import { COMMUNITY_ROUTINES, withoutAnimation } from "./communityRoutines";
 
 describe("rutinas de la comunidad", () => {
   const rows = COMMUNITY_ROUTINES.flatMap((routine) => routine.days.flatMap((day) => (day.exercises ?? []).map((exercise) => [routine.name, exercise.name] as const)));
@@ -14,6 +14,13 @@ describe("rutinas de la comunidad", () => {
       expect(existsSync(`public${figureImage(name, false, true)}`), name).toBe(true);
       expect(existsSync(`native/Autopilot/Assets.xcassets/Figuras/fig-${slug}.dataset/${slug}.apfig`), name).toBe(true);
     }
+  });
+
+  it("avisa de los ejercicios sin animación y acepta la que se sube en Admin", () => {
+    const days = [{ day: "Lunes", type: "gimnasio", exercises: [{ name: "Prensa" }, { name: "Sentadilla" }, { name: "Sentadilla" }] }] as never;
+    expect(withoutAnimation(days)).toEqual(["Sentadilla"]);
+    expect(withoutAnimation(days, { light: {}, dark: {}, plain: { Sentadilla: { loop: "https://x/s.gif" } } })).toEqual([]);
+    expect(COMMUNITY_ROUTINES.flatMap((routine) => withoutAnimation(routine.days))).toEqual([]);
   });
 
   it("son las mismas que las de la app", () => {

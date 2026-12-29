@@ -1,10 +1,17 @@
 import type { DayPlan } from "@/shared/types/training";
+import { figureSlug } from "@/shared/lib/bundledFigure";
+import type { LightMediaMap } from "@/shared/lib/exerciseLightMedia";
 
 /**
  * Programas de la comunidad: los mismos que `TrainingRepo.builtinTemplates` en la app (Core/Training.swift). Todos sus
  * ejercicios tienen animación propia (`bundledFigure.ts`); lo comprueba `communityRoutines.test.ts`.
  */
 export type CommunityRoutine = { id: string; name: string; description: string | null; days: DayPlan[] };
+
+/** Ejercicios que aún no tienen animación (figura propia o la subida en Admin → Ejercicios): con alguno no se publica. */
+export const withoutAnimation = (days: readonly DayPlan[], media?: LightMediaMap): string[] =>
+  [...new Set(days.flatMap((day) => (day.exercises ?? []).map((exercise) => exercise.name)))]
+    .filter((name) => !figureSlug(name) && ![media?.plain, media?.dark, media?.light].some((map) => map?.[name]?.loop));
 
 type Row = [name: string, group: string, series: number, reps: string, rest: string];
 const idOf = (name: string) => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).join("-");

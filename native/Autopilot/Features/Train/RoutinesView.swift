@@ -11,7 +11,10 @@ struct RoutineEditorView: View {
     let routines: [DayPlan]
     var limitReached = false
     var existingRoutines: [DayPlan] = []
+    /// Rutina de la comunidad (Admin → Rutinas): además lleva descripción.
+    var about: Binding<String>? = nil
     var onSave: (String, [RoutineDay], String?) async -> Bool
+    @State private var aboutChanged = false
 
     private struct EditableDay: Identifiable, Equatable {
         let id = UUID()
@@ -33,11 +36,12 @@ struct RoutineEditorView: View {
     @State private var coverBusy = false
     @State private var coverError: String?
 
-    init(routines: [DayPlan] = [], limitReached: Bool = false, existingRoutines: [DayPlan] = [],
+    init(routines: [DayPlan] = [], limitReached: Bool = false, existingRoutines: [DayPlan] = [], about: Binding<String>? = nil,
          onSave: @escaping (String, [RoutineDay], String?) async -> Bool) {
         self.routines = routines
         self.limitReached = limitReached
         self.existingRoutines = existingRoutines
+        self.about = about
         self.onSave = onSave
         let first = routines.first
         _name = State(initialValue: first?.routine_name ?? "")
@@ -55,6 +59,7 @@ struct RoutineEditorView: View {
     private var editing: Bool { !routines.isEmpty }
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var dirty: Bool {
+        if aboutChanged { return true }
         if editing { return cover != routines.first?.cover_url || trimmedName != (routines.first?.routine_name ?? "").trimmingCharacters(in: .whitespacesAndNewlines) || days != routines.map { EditableDay(weekday: $0.day, title: $0.day_title ?? "", exercises: $0.exercises ?? []) } }
         return !trimmedName.isEmpty || !days.isEmpty
     }
@@ -85,6 +90,15 @@ struct RoutineEditorView: View {
                             .font(.apFootnote).foregroundStyle(Palette.muted)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 4)
+                    }
+                    if let about {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Descripción (opcional)").font(.apFootnote).foregroundStyle(Palette.muted)
+                            TextField("", text: about, prompt: Text("Para quién es y qué se trabaja").foregroundStyle(Palette.muted.opacity(0.6)), axis: .vertical)
+                                .font(.apBody).lineLimit(2...5)
+                                .padding(.horizontal, 14).padding(.vertical, 12).surface(Radius.chip)
+                                .onChange(of: about.wrappedValue) { aboutChanged = true }
+                        }
                     }
                     // Resumen de la rutina en filas de dato (ref. 02 · 4): se calcula de sus sesiones.
                     VStack(spacing: 0) {
