@@ -320,8 +320,8 @@ struct AccountView: View {
     private var appIconPicker: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Icono de la app").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted).padding(.horizontal, 16).accessibilityAddTraits(.isHeader)
-            HStack(spacing: 10) {
-                ForEach(AvatarChoice.allCases) { choice in
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 16) {
+                ForEach(AppIconChoice.allCases) { choice in
                     let on = appIcon == choice.appIcon
                     Button {
                         Haptics.selection()
@@ -340,7 +340,8 @@ struct AccountView: View {
                         .frame(maxWidth: .infinity).contentShape(Rectangle())
                     }
                     .buttonStyle(.pressableCard(scale: 0.9))
-                    .disabled(on)
+                    // Sin `disabled`: apagaba justo el icono elegido.
+                    .allowsHitTesting(!on)
                     .tourTarget(demo ? "icon-\(choice.rawValue)" : nil)
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
@@ -950,7 +951,7 @@ struct AccountView: View {
                     withAnimation(.snappy) {
                         if tap.hasPrefix("face-") { demoFace = AvatarChoice(rawValue: String(tap.dropFirst(5))) }
                         #if os(iOS)
-                        if tap.hasPrefix("icon-") { appIcon = AvatarChoice(rawValue: String(tap.dropFirst(5)))?.appIcon }
+                        if tap.hasPrefix("icon-") { appIcon = AppIconChoice(rawValue: String(tap.dropFirst(5)))?.appIcon }
                         #endif
                     }
                 }
@@ -2088,8 +2089,21 @@ enum AvatarChoice: String, CaseIterable, Identifiable {
         switch self { case .autopilot: "Autopilot"; case .pantera: "Pantera"; case .tortuga: "Tortuga"; case .duo: "Las dos" }
     }
     var image: String { self == .autopilot ? "cara-autopilot" : "cara-\(rawValue)" }
-    /// Nombre del icono alternativo; el de siempre va sin nombre.
-    var appIcon: String? {
-        switch self { case .autopilot: nil; case .pantera: "AppIconPantera"; case .tortuga: "AppIconTortuga"; case .duo: "AppIconDuo" }
+}
+
+/// Iconos de la app que se eligen en Ajustes › Apariencia: el de siempre, el logo en 3D, solo o con una barra
+/// (scripts/render-app-icons.py) y las mascotas.
+enum AppIconChoice: String, CaseIterable, Identifiable {
+    case autopilot, amarillo, noche, blanco, barra, barranoche, sol, hielo, sigilo, pantera, tortuga, duo
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .autopilot: "Autopilot"; case .amarillo: "Amarillo"; case .noche: "Noche"; case .blanco: "Blanco"
+        case .barra: "Barra"; case .barranoche: "Nocturna"; case .sol: "Sol"; case .hielo: "Hielo"; case .sigilo: "Sigilo"
+        case .pantera: "Pantera"; case .tortuga: "Tortuga"; case .duo: "Las dos"
+        }
     }
+    var image: String { AvatarChoice(rawValue: rawValue)?.image ?? "icono-\(rawValue)" }
+    /// Nombre del icono alternativo; el de siempre va sin nombre.
+    var appIcon: String? { self == .autopilot ? nil : "AppIcon" + rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
 }

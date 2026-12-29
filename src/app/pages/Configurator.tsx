@@ -3,8 +3,7 @@ import { clearConfiguratorDraft, readConfiguratorDraft, saveConfiguratorDraft } 
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { toast } from "sonner";
-import { useTheme } from "next-themes";
-import { ArrowRight, CalendarDays, Check, Columns2, Dumbbell, Flame, HeartPulse, Moon, RefreshCw, Rows3, Smartphone, Sun, Target, User, Users, type LucideIcon } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, ChevronLeft, Dumbbell, Flame, HeartPulse, RefreshCw, Target, User, Users, type LucideIcon } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Checkbox } from "@/shared/components/ui/checkbox";
@@ -16,22 +15,22 @@ import { track } from "@/shared/lib/analytics";
 import { hapticImpact, hapticSelection, hapticTap } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
 import { Spinner } from "@/shared/components/ui/spinner";
-import Screen from "@/shared/components/native/Screen";
+import Mascot from "@/app/components/dashboard/Mascot";
+import { figureImage } from "@/shared/lib/bundledFigure";
+import { QUIZ_REPLIES, QUIZ_STEPS, daysReply, quizProgress, type QuizStepId } from "@/shared/lib/onboardingSteps";
 import PageHead from "@/web/components/PageHead";
 import PlanPreview from "@/app/components/PlanPreview";
-import { useBrandPhotos } from "@/shared/lib/brandPhotos";
 import onboardingGym from "@/shared/assets/onboarding/onboarding-gym.jpg";
 import onboardingCalisthenics from "@/shared/assets/onboarding/onboarding-calisthenics.jpg";
 import onboardingHybrid from "@/shared/assets/onboarding/onboarding-hybrid.jpg";
-import { setWorkoutLayout, type WorkoutLayout } from "@/shared/lib/workoutPreferences";
 
 const DOW = [
   { v: 1, s: "L", l: "Lunes" }, { v: 2, s: "M", l: "Martes" }, { v: 3, s: "X", l: "Miércoles" },
   { v: 4, s: "J", l: "Jueves" }, { v: 5, s: "V", l: "Viernes" }, { v: 6, s: "S", l: "Sábado" }, { v: 0, s: "D", l: "Domingo" },
 ];
 const GOALS = [
-  { v: "lose_weight", l: "Perder grasa", icon: Flame }, { v: "gain_muscle", l: "Ganar músculo", icon: Dumbbell },
-  { v: "recomp", l: "Recomposición", icon: RefreshCw }, { v: "general_health", l: "Fuerza y salud", icon: HeartPulse },
+  { v: "lose_weight", l: "Perder grasa", d: "Verte más definido", icon: Flame }, { v: "gain_muscle", l: "Ganar músculo", d: "Verte más grande y fuerte", icon: Dumbbell },
+  { v: "recomp", l: "Recomposición", d: "Perder grasa y ganar músculo a la vez", icon: RefreshCw }, { v: "general_health", l: "Fuerza y salud", d: "Sentirte bien cada día", icon: HeartPulse },
 ];
 const FOCUS = [
   // Foto propia por modalidad (igual que la app): gimnasio, calistenia y el collage de las dos en Mixto.
@@ -44,36 +43,30 @@ const STRUCTURE = [
   { v: "full_body", l: "Full Body" }, { v: "torso_pierna", l: "Torso / Pierna" },
   { v: "ppl", l: "Empuje / Tirón / Pierna" }, { v: "coach", l: "No lo sé, que Autopilot elija" },
 ];
-const STYLE = [
-  { v: "direct", l: "Directo y exigente" }, { v: "flexible", l: "Flexible y realista" }, { v: "technical", l: "Técnico y analítico" },
-];
-// Filas de una línea, iguales que «Perder grasa» / «Ganar músculo».
 const MODE = [{ v: "individual", l: "Individual", icon: User }, { v: "pareja", l: "En pareja", icon: Users }];
-const TIMES = Array.from({ length: 32 }, (_, i) => {
-  const m = 7 * 60 + i * 30;
-  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${m % 60 ? "30" : "00"}`;
-});
 
 type Cfg = {
   mode: string; partner_email: string; goal: string; focus: string; days: number[]; minutes: number; structure: string;
   meals: number; avoid: string; likes: string[]; dislikes: string[]; cooking: string; weight: string; checkin_dow: number; checkin_time: string; style: string;
-  appearance: "system" | "light" | "dark"; workoutLayout: WorkoutLayout;
 };
 const initial: Cfg = {
   mode: "individual", partner_email: "", goal: "", focus: "", days: [], minutes: 55, structure: "coach",
   meals: 3, avoid: "", likes: [], dislikes: [], cooking: "normal", weight: "", checkin_dow: 0, checkin_time: "19:30", style: "flexible",
-  appearance: "system", workoutLayout: "rows",
 };
 
 const label = (arr: { v: string | number; l: string }[], v: string | number) => arr.find((x) => x.v === v)?.l ?? "—";
 /** Lo que de verdad trae el plan gratuito: rutina, progresión, nutrición básica y progreso. */
 const PLAN_INCLUDES = ["Rutina de entrenamiento personalizada", "Progresión de cargas", "Recomendaciones de nutrición", "Seguimiento de tu progreso"];
 
+const LAST = QUIZ_STEPS.length - 1;
+const stepIndex = (id: QuizStepId) => QUIZ_STEPS.findIndex((x) => x.id === id);
 /** Paso al que reanudar un borrador sin saltarse datos obligatorios. */
 const draftResumeStep = (cfg: Cfg): number => {
-  if (!cfg.goal || !cfg.focus || (cfg.mode !== "individual" && !/\S+@\S+\.\S+/.test(cfg.partner_email))) return 0;
-  if (!Array.isArray(cfg.days) || cfg.days.length < 2) return 1;
-  return 2;
+  if (!cfg.goal) return stepIndex("goal");
+  if (!cfg.focus) return stepIndex("focus");
+  if (cfg.mode !== "individual" && !/\S+@\S+\.\S+/.test(cfg.partner_email)) return stepIndex("mode");
+  if (!Array.isArray(cfg.days) || cfg.days.length < 2) return stepIndex("days");
+  return LAST;
 };
 
 type Option = { v: string | number; l: string; d?: string; icon?: LucideIcon };
@@ -87,100 +80,46 @@ const SelectMark = ({ on }: { on: boolean }) => (
 );
 
 /** Opciones con foto, como las fichas de material de la landing: misma identidad dentro y fuera. */
-const PhotoChoices = ({ header, options, value, onChange }: {
-  header: string; options: { v: string; l: string; photo: string }[]; value: string; onChange: (v: string) => void;
-}) => {
-  useBrandPhotos(); // repinta las fotos de marca cuando llega su URL actual
-  return (
-  <section>
-    <h2 className="pb-3 type-section">{header}</h2>
-    <div className="grid grid-cols-3 gap-2.5">
-      {options.map((o) => {
-        const on = o.v === value;
-        return <button key={o.v} type="button" aria-pressed={on} onClick={() => { void hapticSelection(); onChange(o.v); }}
-          className={cn("relative flex aspect-[4/5] items-end overflow-hidden rounded-media bg-card p-3 text-left transition-[transform,box-shadow] duration-200 ease-out active:scale-[0.97]", on ? "ring-[2.5px] ring-foreground" : "ring-0")}>
-          <img src={o.photo} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[50%_35%]" />
-          <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent" />
-          <span className="relative type-headline text-white">{o.l}</span>
-          <span className="absolute right-2 top-2"><SelectMark on={on} /></span>
-        </button>;
-      })}
-    </div>
-  </section>
-  );
-};
-
-const Choices = ({ header, options, value, onChange, columns = false, stackOnMobile = false, iconTiles = false }: {
-  header?: string; options: Option[]; value: string | number; onChange: (v: string | number) => void;
-  /** Dos opciones lado a lado (Individual / En pareja), como la maqueta. */
-  columns?: boolean;
-  stackOnMobile?: boolean;
-  iconTiles?: boolean;
+const PhotoChoices = ({ options, value, onChange }: {
+  options: { v: string; l: string; photo: string }[]; value: string; onChange: (v: string) => void;
 }) => (
-  <section>
-    {header ? <h2 className="pb-3 type-section">{header}</h2> : null}
-    {/* Cada opción en su tarjeta: icono, texto y círculo de selección; la elegida, con su marca dorada. */}
-    <div className={columns ? stackOnMobile ? "grid grid-cols-1 gap-2.5 sm:grid-cols-2" : "grid grid-cols-2 gap-2.5" : "space-y-2.5"}>
-      {options.map((o) => {
-        const on = o.v === value;
-        const Icon = o.icon;
-        return (
-          <button key={o.v} type="button" aria-pressed={on}
-            onClick={() => { void hapticSelection(); onChange(o.v); }}
-            className={cn(
-              "flex min-h-[56px] sm:min-h-[60px] w-full items-center gap-3 rounded-card border bg-card px-4 py-3 text-left transition-[transform,background-color,border-color] duration-150 active:scale-[0.985]",
-              "border-transparent",
-            )}>
-            {Icon ? iconTiles ? (
-              <span aria-hidden="true" className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary", on ? "text-foreground" : "text-muted-foreground")}>
-                <Icon className="h-6 w-6" strokeWidth={2} />
-              </span>
-            ) : (
-              <Icon aria-hidden="true" className={cn("h-5 w-5 shrink-0", on ? "text-foreground" : "text-muted-foreground")} strokeWidth={2.25} />
-            ) : null}
-            <span className="min-w-0 flex-1">
-              <span className="block type-headline sm:text-[18px]">{o.l}</span>
-              {o.d ? <span className="mt-0.5 block type-subhead sm:text-[15px] text-muted-foreground">{o.d}</span> : null}
-            </span>
-            <SelectMark on={on} />
-          </button>
-        );
-      })}
-    </div>
-  </section>
+  <div className="grid grid-cols-3 gap-2.5">
+    {options.map((o) => {
+      const on = o.v === value;
+      return <button key={o.v} type="button" aria-pressed={on} onClick={() => { void hapticSelection(); onChange(o.v); }}
+        className={cn("relative flex aspect-[4/5] items-end overflow-hidden rounded-card bg-card p-3 text-left transition-[transform,box-shadow] duration-200 ease-out active:scale-[0.97]", on ? "ring-[2.5px] ring-foreground" : "ring-0")}>
+        <img src={o.photo} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[50%_35%]" />
+        <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent" />
+        <span className="relative type-headline text-white">{o.l}</span>
+        <span className="absolute right-2 top-2"><SelectMark on={on} /></span>
+      </button>;
+    })}
+  </div>
 );
 
-const DayPicker = ({ header, isOn, onToggle, pressed }: {
-  header: string; isOn: (v: number) => boolean; onToggle: (v: number) => void; pressed: boolean;
-}) => (
-  <section>
-    <h2 className="pb-3 type-section">{header}</h2>
-    <div className="grid grid-cols-7 gap-1">
-      {DOW.map((d) => {
-        const on = isOn(d.v);
-        return (
-          <button key={d.v} type="button" aria-label={d.l} aria-pressed={pressed ? on : undefined}
-            onClick={() => { void hapticSelection(); onToggle(d.v); }}
-            className={cn("mx-auto flex aspect-square w-full min-w-[44px] max-w-[52px] items-center justify-center rounded-full type-headline transition-colors active:opacity-70",
-              on ? "bg-foreground text-background" : "bg-card")}>
-            {d.s}
-          </button>
-        );
-      })}
-    </div>
-  </section>
-);
-
-const Field = ({ header, children }: { header: string; children: React.ReactNode }) => (
-  <section>
-    <h2 className="pb-3 type-section">{header}</h2>
-    {children}
-  </section>
+/** Cada opción en su tarjeta grande: icono, texto claro y marca; la elegida, con filo claro. */
+const Choices = ({ options, isOn, onChange }: { options: Option[]; isOn: (v: string | number) => boolean; onChange: (v: string | number) => void }) => (
+  <div className="space-y-2.5">
+    {options.map((o) => {
+      const on = isOn(o.v);
+      const Icon = o.icon;
+      return (
+        <button key={o.v} type="button" aria-pressed={on} onClick={() => { void hapticSelection(); onChange(o.v); }}
+          className={cn("flex w-full items-center gap-3.5 rounded-card bg-card px-4 py-2.5 text-left transition-[transform,box-shadow] duration-150 active:scale-[0.97]", Icon ? "min-h-[68px]" : "min-h-[54px]", on && "ring-[2.5px] ring-foreground")}>
+          {Icon ? <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary"><Icon className="h-5 w-5" strokeWidth={2.25} /></span> : null}
+          <span className="min-w-0 flex-1">
+            <span className="block type-headline">{o.l}</span>
+            {o.d ? <span className="block type-subhead text-muted-foreground">{o.d}</span> : null}
+          </span>
+          <SelectMark on={on} />
+        </button>
+      );
+    })}
+  </div>
 );
 
 const Configurator = () => {
   const { user, signOut } = useAuth();
-  const { setTheme } = useTheme();
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
   const [c, setC] = useState<Cfg>(initial);
@@ -188,24 +127,22 @@ const Configurator = () => {
   const [saving, setSaving] = useState(false);
   const [showValidation, setShowValidation] = useState(false);
   const [restoredDraft, setRestoredDraft] = useState(false);
+  /** La respuesta recién dada en esta pantalla: la pantera contesta a eso. */
+  const [reply, setReply] = useState<string | null>(null);
+  const [setDone, setSetDone] = useState(false);
+  const [built, setBuilt] = useState(0);
   const set = <K extends keyof Cfg>(k: K, v: Cfg[K]) => setC((p) => ({ ...p, [k]: v }));
 
   useEffect(() => {
     const draft = readConfiguratorDraft<Partial<Cfg>>();
     if (!draft) return;
     const merged: Cfg = { ...initial, ...draft.data };
-    if (merged.appearance !== "system" && merged.appearance !== "light" && merged.appearance !== "dark") merged.appearance = initial.appearance;
-    if (merged.workoutLayout !== "rows" && merged.workoutLayout !== "columns") merged.workoutLayout = initial.workoutLayout;
     // Si el borrador no tiene lo imprescindible (versión antigua o incompleto),
     // no saltamos al último paso: se empieza por el primero que falte.
     setC(merged);
     setStep(draftResumeStep(merged));
     setRestoredDraft(true);
   }, []);
-
-  useEffect(() => {
-    setTheme(c.appearance);
-  }, [c.appearance, setTheme]);
 
   // Tras verificar el correo con el cuestionario ya completo (`?guardar=1`),
   // no se reenseña el último paso: se guarda y se entra directo al plan.
@@ -215,7 +152,7 @@ const Configurator = () => {
   useEffect(() => {
     if (!autoSave || autoSaveTried.current || !restoredDraft || !user) return;
     autoSaveTried.current = true;
-    if (draftResumeStep(c) === titles.length - 1) void save();
+    if (draftResumeStep(c) === LAST) void save();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoSave, restoredDraft, user]);
 
@@ -229,23 +166,22 @@ const Configurator = () => {
     setRestoredDraft(false);
   };
 
-  const valid = [
-    !!c.goal && !!c.focus && (c.mode === "individual" || /\S+@\S+\.\S+/.test(c.partner_email)),
-    c.days.length >= 2,
-    accept,
-  ];
-  const validationMessage = (() => {
-    if (!showValidation) return null;
-    if (step === 0) {
-      const missing = [];
-      if (!c.goal) missing.push("Elige un objetivo");
-      if (!c.focus) missing.push("Elige cómo te gusta entrenar");
-      if (c.mode === "pareja" && !/\S+@\S+\.\S+/.test(c.partner_email)) missing.push("Añade un email válido de tu pareja");
-      return missing.length ? `${missing.join(". ")}.` : null;
+  const id = QUIZ_STEPS[step].id;
+  const kilos = Number(String(c.weight).replace(",", "."));
+  /** Lo que falta en esta pantalla para seguir. */
+  const missing = (() => {
+    switch (id) {
+      case "goal": return c.goal ? null : "Elige un objetivo";
+      case "focus": return c.focus ? null : "Elige cómo te gusta entrenar";
+      case "mode": return c.mode === "pareja" && !/\S+@\S+\.\S+/.test(c.partner_email) ? "Añade un email válido de tu pareja" : null;
+      case "days": return c.days.length < 2 ? "Selecciona al menos 2 días para continuar." : null;
+      case "try": return setDone ? null : "Toca el círculo de la serie.";
+      case "plan": return accept ? null : "Marca la casilla de términos y condiciones para guardar tu plan.";
+      default: return null;
     }
-    if (step === 1) return c.days.length < 2 ? "Selecciona al menos 2 días para continuar." : null;
-    return accept ? null : "Marca la casilla de términos y condiciones para guardar tu plan.";
   })();
+  const go = (next: number) => { setReply(null); setShowValidation(false); setBuilt(0); setStep(next); window.scrollTo({ top: 0 }); };
+  const answer = (key: string) => { setReply(QUIZ_REPLIES[key] ?? null); setShowValidation(false); };
 
   /**
    * El toast genérico ocultaba la causa real del fallo del upsert. Además de
@@ -337,7 +273,6 @@ const Configurator = () => {
         { user_id: user.id, weight: kg, logged_at: `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}` },
         { onConflict: "user_id,logged_at" });
     }
-    setWorkoutLayout(user.id, c.workoutLayout);
     clearConfiguratorDraft();
     try {
       await Promise.all([
@@ -361,107 +296,116 @@ const Configurator = () => {
   const dayNames = DOW.filter((d) => c.days.includes(d.v)).map((d) => d.s).join(", ");
   const duo = c.mode === "pareja";
   const t = (solo: string, pair: string) => (duo ? pair : solo);
-  const titles = [
-    t("¿Qué quieres conseguir?", "¿Qué queréis conseguir?"),
-    t("Tu semana", "Vuestra semana juntos"),
-    t("Tu plan Autopilot", "Vuestro plan conjunto"),
+  const recap = [
+    label(GOALS, c.goal), `${label(FOCUS, c.focus)} · ${label(MODE, c.mode)}`, `${c.days.length} días a la semana`, label(DURATION, c.minutes),
+    ...(kilos > 30 ? [`${c.weight} kg`] : []),
   ];
-  const leads = [
-    t("Cuéntanos tu objetivo y cómo te gusta entrenar.", "Un mismo calendario, con cargas adaptadas a cada uno."),
-    t("Elige al menos dos días. Ajustamos el plan a tu semana.", "Elegid al menos dos días que os vengan bien a los dos."),
-    user
-      ? t("Así queda con tus respuestas. Confirma para guardar tu plan completo.", "Así queda vuestro plan. Confirma para guardarlo.")
-      : t("Así queda con tus respuestas. Crea tu cuenta para guardar tu plan completo.", "Así queda vuestro plan. Crea tu cuenta para guardarlo."),
-  ];
-  const last = titles.length - 1;
-  const goBack = () => { if (saving) return; if (step === 0) navigate("/"); else setStep((s) => s - 1); };
+  // Repasa las respuestas, una a una, y enseña el plan que sale de ellas.
+  useEffect(() => {
+    if (id !== "building") return;
+    const timer = built < recap.length
+      ? window.setTimeout(() => { void hapticSelection(); setBuilt((n) => n + 1); }, 650)
+      : window.setTimeout(() => go(LAST), 700);
+    return () => window.clearTimeout(timer);
+  }, [id, built, recap.length]);
 
-  const footer = (
-    <div className="pb-2">
-      {validationMessage ? <p role="alert" className="mb-2 rounded-card bg-background px-3 py-2 text-center type-footnote text-destructive">{validationMessage}</p> : null}
-      {step < last ? (
-        <Button variant="hero" size="lg" className="w-full" onClick={() => {
-          void hapticTap();
-          if (!valid[step]) { setShowValidation(true); return; }
-          setShowValidation(false);
-          setStep((s) => s + 1);
-        }}>
-          Continuar
-        </Button>
-      ) : (
-        <Button variant="hero" size="lg" className="w-full" onClick={() => {
-          void hapticImpact();
-          if (!accept) { setShowValidation(true); return; }
-          setShowValidation(false);
-          void save();
-        }} disabled={saving}>
-          {saving && <Spinner size="sm" className="mr-2 text-primary-foreground" label="Guardando" />}
-          {user ? "Guardar mi plan" : "Guardar mi plan gratis"}
-          {!saving && <ArrowRight className="ml-1 h-5 w-5" aria-hidden="true" />}
-        </Button>
-      )}
-    </div>
-  );
+  // El plan no vuelve a «Preparando…», sino a la prueba.
+  const goBack = () => { if (saving) return; if (step === 0) navigate("/"); else go(step - (id === "plan" ? 2 : 1)); };
+  const next = () => {
+    if (missing) { setShowValidation(true); if (id === "plan") document.getElementById("terms")?.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+    if (id === "plan") { void hapticImpact(); void save(); return; }
+    void hapticTap();
+    saveConfiguratorDraft(c);
+    go(step + 1);
+  };
+  const action = id === "hello" ? "¡Vamos!" : id === "weight" && !(kilos > 30) ? "Ahora no" : id === "plan" ? (user ? "Guardar mi plan" : "Guardar mi plan gratis") : "Continuar";
+  const { title, detail: hint, panther } = QUIZ_STEPS[step];
+  const detail = id === "plan" && user ? "Confirma y lo guardo." : hint;
+  const calisthenics = c.focus === "calistenia";
+  const exercise = calisthenics ? "Elevaciones de piernas" : "Press banca";
+  const figure = figureImage(exercise, false, true);
+  const said = reply ?? (detail || null);
 
   return (
-    <Screen title={`${step + 1} de ${titles.length}`} onBack={goBack} maxWidth="md" contentClassName="pt-2 sm:pt-4" footer={footer}>
+    <div className="flex min-h-[100dvh] flex-col bg-background text-foreground" style={{ paddingTop: "var(--safe-top, 0px)" }}>
       <PageHead title="Diseña tu plan · Autopilot" description="Configura tu plan de entrenamiento y nutrición en un minuto." path="/onboarding" />
-      <div className="h-[2px] w-full overflow-hidden bg-border" role="progressbar" aria-valuemin={1} aria-valuemax={titles.length} aria-valuenow={step + 1}>
-        <div className="h-full bg-primary transition-[width] duration-300 ease-ios" style={{ width: `${((step + 1) / titles.length) * 100}%` }} />
-      </div>
-      {restoredDraft ? (
-        <div className="mt-3 flex items-center justify-between gap-3 rounded-media bg-card px-4 py-2">
-          <p className="type-footnote text-muted-foreground">Hemos recuperado tus respuestas anteriores.</p>
-          <Button type="button" variant="plain" size="sm" className="h-11 shrink-0 px-3" onClick={restart}>
-            Empezar de nuevo
-          </Button>
+      <header className="sticky top-0 z-10 bg-background">
+        <div className="mx-auto flex h-14 w-full max-w-xl items-center gap-1 pl-2 pr-4">
+          <button type="button" aria-label="Atrás" onClick={() => { void hapticTap(); goBack(); }} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full active:opacity-60"><ChevronLeft className="h-6 w-6" strokeWidth={2.5} /></button>
+          {/* El avance ya empieza empezado: saludar también cuenta. */}
+          <div className="h-3.5 flex-1 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-label={`Paso ${step + 1} de ${QUIZ_STEPS.length}`} aria-valuemin={1} aria-valuemax={QUIZ_STEPS.length} aria-valuenow={step + 1}>
+            <div className="relative h-full rounded-full bg-primary transition-[width] duration-500 ease-out" style={{ width: `${quizProgress(step) * 100}%` }}><span aria-hidden="true" className="absolute inset-x-2 top-[3px] h-1 rounded-full bg-white/35" /></div>
+          </div>
         </div>
-      ) : null}
-      <p className="mt-6 sm:mt-8 type-kicker text-muted-foreground">Paso {step + 1} de {titles.length}</p>
-      <h1 className="mt-1 type-large-title sm:[font-size:36px]">{titles[step]}</h1>
-      <p className="mt-2 type-subhead sm:text-[17px] sm:leading-[24px] text-muted-foreground">{leads[step]}</p>
+      </header>
 
-      <div className="mt-8 space-y-8 pb-4">
-        {step === 0 && (
-          <>
-            <Choices header="¿Cómo vas a entrenar?" columns options={MODE} value={c.mode} onChange={(v) => set("mode", String(v))} />
-            {c.mode === "pareja" && (
-              <Field header="Tu pareja de entreno">
-                <Input type="email" inputMode="email" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="done" aria-label="Email de tu pareja de entreno" placeholder="Email de tu pareja de entreno" value={c.partner_email} onChange={(e) => set("partner_email", e.target.value)} />
-              </Field>
-            )}
-            <Choices header={t("¿Cuál es tu objetivo principal?", "¿Cuál es vuestro objetivo principal?")} options={GOALS} value={c.goal} onChange={(v) => set("goal", String(v))} />
-            <PhotoChoices header={t("¿Cómo te gusta entrenar?", "¿Cómo os gusta entrenar?")} options={FOCUS} value={c.focus} onChange={(v) => set("focus", v)} />
-          </>
+      <main key={step} className={cn("mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 pb-6 pt-3 animate-in fade-in slide-in-from-right-8 duration-300 motion-reduce:animate-none", id === "hello" && "justify-center")}>
+        <div className={cn("flex items-center", id === "hello" ? "flex-col-reverse gap-5" : "gap-3")}>
+          <Mascot key={reply ? "reply" : panther} name={reply ? "pantera-alto" : panther} from={id === "hello" ? "drop" : "left"} className={id === "hello" ? "h-[320px] w-[300px]" : "h-[116px] w-[104px] shrink-0"} />
+          {/* Su bocadillo: la pregunta y, al responder, lo que contesta. */}
+          <div className={cn("relative rounded-card bg-card px-4 py-3.5 before:absolute before:h-[18px] before:w-[18px] before:rotate-45 before:rounded-[3px] before:bg-card", id === "hello" ? "text-center before:-bottom-[7px] before:left-1/2 before:-translate-x-1/2" : "before:-left-[7px] before:top-1/2 before:-translate-y-1/2")}>
+            <h1 className={cn("relative", id === "hello" ? "type-title1" : "type-title2")}>{title}</h1>
+            {said ? <p key={said} aria-live="polite" className={cn("relative mt-1 type-body", reply ? "font-semibold text-primary animate-in zoom-in-90 fade-in duration-300" : "text-muted-foreground")}>{said}</p> : null}
+          </div>
+        </div>
+
+        {restoredDraft && id === "plan" ? (
+          <div className="flex items-center justify-between gap-3 rounded-card bg-card px-4 py-2">
+            <p className="type-footnote text-muted-foreground">Hemos recuperado tus respuestas anteriores.</p>
+            <Button type="button" variant="plain" size="sm" className="h-11 shrink-0 px-3" onClick={restart}>Empezar de nuevo</Button>
+          </div>
+        ) : null}
+
+        {id === "goal" && <Choices options={GOALS} isOn={(v) => v === c.goal} onChange={(v) => { set("goal", String(v)); answer(String(v)); }} />}
+        {id === "focus" && <PhotoChoices options={FOCUS} value={c.focus} onChange={(v) => { set("focus", v); answer(v); }} />}
+        {id === "mode" && (
+          <div className="space-y-2.5">
+            <Choices options={MODE} isOn={(v) => v === c.mode} onChange={(v) => { set("mode", String(v)); answer(String(v)); }} />
+            {duo && <Input type="email" inputMode="email" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="done" aria-label="Email de tu pareja de entreno" placeholder="Email de tu pareja de entreno" value={c.partner_email} onChange={(e) => set("partner_email", e.target.value)} />}
+          </div>
         )}
-
-        {step === 1 && (
-          <>
-            <DayPicker header={t("¿Qué días vas a entrenar?", "¿Qué días entrenáis juntos?")} pressed isOn={(v) => c.days.includes(v)}
-              onToggle={(v) => set("days", c.days.includes(v) ? c.days.filter((x) => x !== v) : [...c.days, v])} />
-            <Choices header="Tiempo por sesión" options={DURATION} value={c.minutes} onChange={(v) => set("minutes", Number(v))} />
-            <Choices header="Estructura" options={STRUCTURE} value={c.structure} onChange={(v) => set("structure", String(v))} />
-            <Field header="Tu peso en kg (opcional)">
-              <Input type="text" inputMode="decimal" enterKeyHint="done" autoComplete="off" aria-label="Tu peso en kg" placeholder="Ej. 72 kg" value={c.weight} onChange={(e) => set("weight", e.target.value.replace(/[^\d.,]/g, ""))} />
-            </Field>
-          </>
+        {id === "days" && <Choices options={DOW} isOn={(v) => c.days.includes(Number(v))} onChange={(v) => {
+          const days = c.days.includes(Number(v)) ? c.days.filter((x) => x !== v) : [...c.days, Number(v)];
+          set("days", days); setReply(daysReply(days.length)); setShowValidation(false);
+        }} />}
+        {id === "minutes" && <Choices options={DURATION} isOn={(v) => v === c.minutes} onChange={(v) => { set("minutes", Number(v)); answer(String(v)); }} />}
+        {id === "weight" && (
+          <label className="flex items-baseline justify-center gap-2 rounded-card bg-card py-8">
+            <input type="text" inputMode="decimal" enterKeyHint="done" autoComplete="off" autoFocus aria-label="Tu peso en kg" placeholder="72" value={c.weight}
+              onChange={(e) => {
+                const clean = e.target.value.replace(/[^\d.,]/g, "").slice(0, 5);
+                set("weight", clean); setReply(Number(clean.replace(",", ".")) > 30 ? QUIZ_REPLIES.weight : null);
+              }}
+              style={{ width: `${Math.max(String(c.weight).length, 2) + 0.4}ch` }} className="type-figure bg-transparent text-right text-[64px] leading-none outline-none placeholder:text-muted-foreground/40" />
+            <span className="type-title1 text-muted-foreground">kg</span>
+          </label>
         )}
-
-        {step === 2 && (
+        {/* Una serie de verdad, con su animación: se entiende la app antes de pedir nada. No se guarda. */}
+        {id === "try" && (
+          <div className="space-y-4">
+            {figure ? <img src={figure} alt="" className="mx-auto h-[210px] object-contain" /> : null}
+            <section className="space-y-3 rounded-card bg-card p-4">
+              <h2 className="type-title2">{exercise}</h2>
+              <div className="flex items-center text-center">
+                {[["Serie", "1"], ["kg", calisthenics ? "—" : "40"], ["Reps", "10"]].map(([k, v]) => (
+                  <div key={k} className="flex-1"><p className="type-footnote text-muted-foreground">{k}</p><p className="type-figure text-[26px]">{v}</p></div>
+                ))}
+                <button type="button" aria-label="Marcar la serie como hecha" aria-pressed={setDone} onClick={() => { if (setDone) return; void hapticImpact(); setSetDone(true); answer("try"); }}
+                  className={cn("flex h-14 w-14 shrink-0 items-center justify-center rounded-full transition-[transform,background-color] duration-300 active:scale-90", setDone ? "scale-110 bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground")}><Check className="h-6 w-6" strokeWidth={3} /></button>
+              </div>
+              <p className="type-footnote text-muted-foreground">Es solo una prueba: no se guarda.</p>
+            </section>
+          </div>
+        )}
+        {id === "building" && (
+          <ul className="rounded-card bg-card">
+            {recap.map((row, i) => (
+              <li key={row} className={cn("flex min-h-[60px] items-center gap-3 px-4 type-headline transition-colors", i < built ? "" : "text-muted-foreground")}><SelectMark on={i < built} />{row}</li>
+            ))}
+          </ul>
+        )}
+        {id === "plan" && (
           <>
-            <Choices header="Apariencia" columns stackOnMobile options={[
-              { v: "system", l: "Según el sistema", d: "Sigue el modo del dispositivo", icon: Smartphone },
-              { v: "light", l: "Claro", d: "Fondo claro siempre", icon: Sun },
-              { v: "dark", l: "Oscuro", d: "Fondo oscuro siempre", icon: Moon },
-            ]} value={c.appearance} onChange={(v) => {
-              const appearance = v === "light" || v === "dark" ? v : "system";
-              set("appearance", appearance);
-              setTheme(appearance);
-            }} />
-            <Choices header="¿Cómo quieres ver los ejercicios?" columns stackOnMobile iconTiles options={[
-              { v: "rows", l: "Una columna", d: "Un ejercicio a lo ancho, en cada fila.", icon: Rows3 },
-              { v: "columns", l: "Dos columnas", d: "Dos ejercicios lado a lado, en cada fila.", icon: Columns2 },
-            ]} value={c.workoutLayout} onChange={(v) => set("workoutLayout", v === "columns" ? "columns" : "rows")} />
             {/* Resumen en filas con icono y lo que incluye el plan (diseño ChatGPT). */}
             <section className="overflow-hidden rounded-card bg-card animate-fade-in" aria-label={`Días de entreno: ${dayNames}`}>
               {[
@@ -479,7 +423,7 @@ const Configurator = () => {
                 </div>
               ))}
             </section>
-            <p className="-mt-4 px-1 type-footnote text-muted-foreground">
+            <p className="-mt-2 px-1 type-footnote text-muted-foreground">
               {c.structure === "coach"
                 ? `Distribución: Autopilot elige la mejor para ${c.days.length} días.`
                 : `Distribución: ${label(STRUCTURE, c.structure)}.`}
@@ -495,15 +439,28 @@ const Configurator = () => {
                 ))}
               </ul>
             </section>
-            <PlanPreview focus={c.focus} goal={c.goal} weight={Number(c.weight) || undefined} days={c.days.length} registered={Boolean(user)} hideHeader />
-            <label className="flex min-h-[44px] items-start gap-3 px-4 type-footnote text-muted-foreground">
+            <PlanPreview focus={c.focus} goal={c.goal} weight={kilos > 30 ? kilos : undefined} days={c.days.length} registered={Boolean(user)} hideHeader />
+            <label id="terms" className="flex min-h-[44px] items-start gap-3 px-4 type-footnote text-muted-foreground">
               <Checkbox checked={accept} onCheckedChange={(v) => { void hapticSelection(); setAccept(!!v); }} className="mt-0.5" />
               <span>Acepto los <Link to="/legal/terminos" className="text-primary">términos</Link>, la <Link to="/legal/privacidad" className="text-primary">privacidad</Link> y el tratamiento de mis datos de salud para preparar mi plan.</span>
             </label>
           </>
         )}
-      </div>
-    </Screen>
+      </main>
+
+      {id === "building" ? null : (
+        <footer className="sticky bottom-0 bg-background" style={{ paddingBottom: "var(--safe-bottom, 0px)" }}>
+          <div className="mx-auto w-full max-w-xl px-4 py-3">
+            {showValidation && missing ? <p role="alert" className="mb-2 text-center type-footnote text-destructive">{missing}</p> : null}
+            <Button variant="hero" size="lg" className="w-full" onClick={next} disabled={saving}>
+              {saving && <Spinner size="sm" className="mr-2 text-primary-foreground" label="Guardando" />}
+              {action}
+              {id === "plan" && !saving && <ArrowRight className="ml-1 h-5 w-5" aria-hidden="true" />}
+            </Button>
+          </div>
+        </footer>
+      )}
+    </div>
   );
 };
 

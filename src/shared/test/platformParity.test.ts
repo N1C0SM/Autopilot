@@ -249,15 +249,14 @@ describe("paridad web ↔ apps nativas", () => {
     expect(generator).toContain('update({ plan_status: "plan_pending" })');
   });
 
-  it("Primer uso sin cuenta: misma bienvenida y mismo cuestionario de 3 pasos, con la cuenta al final", () => {
+  it("Primer uso sin cuenta: misma bienvenida y mismo cuestionario de una pregunta por pantalla, con la cuenta al final", () => {
     const welcome = read("src/app/pages/Welcome.tsx");
     const quiz = read("src/app/pages/Configurator.tsx");
     const preview = read("src/app/components/PlanPreview.tsx");
     const app = read("native/Autopilot/Features/Auth/OnboardingView.swift");
     for (const text of [
       "Tu entrenamiento,", "en piloto automático.",
-      "Rutina adaptativa que sube las cargas cada semana", "Nutrición: macros y comidas del día",
-      "Todo en automático, tú solo apareces", "Crear mi rutina gratis", "Ya tengo cuenta",
+      "Crear mi rutina gratis", "Ya tengo cuenta",
     ]) {
       expect(welcome, text).toContain(text);
       expect(app, text).toContain(text);
@@ -266,12 +265,9 @@ describe("paridad web ↔ apps nativas", () => {
     expect(welcome).toMatch(/navigate\("\/onboarding"\)/);
     expect(app).toMatch(/WelcomeView\(onStart: \{ go\(\.quiz\) \}/);
     for (const text of [
-      "¿Qué quieres conseguir?", "Tu semana", "Tu plan Autopilot", "Cuéntanos tu objetivo y cómo te gusta entrenar.",
-      "Elige al menos dos días. Ajustamos el plan a tu semana.",
-      "Así queda con tus respuestas. Crea tu cuenta para guardar tu plan completo.",
       "Perder grasa", "Ganar músculo", "Recomposición", "Fuerza y salud", "Pesas", "Calistenia", "Híbrido",
       "Individual", "En pareja", "30–45 min", "45–60 min", "60–90 min",
-      "Empuje / Tirón / Pierna", "No lo sé, que Autopilot elija", "Tiempo por sesión", "Tu peso en kg (opcional)",
+      "Empuje / Tirón / Pierna", "No lo sé, que Autopilot elija", "Verte más definido", "Sentirte bien cada día", "Es solo una prueba: no se guarda.", "¡Vamos!", "Ahora no",
       "Mismo calendario, cargas adaptadas a cada uno.", "Guardar mi plan gratis",
       "Tipo de entrenamiento", "Modalidad", "Tu plan incluirá", "Rutina de entrenamiento personalizada",
       "Progresión de cargas", "Recomendaciones de nutrición", "Seguimiento de tu progreso",
@@ -288,7 +284,7 @@ describe("paridad web ↔ apps nativas", () => {
     // «¿Cómo te gusta entrenar?»: tres fotos iguales en 4:5; en la app el hueco manda y la foto lo rellena.
     expect(quiz).toMatch(/grid grid-cols-3 gap-2\.5/);
     expect(quiz).toContain("aspect-[4/5]");
-    expect(app).toMatch(/Color\.clear\.aspectRatio\(4 \/ 5, contentMode: \.fit\)[\s\S]*?\.background \{\s*CachedAsyncImage/);
+    expect(app).toMatch(/Color\.clear\.aspectRatio\(4 \/ 5, contentMode: \.fit\)[\s\S]*?\.background \{ Image\(Quiz\.photoAsset/);
     // Mismos datos guardados: tabla, conflicto y disponibilidad.
     expect(quiz).toMatch(/from\("onboarding"\)\.upsert\(/);
     expect(app).toMatch(/from\("onboarding"\)\.upsert\(row, onConflict: "user_id"\)/);
@@ -453,13 +449,9 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("src/shared/lib/nutrition.ts")).toContain("Math.round((kcal * 0.25) / 9)");
     expect(read("native/Autopilot/Design/Components.swift")).toContain("(kcal * 0.25 / 9).rounded()");
     expect(settingsApp).toContain(".navigationDestination(item: $openPage)");
-    // Onboarding de ChatGPT: preguntas en negrita, opciones en tarjetas con icono y círculo de selección.
+    // Cuestionario: opciones en tarjetas con icono y marca de selección.
     const quizWeb = read("src/app/pages/Configurator.tsx");
     const quizApp = read("native/Autopilot/Features/Auth/OnboardingView.swift");
-    for (const text of ["¿Cómo vas a entrenar?", "¿Cuál es tu objetivo principal?", "¿Cómo te gusta entrenar?"]) {
-      expect(quizWeb, text).toContain(text);
-      expect(quizApp, text).toContain(text);
-    }
     expect(quizWeb).toContain("<SelectMark on={on} />");
     expect(quizApp).toContain("selectMark(on)");
   });
@@ -3135,16 +3127,13 @@ describe("paridad web ↔ apps nativas", () => {
   });
 
   it("Repaso final: la bienvenida legible (AA) y la tarjeta vacía con foto en Title 1, igual en la web y en la app", () => {
-    // Bienvenida: titular grande, una línea al 75 % y dos botones; el texto legal a 13 al 55 % (enlaces al 80 %).
+    // Bienvenida (12-2026): la pantera saluda, una línea y dos botones, con los colores de la apariencia.
     const welcome = read("src/app/pages/Welcome.tsx");
     const app = read("native/Autopilot/Features/Auth/OnboardingView.swift");
-    expect(welcome).toContain("Tu rutina, tus cargas y tu progreso, siempre al día.");
-    expect(app).toContain("Tu rutina, tus cargas y tu progreso, siempre al día.");
-    expect(app).toMatch(/\.font\(\.apBody\)\s*\.foregroundStyle\(\.white\.opacity\(0\.75\)\)\s*\.fixedSize/);
-    expect(welcome).toContain('className="mt-2 text-center type-footnote text-white/55"');
-    expect(welcome).toContain('className="text-white/80 underline-offset-2 hover:underline"');
-    expect(app).toMatch(/\.font\(\.apFootnote\)\s*\.foregroundStyle\(\.white\.opacity\(0\.55\)\)\s*\.multilineTextAlignment\(\.center\)\s*\.tint\(\.white\.opacity\(0\.8\)\)/);
-    expect(welcome + app).not.toMatch(/text-white\/30|white\.opacity\(0\.3\)/);
+    for (const text of ["¡Ey! ¿Entrenamos?", "Tu rutina, tus cargas y tu progreso, siempre al día."]) {
+      expect(welcome, text).toContain(text);
+      expect(app, text).toContain(text);
+    }
     // Tarjeta vacía con foto (comidas en preparación): título en Title 1 en las dos.
     expect(read("src/shared/components/ui/empty-state.tsx")).toContain('<p className="mt-2 type-title1">{title}</p>');
     const meals = read("native/Autopilot/Features/Other/OtherViews.swift");

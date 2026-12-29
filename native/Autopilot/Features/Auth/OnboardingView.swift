@@ -31,92 +31,44 @@ struct SignedOutView: View {
     }
 }
 
-/// Bienvenida de la app — hero foto a sangre, logo + título encima, botones abajo.
+/// Bienvenida: la pantera saluda, la promesa en una frase y dos botones.
 struct WelcomeView: View {
     var onStart: () -> Void
     var onLogin: () -> Void
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            // Foto hero a sangre — CachedAsyncImage para no re-descargar en cada apertura.
-            CachedAsyncImage(url: BrandPhotos.url(.gym), maxSide: MediaSizing.hero) { img in
-                img.resizable().scaledToFill()
-            } placeholder: {
-                Palette.secondary
-            }
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
-
-            // Gradientes
-            LinearGradient(
-                colors: [.black.opacity(0.45), .clear],
-                startPoint: .top, endPoint: .init(x: 0.5, y: 0.35)
-            )
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
-
-            LinearGradient(
-                colors: [.clear, .black.opacity(0.88), .black],
-                startPoint: .init(x: 0.5, y: 0.4), endPoint: .bottom
-            )
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
-
-            // Contenido
-            VStack(alignment: .leading, spacing: 0) {
-                Spacer()
-
-                // Logo + nombre
-                // Rediseño 12-2026: el monograma dorado y el antetítulo de la app.
-                VStack(alignment: .leading, spacing: 20) {
-                    BrandMark(size: 40)
+        VStack(spacing: 0) {
+            BrandMark(size: 44).foregroundStyle(Palette.gold).padding(.top, 20).accessibilityLabel("Autopilot")
+            Spacer(minLength: 8)
+            Text("¡Ey! ¿Entrenamos?").font(.apTitle2).foregroundStyle(Palette.foreground)
+                .padding(.horizontal, 18).padding(.vertical, 12)
+                .background(Palette.card, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                .background(alignment: .bottom) {
+                    RoundedRectangle(cornerRadius: 3).fill(Palette.card).frame(width: 18, height: 18).rotationEffect(.degrees(45)).offset(y: 7)
                 }
-                .padding(.bottom, 6)
-
-                // Titular
-                Text("Tu entrenamiento,\nen piloto automático.")
-                    .font(.apLargeTitle)
-                    .foregroundStyle(.white)
-                    .lineLimit(3)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-
-                // Una línea y dos botones: lo demás se ve dentro.
-                Text("Tu rutina, tus cargas y tu progreso, siempre al día.")
-                    .font(.apBody)
-                    .foregroundStyle(.white.opacity(0.75))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 10)
-                    .padding(.bottom, 32)
-
-                // CTAs
-                VStack(spacing: 10) {
-                    Button("Crear mi rutina gratis") { Haptics.tap(); onStart() }
-                        .buttonStyle(.pill)
-                    Button("Ya tengo cuenta") { Haptics.tap(); onLogin() }
-                        .font(.apSubhead.weight(.semibold))
-                        .foregroundStyle(Palette.foreground)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(.black.opacity(0.0))
-                }
-
-                // Legible (AA) sobre la foto oscura, como la web: nada de gris al 30 %.
-                Text("Al continuar aceptas los [términos](https://autopilotplan.com/legal/terminos) y la [política de privacidad](https://autopilotplan.com/legal/privacidad).")
-                    .font(.apFootnote)
-                    .foregroundStyle(.white.opacity(0.55))
-                    .multilineTextAlignment(.center)
-                    .tint(.white.opacity(0.8))
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 8)
-                    .padding(.bottom, 16)
+                .padding(.bottom, 14)
+            GeometryReader { geo in
+                Mascot(name: "pantera-alto", size: geo.size)
             }
-            .frame(maxWidth: 420)
-            .padding(.horizontal, 24)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxHeight: 360)
+            Text("Tu entrenamiento,\nen piloto automático.")
+                .font(.apLargeTitle).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 20).accessibilityAddTraits(.isHeader)
+            Text("Tu rutina, tus cargas y tu progreso, siempre al día.")
+                .font(.apBody).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 8).padding(.bottom, 24)
+            VStack(spacing: 10) {
+                Button("Crear mi rutina gratis") { Haptics.tap(); onStart() }.buttonStyle(.pill)
+                Button("Ya tengo cuenta") { Haptics.tap(); onLogin() }.buttonStyle(.pillSecondary)
+            }
+            Text("Al continuar aceptas los [términos](https://autopilotplan.com/legal/terminos) y la [política de privacidad](https://autopilotplan.com/legal/privacidad).")
+                .font(.apFootnote).foregroundStyle(Palette.muted).tint(Palette.foreground)
+                .multilineTextAlignment(.center).padding(.vertical, 12)
         }
-        .ignoresSafeArea(edges: .top)
+        .frame(maxWidth: 420).padding(.horizontal, 24).frame(maxWidth: .infinity)
         .screenBackground()
-
     }
 }
 
@@ -133,14 +85,12 @@ struct OnboardingDraft: Codable, Equatable {
     var minutes = 55
     var structure = "coach"
     var weight = ""
-    var appearance = "system"
-    var workoutLayout = "rows"
 
     private static let key = "onboarding-draft"
     private static let emailKey = "onboarding-pending-email"
 
     private enum CodingKeys: String, CodingKey {
-        case mode, partnerEmail, goal, focus, days, minutes, structure, weight, appearance, workoutLayout
+        case mode, partnerEmail, goal, focus, days, minutes, structure, weight
     }
 
     init() {}
@@ -155,8 +105,6 @@ struct OnboardingDraft: Codable, Equatable {
         minutes = try values.decodeIfPresent(Int.self, forKey: .minutes) ?? 55
         structure = try values.decodeIfPresent(String.self, forKey: .structure) ?? "coach"
         weight = try values.decodeIfPresent(String.self, forKey: .weight) ?? ""
-        appearance = try values.decodeIfPresent(String.self, forKey: .appearance) ?? "system"
-        workoutLayout = try values.decodeIfPresent(String.self, forKey: .workoutLayout) ?? "rows"
     }
 
     static func load() -> OnboardingDraft? {
@@ -201,8 +149,6 @@ struct OnboardingDraft: Codable, Equatable {
         try await Backend.client.from("onboarding").upsert(row, onConflict: "user_id").execute()
         // El peso del cuestionario es también el primer registro de Progreso (no se vuelve a pedir).
         if let kg = weightValue { _ = await WeightLog.save(userId: userId, kg: kg) }
-        UserDefaults.standard.set(appearance, forKey: "appearance")
-        UserDefaults.standard.set(workoutLayout, forKey: "workout-layout")
         _ = try? await Backend.client.from("user_consents")
             .insert(["terms", "privacy", "health_data"].map { Consent(user_id: userId, consent_type: $0) }).execute()
         _ = try? await Backend.client.from("profiles").update(["plan_status": "plan_pending"]).eq("user_id", value: userId).execute()
@@ -210,26 +156,20 @@ struct OnboardingDraft: Codable, Equatable {
     }
 }
 
-// MARK: - Cuestionario (3 pasos) y cuenta al final
+// MARK: - Cuestionario y cuenta al final
 
 /// Opciones del configurador de la web, con los mismos valores que se guardan.
 private enum Quiz {
     struct Option: Identifiable { let v: String; let l: String; var d: String? = nil; var icon: String? = nil; var id: String { v } }
     struct Day: Identifiable { let v: Int; let s: String; let l: String; var id: Int { v } }
 
-    static let goals = [Option(v: "lose_weight", l: "Perder grasa", icon: "flame"), Option(v: "gain_muscle", l: "Ganar músculo", icon: "dumbbell"),
-                        Option(v: "recomp", l: "Recomposición", icon: "arrow.triangle.2.circlepath"), Option(v: "general_health", l: "Fuerza y salud", icon: "heart.text.square")]
+    static let goals = [Option(v: "lose_weight", l: "Perder grasa", d: "Verte más definido", icon: "flame"), Option(v: "gain_muscle", l: "Ganar músculo", d: "Verte más grande y fuerte", icon: "dumbbell"),
+                        Option(v: "recomp", l: "Recomposición", d: "Perder grasa y ganar músculo a la vez", icon: "arrow.triangle.2.circlepath"), Option(v: "general_health", l: "Fuerza y salud", d: "Sentirte bien cada día", icon: "heart.text.square")]
     static let focuses = [Option(v: "gimnasio", l: "Pesas"), Option(v: "calistenia", l: "Calistenia"), Option(v: "mixto", l: "Híbrido")]
-    // Filas de una línea, iguales que «Perder grasa» / «Ganar músculo».
     static let modes = [Option(v: "individual", l: "Individual", icon: "person"), Option(v: "pareja", l: "En pareja", icon: "person.2")]
     static let durations = [Option(v: "40", l: "30–45 min"), Option(v: "55", l: "45–60 min"), Option(v: "75", l: "60–90 min")]
     static let structures = [Option(v: "full_body", l: "Full Body"), Option(v: "torso_pierna", l: "Torso / Pierna"),
                              Option(v: "ppl", l: "Empuje / Tirón / Pierna"), Option(v: "coach", l: "No lo sé, que Autopilot elija")]
-    static let appearances = [Option(v: "system", l: "Según el sistema", d: "Sigue el modo del dispositivo", icon: "iphone"),
-                             Option(v: "light", l: "Claro", d: "Fondo claro siempre", icon: "sun.max"),
-                             Option(v: "dark", l: "Oscuro", d: "Fondo oscuro siempre", icon: "moon")]
-    static let workoutLayouts = [Option(v: "rows", l: "Una columna", d: "Un ejercicio a lo ancho, en cada fila.", icon: "list.bullet.rectangle"),
-                                Option(v: "columns", l: "Dos columnas", d: "Dos ejercicios lado a lado, en cada fila.", icon: "rectangle.split.2x1")]
     static let week = [Day(v: 1, s: "L", l: "Lunes"), Day(v: 2, s: "M", l: "Martes"), Day(v: 3, s: "X", l: "Miércoles"),
                        Day(v: 4, s: "J", l: "Jueves"), Day(v: 5, s: "V", l: "Viernes"), Day(v: 6, s: "S", l: "Sábado"),
                        Day(v: 0, s: "D", l: "Domingo")]
@@ -249,179 +189,299 @@ private enum Quiz {
         default: "onboarding-gym"
         }
     }
-    /// Lado de las fotos del cuestionario en pt: un tercio de pantalla, sin bajar la foto grande.
-    static let photoSide: CGFloat = 160
     static func label(_ options: [Option], _ v: String) -> String { options.first { $0.v == v }?.l ?? "—" }
 }
 
-/// `Configurator.tsx` de la web: objetivo, semana y el plan de arranque; la cuenta, al final.
+/// Las pantallas del cuestionario, con la pantera que pregunta (`QUIZ_STEPS` en onboardingSteps.ts).
+private enum QuizStep: Int, CaseIterable {
+    case hello, goal, focus, mode, days, minutes, weight, `try`, building, plan
+
+    var panther: String {
+        switch self {
+        case .plan: "pantera-alto"
+        case .hello, .focus: "pantera-explica"
+        case .goal, .mode, .minutes: "pantera-senala"
+        case .days, .weight, .building: "pantera-movil"
+        case .try: "pantera-anima"
+        }
+    }
+    var title: String {
+        switch self {
+        case .hello: "¡Ey! Soy la pantera."
+        case .goal: "¿Qué quieres conseguir?"
+        case .focus: "¿Cómo te gusta entrenar?"
+        case .mode: "¿Entrenas solo o con alguien?"
+        case .days: "¿Qué días puedes entrenar?"
+        case .minutes: "¿Cuánto tiempo tienes cada día?"
+        case .weight: "¿Cuánto pesas?"
+        case .try: "Prueba: apunta tu primera serie."
+        case .building: "Preparando tu plan…"
+        case .plan: "¡Tu plan está listo!"
+        }
+    }
+    var detail: String {
+        switch self {
+        case .hello: "Unas preguntas cortas y tu rutina queda lista."
+        case .days: "Elige al menos dos."
+        case .weight: "Es para calcular tus calorías. Puedes saltártelo."
+        case .try: "Toca el círculo, como si la acabaras de hacer."
+        case .plan: "Crea tu cuenta gratis y lo guardo."
+        default: ""
+        }
+    }
+}
+
+/// Lo que contesta la pantera a cada respuesta (`QUIZ_REPLIES`).
+private enum QuizReply {
+    static let texts = [
+        "lose_weight": "¡Hecho! A por esa grasa.",
+        "gain_muscle": "¡Músculo! Mi palabra favorita.",
+        "recomp": "Menos grasa y más músculo. Me gusta.",
+        "general_health": "Fuerte y sano. Buena elección.",
+        "gimnasio": "Hierro. ¡Nos vemos en el gimnasio!",
+        "calistenia": "Con tu propio cuerpo. ¡Respeto!",
+        "mixto": "Un poco de todo. No te vas a aburrir.",
+        "individual": "Tú y yo, entonces.",
+        "pareja": "¡En equipo se falla menos!",
+        "40": "Corto e intenso. Me vale.",
+        "55": "Lo justo para hacerlo bien.",
+        "75": "¡Vienes con ganas!",
+        "weight": "¡Listo! Ya puedo calcular tus calorías.",
+        "try": "¡Eso es! Así de fácil es entrenar conmigo.",
+    ]
+    static func days(_ n: Int) -> String? { n < 2 ? nil : n == 7 ? "¿Los siete? Deja uno para descansar." : "\(n) días a la semana. ¡Eso se cumple!" }
+}
+
+/// `Configurator.tsx` de la web: una pregunta por pantalla, con la pantera; se prueba la app antes de crear la cuenta.
 struct OnboardingQuizView: View {
     var onExit: () -> Void
     @State private var c = OnboardingDraft.load() ?? OnboardingDraft()
-    @State private var step = OnboardingDraft.load().map { d in !d.validStep0 ? 0 : d.days.count < 2 ? 1 : 2 } ?? 0
+    @State private var step = OnboardingDraft.load().map { d in !d.validStep0 ? QuizStep.goal : d.days.count < 2 ? .days : .plan } ?? .hello
     @State private var accept = OnboardingDraft.pendingEmail != nil
-    @State private var scrollRequest = 0
     @State private var showValidation = false
     @State private var creatingAccount = OnboardingDraft.pendingEmail != nil
-    @AppStorage("appearance") private var appearance = "system"
-    @AppStorage("workout-layout") private var workoutLayout = "rows"
+    /// La respuesta recién dada en esta pantalla: la pantera contesta a eso.
+    @State private var reply: String?
+    @State private var setDone = false
+    @State private var built = 0
+    @FocusState private var typing: Bool
 
     private func t(_ solo: String, _ pair: String) -> String { c.duo ? pair : solo }
-    private var titles: [String] { [t("¿Qué quieres conseguir?", "¿Qué queréis conseguir?"), t("Tu semana", "Vuestra semana juntos"), t("Tu plan Autopilot", "Vuestro plan conjunto")] }
-    private var leads: [String] {
-        [t("Cuéntanos tu objetivo y cómo te gusta entrenar.", "Un mismo calendario, con cargas adaptadas a cada uno."),
-         t("Elige al menos dos días. Ajustamos el plan a tu semana.", "Elegid al menos dos días que os vengan bien a los dos."),
-         t("Así queda con tus respuestas. Crea tu cuenta para guardar tu plan completo.", "Así queda vuestro plan. Crea tu cuenta para guardarlo.")]
-    }
-    private var valid: [Bool] { [c.validStep0, c.days.count >= 2, accept] }
-    private var validationMessage: String? {
-        guard showValidation else { return nil }
+
+    /// Lo que falta en esta pantalla para seguir.
+    private var missing: String? {
         switch step {
-        case 0:
-            var missing: [String] = []
-            if c.goal.isEmpty { missing.append("Elige un objetivo") }
-            if c.focus.isEmpty { missing.append("Elige cómo te gusta entrenar") }
-            if c.duo && !(c.partnerEmail.contains("@") && c.partnerEmail.contains(".")) { missing.append("Añade un email válido de tu pareja") }
-            return missing.isEmpty ? nil : "\(missing.joined(separator: ". "))."
-        case 1:
-            return c.days.count < 2 ? "Selecciona al menos 2 días para continuar." : nil
-        default:
-            return accept ? nil : "Marca la casilla de términos y condiciones para guardar tu plan."
+        case .goal: c.goal.isEmpty ? "Elige un objetivo" : nil
+        case .focus: c.focus.isEmpty ? "Elige cómo te gusta entrenar" : nil
+        case .mode: c.duo && !(c.partnerEmail.contains("@") && c.partnerEmail.contains(".")) ? "Añade un email válido de tu pareja" : nil
+        case .days: c.days.count < 2 ? "Selecciona al menos 2 días para continuar." : nil
+        case .try: setDone ? nil : "Toca el círculo de la serie."
+        case .plan: accept ? nil : "Marca la casilla de términos y condiciones para guardar tu plan."
+        default: nil
+        }
+    }
+
+    private var action: String {
+        switch step {
+        case .hello: "¡Vamos!"
+        case .weight: c.weightValue == nil ? "Ahora no" : "Continuar"
+        case .plan: "Guardar mi plan gratis"
+        default: "Continuar"
         }
     }
 
     var body: some View {
-        Group {
-            if creatingAccount {
-                CreateAccountView(draft: c) { withAnimation { creatingAccount = false } }
-            } else {
-                quiz
-            }
-        }
-        .onAppear {
-            appearance = c.appearance
-            workoutLayout = c.workoutLayout
+        if creatingAccount {
+            CreateAccountView(draft: c) { withAnimation { creatingAccount = false } }
+        } else {
+            quiz
         }
     }
 
     private var quiz: some View {
         VStack(spacing: 0) {
-            HStack {
-                Button { Haptics.tap(); if step == 0 { onExit() } else { step -= 1 } } label: {
+            HStack(spacing: 4) {
+                Button { Haptics.tap(); back() } label: {
                     Image(systemName: "chevron.left").font(.system(size: 20, weight: .semibold)).frame(width: 44, height: 44)
                 }
                 .foregroundStyle(Palette.foreground).accessibilityLabel("Atrás")
-                Spacer()
-                Text("\(step + 1) / \(titles.count)").font(.apFootnote.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.muted)
-                Spacer()
-                Color.clear.frame(width: 44, height: 44)
-            }
-            .padding(.horizontal, 8)
-            ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 0).id("issue-0")
-                    // El avance, un tramo por paso: el mismo dibujo que el entreno.
-                    HStack(spacing: 5) {
-                        ForEach(titles.indices, id: \.self) { i in
-                            Capsule().fill(i <= step ? Palette.gold : Palette.secondary)
+                // El avance ya empieza empezado: saludar también cuenta.
+                GeometryReader { geo in
+                    Capsule().fill(Palette.secondary)
+                        .overlay(alignment: .leading) {
+                            Capsule().fill(Palette.brandGold)
+                                .overlay(alignment: .top) { Capsule().fill(.white.opacity(0.35)).frame(height: 4).padding(.horizontal, 8).padding(.top, 3) }
+                                .frame(width: geo.size.width * CGFloat(step.rawValue + 1) / CGFloat(QuizStep.allCases.count))
                         }
+                }
+                .frame(height: 14).padding(.trailing, 16)
+                .apAnimation(.spring(response: 0.5, dampingFraction: 0.7), value: step, reduceMotion: A11y.reduceMotion)
+                .accessibilityElement().accessibilityLabel("Paso \(step.rawValue + 1) de \(QuizStep.allCases.count)")
+            }
+            .padding(.leading, 8).padding(.top, 4)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 24) {
+                        if step == .hello { hello } else { says }
+                        content
                     }
-                    .frame(height: 4)
-                    .apAnimation(.snappy, value: step, reduceMotion: A11y.reduceMotion)
-                    .accessibilityElement()
-                    .accessibilityLabel("Paso \(step + 1) de \(titles.count)")
-                    Text(titles[step]).font(.apLargeTitle).padding(.top, 28).accessibilityAddTraits(.isHeader)
-                    Text(leads[step]).font(.apBody).foregroundStyle(Palette.muted).padding(.top, 8)
-                    VStack(alignment: .leading, spacing: 32) { content }.padding(.top, 32).padding(.bottom, 16)
+                    .frame(maxWidth: 560).padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 24).frame(maxWidth: .infinity)
+                    .id(step)
+                    .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
                 }
-                .frame(maxWidth: 560).padding(.horizontal, 16).frame(maxWidth: .infinity)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            // Si falta algo, se lleva la vista hasta ello (la casilla de términos queda al final y no se veía).
-            .onChange(of: scrollRequest) { _, _ in
-                withAnimation(A11y.reduceMotion ? nil : .snappy) {
-                    proxy.scrollTo(step == 2 ? "issue-2" : "issue-0", anchor: step == 2 ? .bottom : .top)
+                .scrollDismissesKeyboard(.interactively)
+                // La casilla de términos queda al final: si falta, se lleva la vista hasta ella.
+                .onChange(of: showValidation) { _, on in
+                    if on, step == .plan { withAnimation(A11y.reduceMotion ? nil : .snappy) { proxy.scrollTo("terms", anchor: .bottom) } }
                 }
             }
-            }
-            Group {
-                if let validationMessage {
-                    Text(validationMessage).font(.apFootnote).foregroundStyle(Palette.destructive)
-                        .frame(maxWidth: .infinity, alignment: .center).multilineTextAlignment(.center)
-                        .padding(.horizontal, 12).padding(.bottom, 8)
-                        .accessibilityAddTraits(.updatesFrequently)
-                }
-                if step < titles.count - 1 {
-                    Button("Continuar") {
-                        Haptics.tap()
-                        guard valid[step] else { showValidation = true; scrollRequest += 1; return }
-                        showValidation = false
-                        c.save()
-                        step += 1
-                    }.buttonStyle(.pill)
-                } else {
-                    Button {
-                        Haptics.signature()
-                        guard accept else { showValidation = true; scrollRequest += 1; return }
-                        showValidation = false
-                        c.save()
-                        withAnimation { creatingAccount = true }
-                    } label: {
-                        HStack(spacing: 8) { Text("Guardar mi plan gratis"); Image(systemName: "arrow.right").accessibilityHidden(true) }
+            if step != .building {
+                VStack(spacing: 8) {
+                    if showValidation, let missing {
+                        Text(missing).font(.apFootnote).foregroundStyle(Palette.destructive)
+                            .frame(maxWidth: .infinity).multilineTextAlignment(.center).accessibilityAddTraits(.updatesFrequently)
                     }
-                    .buttonStyle(.pill)
+                    Button(action) { next() }.buttonStyle(.pill)
                 }
+                .frame(maxWidth: 560).padding(.horizontal, 16).padding(.vertical, 12)
             }
-            .frame(maxWidth: 560).padding(.horizontal, 16).padding(.vertical, 12)
         }
         .screenBackground()
-        .animation(A11y.reduceMotion ? nil : .snappy, value: step)
+        .task(id: step) { if step == .building { await build() } }
     }
+
+    private func go(_ s: QuizStep) {
+        typing = false
+        withAnimation(A11y.reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85)) {
+            step = s
+            reply = nil
+            showValidation = false
+        }
+    }
+
+    private func back() {
+        // El plan no vuelve a «Preparando…», sino a la prueba.
+        guard let previous = QuizStep(rawValue: step.rawValue - (step == .plan ? 2 : 1)) else { return onExit() }
+        go(previous)
+    }
+
+    private func next() {
+        guard missing == nil else { Haptics.error(); showValidation = true; return }
+        c.save()
+        if step == .plan {
+            Haptics.signature()
+            withAnimation { creatingAccount = true }
+        } else if let s = QuizStep(rawValue: step.rawValue + 1) {
+            Haptics.tap()
+            go(s)
+        }
+    }
+
+    private func answer(_ key: String) {
+        Haptics.selection()
+        withAnimation(A11y.reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.6)) { reply = QuizReply.texts[key]; showValidation = false }
+    }
+
+    /// Repasa tus respuestas, una a una, y enseña el plan que sale de ellas.
+    private func build() async {
+        built = 0
+        for i in 1...recap.count {
+            try? await Task.sleep(for: .milliseconds(650))
+            guard !Task.isCancelled else { return }
+            Haptics.selection()
+            withAnimation(A11y.reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.6)) { built = i }
+        }
+        try? await Task.sleep(for: .milliseconds(700))
+        guard !Task.isCancelled, step == .building else { return }
+        Haptics.success()
+        go(.plan)
+    }
+
+    // MARK: La pantera
+
+    private var hello: some View {
+        VStack(spacing: 20) {
+            bubble(tailUp: false).padding(.top, 24)
+            Mascot(name: step.panther, size: CGSize(width: 300, height: 320))
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var says: some View {
+        HStack(alignment: .center, spacing: 4) {
+            Mascot(name: reply == nil ? step.panther : "pantera-alto", size: CGSize(width: 104, height: 116), from: -1)
+                .id(reply == nil ? step.panther : "reply")
+            bubble(tailUp: true).frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// Su bocadillo: la pregunta y, al responder, lo que contesta.
+    private func bubble(tailUp beside: Bool) -> some View {
+        VStack(alignment: beside ? .leading : .center, spacing: 4) {
+            Text(step.title).font(beside ? .apTitle2 : .apTitle1).foregroundStyle(Palette.foreground).accessibilityAddTraits(.isHeader)
+            if let line = reply ?? (step.detail.isEmpty ? nil : step.detail) {
+                Text(line).font(.apBody).foregroundStyle(reply == nil ? Palette.muted : Palette.gold)
+                    .fontWeight(reply == nil ? .regular : .semibold)
+                    .id(line).transition(.scale(scale: 0.8, anchor: .leading).combined(with: .opacity))
+            }
+        }
+        .multilineTextAlignment(beside ? .leading : .center)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 16).padding(.vertical, 14)
+        .background(Palette.card, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .background(alignment: beside ? .leading : .bottom) {
+            RoundedRectangle(cornerRadius: 3).fill(Palette.card).frame(width: 18, height: 18).rotationEffect(.degrees(45))
+                .offset(x: beside ? -7 : 0, y: beside ? 0 : 7)
+        }
+    }
+
+    // MARK: Lo que se responde
 
     @ViewBuilder private var content: some View {
         switch step {
-        case 0:
-            choices("¿Cómo vas a entrenar?", Quiz.modes, c.mode, columns: true) { c.mode = $0 }
+        case .hello: EmptyView()
+        case .goal: choices(Quiz.goals, c.goal) { c.goal = $0 }
+        case .focus: HStack(spacing: 10) { ForEach(Quiz.focuses) { photoChoice($0) } }
+        case .mode:
+            choices(Quiz.modes, c.mode) { c.mode = $0 }
             if c.duo {
-                group("Tu pareja de entreno") { PillField(label: "Email de tu pareja de entreno", text: $c.partnerEmail, contentType: .email) }
+                PillField(label: "Email de tu pareja de entreno", text: $c.partnerEmail, contentType: .email).focused($typing)
             }
-            choices(t("¿Cuál es tu objetivo principal?", "¿Cuál es vuestro objetivo principal?"), Quiz.goals, c.goal) { c.goal = $0 }
-            question(t("¿Cómo te gusta entrenar?", "¿Cómo os gusta entrenar?")) {
-                HStack(spacing: 10) { ForEach(Quiz.focuses) { photoChoice($0) } }
+        case .days: week
+        case .minutes: choices(Quiz.durations, String(c.minutes)) { c.minutes = Int($0) ?? 55 }
+        case .weight:
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                TextField("72", text: $c.weight).font(.figure(size: 64)).multilineTextAlignment(.trailing).fixedSize()
+                    .focused($typing).decimalKeyboard().accessibilityLabel("Tu peso en kg")
+                Text("kg").font(.apTitle1).foregroundStyle(Palette.muted)
             }
-        case 1:
-            group(t("¿Qué días vas a entrenar?", "¿Qué días entrenáis juntos?")) {
-                HStack(spacing: 4) {
-                    ForEach(Quiz.week) { d in
-                        let on = c.days.contains(d.v)
-                        Button { Haptics.selection(); if on { c.days.removeAll { $0 == d.v } } else { c.days.append(d.v) } } label: {
-                            // Día elegido en blanco sobre negro, como toda opción.
-                            Text(d.s).font(.apHeadline).foregroundStyle(on ? Palette.background : Palette.foreground)
-                                .frame(width: 44, height: 44)
-                                .background(on ? Palette.foreground : Palette.card, in: Circle())
-                        }
-                        .buttonStyle(.plain).frame(maxWidth: .infinity)
-                        .accessibilityLabel(d.l).accessibilityAddTraits(on ? .isSelected : [])
+            .frame(maxWidth: .infinity).padding(.vertical, 28)
+            .surface().contentShape(Rectangle()).onTapGesture { typing = true }
+            .onChange(of: c.weight) { _, v in
+                let clean = String(v.filter { $0.isNumber || $0 == "," || $0 == "." }.prefix(5))
+                if clean != v { c.weight = clean }
+                withAnimation(A11y.reduceMotion ? nil : .snappy) { reply = c.weightValue == nil ? nil : QuizReply.texts["weight"] }
+            }
+            .onAppear { typing = true }
+        case .try: trySet
+        case .building:
+            VStack(spacing: 0) {
+                ForEach(Array(recap.enumerated()), id: \.offset) { i, row in
+                    HStack(spacing: 12) {
+                        selectMark(i < built).scaleEffect(i < built ? 1 : 0.8)
+                        Text(row).font(.apHeadline).foregroundStyle(i < built ? Palette.foreground : Palette.muted)
+                        Spacer(minLength: 0)
                     }
+                    .padding(.horizontal, 16).frame(minHeight: 60)
+                    .accessibilityElement(children: .combine)
                 }
             }
-            choices("Tiempo por sesión", Quiz.durations, String(c.minutes)) { c.minutes = Int($0) ?? 55 }
-            choices("Estructura", Quiz.structures, c.structure) { c.structure = $0 }
-            group("Tu peso en kg (opcional)") { PillField(label: "Tu peso en kg", text: $c.weight).decimalKeyboard() }
-        default:
-            choices("Apariencia", Quiz.appearances, c.appearance) {
-                c.appearance = $0
-                appearance = $0
-            }
-            choices("¿Cómo quieres ver los ejercicios?", Quiz.workoutLayouts, c.workoutLayout, iconTiles: true) {
-                c.workoutLayout = $0
-                workoutLayout = $0
-            }
+            .surface()
+        case .plan:
             summary
             PlanPreviewView(focus: c.focus, goal: c.goal, weight: c.weightValue, days: c.days.count)
             HStack(alignment: .top, spacing: 12) {
-                Button { Haptics.selection(); accept.toggle() } label: {
+                Button { Haptics.selection(); accept.toggle(); showValidation = false } label: {
                     Image(systemName: accept ? "checkmark.circle.fill" : "circle").font(.inter(size: 22))
                         .foregroundStyle(accept ? Palette.gold : Palette.muted)
                 }
@@ -432,8 +492,69 @@ struct OnboardingQuizView: View {
                     .font(.apFootnote).foregroundStyle(Palette.muted).tint(Palette.gold).padding(.top, 2)
             }
             .padding(.horizontal, 4)
-            .id("issue-2")
+            .id("terms")
         }
+    }
+
+    private var recap: [String] {
+        [Quiz.label(Quiz.goals, c.goal), "\(Quiz.label(Quiz.focuses, c.focus)) · \(Quiz.label(Quiz.modes, c.mode))",
+         "\(c.days.count) días a la semana", Quiz.label(Quiz.durations, String(c.minutes))]
+            + (c.weightValue.map { ["\(NumberText.decimal($0)) kg"] } ?? [])
+    }
+
+    private var week: some View {
+        VStack(spacing: 10) {
+            ForEach(Quiz.week) { d in
+                let on = c.days.contains(d.v)
+                Button {
+                    if on { c.days.removeAll { $0 == d.v } } else { c.days.append(d.v) }
+                    Haptics.selection()
+                    withAnimation(A11y.reduceMotion ? nil : .snappy) { reply = QuizReply.days(c.days.count); showValidation = false }
+                } label: { optionRow(d.l, on: on) }
+                .buttonStyle(.pressableCard).accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+    }
+
+    /// Una serie de verdad, con su animación: se entiende la app antes de pedir nada. No se guarda.
+    private var trySet: some View {
+        let body = c.focus == "calistenia"
+        let name = body ? "Elevaciones de piernas" : "Press banca"
+        return VStack(spacing: 16) {
+            if let url = BundledFigure.url(name).flatMap(URL.init(string:)) {
+                BundledFigurePlayer(url: url) { $0.resizable().scaledToFit() }.frame(height: 210).frame(maxWidth: .infinity).accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 12) {
+                Text(name).font(.apTitle2)
+                HStack(spacing: 0) {
+                    cell("Serie", "1"); cell("kg", body ? "—" : "40"); cell("Reps", "10")
+                    Button {
+                        guard !setDone else { return }
+                        Haptics.success()
+                        withAnimation(A11y.reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.5)) { setDone = true }
+                        answer("try")
+                    } label: {
+                        Image(systemName: "checkmark").font(.system(size: 20, weight: .bold))
+                            .foregroundStyle(setDone ? Palette.onGold : Palette.muted)
+                            .frame(width: 56, height: 56).background(setDone ? Palette.brandGold : Palette.secondary, in: Circle())
+                            .scaleEffect(setDone ? 1.08 : 1)
+                    }
+                    .buttonStyle(.pressableCard(scale: 0.88))
+                    .accessibilityLabel("Marcar la serie como hecha").accessibilityAddTraits(setDone ? .isSelected : [])
+                }
+                Text("Es solo una prueba: no se guarda.").font(.apFootnote).foregroundStyle(Palette.muted)
+            }
+            .padding(16).surface()
+        }
+        .onAppear { if setDone { reply = QuizReply.texts["try"] } }
+    }
+
+    private func cell(_ caption: String, _ value: String) -> some View {
+        VStack(spacing: 2) {
+            Text(caption).font(.apFootnote).foregroundStyle(Palette.muted)
+            Text(value).font(.figure(size: 26))
+        }
+        .frame(maxWidth: .infinity).accessibilityElement(children: .combine)
     }
 
     /// Resumen en filas con icono y lo que incluye el plan (diseño ChatGPT).
@@ -482,22 +603,6 @@ struct OnboardingQuizView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func group<Content: View>(_ header: String, @ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(header).sectionKicker()
-                .accessibilityAddTraits(.isHeader)
-            content()
-        }
-    }
-
-    /// Pregunta del rediseño (como `type-headline` de la web) sobre sus opciones.
-    private func question<Content: View>(_ header: String, @ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(header).sectionKicker().accessibilityAddTraits(.isHeader)
-            content()
-        }
-    }
-
     /// Círculo de selección del rediseño: anillo vacío o dorado con check (`SelectMark` de la web).
     private func selectMark(_ on: Bool) -> some View {
         ZStack {
@@ -512,50 +617,38 @@ struct OnboardingQuizView: View {
         .accessibilityHidden(true)
     }
 
-    /// Cada opción en su tarjeta (maqueta de ChatGPT): icono, texto y círculo; la elegida con borde dorado.
-    private func choices(_ header: String?, _ options: [Quiz.Option], _ value: String, columns: Bool = false, iconTiles: Bool = false, _ set: @escaping (String) -> Void) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-        let cards = ForEach(options) { o in
-            let on = o.v == value
-            Button { Haptics.selection(); set(o.v) } label: {
-                HStack(spacing: columns ? 8 : 12) {
-                    if let icon = o.icon {
-                        if iconTiles {
-                            Image(systemName: icon).font(.system(size: 21, weight: .semibold))
-                                .foregroundStyle(Palette.foreground)
-                                .frame(width: 44, height: 44)
-                                .background(Palette.secondary, in: Circle())
-                                .accessibilityHidden(true)
-                        } else {
-                            Image(systemName: icon).font(.system(size: 18, weight: .semibold)).foregroundStyle(on ? Palette.foreground : Palette.muted)
-                                .frame(width: 22).accessibilityHidden(true)
-                        }
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        // En columnas no se parte la palabra («Individu-al»): se reduce un poco.
-                        Text(o.l).font(.apBody.weight(.semibold)).lineLimit(columns ? 1 : 2).minimumScaleFactor(columns ? 0.7 : 0.85)
-                        if let d = o.d { Text(d).font(.apSubhead).foregroundStyle(Palette.muted) }
-                    }
-                    Spacer(minLength: 0)
-                    selectMark(on)
-                }
-                .padding(.horizontal, columns ? 12 : 16).padding(.vertical, 12).frame(minHeight: 50)
-                // Elegida: la marca dorada basta, sin filo ni tinte.
-                .background(Palette.card, in: shape)
-                .contentShape(shape)
+    /// Cada opción en su tarjeta grande: icono, texto claro y círculo; la elegida, con su marca dorada.
+    private func choices(_ options: [Quiz.Option], _ value: String, _ set: @escaping (String) -> Void) -> some View {
+        VStack(spacing: 10) {
+            ForEach(options) { o in
+                Button { set(o.v); answer(o.v) } label: { optionRow(o.l, detail: o.d, icon: o.icon, on: o.v == value) }
+                    .buttonStyle(.pressableCard).accessibilityAddTraits(o.v == value ? .isSelected : [])
             }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(on ? .isSelected : [])
         }
-        let list = Group {
-            if columns { HStack(spacing: 10) { cards } } else { VStack(spacing: 10) { cards } }
+    }
+
+    private func optionRow(_ title: String, detail: String? = nil, icon: String? = nil, on: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+        return HStack(spacing: 14) {
+            if let icon { RoundIcon(symbol: icon) }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.apHeadline)
+                if let detail { Text(detail).font(.apSubhead).foregroundStyle(Palette.muted) }
+            }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+            selectMark(on)
         }
-        return Group { if let header { question(header) { list } } else { list } }
+        .foregroundStyle(Palette.foreground)
+        .padding(.horizontal, 16).padding(.vertical, 10).frame(minHeight: icon == nil ? 54 : 68)
+        .background(Palette.card, in: shape)
+        .overlay(shape.strokeBorder(on ? Palette.foreground : .clear, lineWidth: 2.5))
+        .contentShape(shape)
     }
 
     private func photoChoice(_ o: Quiz.Option) -> some View {
         let on = c.focus == o.v
-        return Button { Haptics.selection(); c.focus = o.v } label: {
+        return Button { c.focus = o.v; answer(o.v) } label: {
             // El hueco 4:5 manda (tres iguales, como `grid-cols-3` en la web); la foto solo lo rellena.
             // Cada modalidad con su foto propia incluida en la app (gimnasio, calistenia y, en Mixto, el collage
             // de las dos): antes las tres salían iguales cuando la biblioteca no tenía las fotos de marca.
