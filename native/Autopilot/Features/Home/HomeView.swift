@@ -420,7 +420,12 @@ struct HomeView: View {
         let selected = selectedDay, current = card(for: selected)
         switch current {
         case .loading, .starter, .empty: dayCard(current)
-        default: dayPager(selected)
+        default:
+            VStack(spacing: 12) {
+                dayPager(selected)
+                // Con lo de hoy hecho, lo próximo a la vista, fuera del carrusel.
+                if selected.isToday, snapshot?.completedToday == true, let next = snapshot?.plan { NextUp(plan: next).transition(.opacity) }
+            }
         }
     }
 
@@ -452,13 +457,9 @@ struct HomeView: View {
         .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: selected.key)
     }
 
-    /// La tarjeta de un día y, con lo de hoy hecho, lo próximo a la vista.
+    /// La tarjeta de un día, a su alto.
     private func dayStack(_ day: WeekDay) -> some View {
-        VStack(spacing: 12) {
-            dayCard(card(for: day))
-            if day.isToday, snapshot?.completedToday == true, let next = snapshot?.plan { NextUp(plan: next) }
-        }
-        .fixedSize(horizontal: false, vertical: true)
+        dayCard(card(for: day)).fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder private func dayCard(_ card: DayCard) -> some View {
