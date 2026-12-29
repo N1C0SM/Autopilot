@@ -209,7 +209,7 @@ describe("dashboard home overview", () => {
       mocks.ios = ios;
       render(<HomeOverview {...props} />);
       expect(screen.queryByText(/Plus/)).not.toBeInTheDocument();
-      expect(screen.getByText("Calcula tus calorías y macros.")).toBeVisible();
+      expect(screen.getByText("Calcula tus macros")).toBeVisible();
       expect(screen.queryByText("—")).not.toBeInTheDocument();
       cleanup();
     }

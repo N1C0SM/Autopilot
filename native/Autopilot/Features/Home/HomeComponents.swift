@@ -596,7 +596,15 @@ struct HomeNutritionCard: View {
                     }
                 }
             } else {
-                Text("Calcula tus calorías y macros.").font(.apSubhead).foregroundStyle(Palette.muted)
+                HStack(spacing: 18) {
+                    ring(nil, MacroSum(p: 30, c: 40, f: 13)).scaleEffect(0.75).frame(width: 84, height: 84)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Calcula tus macros").font(.apHeadline).foregroundStyle(Palette.foreground)
+                        Text("Pon tu peso y tendrás las calorías de cada día.").font(.apSubhead).foregroundStyle(Palette.muted)
+                    }
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                }
             }
             if offersPlus {
                 Divider().overlay(Palette.separator)
@@ -618,7 +626,7 @@ struct HomeNutritionCard: View {
         }
     }
 
-    private func ring(_ kcal: Int, _ m: MacroSum) -> some View {
+    private func ring(_ kcal: Int?, _ m: MacroSum) -> some View {
         let parts = [m.p * 4, m.c * 4, m.f * 9], total = max(1, parts.reduce(0, +))
         return ZStack {
             ForEach(0..<3, id: \.self) { i in
@@ -626,11 +634,15 @@ struct HomeNutritionCard: View {
                 Circle().trim(from: start + 0.022, to: max(start + 0.022, start + parts[i] / total - 0.022))
                     .stroke(Palette.macros[i], style: StrokeStyle(lineWidth: 10, lineCap: .round)).rotationEffect(.degrees(-90))
             }
-            VStack(spacing: 0) {
-                Text(NumberText.grouped(Double(kcal))).font(.inter(size: 22, weight: .bold, relativeTo: .title2).monospacedDigit()).foregroundStyle(Palette.foreground)
-                Text("kcal").font(.apCaption).foregroundStyle(Palette.muted)
+            if let kcal {
+                VStack(spacing: 0) {
+                    Text(NumberText.grouped(Double(kcal))).font(.inter(size: 22, weight: .bold, relativeTo: .title2).monospacedDigit()).foregroundStyle(Palette.foreground)
+                    Text("kcal").font(.apCaption).foregroundStyle(Palette.muted)
+                }
+                .minimumScaleFactor(0.7).lineLimit(1).padding(14)
+            } else {
+                Image(systemName: "fork.knife").font(.system(size: 28)).foregroundStyle(Palette.foreground)
             }
-            .minimumScaleFactor(0.7).lineLimit(1).padding(14)
         }
         .padding(5).frame(width: 112, height: 112)
     }

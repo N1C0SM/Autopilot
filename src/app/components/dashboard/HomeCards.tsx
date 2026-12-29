@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowUp, Sparkles } from "lucide-react";
+import { ArrowUp, Sparkles, Utensils } from "lucide-react";
 import { MuscleMapFigure } from "@/app/components/dashboard/MuscleMapFigure";
 import { ProgressPanel } from "@/app/components/progress/ProgressPanel";
 import { supabase } from "@/shared/integrations/supabase/client";
@@ -51,7 +51,17 @@ export function HomeNutritionCard({ kcal, macros, mealsDone, mealCount, offersPl
             ))}
           </span>
         </span>
-      ) : <span className="block type-subhead text-muted-foreground">Calcula tus calorías y macros.</span>}
+      ) : (
+        <span className="flex items-center gap-[18px]">
+          <Ring size={84} width={8} arcs={[0.022, 0.355, 0.688].map((start, i) => ({ from: start, to: start + 0.29, color: MACRO_COLORS[i] }))}>
+            <Utensils className="h-6 w-6" strokeWidth={1.75} />
+          </Ring>
+          <span className="min-w-0 flex-1">
+            <span className="block type-headline">Calcula tus macros</span>
+            <span className="mt-0.5 block type-subhead text-muted-foreground">Pon tu peso y tendrás las calorías de cada día.</span>
+          </span>
+        </span>
+      )}
       {offersPlus && (
         <span className="mt-4 flex items-center gap-2 border-t border-border/70 pt-3.5 type-subhead">
           <Sparkles className="h-[18px] w-[18px] shrink-0 text-[hsl(var(--brand))]" strokeWidth={1.75} aria-hidden="true" />

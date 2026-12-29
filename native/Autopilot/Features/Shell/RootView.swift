@@ -895,7 +895,7 @@ private struct ResumeWorkoutBar: View {
             Button(action: onResume) {
                 HStack(spacing: 11) {
                     // La figura del ejercicio que toca, a color.
-                    WorkoutThumb(url: currentExercise.flatMap { ExerciseLoops.shared.images[$0.name] ?? $0.image_url }, size: 34, muscleGroup: currentExercise?.muscle_group)
+                    WorkoutThumb(url: currentExercise.flatMap { BundledFigure.url($0.name) ?? ExerciseLoops.shared.images[$0.name] ?? $0.image_url }, size: 34, muscleGroup: currentExercise?.muscle_group)
                         .padding(3).background(Palette.foreground.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     VStack(alignment: .leading, spacing: 1) {
                         Text(title).font(.apSubhead.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)

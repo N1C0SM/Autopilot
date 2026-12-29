@@ -581,7 +581,7 @@ struct FocusViewer: View {
                         let sets = workout.draft.logs[item.name] ?? []
                         let done = !sets.isEmpty && sets.allSatisfy(\.done), current = i == index
                         Button { go(i) } label: {
-                            WorkoutThumb(url: loops.images[item.name] ?? item.image_url, size: 52, muscleGroup: item.muscle_group)
+                            WorkoutThumb(url: BundledFigure.url(name(item)) ?? loops.images[item.name] ?? item.image_url, size: 52, muscleGroup: item.muscle_group)
                                 .padding(6)
                                 .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                                 .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Palette.foreground, lineWidth: 2).opacity(current ? 1 : 0) }
