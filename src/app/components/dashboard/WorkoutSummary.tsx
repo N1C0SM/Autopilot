@@ -424,7 +424,7 @@ const FinishResult = ({ Title, name, exercises, records, stats, recordText }: { 
   const figure = sessionFigure(exercises);
   return (
     <>
-      {figure && <img src={figure} alt="" className="h-44 w-44 object-contain dark:brightness-[1.35]" />}
+      {figure && <img src={figure} alt="" className="h-44 w-44 object-contain grayscale dark:brightness-[1.5]" />}
       <Title className="mt-5 type-large-title">{name}</Title>
       <p className="mt-1 type-body text-muted-foreground">Completado</p>
       <dl className="mt-7 grid w-full auto-cols-fr grid-flow-col gap-3">

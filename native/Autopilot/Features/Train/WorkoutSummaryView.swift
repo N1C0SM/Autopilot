@@ -216,7 +216,7 @@ struct WorkoutSummaryView: View {
     /// La figura, el nombre, tres cifras y los récords si los hay.
     private var resultStep: some View {
         VStack(spacing: 0) {
-            SessionFigure(exercises: workout.exercises.map(\.name)).frame(width: 176, height: 176)
+            SessionFigure(exercises: workout.exercises.map(\.name), mono: true).frame(width: 176, height: 176)
             Text(title.0).font(.apLargeTitle).multilineTextAlignment(.center).padding(.top, 20).accessibilityAddTraits(.isHeader)
             Text("Completado").font(.apBody).foregroundStyle(Palette.muted).padding(.top, 4)
             HStack(spacing: 12) {

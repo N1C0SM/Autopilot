@@ -1059,7 +1059,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
       });
       if (error) throw error;
       setPersonalRecords(prsToInsert.map((pr) => pr.exercise_name));
-      toast.success(`Nuevo récord personal en ${prsToInsert.length} ejercicio${prsToInsert.length > 1 ? "s" : ""}`, { duration: 4000 });
+      // Los récords se ven en el resultado: sin aviso encima.
     }
   };
 
@@ -1346,7 +1346,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
       Title={inDialog ? DialogTitle : "h2"}
       Desc={inDialog ? DialogDescription : "p"}
       dateLabel={completedDateLabel}
-      sessionTitle={trainingTitle || "Sesión de hoy"}
+      sessionTitle={(currentPlan && "day_title" in currentPlan && currentPlan.day_title?.trim()) || trainingTitle || "Sesión de hoy"}
       totalVolume={totalVolume}
       previousVolume={previousVolume}
       completedSets={completedSets}
