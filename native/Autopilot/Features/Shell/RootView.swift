@@ -340,8 +340,8 @@ struct MainShell: View {
                     // Dentro de cada pestaña el acento es la tinta; el amarillo dice dónde estás.
                     .tint(Palette.gold)
                     .tabItem {
-                        // Icono de línea, fino, como el resto de la app; el elegido, en el acento.
-                        Image(systemName: section.tabSymbol).environment(\.symbolVariants, .none)
+                        // De línea; el elegido, relleno y en oliva.
+                        Image(systemName: section.tabSymbol).environment(\.symbolVariants, section == currentTab ? .fill : .none)
                         Text(section.tabTitle)
                     }
                     .tag(section)

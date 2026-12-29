@@ -190,8 +190,8 @@ struct AccountView: View {
         } label: {
             HStack(spacing: 12) {
                 // Icono suelto y fino, sin cajita (igual en la web): la fila respira y manda el texto.
-                Image(systemName: symbol).font(.system(size: 18, weight: .regular))
-                    .foregroundStyle(Palette.muted)
+                Image(systemName: symbol).font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(Palette.brandGold)
                     .frame(width: 28, height: 30)
                     .accessibilityHidden(true)
                 Text(title).font(.apBody).foregroundStyle(Palette.foreground)

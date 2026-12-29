@@ -21,13 +21,16 @@ export const PLAIN_MEDIA_SOURCE = "transparente";
 export type Appearance = "light" | "dark";
 export const MEDIA_SOURCE: Record<Appearance, string> = { light: LIGHT_MEDIA_SOURCE, dark: DARK_MEDIA_SOURCE };
 
-export type LightMediaEntry = { image?: string; loop?: string };
+export type LightMediaEntry = { image?: string; loop?: string; fresh?: boolean };
 export type LightMediaMap = Record<Appearance, Record<string, LightMediaEntry>> & {
   /** Versión única: se usa en las dos apariencias cuando no hay versión propia de la actual. */
   plain: Record<string, LightMediaEntry>;
 };
 
-type Row = { kind: string; url: string; source: string; exercises: { name: string } | null };
+/** Las figuras de la app sustituyen a lo que había en Admin; lo que se suba desde esta fecha manda sobre ellas (`LightMedia.replacesFigures` en la app). */
+export const REPLACES_FIGURES_SINCE = "2026-12-29T20:00:00Z";
+
+type Row = { created_at?: string; kind: string; url: string; source: string; exercises: { name: string } | null };
 
 export const buildLightMediaMap = (rows: Row[]): LightMediaMap => {
   const map: LightMediaMap = { light: {}, dark: {}, plain: {} };
@@ -40,6 +43,7 @@ export const buildLightMediaMap = (rows: Row[]): LightMediaMap => {
     const entry = (map[mode][name] ??= {});
     if (row.kind === "loop") entry.loop = row.url;
     else if (row.kind === "image") entry.image = row.url;
+    if (row.created_at && Date.parse(row.created_at) >= Date.parse(REPLACES_FIGURES_SINCE)) entry.fresh = true;
   }
   return map;
 };
@@ -56,11 +60,10 @@ export const pickExerciseImage = (
   light: boolean,
   hero: boolean,
 ): string | null | undefined => {
-  // La figura propia de Autopilot manda siempre (como `BundledFigure` en la app).
-  const own = figureImage(name, light, hero);
+  const entry = name && map ? map[light ? "light" : "dark"][name] ?? map.plain[name] : undefined;
+  // La figura propia de Autopilot, salvo que en Admin se haya subido otra después (como `BundledFigure` en la app).
+  const own = entry?.fresh ? null : figureImage(name, light, hero);
   if (own) return own;
-  if (!name || !map) return fallback;
-  const entry = map[light ? "light" : "dark"][name] ?? map.plain[name];
   if (entry) return (hero ? entry.loop ?? entry.image : entry.image ?? entry.loop) ?? fallback;
   return fallback;
 };
@@ -68,7 +71,7 @@ export const pickExerciseImage = (
 export const fetchLightMedia = async (): Promise<LightMediaMap> => {
   const { data, error } = await supabase
     .from("exercise_media")
-    .select("kind, url, source, exercises(name)")
+    .select("kind, url, source, created_at, exercises(name)")
     .in("source", [LIGHT_MEDIA_SOURCE, DARK_MEDIA_SOURCE, PLAIN_MEDIA_SOURCE])
     .eq("status", "approved");
   if (error) throw error;
@@ -89,6 +92,11 @@ const ensureLoaded = () => {
     .then((map) => { cache = map; syncedAt = Date.now(); listeners.forEach((fn) => fn()); })
     .catch(() => { /* sin sesión o sin red: se reintenta la próxima vez */ })
     .finally(() => { pending = null; });
+};
+/** Lo que se ha subido en Admin para sustituir a la figura de un ejercicio, o `null`. */
+export const replacementFigure = (name: string): string | null => {
+  const entry = [cache?.plain[name], cache?.dark[name], cache?.light[name]].find((item) => item?.fresh);
+  return entry ? entry.loop ?? entry.image ?? null : null;
 };
 /** Admin: tras subir o quitar una versión, se vuelve a pedir para verla al momento. */
 export const reloadLightMedia = () => { cache = undefined; syncedAt = 0; ensureLoaded(); };

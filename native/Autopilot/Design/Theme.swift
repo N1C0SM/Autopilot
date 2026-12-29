@@ -46,42 +46,43 @@ enum Palette {
         #endif
     }
 
-    /// --background: negro puro (#000) y, en claro, el gris agrupado de iOS (#F2F2F7)
-    static let background = dynamic(dark: (0, 0, 0), light: (0.949, 0.949, 0.969))
+    /// Neutros cálidos en toda la app: negro carbón, blanco roto y beige cálido (nunca el gris azulado del sistema), para que combinen con la oliva.
+    /// --background: negro carbón y, en claro, blanco roto
+    static let background = dynamic(dark: (0.071, 0.067, 0.059), light: (0.963, 0.948, 0.917))
     /// --foreground (#F2F2F2)
-    static let foreground = dynamic(dark: (0.949, 0.949, 0.949), light: (0.06, 0.06, 0.07))
+    static let foreground = dynamic(dark: (0.967, 0.951, 0.913), light: (0.090, 0.083, 0.070))
     /// --card: la tarjeta compartida de iOS (#1C1C1E), con microrelieve neutro
-    static let card = dynamic(dark: (0.110, 0.110, 0.118), light: (1, 1, 1))
+    static let card = dynamic(dark: (0.124, 0.119, 0.106), light: (0.994, 0.990, 0.976))
     /// --secondary: relleno de controles de iOS (#2C2C2E / #E5E5EA)
-    static let secondary = dynamic(dark: (0.173, 0.173, 0.180), light: (0.898, 0.898, 0.918))
+    static let secondary = dynamic(dark: (0.193, 0.187, 0.167), light: (0.906, 0.885, 0.834))
     /// --muted-foreground: el gris del sistema (#8E8E93), un punto frío, no el gris apagado
-    static let muted = dynamic(dark: (0.591, 0.591, 0.609), light: (0.365, 0.365, 0.395),
-                               darkHigh: (0.813, 0.813, 0.827), lightHigh: (0.288, 0.288, 0.312))
+    static let muted = dynamic(dark: (0.645, 0.626, 0.575), light: (0.378, 0.361, 0.322),
+                               darkHigh: (0.842, 0.830, 0.798), lightHigh: (0.302, 0.289, 0.258))
     /// Acento de textos e iconos: la tinta en los dos modos. El amarillo es la identidad, no un adorno: solo en lo
     /// hecho, el progreso, la racha y el logo (`brandGold`, `goldTint`).
     static let gold = foreground
     /// Fondo suave de lo elegido o lo hecho: neutro, porque el amarillo translúcido se ve verdoso sobre negro.
     static let goldTint = dynamic(dark: (0.949, 0.949, 0.949, 0.10), light: (0.06, 0.06, 0.07, 0.07))
-    /// La pestaña activa: oliva claro en oscuro; en claro, tinta.
-    static let here = dynamic(dark: (0.7, 0.755, 0.43), light: (0.06, 0.06, 0.07))
-    /// La cápsula del control segmentado, neutra como la de iOS. Nunca un amarillo translúcido: sobre negro se ve verdoso.
-    static let segment = dynamic(dark: (0.39, 0.39, 0.40), light: (1, 1, 1))
+    /// La pestaña activa: oliva.
+    static let here = brandGold
+    /// La cápsula del control segmentado: oliva, con tinta crema.
+    static let segment = dynamic(dark: (0.418, 0.468, 0.205), light: (0.480, 0.530, 0.250))
     /// --destructive: en claro, un rojo más oscuro que se lee como texto
     static let destructive = dynamic(dark: (1.0, 0.271, 0.227), light: (0.774, 0.158, 0.126))
     /// --success
     static let success = dynamic(dark: (0.18, 0.82, 0.34), light: (0.108, 0.492, 0.204))
     /// --border: separador de iOS (#38383A / #C6C6C8)
-    static let separator = dynamic(dark: (0.220, 0.220, 0.227), light: (0.776, 0.776, 0.784),
-                                   darkHigh: (0.422, 0.422, 0.458), lightHigh: (0.563, 0.563, 0.597))
+    static let separator = dynamic(dark: (0.233, 0.230, 0.207), light: (0.807, 0.785, 0.733),
+                               darkHigh: (0.466, 0.458, 0.414), lightHigh: (0.622, 0.597, 0.538))
     /// --accent
-    static let accent = dynamic(dark: (0.220, 0.220, 0.227), light: (0.776, 0.776, 0.784))
+    static let accent = dynamic(dark: (0.233, 0.230, 0.207), light: (0.856, 0.834, 0.784))
     /// --border (#38383A)
-    static let border = dynamic(dark: (0.220, 0.220, 0.227), light: (0.776, 0.776, 0.784),
-                                darkHigh: (0.422, 0.422, 0.458), lightHigh: (0.563, 0.563, 0.597))
+    static let border = dynamic(dark: (0.233, 0.230, 0.207), light: (0.807, 0.785, 0.733),
+                               darkHigh: (0.466, 0.458, 0.414), lightHigh: (0.622, 0.597, 0.538))
 
     /// Campo de entrada: más claro que secondary para contrastar sobre card (#2B2B2B en dark).
     /// Resuelve el problema de los campos invisibles en exterior (0.03 de diferencia → 0.09).
-    static let fieldSurface = dynamic(dark: (0.110, 0.110, 0.118), light: (1, 1, 1))
+    static let fieldSurface = dynamic(dark: (0.124, 0.119, 0.106), light: (0.994, 0.990, 0.976))
 
     static let shadow = dynamic(dark: (0, 0, 0, 0.16), light: (0, 0, 0, 0.06))
     /// Extremos del degradado dorado (`--gold-sheen`), con `gold` en el centro.
@@ -90,8 +91,8 @@ enum Palette {
     /// Bajadas del dropset: el azul de información, uno solo para todas las pantallas.
     static let drop = Color(red: 0.35, green: 0.62, blue: 1)
     /// Barra de pestañas flotante (`--chrome-sheen`).
-    static let chromeTop = dynamic(dark: (0.110, 0.110, 0.118, 0.94), light: (1, 1, 1, 0.94))
-    static let chromeBottom = dynamic(dark: (0.110, 0.110, 0.118, 0.94), light: (1, 1, 1, 0.94))
+    static let chromeTop = dynamic(dark: (0.112, 0.110, 0.098, 0.94), light: (0.994, 0.990, 0.976, 0.94))
+    static let chromeBottom = dynamic(dark: (0.112, 0.110, 0.098, 0.94), light: (0.994, 0.990, 0.976, 0.94))
 
     /// El acento dentro de la app: oliva claro, para que lo hecho, las gráficas y la pestaña combinen con las portadas. El amarillo #FFD84D queda en el logo.
     static let brandGold = dynamic(dark: (0.698, 0.754, 0.426), light: (0.430, 0.479, 0.201))

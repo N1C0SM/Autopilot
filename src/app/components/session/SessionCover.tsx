@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
 import { Check, Dumbbell } from "lucide-react";
 import { figureSlug } from "@/shared/lib/bundledFigure";
+import { replacementFigure } from "@/shared/lib/exerciseLightMedia";
 import { cn } from "@/shared/lib/utils";
 
 /** La figura quieta de la sesión: la del primer ejercicio que la tiene. */
 export const sessionFigure = (names: string[]): string | null => {
+  const changed = names.map(replacementFigure).find(Boolean);
+  if (changed) return changed;
   const slug = names.map((name) => figureSlug(name)).find(Boolean);
   return slug ? `/figuras/poster/${slug}.webp` : null;
 };
@@ -55,7 +58,7 @@ export function SessionCover({ name, line, exercises, size = "hero", done = fals
   const image = figure
     ? (
       <picture className="contents">
-        {live && <source media="(prefers-reduced-motion: no-preference)" srcSet={figure.replace("/poster/", "/")} />}
+        {live && figure.includes("/poster/") && <source media="(prefers-reduced-motion: no-preference)" srcSet={figure.replace("/poster/", "/")} />}
         <img src={figure} alt="" decoding="async" draggable={false} className="cover-figure h-full w-full object-contain" />
       </picture>
     )

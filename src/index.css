@@ -84,16 +84,16 @@ input, textarea, select, [contenteditable="true"] {
    same way UIKit darkens systemFill and separator when the setting is on. */
 @media (prefers-contrast: more) {
   :root:not(.light) {
-    --border: 240 4% 44%;
-    --input: 240 4% 44%;
-    --muted-foreground: 240 4% 82%;
+    --border: 50 6% 44%;
+    --input: 50 6% 44%;
+    --muted-foreground: 44 12% 82%;
     --secondary: 240 5% 18%;
     --accent: 240 5% 24%;
   }
   :root.light {
-    --border: 240 4% 58%;
-    --input: 240 4% 58%;
-    --muted-foreground: 240 4% 30%;
+    --border: 42 10% 58%;
+    --input: 42 10% 58%;
+    --muted-foreground: 42 8% 28%;
     --secondary: 240 5% 90%;
     --accent: 240 5% 84%;
   }
@@ -218,28 +218,28 @@ body.keyboard-open main {
          accent      = #333338   (21 %) pulsado / fila resaltada
          border      = #262629   (15 %) separador, nunca borde de tarjeta
          muted-fg    = #A8A8AE   67 %, AA sobre las tres superficies */
-    --background: 0 0% 0%;
-    --foreground: 0 0% 95%;
+    --background: 40 9% 6.5%;
+    --foreground: 42 45% 94%;
 
     /* Sistema de superficies — #090909 / #141414 / #191919 */
-    --card: 240 3.5% 11.4%;
-    --card-foreground: 0 0% 95%;
+    --card: 44 8% 11.5%;
+    --card-foreground: 42 45% 94%;
 
-    --popover: 240 3.5% 11.4%;
-    --popover-foreground: 0 0% 95%;
+    --popover: 44 8% 11.5%;
+    --popover-foreground: 42 45% 94%;
 
     /* Amarillo de marca (el del logo) — #FFE27A */
-    --primary: 0 0% 95%;
+    --primary: 42 45% 94%;
     --primary-foreground: 0 0% 0%;
 
-    --secondary: 240 2% 17.6%;
-    --secondary-foreground: 0 0% 95%;
+    --secondary: 46 7% 18%;
+    --secondary-foreground: 42 45% 94%;
 
-    --muted: 240 2% 17.6%;
-    --muted-foreground: 240 2.2% 60%;
+    --muted: 46 7% 18%;
+    --muted-foreground: 44 9% 61%;
 
-    --accent: 240 1.6% 22.4%;
-    --accent-foreground: 0 0% 95%;
+    --accent: 52 6% 22%;
+    --accent-foreground: 42 45% 94%;
 
     --destructive: 3 100% 61%;
   --drop: 214 100% 67%;
@@ -248,9 +248,9 @@ body.keyboard-open main {
     --success: 135 64% 50%;
     --success-foreground: 0 0% 100%;
 
-    --border: 240 1.6% 22.4%;
-    --input: 240 1.6% 22.4%;
-    --ring: 0 0% 95%;
+    --border: 52 6% 22%;
+    --input: 52 6% 22%;
+    --ring: 42 45% 94%;
 
     /* Radios semánticos: úsalos en pantallas nuevas en vez de md/lg/xl/3xl. */
     --radius: 0.75rem;
@@ -265,14 +265,14 @@ body.keyboard-open main {
        Solo se escala la tipografía, no la rejilla: las tarjetas no se deforman. */
     --type-scale: 1;
 
-    --sidebar-background: 240 5% 7%;
-    --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 47 100% 74%;
+    --sidebar-background: 44 8% 11.5%;
+    --sidebar-foreground: 42 45% 94%;
+    --sidebar-primary: 42 45% 94%;
     --sidebar-primary-foreground: 0 0% 0%;
-    --sidebar-accent: 240 5% 16%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 240 4% 15%;
-    --sidebar-ring: 47 100% 74%;
+    --sidebar-accent: 46 7% 18%;
+    --sidebar-accent-foreground: 42 45% 94%;
+    --sidebar-border: 52 6% 22%;
+    --sidebar-ring: 42 45% 94%;
 
     /* Inter (self-hosted, variable) on every platform: one typeface, typography-led design. */
     --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", "Inter", system-ui, sans-serif;
@@ -293,8 +293,8 @@ body.keyboard-open main {
     --shadow-premium: 0 0 0 1px hsl(41 58% 54% / 0.3);
 
     /* Como iOS agrupado: las tarjetas son un relleno plano; las separan el color y el espacio. */
-    --segment-track: 240 6% 50% / 0.24;
-    --segment-thumb: 240 2% 40%;
+    --segment-track: 45 12% 50% / 0.24;
+    --segment-thumb: 71 39% 34%;
     /* Profundidad callada: un filo de luz arriba y una caída leve. Se nota en la mano, no en la vista. */
     --surface-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.04), rgb(255 255 255 / 0) 70%);
     --surface-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.12);
@@ -302,49 +302,49 @@ body.keyboard-open main {
     --control-shadow: none;
     --gold-sheen: none;
     --gold-shadow: none;
-    --chrome-sheen: linear-gradient(180deg, hsl(240 5% 13% / 0.92), hsl(240 5% 7% / 0.92));
+    --chrome-sheen: linear-gradient(180deg, hsl(50 7% 13% / 0.92), hsl(50 7% 7% / 0.92));
     --chrome-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.09), 0 18px 40px -12px rgb(0 0 0 / 0.95);
   }
 
   :root.light {
-    --background: 240 24% 95.9%;
-    --foreground: 240 6% 9%;
-    --card: 0 0% 100%;
-    --card-foreground: 240 6% 9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 6% 9%;
-    --primary: 240 6% 9%;
+    --background: 40 38% 94%;
+    --foreground: 40 12% 8%;
+    --card: 45 60% 98.5%;
+    --card-foreground: 40 12% 8%;
+    --popover: 45 60% 98.5%;
+    --popover-foreground: 40 12% 8%;
+    --primary: 40 12% 8%;
     --primary-foreground: 40 27% 6%;
-    --secondary: 240 10.6% 90.8%;
-    --secondary-foreground: 240 6% 9%;
-    --muted: 240 10.6% 90.8%;
-    --muted-foreground: 240 4% 38%;
-    --accent: 240 5% 88%;
-    --accent-foreground: 240 6% 9%;
+    --secondary: 42 28% 87%;
+    --secondary-foreground: 40 12% 8%;
+    --muted: 42 28% 87%;
+    --muted-foreground: 42 8% 35%;
+    --accent: 42 20% 82%;
+    --accent-foreground: 40 12% 8%;
     --destructive: 3 72% 45%;
     --destructive-foreground: 0 0% 100%;
     --success: 135 64% 30%;
     --success-foreground: 0 0% 100%;
-    --border: 240 1.8% 78%;
-    --input: 240 1.8% 78%;
-    --ring: 240 6% 9%;
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 240 6% 9%;
-    --sidebar-primary: 240 6% 9%;
+    --border: 42 16% 77%;
+    --input: 42 16% 77%;
+    --ring: 40 12% 8%;
+    --sidebar-background: 45 60% 98.5%;
+    --sidebar-foreground: 40 12% 8%;
+    --sidebar-primary: 40 12% 8%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 5% 94%;
-    --sidebar-accent-foreground: 240 6% 9%;
-    --sidebar-border: 240 4% 90%;
-    --sidebar-ring: 240 6% 9%;
-    --segment-track: 240 6% 50% / 0.14;
-    --segment-thumb: 0 0% 100%;
+    --sidebar-accent: 42 28% 87%;
+    --sidebar-accent-foreground: 40 12% 8%;
+    --sidebar-border: 42 16% 77%;
+    --sidebar-ring: 40 12% 8%;
+    --segment-track: 45 12% 50% / 0.14;
+    --segment-thumb: 71 36% 39%;
     --surface-sheen: none;
-    --surface-shadow: 0 1px 2px rgb(20 20 40 / 0.04), 0 10px 28px -14px rgb(20 20 40 / 0.14);
+    --surface-shadow: 0 1px 2px rgb(50 42 20 / 0.04), 0 10px 28px -14px rgb(50 42 20 / 0.14);
     --control-sheen: none;
     --control-shadow: none;
     --gold-sheen: none;
     --gold-shadow: none;
-    --chrome-sheen: linear-gradient(180deg, hsl(0 0% 100% / 0.94), hsl(240 5% 96% / 0.94));
+    --chrome-sheen: linear-gradient(180deg, hsl(0 0% 100% / 0.94), hsl(42 40% 95% / 0.94));
     --chrome-shadow: 0 1px 0 hsl(0 0% 100% / 0.9) inset, 0 14px 34px -14px rgb(16 16 20 / 0.3);
   }
 }
@@ -801,8 +801,8 @@ body.keyboard-open main {
 :root .here { background-color: hsl(var(--card)); background-image: var(--surface-sheen); box-shadow: var(--surface-shadow), inset 0 0 0 0.5px rgb(255 255 255 / 0.1); color: hsl(var(--foreground)); }
 .segment-thumb { background-color: hsl(var(--segment-thumb)); }
 :root.light .segment-thumb { box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
-.segment-here[data-state="active"] { color: hsl(var(--foreground)); }
-:root:not(.light) .here-ink { color: hsl(var(--brand)); }
+.segment-here[data-state="active"] { color: hsl(42 81% 94%); }
+.here-ink { color: hsl(var(--brand)); }
 
 /* Mascotas (la pantera y la tortuga) del recorrido y de la bienvenida a Plus: entran suaves y respiran. */
 .mascot { transform-origin: bottom; }
@@ -843,19 +843,19 @@ body.keyboard-open main {
 
 /* Barra de pestañas de cristal (`FloatingMobileNav`): translúcida, con el filo de luz arriba, como Liquid Glass. */
 .tabbar-glass {
-  background: linear-gradient(180deg, hsl(0 0% 100% / 0.1), hsl(0 0% 100% / 0.03)), hsl(var(--card) / 0.3);
+  background: linear-gradient(180deg, hsl(0 0% 100% / 0.1), hsl(0 0% 100% / 0.03)), hsl(var(--card) / 0.78);
   -webkit-backdrop-filter: blur(10px) saturate(190%) brightness(0.92);
   backdrop-filter: blur(10px) saturate(190%) brightness(0.92);
   box-shadow: inset 0 0 0 0.5px hsl(0 0% 100% / 0.22), inset 0 1px 1px hsl(0 0% 100% / 0.3), inset 0 -1px 1px hsl(0 0% 100% / 0.08), 0 8px 28px hsl(0 0% 0% / 0.35);
 }
-.tabbar-lens { background: hsl(0 0% 100% / 0.16); box-shadow: inset 0 0 0 0.5px hsl(0 0% 100% / 0.16), inset 0 1px 1px hsl(0 0% 100% / 0.18); }
+.tabbar-lens { background: hsl(var(--brand) / 0.2); box-shadow: inset 0 0 0 0.5px hsl(var(--brand) / 0.3); }
 :root.light .tabbar-glass {
-  background: linear-gradient(180deg, hsl(0 0% 100% / 0.5), hsl(0 0% 100% / 0.22)), hsl(var(--card) / 0.24);
+  background: linear-gradient(180deg, hsl(0 0% 100% / 0.5), hsl(0 0% 100% / 0.22)), hsl(var(--card) / 0.7);
   -webkit-backdrop-filter: blur(10px) saturate(190%);
   backdrop-filter: blur(10px) saturate(190%);
   box-shadow: inset 0 0 0 0.5px hsl(0 0% 0% / 0.07), inset 0 1px 1px hsl(0 0% 100%), 0 8px 24px hsl(0 0% 0% / 0.13);
 }
-:root.light .tabbar-lens { background: hsl(0 0% 0% / 0.08); box-shadow: inset 0 1px 1px hsl(0 0% 100% / 0.5); }
+:root.light .tabbar-lens { background: hsl(var(--brand) / 0.16); box-shadow: none; }
 @media (prefers-reduced-transparency: reduce) {
   .tabbar-glass, :root.light .tabbar-glass { background: hsl(var(--card)); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }

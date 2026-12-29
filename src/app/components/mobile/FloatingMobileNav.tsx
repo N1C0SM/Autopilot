@@ -51,8 +51,10 @@ const FloatingMobileNav = ({ active, items, label, onChange, className }: Props)
             style={{ width: `${100 / items.length}%`, transform: `translateX(${Math.max(0, items.findIndex((i) => i.key === active)) * 100}%)`, opacity: items.some((i) => i.key === active) ? 1 : 0 }}
           />
         </li>
-        {items.map(({ key, label: itemLabel, icon: Icon, locked }) => {
+        {items.map(({ key, label: itemLabel, icon, activeIcon, locked }) => {
           const isActive = active === key;
+          // De línea; la elegida, rellena y en oliva.
+          const Icon = (isActive && activeIcon) || icon;
           return (
             <li key={key} className="min-w-0 flex-1">
               <button

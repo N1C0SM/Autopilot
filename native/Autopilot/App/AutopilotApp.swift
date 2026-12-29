@@ -46,10 +46,10 @@ struct AutopilotApp: App {
                 .task {
                     InterFont.register()
                     #if os(iOS)
-                    // El tramo activo del control segmentado: el mismo tinte que el día elegido.
+                    // El tramo activo del control segmentado: oliva con tinta crema.
                     let segments = UISegmentedControl.appearance()
                     segments.selectedSegmentTintColor = UIColor(Palette.segment)
-                    segments.setTitleTextAttributes([.foregroundColor: UIColor(Palette.foreground)], for: .selected)
+                    segments.setTitleTextAttributes([.foregroundColor: UIColor(red: 0.985, green: 0.960, blue: 0.900, alpha: 1)], for: .selected)
                     #endif
                     FigureFont.register()
                     await session.start()

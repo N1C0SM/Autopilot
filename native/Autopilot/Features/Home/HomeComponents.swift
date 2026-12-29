@@ -489,7 +489,7 @@ struct SessionCover<Actions: View>: View {
     }
 
     @ViewBuilder private var figure: some View {
-        if live, let name = exercises.first(where: { BundledFigure.slug($0) != nil }), let url = BundledFigure.url(name).flatMap(URL.init(string:)) {
+        if live, let name = exercises.first(where: { BundledFigure.slug($0) != nil }), LightMedia.shared.replacement(name) == nil, let url = BundledFigure.url(name).flatMap(URL.init(string:)) {
             ZStack {
                 BundledFigurePlayer(url: url) { $0.resizable().interpolation(.high).scaledToFit() }.brightness(0.08).saturation(1.12)
             }
@@ -594,10 +594,13 @@ extension DayPlan {
 /// La figura quieta de unos ejercicios (la del primero que la tiene) o una mancuerna fina: la imagen de cada sesión y rutina.
 struct SessionFigure: View {
     let exercises: [String]
+    @ObservedObject private var media = LightMedia.shared
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        if let slug = exercises.lazy.compactMap({ BundledFigure.slug($0) }).first {
+        if let changed = exercises.lazy.compactMap({ media.replacement($0) }).first.flatMap(URL.init(string:)) {
+            CachedAsyncImage(url: changed, maxSide: 480) { $0.resizable().scaledToFit() } placeholder: { Color.clear }.accessibilityHidden(true)
+        } else if let slug = exercises.lazy.compactMap({ BundledFigure.slug($0) }).first {
             FigureStill(slug: slug).brightness(scheme == .dark ? 0.08 : 0).saturation(1.12)
         } else {
             Image(systemName: "dumbbell").resizable().scaledToFit().fontWeight(.light).opacity(0.3).padding(12).accessibilityHidden(true)
