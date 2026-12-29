@@ -37,6 +37,10 @@ struct AutopilotApp: App {
                 .tint(Palette.gold)
                 .preferredColorScheme(appearance == "light" ? .light : appearance == "dark" ? .dark : nil)
                 .toggleStyle(TrailingSwitchStyle())
+                #if os(macOS)
+                // En el Mac, un botón sin estilo lleva una caja gris detrás: aquí se ve solo el texto, como en el iPhone.
+                .buttonStyle(.borderless)
+                #endif
                 .task {
                     InterFont.register()
                     FigureFont.register()
