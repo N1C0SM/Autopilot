@@ -79,7 +79,7 @@ export function createWorkoutSetLogs(
       const drops = canReuse ? getWorkoutSetDrops(previous) : [];
       const log: WorkoutSetLog = {
         reps: canReuse ? previous.reps : exercise.reps,
-        weight: canReuse && typeof previous.weight === "string" ? previous.weight : exercise.weight || "",
+        weight: canReuse && typeof previous.weight === "string" ? previous.weight : exercise.weight === "0" ? "" : exercise.weight || "",
         done: false,
         // La marca de calentamiento se copia de la sesión anterior; el resto de
         // series conserva exactamente el mismo formato de siempre.

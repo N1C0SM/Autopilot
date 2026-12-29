@@ -238,11 +238,11 @@ describe("routine navigation and saved session dates", () => {
     expect(mocks.writes.some((write) => write.table === "day_completions")).toBe(false);
   });
 
-  it("entreno profesional: tabla Serie · Anterior · kg · Reps, avance discreto abajo y «Saltar» termina el descanso", async () => {
+  it("entreno profesional: tabla Serie · kg · Reps, avance discreto abajo y «Saltar» termina el descanso", async () => {
     render(<WorkoutTracker userId="user" dayPlans={[{ ...plan("Lunes", "Remo"), exercises: [...(plan("Lunes", "Remo").exercises || []), ...(plan("Lunes", "Press").exercises || [])] }]} initialDay="Lunes" />);
     fireEvent.click(await screen.findByRole("button", { name: "Empezar entrenamiento" }));
     // Una sola tabla a la vista, con sus columnas; abajo nada fijo hasta que toca descansar.
-    for (const column of ["Serie", "Anterior", "kg", "Reps"]) expect(screen.getByText(column)).toBeInTheDocument();
+    for (const column of ["Serie", "kg", "Reps"]) expect(screen.getByText(column)).toBeInTheDocument();
     expect(screen.queryByRole("timer")).not.toBeInTheDocument();
     expect(screen.queryByText("Tiempo transcurrido")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Marcar serie 1 de Remo" }));

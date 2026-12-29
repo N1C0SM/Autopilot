@@ -500,22 +500,36 @@ struct NextUp: View {
     let plan: DayPlan
 
     var body: some View {
+        FigureRow(caption: "Próximo entreno", title: plan.day_title ?? plan.sessionName, trailing: plan.estimatedMinutes.map { "\($0)\u{00A0}min" },
+                  exercises: (plan.exercises ?? []).map(\.name))
+    }
+}
+
+/// Fila de «lo que viene»: figura, antetítulo, nombre y un dato a la derecha.
+struct FigureRow: View {
+    let caption: String
+    let title: String
+    var trailing: String?
+    let exercises: [String]
+
+    var body: some View {
         HStack(spacing: 12) {
             Group {
-                if let slug = (plan.exercises ?? []).lazy.compactMap({ BundledFigure.slug($0.name) }).first { FigureStill(slug: slug).padding(4) }
-                else { Image(systemName: "dumbbell").font(.system(size: 20)) }
+                if let slug = exercises.lazy.compactMap({ BundledFigure.slug($0) }).first { FigureStill(slug: slug).padding(4) }
+                else { Image(systemName: "dumbbell").font(.system(size: 20)).foregroundStyle(Palette.muted) }
             }
             .frame(width: 56, height: 56)
             .background(Palette.secondary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             VStack(alignment: .leading, spacing: 1) {
-                Text("Próximo entreno").font(.apFootnote).foregroundStyle(Palette.muted)
-                Text(plan.day_title ?? plan.sessionName).font(.apHeadline).foregroundStyle(Palette.foreground).rowLine()
+                Text(caption).font(.apFootnote).foregroundStyle(Palette.muted)
+                Text(title).font(.apHeadline).foregroundStyle(Palette.foreground).rowLine()
             }
             Spacer(minLength: 8)
-            if let minutes = plan.estimatedMinutes { Text("\(minutes)\u{00A0}min").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted).fixedSize() }
+            if let trailing { Text(trailing).font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted).fixedSize() }
         }
         .padding(.leading, 12).padding(.trailing, 16).padding(.vertical, 12)
         .surface(Radius.card)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 }

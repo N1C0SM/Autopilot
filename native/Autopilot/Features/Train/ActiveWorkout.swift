@@ -83,7 +83,7 @@ final class ActiveWorkout: ObservableObject {
             let raised = NutritionAccess.shared.isOn && next?.label == .up && !(next?.weight.isEmpty ?? true) ? next?.weight : nil
             logs[ex.name] = (0..<max(ex.series, 1)).map { i in
                 let prev = i < last.count ? last[i] : last.last
-                var set = SetLog(reps: prev?.reps ?? ex.repsTarget, weight: raised ?? prev?.weight ?? ex.weight, done: false, isWarmup: nil)
+                var set = SetLog(reps: prev?.reps ?? ex.repsTarget, weight: raised ?? prev?.weight ?? (ex.weight == "0" ? "" : ex.weight), done: false, isWarmup: nil)
                 // La rutina manda: el tipo que eligió en el editor se aplica a cada serie.
                 let planned = ex.set_kinds ?? []
                 switch i < planned.count ? planned[i] : "normal" {

@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import type { DayPlan, ExerciseTrackingMode, GymExerciseEntry } from "@/shared/types/training";
 import ExercisePicker from "@/app/components/dashboard/ExercisePicker";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
+import { FigureRow } from "@/app/components/session/SessionCover";
 import { isFigure } from "@/shared/lib/bundledFigure";
 import { isArtwork } from "@/shared/lib/exerciseArtwork";
 import ExerciseLoop, { prefetchMedia, preloadExerciseLoop, useLoopsAllowed } from "@/app/components/ExerciseLoop";
@@ -121,6 +122,8 @@ const decimalComma = (text: string) => text.replace(/(\d)\.(\d)/g, "$1,$2");
 // Tabla de series como Hevy, igual en la app: Serie · Anterior · kg · Reps · ✓, con la misma
 // rejilla para la cabecera, las series y sus bajadas. Celdas de 44 pt (redondeo de celda, 14).
 const SET_GRID = "grid grid-cols-[32px_64px_minmax(0,160px)_minmax(0,160px)_44px] justify-between sm:justify-start items-center gap-2";
+// Sin sesión anterior, la columna «Anterior» sobra (como `showPrevious` en la app).
+const SET_GRID_FIRST = "grid grid-cols-[32px_minmax(0,1fr)_minmax(0,1fr)_44px] items-center gap-2";
 /** Color de la letra de cada tipo de serie (igual que `SetKind.color` en la app). */
 const SET_KIND_TONE: Record<WorkoutSetKind, string> = {
   warmup: "bg-primary/15 text-primary",
@@ -295,7 +298,6 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
   // «Cambiar ejercicio» desde el «···» del ejercicio: abre su hoja de alternativas.
   const [swapTarget, setSwapTarget] = useState<string | null>(null);
   // Números del carrusel: el ejercicio que ves siempre queda a la vista.
-  const stepRefs = useRef<Record<number, HTMLButtonElement | null>>({});
   const currentPlan = basePlan && sessionExtras.length > 0
     ? { ...basePlan, exercises: [...(basePlan.exercises ?? []), ...sessionExtras] }
     : basePlan;
@@ -1387,11 +1389,6 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
   useEffect(() => {
     if (started && workoutView === "focus" && expandedExercise === null && planExercises?.length) setExpandedExercise(0);
   }, [started, workoutView, expandedExercise, planExercises?.length]);
-  // El número del ejercicio que ves se desliza a la vista en el carrusel.
-  useEffect(() => {
-    if (!focusMode || expandedExercise === null) return;
-    stepRefs.current[expandedExercise]?.scrollIntoView?.({ block: "nearest", inline: "center", behavior: prefersReducedMotion ? "auto" : "smooth" });
-  }, [focusMode, expandedExercise, prefersReducedMotion]);
   // Las hojas que se abren desde un menú esperan a que el menú se cierre (foco y capas limpias).
   const afterMenu = (open: () => void) => { window.setTimeout(open, 0); };
 
@@ -1682,36 +1679,31 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
             const activeMuscle = active.muscle_group || meta?.muscle_group;
             return (
               <div className="mx-auto w-full max-w-[680px] lg:max-w-none">
-                {/* Las figuras de la sesión: la que ves con aro, las hechas con su check y el resto, atenuadas.
-                    Tocar una abre ese ejercicio; deslizar la figura grande hace lo mismo. */}
-                <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4">
-                  <div role="tablist" aria-label="Ejercicios de la sesión" className="flex w-max gap-2 py-0.5">
+                {/* Un tramo por ejercicio, como «Tu semana» en Hoy: se llena serie a serie. Tocar uno va a ese ejercicio. */}
+                <div className="flex items-center gap-3">
+                  <div role="tablist" aria-label="Ejercicios de la sesión" className="flex min-w-0 flex-1 gap-1.5">
                     {(currentPlan.exercises || []).map((item, idx) => {
                       const itemSets = exerciseLogs[item.name] || [];
-                      const done = itemSets.length > 0 && itemSets.every((set) => set.done);
+                      const share = itemSets.length ? itemSets.filter((set) => set.done).length / itemSets.length : 0;
                       const isActive = idx === expandedExercise;
                       return (
                         <button
                           key={`${item.name}-${idx}`}
-                          ref={(node) => { stepRefs.current[idx] = node; }}
                           type="button"
                           role="tab"
                           aria-selected={isActive}
-                          aria-label={`${idx + 1}. ${swaps[item.name] || item.name}${done ? ", hecho" : ""}`}
+                          aria-label={`${idx + 1}. ${swaps[item.name] || item.name}${share === 1 ? ", hecho" : ""}`}
                           onClick={() => { if (!isActive) { setExpandedExercise(idx); void hapticSelection(); } }}
-                          className={cn(
-                            "relative flex h-[54px] w-[54px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-card transition-opacity duration-200 [touch-action:manipulation]",
-                            isActive ? "ring-2 ring-inset ring-primary" : !done && "opacity-60",
-                          )}
+                          className="flex h-9 min-w-0 flex-1 items-center [touch-action:manipulation]"
                         >
-                          <ExerciseThumb image={(exerciseMetadata.byId[item.exercise_id] || exerciseMetadata.byName[item.name])?.image_url || item.image_url} name={item.name} muscleGroup={item.muscle_group} size="sm" completed={done && !isActive} />
+                          <span className={cn("block h-1.5 w-full overflow-hidden rounded-full", isActive ? "bg-foreground/30" : "bg-secondary")}>
+                            <span className="block h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${share * 100}%` }} />
+                          </span>
                         </button>
                       );
                     })}
                   </div>
-                  <button type="button" disabled={paused} aria-label="Añadir ejercicio a esta sesión" onClick={() => { void hapticSelection(); setExtraPickerOpen(true); }} className="grid h-[54px] w-[54px] shrink-0 place-items-center rounded-full bg-card text-foreground transition-opacity active:opacity-60">
-                    <Plus className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-                  </button>
+                  <span aria-hidden="true" className="shrink-0 type-footnote tabular-nums text-muted-foreground">{expandedExercise + 1} de {total}</span>
                 </div>
                 <motion.div
                   key={expandedExercise}
@@ -1730,7 +1722,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                   aria-label="Desliza para cambiar de ejercicio"
                   // El ejercicio en grande: su clip en bucle sobre la foto; sin foto, el ejercicio por su
                   // músculo en la silueta (nunca un hueco). Portada de 28, como las de Hoy.
-                  className={cn("relative mt-3 h-[27dvh] min-h-[210px] w-full overflow-hidden rounded-sheet md:h-[300px] md:cursor-grab md:active:cursor-grabbing", isFigure(ownImage) || !img ? "surface-card p-3" : "bg-card")}>
+                  className={cn("relative mt-2 h-[25dvh] min-h-[200px] w-full overflow-hidden rounded-t-sheet md:h-[300px] md:cursor-grab md:active:cursor-grabbing", (isFigure(ownImage) || !img) && "p-3", "bg-card")}>
                   {img ? (
                     <img src={img} alt={activeName} draggable={false} decoding="async" onLoad={noteImageShown} {...{ fetchpriority: "high" }} loading="eager" className={cn("h-full w-full", figure ? "bg-black object-contain" : artwork ? cn("object-contain", !isFigure(ownImage) && (isGymVisual(ownImage) || themed) && (lightMedia.light ? "bg-white" : "bg-black")) : "object-cover")} />
                   ) : (
@@ -1755,7 +1747,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
 
           {/* Ejercicios: lista agrupada antes de empezar; en sesión, solo el ejercicio en foco o todos en tarjetas */}
           {!workoutCompleted && completionReady && !loadError && (
-          <section className={started ? "mx-auto w-full max-w-[680px] lg:max-w-none" : "pb-28 md:pb-0"}>
+          <section className={started ? cn("mx-auto w-full max-w-[680px] lg:max-w-none", focusMode && "-mt-4") : "pb-28 md:pb-0"}>
           {listMode && (
             // Toda la sesión: el nombre grande y el avance por ejercicios; tiempo total arriba.
             <header className="px-1 pb-4">
@@ -1782,6 +1774,8 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
             const allDone = doneSets === sets.length && sets.length > 0;
             const prevSets = previousLogs[ex.name];
             const restSec = parseRestSeconds(ex.rest);
+            const showPrevious = Boolean(prevSets?.some((set) => set.done));
+            const setGrid = showPrevious ? SET_GRID : SET_GRID_FIRST;
             const metadata = exerciseMetadata.byId[ex.exercise_id] || exerciseMetadata.byName[ex.name];
             const exerciseVideo = metadata?.video_url || ex.video_url;
             const exerciseCategory = ex.muscle_group || metadata?.muscle_group;
@@ -1912,9 +1906,9 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
             );
 
             return (
-              <div key={`${selectedDay}-${i}`} className={focused ? "surface-card mt-3" : "border-t border-border"}>
+              <div key={`${selectedDay}-${i}`} className={focused ? "rounded-b-sheet bg-card" : "border-t border-border"}>
                 {focused ? (
-                  <div className="flex items-start gap-2 pl-4 pr-1.5 pt-3.5">
+                  <div className="flex items-start gap-2 pl-4 pr-1.5 pt-1.5">
                     {exerciseText}
                     {exerciseMenu}
                   </div>
@@ -1997,9 +1991,9 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                         )}
                         {/* Cabecera de columnas: Serie · Anterior · kg · Reps · ✓ */}
                         {/* Alineada con las filas: el margen de la tarjeta (en foco) más el de cada fila. */}
-                        <div aria-hidden="true" className={cn(SET_GRID, "px-1.5 pb-1.5 type-caption1 font-medium text-muted-foreground")}>
+                        <div aria-hidden="true" className={cn(setGrid, "px-1.5 pb-1.5 type-caption1 font-medium text-muted-foreground")}>
                           <span className="text-center">Serie</span>
-                          <span className="text-center">Anterior</span>
+                          {showPrevious && <span className="text-center">Anterior</span>}
                           <span className="truncate text-center">{columns.load}</span>
                           <span className="truncate text-center">{columns.value}</span>
                           <span className="flex items-center justify-center">
@@ -2054,7 +2048,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                             )}
                           >
                             {/* Segmento principal de la serie */}
-                            <div className={SET_GRID}>
+                            <div className={setGrid}>
                               {/* El número es un botón (como Hevy): calentamiento, normal, al fallo o dropset. */}
                               <button
                                 type="button"
@@ -2066,10 +2060,10 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                                   {setKind === "normal" ? si + 1 : SET_KINDS.find((k) => k.kind === setKind)?.letter}
                                 </span>
                               </button>
-                              <span className="truncate text-center type-caption1 tabular-nums text-muted-foreground">
+                              {showPrevious && <span className="truncate text-center type-caption1 tabular-nums text-muted-foreground">
                                 <span aria-hidden="true">{previousText}</span>
                                 <span className="sr-only">{previous?.done ? `Anterior: ${previousText.replace(TIMES, " por ")}` : "Sin serie anterior"}</span>
-                              </span>
+                              </span>}
 
                               {/* Peso */}
                               <div className="min-w-0">
@@ -2145,12 +2139,12 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                             {drops.map((drop, di) => {
                               const dropError = !set.done ? getWorkoutSetDropInputError(drop) : null;
                               return (
-                              <div key={di} className={`mt-1.5 ${SET_GRID}`}>
+                              <div key={di} className={`mt-1.5 ${setGrid}`}>
                                 <span className="flex items-center justify-center text-muted-foreground">
                                   <TrendingDown className="h-4 w-4" aria-hidden="true" />
                                   <span className="sr-only">Bajada {di + 1}</span>
                                 </span>
-                                <span aria-hidden="true" />
+                                {showPrevious && <span aria-hidden="true" />}
                                 <input
                                   type="text"
                                   inputMode="decimal"
@@ -2227,6 +2221,21 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
           {started && !workoutCompleted && (
             <>
               {/* Al final, en las dos vistas: añadir ejercicio y, tranquilo y en rojo, descartar (como Hevy). */}
+              {focusMode && expandedExercise !== null && (() => {
+                const next = currentPlan.exercises?.[expandedExercise + 1];
+                return (
+                  <div className="mt-3.5">
+                    {next && (
+                      <button type="button" disabled={paused} onClick={() => { void hapticSelection(); setExpandedExercise(expandedExercise + 1); }} className="block w-full text-left transition-opacity active:opacity-60 disabled:opacity-40">
+                        <FigureRow caption="Después" title={swaps[next.name] || next.name} trailing={`${next.series}\u00a0×\u00a0${next.reps}`} exercises={[next.name]} />
+                      </button>
+                    )}
+                    <Button type="button" variant="ghost" disabled={paused} className="mt-2 w-full text-muted-foreground" onClick={() => { void hapticTap(); setExtraPickerOpen(true); }}>
+                      <Plus aria-hidden="true" />Añadir ejercicio
+                    </Button>
+                  </div>
+                );
+              })()}
               {!focusMode && <Button type="button" variant="plain" size="lg" disabled={paused} className="mt-3 w-full" onClick={() => { void hapticTap(); setExtraPickerOpen(true); }}>
                 <Plus aria-hidden="true" />Añadir ejercicio a esta sesión
               </Button>}

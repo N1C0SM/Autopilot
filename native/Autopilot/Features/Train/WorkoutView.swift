@@ -314,17 +314,10 @@ struct WorkoutView: View {
         if !workout.isTour, let challenge = workout.challenge { ChallengeStrip(challenge: challenge, met: workout.challengeMet) }
         if !focusMode { listHeader }
         let currentIdx = min(workout.draft.currentExercise, max(workout.exercises.count - 1, 0))
-        if focusMode, let ex = workout.exercises[safe: currentIdx] {
-            // Ejercicio a ejercicio: los números arriba, el ejercicio en grande y solo su tabla.
-            FocusViewer(workout: workout, index: currentIdx, onAddExercise: { addingExercise = true })
-            SessionExerciseCard(workout: workout, exercise: ex, index: currentIdx, userId: userId, focused: true)
-                .onAppear { workout.openExercises.insert(currentIdx) }
-                .id(ex.id)
-                .transition(reduceMotion ? .opacity : .asymmetric(
-                    insertion: .move(edge: .trailing).combined(with: .opacity),
-                    removal:   .move(edge: .leading).combined(with: .opacity)
-                ))
-                // En pausa no se anota (como la web): la tabla se atenúa hasta reanudar.
+        if focusMode, !workout.exercises.isEmpty {
+            // Ejercicio a ejercicio: el avance, una sola tarjeta por ejercicio que se desliza entera y lo que viene después.
+            FocusViewer(workout: workout, index: currentIdx, userId: userId, onAddExercise: { addingExercise = true })
+                // En pausa no se anota (como la web): se atenúa hasta reanudar.
                 .disabled(workout.isPaused)
                 .opacity(workout.isPaused ? 0.4 : 1)
         } else {

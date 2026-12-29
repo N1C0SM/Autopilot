@@ -15,6 +15,8 @@ struct SessionExerciseCard: View {
     let userId: UUID
     /// En «ejercicio a ejercicio» la foto ya está arriba: sin miniatura repetida (como la web).
     var focused = false
+    /// La figura en movimiento, dentro de la misma tarjeta.
+    var media: AnyView?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -284,12 +286,13 @@ struct SessionExerciseCard: View {
     var body: some View {
         Group {
             if focused {
-                // Una sola tarjeta, como la sesión de Hoy: nombre, una línea, sus series y un botón.
+                // Una sola tarjeta, como la sesión de Hoy: la figura, el nombre, una línea, sus series y un botón.
                 VStack(alignment: .leading, spacing: 14) {
-                    focusedHeader.padding(.leading, 16).padding(.trailing, 6).padding(.top, 14)
+                    if let media { media.padding(.top, 12) }
+                    focusedHeader.padding(.leading, 16).padding(.trailing, 6).padding(.top, media == nil ? 14 : 0)
                     setTable
                 }
-                .surface(Radius.card)
+                .surface(Radius.hero)
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     listHeader
@@ -514,7 +517,7 @@ extension View {
 struct FocusViewer: View {
     @ObservedObject var workout: ActiveWorkout
     let index: Int
-    /// Abre el mismo selector que «Añadir ejercicio» del menú «···» (la miniatura «+» al final del carrusel).
+    let userId: UUID
     var onAddExercise: () -> Void
     @ObservedObject private var loops = ExerciseLoops.shared
     @ObservedObject private var light = LightMedia.shared
@@ -524,13 +527,13 @@ struct FocusViewer: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
-    /// Página visible del carrusel. Se sincroniza en los dos sentidos con el ejercicio actual.
-    @State private var page: Int?
+    /// Alto de cada tarjeta: la sección mide lo que la que se ve.
+    @State private var heights: [Int: CGFloat] = [:]
 
-    /// La portada deja sitio para las series, como en la referencia maestra de Figma.
+    /// La figura deja sitio para las series.
     private var mediaHeight: CGFloat {
         #if os(iOS)
-        sizeClass == .regular ? 300 : 210
+        sizeClass == .regular ? 300 : 200
         #else
         300
         #endif
@@ -538,78 +541,39 @@ struct FocusViewer: View {
 
     private func go(_ i: Int) {
         guard workout.exercises.indices.contains(i), i != workout.draft.currentExercise else { return }
-        workout.draft.currentExercise = i
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) { workout.draft.currentExercise = i }
         workout.openExercises.insert(i)
         workout.persist()
         Haptics.selection()
     }
 
-    var body: some View {
-        let ex = workout.exercises[index]
-        VStack(spacing: 12) {
-            // Los ejercicios numerados: tocar uno lo abre; deslizar la foto hace lo mismo.
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(workout.exercises.indices, id: \.self) { i in
-                            step(i).id(i)
-                        }
-                        addStep
-                    }
-                    .padding(.vertical, 2)
-                }
-                .onAppear { proxy.scrollTo(index, anchor: .center) }
-                .onChange(of: index) { _, new in
-                    withAnimation(reduceMotion ? nil : .snappy) { proxy.scrollTo(new, anchor: .center) }
-                }
-            }
+    private func name(_ item: GymExercise) -> String { workout.swaps[item.name] ?? item.name }
 
-            // Carrusel paginado nativo: al deslizar, la página sigue al dedo y encaja sola
-            // (sin gestos que esperan al final del arrastre). Una foto por ejercicio.
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 0) {
-                    ForEach(Array(workout.exercises.enumerated()), id: \.element.id) { i, item in
-                        photoPage(item, current: i == index)
-                            .containerRelativeFrame(.horizontal)
-                            .id(i)
-                    }
+    var body: some View {
+        VStack(spacing: 14) {
+            steps
+            pager
+            if let next = workout.exercises[safe: index + 1] {
+                Button { go(index + 1) } label: {
+                    FigureRow(caption: "Después", title: name(next), trailing: "\(next.series)\u{00A0}×\u{00A0}\(next.reps)", exercises: [next.name])
                 }
-                .scrollTargetLayout()
+                .buttonStyle(.pressableCard)
+                .accessibilityHint("Pasa al siguiente ejercicio")
             }
-            .scrollIndicators(.hidden)
-            .scrollTargetBehavior(.paging)
-            .scrollPosition(id: $page)
-            .frame(height: mediaHeight)
-            // Foto del ejercicio dentro de una tarjeta con radio de sistema.
-            .onAppear { if page == nil { page = index } }
-            // Deslizar cambia de ejercicio sin rehacer la vista entera: solo la tarjeta de abajo.
-            .onChange(of: page) { _, new in
-                guard let new, new != index else { return }
-                go(new)
+            Button { Haptics.selection(); onAddExercise() } label: {
+                Label("Añadir ejercicio", systemImage: "plus").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted)
+                    .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
             }
-            // Tocar un número (o el ajuste de VoiceOver) mueve el carrusel con una animación corta.
-            .onChange(of: index) { _, new in
-                guard page != new else { return }
-                withAnimation(reduceMotion ? nil : .snappy) { page = new }
+            .buttonStyle(.plain)
+        }
+        .task(id: index) {
+            // Las figuras vecinas ya están decodificadas: el deslizamiento no espera a la red.
+            let urls = [-1, 0, 1].compactMap { offset -> URL? in
+                guard workout.exercises.indices.contains(index + offset) else { return nil }
+                return workout.exercises[index + offset].image_url.flatMap(URL.init(string:))
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(workout.swaps[ex.name] ?? ex.name). Desliza para cambiar de ejercicio")
-            .accessibilityAdjustableAction { direction in
-                switch direction {
-                case .increment: go(index + 1)
-                case .decrement: go(index - 1)
-                default: break
-                }
-            }
-            .task(id: index) {
-                // Las fotos vecinas ya están decodificadas: el deslizamiento no espera a la red.
-                let urls = [-1, 0, 1].compactMap { offset -> URL? in
-                    guard workout.exercises.indices.contains(index + offset) else { return nil }
-                    return workout.exercises[index + offset].image_url.flatMap(URL.init(string:))
-                }
-                ImageCache.shared.prefetch(urls, maxSide: MediaSizing.hero)
-                preloadNext()
-            }
+            ImageCache.shared.prefetch(urls, maxSide: MediaSizing.hero)
+            preloadNext()
         }
         .task {
             await loops.load(workout.exercises.map(\.name))
@@ -619,43 +583,53 @@ struct FocusViewer: View {
         }
     }
 
-    /// Un número del carrusel: el que ves con aro dorado, los hechos con su check sobre el tinte
-    /// dorado y el resto en gris. 44 pt, como el círculo de la web.
-    private func step(_ i: Int) -> some View {
-        let item = workout.exercises[i]
-        let sets = workout.draft.logs[item.name] ?? []
-        let done = !sets.isEmpty && sets.allSatisfy(\.done)
-        let active = i == index
-        return Button { go(i) } label: {
-            // Círculo limpio con la figura del ejercicio: el que ves, con aro; el hecho, su check; el resto, atenuado.
-            WorkoutThumb(url: light.colorThumb(item.name, fallback: item.image_url), completed: done && !active, size: 54,
-                         muscleGroup: item.muscle_group, inset: 0.1)
-                .background(Palette.card, in: Circle())
-                .clipShape(Circle())
-                .overlay { if active { Circle().strokeBorder(Palette.gold, lineWidth: 2) } }
-                .opacity(active || done ? 1 : 0.6)
-                .animation(.spring(response: 0.3, dampingFraction: 0.8), value: active)
-                .frame(width: 56, height: 56)
-                .contentShape(Circle())
+    /// Un tramo por ejercicio, como «Tu semana» en Hoy: se llena serie a serie. Tocar uno va a ese ejercicio.
+    private var steps: some View {
+        HStack(spacing: 6) {
+            ForEach(Array(workout.exercises.enumerated()), id: \.offset) { i, item in
+                let sets = workout.draft.logs[item.name] ?? []
+                let done = sets.isEmpty ? 0 : CGFloat(sets.filter(\.done).count) / CGFloat(sets.count)
+                Button { go(i) } label: {
+                    Capsule().fill(i == index ? Palette.foreground.opacity(0.32) : Palette.secondary)
+                        .overlay(alignment: .leading) {
+                            GeometryReader { geo in Capsule().fill(Palette.gold).frame(width: geo.size.width * done) }
+                        }
+                        .clipShape(Capsule())
+                        .frame(height: 6)
+                        .frame(maxWidth: .infinity, minHeight: 36).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(i + 1). \(name(item))\(done == 1 ? ", hecho" : "")")
+                .accessibilityAddTraits(i == index ? .isSelected : [])
+            }
+            Text("\(index + 1) de \(workout.exercises.count)").font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted).fixedSize()
+                .padding(.leading, 6).accessibilityHidden(true)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(i + 1). \(workout.swaps[item.name] ?? item.name)\(done ? ", hecho" : "")")
-        .accessibilityAddTraits(active ? .isSelected : [])
+        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: workout.doneSets)
     }
 
-    /// Miniatura circular al final del carrusel, mismo tamaño que los números: abre el mismo selector
-    /// que «Añadir ejercicio» del menú «···».
-    private var addStep: some View {
-        Button { Haptics.selection(); onAddExercise() } label: {
-            Image(systemName: "plus").font(.system(size: 19, weight: .medium))
-                .foregroundStyle(Palette.foreground)
-                .frame(width: 54, height: 54)
-                .background(Palette.card, in: Circle())
-                .frame(width: 56, height: 56)
-                .contentShape(Rectangle())
+    /// Las tarjetas, con la paginación del sistema: se deslizan enteras, figura y series juntas.
+    private var pager: some View {
+        ScrollView(.horizontal) {
+            LazyHStack(alignment: .top, spacing: 16) {
+                ForEach(Array(workout.exercises.enumerated()), id: \.offset) { i, item in
+                    SessionExerciseCard(workout: workout, exercise: item, index: i, userId: userId, focused: true,
+                                        media: AnyView(photoPage(item, current: i == index).frame(height: mediaHeight).padding(.horizontal, 12)))
+                        .containerRelativeFrame(.horizontal)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights[i] = $0 }
+                        .accessibilityHidden(i != index)
+                }
+            }
+            .scrollTargetLayout()
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Añadir ejercicio a esta sesión")
+        .scrollIndicators(.hidden)
+        .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
+        .scrollPosition(id: Binding(get: { index }, set: { if let i = $0 { go(i) } }))
+        .scrollClipDisabled()
+        .frame(height: heights[index], alignment: .top)
+        .mask { Rectangle().padding(.horizontal, -16) }
+        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: heights[index])
     }
 
     /// El siguiente ejercicio ya tiene el principio de su vídeo cargado: pasar a él es instantáneo
@@ -688,7 +662,8 @@ struct FocusViewer: View {
         let animated = photo.map(AnimatedFrames.isAnimated) == true
         let clip = figure != nil ? ExerciseFigure.video(name: item.name, muscleGroup: item.muscle_group)
             : animated ? nil : loops.video(item.name, plan: item.video_url)
-        Palette.card
+        // Transparente: la figura se ve sobre la propia tarjeta, sin otra caja.
+        Color.clear
             .overlay {
                 ExerciseLoopView(url: current ? clip : nil, hero: true, adaptive: !ownLight) {
                     if let url = photo {
@@ -703,7 +678,8 @@ struct FocusViewer: View {
                     }
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .accessibilityHidden(true)
     }
 
     private func silhouette(_ item: GymExercise) -> some View {

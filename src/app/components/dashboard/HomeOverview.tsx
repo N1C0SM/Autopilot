@@ -23,7 +23,7 @@ import GreetingHeader from "@/app/components/dashboard/GreetingHeader";
 import PlusSheet from "@/app/components/dashboard/PlusSheet";
 import { callName, homeGreeting, plusStep, type HomeMoment } from "@/shared/lib/greetings";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
-import { SessionCover, sessionFigure } from "@/app/components/session/SessionCover";
+import { FigureRow, SessionCover } from "@/app/components/session/SessionCover";
 import { prefetchMedia } from "@/app/components/ExerciseLoop";
 import { todayMedia } from "@/shared/lib/mediaPrefetch";
 import { beginFirstImage } from "@/shared/lib/mediaTiming";
@@ -574,21 +574,9 @@ const SessionCard = ({ plan, status, detail, next, onAction, onDiscard }: {
 };
 
 /** Lo próximo, cuando lo de hoy ya está: su figura, su nombre y lo que dura (`NextUp` en la app). */
-const NextUp = ({ plan }: { plan: DayPlan }) => {
-  const figure = sessionFigure(namesOf(plan));
-  return (
-    <div className="surface-card flex items-center gap-3 p-3">
-      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[16px] bg-secondary p-1">
-        {figure ? <img src={figure} alt="" decoding="async" className="h-full w-full object-contain" /> : <Dumbbell className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block type-footnote text-muted-foreground">Próximo entreno</span>
-        <span className="block truncate type-headline">{planName(plan)}</span>
-      </span>
-      <span className="shrink-0 pr-1 type-subhead tabular-nums text-muted-foreground">{sessionLineOf(plan).split(" · ")[0]}</span>
-    </div>
-  );
-};
+const NextUp = ({ plan }: { plan: DayPlan }) => (
+  <FigureRow caption="Próximo entreno" title={planName(plan)} trailing={sessionLineOf(plan).split(" · ")[0]} exercises={namesOf(plan)} />
+);
 
 /** Descanso, semana completa o entreno hecho: la misma portada, con una figura de recuperación (`calmCard` en la app). */
 const CalmCard = ({ title, line, figure, done = false, action, next }: { title: string; line: string; figure: string; done?: boolean; action?: ReactNode; next?: DayPlan }) => (

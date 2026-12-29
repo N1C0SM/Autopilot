@@ -205,7 +205,7 @@ struct SetLine: View {
                     : "Sin serie anterior")
             }
             NumberField(value: set.weight,
-                        placeholder: (previous?.weight.nilIfEmpty ?? exercise.weight.nilIfEmpty ?? "kg").replacingOccurrences(of: ".", with: ","),
+                        placeholder: (previous?.weight.nilIfEmpty ?? (exercise.weight == "0" ? nil : exercise.weight.nilIfEmpty) ?? "kg").replacingOccurrences(of: ".", with: ","),
                         decimal: true, done: set.done,
                         ghost: isWarmup || (!set.done && previous?.done == true && set.weight == previous?.weight)) { v in
                 workout.update(exercise.name, set: index) { $0.weight = v }
