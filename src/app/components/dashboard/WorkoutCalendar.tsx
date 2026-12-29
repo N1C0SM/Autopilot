@@ -1,0 +1,94 @@
+import { useEffect, useMemo, useState } from "react";
+import { ExerciseThumb } from "@/app/components/ExerciseMedia";
+import { StreakCalendar } from "@/app/components/habit/StreakSummary";
+import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
+import { useExerciseImages } from "@/shared/hooks/useExerciseImages";
+import { supabase } from "@/shared/integrations/supabase/client";
+import { addDays, habitStreak, toYmd } from "@/shared/lib/habit";
+import { buildRecentSessions, sessionDay, type SessionLogRow } from "@/shared/lib/recentSessions";
+import { readScreen, writeScreen } from "@/shared/lib/screenCache";
+import { groupedInt } from "@/shared/lib/workoutSummaryFormat";
+
+const CACHE = "workout-calendar";
+interface Done { day_label: string; completed_at: string }
+interface Data { logs: SessionLogRow[]; done: Done[] }
+
+/** Todos tus entrenos en un calendario, dentro de Entreno; al tocar un día sale lo que hiciste (`WorkoutCalendar` en la app). */
+export default function WorkoutCalendar({ userId, plans, refreshKey }: {
+  userId: string;
+  /** Sesiones de la rutina: su clave, su nombre y sus ejercicios. */
+  plans: { day: string; name: string; exercises: string[] }[];
+  /** Cambia al terminar un entreno: vuelve a leer. */
+  refreshKey: string;
+}) {
+  const [{ logs, done }, setData] = useState<Data>(() => readScreen<Data>(userId, CACHE) ?? { logs: [], done: [] });
+  const [selected, setSelected] = useState<string | null>(null);
+  // Al cerrar, la hoja conserva su contenido mientras se va.
+  const [shown, setShown] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const since = toYmd(addDays(-370, new Date()));
+    void Promise.all([
+      supabase.from("workout_logs").select("exercise_name, day_label, logged_at, sets_completed")
+        .eq("user_id", userId).gte("logged_at", since).order("logged_at", { ascending: false }).order("created_at", { ascending: true }).limit(1000),
+      supabase.from("day_completions").select("day_label, completed_at")
+        .eq("user_id", userId).gte("completed_at", since).order("completed_at", { ascending: false }).limit(1000),
+    ]).then(([a, b]) => {
+      if (!active || a.error || b.error || !a.data || !b.data) return;
+      const next = { logs: a.data as SessionLogRow[], done: b.data as Done[] };
+      setData(next);
+      writeScreen(userId, CACHE, next);
+    });
+    return () => { active = false; };
+  }, [userId, refreshKey]);
+
+  const sessions = useMemo(() => buildRecentSessions(logs, plans, Infinity), [logs, plans]);
+  const days = useMemo(() => new Set([...sessions.map((s) => s.date), ...done.map((d) => String(d.completed_at).slice(0, 10))]), [sessions, done]);
+  const frozen = useMemo(() => habitStreak(days).frozen, [days]);
+  const list = sessions.filter((s) => s.date === shown);
+  const images = useExerciseImages([...new Set(list.flatMap((s) => s.exercises.map((e) => e.name)))]);
+  if (!days.size) return null;
+  // Hecho sin series apuntadas (una actividad, un entreno marcado a mano): al menos, su nombre.
+  const bare = list.length ? [] : [...new Set(done.filter((d) => String(d.completed_at).slice(0, 10) === shown)
+    .map((d) => plans.find((p) => p.day === d.day_label)?.name ?? "Entreno"))];
+
+  return (
+    <section aria-label="Calendario de entrenos" className="surface-card p-4">
+      <StreakCalendar days={days} frozen={frozen} onSelect={(day) => { setShown(day); setSelected(day); }} />
+      <ResponsiveSheet open={selected !== null} onOpenChange={(open) => { if (!open) setSelected(null); }} title={shown ? sessionDay(shown) : ""}>
+        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto pb-6 pt-2">
+          {list.map((session) => (
+            <article key={session.key} className="surface-card shrink-0 p-4">
+              <h3 className="type-title3">{session.title}</h3>
+              <dl className="mt-3 flex gap-8">
+                {session.volumeKg > 0 && <Stat title="Volumen" value={`${groupedInt(session.volumeKg)} kg`} />}
+                <Stat title="Series" value={String(session.sets)} />
+                <Stat title="Ejercicios" value={String(session.exercises.length)} />
+              </dl>
+              <ul className="mt-4 space-y-3">
+                {session.exercises.map((exercise, i) => (
+                  <li key={`${exercise.name}-${i}`} className="flex items-center gap-3">
+                    <ExerciseThumb image={images[exercise.name]} name={exercise.name} size="sm" />
+                    <span className="min-w-0 flex-1 type-subhead">{exercise.sets} × {exercise.name}</span>
+                    <span className="shrink-0 type-subhead tabular-nums text-muted-foreground">{exercise.best}</span>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
+          {bare.map((name) => (
+            <article key={name} className="surface-card shrink-0 p-4">
+              <h3 className="type-title3">{name}</h3>
+              <p className="mt-1 type-subhead text-muted-foreground">Completado, sin series apuntadas.</p>
+            </article>
+          ))}
+        </div>
+      </ResponsiveSheet>
+    </section>
+  );
+}
+
+const Stat = ({ title, value }: { title: string; value: string }) => (
+  <div><dt className="type-caption1 text-muted-foreground">{title}</dt><dd className="type-subhead font-semibold tabular-nums">{value}</dd></div>
+);

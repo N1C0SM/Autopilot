@@ -109,6 +109,10 @@ struct TrainView: View {
                         Task { await open(day) }
                     }
                 }
+                // Todos tus entrenos: al tocar un día sale lo que hiciste.
+                WorkoutCalendar(userId: session.userId, plans: model.sessions,
+                                refreshKey: model.completions.map { $0.day + $0.date }.joined())
+                    .padding(.top, 8)
                 } // end trainTab == 0
 
                 if trainTab == 1 {

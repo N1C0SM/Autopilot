@@ -3,7 +3,6 @@ import { useExerciseIdentity } from "@/shared/hooks/useExerciseIdentity";
 import { currentExerciseName } from "@/shared/lib/exerciseIdentity";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, ChevronsUpDown, WifiOff } from "lucide-react";
-import { VolumeCard } from "@/app/components/progress/VolumeCard";
 import { ProgressHero } from "@/app/components/progress/ProgressHero";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
 import { Button } from "@/shared/components/ui/button";
@@ -11,7 +10,7 @@ import { EmptyState } from "@/shared/components/ui/empty-state";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
 import { supabase } from "@/shared/integrations/supabase/client";
-import { buildExerciseHistory, buildTrainingOverview, exerciseRecord, type ExerciseHistoryEntry, type WorkoutLogRecord } from "@/shared/lib/workoutMetrics";
+import { buildExerciseHistory, exerciseRecord, type ExerciseHistoryEntry, type WorkoutLogRecord } from "@/shared/lib/workoutMetrics";
 import { kgText } from "@/shared/lib/workoutSummaryFormat";
 import { readScreen, writeScreen } from "@/shared/lib/screenCache";
 import { HabitProgressSection } from "@/app/components/habit/HabitProgressSection";
@@ -56,7 +55,6 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
   const [loading, setLoading] = useState(cachedRows === null);
   const [loadError, setLoadError] = useState(false);
   const [reload, setReload] = useState(0);
-  const [weekRequest, setWeekRequest] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -112,7 +110,6 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
   );
   const exerciseImages = useExerciseImages(exercises);
   const history = historyByExercise[selectedExercise] || [];
-  const overview = useMemo(() => buildTrainingOverview(historyByExercise), [historyByExercise]);
   // Respeta siempre la métrica elegida: sin series con peso, la gráfica explica por qué no hay volumen.
   const selectedMetric = metric;
   const fill = compact ? "flex flex-1 flex-col" : undefined;
@@ -133,9 +130,9 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
       className={compact ? "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain" : "flex flex-col"}
     >
       {!loading && !loadError && exercises.length > 0 && (
-        // Tu cuerpo por niveles, los dos widgets (marcas y logros), el volumen y la gráfica de cada ejercicio.
+        // Tu cuerpo por niveles, los dos widgets (marcas y logros) y la gráfica de cada ejercicio.
         <div className="flex shrink-0 flex-col gap-3 pb-3">
-          <HabitProgressSection userId={userId} history={historyByExercise} weekRequest={weekRequest}
+          <HabitProgressSection userId={userId} history={historyByExercise}
             mark={topMark && { name: topMark, image: exerciseImages[topMark], text: exerciseRecord(historyByExercise[topMark]).label ?? "" }}
             marks={(close) => (
             <ul>
@@ -161,7 +158,6 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
               })}
             </ul>
             )} />
-          <VolumeCard weeks={overview.weeks} onClick={() => setWeekRequest((n) => n + 1)} />
         </div>
       )}
 

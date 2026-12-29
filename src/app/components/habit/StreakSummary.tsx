@@ -36,7 +36,7 @@ export function StreakSummary({ days }: { days: ReadonlySet<string> }) {
  * El mes de la racha: cada semana con entreno queda unida por una banda, los días entrenados van en dorado
  * y la semana que salvó el comodín, en gris.
  */
-function StreakCalendar({ days, frozen }: { days: ReadonlySet<string>; frozen: string[] }) {
+export function StreakCalendar({ days, frozen, onSelect }: { days: ReadonlySet<string>; frozen: string[]; /** Los días entrenados se pueden tocar. */ onSelect?: (day: string) => void }) {
   const [offset, setOffset] = useState(0);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const trained = useMemo(() => new Set([...days].map(mondayKey)), [days]);
@@ -105,17 +105,24 @@ function StreakCalendar({ days, frozen }: { days: ReadonlySet<string>; frozen: s
                 if (!date) return <span key={i} />;
                 const day = toYmd(date);
                 const done = days.has(day);
+                const Cell = done && onSelect ? "button" : "span";
                 return (
-                  <span
+                  <Cell
                     key={i}
+                    {...(done && onSelect ? {
+                      type: "button" as const,
+                      "aria-label": `${date.toLocaleDateString("es-ES", { day: "numeric", month: "long" })}, ver el entreno`,
+                      onClick: () => { void hapticSelection(); onSelect(day); },
+                    } : {})}
                     className={cn(
+                      Cell === "button" && "!rounded-full after:absolute after:-inset-1 transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       "relative mx-auto flex h-9 w-9 items-center justify-center rounded-full type-subhead tabular-nums",
-                      done ? "bg-primary font-semibold text-primary-foreground" : day > todayKey && "text-muted-foreground/50",
+                      done ? "bg-[hsl(var(--brand))] font-semibold text-background" : day > todayKey && "text-muted-foreground/50",
                       day === todayKey && !done && "font-semibold shadow-[inset_0_0_0_1.5px_hsl(var(--foreground))]",
                     )}
                   >
                     {date.getDate()}{done && <span className="sr-only">, entrenaste</span>}
-                  </span>
+                  </Cell>
                 );
               })}
             </div>

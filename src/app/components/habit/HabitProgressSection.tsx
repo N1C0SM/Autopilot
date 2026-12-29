@@ -1,14 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Share } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/shared/components/ui/button";
-import { hapticNotify, hapticSelection, shareFileOrImage } from "@/shared/lib/native";
-import { ACHIEVEMENTS, achievementValue, addDays, longestStreak, strengthLevel, unlockedAchievements, weeklyRecap, toYmd, type HabitEntry, type WeeklyRecap } from "@/shared/lib/habit";
-import { muscleLoads, musclesForExercise, type MuscleLoad } from "@/shared/lib/muscleMapping";
-import { BRAND_PHOTOS } from "@/shared/lib/brandPhotos";
-import { createStoryCanvas, drawBackdrop, drawPhoto, drawStoryText, exportStory, loadStoryFonts, loadStoryImage, STORY_INK } from "@/shared/lib/storyCanvas";
-import type { ExerciseHistoryEntry, TrainingOverview } from "@/shared/lib/workoutMetrics";
-import { groupedInt } from "@/shared/lib/workoutSummaryFormat";
+import { hapticNotify, hapticSelection } from "@/shared/lib/native";
+import { ACHIEVEMENTS, achievementValue, addDays, longestStreak, strengthLevel, unlockedAchievements, toYmd } from "@/shared/lib/habit";
+import { muscleLoads, type MuscleLoad } from "@/shared/lib/muscleMapping";
+import type { ExerciseHistoryEntry } from "@/shared/lib/workoutMetrics";
 import { AchievementsGrid, Medal } from "@/app/components/habit/AchievementsGrid";
 import { ProgressPanel } from "@/app/components/progress/ProgressPanel";
 import { cn } from "@/shared/lib/utils";
@@ -19,8 +14,8 @@ import { publishRanks, useFriends } from "@/app/components/habit/Friends";
 import { MuscleMapFigure } from "@/app/components/dashboard/MuscleMapFigure";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
 
-type Panel = "week" | "muscles" | "achievements" | "marks";
-const TITLES: Record<Panel, string> = { week: "Tu semana", muscles: "Músculos", achievements: "Logros", marks: "Mejores marcas" };
+type Panel = "muscles" | "achievements" | "marks";
+const TITLES: Record<Panel, string> = { muscles: "Músculos", achievements: "Logros", marks: "Mejores marcas" };
 
 const seenKey = (userId: string) => `autopilot:achievements-seen:${userId}`;
 /** Los nuevos desde la última vez; la primera vez no se anuncia lo que ya se tenía. */
@@ -33,51 +28,16 @@ function takeNewAchievements(userId: string, ids: string[]): string[] {
   } catch { return []; }
 }
 
-const sessionsLabel = (n: number) => (n === 1 ? "entreno" : "entrenos");
-const weekTitle = (monday: string) => {
-  const [y, m, d] = monday.split("-").map(Number);
-  const start = new Date(y, m - 1, d, 12);
-  const text = (date: Date) => date.toLocaleDateString("es-ES", { day: "numeric", month: "long" });
-  return `Semana del ${text(start)} al ${text(addDays(6, start))}`;
-};
-const topMuscles = (exercises: string[]) => {
-  const count = new Map<string, number>();
-  exercises.forEach((name) => musclesForExercise(name).primary.forEach((m) => count.set(m, (count.get(m) ?? 0) + 1)));
-  return [...count].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 3).map(([m]) => m).join(", ");
-};
-
-async function shareWeek(recap: WeeklyRecap, gain: number) {
-  const [photo] = await Promise.all([loadStoryImage(BRAND_PHOTOS.gym), loadStoryFonts()]);
-  const { canvas, ctx } = createStoryCanvas();
-  const ink = STORY_INK.dark;
-  const hasKg = recap.volumeKg > 0;
-  const sessions = recap.sessions === 1 ? "Entreno" : "Entrenos";
-  drawBackdrop(ctx, ink);
-  if (photo) drawPhoto(ctx, photo, ink);
-  drawStoryText(ctx, {
-    eyebrow: weekTitle(recap.monday), title: "Mi semana", subtitle: topMuscles(recap.exercises) || "Resumen semanal",
-    label: hasKg ? "Volumen total" : sessions, value: groupedInt(hasKg ? recap.volumeKg : recap.sessions), unit: hasKg ? "kg" : "",
-    highlight: gain > 0 ? `+${groupedInt(gain)} kg más que la anterior` : null,
-    stats: [
-      [String(recap.sessions), sessions],
-      ...(recap.records.length ? [[String(recap.records.length), recap.records.length === 1 ? "Récord" : "Récords"] as [string, string]] : []),
-    ],
-  }, ink);
-  await shareFileOrImage({ blob: await exportStory(canvas), filename: "autopilot-semana.png", title: "Mi semana en Autopilot" });
-}
-
 /** Lo demás de Progreso, en una sola lista: una fila por dato y su detalle en una hoja (como `HabitProgressSection` en la app). */
-export function HabitProgressSection({ userId, history, weekRequest = 0, mark, marks }: { /** Tu mejor marca, en su widget. */ mark?: { name: string; image?: string | null; text: string }; /** Todas, en su hoja; al elegir una, se cierra. */ marks?: (close: () => void) => ReactNode; /** La tarjeta de volumen, arriba, abre «Tu semana». */ weekRequest?: number; userId: string; history: Record<string, ExerciseHistoryEntry[]> }) {
-  const [sharing, setSharing] = useState(false);
+export function HabitProgressSection({ userId, history, mark, marks }: { /** Tu mejor marca, en su widget. */ mark?: { name: string; image?: string | null; text: string }; /** Todas, en su hoja; al elegir una, se cierra. */ marks?: (close: () => void) => ReactNode; userId: string; history: Record<string, ExerciseHistoryEntry[]> }) {
   const [panel, setPanel] = useState<Panel | null>(null);
   // Al cerrar, la hoja conserva su contenido mientras se va.
   const [shown, setShown] = useState<Panel | null>(null);
   useEffect(() => { if (panel) setShown(panel); }, [panel]);
-  useEffect(() => { if (weekRequest) setPanel("week"); }, [weekRequest]);
   const friends = useFriends();
-  const { recap, levels, unlocked, stats, empty } = useMemo(() => {
-    const entries: HabitEntry[] = Object.entries(history).flatMap(([exercise, list]) =>
-      list.map((e) => ({ exercise, day: e.date.slice(0, 10), volumeKg: e.volumeKg, best1Rm: e.bestEstimated1RmKg })));
+  const { unlocked, stats, empty } = useMemo(() => {
+    const entries = Object.values(history).flatMap((list) =>
+      list.map((e) => ({ day: e.date.slice(0, 10), volumeKg: e.volumeKg })));
     const days = new Set(entries.map((e) => e.day));
     const levels = Object.entries(history).flatMap(([name, list]) => {
       const marks = [...list].sort((a, b) => a.date.localeCompare(b.date)).flatMap((e) => (e.bestEstimated1RmKg === null ? [] : [e.bestEstimated1RmKg]));
@@ -91,7 +51,7 @@ export function HabitProgressSection({ userId, history, weekRequest = 0, mark, m
       bestLevel: Math.max(-1, ...levels.map((item) => item.level.index)),
     };
     const unlocked = unlockedAchievements(stats);
-    return { recap: weeklyRecap(entries), levels: levels.slice(0, 5), unlocked, stats, empty: entries.length === 0 };
+    return { unlocked, stats, empty: entries.length === 0 };
   }, [history]);
 
   useEffect(() => {
@@ -102,9 +62,6 @@ export function HabitProgressSection({ userId, history, weekRequest = 0, mark, m
     void hapticNotify("success");
     toast.success(`Logro desbloqueado: ${last.title}`, { description: last.detail });
   }, [userId, unlocked, empty]);
-
-  const gain = recap && recap.previousVolumeKg > 0 ? recap.volumeKg - recap.previousVolumeKg : 0;
-  const muscles = recap ? topMuscles(recap.exercises) : "";
 
   const loads = useMemo(() => muscleLoads(history, toYmd(addDays(-29, new Date()))), [history]);
   const ranks = useMemo(() => muscleRanks(history), [history]);
@@ -157,37 +114,6 @@ export function HabitProgressSection({ userId, history, weekRequest = 0, mark, m
       </div>
       <ResponsiveSheet open={panel !== null} onOpenChange={(open) => { if (!open) setPanel(null); }} title={shown ? TITLES[shown] : ""}>
         <div className="min-h-0 overflow-y-auto pb-6">
-          {shown === "week" && !recap && (
-            <p className="type-body text-muted-foreground">Registra las series de un entreno y aquí verás tu semana.</p>
-          )}
-          {shown === "week" && recap && (
-            <>
-              <p className="type-footnote text-muted-foreground">{weekTitle(recap.monday)}</p>
-              <p className="mt-3 flex items-baseline gap-1.5">
-                <span className="type-figure text-[41px] leading-none">{groupedInt(recap.volumeKg > 0 ? recap.volumeKg : recap.sessions)}</span>
-                <span className="type-title3 text-muted-foreground">{recap.volumeKg > 0 ? "kg" : sessionsLabel(recap.sessions)}</span>
-              </p>
-              {gain > 0 && <p className="mt-2 type-subhead font-semibold text-primary">+{groupedInt(gain)} kg más que la anterior</p>}
-              {recap.volumeKg > 0 && <p className="mt-4 type-body">{recap.sessions} {sessionsLabel(recap.sessions)}</p>}
-              {recap.records.length > 0 && (
-                <p className="mt-1 type-body">{recap.records.length} {recap.records.length === 1 ? "récord" : "récords"}: {recap.records.slice(0, 2).join(", ")}</p>
-              )}
-              {muscles && <p className="mt-1 type-footnote text-muted-foreground">{muscles}</p>}
-              <Button
-                type="button" variant="secondary" size="lg" className="mt-6 w-full" disabled={sharing}
-                onClick={() => {
-                  setSharing(true);
-                  shareWeek(recap, gain)
-                    .catch((error: unknown) => {
-                      if (!(error instanceof DOMException && error.name === "AbortError")) toast.error("No se pudo compartir. Inténtalo de nuevo.");
-                    })
-                    .finally(() => setSharing(false));
-                }}
-              >
-                <Share className="h-4 w-4" aria-hidden="true" /> Compartir mi semana
-              </Button>
-            </>
-          )}
           {shown === "muscles" && <MuscleRanks ranks={ranks} social={friends} />}
           {shown === "achievements" && <AchievementsGrid stats={stats} />}
           {shown === "marks" && marks?.(() => setPanel(null))}

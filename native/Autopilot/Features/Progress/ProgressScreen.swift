@@ -179,8 +179,6 @@ struct ProgressScreen: View {
 
     // MARK: Resumen (dashboard — ref. 06)
 
-    @State private var weekRequest = 0
-
     /// Tu mejor marca, para su widget (`Mejores marcas` en la web); todas, en Récords.
     private var bestMark: HabitProgressSection.Mark? {
         model.records.filter { $0.weight > 0 }.max { $0.e1rm < $1.e1rm }.map { .init(name: $0.name, image: $0.image, text: "\($0.weightText) kg × \($0.reps)") }
@@ -219,7 +217,7 @@ struct ProgressScreen: View {
         }
     }
 
-    /// Músculos, mejores marcas, logros y volumen, cada uno en su tarjeta.
+    /// Músculos, mejores marcas y logros, cada uno en su tarjeta.
     private var summary: some View {
         VStack(alignment: .leading, spacing: 16) {
             if !model.detailsLoaded && model.detailsError == nil {
@@ -227,9 +225,8 @@ struct ProgressScreen: View {
             } else if model.detailsLoaded, model.history.isEmpty {
                 strengthExercises
             } else if model.detailsLoaded {
-                // Tu cuerpo por niveles, los dos widgets (marcas y logros), el volumen y la gráfica de cada ejercicio.
-                HabitProgressSection(history: model.history, userId: session.userIdString, weekRequest: weekRequest, mark: bestMark) { recordsOpen = true }
-                VolumeCard(weeks: model.overview.weeks.map { (weekStart: $0.weekStart, sessions: $0.sessions, kg: $0.volumeKg) }) { weekRequest += 1 }
+                // Tu cuerpo por niveles, los dos widgets (marcas y logros) y la gráfica de cada ejercicio.
+                HabitProgressSection(history: model.history, userId: session.userIdString, mark: bestMark) { recordsOpen = true }
                 strengthExercises
             } else if model.detailsError != nil {
                 retryState(title: "No hemos podido cargar tu resumen", message: Self.strengthRetryMessage) {

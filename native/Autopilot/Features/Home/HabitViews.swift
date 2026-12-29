@@ -77,6 +77,8 @@ struct StreakSummary: View {
 /// y la semana que salvó el comodín, en gris.
 struct StreakCalendar: View {
     let days: Set<String>
+    /// Los días entrenados se pueden tocar.
+    var onSelect: ((String) -> Void)? = nil
     @State private var offset = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private static let es = Locale(identifier: "es_ES")
@@ -144,7 +146,7 @@ struct StreakCalendar: View {
         let length = week.filter { $0 != nil }.count
         return HStack(spacing: 0) {
             ForEach(Array(week.enumerated()), id: \.offset) { _, date in
-                Group { if let date { day(date) } else { Color.clear } }.frame(maxWidth: .infinity).frame(height: side)
+                Group { if let date { cell(date) } else { Color.clear } }.frame(maxWidth: .infinity).frame(height: side)
             }
         }
         .background {
@@ -157,6 +159,17 @@ struct StreakCalendar: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder private func cell(_ date: Date) -> some View {
+        let key = HabitRules.ymd(date)
+        if let onSelect, days.contains(key) {
+            Button { Haptics.selection(); onSelect(key) } label: {
+                day(date).frame(maxWidth: .infinity).contentShape(Rectangle().inset(by: -4))
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Muestra el entreno de ese día")
+        } else { day(date) }
     }
 
     private func day(_ date: Date) -> some View {
@@ -187,11 +200,196 @@ struct StreakCalendar: View {
     }
 }
 
+// MARK: - Calendario de entrenos (Entreno)
+
+/// Un entreno ya hecho, como se cuenta en el calendario de Entreno. Mismas reglas que `recentSessions.ts` en la web: cambia los dos a la vez.
+struct RecentSession: Identifiable {
+    struct Row: Codable { let exercise_name: String; let day_label: String?; let logged_at: String; let sets_completed: [SetLog]? }
+    struct Exercise: Identifiable { let id = UUID(); let name: String; let sets: Int; let best: String }
+    let id: String, date: String, title: String
+    let volumeKg: Double, sets: Int
+    let exercises: [Exercise]
+
+    private static func kilos(_ text: String) -> Double {
+        let value = Double(text.replacingOccurrences(of: ",", with: ".")) ?? 0
+        return value.isFinite && value > 0 ? value : 0
+    }
+
+    /// Los últimos, del más nuevo al más viejo. El nombre es el de la sesión con la que comparte al menos la mitad de los ejercicios.
+    static func build(_ rows: [Row], plans: [DayPlan], limit: Int = .max) -> [RecentSession] {
+        var order: [String] = []
+        var groups: [String: [Row]] = [:]
+        for row in rows where row.logged_at.count >= 10 && !row.exercise_name.isEmpty {
+            let key = "\(row.logged_at.prefix(10))|\(row.day_label ?? "")"
+            if groups[key] == nil { order.append(key) }
+            groups[key, default: []].append(row)
+        }
+        let sessions = order.compactMap { key -> RecentSession? in
+            var volume = 0.0, sets = 0
+            var exercises: [Exercise] = []
+            for row in groups[key] ?? [] {
+                let done = (row.sets_completed ?? []).filter { $0.done && $0.isWarmup != true }
+                guard let first = done.first else { continue }
+                sets += done.count
+                for set in done {
+                    volume += kilos(set.weight) * Double(max(0, set.reps))
+                    for drop in set.drops ?? [] { volume += kilos(drop.weight) * Double(max(0, drop.reps)) }
+                }
+                let best = done.dropFirst().reduce(first) { top, set in
+                    let a = kilos(set.weight), b = kilos(top.weight)
+                    return a > b || (a == b && set.reps > top.reps) ? set : top
+                }
+                let kg = kilos(best.weight)
+                let text = kg.formatted(.number.precision(.fractionLength(0...1)).locale(Locale(identifier: "es_ES")))
+                exercises.append(Exercise(name: row.exercise_name, sets: done.count,
+                                          best: kg > 0 ? "\(text)\u{00A0}kg\u{00A0}×\u{00A0}\(best.reps)" : "\(best.reps)\u{00A0}reps"))
+            }
+            guard !exercises.isEmpty else { return nil }
+            let names = Set(exercises.map(\.name))
+            var title = "Entreno", shared = 0
+            for plan in plans {
+                let common = (plan.exercises ?? []).filter { names.contains($0.name) }.count
+                if common > shared { shared = common; title = plan.day_title ?? plan.sessionName }
+            }
+            return RecentSession(id: key, date: String(key.prefix(10)), title: shared * 2 >= names.count ? title : "Entreno",
+                                 volumeKg: volume, sets: sets, exercises: exercises)
+        }
+        return Array(sessions.sorted { $0.date > $1.date }.prefix(limit))
+    }
+
+    /// «Hoy», «Ayer» o «Lunes 21 dic».
+    static func day(_ date: String) -> String {
+        if date == LocalDate.string() { return "Hoy" }
+        if date == LocalDate.daysAgo(1) { return "Ayer" }
+        let parts = date.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3, let value = Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12)) else { return date }
+        let es = Locale(identifier: "es_ES")
+        let month = value.formatted(.dateTime.month(.abbreviated).locale(es)).replacingOccurrences(of: ".", with: "")
+        let text = "\(value.formatted(.dateTime.weekday(.wide).locale(es))) \(parts[2]) \(month)"
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+}
+
+/// Todos tus entrenos en un calendario, dentro de Entreno; al tocar un día sale lo que hiciste (`WorkoutCalendar.tsx`).
+/// Sin entrenos no se muestra.
+struct WorkoutCalendar: View {
+    let userId: UUID?
+    let plans: [DayPlan]
+    /// Cambia al terminar un entreno: vuelve a leer.
+    let refreshKey: String
+
+    private struct Done: Codable { let day: String; let date: String }
+    private struct Saved: Codable { let rows: [RecentSession.Row]; let done: [Done] }
+    private struct Picked: Identifiable { let id: String }
+    @State private var sessions: [RecentSession] = []
+    @State private var done: [Done] = []
+    @State private var days: Set<String> = []
+    @State private var picked: Picked?
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if !days.isEmpty {
+                StreakCalendar(days: days) { picked = Picked(id: $0) }.padding(16).surface(Radius.card)
+            }
+        }
+        .task(id: "\(userId?.uuidString ?? "")|\(refreshKey)|\(plans.map(\.day).joined())") { await load() }
+        .sheet(item: $picked) { sheet($0.id) }
+    }
+
+    private func load() async {
+        guard let userId else { return }
+        let key = "workout-calendar|\(userId.uuidString.lowercased())"
+        if days.isEmpty, let saved = Snapshots.load(Saved.self, key) { apply(saved) }
+        let since = LocalDate.daysAgo(370)
+        let fresh: [RecentSession.Row]? = try? await Backend.client.from("workout_logs")
+            .select("exercise_name, day_label, logged_at, sets_completed").eq("user_id", value: userId).gte("logged_at", value: since)
+            .order("logged_at", ascending: false).order("created_at", ascending: true).limit(1000).execute().value
+        guard let fresh, !Task.isCancelled else { return }
+        let completed = await TrainingRepo.completions(userId: userId, since: since)
+        guard !Task.isCancelled else { return }
+        let saved = Saved(rows: fresh, done: completed.map { Done(day: $0.day, date: String($0.date.prefix(10))) })
+        apply(saved)
+        Snapshots.save(saved, key)
+    }
+
+    private func apply(_ saved: Saved) {
+        sessions = RecentSession.build(saved.rows, plans: plans)
+        done = saved.done
+        days = Set(sessions.map(\.date)).union(done.map(\.date))
+    }
+
+    private func sheet(_ date: String) -> some View {
+        let list = sessions.filter { $0.date == date }
+        // Hecho sin series apuntadas (una actividad, un entreno marcado a mano): al menos, su nombre.
+        let bare = list.isEmpty ? Set(done.filter { $0.date == date }.map { item in
+            plans.first { $0.day == item.day }.map { $0.day_title ?? $0.sessionName } ?? "Entreno"
+        }).sorted() : []
+        return NavigationStack {
+            ScrollView {
+                VStack(spacing: 12) {
+                    ForEach(list) { card($0) }
+                    ForEach(bare, id: \.self) { name in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(name).font(.apTitle3).foregroundStyle(Palette.foreground)
+                            Text("Completado, sin series apuntadas.").font(.apSubhead).foregroundStyle(Palette.muted)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(16).surface(Radius.card)
+                    }
+                }
+                .padding(16)
+            }
+            .background(Palette.background.ignoresSafeArea())
+            .navigationTitle(RecentSession.day(date))
+            .toolbar { ToolbarItem(placement: .cancellationAction) { SheetCloseButton { picked = nil } } }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func card(_ session: RecentSession) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(session.title).font(.apTitle3).foregroundStyle(Palette.foreground).accessibilityAddTraits(.isHeader)
+            HStack(spacing: 32) {
+                if session.volumeKg > 0 { stat("Volumen", "\(NumberText.grouped(session.volumeKg)) kg") }
+                stat("Series", "\(session.sets)")
+                stat("Ejercicios", "\(session.exercises.count)")
+            }
+            VStack(spacing: 12) {
+                ForEach(session.exercises) { exercise in
+                    HStack(spacing: 12) {
+                        ExerciseThumb(url: image(exercise.name), size: 44, name: exercise.name, moves: false).accessibilityHidden(true)
+                        Text("\(exercise.sets) × \(exercise.name)").font(.apSubhead).foregroundStyle(Palette.foreground)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(exercise.best).font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
+                            .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .surface(Radius.card)
+    }
+
+    private func image(_ name: String) -> String? {
+        plans.lazy.flatMap { $0.exercises ?? [] }.first { $0.name == name }?.image_url
+    }
+
+    private func stat(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(title).font(.apCaption).foregroundStyle(Palette.muted)
+            Text(value).font(.apSubhead.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.foreground)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 // MARK: - Progreso: resumen, niveles, logros y amigos
 
 struct HabitProgress {
     struct ExerciseLevel: Identifiable { let id: String; let level: HabitRules.Level }
-    var recap: HabitRules.Recap?
     var levels: [ExerciseLevel] = []
     var unlocked: [HabitRules.Achievement] = []
     var stats = HabitRules.Stats()
@@ -244,7 +442,7 @@ struct HabitProgress {
         let stats = HabitRules.Stats(sessions: days.count, volumeKg: entries.reduce(0) { $0 + $1.volumeKg },
                                      longestStreak: HabitRules.longestStreak(days: days),
                                      bestLevel: levels.map(\.item.level.index).max() ?? -1)
-        var built = HabitProgress(recap: HabitRules.recap(entries), levels: levels.prefix(5).map(\.item), unlocked: HabitRules.unlocked(stats), stats: stats,
+        var built = HabitProgress(levels: levels.prefix(5).map(\.item), unlocked: HabitRules.unlocked(stats), stats: stats,
                              muscles: muscleLoads(history))
         built.ranks = muscleRanks(history)
         return built
@@ -365,81 +563,9 @@ private struct MuscleBars: View {
     }
 }
 
-/// Ocho semanas en barras a todo el ancho; la actual, en dorado pleno.
-private struct WeekBars: View {
-    let values: [Double]
-
-    var body: some View {
-        let top = max(values.max() ?? 0, 1)
-        HStack(alignment: .bottom, spacing: 8) {
-            ForEach(Array(values.enumerated()), id: \.offset) { i, v in
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(v > 0 ? Palette.brandGold.opacity(i == values.count - 1 ? 1 : 0.4) : Palette.secondary)
-                    .frame(height: max(6, 72 * CGFloat(v / top)))
-                    .frame(maxWidth: .infinity)
-            }
-        }
-        .frame(height: 72, alignment: .bottom)
-        .accessibilityHidden(true)
-    }
-}
-
-/// Lo de Progreso bajo la racha: logros, la semana, el peso, los récords, los niveles y los amigos.
-/// Volumen de ocho semanas: la cifra de la actual, su cambio y la línea (`VolumeCard` en la web). Sin kilos, los entrenos.
-struct VolumeCard: View {
-    let weeks: [(weekStart: String, sessions: Int, kg: Double)]
-    let action: () -> Void
-    @State private var grown = A11y.reduceMotion
-
-    var body: some View {
-        let byKg = weeks.contains { $0.kg > 0 }
-        let values = weeks.map { byKg ? $0.kg : Double($0.sessions) }
-        if values.count > 1, let top = values.max(), top > 0 {
-            let current = values[values.count - 1], previous = values[values.count - 2]
-            let change = previous > 0 ? Int(((current - previous) / previous * 100).rounded()) : 0
-            Button { Haptics.selection(); action() } label: {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(byKg ? "Volumen esta semana" : "Entrenos esta semana").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(NumberText.grouped(current) + (byKg ? " kg" : "")).font(.apLargeTitle.monospacedDigit()).foregroundStyle(Palette.foreground)
-                        if change != 0 {
-                            (Text("\(change > 0 ? "↑" : "↓") \(abs(change)) %").fontWeight(.semibold).foregroundStyle(Palette.foreground)
-                                + Text(" \(change > 0 ? "más" : "menos") que la anterior").foregroundStyle(Palette.foreground.opacity(0.8))).font(.apSubhead)
-                        }
-                    }
-                    // Una barra por semana: esta, llena; las demás, más suaves; sin entrenos, solo la base.
-                    HStack(alignment: .bottom, spacing: 8) {
-                        ForEach(values.indices, id: \.self) { i in
-                            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .fill(i == values.count - 1 ? Palette.brandGold : Palette.foreground.opacity(values[i] > 0 ? 0.2 : 0.08))
-                                .frame(height: values[i] > 0 ? max(12, 112 * CGFloat(values[i] / top)) : 6)
-                                .scaleEffect(y: grown ? 1 : 0, anchor: .bottom)
-                                .animation(.smooth(duration: 0.5).delay(Double(i) * 0.035), value: grown)
-                        }
-                    }
-                    .frame(height: 112, alignment: .bottom).padding(.top, 20)
-                    .onAppear { grown = true }
-                    .accessibilityHidden(true)
-                    HStack { Text(label(weeks[0].weekStart)); Spacer(); Text("Esta semana") }
-                    .font(.apCaption).foregroundStyle(Palette.foreground.opacity(0.8)).padding(.top, 8)
-                }
-                .padding(18)
-                .surface(Radius.card)
-            }
-            .buttonStyle(.pressableCard(scale: 0.985))
-            .accessibilityElement(children: .combine)
-            .accessibilityHint("Abre el resumen de tu semana")
-        }
-    }
-
-    private func label(_ ymd: String) -> String { HabitRules.parse(ymd).map(ProgressCompute.dayLabel) ?? "" }
-}
-
 struct HabitProgressSection: View {
     let history: [String: [ExerciseEntry]]
     let userId: String?
-    /// La tarjeta de volumen, arriba en Resumen, abre «Tu semana».
-    var weekRequest = 0
     struct Mark { let name: String; let image: String?; let text: String }
     /// Tu mejor marca, en su widget; al tocar, todas.
     var mark: Mark? = nil
@@ -449,7 +575,7 @@ struct HabitProgressSection: View {
     @State private var panel: Panel?
 
     private enum Panel: String, Identifiable {
-        case week = "Tu semana", muscles = "Músculos", achievements = "Logros"
+        case muscles = "Músculos", achievements = "Logros"
         var id: String { rawValue }
     }
 
@@ -491,7 +617,6 @@ struct HabitProgressSection: View {
             if !built.ranks.isEmpty { await MuscleRank.publish(built.ranks) }
             if let userId, !source.isEmpty { celebrating = AchievementStore.takeNew(built.unlocked, userId: userId).last }
         }
-        .onChange(of: weekRequest) { panel = .week }
         .sheet(item: $celebrating) { AchievementSheet(achievement: $0) }
         .sheet(item: $panel) { item in
             NavigationStack {
@@ -499,11 +624,6 @@ struct HabitProgressSection: View {
                     VStack(alignment: .leading, spacing: 0) {
                         if let data {
                             switch item {
-                            case .week:
-                                if let recap = data.recap { WeeklyRecapCard(recap: recap) } else {
-                                    ContentUnavailableView("Aún no hay resumen", systemImage: "calendar",
-                                                           description: Text("Registra las series de un entreno y aquí verás tu semana."))
-                                }
                             case .muscles: MuscleRanksView(ranks: data.ranks, loads: data.muscles)
                             case .achievements: AchievementsGrid(stats: data.stats)
                             }
@@ -683,98 +803,6 @@ struct AchievementSheet: View {
         .overlay(alignment: .top) { CelebrationConfetti() }
         .presentationDetents([.medium])
         .onAppear { Haptics.success() }
-    }
-}
-
-struct WeeklyRecapCard: View {
-    let recap: HabitRules.Recap
-    @State private var shareURL: URL?
-
-    private var title: String {
-        guard let monday = HabitRules.parse(recap.monday) else { return "Tu semana" }
-        let es = Locale(identifier: "es_ES")
-        let end = HabitRules.addDays(6, monday)
-        return "Semana del \(monday.formatted(.dateTime.day().month(.wide).locale(es))) al \(end.formatted(.dateTime.day().month(.wide).locale(es)))"
-    }
-    private var gain: Double { recap.previousVolumeKg > 0 ? recap.volumeKg - recap.previousVolumeKg : 0 }
-    private var muscles: String {
-        var count: [String: Int] = [:]
-        for name in recap.exercises { for m in musclesForExercise(name: name, muscleGroup: nil).primary { count[m, default: 0] += 1 } }
-        return count.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.prefix(3).map(\.key).joined(separator: ", ")
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 14) {
-                RecapFigures(title: title, recap: recap, gain: gain, muscles: muscles)
-                if let shareURL {
-                    ShareLink(item: shareURL) { Label("Compartir mi semana", systemImage: "square.and.arrow.up") }
-                        .buttonStyle(.pillSecondary)
-                }
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .surface(Radius.card)
-        }
-        .task(id: recap.monday + "\(recap.volumeKg)") { shareURL = render() }
-    }
-
-    /// Historia de 1080 × 1920, siempre oscura como el resto de lo que se comparte.
-    @MainActor private func render() -> URL? {
-        let hasKg = recap.volumeKg > 0
-        let sessions = recap.sessions == 1 ? "Entreno" : "Entrenos"
-        var stats: [(value: String, label: String)] = [("\(recap.sessions)", sessions)]
-        if !recap.records.isEmpty { stats.append(("\(recap.records.count)", recap.records.count == 1 ? "Récord" : "Récords")) }
-        let photo = BrandPhotos.fallbackURL.flatMap { PlatformImage(contentsOfFile: $0.path) }
-        let card = ZStack(alignment: .topLeading) {
-            ShareStoryBackdrop()
-            if let photo { ShareStoryPhoto(image: photo) }
-            ShareStoryText(eyebrow: title, title: "Mi semana", subtitle: muscles.isEmpty ? "Resumen semanal" : muscles,
-                           label: hasKg ? "Volumen total" : sessions,
-                           value: hasKg ? NumberText.grouped(recap.volumeKg) : "\(recap.sessions)", unit: hasKg ? "kg" : "",
-                           highlight: gain > 0 ? "+\(NumberText.grouped(gain)) kg más que la anterior" : nil, stats: stats)
-        }
-        .frame(width: ShareStory.width, height: ShareStory.height)
-        .environment(\.dynamicTypeSize, .large)
-        .environment(\.colorScheme, .dark)
-        let renderer = ImageRenderer(content: card)
-        renderer.scale = 3
-        #if os(iOS)
-        let png = renderer.uiImage?.pngData()
-        #else
-        let png = renderer.nsImage?.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:))?.representation(using: .png, properties: [:])
-        #endif
-        guard let png else { return nil }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("autopilot-semana.png")
-        do { try png.write(to: url); return url } catch { return nil }
-    }
-}
-
-private struct RecapFigures: View {
-    let title: String
-    let recap: HabitRules.Recap
-    let gain: Double
-    let muscles: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.apFootnote).foregroundStyle(Palette.muted)
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(recap.volumeKg > 0 ? NumberText.grouped(recap.volumeKg) : "\(recap.sessions)").font(.figure(size: 48)).monospacedDigit()
-                Text(recap.volumeKg > 0 ? "kg" : recap.sessions == 1 ? "entreno" : "entrenos").font(.apTitle3).foregroundStyle(Palette.muted)
-            }
-            .lineLimit(1).minimumScaleFactor(0.6)
-            // Solo se celebra lo que sube.
-            if gain > 0 { Text("+\(NumberText.grouped(gain)) kg más que la anterior").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.gold) }
-            if recap.volumeKg > 0 { Text("\(recap.sessions) \(recap.sessions == 1 ? "entreno" : "entrenos")").font(.apSubhead) }
-            if !recap.records.isEmpty {
-                Text("\(recap.records.count) \(recap.records.count == 1 ? "récord" : "récords"): \(recap.records.prefix(2).joined(separator: ", "))")
-                    .font(.apSubhead).lineLimit(2)
-            }
-            if !muscles.isEmpty { Text(muscles).font(.apFootnote).foregroundStyle(Palette.muted) }
-        }
-        .foregroundStyle(Palette.foreground)
-        .accessibilityElement(children: .combine)
     }
 }
 
