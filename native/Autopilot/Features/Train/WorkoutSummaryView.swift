@@ -17,14 +17,9 @@ struct WorkoutSummaryView: View {
     /// Ya hay siete sesiones en el plan: «Guardar como rutina» lo explica.
     var routineLimitReached = false
     @State private var page = 0
-    /// PNG de la historia (1080×1920) de la página visible, listo para compartir.
-    @State private var shareURL: URL?
-    /// Hoja de compartir con los estilos (historia, sticker, músculos, comparar) ya dibujados.
-    @State private var sharePack: SharePack?
-    /// La hoja de compartir se abre sola una vez al terminar (como Hevy), no solo con el botón.
-    @State private var autoShareShown = false
-    /// Al terminar se ve directamente la tarjeta nueva para compartir (sin el resumen antiguo debajo).
-    @State private var inlinePack: SharePack?
+    /// Las tarjetas del entreno, fijadas al terminar: es lo único que se ve (como Hevy).
+    @State private var cardPack: CardPack?
+    private struct CardPack { let cards: [WorkoutCard] }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// El confeti solo se lanza una vez por resumen (y nunca con «Reducir movimiento»).
     @State private var confettiDone = false
@@ -175,8 +170,8 @@ struct WorkoutSummaryView: View {
                 .keyboardShortcut(.defaultAction)
             }
             .padding(.horizontal, 12)
-            if let inlinePack {
-                WorkoutShareSheet(options: inlinePack.options, title: "¡Entreno completado!", embedded: true)
+            if let inlinePack = cardPack {
+                WorkoutCardsView(cards: inlinePack.cards)
             } else {
                 Spacer()
                 BrandLoader()
@@ -196,28 +191,8 @@ struct WorkoutSummaryView: View {
                     }
             }
         }
-        // La historia de la página visible, al momento (con la foto real si ya está en caché, que es
-        // lo normal: el entreno la precarga) y, si la foto llega después, rehecha con ella. Así
-        // «Compartir» nunca espera a la red, como antes.
-        .task(id: page) {
-            let source = sharePhotoURL()
-            let cached = source.flatMap { ImageCache.shared.cached($0, maxSide: MediaSizing.hero) }
-            shareURL = renderStory(photo: cached)
-            guard cached == nil, currentPage != .muscles, let source,
-                  let photo = await ImageCache.shared.load(source, maxSide: MediaSizing.hero),
-                  !Task.isCancelled else { return }
-            shareURL = renderStory(photo: photo)
-        }
-        .task {
-            guard !autoShareShown else { return }
-            autoShareShown = true
-            await openShare(inline: true)
-        }
-        .sheet(item: $sharePack) { pack in
-            WorkoutShareSheet(options: pack.options)
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-        }
+        .task { if cardPack == nil { cardPack = CardPack(cards: cards) } }
+        .onChange(of: workout.records) { cardPack = CardPack(cards: cards) }
     }
 
     // MARK: Páginas
@@ -520,20 +495,6 @@ struct WorkoutSummaryView: View {
         }
     }
 
-    /// La única acción dorada: compartir la historia de la página visible (resumen o músculos).
-    @ViewBuilder private var shareButton: some View {
-        Button {
-            Haptics.tap()
-            Task { await openShare() }
-        } label: {
-            Label("Compartir", systemImage: "square.and.arrow.up")
-        }
-        .buttonStyle(.pill)
-        .padding(.horizontal, 20)
-        .padding(.top, 4)
-        .padding(.bottom, 20)
-    }
-
     /// Foto real para la historia: la del primer ejercicio hecho (sin cambiar) que tenga foto, a
     /// 1000 px (`MediaSizing.hero`). Igual que `sharePhoto` en la web (WorkoutTracker.tsx).
     private func sharePhotoURL() -> URL? {
@@ -546,110 +507,36 @@ struct WorkoutSummaryView: View {
         return nil
     }
 
-    /// Historia de 1080 × 1920 con la misma composición que `WorkoutStoryShare` en la web.
-    /// Dibuja todos los estilos (como el carrusel de Hevy) y abre la hoja: la foto sale de la caché si ya está.
-    @MainActor
-    private func openShare(inline: Bool = false) async {
-        var photo: PlatformImage? = nil
-        var artwork = false
-        if let art = await shareArtwork() { photo = art; artwork = true } else {
-            let source = sharePhotoURL()
-            photo = source.flatMap { ImageCache.shared.cached($0, maxSide: MediaSizing.hero) }
-            if photo == nil, let source { photo = await ImageCache.shared.load(source, maxSide: MediaSizing.hero) }
+    /// Una idea por tarjeta: resumen, músculos, con qué se compara lo levantado, ejercicios y récord.
+    /// Las mismas, en el mismo orden, que `workoutCards` en la web.
+    private var cards: [WorkoutCard] {
+        let time = durationParts.map { "\($0.value) \($0.unit)" }
+        var stats: [WorkoutCard.Stat] = []
+        if let time { stats.append(.init(label: "Duración", value: time)) }
+        if hasVolume { stats.append(.init(label: "Volumen", value: "\(NumberText.grouped(volume)) kg")) }
+        stats.append(.init(label: "Ejercicios", value: "\(startedExercises)"))
+        stats.append(.init(label: "Series", value: "\(workout.doneSets)"))
+        let name = title.0.isEmpty ? "Entreno" : title.0
+        var out = [WorkoutCard(id: "resumen", content: .summary(title: name, stats: stats))]
+        if !muscles.isEmpty {
+            out.append(WorkoutCard(id: "musculos", content: .muscles(stats: Array(stats.filter { $0.label != "Ejercicios" }.prefix(3)),
+                                                                     strong: muscles.filter { (muscleCounts[$0] ?? 0) >= 3 }, soft: muscles.filter { (muscleCounts[$0] ?? 0) < 3 })))
         }
-        var options: [ShareOption] = []
-        if let url = renderStory(photo: photo, variant: .resumen, artwork: artwork) { options.append(.init(id: "story", label: "Historia", url: url, sticker: false)) }
-        if let url = renderSticker() { options.append(.init(id: "sticker", label: "Sticker", url: url, sticker: true)) }
-        if !muscles.isEmpty, let url = renderStory(photo: nil, variant: .musculos) { options.append(.init(id: "muscles", label: "Músculos", url: url, sticker: false)) }
-        if review.contains(where: { $0.trend == .up }), let url = renderStory(photo: nil, variant: .comparativa) { options.append(.init(id: "compare", label: "Progreso", url: url, sticker: false)) }
-        guard !options.isEmpty else { return }
-        if inline { inlinePack = SharePack(options: options) } else { sharePack = SharePack(options: options) }
-    }
-
-    /// Sticker transparente para pegar sobre tu foto en Instagram (como el de Hevy).
-    @MainActor
-    private func renderSticker() -> URL? {
-        let sticker = ShareSticker(
-            title: workout.draft.day.sessionName.isEmpty ? "Sesión de hoy" : workout.draft.day.sessionName,
-            date: dateLabel, value: NumberText.grouped(volume > 0 ? volume : Double(workout.doneSets)),
-            unit: volume > 0 ? "kg" : workout.doneSets == 1 ? "serie" : "series",
-            highlight: workout.records.first.map { "Nuevo récord · \($0)" },
-            stats: ShareStory.workoutStats(volumeKg: volume, sets: workout.doneSets, exercises: startedExercises,
-                                           muscles: muscles.count, durationSeconds: workout.finishedAt != nil ? workout.duration : nil))
-        let renderer = ImageRenderer(content: sticker)
-        renderer.scale = 3
-        renderer.isOpaque = false
-        #if os(iOS)
-        guard let data = renderer.uiImage?.pngData() else { return nil }
-        #else
-        guard let tiff = renderer.nsImage?.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
-              let data = rep.representation(using: .png, properties: [:]) else { return nil }
-        #endif
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("autopilot-sticker.png")
-        do { try data.write(to: url); return url } catch { return nil }
-    }
-
-    /// La figura nueva de un ejercicio hecho (fondo transparente): un fotograma de su animación propia o,
-    /// si no la tiene, su imagen transparente. Nunca la foto antigua.
-    @MainActor
-    private func shareArtwork() async -> PlatformImage? {
-        for ex in workout.exercises where workout.swaps[ex.name] == nil {
-            guard (workout.draft.logs[ex.name] ?? []).contains(where: { $0.done && $0.isWarmup != true }) else { continue }
-            if let slug = BundledFigure.slug(ex.name),
-               let cg = await Task.detached(priority: .userInitiated, operation: { () -> CGImage? in
-                   guard let pack = FigurePack.load(slug) else { return nil }
-                   return pack.frame(pack.ranges.count / 2)
-               }).value {
-                #if os(iOS)
-                return UIImage(cgImage: cg)
-                #else
-                return NSImage(cgImage: cg, size: .zero)
-                #endif
-            }
-            if let hero = LightMedia.shared.colorHero(ex.name, lightMode: false), !BundledFigure.isFigure(hero.url),
-               let url = URL(string: hero.url), !["mp4", "mov", "m4v"].contains(url.pathExtension.lowercased()),
-               let image = await ImageCache.shared.load(url, maxSide: MediaSizing.hero) {
-                return image
-            }
+        if let like = WorkoutCard.equivalence(volume) {
+            out.append(WorkoutCard(id: "volumen", content: .lifted(kg: "\(NumberText.grouped(volume)) kg", text: like.text, symbol: like.symbol)))
         }
-        return nil
-    }
-
-    @MainActor
-    private func renderStory(photo: PlatformImage?, variant forced: WorkoutShareCard.Variant? = nil, artwork: Bool = false) -> URL? {
-        let card = WorkoutShareCard(
-            variant: forced ?? (currentPage == .muscles ? .musculos : currentPage == .compare ? .comparativa : .resumen),
-            title: title.0.isEmpty ? workout.draft.day.title : title.0, date: dateLabel, volumeKg: volume, sets: workout.doneSets,
-            exercises: startedExercises, records: workout.records, muscles: muscles, muscleCounts: muscleCounts,
-            previousVolumeKg: previousVolume, streakWeeks: streakWeeks, photo: photo, artwork: artwork,
-            durationSeconds: workout.finishedAt != nil ? workout.duration : nil,
-            compare: review.prefix(5).map { item in
-                let tag = Self.compareTag(item)
-                return WorkoutShareCard.CompareLine(name: item.name, tag: tag.text, up: tag.highlight)
-            }
-        )
-        // Siempre la historia oscura de marca (como la del escáner): `ImageRenderer` no hereda el modo
-        // de la app y la pintaba en claro (gris, con la foto lavada y el dorado apagado).
-        .environment(\.colorScheme, .dark)
-        let renderer = ImageRenderer(content: card)
-        renderer.scale = 3
-        #if os(iOS)
-        guard let image = renderer.uiImage, let data = image.pngData() else { return nil }
-        #else
-        guard let image = renderer.nsImage,
-              let tiff = image.tiffRepresentation,
-              let rep = NSBitmapImageRep(data: tiff),
-              let data = rep.representation(using: .png, properties: [:]) else { return nil }
-        #endif
-        #if DEBUG
-        // Solo QA: `-saveCard` deja una copia en Documents para poder inspeccionarla desde el Mac.
-        if ProcessInfo.processInfo.arguments.contains("-saveCard"),
-           let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
-            try? data.write(to: docs.appendingPathComponent("autopilot-entreno.png"))
+        let lines: [WorkoutCard.Line] = workout.exercises.compactMap { ex in
+            let sets = (workout.draft.logs[ex.name] ?? []).filter { $0.done && $0.isWarmup != true }
+            guard !sets.isEmpty else { return nil }
+            let kg = bestWeight(sets)
+            return .init(text: "\(sets.count) × \(workout.swaps[ex.name] ?? ex.name)", detail: kg > 0 ? "\(fmt(kg)) kg" : "\(sets.map(\.reps).max() ?? 0) reps")
         }
-        #endif
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("autopilot-entreno-\(forced.map { "\($0)" } ?? "page").png")
-        do { try data.write(to: url); return url } catch { return nil }
+        if !lines.isEmpty { out.append(WorkoutCard(id: "ejercicios", content: .exercises(title: name, lines: lines))) }
+        if let record = workout.records.first {
+            let kg = bestWeight(workout.draft.logs[record])
+            out.append(WorkoutCard(id: "record", content: .record(name: record, value: kg > 0 ? "\(fmt(kg)) kg" : nil)))
+        }
+        return out
     }
 }
 
@@ -663,141 +550,222 @@ private struct GoldIconLabelStyle: LabelStyle {
     }
 }
 
-/// Historia del entreno para compartir (360 × 640 pt a ×3 = 1080 × 1920), igual que `drawWorkoutStory`
-/// en la web (WorkoutStoryShare.tsx) y con la rejilla de `ShareStory`: arriba la foto real de un
-/// ejercicio hecho fundida a negro (o, sin foto o en «Músculos», el mapa muscular en dorado); debajo
-/// la fecha, el nombre de la sesión y sus músculos, una sola cifra protagonista en Big Shoulders, el
-/// logro en dorado (solo si sube), dos o tres cifras de apoyo y el AP con autopilotplan.com al pie.
-struct WorkoutShareCard: View {
-    enum Variant { case resumen, musculos, comparativa }
-    struct CompareLine: Hashable { let name: String; let tag: String; let up: Bool }
-    let variant: Variant
-    let title: String
-    let date: String
-    let volumeKg: Double
-    let sets: Int
-    let exercises: Int
-    let records: [String]
-    let muscles: [String]
-    let muscleCounts: [String: Double]
-    let previousVolumeKg: Double
-    /// Semanas consecutivas entrenando: aparece en la historia si ≥ 1.
-    var streakWeeks: Int = 0
-    /// Foto real de un ejercicio hecho (ya descargada: el render no espera a la red).
-    var photo: PlatformImage? = nil
-    /// `photo` es la figura nueva (transparente): va entera y centrada con su halo, no a sangre.
-    var artwork = false
-    /// Duración real (sin pausas), para la cifra de apoyo «Minutos».
-    var durationSeconds: TimeInterval? = nil
-    var compare: [CompareLine] = []
-    @Environment(\.colorScheme) private var scheme
-    private var ink: ShareStoryInk { .of(scheme) }
+// MARK: - Tarjetas para compartir
 
-    /// Volumen de hoy, o las series si es peso corporal: nunca «0 kg».
-    private var hero: (label: String, value: String, unit: String) {
-        if variant == .comparativa, !compare.isEmpty {
-            return ("Ejercicios que mejoran", "\(compare.filter(\.up).count)", "/\(compare.count)")
-        }
-        return volumeKg > 0
-            ? ("Volumen total", NumberText.grouped(volumeKg), "kg")
-            : ("Series completadas", NumberText.grouped(Double(sets)), sets == 1 ? "serie" : "series")
+/// Tarjeta cuadrada de 1080 (360 pt a ×3) con una sola idea, como las de Hevy, y el logo al pie.
+struct WorkoutCard: Identifiable, View {
+    struct Stat: Hashable { let label: String; let value: String }
+    struct Line: Hashable { let text: String; let detail: String }
+    enum Content {
+        case summary(title: String, stats: [Stat])
+        case muscles(stats: [Stat], strong: [String], soft: [String])
+        case lifted(kg: String, text: String, symbol: String)
+        case exercises(title: String, lines: [Line])
+        case record(name: String, value: String?)
+    }
+    enum Fondo: String, CaseIterable, Identifiable {
+        case dark = "Oscuro", light = "Claro", clear = "Sin fondo"
+        var id: String { rawValue }
     }
 
-    /// Un récord o lo que sube el volumen; nunca una bajada (`sessionHighlight` en la web).
-    private var highlight: String? {
-        if let first = records.first { return "Nuevo récord · \(first)" }
-        let gain = volumeKg - previousVolumeKg
-        if previousVolumeKg > 0 && gain > 0 { return "+\(NumberText.grouped(gain)) kg más que la última vez" }
-        return streakWeeks > 1 ? "\(streakWeeks) semanas seguidas" : nil
-    }
+    static let side: CGFloat = 360
+    let id: String
+    let content: Content
+    var fondo: Fondo = .dark
 
-    /// «Pecho, hombros y tríceps»: los tres con más series (`muscleLine` en la web).
-    private var subtitle: String {
-        let sorted = muscles.sorted { (muscleCounts[$0] ?? 0) > (muscleCounts[$1] ?? 0) }
-        let top = sorted.prefix(3).enumerated().map { $0.offset == 0 ? $0.element : $0.element.lowercased() }
-        guard let last = top.last else { return "Sesión completada" }
-        return top.count > 1 ? "\(top.dropLast().joined(separator: ", ")) y \(last)" : last
+    private var ink: Color { fondo == .light ? Color(red: 0.07, green: 0.07, blue: 0.08) : .white }
+    private var soft: Color { ink.opacity(fondo == .clear ? 0.8 : 0.55) }
+    private var accent: Color { fondo == .light ? Color(red: 0.94, green: 0.71, blue: 0.1) : Palette.brandGold }
+
+    /// Con qué se compara lo levantado. Mismos pesos y textos que `EQUIVALENTS` en la web.
+    static func equivalence(_ kg: Double) -> (text: String, symbol: String)? {
+        let list: [(kg: Double, one: String, many: String, symbol: String)] = [
+            (41000, "un avión", "aviones", "airplane"), (12000, "un autobús", "autobuses", "bus"),
+            (5000, "un camión", "camiones", "truck.box"), (1500, "un coche", "coches", "car.side"),
+        ]
+        guard let item = list.first(where: { kg >= $0.kg }) else { return nil }
+        let n = Int(kg / item.kg)
+        return ("Como levantar \(n > 1 ? "\(n) \(item.many)" : item.one)", item.symbol)
     }
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            ShareStoryBackdrop()
-            if variant == .comparativa, !compare.isEmpty {
-                compareList
-            } else if variant == .resumen, let photo, artwork {
-                ShareStoryArtwork(image: photo)
-            } else if variant == .resumen, let photo {
-                // Foto a sangre completa: ocupa toda la historia.
-                ShareStoryPhoto(image: photo)
-            } else {
-                figures
+        VStack(spacing: 0) {
+            main.frame(maxWidth: .infinity, maxHeight: .infinity)
+            HStack(spacing: 8) {
+                FoldedA().frame(width: 22)
+                Text("Autopilot").font(.system(size: 17, weight: .bold)).foregroundStyle(ink)
+                Spacer()
+                Text(ShareStory.urlText).font(.system(size: 13, weight: .medium)).foregroundStyle(soft)
             }
-
-            ShareStoryText(
-                eyebrow: date, title: title.isEmpty ? "Sesión de hoy" : title, subtitle: subtitle,
-                label: hero.label, value: hero.value, unit: hero.unit, highlight: highlight,
-                stats: ShareStory.workoutStats(volumeKg: volumeKg, sets: sets, exercises: exercises,
-                                               muscles: muscles.count, durationSeconds: durationSeconds))
         }
-        .frame(width: ShareStory.width, height: ShareStory.height)
-        .environment(\.colorScheme, .dark)
+        .padding(28)
+        .frame(width: Self.side, height: Self.side)
+        .background { if fondo != .clear { fondo == .light ? Color.white : Color(red: 0.055, green: 0.055, blue: 0.063) } }
+        .environment(\.colorScheme, fondo == .light ? .light : .dark)
         .environment(\.dynamicTypeSize, .large)
     }
 
-    /// Comparativa: cada ejercicio con su cambio (las mejoras en dorado con su flecha), arriba de la historia.
-    private var compareList: some View {
-        let inner = ShareStory.width - ShareStory.side * 2
-        return VStack(spacing: 0) {
-            ForEach(Array(compare.enumerated()), id: \.offset) { i, line in
-                HStack(spacing: 10 / ShareStory.scale * 3) {
-                    Text(line.name).font(ShareStory.font(38 / ShareStory.scale, .semibold)).foregroundStyle(ink.primary)
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    HStack(spacing: 4) {
-                        if line.up { Image(systemName: "arrow.up.right").font(.system(size: 30 / ShareStory.scale, weight: .bold)) }
-                        Text(line.tag).font(ShareStory.figure(44 / ShareStory.scale))
+    @ViewBuilder private var main: some View {
+        switch content {
+        case let .summary(title, stats):
+            VStack(alignment: .leading, spacing: 26) {
+                heading(title)
+                LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: 22) {
+                    ForEach(stats, id: \.self) { stat in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(stat.value).font(.system(size: 28, weight: .bold)).monospacedDigit().foregroundStyle(ink)
+                            Text(stat.label).font(.system(size: 14)).foregroundStyle(soft)
+                        }
+                        .lineLimit(1).minimumScaleFactor(0.6)
                     }
-                    .foregroundStyle(line.up ? ink.gold : ink.secondary)
-                    .fixedSize()
                 }
-                .frame(height: 84 / ShareStory.scale)
-                .overlay(alignment: .top) { if i > 0 { Rectangle().fill(ink.separator).frame(height: 1) } }
+            }
+            .frame(maxHeight: .infinity, alignment: .center)
+        case let .muscles(stats, strong, softer):
+            VStack(spacing: 18) {
+                HStack(spacing: 0) {
+                    ForEach(stats, id: \.self) { stat in
+                        VStack(spacing: 2) {
+                            Text(stat.label).font(.system(size: 13)).foregroundStyle(soft)
+                            Text(stat.value).font(.system(size: 17, weight: .bold)).monospacedDigit().foregroundStyle(ink)
+                        }
+                        .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
+                    }
+                }
+                HStack(spacing: 18) {
+                    MuscleBodyFigure(back: false, primary: strong, synergists: softer)
+                    MuscleBodyFigure(back: true, primary: strong, synergists: softer)
+                }
+                .frame(height: 196)
+                Spacer(minLength: 0)
+            }
+        case let .lifted(kg, text, symbol):
+            VStack(spacing: 6) {
+                Text("Has levantado").font(.system(size: 17, weight: .medium)).foregroundStyle(soft)
+                Text(kg).font(.system(size: 50, weight: .bold)).monospacedDigit().foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.6)
+                Text(text).font(.system(size: 17, weight: .medium)).foregroundStyle(soft)
+                Image(systemName: symbol).font(.system(size: 74, weight: .regular)).symbolVariant(.fill).foregroundStyle(accent).frame(height: 88).padding(.top, 14)
+            }
+        case let .exercises(title, lines):
+            VStack(alignment: .leading, spacing: 14) {
+                heading(title)
+                VStack(alignment: .leading, spacing: 11) {
+                    ForEach(lines.prefix(6), id: \.self) { line in
+                        HStack(spacing: 10) {
+                            Text(line.text).foregroundStyle(ink).lineLimit(1)
+                            Spacer(minLength: 0)
+                            Text(line.detail).monospacedDigit().foregroundStyle(soft).fixedSize()
+                        }
+                        .font(.system(size: 16, weight: .medium))
+                    }
+                    if lines.count > 6 { Text("y \(lines.count - 6) más").font(.system(size: 14)).foregroundStyle(soft) }
+                }
+                Spacer(minLength: 0)
+            }
+        case let .record(name, value):
+            VStack(spacing: 8) {
+                Image(systemName: "trophy.fill").font(.system(size: 52)).foregroundStyle(accent).padding(.bottom, 8)
+                Text("Nuevo récord").font(.system(size: 17, weight: .medium)).foregroundStyle(soft)
+                if let value { Text(value).font(.system(size: 50, weight: .bold)).monospacedDigit().foregroundStyle(ink) }
+                Text(name).font(.system(size: 20, weight: .semibold)).foregroundStyle(ink).lineLimit(2).multilineTextAlignment(.center)
             }
         }
-        .frame(width: inner, height: ShareStory.figureHeight, alignment: .center)
-        .offset(x: ShareStory.side, y: ShareStory.figureTop)
     }
 
-    /// Los músculos como barras doradas (rediseño 12-2026, sin siluetas): el más trabajado manda la escala.
-    private var figures: some View {
-        let sorted = muscles.sorted { (muscleCounts[$0] ?? 0) > (muscleCounts[$1] ?? 0) }.prefix(5)
-        let top = max(muscleCounts.values.max() ?? 1, 1)
-        let inner = ShareStory.width - ShareStory.side * 2
-        return VStack(alignment: .leading, spacing: 34 / ShareStory.scale) {
-            if sorted.isEmpty {
-                BrandMark(size: 160 / ShareStory.scale).opacity(0.5).frame(maxWidth: .infinity)
+    private func heading(_ text: String) -> some View {
+        Text(text).font(.system(size: 24, weight: .bold)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Al terminar: las tarjetas se deslizan, se elige el fondo y se comparte. Nada más.
+struct WorkoutCardsView: View {
+    let cards: [WorkoutCard]
+    @State private var selection = 0
+    @State private var fondo: WorkoutCard.Fondo = .dark
+    @State private var url: URL?
+
+    private func card(_ i: Int) -> WorkoutCard { var c = cards[i]; c.fondo = fondo; return c }
+
+    var body: some View {
+        VStack(spacing: 20) {
+            Text("¡Entreno completado!").font(.heading(28, relativeTo: .title)).foregroundStyle(Palette.foreground)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20)
+            Spacer(minLength: 0)
+            TabView(selection: $selection) {
+                ForEach(cards.indices, id: \.self) { i in preview(i).tag(i).padding(.horizontal, 20) }
             }
-            ForEach(Array(sorted), id: \.self) { m in
-                let v = muscleCounts[m] ?? 0
-                VStack(alignment: .leading, spacing: 12 / ShareStory.scale) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(m).font(ShareStory.font(38 / ShareStory.scale, .semibold))
-                            .foregroundStyle(ink.primary)
-                        Spacer()
-                        Text(NumberText.decimal(v, digits: v.rounded() == v ? 0 : 1))
-                            .font(ShareStory.figure(44 / ShareStory.scale)).foregroundStyle(ink.secondary)
+            #if os(iOS)
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            #endif
+            .frame(height: 380)
+            HStack(spacing: 7) {
+                ForEach(cards.indices, id: \.self) { i in
+                    Circle().fill(i == selection ? Palette.foreground : Palette.foreground.opacity(0.22)).frame(width: 7, height: 7)
+                }
+            }
+            .accessibilityElement().accessibilityLabel("Tarjeta \(selection + 1) de \(cards.count)")
+            HStack(spacing: 26) {
+                ForEach(WorkoutCard.Fondo.allCases) { option in
+                    let on = option == fondo
+                    Button { Haptics.selection(); withAnimation(.smooth(duration: 0.25)) { fondo = option } } label: {
+                        VStack(spacing: 6) {
+                            swatch(option).frame(width: 34, height: 34).clipShape(Circle())
+                                .overlay { Circle().strokeBorder(Palette.foreground.opacity(0.2), lineWidth: 1) }
+                                .padding(4).overlay { if on { Circle().strokeBorder(Palette.foreground, lineWidth: 2) } }
+                            Text(option.rawValue).font(.apFootnote).foregroundStyle(on ? Palette.foreground : Palette.muted)
+                        }
+                        .frame(minWidth: 62).contentShape(Rectangle())
                     }
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(ink.separator)
-                        Capsule().fill(ink.gold.opacity(v >= 3 ? 1 : 0.5))
-                            .frame(width: max(inner * v / top, 24 / ShareStory.scale))
+                    .buttonStyle(.plain).accessibilityLabel("Fondo: \(option.rawValue)").accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            Spacer(minLength: 0)
+            Group {
+                if let url { ShareLink(item: url) { Label("Compartir", systemImage: "square.and.arrow.up") } }
+                else { Button {} label: { Label("Compartir", systemImage: "square.and.arrow.up") }.disabled(true) }
+            }
+            .buttonStyle(.pill).padding(.horizontal, 20).padding(.bottom, 12)
+        }
+        .task(id: "\(selection)\(fondo.rawValue)") {
+            guard cards.indices.contains(selection) else { return }
+            url = ShareRender.png(card(selection), name: "autopilot-\(cards[selection].id)-\(fondo)", transparent: true, scheme: fondo == .light ? .light : .dark)
+        }
+    }
+
+    private func preview(_ i: Int) -> some View {
+        GeometryReader { geo in
+            let side = min(geo.size.width, geo.size.height)
+            card(i).scaleEffect(side / WorkoutCard.side).frame(width: side, height: side)
+                .background { if fondo == .clear { Checker() } }
+                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(Palette.foreground.opacity(0.12), lineWidth: 0.5) }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private func swatch(_ option: WorkoutCard.Fondo) -> some View {
+        switch option {
+        case .dark: Color(red: 0.055, green: 0.055, blue: 0.063)
+        case .light: Color.white
+        case .clear: Checker(cell: 7)
+        }
+    }
+
+    /// Los cuadros que dicen «aquí no hay fondo».
+    private struct Checker: View {
+        var cell: CGFloat = 18
+        var body: some View {
+            Canvas { ctx, size in
+                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(white: 0.24)))
+                for y in 0...Int(size.height / cell) {
+                    for x in 0...Int(size.width / cell) where (x + y) % 2 == 0 {
+                        ctx.fill(Path(CGRect(x: CGFloat(x) * cell, y: CGFloat(y) * cell, width: cell, height: cell)), with: .color(Color(white: 0.31)))
                     }
-                    .frame(width: inner, height: 12 / ShareStory.scale)
                 }
             }
         }
-        .frame(width: inner, height: ShareStory.figureHeight, alignment: .center)
-        .offset(x: ShareStory.side, y: ShareStory.figureTop)
     }
 }
 
@@ -962,30 +930,6 @@ extension PlatformImage {
         #else
         guard let image = NSImage(contentsOf: url) else { return nil }
         return Image(nsImage: image)
-        #endif
-    }
-}
-
-/// La figura del ejercicio (fondo transparente) entera en la mitad de arriba, sobre el fondo.
-struct ShareStoryArtwork: View {
-    let image: PlatformImage
-
-    var body: some View {
-        let top: CGFloat = 200 / ShareStory.scale
-        let height: CGFloat = 600 / ShareStory.scale
-        ZStack(alignment: .top) {
-            platformImage.resizable().interpolation(.high).scaledToFit()
-                .frame(width: ShareStory.width - ShareStory.side, height: height)
-                .offset(y: top)
-        }
-        .frame(width: ShareStory.width, height: ShareStory.height, alignment: .top)
-    }
-
-    private var platformImage: Image {
-        #if os(iOS)
-        Image(uiImage: image)
-        #else
-        Image(nsImage: image)
         #endif
     }
 }

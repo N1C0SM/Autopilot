@@ -326,8 +326,8 @@ struct ShareStorySignature: View {
 /// Dibuja una vista para compartir en un PNG temporal (opaco o con fondo transparente para stickers).
 enum ShareRender {
     @MainActor
-    static func png<V: View>(_ view: V, name: String, transparent: Bool = false) -> URL? {
-        let renderer = ImageRenderer(content: view.environment(\.colorScheme, .dark))
+    static func png<V: View>(_ view: V, name: String, transparent: Bool = false, scheme: ColorScheme = .dark) -> URL? {
+        let renderer = ImageRenderer(content: view.environment(\.colorScheme, scheme))
         renderer.scale = 3
         renderer.isOpaque = !transparent
         #if os(iOS)

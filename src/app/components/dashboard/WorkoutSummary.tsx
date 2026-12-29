@@ -333,22 +333,21 @@ export function WorkoutSummary({
     </div>
   );
 
+  const worked = current.map((exercise) => ({ name: exercise.name, sets: exercise.sets.filter((set) => set.done && !isWorkoutSetWarmup(set)), kg: bestWeight(exercise) })).filter((e) => e.sets.length);
+  const recordKg = bestWeight(current.find((e) => e.name === records[0]));
   const share = (
     <WorkoutStoryShare
       variant={sheet ? undefined : pages[activePage]?.key === "muscles" ? "musculos" : "resumen"}
-      preview={sheet}
       title={sessionTitle}
-      date={dateLabel}
       volumeKg={totalVolume}
       sets={completedSets}
       // Los que tienen alguna serie hecha: parar a medias no es «0 ejercicios».
       exercises={current.filter((exercise) => exercise.sets.some((set) => set.done)).length}
-      records={records}
       muscles={muscles}
       muscleSetCounts={muscleSetCounts}
-      previousVolumeKg={previousVolume}
-      photo={sharePhoto}
       durationMs={durationMs}
+      lines={worked.map((e) => ({ text: `${e.sets.length} × ${e.name}`, detail: e.kg > 0 ? `${kgText(e.kg)} kg` : `${Math.max(0, ...e.sets.map((set) => Number(set.reps) || 0))} reps` }))}
+      record={records[0] ? { name: records[0], value: recordKg > 0 ? `${kgText(recordKg)} kg` : null } : null}
     />
   );
 

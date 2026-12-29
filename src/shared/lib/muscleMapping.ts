@@ -63,18 +63,6 @@ export function addExerciseLoad(counts: Record<string, number>, name: string, mu
   for (const m of synergists) counts[m] = (counts[m] || 0) + sets * 0.5;
 }
 
-// Fun, honest tonnage equivalences (approximate real masses).
-const EQUIVALENCES: { kg: number; label: string; emoji: string }[] = [
-  { kg: 6000, label: "un elefante africano", emoji: "🐘" },
-  { kg: 3000, label: "un hipopótamo", emoji: "🦛" },
-  { kg: 2300, label: "un rinoceronte", emoji: "🦏" },
-  { kg: 1500, label: "un coche", emoji: "🚗" },
-  { kg: 700, label: "un oso polar", emoji: "🐻‍❄️" },
-  { kg: 450, label: "un piano de cola", emoji: "🎹" },
-  { kg: 200, label: "un león", emoji: "🦁" },
-  { kg: 0, label: "una moto", emoji: "🏍️" },
-];
-
 export interface MuscleLoad { id: string; share: number }
 
 /** Músculos trabajados en los últimos 30 días (0-1 respecto al que más): uno por día y ejercicio, y medio a los que ayudan. */
@@ -89,15 +77,4 @@ export function muscleLoads(history: Record<string, Array<{ date: string }>>, fr
   }
   const top = Math.max(1, ...Object.values(total));
   return Object.entries(total).map(([id, value]) => ({ id, share: value / top })).sort((a, b) => b.share - a.share || (a.id < b.id ? -1 : 1));
-}
-
-export function tonnageEquivalence(kg: number): { text: string; emoji: string } | null {
-  if (kg <= 0) return null;
-  const big = EQUIVALENCES.find((e) => e.kg > 0 && kg >= e.kg);
-  if (big) {
-    const times = kg / big.kg;
-    const count = times >= 2 ? `${Math.floor(times)} veces ` : "";
-    return { text: `Como levantar ${count}${big.label}`, emoji: big.emoji };
-  }
-  return { text: `Como levantar ${Math.max(1, Math.round(kg / 150))} motos`, emoji: "🏍️" };
 }
