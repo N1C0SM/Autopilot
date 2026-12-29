@@ -415,6 +415,7 @@ struct HabitProgressSection: View {
     /// El servidor ya tiene la función de amigos: sin ella no se enseña la fila.
     @State private var friendsReady = false
     @State private var friends: [FriendsSection.Friend] = []
+    @State private var ranking: [Ranked] = []
 
     private enum Panel: String, Identifiable {
         case week = "Tu semana", muscles = "Músculos", levels = "Niveles de fuerza", achievements = "Logros", friends = "Amigos"
@@ -461,6 +462,7 @@ struct HabitProgressSection: View {
             friendsReady = code != nil
             guard code != nil, let list: [FriendsSection.Friend] = try? await Backend.client.rpc("get_friends", params: ["p_today": LocalDate.string()]).execute().value else { return }
             friends = list
+            ranking = await Ranked.load()
         }
         .task(id: history) {
             let source = history
@@ -543,8 +545,8 @@ struct HabitProgressSection: View {
     private var friendsPanel: some View {
         let shown = friends.prefix(3).map { FriendItem(id: $0.friend_id.uuidString, name: $0.name, trained: $0.trained_this_week) }
             + [FriendItem(id: "invitar", name: "Invitar", trained: false, invite: true)]
-        return ProgressPanel(title: "Amigos", action: { panel = .friends }) {
-            ProgressCircles(items: shown, caption: { ($0.name, nil, $0.trained || $0.invite) }) { item in
+        return ProgressPanel(title: "Amigos", detail: ranking.count > 1 ? "Esta semana" : nil, action: { panel = .friends }) {
+            if ranking.count > 1 { RankingRows(ranking: ranking, limit: 3) { _ in EmptyView() } } else { ProgressCircles(items: shown, caption: { ($0.name, nil, $0.trained || $0.invite) }) { item in
                 if item.invite {
                     Circle().strokeBorder(Palette.muted.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [5, 5]))
                         .overlay { Image(systemName: "plus").font(.system(size: 22, weight: .semibold)).foregroundStyle(Palette.gold) }
@@ -554,7 +556,7 @@ struct HabitProgressSection: View {
                         Text(item.name.prefix(1).uppercased()).font(.figure(size: 26)).foregroundStyle(item.trained ? Color.black.opacity(0.8) : Palette.muted)
                     }
                 }
-            }
+            } }
         }
     }
 
@@ -805,6 +807,56 @@ private struct RecapFigures: View {
 // MARK: - Amigos
 
 /// Solo aparece si el servidor ya tiene la función (`20261228170000_friends.sql`); si no, no se enseña nada.
+/// Un puesto del ranking de la semana (`get_friend_ranking`): días entrenados desde el lunes, nada más.
+struct Ranked: Decodable, Identifiable {
+    let user_id: UUID; let name: String; let workouts: Int; let is_me: Bool
+    var id: UUID { user_id }
+
+    /// Vacío si el servidor aún no tiene la función.
+    static func load() async -> [Ranked] {
+        (try? await Backend.client.rpc("get_friend_ranking", params: ["p_today": LocalDate.string()]).execute().value) ?? []
+    }
+}
+
+/// El ranking: puesto (con empates), nombre y entrenos; tú, destacado (`RankingRows` en la web).
+struct RankingRows<Accessory: View>: View {
+    let ranking: [Ranked]
+    var limit = Int.max
+    @ViewBuilder let accessory: (Ranked) -> Accessory
+
+    /// Si no estás entre los que se ven, tu puesto ocupa la última fila.
+    private var shown: [Ranked] {
+        let top = Array(ranking.prefix(limit))
+        guard let me = ranking.first(where: \.is_me), !top.contains(where: \.is_me) else { return top }
+        return Array(top.dropLast()) + [me]
+    }
+
+    var body: some View {
+        VStack(spacing: 4) {
+            ForEach(shown) { item in
+                let place = 1 + ranking.filter { $0.workouts > item.workouts }.count, first = place == 1 && item.workouts > 0
+                HStack(spacing: 12) {
+                    Text("\(place)").font(.figure(size: 24)).foregroundStyle(first ? Palette.gold : Palette.muted).frame(width: 24)
+                    ZStack {
+                        if first { MedalDisc(earned: true) } else { Circle().fill(Palette.foreground.opacity(0.1)) }
+                        Text(item.name.prefix(1).uppercased()).font(.system(size: 15, weight: .bold)).foregroundStyle(first ? Color.black.opacity(0.8) : Palette.foreground)
+                    }
+                    .frame(width: 36, height: 36).accessibilityHidden(true)
+                    Text(item.is_me ? "Tú" : item.name).font(.apBody.weight(.semibold)).foregroundStyle(Palette.foreground).lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    (Text("\(item.workouts)").font(.apHeadline).foregroundColor(Palette.foreground) + Text(item.workouts == 1 ? " entreno" : " entrenos").font(.apSubhead).foregroundColor(Palette.muted))
+                        .monospacedDigit().fixedSize()
+                    accessory(item)
+                }
+                .padding(.horizontal, 8).frame(minHeight: 52)
+                .background { if item.is_me { RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.secondary) } }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Puesto \(place)")
+            }
+        }
+    }
+}
+
 struct FriendsSection: View {
     struct Friend: Decodable, Identifiable {
         let friend_id: UUID; let name: String; let trained_this_week: Bool; let shared_weeks: Int
@@ -812,6 +864,7 @@ struct FriendsSection: View {
     }
     @State private var code: String?
     @State private var friends: [Friend] = []
+    @State private var ranking: [Ranked] = []
     @State private var input = ""
     @State private var message: String?
     @State private var busy = false
@@ -827,7 +880,15 @@ struct FriendsSection: View {
     private func content(_ code: String) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 12) {
-                ForEach(friends) { friend in
+                if ranking.count > 1, !friends.isEmpty {
+                    RankingRows(ranking: ranking) { item in
+                        if let friend = friends.first(where: { $0.friend_id == item.user_id }) {
+                            Button { removing = friend } label: { Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).frame(width: 36, height: 44) }
+                                .buttonStyle(.plain).foregroundStyle(Palette.muted).accessibilityLabel("Quitar a \(friend.name)")
+                        } else { Color.clear.frame(width: 36, height: 1) }
+                    }
+                    Text("Cuentan los días entrenados desde el lunes. Cada semana se empieza de cero.").font(.apFootnote).foregroundStyle(Palette.muted)
+                } else { ForEach(friends) { friend in
                     HStack(spacing: 12) {
                         Image(systemName: friend.trained_this_week ? "checkmark.circle.fill" : "circle")
                             .foregroundStyle(friend.trained_this_week ? Palette.gold : Palette.muted).accessibilityHidden(true)
@@ -843,9 +904,9 @@ struct FriendsSection: View {
                         Button { removing = friend } label: { Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).frame(width: 44, height: 44) }
                             .buttonStyle(.plain).foregroundStyle(Palette.muted).accessibilityLabel("Quitar a \(friend.name)")
                     }
-                }
+                } }
                 if friends.isEmpty {
-                    Text("Comparte tu código. Solo veréis si el otro ha entrenado esta semana y vuestra racha juntos.")
+                    Text("Comparte tu código y veréis quién entrena más cada semana. Solo se ven los días entrenados: ni kilos ni ejercicios.")
                         .font(.apFootnote).foregroundStyle(Palette.muted)
                 }
                 HStack(spacing: 8) {
@@ -874,6 +935,7 @@ struct FriendsSection: View {
         code = try? await Backend.client.rpc("get_friend_code").execute().value
         guard code != nil else { return }
         friends = (try? await Backend.client.rpc("get_friends", params: ["p_today": LocalDate.string()]).execute().value) ?? friends
+        ranking = await Ranked.load()
     }
 
     private func add() async {
@@ -893,6 +955,7 @@ struct FriendsSection: View {
         do {
             try await Backend.client.rpc("remove_friend", params: ["p_friend": friend.friend_id.uuidString]).execute()
             friends.removeAll { $0.id == friend.id }
+            ranking.removeAll { $0.id == friend.id }
         } catch { message = "No se pudo quitar. Inténtalo de nuevo." }
     }
 }

@@ -1,10 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Circle, CircleCheck, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { toYmd } from "@/shared/lib/habit";
+import { MEDAL_GOLD } from "@/app/components/habit/AchievementsGrid";
 import { cn } from "@/shared/lib/utils";
+
+/** Un puesto del ranking de la semana (`get_friend_ranking`). */
+export interface Ranked { user_id: string; name: string; workouts: number; is_me: boolean }
+/** Puesto con empates: quien lleva los mismos entrenos comparte número. */
+export const rankOf = (list: Ranked[], item: Ranked) => 1 + list.filter((other) => other.workouts > item.workouts).length;
 
 interface Friend { friend_id: string; name: string; trained_this_week: boolean; shared_weeks: number }
 
@@ -16,20 +22,47 @@ const rpc = supabase.rpc.bind(supabase) as unknown as
 export function useFriends() {
   const [code, setCode] = useState<string | null>(null);
   const [friends, setFriends] = useState<Friend[]>([]);
+  const [ranking, setRanking] = useState<Ranked[]>([]);
 
   const load = useCallback(async () => {
     const own = await rpc("get_friend_code");
     if (own.error || typeof own.data !== "string") return;
     setCode(own.data);
-    const list = await rpc("get_friends", { p_today: toYmd(new Date()) });
+    const p_today = toYmd(new Date());
+    const [list, week] = await Promise.all([rpc("get_friends", { p_today }), rpc("get_friend_ranking", { p_today })]);
+    if (!week.error && Array.isArray(week.data)) setRanking(week.data as Ranked[]);
     if (!list.error && Array.isArray(list.data)) setFriends(list.data as Friend[]);
   }, []);
   useEffect(() => { void load(); }, [load]);
 
-  return { code, friends, load };
+  return { code, friends, ranking, load };
 }
 
-export function FriendsPanel({ code, friends, load }: ReturnType<typeof useFriends>) {
+/** El ranking de la semana: puesto, nombre y entrenos; tú, destacado (`RankingRow` en la app). */
+export function RankingRows({ ranking, limit = Infinity, children }: { ranking: Ranked[]; limit?: number; children?: (item: Ranked) => ReactNode }) {
+  const top = ranking.slice(0, limit);
+  // Si no estás entre los que se ven, tu puesto ocupa la última fila.
+  const me = ranking.find((item) => item.is_me);
+  const shown = me && !top.includes(me) ? [...top.slice(0, -1), me] : top;
+  return (
+    <span className="flex flex-col gap-1">
+      {shown.map((item) => {
+        const place = rankOf(ranking, item), first = place === 1 && item.workouts > 0;
+        return (
+          <span key={item.user_id} className={cn("flex min-h-[52px] items-center gap-3 rounded-2xl px-2", item.is_me && "bg-secondary")}>
+            <span className={cn("w-6 shrink-0 text-center type-figure text-[20px]", first ? "text-primary" : "text-muted-foreground")}>{place}</span>
+            <span aria-hidden="true" className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[15px] font-bold", first ? MEDAL_GOLD : "bg-foreground/10 text-foreground")}>{item.name.slice(0, 1).toUpperCase()}</span>
+            <span className="min-w-0 flex-1 truncate type-body font-semibold text-foreground">{item.is_me ? "Tú" : item.name}</span>
+            <span className="shrink-0 type-subhead tabular-nums text-muted-foreground"><span className="type-headline text-foreground">{item.workouts}</span> {item.workouts === 1 ? "entreno" : "entrenos"}</span>
+            {children?.(item)}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+export function FriendsPanel({ code, friends, ranking, load }: ReturnType<typeof useFriends>) {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -62,8 +95,22 @@ export function FriendsPanel({ code, friends, load }: ReturnType<typeof useFrien
   return (
       <div className="flex flex-col gap-4">
         {friends.length === 0
-          ? <p className="type-footnote text-muted-foreground">Comparte tu código. Solo veréis si el otro ha entrenado esta semana y vuestra racha juntos.</p>
-          : <ul>{friends.map((friend) => {
+          ? <p className="type-footnote text-muted-foreground">Comparte tu código y veréis quién entrena más cada semana. Solo se ven los días entrenados: ni kilos ni ejercicios.</p>
+          : ranking.length > 1 ? (
+            <div>
+              <RankingRows ranking={ranking}>
+                {(item) => {
+                  const friend = friends.find((f) => f.friend_id === item.user_id);
+                  return friend ? (
+                    <button type="button" aria-label={`Quitar a ${friend.name}`} onClick={() => void remove(friend)} className="-mr-2 flex h-11 w-9 shrink-0 items-center justify-center text-muted-foreground">
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  ) : <span className="-mr-2 w-9 shrink-0" />;
+                }}
+              </RankingRows>
+              <p className="mt-3 type-footnote text-muted-foreground">Cuentan los días entrenados desde el lunes. Cada semana se empieza de cero.</p>
+            </div>
+          ) : <ul>{friends.map((friend) => {
             const Icon = friend.trained_this_week ? CircleCheck : Circle;
             return (
               <li key={friend.friend_id} className="flex min-h-[52px] items-center gap-3">

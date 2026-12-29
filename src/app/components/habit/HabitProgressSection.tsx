@@ -15,7 +15,7 @@ import { groupedInt, kgText } from "@/shared/lib/workoutSummaryFormat";
 import { AchievementsGrid, Medal, MEDAL_GOLD } from "@/app/components/habit/AchievementsGrid";
 import { ProgressCircles, ProgressPanel, WeekBars } from "@/app/components/progress/ProgressPanel";
 import { cn } from "@/shared/lib/utils";
-import { FriendsPanel, useFriends } from "@/app/components/habit/Friends";
+import { FriendsPanel, RankingRows, useFriends } from "@/app/components/habit/Friends";
 import { MuscleMapFigure } from "@/app/components/dashboard/MuscleMapFigure";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
 
@@ -162,15 +162,15 @@ export function HabitProgressSection({ userId, history, weeks }: { userId: strin
         </ProgressPanel>
       )}
       {friends.code && (
-        <ProgressPanel title="Amigos" onClick={() => setPanel("friends")}>
-          <ProgressCircles items={[
+        <ProgressPanel title="Amigos" detail={friends.ranking.length > 1 ? "Esta semana" : undefined} onClick={() => setPanel("friends")}>
+          {friends.ranking.length > 1 ? <RankingRows ranking={friends.ranking} limit={3} /> : <ProgressCircles items={[
             ...friends.friends.slice(0, 3).map((friend) => ({
               id: friend.friend_id, text: friend.name, on: friend.trained_this_week,
               // Dorado si ha entrenado esta semana, como el día en el calendario.
               circle: <span aria-hidden="true" className={cn("flex h-[54px] w-[54px] items-center justify-center rounded-full type-figure text-[26px]", friend.trained_this_week ? MEDAL_GOLD : "bg-secondary text-muted-foreground")}>{friend.name.slice(0, 1).toUpperCase()}</span>,
             })),
             { id: "invitar", text: "Invitar", circle: <span aria-hidden="true" className="flex h-[54px] w-[54px] items-center justify-center rounded-full border-[1.5px] border-dashed border-muted-foreground/50 text-primary"><Plus className="h-6 w-6" strokeWidth={2.5} /></span> },
-          ]} />
+          ]} />}
         </ProgressPanel>
       )}
       <ResponsiveSheet open={panel !== null} onOpenChange={(open) => { if (!open) setPanel(null); }} title={shown ? TITLES[shown] : ""}>
