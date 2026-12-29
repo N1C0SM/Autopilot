@@ -1006,7 +1006,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(web).not.toContain("ExerciseMotionBadge");
     expect(app).not.toContain("ExerciseMotionBadge");
     expect(web).toContain("<MuscleMap primary={activeMuscle ? [activeMuscle] : []} size={84} dots={false} />");
-    expect(app).toContain("ExerciseSilhouette(muscleGroup: item.muscle_group)");
+    expect(app).toContain("ExerciseSilhouette(muscleGroup: item.muscle_group, onCover: true)");
   });
 
   it("Ejercicio en movimiento en todas partes: entreno (lista y visor), ficha, biblioteca, añadir ejercicios, Hoy, rutina y Mis rutinas, igual en la web y en la app", () => {
@@ -1146,7 +1146,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(web).toContain("<MuscleMap primary={activeMuscle ? [activeMuscle] : []} size={84} dots={false} />");
     expect(web).not.toMatch(/img \|\| loop \? "h-\[140px\]" : "h-12"/);
     expect(app).toContain("placeholder: { Palette.card }");
-    expect(app).toContain("ExerciseSilhouette(muscleGroup: item.muscle_group)");
+    expect(app).toContain("ExerciseSilhouette(muscleGroup: item.muscle_group, onCover: true)");
     // Sin la huella ya no se piden patrón, estímulo y carga de cada ejercicio al empezar (eran 2 + 1 por tarjeta).
     expect(app).not.toContain("loadMotionMeta");
     expect(app).not.toContain("movement_pattern");
