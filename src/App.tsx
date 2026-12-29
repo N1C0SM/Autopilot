@@ -25,7 +25,6 @@ const PaymentSuccess = lazy(() => import("@/web/pages/PaymentSuccess"));
 const BookDownload = lazy(() => import("@/web/pages/BookDownload"));
 const SharedBook = lazy(() => import("@/web/pages/SharedBook"));
 
-const OnboardingChoice = lazy(() => import("@/app/pages/OnboardingChoice"));
 const Onboarding = lazy(() => import("@/app/pages/Configurator"));
 const Dashboard = lazy(() => import("@/app/pages/Dashboard"));
 const Settings = lazy(() => import("@/app/pages/Settings"));
@@ -151,7 +150,7 @@ const DomainRoutes = () => {
           <Route path="/descarga-libro" element={<BookDownload />} />
           <Route path="/d/:token" element={<SharedBook />} />
 
-          <Route path="/onboarding-choice" element={<OnboardingChoice />} />
+          <Route path="/onboarding-choice" element={<Navigate to="/onboarding" replace />} />
           <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/dashboard" element={<DashboardRedirect />} />
           <Route path="/dashboard/user/:userId" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />

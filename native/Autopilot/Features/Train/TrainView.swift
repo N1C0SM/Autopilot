@@ -231,6 +231,9 @@ struct TrainView: View {
                     if finished { Task { await load() } }
                 }
             }
+            // El entreno nace de su portada y vuelve a ella; solo se minimiza con su botón.
+            .modifier(ZoomDestination(id: "sesion-\(workout.draft.day.day)", ns: cardZoom))
+            .interactiveDismissDisabled()
         }
         .fullScreenCoverCompat(item: $restDayWarning) { request in
             ScheduledRestWarningView(
@@ -1028,6 +1031,7 @@ struct RoutineListView: View {
                     .accessibilityLabel("Empezar \(plan.sessionName)")
             }
         }
+        .modifier(ZoomSource(id: "sesion-\(plan.day)", ns: cardZoom))
     }
 
     /// «Hoy» es la siguiente sesión mientras hoy no se haya entrenado (la misma que propone Hoy).
@@ -1314,7 +1318,7 @@ struct RoutineListView: View {
 
 /// Fila de una lista dentro de una tarjeta: al pulsarla se ilumina con `Palette.accent` (como
 /// `active:bg-accent` en la web), sin hundirse.
-private struct ZoomSource: ViewModifier {
+struct ZoomSource: ViewModifier {
     let id: String; let ns: Namespace.ID
     func body(content: Content) -> some View {
         #if os(iOS)
@@ -1327,7 +1331,7 @@ private struct ZoomSource: ViewModifier {
     }
 }
 
-private struct ZoomDestination: ViewModifier {
+struct ZoomDestination: ViewModifier {
     let id: String; let ns: Namespace.ID
     func body(content: Content) -> some View {
         #if os(iOS)

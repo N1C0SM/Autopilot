@@ -52,6 +52,7 @@ struct HomeView: View {
     @State private var streak = StreakInfo()
     /// Días que cuentan para la racha (entrenos registrados y sesiones marcadas).
     @State private var streakDays: Set<String> = []
+    @Namespace private var coverZoom
     @State private var streakOpen = false
     /// Próximo entreno elegido al terminar el anterior, y logro recién conseguido.
     @State private var newAchievement: HabitRules.Achievement?
@@ -428,6 +429,7 @@ struct HomeView: View {
             HStack(alignment: .top, spacing: 16) {
                 ForEach(days, id: \.key) { day in
                     dayStack(day)
+                        .modifier(ZoomSource(id: day.key, ns: coverZoom))
                         .containerRelativeFrame(.horizontal)
                         .accessibilityHidden(day.key != selected.key)
                 }
@@ -743,6 +745,9 @@ struct HomeView: View {
                     if finished { Task { await load() } }
                 }
             }
+            // El entreno nace de su portada y vuelve a ella; solo se minimiza con su botón.
+            .modifier(ZoomDestination(id: selectedDay.key, ns: coverZoom))
+            .interactiveDismissDisabled()
         }
         .fullScreenCoverCompat(item: $restDayWarning) { request in
             ScheduledRestWarningView(
@@ -783,6 +788,8 @@ struct HomeView: View {
     /// La sesión de hoy: miniaturas, la foto grande del primer ejercicio (la portada de la tarjeta y
     /// la primera del entreno) y su clip. Nunca bloquea: la tarjeta ya se pinta mientras tanto.
     private func prefetchToday() {
+        // Las figuras de la semana, listas antes de deslizar.
+        FigureStill.preload(DayPlan.coverFigures(snapshot?.scheduled ?? []) + ["Paseo suave", "Respiración 90 90", "Movilidad torácica"])
         guard let plan = snapshot?.plan, plan.isGym else { return }
         let exercises = plan.exercises ?? []
         let loops = ExerciseLoops.shared

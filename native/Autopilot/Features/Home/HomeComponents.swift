@@ -410,17 +410,31 @@ struct FigureStill: View {
     let slug: String
     @State private var image: CGImage?
     @MainActor private static var cache: [String: CGImage] = [:]
+    @MainActor private static var loading: [String: Task<CGImage?, Never>] = [:]
+
+    /// Descodifica fuera del hilo principal, una sola vez por figura aunque la pidan varias vistas.
+    @MainActor private static func still(_ slug: String) async -> CGImage? {
+        if let ready = cache[slug] { return ready }
+        let task = loading[slug] ?? Task.detached(priority: .userInitiated) { FigurePack.load(slug)?.frame(0) }
+        loading[slug] = task
+        let image = await task.value
+        cache[slug] = image
+        loading[slug] = nil
+        return image
+    }
+
+    /// Las que se van a ver enseguida, listas de antemano: la portada sale entera, sin hueco.
+    @MainActor static func preload(_ names: [String]) {
+        for slug in Set(names.compactMap { BundledFigure.slug($0) }) where cache[slug] == nil { Task { _ = await still(slug) } }
+    }
 
     var body: some View {
         ZStack {
             if let shown = image ?? Self.cache[slug] { Image(decorative: shown, scale: 1).resizable().interpolation(.high).scaledToFit() } else { Color.clear }
         }
         .task(id: slug) {
-            if Self.cache[slug] == nil {
-                let slug = slug
-                Self.cache[slug] = await Task.detached(priority: .userInitiated) { FigurePack.load(slug)?.frame(0) }.value
-            }
-            image = Self.cache[slug]
+            image = await Self.still(slug)
+            MediaTiming.imageShown()
         }
         .accessibilityHidden(true)
     }

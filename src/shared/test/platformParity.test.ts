@@ -3040,7 +3040,7 @@ describe("paridad web ↔ apps nativas", () => {
     const celebration = read("src/app/components/dashboard/RecordCelebration.tsx");
     expect(celebration).not.toContain("text-foreground");
     // Ningún antetítulo en mayúsculas ni con espaciado en Progreso, el récord y el primer uso.
-    for (const file of ["src/app/components/progress/ProgressHero.tsx", "src/app/components/dashboard/ProgressPhotos.tsx", "src/app/components/dashboard/RecordCelebration.tsx", "src/app/pages/OnboardingChoice.tsx"]) {
+    for (const file of ["src/app/components/progress/ProgressHero.tsx", "src/app/components/dashboard/ProgressPhotos.tsx", "src/app/components/dashboard/RecordCelebration.tsx"]) {
       expect(read(file), file).not.toMatch(/uppercase tracking|tracking-\[0\.1\d?em\] text-primary/);
     }
     expect(progressApp).not.toMatch(/\.tracking\(1\.6\)|textCase\(\.uppercase\)/);
