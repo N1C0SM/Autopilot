@@ -896,7 +896,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
         if (nextIndex >= 0) {
           setExpandedExercise(nextIndex);
           // En la lista, la pantalla te lleva al siguiente ejercicio.
-          window.setTimeout(() => document.querySelector(`[data-exercise-card="${nextIndex}"]`)?.scrollIntoView?.({ block: "start", behavior: prefersReducedMotion ? "auto" : "smooth" }), 350);
+          window.setTimeout(() => document.querySelector(`[data-exercise-card="${nextIndex}"]`)?.scrollIntoView?.({ block: "start", behavior: prefersReducedMotion ? "auto" : "smooth" }), 150);
         }
       }
     }
@@ -1059,7 +1059,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
       });
       if (error) throw error;
       setPersonalRecords(prsToInsert.map((pr) => pr.exercise_name));
-      // Los récords se ven en el resultado: sin aviso encima.
+      // Los récords tienen su tarjeta: sin aviso encima.
     }
   };
 
@@ -1341,7 +1341,6 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
   const renderSummary = (inDialog: boolean) => (
     <WorkoutSummary
       sheet={inDialog}
-      userId={userId}
       onDone={inDialog ? () => setShowCompletionSummary(false) : undefined}
       Title={inDialog ? DialogTitle : "h2"}
       Desc={inDialog ? DialogDescription : "p"}

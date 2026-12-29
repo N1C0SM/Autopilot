@@ -134,24 +134,23 @@ function ProgressScreen() {
     <>
       <div className="pt-1"><p className="text-[10px] text-white/50">Tu evolución</p><p className="text-[26px] font-bold leading-tight">Progreso</p></div>
       <div className="mt-2 flex rounded-full bg-[#1C1C1E] p-1 text-[10px] font-semibold">
-        <span className="flex-1 rounded-full py-1.5 text-center" style={{ background: "rgba(255,216,77,0.16)", color: GOLD }}>Resumen</span>
-        <span className="flex-1 py-1.5 text-center text-white/60">Fuerza</span>
-        <span className="flex-1 py-1.5 text-center text-white/60">Composición</span>
+        <span className="flex-1 rounded-full py-1.5 text-center" style={{ background: "rgba(255,216,77,0.16)", color: GOLD }}>Fuerza</span>
+        <span className="flex-1 py-1.5 text-center text-white/60">Cuerpo</span>
       </div>
-      <div className={`mt-2.5 flex items-center gap-3 ${card} p-3`}>
-        <div className="relative h-[6.5rem] w-[6.5rem] shrink-0">
-          <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90"><circle cx="50" cy="50" r="42" fill="none" stroke="rgba(198,161,91,0.2)" strokeWidth="8" /><circle cx="50" cy="50" r="42" fill="none" stroke={GOLD} strokeWidth="8" strokeLinecap="round" strokeDasharray="264" strokeDashoffset="72" /></svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center"><p className="text-[18px] font-bold leading-none">74,2<span className="text-[9px] font-medium text-white/60"> kg</span></p><p className="mt-0.5 text-[8.5px] text-white/50">Peso actual</p></div>
-        </div>
-        <div className="space-y-2 text-[9.5px]">
-          <div><p className="text-white/50">Hace 4 semanas</p><p className="font-semibold">76,0 kg</p></div>
-          <div><p className="text-white/50">Constancia</p><p className="font-semibold">6 de 8 semanas</p></div>
+      <div className={`mt-2.5 ${card} p-3.5`}>
+        <p className="text-[9.5px] text-white/50">Volumen esta semana</p>
+        <p className="text-[20px] font-bold leading-tight">7.380 kg</p>
+        <div className="mt-3 flex h-[4.8rem] items-end gap-1.5">
+          {[38, 46, 44, 58, 66, 62, 80, 100].map((height, i) => <span key={i} className="flex-1 rounded-[4px] bg-white/20" style={{ height: `${height}%`, ...(i === 7 ? { background: GOLD } : {}) }} />)}
         </div>
       </div>
-      <p className="mt-3 text-[12px] font-semibold">Fuerza estimada</p>
-      <div className={`mt-1.5 ${card} p-3`}>
-        <svg viewBox="0 0 200 70" className="h-[4.6rem] w-full"><defs><linearGradient id="lg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={GOLD} stopOpacity="0.35" /><stop offset="1" stopColor={GOLD} stopOpacity="0" /></linearGradient></defs><path d="M0 60 L30 54 L60 50 L90 41 L120 37 L150 26 L180 20 L200 14 L200 70 L0 70Z" fill="url(#lg)" /><path d="M0 60 L30 54 L60 50 L90 41 L120 37 L150 26 L180 20 L200 14" fill="none" stroke={GOLD} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        <div className="mt-1 flex items-baseline justify-between"><p className="text-[10px] text-white/50">Press banca · 1RM</p><p className="text-[13px] font-bold">98 kg <span className="text-[9px] font-semibold" style={{ color: GOLD }}>+8 %</span></p></div>
+      <div className={`mt-2.5 ${card} px-3.5 pb-1 pt-3`}>
+        <p className="pb-2 text-[12px] font-semibold">Mejores marcas</p>
+        {[["press-banca", "Press banca", "82 kg × 10"], ["jalon-pecho", "Jalón al pecho", "75 kg × 10"], ["prensa", "Prensa", "180 kg × 8"]].map(([figure, name, mark]) => (
+          <p key={name} className="flex h-10 items-center gap-2 border-t border-white/10 text-[10.5px]">
+            <img src={`/figuras/poster/${figure}.webp`} alt="" loading="lazy" className="h-7 w-7 object-contain brightness-[1.35]" /><span className="min-w-0 flex-1 truncate font-semibold">{name}</span><span className="font-semibold tabular-nums">{mark}</span>
+          </p>
+        ))}
       </div>
       <TabBar active="progreso" />
     </>

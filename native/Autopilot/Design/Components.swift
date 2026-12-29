@@ -285,7 +285,8 @@ struct SegmentedPill: View {
 
     /// El control segmentado de iOS, tal cual: su forma, su animación y su accesibilidad.
     var body: some View {
-        Picker("", selection: $selection) {
+        // El contenido de debajo cambia con el mismo movimiento que la cápsula.
+        Picker("", selection: $selection.animation(A11y.reduceMotion ? nil : .smooth(duration: 0.3))) {
             ForEach(options.indices, id: \.self) { Text(options[$0]).tag($0) }
         }
         .pickerStyle(.segmented)

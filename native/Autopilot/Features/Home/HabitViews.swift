@@ -410,6 +410,7 @@ private struct WeightCurve: View {
 struct VolumeCard: View {
     let weeks: [(weekStart: String, sessions: Int, kg: Double)]
     let action: () -> Void
+    @State private var grown = A11y.reduceMotion
 
     var body: some View {
         let byKg = weeks.contains { $0.kg > 0 }
@@ -427,20 +428,20 @@ struct VolumeCard: View {
                                 + Text(" \(change > 0 ? "más" : "menos") que la anterior").foregroundStyle(Palette.muted)).font(.apSubhead)
                         }
                     }
-                    GeometryReader { geo in
-                        let points = values.enumerated().map { i, v in
-                            CGPoint(x: geo.size.width * CGFloat(i) / CGFloat(values.count - 1), y: geo.size.height - 6 - CGFloat(v / top) * (geo.size.height - 16))
+                    // Una barra por semana: esta, en amarillo; las demás, en gris; sin entrenos, solo la base.
+                    HStack(alignment: .bottom, spacing: 8) {
+                        ForEach(values.indices, id: \.self) { i in
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                .fill(i == values.count - 1 ? Palette.brandGold : values[i] > 0 ? Palette.foreground.opacity(0.2) : Palette.secondary)
+                                .frame(height: values[i] > 0 ? max(12, 112 * CGFloat(values[i] / top)) : 6)
+                                .scaleEffect(y: grown ? 1 : 0, anchor: .bottom)
+                                .animation(.smooth(duration: 0.5).delay(Double(i) * 0.035), value: grown)
                         }
-                        ForEach([0.09, 0.45, 0.8], id: \.self) { y in
-                            Rectangle().fill(Palette.separator).frame(height: 0.5).offset(y: geo.size.height * y)
-                        }
-                        Path { $0.addLines(points) }.stroke(Palette.brandGold, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                        Circle().fill(Palette.brandGold).frame(width: 9, height: 9).position(points[points.count - 1])
                     }
-                    .frame(height: 116).padding(.top, 16)
-                    HStack {
-                        Text(label(weeks[0].weekStart)); Spacer(); Text(label(weeks[weeks.count / 2].weekStart)); Spacer(); Text("Ahora")
-                    }
+                    .frame(height: 112, alignment: .bottom).padding(.top, 20)
+                    .onAppear { grown = true }
+                    .accessibilityHidden(true)
+                    HStack { Text(label(weeks[0].weekStart)); Spacer(); Text("Esta semana") }
                     .font(.apCaption).foregroundStyle(Palette.muted).padding(.top, 8)
                 }
                 .padding(18)

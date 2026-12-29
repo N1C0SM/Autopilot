@@ -1,3 +1,4 @@
+import { SegmentThumb } from "@/shared/components/ui/tabs";
 import { useEffect, useMemo, useState, type ReactNode, type SyntheticEvent } from "react";
 import { BookOpen, CalendarDays, Check, ChevronRight, Clock, Flame, MoreHorizontal, Pencil, Play, Plus } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
@@ -329,10 +330,11 @@ const TrainingPlanView = ({
 
       {/* Las secciones y sus dos botones, en la misma línea. */}
       <div className="flex items-center gap-2">
-      <div role="tablist" aria-label="Secciones de Entreno" className="flex h-11 min-w-0 flex-1 items-center gap-1 rounded-full bg-[hsl(var(--segment-track,var(--secondary)))] p-1">
+      <div role="tablist" aria-label="Secciones de Entreno" className="relative flex h-11 min-w-0 flex-1 items-center gap-1 rounded-full bg-[hsl(var(--segment-track,var(--secondary)))] p-1">
+        <SegmentThumb />
         {([ ["plan", "Mis rutinas"], ["community", "Comunidad"] ] as const).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={trainTab === id} onClick={() => { void hapticSelection(); setTrainTab(id); }}
-            className={cn("h-full flex-1 rounded-full px-3 type-subhead transition-colors", trainTab === id ? "here font-semibold" : "text-muted-foreground hover:text-foreground")}>
+            className={cn("relative h-full flex-1 rounded-full px-3 type-subhead transition-colors duration-200", trainTab === id ? "here-ink font-semibold" : "text-muted-foreground hover:text-foreground")}>
             {label}
           </button>
         ))}

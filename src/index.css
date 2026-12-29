@@ -780,10 +780,16 @@ body.keyboard-open main {
 :root.light .cover-light { background-image: radial-gradient(75% 55% at 50% 34%, hsl(240 8% 90%), transparent); }
 :root.light .cover-light-row { background-image: radial-gradient(45% 95% at 82% 50%, hsl(240 8% 91%), transparent); }
 
+/* Las barras de la semana crecen al entrar, de izquierda a derecha. */
+@keyframes bar-grow { from { transform: scaleY(0); } }
+.bar-grow { transform-origin: bottom; animation: bar-grow 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) { .bar-grow { animation: none; } }
+
 /* Dónde estás: el día elegido, el tramo activo y la pestaña llevan el amarillo en un tinte suave. En claro, el texto sigue en tinta para que se lea. */
-:root :is(.here, .segment-here[data-state="active"]) { background-color: hsl(var(--brand) / 0.16); color: hsl(var(--brand)); }
-:root.light :is(.here, .segment-here[data-state="active"]) { background-color: hsl(var(--brand) / 0.28); color: hsl(var(--foreground)); }
-:root:not(.light) .here-ink { color: hsl(var(--brand)); }
+:root .here { background-color: hsl(var(--brand) / 0.16); color: hsl(var(--brand)); }
+:root.light .here { background-color: hsl(var(--brand) / 0.28); color: hsl(var(--foreground)); }
+.segment-here[data-state="active"] { color: hsl(var(--foreground)); }
+:root:not(.light) :is(.here-ink, .segment-here[data-state="active"]) { color: hsl(var(--brand)); }
 
 /* Mascotas (la pantera y la tortuga) del recorrido y de la bienvenida a Plus: entran suaves y respiran. */
 .mascot { transform-origin: bottom; }

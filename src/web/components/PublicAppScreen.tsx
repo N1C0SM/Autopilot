@@ -18,8 +18,8 @@ const card = "rounded-media bg-card";
 export function PublicProgressScreen() {
   return <div className="pb-4">
     <h2 className="type-large-title">Progreso</h2>
-    <div aria-hidden="true" className="mt-4 grid grid-cols-4 rounded-full bg-secondary p-1 type-footnote">
-      {["Fuerza", "Físico", "Récords", "Scan"].map((tab, i) => <span key={tab} className={cn("flex h-8 items-center justify-center rounded-full", i === 0 ? "bg-card font-semibold" : "text-muted-foreground")}>{tab}</span>)}
+    <div aria-hidden="true" className="mt-4 grid grid-cols-2 rounded-full bg-secondary p-1 type-footnote">
+      {["Fuerza", "Cuerpo"].map((tab, i) => <span key={tab} className={cn("flex h-8 items-center justify-center rounded-full", i === 0 ? "here font-semibold" : "text-muted-foreground")}>{tab}</span>)}
     </div>
     <div className="surface-card mt-4 p-4">
       <div className="flex items-center gap-3">

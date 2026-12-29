@@ -7,12 +7,7 @@ import { cn } from "@/shared/lib/utils";
 import { CountUp } from "@/shared/components/ui/count-up";
 import { WorkoutStoryShare } from "@/app/components/dashboard/WorkoutStoryShare";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowUpRight, Check, Flame } from "lucide-react";
-import { Button } from "@/shared/components/ui/button";
-import { HABIT_DAYS_CACHE } from "@/app/components/habit/StreakFlame";
-import { sessionFigure } from "@/app/components/session/SessionCover";
-import { addDays, habitStreak, mondayKey, toYmd } from "@/shared/lib/habit";
-import { readScreen } from "@/shared/lib/screenCache";
+import { ArrowUpRight } from "lucide-react";
 import { parsePositiveWeight } from "@/shared/lib/weight";
 import { isWorkoutSetWarmup } from "@/shared/lib/workoutSet";
 
@@ -41,8 +36,6 @@ interface Props {
   previous: ReviewExercise[];
   /** Acción secundaria bajo las páginas (p. ej. «Guardar como rutina» tras un entreno vacío). */
   extraAction?: ReactNode;
-  /** Con cuenta, al terminar se pasa por resultado y racha antes de compartir. */
-  userId?: string;
   /** Foto real de un ejercicio hecho, para la historia que se comparte. */
   sharePhoto?: string | null;
 }
@@ -76,9 +69,7 @@ export function WorkoutSummary({
   previous,
   extraAction,
   sharePhoto = null,
-  userId,
 }: Props) {
-  const [step, setStep] = useState(0);
   const reduced = useReducedMotion();
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [activePage, setActivePage] = useState(0);
@@ -370,28 +361,6 @@ export function WorkoutSummary({
     );
   }
 
-  // Al terminar, un paso por pantalla y un solo botón: lo que has hecho, tu racha y compartir (`WorkoutSummaryView` en la app).
-  if (sheet && userId && step < 2) {
-    return (
-      <section aria-label="Resumen de la sesión" className="flex max-h-full min-h-0 flex-1 flex-col px-5 pb-[max(1rem,var(--safe-bottom))] pt-5">
-        <Desc className="sr-only">{sessionTitle}. {dateLabel}</Desc>
-        <FinishSteps step={step} />
-        <motion.div key={step} {...(reduced ? {} : { initial: { opacity: 0, x: 24 }, animate: { opacity: 1, x: 0 }, transition: { duration: 0.3, ease: "easeOut" } })} className="flex min-h-[420px] flex-1 flex-col items-center justify-center overflow-y-auto py-6 text-center">
-          {step === 0
-            ? <FinishResult Title={Title} name={titleName} exercises={worked.map((e) => e.name)} records={records}
-                stats={[
-                  ...(durationMs ? [{ value: durationParts(durationMs).value, label: durationParts(durationMs).unit === "min" ? "minutos" : "horas" }] : []),
-                  ...(hasVolume ? [{ value: groupedInt(totalVolume), label: "kg" }] : []),
-                  { value: groupedInt(completedSets), label: completedSets === 1 ? "serie" : "series" },
-                ]}
-                recordText={(name) => { const kg = bestWeight(current.find((e) => e.name === name)); return kg > 0 ? `${kgText(kg)} kg` : ""; }} />
-            : <FinishStreak Title={Title} userId={userId} />}
-        </motion.div>
-        <Button size="lg" className="w-full shrink-0" onClick={() => { void hapticTap(); setStep(step + 1); }}>Continuar</Button>
-      </section>
-    );
-  }
-
   return (
     <section aria-label="Resumen de la sesión" className="flex max-h-full min-h-0 flex-col">
       {/* Barra de navegación de la hoja: «Listo» arriba a la derecha, como en iOS. */}
@@ -406,73 +375,9 @@ export function WorkoutSummary({
         </button>
       </div>
       {/* Al terminar, solo las tarjetas: la vista previa de lo que se comparte y su botón. */}
-      <Title className="shrink-0 px-5 pb-3 text-left type-title1">Comparte tu entreno</Title>
+      <Title className="shrink-0 px-5 pb-3 text-left type-title1">Entreno completado</Title>
       <Desc className="sr-only">{sessionTitle}. {dateLabel}</Desc>
       <div className="min-h-0 flex-1 overflow-y-auto px-4">{share}</div>
     </section>
   );
 }
-
-const FinishSteps = ({ step }: { step: number }) => (
-  <div role="img" aria-label={`Paso ${step + 1} de 3`} className="flex shrink-0 gap-1.5">
-    {[0, 1, 2].map((i) => <span key={i} className={cn("h-1 flex-1 rounded-full transition-colors duration-300", i <= step ? "bg-primary" : "bg-secondary")} />)}
-  </div>
-);
-
-/** Paso 1: la figura, el nombre, tres cifras y los récords si los hay. */
-const FinishResult = ({ Title, name, exercises, records, stats, recordText }: { Title: ElementType; name: string; exercises: string[]; records: string[]; stats: { value: string; label: string }[]; recordText: (name: string) => string }) => {
-  const figure = sessionFigure(exercises);
-  return (
-    <>
-      {figure && <img src={figure} alt="" className="h-44 w-44 object-contain grayscale dark:brightness-[1.5]" />}
-      <Title className="mt-5 type-large-title">{name}</Title>
-      <p className="mt-1 type-body text-muted-foreground">Completado</p>
-      <dl className="mt-7 grid w-full auto-cols-fr grid-flow-col gap-3">
-        {stats.map((stat) => <div key={stat.label} className="flex flex-col-reverse"><dt className="type-footnote text-muted-foreground">{stat.label}</dt><dd className="type-title1 tabular-nums">{stat.value}</dd></div>)}
-      </dl>
-      {records.length > 0 && (
-        <ul aria-label="Récords de hoy" className="mt-7 w-full">
-          {records.slice(0, 3).map((record) => (
-            <li key={record} className="flex min-h-[46px] items-center gap-3 text-left sep-t type-callout">
-              <span className="min-w-0 flex-1 truncate">{record}</span>
-              <span className="shrink-0 rounded-[8px] bg-primary px-2 py-0.5 type-footnote font-semibold text-black">Récord</span>
-              <span className="shrink-0 font-semibold tabular-nums">{recordText(record)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
-  );
-};
-
-/** Paso 2: las semanas seguidas y esta semana, con el día de hoy recién marcado. */
-const FinishStreak = ({ Title, userId }: { Title: ElementType; userId: string }) => {
-  const reduced = useReducedMotion();
-  const today = toYmd(new Date());
-  const days = new Set([...(readScreen<string[]>(userId, HABIT_DAYS_CACHE) ?? []), today]);
-  const { weeks } = habitStreak(days);
-  const [y, m, d] = mondayKey(today).split("-").map(Number);
-  const week = ["L", "M", "X", "J", "V", "S", "D"].map((letter, i) => ({ letter, key: toYmd(addDays(i, new Date(y, m - 1, d, 12))) }));
-  const count = week.filter((day) => days.has(day.key)).length;
-  return (
-    <>
-      <Flame aria-hidden="true" strokeWidth={1.25} className="h-16 w-16 fill-primary text-primary" />
-      <Title className="mt-4"><span className="block type-figure text-[72px] leading-none tabular-nums">{weeks}</span>{" "}<span className="mt-2 block type-title2">{weeks === 1 ? "semana seguida" : "semanas seguidas"}</span></Title>
-      <div role="img" aria-label={`${count} ${count === 1 ? "día entrenado" : "días entrenados"} esta semana`} className="mt-9 grid w-full max-w-[340px] grid-cols-7">
-        {week.map((day) => {
-          const on = days.has(day.key);
-          return (
-            <span key={day.key} className="flex flex-col items-center gap-2">
-              <span className={cn("type-footnote", day.key === today ? "font-semibold" : "text-muted-foreground")}>{day.letter}</span>
-              <motion.span {...(day.key === today && !reduced ? { initial: { scale: 0.4, opacity: 0 }, animate: { scale: 1, opacity: 1 }, transition: { delay: 0.35, duration: 0.35, ease: "easeOut" } } : {})}
-                className={cn("flex h-9 w-9 items-center justify-center rounded-[11px]", on ? "bg-primary text-black" : "bg-secondary")}>
-                {on && <Check className="h-[18px] w-[18px]" strokeWidth={3} />}
-              </motion.span>
-            </span>
-          );
-        })}
-      </div>
-      <p className="mt-7 type-body text-muted-foreground">{count === 1 ? "Esta semana ya cuenta." : `${count} días entrenados esta semana.`}</p>
-    </>
-  );
-};
