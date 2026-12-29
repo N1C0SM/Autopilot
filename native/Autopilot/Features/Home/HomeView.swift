@@ -423,7 +423,6 @@ struct HomeView: View {
         default:
             VStack(spacing: 12) {
                 dayPager(selected)
-                // Con lo de hoy hecho, lo próximo a la vista, fuera del carrusel.
             }
         }
     }
@@ -432,6 +431,7 @@ struct HomeView: View {
         let days = weekDays, edge = wideLayout ? 0 : horizontalPadding
         // La sección mide siempre lo que la tarjeta elegida (una copia oculta le da el alto): nunca un hueco debajo.
         return dayStack(selected).hidden().accessibilityHidden(true).overlay(alignment: .top) {
+        ScrollViewReader { proxy in
         ScrollView(.horizontal) {
             HStack(alignment: .top, spacing: 16) {
                 ForEach(days, id: \.key) { day in
@@ -451,8 +451,15 @@ struct HomeView: View {
             selectedDate = key
         }))
         .scrollClipDisabled()
+        // Al abrir en frío `scrollPosition` no coloca el carrusel y se quedaba en el lunes: se lleva al día elegido.
+        .onAppear { proxy.scrollTo(selectedDay.key, anchor: .leading) }
+        .task {
+            try? await Task.sleep(for: .milliseconds(50))
+            proxy.scrollTo(selectedDay.key, anchor: .leading)
+        }
         // Las vecinas entran desde el borde de la pantalla, sin pisar lo de debajo.
         .mask { Rectangle().padding(.horizontal, -edge) }
+        }
         }
         .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: selected.key)
     }
