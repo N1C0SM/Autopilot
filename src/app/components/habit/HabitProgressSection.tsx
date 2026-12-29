@@ -118,9 +118,9 @@ export function HabitProgressSection({ userId, history, weekRequest = 0 }: {  /*
       {/* El cuerpo con lo trabajado este mes: de un vistazo, qué llevas y qué falta. */}
       {loads.length > 0 && (
         <div className="mb-3">
-          <ProgressPanel tone="granate" title="Músculos" detail="30 días" onClick={() => setPanel("muscles")}>
+          <ProgressPanel tone="crema" title="Músculos" detail="30 días" onClick={() => setPanel("muscles")}>
             <span className="flex items-center gap-5">
-              <BodyPair loads={loads} color="var(--tone-rosa-a)" className="h-[156px] shrink-0" />
+              <BodyPair loads={loads} color="var(--granate)" className="h-[156px] shrink-0" />
               <MuscleBars loads={loads.slice(0, 4)} />
             </span>
           </ProgressPanel>

@@ -9,9 +9,9 @@ import { readScreen, writeScreen } from "@/shared/lib/screenCache";
 import { cn } from "@/shared/lib/utils";
 import { groupedInt } from "@/shared/lib/workoutSummaryFormat";
 
-const MEALS: [string, LucideIcon, string][] = [
-  ["Desayuno", Coffee, "rosa"], ["Comida", Utensils, "granate"],
-  ["Merienda", Apple, "oliva"], ["Cena", Moon, "cielo"],
+const MEALS: [string, LucideIcon][] = [
+  ["Desayuno", Coffee], ["Comida", Utensils],
+  ["Merienda", Apple], ["Cena", Moon],
 ];
 
 const Ring = ({ size, width, arcs, children }: { size: number; width: number; arcs: { from: number; to: number; color: string }[]; children: React.ReactNode }) => {
@@ -70,22 +70,22 @@ export function HomeNutritionCard({ kcal, macros, mealsDone, mealCount, offersPl
       )}
       {mealCount > 0 && !offersPlus && (
         <span aria-hidden="true" className="mt-4 flex gap-1.5">
-          {Array.from({ length: mealCount }, (_, i) => <span key={i} className={cn("h-1.5 flex-1 rounded-full", i < mealsDone ? "bg-[hsl(var(--tone-oliva-a))]" : "bg-foreground/15")} />)}
+          {Array.from({ length: mealCount }, (_, i) => <span key={i} className={cn("h-1.5 flex-1 rounded-full", i < mealsDone ? "bg-[hsl(var(--oliva))]" : "bg-foreground/15")} />)}
         </span>
       )}
       {offersPlus && (
         <span className="mt-4 block rounded-[16px] bg-white/55 p-3.5">
           <span className="grid grid-cols-4">
-            {MEALS.map(([name, Icon, tone]) => (
+            {MEALS.map(([name, Icon]) => (
               <span key={name} className="flex flex-col items-center gap-1.5">
-                <span aria-hidden="true" className={cn("flex h-11 w-11 items-center justify-center rounded-full tone", `tone-${tone}`)}><Icon className="h-5 w-5" strokeWidth={2} /></span>
+                <span aria-hidden="true" className="tone tone-oliva flex h-11 w-11 items-center justify-center rounded-full"><Icon className="h-5 w-5" strokeWidth={2} /></span>
                 <span className="type-caption1">{name}</span>
               </span>
             ))}
           </span>
           <span className="mt-3.5 flex items-center gap-2">
             <span className="flex-1 type-subhead font-semibold">Tus comidas del día, ya preparadas</span>
-            <span className="flex h-[26px] items-center rounded-[9px] bg-[hsl(var(--tone-granate-a))] px-2.5 type-footnote font-bold text-white">Plus</span>
+            <span className="flex h-[26px] items-center rounded-[9px] bg-[hsl(var(--granate))] px-2.5 type-footnote font-bold text-white">Plus</span>
           </span>
         </span>
       )}
@@ -120,22 +120,22 @@ export function HomeScanCard({ userId, onClick }: { userId?: string; onClick: ()
   }, [userId]);
   const gain = last?.previous != null ? last.score - last.previous : 0;
   return (
-    <ProgressPanel tone="cielo" title="Escáner" detail={last ? ago(last.date) : undefined} onClick={onClick}>
+    <ProgressPanel title="Escáner" detail={last ? ago(last.date) : undefined} onClick={onClick}>
       <span className="flex items-center gap-[18px]">
         {last ? (
-          <Ring size={84} width={9} arcs={[{ from: 0, to: 1, color: "hsl(var(--foreground) / 0.14)" }, { from: 0, to: Math.min(1, last.score / 10), color: "hsl(var(--tone-granate-a))" }]}>
+          <Ring size={84} width={9} arcs={[{ from: 0, to: 1, color: "hsl(var(--foreground) / 0.14)" }, { from: 0, to: Math.min(1, last.score / 10), color: "hsl(var(--brand))" }]}>
             <span className="text-[22px] font-bold leading-none tabular-nums">{formatDecimal(last.score, 1)}</span>
           </Ring>
         ) : (
           <span aria-hidden="true" className="flex h-[104px] shrink-0 gap-1 [&_svg]:h-full [&_svg]:w-auto">
-            <MuscleMapFigure side="front" muscles={["Pecho", "Hombros", "Cuádriceps"]} intensityFor={() => "hsl(var(--tone-granate-a))"} />
-            <MuscleMapFigure side="back" muscles={["Espalda", "Glúteos"]} intensityFor={() => "hsl(var(--tone-granate-a))"} />
+            <MuscleMapFigure side="front" muscles={["Pecho", "Hombros", "Cuádriceps"]} intensityFor={() => "hsl(var(--data-protein))"} />
+            <MuscleMapFigure side="back" muscles={["Espalda", "Glúteos"]} intensityFor={() => "hsl(var(--data-protein))"} />
           </span>
         )}
         <span className="min-w-0 flex-1">
           <span className="block type-headline">{last ? "Nota de tu físico" : "Escanea tu físico"}</span>
           {gain >= 0.05
-            ? <span className="mt-0.5 flex items-center gap-1 type-subhead font-semibold tabular-nums"><ArrowUp className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />+{formatDecimal(gain, 1)} desde el anterior</span>
+            ? <span className="mt-0.5 flex items-center gap-1 type-subhead font-semibold tabular-nums text-[hsl(var(--brand))]"><ArrowUp className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />+{formatDecimal(gain, 1)} desde el anterior</span>
             : <span className="mt-0.5 block type-subhead text-muted-foreground">{last ? "Repítelo cada cuatro semanas." : "Con una foto sabes en qué centrarte."}</span>}
         </span>
       </span>

@@ -478,9 +478,9 @@ struct HabitProgressSection: View {
         VStack(spacing: 12) {
         // El cuerpo con lo trabajado este mes: de un vistazo, qué llevas y qué falta.
         if let loads = data?.muscles, !loads.isEmpty {
-            ProgressPanel(title: "Músculos", detail: "30 días", tone: .granate, action: { panel = .muscles }) {
+            ProgressPanel(title: "Músculos", detail: "30 días", tone: .crema, action: { panel = .muscles }) {
                 HStack(spacing: 20) {
-                    bodyPair(loads, accent: Tone.rosa.top).frame(height: 156).fixedSize(horizontal: true, vertical: false)
+                    bodyPair(loads, accent: Tone.granate).frame(height: 156).fixedSize(horizontal: true, vertical: false)
                     MuscleBars(loads: Array(loads.prefix(4)))
                 }
             }

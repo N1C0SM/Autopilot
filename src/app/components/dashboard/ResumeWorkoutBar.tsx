@@ -74,7 +74,7 @@ const ResumeWorkoutBar = ({ userId, onResume }: Props) => {
             <span className="block truncate type-subhead font-semibold">{exerciseName}</span>
             <span className="block truncate text-[13px] leading-4 tabular-nums text-muted-foreground">{detail}</span>
           </span>
-          {draft.startedAt && <span aria-hidden="true" className="shrink-0 pr-5 type-subhead font-semibold tabular-nums text-[hsl(var(--data-scan))]">{formatElapsed((draft.pausedAt ?? now) - draft.startedAt)}</span>}
+          {draft.startedAt && <span aria-hidden="true" className="shrink-0 pr-5 type-subhead font-semibold tabular-nums text-[hsl(var(--brand))]">{formatElapsed((draft.pausedAt ?? now) - draft.startedAt)}</span>}
         </button>
       </div>
       <AlertDialog open={confirming} onOpenChange={setConfirming}>

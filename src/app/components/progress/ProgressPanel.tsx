@@ -4,7 +4,7 @@ import { hapticSelection } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
 
 /** Tarjeta de Progreso, siempre igual: título, dato a la derecha y su contenido a todo el ancho (`ProgressPanel` en la app). */
-export function ProgressPanel({ title, icon: Icon, detail, strong = false, onClick, tone, children }: { /** En bloque de color, con su tinta. */ tone?: "crema" | "cielo" | "granate" | "oliva" | "rosa"; /** El dato es la noticia: en tinta. */ strong?: boolean; title: string; /** Icono de línea, suelto. */ icon?: ComponentType<{ className?: string; strokeWidth?: number | string }>; detail?: string; onClick: () => void; children: ReactNode }) {
+export function ProgressPanel({ title, icon: Icon, detail, strong = false, onClick, tone, children }: { /** En bloque de color, con su tinta. */ tone?: "crema" | "oliva"; /** El dato es la noticia: en tinta. */ strong?: boolean; title: string; /** Icono de línea, suelto. */ icon?: ComponentType<{ className?: string; strokeWidth?: number | string }>; detail?: string; onClick: () => void; children: ReactNode }) {
   return (
     <button
       type="button"

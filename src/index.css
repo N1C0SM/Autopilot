@@ -757,8 +757,8 @@ body.keyboard-open main {
 
 /* El amarillo es la identidad, no un adorno: solo en lo hecho, el progreso, la racha y el logo. Textos, iconos y botones
    van en tinta (`--primary`), en los dos modos, como en la app (`Palette.gold` / `Palette.brandGold`). */
-:root.light { --brand: 44 80% 53%; --data-protein: 347 61% 38%; --data-olive: 71 41% 33%; --data-fat: 206 50% 50%; --data-scan: 206 50% 50%; --data-flame: 26 88% 48%; }
-:root:not(.light), .on-dark { --brand: 46 82% 66%; --data-protein: 349 64% 59%; --data-olive: 70 39% 57%; --data-fat: 205 66% 77%; --data-scan: 205 66% 77%; --data-flame: 27 100% 62%; }
+:root.light { --brand: 71 41% 34%; --data-protein: 347 61% 38%; --data-fat: 40 11% 26%; --data-flame: 26 88% 48%; }
+:root:not(.light), .on-dark { --brand: 70 40% 59%; --data-protein: 349 64% 59%; --data-fat: 41 50% 86%; --data-flame: 27 100% 62%; }
 :root .bg-primary:not(:disabled),
 :root :is([role="switch"], [role="checkbox"], [role="radio"])[data-state="checked"] { background-color: hsl(var(--brand)); }
 :root :is([role="checkbox"], [role="radio"])[data-state="checked"] { border-color: hsl(var(--brand)); }
@@ -776,28 +776,19 @@ body.keyboard-open main {
 :root .on-dark :is(button, a, .btn-gold).bg-primary:not(:disabled) { background-color: hsl(0 0% 95%); color: hsl(0 0% 4%); }
 
 /* Portadas: un plató. Luz arriba, una caída suave abajo y un filo de luz en el borde; la figura en grafito. */
-/* La paleta deportiva del dueño (`Tone` en la app): granate, azul cielo, oliva, crema y rosa, en bloque; tinta crema sobre los
-   oscuros y negra sobre los claros, igual en los dos modos. */
-:root {
-  --tone-granate-a: 348 60% 41%; --tone-granate-b: 346 70% 27%; --tone-cielo-a: 204 77% 81%; --tone-cielo-b: 206 67% 70%;
-  --tone-oliva-a: 70 33% 44%; --tone-oliva-b: 72 42% 29%; --tone-crema-a: 42 77% 91%; --tone-crema-b: 40 48% 83%;
-  --tone-rosa-a: 348 85% 87%; --tone-rosa-b: 345 81% 77%;
-}
+/* Un outfit (dueño, 29-12-2026; `Tone` en la app): base negra, oliva de prenda principal (entrenar), crema para combinar
+   (descanso y comida) y granate solo de detalle. */
+:root { --granate: 348 60% 41%; --oliva: 70 33% 44%; }
 :root .tone { color: hsl(var(--foreground)); box-shadow: none; }
-:root :is(.tone-granate, .tone-oliva) { --foreground: 42 81% 94%; --muted-foreground: 42 40% 84%; --primary: 42 81% 94%; --primary-foreground: 0 0% 8%; --background: 0 0% 8%; }
-:root :is(.tone-cielo, .tone-crema, .tone-rosa) { --foreground: 0 0% 8%; --muted-foreground: 0 0% 27%; --primary: 0 0% 8%; --primary-foreground: 0 0% 100%; --background: 0 0% 100%; }
-.tone-granate { --secondary: 347 45% 45%; background: linear-gradient(135deg, hsl(var(--tone-granate-a)), hsl(var(--tone-granate-b))); }
-.tone-oliva { --secondary: 71 28% 46%; background: linear-gradient(135deg, hsl(var(--tone-oliva-a)), hsl(var(--tone-oliva-b))); }
-.tone-cielo { --secondary: 205 50% 66%; background: linear-gradient(135deg, hsl(var(--tone-cielo-a)), hsl(var(--tone-cielo-b))); }
-.tone-crema { --secondary: 40 30% 78%; background: linear-gradient(135deg, hsl(var(--tone-crema-a)), hsl(var(--tone-crema-b))); }
-.tone-rosa { --secondary: 345 50% 74%; background: linear-gradient(135deg, hsl(var(--tone-rosa-a)), hsl(var(--tone-rosa-b))); }
+:root .tone-oliva { --foreground: 42 81% 94%; --muted-foreground: 42 40% 84%; --primary: 42 81% 94%; --primary-foreground: 0 0% 8%; --background: 0 0% 8%; --secondary: 71 28% 46%; background: linear-gradient(135deg, hsl(70 33% 44%), hsl(72 42% 29%)); }
+:root .tone-crema { --foreground: 0 0% 8%; --muted-foreground: 0 0% 27%; --primary: 0 0% 8%; --primary-foreground: 0 0% 100%; --background: 0 0% 100%; --secondary: 40 30% 78%; background: linear-gradient(135deg, hsl(42 77% 91%), hsl(40 48% 83%)); }
 /* Portada de sesión: su color, luz de estudio detrás de la figura y la tinta de su tono. */
 .cover-light { position: relative; }
 .cover-light::before { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 55% at 50% 30%, rgb(255 255 255 / 0.3), transparent); pointer-events: none; }
 .cover-light-row::before { background: radial-gradient(45% 95% at 82% 50%, rgb(255 255 255 / 0.3), transparent); }
 .cover-light > * { position: relative; }
 .cover-light > .absolute { position: absolute; }
-.cover-light button:not([data-soft]), .cover-light .cover-button { background: hsl(var(--foreground)) !important; color: hsl(var(--primary-foreground)) !important; }
+.cover-light button:not([data-soft]):not([data-bare]), .cover-light .cover-button { background: hsl(var(--foreground)) !important; color: hsl(var(--primary-foreground)) !important; }
 .cover-light button[data-soft] { background: hsl(var(--foreground) / 0.14) !important; color: hsl(var(--foreground)) !important; }
 .cover-figure { filter: brightness(1.12) saturate(1.12) drop-shadow(0 12px 12px rgb(0 0 0 / 0.28)); }
 

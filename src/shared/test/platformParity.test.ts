@@ -3135,7 +3135,7 @@ describe("paridad web ↔ apps nativas", () => {
     }
   });
 
-  it("El título de cada pestaña y la fila de Plus dicen lo mismo en la web y en la app, sin personajes", () => {
+  it("El título de cada pestaña dice lo mismo en la web y en la app, sin personajes", () => {
     const web = read("src/shared/lib/greetings.ts");
     const app = read("native/Autopilot/Core/Habit.swift");
     for (const text of ["Entreno a medias", ]) {

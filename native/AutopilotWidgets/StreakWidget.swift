@@ -8,20 +8,11 @@ import WidgetKit
 private enum W {
     static let flame = Color(red: 1.0, green: 0.584, blue: 0.243), ember = Color(red: 0.93, green: 0.30, blue: 0.16)
     static let letters = ["L", "M", "X", "J", "V", "S", "D"]
-    /// Los tonos de la app (`Tone`): bloque de color con su tinta.
-    static func tone(_ name: String?) -> (top: Color, bottom: Color, ink: Color) {
-        let cream = Color(red: 0.985, green: 0.960, blue: 0.900), black = Color(red: 0.08, green: 0.08, blue: 0.08)
-        return switch name {
-        case "granate": (Color(red: 0.655, green: 0.165, blue: 0.265), Color(red: 0.455, green: 0.080, blue: 0.170), cream)
-        case "cielo": (Color(red: 0.655, green: 0.835, blue: 0.955), Color(red: 0.490, green: 0.725, blue: 0.900), black)
-        case "oliva": (Color(red: 0.530, green: 0.580, blue: 0.290), Color(red: 0.365, green: 0.415, blue: 0.170), cream)
-        case "rosa": (Color(red: 0.975, green: 0.755, blue: 0.800), Color(red: 0.925, green: 0.610, blue: 0.690), black)
-        default: (Color(red: 0.965, green: 0.930, blue: 0.850), Color(red: 0.910, green: 0.855, blue: 0.745), black)
-        }
-    }
-    static func fill(_ name: String?) -> LinearGradient {
-        let t = tone(name); return LinearGradient(colors: [t.top, t.bottom], startPoint: .topLeading, endPoint: .bottomTrailing)
-    }
+    /// El outfit de la app (`Tone`): oliva, crema y granate de detalle.
+    static let cream = Color(red: 0.985, green: 0.960, blue: 0.900), ink = Color(red: 0.10, green: 0.09, blue: 0.08)
+    static let olive = Color(red: 0.530, green: 0.580, blue: 0.290), granate = Color(red: 0.655, green: 0.165, blue: 0.265)
+    static var oliva: LinearGradient { LinearGradient(colors: [olive, Color(red: 0.365, green: 0.415, blue: 0.170)], startPoint: .topLeading, endPoint: .bottomTrailing) }
+    static var crema: LinearGradient { LinearGradient(colors: [Color(red: 0.965, green: 0.930, blue: 0.850), Color(red: 0.910, green: 0.855, blue: 0.745)], startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var fire: LinearGradient { LinearGradient(colors: [Color(red: 1.0, green: 0.68, blue: 0.27), ember], startPoint: .topLeading, endPoint: .bottomTrailing) }
 }
 
@@ -52,7 +43,7 @@ struct HabitEntry: TimelineEntry {
 struct HabitProvider: TimelineProvider {
     func placeholder(in context: Context) -> HabitEntry {
         var data = WidgetSnapshot()
-        data.weeks = 12; data.planned = [0, 2, 4]; data.session = "Push"; data.hue = "granate"; data.line = "Pecho y tríceps · 45 min"
+        data.weeks = 12; data.planned = [0, 2, 4]; data.session = "Push"; data.line = "Pecho y tríceps · 45 min"
         data.sessionsDone = 2; data.sessionsTotal = 3; data.mealsDone = 3; data.mealsTotal = 4; data.scan = 7.4
         var entry = HabitEntry(date: Date(), data: data)
         entry.data.trained = entry.week.prefix(3).enumerated().filter { $0.offset != 1 }.map { HabitEntry.key($0.element) }
@@ -165,7 +156,7 @@ struct StreakWidget: Widget {
         StaticConfiguration(kind: "StreakWidget", provider: HabitProvider()) { entry in
             StreakWidgetView(entry: entry)
                 // Encendida cuando la semana ya cuenta; de noche mientras no.
-                .containerBackground(entry.trainedThisWeek ? W.fire : W.fill("granate"), for: .widget)
+                .containerBackground(entry.trainedThisWeek ? W.fire : W.oliva, for: .widget)
         }
         .configurationDisplayName("Racha")
         .description("Tus semanas seguidas y los días que has entrenado.")
@@ -179,7 +170,7 @@ struct SessionWidgetView: View {
     let entry: HabitEntry
     @Environment(\.widgetFamily) private var family
 
-    private var ink: Color { W.tone(entry.data.hue).ink }
+    private var ink: Color { W.cream }
 
     private var figure: some View {
         Group {
@@ -207,7 +198,7 @@ struct SessionWidgetView: View {
                     titles
                     Spacer(minLength: 8)
                     Label(entry.trainedToday ? "Hecho" : "Empezar", systemImage: entry.trainedToday ? "checkmark" : "play.fill")
-                        .font(.system(size: 14, weight: .bold)).foregroundStyle(W.tone(entry.data.hue).bottom)
+                        .font(.system(size: 14, weight: .bold)).foregroundStyle(W.ink)
                         .padding(.horizontal, 14).frame(height: 34)
                         .background(ink, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                 }
@@ -228,7 +219,7 @@ struct SessionWidgetView: View {
 struct SessionWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "SessionWidget", provider: HabitProvider()) { entry in
-            SessionWidgetView(entry: entry).containerBackground(W.fill(entry.data.hue), for: .widget)
+            SessionWidgetView(entry: entry).containerBackground(W.oliva, for: .widget)
         }
         .configurationDisplayName("Próximo entreno")
         .description("La sesión que te toca, con su ejercicio.")
@@ -245,9 +236,9 @@ struct RingsWidgetView: View {
     private struct Item { let name: String, value: String, share: Double, color: Color }
     private var items: [Item] {
         let d = entry.data
-        var list = [Item(name: "Entrenos", value: "\(entry.sessionsDone) de \(d.sessionsTotal)", share: d.sessionsTotal > 0 ? Double(entry.sessionsDone) / Double(d.sessionsTotal) : 0, color: W.tone("granate").top)]
-        if d.mealsTotal > 0 { list.append(Item(name: "Comidas", value: "\(entry.mealsDone) de \(d.mealsTotal)", share: Double(entry.mealsDone) / Double(d.mealsTotal), color: W.tone("oliva").top)) }
-        list.append(Item(name: "Físico", value: d.scan.map { String(format: "%.1f", $0).replacingOccurrences(of: ".", with: ",") } ?? "Sin escanear", share: (d.scan ?? 0) / 10, color: Color(red: 0.300, green: 0.580, blue: 0.800)))
+        var list = [Item(name: "Entrenos", value: "\(entry.sessionsDone) de \(d.sessionsTotal)", share: d.sessionsTotal > 0 ? Double(entry.sessionsDone) / Double(d.sessionsTotal) : 0, color: W.granate)]
+        if d.mealsTotal > 0 { list.append(Item(name: "Comidas", value: "\(entry.mealsDone) de \(d.mealsTotal)", share: Double(entry.mealsDone) / Double(d.mealsTotal), color: W.olive)) }
+        list.append(Item(name: "Físico", value: d.scan.map { String(format: "%.1f", $0).replacingOccurrences(of: ".", with: ",") } ?? "Sin escanear", share: (d.scan ?? 0) / 10, color: W.ink))
         return list
     }
 
@@ -274,7 +265,7 @@ struct RingsWidgetView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                             VStack(alignment: .leading, spacing: 0) {
-                                Text(item.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(W.tone("crema").ink)
+                                Text(item.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(W.ink)
                                 Text(item.value).font(.system(size: 19, weight: .bold)).monospacedDigit().foregroundStyle(item.color).lineLimit(1).minimumScaleFactor(0.7)
                             }
                         }
@@ -293,7 +284,7 @@ struct RingsWidgetView: View {
 struct RingsWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "RingsWidget", provider: HabitProvider()) { entry in
-            RingsWidgetView(entry: entry).containerBackground(W.fill("crema"), for: .widget)
+            RingsWidgetView(entry: entry).containerBackground(W.crema, for: .widget)
         }
         .configurationDisplayName("Anillos")
         .description("Entrenos de la semana, comidas de hoy y tu físico.")

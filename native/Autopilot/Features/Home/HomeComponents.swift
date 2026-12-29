@@ -440,39 +440,14 @@ struct FigureStill: View {
     }
 }
 
-/// El color de cada tipo de sesión, el mismo en portadas, filas, calendario y widgets (`sessionHue.ts` en la web): empuje granate,
-/// tirón azul cielo, pierna oliva, core crema y descanso rosa. Sale de la figura que la representa.
-enum SessionHue: String {
-    case push, pull, legs, core, rest
-
-    init(_ exercises: [String]) {
-        let slug = exercises.lazy.compactMap { BundledFigure.slug($0) }.first ?? ""
-        func has(_ words: String...) -> Bool { words.contains { slug.hasPrefix($0) } }
-        self = has("press", "pec-deck", "aperturas", "elevacion-lateral", "extension-triceps", "serratus") ? .push
-            : has("jalon", "remo", "pullover", "pajaros", "curl-biceps", "curl-martillo") ? .pull
-            : has("abductores", "aductores", "curl-femoral", "extension-cuadriceps", "gemelos", "hip-thrust", "patada", "peso-muerto", "prensa") ? .legs
-            : has("paseo", "respiracion", "movilidad") ? .rest : .core
-    }
-
-    var tone: Tone {
-        switch self {
-        case .push: .granate
-        case .pull: .cielo
-        case .legs: .oliva
-        case .core: .crema
-        case .rest: .rosa
-        }
-    }
-}
-
-/// La figura de un ejercicio sobre su color: la miniatura de sesiones y del entreno a medias.
+/// La figura de un ejercicio sobre oliva: la miniatura de sesiones y del entreno a medias.
 struct HueTile: View {
     let exercises: [String]
     var size: CGFloat = 56
 
     var body: some View {
         SessionFigure(exercises: exercises).padding(size * 0.06).frame(width: size, height: size)
-            .background(SessionHue(exercises).tone.fill, in: RoundedRectangle(cornerRadius: size * 0.27, style: .continuous))
+            .background(Tone.oliva.fill, in: RoundedRectangle(cornerRadius: size * 0.27, style: .continuous))
             .accessibilityHidden(true)
     }
 }
@@ -488,6 +463,8 @@ struct SessionCover<Actions: View>: View {
     var done = false
     /// La figura se mueve: solo en la portada que se está viendo.
     var live = false
+    /// Entrenar, oliva; descansar, crema.
+    var tone = Tone.oliva
     @ViewBuilder var actions: () -> Actions
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -496,10 +473,10 @@ struct SessionCover<Actions: View>: View {
             .foregroundStyle(Palette.foreground)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background { StudioLight(center: hero ? UnitPoint(x: 0.5, y: 0.3) : UnitPoint(x: 0.82, y: 0.5), radius: hero ? 210 : 130) }
-            .background(SessionHue(exercises).tone.fill)
+            .background(tone.fill)
             .clipShape(RoundedRectangle(cornerRadius: hero ? 26 : 22, style: .continuous))
             // La tinta y el botón, según el tono: crema sobre los oscuros, negro sobre los claros.
-            .environment(\.colorScheme, SessionHue(exercises).tone.isDark ? .dark : .light)
+            .environment(\.colorScheme, tone.isDark ? .dark : .light)
     }
 
     private var poster: some View {
@@ -581,8 +558,7 @@ struct RoutineCover: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.horizontal, 14).padding(.top, 10)
         .background { StudioLight(center: UnitPoint(x: 0.5, y: 0.4)) }
-        // Los colores de sus sesiones, de la primera a la última.
-        .background(LinearGradient(colors: Array(figures.isEmpty ? [Tone.crema.top, Tone.crema.bottom] : figures.count == 1 ? [SessionHue([figures[0]]).tone.top, SessionHue([figures[0]]).tone.bottom] : figures.map { SessionHue([$0]).tone.top }), startPoint: .leading, endPoint: .trailing))
+        .background(Tone.oliva.fill)
         .environment(\.colorScheme, .dark)
         .accessibilityHidden(true)
     }
@@ -670,17 +646,17 @@ struct HomeNutritionCard: View {
             if offersPlus {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(spacing: 0) {
-                        meal("Desayuno", "cup.and.saucer.fill", .rosa)
-                        meal("Comida", "fork.knife", .granate)
-                        meal("Merienda", "carrot.fill", .oliva)
-                        meal("Cena", "moon.fill", .cielo)
+                        meal("Desayuno", "cup.and.saucer.fill")
+                        meal("Comida", "fork.knife")
+                        meal("Merienda", "carrot.fill")
+                        meal("Cena", "moon.fill")
                     }
                     HStack(spacing: 8) {
                         Text("Tus comidas del día, ya preparadas").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
                             .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 4)
                         Text("Plus").font(.apFootnote.weight(.bold)).foregroundStyle(.white)
-                            .padding(.horizontal, 10).frame(height: 26).background(Tone.granate.top, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            .padding(.horizontal, 10).frame(height: 26).background(Tone.granate, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                     }
                 }
                 .padding(14).background(.white.opacity(0.55), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -688,10 +664,10 @@ struct HomeNutritionCard: View {
         }
     }
 
-    private func meal(_ name: String, _ symbol: String, _ tone: Tone) -> some View {
+    private func meal(_ name: String, _ symbol: String) -> some View {
         VStack(spacing: 6) {
-            Image(systemName: symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(tone.ink)
-                .frame(width: 44, height: 44).background(tone.fill, in: Circle())
+            Image(systemName: symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(Tone.crema.top)
+                .frame(width: 44, height: 44).background(Tone.oliva.fill, in: Circle())
             Text(name).font(.apCaption).foregroundStyle(Palette.foreground).lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
@@ -765,27 +741,27 @@ struct HomeScanCard: View {
     }
 
     var body: some View {
-        ProgressPanel(title: "Escáner", detail: last.map { ago($0.date) }, tone: .cielo, action: action) {
+        ProgressPanel(title: "Escáner", detail: last.map { ago($0.date) }, action: action) {
             HStack(spacing: 18) {
                 if let last {
                     ZStack {
                         Circle().stroke(Palette.foreground.opacity(0.14), lineWidth: 9)
-                        Circle().trim(from: 0, to: min(1, last.score / 10)).stroke(Tone.granate.top, style: StrokeStyle(lineWidth: 9, lineCap: .round)).rotationEffect(.degrees(-90))
+                        Circle().trim(from: 0, to: min(1, last.score / 10)).stroke(Palette.brandGold, style: StrokeStyle(lineWidth: 9, lineCap: .round)).rotationEffect(.degrees(-90))
                         Text(one(last.score)).font(.inter(size: 22, weight: .bold, relativeTo: .title2).monospacedDigit()).foregroundStyle(Palette.foreground)
                     }
                     .padding(5).frame(width: 84, height: 84)
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Nota de tu físico").font(.apHeadline).foregroundStyle(Palette.foreground)
                         if let previous = last.previous, last.score - previous >= 0.05 {
-                            Label("+\(one(last.score - previous)) desde el anterior", systemImage: "arrow.up").font(.apSubhead.weight(.semibold).monospacedDigit()).foregroundStyle(Tone.granate.bottom)
+                            Label("+\(one(last.score - previous)) desde el anterior", systemImage: "arrow.up").font(.apSubhead.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.brandGold)
                         } else {
                             Text("Repítelo cada cuatro semanas.").font(.apSubhead).foregroundStyle(Palette.foreground.opacity(0.7))
                         }
                     }
                 } else {
                     HStack(spacing: 4) {
-                        MuscleBodyFigure(back: false, primary: ["Pecho", "Hombros", "Cuádriceps"], synergists: ["Core", "Bíceps"], accent: Tone.granate.top)
-                        MuscleBodyFigure(back: true, primary: ["Espalda", "Glúteos"], synergists: ["Isquiotibiales", "Gemelos"], accent: Tone.granate.top)
+                        MuscleBodyFigure(back: false, primary: ["Pecho", "Hombros", "Cuádriceps"], synergists: ["Core", "Bíceps"], accent: Palette.protein)
+                        MuscleBodyFigure(back: true, primary: ["Espalda", "Glúteos"], synergists: ["Isquiotibiales", "Gemelos"], accent: Palette.protein)
                     }
                     .frame(height: 104).fixedSize(horizontal: true, vertical: false).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {

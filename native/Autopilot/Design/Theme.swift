@@ -62,8 +62,8 @@ enum Palette {
     static let gold = foreground
     /// Fondo suave de lo elegido o lo hecho: neutro, porque el amarillo translúcido se ve verdoso sobre negro.
     static let goldTint = dynamic(dark: (0.949, 0.949, 0.949, 0.10), light: (0.06, 0.06, 0.07, 0.07))
-    /// La pestaña activa: amarillo en oscuro; en claro, tinta.
-    static let here = dynamic(dark: (0.939, 0.809, 0.381), light: (0.06, 0.06, 0.07))
+    /// La pestaña activa: oliva claro en oscuro; en claro, tinta.
+    static let here = dynamic(dark: (0.7, 0.755, 0.43), light: (0.06, 0.06, 0.07))
     /// La cápsula del control segmentado, neutra como la de iOS. Nunca un amarillo translúcido: sobre negro se ve verdoso.
     static let segment = dynamic(dark: (0.39, 0.39, 0.40), light: (1, 1, 1))
     /// --destructive: en claro, un rojo más oscuro que se lee como texto
@@ -93,16 +93,16 @@ enum Palette {
     static let chromeTop = dynamic(dark: (0.110, 0.110, 0.118, 0.94), light: (1, 1, 1, 0.94))
     static let chromeBottom = dynamic(dark: (0.110, 0.110, 0.118, 0.94), light: (1, 1, 1, 0.94))
 
-    /// Amarillo dentro de la app: el de marca (#FFD84D, que sigue en el logo) un punto más apagado, para que no chille.
-    static let brandGold = dynamic(dark: (0.939, 0.809, 0.381), light: (0.906, 0.7055, 0.154))
+    /// El acento dentro de la app: oliva claro, para que lo hecho, las gráficas y la pestaña combinen con las portadas. El amarillo #FFD84D queda en el logo.
+    static let brandGold = dynamic(dark: (0.7, 0.755, 0.43), light: (0.43, 0.48, 0.2))
     static let brandGoldTop = Color(red: 1.0, green: 0.925, blue: 0.62)
     static let brandGoldBottom = Color(red: 0.878, green: 0.745, blue: 0.33)
     /// Colores de los datos, los mismos en toda la app (`--data-*` en la web): dan vida a Hoy y Nutrición sin tocar los botones.
     static let flame = dynamic(dark: (1.0, 0.584, 0.243), light: (0.886, 0.420, 0.055))
     static let protein = dynamic(dark: (0.855, 0.330, 0.430), light: (0.620, 0.150, 0.250))
-    static let olive = dynamic(dark: (0.680, 0.735, 0.400), light: (0.430, 0.480, 0.200))
-    static let fats = dynamic(dark: (0.590, 0.800, 0.945), light: (0.250, 0.530, 0.750))
-    static let scan = dynamic(dark: (0.590, 0.800, 0.945), light: (0.250, 0.530, 0.750))
+    static let olive = brandGold
+    static let fats = dynamic(dark: (0.930, 0.885, 0.790), light: (0.300, 0.280, 0.240))
+    static let scan = dynamic(dark: (0.930, 0.885, 0.790), light: (0.300, 0.280, 0.240))
     /// Proteína, hidratos y grasas, siempre en ese orden.
     static let macros = [protein, olive, fats]
     /// Texto sobre el botón principal, que es de tinta: negro sobre blanco en oscuro y al revés en claro.
@@ -139,35 +139,20 @@ struct SurfaceBackground<S: InsettableShape>: View {
     }
 }
 
-/// La paleta deportiva del dueño (29-12-2026): granate, azul cielo, oliva, crema y rosa, en bloque, con tinta crema sobre los
-/// oscuros y negra sobre los claros. La usan portadas, tarjetas de datos, calendario y widgets (`.tone-*` en la web).
+/// Los colores se visten como un outfit (dueño, 29-12-2026): base negra, oliva de prenda principal (entrenar), crema para
+/// combinar (descanso y comida) y granate solo de detalle. Nunca más de estos a la vez (`.tone-*` en la web).
 enum Tone: String {
-    case granate, cielo, oliva, crema, rosa
+    case oliva, crema
 
-    var top: Color {
-        switch self {
-        case .granate: Color(red: 0.655, green: 0.165, blue: 0.265)
-        case .cielo: Color(red: 0.655, green: 0.835, blue: 0.955)
-        case .oliva: Color(red: 0.530, green: 0.580, blue: 0.290)
-        case .crema: Color(red: 0.965, green: 0.930, blue: 0.850)
-        case .rosa: Color(red: 0.975, green: 0.755, blue: 0.800)
-        }
-    }
-    var bottom: Color {
-        switch self {
-        case .granate: Color(red: 0.455, green: 0.080, blue: 0.170)
-        case .cielo: Color(red: 0.490, green: 0.725, blue: 0.900)
-        case .oliva: Color(red: 0.365, green: 0.415, blue: 0.170)
-        case .crema: Color(red: 0.910, green: 0.855, blue: 0.745)
-        case .rosa: Color(red: 0.925, green: 0.610, blue: 0.690)
-        }
-    }
+    var top: Color { self == .oliva ? Color(red: 0.530, green: 0.580, blue: 0.290) : Color(red: 0.965, green: 0.930, blue: 0.850) }
+    var bottom: Color { self == .oliva ? Color(red: 0.365, green: 0.415, blue: 0.170) : Color(red: 0.910, green: 0.855, blue: 0.745) }
     /// Lleva tinta clara.
-    var isDark: Bool { self == .granate || self == .oliva }
-    var ink: Color { isDark ? Color(red: 0.985, green: 0.960, blue: 0.900) : Color(red: 0.08, green: 0.08, blue: 0.08) }
+    var isDark: Bool { self == .oliva }
     var fill: LinearGradient { LinearGradient(colors: [top, bottom], startPoint: .topLeading, endPoint: .bottomTrailing) }
+    /// El detalle.
+    static let granate = Color(red: 0.655, green: 0.165, blue: 0.265)
     /// Tres datos sobre crema: proteína, hidratos y grasas.
-    static let data = [granate.top, oliva.top, Color(red: 0.300, green: 0.580, blue: 0.800)]
+    static let data = [granate, Color(red: 0.530, green: 0.580, blue: 0.290), Color(red: 0.16, green: 0.15, blue: 0.13)]
 }
 
 extension View {

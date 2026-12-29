@@ -26,7 +26,6 @@ import { coverFigures, SessionCover } from "@/app/components/session/SessionCove
 import { prefetchMedia } from "@/app/components/ExerciseLoop";
 import { todayMedia } from "@/shared/lib/mediaPrefetch";
 import { beginFirstImage } from "@/shared/lib/mediaTiming";
-import { hueClass, hueTop, sessionHue } from "@/shared/lib/sessionHue";
 import { ListGroup, ListRow } from "@/shared/components/ui/list";
 // Músculos y duración de la sesión: la misma regla que Entrenar (`sessionSummary.ts`).
 import { countLabel as plural, coverLine } from "@/shared/lib/sessionSummary";
@@ -211,13 +210,6 @@ const HomeOverview = ({
 
   const pendingDays = new Set(sessions.filter((session) => !completedDays.includes(session.day)).map((session) => session.day));
 
-  /** El color de la sesión de ese día: la que hiciste o la que toca. */
-  const figures = coverFigures(sessions);
-  const hueOf = (day: WeekDay) => {
-    const plan = sessions.find((session) => doneByDate[day.key]?.includes(session.day)) ?? sessions.find((session) => session.day === day.planKey);
-    return plan ? sessionHue([figures[plan.day] ?? ""]) : null;
-  };
-
   const cardFor = (day: WeekDay): DayCard => {
     if (!hasPlan) return { kind: "starter" };
     if (sessions.length === 0) return { kind: "empty" };
@@ -390,7 +382,7 @@ const HomeOverview = ({
         {week.map((day) => {
           const isSelected = day.key === selected.key;
           const done = trained.has(day.key);
-          const hue = hueOf(day);
+          const planned = pendingDays.has(day.planKey);
           return (
             <button
               type="button"
@@ -400,11 +392,11 @@ const HomeOverview = ({
               key={day.key}
               className="flex min-w-0 flex-1 justify-center transition-transform duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {/* Entrenado: el color de su sesión, lleno. Por hacer: el mismo color, suave. Elegido: la ficha con relieve. */}
+              {/* Entrenado: oliva lleno. Por hacer: oliva suave. Elegido: la ficha con relieve. */}
               <span className={cn("flex w-full max-w-[60px] flex-col items-center gap-[7px] rounded-[16px] py-2", isSelected && "here")}>
                 <span className={cn("type-caption1 font-semibold", !isSelected && "text-muted-foreground")}>{day.letter}</span>
-                <span className={cn("flex h-[38px] w-[38px] items-center justify-center rounded-full type-callout font-bold tabular-nums", done ? hueClass(hue ?? "core") : !hue && !day.isToday && !isSelected && "text-muted-foreground")}
-                  style={done ? undefined : { background: hue && pendingDays.has(day.planKey) ? hueTop(hue, 0.42) : undefined, boxShadow: day.isToday ? `inset 0 0 0 2px ${hue ? hueTop(hue) : "hsl(var(--foreground) / 0.5)"}` : undefined }}>{day.day}</span>
+                <span className={cn("flex h-[38px] w-[38px] items-center justify-center rounded-full type-callout font-bold tabular-nums", done ? "tone tone-oliva" : planned ? "bg-[hsl(var(--oliva)/0.36)]" : !day.isToday && !isSelected && "text-muted-foreground")}
+                  style={day.isToday && !done ? { boxShadow: "inset 0 0 0 2px hsl(var(--brand))" } : undefined}>{day.day}</span>
               </span>
             </button>
           );
@@ -581,7 +573,7 @@ const doneLine = (line: string, next?: DayPlan) => (next ? `${line} Lo próximo,
 /** Descanso, semana completa o entreno hecho: la misma portada, con una figura de recuperación (`calmCard` en la app). */
 const CalmCard = ({ title, line, figure, done = false, action, next }: { title: string; line: string; figure: string; done?: boolean; action?: ReactNode; next?: DayPlan }) => (
   <div className="space-y-3">
-    <SessionCover name={title} line={doneLine(line, next)} exercises={[figure]} done={done} live>{!done && action ? <div className="flex">{action}</div> : null}</SessionCover>
+    <SessionCover name={title} line={doneLine(line, next)} exercises={[figure]} done={done} live tone="crema">{!done && action ? <div className="flex">{action}</div> : null}</SessionCover>
   </div>
 );
 

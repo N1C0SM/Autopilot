@@ -276,18 +276,18 @@ struct HomeView: View {
                 let done = trained.contains(day.key)
                 let isSelected = day.key == selected.key
                 Button { select(day) } label: {
-                    // Entrenado: el color de su sesión, lleno. Por hacer: el mismo color, suave. Elegido: la ficha con relieve.
-                    let hue = hue(of: day)
+                    // Entrenado: oliva lleno. Por hacer: oliva suave. Elegido: la ficha con relieve.
+                    let planned = pending.contains(day.planKey)
                     VStack(spacing: 7) {
                         Text(day.letter).font(.apCaption.weight(.semibold)).foregroundStyle(isSelected ? Palette.foreground : Palette.muted)
                         Text("\(day.day)").font(.apCallout.weight(.bold).monospacedDigit())
-                            .foregroundStyle(done ? (hue ?? .core).tone.ink : hue != nil || day.isToday || isSelected ? Palette.foreground : Palette.muted)
+                            .foregroundStyle(done ? .white : planned || day.isToday || isSelected ? Palette.foreground : Palette.muted)
                             .frame(minWidth: 38, minHeight: 38)
                             .background {
-                                if done { Circle().fill((hue ?? .core).tone.fill) }
-                                else if let hue, pending.contains(day.planKey) { Circle().fill(hue.tone.top.opacity(0.42)) }
+                                if done { Circle().fill(Tone.oliva.fill) }
+                                else if planned { Circle().fill(Tone.oliva.top.opacity(0.36)) }
                             }
-                            .overlay { if day.isToday, !done { Circle().strokeBorder(hue?.tone.top ?? Palette.foreground.opacity(0.5), lineWidth: 2) } }
+                            .overlay { if day.isToday, !done { Circle().strokeBorder(Palette.brandGold, lineWidth: 2) } }
                     }
                     .padding(.vertical, 8)
                     // El día elegido no crece con la pantalla (Mac, iPad): máximo 60 pt, centrado en su hueco.
@@ -306,14 +306,6 @@ struct HomeView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Esta semana")
-    }
-
-    /// El color de la sesión de ese día: la que hiciste o la que toca.
-    private func hue(of day: WeekDay) -> SessionHue? {
-        guard let s = snapshot else { return nil }
-        let done = s.doneByDate?[day.key] ?? []
-        guard let plan = s.scheduled.first(where: { done.contains($0.day) }) ?? s.scheduled.first(where: { $0.day == day.planKey }) else { return nil }
-        return SessionHue(plan.coverFigure(in: s.scheduled))
     }
 
     /// Elegir un día desde la tira: vibración de selección, el carrusel se desliza hasta él y
@@ -551,7 +543,7 @@ struct HomeView: View {
     /// Descanso, semana completa o entreno hecho: la misma portada, con una figura de recuperación (`CalmCard` en la web).
     private func calmCard<Action: View>(_ title: String, _ line: String, figure: String, done: Bool = false, live: Bool = false, @ViewBuilder action: () -> Action) -> some View {
         let button = action()
-        return SessionCover(name: title, line: line, exercises: [figure], done: done, live: live) { button }
+        return SessionCover(name: title, line: line, exercises: [figure], done: done, live: live, tone: .crema) { button }
     }
 
     /// La acción dorada: empezar (o continuar) el entreno a un toque; una actividad abre su hoja.
@@ -1003,7 +995,6 @@ struct HomeView: View {
             widget.mealsDone = mealsDone?.done ?? 0
             widget.mealsTotal = snap.mealCount
             widget.scan = HomeScanCard.lastScore(id)
-            widget.hue = next.map { SessionHue($0.coverFigure(in: snap.scheduled)).tone.rawValue }
             HabitWidget.save(widget, figure: next.flatMap { $0.coverFigure(in: snap.scheduled).first })
             #endif
             if fetched != nil {

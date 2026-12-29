@@ -1,4 +1,3 @@
-import { hueClass, sessionHue } from "@/shared/lib/sessionHue";
 import { figureSlug } from "@/shared/lib/bundledFigure";
 import { HueTile } from "@/app/components/session/SessionCover";
 import { exerciseFigure } from "@/shared/lib/exerciseFigure";
@@ -1733,7 +1732,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                   aria-label="Desliza para cambiar de ejercicio"
                   // El ejercicio en grande: su clip en bucle sobre la foto; sin foto, el ejercicio por su
                   // músculo en la silueta (nunca un hueco). Portada de 28, como las de Hoy.
-                  className={cn("relative mt-2 h-[25dvh] min-h-[200px] w-full overflow-hidden rounded-t-sheet md:h-[300px] md:cursor-grab md:active:cursor-grabbing", (isFigure(ownImage) || !img) && "p-3", isFigure(ownImage) ? cn(hueClass(sessionHue([activeName])), "cover-light") : "bg-card")}>
+                  className={cn("relative mt-2 h-[25dvh] min-h-[200px] w-full overflow-hidden rounded-t-sheet md:h-[300px] md:cursor-grab md:active:cursor-grabbing", (isFigure(ownImage) || !img) && "p-3", isFigure(ownImage) ? "tone tone-oliva cover-light" : "bg-card")}>
                   {img ? (
                     <img src={img} alt={activeName} draggable={false} decoding="async" onLoad={noteImageShown} {...{ fetchpriority: "high" }} loading="eager" className={cn("h-full w-full", figure ? "bg-black object-contain" : artwork ? cn("object-contain", !isFigure(ownImage) && (isGymVisual(ownImage) || themed) && (lightMedia.light ? "bg-white" : "bg-black")) : "object-cover")} />
                   ) : (
@@ -1745,6 +1744,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                   {/* La ficha de técnica, a un toque y sin tapar el ejercicio. */}
                   <button
                     type="button"
+                    data-bare
                     aria-label={`Ver técnica de ${activeName}`}
                     onClick={() => { void hapticTap(); setTechnique({ name: active.name, image: img, video: vid, series: active.series != null ? String(active.series) : undefined, reps: active.reps != null ? String(active.reps) : undefined, rest: active.rest, category: active.muscle_group || meta?.muscle_group, type: active.exercise_type || meta?.exercise_type, pattern: meta?.movement_pattern || inferMotionPattern(active.name, active.muscle_group || meta?.muscle_group), stimulus: meta?.stimulus_type, load: meta?.load_level }); }}
                     className="absolute right-1.5 top-1.5 flex h-11 w-11 items-center justify-center transition-opacity active:opacity-60"

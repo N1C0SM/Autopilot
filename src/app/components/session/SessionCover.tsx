@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Check, Dumbbell } from "lucide-react";
 import { figureSlug } from "@/shared/lib/bundledFigure";
-import { hueClass, hueTop, sessionHue } from "@/shared/lib/sessionHue";
 import { cn } from "@/shared/lib/utils";
 
 /** La figura quieta de la sesión: la del primer ejercicio que la tiene. */
@@ -24,11 +23,8 @@ export const coverFigures = (sessions: { day: string; exercises?: { name: string
 /** La portada de una rutina: las figuras de sus tres primeras sesiones juntas, para reconocerla de un vistazo. */
 export const RoutineCover = ({ days, className }: { days: { day: string; exercises?: { name: string }[] }[]; className?: string }) => {
   const figures = [...new Set(Object.values(coverFigures(days.map((day, i) => ({ ...day, day: String(i) })))))].slice(0, 3);
-  // Los colores de sus sesiones, de la primera a la última.
-  const hues = figures.map((name) => sessionHue([name]));
-  const background = hues.length > 1 ? `linear-gradient(90deg, ${hues.map((hue) => hueTop(hue)).join(", ")})` : undefined;
   return (
-    <span aria-hidden="true" style={{ background }} className={cn(hueClass(hues[0] ?? "core"), "cover-light flex items-center justify-center overflow-hidden", className)}>
+    <span aria-hidden="true" className={cn("tone tone-oliva cover-light flex items-center justify-center overflow-hidden", className)}>
       {figures.length ? figures.map((name) => (
         <img key={name} src={sessionFigure([name]) ?? undefined} alt="" loading="lazy" decoding="async" className="cover-figure -mx-2 h-full min-w-0 flex-1 object-contain" />
       )) : <Dumbbell className="h-10 w-10 opacity-20" strokeWidth={1} />}
@@ -46,13 +42,15 @@ interface Props {
   done?: boolean;
   /** La figura se mueve: solo en la portada que se está viendo. */
   live?: boolean;
+  /** Entrenar, oliva; descansar, crema. */
+  tone?: "oliva" | "crema";
   /** El botón (o los botones). */
   children?: ReactNode;
   heading?: "h3" | "p";
 }
 
 /** Portada de una sesión: su color, la figura de su ejercicio (en Hoy, haciéndolo), el nombre, una línea y un botón. La misma en Hoy y Entreno (`SessionCover` en la app). */
-export function SessionCover({ name, line, exercises, size = "hero", done = false, live = false, children, heading: Heading = "h3" }: Props) {
+export function SessionCover({ name, line, exercises, size = "hero", done = false, live = false, tone = "oliva", children, heading: Heading = "h3" }: Props) {
   const figure = sessionFigure(exercises), hero = size === "hero";
   const image = figure
     ? (
@@ -62,7 +60,6 @@ export function SessionCover({ name, line, exercises, size = "hero", done = fals
       </picture>
     )
     : <Dumbbell aria-hidden="true" strokeWidth={0.75} className="h-full w-full p-14 opacity-15" />;
-  const tone = hueClass(sessionHue(exercises));
   const text = (
     <>
       <div className="flex items-center gap-2">
@@ -73,13 +70,13 @@ export function SessionCover({ name, line, exercises, size = "hero", done = fals
     </>
   );
   return hero ? (
-    <div data-cover className={cn(tone, "cover-light overflow-hidden rounded-[26px] p-[18px]")}>
+    <div data-cover className={cn("tone cover-light overflow-hidden rounded-[26px] p-[18px]", `tone-${tone}`)}>
       <div aria-hidden="true" className="mx-auto h-[clamp(190px,28svh,260px)] w-full max-w-[340px]">{image}</div>
       <div className="mt-4">{text}</div>
       {children && <div className="mt-4">{children}</div>}
     </div>
   ) : (
-    <div data-cover className={cn(tone, "cover-light cover-light-row overflow-hidden rounded-[22px] p-4")}>
+    <div data-cover className={cn("tone cover-light cover-light-row overflow-hidden rounded-[22px] p-4", `tone-${tone}`)}>
       <div aria-hidden="true" className={cn("pointer-events-none absolute right-2 top-1/2 h-[138px] w-[138px] -translate-y-1/2")}>{image}</div>
       <div className="relative flex min-h-[112px] flex-col justify-center pr-[42%]">
         {text}
@@ -95,11 +92,11 @@ const CoverCheck = () => (
   </span>
 );
 
-/** La figura de un ejercicio sobre su color: la miniatura de sesiones y del entreno a medias (`HueTile` en la app). */
+/** La figura de un ejercicio sobre oliva: la miniatura de sesiones y del entreno a medias (`HueTile` en la app). */
 export const HueTile = ({ exercises, size = 56, className }: { exercises: string[]; size?: number; className?: string }) => {
   const figure = sessionFigure(exercises);
   return (
-    <span aria-hidden="true" className={cn("flex shrink-0 items-center justify-center overflow-hidden", hueClass(sessionHue(exercises)), className)}
+    <span aria-hidden="true" className={cn("flex shrink-0 items-center justify-center overflow-hidden", "tone tone-oliva", className)}
       style={{ width: size, height: size, borderRadius: size * 0.27, padding: size * 0.06 }}>
       {figure ? <img src={figure} alt="" loading="lazy" decoding="async" className="cover-figure h-full w-full object-contain" /> : <Dumbbell className="h-1/2 w-1/2" strokeWidth={1.75} />}
     </span>
