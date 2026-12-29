@@ -20,7 +20,6 @@ import { fastImage, THUMB_SIDE } from "@/shared/lib/fastImage";
 import { nextPendingSession, routineSessions } from "@/shared/lib/routineOrder";
 import { cleanSessionIcon } from "@/shared/lib/sessionIdentity";
 import SessionIdentitySheet from "@/app/components/dashboard/SessionIdentitySheet";
-import WorkoutCalendar from "@/app/components/dashboard/WorkoutCalendar";
 import CommunityRoutines from "@/app/components/dashboard/CommunityRoutines";
 
 interface Props {
@@ -153,9 +152,6 @@ const TrainingPlanView = ({
     if (plan) plan.name = planRoutineName(plan.days.map((d) => d.routine_name?.trim() || sessionTitle(d)));
     return [...groups.values()];
   }, [sessions]);
-  const calendarPlans = useMemo(() => sessions.map((plan) => ({
-    day: plan.day, name: plan.day_title?.trim() || sessionName(sessionTitle(plan)), exercises: (plan.exercises ?? []).map((exercise) => exercise.name),
-  })), [sessions]);
   const next = nextPendingSession(sessions, doneThisWeek);
   const hasSession = (key?: string | null) => Boolean(key) && sessions.some((session) => session.day === key);
   // Se abre la pedida desde «Hoy»; si no, la siguiente pendiente; si no, la primera.
@@ -450,9 +446,6 @@ const TrainingPlanView = ({
       )}
 
       {routines}
-
-      {/* Todos tus entrenos: al tocar un día sale lo que hiciste. */}
-      {userId && <WorkoutCalendar userId={userId} plans={calendarPlans} refreshKey={doneToday.join("|")} />}
 
       <AIDisclaimer variant="compact" className="px-4 text-center" />
       </> : userId && onTemplateApplied ? <CommunityRoutines userId={userId} onApplied={onTemplateApplied} /> : null}

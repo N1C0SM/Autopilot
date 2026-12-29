@@ -88,7 +88,7 @@ export function SessionCover({ name, line, exercises, size = "hero", done = fals
 }
 
 const CoverCheck = () => (
-  <span role="img" aria-label="Hecho" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] bg-foreground text-background">
+  <span role="img" aria-label="Hecho" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] bg-[hsl(73_35%_38%)] text-white">
     <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
   </span>
 );

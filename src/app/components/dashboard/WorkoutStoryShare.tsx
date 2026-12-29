@@ -66,7 +66,7 @@ export function workoutCards(p: Props): WorkoutCard[] {
   const cards: WorkoutCard[] = [{
     id: "resumen", title, sub: exerciseCount(p.exercises),
     stats: [
-      ...(time ? [{ label: time.unit === "h" ? "horas" : "minutos", value: time.value }] : []),
+      ...(time ? [{ label: time.unit === "h" ? (time.value === "1" ? "hora" : "horas") : time.value === "1" ? "minuto" : "minutos", value: time.value }] : []),
       ...(p.volumeKg > 0 ? [{ label: "kg levantados", value: groupedInt(p.volumeKg) }] : []),
       { label: p.sets === 1 ? "serie" : "series", value: groupedInt(p.sets) },
     ],

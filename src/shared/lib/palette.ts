@@ -20,14 +20,14 @@ export const CARD_CANVAS = { dark: "#13120F", light: "#F6F2EA" } as const;
 
 /** Lienzo de las imágenes exportadas (historia de entrenamiento, scan). */
 export const INK = {
-  base: "#000000",
-  mid: "#000000",
-  deep: "#000000",
-  card: "#111113",
-  line: "#1C1C1E",
-  silhouette: "#3d3d40",
+  base: "#13120F",
+  mid: "#13120F",
+  deep: "#0B0A08",
+  card: "#1F1E1A",
+  line: "#312F2A",
+  silhouette: "#403D36",
   /** Fondo del lienzo que captura html2canvas en el scan. */
-  scanCanvas: "#000000",
+  scanCanvas: "#13120F",
 } as const;
 
 /** Sombreado del mapa muscular: luces y sombras sobre la silueta (no son color de marca). */

@@ -5,7 +5,6 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { useAuth } from "@/shared/contexts/AuthContext";
 import { Button } from "@/shared/components/ui/button";
-import poseFront from "@/shared/assets/pose-front.png";
 import { compressImage, toBrowserFriendlyImage } from "@/shared/lib/imageCompression";
 import { matchPhoto } from "@/shared/lib/photoPrint";
 import { signedUrlsWithExpiry } from "@/shared/lib/storageSign";
@@ -36,11 +35,6 @@ import {
 export type ScanResult = ScanResultData;
 
 /** Portada del escáner: los mismos tres motivos que `intro` en la app. */
-const INTRO = [
-  [PersonStanding, "Tu físico, en una nota", "Masa muscular, grasa estimada y qué mejorar."],
-  [Copy, "Tu cambio, foto a foto", "Compara este escáner con los anteriores."],
-  [Lock, "Solo para ti", "Tus fotos son privadas y las borras cuando quieras."],
-] as const;
 
 // HEIC pasa a JPEG y la foto se reduce a 1600 px, como en la app: el servidor reconoce la
 // misma foto venga del dispositivo que venga (mismo resultado).
@@ -59,7 +53,6 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
   const navigate = useNavigate();
   const plans = usePlanAvailability();
   const reduceMotion = useReducedMotion();
-  const [started, setStarted] = useState(false);
   const [front, setFront] = useState<string | null>(null);
   const [back, setBack] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(0);
@@ -362,28 +355,6 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
         <motion.div key="analyzing" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}>
           <ScanAnalyzing photo={photo} stage={stage} saves />
-        </motion.div>
-      ) : !started ? (
-        <motion.div key="intro" initial={false} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}
-          className="mx-auto flex w-full max-w-[420px] flex-col items-center gap-4">
-          <span aria-hidden="true" className="h-[132px] w-full bg-gradient-to-b from-foreground/35 to-foreground/5"
-            style={{ mask: `url(${poseFront}) center / contain no-repeat`, WebkitMask: `url(${poseFront}) center / contain no-repeat` }} />
-          <div className="text-center">
-            <h2 className="type-title1">Escáner corporal</h2>
-            <p className="mt-2 type-body text-muted-foreground">Dos fotos y menos de un minuto.</p>
-          </div>
-          <ul className="w-full space-y-[18px] py-1">
-            {INTRO.map(([Icon, title, detail]) => (
-              <li key={title} className="flex items-center gap-[18px]">
-                <Icon aria-hidden="true" className="h-7 w-10 shrink-0 text-primary" strokeWidth={1.75} />
-                <span>
-                  <span className="block type-headline">{title}</span>
-                  <span className="mt-0.5 block type-subhead text-muted-foreground">{detail}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <Button size="lg" className="w-full" onClick={() => { void hapticTap(); setStarted(true); }}>Comenzar escáner</Button>
         </motion.div>
       ) : (
         <motion.div key="upload" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}

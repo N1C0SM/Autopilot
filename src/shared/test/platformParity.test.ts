@@ -1409,9 +1409,10 @@ describe("paridad web ↔ apps nativas", () => {
     const app = read("native/Autopilot/Features/Scan/ScanView.swift");
     // Título alineado a la izquierda en Title 3, como «Tu fuerza» (antes iba centrado en Title 1).
     expect(upload).toContain('<h2 className="type-title3">{title}</h2>');
-    // Portada centrada con tres motivos (`intro`), con los mismos textos en las dos.
+    // La portada (`intro`) solo sale en la app la primera vez; en la web la presenta la tarjeta de Cuerpo y se va directo a las fotos.
+    expect(progress).toContain("Tus fotos");
+    expect(read("src/app/components/dashboard/ProgressPhotos.tsx") + read("src/app/pages/Dashboard.tsx")).toContain("Dos fotos y menos de un minuto.");
     for (const text of ["Escáner corporal", "Dos fotos y menos de un minuto.", "Tu físico, en una nota", "Tu cambio, foto a foto", "Solo para ti", "Comenzar escáner", "Tus fotos"]) {
-      expect(progress, text).toContain(text);
       expect(app, text).toContain(text);
     }
     expect(app).not.toMatch(/Text\("Análisis físico con IA"\)\.font\(\.apTitle1\)/);
@@ -1522,7 +1523,7 @@ describe("paridad web ↔ apps nativas", () => {
     // Foto real arriba fundida a negro (con el mismo tratamiento), o los músculos como barras doradas.
     expect(canvas).toContain('ctx.filter = "saturate(0.85) contrast(1.04)";');
     expect(app).toContain(".saturation(0.85).contrast(1.04)");
-    expect(canvas).toContain('fade.addColorStop(0.55, ink.dark ? "rgba(0,0,0,0.62)" : "rgba(242,242,247,0.62)");');
+    expect(canvas).toContain('fade.addColorStop(0.55, ink.dark ? "rgba(0,0,0,0.62)" : "rgba(246,242,234,0.62)");');
     expect(app).toContain(".init(color: ink.background.opacity(0.62), location: 0.55)");
     expect(read("src/shared/lib/storyCanvas.ts")).toContain("export function loadStoryImage(src: string | null | undefined, timeoutMs = 6000)");
     // Las mismas cifras de apoyo, con su singular: Series, Ejercicios y Minutos/Horas o Músculos.

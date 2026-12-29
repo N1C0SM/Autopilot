@@ -20,8 +20,8 @@ private enum LA {
 
     static let inkDark       = Color.white
     static let inkLight      = Color(red: 0.055, green: 0.055, blue: 0.067)
-    static let secondaryDark  = Color(white: 0.52)
-    static let secondaryLight = Color(white: 0.52)
+    static let secondaryDark  = Color(red: 0.645, green: 0.626, blue: 0.575)
+    static let secondaryLight = Color(red: 0.378, green: 0.361, blue: 0.322)
 
     // Chips / separadores
     static let chipDark    = Color(white: 1, opacity: 0.09)
@@ -81,7 +81,7 @@ private struct ActivityThumbnail<Fallback: View>: View {
                 Image(uiImage: img).resizable().scaledToFit()
                     .padding(size > 30 ? size * 0.07 : 0)
                     .frame(width: size, height: size)
-                    .background(Color(white: 0.93))
+                    .background(Color(red: 0.949, green: 0.933, blue: 0.894))
             } else {
                 fallback()
             }

@@ -87,15 +87,15 @@ input, textarea, select, [contenteditable="true"] {
     --border: 50 6% 44%;
     --input: 50 6% 44%;
     --muted-foreground: 44 12% 82%;
-    --secondary: 240 5% 18%;
-    --accent: 240 5% 24%;
+    --secondary: 46 7% 18%;
+    --accent: 46 7% 24%;
   }
   :root.light {
     --border: 42 10% 58%;
     --input: 42 10% 58%;
     --muted-foreground: 42 8% 28%;
-    --secondary: 240 5% 90%;
-    --accent: 240 5% 84%;
+    --secondary: 39 24% 90%;
+    --accent: 39 24% 84%;
   }
 }
 
@@ -773,7 +773,7 @@ body.keyboard-open main {
   background-color: hsl(var(--foreground)); color: hsl(var(--background)); background-image: none; border-radius: 14px;
 }
 
-:root .on-dark :is(button, a, .btn-gold).bg-primary:not(:disabled) { background-color: hsl(0 0% 95%); color: hsl(0 0% 4%); }
+:root .on-dark :is(button, a, .btn-gold).bg-primary:not(:disabled) { background-color: hsl(42 45% 94%); color: hsl(40 12% 6%); }
 
 /* Portadas: un plató. Luz arriba, una caída suave abajo y un filo de luz en el borde; la figura en grafito. */
 /* El beige cálido de portadas y miniaturas, con tinta carbón en los dos modos (`Beige` en la app). El único bloque de color de
@@ -818,9 +818,9 @@ body.keyboard-open main {
 /* Pantallas oscuras en los dos modos (bienvenida a Plus y recorrido): los colores del modo oscuro, solo ahí dentro. */
 .on-dark {
   color-scheme: dark;
-  --background: 0 0% 0%; --foreground: 0 0% 95%; --card: 240 3.5% 11.4%; --card-foreground: 0 0% 95%;
-  --primary: 0 0% 95%; --primary-foreground: 0 0% 0%; --secondary: 240 2% 17.6%; --secondary-foreground: 0 0% 95%;
-  --muted: 240 2% 17.6%; --muted-foreground: 240 2.2% 60%; --border: 240 1.6% 22.4%; --surface-sheen: none; --surface-shadow: none;
+  --background: 40 9% 6.5%; --foreground: 42 45% 94%; --card: 43 8% 11.5%; --card-foreground: 42 45% 94%;
+  --primary: 42 45% 94%; --primary-foreground: 40 12% 6%; --secondary: 46 7% 18%; --secondary-foreground: 42 45% 94%;
+  --muted: 46 7% 18%; --muted-foreground: 44 9% 61%; --border: 44 7% 23%; --surface-sheen: none; --surface-shadow: none;
 }
 
 /* Luz suave de marca detrás de las mascotas en las pantallas de Plus. */

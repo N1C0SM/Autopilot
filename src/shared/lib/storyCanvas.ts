@@ -40,8 +40,8 @@ export const STORY_INK: Record<"dark" | "light", StoryInk> = {
   },
   light: {
     // El blanco roto de la app, tinta y el oliva de la marca.
-    dark: false, bg: CARD_CANVAS.light, primary: "#161618", secondary: "#71717A",
-    gold: ACCENT.light, separator: "rgba(0,0,0,0.10)", glow: "rgba(198, 161, 91, 0.18)",
+    dark: false, bg: CARD_CANVAS.light, primary: "#171511", secondary: "#605C52",
+    gold: ACCENT.light, separator: "rgba(0,0,0,0.10)", glow: "rgba(113, 132, 62, 0.12)",
   },
 };
 
@@ -97,13 +97,13 @@ export function drawAppIcon(ctx: CanvasRenderingContext2D, x: number, y: number,
   ctx.restore();
 }
 
-/** Fondo de la historia con un halo dorado muy tenue arriba (≈12 %), detrás del visual. */
+/** Fondo de la historia con un halo muy tenue arriba (≈12 %), detrás del visual. */
 export function drawBackdrop(ctx: CanvasRenderingContext2D, ink: StoryInk = STORY_INK.dark) {
   ctx.fillStyle = ink.bg;
   ctx.fillRect(0, 0, W, H);
   const glow = ctx.createRadialGradient(W / 2, 470, 0, W / 2, 470, 640);
   glow.addColorStop(0, ink.glow);
-  glow.addColorStop(1, "rgba(216, 178, 94, 0)");
+  glow.addColorStop(1, "rgba(113, 132, 62, 0)");
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
 }
@@ -140,7 +140,7 @@ export function drawPhoto(ctx: CanvasRenderingContext2D, img: HTMLImageElement, 
   ctx.restore();
   const fade = ctx.createLinearGradient(0, STORY.fadeFrom, 0, boxH);
   fade.addColorStop(0, "rgba(0,0,0,0)");
-  fade.addColorStop(0.55, ink.dark ? "rgba(0,0,0,0.62)" : "rgba(242,242,247,0.62)");
+  fade.addColorStop(0.55, ink.dark ? "rgba(0,0,0,0.62)" : "rgba(246,242,234,0.62)");
   fade.addColorStop(1, ink.bg);
   ctx.fillStyle = fade;
   ctx.fillRect(0, STORY.fadeFrom, W, boxH - STORY.fadeFrom + 1);

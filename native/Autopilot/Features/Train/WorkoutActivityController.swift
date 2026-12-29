@@ -289,7 +289,7 @@ final class WorkoutActivityController {
         let side: CGFloat = 66, format = UIGraphicsImageRendererFormat()
         format.scale = 1; format.opaque = true
         let small = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { context in
-            UIColor(white: 0.93, alpha: 1).setFill(); context.fill(CGRect(x: 0, y: 0, width: side, height: side))
+            UIColor(red: 0.949, green: 0.933, blue: 0.894, alpha: 1).setFill(); context.fill(CGRect(x: 0, y: 0, width: side, height: side))
             let scale = min((side - 6) / image.size.width, (side - 6) / image.size.height)
             let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
             image.draw(in: CGRect(x: (side - size.width) / 2, y: (side - size.height) / 2, width: size.width, height: size.height))

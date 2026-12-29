@@ -1338,7 +1338,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
   const renderSummary = (inDialog: boolean) => (
     <WorkoutSummary
       sheet={inDialog}
-      onDone={inDialog ? () => setShowCompletionSummary(false) : undefined}
+      onDone={inDialog ? () => { setShowCompletionSummary(false); onExit?.(); } : undefined}
       Title={inDialog ? DialogTitle : "h2"}
       Desc={inDialog ? DialogDescription : "p"}
       dateLabel={completedDateLabel}
@@ -1406,7 +1406,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
     // Fuera de la sesión, la columna centrada de 680 de Hoy y Nutrición (web ancha = Mac).
     <div className={started ? "flex min-h-[calc(100dvh-0.5rem)] w-full min-w-0 flex-col" : "mx-auto w-full min-w-0 max-w-[680px] lg:max-w-none"}>
       <RecordCelebration moment={recordMoment} onDone={closeRecordMoment} />
-      {!started && onCancel && (
+      {!started && onCancel && !showCompletionSummary && (
         // Vista previa de una sesión abierta desde la rutina semanal: siempre hay vuelta.
         <button
           type="button"
@@ -1490,7 +1490,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
 
       {/* Selector de sesión: la rutina en orden, sin días de la semana. Se oculta durante la
           sesión para no cambiar de sesión con series a medias. */}
-      {!started && routineSessions(dayPlans).length > 1 && (
+      {!started && !showCompletionSummary && routineSessions(dayPlans).length > 1 && (
         <div
           role="tablist"
           aria-label="Elige la sesión"

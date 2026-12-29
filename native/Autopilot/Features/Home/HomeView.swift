@@ -720,7 +720,7 @@ struct HomeView: View {
         }) { request in sheetView(request) }
         .sheet(item: $newAchievement) { AchievementSheet(achievement: $0) }
         .sheet(isPresented: $streakOpen) {
-            StreakSheet(info: streak, days: streakDays)
+            StreakSheet(info: streak, days: streakDays, userId: session.userId, plans: model.sessions)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
@@ -1173,12 +1173,14 @@ struct StreakFlameButton: View {
 struct StreakSheet: View {
     let info: StreakInfo
     let days: Set<String>
+    var userId: UUID? = nil
+    var plans: [DayPlan] = []
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                StreakSummary(info: info, days: days).padding(16).surface(Radius.hero)
+                StreakSummary(info: info, days: days, userId: userId, plans: plans).padding(16).surface(Radius.hero)
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         Text("Próximo hito").font(.apHeadline)

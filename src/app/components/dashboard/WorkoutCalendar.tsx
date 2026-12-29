@@ -13,11 +13,13 @@ const CACHE = "workout-calendar";
 interface Done { day_label: string; completed_at: string }
 interface Data { logs: SessionLogRow[]; done: Done[] }
 
-/** Todos tus entrenos en un calendario, dentro de Entreno; al tocar un día sale lo que hiciste (`WorkoutCalendar` en la app). */
-export default function WorkoutCalendar({ userId, plans, refreshKey }: {
+/** Todos tus entrenos en un calendario, en la hoja de la racha; al tocar un día sale lo que hiciste (`WorkoutCalendar` en la app). */
+export default function WorkoutCalendar({ userId, plans, known, refreshKey }: {
   userId: string;
   /** Sesiones de la rutina: su clave, su nombre y sus ejercicios. */
   plans: { day: string; name: string; exercises: string[] }[];
+  /** Días que ya cuenta la racha: el mismo número en la cifra y en el calendario. */
+  known: ReadonlySet<string>;
   /** Cambia al terminar un entreno: vuelve a leer. */
   refreshKey: string;
 }) {
@@ -44,17 +46,17 @@ export default function WorkoutCalendar({ userId, plans, refreshKey }: {
   }, [userId, refreshKey]);
 
   const sessions = useMemo(() => buildRecentSessions(logs, plans, Infinity), [logs, plans]);
-  const days = useMemo(() => new Set([...sessions.map((s) => s.date), ...done.map((d) => String(d.completed_at).slice(0, 10))]), [sessions, done]);
+  const days = useMemo(() => new Set([...known, ...sessions.map((s) => s.date), ...done.map((d) => String(d.completed_at).slice(0, 10))]), [known, sessions, done]);
   const frozen = useMemo(() => habitStreak(days).frozen, [days]);
   const list = sessions.filter((s) => s.date === shown);
   const images = useExerciseImages([...new Set(list.flatMap((s) => s.exercises.map((e) => e.name)))]);
-  if (!days.size) return null;
   // Hecho sin series apuntadas (una actividad, un entreno marcado a mano): al menos, su nombre.
   const bare = list.length ? [] : [...new Set(done.filter((d) => String(d.completed_at).slice(0, 10) === shown)
     .map((d) => plans.find((p) => p.day === d.day_label)?.name ?? "Entreno"))];
+  if (!list.length && !bare.length) bare.push("Entreno");
 
   return (
-    <section aria-label="Calendario de entrenos" className="surface-card p-4">
+    <section aria-label="Calendario de entrenos">
       <StreakCalendar days={days} frozen={frozen} onSelect={(day) => { setShown(day); setSelected(day); }} />
       <ResponsiveSheet open={selected !== null} onOpenChange={(open) => { if (!open) setSelected(null); }} title={shown ? sessionDay(shown) : ""}>
         <div className="flex min-h-0 flex-col gap-3 overflow-y-auto pb-6 pt-2">

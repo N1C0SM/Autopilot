@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Flame, Snowflake } from "lucide-react";
 import { addDays, habitStreak, mondayKey, toYmd, type HabitStreak } from "@/shared/lib/habit";
 import { hapticSelection } from "@/shared/lib/native";
@@ -13,7 +13,7 @@ const message = (streak: HabitStreak) => {
 };
 
 /** La racha tal y como se ve en Progreso y en su hoja de Hoy: la cifra y su calendario (`StreakSummary` en la app). */
-export function StreakSummary({ days }: { days: ReadonlySet<string> }) {
+export function StreakSummary({ days, children }: { days: ReadonlySet<string>; /** El calendario con sus entrenos; sin él, solo los días. */ children?: ReactNode }) {
   const streak = useMemo(() => habitStreak(days), [days]);
   return (
     <div className="flex flex-col gap-5">
@@ -27,7 +27,7 @@ export function StreakSummary({ days }: { days: ReadonlySet<string> }) {
         </div>
         <Flame className={cn("mt-2.5 h-9 w-9 shrink-0", streak.trainedThisWeek ? "fill-[hsl(var(--data-flame))] text-[hsl(var(--data-flame))]" : "text-muted-foreground/50")} strokeWidth={1.5} aria-hidden="true" />
       </div>
-      <StreakCalendar days={days} frozen={streak.frozen} />
+      {children ?? <StreakCalendar days={days} frozen={streak.frozen} />}
     </div>
   );
 }

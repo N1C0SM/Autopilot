@@ -1,8 +1,19 @@
+import { routineSessions } from "@/shared/lib/routineOrder";
+import { sessionName } from "@/shared/lib/sessionSummary";
+import { formatTrainingTitle } from "@/shared/lib/trainingDisplay";
+import type { DayPlan } from "@/shared/types/training";
 import { isWorkoutSetWarmup, workoutSetVolume, type WorkoutSetDrop } from "@/shared/lib/workoutSet";
 
 export interface SessionLogRow { exercise_name: string; day_label: string; logged_at: string; sets_completed: unknown }
 export interface RecentExercise { name: string; sets: number; best: string }
 export interface RecentSession { key: string; date: string; title: string; volumeKg: number; sets: number; exercises: RecentExercise[] }
+
+/** Las sesiones de la rutina con su nombre, para ponérselo a cada entreno del calendario. */
+export const calendarPlans = (plans: DayPlan[]) => routineSessions(plans).map((plan) => ({
+  day: plan.day,
+  name: plan.day_title?.trim() || sessionName(plan.type === "gimnasio" ? formatTrainingTitle(plan.routine_name, plan.muscle_focus) || "Entrenamiento" : plan.sport || "Actividad"),
+  exercises: (plan.exercises ?? []).map((exercise) => exercise.name),
+}));
 
 type LoggedSet = { reps: number; weight: string; done?: boolean; isWarmup?: unknown; drops?: WorkoutSetDrop[] };
 const kilos = (text: unknown) => Number(String(text ?? "").replace(",", ".")) || 0;

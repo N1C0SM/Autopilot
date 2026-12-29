@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Flame } from "lucide-react";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
+import WorkoutCalendar from "@/app/components/dashboard/WorkoutCalendar";
+import { calendarPlans } from "@/shared/lib/recentSessions";
+import type { DayPlan } from "@/shared/types/training";
 import { Button } from "@/shared/components/ui/button";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { StreakSummary } from "@/app/components/habit/StreakSummary";
@@ -15,7 +18,7 @@ const MILESTONES = [1, 2, 4, 8, 12, 16, 26, 52];
 const weeksText = (n: number) => (n === 1 ? "semana" : "semanas");
 
 /** La llama de Hoy y su hoja, como `StreakFlameButton` y `StreakSheet` en la app. */
-export function StreakFlame({ userId, trainedDates }: { userId: string; trainedDates: string[] }) {
+export function StreakFlame({ userId, trainedDates, plans }: { userId: string; trainedDates: string[]; plans: DayPlan[] }) {
   const [days, setDays] = useState<string[]>(() => readScreen<string[]>(userId, HABIT_DAYS_CACHE) ?? []);
   const [open, setOpen] = useState(false);
 
@@ -35,6 +38,7 @@ export function StreakFlame({ userId, trainedDates }: { userId: string; trainedD
 
   const all = useMemo(() => new Set([...days, ...trainedDates]), [days, trainedDates]);
   const streak = useMemo(() => habitStreak(all), [all]);
+  const sessions = useMemo(() => calendarPlans(plans), [plans]);
   const atRisk = streak.weeks > 0 && !streak.trainedThisWeek;
   const next = MILESTONES.find((m) => m > streak.weeks) ?? streak.weeks + 4;
 
@@ -55,7 +59,7 @@ export function StreakFlame({ userId, trainedDates }: { userId: string; trainedD
         <Button size="lg" className="w-full" onClick={() => setOpen(false)}>{streak.trainedThisWeek ? "Seguir así" : "Vamos a entrenar"}</Button>
       }>
         <div className="flex flex-col gap-4 overflow-y-auto pb-4">
-          <StreakSummary days={all} />
+          <StreakSummary days={all}><WorkoutCalendar userId={userId} plans={sessions} known={all} refreshKey={trainedDates.join("|")} /></StreakSummary>
           <div className="rounded-card bg-secondary p-4">
             <p className="flex items-baseline justify-between gap-3"><span className="type-headline">Próximo hito</span><span className="type-subhead tabular-nums text-muted-foreground">{next} {weeksText(next)}</span></p>
             <div aria-hidden="true" className="mt-3 h-1 overflow-hidden rounded-full bg-foreground/10"><div className="h-full rounded-full bg-primary" style={{ width: `${Math.round((streak.weeks / next) * 100)}%` }} /></div>

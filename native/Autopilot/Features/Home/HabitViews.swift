@@ -45,6 +45,9 @@ struct ChallengeStrip: View {
 struct StreakSummary: View {
     let info: StreakInfo
     let days: Set<String>
+    /// Con cuenta, al tocar un día entrenado sale lo que hiciste; sin ella (recorrido), solo los días.
+    var userId: UUID? = nil
+    var plans: [DayPlan] = []
 
     private var message: String {
         if info.weeks == 0 { return "Entrena esta semana y enciéndela." }
@@ -68,7 +71,7 @@ struct StreakSummary: View {
                     .padding(.top, 12).accessibilityHidden(true)
             }
             .accessibilityElement(children: .combine)
-            StreakCalendar(days: days)
+            if userId == nil { StreakCalendar(days: days) } else { WorkoutCalendar(userId: userId, plans: plans, known: days) }
         }
     }
 }
@@ -200,9 +203,9 @@ struct StreakCalendar: View {
     }
 }
 
-// MARK: - Calendario de entrenos (Entreno)
+// MARK: - Calendario de entrenos
 
-/// Un entreno ya hecho, como se cuenta en el calendario de Entreno. Mismas reglas que `recentSessions.ts` en la web: cambia los dos a la vez.
+/// Un entreno ya hecho, como se cuenta en el calendario de la racha. Mismas reglas que `recentSessions.ts` en la web: cambia los dos a la vez.
 struct RecentSession: Identifiable {
     struct Row: Codable { let exercise_name: String; let day_label: String?; let logged_at: String; let sets_completed: [SetLog]? }
     struct Exercise: Identifiable { let id = UUID(); let name: String; let sets: Int; let best: String }
@@ -270,13 +273,12 @@ struct RecentSession: Identifiable {
     }
 }
 
-/// Todos tus entrenos en un calendario, dentro de Entreno; al tocar un día sale lo que hiciste (`WorkoutCalendar.tsx`).
-/// Sin entrenos no se muestra.
+/// Todos tus entrenos en un calendario, en la hoja de la racha; al tocar un día sale lo que hiciste (`WorkoutCalendar.tsx`).
 struct WorkoutCalendar: View {
     let userId: UUID?
     let plans: [DayPlan]
-    /// Cambia al terminar un entreno: vuelve a leer.
-    let refreshKey: String
+    /// Días que ya cuenta la racha: el mismo número en la cifra y en el calendario.
+    let known: Set<String>
 
     private struct Done: Codable { let day: String; let date: String }
     private struct Saved: Codable { let rows: [RecentSession.Row]; let done: [Done] }
@@ -288,12 +290,8 @@ struct WorkoutCalendar: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(spacing: 0) {
-            if !days.isEmpty {
-                StreakCalendar(days: days) { picked = Picked(id: $0) }.padding(16).surface(Radius.card)
-            }
-        }
-        .task(id: "\(userId?.uuidString ?? "")|\(refreshKey)|\(plans.map(\.day).joined())") { await load() }
+        StreakCalendar(days: known.union(days)) { picked = Picked(id: $0) }
+        .task { await load() }
         .sheet(item: $picked) { sheet($0.id) }
     }
 
@@ -322,9 +320,10 @@ struct WorkoutCalendar: View {
     private func sheet(_ date: String) -> some View {
         let list = sessions.filter { $0.date == date }
         // Hecho sin series apuntadas (una actividad, un entreno marcado a mano): al menos, su nombre.
-        let bare = list.isEmpty ? Set(done.filter { $0.date == date }.map { item in
+        var bare = list.isEmpty ? Set(done.filter { $0.date == date }.map { item in
             plans.first { $0.day == item.day }.map { $0.day_title ?? $0.sessionName } ?? "Entreno"
         }).sorted() : []
+        if list.isEmpty, bare.isEmpty { bare = ["Entreno"] }
         return NavigationStack {
             ScrollView {
                 VStack(spacing: 12) {

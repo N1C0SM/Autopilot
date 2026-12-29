@@ -1364,7 +1364,7 @@ struct ArtTile<S: InsettableShape>: View {
     var body: some View {
         let dark = scheme == .dark
         shape
-            .fill(LinearGradient(colors: dark ? [Color(white: 0.19), Color(white: 0.11)] : [.white, Color(white: 0.94)],
+            .fill(LinearGradient(colors: dark ? [Color(red: 0.200, green: 0.192, blue: 0.172), Color(red: 0.116, green: 0.111, blue: 0.098)] : [.white, Color(red: 0.950, green: 0.934, blue: 0.900)],
                                  startPoint: .top, endPoint: .bottom))
             .overlay(shape.strokeBorder(LinearGradient(colors: [Color.white.opacity(dark ? 0.12 : 0.9), Color.black.opacity(dark ? 0.2 : 0.06)],
                                                        startPoint: .top, endPoint: .bottom), lineWidth: 1))

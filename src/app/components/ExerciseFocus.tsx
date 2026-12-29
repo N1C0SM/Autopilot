@@ -167,7 +167,7 @@ export const ExerciseFocus = ({
         {/* Muscle map — front/back SVG with highlighted muscles */}
         {primaryMuscles.length > 0 && (
           // Rediseño 12-2026: sin silueta; los músculos como texto con la voz de la app, entre filos.
-          <div className="mt-6 border-y border-border py-4">
+          <div className="mt-5">
             <div className="min-w-0">
               <p className="type-kicker text-muted-foreground">Músculos</p>
               <p className="mt-1 type-title2">{primaryMuscles.join(", ")}</p>
@@ -181,7 +181,7 @@ export const ExerciseFocus = ({
         )}
 
         {(exercise?.series || exercise?.reps || exercise?.rest) && (
-          <dl className="surface-card mt-0 grid grid-cols-3 gap-3 p-4">
+          <dl className="surface-card mt-4 grid grid-cols-3 gap-3 p-4">
             {stats.map((item) => (
               <div key={item.label} className="min-w-0">
                 <dt className="type-kicker text-muted-foreground">{item.label}</dt>

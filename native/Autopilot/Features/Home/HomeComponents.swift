@@ -528,8 +528,9 @@ struct SessionCover<Actions: View>: View {
     }
 
     private var check: some View {
-        Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Palette.onPrimary)
-            .frame(width: 24, height: 24).background(Palette.foreground, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+            // El oliva de «hecho», igual en los dos modos: la portada es siempre clara.
+            .frame(width: 24, height: 24).background(Color(red: 0.444, green: 0.517, blue: 0.243), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .accessibilityLabel("Hecho")
     }
 }

@@ -850,7 +850,7 @@ const Dashboard = () => {
 
   /** Arriba a la derecha en Hoy: la racha, como en la app. */
   const homeQuickMenu = (<>
-    {user && <StreakFlame userId={user.id} trainedDates={trainedDates} />}
+    {user && <StreakFlame userId={user.id} trainedDates={trainedDates} plans={dayPlans} />}
   </>);
 
   /** La frase que recibe en cada pestaña; en Hoy la lleva `HomeOverview`. */

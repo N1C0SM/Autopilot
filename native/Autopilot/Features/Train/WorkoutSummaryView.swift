@@ -515,7 +515,7 @@ struct WorkoutSummaryView: View {
         }
         func figure(_ name: String) -> CGImage? { BundledFigure.slug(name).flatMap { FigurePack.load($0)?.frame(0) } }
         var stats: [WorkoutCard.Stat] = []
-        if let time = durationParts { stats.append(.init(label: time.unit == "h" ? "horas" : "minutos", value: time.value)) }
+        if let time = durationParts { stats.append(.init(label: time.unit == "h" ? (time.value == "1" ? "hora" : "horas") : time.value == "1" ? "minuto" : "minutos", value: time.value)) }
         if hasVolume { stats.append(.init(label: "kg levantados", value: NumberText.grouped(volume))) }
         stats.append(.init(label: workout.doneSets == 1 ? "serie" : "series", value: "\(workout.doneSets)"))
         var out = [WorkoutCard(id: "resumen", content: .summary(
