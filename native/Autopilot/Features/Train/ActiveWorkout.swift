@@ -329,10 +329,22 @@ final class ActiveWorkout: ObservableObject {
         }
     }
 
+    /// El peso que se ve en gris: el de la última vez, el del plan o el de la serie que acabas de hacer.
+    func suggestedWeight(_ exercise: GymExercise, set index: Int) -> String? {
+        let last = previous[exercise.name].flatMap { $0.indices.contains(index) ? $0[index].weight : nil } ?? ""
+        let earlier = (draft.logs[exercise.name] ?? []).prefix(index).last { $0.isWarmup != true && !$0.weight.isEmpty }?.weight ?? ""
+        return [earlier, last, exercise.weight].first { Progression.weight($0) != nil }
+    }
+
     func toggleDone(_ exercise: GymExercise, set index: Int) {
         var nowDone = false
         let hadMet = challengeMet
-        update(exercise.name, set: index) { $0.done.toggle(); nowDone = $0.done }
+        let suggested = suggestedWeight(exercise, set: index)
+        update(exercise.name, set: index) { set in
+            set.done.toggle(); nowDone = set.done
+            // Un toque: con el peso vacío se guarda el que se ve en gris (como la web). Sin esto se perdían los kilos y el récord.
+            if nowDone, set.weight.trimmingCharacters(in: .whitespaces).isEmpty, let suggested { set.weight = suggested }
+        }
         if nowDone {
             Haptics.signature()
             if !hadMet, challengeMet { Haptics.success() }

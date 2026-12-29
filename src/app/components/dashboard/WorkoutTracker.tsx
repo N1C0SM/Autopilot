@@ -1781,6 +1781,8 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
             const focused = focusMode && isExpanded;
             const sets = exerciseLogs[ex.name] || [];
             const doneSets = sets.filter((s) => s.done).length;
+            // El peso de la serie que acabas de hacer sirve para la siguiente (`suggestedWeight` en la app).
+            const earlierWeight = (index: number) => sets.slice(0, index).filter((s) => !isWorkoutSetWarmup(s) && String(s.weight ?? "").trim()).pop()?.weight;
             // Minimalismo: las acciones (bajada / calentamiento) solo se ofrecen
             // en la primera serie pendiente, nunca en todas las filas.
             const firstPendingIndex = sets.findIndex((s) => !s.done);
@@ -2093,7 +2095,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                                   autoComplete="off"
                                   value={set.weight}
                                   onChange={(e) => updateSet(ex.name, si, "weight", e.target.value)}
-                                  placeholder={decimalComma(String(progression?.weight || prevSets?.[si]?.weight || ex.weight || trackingConfig.weightPlaceholder || "kg"))}
+                                  placeholder={decimalComma(String(earlierWeight(si) || progression?.weight || prevSets?.[si]?.weight || ex.weight || trackingConfig.weightPlaceholder || "kg"))}
                                   onFocus={focusSetField}
                                   aria-label={`Peso de la serie ${si + 1} de ${ex.name}`}
                                   aria-invalid={Boolean(inputError && mainError && set.weight.trim())}
@@ -2124,7 +2126,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                               {/* ✓: marca la serie entera (bajadas incluidas) y arranca el descanso */}
                               <button
                                 type="button"
-                                onClick={() => toggleSetDone(ex.name, si, restSec, trackingConfig.fixedBodyweight ? undefined : String(progression?.weight || prevSets?.[si]?.weight || ex.weight || ""))}
+                                onClick={() => toggleSetDone(ex.name, si, restSec, trackingConfig.fixedBodyweight ? undefined : String(earlierWeight(si) || progression?.weight || prevSets?.[si]?.weight || ex.weight || ""))}
                                 aria-label={`${set.done ? "Desmarcar" : "Marcar"} serie ${si + 1} de ${ex.name}`}
                                 className="flex h-11 w-11 items-center justify-center justify-self-center rounded-full transition-opacity duration-150 active:opacity-60 [touch-action:manipulation]"
                               >

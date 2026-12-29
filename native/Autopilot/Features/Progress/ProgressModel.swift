@@ -357,7 +357,7 @@ final class ProgressModel: ObservableObject {
         images = snapshot.exerciseImages.filter { imageNames.contains($0.key) }.merging(images) { _, new in new }
 
         let records = await Task.detached(priority: .utility) {
-            ProgressCompute.records(rows: recordRows, images: images, index: index)
+            ProgressCompute.records(rows: recordRows, images: images, index: index, history: detail.history)
         }.value
         guard !isStale(gen) else { return }
 
@@ -768,7 +768,21 @@ enum ProgressCompute {
         return result
     }
 
-    static func records(rows: [RecordRow], images: [String: String], index: ExerciseIndex = ExerciseIndex()) -> [ProgressModel.Record] {
+    /// Los récords salen de tus series guardadas; la tabla solo suma los que sean mejores (historial antiguo).
+    /// Así nunca faltan aunque aquella copia no se llegara a escribir.
+    static func records(rows: [RecordRow], images: [String: String], index: ExerciseIndex = ExerciseIndex(), history: [String: [ExerciseEntry]] = [:]) -> [ProgressModel.Record] {
+        var best = Dictionary(tableRecords(rows: rows, images: images, index: index).map { ($0.name, $0) }, uniquingKeysWith: { a, b in a.e1rm >= b.e1rm ? a : b })
+        for (name, list) in history {
+            guard let top = list.max(by: { ($0.best1Rm ?? 0) < ($1.best1Rm ?? 0) }), let e1rm = top.best1Rm, let kg = top.bestKg, let reps = top.bestReps,
+                  e1rm > (best[name]?.e1rm ?? 0) + 0.05 else { continue }
+            let day = ymd.string(from: top.date)
+            best[name] = ProgressModel.Record(name: name, weight: kg, reps: reps, e1rm: e1rm, dateText: recordDate(day), weightText: Progression.kgText(kg),
+                                              e1rmText: Progression.kgText(e1rm), image: images[name], day: day, shortDateText: recordShortDate(day))
+        }
+        return best.values.sorted { $0.e1rm != $1.e1rm ? $0.e1rm > $1.e1rm : $0.name < $1.name }
+    }
+
+    private static func tableRecords(rows: [RecordRow], images: [String: String], index: ExerciseIndex) -> [ProgressModel.Record] {
         var seen = Set<String>()
         // Una fila por ejercicio con su nombre actual: el récord viejo y el nuevo no se duplican.
         let best = rows.compactMap { row -> (RecordRow, String)? in
