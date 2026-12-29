@@ -114,7 +114,7 @@ private func resolveView(primary: [String], synergists: [String]) -> Bool {
 // MARK: - Dibujo del cuerpo
 
 /// El mismo cuerpo que `MuscleMapFigure` en la web (`bodyMapData.ts`, copiado en `body-map`): cada zona, sus curvas, en un lienzo de 104 × 204.
-private enum BodyMap {
+enum BodyMap {
     struct Region: Decodable { let m: String; let p: [String] }
     private struct File: Decodable { let front: [Region]; let back: [Region] }
     static let zones: (front: [(name: String, path: Path)], back: [(name: String, path: Path)]) = {
