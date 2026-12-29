@@ -141,7 +141,7 @@ export function HabitProgressSection({ userId, history, weeks }: { userId: strin
             <span aria-hidden="true" className="flex h-[150px] shrink-0 gap-1 [&_svg]:h-full [&_svg]:w-auto">
               {(["front", "back"] as const).map((side) => (
                 <MuscleMapFigure key={side} side={side} muscles={loads.map((l) => l.id)}
-                  intensityFor={(m) => `hsl(var(--primary) / ${(loads.find((l) => l.id === m)?.share ?? 0) >= 0.5 ? 1 : 0.45})`} />
+                  intensityFor={(m) => `hsl(47 100% 74% / ${(loads.find((l) => l.id === m)?.share ?? 0) >= 0.5 ? 1 : 0.45})`} />
               ))}
             </span>
             <MuscleBars loads={loads.slice(0, 4)} />
@@ -228,7 +228,7 @@ const MuscleBars = ({ loads }: { loads: MuscleLoad[] }) => (
       <span key={id} className="block">
         <span className="block truncate type-subhead text-foreground">{id}</span>
         <span aria-hidden="true" className="mt-1.5 block h-[5px] overflow-hidden rounded-full bg-secondary">
-          <span className={cn("block h-full rounded-full bg-primary", share < 0.5 && "opacity-45")} style={{ width: `${Math.round(share * 100)}%` }} />
+          <span className={cn("block h-full rounded-full bg-primary", share < 0.5 && "opacity-55")} style={{ width: `${Math.round(share * 100)}%` }} />
         </span>
       </span>
     ))}

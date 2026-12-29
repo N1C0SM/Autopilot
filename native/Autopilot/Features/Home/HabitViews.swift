@@ -331,7 +331,7 @@ private struct MuscleBars: View {
                     Text(load.id).font(.apSubhead).foregroundStyle(Palette.foreground).lineLimit(1)
                     Capsule().fill(Palette.secondary).frame(height: 5)
                         .overlay(alignment: .leading) {
-                            GeometryReader { geo in Capsule().fill(Palette.gold.opacity(load.share >= 0.5 ? 1 : 0.45)).frame(width: max(5, geo.size.width * load.share)) }
+                            GeometryReader { geo in Capsule().fill(Palette.brandGold.opacity(load.share >= 0.5 ? 1 : 0.55)).frame(width: max(5, geo.size.width * load.share)) }
                         }
                         .accessibilityHidden(true)
                 }
@@ -635,9 +635,8 @@ struct MedalDisc: View {
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
             if earned {
-                Circle().fill(LinearGradient(colors: [Color(red: 0.91, green: 0.79, blue: 0.51), Palette.brandGold, Color(red: 0.55, green: 0.42, blue: 0.19)],
-                                             startPoint: .topLeading, endPoint: .bottomTrailing))
-                Circle().stroke(.black.opacity(0.22), lineWidth: side * 0.02).padding(side * 0.09)
+                Circle().fill(LinearGradient(colors: [Color(red: 1, green: 0.925, blue: 0.66), Color(red: 1, green: 0.863, blue: 0.4)], startPoint: .top, endPoint: .bottom))
+                Circle().stroke(.black.opacity(0.1), lineWidth: side * 0.02).padding(side * 0.09)
             } else {
                 Circle().fill(Palette.secondary)
             }

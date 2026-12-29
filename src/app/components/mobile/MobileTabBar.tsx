@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { BarChart3, Dumbbell } from "lucide-react";
+import { BarChart, Dumbbell } from "lucide-react";
 import { NutritionIcon, ProgressIconFill, StrengthIconFill, TodayIcon, TodayIconFill } from "@/app/components/mobile/tabIcons";
 import type { UserSection } from "@/app/components/UserSidebar";
 import FloatingMobileNav from "@/app/components/mobile/FloatingMobileNav";
@@ -22,7 +22,7 @@ type TabIcon = ComponentType<{ className?: string; strokeWidth?: number | string
 export const TABS: { key: MobileTab; label: string; icon: TabIcon; activeIcon?: TabIcon }[] = [
   { key: "home", label: "Hoy", icon: TodayIcon, activeIcon: TodayIconFill },
   { key: "training", label: "Entreno", icon: Dumbbell, activeIcon: StrengthIconFill },
-  { key: "progress", label: "Progreso", icon: BarChart3, activeIcon: ProgressIconFill },
+  { key: "progress", label: "Progreso", icon: BarChart, activeIcon: ProgressIconFill },
 ];
 
 /** Solo con acceso a nutrición (`AppSection.tabs(nutrition:)` en la app). */

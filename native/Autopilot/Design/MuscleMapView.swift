@@ -119,8 +119,8 @@ private let HEAD = Palette.secondary
 private let JOINT = Palette.background
 
 private func highlighted(_ muscle: String, primary: [String], synergists: [String]) -> Color? {
-    if primary.contains(muscle) { return Palette.gold }
-    if synergists.contains(muscle) { return Palette.gold.opacity(0.45) }
+    if primary.contains(muscle) { return Palette.brandGold }
+    if synergists.contains(muscle) { return Palette.brandGold.opacity(0.45) }
     return nil
 }
 
