@@ -7,6 +7,7 @@ import PhotosUI
 /// con «Hoy» y «Hecha») y «Mis rutinas». No es una pestaña, como en la web: se llega desde el «+» de Hoy.
 /// En iPad y Mac, la misma columna centrada de 680 que Hoy y Nutrición.
 struct TrainView: View {
+    @Namespace private var workoutZoom
     /// «Empezar entreno de hoy» (menú del Mac) con Entrenar delante: lo abre aquí, sin cambiar de pantalla.
     static var pendingStart = false
     /// «Ver todas» en «Mis rutinas» de Hoy: Entrenar se abre con «Mis rutinas» arriba.
@@ -98,7 +99,7 @@ struct TrainView: View {
                     .padding(16)
                     .surface(Radius.hero)
                 } else {
-                    RoutineListView(days: model.days,
+                    RoutineListView(workoutZoom: workoutZoom, days: model.days,
                                     doneThisWeek: model.doneThisWeek,
                                     doneToday: model.doneTodayKeys,
                                     resumableDay: resumableDay,
@@ -232,7 +233,7 @@ struct TrainView: View {
                 }
             }
             // El entreno nace de su portada y vuelve a ella; solo se minimiza con su botón.
-            .modifier(ZoomDestination(id: "sesion-\(workout.draft.day.day)", ns: cardZoom))
+            .modifier(ZoomDestination(id: "sesion-\(workout.draft.day.day)", ns: workoutZoom))
             .interactiveDismissDisabled()
         }
         .fullScreenCoverCompat(item: $restDayWarning) { request in
@@ -902,6 +903,8 @@ final class PlanModel: ObservableObject {
 /// Rutinas del plan como tarjetas de imagen con avance; al abrir una rutina aparecen sus sesiones y
 /// cada sesión despliega ejercicios, técnica y acciones. En web, `TrainingPlanView` conserva la misma jerarquía.
 struct RoutineListView: View {
+    /// De qué portada nace el entreno al abrirse.
+    let workoutZoom: Namespace.ID
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let days: [DayPlan]
     /// Sesiones hechas esta semana (su clave `day`).
@@ -1031,7 +1034,7 @@ struct RoutineListView: View {
                     .accessibilityLabel("Empezar \(plan.sessionName)")
             }
         }
-        .modifier(ZoomSource(id: "sesion-\(plan.day)", ns: cardZoom))
+        .modifier(ZoomSource(id: "sesion-\(plan.day)", ns: workoutZoom))
     }
 
     /// «Hoy» es la siguiente sesión mientras hoy no se haya entrenado (la misma que propone Hoy).
