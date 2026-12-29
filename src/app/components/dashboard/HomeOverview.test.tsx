@@ -45,9 +45,9 @@ describe("dashboard home overview", () => {
     );
     expect(screen.getByText("Nicolás, ¿entrenamos?")).toBeVisible();
     expect(screen.getAllByRole("heading", { level: 2, name: "Hoy" })[0]).toBeVisible();
-    const card = screen.getByRole("button", { name: "Ver la sesión Pull B · Espalda y bíceps" });
+    const card = screen.getByRole("group", { name: "Pull B · Espalda y bíceps" });
     expect(within(card).getByText("Pull B")).toBeVisible();
-    expect(screen.getByRole("button", { name: /^Ver la sesión/ })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /^Ver la sesión/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Ver sesión" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Empezar Pull B/ }));
     expect(onStartWorkout).toHaveBeenCalled();
@@ -79,7 +79,7 @@ describe("dashboard home overview", () => {
   it("shows the first exercises instead of a photo, and how many are left", () => {
     const names = ["Remo", "Curl", "Jalón", "Face pull", "Encogimiento"];
     render(<HomeOverview dayPlans={[{ day: today, type: "gimnasio", cover_url: "https://cdn.example.com/cover.jpg", exercises: names.map((name) => ({ exercise_id: name, name, series: 3, reps: 8, weight: "", rest: "90 s" })) }]} onNavigate={vi.fn()} />);
-    const card = screen.getByRole("button", { name: /^Ver la sesión/ });
+    const card = screen.getByRole("group", { name: /./ });
     expect(card.querySelector('img[src="https://cdn.example.com/cover.jpg"]')).toBeNull();
     expect(within(card).getByText("Jalón")).toBeVisible();
     expect(within(card).queryByText("Face pull")).toBeNull();
@@ -134,7 +134,7 @@ describe("dashboard home overview", () => {
       />,
     );
 
-    const card = screen.getByRole("button", { name: "Ver la sesión Pull B" });
+    const card = screen.getByRole("group", { name: "Pull B" });
     expect(within(card).getByText(/^20\smin · 2\sejercicios$/)).toBeVisible();
     expect(within(card).getByText("4 × 8")).toBeVisible();
   });
@@ -144,7 +144,7 @@ describe("dashboard home overview", () => {
     vi.setSystemTime(new Date("2026-10-07T12:00:00")); // miércoles
     render(<HomeOverview dayPlans={[{ day: "Viernes", type: "gimnasio", routine_name: "Pull B", exercises: [] }]} onNavigate={vi.fn()} />);
 
-    expect(screen.getByRole("button", { name: "Ver la sesión Pull B" })).toBeVisible();
+    expect(screen.getByRole("group", { name: "Pull B" })).toBeVisible();
     expect(screen.queryByText(/descans/i)).not.toBeInTheDocument();
   });
 
@@ -157,7 +157,7 @@ describe("dashboard home overview", () => {
         onCompleteActivity={onCompleteActivity}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Ver la sesión Correr" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ver la actividad Correr" }));
     expect(screen.getAllByText("30 min").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Marcar actividad como hecha" }));
     await waitFor(() => expect(onCompleteActivity).toHaveBeenCalledWith("Lunes"));

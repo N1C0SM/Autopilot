@@ -409,7 +409,6 @@ const HomeOverview = ({
               status={card.status}
               detail={card.detail}
               metaOf={metaOf}
-              onOpen={() => openPreview(card.plan, card.status === "done")}
               onAction={runCardAction}
               onDiscard={card.status === "resume" ? () => { void hapticTap(); discardWorkout(); } : undefined}
             />
@@ -510,12 +509,11 @@ const HomeOverview = ({
  * La sesión del día (como `sessionCard` en la app): el nombre, lo que dura, sus primeros ejercicios con su figura y un
  * botón. Sin foto de fondo: limpia y ligera, en claro y en oscuro.
  */
-const SessionCard = ({ plan, status, detail, metaOf, onOpen, onAction, onDiscard }: {
+const SessionCard = ({ plan, status, detail, metaOf, onAction, onDiscard }: {
   plan: DayPlan;
   status: "start" | "resume" | "done";
   detail?: string;
   metaOf: ExerciseMetaOf;
-  onOpen: () => void;
   onAction: () => void;
   onDiscard?: () => void;
 }) => {
@@ -528,17 +526,17 @@ const SessionCard = ({ plan, status, detail, metaOf, onOpen, onAction, onDiscard
     : [plan.intensity, plan.duration].filter(Boolean).join(" · "));
   return (
     <div className="surface-card p-4">
-      <button type="button" onClick={onOpen} aria-label={`Ver la sesión ${planTitle(plan)}${status === "done" ? ", hecha" : ""}`}
-        className="block w-full text-left transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      {/* Solo informa: el entreno empieza únicamente con su botón, nunca al deslizar o rozar la tarjeta. */}
+      <div role="group" aria-label={`${planTitle(plan)}${status === "done" ? ", hecha" : ""}`}>
         <span className="flex items-start gap-3">
           <span className="min-w-0 flex-1">
             <span className="block break-words type-title2">{name}</span>
             {line && <span className="mt-0.5 block type-subhead tabular-nums text-muted-foreground">{line}</span>}
           </span>
-          {status === "done" ? <DoneTick /> : <ChevronRight className="mt-1.5 h-4 w-4 shrink-0 text-muted-foreground/70" strokeWidth={2.5} aria-hidden="true" />}
+          {status === "done" && <DoneTick />}
         </span>
         {gym && status !== "done" && count > 0 && <ExercisePreview exercises={plan.exercises ?? []} metaOf={metaOf} />}
-      </button>
+      </div>
       {status !== "done" && (
         <div className="mt-4 flex items-center gap-2">
           <Button size="lg" className="flex-1" onClick={onAction} aria-label={`${status === "resume" ? "Continuar" : gym ? "Empezar" : "Ver la actividad"} ${name}`}>

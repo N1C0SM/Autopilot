@@ -414,13 +414,18 @@ struct HomeView: View {
         }
     }
 
+    /// Último movimiento sobre la tarjeta: soltar el dedo encima de «Empezar» tras deslizar no empieza nada.
+    private final class SwipeGuard { var last = Date.distantPast; var isRecent: Bool { Date.now.timeIntervalSince(last) < 0.35 } }
+    @State private var swipe = SwipeGuard()
+
     /// La tarjeta del día elegido, con el alto de lo que lleva dentro. Deslizar a los lados cambia de día.
     private var daySection: some View {
         let day = selectedDay
         return dayCard(card(for: day))
             .id(day.key)
             .transition(.opacity)
-            .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { value in
+            .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { _ in swipe.last = .now }.onEnded { value in
+                swipe.last = .now
                 guard abs(value.translation.width) > 60, abs(value.translation.width) > abs(value.translation.height) * 1.5 else { return }
                 let days = weekDays, index = day.index + (value.translation.width < 0 ? 1 : -1)
                 guard days.indices.contains(index) else { return }
@@ -474,7 +479,8 @@ struct HomeView: View {
                 .compactMap { $0 }.joined(separator: " · ")
             : [plan.intensity, plan.duration].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
         return VStack(alignment: .leading, spacing: 16) {
-            Button { openSheet(plan, done: status == .done, doneOn: doneOn) } label: {
+            // Solo informa: deslizar encima no abre nada, el entreno empieza únicamente con su botón (dueño, 29-12-2026).
+            Group {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .top, spacing: 12) {
                         VStack(alignment: .leading, spacing: 3) {
@@ -483,19 +489,15 @@ struct HomeView: View {
                         }
                         Spacer(minLength: 0)
                         if status == .done { Image(systemName: "checkmark.circle.fill").font(.system(size: 22)).foregroundStyle(Palette.gold) }
-                        else { DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.7)).padding(.top, 6) }
                     }
                     if status != .done, !exercises.isEmpty { ExercisePreview(exercises: exercises) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }
-            .buttonStyle(.pressableCard)
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("Ver la sesión \(plan.title)\(status == .done ? ", hecha" : ""), \(line)")
-            .accessibilityHint(status == .done ? "Abre lo registrado" : "Abre los ejercicios de la sesión")
 
             if status != .done {
-                Button { cardAction(plan, status: status) } label: {
+                Button { if !swipe.isRecent { cardAction(plan, status: status) } } label: {
                     Text(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver actividad")
                 }
                 .buttonStyle(.pill)
