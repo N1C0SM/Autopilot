@@ -477,10 +477,10 @@ describe("paridad web ↔ apps nativas", () => {
     expect(nutritionWeb).toContain("fats: targets.fats");
     // La misma cabecera en las dos: cifra, barra a todo el ancho y tres columnas, sin anillo ni pestañas.
     const hero = read("src/app/components/dashboard/NutritionHero.tsx");
-    expect(hero).toContain('"hsl(var(--primary) / 0.62)", "hsl(var(--primary) / 0.32)"');
+    expect(hero).toContain('[BRAND_GOLD, "hsl(var(--foreground) / 0.75)", "hsl(var(--foreground) / 0.25)"]');
     expect(hero).toContain("grid-cols-3");
     expect(hero).not.toContain("ProgressRing");
-    expect(nutritionApp).toContain("[Palette.gold, Palette.gold.opacity(0.62), Palette.gold.opacity(0.32)]");
+    expect(nutritionApp).toContain("[Palette.brandGold, Palette.foreground.opacity(0.75), Palette.foreground.opacity(0.25)]");
     expect(nutritionApp).toContain("private func nutritionHero(kcal: Double, p: Double, c: Double, f: Double, eaten: MealMacros?) -> some View");
     expect(nutritionApp).not.toMatch(/kcalRing|macroRing|SegmentedPill/);
     for (const text of ["Calorías", "Quedan ", "Día completo"]) {
