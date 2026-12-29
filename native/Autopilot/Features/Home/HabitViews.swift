@@ -384,42 +384,6 @@ private struct WeekBars: View {
     }
 }
 
-/// La curva del peso, sin ejes: la forma y dónde estás hoy.
-private struct WeightCurve: View {
-    let values: [Double]
-
-    var body: some View {
-        GeometryReader { geo in
-            // Sin cambios (o casi), la línea va por el centro, no pegada al suelo.
-            let mid = ((values.min() ?? 0) + (values.max() ?? 0)) / 2
-            let span = max((values.max() ?? 0) - (values.min() ?? 0), 1), lo = mid - span / 2
-            let w = geo.size.width - 8, h = geo.size.height - 12
-            let pts = values.enumerated().map { i, v in
-                CGPoint(x: w * CGFloat(i) / CGFloat(max(values.count - 1, 1)), y: 6 + h * (1 - CGFloat((v - lo) / span)))
-            }
-            let line = Path { p in
-                guard let first = pts.first else { return }
-                p.move(to: first)
-                for (a, b) in zip(pts, pts.dropFirst()) {
-                    let mid = (a.x + b.x) / 2
-                    p.addCurve(to: b, control1: CGPoint(x: mid, y: a.y), control2: CGPoint(x: mid, y: b.y))
-                }
-            }
-            if let first = pts.first, let last = pts.last {
-                Path { p in
-                    p.addPath(line)
-                    p.addLine(to: CGPoint(x: last.x, y: geo.size.height)); p.addLine(to: CGPoint(x: first.x, y: geo.size.height)); p.closeSubpath()
-                }
-                .fill(LinearGradient(colors: [Palette.brandGold.opacity(0.28), Palette.brandGold.opacity(0)], startPoint: .top, endPoint: .bottom))
-                line.stroke(Palette.brandGold, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                Circle().fill(Palette.brandGold).frame(width: 10, height: 10).position(last)
-            }
-        }
-        .frame(height: 84)
-        .accessibilityHidden(true)
-    }
-}
-
 /// Lo de Progreso bajo la racha: logros, la semana, el peso, los récords, los niveles y los amigos.
 /// Volumen de ocho semanas: la cifra de la actual, su cambio y la línea (`VolumeCard` en la web). Sin kilos, los entrenos.
 struct VolumeCard: View {
@@ -606,24 +570,6 @@ struct HabitProgressSection: View {
         return HStack(spacing: 8) {
             MuscleBodyFigure(back: false, primary: strong, synergists: soft, accent: accent)
             MuscleBodyFigure(back: true, primary: strong, synergists: soft, accent: accent)
-        }
-    }
-}
-
-/// Tu peso: la cifra, su cambio y la curva; al tocar, el registro.
-struct WeightPanel: View {
-    let weights: [Double]
-    let note: String?
-    let action: () -> Void
-
-    var body: some View {
-        ProgressPanel(title: "Peso", action: action) {
-            if let last = weights.last {
-                ProgressFigure(value: String(format: "%.1f", last).replacingOccurrences(of: ".", with: ","), unit: "kg", note: note)
-                if weights.count > 1 { WeightCurve(values: Array(weights.suffix(12))) }
-            } else {
-                Text("Añade tu peso y verás aquí cómo cambia.").font(.apSubhead).foregroundStyle(Palette.muted)
-            }
         }
     }
 }

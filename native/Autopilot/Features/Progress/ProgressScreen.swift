@@ -24,8 +24,6 @@ struct ProgressScreen: View {
     @StateObject private var model = ProgressModel()
     /// Para «Ir a entrenar» desde Récords vacío (como `onNavigate` de Inicio).
     var onNavigate: (AppSection) -> Void = { _ in }
-    /// Registro de peso: se despliega bajo la fila del peso al tocar «Registrar».
-    @State private var weightOpen = false
     /// Días que ya cuenta la racha de Hoy: el mismo número y el mismo calendario en las dos pantallas.
     @State private var habitDays: Set<String> = []
     @State private var tab = 0
@@ -35,10 +33,6 @@ struct ProgressScreen: View {
     /// Ejercicio abierto desde la lista de récords.
     @State private var selectedRecord: String?
     @State private var recordRange = "8S"
-    /// Peso que se escribe en Progreso (como «Registrar peso» en la web).
-    @State private var weightText = ""
-    @State private var savingWeight = false
-    @State private var weightError: String?
     /// Ancho del contenido, medido con una preferencia (un `GeometryReader` envolviendo el scroll
     /// rompería el tamaño del contenido).
 
@@ -178,20 +172,6 @@ struct ProgressScreen: View {
         habitDays = Set(Snapshots.load([String].self, StreakStore.daysKey(id)) ?? [])
     }
 
-    private var weightValue: String {
-        guard let w = model.weights.last else { return "—" }
-        return String(format: "%.1f", w.kg).replacingOccurrences(of: ".", with: ",")
-    }
-    /// «+0,4 kg en 4 semanas» o nil con un solo registro.
-    private var weightDelta: String? {
-        guard let latest = model.weights.last, model.weights.count > 1 else { return nil }
-        let fourAgo = Calendar.current.date(byAdding: .day, value: -28, to: latest.date) ?? latest.date
-        guard let ref = model.weights.last(where: { $0.date <= fourAgo }) ?? model.weights.first else { return nil }
-        let d = latest.kg - ref.kg
-        if abs(d) < 0.05 { return "Sin cambios en 4 semanas" }
-        return "\(d >= 0 ? "+" : "")\(String(format: "%.1f", d).replacingOccurrences(of: ".", with: ",")) kg en 4 semanas"
-    }
-
     /// «12,4 t» o «850»: los kilos de la semana sin desbordar la tesela.
     static func compactKg(_ kg: Double) -> String {
         kg >= 10_000 ? "\(NumberText.decimal(kg / 1000, digits: 1)) t" : NumberText.grouped(kg)
@@ -206,7 +186,7 @@ struct ProgressScreen: View {
         model.records.filter { $0.weight > 0 }.max { $0.e1rm < $1.e1rm }.map { .init(name: $0.name, image: $0.image, text: "\($0.weightText) kg × \($0.reps)") }
     }
 
-    /// Volumen, mejores marcas, logros, músculos y peso, cada uno en su tarjeta.
+    /// Músculos, mejores marcas, logros y volumen, cada uno en su tarjeta.
     private var summary: some View {
         VStack(alignment: .leading, spacing: 16) {
             if !model.detailsLoaded && model.detailsError == nil {
@@ -223,115 +203,6 @@ struct ProgressScreen: View {
                     Task { await model.load(userId: session.userId, force: true) }
                 }
             }
-        }
-    }
-
-    /// Peso: la cifra de hoy, su cambio, la curva de ocho semanas y el registro, todo en su hoja.
-    private var weightSheet: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    if !model.weights.isEmpty {
-                        VStack(alignment: .leading, spacing: 4) {
-                            (Text(weightValue).font(.figure(size: 56)) + Text(" kg").font(.apTitle3).foregroundStyle(Palette.muted))
-                                .monospacedDigit()
-                            if let weightDelta { Text(weightDelta).font(.apSubhead).foregroundStyle(Palette.muted) }
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
-                    weightEntry
-                    evolutionChart
-                }
-                .padding(.horizontal, 20).padding(.vertical, 12)
-            }
-            .background(Palette.background.ignoresSafeArea())
-            .navigationTitle("Peso")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar { ToolbarItem(placement: .cancellationAction) { SheetCloseButton { weightOpen = false } } }
-        }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-    }
-
-    /// Campo y botón para registrar el peso de hoy aquí mismo (antes mandaba a Ajustes, que guardaba otro dato).
-    private var weightEntry: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 10) {
-                HStack(spacing: 6) {
-                    TextField("Peso de hoy", text: $weightText)
-                        #if os(iOS)
-                        .keyboardType(.decimalPad)
-                        #endif
-                        .font(.apBody.monospacedDigit())
-                    Text("kg").font(.apBody).foregroundStyle(Palette.muted)
-                }
-                .padding(.horizontal, 16).frame(height: 48)
-                .background(Capsule().fill(Palette.secondary))
-                Button {
-                    Task { await logWeight() }
-                } label: {
-                    if savingWeight { BrandLoader(size: 16, color: Palette.onPrimary) } else { Text("Registrar") }
-                }
-                .buttonStyle(PillButtonStyle(kind: .primary, height: 48))
-                .fixedSize()
-                .disabled(savingWeight || WeightLog.parse(weightText) == nil)
-            }
-            if let weightError { Text(weightError).font(.apFootnote).foregroundStyle(Palette.destructive) }
-        }
-    }
-
-    private func logWeight() async {
-        guard let id = session.userId, let kg = WeightLog.parse(weightText) else { weightError = "Introduce un peso entre 20 y 300 kg"; return }
-        savingWeight = true; defer { savingWeight = false }
-        if await WeightLog.save(userId: id, kg: kg) {
-            Haptics.success(); weightText = ""; weightError = nil
-            A11y.announce("Peso registrado")
-            await model.load(userId: session.userId, force: true)
-        } else {
-            Haptics.error(); weightError = "No se pudo guardar. Revisa la conexión."
-        }
-    }
-
-    /// Peso registrado en las últimas ocho semanas, como el resumen de la referencia.
-    @ViewBuilder private var evolutionChart: some View {
-        let cutoff = Calendar.current.date(byAdding: .day, value: -56, to: Date()) ?? .distantPast
-        let points = model.weights.filter { $0.date >= cutoff }.sorted { $0.date < $1.date }
-        let low = (points.map(\.kg).min() ?? 0) - 1
-        let high = (points.map(\.kg).max() ?? 0) + 1
-        if points.count > 1 {
-            VStack(alignment: .leading, spacing: 12) {
-            Text("Evolución (8 semanas)").sectionKicker().accessibilityAddTraits(.isHeader)
-            Chart(points, id: \.date) { point in
-                AreaMark(x: .value("Fecha", point.date), yStart: .value("Base", low), yEnd: .value("Peso", point.kg))
-                    .foregroundStyle(LinearGradient(colors: [Palette.brandGold.opacity(0.28), Palette.brandGold.opacity(0)], startPoint: .top, endPoint: .bottom))
-                    .interpolationMethod(.catmullRom)
-                LineMark(x: .value("Fecha", point.date), y: .value("Peso", point.kg))
-                    .foregroundStyle(Palette.brandGold)
-                    .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                    .interpolationMethod(.catmullRom)
-                PointMark(x: .value("Fecha", point.date), y: .value("Peso", point.kg))
-                    .foregroundStyle(Palette.brandGold)
-                    .symbolSize(24)
-            }
-            .chartYScale(domain: low...high)
-            // Ejes discretos como la referencia: fechas abajo y kilos a la izquierda, sin rejilla marcada.
-            .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 5)) { _ in
-                    AxisValueLabel(format: .dateTime.day().month(.abbreviated).locale(Locale(identifier: "es_ES")))
-                        .foregroundStyle(Palette.muted)
-                }
-            }
-            .chartYAxis {
-                AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { v in
-                    AxisGridLine().foregroundStyle(Palette.separator.opacity(0.5))
-                    AxisValueLabel { if let kg = v.as(Double.self) { Text(NumberText.decimal(kg, digits: 1)) } }.foregroundStyle(Palette.muted)
-                }
-            }
-            .frame(height: 170)
-            }
-            .padding(16).surface(Radius.card)
         }
     }
 
@@ -473,16 +344,14 @@ struct ProgressScreen: View {
     /// Composición corporal: fotos de progreso y acceso al escáner en un solo tab.
     private var composition: some View {
         VStack(alignment: .leading, spacing: 16) {
-            // El escáner, siempre arriba; debajo, tus escáneres y el peso. Mientras se usa, va solo.
+            // El escáner, siempre arriba; debajo, tus escáneres. Mientras se usa, va solo.
             ScanView(onScanned: { model.invalidatePhotos() }, onActiveChange: { scanActive = $0 }, saved: model.photos)
                 .frame(maxWidth: .infinity, alignment: .center)
             if !scanActive {
                 // Sin fotos no se muestra nada aquí: el escáner ya está arriba, en la propia pestaña.
                 physique
-                WeightPanel(weights: model.weights.map(\.kg), note: weightDelta) { weightOpen = true }
             }
         }
-        .sheet(isPresented: $weightOpen) { weightSheet }
     }
 
     // MARK: Récords (como la web: tarjeta «Tu mejor marca» y lista «Tus récords personales»)

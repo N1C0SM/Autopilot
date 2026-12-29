@@ -24,7 +24,7 @@ const TOOLTIPS: Partial<Record<UserSection, string>> = {
   library: "Técnica, músculos y variantes de cada ejercicio",
   nutrition: "Macros y comidas del día",
   chat: "Habla con tu entrenador, envía fotos o vídeos",
-  progress: "Fotos, peso, evolución semanal y AI Scan",
+  progress: "Fotos, evolución semanal y AI Scan",
   settings: "Perfil, suscripción y notificaciones",
   resources: "Biblioteca, guías y recomendaciones",
 };
