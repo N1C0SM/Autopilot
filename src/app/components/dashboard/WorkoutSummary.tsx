@@ -346,7 +346,7 @@ export function WorkoutSummary({
       muscles={muscles}
       muscleSetCounts={muscleSetCounts}
       durationMs={durationMs}
-      lines={worked.map((e) => ({ text: `${e.sets.length} × ${e.name}`, detail: e.kg > 0 ? `${kgText(e.kg)} kg` : `${Math.max(0, ...e.sets.map((set) => Number(set.reps) || 0))} reps` }))}
+      lines={worked.map((e) => ({ text: e.name, sets: e.sets.length, detail: e.kg > 0 ? `${kgText(e.kg)} kg` : `${Math.max(0, ...e.sets.map((set) => Number(set.reps) || 0))} reps` }))}
       record={records[0] ? { name: records[0], value: recordKg > 0 ? `${kgText(recordKg)} kg` : null } : null}
     />
   );

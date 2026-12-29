@@ -1325,13 +1325,13 @@ describe("paridad web ↔ apps nativas", () => {
     // Cifras con punto de miles en los dos lados («2.366 kg»).
     expect(format).toContain('replace(/\\B(?=(\\d{3})+(?!\\d))/g, ".")');
     expect(read("native/Autopilot/Design/Theme.swift")).toContain("static func grouped(_ value: Double) -> String");
-    // Tarjetas cuadradas, como las de Hevy: las mismas, en el mismo orden y con los mismos fondos.
+    // Pósters verticales: los mismos, en el mismo orden y con los mismos fondos.
     const native = read("native/Autopilot/Features/Train/WorkoutSummaryView.swift");
     for (const id of ["resumen", "musculos", "volumen", "ejercicios", "record"]) {
       expect(share, id).toContain(`id: "${id}"`);
       expect(native, id).toContain(`WorkoutCard(id: "${id}"`);
     }
-    for (const text of ["Has levantado", "Como levantar", "Nuevo récord", "Oscuro", "Claro", "Sin fondo", "Duración", "Volumen", "Ejercicios", "Series"]) {
+    for (const text of ["He levantado", "kg levantados", "Hoy tocaba", "Nuevo récord", "Negro", "Amarillo", "Blanco", "Sin fondo", "pantera-anima"]) {
       expect(share, text).toContain(text);
       expect(native, text).toContain(text);
     }

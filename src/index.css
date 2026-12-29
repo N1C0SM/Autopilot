@@ -1,5 +1,6 @@
 /* No web fonts: the app uses the platform's system font (San Francisco on Apple devices). */
 
+@font-face { font-family: "Anton"; src: url("@/shared/assets/fonts/anton.woff2") format("woff2"); font-display: swap; }
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

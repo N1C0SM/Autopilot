@@ -7,9 +7,11 @@ import { Spinner } from "@/shared/components/ui/spinner";
 import { hapticSelection, hapticTap, isNative, shareFileOrImage } from "@/shared/lib/native";
 import { BRAND_GOLD } from "@/shared/lib/palette";
 import { STORY_URL } from "@/shared/lib/shareStory";
-import { drawBrandA, exportStory, loadStoryFonts, STORY_FONT } from "@/shared/lib/storyCanvas";
+import { drawBrandA, exportStory, loadStoryFonts, loadStoryImage, STORY_FONT } from "@/shared/lib/storyCanvas";
+import { figureImage } from "@/shared/lib/bundledFigure";
+import pantherWin from "@/shared/assets/mascotas/pantera-anima.webp";
 import { cn } from "@/shared/lib/utils";
-import { durationParts, groupedInt } from "@/shared/lib/workoutSummaryFormat";
+import { durationParts, groupedInt, kgText } from "@/shared/lib/workoutSummaryFormat";
 
 interface Props {
   /** Una sola tarjeta con su botón (el resumen en línea); sin ella, el carrusel entero. */
@@ -21,24 +23,26 @@ interface Props {
   muscles: string[];
   muscleSetCounts?: Record<string, number>;
   durationMs?: number | null;
-  /** «4 × Press banca» y su mejor peso (o repeticiones). */
-  lines?: Array<{ text: string; detail: string }>;
+  /** Cada ejercicio hecho, con su mejor peso (o repeticiones) y sus series. */
+  lines?: Array<{ text: string; detail: string; sets: number }>;
   record?: { name: string; value: string | null } | null;
 }
 
-type Fondo = "dark" | "light" | "clear";
-const FONDOS: Array<[Fondo, string]> = [["dark", "Oscuro"], ["light", "Claro"], ["clear", "Sin fondo"]];
+type Fondo = "dark" | "yellow" | "light" | "clear";
+const FONDOS: Array<[Fondo, string]> = [["dark", "Negro"], ["yellow", "Amarillo"], ["light", "Blanco"], ["clear", "Sin fondo"]];
 type Stat = { label: string; value: string };
+type Line = { text: string; detail: string; sets: number };
 export type WorkoutCard =
-  | { id: "resumen"; title: string; stats: Stat[] }
-  | { id: "musculos"; stats: Stat[]; strong: string[]; soft: string[] }
-  | { id: "volumen"; kg: string; text: string; icon: string[] }
-  | { id: "ejercicios"; title: string; lines: Array<{ text: string; detail: string }> }
-  | { id: "record"; name: string; value: string | null };
+  | { id: "resumen"; title: string; value: string; unit: string; stats: Stat[]; figure: string | null }
+  | { id: "record"; name: string; value: string; unit: string }
+  | { id: "musculos"; title: string; strong: string[]; soft: string[]; names: string[]; sets: string[] }
+  | { id: "volumen"; kg: string; count: number; name: string; icon: string[] }
+  | { id: "ejercicios"; title: string; lines: Line[] };
 
-const SIDE = 1080;
-/** Las medidas de la app (`WorkoutCard`, 360 pt) por tres. */
+/** Póster de 1080 × 1350 (360 × 450 pt en la app, a ×3). */
+const W = 1080, H = 1350;
 const u = (pt: number) => pt * 3;
+const POSTER = `Anton, "Arial Narrow", ${STORY_FONT}`;
 const wheel = (x: number, y: number) => `M${x - 2} ${y}a2 2 0 1 0 4 0a2 2 0 1 0 -4 0`;
 
 /** Con qué se compara lo levantado. Mismos pesos y textos que `WorkoutCard.equivalence` en la app. */
@@ -48,125 +52,174 @@ export const EQUIVALENTS: Array<{ kg: number; one: string; many: string; icon: s
   { kg: 5000, one: "un camión", many: "camiones", icon: ["M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2", "M15 18H9", "M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14", wheel(17, 18), wheel(7, 18)] },
   { kg: 1500, one: "un coche", many: "coches", icon: ["M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2", "M9 17h6", wheel(7, 17), wheel(17, 17)] },
 ];
-const TROPHY = ["M6 9H4.5a2.5 2.5 0 0 1 0-5H6", "M18 9h1.5a2.5 2.5 0 0 0 0-5H18", "M4 22h16", "M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22", "M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22", "M18 2H6v7a6 6 0 0 0 12 0V2Z"];
-
-/** Una idea por tarjeta: resumen, músculos, con qué se compara lo levantado, ejercicios y récord (`cards` en la app). */
+/** Un póster por idea: resumen, récord, músculos, con qué se compara lo levantado y ejercicios (`cards` en la app). */
 export function workoutCards(p: Props): WorkoutCard[] {
   const time = p.durationMs && p.durationMs > 0 ? durationParts(p.durationMs) : null;
-  const stats: Stat[] = [
-    ...(time ? [{ label: "Duración", value: `${time.value} ${time.unit}` }] : []),
-    ...(p.volumeKg > 0 ? [{ label: "Volumen", value: `${groupedInt(p.volumeKg)} kg` }] : []),
-    { label: "Ejercicios", value: groupedInt(p.exercises) },
-    { label: "Series", value: groupedInt(p.sets) },
-  ];
+  const hasKg = p.volumeKg > 0;
   const title = p.title.split(" · ")[0] || "Entreno";
   const counts = p.muscleSetCounts ?? {};
+  const order = [...p.muscles].sort((a, b) => (counts[b] ?? 0) - (counts[a] ?? 0));
+  const cards: WorkoutCard[] = [{
+    id: "resumen", title, value: groupedInt(hasKg ? p.volumeKg : p.sets), unit: hasKg ? "kg" : p.sets === 1 ? "serie" : "series",
+    stats: [
+      ...(time ? [{ label: time.unit === "h" ? "horas" : "min", value: time.value }] : []),
+      { label: p.exercises === 1 ? "ejercicio" : "ejercicios", value: groupedInt(p.exercises) },
+      ...(hasKg ? [{ label: p.sets === 1 ? "serie" : "series", value: groupedInt(p.sets) }] : []),
+    ],
+    figure: (p.lines ?? []).map((l) => figureImage(l.text, false, true)).find(Boolean) ?? null,
+  }];
+  if (p.record?.value) { const [value, unit = ""] = p.record.value.split(" "); cards.push({ id: "record", name: p.record.name, value, unit }); }
+  if (order.length) cards.push({ id: "musculos", title, names: order.slice(0, 3), sets: order.slice(0, 3).map((m) => { const n = counts[m] ?? 0; return `${kgText(n)} ${n === 1 ? "serie" : "series"}`; }), strong: order.filter((m) => (counts[m] ?? 0) >= 3), soft: order.filter((m) => (counts[m] ?? 0) < 3) });
   const like = EQUIVALENTS.find((e) => p.volumeKg >= e.kg);
-  const times = like ? Math.floor(p.volumeKg / like.kg) : 0;
-  const cards: WorkoutCard[] = [{ id: "resumen", title, stats }];
-  if (p.muscles.length) {
-    cards.push({
-      id: "musculos", stats: stats.filter((s) => s.label !== "Ejercicios").slice(0, 3),
-      strong: p.muscles.filter((m) => (counts[m] ?? 0) >= 3), soft: p.muscles.filter((m) => (counts[m] ?? 0) < 3),
-    });
-  }
-  if (like) cards.push({ id: "volumen", kg: `${groupedInt(p.volumeKg)} kg`, text: `Como levantar ${times > 1 ? `${times} ${like.many}` : like.one}`, icon: like.icon });
+  if (like) { const count = Math.floor(p.volumeKg / like.kg); cards.push({ id: "volumen", kg: `${groupedInt(p.volumeKg)} kg`, count, name: count > 1 ? like.many : like.one.split(" ")[1], icon: like.icon }); }
   if (p.lines?.length) cards.push({ id: "ejercicios", title, lines: p.lines });
-  if (p.record) cards.push({ id: "record", ...p.record });
   return cards;
 }
 
-/** Dibuja una tarjeta cuadrada de 1080, igual que `WorkoutCard` en la app. */
-export function drawWorkoutCard(ctx: CanvasRenderingContext2D, card: WorkoutCard, fondo: Fondo) {
-  const light = fondo === "light";
-  const rgb = light ? "18,18,20" : "255,255,255";
-  const ink = `rgb(${rgb})`, soft = `rgba(${rgb},${fondo === "clear" ? 0.8 : 0.55})`, accent = light ? "#F0B51A" : BRAND_GOLD;
-  const pad = u(28), inner = SIDE - pad * 2, mid = SIDE / 2;
-  ctx.clearRect(0, 0, SIDE, SIDE);
-  if (fondo !== "clear") { ctx.fillStyle = light ? "#FFFFFF" : "#0E0E10"; ctx.fillRect(0, 0, SIDE, SIDE); }
-  const text = (value: string, x: number, y: number, size: number, weight: number, color: string, align: CanvasTextAlign = "left", max = inner) => {
-    let s = u(size);
-    do { ctx.font = `${weight} ${s}px ${STORY_FONT}`; s -= 3; } while (ctx.measureText(value).width > max && s > u(size) * 0.55);
-    ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "middle";
-    ctx.fillText(value, x, y);
-  };
-  const icon = (paths: string[], y: number, size: number) => {
-    ctx.save();
-    ctx.translate(mid - size / 2, y); ctx.scale(size / 24, size / 24);
-    ctx.strokeStyle = accent; ctx.lineWidth = 1.6; ctx.lineCap = "round"; ctx.lineJoin = "round";
-    paths.forEach((d) => ctx.stroke(new Path2D(d)));
-    ctx.restore();
-  };
-
-  if (card.id === "resumen") {
-    text(card.title, pad, u(76), 24, 700, ink);
-    card.stats.forEach((stat, i) => {
-      const x = pad + (i % 2) * (inner / 2), y = u(136) + Math.floor(i / 2) * u(78);
-      text(stat.value, x, y, 28, 700, ink, "left", inner / 2 - u(8));
-      text(stat.label, x, y + u(26), 14, 400, soft);
-    });
-  } else if (card.id === "musculos") {
-    const col = inner / card.stats.length;
-    card.stats.forEach((stat, i) => {
-      text(stat.label, pad + col * (i + 0.5), u(38), 13, 400, soft, "center", col);
-      text(stat.value, pad + col * (i + 0.5), u(60), 17, 700, ink, "center", col - u(6));
-    });
-    const height = u(188), k = height / 204, width = 104 * k;
-    (["front", "back"] as const).forEach((side, i) => {
-      const owner = regionMuscles([...card.strong, ...card.soft]);
-      ctx.save();
-      ctx.translate(mid + (i ? u(12) : -u(12) - width) + 2 * k, u(82) + 2 * k); ctx.scale(k, k);
-      for (const region of bodyRegions(side)) {
-        const muscle = owner.get(region.muscle);
-        ctx.fillStyle = muscle ? accent : ink;
-        ctx.globalAlpha = muscle ? (card.strong.includes(muscle) ? 1 : 0.45) : 0.16;
-        region.svgPoints.forEach((points) => ctx.fill(new Path2D(smoothPath(points))));
-      }
-      ctx.restore();
-    });
-  } else if (card.id === "volumen") {
-    text("Has levantado", mid, u(76), 17, 500, soft, "center");
-    text(card.kg, mid, u(118), 50, 700, ink, "center");
-    text(card.text, mid, u(160), 17, 500, soft, "center");
-    icon(card.icon, u(184), u(96));
-  } else if (card.id === "ejercicios") {
-    text(card.title, pad, u(44), 24, 700, ink);
-    card.lines.slice(0, 6).forEach((line, i) => {
-      const y = u(88) + i * u(31);
-      ctx.font = `500 ${u(16)}px ${STORY_FONT}`;
-      const right = ctx.measureText(line.detail).width;
-      // Todas al mismo tamaño: un nombre largo se corta con puntos.
-      let name = line.text;
-      while (ctx.measureText(name).width > inner - right - u(12) && name.length > 4) name = `${name.slice(0, -2).trimEnd()}…`;
-      text(name, pad, y, 16, 500, ink);
-      text(line.detail, SIDE - pad, y, 16, 500, soft, "right");
-    });
-    if (card.lines.length > 6) text(`y ${card.lines.length - 6} más`, pad, u(88) + 6 * u(31), 14, 400, soft);
-  } else {
-    icon(TROPHY, u(50), u(62));
-    text("Nuevo récord", mid, u(142), 17, 500, soft, "center");
-    if (card.value) text(card.value, mid, u(184), 50, 700, ink, "center");
-    text(card.name, mid, card.value ? u(232) : u(184), 20, 600, ink, "center");
-  }
-
-  const foot = SIDE - u(38);
-  drawBrandA(ctx, pad, foot - u(11), u(22), accent);
-  text("Autopilot", pad + u(30), foot, 17, 700, ink);
-  text(STORY_URL, SIDE - pad, foot, 13, 500, soft, "right");
+type Art = Record<string, HTMLImageElement | null>;
+/** Lo que hay que tener cargado antes de dibujar: la letra de póster, las figuras y la pantera. */
+async function loadArt(card: WorkoutCard, fondo: Fondo): Promise<Art> {
+  const urls = card.id === "resumen" ? [card.figure ?? pantherWin] : card.id === "record" ? [pantherWin]
+    : card.id === "ejercicios" ? card.lines.slice(0, 6).map((l) => figureImage(l.text, fondo !== "dark" && fondo !== "clear", false)).filter((x): x is string => !!x) : [];
+  const [images] = await Promise.all([Promise.all(urls.map((url) => loadStoryImage(url))), document.fonts?.load?.("120px Anton").catch(() => undefined), loadStoryFonts()]);
+  return Object.fromEntries(urls.map((url, i) => [url, images[i]]));
 }
 
-const makeCanvas = () => {
-  const canvas = document.createElement("canvas");
-  canvas.width = SIDE; canvas.height = SIDE;
-  return canvas;
-};
+/** Dibuja un póster, igual que `WorkoutCard` en la app. */
+export function drawWorkoutCard(ctx: CanvasRenderingContext2D, card: WorkoutCard, fondo: Fondo, art: Art = {}) {
+  const paper = fondo === "light" || fondo === "yellow";
+  const rgb = paper ? "14,14,16" : "255,255,255";
+  const ink = `rgb(${rgb})`, soft = `rgba(${rgb},${fondo === "clear" ? 0.85 : 0.62})`;
+  const accent = fondo === "yellow" ? "#0E0E10" : fondo === "light" ? "#0E0E10" : BRAND_GOLD;
+  const pad = u(26), inner = W - pad * 2, mid = W / 2;
+  ctx.clearRect(0, 0, W, H);
+  if (fondo !== "clear") {
+    ctx.fillStyle = fondo === "yellow" ? BRAND_GOLD : fondo === "light" ? "#F4F4F1" : "#0B0B0D"; ctx.fillRect(0, 0, W, H);
+    const glow = ctx.createRadialGradient(mid, H * 0.56, 0, mid, H * 0.56, u(250));
+    glow.addColorStop(0, fondo === "dark" ? "rgba(255,226,122,0.20)" : "rgba(255,255,255,0.55)"); glow.addColorStop(1, fondo === "dark" ? "rgba(255,226,122,0)" : "rgba(255,255,255,0)");
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+  }
+  const text = (value: string, x: number, y: number, size: number, weight: number, color: string, align: CanvasTextAlign = "left", max = inner) => {
+    ctx.font = `${weight} ${u(size)}px ${STORY_FONT}`;
+    let shown = value;
+    while (ctx.measureText(shown).width > max && shown.length > 4) shown = `${shown.slice(0, -2).trimEnd()}…`;
+    ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "middle"; ctx.fillText(shown, x, y);
+  };
+  /** Letra de póster: ocupa `width` (o hasta `maxHeight` de alto). `y` es la línea base; devuelve su alto. */
+  const poster = (value: string, x: number, y: number, width: number, maxHeight: number, color: string, align: CanvasTextAlign = "left") => {
+    const shown = value.toUpperCase();
+    ctx.font = `100px ${POSTER}`;
+    const size = Math.min((width / ctx.measureText(shown).width) * 100, maxHeight / 0.86);
+    ctx.font = `${size}px ${POSTER}`; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "alphabetic";
+    ctx.fillText(shown, x, y);
+    return size * 0.86;
+  };
+  const image = (img: HTMLImageElement | null | undefined, cx: number, bottom: number, height: number, width = Infinity) => {
+    if (!img) return;
+    const k = Math.min(height / img.naturalHeight, width / img.naturalWidth), w = img.naturalWidth * k, h = img.naturalHeight * k;
+    ctx.imageSmoothingQuality = "high"; ctx.drawImage(img, cx - w / 2, bottom - h, w, h);
+  };
+  const eyebrow = (left: string, right = "") => {
+    text(left, pad, u(38), 15, 700, ink, "left", inner * 0.62);
+    if (right) text(right, W - pad, u(38), 15, 500, soft, "right", inner * 0.4);
+  };
+  const foot = H - u(34);
+
+  if (card.id === "resumen") {
+    eyebrow(card.title, card.unit === "kg" ? "kg levantados" : "completadas");
+    poster(card.value, mid, u(188), inner, u(126), accent, "center");
+    // La figura sale por delante del número, sin taparlo.
+    image(art[card.figure ?? pantherWin], mid, u(346), u(card.figure ? 222 : 184), inner);
+    const col = inner / card.stats.length;
+    card.stats.forEach((stat, i) => {
+      const x = pad + col * (i + 0.5);
+      ctx.font = `${u(34)}px ${POSTER}`; ctx.fillStyle = ink; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillText(stat.value, x, u(374));
+      text(stat.label, x, u(387), 12, 500, soft, "center", col);
+    });
+  } else if (card.id === "record") {
+    eyebrow("Nuevo récord", card.unit === "kg" ? "kg" : card.unit);
+    poster(card.value, mid, u(212), inner, u(150), accent, "center");
+    // La pantera, por delante de la marca.
+    // Se desvanece abajo, donde va el nombre.
+    const layer = document.createElement("canvas"); layer.width = W; layer.height = H;
+    const lctx = layer.getContext("2d"), panther = art[pantherWin];
+    if (lctx && panther) {
+      const h = u(190), w = (panther.naturalWidth / panther.naturalHeight) * h;
+      lctx.drawImage(panther, mid - u(26) - w / 2, u(372) - h, w, h);
+      const fade = lctx.createLinearGradient(0, u(312), 0, u(360));
+      fade.addColorStop(0, "#000"); fade.addColorStop(1, "rgba(0,0,0,0)");
+      lctx.globalCompositeOperation = "destination-in"; lctx.fillStyle = fade; lctx.fillRect(0, 0, W, H);
+      ctx.drawImage(layer, 0, 0);
+    }
+    poster(card.name, mid, u(382), inner, u(30), ink, "center");
+  } else if (card.id === "musculos") {
+    eyebrow(card.title, "Hoy tocaba");
+    // Los tres nombres al mismo tamaño: el que cabe el más largo.
+    ctx.font = `100px ${POSTER}`;
+    const size = Math.min(u(66), ...card.names.map((name) => ((inner * 0.56) / ctx.measureText(name.toUpperCase()).width) * 100));
+    card.names.forEach((name, i) => {
+      const y = u(76) + size * 0.86 + i * (size * 0.86 + u(40));
+      ctx.font = `${size}px ${POSTER}`; ctx.fillStyle = accent; ctx.globalAlpha = [1, 0.7, 0.45][i];
+      ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillText(name.toUpperCase(), pad, y);
+      ctx.globalAlpha = 1;
+      text(card.sets[i], pad, y + u(15), 13, 500, soft);
+    });
+    const k = u(330) / 204, owner = regionMuscles([...card.strong, ...card.soft]);
+    const back = card.names[0] && ["Espalda", "Dorsales", "Trapecios", "Romboides", "Lumbares", "Glúteos", "Isquiotibiales", "Gemelos"].includes(card.names[0]);
+    ctx.save(); ctx.translate(W - u(14) - 100 * k * 0.9, u(60)); ctx.scale(k, k);
+    for (const region of bodyRegions(back ? "back" : "front")) {
+      const muscle = owner.get(region.muscle);
+      ctx.fillStyle = muscle ? (paper ? "#0E0E10" : BRAND_GOLD) : ink;
+      ctx.globalAlpha = muscle ? (card.strong.includes(muscle) ? 1 : 0.5) : 0.14;
+      region.svgPoints.forEach((points) => ctx.fill(new Path2D(smoothPath(points))));
+    }
+    ctx.restore();
+  } else if (card.id === "volumen") {
+    eyebrow("He levantado", card.kg);
+    const big = `${card.count} ${card.name}`;
+    const height = poster(big, mid, u(62) + u(120), inner, u(120), accent, "center");
+    // Uno por cada uno que has levantado, hasta nueve.
+    const shown = Math.min(card.count, 9), cols = shown === 1 ? 1 : shown <= 4 ? 2 : 3, rows = Math.ceil(shown / cols);
+    const top = u(62) + Math.max(height, u(120)) + u(14), area = u(388) - top;
+    const cell = Math.min(inner / cols, area / rows / 0.72), size = cell * 0.86;
+    for (let i = 0; i < shown; i++) {
+      const row = Math.floor(i / cols), inRow = row === rows - 1 ? shown - cols * (rows - 1) : cols;
+      const cx = mid + ((i % cols) - (inRow - 1) / 2) * cell, cy = top + area / 2 + (row - (rows - 1) / 2) * cell * 0.72;
+      ctx.save(); ctx.translate(cx - size / 2, cy - size / 2); ctx.scale(size / 24, size / 24);
+      ctx.strokeStyle = ink; ctx.lineWidth = 1.5; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      card.icon.forEach((d) => ctx.stroke(new Path2D(d)));
+      ctx.restore();
+    }
+  } else {
+    poster(card.title, pad, u(80), inner, u(52), accent);
+    const rows = card.lines.slice(0, 6), step = u(46);
+    rows.forEach((line, i) => {
+      const y = u(118) + i * step, url = figureImage(line.text, paper, false);
+      ctx.beginPath(); ctx.arc(pad + u(18), y, u(18), 0, Math.PI * 2); ctx.fillStyle = `rgba(${rgb},0.09)`; ctx.fill();
+      const img = url ? art[url] : null;
+      if (img) { ctx.save(); ctx.clip(); image(img, pad + u(18), y + u(17), u(34)); ctx.restore(); }
+      else text(line.text.slice(0, 1), pad + u(18), y, 15, 700, soft, "center");
+      ctx.font = `${u(19)}px ${POSTER}`;
+      const detail = line.detail.toUpperCase(), right = ctx.measureText(detail).width;
+      ctx.fillStyle = ink; ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(detail, W - pad, y);
+      text(line.text, pad + u(47), y - u(8), 15, 600, ink, "left", inner - u(57) - right);
+      text(`${line.sets} ${line.sets === 1 ? "serie" : "series"}`, pad + u(47), y + u(10), 12, 500, soft);
+    });
+    if (card.lines.length > 6) text(`y ${card.lines.length - 6} más`, W - pad, u(60), 13, 500, soft, "right");
+  }
+
+  drawBrandA(ctx, pad, foot - u(11), u(22), fondo === "yellow" || fondo === "light" ? "#0E0E10" : BRAND_GOLD);
+  text("Autopilot", pad + u(29), foot, 16, 700, ink);
+  text(STORY_URL, W - pad, foot, 12, 500, soft, "right");
+}
 
 export async function renderCard(card: WorkoutCard, fondo: Fondo): Promise<Blob> {
-  await loadStoryFonts();
-  const canvas = makeCanvas();
+  const art = await loadArt(card, fondo);
+  const canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("canvas unavailable");
-  drawWorkoutCard(ctx, card, fondo);
+  drawWorkoutCard(ctx, card, fondo, art);
   return exportStory(canvas);
 }
 
@@ -176,12 +229,10 @@ function CardPreview({ card, fondo, label }: { card: WorkoutCard; fondo: Fondo; 
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let active = true;
-    const paint = () => { const ctx = ref.current?.getContext?.("2d"); if (active && ctx) drawWorkoutCard(ctx, card, fondo); };
-    paint();
-    void loadStoryFonts().then(paint);
+    void loadArt(card, fondo).then((art) => { const ctx = ref.current?.getContext?.("2d"); if (active && ctx) drawWorkoutCard(ctx, card, fondo, art); });
     return () => { active = false; };
   }, [card, fondo]);
-  return <canvas ref={ref} width={SIDE} height={SIDE} role="img" aria-label={label} className={cn("aspect-square w-full rounded-[28px] border-[0.5px] border-foreground/10", fondo === "clear" && CHECKER)} />;
+  return <canvas ref={ref} width={W} height={H} role="img" aria-label={label} className={cn("aspect-[4/5] w-full rounded-[28px] border-[0.5px] border-foreground/10", fondo === "clear" && CHECKER)} />;
 }
 
 const NAMES: Record<WorkoutCard["id"], string> = { resumen: "Resumen", musculos: "Músculos", volumen: "Volumen", ejercicios: "Ejercicios", record: "Récord" };
@@ -248,11 +299,11 @@ export function WorkoutStoryShare(props: Props) {
                 className={cn("relative h-[7px] w-[7px] rounded-full before:absolute before:-inset-x-1 before:-inset-y-4 before:content-['']", i === index ? "bg-foreground" : "bg-foreground/20")} />
             ))}
           </div>
-          <div className="flex justify-center gap-6" role="radiogroup" aria-label="Fondo">
+          <div className="flex justify-center gap-3" role="radiogroup" aria-label="Fondo">
             {FONDOS.map(([value, label]) => (
               <button key={value} type="button" role="radio" aria-checked={fondo === value} onClick={() => { void hapticSelection(); setFondo(value); }} className="flex min-w-[62px] flex-col items-center gap-1.5">
                 <span className={cn("rounded-full border-2 p-1", fondo === value ? "border-foreground" : "border-transparent")}>
-                  <span className={cn("block h-[34px] w-[34px] rounded-full border border-foreground/20", value === "dark" ? "bg-[#0E0E10]" : value === "light" ? "bg-white" : "bg-[length:14px_14px] bg-[conic-gradient(#3d3d3d_25%,#4f4f4f_0_50%,#3d3d3d_0_75%,#4f4f4f_0)]")} />
+                  <span className={cn("block h-[34px] w-[34px] rounded-full border border-foreground/20", value === "dark" ? "bg-[#0B0B0D]" : value === "yellow" ? "bg-[#FFE27A]" : value === "light" ? "bg-[#F4F4F1]" : "bg-[length:14px_14px] bg-[conic-gradient(#3d3d3d_25%,#4f4f4f_0_50%,#3d3d3d_0_75%,#4f4f4f_0)]")} />
                 </span>
                 <span className={cn("type-footnote", fondo === value ? "text-foreground" : "text-muted-foreground")}>{label}</span>
               </button>
