@@ -850,7 +850,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("native/Autopilot/Features/Train/WorkoutSetRows.swift")).toContain("end.timeIntervalSince(workout.draft.pausedAt ?? ctx.date)");
     expect(app).toContain(".disabled(workout.isPaused)");
     // Número de orden en la esquina y ejercicios plegables en la lista.
-    expect(app).toContain("allDone || isCurrentExercise ? Palette.gold : Palette.secondary");
+    expect(app).toContain("allDone || isCurrentExercise ? Palette.brandGold : Palette.secondary");
     expect(web).toContain("closedExercises.includes(i)");
     expect(app).toContain("workout.closedExercises.contains(index)");
   });
@@ -1703,7 +1703,7 @@ describe("paridad web ↔ apps nativas", () => {
     const photos = read("src/app/components/dashboard/ProgressPhotos.tsx");
     const records = read("src/app/components/dashboard/PRsList.tsx");
     expect(app).toContain('progressHero(title: "Tu primer récord está a un entreno"');
-    expect(photos).toContain("Sin fotos no se muestra nada aquí");
+    expect(photos).toContain("Tu cambio empieza con una foto");
     expect(app).toContain("Sin fotos no se muestra nada aquí");
     for (const text of ['"Ejercicios"', '"Este mes"', '"Último"', "Resumen de tus récords", "Nuevo"]) {
       expect(records, text).toContain(text);
@@ -1761,7 +1761,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(web).toContain('<ul className="overflow-hidden rounded-[22px] bg-card">');
     expect(app.slice(app.indexOf("private struct ExerciseRows"))).toMatch(/chevron\.right[\s\S]*?\.surface\(\)/);
     expect(web).toContain("rounded-full bg-primary/15 type-footnote font-bold tabular-nums text-primary");
-    expect(app).toContain(".frame(width: 24, height: 24).background(Palette.gold.opacity(0.15), in: Circle())");
+    expect(app).toContain(".frame(width: 24, height: 24).background(Palette.goldTint, in: Circle())");
     expect(web).toContain("max-w-[680px]");
     expect(app).toContain(".frame(maxWidth: 680)");
   });
@@ -2588,7 +2588,7 @@ describe("paridad web ↔ apps nativas", () => {
     // Cifras protagonistas: no se usan etiquetas pequeñas en esta pantalla.
     expect(heroWeb + strengthWeb + chartWeb + overviewWeb + recordsWeb).not.toMatch(/text-xs|text-\[12px\]|type-caption/);
     // La subida en dorado, como el resumen del entreno, y sin «vs. último registro» (es desde la primera sesión).
-    expect(app).toContain("Palette.gold.opacity(0.15), in: Capsule())");
+    expect(app).toContain("Palette.goldTint, in: Capsule())");
     for (const src of [strengthWeb, app]) {
       expect(src).toContain("kg desde tu primera sesión");
       expect(src).not.toContain("vs. último registro");
