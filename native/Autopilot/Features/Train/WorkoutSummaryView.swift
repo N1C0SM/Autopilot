@@ -644,7 +644,7 @@ struct WorkoutCard: Identifiable, View {
     @ViewBuilder private var main: some View {
         switch content {
         case let .summary(title, value, unit, stats, figure):
-            eyebrow(title, unit == "kg" ? "kg levantados" : "\(unit) completadas")
+            topLine(title, unit == "kg" ? "kg levantados" : "\(unit) completadas")
             poster(value, y: 188, height: 126)
             // La figura sale por delante del número, sin taparlo.
             if let figure {
@@ -663,7 +663,7 @@ struct WorkoutCard: Identifiable, View {
             }
             .frame(width: inner).position(x: 180, y: 368)
         case let .record(name, value):
-            eyebrow("Nuevo récord", "kg")
+            topLine("Nuevo récord", "kg")
             poster(value, y: 212, height: 150)
             // La pantera, por delante de la marca; se desvanece abajo, donde va el nombre.
             Image("mascota-pantera-anima").resizable().scaledToFit().frame(height: 190)
@@ -671,7 +671,7 @@ struct WorkoutCard: Identifiable, View {
                 .position(x: 154, y: 277)
             poster(name, y: 382, height: 30, color: ink)
         case let .muscles(title, names, strong, softer):
-            eyebrow(title, "Hoy tocaba")
+            topLine(title, "Hoy tocaba")
             let size = min(66, names.map { PosterFont.fit($0.value.uppercased(), width: inner * 0.56, height: 66) }.min() ?? 66)
             let back = names.first.map { ["Espalda", "Trapecios", "Romboides", "Lumbares", "Glúteos", "Isquiotibiales", "Gemelos"].contains($0.value) } ?? false
             BodyShape(back: back, primary: strong, synergists: softer, accent: accent, ink: ink).frame(width: 104 * 1.62, height: 204 * 1.62).position(x: 274, y: 224)
@@ -681,7 +681,7 @@ struct WorkoutCard: Identifiable, View {
                 Text(item.label).font(.system(size: 13, weight: .medium)).foregroundStyle(soft).frame(width: inner, alignment: .leading).position(x: 180, y: y + 15)
             }
         case let .lifted(kg, count, name, symbol):
-            eyebrow("He levantado", kg)
+            topLine("He levantado", kg)
             poster("\(count) \(name)", y: 182, height: 120)
             // Uno por cada uno que has levantado, hasta nueve.
             let shown = min(count, 9), cols = shown == 1 ? 1 : shown <= 4 ? 2 : 3, rows = (shown + cols - 1) / cols
@@ -723,7 +723,7 @@ struct WorkoutCard: Identifiable, View {
         }
     }
 
-    private func eyebrow(_ left: String, _ right: String) -> some View {
+    private func topLine(_ left: String, _ right: String) -> some View {
         HStack(spacing: 12) {
             Text(left).font(.system(size: 15, weight: .bold)).foregroundStyle(ink)
             Spacer(minLength: 0)
