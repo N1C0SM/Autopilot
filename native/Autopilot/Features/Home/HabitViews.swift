@@ -64,7 +64,7 @@ struct StreakSummary: View {
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "flame.fill").font(.system(size: 34))
-                    .foregroundStyle(info.trainedThisWeek ? Palette.gold : Palette.muted.opacity(0.5))
+                    .foregroundStyle(info.trainedThisWeek ? Palette.flame : Palette.muted.opacity(0.5))
                     .padding(.top, 12).accessibilityHidden(true)
             }
             .accessibilityElement(children: .combine)
@@ -151,7 +151,7 @@ struct StreakCalendar: View {
             if on || frozen {
                 GeometryReader { geo in
                     let cell = geo.size.width / 7
-                    Capsule().fill(on ? Palette.gold.opacity(0.16) : Palette.secondary)
+                    Capsule().fill(on ? Palette.goldTint : Palette.secondary)
                         .frame(width: cell * CGFloat(length) - (cell - side), height: side)
                         .offset(x: cell * CGFloat(first) + (cell - side) / 2)
                 }
@@ -357,7 +357,7 @@ private struct WeekBars: View {
         HStack(alignment: .bottom, spacing: 8) {
             ForEach(Array(values.enumerated()), id: \.offset) { i, v in
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(v > 0 ? Palette.gold.opacity(i == values.count - 1 ? 1 : 0.4) : Palette.secondary)
+                    .fill(v > 0 ? Palette.brandGold.opacity(i == values.count - 1 ? 1 : 0.4) : Palette.secondary)
                     .frame(height: max(6, 72 * CGFloat(v / top)))
                     .frame(maxWidth: .infinity)
             }
@@ -393,7 +393,7 @@ private struct WeightCurve: View {
                     p.addPath(line)
                     p.addLine(to: CGPoint(x: last.x, y: geo.size.height)); p.addLine(to: CGPoint(x: first.x, y: geo.size.height)); p.closeSubpath()
                 }
-                .fill(LinearGradient(colors: [Palette.gold.opacity(0.28), Palette.gold.opacity(0)], startPoint: .top, endPoint: .bottom))
+                .fill(LinearGradient(colors: [Palette.brandGold.opacity(0.28), Palette.brandGold.opacity(0)], startPoint: .top, endPoint: .bottom))
                 line.stroke(Palette.gold, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                 Circle().fill(Palette.brandGold).frame(width: 10, height: 10).position(last)
             }
@@ -455,7 +455,7 @@ struct HabitProgressSection: View {
                 ProgressPanel(title: "Niveles de fuerza", icon: "chart.line.uptrend.xyaxis", action: { panel = .levels }) {
                     ProgressCircles(items: data.levels, caption: { ($0.id, $0.level.name, true) }) { item in
                         Circle().fill(Palette.secondary)
-                            .overlay { Circle().trim(from: 0, to: max(item.level.progress, 0.02)).stroke(Palette.gold, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                            .overlay { Circle().trim(from: 0, to: max(item.level.progress, 0.02)).stroke(Palette.brandGold, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                                 .rotationEffect(.degrees(-90)).padding(1.5) }
                             .overlay { Image(systemName: "dumbbell.fill").font(.system(size: 18, weight: .semibold)).foregroundStyle(Palette.foreground) }
                     }
@@ -591,7 +591,7 @@ struct HabitProgressSection: View {
                             Spacer()
                             Text(item.level.name).font(.apSubhead.weight(.bold)).foregroundStyle(Palette.gold)
                         }
-                        ProgressView(value: item.level.progress).tint(Palette.gold).accessibilityHidden(true)
+                        ProgressView(value: item.level.progress).tint(Palette.brandGold).accessibilityHidden(true)
                         Text(item.level.next.map { "Te faltan \(Progression.kgText(item.level.remainingKg)) kg para \($0)" } ?? "Nivel máximo")
                             .font(.apFootnote).foregroundStyle(Palette.muted)
                     }
@@ -677,7 +677,7 @@ struct AchievementMedal: View {
                 } else {
                     Circle().fill(Palette.secondary)
                     Circle().stroke(Palette.foreground.opacity(0.1), lineWidth: side * 0.045).padding(side * 0.0225)
-                    Circle().trim(from: 0, to: progress).stroke(Palette.gold, style: StrokeStyle(lineWidth: side * 0.045, lineCap: .round))
+                    Circle().trim(from: 0, to: progress).stroke(Palette.brandGold, style: StrokeStyle(lineWidth: side * 0.045, lineCap: .round))
                         .rotationEffect(.degrees(-90)).padding(side * 0.0225)
                 }
                 VStack(spacing: side * 0.02) {

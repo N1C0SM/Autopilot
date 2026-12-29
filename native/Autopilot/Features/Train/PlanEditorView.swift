@@ -119,7 +119,7 @@ struct PlanEditorView: View {
                     // Letra y punto si hay sesión; el elegido, en blanco sobre negro como toda opción.
                     VStack(spacing: 6) {
                         Text(d.hasPrefix("Mi") ? "X" : String(d.prefix(1))).font(.apFootnote.weight(.semibold)).tracking(1)
-                        Circle().fill(has ? Palette.gold : .clear).frame(width: 4, height: 4)
+                        Circle().fill(has ? Palette.brandGold : .clear).frame(width: 4, height: 4)
                     }
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .foregroundStyle(day == d ? Palette.background : Palette.muted)
@@ -500,7 +500,7 @@ struct PlanExerciseRow: View {
                 .font(.apSubhead.weight(.semibold))
                 .foregroundStyle(exercise.superset == true ? Palette.gold : Palette.foreground)
                 .padding(.horizontal, 16).frame(minHeight: 44)
-                .background((exercise.superset == true ? Palette.gold : Palette.secondary).opacity(0.16), in: Capsule())
+                .background((exercise.superset == true ? Palette.brandGold : Palette.secondary).opacity(0.16), in: Capsule())
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)

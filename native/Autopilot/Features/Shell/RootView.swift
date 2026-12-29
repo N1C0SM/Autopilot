@@ -540,7 +540,7 @@ struct MainShell: View {
         .buttonStyle(.plain)
         .listRowBackground(
             RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
-                .fill(active ? Palette.gold.opacity(0.15) : Color.clear)
+                .fill(active ? Palette.goldTint : Color.clear)
                 .padding(.horizontal, 6)
         )
         .accessibilityAddTraits(active ? .isSelected : [])

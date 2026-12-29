@@ -75,7 +75,7 @@ struct ExerciseProgressSection: View {
                 .font(.apFootnote.weight(.semibold).monospacedDigit())
                 .foregroundStyle(Palette.gold)
                 .padding(.horizontal, 10).padding(.vertical, 4)
-                .background(Palette.gold.opacity(0.15), in: Capsule())
+                .background(Palette.goldTint, in: Capsule())
                 .fixedSize()
                 .accessibilityLabel("+\(r(gain)) kg desde tu primera sesión")
         }
@@ -198,7 +198,7 @@ struct ExerciseProgressSection: View {
                     ForEach(Array(data.enumerated()), id: \.offset) { i, e in
                         if let v = value(e) {
                             AreaMark(x: .value("Sesión", i), yStart: .value("Base", lo - pad), yEnd: .value(unit, v))
-                                .foregroundStyle(LinearGradient(colors: [Palette.gold.opacity(0.14), Palette.gold.opacity(0)], startPoint: .top, endPoint: .bottom))
+                                .foregroundStyle(LinearGradient(colors: [Palette.goldTint, Palette.brandGold.opacity(0)], startPoint: .top, endPoint: .bottom))
                                 .interpolationMethod(curve)
                             LineMark(x: .value("Sesión", i), y: .value(unit, v))
                                 .foregroundStyle(Palette.gold).lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round)).interpolationMethod(curve)
@@ -206,7 +206,7 @@ struct ExerciseProgressSection: View {
                     }
                     if let lastIndex, let v = value(data[lastIndex]) {
                         PointMark(x: .value("Sesión", lastIndex), y: .value(unit, v))
-                            .symbolSize(220).foregroundStyle(Palette.gold.opacity(0.18))
+                            .symbolSize(220).foregroundStyle(Palette.goldTint)
                         PointMark(x: .value("Sesión", lastIndex), y: .value(unit, v))
                             .symbolSize(60).foregroundStyle(Palette.gold)
                     }

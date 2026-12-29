@@ -85,7 +85,7 @@ struct ShareStoryInk {
         secondary: Color(red: 0.659, green: 0.659, blue: 0.682),
         gold: Palette.gold,
         separator: .white.opacity(0.12),
-        glow: Palette.gold.opacity(0.12))
+        glow: Palette.goldTint)
 
     /// Fondo claro de la app (#F2F2F7), tinta oscura y el dorado de texto del modo claro.
     static let light = ShareStoryInk(
@@ -94,7 +94,7 @@ struct ShareStoryInk {
         secondary: Color(red: 0.443, green: 0.443, blue: 0.482),
         gold: Color(red: 0.584, green: 0.416, blue: 0.059),
         separator: .black.opacity(0.1),
-        glow: Palette.gold.opacity(0.18))
+        glow: Palette.goldTint)
 
     static func of(_ scheme: ColorScheme) -> ShareStoryInk { scheme == .dark ? .dark : .light }
 }

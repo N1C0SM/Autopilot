@@ -325,7 +325,7 @@ struct ConfettiView: View {
     /// Caída máxima de una partícula.
     private static let lifetime: Double = 2.2
     private static let pieceCount = 44
-    private static let colors: [Color] = [Palette.gold, .white, Palette.gold.opacity(0.65), Palette.gold.opacity(0.4)]
+    private static let colors: [Color] = [Palette.gold, .white, Palette.brandGold.opacity(0.65), Palette.brandGold.opacity(0.4)]
     /// Lo fija quien lo lanza: así los redibujados de la pantalla no reinician la caída.
     let start: Date
 

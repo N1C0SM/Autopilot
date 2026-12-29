@@ -121,7 +121,7 @@ struct RoadmapView: View {
             }
             Text(current?.title ?? "").font(.apBody).foregroundStyle(Palette.muted)
             HStack(spacing: 14) {
-                ProgressView(value: currentTasks.isEmpty ? 0 : Double(doneCount) / Double(currentTasks.count)).tint(Palette.gold)
+                ProgressView(value: currentTasks.isEmpty ? 0 : Double(doneCount) / Double(currentTasks.count)).tint(Palette.brandGold)
                     .accessibilityLabel("Progreso de la versión \(current?.id ?? "")")
                     .accessibilityValue("\(doneCount) de \(currentTasks.count) tareas hechas")
                 Text("\(doneCount)/\(currentTasks.count) hechos").font(.apFootnote.monospacedDigit())
@@ -174,7 +174,7 @@ struct RoadmapView: View {
                                 }
                                 .padding(.horizontal, 10).frame(minHeight: 44)
                                 .foregroundStyle(selected == v.id ? Palette.gold : Palette.foreground)
-                                .background(selected == v.id ? Palette.gold.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+                                .background(selected == v.id ? Palette.goldTint : .clear, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -346,7 +346,7 @@ struct RoadmapView: View {
                     .font(.apSubhead)
                     .foregroundStyle(item.status == "done" ? Palette.gold : Palette.muted)
                     .padding(.horizontal, 14).frame(minHeight: 44)
-                    .background((item.status == "done" ? Palette.gold.opacity(0.15) : Palette.secondary), in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+                    .background((item.status == "done" ? Palette.goldTint : Palette.secondary), in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
                 }
                 .menuStyle(.button).buttonStyle(.plain)
                 .accessibilityLabel("Estado de \(item.title)")

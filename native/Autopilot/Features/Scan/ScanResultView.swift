@@ -522,7 +522,7 @@ struct ScanResultView: View {
                     Text(badge).font(.apFootnote.weight(.semibold))
                         .foregroundStyle(mild ? Palette.muted : Palette.gold)
                         .padding(.horizontal, 10).padding(.vertical, 4)
-                        .background(mild ? Palette.secondary : Palette.gold.opacity(0.15), in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+                        .background(mild ? Palette.secondary : Palette.goldTint, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
                 }
             }
             content()
@@ -576,7 +576,7 @@ struct ScanResultView: View {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Palette.secondary)
-                    Capsule().fill(strong ? Palette.gold : Palette.foreground.opacity(0.4))
+                    Capsule().fill(strong ? Palette.brandGold : Palette.foreground.opacity(0.4))
                         .frame(width: geo.size.width * ScanFormat.fraction(fraction, max: 1))
                 }
             }

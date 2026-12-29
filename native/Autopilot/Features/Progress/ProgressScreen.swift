@@ -303,7 +303,7 @@ struct ProgressScreen: View {
             Text("Evolución (8 semanas)").sectionKicker().accessibilityAddTraits(.isHeader)
             Chart(points, id: \.date) { point in
                 AreaMark(x: .value("Fecha", point.date), yStart: .value("Base", low), yEnd: .value("Peso", point.kg))
-                    .foregroundStyle(LinearGradient(colors: [Palette.gold.opacity(0.28), Palette.gold.opacity(0)], startPoint: .top, endPoint: .bottom))
+                    .foregroundStyle(LinearGradient(colors: [Palette.brandGold.opacity(0.28), Palette.brandGold.opacity(0)], startPoint: .top, endPoint: .bottom))
                     .interpolationMethod(.catmullRom)
                 LineMark(x: .value("Fecha", point.date), y: .value("Peso", point.kg))
                     .foregroundStyle(Palette.gold)
@@ -822,7 +822,7 @@ struct ProgressScreen: View {
                                 Text("\(change > 0 ? "+" : "")\(change) %").font(.apFootnote.weight(.semibold))
                                     .foregroundStyle(change > 0 ? Palette.gold : Palette.muted)
                                     .padding(.horizontal, 8).padding(.vertical, 3)
-                                    .background(Capsule().fill((change > 0 ? Palette.gold : Palette.muted).opacity(0.15)))
+                                    .background(Capsule().fill((change > 0 ? Palette.brandGold : Palette.muted).opacity(0.15)))
                             }
                         }
                     }
@@ -831,7 +831,7 @@ struct ProgressScreen: View {
                         ForEach(points.indices, id: \.self) { index in
                             let item = points[index]
                         AreaMark(x: .value("Fecha", item.0.date), yStart: .value("Base", low), yEnd: .value("1RM", item.1))
-                            .foregroundStyle(LinearGradient(colors: [Palette.gold.opacity(0.28), Palette.gold.opacity(0)], startPoint: .top, endPoint: .bottom))
+                            .foregroundStyle(LinearGradient(colors: [Palette.brandGold.opacity(0.28), Palette.brandGold.opacity(0)], startPoint: .top, endPoint: .bottom))
                         LineMark(x: .value("Fecha", item.0.date), y: .value("1RM", item.1))
                             .foregroundStyle(Palette.gold).lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
                         PointMark(x: .value("Fecha", item.0.date), y: .value("1RM", item.1))

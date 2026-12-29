@@ -55,7 +55,7 @@ struct SessionExerciseCard: View {
             .font(.apFootnote.weight(.bold).monospacedDigit())
             .foregroundStyle(allDone || isCurrentExercise ? Palette.background : Palette.foreground)
             .frame(width: 24, height: 24)
-            .background(allDone || isCurrentExercise ? Palette.gold : Palette.secondary, in: Circle())
+            .background(allDone || isCurrentExercise ? Palette.brandGold : Palette.secondary, in: Circle())
             .overlay(Circle().strokeBorder(Palette.card, lineWidth: 2))
             .offset(x: -6, y: -6)
             .accessibilityHidden(true)
@@ -305,7 +305,7 @@ struct SessionExerciseCard: View {
                 .surface(Radius.card)
                 .overlay(alignment: .leading) {
                     // Aviso breve (1,2 s) al completar: la raya dorada de la app; sin animación con Reduce Motion.
-                    Rectangle().fill(Palette.gold.opacity(justCompleted ? 1 : 0)).frame(width: 3).padding(.vertical, 12)
+                    Rectangle().fill(Palette.brandGold.opacity(justCompleted ? 1 : 0)).frame(width: 3).padding(.vertical, 12)
                         .animation(reduceMotion ? nil : .snappy, value: justCompleted)
                         .allowsHitTesting(false)
                 }
@@ -592,7 +592,7 @@ struct FocusViewer: View {
                 Button { go(i) } label: {
                     Capsule().fill(i == index ? Palette.foreground.opacity(0.32) : Palette.secondary)
                         .overlay(alignment: .leading) {
-                            GeometryReader { geo in Capsule().fill(Palette.gold).frame(width: geo.size.width * done) }
+                            GeometryReader { geo in Capsule().fill(Palette.brandGold).frame(width: geo.size.width * done) }
                         }
                         .clipShape(Capsule())
                         .frame(height: 6)

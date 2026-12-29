@@ -628,7 +628,7 @@ struct AdminMetricsWebView: View {
                 if daily.contains(where: { $0.entrenos > 0 || $0.registros > 0 }) {
                     Chart {
                         ForEach(daily, id: \.d) { day in
-                            AreaMark(x: .value("Día", day.d), y: .value("Entrenos", day.entrenos)).foregroundStyle(Palette.gold.opacity(0.15))
+                            AreaMark(x: .value("Día", day.d), y: .value("Entrenos", day.entrenos)).foregroundStyle(Palette.goldTint)
                             LineMark(x: .value("Día", day.d), y: .value("Entrenos", day.entrenos), series: .value("s", "e")).foregroundStyle(Palette.gold)
                             LineMark(x: .value("Día", day.d), y: .value("Registros", day.registros), series: .value("s", "r")).foregroundStyle(Palette.muted)
                         }

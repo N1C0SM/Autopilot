@@ -145,7 +145,7 @@ struct PhysiqueEditor: View {
                     .disabled(uploading)
                 }
                 Section("Nombre") { TextField("Físico de referencia", text: $item.name) }
-                Section { Toggle("Visible", isOn: $item.visible).tint(Palette.gold) } footer: {
+                Section { Toggle("Visible", isOn: $item.visible).tint(Palette.brandGold) } footer: {
                     Text("Si lo ocultas, los usuarios no lo verán en el AI Scan.")
                 }
                 Section {

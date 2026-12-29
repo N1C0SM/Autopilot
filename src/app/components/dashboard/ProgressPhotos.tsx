@@ -2,10 +2,11 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { formatDecimal } from "@/shared/lib/numberFormat";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { motion, AnimatePresence, useDragControls, useReducedMotion } from "framer-motion";
-import { Trash2, X, ChevronLeft, ChevronRight, ImageOff, WifiOff, Sparkles, Info } from "lucide-react";
+import { Trash2, X, ChevronLeft, ChevronRight, ImageOff, WifiOff, Sparkles, Info, CalendarDays, Columns2, Lock } from "lucide-react";
 import { useBrandPhotos } from "@/shared/lib/brandPhotos";
 import BeforeAfterCompare from "@/app/components/dashboard/BeforeAfterCompare";
 import { Button } from "@/shared/components/ui/button";
+import { ProgressHero } from "@/app/components/progress/ProgressHero";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { Skeleton } from "@/shared/components/ui/skeleton";
@@ -196,6 +197,12 @@ const PhotoInfoPanel = ({ photo, onClose }: { photo: Photo; onClose: () => void 
     </motion.div>
   );
 };
+
+const PHYSIQUE_PERKS = [
+  { icon: Columns2, text: "El antes y el ahora, lado a lado" },
+  { icon: CalendarDays, text: "Tus fotos ordenadas por mes" },
+  { icon: Lock, text: "Privadas: solo las ves tú" },
+];
 
 const ProgressPhotos = ({ userId, onGoScan }: Props) => {
   useBrandPhotos(); // repinta las fotos de marca cuando llega su URL actual
@@ -630,7 +637,16 @@ const ProgressPhotos = ({ userId, onGoScan }: Props) => {
         </div>
       )}
 
-      {/* Sin fotos no se muestra nada aquí: el escáner ya está arriba, en la propia pestaña. */}
+      {/* Sin fotos: la misma portada vacía que Fuerza y Récords, con el camino al escáner. */}
+      {ready && photos.length === 0 && (
+        <ProgressHero
+          eyebrow="Tu físico"
+          title="Tu cambio empieza con una foto"
+          message="Haz un escáner hoy y otro dentro de unas semanas: aquí verás los dos juntos."
+          perks={PHYSIQUE_PERKS}
+          action={onGoScan ? { label: "Hacer mi primer escáner", onClick: onGoScan } : undefined}
+        />
+      )}
 
       {/* Protagonista: el antes y el ahora del mismo ángulo */}
       {ready && heroBefore && heroAfter && heroBefore.id !== heroAfter.id && (

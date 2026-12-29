@@ -155,7 +155,7 @@ struct BarRowView: View {
                 ZStack(alignment: .leading) {
                     Rectangle().fill(Palette.secondary)
                     Rectangle()
-                        .fill(Palette.gold)
+                        .fill(Palette.brandGold)
                         .frame(width: max(geo.size.width * clamped, clamped > 0 ? 4 : 0))
                 }
             }
@@ -328,7 +328,7 @@ struct AdminUsersView: View {
                             .frame(minHeight: 44)
                             .foregroundStyle(filter == key ? Palette.foreground : Palette.muted)
                             .overlay(alignment: .bottom) {
-                                Rectangle().fill(filter == key ? Palette.gold : .clear).frame(height: 2).offset(y: -6)
+                                Rectangle().fill(filter == key ? Palette.brandGold : .clear).frame(height: 2).offset(y: -6)
                             }
                             .padding(.trailing, 12)
                     }

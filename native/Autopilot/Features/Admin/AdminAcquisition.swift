@@ -335,7 +335,7 @@ struct AdminAcquisitionView: View {
                     .font(.apCaption.weight(.medium))
                     .foregroundStyle(reached ? Palette.success : (p.stage == "entreno" ? Palette.gold : Palette.muted))
                     .padding(.horizontal, 8).padding(.vertical, 3)
-                    .background((reached ? Palette.success : (p.stage == "entreno" ? Palette.gold : Palette.secondary)).opacity(reached || p.stage == "entreno" ? 0.15 : 1), in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+                    .background((reached ? Palette.success : (p.stage == "entreno" ? Palette.brandGold : Palette.secondary)).opacity(reached || p.stage == "entreno" ? 0.15 : 1), in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
             }
             Text(detail).font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
         }

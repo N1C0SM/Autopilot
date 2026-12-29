@@ -398,7 +398,7 @@ struct WorkoutSummaryView: View {
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             Rectangle().fill(Palette.secondary)
-                            Rectangle().fill(v >= 3 ? Palette.gold : Palette.gold.opacity(0.45))
+                            Rectangle().fill(v >= 3 ? Palette.brandGold : Palette.brandGold.opacity(0.45))
                                 .frame(width: geo.size.width * v / top)
                         }
                     }
@@ -477,7 +477,7 @@ struct WorkoutSummaryView: View {
             ForEach(pages.indices, id: \.self) { i in
                 Button { Haptics.selection(); withAnimation(reduceMotion ? nil : .snappy) { page = i } } label: {
                     Rectangle()
-                        .fill(i == page ? Palette.gold : Palette.foreground.opacity(0.25))
+                        .fill(i == page ? Palette.brandGold : Palette.foreground.opacity(0.25))
                         .frame(width: i == page ? 20 : 8, height: 2)
                         .frame(width: 28, height: 44)
                         .contentShape(Rectangle())
@@ -796,8 +796,8 @@ struct CelebrationConfetti: View {
 
     /// Reparto determinista (sin `random` en cada dibujado): mismo confeti en cada apertura.
     private let pieces: [Piece] = (0..<26).map { i in
-        let palette: [Color] = [Palette.gold, Palette.gold.opacity(0.65), Palette.foreground,
-                                Palette.muted, Palette.gold.opacity(0.4)]
+        let palette: [Color] = [Palette.brandGold, Palette.brandGold.opacity(0.65), Palette.foreground,
+                                Palette.muted, Palette.brandGold.opacity(0.4)]
         return Piece(id: i,
                      x: (CGFloat(i) * 0.618).truncatingRemainder(dividingBy: 1),
                      delay: Double(i % 7) * 0.09,

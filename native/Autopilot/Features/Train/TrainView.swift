@@ -1098,7 +1098,7 @@ struct RoutineListView: View {
         case .today:
             Text("Hoy").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.gold)
                 .padding(.horizontal, 10).padding(.vertical, 4)
-                .background(Palette.gold.opacity(0.15), in: Capsule())
+                .background(Palette.goldTint, in: Capsule())
                 .fixedSize()
                 .accessibilityHidden(true)
         case .next:
@@ -1248,7 +1248,7 @@ struct RoutineListView: View {
         Label(title, systemImage: "checkmark.circle.fill")
             .font(.apHeadline).foregroundStyle(Palette.gold)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .background(Palette.gold.opacity(0.14), in: Capsule())
+            .background(Palette.goldTint, in: Capsule())
             .accessibilityElement(children: .combine)
     }
 
@@ -1818,7 +1818,7 @@ struct SessionDetailScreen: View {
                     Label("Entrenamiento completado", systemImage: "checkmark.circle.fill")
                         .font(.apHeadline).foregroundStyle(Palette.gold)
                         .frame(maxWidth: .infinity, minHeight: 50)
-                        .background(Palette.gold.opacity(0.14), in: Capsule())
+                        .background(Palette.goldTint, in: Capsule())
                         .padding(.horizontal, 20).padding(.bottom, 12)
                 } else {
                     BottomGoldAction(title: resumable ? "Continuar entreno" : "Empezar sesión", action: onStart)

@@ -57,8 +57,11 @@ enum Palette {
     /// --muted-foreground: el gris del sistema (#8E8E93), un punto frío, no el gris apagado
     static let muted = dynamic(dark: (0.591, 0.591, 0.609), light: (0.365, 0.365, 0.395),
                                darkHigh: (0.813, 0.813, 0.827), lightHigh: (0.288, 0.288, 0.312))
-    /// Amarillo de marca (#FFE27A), el del logo; en claro, un ámbar oscuro que se lee como texto
-    static let gold = dynamic(dark: (1.0, 0.886, 0.478), light: (0.46, 0.33, 0.0))
+    /// Acento de textos e iconos: el amarillo de marca (#FFE27A) en oscuro y, en claro, la tinta. Nada de marrón:
+    /// el amarillo queda para rellenos, progreso y lo hecho (`brandGold`, `goldTint`).
+    static let gold = dynamic(dark: (1.0, 0.886, 0.478), light: (0.086, 0.086, 0.098))
+    /// Fondo suave de lo elegido o lo hecho.
+    static let goldTint = dynamic(dark: (1.0, 0.886, 0.478, 0.15), light: (1.0, 0.886, 0.478, 0.36))
     /// --destructive: en claro, un rojo más oscuro que se lee como texto
     static let destructive = dynamic(dark: (1.0, 0.271, 0.227), light: (0.774, 0.158, 0.126))
     /// --success
@@ -88,6 +91,8 @@ enum Palette {
 
     /// Relleno dorado de marca: el mismo en claro y oscuro, como el icono (nunca el dorado oscuro de texto).
     static let brandGoldTop = Color(red: 1.0, green: 0.925, blue: 0.62)
+    /// La llama de la racha: un punto más vivo en claro, para que se vea sobre blanco.
+    static let flame = dynamic(dark: (1.0, 0.886, 0.478), light: (1.0, 0.79, 0.16))
     static let brandGold = Color(red: 1.0, green: 0.886, blue: 0.478)
     static let brandGoldBottom = Color(red: 0.878, green: 0.745, blue: 0.33)
     /// Tinta sobre dorado: casi negro cálido, como el AP del icono. En los dos modos.

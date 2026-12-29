@@ -291,7 +291,7 @@ struct WorkoutView: View {
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
                         Capsule().fill(Palette.secondary)
-                        Capsule().fill(Palette.gold).frame(width: geo.size.width * progress)
+                        Capsule().fill(Palette.brandGold).frame(width: geo.size.width * progress)
                     }
                 }
                 .frame(height: 5)
@@ -477,7 +477,7 @@ struct WorkoutView: View {
                         let selected = value == rpe
                         Button { if !selected { Haptics.selection(); withAnimation(.snappy) { rpe = value } } } label: {
                             VStack(spacing: 8) {
-                                Capsule().fill(selected ? Palette.gold : value <= rpe ? Palette.foreground.opacity(0.4) : Palette.foreground.opacity(0.12))
+                                Capsule().fill(selected ? Palette.brandGold : value <= rpe ? Palette.foreground.opacity(0.4) : Palette.foreground.opacity(0.12))
                                     .frame(height: selected ? 28 : 18)
                                     .padding(.horizontal, 3)
                                     .frame(height: 28, alignment: .bottom)

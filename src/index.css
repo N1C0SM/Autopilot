@@ -312,7 +312,7 @@ body.keyboard-open main {
     --card-foreground: 240 6% 9%;
     --popover: 0 0% 100%;
     --popover-foreground: 240 6% 9%;
-    --primary: 43 100% 23%;
+    --primary: 240 6% 9%;
     --primary-foreground: 40 27% 6%;
     --secondary: 240 10.6% 90.8%;
     --secondary-foreground: 240 6% 9%;
@@ -326,15 +326,15 @@ body.keyboard-open main {
     --success-foreground: 0 0% 100%;
     --border: 240 1.8% 78%;
     --input: 240 1.8% 78%;
-    --ring: 43 100% 23%;
+    --ring: 240 6% 9%;
     --sidebar-background: 0 0% 100%;
     --sidebar-foreground: 240 6% 9%;
-    --sidebar-primary: 43 100% 23%;
+    --sidebar-primary: 240 6% 9%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 240 5% 94%;
     --sidebar-accent-foreground: 240 6% 9%;
     --sidebar-border: 240 4% 90%;
-    --sidebar-ring: 43 100% 23%;
+    --sidebar-ring: 240 6% 9%;
     --segment-track: 240 6% 50% / 0.14;
     --segment-thumb: 0 0% 100%;
     --surface-sheen: none;
@@ -754,9 +754,16 @@ body.keyboard-open main {
 .scan-photo-in { animation: scan-photo-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @media (prefers-reduced-motion: reduce) { .scan-photo-in { animation: none; } }
 
-/* En claro, el relleno dorado es el de la marca con tinta oscura, como en la app (`Palette.brandGold` / `onGold`);
-   el dorado oscuro (`--primary`) queda para textos, trazos e iconos, que sí necesitan contraste. */
-:root.light .bg-primary:not(:disabled) { background-color: hsl(47 100% 74%); }
+/* En claro no hay marrón: el acento de textos e iconos es la tinta (`--primary`) y el amarillo de la marca queda
+   para los rellenos, el progreso y lo hecho, como en la app (`Palette.gold` / `Palette.brandGold`). */
+:root.light .bg-primary:not(:disabled),
+:root.light :is([role="switch"], [role="checkbox"], [role="radio"])[data-state="checked"] { background-color: hsl(47 100% 74%); }
+:root.light :is([role="checkbox"], [role="radio"])[data-state="checked"] { border-color: hsl(47 100% 74%); }
+:root.light .fill-primary { fill: hsl(45 100% 58%); color: hsl(45 100% 58%); }
+:root.light .stroke-primary { stroke: hsl(45 100% 62%); }
+:root.light :is(.bg-primary\/5, .bg-primary\/\[0\.035\]) { background-color: hsl(47 100% 74% / 0.18); }
+:root.light :is(.bg-primary\/10, .bg-primary\/15, .bg-primary\/20, .bg-primary\/\[0\.12\], .bg-primary\/\[0\.16\]) { background-color: hsl(47 100% 74% / 0.36); }
+:root.light :is(.bg-primary\/40, .bg-primary\/45, .bg-primary\/50) { background-color: hsl(47 100% 74% / 0.7); }
 
 /* Mascotas (la pantera y la tortuga) del recorrido y de la bienvenida a Plus: entran suaves y respiran. */
 .mascot { transform-origin: bottom; }

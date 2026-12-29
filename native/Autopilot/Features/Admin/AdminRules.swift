@@ -317,7 +317,7 @@ struct AdminChip: View {
                 .foregroundStyle(selected ? Palette.gold : Palette.muted)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 44)
-                .background(selected ? Palette.gold.opacity(0.15) : Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+                .background(selected ? Palette.goldTint : Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

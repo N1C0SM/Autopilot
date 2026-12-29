@@ -208,9 +208,9 @@ extension ExerciseMotion {
             context.fill(circle(spot(spec.start), 3.4 * scale), with: .color(Palette.gold.opacity(0.5)))
             if spec.hold {
                 // Isométrico: el punto no viaja, aguanta. Se marca con un anillo.
-                context.stroke(circle(spot(spec.end), 6.4 * scale), with: .color(Palette.gold), lineWidth: CGFloat(2.8 * scale))
+                context.stroke(circle(spot(spec.end), 6.4 * scale), with: .color(Palette.brandGold), lineWidth: CGFloat(2.8 * scale))
             } else {
-                context.fill(circle(spot(spec.end), 6.6 * scale), with: .color(Palette.gold))
+                context.fill(circle(spot(spec.end), 6.6 * scale), with: .color(Palette.brandGold))
             }
         case .hero(let u):
             context.stroke(
@@ -223,7 +223,7 @@ extension ExerciseMotion {
             // El punto que entrena: halo suave + núcleo.
             let at = spot(bezier(spec, u))
             context.fill(circle(at, 9 * scale), with: .color(Palette.gold.opacity(0.09)))
-            context.fill(circle(at, 3.2 * scale), with: .color(Palette.gold))
+            context.fill(circle(at, 3.2 * scale), with: .color(Palette.brandGold))
         }
     }
 

@@ -55,14 +55,6 @@ interface Props {
   children: ReactNode;
 }
 
-const SCREEN_KICKERS: Partial<Record<MobileTab, string>> = {
-  library: "Biblioteca",
-  nutrition: "Tu plan de hoy",
-  progress: "Fuerza, físico y récords",
-  settings: "Tu cuenta",
-  training: "Guardadas",
-};
-
 const MobileAppShell = ({
   title,
   active,
@@ -345,7 +337,6 @@ const MobileAppShell = ({
           // Cabecera de la app nativa (`ScreenHeader`): antetítulo pequeño y titular condensado.
           // Con la frase de la pestaña, ella hace de cabecera y el título queda para lectores de pantalla.
           <div ref={titleRef} className="relative shrink-0 pb-3 pt-1">
-            {!greeting && SCREEN_KICKERS[active] && <p className="type-kicker text-muted-foreground">{SCREEN_KICKERS[active]}</p>}
             <h1 className={greeting ? "sr-only" : "type-large-title mt-1"}>{title}</h1>
             {greeting}
           </div>

@@ -140,7 +140,7 @@ struct ScanAnalyzingView: View {
                         Spacer(minLength: 0)
                         // En curso: la ruedecita de iOS en dorado; hecho: el check. (El AP latiendo no decía nada.)
                         if step.state == .active {
-                            ProgressView().tint(Palette.gold).controlSize(.small)
+                            ProgressView().tint(Palette.brandGold).controlSize(.small)
                         } else if step.state == .done {
                             Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(Palette.gold)
                         }
@@ -173,8 +173,8 @@ struct ScanAnalyzingView: View {
     /// La línea que recorre la foto mientras la IA trabaja (sin ella con «Reducir movimiento»).
     private var scanLine: some View {
         VStack(spacing: 0) {
-            LinearGradient(colors: [Palette.gold.opacity(0), Palette.gold.opacity(0.2)], startPoint: .top, endPoint: .bottom)
-            Rectangle().fill(Palette.gold).frame(height: 2)
+            LinearGradient(colors: [Palette.brandGold.opacity(0), Palette.goldTint], startPoint: .top, endPoint: .bottom)
+            Rectangle().fill(Palette.brandGold).frame(height: 2)
         }
         .frame(height: 64)
         .offset(y: sweep ? 256 : -62)

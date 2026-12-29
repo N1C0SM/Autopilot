@@ -794,7 +794,7 @@ private struct ExerciseRows: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         if favorites.contains(e.id) {
-                            Image(systemName: "heart.fill").font(.footnote).foregroundStyle(Palette.gold).accessibilityLabel("Favorito")
+                            Image(systemName: "heart.fill").font(.footnote).foregroundStyle(Palette.brandGold).accessibilityLabel("Favorito")
                         }
                         DisclosureChevron()
                             .foregroundStyle(Palette.muted.opacity(0.6)).accessibilityHidden(true)
@@ -934,7 +934,7 @@ struct ExerciseDetailView: View {
                     Label {
                         Text(on ? "Quitar de favoritos" : "Añadir a favoritos")
                     } icon: {
-                        Image(systemName: on ? "heart.fill" : "heart").foregroundStyle(on ? Palette.gold : Palette.foreground)
+                        Image(systemName: on ? "heart.fill" : "heart").foregroundStyle(on ? Palette.brandGold : Palette.foreground)
                     }
                 }
                 .buttonStyle(.pillSecondary)

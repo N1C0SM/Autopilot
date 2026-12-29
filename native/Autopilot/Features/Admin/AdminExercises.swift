@@ -884,7 +884,7 @@ struct ExerciseEditor: View {
             .foregroundStyle(Palette.gold)
             .padding(.horizontal, 16)
             .frame(minHeight: 48)
-            .background(Palette.gold.opacity(0.15), in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+            .background(Palette.goldTint, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
             .contentShape(Rectangle())
             .fixedSize(horizontal: true, vertical: false)
         }

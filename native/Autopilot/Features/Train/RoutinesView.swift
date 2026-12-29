@@ -1173,6 +1173,6 @@ private extension View {
         self.font(.apSubhead.weight(.semibold))
             .foregroundStyle(gold ? Palette.onGold : .white)
             .padding(.horizontal, 14).frame(height: 36)
-            .background(gold ? AnyShapeStyle(Palette.gold) : AnyShapeStyle(.black.opacity(0.45)), in: Capsule())
+            .background(gold ? AnyShapeStyle(Palette.brandGold) : AnyShapeStyle(.black.opacity(0.45)), in: Capsule())
     }
 }

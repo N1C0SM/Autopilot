@@ -111,7 +111,7 @@ struct AdminSidebarView: View {
             }
             .frame(width: 44, height: 44)
             .clipShape(Circle())
-            .overlay(Circle().strokeBorder(Palette.gold.opacity(0.45), lineWidth: 1.5))
+            .overlay(Circle().strokeBorder(Palette.brandGold.opacity(0.45), lineWidth: 1.5))
             .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 1) {
@@ -178,7 +178,7 @@ struct AdminSidebarView: View {
             // Sección activa: raya dorada a la izquierda, sin pastilla (como la web).
             .overlay(alignment: .leading) {
                 if active {
-                    Rectangle().fill(Palette.gold).frame(width: 2).padding(.vertical, 10)
+                    Rectangle().fill(Palette.brandGold).frame(width: 2).padding(.vertical, 10)
                         .transition(.opacity)
                 }
             }

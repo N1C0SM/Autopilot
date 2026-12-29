@@ -106,7 +106,7 @@ struct AdminNotificationsView: View {
                     .font(.system(size: 18, weight: .medium))
                     .foregroundStyle(notice.read_at == nil ? Palette.gold : Palette.muted)
                     .frame(width: 40, height: 40)
-                    .background(notice.read_at == nil ? Palette.gold.opacity(0.12) : Palette.secondary, in: Circle())
+                    .background(notice.read_at == nil ? Palette.goldTint : Palette.secondary, in: Circle())
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 5) {

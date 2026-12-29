@@ -34,7 +34,7 @@ struct AdminCatalogImportCard: View {
             }
             if let d = drafting {
                 Text("Redactando \(d.done) de \(d.total)").font(.apFootnote).foregroundStyle(Palette.muted)
-                ProgressView(value: Double(d.done), total: Double(max(d.total, 1))).tint(Palette.gold)
+                ProgressView(value: Double(d.done), total: Double(max(d.total, 1))).tint(Palette.brandGold)
                     .accessibilityLabel("Progreso de la redacción")
             }
             if let m = message { Text(m).font(.apFootnote).foregroundStyle(Palette.muted) }

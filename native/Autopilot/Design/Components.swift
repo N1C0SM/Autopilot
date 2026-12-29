@@ -307,7 +307,7 @@ struct ProgressRing: View {
         ZStack {
             Circle().stroke(Palette.secondary, lineWidth: 3.5)
             Circle().trim(from: 0, to: max(0, min(1, value / 100)))
-                .stroke(muted ? Palette.muted : Palette.gold, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                .stroke(muted ? Palette.muted : Palette.brandGold, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Group {
                 if symbol.hasPrefix("lu-") || symbol.hasPrefix("ph-") { Image(symbol).renderingMode(.template).resizable().frame(width: 14, height: 14) }
@@ -764,7 +764,7 @@ struct PlusBadge: View {
         }
         .foregroundStyle(Palette.gold)
         .padding(.horizontal, 8).padding(.vertical, 5)
-        .background(Palette.gold.opacity(0.15), in: Capsule())
+        .background(Palette.goldTint, in: Capsule())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Incluido en Plus")
     }
@@ -781,7 +781,7 @@ struct SubscriptionBadge: View {
             .font(.inter(size: 12, weight: .semibold))
             .foregroundStyle(paid ? Palette.gold : Palette.muted)
             .padding(.horizontal, 10).padding(.vertical, 5)
-            .background(paid ? Palette.gold.opacity(0.15) : Palette.secondary, in: Capsule())
+            .background(paid ? Palette.goldTint : Palette.secondary, in: Capsule())
             .redacted(reason: name == nil ? .placeholder : [])
             .accessibilityLabel(name.map { "Plan \($0)" } ?? "Cargando plan")
     }
@@ -915,7 +915,7 @@ struct MacroRingSmall: View {
     var body: some View {
         let parts = [p * 4, c * 4, f * 9]
         let total = max(1, parts.reduce(0, +))
-        let shades = [Palette.gold, Palette.gold.opacity(0.6), Palette.gold.opacity(0.32)]
+        let shades = [Palette.brandGold, Palette.foreground.opacity(0.75), Palette.foreground.opacity(0.25)]
         ZStack {
             Circle().stroke(Palette.secondary, lineWidth: 3.5)
             ForEach(0..<3, id: \.self) { i in

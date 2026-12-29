@@ -1140,7 +1140,7 @@ private struct HomeDashboardExtras: View {
         return ProgressPanel(title: "Tu semana", icon: "calendar", detail: "\(count) de \(sessions.count)", action: onWeek) {
             HStack(spacing: 6) {
                 ForEach(sessions.indices, id: \.self) { i in
-                    Capsule().fill(i < count ? Palette.gold : Palette.secondary).frame(height: 6)
+                    Capsule().fill(i < count ? Palette.brandGold : Palette.secondary).frame(height: 6)
                 }
             }
             .accessibilityHidden(true)
@@ -1159,7 +1159,7 @@ private struct HomeDashboardExtras: View {
                 if mealCount > 0 {
                     HStack(spacing: 6) {
                         ForEach(0..<mealCount, id: \.self) { i in
-                            Capsule().fill(i < mealsDone ? Palette.gold : Palette.secondary).frame(height: 8)
+                            Capsule().fill(i < mealsDone ? Palette.brandGold : Palette.secondary).frame(height: 8)
                         }
                     }
                     .accessibilityHidden(true)
@@ -1203,7 +1203,7 @@ private struct HomeDashboardExtras: View {
                     ZStack {
                         Circle().stroke(Palette.secondary, lineWidth: 7)
                         Circle().trim(from: 0, to: min(1, max(0, physique / 10)))
-                            .stroke(Palette.gold, style: StrokeStyle(lineWidth: 7, lineCap: .round)).rotationEffect(.degrees(-90))
+                            .stroke(Palette.brandGold, style: StrokeStyle(lineWidth: 7, lineCap: .round)).rotationEffect(.degrees(-90))
                         Image(systemName: "figure.arms.open").font(.system(size: 24, weight: .medium)).foregroundStyle(Palette.foreground)
                     }
                     .frame(width: 54, height: 54)
@@ -1247,7 +1247,7 @@ struct StreakFlameButton: View {
         Button(action: action) {
             HStack(spacing: 4) {
                 Image(systemName: "flame.fill").font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(info.trainedThisWeek ? Palette.gold : Palette.muted)
+                    .foregroundStyle(info.trainedThisWeek ? Palette.flame : Palette.muted)
                     .symbolEffect(.pulse, options: .repeating, isActive: info.atRisk && !reduceMotion)
                 Text("\(info.weeks)").font(.apHeadline.monospacedDigit()).foregroundStyle(Palette.foreground)
                     .contentTransition(.numericText())
@@ -1275,7 +1275,7 @@ struct StreakSheet: View {
                         Spacer()
                         Text("\(info.nextMilestone) \(info.nextMilestone == 1 ? "semana" : "semanas")").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
                     }
-                    ProgressView(value: Double(info.weeks), total: Double(info.nextMilestone)).tint(Palette.gold).accessibilityHidden(true)
+                    ProgressView(value: Double(info.weeks), total: Double(info.nextMilestone)).tint(Palette.brandGold).accessibilityHidden(true)
                     Text(info.freezeAvailable ? "Tienes el comodín de este mes: salva una semana sin entrenar."
                                               : "Comodín de este mes usado. El próximo, el mes que viene.")
                         .font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)

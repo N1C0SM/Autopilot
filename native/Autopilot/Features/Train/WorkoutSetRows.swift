@@ -101,7 +101,7 @@ struct SetTypeSheet: View {
                         Image(systemName: "link").font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(inSuperset ? Palette.gold : Palette.foreground)
                             .frame(width: 34, height: 34)
-                            .background((inSuperset ? Palette.gold : Palette.foreground).opacity(0.14), in: Circle())
+                            .background((inSuperset ? Palette.brandGold : Palette.foreground).opacity(0.14), in: Circle())
                         VStack(alignment: .leading, spacing: 1) {
                             Text(inSuperset ? "Quitar de la superserie" : "Superserie")
                                 .font(.apBody.weight(.semibold)).foregroundStyle(Palette.foreground)
@@ -239,7 +239,7 @@ struct SetLine: View {
                     .foregroundStyle(set.rpe == nil ? Palette.muted : Palette.gold)
                     .contentTransition(.numericText())
                     .frame(width: 40, height: 32)
-                    .background(set.rpe == nil ? Palette.secondary : Palette.gold.opacity(0.16), in: Capsule())
+                    .background(set.rpe == nil ? Palette.secondary : Palette.goldTint, in: Capsule())
                     .frame(width: SetGrid.rpe, height: 44)
                     .contentShape(Rectangle())
             }
@@ -310,7 +310,7 @@ struct SetLine: View {
         .background {
             if raised && (isCurrent || set.done) {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(set.done ? Palette.gold.opacity(0.10) : Palette.foreground.opacity(0.05))
+                    .fill(set.done ? Palette.goldTint : Palette.foreground.opacity(0.05))
             }
         }
         // Sin cajas ni barras: la serie flota sobre el fondo; la actual se marca con su número en dorado.
@@ -403,7 +403,7 @@ struct NumberField: View {
             .background(focused ? Palette.accent.opacity(0.9) : Color.clear, in: Capsule())
             .overlay {
                 if focused {
-                    Capsule().strokeBorder(Palette.gold.opacity(0.4), lineWidth: 1)
+                    Capsule().strokeBorder(Palette.brandGold.opacity(0.4), lineWidth: 1)
                 }
             }
             #if os(iOS)

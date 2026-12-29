@@ -206,8 +206,8 @@ struct MuscleMapView: View {
 
             // View indicator dots
             HStack(spacing: 6) {
-                Circle().fill(!showBack ? Palette.gold : Palette.muted.opacity(0.3)).frame(width: 5, height: 5)
-                Circle().fill( showBack ? Palette.gold : Palette.muted.opacity(0.3)).frame(width: 5, height: 5)
+                Circle().fill(!showBack ? Palette.brandGold : Palette.muted.opacity(0.3)).frame(width: 5, height: 5)
+                Circle().fill( showBack ? Palette.brandGold : Palette.muted.opacity(0.3)).frame(width: 5, height: 5)
             }
             .animation(.easeInOut(duration: 0.3), value: showBack)
         }

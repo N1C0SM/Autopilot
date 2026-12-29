@@ -85,7 +85,7 @@ struct AdminUserFullDetail: View {
                             .frame(minHeight: 44)
                             .foregroundStyle(tab == i ? Palette.foreground : Palette.muted)
                             .overlay(alignment: .bottom) {
-                                Rectangle().fill(tab == i ? Palette.gold : .clear).frame(height: 2).offset(y: -6)
+                                Rectangle().fill(tab == i ? Palette.brandGold : .clear).frame(height: 2).offset(y: -6)
                             }
                             .padding(.trailing, 12)
                     }
@@ -190,11 +190,11 @@ struct AdminUserFullDetail: View {
                         }
                         .foregroundStyle(active ? Palette.gold : Palette.foreground)
                         .frame(maxWidth: .infinity, minHeight: 96)
-                        .background(active ? Palette.gold.opacity(0.15) : Palette.card,
+                        .background(active ? Palette.goldTint : Palette.card,
                                     in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
                         .overlay {
                             RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                                .strokeBorder(Palette.gold.opacity(active ? 0.55 : 0), lineWidth: 1.5)
+                                .strokeBorder(Palette.brandGold.opacity(active ? 0.55 : 0), lineWidth: 1.5)
                         }
                     }
                     .buttonStyle(.plain)
@@ -585,7 +585,7 @@ struct ChatView: View {
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 10)
                                 .foregroundStyle(mine ? Color.black : Palette.foreground)
-                                .background(mine ? Palette.gold : Palette.card, in: RoundedRectangle(cornerRadius: Radius.media, style: .continuous))
+                                .background(mine ? Palette.brandGold : Palette.card, in: RoundedRectangle(cornerRadius: Radius.media, style: .continuous))
                                 if !mine { Spacer(minLength: 40) }
                             }
                             .id(m.id)

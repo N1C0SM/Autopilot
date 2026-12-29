@@ -254,7 +254,7 @@ struct BlogEditor: View {
                     Text("URL: /blog/\(post.slug.isEmpty ? "..." : post.slug)").font(.inter(.caption2)).foregroundStyle(Palette.muted)
                     TextField("Resumen", text: Binding(get: { post.excerpt ?? "" }, set: { post.excerpt = $0 }), axis: .vertical)
                     TextField("URL de portada", text: Binding(get: { post.cover_url ?? "" }, set: { post.cover_url = $0 }))
-                    Toggle("Publicado", isOn: $post.published).tint(Palette.gold)
+                    Toggle("Publicado", isOn: $post.published).tint(Palette.brandGold)
                 }
                 Section("Academia") {
                     Picker("Categoría", selection: Binding(get: { post.category ?? "" }, set: { post.category = $0.isEmpty ? nil : $0 })) {
