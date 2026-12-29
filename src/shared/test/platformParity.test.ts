@@ -2605,7 +2605,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain("AxisGridLine().foregroundStyle(Palette.foreground.opacity(0.07))");
     expect(app).toContain(".symbolSize(220)");
     // Sin foto del ejercicio, su huella; nunca un cuadro gris.
-    expect(strengthWeb).toContain("<ExerciseThumb image={exerciseImages[selectedExercise]} name={selectedExercise} size=\"lg\" />");
+    expect(strengthWeb).toContain("<ExerciseThumb image={exerciseImages[selectedExercise]} name={selectedExercise} size=\"sm\" />");
     expect(app).toContain("ExerciseThumb(url: images[name], size: size, name: name, moves: false)");
     // Récords vacío: misma portada, textos y acción en las dos.
     for (const text of ["Tu primer récord está a un entreno", "Cada vez que registras una serie con peso, guardamos tu mejor marca de ese ejercicio.", "Ir a entrenar"]) {
