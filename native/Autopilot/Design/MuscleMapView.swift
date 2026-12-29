@@ -113,15 +113,14 @@ private func resolveView(primary: [String], synergists: [String]) -> Bool {
 
 // MARK: - Dibujo del cuerpo
 
-/// El mismo cuerpo que `MuscleMapFigure` en la web (`bodyMapData.ts`, copiado en `body-map`): cada zona, un contorno
-/// suave en un lienzo de 104 × 204.
+/// El mismo cuerpo que `MuscleMapFigure` en la web (`bodyMapData.ts`, copiado en `body-map`): cada zona, sus curvas, en un lienzo de 104 × 204.
 private enum BodyMap {
-    struct Region: Decodable { let m: String; let p: [[Double]] }
+    struct Region: Decodable { let m: String; let p: [String] }
     private struct File: Decodable { let front: [Region]; let back: [Region] }
     static let zones: (front: [(name: String, path: Path)], back: [(name: String, path: Path)]) = {
         guard let data = NSDataAsset(name: "body-map")?.data, let file = try? JSONDecoder().decode(File.self, from: data) else { return ([], []) }
         func paths(_ regions: [Region]) -> [(name: String, path: Path)] {
-            regions.map { region in (region.m, region.p.reduce(into: Path()) { $0.addPath(smooth($1)) }) }
+            regions.map { region in (region.m, region.p.reduce(into: Path()) { $0.addPath(path($1)) }) }
         }
         return (paths(file.front), paths(file.back))
     }()
@@ -131,23 +130,23 @@ private enum BodyMap {
         "Pecho": ["chest"], "Hombros": ["front_deltoids", "back_deltoids"], "Bíceps": ["biceps"], "Tríceps": ["triceps"],
         "Antebrazos": ["forearm"], "Core": ["abs", "obliques"], "Serrato": ["obliques"], "Espalda": ["upper_back"], "Romboides": ["upper_back"],
         "Trapecios": ["trapezius"], "Lumbares": ["lower_back"], "Glúteos": ["gluteal"], "Isquiotibiales": ["hamstring"],
-        "Piernas": ["quadriceps", "hamstring"], "Gemelos": ["calves", "left_soleus", "right_soleus"], "Aductores": ["adductor"], "Abductores": ["abductors"],
+        "Piernas": ["quadriceps", "hamstring"], "Gemelos": ["calves"], "Aductores": ["adductor"], "Abductores": ["gluteal"],
     ]
 
-    /// Polígono → contorno curvo cerrado (Catmull-Rom a Bézier), como `smoothPath` en la web.
-    private static func smooth(_ n: [Double]) -> Path {
-        let pts = stride(from: 0, to: n.count - 1, by: 2).map { CGPoint(x: n[$0], y: n[$0 + 1]) }
-        guard pts.count > 2 else { return Path() }
-        func at(_ i: Int) -> CGPoint { pts[(i + pts.count) % pts.count] }
-        let k = 0.5 / 3
-        var path = Path()
-        path.move(to: pts[0])
-        for i in pts.indices {
-            let (a, b, c, d) = (at(i - 1), at(i), at(i + 1), at(i + 2))
-            path.addCurve(to: c, control1: CGPoint(x: b.x + (c.x - a.x) * k, y: b.y + (c.y - a.y) * k),
-                          control2: CGPoint(x: c.x - (d.x - b.x) * k, y: c.y - (d.y - b.y) * k))
+    /// «M x y C … Z» en absolutas → `Path`.
+    private static func path(_ d: String) -> Path {
+        let tokens = d.split(separator: " ")
+        var path = Path(), i = 0
+        func point(_ k: Int) -> CGPoint { CGPoint(x: Double(tokens[k]) ?? 0, y: Double(tokens[k + 1]) ?? 0) }
+        while i < tokens.count {
+            switch tokens[i] {
+            case "M" where i + 2 < tokens.count: path.move(to: point(i + 1)); i += 3
+            case "L" where i + 2 < tokens.count: path.addLine(to: point(i + 1)); i += 3
+            case "C" where i + 6 < tokens.count: path.addCurve(to: point(i + 5), control1: point(i + 1), control2: point(i + 3)); i += 7
+            case "Z": path.closeSubpath(); i += 1
+            default: return path
+            }
         }
-        path.closeSubpath()
         return path
     }
 }

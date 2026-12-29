@@ -29,9 +29,9 @@ const MUSCLE_REGIONS: Record<string, string[]> = {
   Isquiotibiales: ["hamstring"],
   Piernas: ["quadriceps", "hamstring"],
   Cuádriceps: ["quadriceps"],
-  Gemelos: ["calves", "left_soleus", "right_soleus"],
+  Gemelos: ["calves"],
   Aductores: ["adductor"],
-  Abductores: ["abductors"],
+  Abductores: ["gluteal"],
   Cuello: ["neck"],
 };
 
@@ -45,30 +45,6 @@ export function regionMuscles(muscles: string[]): Map<string, string> {
   }
   return owner;
 }
-
-/** Polígono → contorno curvo cerrado (Catmull-Rom a Bézier): formas orgánicas, sin picos. */
-export function smoothPath(points: string, tension = 0.5): string {
-  const n = points.trim().split(/\s+/).map(Number);
-  const pts: [number, number][] = [];
-  for (let i = 0; i + 1 < n.length; i += 2) pts.push([n[i], n[i + 1]]);
-  if (pts.length < 3) return "";
-  const at = (i: number) => pts[(i + pts.length) % pts.length];
-  const r = (v: number) => Math.round(v * 100) / 100;
-  let d = `M${r(pts[0][0])} ${r(pts[0][1])}`;
-  for (let i = 0; i < pts.length; i++) {
-    const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
-    const k = tension / 3;
-    d += ` C${r(p1[0] + (p2[0] - p0[0]) * k)} ${r(p1[1] + (p2[1] - p0[1]) * k)} ${r(p2[0] - (p3[0] - p1[0]) * k)} ${r(p2[1] - (p3[1] - p1[1]) * k)} ${r(p2[0])} ${r(p2[1])}`;
-  }
-  return `${d}Z`;
-}
-
-const smoothCache = new Map<string, string>();
-const smooth = (points: string) => {
-  let d = smoothCache.get(points);
-  if (d === undefined) { d = smoothPath(points); smoothCache.set(points, d); }
-  return d;
-};
 
 /**
  * Cuerpo con volumen: cada zona es una forma curva con degradado de luz (arriba más clara),
@@ -102,23 +78,23 @@ export function MuscleMapFigure({ side, muscles, intensityFor }: Props) {
       </defs>
       {/* Silueta continua: rellena los huecos entre zonas y las une en un solo cuerpo. */}
       <g opacity="0.1" className="fill-foreground stroke-foreground" strokeWidth="3.2" strokeLinejoin="round">
-        {bodyRegions(side).flatMap((region) => region.svgPoints.map((points, index) => (
-          <path key={`${region.muscle}-${index}`} d={smooth(points)} />
+        {bodyRegions(side).flatMap((region) => region.paths.map((d, index) => (
+          <path key={`${region.muscle}-${index}`} d={d} />
         )))}
       </g>
       {/* Músculos sin trabajar: un tono más claro, la silueta hace de separación. */}
       <g opacity="0.14" className="fill-foreground">
-        {bodyRegions(side).flatMap((region) => owner.has(region.muscle) ? [] : region.svgPoints.map((points, index) => (
-          <path key={`${region.muscle}-${index}`} d={smooth(points)} />
+        {bodyRegions(side).flatMap((region) => owner.has(region.muscle) ? [] : region.paths.map((d, index) => (
+          <path key={`${region.muscle}-${index}`} d={d} />
         )))}
       </g>
       {bodyRegions(side).flatMap((region) => {
         const muscle = owner.get(region.muscle);
         if (!muscle) return [];
-        return region.svgPoints.map((points, index) => (
+        return region.paths.map((d, index) => (
           <path
             key={`${region.muscle}-${index}`}
-            d={smooth(points)}
+            d={d}
             className="transition-[fill] duration-300"
             style={{ fill: intensityFor(muscle), filter: `url(#${id}-glow)` }}
           />
@@ -126,8 +102,8 @@ export function MuscleMapFigure({ side, muscles, intensityFor }: Props) {
       })}
       {/* Volumen: luz cenital sobre todas las zonas. */}
       <g pointerEvents="none">
-        {bodyRegions(side).flatMap((region) => region.svgPoints.map((points, index) => (
-          <path key={`${region.muscle}-${index}`} d={smooth(points)} fill={`url(#${id}-shade)`} />
+        {bodyRegions(side).flatMap((region) => region.paths.map((d, index) => (
+          <path key={`${region.muscle}-${index}`} d={d} fill={`url(#${id}-shade)`} />
         )))}
       </g>
     </svg>

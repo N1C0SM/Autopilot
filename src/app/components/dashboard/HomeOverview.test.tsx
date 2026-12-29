@@ -76,6 +76,24 @@ describe("dashboard home overview", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("a swipe slides to the next day and never starts the session", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-29T10:00:00")); // martes
+    const onStartWorkout = vi.fn();
+    render(<HomeOverview dayPlans={[{ day: "Lunes", type: "gimnasio", routine_name: "Pull B", exercises: [{ exercise_id: "row", name: "Remo", series: 3, reps: 8, weight: "", rest: "90 s" }] }]} onNavigate={vi.fn()} onStartWorkout={onStartWorkout} />);
+    const start = screen.getByRole("button", { name: /^Empezar Pull B/ });
+    fireEvent.touchStart(start, { touches: [{ clientX: 300, clientY: 300 }] });
+    fireEvent.touchMove(start, { touches: [{ clientX: 280, clientY: 300 }] });
+    fireEvent.touchEnd(start);
+    fireEvent.click(start);
+    expect(onStartWorkout).not.toHaveBeenCalled();
+    fireEvent.touchStart(start, { touches: [{ clientX: 300, clientY: 300 }] });
+    fireEvent.touchMove(start, { touches: [{ clientX: 150, clientY: 300 }] });
+    fireEvent.touchEnd(start);
+    expect(screen.getByRole("button", { name: /30/, pressed: true })).toBeVisible();
+    expect(onStartWorkout).not.toHaveBeenCalled();
+  });
+
   it("shows the first exercises instead of a photo, and how many are left", () => {
     const names = ["Remo", "Curl", "Jalón", "Face pull", "Encogimiento"];
     render(<HomeOverview dayPlans={[{ day: today, type: "gimnasio", cover_url: "https://cdn.example.com/cover.jpg", exercises: names.map((name) => ({ exercise_id: name, name, series: 3, reps: 8, weight: "", rest: "90 s" })) }]} onNavigate={vi.fn()} />);
@@ -115,7 +133,7 @@ describe("dashboard home overview", () => {
 
   it("says the session is logged even when the day's completion is not in the plan", () => {
     render(<HomeOverview dayPlans={[{ day: "Lunes", type: "gimnasio", exercises: [] }]} completedToday onNavigate={vi.fn()} />);
-    expect(screen.getByText("Entreno hecho")).toBeVisible();
+    expect(screen.getByText("Hoy ya has entrenado")).toBeVisible();
   });
 
   it("sums up the session with its exercises and an approximate length", () => {

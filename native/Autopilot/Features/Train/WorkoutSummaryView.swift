@@ -518,16 +518,16 @@ struct WorkoutSummaryView: View {
             let kg = bestWeight(sets)
             return .init(text: workout.swaps[ex.name] ?? ex.name, detail: kg > 0 ? "\(fmt(kg)) kg" : "\(sets.map(\.reps).max() ?? 0) reps", sets: sets.count)
         }
+        func figure(_ name: String) -> CGImage? { BundledFigure.slug(name).flatMap { FigurePack.load($0)?.frame(0) } }
         var stats: [WorkoutCard.Stat] = []
-        if let time = durationParts { stats.append(.init(label: time.unit == "h" ? "horas" : "min", value: time.value)) }
-        stats.append(.init(label: startedExercises == 1 ? "ejercicio" : "ejercicios", value: "\(startedExercises)"))
-        if hasVolume { stats.append(.init(label: workout.doneSets == 1 ? "serie" : "series", value: "\(workout.doneSets)")) }
+        if let time = durationParts { stats.append(.init(label: time.unit == "h" ? "horas" : "minutos", value: time.value)) }
+        if hasVolume { stats.append(.init(label: "kg levantados", value: NumberText.grouped(volume))) }
+        stats.append(.init(label: workout.doneSets == 1 ? "serie" : "series", value: "\(workout.doneSets)"))
         var out = [WorkoutCard(id: "resumen", content: .summary(
-            title: name, value: NumberText.grouped(hasVolume ? volume : Double(workout.doneSets)), unit: hasVolume ? "kg" : "series", stats: stats,
-            figure: lines.lazy.compactMap { BundledFigure.slug($0.text) }.first.flatMap { FigurePack.load($0)?.frame(0) }))]
+            title: name, sub: WorkoutCard.exerciseCount(startedExercises), stats: stats, figure: lines.lazy.compactMap { figure($0.text) }.first))]
         if let record = workout.records.first {
             let kg = bestWeight(workout.draft.logs[record])
-            if kg > 0 { out.append(WorkoutCard(id: "record", content: .record(name: record, value: fmt(kg)))) }
+            if kg > 0 { out.append(WorkoutCard(id: "record", content: .record(name: record, value: "\(fmt(kg)) kg", figure: figure(record)))) }
         }
         let order = muscles.sorted { (muscleCounts[$0] ?? 0) > (muscleCounts[$1] ?? 0) }
         if !order.isEmpty {
@@ -536,7 +536,7 @@ struct WorkoutSummaryView: View {
                 strong: order.filter { (muscleCounts[$0] ?? 0) >= 3 }, soft: order.filter { (muscleCounts[$0] ?? 0) < 3 })))
         }
         if let like = WorkoutCard.equivalence(volume) {
-            out.append(WorkoutCard(id: "volumen", content: .lifted(kg: "\(NumberText.grouped(volume)) kg", count: like.count, name: like.name, symbol: like.symbol)))
+            out.append(WorkoutCard(id: "volumen", content: .lifted(kg: "\(NumberText.grouped(volume)) kg", count: like.count, name: like.name, image: like.image)))
         }
         if !lines.isEmpty { out.append(WorkoutCard(id: "ejercicios", content: .exercises(title: name, lines: lines))) }
         return out
@@ -555,80 +555,48 @@ private struct GoldIconLabelStyle: LabelStyle {
 
 // MARK: - Tarjetas para compartir
 
-/// La letra de los pósters (Anton, licencia OFL), la misma que en la web: se registra la primera vez que hace falta.
-@MainActor enum PosterFont {
-    private static let ready: Bool = {
-        guard let data = NSDataAsset(name: "font-anton")?.data, let provider = CGDataProvider(data: data as CFData), let font = CGFont(provider) else { return false }
-        return CTFontManagerRegisterGraphicsFont(font, nil)
-    }()
-    static func font(_ size: CGFloat) -> Font { ready ? .custom("Anton-Regular", fixedSize: size) : .system(size: size * 0.95, weight: .black).width(.compressed) }
-    static func width(_ text: String, _ size: CGFloat) -> CGFloat {
-        _ = ready
-        let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: CTFontCreateWithName("Anton-Regular" as CFString, size, nil)]))
-        return CTLineGetTypographicBounds(line, nil, nil, nil)
-    }
-    /// El mayor tamaño con el que `text` cabe en `width` sin pasar de `height` (alto de las mayúsculas).
-    static func fit(_ text: String, width max: CGFloat, height: CGFloat) -> CGFloat { min(max / Swift.max(width(text, 100), 1) * 100, height / 0.86) }
-}
-
-/// Póster vertical (360 × 450 pt a ×3 = 1080 × 1350) con una sola idea: cifra enorme y, por delante, la figura del
-/// ejercicio o la pantera. Mismas medidas que `drawWorkoutCard` en la web.
+/// Tarjeta vertical (360 × 450 pt a ×3 = 1080 × 1350) con una sola idea. Todas llevan el mismo fondo y la misma plantilla:
+/// título, una línea, el dibujo y la cifra. Mismas medidas que `drawWorkoutCard` en la web.
 struct WorkoutCard: Identifiable, View {
     struct Stat: Hashable { let label: String; let value: String }
     struct Line: Hashable { let text: String; let detail: String; let sets: Int }
     enum Content {
-        case summary(title: String, value: String, unit: String, stats: [Stat], figure: CGImage?)
-        case record(name: String, value: String)
+        case summary(title: String, sub: String, stats: [Stat], figure: CGImage?)
+        case record(name: String, value: String, figure: CGImage?)
         case muscles(title: String, names: [Stat], strong: [String], soft: [String])
-        case lifted(kg: String, count: Int, name: String, symbol: String)
+        case lifted(kg: String, count: Int, name: String, image: String)
         case exercises(title: String, lines: [Line])
-    }
-    enum Fondo: String, CaseIterable, Identifiable {
-        case dark = "Negro", yellow = "Amarillo", light = "Blanco", clear = "Sin fondo"
-        var id: String { rawValue }
-        var color: Color {
-            switch self {
-            case .dark: Color(red: 0.043, green: 0.043, blue: 0.051)
-            case .yellow: Palette.brandGold
-            case .light: Color(red: 0.957, green: 0.957, blue: 0.945)
-            case .clear: .clear
-            }
-        }
     }
 
     static let size = CGSize(width: 360, height: 450)
     let id: String
     let content: Content
-    var fondo: Fondo = .dark
 
     private let pad: CGFloat = 26
     private var inner: CGFloat { Self.size.width - pad * 2 }
-    private var paper: Bool { fondo == .light || fondo == .yellow }
-    private var ink: Color { paper ? Color(red: 0.055, green: 0.055, blue: 0.063) : .white }
-    private var soft: Color { ink.opacity(fondo == .clear ? 0.85 : 0.62) }
-    private var accent: Color { paper ? ink : Palette.brandGold }
+    private let ink = Color.white, soft = Color.white.opacity(0.6), accent = Palette.brandGold
+
+    static func exerciseCount(_ n: Int) -> String { "\(n) \(n == 1 ? "ejercicio" : "ejercicios")" }
 
     /// Con qué se compara lo levantado. Mismos pesos y textos que `EQUIVALENTS` en la web.
-    static func equivalence(_ kg: Double) -> (count: Int, name: String, symbol: String)? {
-        let list: [(kg: Double, one: String, many: String, symbol: String)] = [
-            (41000, "un avión", "aviones", "airplane"), (12000, "un autobús", "autobuses", "bus"),
-            (5000, "un camión", "camiones", "truck.box"), (1500, "un coche", "coches", "car.side"),
+    static func equivalence(_ kg: Double) -> (count: Int, name: String, image: String)? {
+        let list: [(kg: Double, one: String, many: String, image: String)] = [
+            (41000, "un avión", "aviones", "vehiculo-avion"), (12000, "un autobús", "autobuses", "vehiculo-autobus"),
+            (5000, "un camión", "camiones", "vehiculo-camion"), (1500, "un coche", "coches", "vehiculo-coche"),
         ]
         guard let item = list.first(where: { kg >= $0.kg }) else { return nil }
         let n = Int(kg / item.kg)
-        return (n, n > 1 ? item.many : String(item.one.dropFirst(3)), item.symbol)
+        return (n, n > 1 ? item.many : String(item.one.dropFirst(3)), item.image)
     }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            if fondo != .clear {
-                fondo.color
-                RadialGradient(colors: [fondo == .dark ? Palette.brandGold.opacity(0.2) : .white.opacity(0.55), .clear], center: UnitPoint(x: 0.5, y: 0.56), startRadius: 0, endRadius: 250)
-            }
+            Color(red: 0.043, green: 0.043, blue: 0.051)
+            // Una luz tenue detrás, la misma en todas: despega las figuras oscuras del fondo.
+            RadialGradient(colors: [.white.opacity(0.13), .clear], center: UnitPoint(x: 0.5, y: 196.0 / 450), startRadius: 0, endRadius: 190)
             main
             HStack(spacing: 7) {
-                if paper { ZStack { BrandShape(part: .down).fill(ink.opacity(0.7)); BrandShape(part: .up).fill(ink) }.aspectRatio(BrandShape.ratio, contentMode: .fit).frame(width: 22) }
-                else { FoldedA().frame(width: 22) }
+                FoldedA().frame(width: 22)
                 Text("Autopilot").font(.system(size: 16, weight: .bold)).foregroundStyle(ink)
                 Spacer()
                 Text(ShareStory.urlText).font(.system(size: 12, weight: .medium)).foregroundStyle(soft)
@@ -637,75 +605,62 @@ struct WorkoutCard: Identifiable, View {
         }
         .frame(width: Self.size.width, height: Self.size.height)
         .clipped()
-        .environment(\.colorScheme, paper ? .light : .dark)
+        .environment(\.colorScheme, .dark)
         .environment(\.dynamicTypeSize, .large)
     }
 
     @ViewBuilder private var main: some View {
         switch content {
-        case let .summary(title, value, unit, stats, figure):
-            topLine(title, unit == "kg" ? "kg levantados" : "\(unit) completadas")
-            poster(value, y: 188, height: 126)
-            // La figura sale por delante del número, sin taparlo.
-            if let figure {
-                Image(decorative: figure, scale: 1).resizable().interpolation(.high).scaledToFit().frame(width: inner, height: 222, alignment: .bottom).position(x: 180, y: 235)
-            } else {
-                Image("mascota-pantera-anima").resizable().scaledToFit().frame(height: 184).position(x: 180, y: 254)
-            }
-            HStack(spacing: 0) {
-                ForEach(stats, id: \.self) { stat in
-                    VStack(spacing: 0) {
-                        Text(stat.value).font(PosterFont.font(34)).foregroundStyle(ink).frame(height: 38)
-                        Text(stat.label).font(.system(size: 12, weight: .medium)).foregroundStyle(soft)
-                    }
-                    .frame(maxWidth: .infinity)
+        case let .summary(title, sub, stats, figure):
+            header(title, sub)
+            art(figure)
+            columns(stats.map { stat in
+                VStack(spacing: 0) {
+                    Text(stat.value).font(.system(size: 34, weight: .heavy)).foregroundStyle(stat.label == "kg levantados" ? accent : ink).minimumScaleFactor(0.6).frame(height: 40)
+                    Text(stat.label).font(.system(size: 13, weight: .medium)).foregroundStyle(soft)
                 }
-            }
-            .frame(width: inner).position(x: 180, y: 368)
-        case let .record(name, value):
-            topLine("Nuevo récord", "kg")
-            poster(value, y: 212, height: 150)
-            // La pantera, por delante de la marca; se desvanece abajo, donde va el nombre.
-            Image("mascota-pantera-anima").resizable().scaledToFit().frame(height: 190)
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0.68), .init(color: .clear, location: 0.94)], startPoint: .top, endPoint: .bottom))
-                .position(x: 154, y: 277)
-            poster(name, y: 382, height: 30, color: ink)
+            })
+        case let .record(name, value, figure):
+            header(name, "Nuevo récord")
+            art(figure)
+            big(value)
         case let .muscles(title, names, strong, softer):
-            topLine(title, "Hoy tocaba")
-            let size = min(66, names.map { PosterFont.fit($0.value.uppercased(), width: inner * 0.56, height: 66) }.min() ?? 66)
-            let back = names.first.map { ["Espalda", "Trapecios", "Romboides", "Lumbares", "Glúteos", "Isquiotibiales", "Gemelos"].contains($0.value) } ?? false
-            BodyShape(back: back, primary: strong, synergists: softer, accent: accent, ink: ink).frame(width: 104 * 1.62, height: 204 * 1.62).position(x: 274, y: 224)
-            ForEach(Array(names.enumerated()), id: \.offset) { i, item in
-                let y = 76 + size * 0.86 + CGFloat(i) * (size * 0.86 + 40)
-                word(item.value.uppercased(), size: size, x: pad, y: y, color: accent.opacity([1, 0.7, 0.45][i]))
-                Text(item.label).font(.system(size: 13, weight: .medium)).foregroundStyle(soft).frame(width: inner, alignment: .leading).position(x: 180, y: y + 15)
+            header(title, "Músculos trabajados")
+            // El cuerpo entero, de frente y de espaldas.
+            ForEach([false, true], id: \.self) { back in
+                BodyShape(back: back, primary: strong, synergists: softer, accent: accent, ink: ink).frame(width: 104 * 1.18, height: 204 * 1.18).position(x: back ? 246 : 114, y: 206)
             }
-        case let .lifted(kg, count, name, symbol):
-            topLine("He levantado", kg)
-            poster("\(count) \(name)", y: 182, height: 120)
-            // Uno por cada uno que has levantado, hasta nueve.
-            let shown = min(count, 9), cols = shown == 1 ? 1 : shown <= 4 ? 2 : 3, rows = (shown + cols - 1) / cols
-            let cell = min(inner / CGFloat(cols), 192 / CGFloat(rows) / 0.72)
+            columns(names.map { item in
+                VStack(spacing: 1) {
+                    Text(item.value).font(.system(size: 17, weight: .bold)).foregroundStyle(ink).minimumScaleFactor(0.6)
+                    Text(item.label).font(.system(size: 13, weight: .medium)).foregroundStyle(soft)
+                }
+            })
+        case let .lifted(kg, count, name, image):
+            header("Has levantado", kg)
+            // Uno por cada uno, hasta seis.
+            let shown = min(count, 6), cols = shown == 1 ? 1 : shown <= 4 ? 2 : 3, rows = (shown + cols - 1) / cols
+            let cell = inner / CGFloat(cols)
             VStack(spacing: 0) {
                 ForEach(0..<rows, id: \.self) { row in
                     HStack(spacing: 0) {
                         ForEach(0..<(row == rows - 1 ? shown - cols * (rows - 1) : cols), id: \.self) { _ in
-                            Image(systemName: symbol).resizable().scaledToFit().symbolVariant(.fill).foregroundStyle(ink)
-                                .frame(width: cell * 0.76, height: cell * 0.5).frame(width: cell, height: cell * 0.72)
+                            Image(image).resizable().scaledToFit().frame(width: cell * 0.92, height: shown == 1 ? 150 : cell * 0.48)
+                                .frame(width: cell, height: shown == 1 ? 190 : cell * 0.52)
                         }
                     }
                 }
             }
-            .position(x: 180, y: 292)
+            .position(x: 180, y: 200)
+            big("\(count) \(name)")
         case let .exercises(title, lines):
-            word(title.uppercased(), size: PosterFont.fit(title.uppercased(), width: inner - 70, height: 52), x: pad, y: 80, color: accent)
-            if lines.count > 6 { Text("y \(lines.count - 6) más").font(.system(size: 13, weight: .medium)).foregroundStyle(soft).frame(width: inner, alignment: .trailing).position(x: 180, y: 60) }
+            header(title, Self.exerciseCount(lines.count))
             VStack(spacing: 0) {
                 ForEach(Array(lines.prefix(6).enumerated()), id: \.offset) { _, line in
                     HStack(spacing: 11) {
                         ZStack {
-                            Circle().fill(ink.opacity(0.09))
-                            if let slug = BundledFigure.slug(line.text) { Image("mini-\(slug)-\(paper ? "l" : "d")").resizable().scaledToFit().padding(1) }
+                            Circle().fill(ink.opacity(0.1))
+                            if let slug = BundledFigure.slug(line.text) { Image("mini-\(slug)-d").resizable().scaledToFit().padding(1) }
                             else { Text(line.text.prefix(1)).font(.system(size: 15, weight: .bold)).foregroundStyle(soft) }
                         }
                         .frame(width: 36, height: 36).clipShape(Circle())
@@ -714,7 +669,7 @@ struct WorkoutCard: Identifiable, View {
                             Text("\(line.sets) \(line.sets == 1 ? "serie" : "series")").font(.system(size: 12, weight: .medium)).foregroundStyle(soft)
                         }
                         .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                        Text(line.detail.uppercased()).font(PosterFont.font(19)).foregroundStyle(ink).fixedSize()
+                        Text(line.detail).font(.system(size: 16, weight: .bold)).foregroundStyle(ink).fixedSize()
                     }
                     .frame(height: 46)
                 }
@@ -723,36 +678,41 @@ struct WorkoutCard: Identifiable, View {
         }
     }
 
-    private func topLine(_ left: String, _ right: String) -> some View {
-        HStack(spacing: 12) {
-            Text(left).font(.system(size: 15, weight: .bold)).foregroundStyle(ink)
-            Spacer(minLength: 0)
-            Text(right).font(.system(size: 15, weight: .medium)).foregroundStyle(soft).fixedSize()
+    private func header(_ title: String, _ sub: String) -> some View {
+        VStack(spacing: 2) {
+            Text(title).font(.system(size: 28, weight: .bold)).foregroundStyle(ink).minimumScaleFactor(0.6)
+            Text(sub).font(.system(size: 15, weight: .medium)).foregroundStyle(soft)
         }
-        .lineLimit(1).frame(width: inner).position(x: 180, y: 38)
+        .lineLimit(1).frame(width: inner).position(x: 180, y: 57)
     }
 
-    /// Palabra o cifra a todo el ancho, centrada y con la línea base en `y`.
-    private func poster(_ text: String, y: CGFloat, height: CGFloat, color: Color? = nil) -> some View {
-        let shown = text.uppercased(), size = PosterFont.fit(shown, width: inner, height: height)
-        return word(shown, size: size, x: 180 - PosterFont.width(shown, size) / 2, y: y, color: color ?? accent)
+    /// La figura del ejercicio; sin ella, la pantera.
+    @ViewBuilder private func art(_ figure: CGImage?) -> some View {
+        Group {
+            if let figure { Image(decorative: figure, scale: 1).resizable().interpolation(.high).scaledToFit() }
+            else { Image("mascota-pantera-anima").resizable().scaledToFit() }
+        }
+        .frame(width: 270, height: 206).position(x: 180, y: 198)
     }
 
-    private func word(_ text: String, size: CGFloat, x: CGFloat, y: CGFloat, color: Color) -> some View {
-        Text(text).font(PosterFont.font(size)).foregroundStyle(color).lineLimit(1).fixedSize()
-            .alignmentGuide(.top) { $0[.firstTextBaseline] - y }
-            .alignmentGuide(.leading) { _ in -x }
+    private func big(_ text: String) -> some View {
+        Text(text).font(.system(size: 54, weight: .heavy)).foregroundStyle(accent)
+            .lineLimit(1).minimumScaleFactor(0.6).frame(width: inner).position(x: 180, y: 344)
+    }
+
+    private func columns<Item: View>(_ items: [Item]) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(items.indices, id: \.self) { items[$0].lineLimit(1).padding(.horizontal, 3).frame(maxWidth: .infinity) }
+        }
+        .frame(width: inner).position(x: 180, y: 350)
     }
 }
 
-/// Al terminar: las tarjetas se deslizan, se elige el fondo y se comparte. Nada más.
+/// Al terminar: las tarjetas se deslizan y se comparten. Nada más.
 struct WorkoutCardsView: View {
     let cards: [WorkoutCard]
     @State private var selection = 0
-    @State private var fondo: WorkoutCard.Fondo = .dark
     @State private var url: URL?
-
-    private func card(_ i: Int) -> WorkoutCard { var c = cards[i]; c.fondo = fondo; return c }
 
     var body: some View {
         VStack(spacing: 20) {
@@ -772,21 +732,6 @@ struct WorkoutCardsView: View {
                 }
             }
             .accessibilityElement().accessibilityLabel("Tarjeta \(selection + 1) de \(cards.count)")
-            HStack(spacing: 8) {
-                ForEach(WorkoutCard.Fondo.allCases) { option in
-                    let on = option == fondo
-                    Button { Haptics.selection(); withAnimation(.smooth(duration: 0.25)) { fondo = option } } label: {
-                        VStack(spacing: 6) {
-                            swatch(option).frame(width: 34, height: 34).clipShape(Circle())
-                                .overlay { Circle().strokeBorder(Palette.foreground.opacity(0.2), lineWidth: 1) }
-                                .padding(4).overlay { if on { Circle().strokeBorder(Palette.foreground, lineWidth: 2) } }
-                            Text(option.rawValue).font(.apFootnote).foregroundStyle(on ? Palette.foreground : Palette.muted)
-                        }
-                        .frame(minWidth: 62).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain).accessibilityLabel("Fondo: \(option.rawValue)").accessibilityAddTraits(on ? .isSelected : [])
-                }
-            }
             Spacer(minLength: 0)
             Group {
                 if let url { ShareLink(item: url) { Label("Compartir", systemImage: "square.and.arrow.up") } }
@@ -794,41 +739,21 @@ struct WorkoutCardsView: View {
             }
             .buttonStyle(.pill).padding(.horizontal, 20).padding(.bottom, 12)
         }
-        .task(id: "\(selection)\(fondo.rawValue)") {
+        .task(id: selection) {
             guard cards.indices.contains(selection) else { return }
-            url = ShareRender.png(card(selection), name: "autopilot-\(cards[selection].id)-\(fondo)", transparent: true, scheme: fondo == .light || fondo == .yellow ? .light : .dark)
+            url = ShareRender.png(cards[selection], name: "autopilot-\(cards[selection].id)", transparent: true, scheme: .dark)
         }
     }
 
     private func preview(_ i: Int) -> some View {
         GeometryReader { geo in
             let k = min(geo.size.width / WorkoutCard.size.width, geo.size.height / WorkoutCard.size.height)
-            card(i).scaleEffect(k).frame(width: WorkoutCard.size.width * k, height: WorkoutCard.size.height * k)
-                .background { if fondo == .clear { Checker() } }
+            cards[i].scaleEffect(k).frame(width: WorkoutCard.size.width * k, height: WorkoutCard.size.height * k)
                 .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
                 .overlay { RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(Palette.foreground.opacity(0.12), lineWidth: 0.5) }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .accessibilityElement(children: .combine)
-    }
-
-    @ViewBuilder private func swatch(_ option: WorkoutCard.Fondo) -> some View {
-        if option == .clear { Checker(cell: 7) } else { option.color }
-    }
-
-    /// Los cuadros que dicen «aquí no hay fondo».
-    private struct Checker: View {
-        var cell: CGFloat = 18
-        var body: some View {
-            Canvas { ctx, size in
-                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(white: 0.24)))
-                for y in 0...Int(size.height / cell) {
-                    for x in 0...Int(size.width / cell) where (x + y) % 2 == 0 {
-                        ctx.fill(Path(CGRect(x: CGFloat(x) * cell, y: CGFloat(y) * cell, width: cell, height: cell)), with: .color(Color(white: 0.31)))
-                    }
-                }
-            }
-        }
     }
 }
 

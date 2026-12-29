@@ -173,7 +173,7 @@ struct SessionExerciseCard: View {
     private var exerciseInfo: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(displayName)
-                .font(focused ? .heading(34, relativeTo: .title) : .apHeadline)
+                .font(focused ? .apTitle2 : .apHeadline)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2)
                 .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(allDone && !focused ? Palette.muted : Palette.foreground)
@@ -232,14 +232,13 @@ struct SessionExerciseCard: View {
         if focused { focusedSetTable } else { listSetTable }
     }
 
-    /// En foco (rediseño 12-2026): las series en su tarjeta, la actual resaltada y «Añadir serie»
-    /// como acción dorada al pie de la tarjeta, sin otra cápsula más en pantalla.
+    /// En foco: las series dentro de la misma tarjeta que el nombre, la actual resaltada y «Añadir serie» al pie.
     private var focusedSetTable: some View {
         VStack(spacing: 10) {
             progressionLine
             VStack(spacing: 0) {
                 SetTableHeader(advanced: advanced, inset: 14, showPrevious: hasPrevious)
-                    .padding(.top, 14).padding(.bottom, 6)
+                    .padding(.bottom, 6)
                 VStack(spacing: 2) {
                     ForEach(sets.indices, id: \.self) { si in
                         SetLine(workout: workout, exercise: exercise, index: si, set: sets[si],
@@ -248,17 +247,10 @@ struct SessionExerciseCard: View {
                     }
                 }
                 .padding(.horizontal, 8)
-                Divider().overlay(Palette.muted.opacity(0.15)).padding(.top, 8)
-                Button { Haptics.selection(); workout.addSet(exercise.name) } label: {
-                    Label("Añadir serie", systemImage: "plus")
-                        .font(.apSubhead.weight(.semibold))
-                        .foregroundStyle(Palette.gold)
-                        .frame(maxWidth: .infinity, minHeight: 50)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+                Button { Haptics.selection(); workout.addSet(exercise.name) } label: { Label("Añadir serie", systemImage: "plus") }
+                    .buttonStyle(PillButtonStyle(kind: .secondary, height: 44))
+                    .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 16)
             }
-            .surface(Radius.card)
         }
     }
 
@@ -292,11 +284,12 @@ struct SessionExerciseCard: View {
     var body: some View {
         Group {
             if focused {
-                VStack(alignment: .leading, spacing: 16) {
-                    focusedHeader
+                // Una sola tarjeta, como la sesión de Hoy: nombre, una línea, sus series y un botón.
+                VStack(alignment: .leading, spacing: 14) {
+                    focusedHeader.padding(.leading, 16).padding(.trailing, 6).padding(.top, 14)
                     setTable
                 }
-                .padding(.top, 4)
+                .surface(Radius.card)
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     listHeader
@@ -537,7 +530,7 @@ struct FocusViewer: View {
     /// La portada deja sitio para las series, como en la referencia maestra de Figma.
     private var mediaHeight: CGFloat {
         #if os(iOS)
-        sizeClass == .regular ? 300 : 220
+        sizeClass == .regular ? 300 : 210
         #else
         300
         #endif
@@ -634,18 +627,15 @@ struct FocusViewer: View {
         let done = !sets.isEmpty && sets.allSatisfy(\.done)
         let active = i == index
         return Button { go(i) } label: {
-            // Círculo con la figura del ejercicio (como Symmetry): el activo con aro dorado; el resto, atenuado.
-            // Como Symmetry: todos a color con su aro fino; el que ves, aro dorado; el hecho, su check.
-            WorkoutThumb(url: light.colorThumb(item.name, fallback: item.image_url), completed: done && !active, size: 60,
+            // Círculo limpio con la figura del ejercicio: el que ves, con aro; el hecho, su check; el resto, atenuado.
+            WorkoutThumb(url: light.colorThumb(item.name, fallback: item.image_url), completed: done && !active, size: 54,
                          muscleGroup: item.muscle_group, inset: 0.1)
-                .background(ArtTile(shape: Circle()))
+                .background(Palette.card, in: Circle())
                 .clipShape(Circle())
                 .overlay { if active { Circle().strokeBorder(Palette.gold, lineWidth: 2) } }
-                .shadow(color: active ? Palette.gold.opacity(0.35) : .black.opacity(0.18), radius: active ? 8 : 4, y: active ? 0 : 2)
-                .scaleEffect(active ? 1 : 0.9)
-                .opacity(active || done ? 1 : 0.85)
+                .opacity(active || done ? 1 : 0.6)
                 .animation(.spring(response: 0.3, dampingFraction: 0.8), value: active)
-                .frame(width: 64, height: 64)
+                .frame(width: 56, height: 56)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -657,10 +647,11 @@ struct FocusViewer: View {
     /// que «Añadir ejercicio» del menú «···».
     private var addStep: some View {
         Button { Haptics.selection(); onAddExercise() } label: {
-            Image(systemName: "plus").font(.inter(size: 20, weight: .bold))
-                .foregroundStyle(Palette.muted)
-                .frame(width: 64, height: 64)
-                .overlay(Circle().strokeBorder(Palette.muted.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
+            Image(systemName: "plus").font(.system(size: 19, weight: .medium))
+                .foregroundStyle(Palette.foreground)
+                .frame(width: 54, height: 54)
+                .background(Palette.card, in: Circle())
+                .frame(width: 56, height: 56)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -697,9 +688,8 @@ struct FocusViewer: View {
         let animated = photo.map(AnimatedFrames.isAnimated) == true
         let clip = figure != nil ? ExerciseFigure.video(name: item.name, muscleGroup: item.muscle_group)
             : animated ? nil : loops.video(item.name, plan: item.video_url)
-        // Con la ilustración a color, el escenario con foco y sombra de suelo; con el clip de fondo negro
-        // (sin versión a color), su negro, para que no se vea una caja.
-        ZStack { if color != nil { ExerciseStage() } else { Palette.background } }
+        // Sin escenario ni caja: la figura flota sobre la pantalla.
+        Palette.background
             .overlay {
                 ExerciseLoopView(url: current ? clip : nil, hero: true, adaptive: !ownLight) {
                     if let url = photo {

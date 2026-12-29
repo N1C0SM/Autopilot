@@ -306,7 +306,7 @@ struct HomeView: View {
     private func select(_ day: WeekDay) {
         guard day.key != selectedDay.key else { return }
         Haptics.selection()
-        selectedDate = day.key
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) { selectedDate = day.key }
         A11y.announce("\(dayTitle(day)): \(summary(card(for: day)))")
     }
 
@@ -396,9 +396,9 @@ struct HomeView: View {
         return "\(sets.filter(\.done).count) de \(plural(sets.count, "serie", "series"))"
     }
 
-    /// «Siguiente: Upper B.» o la semana completa, en una línea (como `nextLine` en la web).
+    /// «Descansa y vuelve con Upper B.» o la semana completa, en una línea (como `nextLine` en la web).
     private func nextLine(_ s: TodaySnapshot) -> String? {
-        if let plan = s.plan { return "Siguiente: \(plan.sessionName)." }
+        if let plan = s.plan { return "Descansa y vuelve con \(plan.sessionName)." }
         return s.scheduled.isEmpty ? nil : weekDoneLine(s.scheduled.count)
     }
 
@@ -414,24 +414,45 @@ struct HomeView: View {
         }
     }
 
-    /// Último movimiento sobre la tarjeta: soltar el dedo encima de «Empezar» tras deslizar no empieza nada.
-    private final class SwipeGuard { var last = Date.distantPast; var isRecent: Bool { Date.now.timeIntervalSince(last) < 0.35 } }
-    @State private var swipe = SwipeGuard()
+    /// Alto de la tarjeta de cada día: la sección mide lo que la elegida.
+    @State private var dayHeights: [String: CGFloat] = [:]
 
-    /// La tarjeta del día elegido, con el alto de lo que lleva dentro. Deslizar a los lados cambia de día.
-    private var daySection: some View {
-        let day = selectedDay
-        return dayCard(card(for: day))
-            .id(day.key)
-            .transition(.opacity)
-            .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { _ in swipe.last = .now }.onEnded { value in
-                swipe.last = .now
-                guard abs(value.translation.width) > 60, abs(value.translation.width) > abs(value.translation.height) * 1.5 else { return }
-                let days = weekDays, index = day.index + (value.translation.width < 0 ? 1 : -1)
-                guard days.indices.contains(index) else { return }
-                Haptics.selection()
-                withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { selectedDate = days[index].key }
-            })
+    /// La tarjeta del día elegido. Deslizar pasa de un día a otro siguiendo el dedo, con la paginación del sistema: al
+    /// desplazar, los botones no se pulsan sin querer.
+    @ViewBuilder private var daySection: some View {
+        let selected = selectedDay, current = card(for: selected)
+        switch current {
+        case .loading, .starter, .empty: dayCard(current)
+        default: dayPager(selected)
+        }
+    }
+
+    private func dayPager(_ selected: WeekDay) -> some View {
+        let days = weekDays, edge = wideLayout ? 0 : horizontalPadding
+        return ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: 16) {
+                ForEach(days, id: \.key) { day in
+                    dayCard(card(for: day))
+                        .containerRelativeFrame(.horizontal)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dayHeights[day.key] = $0 }
+                        .accessibilityHidden(day.key != selected.key)
+                }
+            }
+            .scrollTargetLayout()
+        }
+        .scrollIndicators(.hidden)
+        .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
+        .scrollPosition(id: Binding(get: { selectedDay.key }, set: { key in
+            guard let key, key != selectedDay.key else { return }
+            Haptics.selection()
+            selectedDate = key
+        }))
+        .scrollClipDisabled()
+        .frame(height: dayHeights[selected.key], alignment: .top)
+        // Las vecinas entran desde el borde de la pantalla, sin pisar lo de debajo.
+        .mask { Rectangle().padding(.horizontal, -edge) }
+        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: dayHeights[selected.key])
     }
 
     @ViewBuilder private func dayCard(_ card: DayCard) -> some View {
@@ -459,7 +480,7 @@ struct HomeView: View {
         case let .rest(title, line):
             calmCard(title, line) { EmptyView() }
         case let .trained(line):
-            calmCard("Entreno hecho", line, done: true) { EmptyView() }
+            calmCard("Hoy ya has entrenado", line, done: true) { EmptyView() }
         case let .session(plan, status, doneOn, detail):
             sessionCard(plan, status: status, doneOn: doneOn, detail: detail)
         }
@@ -497,7 +518,7 @@ struct HomeView: View {
             .accessibilityElement(children: .combine)
 
             if status != .done {
-                Button { if !swipe.isRecent { cardAction(plan, status: status) } } label: {
+                Button { cardAction(plan, status: status) } label: {
                     Text(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver actividad")
                 }
                 .buttonStyle(.pill)

@@ -1014,7 +1014,7 @@ struct RoutineListView: View {
     }
 
     private func sessionCard(_ plan: DayPlan) -> some View {
-        let state = state(of: plan), isNext = state == .today || state == .next
+        let state = state(of: plan), isNext = state == .today
         let exercises = plan.exercises ?? []
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top, spacing: 12) {

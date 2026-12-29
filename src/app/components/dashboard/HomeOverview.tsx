@@ -1,6 +1,6 @@
 import { dayKcal } from "@/shared/lib/dayKcal";
 import { readMealsDone as readMealsDoneFor } from "@/shared/lib/mealsDone";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type MouseEvent, type TouchEvent } from "react";
 import { CalendarDays, Camera, Check, ChevronRight, Clock, Dumbbell, Flame, Moon, Play, Sparkles, Utensils } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { EmptyState } from "@/shared/components/ui/empty-state";
@@ -203,7 +203,7 @@ const HomeOverview = ({
   const todayPlan = nextPendingSession(sessions, completedDays);
   const weekComplete = sessions.length > 0 && !todayPlan;
   const nextLine = todayPlan
-    ? `Siguiente: ${planName(todayPlan)}.`
+    ? `Descansa y vuelve con ${planName(todayPlan)}.`
     : weekComplete
       ? sessions.length === 1 ? "Has hecho tu sesión de esta semana." : `Has hecho tus ${sessions.length} sesiones de esta semana.`
       : "";
@@ -327,7 +327,7 @@ const HomeOverview = ({
       case "starter": return "Prepara tu rutina inicial gratis";
       case "empty": return "Sin sesiones";
       case "rest": return value.title;
-      case "trained": return "Entreno hecho";
+      case "trained": return "Hoy ya has entrenado";
       case "session": return `${planName(value.plan)}${value.status === "done" ? ", hecha" : ""}`;
     }
   };
@@ -339,6 +339,31 @@ const HomeOverview = ({
     previousIndex.current = day.index;
     setSelectedKey(day.key);
     setAnnounce(`${dayTitle(day, todayIndex)}: ${cardSummary(cardFor(day))}`);
+  };
+
+  // Deslizar la tarjeta: sigue al dedo y pasa de día, como en la app. Al arrastrar no se pulsa nada.
+  const drag = useRef({ x: 0, y: 0, dx: 0, moved: false });
+  const dragHandlers = {
+    onTouchStart: (e: TouchEvent<HTMLDivElement>) => { drag.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, moved: false }; },
+    onTouchMove: (e: TouchEvent<HTMLDivElement>) => {
+      const d = drag.current, dx = e.touches[0].clientX - d.x, dy = e.touches[0].clientY - d.y;
+      if (!d.moved && (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy))) return;
+      d.moved = true;
+      // En los extremos de la semana cede menos: no hay más días.
+      d.dx = week[selected.index + (dx < 0 ? 1 : -1)] ? dx : dx / 4;
+      e.currentTarget.style.transition = "none";
+      e.currentTarget.style.transform = `translateX(${d.dx}px)`;
+    },
+    onTouchEnd: (e: TouchEvent<HTMLDivElement>) => {
+      const { dx, moved } = drag.current;
+      if (!moved) return;
+      const next = week[selected.index + (dx < 0 ? 1 : -1)];
+      if (next && Math.abs(dx) > 60) { selectDay(next); return; }
+      e.currentTarget.style.transition = "transform 0.3s cubic-bezier(0.32, 0.72, 0, 1)";
+      e.currentTarget.style.transform = "";
+    },
+    onTouchCancel: (e: TouchEvent<HTMLDivElement>) => { e.currentTarget.style.transform = ""; },
+    onClickCapture: (e: MouseEvent<HTMLDivElement>) => { if (drag.current.moved) { e.preventDefault(); e.stopPropagation(); drag.current.moved = false; } },
   };
 
   return (
@@ -377,16 +402,18 @@ const HomeOverview = ({
       </div>
 
       {/* La tarjeta del día elegido: su sesión del plan, el descanso o lo hecho */}
-      <section aria-labelledby="hoy-dia">
+      <section aria-labelledby="hoy-dia" className="-mx-4 overflow-x-clip px-4 lg:mx-0 lg:px-0">
         {/* El día va dentro de la tarjeta (como la app nativa); aquí solo para lectores de pantalla. */}
         <h2 id="hoy-dia" className="sr-only">{dayTitle(selected, todayIndex)}</h2>
         <p className="sr-only" aria-live="polite">{announce}</p>
         <div
           key={selected.key}
+          {...dragHandlers}
           className={cn(
-            slideFrom && "animate-in fade-in-0 duration-300 ease-out motion-reduce:animate-none",
-            slideFrom === "right" && "slide-in-from-right-3",
-            slideFrom === "left" && "slide-in-from-left-3",
+            "touch-pan-y",
+            slideFrom && "animate-in duration-300 ease-out motion-reduce:animate-none",
+            slideFrom === "right" && "slide-in-from-right-full",
+            slideFrom === "left" && "slide-in-from-left-full",
           )}
         >
           {card.kind === "starter" ? (
@@ -414,7 +441,7 @@ const HomeOverview = ({
             />
           ) : (
             <CalmCard
-              title={card.kind === "empty" ? "Sin sesiones" : card.kind === "trained" ? "Entreno hecho" : card.title}
+              title={card.kind === "empty" ? "Sin sesiones" : card.kind === "trained" ? "Hoy ya has entrenado" : card.title}
               line={card.kind === "empty" ? "Edita tu rutina para añadir tus sesiones." : card.line}
               done={card.kind === "trained"}
               action={card.kind === "empty" && onEditRoutine ? (

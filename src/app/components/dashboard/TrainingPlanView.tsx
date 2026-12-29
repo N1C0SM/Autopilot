@@ -409,7 +409,7 @@ const TrainingPlanView = ({
                         </div>
                       )}
                       {state !== "done" && (!gym || names.length > 0) && (
-                        <Button type="button" variant={state === "today" || state === "next" || resume ? "default" : "secondary"} className="mt-3.5 w-full"
+                        <Button type="button" variant={state === "today" || resume ? "default" : "secondary"} className="mt-3.5 w-full"
                           aria-label={`${resume ? "Continuar" : "Empezar"} ${name}`}
                           onClick={() => { void hapticTap(); onOpenWorkout?.(session.day); }}>
                           {resume ? "Continuar" : gym ? "Empezar" : "Ver actividad"}

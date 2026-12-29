@@ -1325,17 +1325,18 @@ describe("paridad web ↔ apps nativas", () => {
     // Cifras con punto de miles en los dos lados («2.366 kg»).
     expect(format).toContain('replace(/\\B(?=(\\d{3})+(?!\\d))/g, ".")');
     expect(read("native/Autopilot/Design/Theme.swift")).toContain("static func grouped(_ value: Double) -> String");
-    // Pósters verticales: los mismos, en el mismo orden y con los mismos fondos.
+    // Tarjetas verticales: las mismas, en el mismo orden y todas con el mismo fondo (sin selector).
     const native = read("native/Autopilot/Features/Train/WorkoutSummaryView.swift");
     for (const id of ["resumen", "musculos", "volumen", "ejercicios", "record"]) {
       expect(share, id).toContain(`id: "${id}"`);
       expect(native, id).toContain(`WorkoutCard(id: "${id}"`);
     }
-    for (const text of ["He levantado", "kg levantados", "Hoy tocaba", "Nuevo récord", "Negro", "Amarillo", "Blanco", "Sin fondo", "pantera-anima"]) {
+    for (const text of ["Has levantado", "kg levantados", "Músculos trabajados", "Nuevo récord", "pantera-anima"]) {
       expect(share, text).toContain(text);
       expect(native, text).toContain(text);
     }
     for (const [, kg, one, many] of share.matchAll(/kg: (\d+), one: "([^"]+)", many: "([^"]+)"/g)) expect(native).toContain(`(${kg}, "${one}", "${many}"`);
+    expect(share + native).not.toMatch(/Sin fondo|setFondo/);
     expect(read("native/Autopilot/Design/ShareStory.swift")).toContain('Text("Autopilot")');
     expect(app).not.toContain("autopilotplan.app");
     expect(app).not.toContain('eyebrow("');
@@ -2111,7 +2112,7 @@ describe("paridad web ↔ apps nativas", () => {
     for (const text of [
       "Hoy", "Ayer", "Mañana", "Ver plan", "Entrenamiento", "Actividad", "Empezar", "Continuar", "Ver actividad", "Hecha",
       "Descanso", "Recuperar también forma parte del plan.", "Semana completa", "El lunes empieza otra vuelta.",
-      "Ya cuenta en tu semana.", "Buen trabajo. Hoy toca recuperar.", "Siguiente: ",
+      "Ya cuenta en tu semana.", "Buen trabajo. Hoy toca recuperar.", "Descansa y vuelve con ",
       "Sin sesiones", "Edita tu rutina para añadir tus sesiones.", "Editar plan",
       "Sesión ", "Completado ", "Empezar entrenamiento", "Continuar entreno", "Marcar actividad como hecha", "Ver mi progreso",
       "Añade ejercicios a esta sesión desde Entrenar.", "Libre",
