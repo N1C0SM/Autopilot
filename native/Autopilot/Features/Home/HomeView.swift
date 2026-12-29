@@ -411,7 +411,7 @@ struct HomeView: View {
     @ViewBuilder private var daySection: some View {
         let selected = selectedDay, current = card(for: selected)
         switch current {
-        case .loading, .starter, .empty: dayCard(current)
+        case .loading, .starter, .empty: dayCard(current, today: selected.isToday)
         default:
             VStack(spacing: 12) {
                 dayPager(selected)
