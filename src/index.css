@@ -772,6 +772,13 @@ body.keyboard-open main {
   background-color: hsl(var(--foreground)); color: hsl(var(--background)); background-image: none; border-radius: 14px;
 }
 
+:root .on-dark :is(button, a, .btn-gold).bg-primary:not(:disabled) { background-color: hsl(0 0% 95%); color: hsl(0 0% 4%); }
+
+/* Dónde estás: el día elegido, el tramo activo y la pestaña llevan el amarillo en un tinte suave. En claro, el texto sigue en tinta para que se lea. */
+:root :is(.here, .segment-here[data-state="active"]) { background-color: hsl(var(--brand) / 0.16); color: hsl(var(--brand)); }
+:root.light :is(.here, .segment-here[data-state="active"]) { background-color: hsl(var(--brand) / 0.28); color: hsl(var(--foreground)); }
+:root:not(.light) .here-ink { color: hsl(var(--brand)); }
+
 /* Mascotas (la pantera y la tortuga) del recorrido y de la bienvenida a Plus: entran suaves y respiran. */
 .mascot { transform-origin: bottom; }
 @media (prefers-reduced-motion: no-preference) {

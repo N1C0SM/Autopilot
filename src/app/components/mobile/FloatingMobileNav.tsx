@@ -65,7 +65,7 @@ const FloatingMobileNav = ({ active, items, label, onChange, className }: Props)
                 aria-current={isActive ? "page" : undefined}
                 aria-label={itemLabel}
                 className={`relative flex h-full w-full flex-col items-center justify-center gap-0.5 px-0.5 transition-[transform,color] duration-150 ease-out active:scale-[0.94] ${
-                  isActive ? "text-primary" : "text-foreground/80"
+                  isActive ? "here-ink" : "text-foreground/80"
                 }`}
               >
                 <span className="relative flex h-[22px] items-center justify-center">

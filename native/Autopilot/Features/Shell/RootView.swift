@@ -337,7 +337,7 @@ struct MainShell: View {
         TabView(selection: Binding(get: { currentTab }, set: pick)) {
             ForEach(userTabs) { section in
                 tabRoot(section)
-                    // Dentro de cada pestaña el acento sigue siendo el amarillo.
+                    // Dentro de cada pestaña el acento es la tinta; el amarillo dice dónde estás.
                     .tint(Palette.gold)
                     .tabItem {
                         // Icono de línea, fino, como el resto de la app; el elegido, en el acento.
@@ -347,7 +347,7 @@ struct MainShell: View {
                     .tag(section)
             }
         }
-        .tint(Palette.gold)
+        .tint(Palette.here)
         // Entreno a medias: sobre la barra, donde Música lleva lo que suena.
         .modifier(ResumeAccessory(visible: resumeDraft != nil && showsResume(currentTab)) {
             if let draft = resumeDraft { resumeBar(draft) }

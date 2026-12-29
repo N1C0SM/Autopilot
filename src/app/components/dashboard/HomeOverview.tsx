@@ -379,7 +379,7 @@ const HomeOverview = ({
         <GreetingHeader greeting={greeting} />
       </header>
 
-      {/* La semana con el dibujo del calendario de la racha: entrenados en círculo dorado, hoy con su aro (`weekStrip` en la app). */}
+      {/* La semana con el dibujo del calendario de la racha: una raya amarilla en lo entrenado y el día elegido con el tinte de «aquí estás» (`weekStrip` en la app). */}
       <div role="group" aria-label="Esta semana" className="flex lg:col-span-2 lg:max-w-[560px]">
         {week.map((day) => {
           const isSelected = day.key === selected.key;
@@ -393,11 +393,11 @@ const HomeOverview = ({
               key={day.key}
               className="flex min-w-0 flex-1 justify-center transition-transform duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <span className={cn("flex w-full max-w-[60px] flex-col items-center gap-1 rounded-[12px] py-1.5", isSelected && "bg-card")}>
-                <span className={cn("type-footnote", isSelected ? "text-foreground" : "text-muted-foreground")}>{day.letter}</span>
+              <span className={cn("flex w-full max-w-[60px] flex-col items-center gap-1 rounded-[12px] py-1.5", isSelected && "here")}>
+                <span className={cn("type-footnote", !isSelected && "text-muted-foreground")}>{day.letter}</span>
                 <span className={cn("flex h-6 items-center justify-center type-callout tabular-nums",
-                  done || day.isToday ? "font-semibold" : "text-muted-foreground")}>{day.day}</span>
-                <span aria-hidden="true" className={cn("h-[3px] w-[18px] rounded-full", done ? "bg-primary" : day.isToday ? "bg-foreground" : "bg-transparent")} />
+                  done || day.isToday || isSelected ? "font-semibold" : "text-muted-foreground")}>{day.day}</span>
+                <span aria-hidden="true" className={cn("h-[3px] w-[18px] rounded-full", done ? "bg-primary" : day.isToday && !isSelected ? "bg-foreground" : "bg-transparent")} />
               </span>
             </button>
           );
@@ -673,15 +673,13 @@ const HomeExtras = ({ userId, sessions, completedDays, weekKg, weekSets, calorie
         </button>
       )}
       {plus && <PlusSheet open={plusOpen} onOpenChange={setPlusOpen} onUpgrade={plus.onUpgrade} />}
-      <ProgressPanel title="Comidas" icon={Utensils} detail={mealCount > 0 ? `${mealsDone} de ${mealCount}` : undefined} onClick={onNutrition}>
-        {calorieTarget
-          ? <PanelFigure value={groupedInt(calorieTarget)} unit="kcal al día" />
-          : <span className="type-subhead text-muted-foreground">Diario y objetivos</span>}
-        {mealCount > 0 && (
-          <span aria-hidden="true" className="mt-4 flex gap-1.5">
-            {Array.from({ length: mealCount }, (_, i) => <span key={i} className={cn("h-2 flex-1 rounded-full", i < mealsDone ? "bg-primary" : "bg-secondary")} />)}
+      {/* Las calorías del día en una línea; con comidas del plan, un tramo por comida debajo. */}
+      <ProgressPanel title={mealCount > 0 ? "Comidas" : "Calorías"} icon={Utensils} detail={calorieTarget ? `${groupedInt(calorieTarget)} kcal` : "Diario y objetivos"} strong={Boolean(calorieTarget)} onClick={onNutrition}>
+        {mealCount > 0 ? (
+          <span role="img" aria-label={`${mealsDone} de ${mealCount} hechas`} className="flex gap-1.5">
+            {Array.from({ length: mealCount }, (_, i) => <span key={i} className={cn("h-1 flex-1 rounded-full", i < mealsDone ? "bg-primary" : "bg-secondary")} />)}
           </span>
-        )}
+        ) : null}
       </ProgressPanel>
       <ProgressPanel title="Físico" icon={Camera} detail={scanFailed ? "Sin conexión" : scanLabel} onClick={onScan}>
         {physique != null ? (

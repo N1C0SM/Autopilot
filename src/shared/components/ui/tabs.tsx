@@ -29,7 +29,7 @@ const TabsTrigger = React.forwardRef<
     ref={ref}
     className={cn(
       // La cápsula mide 32 px; el ::before amplía la zona táctil a 44.
-      "relative inline-flex h-full flex-1 items-center justify-center whitespace-nowrap rounded-full px-2 text-[14px] font-medium text-foreground transition-[background-color,box-shadow] duration-200 ease-out data-[state=active]:bg-[hsl(var(--segment-thumb))] data-[state=active]:font-semibold data-[state=active]:shadow-[0_2px_6px_rgb(0_0_0/0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']",
+      "segment-here relative inline-flex h-full flex-1 items-center justify-center whitespace-nowrap rounded-full px-2 text-[14px] font-medium text-foreground transition-[background-color,box-shadow] duration-200 ease-out data-[state=active]:font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']",
       className,
     )}
     {...props}

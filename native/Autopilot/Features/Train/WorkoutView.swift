@@ -272,8 +272,7 @@ struct WorkoutView: View {
             RestTimerRow(end: end, workout: workout).tourTarget(workout.isTour ? "rest" : nil)
                 .disabled(workout.isPaused)
                 .opacity(workout.isPaused ? 0.4 : 1)
-                .padding(.horizontal, 12).padding(.vertical, 8)
-                .capsuleGlass()
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
                 .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
         }
     }

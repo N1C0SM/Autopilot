@@ -62,6 +62,9 @@ enum Palette {
     static let gold = foreground
     /// Fondo suave de lo elegido o lo hecho.
     static let goldTint = dynamic(dark: (1.0, 0.847, 0.302, 0.12), light: (0.949, 0.725, 0.0, 0.13))
+    /// Dónde estás (día elegido, tramo y pestaña activos): amarillo en oscuro; en claro, tinta sobre el tinte, para que se lea.
+    static let here = dynamic(dark: (1.0, 0.847, 0.302), light: (0.06, 0.06, 0.07))
+    static let hereTint = dynamic(dark: (1.0, 0.847, 0.302, 0.16), light: (0.949, 0.725, 0.0, 0.28))
     /// --destructive: en claro, un rojo más oscuro que se lee como texto
     static let destructive = dynamic(dark: (1.0, 0.271, 0.227), light: (0.774, 0.158, 0.126))
     /// --success

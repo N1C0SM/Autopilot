@@ -58,7 +58,7 @@ function Tracker({ name, figure, line, rows, segments, footer }: { name: string;
             <span className="text-center type-footnote tabular-nums text-muted-foreground">{i + 1}</span>
             <span className="text-center type-headline tabular-nums">{row.kg}</span>
             <span className="text-center type-headline tabular-nums">{row.reps}</span>
-            <span className={cn("mx-auto grid h-8 w-8 place-items-center rounded-full transition-colors duration-200", row.done ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground")}><Check aria-label={row.done ? "Serie completada" : undefined} className="h-4 w-4" strokeWidth={3} /></span>
+            <span className={cn("mx-auto grid h-[30px] w-[30px] place-items-center rounded-[9px] transition-colors duration-200", row.done ? "bg-primary text-black" : "bg-secondary text-muted-foreground")}><Check aria-label={row.done ? "Serie completada" : undefined} className="h-4 w-4" strokeWidth={3} /></span>
           </li>
         ))}
       </ol>
@@ -79,13 +79,13 @@ function ActiveWorkout({ done = 2 }: { done?: number }) {
 function RoutineList() {
   const next = DEMO_ROUTINE.findIndex((session) => !session.done);
   return <div className="pb-4">
-    <h2 className="type-large-title">¿Qué entrenamos?</h2>
-    <p className="mt-0.5 type-subhead text-muted-foreground">Elige una o crea la tuya.</p>
+    <p className="type-subhead text-muted-foreground">Tus rutinas y las de la comunidad</p>
+    <h2 className="type-large-title">Entreno</h2>
     <ul className="mt-5 space-y-3">
       {DEMO_ROUTINE.map((session, i) => (
         <li key={session.name}>
           <SessionCover size="row" heading="p" name={session.name} line={`3 ejercicios · ≈ ${DEMO_SESSION.minutes} min`} exercises={[session.figure]} done={session.done}>
-            <span className={cn("inline-flex h-10 items-center rounded-full px-5 type-subhead font-semibold", i === next ? "bg-primary text-primary-foreground" : "bg-secondary")}>Empezar</span>
+            <span className={cn("inline-flex h-10 items-center rounded-[11px] px-5 type-subhead font-semibold", i === next ? "bg-foreground text-background" : "bg-secondary")}>Empezar</span>
           </SessionCover>
         </li>
       ))}
@@ -188,8 +188,8 @@ export function PublicBasicNutrition({ plus = true, plusName = "Plus" }: { plus?
   const macros = [{ label: "Proteína", value: 150, dot: "bg-primary" }, { label: "Carbohidratos", value: 260, dot: "bg-foreground/75" }, { label: "Grasas", value: 70, dot: "bg-foreground/25" }];
   return <section className="space-y-7 pb-4">
     <div>
-      <h2 className="type-large-title">¿Qué comemos hoy?</h2>
-      <p className="mt-1 type-subhead text-muted-foreground">Lo tienes todo aquí.</p>
+      <p className="type-subhead text-muted-foreground">Calorías, macros y comidas</p>
+      <h2 className="type-large-title">Nutrición</h2>
     </div>
     <div className={cn(card, "p-5")}>
       <div className="flex items-center gap-4">
@@ -210,7 +210,7 @@ export function PublicBasicNutrition({ plus = true, plusName = "Plus" }: { plus?
         <span className="min-w-0 flex-1"><span className="block type-headline">Comidas de cada día</span><span className="block type-footnote text-muted-foreground">Ajustadas a tus macros y a lo que te gusta.</span></span>
         <Lock className="h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
       </div>
-      <div className="btn-gold mt-3 flex h-12 items-center justify-center rounded-full bg-primary type-headline text-primary-foreground">{`Ver Autopilot ${plusName}`}</div>
+      <div className="mt-3 flex h-12 items-center justify-center rounded-[14px] bg-foreground type-headline text-background">{`Ver Autopilot ${plusName}`}</div>
     </div>}
   </section>;
 }

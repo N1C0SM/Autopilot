@@ -2005,8 +2005,10 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                         </div>
 
                         {/* En foco la tabla es la tarjeta; en la lista ya va dentro de la del ejercicio. */}
-                        <div className="flex flex-col gap-0.5">
+                        <div className="flex flex-col">
                         {sets.map((set, si) => {
+                          // Las series hechas seguidas forman un solo bloque de color.
+                          const tinted = (k: number) => Boolean(sets[k]?.done && !isWorkoutSetWarmup(sets[k]));
                           const mainError = !set.done ? getWorkoutSetInputError(set) : null;
                           const dropsError = !set.done ? getWorkoutSetDropsInputError(set) : null;
                           const drops = getWorkoutSetDrops(set);
@@ -2048,6 +2050,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                             className={cn(
                               "relative rounded-[14px] px-1.5 py-1.5 transition-colors duration-300",
                               set.done && !isWarmup ? "bg-primary/10" : isCurrent && "bg-foreground/5",
+                              tinted(si) && tinted(si - 1) && "rounded-t-none", tinted(si) && tinted(si + 1) && "rounded-b-none",
                             )}
                           >
                             {/* Segmento principal de la serie */}
@@ -2286,23 +2289,18 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                 className="sticky bottom-0 z-20 -mx-4 mt-auto px-4 pb-[max(0.75rem,var(--safe-bottom))] pt-3"
               >
                 <div className="mx-auto w-full max-w-[680px] lg:max-w-none">
-                  <div className={cn("flex items-center gap-2 rounded-full bg-card/85 p-2.5 shadow-[0_6px_24px_rgba(0,0,0,0.22)] backdrop-blur-2xl backdrop-saturate-150 transition-opacity", paused && "opacity-45")}>
-                    <div role="timer" aria-label="Descanso entre series" aria-disabled={paused || undefined} className="flex min-w-0 flex-1 items-center px-2">
+                  {/* El tiempo, dos ajustes y «Saltar»; la línea amarilla se vacía con el descanso. */}
+                  <div className={cn("overflow-hidden rounded-card bg-card/85 shadow-[0_6px_24px_rgba(0,0,0,0.22)] backdrop-blur-2xl backdrop-saturate-150 transition-opacity", paused && "opacity-45")}>
+                    <div role="timer" aria-label="Descanso entre series" aria-disabled={paused || undefined} className="flex items-center gap-1 py-2.5 pl-[18px] pr-2">
                       <div className="min-w-0 flex-1">
-                        <div className="mb-1 flex items-center gap-1.5 type-footnote font-medium text-muted-foreground">
-                          <Moon className="size-4 text-primary" aria-hidden="true" />
-                          <span>Descanso</span>
-                        </div>
-                        <span className="type-figure text-[30px] leading-none tabular-nums text-foreground">{restClock(restTimer)}</span>
+                        <span className="block type-footnote text-muted-foreground">Descanso</span>
+                        <span className="type-title1 leading-none tabular-nums">{restClock(restTimer)}</span>
                       </div>
-                      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-                        <Button type="button" variant="plain" size="icon" aria-label="Reducir descanso 15 segundos" disabled={paused} onClick={() => { void hapticTap(); adjustRest(-15); }} className="size-12 rounded-full border border-secondary type-footnote font-semibold text-foreground [touch-action:manipulation]">−15s</Button>
-                        <Button type="button" variant="plain" size="icon" aria-label="Añadir 15 segundos al descanso" disabled={paused} onClick={() => { void hapticTap(); adjustRest(15); }} className="size-12 rounded-full border border-secondary type-footnote font-semibold text-foreground [touch-action:manipulation]">+15s</Button>
-                        <Button type="button" variant="plain" size="icon" aria-label="Saltar descanso" disabled={paused} onClick={() => { void hapticTap(); skipRest(); }} className="size-14 rounded-full bg-foreground text-background hover:bg-foreground/90 [touch-action:manipulation]">
-                          <ChevronsRight className="size-6" strokeWidth={2.5} aria-hidden="true" />
-                        </Button>
-                      </div>
+                      <Button type="button" variant="plain" aria-label="Reducir descanso 15 segundos" disabled={paused} onClick={() => { void hapticTap(); adjustRest(-15); }} className="h-11 px-2.5 type-subhead tabular-nums text-muted-foreground [touch-action:manipulation]">−15 s</Button>
+                      <Button type="button" variant="plain" aria-label="Añadir 15 segundos al descanso" disabled={paused} onClick={() => { void hapticTap(); adjustRest(15); }} className="h-11 px-2.5 type-subhead tabular-nums text-muted-foreground [touch-action:manipulation]">+15 s</Button>
+                      <Button type="button" variant="plain" aria-label="Saltar descanso" disabled={paused} onClick={() => { void hapticTap(); skipRest(); }} className="h-11 px-2.5 type-headline text-foreground [touch-action:manipulation]">Saltar</Button>
                     </div>
+                    <div aria-hidden="true" className="h-[3px] bg-secondary"><div className="h-full bg-primary transition-[width] duration-1000 ease-linear motion-reduce:transition-none" style={{ width: `${Math.min(100, (restTimer / Math.max(1, restTarget)) * 100)}%` }} /></div>
                   </div>
                 </div>
               </motion.div>

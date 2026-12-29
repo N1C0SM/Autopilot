@@ -43,6 +43,12 @@ struct AutopilotApp: App {
                 #endif
                 .task {
                     InterFont.register()
+                    #if os(iOS)
+                    // El tramo activo del control segmentado: el mismo tinte que el día elegido.
+                    let segments = UISegmentedControl.appearance()
+                    segments.selectedSegmentTintColor = UIColor(Palette.hereTint)
+                    segments.setTitleTextAttributes([.foregroundColor: UIColor(Palette.here)], for: .selected)
+                    #endif
                     FigureFont.register()
                     await session.start()
                     // Entrenos terminados sin conexión: se suben al abrir (y al volver la red, solos).

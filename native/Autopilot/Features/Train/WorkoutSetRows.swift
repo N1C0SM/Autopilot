@@ -161,6 +161,13 @@ struct SetLine: View {
     }
 
     /// «62,5 × 10» con espacios finos que no se parten, como la web.
+    private func tinted(_ i: Int) -> Bool {
+        guard let log = workout.draft.logs[exercise.name]?[safe: i] else { return false }
+        return log.done && log.isWarmup != true
+    }
+    private var joinsAbove: Bool { tinted(index) && index > 0 && tinted(index - 1) }
+    private var joinsBelow: Bool { tinted(index) && tinted(index + 1) }
+
     private var previousText: String {
         guard let previous, previous.done else { return "—" }
         let weight = previous.weight.isEmpty ? "—" : previous.weight.replacingOccurrences(of: ".", with: ",")
@@ -309,8 +316,10 @@ struct SetLine: View {
         .padding(.horizontal, 6).padding(.vertical, raised ? 6 : 8)
         .background {
             if raised && (isCurrent || set.done) {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(set.done ? Palette.goldTint : Palette.foreground.opacity(0.05))
+                // Las series hechas seguidas forman un solo bloque de color.
+                let top: CGFloat = joinsAbove ? 0 : 14, bottom: CGFloat = joinsBelow ? 0 : 14
+                UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom, topTrailingRadius: top, style: .continuous)
+                    .fill(set.done && !isWarmup ? Palette.goldTint : Palette.foreground.opacity(0.05))
             }
         }
         // Sin cajas ni barras: la serie flota sobre el fondo; la actual se marca con su número en dorado.
@@ -500,23 +509,15 @@ struct NumberKeyBar: View {
     }
 }
 
-/// Cápsula inferior del descanso: tiempo a la izquierda, ±15 s y saltar a la derecha.
+/// Descanso: el tiempo, dos ajustes y «Saltar»; la línea amarilla se vacía con él (como en la web).
 struct RestTimerRow: View {
     let end: Date
     @ObservedObject var workout: ActiveWorkout
 
     private func adjustButton(_ title: String, delta: Int) -> some View {
-        Button {
-            Haptics.tap()
-            workout.adjustRest(by: delta)
-        } label: {
-            Text(title)
-                .font(.apFootnote.weight(.semibold).monospacedDigit())
-                .foregroundStyle(Palette.foreground)
-                .frame(width: 56, height: 56)
-                .background(Color.clear, in: Circle())
-                .overlay(Circle().strokeBorder(Palette.secondary, lineWidth: 1))
-                .contentShape(Circle())
+        Button { Haptics.tap(); workout.adjustRest(by: delta) } label: {
+            Text(title).font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
+                .padding(.horizontal, 10).frame(minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(workout.isPaused)
@@ -526,53 +527,43 @@ struct RestTimerRow: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { ctx in
             let left = max(0, Int(end.timeIntervalSince(workout.draft.pausedAt ?? ctx.date).rounded(.up)))
-
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "moon.fill")
-                            .font(.system(size: 14, weight: .medium))
-                            .foregroundStyle(Palette.gold)
-                        Text("Descanso")
-                            .font(.apFootnote.weight(.medium))
-                            .foregroundStyle(Palette.muted)
+            VStack(spacing: 0) {
+                HStack(spacing: 4) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Descanso").font(.apFootnote).foregroundStyle(Palette.muted)
+                        Text(String(format: "%02d:%02d", left / 60, left % 60))
+                            .font(.apTitle1.monospacedDigit()).foregroundStyle(Palette.foreground)
+                            .contentTransition(.numericText(countsDown: true))
+                            .transaction { $0.animation = nil }
                     }
-                    Text(String(format: "%02d:%02d", left / 60, left % 60))
-                        .font(.figure(size: 32))
-                        .monospacedDigit()
-                        .foregroundStyle(Palette.foreground)
-                        .contentTransition(.numericText(countsDown: true))
-                        .transaction { $0.animation = nil }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(left == 1 ? "Descanso, queda 1 segundo" : "Descanso, quedan \(left) segundos")
-
-                adjustButton("−15s", delta: -15)
-                adjustButton("+15s", delta: 15)
-
-                Button {
-                    Haptics.tap()
-                    workout.skipRest()
-                } label: {
-                    HStack(spacing: -7) {
-                        Image(systemName: "chevron.right")
-                        Image(systemName: "chevron.right")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(left == 1 ? "Descanso, queda 1 segundo" : "Descanso, quedan \(left) segundos")
+                    adjustButton("−15 s", delta: -15)
+                    adjustButton("+15 s", delta: 15)
+                    Button { Haptics.tap(); workout.skipRest() } label: {
+                        Text("Saltar").font(.apHeadline).foregroundStyle(Palette.foreground)
+                            .padding(.horizontal, 10).frame(minHeight: 44).contentShape(Rectangle())
                     }
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(Palette.background)
-                    .frame(width: 56, height: 56)
-                    .background(Palette.foreground, in: Circle())
-                    .contentShape(Circle())
+                    .buttonStyle(.plain)
+                    .disabled(workout.isPaused)
+                    .accessibilityLabel("Saltar descanso")
                 }
-                .buttonStyle(.plain)
-                .disabled(workout.isPaused)
-                .accessibilityLabel("Saltar descanso")
+                .padding(.leading, 18).padding(.trailing, 8).padding(.vertical, 10)
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Rectangle().fill(Palette.secondary)
+                        Rectangle().fill(Palette.brandGold)
+                            .frame(width: geo.size.width * min(1, CGFloat(left) / CGFloat(max(1, workout.restTarget))))
+                            .animation(A11y.reduceMotion ? nil : .linear(duration: 1), value: left)
+                    }
+                }
+                .frame(height: 3).accessibilityHidden(true)
             }
-            .frame(maxWidth: .infinity)
             .onChange(of: left == 0) { _, done in if done { Haptics.success(); workout.skipRest() } }
             // Si se vuelve después de que acabara el descanso, no dejar «0:00».
             .onAppear { if workout.draft.pausedAt == nil, end <= Date() { workout.skipRest() } }
         }
+        .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
     }
 }

@@ -63,7 +63,7 @@ export function PhoneTabBar({ tabs, active, onSelect, label = "Secciones de la d
           return (
             <li key={key} className="min-w-0 flex-1">
               <button type="button" aria-pressed={isActive} onClick={() => onSelect(key)} disabled={disabled}
-                className={cn("relative flex h-full w-full flex-col items-center justify-center gap-0.5 px-0.5 transition-transform duration-150 ease-out active:scale-[0.94]", isActive ? "text-foreground" : "text-foreground/70")}>
+                className={cn("relative flex h-full w-full flex-col items-center justify-center gap-0.5 px-0.5 transition-transform duration-150 ease-out active:scale-[0.94]", isActive ? "here-ink" : "text-foreground/70")}>
                 {isActive && <span aria-hidden="true" className="tabbar-lens absolute inset-0 rounded-full" />}
                 <span className="relative flex h-[22px] items-center justify-center">
                   {isActive && ActiveIcon ? <ActiveIcon className="h-[22px] w-[22px]" /> : <Icon className="h-[22px] w-[22px]" strokeWidth={1.5} aria-hidden="true" />}
@@ -114,48 +114,55 @@ function demoWeek() {
   }));
 }
 
-/** «Hoy» de la app con datos de ejemplo: saludo, semana, portada de la sesión y dos tarjetas, como `HomeOverview`. Sin red ni cuentas. */
-export function PhoneHome({ heading, onSession, onNutrition, name, wide = false }: PhoneHomeProps) {
+const todayText = () => {
+  const text = new Date().toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+  return text.charAt(0).toLocaleUpperCase("es") + text.slice(1);
+};
+
+/** «Hoy» de la app con datos de ejemplo: la fecha, la semana, la sesión en filas y sus cifras, como `HomeOverview`. Sin red ni cuentas. */
+export function PhoneHome({ heading, onSession, onNutrition, wide = false }: PhoneHomeProps) {
   const Title = heading ? "h2" : "p";
   const done = DEMO_ROUTINE.filter((session) => session.done).length;
   return (
     <div className={cn("mx-auto flex w-full flex-col gap-5 pb-4", wide && "max-w-[680px]")}>
       <header>
-        <Title className="type-large-title">{`${name || "Nicolás"}, ¿entrenamos?`}</Title>
-        <p className="mt-0.5 type-subhead text-muted-foreground">{`Son unos ${DEMO_SESSION.minutes} minutos.`}</p>
+        <p className="type-subhead text-muted-foreground">{todayText()}</p>
+        <Title className="type-large-title">Hoy</Title>
       </header>
 
       <ol aria-hidden="true" className="grid grid-cols-7 gap-1">
         {demoWeek().map((day) => (
-          <li key={day.letter} className="flex flex-col items-center gap-1.5">
-            <span className="type-caption1 text-muted-foreground">{day.letter}</span>
-            <span className={cn("grid h-9 w-9 place-items-center rounded-full type-subhead font-semibold tabular-nums", day.trained && "bg-primary text-primary-foreground", day.isToday && "ring-[1.5px] ring-foreground")}>{day.day}</span>
+          <li key={day.letter} className={cn("flex flex-col items-center gap-1 rounded-[12px] py-1.5", day.isToday && "here")}>
+            <span className={cn("type-caption1", !day.isToday && "text-muted-foreground")}>{day.letter}</span>
+            <span className={cn("type-callout tabular-nums", day.trained || day.isToday ? "font-semibold" : "text-muted-foreground")}>{day.day}</span>
+            <span className={cn("h-[3px] w-[18px] rounded-full", day.trained && "bg-primary")} />
           </li>
         ))}
       </ol>
 
-      <SessionCover heading="p" name={DEMO_SESSION.title} line={`${DEMO_SESSION.minutes} min · ${DEMO_SESSION.exercises} ejercicios`} exercises={DEMO_SESSION.names}>
+      <SessionCover heading="p" name={DEMO_SESSION.title} line={`${DEMO_SESSION.minutes} min · ${DEMO_SESSION.exercises} ejercicios`} exercises={DEMO_SESSION.names}
+        rows={DEMO_SESSION.names.map((name, i) => ({ name, sets: "3 × 10", load: ["60 kg", "55 kg", "120 kg"][i] }))}>
         {onSession
           ? <button type="button" onClick={onSession} aria-label={`Empezar ${DEMO_SESSION.title}`} className="btn-gold flex h-12 w-full items-center justify-center rounded-full bg-primary type-headline text-primary-foreground transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Empezar</button>
-          : <span className="btn-gold flex h-12 w-full items-center justify-center rounded-full bg-primary type-headline text-primary-foreground">Empezar</span>}
+          : <span className="flex h-12 w-full items-center justify-center rounded-[14px] bg-foreground type-headline text-background">Empezar</span>}
       </SessionCover>
 
-      <PhoneCard icon={CalendarDays} title="Tu semana" detail={`${done} de ${DEMO_ROUTINE.length}`}>
-        <span className="mt-3 flex gap-1.5">{DEMO_ROUTINE.map((s) => <span key={s.name} className={cn("h-1.5 flex-1 rounded-full", s.done ? "bg-primary" : "bg-secondary")} />)}</span>
-      </PhoneCard>
-      <PhoneCard icon={UtensilsCrossed} title="Calorías" onClick={onNutrition}>
-        <span className="mt-1 block type-figure text-[28px] tabular-nums">{(2300).toLocaleString("es-ES")}<span className="ml-1 type-subhead text-muted-foreground">kcal al día</span></span>
-      </PhoneCard>
+      <div className="surface-card grid grid-cols-3 gap-3 px-[18px] py-4">
+        {[["4.860", "kg esta semana"], [`${done} de ${DEMO_ROUTINE.length}`, "sesiones"], [String(DEMO_SESSION.series), "series"]].map(([value, label]) => (
+          <span key={label} className="min-w-0"><span className="block truncate type-title2 tabular-nums">{value}</span><span className="mt-0.5 block type-caption1 text-muted-foreground">{label}</span></span>
+        ))}
+      </div>
+      <PhoneCard icon={UtensilsCrossed} title="Calorías" detail="2.300 kcal" onClick={onNutrition} />
     </div>
   );
 }
 
 /** Tarjeta de Hoy: icono suelto, título, un dato y su contenido. */
-function PhoneCard({ icon: Icon, title, detail, onClick, children }: { icon: LucideIcon; title: string; detail?: string; onClick?: () => void; children: ReactNode }) {
+function PhoneCard({ icon: Icon, title, detail, onClick, children }: { icon: LucideIcon; title: string; detail?: string; onClick?: () => void; children?: ReactNode }) {
   const Tag = onClick ? "button" : "div";
   return (
     <Tag {...(onClick ? { type: "button" as const, onClick } : {})} className="surface-card block w-full p-4 text-left">
-      <span className="flex items-center gap-2.5"><Icon className="h-5 w-5 shrink-0" strokeWidth={1.6} aria-hidden="true" /><span className="flex-1 type-headline">{title}</span>{detail && <span className="type-footnote tabular-nums text-muted-foreground">{detail}</span>}</span>
+      <span className="flex items-center gap-2.5"><Icon className="h-5 w-5 shrink-0" strokeWidth={1.6} aria-hidden="true" /><span className="flex-1 type-headline">{title}</span>{detail && <span className="type-headline tabular-nums">{detail}</span>}</span>
       {children}
     </Tag>
   );

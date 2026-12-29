@@ -241,7 +241,7 @@ struct SessionExerciseCard: View {
             VStack(spacing: 0) {
                 SetTableHeader(advanced: advanced, inset: 14, showPrevious: hasPrevious)
                     .padding(.bottom, 6)
-                VStack(spacing: 2) {
+                VStack(spacing: 0) {
                     ForEach(sets.indices, id: \.self) { si in
                         SetLine(workout: workout, exercise: exercise, index: si, set: sets[si],
                                 previous: workout.previous[exercise.name]?[safe: si],
@@ -259,12 +259,12 @@ struct SessionExerciseCard: View {
     private var listSetTable: some View {
         VStack(spacing: 6) {
             progressionLine
-            SetTableHeader(advanced: advanced, inset: 6)
-            VStack(spacing: 4) {
+            SetTableHeader(advanced: advanced, inset: 6, showPrevious: hasPrevious)
+            VStack(spacing: 0) {
                 ForEach(sets.indices, id: \.self) { si in
                     SetLine(workout: workout, exercise: exercise, index: si, set: sets[si],
                             previous: workout.previous[exercise.name]?[safe: si],
-                            isCurrent: si == firstPending)
+                            isCurrent: si == firstPending, showPrevious: hasPrevious, raised: true)
                 }
             }
 

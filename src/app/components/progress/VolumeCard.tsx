@@ -22,7 +22,7 @@ export function VolumeCard({ weeks, onClick }: { weeks: WeekSummary[]; onClick: 
       <span className="block type-footnote text-muted-foreground">{byKg ? "Volumen esta semana" : "Entrenos esta semana"}</span>
       <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
         <span className="type-large-title tabular-nums">{groupedInt(current)}{byKg ? " kg" : ""}</span>
-        {change !== null && change !== 0 && <span className="type-subhead tabular-nums text-muted-foreground">{change > 0 ? "+" : "−"}{Math.abs(change)} % que la anterior</span>}
+        {change !== null && change !== 0 && <span className="type-subhead tabular-nums text-muted-foreground"><span className={change > 0 ? "font-semibold text-success" : "font-semibold"}>{change > 0 ? "↑" : "↓"} {Math.abs(change)} %</span> {change > 0 ? "más" : "menos"} que la anterior</span>}
       </span>
       <svg aria-hidden="true" viewBox={`0 0 ${W} ${H}`} className="mt-4 w-full overflow-visible">
         {[10, 50, 90].map((line) => <path key={line} d={`M0 ${line}H${W}`} className="stroke-border" strokeWidth="0.75" />)}

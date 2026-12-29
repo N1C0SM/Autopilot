@@ -4,7 +4,7 @@ import { hapticSelection } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
 
 /** Tarjeta de Progreso, siempre igual: título, dato a la derecha y su contenido a todo el ancho (`ProgressPanel` en la app). */
-export function ProgressPanel({ title, icon: Icon, detail, onClick, children }: { title: string; /** Icono de línea, suelto. */ icon?: ComponentType<{ className?: string; strokeWidth?: number | string }>; detail?: string; onClick: () => void; children: ReactNode }) {
+export function ProgressPanel({ title, icon: Icon, detail, strong = false, onClick, children }: { /** El dato es la noticia: en tinta. */ strong?: boolean; title: string; /** Icono de línea, suelto. */ icon?: ComponentType<{ className?: string; strokeWidth?: number | string }>; detail?: string; onClick: () => void; children: ReactNode }) {
   return (
     <button
       type="button"
@@ -14,10 +14,10 @@ export function ProgressPanel({ title, icon: Icon, detail, onClick, children }: 
       <span className="flex items-center gap-3">
         {Icon && <span aria-hidden="true" className="flex h-[26px] w-[26px] shrink-0 items-center justify-center"><Icon className="h-[21px] w-[21px]" strokeWidth={1.75} /></span>}
         <span className="flex-1 type-headline">{title}</span>
-        {detail && <span className="type-subhead tabular-nums text-muted-foreground">{detail}</span>}
+        {detail && <span className={cn("tabular-nums", strong ? "type-headline" : "type-subhead text-muted-foreground")}>{detail}</span>}
         <ChevronRight className="h-4 w-4 text-muted-foreground/70" strokeWidth={2.5} aria-hidden="true" />
       </span>
-      <span className="mt-4 block">{children}</span>
+      {children && <span className="mt-4 block">{children}</span>}
     </button>
   );
 }

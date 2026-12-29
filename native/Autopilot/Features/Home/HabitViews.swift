@@ -255,6 +255,8 @@ struct ProgressPanel<Content: View>: View {
     /// Icono de línea, suelto.
     var icon: String? = nil
     var detail: String? = nil
+    /// El dato es la noticia: en tinta.
+    var strong = false
     let action: () -> Void
     @ViewBuilder let content: Content
 
@@ -268,7 +270,7 @@ struct ProgressPanel<Content: View>: View {
                     }
                     Text(title).font(.apHeadline).foregroundStyle(Palette.foreground)
                     Spacer()
-                    if let detail { Text(detail).font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted) }
+                    if let detail { Text(detail).font((strong ? Font.apHeadline : .apSubhead).monospacedDigit()).foregroundStyle(strong ? Palette.foreground : Palette.muted) }
                     DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.7)).accessibilityHidden(true)
                 }
                 content
@@ -420,7 +422,10 @@ struct VolumeCard: View {
                     Text(byKg ? "Volumen esta semana" : "Entrenos esta semana").font(.apFootnote).foregroundStyle(Palette.muted)
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(NumberText.grouped(current) + (byKg ? " kg" : "")).font(.apLargeTitle.monospacedDigit()).foregroundStyle(Palette.foreground)
-                        if change != 0 { Text("\(change > 0 ? "+" : "−")\(abs(change)) % que la anterior").font(.apSubhead).foregroundStyle(Palette.muted) }
+                        if change != 0 {
+                            (Text("\(change > 0 ? "↑" : "↓") \(abs(change)) %").fontWeight(.semibold).foregroundStyle(change > 0 ? Palette.success : Palette.muted)
+                                + Text(" \(change > 0 ? "más" : "menos") que la anterior").foregroundStyle(Palette.muted)).font(.apSubhead)
+                        }
                     }
                     GeometryReader { geo in
                         let points = values.enumerated().map { i, v in

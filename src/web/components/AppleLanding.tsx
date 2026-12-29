@@ -20,7 +20,7 @@ import coverDumbbell from "@/shared/assets/academy/tempo-de-ejecucion.jpg";
 
 const GOLD = "#FFD84D";
 const cta = (source: string) => () => { void hapticTap(); track("cta_click", { cta: "free_signup", source }); };
-const goldPill = "inline-flex h-12 items-center justify-center rounded-full bg-primary px-8 text-[17px] font-semibold text-primary-foreground transition-[opacity,transform] hover:opacity-90 active:scale-[0.98]";
+const mainPill = "inline-flex h-12 items-center justify-center rounded-[14px] bg-[#F2F2F2] px-8 text-[17px] font-semibold text-black transition-[opacity,transform] hover:opacity-90 active:scale-[0.98]";
 
 // ─── iPhone ──────────────────────────────────────────────────────────────────
 
@@ -72,24 +72,26 @@ function HoyScreen() {
         <span className="flex items-center gap-1 text-[13px] font-bold"><Flame className="h-3.5 w-3.5 fill-current" style={{ color: GOLD }} />8</span>
         <Bell className="h-4 w-4" strokeWidth={1.6} />
       </div>
-      <p className="mt-1 text-[22px] font-bold leading-tight">Álex, ¿entrenamos?</p>
-      <p className="text-[11px] text-white/55">Son unos 40 minutos.</p>
+      <p className="mt-1 text-[10.5px] text-white/55">Martes, 6 de octubre</p>
+      <p className="text-[22px] font-bold leading-tight">Hoy</p>
       <div className="mt-3 grid grid-cols-7 text-center">
         {week.map(([letter, day, state]) => (
-          <span key={letter} className="flex flex-col items-center gap-1 text-[9px] text-white/55">{letter}
-            <span className="grid h-6 w-6 place-items-center rounded-full text-[10px] font-semibold text-white" style={state === 2 ? { background: GOLD, color: "#000" } : state === 1 ? { boxShadow: "0 0 0 1.2px #fff" } : undefined}>{day}</span>
+          <span key={letter} className="flex flex-col items-center gap-0.5 rounded-[0.6rem] py-1 text-[9px] text-white/55" style={state === 1 ? { background: "rgba(255,216,77,0.16)", color: GOLD } : undefined}>{letter}
+            <span className={`text-[11px] font-semibold ${state === 1 ? "" : state === 2 ? "text-white" : "text-white/60"}`}>{day}</span>
+            <span className="h-[2px] w-3 rounded-full" style={state === 2 ? { background: GOLD } : undefined} />
           </span>
         ))}
       </div>
       <div className={`mt-3 ${card} p-3.5`}>
-        <p className="text-[19px] font-bold leading-tight">Push</p>
-        <p className="text-[10.5px] text-white/55">40 min · 6 ejercicios</p>
-        <img src="/figuras/poster/press-banca.webp" alt="" className="mx-auto h-[7.4rem] w-full object-contain brightness-[1.35]" />
-        <span className="mt-1 flex h-9 items-center justify-center rounded-full text-[12px] font-semibold text-black" style={{ background: GOLD }}>Empezar</span>
+        <div className="flex items-center"><div className="flex-1"><p className="text-[19px] font-bold leading-tight">Push</p><p className="text-[10.5px] text-white/55">40 min · 6 ejercicios</p></div>
+          <img src="/figuras/poster/press-banca.webp" alt="" className="h-[4.6rem] w-[4.6rem] object-contain brightness-[1.35]" /></div>
+        {[["Press banca", "3 × 10", "60 kg"], ["Press inclinado", "3 × 10", "50 kg"], ["Elevaciones laterales", "3 × 12", "10 kg"]].map(([name, sets, kg]) => (
+          <p key={name} className="flex h-7 items-center gap-2 border-t border-white/10 text-[10.5px]"><span className="min-w-0 flex-1 truncate">{name}</span><span className="text-white/55">{sets}</span><span className="w-9 text-right font-semibold">{kg}</span></p>
+        ))}
+        <span className="mt-1.5 flex h-9 items-center justify-center rounded-[0.8rem] bg-[#F2F2F2] text-[12px] font-semibold text-black">Empezar</span>
       </div>
-      <div className={`mt-2.5 ${card} p-3`}>
-        <p className="flex justify-between text-[11px] font-semibold">Tu semana<span className="font-normal text-white/55">1 de 3</span></p>
-        <div className="mt-2 flex gap-1.5">{[1, 0, 0].map((on, i) => <span key={i} className="h-1 flex-1 rounded-full bg-white/10" style={on ? { background: GOLD } : undefined} />)}</div>
+      <div className={`mt-2.5 grid grid-cols-3 ${card} p-3`}>
+        {[["7.380", "kg esta semana"], ["1 de 3", "sesiones"], ["18", "series"]].map(([value, label]) => <p key={label} className="text-[13px] font-bold">{value}<span className="block text-[8px] font-normal text-white/55">{label}</span></p>)}
       </div>
       <TabBar active="hoy" />
     </>
@@ -102,7 +104,7 @@ function WorkoutScreen({ animated = false }: { animated?: boolean }) {
     <>
       <div className="flex items-center justify-between pt-1">
         <span className="text-[12px] font-semibold tabular-nums">24:18</span>
-        <span className="rounded-full px-3 py-1 text-[10px] font-semibold text-black" style={{ background: GOLD }}>Finalizar</span>
+        <span className="rounded-[0.6rem] bg-[#F2F2F2] px-3 py-1 text-[10px] font-semibold text-black">Finalizar</span>
       </div>
       {/* La figura de la app: grafito con el músculo en dorado. Animada solo donde protagoniza (pesa 1,3 MB). */}
       <div className="mt-3 flex h-[9.5rem] items-center justify-center">
@@ -116,15 +118,16 @@ function WorkoutScreen({ animated = false }: { animated?: boolean }) {
           <div key={n} className="contents">
             <span className="flex items-center text-white/60">{n}</span>
             <span className={`flex h-8 items-center rounded-[0.7rem] px-2.5 font-semibold tabular-nums ${done ? "bg-white/[0.04] text-white/60" : "bg-[#1C1C1E]"}`}>{v}</span>
-            <span className="ml-2 flex h-8 w-8 items-center justify-center rounded-full" style={done ? { background: GOLD, color: "#000" } : { background: "rgba(255,255,255,0.1)" }}><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
+            <span className="ml-2 flex h-7 w-7 items-center justify-center self-center rounded-[0.5rem]" style={done ? { background: GOLD, color: "#000" } : { background: "rgba(255,255,255,0.1)" }}><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
           </div>
         ))}
       </div>
-      <p className="mt-2.5 flex items-center gap-1.5 text-[10px] font-semibold" style={{ color: GOLD }}><Target className="h-3 w-3" />Reto de hoy: 62,5 kg × 9</p>
-      <div className="absolute inset-x-3 bottom-4 flex h-[3.3rem] items-center gap-2.5 rounded-full bg-[#1C1C1E] px-4 ring-1 ring-white/[0.06]">
-        <Timer className="h-4 w-4" style={{ color: GOLD }} />
-        <div className="flex-1"><p className="text-[8.5px] text-white/50">Descanso</p><p className="text-[15px] font-bold tabular-nums leading-none">01:24</p></div>
-        <span className="text-[10px] text-white/60">−15s</span><span className="text-[10px] text-white/60">+15s</span>
+      <div className="absolute inset-x-3 bottom-4 overflow-hidden rounded-[1.1rem] bg-[#1C1C1E]">
+        <div className="flex h-[3.1rem] items-center gap-3 px-4">
+          <div className="flex-1"><p className="text-[8.5px] text-white/50">Descanso</p><p className="text-[15px] font-bold tabular-nums leading-none">01:24</p></div>
+          <span className="text-[10px] text-white/60">+15 s</span><span className="text-[11px] font-semibold">Saltar</span>
+        </div>
+        <div className="h-[2px] bg-white/10"><div className="h-full w-[70%]" style={{ background: GOLD }} /></div>
       </div>
     </>
   );
@@ -135,7 +138,7 @@ function ProgressScreen() {
     <>
       <div className="pt-1"><p className="text-[10px] text-white/50">Tu evolución</p><p className="text-[26px] font-bold leading-tight">Progreso</p></div>
       <div className="mt-2 flex rounded-full bg-[#1C1C1E] p-1 text-[10px] font-semibold">
-        <span className="flex-1 rounded-full py-1.5 text-center text-black" style={{ background: GOLD }}>Resumen</span>
+        <span className="flex-1 rounded-full py-1.5 text-center" style={{ background: "rgba(255,216,77,0.16)", color: GOLD }}>Resumen</span>
         <span className="flex-1 py-1.5 text-center text-white/60">Fuerza</span>
         <span className="flex-1 py-1.5 text-center text-white/60">Composición</span>
       </div>
@@ -203,7 +206,7 @@ export function AppleHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
           Gimnasio y calistenia en una sola rutina. Cada serie, guardada. La próxima carga, calculada.
         </p>
         <div ref={ctaRef} className="mt-9 flex flex-wrap items-center justify-center gap-x-8 gap-y-4">
-          <AppLink to="/signup" onClick={cta("hero")} className={goldPill}>Empezar gratis</AppLink>
+          <AppLink to="/signup" onClick={cta("hero")} className={mainPill}>Empezar gratis</AppLink>
           <Link to="#producto" className="inline-flex min-h-11 items-center gap-0.5 text-[17px] font-medium" style={{ color: GOLD }}>
             Ver cómo funciona <ChevronRight className="h-4 w-4" />
           </Link>

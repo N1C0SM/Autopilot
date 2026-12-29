@@ -275,16 +275,16 @@ struct HomeView: View {
                 let isSelected = day.key == selected.key
                 Button { select(day) } label: {
                     VStack(spacing: 6) {
-                        Text(day.letter).font(.apFootnote).foregroundStyle(isSelected ? Palette.foreground : Palette.muted)
+                        Text(day.letter).font(.apFootnote).foregroundStyle(isSelected ? Palette.here : Palette.muted)
                         Text("\(day.day)").font(.apBody.weight(done || day.isToday ? .semibold : .regular).monospacedDigit())
-                            .foregroundStyle(done || day.isToday ? Palette.foreground : Palette.muted)
-                        Capsule().fill(done ? Palette.brandGold : day.isToday ? Palette.foreground : .clear).frame(width: 18, height: 3)
+                            .foregroundStyle(isSelected ? Palette.here : done || day.isToday ? Palette.foreground : Palette.muted)
+                        Capsule().fill(done ? Palette.brandGold : day.isToday && !isSelected ? Palette.foreground : .clear).frame(width: 18, height: 3)
                     }
                     .padding(.vertical, 8)
                     // El día elegido no crece con la pantalla (Mac, iPad): máximo 60 pt, centrado en su hueco.
                     .frame(maxWidth: 60, minHeight: 50)
                     .background {
-                        if isSelected { RoundedRectangle(cornerRadius: Radius.media, style: .continuous).fill(Palette.card) }
+                        if isSelected { RoundedRectangle(cornerRadius: Radius.media, style: .continuous).fill(Palette.hereTint) }
                     }
                     .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? nil : .infinity)
                     .contentShape(Rectangle())
@@ -1174,23 +1174,18 @@ private struct HomeDashboardExtras: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Con Plus: las calorías del día y un tramo por comida.
+    /// Las calorías del día en una línea; con comidas del plan, un tramo por comida debajo.
     private var mealsPanel: some View {
-        ProgressPanel(title: "Comidas", icon: "fork.knife", detail: mealCount > 0 ? "\(mealsDone) de \(mealCount)" : nil, action: onNutrition) {
-            VStack(alignment: .leading, spacing: 16) {
-                if let calorieTarget {
-                    ProgressFigure(value: NumberText.grouped(Double(calorieTarget)), unit: "kcal al día")
-                } else {
-                    Text("Diario y objetivos").font(.apSubhead).foregroundStyle(Palette.muted)
-                }
-                if mealCount > 0 {
-                    HStack(spacing: 6) {
-                        ForEach(0..<mealCount, id: \.self) { i in
-                            Capsule().fill(i < mealsDone ? Palette.brandGold : Palette.secondary).frame(height: 8)
-                        }
+        ProgressPanel(title: mealCount > 0 ? "Comidas" : "Calorías", icon: "fork.knife",
+                      detail: calorieTarget.map { "\(NumberText.grouped(Double($0))) kcal" } ?? "Diario y objetivos",
+                      strong: calorieTarget != nil, action: onNutrition) {
+            if mealCount > 0 {
+                HStack(spacing: 6) {
+                    ForEach(0..<mealCount, id: \.self) { i in
+                        Capsule().fill(i < mealsDone ? Palette.brandGold : Palette.secondary).frame(height: 4)
                     }
-                    .accessibilityHidden(true)
                 }
+                .accessibilityElement().accessibilityLabel("\(mealsDone) de \(mealCount) hechas")
             }
         }
     }
