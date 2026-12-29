@@ -470,7 +470,7 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity, minHeight: cardHeight)
                 .surface(Radius.hero)
         case .empty:
-            calmCard("Sin sesiones", "Edita tu rutina para añadir tus sesiones.") {
+            calmCard("Sin sesiones", "Edita tu rutina para añadir tus sesiones.", figure: "Press banca") {
                 // El mismo botón a todo el ancho que «Empezar» en la sesión.
                 Button { Haptics.tap(); planEditorOpen = true } label: {
                     Text("Editar plan").font(.apHeadline)
@@ -482,9 +482,9 @@ struct HomeView: View {
                 .buttonStyle(.pressableCard(scale: 0.95))
             }
         case let .rest(title, line):
-            calmCard(title, line) { EmptyView() }
+            calmCard(title, line, figure: title == "Descanso" ? "Paseo suave" : "Respiración 90 90") { EmptyView() }
         case let .trained(line):
-            calmCard("Hoy ya has entrenado", line, done: true) { EmptyView() }
+            calmCard("Hoy ya has entrenado", line, figure: "Movilidad torácica", done: true) { EmptyView() }
         case let .session(plan, status, doneOn, detail):
             sessionCard(plan, status: status, doneOn: doneOn, detail: detail)
         }
@@ -527,23 +527,10 @@ struct HomeView: View {
         }
     }
 
-    /// Descanso, semana completa o entreno hecho: título y una línea, sin foto (como `CalmCard` en la web).
-    private func calmCard<Action: View>(_ title: String, _ line: String, done: Bool = false, @ViewBuilder action: () -> Action) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.apTitle2).foregroundStyle(Palette.foreground).accessibilityAddTraits(.isHeader)
-                    Text(line).font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: done ? "checkmark.circle.fill" : "moon").font(.system(size: 22, weight: .regular))
-                    .foregroundStyle(done ? Palette.gold : Palette.muted).accessibilityHidden(true)
-            }
-            action()
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .surface(Radius.card)
+    /// Descanso, semana completa o entreno hecho: la misma portada, con una figura de recuperación (`CalmCard` en la web).
+    private func calmCard<Action: View>(_ title: String, _ line: String, figure: String, done: Bool = false, @ViewBuilder action: () -> Action) -> some View {
+        let button = action()
+        return SessionCover(name: title, line: line, exercises: [figure], done: done) { button }
     }
 
     /// La acción dorada: empezar (o continuar) el entreno a un toque; una actividad abre su hoja.

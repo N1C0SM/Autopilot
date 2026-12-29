@@ -1,7 +1,7 @@
 import { dayKcal } from "@/shared/lib/dayKcal";
 import { readMealsDone as readMealsDoneFor } from "@/shared/lib/mealsDone";
 import { useCallback, useEffect, useRef, useState, type ReactNode, type MouseEvent, type TouchEvent } from "react";
-import { CalendarDays, Camera, Check, ChevronRight, Clock, Dumbbell, Flame, Moon, Play, Sparkles, Utensils } from "lucide-react";
+import { CalendarDays, Camera, ChevronRight, Clock, Dumbbell, Flame, Play, Sparkles, Utensils } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { supabase } from "@/shared/integrations/supabase/client";
@@ -444,6 +444,7 @@ const HomeOverview = ({
             <CalmCard
               next={card.kind === "trained" && selected.isToday ? todayPlan ?? undefined : undefined}
               title={card.kind === "empty" ? "Sin sesiones" : card.kind === "trained" ? "Hoy ya has entrenado" : card.title}
+              figure={card.kind === "empty" ? "Press banca" : card.kind === "trained" ? "Movilidad torácica" : card.title === "Descanso" ? "Paseo suave" : "Respiración 90 90"}
               line={card.kind === "empty" ? "Edita tu rutina para añadir tus sesiones." : card.line}
               done={card.kind === "trained"}
               action={card.kind === "empty" && onEditRoutine ? (
@@ -589,27 +590,12 @@ const NextUp = ({ plan }: { plan: DayPlan }) => {
   );
 };
 
-/** Descanso, semana completa o entreno hecho: título y una línea, sin foto (como `calmCard` en la app). */
-const CalmCard = ({ title, line, done = false, action, next }: { title: string; line: string; done?: boolean; action?: ReactNode; next?: DayPlan }) => (
+/** Descanso, semana completa o entreno hecho: la misma portada, con una figura de recuperación (`calmCard` en la app). */
+const CalmCard = ({ title, line, figure, done = false, action, next }: { title: string; line: string; figure: string; done?: boolean; action?: ReactNode; next?: DayPlan }) => (
   <div className="space-y-3">
-  <div className="surface-card p-4">
-    <div className="flex items-start gap-3">
-      <div className="min-w-0 flex-1">
-        <h3 className="type-title2">{title}</h3>
-        <p className="mt-0.5 type-subhead text-muted-foreground">{line}</p>
-      </div>
-      {done ? <DoneTick /> : <Moon className="h-[22px] w-[22px] shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />}
-    </div>
-    {action && !done && <div className="mt-4 flex">{action}</div>}
+    <SessionCover name={title} line={line} exercises={[figure]} done={done}>{!done && action}</SessionCover>
+    {next && <NextUp plan={next} />}
   </div>
-  {next && <NextUp plan={next} />}
-  </div>
-);
-
-const DoneTick = () => (
-  <span aria-hidden="true" className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-primary">
-    <Check className="h-3.5 w-3.5 text-primary-foreground" strokeWidth={3} />
-  </span>
 );
 
 type HomeScan = { taken_at: string; physique: number | null };
