@@ -37,19 +37,6 @@ serve(async (req) => {
     const { data: { user }, error: authError } = await db.auth.getUser(token);
     if (authError || !user) return json({ error: "Not authenticated" }, 401);
 
-    // Plus de prueba dado al momento desde la app (`create-checkout` con `instant`): no hay pago, se quita ya.
-    const { data: testPlus } = await db.from("entitlements").select("plan")
-      .eq("user_id", user.id).eq("source", "manual").eq("status", "trialing").limit(1).maybeSingle();
-    if (testPlus) {
-      const { error } = await db.from("profiles").update({
-        payment_status: "unpaid", subscription_tier: "free", subscription_status: "inactive", subscription_end: null,
-      }).eq("user_id", user.id);
-      if (error) throw error;
-      await db.from("entitlements").update({ status: "canceled" })
-        .eq("user_id", user.id).eq("source", "manual").eq("status", "trialing");
-      return json({ canceled: true, test: true, ends_at: null });
-    }
-
     const { data: profile } = await db
       .from("profiles")
       .select("stripe_customer_id")

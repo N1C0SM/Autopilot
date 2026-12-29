@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Lock, LockOpen } from "lucide-react";
+import ComicBurst from "@/app/components/dashboard/ComicBurst";
 import Mascot from "@/app/components/dashboard/Mascot";
 import PlusPerkList from "@/app/components/dashboard/PlusPerkList";
 import { PLUS_TABS } from "@/app/components/mobile/MobileTabBar";
@@ -8,8 +9,6 @@ import { Button } from "@/shared/components/ui/button";
 import { celebratePersonalRecord } from "@/shared/lib/confetti";
 import { hapticNotify, hapticTap } from "@/shared/lib/native";
 import { PLUS_WELCOME } from "@/shared/lib/plusWelcome";
-
-const HIGH_FIVE = ["choca"];
 
 /**
  * Bienvenida a Plus (`PlusWelcome` en la app): el candado se abre, la pantera y la tortuga chocan la mano, Nutrición
@@ -32,10 +31,11 @@ export default function PlusWelcome({ onNutrition, onClose }: { onNutrition: () 
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
       <Dialog.Portal>
         <Dialog.Content aria-describedby={undefined} onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement | null)?.focus(); }} className="on-dark fixed inset-0 z-[70] overflow-y-auto bg-background text-foreground outline-none animate-in fade-in duration-300">
-          <div aria-hidden className={`pointer-events-none fixed inset-x-0 top-0 h-[460px] bg-[radial-gradient(circle_at_top,hsl(var(--primary)/0.28),transparent_70%)] transition-opacity duration-500 ${step >= 1 ? "opacity-100" : "opacity-0"}`} />
+          <div aria-hidden className={`comic-rays pointer-events-none fixed inset-x-0 top-0 h-[60dvh] transition-opacity duration-500 ${step >= 1 ? "opacity-100" : "opacity-0"}`} />
+          {step >= 2 && <ComicBurst className="top-[115px]" />}
           <div className="relative mx-auto flex min-h-full w-full max-w-[480px] flex-col items-center justify-center gap-[18px] px-5 pb-[calc(var(--safe-bottom)+12px)] pt-[calc(var(--safe-top)+20px)] text-center">
             <div className="flex h-[190px] items-center justify-center">
-              {step >= 2 ? <Mascot poses={HIGH_FIVE} className="h-[190px]" /> : (
+              {step >= 2 ? <Mascot name="choca" className="h-[190px]" /> : (
                 <span aria-hidden className="relative flex h-[104px] w-[104px] items-center justify-center">
                   <svg viewBox="0 0 104 104" className="absolute inset-0 -rotate-90">
                     <circle cx="52" cy="52" r="49" fill="none" strokeWidth="5" className="stroke-foreground/10" />

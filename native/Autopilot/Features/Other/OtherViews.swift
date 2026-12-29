@@ -100,6 +100,9 @@ struct PlusWelcome: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
+            if step >= 1 { ComicRays().ignoresSafeArea().accessibilityHidden(true).transition(.opacity) }
+            LinearGradient(stops: [.init(color: .clear, location: 0.1), .init(color: .black.opacity(0.92), location: 0.45)], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea().accessibilityHidden(true)
             RadialGradient(colors: [Palette.brandGold.opacity(step >= 1 ? 0.28 : 0), .clear], center: .top, startRadius: 0, endRadius: 460)
                 .ignoresSafeArea().accessibilityHidden(true)
             ViewThatFits(in: .vertical) {
@@ -107,6 +110,7 @@ struct PlusWelcome: View {
                 ScrollView { content }
             }
             .frame(maxWidth: 480)
+            if step >= 2, !reduceMotion { ComicBurst().frame(maxHeight: .infinity, alignment: .top).padding(.top, 60) }
             if step >= 1 { CelebrationConfetti().ignoresSafeArea() }
         }
         .environment(\.colorScheme, .dark)
@@ -119,7 +123,7 @@ struct PlusWelcome: View {
             Spacer(minLength: 8)
             // El candado se abre y, en su sitio, la pantera y la tortuga chocan la mano.
             ZStack {
-                if step >= 2 { Mascot(poses: ["choca"], size: CGSize(width: 200, height: 190)) } else { lock.transition(.scale(scale: 1.6).combined(with: .opacity)) }
+                if step >= 2 { Mascot(name: "choca", size: CGSize(width: 200, height: 190)) } else { lock.transition(.scale(scale: 1.6).combined(with: .opacity)) }
             }
             .frame(height: 190)
             .accessibilityHidden(true)
@@ -232,9 +236,22 @@ private struct MiniTabBar: View {
     @Published var open = false
     /// Con la campaña gratuita no se vende Plus.
     @Published private(set) var campaign = false
+    /// Los amigos solo se enseñan si el servidor ya los tiene.
+    @Published private(set) var friends = false
+
+    /// Lo que mide la pantalla y sus márgenes seguros.
+    var screen: (height: CGFloat, top: CGFloat, bottom: CGFloat) {
+        #if os(iOS)
+        let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+        return (window?.bounds.height ?? 850, window?.safeAreaInsets.top ?? 59, window?.safeAreaInsets.bottom ?? 34)
+        #else
+        return (NSApp.keyWindow?.contentLayoutRect.height ?? 800, 0, 0)
+        #endif
+    }
 
     func show() {
         open = true
+        Task { let code: String? = try? await Backend.client.rpc("get_friend_code").execute().value; friends = code != nil }
         Task { campaign = (try? await Backend.client.rpc("get_free_campaign").execute().value) ?? false }
     }
 
@@ -258,42 +275,134 @@ private struct MiniTabBar: View {
 struct AppTour: View {
     /// Con Plus activo (o en campaña) no se ofrece.
     let offersPlus: Bool
-    /// Pestañas de la barra del iPhone; `nil` con barra lateral, donde no hay a qué apuntar.
-    let tabs: [AppSection]?
     let onShow: (AppSection) -> Void
     let onClose: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
     @AccessibilityFocusState private var titleFocused: Bool
     @State private var index = 0
+    @State private var forward = true
+    @ObservedObject private var tour = AppTourState.shared
+    @StateObject private var demo = TourDemo()
+    /// Dónde está tocando la tortuga.
+    @State private var finger: CGPoint?
+    @State private var pressing = false
+    @State private var doing = false
+    /// La tortuga ya ha contestado.
+    @State private var replied = false
+    /// Ya lo han contado: se encogen y dejan ver la pantalla entera.
+    @State private var small = false
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    /// En el entreno y al terminarlo lo importante está abajo (series, descanso, compartir, aplicar): las mascotas se ponen arriba.
+    private var atTop: Bool { page.scene == .workout || page.scene == .summary || page.scene == .template }
+    /// Donde se ve bien un control, sin barras ni mascotas encima.
+    private var visible: ClosedRange<CGFloat> {
+        let s = tour.screen
+        return atTop ? (s.top + 130)...(s.height - s.bottom - 130) : (s.top + 80)...(s.height - s.bottom - (page.scene == .app ? 175 : 115))
+    }
+    @State private var acting: Task<Void, Never>?
 
-    struct Page { let section: AppSection; let tab: AppSection; let panther: [String]; let turtle: [String]; let ask: String; let title: String; let detail: String }
-    static let pages: [Page] = [
-        Page(section: .home, tab: .home, panther: ["pantera-explica", "pantera-senala"], turtle: ["tortuga-duda", "tortuga-movil"], ask: "¿Y hoy qué me toca?",
-             title: "Tu sesión, lista cada día", detail: "Abres Hoy y sabes qué toca. Un toque y empiezas."),
-        Page(section: .train, tab: .train, panther: ["pantera-encoge", "pantera-explica"], turtle: ["tortuga-press-arriba", "tortuga-press-abajo"], ask: "¿Y si quiero otros ejercicios?",
-             title: "Tus rutinas, a tu manera", detail: "Aquí está tu semana. Cambia ejercicios o crea la tuya."),
-        Page(section: .progress, tab: .progress, panther: ["pantera-anima", "pantera-senala"], turtle: ["tortuga-sentadilla", "tortuga-salta"], ask: "¡Hoy he movido más!",
-             title: "Mira cómo avanzas", detail: "Tu racha, tus logros y tus récords, semana a semana."),
-        Page(section: .scan, tab: .progress, panther: ["pantera-alto", "pantera-encoge"], turtle: ["tortuga-selfie", "tortuga-dominada"], ask: "¿Qué tal estoy?",
-             title: "Escanea tu físico", detail: "Con tus fotos, te dice cómo estás y qué mejorar."),
+    /// Lo que se ve: la app tal cual (`app`) o una de sus pantallas de verdad con datos de ejemplo.
+    enum Scene: Hashable { case hello, app, workout, summary, editor, template, picker, library, scan, result, streak, achievements, friends, settings(SettingsPage) }
+    struct Page {
+        let section: AppSection; let scene: Scene; let panther: String; let turtle: String; let ask: String; let title: String; let detail: String
+        /// Lo que contesta la tortuga cuando ya lo ha hecho.
+        let reply: String
+        /// Lo que toca la tortuga en este paso, en orden (`TourBus`).
+        var taps: [String] = []
+        /// Solo para quien ya tiene Nutrición, o si los amigos están disponibles.
+        var nutrition = false
+        var friends = false
+        /// Da paso a la oferta: solo para quien aún no tiene Plus.
+        var plus = false
+    }
+    static let allPages: [Page] = [
+        Page(section: .home, scene: .hello, panther: "pantera-alto", turtle: "tortuga-selfie", ask: "¡Hola! Yo soy la tortuga.",
+             title: "¡Ey! Soy la pantera", detail: "Hoy es su primer día en el gimnasio. Ven con nosotras y te lo enseño todo.", reply: "¿Empezamos ya?"),
+        Page(section: .home, scene: .app, panther: "pantera-movil", turtle: "tortuga-duda", ask: "Es mi primer día. ¿Qué hago?",
+             title: "Pulsa «Empezar»", detail: "Cada día te digo qué entrenar. Tú solo pulsas y empiezas.", reply: "¡Ah, qué fácil!", taps: ["start"]),
+        Page(section: .home, scene: .workout, panther: "pantera-explica", turtle: "tortuga-press-arriba", ask: "La última vez levanté 60…",
+             title: "Toca el número y cámbialo", detail: "Aquí pones los kilos que levantas. A la izquierda ves los de la última vez.", reply: "62,5. Madre mía…", taps: ["kg0"]),
+        Page(section: .home, scene: .workout, panther: "pantera-senala", turtle: "tortuga-duda", ask: "¡Hecho! ¿Y ahora?",
+             title: "Toca el círculo", detail: "Así marcas que has terminado. El descanso empieza solo.", reply: "Uf… qué bien me viene.", taps: ["check0", "rest"]),
+        Page(section: .home, scene: .workout, panther: "pantera-explica", turtle: "tortuga-duda", ask: "Esa era solo para calentar",
+             title: "Toca el número de la serie", detail: "Elige «Calentamiento» y no cuenta. Así de fácil.", reply: "¡Marcada!", taps: ["num1", "kind-warmup"]),
+        Page(section: .home, scene: .workout, panther: "pantera-anima", turtle: "tortuga-press-arriba", ask: "¡Quiero hacer otra!",
+             title: "Toca «Añadir serie»", detail: "Te sale una más, igual que la anterior.", reply: "¡Una más y me voy!", taps: ["addSet"]),
+        Page(section: .home, scene: .summary, panther: "pantera-anima", turtle: "tortuga-salta", ask: "¿Todo esto lo he movido yo?",
+             title: "¡Más de 5.000 kilos!", detail: "Al terminar ves lo que has hecho y lo puedes compartir.", reply: "¡Esto se lo mando a mi madre!"),
+        Page(section: .train, scene: .app, panther: "pantera-explica", turtle: "tortuga-press-arriba", ask: "¿Y mañana qué me toca?",
+             title: "Aquí están tus rutinas", detail: "Una rutina son tus entrenos de la semana. Tócala para verla o cambiarla.", reply: "¿Mañana también? Vale…"),
+        Page(section: .train, scene: .editor, panther: "pantera-movil", turtle: "tortuga-duda", ask: "¿Puedo hacer una mía?",
+             title: "Haz la tuya", detail: "Le pones nombre y tocas «Añadir sesión».", reply: "Pecho y espalda. Suena bien.", taps: ["routineName", "addSession"]),
+        Page(section: .train, scene: .editor, panther: "pantera-explica", turtle: "tortuga-press-arriba", ask: "¿Y qué ejercicios pongo?",
+             title: "Mete tus ejercicios", detail: "Toca «Añadir ejercicio» y elige los que te gusten.", reply: "Press banca y remo. ¡Toma!", taps: ["addExercise", "addMore"]),
+        Page(section: .train, scene: .editor, panther: "pantera-senala", turtle: "tortuga-duda", ask: "¿Tres series o cuatro?",
+             title: "Elige cuántas series", detail: "Toca el ejercicio y luego el más o el menos.", reply: "Cuatro… ya me duele.", taps: ["openExercise", "moreSets"]),
+        Page(section: .train, scene: .app, panther: "pantera-movil", turtle: "tortuga-duda", ask: "¿Y si me da pereza pensar?",
+             title: "Usa una ya hecha", detail: "En Comunidad hay rutinas listas. Tú solo eliges.", reply: "¡Cuántas hay!", taps: ["trainTab"]),
+        Page(section: .train, scene: .template, panther: "pantera-senala", turtle: "tortuga-salta", ask: "¡Me gusta esta!",
+             title: "Toca «Aplicar al plan»", detail: "Y ya es tu rutina de la semana.", reply: "Apuntada.", taps: ["apply"]),
+        Page(section: .train, scene: .picker, panther: "pantera-anima", turtle: "tortuga-press-arriba", ask: "Hoy quiero ir por libre",
+             title: "Elige y entrena", detail: "En los tres puntos, «Entreno vacío». Tocas los ejercicios que quieras y listo.", reply: "¡Un poquito de todo!", taps: ["pick0", "pick1"]),
+        Page(section: .train, scene: .library, panther: "pantera-explica", turtle: "tortuga-duda", ask: "¿Y esto cómo se hace?",
+             title: "Búscalo y te lo enseño", detail: "En los tres puntos, «Biblioteca de ejercicios». Ves el movimiento y los músculos.", reply: "Ah, ¡era así!", taps: ["librarySearch"]),
+        Page(section: .scan, scene: .app, panther: "pantera-senala", turtle: "tortuga-selfie", ask: "¡Hay que escanearse, no se piensa!",
+             title: "Hazte una foto", detail: "El escáner mira tu cuerpo y te dice qué mejorar.", reply: "¡Allá voy!", taps: ["scanStart"]),
+        Page(section: .scan, scene: .scan, panther: "pantera-movil", turtle: "tortuga-selfie", ask: "¿Cómo me pongo?",
+             title: "De pie y de frente", detail: "Que se te vea de cuerpo entero. Tus fotos son privadas.", reply: "Salgo guapísima.", taps: ["scanFront"]),
+        Page(section: .scan, scene: .scan, panther: "pantera-explica", turtle: "tortuga-duda", ask: "¡Yo quiero estar como tú!",
+             title: "Elige a quién parecerte", detail: "Te digo cuánto te falta para estar así.", reply: "Así, pero con caparazón.", taps: ["objective"]),
+        Page(section: .scan, scene: .result, panther: "pantera-anima", turtle: "tortuga-salta", ask: "¿Un 7,4? ¡Notable!",
+             title: "Esta es tu nota", detail: "Va del 0 al 10. Debajo tienes lo que puedes mejorar.", reply: "¡Y sin estudiar!"),
+        Page(section: .progress, scene: .app, panther: "pantera-anima", turtle: "tortuga-salta", ask: "¿Se me nota ya?",
+             title: "Mira cómo mejoras", detail: "Tu peso, tus récords y tu fuerza. Se actualizan solos.", reply: "¡Mira cómo sube!"),
+        Page(section: .progress, scene: .streak, panther: "pantera-anima", turtle: "tortuga-salta", ask: "¿Y si una semana no puedo?",
+             title: "No pierdes la racha", detail: "Entrenas cada semana y sube. Si un mes fallas una, te la guardo.", reply: "Menos mal."),
+        Page(section: .progress, scene: .achievements, panther: "pantera-senala", turtle: "tortuga-press-arriba", ask: "¡Quiero todas las medallas!",
+             title: "Entrena y gánalas", detail: "Cuanto más entrenas, más consigues. Aquí ves las que te faltan.", reply: "¡Ya voy, ya voy!"),
+        Page(section: .progress, scene: .friends, panther: "pantera-explica", turtle: "tortuga-duda", ask: "Mi primo dice que entrena más",
+             title: "Invítale y lo vemos", detail: "Mándale tu código. Veréis si el otro ha entrenado esta semana.", reply: "¡Se va a enterar!", friends: true),
+        Page(section: .nutrition, scene: .app, panther: "pantera-explica", turtle: "tortuga-duda", ask: "¿Y hoy qué como?",
+             title: "Esto te toca hoy", detail: "Comidas solo con lo que te gusta. Cuando la comes, la marcas.", reply: "¡Qué hambre!", nutrition: true),
+        Page(section: .home, scene: .settings(.perfil), panther: "pantera-movil", turtle: "tortuga-selfie", ask: "¡Quiero salir yo!",
+             title: "Ponte una foto", detail: "La tuya, o la cara de una de nosotras. En Ajustes › Perfil.", reply: "¡Qué planta tengo!", taps: ["face-tortuga"]),
+        Page(section: .home, scene: .settings(.entreno), panther: "pantera-senala", turtle: "tortuga-duda", ask: "¿Y si se me olvida venir?",
+             title: "Yo te aviso", detail: "Si te toca entrenar, te lo recuerdo. Si toca descansar, también.", reply: "Vale, pero con cariño."),
+        Page(section: .home, scene: .settings(.apariencia), panther: "pantera-anima", turtle: "tortuga-salta", ask: "¿Mi cara en el móvil?",
+             title: "Cambia el icono", detail: "Elige el que verás en tu móvil. Y aquí mismo, claro u oscuro.", reply: "¡Soy un icono!", taps: ["icon-tortuga"]),
+        Page(section: .nutrition, scene: .app, panther: "pantera-explica", turtle: "tortuga-duda", ask: "¿Y si quiero saber qué comer?",
+             title: "Eso te lo da Plus", detail: "Te digo qué comer cada día, solo con lo que te gusta.", reply: "¡Eso me interesa!", plus: true),
+        Page(section: .home, scene: .workout, panther: "pantera-senala", turtle: "tortuga-press-arriba", ask: "¿Y cuánto levanto mañana?",
+             title: "También te lo digo", detail: "Con Plus miro lo que has hecho y te pongo los kilos que tocan.", reply: "¡Entonces lo quiero!", plus: true),
     ]
-    static let plusTitle = "Y con Plus, mucho más"
-    static let plusDetail = "Pruébalo 7 días gratis."
-    private var count: Int { Self.pages.count + (offersPlus ? 1 : 0) }
-    private var onPlus: Bool { index >= Self.pages.count }
-    private var page: Page { Self.pages[min(index, Self.pages.count - 1)] }
+    static let plusTitle = "¡De 60 a 62,5!"
+    static let plusAsk = "¡Lo quiero todo!"
+    static let plusDetail = "Con Plus subes tú también. Pruébalo 7 días gratis."
+    private var pages: [Page] { Self.allPages.filter { (!$0.nutrition || !offersPlus) && (!$0.friends || tour.friends) && (!$0.plus || offersPlus) } }
+    private var count: Int { pages.count + (offersPlus ? 1 : 0) }
+    private var onPlus: Bool { index >= pages.count }
+    private var page: Page { pages[min(index, pages.count - 1)] }
 
     var body: some View {
         ZStack(alignment: .bottom) {
             if onPlus {
-                plus.transition(.opacity)
+                plus.transition(.opacity.combined(with: .scale(scale: 1.15)))
             } else {
-                // La pantalla se ve; solo se oscurece detrás de la tarjeta, y la barra queda a la vista.
                 Color.black.opacity(0.001).ignoresSafeArea()
-                LinearGradient(stops: [.init(color: .black.opacity(0.1), location: 0), .init(color: .black.opacity(0.75), location: 0.75),
-                                       .init(color: .black.opacity(tabs == nil ? 0.75 : 0), location: 1)], startPoint: .top, endPoint: .bottom)
-                    .ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
+                if page.scene != .app {
+                    TourScene(scene: page.scene, demo: demo)
+                        .environment(\.tourDemo, true)
+                        .environment(\.colorScheme, page.scene == .hello ? .dark : scheme)
+                        .background(Color.black.ignoresSafeArea())
+                        .allowsHitTesting(false).accessibilityHidden(true)
+                        .id(page.scene).transition(.opacity)
+                }
                 card
+                    // La barra de pestañas se queda a la vista.
+                    .padding(.bottom, page.scene == .app && !atTop ? 62 : 0)
+                    .frame(maxHeight: .infinity, alignment: atTop ? .top : .bottom)
+                if let finger { TourTouch(pressing: pressing).position(finger).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true).transition(.opacity) }
             }
         }
         .environment(\.colorScheme, .dark)
@@ -303,94 +412,101 @@ struct AppTour: View {
             guard !onPlus, abs(value.translation.width) > abs(value.translation.height) else { return }
             if value.translation.width < -50 { next() } else if value.translation.width > 50, index > 0 { go(index - 1) }
         })
-        .onAppear { onShow(page.section); titleFocused = true }
+        .onAppear {
+            onShow(page.section); titleFocused = true; act()
+        }
+        .onDisappear { acting?.cancel(); TourLift.shared.app = 0; TourLift.shared.demo = 0 }
+    }
+
+    private func next() { if index >= count - 1 { close() } else { go(index + 1) } }
+
+    private func close() { onClose() }
+
+    /// La app cambia de pestaña tal cual; los que se mueven son la pantera y la tortuga.
+    private func go(_ to: Int) {
+        forward = to > index
+        Haptics.selection()
+        acting?.cancel(); finger = nil; pressing = false; doing = false; replied = false; small = false
+        withAnimation(.easeInOut(duration: 0.3)) { TourLift.shared.app = 0 }
+        // La misma pantalla sigue por donde iba; una nueva empieza arriba.
+        if to >= pages.count || onPlus || pages[to].scene != page.scene { TourLift.shared.demo = 0 }
+        if to < pages.count { demo.prepare(pages[to]); onShow(pages[to].section) }
+        withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.7)) { index = to }
+        titleFocused = true
+        act()
+    }
+
+    /// La tortuga hace lo que cuenta la pantera: busca el control, lleva el dedo y lo pulsa.
+    private func scroll(by delta: CGFloat) {
+        withAnimation(.easeInOut(duration: 0.45)) {
+            if page.scene == .app { TourLift.shared.app = max(0, TourLift.shared.app + delta) } else { TourLift.shared.demo = max(0, TourLift.shared.demo + delta) }
+        }
+    }
+
+    private func act() {
+        guard !onPlus else { return }
+        let page = page
+        acting = Task {
+            if page.scene == .app, page.title == "Aquí están tus rutinas" { TourBus.taps.send("train.routines") }
+            guard (try? await Task.sleep(for: .milliseconds(500))) != nil else { return }
+            // En el entreno, la tabla de series a la vista desde el principio.
+            if page.scene == .workout, let table = TourBus.frames["check2"] ?? TourBus.frames["kg0"], !visible.contains(table.maxY + 60) { scroll(by: table.maxY + 60 - visible.upperBound) }
+            guard (try? await Task.sleep(for: .milliseconds(700 + 32 * (page.title.count + page.detail.count)))) != nil else { return }
+            if page.scene != .hello, !voiceOver {
+                withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.78)) { small = true }
+                guard (try? await Task.sleep(for: .milliseconds(450))) != nil else { return }
+            }
+            // Ya ha preguntado: se sienta con su móvil y lo hace. Lo que se ve es su pantalla.
+            if !page.taps.isEmpty { doing = true }
+            for id in page.taps {
+                for _ in 0..<16 where TourBus.frames[id] == nil {
+                    guard (try? await Task.sleep(for: .milliseconds(150))) != nil else { return }
+                }
+                // Lo que queda fuera de la vista se busca desplazando la pantalla, como cualquiera con el dedo.
+                if let frame = TourBus.frames[id], id != "rest", id != "apply", id != "trainTab", !visible.contains(frame.midY) {
+                    scroll(by: frame.midY - (visible.lowerBound + visible.upperBound) / 2)
+                    guard (try? await Task.sleep(for: .milliseconds(550))) != nil else { return }
+                }
+                if let frame = TourBus.frames[id] {
+                    let point = CGPoint(x: id == "trainTab" ? frame.minX + frame.width * 0.75 : id == "moreSets" ? frame.maxX - 22 : frame.midX, y: frame.midY)
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.85)) { finger = point }
+                    guard (try? await Task.sleep(for: .milliseconds(450))) != nil else { return }
+                    withAnimation(.easeOut(duration: 0.12)) { pressing = true }
+                    guard (try? await Task.sleep(for: .milliseconds(150))) != nil else { return }
+                }
+                Haptics.tap()
+                demo.tap(id)
+                TourBus.taps.send(id == "trainTab" ? "train.community" : id)
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { pressing = false }
+                guard (try? await Task.sleep(for: .milliseconds(id == "routineName" || id == "librarySearch" ? 1300 : 800))) != nil else { return }
+            }
+            withAnimation(.easeOut(duration: 0.3)) { finger = nil }
+            // La sesión recién creada, a la vista.
+            if page.taps.last == "addSession", let frame = TourBus.frames["addExercise"], !visible.contains(frame.maxY) { scroll(by: frame.midY - (visible.lowerBound + visible.upperBound) / 2) }
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { replied = true }
+        }
     }
 
     private var card: some View {
-        VStack(spacing: 0) {
-            mascots.padding(.bottom, -26)
-            VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(page.title).font(.apTitle2).foregroundStyle(Palette.foreground)
-                        .accessibilityAddTraits(.isHeader).accessibilityFocused($titleFocused)
-                    Text(page.detail).font(.apBody).foregroundStyle(Palette.muted)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .id(index).transition(.opacity)
-                HStack(spacing: 16) {
-                    dots
-                    Spacer()
-                    Button { Haptics.tap(); onClose() } label: {
-                        Text("Saltar").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted)
-                            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    Button { Haptics.tap(); next() } label: {
-                        Text(index == count - 1 ? "Empezar" : "Siguiente").font(.apSubhead.weight(.bold)).foregroundStyle(Palette.onGold)
-                            .padding(.horizontal, 20).frame(minHeight: 44).background(Capsule().fill(Palette.brandGold)).contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(20)
-            .background(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous).fill(Palette.secondary))
-            if let tabs, let i = tabs.firstIndex(of: page.tab) {
-                // La punta señala la pestaña que se está enseñando.
-                GeometryReader { geo in
-                    Image(systemName: "arrowtriangle.down.fill").font(.system(size: 18)).foregroundStyle(Palette.secondary)
-                        .position(x: 8 + (geo.size.width - 16) * (CGFloat(i) + 0.5) / CGFloat(tabs.count), y: 5)
-                }
-                .frame(height: 14).accessibilityHidden(true)
-            }
-        }
-        .frame(maxWidth: 480)
-        .padding(.horizontal, 16)
-        .padding(.bottom, tabs == nil ? 24 : 58)
+        ComicCard(panther: page.panther, turtle: page.turtle, ask: replied ? page.reply : page.ask, title: page.title, detail: page.detail, hello: page.scene == .hello, index: index, count: count,
+                  forward: forward, last: "Empezar", doing: doing, pressing: pressing, small: small,
+                  onExpand: { withAnimation(.spring(response: 0.42, dampingFraction: 0.78)) { small = false } }, onSkip: close, onNext: next)
     }
 
-    /// Las dos mascotas asoman por detrás de la tarjeta: entran de un salto en cada paso y respiran.
-    private var mascots: some View {
-        HStack(alignment: .bottom, spacing: 0) {
-            Mascot(poses: page.panther, size: CGSize(width: 206, height: 205), every: 2.4)
-            Spacer(minLength: -40)
-            VStack(spacing: 6) {
-                Text(page.ask).font(.apFootnote.weight(.semibold)).foregroundStyle(.black).multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 12).padding(.vertical, 8)
-                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.white))
-                    .frame(maxWidth: 150)
-                Mascot(poses: page.turtle, size: CGSize(width: 150, height: 150), every: page.section == .train ? 0.9 : 1.9, delay: 0.12)
-            }
-        }
-        .padding(.horizontal, 10)
-        .id(index)
-        .transition(.opacity)
-        .background(RadialGradient(colors: [Palette.brandGold.opacity(0.4), .clear], center: .init(x: 0.25, y: 0.6), startRadius: 0, endRadius: 190).padding(-60))
-        .allowsHitTesting(false)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("La tortuga pregunta: \(page.ask)")
-    }
-
-    private var dots: some View {
-        HStack(spacing: 6) {
-            ForEach(0..<count, id: \.self) { i in
-                Capsule().fill(i <= index ? Palette.brandGold : Palette.foreground.opacity(0.2)).frame(width: i == index ? 20 : 7, height: 6)
-            }
-        }
-        .accessibilityElement().accessibilityLabel("Paso \(index + 1) de \(count)")
-    }
+    private var dots: some View { StepDots(index: index, count: count) }
 
     private var plus: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            RadialGradient(colors: [Palette.brandGold.opacity(0.22), .clear], center: .top, startRadius: 0, endRadius: 420)
+            ComicRays().ignoresSafeArea().accessibilityHidden(true)
+            // El texto de abajo necesita fondo tranquilo: los rayos solo se ven detrás de las mascotas.
+            LinearGradient(stops: [.init(color: .clear, location: 0.1), .init(color: .black.opacity(0.92), location: 0.42)], startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea().accessibilityHidden(true)
             VStack(spacing: 0) {
                 HStack {
                     dots
                     Spacer()
-                    Button { Haptics.tap(); onClose() } label: {
+                    Button { Haptics.tap(); close() } label: {
                         Text("Seguir gratis").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted)
                             .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                     }
@@ -409,7 +525,8 @@ struct AppTour: View {
     private var plusContent: some View {
         VStack(spacing: 18) {
             Spacer(minLength: 0)
-            Mascot(poses: ["choca"], size: CGSize(width: 200, height: 170), delay: 0.1)
+            Mascot(name: "choca", size: CGSize(width: 200, height: 170), delay: 0.1)
+                .overlay(alignment: .topTrailing) { SpeechBubble(text: Self.plusAsk).offset(x: 62, y: -4) }
             VStack(spacing: 6) {
                 Text(Self.plusTitle).font(.figure(size: 28, relativeTo: .largeTitle)).multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader).accessibilityFocused($titleFocused)
@@ -418,55 +535,270 @@ struct AppTour: View {
             .fixedSize(horizontal: false, vertical: true)
             PlusPerkList()
             Spacer(minLength: 8)
-            PlusPurchase(onActive: onClose)
+            PlusPurchase(onActive: close)
         }
         .frame(maxWidth: .infinity)
     }
+}
 
-    private func next() { if index >= count - 1 { onClose() } else { go(index + 1) } }
-    private func go(_ to: Int) {
-        Haptics.selection()
-        withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) { index = to }
-        if to < Self.pages.count { onShow(Self.pages[to].section) }
-        titleFocused = true
+/// La ficha de cómic del recorrido: la tortuga pregunta, la pantera responde y abajo se avanza.
+struct ComicCard: View {
+    let panther: String; let turtle: String; let ask: String; let title: String; let detail: String
+    /// Saludo del principio: las dos en grande y la pantera habla primero.
+    var hello = false
+    let index: Int; let count: Int; let forward: Bool; let last: String
+    /// La tortuga lo está haciendo en su móvil, y da un golpecito con cada toque.
+    var doing = false
+    var pressing = false
+    /// Encogidas: solo las dos y «Siguiente», para que se vea la pantalla. Tocando a la pantera lo repite.
+    var small = false
+    var onExpand: () -> Void = {}
+    let onSkip: () -> Void
+    let onNext: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AccessibilityFocusState private var titleFocused: Bool
+    /// Letras que ya ha dicho la pantera: habla como en un cómic, y se mueve mientras lo hace.
+    @State private var said = 0
+    @State private var beat = false
+
+    /// Lo dicho se ve; el resto guarda su sitio para que la ficha no cambie de tamaño.
+    private func spoken(_ text: String, from start: Int) -> Text {
+        let n = reduceMotion ? text.count : min(max(said - start, 0), text.count)
+        return Text(text.prefix(n)) + Text(text.dropFirst(n)).foregroundColor(.clear)
+    }
+
+    private func speak() async {
+        said = 0
+        guard !reduceMotion else { return }
+        let total = title.count + detail.count
+        guard (try? await Task.sleep(for: .milliseconds(hello ? 450 : 750))) != nil else { return }
+        while said < total {
+            said = min(said + 2, total)
+            if said % 8 == 0 { withAnimation(.easeInOut(duration: 0.12)) { beat.toggle() } }
+            guard (try? await Task.sleep(for: .milliseconds(28))) != nil else { return }
+        }
+        withAnimation(.easeOut(duration: 0.15)) { beat = false }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            mascots.padding(.bottom, hello ? 8 : 2)
+            if !small { VStack(alignment: .leading, spacing: hello ? 14 : 8) {
+                VStack(alignment: .leading, spacing: 4) {
+                    spoken(title, from: 0).font(.figure(size: hello ? 28 : 21, relativeTo: .title2)).foregroundStyle(Palette.foreground)
+                        .accessibilityLabel(title)
+                        .accessibilityAddTraits(.isHeader).accessibilityFocused($titleFocused)
+                    spoken(detail, from: title.count).font(hello ? .apBody : .apSubhead).foregroundStyle(Palette.muted).lineLimit(2...6).accessibilityLabel(detail)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .id(index)
+                .task(id: index) { await speak() }
+                HStack(spacing: 16) {
+                    StepDots(index: index, count: count)
+                    Spacer()
+                    Button { Haptics.tap(); onSkip() } label: {
+                        Text("Saltar").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted)
+                            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    nextButton
+                }
+            }
+            .padding(.horizontal, hello ? 20 : 18).padding(.vertical, hello ? 20 : 12)
+            .background(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous).fill(Palette.secondary))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
+            // La ficha es el bocadillo de la pantera: el pico sale hacia ella.
+            .overlay(alignment: .topLeading) {
+                Image(systemName: "arrowtriangle.up.fill").font(.system(size: 22)).foregroundStyle(Palette.secondary).offset(x: hello ? 74 : 42, y: -15)
+            }
+            .transition(.scale(scale: 0.2, anchor: .topLeading).combined(with: .opacity)) }
+        }
+        .frame(maxWidth: 480)
+        .padding(.horizontal, hello ? 16 : 12)
+        .padding(.bottom, hello ? 8 : 0)
+        .onAppear { titleFocused = true }
+        .onChange(of: index) { titleFocused = true }
+    }
+
+    /// Las dos mascotas, de pie sobre la ficha: cada una salta desde su lado en cada paso. En los pasos van pequeñas y el
+    /// bocadillo de la tortuga a su lado, para dejar la pantalla entera a la app.
+    private var mascots: some View {
+        HStack(alignment: .bottom, spacing: 0) {
+            Mascot(name: panther, size: hello ? CGSize(width: 220, height: 220) : small ? CGSize(width: 70, height: 66) : CGSize(width: 88, height: 84), delay: 0.05, from: -1)
+                .scaleEffect(x: beat ? 1.02 : 1, y: beat ? 0.965 : 1, anchor: .bottom)
+                .id("p\(index)").transition(.asymmetric(insertion: .identity, removal: .move(edge: .leading).combined(with: .opacity)))
+                .overlay { if small { Color.clear.contentShape(Rectangle()).onTapGesture { Haptics.tap(); onExpand() }.accessibilityLabel("Repetir la explicación").accessibilityAddTraits(.isButton) } }
+            if small { nextButton.padding(.leading, 6).padding(.bottom, 8).transition(.scale.combined(with: .opacity)) }
+            Spacer(minLength: hello ? -40 : 4)
+            if hello {
+                VStack(spacing: 6) { bubble; tortoise }
+            } else {
+                HStack(alignment: .center, spacing: 10) { bubble; tortoise }
+            }
+        }
+        // Encogidas van en su propia barra, para que se distingan de la app.
+        .background(alignment: .bottom) {
+            if small { Capsule().fill(Palette.secondary).frame(height: 60).shadow(color: .black.opacity(0.45), radius: 14, y: 4).padding(.horizontal, -10).transition(.opacity) }
+        }
+        .padding(.horizontal, 10)
+        .accessibilityElement(children: .contain)
     }
 }
 
-/// La pantera o la tortuga: sube de un salto, respira y va cambiando de gesto (`every` segundos).
-struct Mascot: View {
-    let poses: [String]
-    let size: CGSize
-    var every: Double = 2.4
-    var delay: Double = 0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var shown = false
-    @State private var breathing = false
-    @State private var pose = 0
-    @State private var pop = false
+private extension ComicCard {
+    var nextButton: some View {
+        Button { onNext() } label: {
+            Group {
+                if small { Image(systemName: "arrow.right").font(.system(size: 17, weight: .bold)).frame(width: 46) }
+                else { Text(index == count - 1 ? last : "Siguiente").font(.apSubhead.weight(.bold)).lineLimit(1).fixedSize().padding(.horizontal, 20) }
+            }
+            .foregroundStyle(Palette.onGold).frame(minHeight: 44).background(Capsule().fill(Palette.brandGold)).contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(index == count - 1 ? last : "Siguiente")
+    }
+    var bubble: some View {
+        SpeechBubble(text: ask, beside: !hello).id("b\(index)\(ask)").transition(.asymmetric(insertion: .identity, removal: .scale.combined(with: .opacity)))
+    }
+    var tortoise: some View {
+        Mascot(name: doing ? "tortuga-movil" : turtle, size: hello ? CGSize(width: 160, height: 170) : small ? CGSize(width: 66, height: 64) : CGSize(width: 84, height: 80), delay: doing ? 0 : 0.16, from: 1)
+            .scaleEffect(x: pressing ? 1.05 : 1, y: pressing ? 0.92 : 1, anchor: .bottom)
+            .id("t\(index)\(doing)").transition(.asymmetric(insertion: .identity, removal: .move(edge: .trailing).combined(with: .opacity)))
+    }
+}
+
+/// Por dónde vas: una barra que se llena (con tantos pasos, los puntos no caben).
+private struct StepDots: View {
+    let index: Int
+    let count: Int
 
     var body: some View {
-        Image("mascota-\(poses[pose % poses.count])").resizable().scaledToFit()
+        Capsule().fill(Palette.foreground.opacity(0.2)).frame(width: 84, height: 6)
+            .overlay(alignment: .leading) { Capsule().fill(Palette.brandGold).frame(width: 84 * CGFloat(index + 1) / CGFloat(max(count, 1)), height: 6) }
+            .accessibilityElement().accessibilityLabel("Paso \(index + 1) de \(count)")
+    }
+}
+
+/// Un gesto de la pantera o la tortuga: salta desde su lado (`from`: -1 izquierda, 1 derecha, 0 cae de golpe) y se queda
+/// respirando. Cambia solo con lo que haces (cada paso).
+struct Mascot: View {
+    let name: String
+    let size: CGSize
+    var delay: Double = 0
+    var from: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+    @State private var squash: CGFloat = 0
+    @State private var hop = false
+    @State private var alive = false
+
+    var body: some View {
+        let on = shown || reduceMotion
+        Image("mascota-\(name)").resizable().scaledToFit()
             .frame(width: size.width, height: size.height, alignment: .bottom)
-            .scaleEffect(x: 1, y: breathing ? 1.02 : 1, anchor: .bottom)
-            .scaleEffect(pop ? 0.94 : 1, anchor: .bottom)
-            .scaleEffect(shown || reduceMotion ? 1 : 0.7, anchor: .bottom)
-            .offset(y: shown || reduceMotion ? 0 : size.height * 0.5)
-            .opacity(shown || reduceMotion ? 1 : 0)
+            .scaleEffect(x: alive ? 0.99 : 1, y: alive ? 1.035 : 1, anchor: .bottom)
+            .rotationEffect(.degrees(alive ? 1.6 : -1.6), anchor: .bottom)
+            // Se aplasta al caer y se estira al saltar, como un dibujo animado.
+            .scaleEffect(x: 1 + squash * 0.16, y: 1 - squash * 0.16, anchor: .bottom)
+            .offset(y: hop ? -34 : 0)
+            .scaleEffect(on ? 1 : from == 0 ? 1.9 : 0.6, anchor: .bottom)
+            .rotationEffect(.degrees(on ? 0 : from == 0 ? -14 : 35 * from), anchor: .bottom)
+            .offset(x: on ? 0 : from * 190, y: on ? 0 : from == 0 ? -60 : size.height * 0.35)
+            .opacity(on ? 1 : 0)
+            .contentShape(Rectangle())
+            .onTapGesture { Haptics.tap(); Task { await jump() } }
             .accessibilityHidden(true)
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.spring(response: 0.45, dampingFraction: 0.6).delay(delay)) { shown = true }
-                withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true).delay(delay + 0.6)) { breathing = true }
-            }
             .task {
-                guard !reduceMotion, poses.count > 1 else { return }
-                while !Task.isCancelled {
-                    guard (try? await Task.sleep(for: .seconds(every))) != nil else { return }
-                    // Cambio seco, como en un cómic, con un pequeño rebote.
-                    pose += 1; pop = true
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.45)) { pop = false }
-                }
+                guard !reduceMotion else { return }
+                withAnimation(.spring(response: 0.48, dampingFraction: 0.55).delay(delay)) { shown = true }
+                try? await Task.sleep(for: .seconds(delay + 0.22))
+                await land()
+                withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) { alive = true }
             }
+    }
+
+    private func land() async {
+        withAnimation(.easeOut(duration: 0.09)) { squash = 1 }
+        try? await Task.sleep(for: .milliseconds(90))
+        withAnimation(.spring(response: 0.34, dampingFraction: 0.35)) { squash = 0 }
+    }
+
+    /// Al tocarla, da un salto.
+    private func jump() async {
+        guard !reduceMotion, !hop else { return }
+        withAnimation(.easeOut(duration: 0.17)) { hop = true; squash = -0.8 }
+        try? await Task.sleep(for: .milliseconds(180))
+        withAnimation(.easeIn(duration: 0.14)) { hop = false }
+        try? await Task.sleep(for: .milliseconds(140))
+        await land()
+    }
+}
+
+/// Bocadillo de cómic: sale de golpe después de la mascota.
+private struct SpeechBubble: View {
+    let text: String
+    /// Al lado de quien habla (pico a la derecha) en vez de encima.
+    var beside = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+
+    var body: some View {
+        Text(text).font(.apFootnote.weight(.bold)).foregroundStyle(.black).multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.white))
+            .overlay(alignment: beside ? .trailing : .bottom) {
+                Image(systemName: beside ? "arrowtriangle.right.fill" : "arrowtriangle.down.fill").font(.system(size: 12)).foregroundStyle(.white).offset(x: beside ? 8 : 0, y: beside ? 0 : 8)
+            }
+            .frame(maxWidth: 156)
+            .rotationEffect(.degrees(shown || reduceMotion ? (beside ? -2 : 3) : -20))
+            .scaleEffect(shown || reduceMotion ? 1 : 0.01, anchor: beside ? .trailing : .bottom)
+            .onAppear { withAnimation(.spring(response: 0.38, dampingFraction: 0.5).delay(0.42)) { shown = true } }
+    }
+}
+
+/// Rayos dorados de cómic que giran despacio detrás de todo.
+struct ComicRays: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { time in
+            Canvas { context, size in
+                let center = CGPoint(x: size.width / 2, y: size.height * 0.36)
+                let reach = hypot(size.width, size.height), wedge = Double.pi / 14
+                let turn = reduceMotion ? 0 : time.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1000) * 0.12
+                var rays = Path()
+                for i in 0..<14 {
+                    let start = turn + Double(i) * wedge * 2
+                    rays.move(to: center)
+                    rays.addLine(to: CGPoint(x: center.x + cos(start) * reach, y: center.y + sin(start) * reach))
+                    rays.addLine(to: CGPoint(x: center.x + cos(start + wedge) * reach, y: center.y + sin(start + wedge) * reach))
+                    rays.closeSubpath()
+                }
+                context.fill(rays, with: .radialGradient(Gradient(colors: [Palette.brandGold.opacity(0.5), Palette.brandGold.opacity(0.05)]), center: center, startRadius: 0, endRadius: reach * 0.65))
+            }
+        }
+    }
+}
+
+/// Estallido de un golpe: una onda y chispas doradas que salen disparadas. Una sola vez.
+struct ComicBurst: View {
+    @State private var out = false
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(Palette.brandGold, lineWidth: out ? 1 : 16).frame(width: 130, height: 130).scaleEffect(out ? 4 : 0.3)
+            ForEach(0..<18, id: \.self) { i in
+                Capsule().fill(i % 3 == 0 ? Color.white : Palette.brandGold)
+                    .frame(width: i % 2 == 0 ? 6 : 4, height: out ? 10 : 46)
+                    .offset(y: out ? -(i % 2 == 0 ? 330 : 250) : -50)
+                    .rotationEffect(.degrees(Double(i) * 20))
+            }
+        }
+        .opacity(out ? 0 : 1)
+        .allowsHitTesting(false).accessibilityHidden(true)
+        .onAppear { withAnimation(.easeOut(duration: 0.65)) { out = true } }
     }
 }
 
@@ -492,6 +824,146 @@ struct PlusPerkList: View {
         }
         .padding(.horizontal, 16).padding(.vertical, 6)
         .surface(Radius.card)
+    }
+}
+
+/// El usuario de ejemplo del recorrido: su entreno va avanzando con lo que toca la tortuga. No guarda nada.
+@MainActor final class TourDemo: ObservableObject {
+    static let exercises: [GymExercise] = [("Press banca", 3, "60", "Pecho"), ("Remo en máquina", 3, "50", "Espalda"), ("Prensa", 3, "120", "Piernas")].map {
+        GymExercise(exercise_id: "", name: $0.0, series: $0.1, reps: "10", weight: $0.2, rest: "90s", image_url: nil, muscle_group: $0.3)
+    }
+    let workout: ActiveWorkout
+    /// La hoja «Tipo de serie», abierta.
+    @Published var sheet = false
+    private var bench: String { Self.exercises[0].name }
+
+    init() {
+        let day = DayPlan(day: DayNames.today, type: "gimnasio", sport: nil, intensity: nil, duration: nil, routine_name: "Full Body",
+                          muscle_focus: "Pecho, espalda y piernas", custom: nil, exercises: Self.exercises)
+        let last = Dictionary(uniqueKeysWithValues: Self.exercises.map { ex in (ex.name, (0..<ex.series).map { _ in SetLog(reps: 9, weight: ex.weight, done: true, isWarmup: nil) }) })
+        workout = ActiveWorkout(userId: ActiveWorkout.tourUser, day: day, previous: last)
+        workout.previous = last
+        workout.advice = false
+    }
+
+    /// Deja el entreno como toca en cada paso, también al volver atrás.
+    func prepare(_ page: AppTour.Page) {
+        guard page.scene == .workout || page.scene == .summary else { return }
+        let done = page.scene == .summary
+        while (workout.draft.logs[bench] ?? []).count > 3 { workout.removeSet(bench, at: 3) }
+        for ex in workout.exercises {
+            for i in (workout.draft.logs[ex.name] ?? []).indices {
+                workout.update(ex.name, set: i) {
+                    $0.isWarmup = nil
+                    $0.done = done || (ex.name == bench && i == 0 && page.taps != ["kg0"] && page.taps.first != "check0")
+                    $0.weight = ex.name == bench && page.taps != ["kg0"] ? "62,5" : ex.weight
+                }
+            }
+        }
+        if done || ["kg0", "check0", "addSet"].contains(page.taps.first) { workout.skipRest() }
+        sheet = false
+        workout.draft.startedAt = Date().addingTimeInterval(done ? -45 * 60 : -6 * 60)
+        workout.finishedAt = done ? Date() : nil
+        workout.records = done ? [bench] : []
+        workout.advice = page.plus
+    }
+
+    func tap(_ id: String) {
+        switch id {
+        case "kg0": withAnimation(.snappy) { workout.update(bench, set: 0) { $0.weight = "62,5" } }
+        case "check0": workout.toggleDone(workout.exercises[0], set: 0)
+        case "rest": workout.adjustRest(by: 15)
+        case "num1": withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { sheet = true }
+        case "kind-warmup": withAnimation(.snappy) { sheet = false; workout.toggleWarmup(bench, set: 1) }
+        case "addSet": withAnimation(.snappy) { workout.addSet(bench) }
+        default: break
+        }
+    }
+
+    static let scan: ScanResult = {
+        var r = ScanResult()
+        r.physique = 7.4; r.potential = 8.6; r.attractiveness = 7.1
+        r.headline_diagnosis = "Buena base; te falta espalda para la forma en V."
+        r.improvements = [.init(label: "Espalda", priority: "alta"), .init(label: "Hombros", priority: "media")]
+        r.muscle_breakdown = [.init(group: "Pecho", score: 7.8), .init(group: "Espalda", score: 6.4), .init(group: "Pierna", score: 7.2)]
+        return r
+    }()
+    static let streak = StreakInfo(weeks: 4, trainedThisWeek: true, freezeAvailable: true)
+    /// Tres entrenos por semana, el último mes.
+    static let days: Set<String> = Set((0..<28).filter { [0, 2, 4].contains($0 % 7) }.map { HabitRules.ymd(Calendar.current.date(byAdding: .day, value: -$0, to: Date()) ?? Date()) })
+}
+
+/// Las pantallas de verdad que usa el recorrido, con datos de ejemplo.
+private struct TourScene: View {
+    let scene: AppTour.Scene
+    @ObservedObject var demo: TourDemo
+
+    var body: some View {
+        switch scene {
+        case .app: EmptyView()
+        case .hello:
+            VStack(spacing: 12) {
+                Image("cara-autopilot").resizable().scaledToFit().frame(width: 88, height: 88).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                Text("Autopilot").font(.figure(size: 44, relativeTo: .largeTitle)).foregroundStyle(Palette.foreground)
+                Text("Entrena. Yo me ocupo del resto.").font(.apBody).foregroundStyle(Palette.muted)
+            }
+            .padding(.top, 64).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        case .workout:
+            NavigationStack { WorkoutView(workout: demo.workout, userId: UUID()) { _ in } }
+                .overlay {
+                    if demo.sheet {
+                        ZStack {
+                            Color.black.opacity(0.5)
+                            // La hoja de verdad, a la altura que deja libre la ficha.
+                            SetTypeSheet(current: .normal) { _ in }
+                                .frame(height: 400).background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Palette.card))
+                                .padding(.horizontal, 8).padding(.bottom, 8).frame(maxHeight: .infinity, alignment: .bottom)
+                        }
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+        case .summary: WorkoutSummaryView(workout: demo.workout, rpe: 7, onDone: {})
+        case .editor: RoutineEditorView { _, _, _ in false }
+        case .template: TourTemplate()
+        case .picker: ExercisePickerView(existing: []) { _ in }
+        case .library: ExerciseLibraryView(userId: nil)
+        case .scan: titled("Escáner") { ScanView() }
+        case .result: titled("Escáner") { ScanResultView(result: TourDemo.scan, photo: PlatformImage(named: "cara-tortuga"), onAgain: {}) }
+        case .streak: NavigationStack { StreakSheet(info: TourDemo.streak, days: TourDemo.days).navigationTitle("Racha").inlineTitle() }
+        case .achievements: titled("Logros") { AchievementsGrid(stats: .init(sessions: 12, volumeKg: 14_200, longestStreak: 4, bestLevel: 1)) }
+        case .friends: titled("Amigos") { FriendsSection() }
+        case .settings(let page): NavigationStack { AccountView(only: page) }
+        }
+    }
+
+    private func titled<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
+        NavigationStack {
+            ScrollView { content().padding(16).tourScroll() }
+                .screenBackground().navigationTitle(title).inlineTitle()
+        }
+    }
+}
+
+private extension View {
+    @ViewBuilder func inlineTitle() -> some View {
+        #if os(iOS)
+        navigationBarTitleDisplayMode(.inline)
+        #else
+        self
+        #endif
+    }
+}
+
+/// El toque de la tortuga, como en una grabación de pantalla: un círculo que aparece justo donde pulsa.
+private struct TourTouch: View {
+    let pressing: Bool
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(Palette.brandGold, lineWidth: 3).frame(width: 58, height: 58).scaleEffect(pressing ? 1.35 : 0.8).opacity(pressing ? 0.9 : 0)
+            Circle().fill(.white.opacity(0.35)).overlay { Circle().strokeBorder(.white.opacity(0.9), lineWidth: 2) }
+                .frame(width: 44, height: 44).scaleEffect(pressing ? 0.75 : 1).shadow(color: .black.opacity(0.4), radius: 6)
+        }
     }
 }
 

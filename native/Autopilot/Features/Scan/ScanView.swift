@@ -25,6 +25,7 @@ struct ScanView: View {
     var onActiveChange: ((Bool) -> Void)? = nil
     /// Introducción del escáner (ref. 06): se ve antes de la captura, una vez por apertura.
     @State private var started = false
+    @Environment(\.tourDemo) private var demo
     @State private var front: PlatformImage?
     @State private var back: PlatformImage?
     /// JPEG de la foto ya reducida: se reutiliza al analizar (sin recodificar en el hilo principal).
@@ -105,6 +106,12 @@ struct ScanView: View {
         .onChange(of: objectiveItem) { _, item in Task { await pick(item, target: .objective) } }
         .task { await loadBiometrics() }
         .task { await loadPresets() }
+        .onAppear { if demo { started = true } }
+        .onTourTap(demo) { tap in
+            // La tortuga pone su foto y elige la primera referencia: nada se analiza ni se sube.
+            if tap == "scanFront" { withAnimation(.snappy) { front = PlatformImage(named: "cara-tortuga") } }
+            if tap == "objective", let preset = presets.first { withAnimation(.snappy) { presetId = preset.id; objectiveURL = preset.image_url.flatMap(URL.init(string:)) } }
+        }
         #if os(macOS)
         .fileImporter(isPresented: $importingFile, allowedContentTypes: [.image]) { result in
             let target = importTarget
@@ -138,6 +145,7 @@ struct ScanView: View {
             .padding(.vertical, 4)
             Button("Comenzar escáner") { Haptics.tap(); withAnimation(reduceMotion ? nil : .snappy) { started = true } }
                 .buttonStyle(.pill)
+                .tourTarget("scanStart")
         }
         .frame(maxWidth: .infinity)
     }
@@ -173,6 +181,7 @@ struct ScanView: View {
         HStack(spacing: 12) {
             photoTile(title: "Foto de delante", hint: "Cuerpo completo", badge: "Recomendada",
                       image: front, item: $frontItem, target: .front)
+                .tourTarget(demo ? "scanFront" : nil)
             photoTile(title: "Foto de atrás", hint: "Cuerpo completo", badge: "Opcional",
                       image: back, item: $backItem, target: .back)
         }
@@ -218,7 +227,7 @@ struct ScanView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 12) {
                     ownObjectiveTile
-                    ForEach(presets) { presetTile($0) }
+                    ForEach(presets) { presetTile($0).tourTarget(demo && $0.id == presets.first?.id ? "objective" : nil) }
                 }
                 .padding(2)
             }

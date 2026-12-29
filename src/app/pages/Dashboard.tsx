@@ -970,7 +970,7 @@ const Dashboard = () => {
         <div className="w-full min-w-0">
           <Suspense fallback={<SectionFallback />}>
               {trainingView === "plan" && !workoutMode && !autoStartWorkout ? (
-                <TrainingPlanView userId={user.id} onTemplateApplied={(next) => {
+                <TrainingPlanView advice={nutrition || campaign} userId={user.id} onTemplateApplied={(next) => {
                   setDayPlans(next);
                   try { localStorage.setItem(`autopilot_cached_routine_${user.id}`, JSON.stringify(next)); } catch { /* sin espacio */ }
                 }} dayPlans={dayPlans} initialDay={planFocusDay} doneThisWeek={completedDays} doneToday={completedTodayDays} resumableDay={readActiveWorkout(user.id)?.plan.day}
@@ -1022,6 +1022,7 @@ const Dashboard = () => {
                 }} />
               ) : (
                 <WorkoutTracker
+                  advice={nutrition || campaign}
                   key={`${resumeWorkout ? "resume" : "new"}-${freePlans ? "free" : "plan"}`}
                   userId={user.id}
                   dayPlans={freePlans ?? dayPlans}
@@ -1287,8 +1288,8 @@ const Dashboard = () => {
     <Suspense fallback={null}>
       {tourOpen ? (
         <AppTour
+          nutrition={nutrition}
           plusPrice={plans.plus && !campaign && !isIOSNative() && consumerPlan === "free" ? euro(plans.plusPrice) : null}
-          sidebar={!isMobile}
           onShow={showInTour}
           onBuy={() => handleCompletePayment("training")}
           onClose={() => { setTourOpen(false); setProgressTab("evolution"); setSection("home"); }}

@@ -36,6 +36,11 @@ private struct CachedProfile: Codable {
 /// y los grupos Perfil, Privacidad, Tus datos, Objetivo, Disponibilidad, Tu forma de entrenar,
 /// Cambiar contraseña, Cuentas en este dispositivo, Legal y Sesión.
 struct AccountView: View {
+    /// Solo esta pantalla de Ajustes, para el recorrido.
+    private let only: SettingsPage?
+    init(only: SettingsPage? = nil) { self.only = only }
+    @Environment(\.tourDemo) private var demo
+    @State private var demoFace: AvatarChoice?
     @EnvironmentObject private var session: SessionModel
     @EnvironmentObject private var accounts: AccountStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -78,6 +83,7 @@ struct AccountView: View {
     @AppStorage("appearance") private var appearance: String = "system"
     @AppStorage(HabitReminders.enabledKey) private var trainingReminders = true
     @State private var photo: PhotosPickerItem?
+    @State private var avatarBusy = false
     @State private var exportDoc: JSONDoc?
     @State private var confirmDelete = false
     @State private var deletePage = false
@@ -301,10 +307,49 @@ struct AccountView: View {
                 }
             }
             Text("Sistema sigue la apariencia configurada en tu dispositivo.").font(.apFootnote).foregroundStyle(Palette.muted)
+            #if os(iOS)
+            if UIApplication.shared.supportsAlternateIcons { appIconPicker.padding(.top, 18) }
+            #endif
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Modo de color")
     }
+
+    #if os(iOS)
+    /// El icono de la app en la pantalla de inicio: el de siempre o las mascotas (iOS avisa del cambio él solo).
+    private var appIconPicker: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Icono de la app").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted).padding(.horizontal, 16).accessibilityAddTraits(.isHeader)
+            HStack(spacing: 10) {
+                ForEach(AvatarChoice.allCases) { choice in
+                    let on = appIcon == choice.appIcon
+                    Button {
+                        Haptics.selection()
+                        Task {
+                            do { try await UIApplication.shared.setAlternateIconName(choice.appIcon); appIcon = choice.appIcon }
+                            catch { Haptics.error(); show("No se pudo cambiar el icono") }
+                        }
+                    } label: {
+                        VStack(spacing: 8) {
+                            Image(choice.image).resizable().scaledToFill().frame(width: 60, height: 60)
+                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .padding(4)
+                                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(on ? Palette.foreground : .clear, lineWidth: 2.5))
+                            Text(choice.title).font(.apFootnote.weight(on ? .semibold : .regular)).foregroundStyle(Palette.foreground).lineLimit(1).minimumScaleFactor(0.8)
+                        }
+                        .frame(maxWidth: .infinity).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.pressableCard(scale: 0.9))
+                    .disabled(on)
+                    .tourTarget(demo ? "icon-\(choice.rawValue)" : nil)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            .padding(12).surface(Radius.card)
+        }
+    }
+    @State private var appIcon = UIApplication.shared.alternateIconName
+    #endif
 
     /// Lo escrito en «Tus datos», para saber si hay algo que guardar.
     private var dataKey: [String] { [age, height, weight, days, minutes, goal, nutritionPrefs, allergies, likesDraft, allergiesDraft] }
@@ -314,15 +359,52 @@ struct AccountView: View {
         VStack(spacing: 10) {
             PhotosPicker(selection: $photo, matching: .images) {
                 VStack(spacing: 10) {
-                    AvatarView(name: name.isEmpty ? "?" : name, url: avatar, size: 84)
+                    if let demoFace {
+                        Image(demoFace.image).resizable().scaledToFill().frame(width: 84, height: 84).clipShape(Circle())
+                    } else {
+                        AvatarView(name: name.isEmpty ? "?" : name, url: avatar, size: 84)
+                    }
                     Text("Cambiar foto").font(.apSubhead.weight(.medium)).foregroundStyle(Palette.gold)
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Cambiar foto de perfil")
+            avatarChoices.padding(.top, 8)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    /// Sin foto propia, o por gusto: el icono de Autopilot, la pantera, la tortuga o las dos.
+    private var avatarChoices: some View {
+        HStack(spacing: 6) {
+            // La tuya, la primera: abre tus fotos.
+            PhotosPicker(selection: $photo, matching: .images) {
+                Image(systemName: "photo.badge.plus").font(.system(size: 21, weight: .semibold)).foregroundStyle(Palette.foreground)
+                    .frame(width: 56, height: 56).background(Circle().fill(Palette.secondary)).padding(4)
+            }
+            .buttonStyle(.pressableCard(scale: 0.88))
+            .disabled(avatarBusy)
+            .accessibilityLabel("Añadir tu propia foto")
+            ForEach(AvatarChoice.allCases) { choice in
+                let on = demoFace.map { $0 == choice } ?? (avatar?.contains("m=\(choice.rawValue)") == true)
+                Button {
+                    guard !avatarBusy, let jpg = PlatformImage(named: choice.image)?.jpegData(maxSide: 512) else { return }
+                    Haptics.selection()
+                    Task { await saveAvatar(jpg, choice: choice) }
+                } label: {
+                    Image(choice.image).resizable().scaledToFill().frame(width: 56, height: 56).clipShape(Circle())
+                        .padding(4).overlay(Circle().strokeBorder(on ? Palette.foreground : .clear, lineWidth: 2.5))
+                        .scaleEffect(on ? 1.06 : 1)
+                }
+                .buttonStyle(.pressableCard(scale: 0.88))
+                .tourTarget(demo ? "face-\(choice.rawValue)" : nil)
+                .accessibilityLabel("Usar como foto: \(choice.title)")
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .opacity(avatarBusy ? 0.5 : 1)
+        .animation(.spring(response: 0.35, dampingFraction: 0.6), value: avatar)
     }
 
     @ViewBuilder private var profileSection: some View {
@@ -821,6 +903,7 @@ struct AccountView: View {
                 // En el iPad y el Mac, la misma columna centrada de 680 que la web ancha.
                 .frame(maxWidth: 680, alignment: .leading)
                 .frame(maxWidth: .infinity)
+                .tourScroll()
         }
         .screenBackground()
         .navigationTitle(page.title)
@@ -860,6 +943,21 @@ struct AccountView: View {
 
 
     var body: some View {
+        if let only {
+            page(only)
+                .task { await load() }
+                .onTourTap(demo) { tap in
+                    withAnimation(.snappy) {
+                        if tap.hasPrefix("face-") { demoFace = AvatarChoice(rawValue: String(tap.dropFirst(5))) }
+                        #if os(iOS)
+                        if tap.hasPrefix("icon-") { appIcon = AvatarChoice(rawValue: String(tap.dropFirst(5)))?.appIcon }
+                        #endif
+                    }
+                }
+        } else { fullAccount }
+    }
+
+    private var fullAccount: some View {
         ScrollViewReader { proxy in
             accountContent
                 // Re-tocar Ajustes en la barra: como iOS, vuelve a la raíz (si hay una página abierta)
@@ -980,6 +1078,14 @@ struct AccountView: View {
               let img = PlatformImage(data: data), let jpg = img.jpegData(maxSide: 800) else {
             Haptics.error(); show("No se pudo abrir la foto"); return
         }
+        await saveAvatar(jpg, choice: nil, id: id)
+    }
+
+    /// Sube la foto (la tuya o una de Autopilot) y la guarda en tu perfil. `m` recuerda cuál de las de Autopilot es.
+    private func saveAvatar(_ jpg: Data, choice: AvatarChoice?, id owner: UUID? = nil) async {
+        guard let id = owner ?? session.userId else { return }
+        avatarBusy = true
+        defer { avatarBusy = false }
         let path = "\(id.uuidString.lowercased())/avatar.jpg"
         do {
             let uploadURL = Backend.url.appendingPathComponent("storage/v1/object/avatars/\(path)")
@@ -997,7 +1103,7 @@ struct AccountView: View {
                 let msg = String(data: data, encoding: .utf8) ?? "HTTP \(status)"
                 throw NSError(domain: "avatar-upload", code: status, userInfo: [NSLocalizedDescriptionKey: "upload: \(msg)"])
             }
-            let url = Backend.url.appendingPathComponent("storage/v1/object/public/avatars/\(path)").absoluteString + "?t=\(Int(Date().timeIntervalSince1970))"
+            let url = Backend.url.appendingPathComponent("storage/v1/object/public/avatars/\(path)").absoluteString + "?t=\(Int(Date().timeIntervalSince1970))" + (choice.map { "&m=\($0.rawValue)" } ?? "")
             var updateComponents = URLComponents(url: Backend.url.appendingPathComponent("rest/v1/profiles"), resolvingAgainstBaseURL: false)!
             updateComponents.queryItems = [URLQueryItem(name: "user_id", value: "eq.\(id.uuidString.lowercased())")]
             let updateURL = updateComponents.url!
@@ -1239,16 +1345,23 @@ struct AccountView: View {
     private func cancelSubscription() async {
         cancelling = true
         defer { cancelling = false }
-        struct Reply: Decodable { let canceled: Bool?; let test: Bool?; let error: String? }
+        struct Reply: Decodable { let canceled: Bool?; let error: String? }
+        // Plus de prueba: no hay pago detrás, se quita al momento.
+        if (try? await Backend.client.rpc("cancel_test_plus").execute().value) == true {
+            Haptics.success(); show("Plus de prueba cancelado.")
+            await NutritionAccess.shared.refresh(session.userId)
+            await load(clear: false)
+            return
+        }
         do {
             let reply: Reply = try await Backend.client.functions.invoke("cancel-subscription")
             if reply.error != nil { throw URLError(.badServerResponse) }
             if reply.canceled == true {
                 Haptics.success()
-                show(reply.test == true ? "Plus de prueba cancelado." : "Suscripción cancelada. Mantienes el acceso hasta el final del periodo.")
+                show("Suscripción cancelada. Mantienes el acceso hasta el final del periodo.")
                 await NutritionAccess.shared.refresh(session.userId)
                 await load(clear: false)
-                if reply.test != true, let end = subEnd { UserDefaults.standard.set(end.timeIntervalSince1970, forKey: cancelledKey) }
+                if let end = subEnd { UserDefaults.standard.set(end.timeIntervalSince1970, forKey: cancelledKey) }
             } else {
                 show("No tienes ningún pago activo que cancelar.")
             }
@@ -1830,16 +1943,12 @@ final class PlusStore: ObservableObject {
     /// Solo en las versiones instaladas desde Xcode, nunca en la App Store: mientras no exista el producto de Apple, el
     /// botón activa Plus al momento, sin pasarela. Lo hace el servidor, y solo con el pago en modo prueba.
     func activateTestPlus() async -> Bool {
-        struct Body: Encodable { let plan = "training"; let instant = true }
-        struct Reply: Decodable { let activated: Bool?; let error: String? }
         purchasing = true; message = nil
         defer { purchasing = false }
         do {
-            let reply: Reply = try await Backend.client.functions.invoke("create-checkout", options: FunctionInvokeOptions(body: Body()))
-            if reply.activated == true { return true }
-            message = reply.error ?? "No se pudo activar el Plus de prueba."
-        } catch let FunctionsError.httpError(_, data) {
-            message = (try? JSONDecoder().decode(Reply.self, from: data))?.error ?? "No se pudo activar el Plus de prueba."
+            let on: Bool = try await Backend.client.rpc("activate_test_plus").execute().value
+            if on { return true }
+            message = "Solo funciona con el pago en modo prueba (Admin › Pagos)."
         } catch { message = "No se pudo activar el Plus de prueba." }
         return false
     }
@@ -1882,7 +1991,7 @@ struct PlusView: View {
     private var content: some View {
         VStack(spacing: 18) {
             Spacer(minLength: 0)
-            Mascot(poses: ["choca"], size: CGSize(width: 220, height: 190), delay: 0.15)
+            Mascot(name: "choca", size: CGSize(width: 220, height: 190), delay: 0.15)
             VStack(spacing: 6) {
                 Text("Autopilot Plus").font(.figure(size: 28, relativeTo: .largeTitle)).foregroundStyle(Palette.foreground).accessibilityAddTraits(.isHeader)
                 Text("Te dice qué comer y cuánto subir.").font(.apBody).foregroundStyle(Palette.muted)
@@ -1968,5 +2077,19 @@ struct PlusPurchase: View {
     private var priceLine: String {
         if let product = store.product { return "7 días gratis, después \(product.displayPrice) al mes" }
         return "7 días gratis, después 14,99 € al mes"
+    }
+}
+
+/// Imágenes de Autopilot para la foto de perfil y el icono de la app (`avatarChoices.ts` en la web).
+enum AvatarChoice: String, CaseIterable, Identifiable {
+    case autopilot, pantera, tortuga, duo
+    var id: String { rawValue }
+    var title: String {
+        switch self { case .autopilot: "Autopilot"; case .pantera: "Pantera"; case .tortuga: "Tortuga"; case .duo: "Las dos" }
+    }
+    var image: String { self == .autopilot ? "cara-autopilot" : "cara-\(rawValue)" }
+    /// Nombre del icono alternativo; el de siempre va sin nombre.
+    var appIcon: String? {
+        switch self { case .autopilot: nil; case .pantera: "AppIconPantera"; case .tortuga: "AppIconTortuga"; case .duo: "AppIconDuo" }
     }
 }

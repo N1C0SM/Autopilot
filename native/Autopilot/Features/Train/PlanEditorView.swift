@@ -1021,6 +1021,7 @@ enum ExerciseCatalogStore {
 /// una vez con el botón de abajo. Los que ya están en la sesión se ven, atenuados, sin repetirse.
 struct ExercisePickerView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.tourDemo) private var demo
     let existing: Set<String>
     var onPick: ([GymExercise]) -> Void
 
@@ -1064,10 +1065,14 @@ struct ExercisePickerView: View {
                 .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 24)
                 .frame(maxWidth: 680)
                 .frame(maxWidth: .infinity)
+                .tourScroll()
             }
             .scrollDismissesKeyboard(.interactively)
             .screenBackground()
             .safeAreaInset(edge: .bottom) { footer }
+            .onTourTap(demo) { tap in
+                if let i = ["pick0", "pick1"].firstIndex(of: tap), rows.indices.contains(i) { withAnimation(.snappy) { toggle(rows[i]) } }
+            }
             .navigationTitle("Añadir ejercicios")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -1134,7 +1139,7 @@ struct ExercisePickerView: View {
             // Filas en un grupo sin borde, como la biblioteca.
             LazyVStack(spacing: 0) {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                    pickerRow(row, separator: index < rows.count - 1)
+                    pickerRow(row, separator: index < rows.count - 1).tourTarget(demo && index < 2 ? "pick\(index)" : nil)
                 }
             }
         }

@@ -199,7 +199,8 @@ struct SessionExerciseCard: View {
 
     /// Qué toca hoy y por qué (sobrecarga progresiva, `Progression.suggestion`): el plan se explica solo.
     private var progressionHint: ProgressionSuggestion? {
-        Progression.suggestion(exercise, previous: workout.previous[exercise.name], previousRpe: nil)
+        guard workout.advice else { return nil }
+        return Progression.suggestion(exercise, previous: workout.previous[exercise.name], previousRpe: nil)
     }
 
     @ViewBuilder private var progressionLine: some View {
@@ -283,6 +284,7 @@ struct SessionExerciseCard: View {
                     .contentShape(Capsule())
             }
             .buttonStyle(.pressableCard(scale: 0.98))
+            .tourTarget(workout.isTour && exercise.name == workout.exercises.first?.name ? "addSet" : nil)
             .padding(.top, 10)
         }
     }

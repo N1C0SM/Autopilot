@@ -47,6 +47,8 @@ interface Props {
   routines?: ReactNode;
   /** Comunidad y aplicar plantilla: las rutinas compartidas son la misma biblioteca que iPhone. */
   userId?: string;
+  /** Consejo de carga: solo con Plus o la campaña. */
+  advice?: boolean;
   onTemplateApplied?: (plans: DayPlan[]) => void;
 }
 
@@ -133,7 +135,7 @@ const SessionRow = ({ number, plan, state, expanded, photo, muscles, onSelect }:
 const TrainingPlanView = ({
   dayPlans, initialDay, doneThisWeek = [], doneToday = [], resumableDay = null, onOpenWorkout,
   onEmptyWorkout, onOpenLibrary, onNewRoutine, onEditPlan, onPersonalize, routines,
-  userId, onTemplateApplied,
+  userId, advice = true, onTemplateApplied,
 }: Props) => {
   useBrandPhotos(); // repinta las fotos de marca cuando llega su URL actual
   // La rutina en orden: solo sesiones, sin días de la semana ni días de descanso.
@@ -436,6 +438,7 @@ const TrainingPlanView = ({
 
       {/* El ejercicio a pantalla completa: nada más alrededor */}
       <ExerciseFocus
+        advice={advice}
         exercise={detail ? {
           name: detail.name,
           image: usableImage(detail.image),

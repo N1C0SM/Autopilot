@@ -93,6 +93,8 @@ interface Props {
   onSaveAsRoutine?: (name: string, exercises: GymExerciseEntry[]) => Promise<SaveRoutineResult>;
   /** Ya hay siete sesiones en el plan: «Guardar como rutina» lo explica. */
   routineLimitReached?: boolean;
+  /** Consejo de carga («Hoy: 62,5 kg»): solo con Plus o la campaña. */
+  advice?: boolean;
 }
 
 const DAYS_ORDER = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
@@ -157,7 +159,7 @@ function focusSetField(e: { currentTarget: HTMLInputElement }) {
   window.setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 300);
 }
 
-const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resume = false, onAutoStartConsumed, onExit, onCancel, onSessionModeChange, onSaveAsRoutine, routineLimitReached = false }: Props) => {
+const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart = false, resume = false, onAutoStartConsumed, onExit, onCancel, onSessionModeChange, onSaveAsRoutine, routineLimitReached = false }: Props) => {
   const [resumeDraft] = useState(() => resume ? readActiveWorkout(userId) : null);
   const lightMedia = useLightMedia();
   const [workoutView, setWorkoutViewState] = useState(() => getWorkoutView(userId));
@@ -1828,11 +1830,11 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
             });
             const columns = setColumns(trackingConfig);
             // La progresión se calcula solo con las series de trabajo de la sesión anterior.
-            const progression = getProgressionSuggestion(
+            const progression = advice ? getProgressionSuggestion(
               ex,
               prevSets?.filter((set) => !isWorkoutSetWarmup(set)),
               previousSessionRpe,
-            );
+            ) : null;
             // Superserie: cadena a la que pertenece este ejercicio y, si no es el
             // último de la lista, el siguiente con el que se puede enlazar.
             const supersetChain = getSupersetChain(exerciseNames, supersetLinks, i);
@@ -2294,6 +2296,7 @@ const WorkoutTracker = ({ userId, dayPlans, initialDay, autoStart = false, resum
 
       {/* El ejercicio a pantalla completa: nada más alrededor */}
       <ExerciseFocus
+        advice={advice}
         exercise={technique ? {
           name: technique.name,
           image: technique.image,

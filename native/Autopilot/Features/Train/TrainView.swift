@@ -71,6 +71,8 @@ struct TrainView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 SegmentedPill(options: ["Mis rutinas", "Comunidad"], selection: $trainTab, gold: true)
+                    .tourTarget("trainTab")
+                    .onReceive(TourBus.taps) { if $0 == "train.community" { withAnimation { trainTab = 1 } } else if $0 == "train.routines" { trainTab = 0 } }
                     .padding(.bottom, 4)
 
                 if trainTab == 0 {
@@ -539,6 +541,18 @@ struct TrainView: View {
 
 /// Detalle de una rutina de la comunidad (ref. 05): portada, nombre con «Importar», tres datos,
 /// descripción y el plan semanal con la letra de cada día.
+/// La primera rutina de la comunidad, abierta: la enseña el recorrido.
+struct TourTemplate: View {
+    @State private var template: RoutineTemplate?
+
+    var body: some View {
+        Group {
+            if let template { CommunityRoutineDetail(template: template, onApply: {}, onSave: {}) } else { BrandLoader().frame(maxWidth: .infinity, maxHeight: .infinity) }
+        }
+        .task { template = await TrainingRepo.routineTemplates().first }
+    }
+}
+
 private struct CommunityRoutineDetail: View {
     @Environment(\.dismiss) private var dismiss
     let template: RoutineTemplate
@@ -547,6 +561,7 @@ private struct CommunityRoutineDetail: View {
     let onSave: () -> Void
     var onEdited: (RoutineTemplate) -> Void = { _ in }
     @State private var editing = false
+    @State private var detail: GymExercise?
 
     private var exerciseCount: Int { template.days.reduce(0) { $0 + ($1.exercises?.count ?? 0) } }
 
@@ -567,32 +582,24 @@ private struct CommunityRoutineDetail: View {
                     if let description = template.description, !description.isEmpty {
                         Text(description).font(.apBody).fixedSize(horizontal: false, vertical: true)
                     }
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Plan semanal").font(.apTitle3)
-                        VStack(spacing: 0) {
-                            ForEach(Array(template.days.enumerated()), id: \.offset) { index, day in
-                                if index > 0 { Divider().overlay(Palette.secondary).padding(.leading, 56) }
-                                HStack(spacing: 12) {
-                                    Text(day.day.hasPrefix("Mi") ? "X" : String(day.day.prefix(1)))
-                                        .font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.foreground)
-                                        .frame(width: 32, height: 32).background(Circle().fill(Palette.secondary))
-                                    (Text(day.day_title ?? day.routine_name ?? day.day).font(.apSubhead.weight(.semibold))
-                                     + Text(day.muscle_focus.map { $0.isEmpty ? "" : " (\($0))" } ?? "").font(.apFootnote).foregroundStyle(Palette.muted))
-                                        .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                                    Text(DayPlan.countLabel(day.exercises?.count ?? 0, "ejercicio", "ejercicios"))
-                                        .font(.apFootnote).foregroundStyle(Palette.muted)
-                                }
-                                .padding(.horizontal, 16).frame(minHeight: 50)
+                    // Cada sesión con todos sus ejercicios: al tocar uno, su animación y cómo se hace.
+                    ForEach(Array(template.days.enumerated()), id: \.offset) { _, day in
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(day.day_title ?? day.routine_name ?? day.day).font(.apTitle3).accessibilityAddTraits(.isHeader)
+                                Spacer(minLength: 8)
+                                Text(day.day).font(.apFootnote).foregroundStyle(Palette.muted)
                             }
+                            SessionExerciseRows(exercises: day.exercises ?? []) { detail = $0 }
                         }
-                        .surface(Radius.card)
                     }
-                    VStack(spacing: 10) {
-                        Button("Aplicar al plan") { Haptics.tap(); onApply(); dismiss() }.buttonStyle(.pill)
-                        Button("Guardar en Mis rutinas") { Haptics.tap(); onSave(); dismiss() }.buttonStyle(.pillSecondary)
-                    }
+                    Button("Guardar en Mis rutinas") { Haptics.tap(); onSave(); dismiss() }.buttonStyle(.pillSecondary)
                 }
-                .padding(16).padding(.bottom, 24).frame(maxWidth: 680).frame(maxWidth: .infinity)
+                .padding(16).padding(.bottom, 24).frame(maxWidth: 680).frame(maxWidth: .infinity).tourScroll()
+            }
+            // Siempre a mano, por larga que sea la rutina.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                BottomGoldAction(title: "Aplicar al plan", symbol: nil) { onApply(); dismiss() }.tourTarget("apply")
             }
             .screenBackground()
             .toolbar {
@@ -606,6 +613,7 @@ private struct CommunityRoutineDetail: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
+            .sheet(item: $detail) { ex in TechniqueSheet(exercise: ex).presentationBackground(Palette.card) }
             .sheet(isPresented: $editing) {
                 TemplateEditSheet(template: template) { onEdited($0) }
                     .presentationBackground(Palette.background)
@@ -1731,6 +1739,37 @@ struct RoutineDetailScreen: View {
     }
 }
 
+/// Los ejercicios de una sesión, cada uno con su figura; al tocarlo, su ficha con la animación.
+struct SessionExerciseRows: View {
+    let exercises: [GymExercise]
+    let onOpen: (GymExercise) -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(exercises.enumerated()), id: \.offset) { index, ex in
+                if index > 0 { Divider().overlay(Palette.secondary).padding(.leading, 82) }
+                Button { Haptics.tap(); onOpen(ex) } label: {
+                    HStack(spacing: 14) {
+                        ExerciseThumb(url: ex.image_url, size: 46, name: ex.name, muscleGroup: ex.muscle_group, video: ex.video_url)
+                            .clipShape(Circle())
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(ex.name).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(2)
+                            Text("\(DayPlan.countLabel(ex.series, "serie", "series")) · \(ex.reps) reps")
+                                .font(.apFootnote).foregroundStyle(Palette.muted)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.6))
+                    }
+                    .padding(.horizontal, 16).padding(.vertical, 10)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .surface(Radius.card)
+    }
+}
+
 struct SessionDetailScreen: View {
     let plan: DayPlan
     let number: Int
@@ -1768,28 +1807,7 @@ struct SessionDetailScreen: View {
                             .frame(maxWidth: .infinity).padding(.top, 60)
                         } else {
                             Text("Ejercicios").font(.apTitle3).accessibilityAddTraits(.isHeader)
-                            VStack(spacing: 0) {
-                                ForEach(Array(exercises.enumerated()), id: \.offset) { index, ex in
-                                    if index > 0 { Divider().overlay(Palette.secondary).padding(.leading, 82) }
-                                    Button { Haptics.tap(); detail = ex } label: {
-                                        HStack(spacing: 14) {
-                                            ExerciseThumb(url: ex.image_url, size: 46, name: ex.name, muscleGroup: ex.muscle_group, video: ex.video_url)
-                                                .clipShape(Circle())
-                                            VStack(alignment: .leading, spacing: 2) {
-                                                Text(ex.name).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(2)
-                                                Text("\(DayPlan.countLabel(ex.series, "serie", "series")) · \(ex.reps) reps")
-                                                    .font(.apFootnote).foregroundStyle(Palette.muted)
-                                            }
-                                            .frame(maxWidth: .infinity, alignment: .leading)
-                                            DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.6))
-                                        }
-                                        .padding(.horizontal, 16).padding(.vertical, 10)
-                                        .contentShape(Rectangle())
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                            .surface(Radius.card)
+                            SessionExerciseRows(exercises: exercises) { detail = $0 }
                         }
                     }
                 }

@@ -54,6 +54,12 @@ final class ActiveWorkout: ObservableObject {
     /// Duración real (sin pausas: al reanudar, el inicio ya se desplazó lo que duró la pausa).
     var duration: TimeInterval { max(0, (finishedAt ?? draft.pausedAt ?? Date()).timeIntervalSince(draft.startedAt)) }
 
+    /// Entreno de ejemplo del recorrido: ni se guarda, ni avisa, ni sale en la pantalla de bloqueo.
+    nonisolated static let tourUser = "recorrido"
+    /// «Hoy: 62,5 kg» y la carga nueva ya puesta: progresión de cargas, solo con Plus (o la campaña).
+    var advice = NutritionAccess.shared.isOn
+    var isTour: Bool { draft.userId == Self.tourUser }
+
     private nonisolated static func key(_ userId: String) -> String { "active-workout.\(userId)" }
 
     static func restore(userId: String) -> WorkoutDraft? {
@@ -74,7 +80,7 @@ final class ActiveWorkout: ObservableObject {
             let last = previous[ex.name]?.filter { $0.isWarmup != true && $0.done } ?? []
             // Sobrecarga progresiva (como la web): si la última vez completaste todo, hoy ya viene la carga nueva.
             let next = Progression.suggestion(ex, previous: last, previousRpe: nil)
-            let raised = next?.label == .up && !(next?.weight.isEmpty ?? true) ? next?.weight : nil
+            let raised = NutritionAccess.shared.isOn && next?.label == .up && !(next?.weight.isEmpty ?? true) ? next?.weight : nil
             logs[ex.name] = (0..<max(ex.series, 1)).map { i in
                 let prev = i < last.count ? last[i] : last.last
                 var set = SetLog(reps: prev?.reps ?? ex.repsTarget, weight: raised ?? prev?.weight ?? ex.weight, done: false, isWarmup: nil)
@@ -254,6 +260,7 @@ final class ActiveWorkout: ObservableObject {
     }
 
     private nonisolated static func writeNow(_ draft: WorkoutDraft) {
+        guard draft.userId != tourUser else { return }
         guard let data = try? JSONEncoder().encode(draft) else { return }
         UserDefaults.standard.set(data, forKey: key(draft.userId))
     }
@@ -506,6 +513,7 @@ final class ActiveWorkout: ObservableObject {
     private static var didRequestNotificationAuth = false
 
     private func scheduleRestNotification(at date: Date) {
+        guard !isTour else { return }
         let center = UNUserNotificationCenter.current()
         if !Self.didRequestNotificationAuth {
             Self.didRequestNotificationAuth = true

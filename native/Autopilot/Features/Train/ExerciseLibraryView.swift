@@ -353,6 +353,7 @@ final class ExerciseLibraryModel: ObservableObject {
 /// Lista con buscador, filtros, recientes, favoritos y grupos musculares.
 struct ExerciseLibraryView: View {
     let userId: UUID?
+    @Environment(\.tourDemo) private var demo
     /// Pestaña «Ejercicios» de la barra: sin «Cerrar» y empujando la ficha en la pila de la app.
     var embedded = false
     @StateObject private var model: ExerciseLibraryModel
@@ -456,6 +457,17 @@ struct ExerciseLibraryView: View {
 
     private var searchField: some View {
         SearchPill(prompt: "Buscar ejercicio", text: $filters.query)
+            .tourTarget(demo ? "librarySearch" : nil)
+            .onTourTap(demo) { tap in
+                guard tap == "librarySearch" else { return }
+                // Un ejercicio que exista de verdad en la biblioteca: lo escribe, lo abre y se ve cómo se hace.
+                let pick = items.first { $0.image != nil && $0.name.hasPrefix("Press") } ?? items.first { $0.image != nil } ?? items.first
+                Task {
+                    for letter in pick?.name ?? "Press" { filters.query.append(letter); try? await Task.sleep(for: .milliseconds(45)) }
+                    try? await Task.sleep(for: .milliseconds(700))
+                    if let pick { path.append(pick) }
+                }
+            }
     }
 
     private func selected(_ key: String) -> [String] {

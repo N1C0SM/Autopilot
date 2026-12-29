@@ -66,6 +66,7 @@ enum SetKind: CaseIterable {
 /// superserie (que enlaza el ejercicio entero, no la serie: va aquí porque es el mismo sitio donde
 /// se elige el dropset).
 struct SetTypeSheet: View {
+    @Environment(\.tourDemo) private var demo
     let current: SetKind
     var inSuperset = false
     var nextExercise: String? = nil
@@ -90,6 +91,7 @@ struct SetTypeSheet: View {
                     .padding(.horizontal, 20).frame(minHeight: 58).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .tourTarget(demo ? "kind-\(k)" : nil)
                 .accessibilityAddTraits(k == current ? .isSelected : [])
             }
             if inSuperset || nextExercise != nil {
@@ -146,6 +148,9 @@ struct SetLine: View {
     @State private var choosingType = false
 
     private var kind: SetKind { SetKind.of(self.set) }
+    private func tourID(_ part: String) -> String? {
+        workout.isTour && exercise.name == workout.exercises.first?.name ? "\(part)\(index)" : nil
+    }
 
     /// Superserie del ejercicio (es del ejercicio entero, no de la serie) y con cuál va.
     private var inSuperset: Bool { workout.supersetPosition(of: exercise.name) != nil }
@@ -176,6 +181,7 @@ struct SetLine: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .tourTarget(tourID("num"))
             .accessibilityLabel("Serie \(index + 1), \(kind.title.lowercased())")
             .accessibilityHint("Cambia el tipo de serie")
             .sheet(isPresented: $choosingType) {
@@ -204,6 +210,7 @@ struct SetLine: View {
                         ghost: isWarmup || (!set.done && previous?.done == true && set.weight == previous?.weight)) { v in
                 workout.update(exercise.name, set: index) { $0.weight = v }
             }
+                .tourTarget(tourID("kg"))
                 .accessibilityLabel("Peso de la serie \(index + 1) de \(exercise.name)\(isWarmup ? ", calentamiento" : "")")
             NumberField(value: set.reps > 0 ? String(set.reps) : "",
                         placeholder: String(exercise.repsTarget),
@@ -259,6 +266,7 @@ struct SetLine: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .tourTarget(tourID("check"))
             .accessibilityLabel("\(set.done ? "Desmarcar" : "Marcar") serie \(index + 1) de \(exercise.name)")
         }
         // Bajadas del dropset: dentro de la misma serie, sin descanso.

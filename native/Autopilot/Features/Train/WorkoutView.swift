@@ -70,8 +70,13 @@ struct WorkoutView: View {
     private var sessionScrollView: some View {
         ScrollView {
             // Columna centrada de 680 en iPad y Mac, como Hoy y Nutrición (y la web ancha).
-            LazyVStack(alignment: .leading, spacing: 12) {
-                sessionContent
+            Group {
+                if workout.isTour {
+                    // En el recorrido, todo pintado desde el principio: la tortuga busca los controles.
+                    VStack(alignment: .leading, spacing: 12) { sessionContent }.tourScroll()
+                } else {
+                    LazyVStack(alignment: .leading, spacing: 12) { sessionContent }
+                }
             }
             .padding(.horizontal, 16)
             .padding(.top, 12)
@@ -179,13 +184,13 @@ struct WorkoutView: View {
         .task {
             // En el hilo principal (sin `async let`, que corría fuera de él): la Live Activity arranca
             // al instante (no espera a nada) y las fotos se piden antes de llegar al primer ejercicio.
-            WorkoutActivityController.shared.track(workout, title: sessionTitle)
+            if !workout.isTour { WorkoutActivityController.shared.track(workout, title: sessionTitle) }
             MediaTiming.begin("Entreno")
             prefetchWorkout()                                       // fotos del plan ya en memoria
             await ExerciseLoops.shared.load(workout.exercises.map(\.name)) // biblioteca
             // La Activity nace antes de que la biblioteca de ejercicios termine de cargar. Renovamos
             // ahora la miniatura con la foto administrada y publicamos el estado para redibujar la isla.
-            WorkoutActivityController.shared.refreshThumbnail(for: workout)
+            if !workout.isTour { WorkoutActivityController.shared.refreshThumbnail(for: workout) }
             prefetchWorkout()                                       // reemplaza con URLs mejores
         }
         .navigationTitle(workout.draft.day.routine_name?.trimmingCharacters(in: .whitespaces).nilIfEmpty ?? workout.draft.day.title)
@@ -204,7 +209,7 @@ struct WorkoutView: View {
         .sheet(isPresented: $addingExercise) { addingExerciseChoice }
         .onChange(of: scenePhase) { _, phase in handleScenePhase(phase) }
         // Al salir sin terminar, la Live Activity sigue (la sesión queda guardada y el tiempo corre solo).
-        .onDisappear { WorkoutActivityController.shared.stopTracking() }
+        .onDisappear { if !workout.isTour { WorkoutActivityController.shared.stopTracking() } }
         .onReceive(NotificationCenter.default.publisher(for: .finishWorkout), perform: handleFinishWorkout)
         .onReceive(NotificationCenter.default.publisher(for: .skipRest), perform: handleSkipRest)
         .onReceive(NotificationCenter.default.publisher(for: .restPlus), perform: handleRestPlus)
@@ -264,7 +269,7 @@ struct WorkoutView: View {
 
     @ViewBuilder private var controlBar: some View {
         if let end = workout.draft.restEndsAt, !allSetsDone {
-            RestTimerRow(end: end, workout: workout)
+            RestTimerRow(end: end, workout: workout).tourTarget(workout.isTour ? "rest" : nil)
                 .disabled(workout.isPaused)
                 .opacity(workout.isPaused ? 0.4 : 1)
                 .padding(.horizontal, 12).padding(.vertical, 8)
@@ -306,7 +311,7 @@ struct WorkoutView: View {
     // MARK: Contenido de la sesión
 
     @ViewBuilder private var sessionContent: some View {
-        if let challenge = workout.challenge { ChallengeStrip(challenge: challenge, met: workout.challengeMet) }
+        if !workout.isTour, let challenge = workout.challenge { ChallengeStrip(challenge: challenge, met: workout.challengeMet) }
         if !focusMode { listHeader }
         let currentIdx = min(workout.draft.currentExercise, max(workout.exercises.count - 1, 0))
         if focusMode, let ex = workout.exercises[safe: currentIdx] {

@@ -64,6 +64,8 @@ targets:
         ENABLE_APP_SANDBOX[sdk=macosx*]: YES
         ENABLE_OUTGOING_NETWORK_CONNECTIONS[sdk=macosx*]: YES
         ENABLE_USER_SELECTED_FILES[sdk=macosx*]: readwrite
+        # Iconos que se eligen en Ajustes › Apariencia.
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIconPantera AppIconTortuga AppIconDuo"
         CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]: Autopilot/App.entitlements
         CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]: Autopilot/App.entitlements
         # Firma automática: que Xcode registre el App Group (contenedor compartido con

@@ -767,14 +767,17 @@ body.keyboard-open main {
 /* Mascotas (la pantera y la tortuga) del recorrido y de la bienvenida a Plus: suben de un salto y respiran. */
 .mascot { transform-origin: bottom; }
 @media (prefers-reduced-motion: no-preference) {
-  .mascot { animation: mascot-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) var(--mascot-delay, 0ms) both, mascot-breathe 3.2s ease-in-out calc(var(--mascot-delay, 0ms) + 0.6s) infinite; }
+  .mascot { animation: mascot-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) var(--mascot-delay, 0ms) both, mascot-alive 2.6s ease-in-out calc(var(--mascot-delay, 0ms) + 0.8s) infinite; }
+  .mascot img { transform-origin: bottom; animation: mascot-land 0.75s ease-out var(--mascot-delay, 0ms) both; }
+  .mascot img.hop { animation: mascot-hop 0.6s ease-out; }
   .reveal-up { animation: reveal-up 0.4s ease-out both; }
   .unlock-ring { stroke-dasharray: 1; animation: unlock-ring 0.8s ease-in-out both; }
 }
-@media (prefers-reduced-motion: no-preference) { .mascot-pop { transform-origin: bottom; animation: mascot-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); } }
-@keyframes mascot-pop { from { transform: scale(0.94); } }
-@keyframes mascot-in { from { opacity: 0; transform: translateY(50%) scale(0.7); } }
-@keyframes mascot-breathe { 50% { transform: scaleY(1.02); } }
+@keyframes mascot-in { from { opacity: 0; transform: translate(var(--mx, 0), var(--my, 50%)) rotate(var(--mr, 0deg)) scale(var(--ms, 0.7)); } }
+/* Se balancean, se aplastan al caer y, al tocarlas, saltan. */
+@keyframes mascot-alive { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg) scale(0.99, 1.035); } }
+@keyframes mascot-land { 45% { transform: none; } 58% { transform: scale(1.16, 0.84); } 76% { transform: scale(0.94, 1.07); } 100% { transform: none; } }
+@keyframes mascot-hop { 0%, 100% { transform: none; } 35% { transform: translateY(-34px) scale(0.92, 1.12); } 65% { transform: scale(1.16, 0.84); } 82% { transform: scale(0.95, 1.06); } }
 @keyframes reveal-up { from { opacity: 0; transform: translateY(14px); } }
 @keyframes unlock-ring { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 /* Pantallas oscuras en los dos modos (bienvenida a Plus y recorrido): los colores del modo oscuro, solo ahí dentro. */
@@ -784,3 +787,28 @@ body.keyboard-open main {
   --primary: 39.25 48.42% 56.67%; --primary-foreground: 0 0% 0%; --secondary: 240 2% 17.6%; --secondary-foreground: 0 0% 95%;
   --muted: 240 2% 17.6%; --muted-foreground: 240 2.2% 60%; --border: 240 1.6% 22.4%; --surface-sheen: none; --surface-shadow: none;
 }
+
+/* Rayos dorados de cómic detrás de las mascotas en las pantallas de Plus. */
+.comic-rays {
+  background: repeating-conic-gradient(from var(--ray-turn) at 50% 40%, hsl(39.25 48.42% 56.67% / 0.3) 0 12.857deg, transparent 0 25.714deg), #000;
+}
+.comic-rays { -webkit-mask-image: linear-gradient(#000 25%, transparent); mask-image: linear-gradient(#000 25%, transparent); }
+@property --ray-turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.comic-burst i { position: absolute; width: 130px; height: 130px; margin: -65px; border: 14px solid hsl(39.25 48.42% 56.67%); border-radius: 50%; }
+.comic-burst b { position: absolute; width: 5px; height: 46px; margin: -23px -2px; border-radius: 3px; }
+.comic-burst, .comic-burst * { opacity: 0; }
+.comic-bubble { rotate: 3deg; transform-origin: 50% 100%; }
+.comic-bubble::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 12px; height: 12px; translate: -50% 0; rotate: 45deg; background: #fff; border-radius: 2px; }
+.comic-bubble.beside { rotate: -2deg; transform-origin: 100% 50%; }
+.comic-bubble.beside::after { left: auto; right: -5px; bottom: 50%; translate: 0 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  .comic-rays { animation: ray-turn 52s linear infinite; }
+  .comic-burst { opacity: 1; }
+  .comic-burst i { animation: burst-ring 0.65s ease-out; }
+  .comic-burst b { animation: burst-spark 0.65s ease-out; }
+  .comic-bubble { animation: bubble-in 0.4s cubic-bezier(0.34, 1.8, 0.5, 1) 0.42s both; }
+}
+@keyframes ray-turn { to { --ray-turn: 360deg; } }
+@keyframes burst-ring { from { opacity: 1; transform: scale(0.3); } to { opacity: 0; transform: scale(4); border-width: 1px; } }
+@keyframes burst-spark { from { opacity: 1; transform: rotate(var(--a)) translateY(-50px); } to { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--r) * -1)) scaleY(0.2); } }
+@keyframes bubble-in { from { transform: rotate(-23deg) scale(0); } }

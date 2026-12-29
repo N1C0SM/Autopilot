@@ -7,6 +7,7 @@ import Supabase
 /// «Fijo | Rango», descanso rápido u «Otro»). Una sola acción dorada: «Guardar rutina».
 struct RoutineEditorView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.tourDemo) private var demo
     let routines: [DayPlan]
     var limitReached = false
     var existingRoutines: [DayPlan] = []
@@ -76,6 +77,7 @@ struct RoutineEditorView: View {
                             .textInputAutocapitalization(.words)
                             #endif
                             .submitLabel(.done)
+                            .tourTarget(demo ? "routineName" : nil)
                             .accessibilityLabel("Nombre de la rutina")
                             .padding(.horizontal, 14).frame(minHeight: 48)
                             .surface(Radius.chip)
@@ -107,14 +109,27 @@ struct RoutineEditorView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .tourTarget(demo ? "addSession" : nil)
                     .disabled(days.count >= 7)
                 }
                 .padding(16)
                 .frame(maxWidth: 680)
                 .frame(maxWidth: .infinity)
+                .tourScroll()
             }
             .scrollDismissesKeyboard(.interactively)
             .screenBackground()
+            .onTourTap(demo) { tap in
+                if tap == "routineName" {
+                    Task { for letter in "Mi rutina" { name.append(letter); try? await Task.sleep(for: .milliseconds(70)) } }
+                } else if tap == "addSession" {
+                    withAnimation(.snappy) { days.append(EditableDay(weekday: "Lunes", title: "Pecho y espalda", exercises: [])) }
+                } else if tap == "addExercise" || tap == "addMore", !days.isEmpty {
+                    withAnimation(.snappy) { days[0].exercises.append(TourDemo.exercises[tap == "addMore" ? 1 : 0]) }
+                } else if tap == "moreSets", !days.isEmpty, !days[0].exercises.isEmpty {
+                    withAnimation(.snappy) { days[0].exercises[0].series += 1 }
+                }
+            }
             .safeAreaInset(edge: .bottom) { footer }
             .navigationTitle(editing ? "Editar rutina" : "Nueva rutina")
             #if os(iOS)
@@ -336,6 +351,7 @@ struct RoutineEditorView: View {
                         .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .tourTarget(demo && index == 0 ? "addMore" : nil)
                 .accessibilityLabel("Añadir ejercicio a la sesión \(index + 1)")
             }
             if day.wrappedValue.exercises.isEmpty {
@@ -347,6 +363,7 @@ struct RoutineEditorView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .tourTarget(demo && index == 0 ? "addExercise" : nil)
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(day.wrappedValue.exercises.enumerated()), id: \.offset) { idx, ex in
@@ -864,6 +881,7 @@ struct RoutineExerciseRow: View {
     var onRemove: () -> Void
 
     @State private var open = false
+    @Environment(\.tourDemo) private var demo
     /// «Otro» descanso a mano.
     @State private var customRest = false
 
@@ -871,6 +889,32 @@ struct RoutineExerciseRow: View {
     private var unit: String { reps.unit }
     private var rest: Int? { PlanEditorValues.restSeconds(exercise.rest) }
     private var otherRest: Bool { customRest || !PlanEditorValues.restIsQuick(exercise.rest, quick: PlanExerciseRow.rests) }
+
+    @ViewBuilder private var setsAndReps: some View {
+        StepperChip(title: "Series", value: exercise.series, range: 1...10) { n in
+            var e = exercise
+            e.series = n
+            if e.set_kinds != nil { e.set_kinds = Array(e.set_kinds!.prefix(n)) }
+            if e.set_drops != nil { e.set_drops = Array(e.set_drops!.prefix(n)) }
+            onChange(e)
+        }
+        .tourTarget(demo && index == 0 ? "moreSets" : nil)
+        StepperChip(title: unit == "s" ? "Tiempo" : "Reps", value: reps.base, range: 1...100, text: reps.storedText) { n in
+            var e = exercise
+            e.reps = PlanEditorValues.formatReps(.fixed(n, unit: unit))
+            onChange(e)
+        }
+    }
+
+    @ViewBuilder private var weightChip: some View {
+        if unit != "s" {
+            StepperChip(title: "Peso", value: Int(Double(exercise.weight.replacingOccurrences(of: ",", with: ".")) ?? 0), range: 0...500, text: exercise.weight.isEmpty ? nil : exercise.weight) { n in
+                var e = exercise
+                e.weight = "\(n)"
+                onChange(e)
+            }
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -905,38 +949,27 @@ struct RoutineExerciseRow: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .tourTarget(demo && index == 0 ? "openExercise" : nil)
+                .onTourTap(demo && index == 0) { if $0 == "openExercise" { withAnimation(.snappy) { open = true } } }
             }
             .padding(.leading, 8).padding(.trailing, 14).padding(.vertical, 8)
 
             if open {
                 VStack(alignment: .leading, spacing: 11) {
                     // Series × reps × peso en una línea compacta.
-                    HStack(spacing: 10) {
-                        StepperChip(title: "Series", value: exercise.series, range: 1...10) { n in
-                            var e = exercise
-                            e.series = n
-                            if e.set_kinds != nil { e.set_kinds = Array(e.set_kinds!.prefix(n)) }
-                            if e.set_drops != nil { e.set_drops = Array(e.set_drops!.prefix(n)) }
-                            onChange(e)
+                    // En el iPhone no caben tres a lo ancho: el peso baja de línea en vez de salirse de la tarjeta.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 10) { setsAndReps; weightChip; Spacer(minLength: 0) }
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 10) { setsAndReps; Spacer(minLength: 0) }
+                            weightChip
                         }
-                        StepperChip(title: unit == "s" ? "Tiempo" : "Reps", value: reps.base, range: 1...100, text: reps.storedText) { n in
-                            var e = exercise
-                            e.reps = PlanEditorValues.formatReps(.fixed(n, unit: unit))
-                            onChange(e)
-                        }
-                        if unit != "s" {
-                            StepperChip(title: "Peso", value: Int(Double(exercise.weight.replacingOccurrences(of: ",", with: ".")) ?? 0), range: 0...500, text: exercise.weight.isEmpty ? nil : exercise.weight) { n in
-                                var e = exercise
-                                e.weight = "\(n)"
-                                onChange(e)
-                            }
-                        }
-                        Spacer(minLength: 0)
                     }
 
                     // Tipo de serie: chips planos.
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Tipo de serie").font(.apFootnote).foregroundStyle(Palette.muted)
+                        ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 6) {
                             ForEach(Array(0..<max(1, exercise.series)), id: \.self) { i in
                                 let kind = PlanEditorValues.setKind(exercise, at: i)
@@ -949,7 +982,7 @@ struct RoutineExerciseRow: View {
                                 }
                                 .buttonStyle(.plain)
                             }
-                            Spacer(minLength: 0)
+                        }
                         }
                     }
 

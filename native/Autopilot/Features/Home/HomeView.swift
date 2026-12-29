@@ -539,6 +539,7 @@ struct HomeView: View {
                         .contentShape(Capsule(style: .continuous))
                     }
                     .buttonStyle(.pressableCard(scale: 0.95))
+                    .tourTarget(plan.day == DayNames.today ? "start" : nil)
                     .accessibilityLabel("\(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver la actividad") \(name)")
 
                 }
@@ -677,6 +678,7 @@ struct HomeView: View {
             .padding(.top, wideLayout ? 24 : 8)
             .frame(maxWidth: .infinity)
             .padding(.bottom, 24)
+            .tourScroll()
             .id("ap-top")
         }
         .screenBackground()

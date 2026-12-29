@@ -1,25 +1,17 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
+import { hapticTap } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
 
 const POSES = import.meta.glob<string>("../../../shared/assets/mascotas/*.webp", { eager: true, query: "?url", import: "default" });
+const START = { left: ["-190px", "35%", "-35deg", "0.6"], right: ["190px", "35%", "35deg", "0.6"], drop: ["0px", "-60px", "-14deg", "1.9"] };
 
-interface Props { poses: readonly string[]; /** Segundos entre gestos. */ every?: number; delay?: number; className?: string }
-
-/** La pantera o la tortuga: sube de un salto, respira y va cambiando de gesto (quieta con «reducir movimiento»). */
-export default function Mascot({ poses, every = 2.4, delay = 0, className }: Props) {
-  const [pose, setPose] = useState(0);
-  useEffect(() => {
-    if (poses.length < 2 || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => setPose((n) => n + 1), every * 1000);
-    return () => window.clearInterval(timer);
-  }, [poses, every]);
+/** Un gesto de la pantera o la tortuga: salta desde su lado (o cae de golpe), se balancea y da un salto si la tocas. Cambia solo con lo que haces. */
+export default function Mascot({ name, delay = 0, from = "drop", className }: { name: string; delay?: number; from?: keyof typeof START; className?: string }) {
+  const [x, y, turn, scale] = START[from];
+  const [hop, setHop] = useState(false);
   return (
-    <span aria-hidden="true" style={{ "--mascot-delay": `${delay}ms` } as CSSProperties} className={cn("mascot pointer-events-none flex select-none items-end justify-center", className)}>
-      {/* Todas cargadas y una a la vista: el cambio es seco, como en un cómic, sin parpadeo. */}
-      {poses.map((name, i) => {
-        const on = i === pose % poses.length;
-        return <img key={on ? `${name}-${pose}` : name} src={POSES[`../../../shared/assets/mascotas/${name}.webp`]} alt="" draggable={false} className={on ? `max-h-full max-w-full object-contain ${pose ? "mascot-pop" : ""}` : "hidden"} />;
-      })}
+    <span aria-hidden="true" style={{ "--mascot-delay": `${delay}ms`, "--mx": x, "--my": y, "--mr": turn, "--ms": scale } as CSSProperties} className={cn("mascot flex select-none items-end justify-center", className)}>
+      <img src={POSES[`../../../shared/assets/mascotas/${name}.webp`]} alt="" draggable={false} onClick={() => { void hapticTap(); setHop(true); }} onAnimationEnd={(e) => { if (e.animationName === "mascot-hop") setHop(false); }} className={cn(hop && "hop", "max-h-full max-w-full object-contain")} />
     </span>
   );
 }

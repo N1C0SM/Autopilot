@@ -3153,12 +3153,12 @@ describe("paridad web ↔ apps nativas", () => {
   it("Recorrido y bienvenida a Plus: mismas mascotas, preguntas y textos, con la compra al final", () => {
     const app = read("native/Autopilot/Features/Other/OtherViews.swift");
     for (const page of TOUR_PAGES) {
-      for (const text of [...page.panther, ...page.turtle, page.ask, page.title, page.detail]) expect(app, text).toContain(`"${text}"`);
+      for (const text of [page.panther, page.turtle, page.ask, page.title, page.detail, page.reply]) expect(app, text).toContain(`"${text}"`);
     }
     for (const text of [TOUR_PLUS.title, TOUR_PLUS.detail, PLUS_WELCOME.title, PLUS_WELCOME.menuNote]) expect(app, text).toContain(`"${text}"`);
     const perks = read("src/app/components/dashboard/PlusPerkList.tsx");
     for (const [, title, detail] of perks.matchAll(/title: "([^"]+)", detail: "([^"]+)"/g)) expect(app).toContain(`"${title}", "${detail}"`);
-    expect(app).toContain("PlusPurchase(onActive: onClose)");
+    expect(app).toContain("PlusPurchase(onActive: close)");
     expect(read("src/app/components/dashboard/AppTour.tsx")).toContain("Empezar prueba gratis");
     for (const file of ["native/Autopilot/Features/Account/AccountView.swift", "src/app/components/SettingsPanel.tsx"]) {
       expect(read(file)).toContain("Ver cómo funciona la app");

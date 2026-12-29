@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BookOpen, Check, ChevronRight, Dumbbell, Search, Users } from "lucide-react";
+import { BookOpen, Check, ChevronDown, ChevronRight, Dumbbell, Search, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
@@ -7,7 +7,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { supabase } from "@/shared/integrations/supabase/client";
 import { hapticNotify, hapticSelection } from "@/shared/lib/native";
 import { applyLibraryRoutine, fetchLibrary, saveLibrary, type LibraryRoutine } from "@/shared/lib/routineLibrary";
-import type { DayPlan } from "@/shared/types/training";
+import type { DayPlan, GymExerciseEntry } from "@/shared/types/training";
+import { ExerciseThumb } from "@/app/components/ExerciseMedia";
+import { useExerciseImage } from "@/shared/lib/exerciseLightMedia";
+import { COMMUNITY_ROUTINES } from "@/shared/lib/communityRoutines";
+import { cn } from "@/shared/lib/utils";
 
 type Template = { id: string; name: string; description: string | null; days: DayPlan[] };
 type TemplateClient = {
@@ -23,11 +27,26 @@ type LibraryClient = Parameters<typeof fetchLibrary>[0];
 const templateDb = supabase as unknown as TemplateClient;
 const libraryDb = supabase as unknown as LibraryClient;
 
+/** Un ejercicio de la rutina con su figura; al tocarlo se abre su animación. */
+const RoutineExercise = ({ exercise }: { exercise: GymExerciseEntry }) => {
+  const [open, setOpen] = useState(false);
+  const animation = useExerciseImage(exercise.name, exercise.image_url, true);
+  return (
+    <li>
+      <button type="button" aria-expanded={open} onClick={() => { void hapticSelection(); setOpen((value) => !value); }} className="flex min-h-[62px] w-full items-center gap-3 py-2 text-left transition-opacity active:opacity-60">
+        <ExerciseThumb name={exercise.name} image={exercise.image_url} muscleGroup={exercise.muscle_group} circular />
+        <span className="min-w-0 flex-1"><span className="block type-headline">{exercise.name}</span><span className="block type-footnote tabular-nums text-muted-foreground">{exercise.series} {exercise.series === 1 ? "serie" : "series"} · {exercise.reps} reps</span></span>
+        <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground/60 transition-transform", open && "rotate-180")} aria-hidden="true" />
+      </button>
+      {open && animation && <img src={animation} alt={`Cómo se hace: ${exercise.name}`} className="mx-auto mb-3 h-56 w-full object-contain" />}
+    </li>
+  );
+};
+
 /** Comunidad de rutinas compartidas, con detalle real y acciones equivalentes al iPhone. */
 const CommunityRoutines = ({ userId, onApplied }: { userId: string; onApplied: (plans: DayPlan[]) => void }) => {
   const [templates, setTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Template | null>(null);
   const [busy, setBusy] = useState(false);
@@ -35,8 +54,10 @@ const CommunityRoutines = ({ userId, onApplied }: { userId: string; onApplied: (
   const loadTemplates = useCallback(async () => {
     setLoading(true);
     const { data, error } = await templateDb.from("routine_templates").select("id,name,description,days").eq("is_public", true).order("name");
-    setTemplates(error ? [] : data ?? []);
-    setFailed(Boolean(error));
+    // Los programas de la casa siempre están; los de la tabla (o su versión editada por el admin) se suman, como en la app.
+    const stored = error ? [] : data ?? [];
+    const taken = new Set(stored.flatMap((item) => [item.id, item.name.toLowerCase()]));
+    setTemplates([...COMMUNITY_ROUTINES.filter((item) => !taken.has(item.id) && !taken.has(item.name.toLowerCase())), ...stored]);
     setLoading(false);
   }, []);
   useEffect(() => { void loadTemplates(); }, [loadTemplates]);
@@ -99,7 +120,6 @@ const CommunityRoutines = ({ userId, onApplied }: { userId: string; onApplied: (
         <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar rutinas" aria-label="Buscar rutinas de la comunidad" className="pl-11" />
       </label>
       {loading ? <div role="status" className="rounded-card bg-card px-4 py-8 text-center type-subhead text-muted-foreground">Cargando rutinas…</div>
-        : failed ? <div role="alert" className="rounded-card bg-card px-4 py-8 text-center"><p className="type-subhead text-muted-foreground">No se pudieron cargar las rutinas. Comprueba la conexión e inténtalo de nuevo.</p><Button type="button" variant="secondary" className="mt-4" onClick={() => void loadTemplates()}>Reintentar</Button></div>
         : filtered.length === 0 ? <div className="rounded-card bg-card px-4 py-8 text-center"><Users className="mx-auto h-7 w-7 text-primary" aria-hidden="true" /><p className="mt-3 type-headline">{query ? "No hay resultados" : "Aún no hay rutinas compartidas"}</p><p className="mt-1 type-footnote text-muted-foreground">{query ? "Prueba con otro nombre." : "Las plantillas públicas aparecerán aquí."}</p></div>
         : <ul className="overflow-hidden rounded-card bg-card">
           {filtered.map((routine, index) => {
@@ -122,7 +142,7 @@ const CommunityRoutines = ({ userId, onApplied }: { userId: string; onApplied: (
             {selected.days.map((day, index) => <section key={`${day.day}-${index}`} className="rounded-card bg-card px-4 py-3">
               <div className="flex items-baseline justify-between gap-3"><h4 className="type-headline">{day.day_title || day.routine_name || day.day}</h4><span className="type-footnote text-muted-foreground">{day.day}</span></div>
               {day.muscle_focus && <p className="mt-1 type-footnote text-muted-foreground">{day.muscle_focus}</p>}
-              <ul className="mt-2 divide-y divide-border">{(day.exercises ?? []).map((exercise, exerciseIndex) => <li key={`${exercise.exercise_id}-${exerciseIndex}`} className="flex min-h-11 items-center gap-3 py-2"><Dumbbell className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" /><span className="min-w-0 flex-1 type-subhead">{exercise.name}</span><span className="shrink-0 type-footnote tabular-nums text-muted-foreground">{exercise.series} × {exercise.reps}</span></li>)}</ul>
+              <ul className="mt-2 divide-y divide-border">{(day.exercises ?? []).map((exercise, exerciseIndex) => <RoutineExercise key={`${exercise.exercise_id}-${exerciseIndex}`} exercise={exercise} />)}</ul>
             </section>)}
           </div>
           <div className="grid gap-2 sm:grid-cols-2"><Button type="button" disabled={busy} onClick={() => void apply()}><Check className="h-4 w-4" aria-hidden="true" />{busy ? "Guardando…" : "Aplicar al plan"}</Button><Button type="button" variant="secondary" disabled={busy} onClick={() => void save()}><BookOpen className="h-4 w-4" aria-hidden="true" />Guardar como propia</Button></div>

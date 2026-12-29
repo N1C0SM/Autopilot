@@ -66,7 +66,10 @@ const shortDate = (value: string) => {
 export const ExerciseFocus = ({
   exercise,
   onClose,
+  advice = true,
 }: {
+  /** Consejo de carga: solo con Plus o la campaña. */
+  advice?: boolean;
   exercise: FocusExercise | null;
   onClose: () => void;
 }) => {
@@ -98,6 +101,7 @@ export const ExerciseFocus = ({
   const history = useMemo(() => buildExerciseHistory(logs)[name] ?? [], [logs, name]);
 
   const suggestion = useMemo(() => {
+    if (!advice) return null;
     const series = Number(exercise?.series);
     const reps = Number(exercise?.reps);
     if (!Number.isFinite(series) || !Number.isFinite(reps) || series <= 0 || reps <= 0) return null;
@@ -110,7 +114,7 @@ export const ExerciseFocus = ({
       previous,
       newest?.rpe ?? null,
     );
-  }, [exercise, logs]);
+  }, [advice, exercise, logs]);
 
   const best1Rm = useMemo(
     () => history.reduce((best, entry) => Math.max(best, entry.bestEstimated1RmKg ?? 0), 0),

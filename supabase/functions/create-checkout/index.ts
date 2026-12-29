@@ -46,10 +46,8 @@ serve(async (req) => {
     // Plus (training) es el plan por defecto: es el que se vende primero. Coach solo
     // si el usuario lo pide explícitamente.
     let plan: "training" | "full" | "transform" = "training";
-    let instant = false;
     try {
       const body = await req.json();
-      instant = body.instant === true;
       const p = String(body.plan || "").toLowerCase().trim();
       if (p === "training" || p === "plus") plan = "training";
       else if (p === "transform") plan = "transform";
@@ -80,28 +78,6 @@ serve(async (req) => {
 
     if (settings?.free_campaign) return new Response(JSON.stringify({ code: "free_campaign", error: "Las compras de planes están desactivadas durante la campaña gratuita." }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     const paymentMode = (settings?.payment_mode || "test") as "test" | "live";
-
-    // App en desarrollo con el pago en modo prueba: Plus al momento y sin pasarela, siete días como la prueba de verdad.
-    // No abre nada nuevo (en ese modo la tarjeta de prueba ya lo daba gratis) y con el pago real se niega siempre.
-    if (instant) {
-      if (settings?.payment_mode !== "test" || plan !== "training") {
-        return new Response(JSON.stringify({ code: "not_test_mode", error: "Solo funciona con el pago en modo prueba (Admin → Pagos)." }), {
-          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      const until = new Date(Date.now() + 7 * 86_400_000).toISOString();
-      const { error: profileError } = await supabaseClient.from("profiles").update({
-        payment_status: "paid", subscription_tier: "training", subscription_status: "trialing", subscription_end: until,
-      }).eq("user_id", user.id);
-      if (profileError) throw profileError;
-      const { error: entitlementError } = await supabaseClient.from("entitlements").upsert({
-        user_id: user.id, plan: "plus", source: "manual", status: "trialing", expires_at: until,
-      }, { onConflict: "user_id,plan,source" });
-      if (entitlementError) throw entitlementError;
-      log("Test Plus activated", { userId: user.id });
-      return new Response(JSON.stringify({ activated: true, ends_at: until }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    }
-
     const s: Record<string, unknown> = settings || {};
     const linkKey = `payment_link_${plan}_${paymentMode}`;
     const PAYMENT_LINK = typeof s[linkKey] === "string" ? s[linkKey] : "";

@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 import ImageIO
 import os
 
@@ -467,7 +468,9 @@ final class ImageCache {
         let side = Int(MediaSizing.pixels(maxSide))
         // Ejercicios: más calidad para fidelidad (la referencia es B/N de alta definición).
         let quality = ExerciseTint.applies(to: url) ? 80 : 55
-        guard let fast = URL(string: "\(root)\(render)\(path)?width=\(side)&height=\(side)&resize=contain&quality=\(quality)") else { return nil }
+        // La foto de perfil se sube siempre al mismo sitio: sin su marca de tiempo volvería la anterior.
+        let version = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "t" }?.value.map { "&t=\($0)" } ?? ""
+        guard let fast = URL(string: "\(root)\(render)\(path)?width=\(side)&height=\(side)&resize=contain&quality=\(quality)\(version)") else { return nil }
         var request = URLRequest(url: fast)
         // Sin esta cabecera Supabase devuelve PNG (~500 KB) en vez de WebP.
         request.setValue("image/webp,image/*", forHTTPHeaderField: "Accept")
@@ -1389,6 +1392,14 @@ enum BundledFigure {
     /// Nombre del ejercicio (sin tildes, mayúsculas ni preposiciones) → figura.
     private static let slugs: [String: String] = [
         "press banca": "press-banca",
+        "crunch polea pesado": "crunch-polea",
+        "hip thrust barra": "hip-thrust",
+        "laterales polea unilateral": "elevacion-lateral-unilateral-polea",
+        "pajaro maquina": "pajaros-maquina",
+        "pull over polea": "pullover-polea",
+        "elevaciones pierna": "elevaciones-piernas",
+        "remo maquina agarre neutro": "remo-maquina",
+        "remo unilateral hacia cadera": "remo-unilateral-polea",
         "press horizontal mancuernas": "press-horizontal-mancuernas",
         "press banca mancuernas": "press-horizontal-mancuernas",
         "elevacion lateral mancuernas": "elevacion-lateral-mancuernas",
@@ -1516,5 +1527,55 @@ struct BundledFigurePlayer<Content: View>: View {
                 try? await clock.sleep(until: start + .seconds(Double(tick) * pack.step))
             }
         }
+    }
+}
+
+// MARK: - Recorrido: pantallas de verdad que se usan solas
+
+private struct TourDemoKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    /// Esta pantalla es la del recorrido (`AppTour`): datos de ejemplo, nada se guarda y obedece a `TourBus`.
+    var tourDemo: Bool { get { self[TourDemoKey.self] } set { self[TourDemoKey.self] = newValue } }
+}
+
+/// Lo que «toca» la tortuga en el recorrido y dónde está en la pantalla.
+@MainActor enum TourBus {
+    static let taps = PassthroughSubject<String, Never>()
+    static var frames: [String: CGRect] = [:]
+
+}
+
+/// Cuánto ha «desplazado» la tortuga la pantalla: se mueve el contenido dentro de su lista, como al deslizar.
+@MainActor final class TourLift: ObservableObject {
+    static let shared = TourLift()
+    @Published var app: CGFloat = 0
+    @Published var demo: CGFloat = 0
+}
+
+private struct TourScroll: ViewModifier {
+    @ObservedObject private var lift = TourLift.shared
+    @Environment(\.tourDemo) private var demo
+    func body(content: Content) -> some View {
+        let y = demo ? lift.demo : lift.app
+        content.offset(y: -y)
+            // Desplazado, el contenido pasa por debajo de una barra opaca, no por detrás de sus letras.
+            #if os(iOS)
+            .toolbarBackground(Palette.background, for: .navigationBar)
+            .toolbarBackground(y > 0 ? .visible : .automatic, for: .navigationBar)
+            #endif
+    }
+}
+
+extension View {
+    /// Dónde está este control, para que el dedo del recorrido lo encuentre.
+    func tourTarget(_ id: String?) -> some View {
+        onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { if let id { TourBus.frames[id] = $0 } }
+            .onDisappear { if let id { TourBus.frames[id] = nil } }
+    }
+    /// El contenido de esta lista se desplaza en el recorrido.
+    func tourScroll() -> some View { modifier(TourScroll()) }
+    /// Hace lo mismo que el toque de verdad cuando lo da la tortuga; solo en las pantallas del recorrido.
+    func onTourTap(_ demo: Bool, perform: @escaping (String) -> Void) -> some View {
+        onReceive(TourBus.taps) { if demo { perform($0) } }
     }
 }

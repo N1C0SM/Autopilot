@@ -982,7 +982,7 @@ enum TrainingRepo {
     private static let push: [GymExercise] = [
         ex("Press banca", "Pecho", 4, "6-8", "120s"),
         ex("Press inclinado con mancuernas", "Pecho", 3, "8-10", "90s"),
-        ex("Press militar", "Hombros", 3, "8-10", "90s"),
+        ex("Elevación lateral con mancuernas", "Hombros", 3, "10-12", "60s"),
         ex("Elevación lateral unilateral en polea", "Hombros", 3, "12-15", "60s"),
         ex("Aperturas en polea", "Pecho", 3, "12-15", "60s"),
         ex("Extensión de tríceps en polea", "Tríceps", 3, "10-12", "60s"),
@@ -998,8 +998,8 @@ enum TrainingRepo {
         ex("Curl martillo", "Bíceps", 3, "10-12", "60s"),
     ]
     private static let legs: [GymExercise] = [
-        ex("Sentadilla", "Piernas", 4, "6-8", "180s"),
-        ex("Prensa", "Piernas", 3, "10-12", "120s"),
+        ex("Prensa", "Piernas", 4, "6-8", "180s"),
+        ex("Hip thrust", "Glúteos", 3, "8-10", "120s"),
         ex("Peso muerto rumano con mancuernas", "Piernas", 3, "8-10", "120s"),
         ex("Extensión de cuádriceps", "Piernas", 3, "12-15", "60s"),
         ex("Curl femoral sentado", "Piernas", 3, "10-12", "60s"),
@@ -1015,9 +1015,9 @@ enum TrainingRepo {
         ex("Extensión de tríceps en polea", "Tríceps", 2, "10-12", "60s"),
     ]
     private static let lowerA: [GymExercise] = [
-        ex("Sentadilla", "Piernas", 4, "6-8", "180s"),
+        ex("Prensa", "Piernas", 4, "6-8", "180s"),
         ex("Peso muerto rumano con mancuernas", "Piernas", 3, "8-10", "120s"),
-        ex("Prensa", "Piernas", 3, "10-12", "120s"),
+        ex("Extensión de cuádriceps", "Piernas", 3, "12-15", "60s"),
         ex("Curl femoral sentado", "Piernas", 3, "10-12", "60s"),
         ex("Gemelos en máquina", "Piernas", 4, "12-15", "60s"),
     ]
@@ -1043,8 +1043,8 @@ enum TrainingRepo {
         RoutineTemplate(id: UUID(uuidString: "a0000001-0000-4000-8000-000000000001")!, name: "Full Body 3 días",
                         description: "Para empezar o con poco tiempo: todo el cuerpo, 3 días por semana.", days: [
             day("Lunes", "Full Body 3 días", "Full Body A", "Cuerpo completo", [
-                ex("Sentadilla", "Piernas", 4, "6-8", "180s"), ex("Press banca", "Pecho", 4, "6-8", "120s"),
-                ex("Jalón al pecho", "Espalda", 3, "8-12", "90s"), ex("Press militar", "Hombros", 3, "8-12", "90s"),
+                ex("Prensa", "Piernas", 4, "6-8", "180s"), ex("Press banca", "Pecho", 4, "6-8", "120s"),
+                ex("Jalón al pecho", "Espalda", 3, "8-12", "90s"), ex("Elevación lateral con mancuernas", "Hombros", 3, "10-12", "60s"),
                 ex("Curl femoral sentado", "Piernas", 3, "10-12", "60s"), ex("Crunch en polea", "Core", 3, "12-15", "60s")]),
             day("Miércoles", "Full Body 3 días", "Full Body B", "Cuerpo completo", [
                 ex("Peso muerto rumano con mancuernas", "Piernas", 4, "8-10", "120s"), ex("Press inclinado con mancuernas", "Pecho", 4, "8-10", "90s"),
@@ -1092,7 +1092,7 @@ enum TrainingRepo {
                 ex("Press inclinado con mancuernas", "Pecho", 3, "8-10", "90s"), ex("Remo en máquina", "Espalda", 3, "8-10", "90s"),
                 ex("Aperturas en polea", "Pecho", 3, "12-15", "60s"), ex("Pullover en polea", "Espalda", 3, "12-15", "60s")]),
             day("Martes", "Arnold Split (6 días)", "Hombros y brazos", "Hombros, bíceps y tríceps", [
-                ex("Press militar", "Hombros", 4, "6-8", "120s"), ex("Elevación lateral unilateral en polea", "Hombros", 4, "12-15", "60s"),
+                ex("Elevación lateral con mancuernas", "Hombros", 4, "10-12", "60s"), ex("Elevación lateral unilateral en polea", "Hombros", 4, "12-15", "60s"),
                 ex("Pájaros en máquina", "Hombros", 3, "12-15", "60s"), ex("Curl de bíceps en polea", "Bíceps", 3, "10-12", "60s"),
                 ex("Extensión de tríceps en polea", "Tríceps", 3, "10-12", "60s"), ex("Curl martillo", "Bíceps", 3, "10-12", "60s"),
                 ex("Extensión de tríceps por encima de la cabeza", "Tríceps", 3, "10-12", "60s")]),
@@ -1102,7 +1102,7 @@ enum TrainingRepo {
                 ex("Press de pecho en máquina", "Pecho", 3, "10-12", "90s"), ex("Jalón al pecho", "Espalda", 3, "10-12", "90s"),
                 ex("Pec deck", "Pecho", 3, "12-15", "60s"), ex("Pullover en polea", "Espalda", 3, "12-15", "60s")]),
             day("Viernes", "Arnold Split (6 días)", "Hombros y brazos", "Hombros, bíceps y tríceps", [
-                ex("Press militar", "Hombros", 4, "8-10", "120s"), ex("Elevación lateral unilateral en polea", "Hombros", 4, "12-15", "60s"),
+                ex("Elevación lateral con mancuernas", "Hombros", 4, "10-12", "60s"), ex("Elevación lateral unilateral en polea", "Hombros", 4, "12-15", "60s"),
                 ex("Pájaros en polea", "Hombros", 3, "12-15", "60s"), ex("Curl martillo", "Bíceps", 3, "10-12", "60s"),
                 ex("Extensión de tríceps en polea", "Tríceps", 3, "10-12", "60s"), ex("Curl de bíceps en polea", "Bíceps", 3, "12-15", "60s")]),
             day("Sábado", "Arnold Split (6 días)", "Pierna", "Piernas", lowerB),
@@ -1118,7 +1118,7 @@ enum TrainingRepo {
                 ex("Remo unilateral en polea", "Espalda", 3, "10-12", "90s"), ex("Elevación lateral unilateral en polea", "Hombros", 3, "12-15", "60s"),
                 ex("Crunch en polea", "Core", 3, "12-15", "60s")]),
             day("Viernes", "Glúteos y piernas (3 días)", "Glúteo B", "Glúteos y piernas", [
-                ex("Sentadilla", "Piernas", 4, "8", "150s"), ex("Hip thrust", "Glúteos", 3, "12", "90s"),
+                ex("Prensa", "Piernas", 4, "8", "150s"), ex("Hip thrust", "Glúteos", 3, "12", "90s"),
                 ex("Curl femoral sentado", "Piernas", 3, "12", "60s"), ex("Aductores en máquina", "Piernas", 3, "15", "60s"),
                 ex("Gemelos en máquina", "Piernas", 3, "15", "60s")]),
         ]),

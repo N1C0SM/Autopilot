@@ -405,7 +405,7 @@ struct MainShell: View {
         // Bienvenida a Plus, encima de todo (también de la barra), al activarlo o desde Ajustes › Mi plan.
         .overlay {
             if tour.open, session.role == .user {
-                AppTour(offersPlus: !nutrition.isOn && !tour.campaign, tabs: sizeClass == .compact ? userTabs : nil, onShow: showInTour) {
+                AppTour(offersPlus: !nutrition.isOn && !tour.campaign, onShow: showInTour) {
                     showInTour(.home)
                     withAnimation(.easeOut(duration: 0.3)) { tour.open = false }
                 }
