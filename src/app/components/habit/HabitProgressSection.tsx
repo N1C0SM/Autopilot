@@ -5,9 +5,9 @@ import { Button } from "@/shared/components/ui/button";
 import { hapticNotify, hapticSelection, shareFileOrImage } from "@/shared/lib/native";
 import {
   ACHIEVEMENTS, achievementValue, addDays, longestStreak, strengthLevel, unlockedAchievements, weeklyRecap,
-  type HabitEntry, type StrengthLevel, type WeeklyRecap,
+  toYmd, type HabitEntry, type StrengthLevel, type WeeklyRecap,
 } from "@/shared/lib/habit";
-import { musclesForExercise } from "@/shared/lib/muscleMapping";
+import { muscleLoads, musclesForExercise, type MuscleLoad } from "@/shared/lib/muscleMapping";
 import { BRAND_PHOTOS } from "@/shared/lib/brandPhotos";
 import { createStoryCanvas, drawBackdrop, drawPhoto, drawStoryText, exportStory, loadStoryFonts, loadStoryImage, STORY_INK } from "@/shared/lib/storyCanvas";
 import type { ExerciseHistoryEntry, TrainingOverview } from "@/shared/lib/workoutMetrics";
@@ -16,10 +16,11 @@ import { AchievementsGrid, Medal, MEDAL_GOLD } from "@/app/components/habit/Achi
 import { ProgressCircles, ProgressPanel, WeekBars } from "@/app/components/progress/ProgressPanel";
 import { cn } from "@/shared/lib/utils";
 import { FriendsPanel, useFriends } from "@/app/components/habit/Friends";
+import { MuscleMapFigure } from "@/app/components/dashboard/MuscleMapFigure";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
 
-type Panel = "week" | "levels" | "achievements" | "friends";
-const TITLES: Record<Panel, string> = { week: "Tu semana", levels: "Niveles de fuerza", achievements: "Logros", friends: "Amigos" };
+type Panel = "week" | "muscles" | "levels" | "achievements" | "friends";
+const TITLES: Record<Panel, string> = { week: "Tu semana", muscles: "Músculos", levels: "Niveles de fuerza", achievements: "Logros", friends: "Amigos" };
 
 const seenKey = (userId: string) => `autopilot:achievements-seen:${userId}`;
 /** Los nuevos desde la última vez; la primera vez no se anuncia lo que ya se tenía. */
@@ -104,6 +105,7 @@ export function HabitProgressSection({ userId, history, weeks }: { userId: strin
   const gain = recap && recap.previousVolumeKg > 0 ? recap.volumeKg - recap.previousVolumeKg : 0;
   const muscles = recap ? topMuscles(recap.exercises) : "";
 
+  const loads = useMemo(() => muscleLoads(history, toYmd(addDays(-29, new Date()))), [history]);
   const current = weeks[weeks.length - 1];
   const thisWeek = current?.sessions ?? 0;
   // Kilos si los hay; con peso corporal, los entrenos.
@@ -131,6 +133,19 @@ export function HabitProgressSection({ userId, history, weeks }: { userId: strin
           </span>
           {byKg && <span className="mt-1 block type-subhead tabular-nums text-muted-foreground">{thisWeek} {sessionsLabel(thisWeek)}</span>}
           <WeekBars values={weeks.slice(-8).map((w) => (byKg ? w.volumeKg : w.sessions))} />
+        </ProgressPanel>
+      )}
+      {loads.length > 0 && (
+        <ProgressPanel title="Músculos" detail="30 días" onClick={() => setPanel("muscles")}>
+          <span className="flex items-center gap-5">
+            <span aria-hidden="true" className="flex h-[150px] shrink-0 gap-1 [&_svg]:h-full [&_svg]:w-auto">
+              {(["front", "back"] as const).map((side) => (
+                <MuscleMapFigure key={side} side={side} muscles={loads.map((l) => l.id)}
+                  intensityFor={(m) => `hsl(var(--primary) / ${(loads.find((l) => l.id === m)?.share ?? 0) >= 0.5 ? 1 : 0.45})`} />
+              ))}
+            </span>
+            <MuscleBars loads={loads.slice(0, 4)} />
+          </span>
         </ProgressPanel>
       )}
       {levels.length > 0 && (
@@ -191,6 +206,7 @@ export function HabitProgressSection({ userId, history, weeks }: { userId: strin
               </Button>
             </>
           )}
+          {shown === "muscles" && <MuscleBars loads={loads} />}
           {shown === "levels" && (
             <>
               <ul>{levels.map(({ name, level }) => <LevelRow key={name} name={name} level={level} />)}</ul>
@@ -204,6 +220,20 @@ export function HabitProgressSection({ userId, history, weeks }: { userId: strin
     </>
   );
 }
+
+/** Músculos con su barra, de más a menos trabajado. */
+const MuscleBars = ({ loads }: { loads: MuscleLoad[] }) => (
+  <span className="flex min-w-0 flex-1 flex-col gap-3.5">
+    {loads.map(({ id, share }) => (
+      <span key={id} className="block">
+        <span className="block truncate type-subhead text-foreground">{id}</span>
+        <span aria-hidden="true" className="mt-1.5 block h-[5px] overflow-hidden rounded-full bg-secondary">
+          <span className={cn("block h-full rounded-full bg-primary", share < 0.5 && "opacity-45")} style={{ width: `${Math.round(share * 100)}%` }} />
+        </span>
+      </span>
+    ))}
+  </span>
+);
 
 const LevelRow = ({ name, level }: { name: string; level: StrengthLevel }) => (
   <li className="py-3">

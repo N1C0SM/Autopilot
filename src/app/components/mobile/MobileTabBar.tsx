@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
-import { NutritionIcon, ProgressIcon, ProgressIconFill, StrengthIcon, StrengthIconFill, TodayIcon, TodayIconFill } from "@/app/components/mobile/tabIcons";
-import { Settings } from "lucide-react";
+import { BarChart3, Dumbbell } from "lucide-react";
+import { NutritionIcon, ProgressIconFill, StrengthIconFill, TodayIcon, TodayIconFill } from "@/app/components/mobile/tabIcons";
 import type { UserSection } from "@/app/components/UserSidebar";
 import FloatingMobileNav from "@/app/components/mobile/FloatingMobileNav";
 
@@ -16,14 +16,13 @@ interface Props {
   nutrition?: boolean;
 }
 
-/** Navegación móvil web: [Hoy, Entreno, Progreso, Ajustes]; con Plus, también Nutrición. */
+/** Navegación móvil web: [Hoy, Entreno, Progreso]; con Plus, también Nutrición. Ajustes se abre con tu foto, arriba. */
 type TabIcon = ComponentType<{ className?: string; strokeWidth?: number | string }>;
-// Los mismos símbolos que la app (sun.max, figure.strengthtraining.traditional, fork.knife, chart.bar).
+// Los mismos símbolos que la app (house, dumbbell, fork.knife, chart.bar), finos y, elegidos, rellenos.
 export const TABS: { key: MobileTab; label: string; icon: TabIcon; activeIcon?: TabIcon }[] = [
   { key: "home", label: "Hoy", icon: TodayIcon, activeIcon: TodayIconFill },
-  { key: "training", label: "Entreno", icon: StrengthIcon, activeIcon: StrengthIconFill },
-  { key: "progress", label: "Progreso", icon: ProgressIcon, activeIcon: ProgressIconFill },
-  { key: "settings", label: "Ajustes", icon: Settings },
+  { key: "training", label: "Entreno", icon: Dumbbell, activeIcon: StrengthIconFill },
+  { key: "progress", label: "Progreso", icon: BarChart3, activeIcon: ProgressIconFill },
 ];
 
 /** Solo con acceso a nutrición (`AppSection.tabs(nutrition:)` en la app). */

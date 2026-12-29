@@ -18,8 +18,8 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
 
     /// Barra lateral de la web (UserSidebar): Inicio, Entreno, Mi progreso, Ajustes.
     static let userSections: [AppSection] = [.home, .train, .progress, .settings]
-    /// Pestañas del iPhone (MobileTabBar): Hoy, Entreno, Progreso, Ajustes.
-    static let userTabs: [AppSection] = [.home, .train, .progress, .settings]
+    /// Pestañas del iPhone (MobileTabBar): Hoy, Entreno y Progreso. Ajustes se abre con tu foto, en Hoy.
+    static let userTabs: [AppSection] = [.home, .train, .progress]
     /// Con Plus, Nutrición es una más, detrás de Entreno (en la barra del iPhone y en la lateral del Mac).
     static func withNutrition(_ sections: [AppSection], _ on: Bool) -> [AppSection] {
         on ? sections.flatMap { $0 == .train ? [$0, .nutrition] : [$0] } : sections
@@ -82,7 +82,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     var symbol: String {
         switch self {
         case .home: "house"
-        case .train: "figure.strengthtraining.traditional"
+        case .train: "dumbbell"
         case .library: "dumbbell.fill"
         case .progress: "cellularbars"
         case .nutrition: "fork.knife"
@@ -331,24 +331,17 @@ struct MainShell: View {
     private var defaultSection: AppSection { flatSections.first ?? .home }
 
     #if os(iOS)
-    /// Pestañas del usuario en iPhone: la barra del sistema, con su cristal, su animación y una pila de
-    /// navegación por pestaña. Cada una recuerda dónde estaba.
+    /// Pestañas del usuario en iPhone: una pila de navegación por pestaña (cada una recuerda dónde estaba) y la barra
+    /// plana debajo.
     private var userTabsShell: some View {
-        TabView(selection: Binding(get: { currentTab }, set: { tab in
-            // Re-tocar la activa: vuelve arriba y a su raíz.
-            if tab == currentTab { NotificationCenter.default.post(name: .tabReselected, object: tab) }
-            selection = tab
-        })) {
+        TabView(selection: Binding(get: { currentTab }, set: pick)) {
             ForEach(userTabs) { section in
                 tabRoot(section)
-                    .tabItem { Label(section.tabTitle, systemImage: section.tabSymbol) }
+                    // La barra es la nuestra (`FlatTabBar`): plana y sin cápsula.
+                    .toolbar(.hidden, for: .tabBar)
                     .tag(section)
             }
         }
-        // Entreno a medias: sobre la barra, donde Música lleva lo que suena.
-        .modifier(ResumeAccessory(visible: resumeDraft != nil && showsResume(currentTab)) {
-            if let draft = resumeDraft { resumeBar(draft) }
-        })
         // Avisos y atajos que piden una sección que no es pestaña: entra como página sobre Hoy.
         .onChange(of: selection, initial: true) { _, target in
             guard let target, !userTabs.contains(target) else { return }
@@ -359,6 +352,12 @@ struct MainShell: View {
         .onReceive(NotificationCenter.default.publisher(for: .tabReselected)) { note in
             if let tab = note.object as? AppSection { pushedSections[tab] = nil }
         }
+    }
+
+    private func pick(_ tab: AppSection) {
+        // Re-tocar la activa: vuelve arriba y a su raíz.
+        if tab == currentTab { NotificationCenter.default.post(name: .tabReselected, object: tab) }
+        selection = tab
     }
 
     /// En Hoy solo si su tarjeta no lo dice ya (no sale dos veces).
@@ -396,11 +395,12 @@ struct MainShell: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
-                if #unavailable(iOS 26.1), let draft = resumeDraft, showsResume(section) {
+                if let draft = resumeDraft, showsResume(section) {
                     resumeBar(draft).surface(Radius.card).padding(.horizontal, 12).padding(.bottom, 8)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
                 UndoToast()
+                FlatTabBar(tabs: userTabs, active: currentTab, onPick: pick)
             }
         }
     }
@@ -906,15 +906,47 @@ private struct ResumeWorkoutBar: View {
     }
 }
 
-/// El accesorio inferior de la barra de pestañas (iOS 26.1), el mismo sitio del reproductor de Música.
-private struct ResumeAccessory<Bar: View>: ViewModifier {
-    let visible: Bool
-    @ViewBuilder let bar: () -> Bar
-    func body(content: Content) -> some View {
-        #if os(iOS)
-        if #available(iOS 26.1, *) { content.tabViewBottomAccessory(isEnabled: visible, content: bar) } else { content }
-        #else
-        content
-        #endif
+#if os(iOS)
+/// Barra de pestañas plana, como la de Hevy: a todo el ancho, sobre el fondo, con iconos finos. La elegida, en blanco y
+/// rellena; las demás, en gris. Igual que `FloatingMobileNav` en la web. Con el teclado abierto se quita.
+private struct FlatTabBar: View {
+    let tabs: [AppSection]
+    let active: AppSection
+    let onPick: (AppSection) -> Void
+    @State private var typing = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if !typing {
+                HStack(spacing: 0) {
+                    ForEach(tabs) { tab in
+                        let on = tab == active
+                        Button { Haptics.selection(); onPick(tab) } label: {
+                            VStack(spacing: 4) {
+                                Image(systemName: tab.tabSymbol).symbolVariant(on ? .fill : .none)
+                                    .font(.system(size: 21, weight: .regular)).frame(height: 25)
+                                Text(tab.tabTitle).font(.system(size: 11, weight: .medium))
+                            }
+                            .foregroundStyle(on ? Palette.foreground : Palette.muted)
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(tab.tabTitle)
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                    }
+                }
+                .dynamicTypeSize(...DynamicTypeSize.large)
+                .padding(.top, 4)
+                .frame(maxWidth: 520).frame(maxWidth: .infinity)
+                .background { Palette.background.ignoresSafeArea(edges: .bottom) }
+                .overlay(alignment: .top) { Rectangle().fill(Palette.separator.opacity(0.6)).frame(height: 0.5) }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Navegación principal")
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
     }
 }
+#endif

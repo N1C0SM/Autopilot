@@ -195,6 +195,25 @@ struct HabitProgress {
     var levels: [ExerciseLevel] = []
     var unlocked: [HabitRules.Achievement] = []
     var stats = HabitRules.Stats()
+    /// Músculos trabajados en los últimos 30 días, de más a menos (0-1 respecto al que más).
+    var muscles: [MuscleLoad] = []
+
+    struct MuscleLoad: Identifiable { let id: String; let share: Double }
+
+    /// Cada día con un ejercicio suma uno a sus músculos y medio a los que ayudan. Igual que `muscleLoads` en la web.
+    static func muscleLoads(_ history: [String: [ExerciseEntry]], today: Date = Date()) -> [MuscleLoad] {
+        let from = HabitRules.ymd(HabitRules.addDays(-29, today))
+        var total: [String: Double] = [:]
+        for (name, list) in history {
+            let times = Double(Set(list.map { HabitRules.ymd($0.date) }).filter { $0 >= from }.count)
+            guard times > 0 else { continue }
+            let muscles = musclesForExercise(name: name, muscleGroup: nil)
+            muscles.primary.forEach { total[$0, default: 0] += times }
+            muscles.synergists.forEach { total[$0, default: 0] += times / 2 }
+        }
+        let top = total.values.max() ?? 1
+        return total.map { MuscleLoad(id: $0.key, share: $0.value / top) }.sorted { $0.share != $1.share ? $0.share > $1.share : $0.id < $1.id }
+    }
 
     static func build(history: [String: [ExerciseEntry]]) -> HabitProgress {
         let entries = history.flatMap { name, list in
@@ -212,7 +231,8 @@ struct HabitProgress {
         let stats = HabitRules.Stats(sessions: days.count, volumeKg: entries.reduce(0) { $0 + $1.volumeKg },
                                      longestStreak: HabitRules.longestStreak(days: days),
                                      bestLevel: levels.map(\.item.level.index).max() ?? -1)
-        return HabitProgress(recap: HabitRules.recap(entries), levels: levels.prefix(5).map(\.item), unlocked: HabitRules.unlocked(stats), stats: stats)
+        return HabitProgress(recap: HabitRules.recap(entries), levels: levels.prefix(5).map(\.item), unlocked: HabitRules.unlocked(stats), stats: stats,
+                             muscles: muscleLoads(history))
     }
 }
 
@@ -300,6 +320,28 @@ struct ProgressFigure: View {
     }
 }
 
+/// Músculos con su barra, de más a menos trabajado.
+private struct MuscleBars: View {
+    let loads: [HabitProgress.MuscleLoad]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            ForEach(loads) { load in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(load.id).font(.apSubhead).foregroundStyle(Palette.foreground).lineLimit(1)
+                    Capsule().fill(Palette.secondary).frame(height: 5)
+                        .overlay(alignment: .leading) {
+                            GeometryReader { geo in Capsule().fill(Palette.gold.opacity(load.share >= 0.5 ? 1 : 0.45)).frame(width: max(5, geo.size.width * load.share)) }
+                        }
+                        .accessibilityHidden(true)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 /// Ocho semanas en barras a todo el ancho; la actual, en dorado pleno.
 private struct WeekBars: View {
     let values: [Double]
@@ -375,7 +417,7 @@ struct HabitProgressSection: View {
     @State private var friends: [FriendsSection.Friend] = []
 
     private enum Panel: String, Identifiable {
-        case week = "Tu semana", levels = "Niveles de fuerza", achievements = "Logros", friends = "Amigos"
+        case week = "Tu semana", muscles = "Músculos", levels = "Niveles de fuerza", achievements = "Logros", friends = "Amigos"
         var id: String { rawValue }
     }
 
@@ -386,6 +428,7 @@ struct HabitProgressSection: View {
         VStack(spacing: 16) {
             if let data { achievements(data) }
             week
+            muscles
             weight
             if !records.isEmpty {
                 ProgressPanel(title: "Récords", detail: "\(records.count)", action: onRecords) {
@@ -438,6 +481,7 @@ struct HabitProgressSection: View {
                                     ContentUnavailableView("Aún no hay resumen", systemImage: "calendar",
                                                            description: Text("Registra las series de un entreno y aquí verás tu semana."))
                                 }
+                            case .muscles: MuscleBars(loads: data.muscles)
                             case .levels: levels(data.levels)
                             case .achievements: AchievementsGrid(stats: data.stats)
                             case .friends: FriendsSection()
@@ -452,6 +496,23 @@ struct HabitProgressSection: View {
             }
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
+        }
+    }
+
+    /// El cuerpo por delante y por detrás con lo trabajado este mes, y los que más.
+    @ViewBuilder private var muscles: some View {
+        if let loads = data?.muscles, !loads.isEmpty {
+            let strong = loads.filter { $0.share >= 0.5 }.map(\.id), soft = loads.filter { $0.share < 0.5 }.map(\.id)
+            ProgressPanel(title: "Músculos", detail: "30 días", action: { panel = .muscles }) {
+                HStack(spacing: 20) {
+                    HStack(spacing: 4) {
+                        MuscleBodyFigure(back: false, primary: strong, synergists: soft)
+                        MuscleBodyFigure(back: true, primary: strong, synergists: soft)
+                    }
+                    .frame(height: 150)
+                    MuscleBars(loads: Array(loads.prefix(4)))
+                }
+            }
         }
     }
 

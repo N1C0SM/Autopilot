@@ -19,7 +19,7 @@ import { useExerciseMetadata } from "@/shared/hooks/useExerciseMetadata";
 import homeGymPhoto from "@/shared/assets/landing/home-gym-hero.png";
 import { BRAND_PHOTOS, useBrandPhotos } from "@/shared/lib/brandPhotos";
 import { nextPendingSession, routineSessions, ROUTINE_KEYS } from "@/shared/lib/routineOrder";
-import { ProgressCircles, ProgressPanel } from "@/app/components/progress/ProgressPanel";
+import { ProgressPanel } from "@/app/components/progress/ProgressPanel";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
 import { StreakFlame } from "@/app/components/habit/StreakFlame";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
@@ -659,26 +659,13 @@ const HomeExtras = ({ userId, sessions, completedDays, calorieTarget, mealCount,
   const scanLabel = scanAge === null ? undefined : scanAge === 0 ? "Hoy" : scanAge === 1 ? "Ayer" : `Hace ${scanAge} días`;
   const physique = latestScan?.physique ?? null;
   const doneCount = sessions.filter((session) => completedDays.includes(session.day)).length;
-  const circles = sessions.map((session, index) => {
-    const done = completedDays.includes(session.day);
-    return {
-      id: `${session.day}-${index}`, text: planName(session), on: !done,
-      circle: (
-        <span role="img" aria-label={done ? "Hecha" : "Pendiente"} className="flex h-[54px] w-[54px] items-center justify-center overflow-hidden rounded-full bg-secondary">
-          {done
-            ? <span className="flex h-full w-full items-center justify-center bg-primary text-primary-foreground"><Check className="h-7 w-7" strokeWidth={3} /></span>
-            : <img src={session.cover_url ? fastImage(session.cover_url, 160) ?? homeGymPhoto : homeGymPhoto} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-[65%_25%]" />}
-        </span>
-      ),
-    };
-  });
 
   return (
     <div className="grid gap-3.5 lg:content-start">
       {sessions.length > 0 && (
         <ProgressPanel title="Tu semana" detail={`${doneCount} de ${sessions.length}`} onClick={onWeek}>
-          <span className="flex flex-col gap-4">
-            {Array.from({ length: Math.ceil(circles.length / 4) }, (_, row) => <ProgressCircles key={row} items={circles.slice(row * 4, row * 4 + 4)} />)}
+          <span aria-hidden="true" className="flex gap-1.5">
+            {sessions.map((session, i) => <span key={`${session.day}-${i}`} className={cn("h-1.5 flex-1 rounded-full", i < doneCount ? "bg-primary" : "bg-secondary")} />)}
           </span>
         </ProgressPanel>
       )}

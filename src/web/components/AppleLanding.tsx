@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from "react";
 import { Link } from "react-router-dom";
-import { Bell, ChevronRight, Dumbbell, House, Settings, TrendingUp, Check, ScanLine, Utensils, Play, Timer, Flame, Medal, Target } from "lucide-react";
+import { Bell, ChevronRight, Dumbbell, House, TrendingUp, Check, ScanLine, Utensils, Play, Timer, Flame, Medal, Target } from "lucide-react";
 import { AppLink } from "@/shared/ui/AppLink";
 import { track } from "@/shared/lib/analytics";
 import { hapticTap } from "@/shared/lib/native";
@@ -50,12 +50,11 @@ function TabBar({ active }: { active: "hoy" | "entreno" | "progreso" }) {
     { id: "hoy", label: "Hoy", Icon: House },
     { id: "entreno", label: "Entreno", Icon: Dumbbell },
     { id: "progreso", label: "Progreso", Icon: TrendingUp },
-    { id: "ajustes", label: "Ajustes", Icon: Settings },
   ] as const;
   return (
-    <div aria-hidden className="absolute inset-x-3 bottom-4 flex h-[3.3rem] items-center justify-around rounded-full bg-[#1C1C1E]/95 ring-1 ring-white/[0.06]">
+    <div aria-hidden className="absolute inset-x-0 bottom-0 flex h-[4.1rem] items-start justify-around border-t-[0.5px] border-white/10 bg-black pt-2">
       {tabs.map(({ id, label, Icon }) => (
-        <span key={id} className="flex flex-col items-center gap-0.5 text-[9px] font-medium" style={{ color: id === active ? GOLD : "rgba(255,255,255,0.55)" }}>
+        <span key={id} className="flex flex-col items-center gap-0.5 text-[9px] font-medium" style={{ color: id === active ? "#fff" : "rgba(255,255,255,0.5)" }}>
           <Icon className="h-[17px] w-[17px]" strokeWidth={1.8} />{label}
         </span>
       ))}

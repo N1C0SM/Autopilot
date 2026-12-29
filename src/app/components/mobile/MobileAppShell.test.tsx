@@ -21,11 +21,11 @@ const shell = (active: MobileTab, onChange = vi.fn()) => (
 );
 
 describe("MobileAppShell", () => {
-  it("shows the four iPhone tabs (Hoy, Entreno, Progreso, Ajustes) in the mobile web navigation", () => {
+  it("shows the three iPhone tabs (Hoy, Entreno, Progreso) in the mobile web navigation", () => {
     render(shell("home"));
     const navigation = screen.getByRole("navigation", { name: "Navegación principal" });
     expect(within(navigation).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
-      "Hoy", "Entreno", "Progreso", "Ajustes",
+      "Hoy", "Entreno", "Progreso",
     ]);
   });
 

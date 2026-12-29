@@ -9,6 +9,7 @@ struct HomeView: View {
     /// Menú de la app (macOS): «Empezar entreno de hoy» cambia a Inicio y abre el entreno aquí.
     static var pendingStartToday = false
     @EnvironmentObject private var session: SessionModel
+    @EnvironmentObject private var accounts: AccountStore
     #if !os(macOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
@@ -188,6 +189,21 @@ struct HomeView: View {
                 .padding(.top, 4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var headerActions: some View {
+        let account = accounts.accounts.first { $0.id == session.userIdString?.lowercased() }
+        return HStack(spacing: 6) {
+            StreakFlameButton(info: streak) { Haptics.selection(); streakOpen = true }.frame(minWidth: 44, minHeight: 44)
+            NotificationsBell().font(.system(size: 18)).tint(Palette.foreground).frame(minWidth: 44, minHeight: 44)
+            Button { Haptics.tap(); onNavigate(.settings) } label: {
+                AvatarView(name: account?.name.isEmpty == false ? account!.name : snapshot?.firstName ?? "", url: account?.avatar, size: 32)
+                    .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+            }
+            .accessibilityLabel("Perfil y ajustes")
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(Palette.foreground)
     }
 
     // MARK: La semana
@@ -686,11 +702,12 @@ struct HomeView: View {
         .barSubtitle(greeting)
         .toolbar {
             if !wideLayout {
-                ToolbarItem(placement: .topBarTrailing) {
-                    StreakFlameButton(info: streak) { Haptics.selection(); streakOpen = true }
+                // Sueltos sobre el fondo, sin cápsulas de cristal: racha, avisos y tu foto, que abre Ajustes.
+                if #available(iOS 26, *) {
+                    ToolbarItem(placement: .topBarTrailing) { headerActions }.sharedBackgroundVisibility(.hidden)
+                } else {
+                    ToolbarItem(placement: .topBarTrailing) { headerActions }
                 }
-                if #available(iOS 26, *) { ToolbarSpacer(.fixed, placement: .topBarTrailing) }
-                ToolbarItem(placement: .topBarTrailing) { NotificationsBell().tint(Palette.foreground) }
             }
         }
         #endif
@@ -1158,11 +1175,6 @@ private struct HomeDashboardExtras: View {
         let taken_at: String
         let physique: Double?
     }
-    private struct WeekSession: Identifiable {
-        let id: Int
-        let plan: DayPlan
-        let done: Bool
-    }
 
     let userId: UUID?
     let sessions: [DayPlan]
@@ -1199,27 +1211,16 @@ private struct HomeDashboardExtras: View {
         .sheet(isPresented: $plusOpen, onDismiss: { Task { await nutrition.refresh(userId) } }) { PlusView() }
     }
 
-    /// Tus sesiones de la semana en círculos: su foto y, al hacerla, el dorado con la marca (como los logros).
+    /// Tu semana en una línea: un tramo por sesión, lleno el que ya está hecho.
     private var weekPanel: some View {
-        let items = sessions.enumerated().map { WeekSession(id: $0.offset, plan: $0.element, done: done.contains($0.element.day)) }
-        return ProgressPanel(title: "Tu semana", detail: "\(items.filter(\.done).count) de \(items.count)", action: onWeek) {
-            VStack(spacing: 16) {
-                ForEach(Array(stride(from: 0, to: items.count, by: 4)), id: \.self) { start in
-                    ProgressCircles(items: Array(items[start..<min(start + 4, items.count)]),
-                                    caption: { (text: $0.plan.sessionName, detail: nil, on: !$0.done) }) { item in
-                        Image(CoverPhoto.name(for: item.plan.routine_name ?? item.plan.title)).resizable().scaledToFill()
-                            .frame(width: 54, height: 54)
-                            .overlay {
-                                if item.done {
-                                    Palette.brandGold
-                                    Image(systemName: "checkmark").font(.system(size: 24, weight: .bold)).foregroundStyle(Palette.onGold)
-                                }
-                            }
-                            .clipShape(Circle())
-                            .accessibilityLabel(item.done ? "Hecha" : "Pendiente")
-                    }
+        let count = sessions.filter { done.contains($0.day) }.count
+        return ProgressPanel(title: "Tu semana", detail: "\(count) de \(sessions.count)", action: onWeek) {
+            HStack(spacing: 6) {
+                ForEach(sessions.indices, id: \.self) { i in
+                    Capsule().fill(i < count ? Palette.gold : Palette.secondary).frame(height: 6)
                 }
             }
+            .accessibilityHidden(true)
         }
     }
 

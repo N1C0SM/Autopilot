@@ -19,7 +19,9 @@ const base = (strokeWidth: number | string = 1.6) => ({
 export const TodayIcon = ({ className, strokeWidth }: IconProps) => (
   <svg className={className} {...base(strokeWidth ?? 1.9)}><path d="M3.8 10.6L12 3.8l8.2 6.8M5.9 9v10.2a1 1 0 0 0 1 1h10.2a1 1 0 0 0 1-1V9" /></svg>
 );
-export const TodayIconFill = ({ className }: IconProps) => <TodayIcon className={className} strokeWidth={2.1} />;
+export const TodayIconFill = ({ className }: IconProps) => (
+  <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M11.2 3a1.2 1.2 0 0 1 1.6 0l8.6 7.3a.9.9 0 0 1-1.1 1.4l-.7-.5v8a1.6 1.6 0 0 1-1.6 1.6h-3.6v-5.4a.8.8 0 0 0-.8-.8h-3.2a.8.8 0 0 0-.8.8v5.4H6a1.6 1.6 0 0 1-1.6-1.6v-8l-.7.5a.9.9 0 0 1-1.1-1.4z" /></svg>
+);
 
 /** Mancuerna horizontal, como `dumbbell`. */
 export const StrengthIcon = ({ className }: IconProps) => (

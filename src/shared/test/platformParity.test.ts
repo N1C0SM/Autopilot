@@ -60,11 +60,11 @@ describe("paridad web ↔ apps nativas", () => {
     expect(mac).toEqual(["Inicio", "Mis rutinas", "Mi progreso", "Ajustes"]);
   });
 
-  it("web móvil = iPhone: Hoy, Entreno, Progreso y Ajustes en la navegación principal", () => {
-    const tabs = ["Hoy", "Entreno", "Progreso", "Ajustes"];
+  it("web móvil = iPhone: Hoy, Entreno y Progreso en la navegación principal", () => {
+    const tabs = ["Hoy", "Entreno", "Progreso"];
     expect(webItems("src/app/components/mobile/MobileTabBar.tsx", "TABS", "label", "key")).toEqual(tabs);
     expect(webItems("src/web/components/LandingSections.tsx", "PHONE_TABS", "label", "key")).toEqual(tabs);
-    const tabTitles: Record<string, string> = { home: "Hoy", train: "Entreno", progress: "Progreso", settings: "Ajustes" };
+    const tabTitles: Record<string, string> = { home: "Hoy", train: "Entreno", progress: "Progreso" };
     expect(swiftList("userTabs").map((t) => tabTitles[t] ?? titles[t])).toEqual(tabs);
     // Con Plus, Nutrición va detrás de Entreno en la barra del móvil y en la lateral, en los dos lados.
     expect(swift).toContain("$0 == .train ? [$0, .nutrition] : [$0]");
@@ -344,20 +344,13 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("native/Autopilot/Features/Train/TrainView.swift")).toContain("Capsule().fill(doneThisWeek.contains(plan.day) ? Palette.gold : Palette.secondary)");
     // Progreso: control segmentado con la sección activa en dorado.
     expect(read("native/Autopilot/Features/Progress/ProgressScreen.swift")).toContain("selection: $tab, gold: true)");
-    // Barra de pestañas (Liquid Glass de iOS 26): la activa con una lente de vidrio sutil, icono y
-    // etiqueta en dorado; las demás en gris suave. Sin tinte dorado de fondo.
+    // Barra de pestañas plana, como Hevy: la elegida en el color del texto; sin cápsula, cristal ni dorado.
     const nav = read("src/app/components/mobile/FloatingMobileNav.tsx");
-    expect(nav).toContain('isActive ? "text-primary" : "text-muted-foreground"');
-    expect(nav).toContain("tabbar-lens");
-    expect(nav).not.toContain("tabbar-active");
-    expect(read("src/index.css")).toContain(".tabbar-lens {");
-    const tabBar = read("native/Autopilot/Design/Components.swift");
-    expect(tabBar).not.toContain("GoldGlass().padding(.horizontal, 8)");
-    expect(tabBar).toContain("content.glassEffect(.regular.interactive(), in: Capsule())");
-    // Liquid Glass de iOS 26: la barra se contrae al bajar por el contenido y vuelve al subir.
-    expect(nav).toContain('compact ? "h-12" : "h-[var(--mobile-nav-height)]"');
-    expect(tabBar).toContain(".symbolEffect(.bounce, value: active)");
-    expect(tabBar).toContain(".foregroundStyle(active ? Palette.gold : Palette.muted)");
+    expect(nav).toContain('isActive ? "text-foreground" : "text-muted-foreground"');
+    expect(nav).not.toMatch(/tabbar-lens|backdrop-blur|text-primary/);
+    const tabBar = read("native/Autopilot/Features/Shell/RootView.swift");
+    expect(tabBar).toContain(".foregroundStyle(on ? Palette.foreground : Palette.muted)");
+    expect(tabBar).toContain(".toolbar(.hidden, for: .tabBar)");
     // Hoy minimalista (26-11-2026): la fecha, el nombre grande y una línea; la semana en píldoras que se
     // tocan (la elegida en dorado, hoy con un aro discreto y un punto en los días entrenados); la tarjeta
     // del día con su píldora dorada y tres cifras (kcal, proteína y sesiones). Nada más.
@@ -933,7 +926,7 @@ describe("paridad web ↔ apps nativas", () => {
 
     expect(app.indexOf("Button(action: onResume)")).toBeLessThan(app.indexOf("Button(action: onDiscard)"));
     expect(app).toContain('Image(systemName: "xmark")');
-    expect(app).toContain(".tabViewBottomAccessory(");
+    expect(swift).toContain("if let draft = resumeDraft, showsResume(section) {");
     expect(app).not.toContain('"chevron.up"');
   });
 

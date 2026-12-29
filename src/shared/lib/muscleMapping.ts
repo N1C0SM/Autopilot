@@ -75,6 +75,22 @@ const EQUIVALENCES: { kg: number; label: string; emoji: string }[] = [
   { kg: 0, label: "una moto", emoji: "🏍️" },
 ];
 
+export interface MuscleLoad { id: string; share: number }
+
+/** Músculos trabajados en los últimos 30 días (0-1 respecto al que más): uno por día y ejercicio, y medio a los que ayudan. */
+export function muscleLoads(history: Record<string, Array<{ date: string }>>, from: string): MuscleLoad[] {
+  const total: Record<string, number> = {};
+  for (const [name, list] of Object.entries(history)) {
+    const times = new Set(list.map((e) => e.date.slice(0, 10)).filter((day) => day >= from)).size;
+    if (!times) continue;
+    const { primary, synergists } = musclesForExercise(name);
+    primary.forEach((m) => { total[m] = (total[m] ?? 0) + times; });
+    synergists.forEach((m) => { total[m] = (total[m] ?? 0) + times / 2; });
+  }
+  const top = Math.max(1, ...Object.values(total));
+  return Object.entries(total).map(([id, value]) => ({ id, share: value / top })).sort((a, b) => b.share - a.share || (a.id < b.id ? -1 : 1));
+}
+
 export function tonnageEquivalence(kg: number): { text: string; emoji: string } | null {
   if (kg <= 0) return null;
   const big = EQUIVALENCES.find((e) => e.kg > 0 && kg >= e.kg);
