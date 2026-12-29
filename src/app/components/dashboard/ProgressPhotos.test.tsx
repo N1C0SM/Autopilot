@@ -232,7 +232,7 @@ describe("progress photos", () => {
     expect(mocks.error).toHaveBeenCalledWith(expect.stringContaining("No se pudo eliminar el archivo"));
   });
 
-  it("muestra el antes y el ahora del mismo ángulo y abre la comparación", async () => {
+  it("compara desde la propia foto con cualquier otra", async () => {
     mocks.orderByCreatedAt.mockResolvedValue({
       data: [
         photoRow({ id: "photo-2", photo_url: "user/b.png", taken_at: "2025-03-01", note: "Scan · frente" }),
@@ -242,14 +242,15 @@ describe("progress photos", () => {
     });
     render(<ProgressPhotos userId="user" />);
 
-    expect(await screen.findByRole("heading", { name: "8 semanas de evolución" })).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Comparar antes y después" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: /ver foto del/ }))[0]);
+    fireEvent.click(await screen.findByRole("button", { name: "Comparar" }));
 
-    const sheet = await screen.findByRole("dialog");
-    expect(within(sheet).getByRole("tab", { name: "Frente" })).toHaveAttribute("aria-selected", "true");
+    const sheet = await screen.findByRole("dialog", { name: "Antes y después" });
+    expect(within(sheet).getByText(/8 semanas de evolución/)).toBeInTheDocument();
+    expect(within(sheet).getByRole("button", { name: /Comparar con la foto del/ })).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("explica cómo comparar cuando aún no hay dos fotos del mismo ángulo", async () => {
+  it("deja el escáner siempre arriba, con tus escáneres debajo", async () => {
     mocks.orderByCreatedAt.mockResolvedValue({
       data: [
         photoRow({ id: "photo-2", photo_url: "user/b.png", note: "Scan · espalda" }),
@@ -260,9 +261,8 @@ describe("progress photos", () => {
     const onGoScan = vi.fn();
     render(<ProgressPhotos userId="user" onGoScan={onGoScan} />);
 
-    expect(await screen.findByText("Compara tu evolución")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Comparar antes y después" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Hacer un scan" }));
+    expect(await screen.findByRole("heading", { name: "Mis escáneres" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Escanear" }));
     expect(onGoScan).toHaveBeenCalledTimes(1);
   });
 

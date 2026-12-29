@@ -25,6 +25,9 @@ interface Props {
 const fmt = (d: string) =>
   new Date(d + "T00:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
 
+/** «17 nov», para lo que no tiene sitio. */
+const short = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+
 type PhotoState = "ok" | "loading" | "failed";
 
 /**
@@ -177,8 +180,8 @@ const BeforeAfterCompare = ({ photos, signed, anchorId, onClose }: Props) => {
               </div>
             </>
           )}
-          <span className="absolute left-2 top-2 rounded-[6px] bg-black/55 px-2.5 py-1 type-caption1 font-semibold text-white backdrop-blur-md">Antes · {before && fmt(before.taken_at)}</span>
-          <span className="absolute right-2 top-2 rounded-[6px] bg-black/55 px-2.5 py-1 type-caption1 font-semibold text-white backdrop-blur-md">Después · {after && fmt(after.taken_at)}</span>
+          <span className="absolute left-2 top-2 rounded-[6px] bg-black/55 px-2.5 py-1 type-caption1 font-semibold text-white backdrop-blur-md">Antes · {before && short(before.taken_at)}</span>
+          <span className="absolute right-2 top-2 rounded-[6px] bg-black/55 px-2.5 py-1 type-caption1 font-semibold text-white backdrop-blur-md">Después · {after && short(after.taken_at)}</span>
         </div>
 
         <input
@@ -201,7 +204,7 @@ const BeforeAfterCompare = ({ photos, signed, anchorId, onClose }: Props) => {
                   <span className={cn("block h-[88px] overflow-hidden rounded-[12px] bg-secondary", on && "ring-[3px] ring-inset ring-[hsl(var(--brand))]")}>
                     {src && <img src={src} alt="" loading="lazy" decoding="async" className={cn("h-full w-full rounded-[12px] object-cover", on && "p-[3px]")} />}
                   </span>
-                  <span className={cn("mt-1 block truncate type-caption1 tabular-nums", !on && "text-muted-foreground")}>{fmt(p.taken_at)}</span>
+                  <span className={cn("mt-1 block truncate type-caption1 tabular-nums", !on && "text-muted-foreground")}>{short(p.taken_at)}</span>
                 </button>
               );
             })}
