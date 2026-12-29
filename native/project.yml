@@ -23,9 +23,6 @@ settings:
     GENERATE_INFOPLIST_FILE: YES
     INFOPLIST_KEY_CFBundleDisplayName: Autopilot
     INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.healthcare-fitness
-    INFOPLIST_KEY_UILaunchScreen_Generation: YES
-    # Pantalla de arranque con la marca (no un negro vacío).
-    INFOPLIST_KEY_UILaunchScreen: "{UIColorName = LaunchBackground;}"
     INFOPLIST_KEY_NSCameraUsageDescription: "Para hacer las fotos de progreso y del escáner."
     INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Para elegir fotos de progreso y del escáner."
     INFOPLIST_KEY_NSHealthShareUsageDescription: "Para leer tu peso corporal y calibrar automáticamente tu progreso y requerimientos nutricionales."
@@ -57,6 +54,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]: app.autopilotplan
         PRODUCT_BUNDLE_IDENTIFIER[sdk=iphonesimulator*]: app.autopilotplan
         PRODUCT_BUNDLE_IDENTIFIER[sdk=macosx*]: app.autopilotplan.mac
+        # El color de la pantalla de arranque (un diccionario no cabe en INFOPLIST_KEY); el resto se genera.
+        INFOPLIST_FILE: Autopilot/Info.plist
         PRODUCT_NAME: Autopilot
         TARGETED_DEVICE_FAMILY: "1"
         SUPPORTS_MACCATALYST: NO
