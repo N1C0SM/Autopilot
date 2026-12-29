@@ -636,7 +636,7 @@ struct WorkoutCard: Identifiable, View {
                     MuscleBodyFigure(back: false, primary: strong, synergists: softer)
                     MuscleBodyFigure(back: true, primary: strong, synergists: softer)
                 }
-                .frame(height: 196)
+                .frame(height: 188)
                 Spacer(minLength: 0)
             }
         case let .lifted(kg, text, symbol):

@@ -7,7 +7,7 @@ import { Spinner } from "@/shared/components/ui/spinner";
 import { hapticSelection, hapticTap, isNative, shareFileOrImage } from "@/shared/lib/native";
 import { BRAND_GOLD } from "@/shared/lib/palette";
 import { STORY_URL } from "@/shared/lib/shareStory";
-import { drawBrandA, exportStory, loadStoryFonts, storyText, STORY_FONT } from "@/shared/lib/storyCanvas";
+import { drawBrandA, exportStory, loadStoryFonts, STORY_FONT } from "@/shared/lib/storyCanvas";
 import { cn } from "@/shared/lib/utils";
 import { durationParts, groupedInt } from "@/shared/lib/workoutSummaryFormat";
 
@@ -111,11 +111,11 @@ export function drawWorkoutCard(ctx: CanvasRenderingContext2D, card: WorkoutCard
       text(stat.label, pad + col * (i + 0.5), u(38), 13, 400, soft, "center", col);
       text(stat.value, pad + col * (i + 0.5), u(60), 17, 700, ink, "center", col - u(6));
     });
-    const height = u(200), k = height / 204, width = 104 * k;
+    const height = u(188), k = height / 204, width = 104 * k;
     (["front", "back"] as const).forEach((side, i) => {
       const owner = regionMuscles([...card.strong, ...card.soft]);
       ctx.save();
-      ctx.translate(mid + (i ? u(12) : -u(12) - width) + 2 * k, u(84) + 2 * k); ctx.scale(k, k);
+      ctx.translate(mid + (i ? u(12) : -u(12) - width) + 2 * k, u(82) + 2 * k); ctx.scale(k, k);
       for (const region of bodyRegions(side)) {
         const muscle = owner.get(region.muscle);
         ctx.fillStyle = muscle ? accent : ink;
@@ -135,7 +135,10 @@ export function drawWorkoutCard(ctx: CanvasRenderingContext2D, card: WorkoutCard
       const y = u(88) + i * u(31);
       ctx.font = `500 ${u(16)}px ${STORY_FONT}`;
       const right = ctx.measureText(line.detail).width;
-      storyText(ctx, line.text, y, 500, u(16), ink, pad, inner - right - u(12));
+      // Todas al mismo tamaño: un nombre largo se corta con puntos.
+      let name = line.text;
+      while (ctx.measureText(name).width > inner - right - u(12) && name.length > 4) name = `${name.slice(0, -2).trimEnd()}…`;
+      text(name, pad, y, 16, 500, ink);
       text(line.detail, SIDE - pad, y, 16, 500, soft, "right");
     });
     if (card.lines.length > 6) text(`y ${card.lines.length - 6} más`, pad, u(88) + 6 * u(31), 14, 400, soft);

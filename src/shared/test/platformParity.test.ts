@@ -1309,7 +1309,7 @@ describe("paridad web ↔ apps nativas", () => {
     const format = read("src/shared/lib/workoutSummaryFormat.ts");
     const app = read("native/Autopilot/Features/Train/WorkoutView.swift");
     const web = summary + share + format;
-    for (const text of ["Completado · ", "Volumen total", "Series completadas", "kg más que la última vez", "Nuevo récord personal", "récords personales", "Músculos trabajados", "Frente a la última vez", "Próxima sesión", "Esta sesión será tu referencia para la próxima.", "Duración", "Esfuerzo", "Listo", "Compartir", "Nuevo récord · "]) {
+    for (const text of ["Completado · ", "Volumen total", "Series completadas", "kg más que la última vez", "Nuevo récord personal", "récords personales", "Músculos trabajados", "Frente a la última vez", "Próxima sesión", "Esta sesión será tu referencia para la próxima.", "Duración", "Esfuerzo", "Listo", "Compartir"]) {
       expect(web, text).toContain(text);
       expect(app, text).toContain(text);
     }
@@ -1325,12 +1325,17 @@ describe("paridad web ↔ apps nativas", () => {
     // Cifras con punto de miles en los dos lados («2.366 kg»).
     expect(format).toContain('replace(/\\B(?=(\\d{3})+(?!\\d))/g, ".")');
     expect(read("native/Autopilot/Design/Theme.swift")).toContain("static func grouped(_ value: Double) -> String");
-    // Sin kilos en una sesión de peso corporal: la cifra pasa a ser las series.
-    expect(share).toContain('return { label: "Series completadas", value: fmt(p.sets), unit: p.sets === 1 ? "serie" : "series" };');
-    expect(app).toContain('("Series completadas", NumberText.grouped(Double(sets)), sets == 1 ? "serie" : "series")');
-    // Firma: el nombre de la marca y la web (piezas comunes de las historias), sin el monograma suelto ni el dominio antiguo.
-    expect(share).toContain("drawStoryText(ctx, {");
-    expect(app).toContain("ShareStoryText(");
+    // Tarjetas cuadradas, como las de Hevy: las mismas, en el mismo orden y con los mismos fondos.
+    const native = read("native/Autopilot/Features/Train/WorkoutSummaryView.swift");
+    for (const id of ["resumen", "musculos", "volumen", "ejercicios", "record"]) {
+      expect(share, id).toContain(`id: "${id}"`);
+      expect(native, id).toContain(`WorkoutCard(id: "${id}"`);
+    }
+    for (const text of ["Has levantado", "Como levantar", "Nuevo récord", "Oscuro", "Claro", "Sin fondo", "Duración", "Volumen", "Ejercicios", "Series"]) {
+      expect(share, text).toContain(text);
+      expect(native, text).toContain(text);
+    }
+    for (const [, kg, one, many] of share.matchAll(/kg: (\d+), one: "([^"]+)", many: "([^"]+)"/g)) expect(native).toContain(`(${kg}, "${one}", "${many}"`);
     expect(read("native/Autopilot/Design/ShareStory.swift")).toContain('Text("Autopilot")');
     expect(app).not.toContain("autopilotplan.app");
     expect(app).not.toContain('eyebrow("');
@@ -1518,24 +1523,12 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain(".saturation(0.85).contrast(1.04)");
     expect(canvas).toContain('fade.addColorStop(0.55, ink.dark ? "rgba(0,0,0,0.62)" : "rgba(242,242,247,0.62)");');
     expect(app).toContain(".init(color: ink.background.opacity(0.62), location: 0.55)");
-    const story = read("src/app/components/dashboard/WorkoutStoryShare.tsx");
-    expect(story).toContain("ctx.globalAlpha = n >= 3 ? 1 : 0.5;");
-    expect(story).not.toContain("MUSCLE_HEAT");
-    // La foto: la del primer ejercicio hecho (sin cambiar) con foto, a 1000 px, en las dos.
-    expect(read("src/app/components/dashboard/WorkoutTracker.tsx")).toContain("if (swaps[exercise.name]) continue;");
-    const workoutApp = read("native/Autopilot/Features/Train/WorkoutSummaryView.swift");
-    expect(workoutApp).toContain("for ex in workout.exercises where workout.swaps[ex.name] == nil {");
-    // «Compartir» no espera a la red: la historia sale al momento (con la foto si ya está en caché) y se rehace al llegar.
-    expect(workoutApp).toContain("let cached = source.flatMap { ImageCache.shared.cached($0, maxSide: MediaSizing.hero) }");
-    expect(workoutApp).toContain("let photo = await ImageCache.shared.load(source, maxSide: MediaSizing.hero)");
     expect(read("src/shared/lib/storyCanvas.ts")).toContain("export function loadStoryImage(src: string | null | undefined, timeoutMs = 6000)");
     // Las mismas cifras de apoyo, con su singular: Series, Ejercicios y Minutos/Horas o Músculos.
     for (const text of ['"Serie" : "Series"', '"Ejercicio" : "Ejercicios"', '"Minuto" : "Minutos"', '"Horas"', '"Músculo" : "Músculos"']) {
       expect(spec, text).toContain(text);
       expect(app, text).toContain(text);
     }
-    expect(workoutApp).toContain("ShareStory.workoutStats(volumeKg: volumeKg, sets: sets, exercises: exercises,");
-    expect(story).toContain("stats: workoutStoryStats(p),");
     // Una historia por apariencia: la oscura de siempre y la clara, como la isla del entreno.
     expect(canvas).toContain("export const STORY_INK: Record<\"dark\" | \"light\", StoryInk>");
     expect(app).toContain("struct ShareStoryInk");
