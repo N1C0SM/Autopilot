@@ -68,7 +68,7 @@ export default function MuscleRanks({ ranks, social }: { ranks: Ranks; social: R
       ) : (
         <section aria-label="Tu nivel por músculo">
           {level === null
-            ? <p className="type-subhead text-muted-foreground">Registra dos veces un ejercicio y verás aquí el nivel de cada músculo.</p>
+            ? <p className="type-subhead text-muted-foreground">Apunta los kilos de tus series y verás aquí el nivel de cada músculo.</p>
             : (
               <div className="flex items-center gap-3.5">
                 <RankBadge level={level} size={54} />

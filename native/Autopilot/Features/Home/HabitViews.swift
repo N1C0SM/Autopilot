@@ -1042,7 +1042,7 @@ struct MuscleRanksView: View {
             }
             .accessibilityElement(children: .combine)
         } else {
-            Text("Registra dos veces un ejercicio y verás aquí el nivel de cada músculo.").font(.apSubhead).foregroundStyle(Palette.muted)
+            Text("Apunta los kilos de tus series y verás aquí el nivel de cada músculo.").font(.apSubhead).foregroundStyle(Palette.muted)
         }
         HStack(spacing: 18) { RankBody(ranks: ranks); RankBody(ranks: ranks, back: true) }.frame(height: 300).frame(maxWidth: .infinity)
     }
