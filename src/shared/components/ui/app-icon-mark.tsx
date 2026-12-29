@@ -6,7 +6,7 @@ export const ICON_UP = "M168 806L428 232H596L336 806Z";
 export const ICON_DOWN = "M856 806L596 232H428L688 806Z";
 
 /**
- * El icono de la app dibujado en vector: un solo símbolo, grande y de frente, en amarillo sobre negro. Esquinas del
+ * El icono de la app dibujado en vector: un solo símbolo, grande y de frente, en oliva sobre negro. Esquinas del
  * iPhone (size * 0.2237) y sombra suave; igual que `AppIconMark` en la app nativa.
  */
 export const AppIconMark = ({ size = 64, className }: { size?: number; className?: string }) => {
@@ -21,9 +21,9 @@ export const AppIconMark = ({ size = 64, className }: { size?: number; className
       style={{ width: size, height: size, borderRadius: size * 0.2237 }}
     >
       <defs>
-        <linearGradient id={`${id}t`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#17171A" /><stop offset="1" stopColor="#060607" /></linearGradient>
-        <linearGradient id={`${id}u`} gradientUnits="userSpaceOnUse" x1="0" y1="230" x2="0" y2="806"><stop offset="0" stopColor="#FFE88F" /><stop offset="1" stopColor="#FFDC66" /></linearGradient>
-        <linearGradient id={`${id}d`} gradientUnits="userSpaceOnUse" x1="500" y1="250" x2="770" y2="800"><stop offset="0" stopColor="#8A742E" /><stop offset="1" stopColor="#E0BE54" /></linearGradient>
+        <linearGradient id={`${id}t`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1A1915" /><stop offset="1" stopColor="#0B0A08" /></linearGradient>
+        <linearGradient id={`${id}u`} gradientUnits="userSpaceOnUse" x1="0" y1="230" x2="0" y2="806"><stop offset="0" stopColor="#C9D698" /><stop offset="1" stopColor="#AFBE78" /></linearGradient>
+        <linearGradient id={`${id}d`} gradientUnits="userSpaceOnUse" x1="500" y1="250" x2="770" y2="800"><stop offset="0" stopColor="#566130" /><stop offset="1" stopColor="#8D9C59" /></linearGradient>
       </defs>
       <rect width="1024" height="1024" fill={`url(#${id}t)`} />
       <g transform="translate(28.6 21.9) scale(0.944)" strokeWidth="28" strokeLinejoin="round">

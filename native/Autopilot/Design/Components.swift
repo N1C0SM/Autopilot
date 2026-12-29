@@ -835,10 +835,10 @@ struct FoldedA: View {
     var body: some View {
         ZStack {
             BrandShape(part: .down)
-                .fill(LinearGradient(colors: [tone(0x8A742E), tone(0xE0BE54)], startPoint: UnitPoint(x: 0.48, y: 0.05), endPoint: UnitPoint(x: 0.85, y: 1)))
+                .fill(LinearGradient(colors: [tone(0x566130), tone(0x8D9C59)], startPoint: UnitPoint(x: 0.48, y: 0.05), endPoint: UnitPoint(x: 0.85, y: 1)))
                 .mask(alignment: .top) { GeometryReader { g in Rectangle().frame(height: g.size.height * down) } }
             BrandShape(part: .up)
-                .fill(LinearGradient(colors: [tone(0xFFE88F), tone(0xFFDC66)], startPoint: .top, endPoint: .bottom))
+                .fill(LinearGradient(colors: [tone(0xC9D698), tone(0xAFBE78)], startPoint: .top, endPoint: .bottom))
                 .mask(alignment: .bottom) { GeometryReader { g in Rectangle().frame(height: g.size.height * up).frame(maxHeight: .infinity, alignment: .bottom) } }
         }
         .aspectRatio(BrandShape.ratio, contentMode: .fit)
@@ -846,7 +846,7 @@ struct FoldedA: View {
     }
 }
 
-/// El icono de la app (la A plegada en amarillo sobre negro, de scripts/gen-icon.mjs) para el
+/// El icono de la app (la A plegada en oliva sobre negro, de scripts/gen-icon.mjs) para el
 /// arranque, el acceso, el registro, la bienvenida y «¿Quién entrena?». Esquinas del iPhone (22,37 %)
 /// y sombra suave; igual que `AppIconMark` en la web.
 struct AppIconMark: View {

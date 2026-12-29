@@ -2096,8 +2096,8 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .autopilot: "Autopilot"; case .amarillo: "Amarillo"; case .noche: "Noche"; case .blanco: "Blanco"
-        case .sol: "Sol"; case .sigilo: "Sigilo"
+        case .autopilot: "Autopilot"; case .amarillo: "Oliva"; case .noche: "Noche"; case .blanco: "Blanco"
+        case .sol: "Crema"; case .sigilo: "Sigilo"
         case .pantera: "Pantera"; case .tortuga: "Tortuga"; case .duo: "Las dos"
         }
     }

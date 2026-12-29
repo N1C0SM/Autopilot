@@ -25,14 +25,15 @@ const BLACK = "#0B0A0A";
 
 // Todo se dibuja en un lienzo de 1024 y se escala. El radio 229 es la máscara del iPhone (22,37 %).
 // fondo (arriba, abajo), trazo en luz (arriba, abajo), trazo en sombra (junto al pliegue, abajo).
-const DARK = ["#17171A", "#060607"], YELLOW = ["#FFE88F", "#FFDC66"], SHADE = ["#8A742E", "#E0BE54"];
+const DARK = ["#1A1915", "#0B0A08"], OLIVE = ["#C9D698", "#AFBE78"], SHADE = ["#566130", "#8D9C59"];
+// `amarillo` y `sol` conservan su nombre interno (es el del icono instalado): hoy son «Oliva» y «Crema».
 const THEMES = {
-  autopilot: [DARK, YELLOW, SHADE],
-  amarillo: [["#FFE88F", "#FFDA60"], ["#1A1A1C", "#0B0B0C"], ["#5E4C12", "#2C2610"]],
-  noche: [DARK, ["#FFFFFF", "#E9E9EC"], ["#85858C", "#C9C9CF"]],
-  blanco: [["#FFFFFF", "#ECECF0"], ["#1A1A1C", "#0B0B0C"], ["#77777E", "#3A3A40"]],
-  sol: [["#FFFFFF", "#ECECF0"], ["#FFD84A", "#F5C22E"], ["#A67A0C", "#D9A520"]],
-  sigilo: [["#1B1B1E", "#0A0A0B"], ["#4A4A50", "#3A3A40"], ["#222226", "#2E2E33"]],
+  autopilot: [DARK, OLIVE, SHADE],
+  amarillo: [["#B9C686", "#9BAA66"], ["#1A1915", "#0B0A08"], ["#49522B", "#262A17"]],
+  noche: [DARK, ["#FBF8F1", "#EAE5D9"], ["#878276", "#CBC5B8"]],
+  blanco: [["#FBF8F1", "#EAE5D9"], ["#1A1915", "#0B0A08"], ["#7A766B", "#3B3932"]],
+  sol: [["#FBF8F1", "#EAE5D9"], ["#87994F", "#71843E"], ["#3E4A20", "#5D6D32"]],
+  sigilo: [DARK, ["#4B483F", "#3B3932"], ["#23211C", "#2F2D27"]],
 };
 const stops = ([a, b]) => `<stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/>`;
 let theme = "autopilot";

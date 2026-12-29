@@ -79,7 +79,7 @@ export function drawBrandA(ctx: CanvasRenderingContext2D, x: number, y: number, 
   ctx.restore();
 }
 
-/** El icono de la app (la A plegada en amarillo sobre negro), igual que `AppIconMark` y `scripts/gen-icon.mjs`. */
+/** El icono de la app (la A plegada en oliva sobre negro), igual que `AppIconMark` y `scripts/gen-icon.mjs`. */
 export function drawAppIcon(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
   const k = size / 1024;
   const fade = (from: number[], to: number[], a: string, b: string) => {
@@ -90,10 +90,10 @@ export function drawAppIcon(ctx: CanvasRenderingContext2D, x: number, y: number,
   ctx.save();
   ctx.translate(x, y); ctx.scale(k, k);
   ctx.beginPath(); ctx.roundRect(0, 0, 1024, 1024, 1024 * 0.2237);
-  ctx.fillStyle = fade([0, 0], [0, 1024], "#17171A", "#060607"); ctx.fill();
+  ctx.fillStyle = fade([0, 0], [0, 1024], "#1A1915", "#0B0A08"); ctx.fill();
   ctx.translate(28.6, 21.9); ctx.scale(0.944, 0.944);
-  drawLeg(ctx, ICON_DOWN, fade([500, 250], [770, 800], "#8A742E", "#E0BE54"));
-  drawLeg(ctx, ICON_UP, fade([0, 230], [0, 806], "#FFE88F", "#FFDC66"));
+  drawLeg(ctx, ICON_DOWN, fade([500, 250], [770, 800], "#566130", "#8D9C59"));
+  drawLeg(ctx, ICON_UP, fade([0, 230], [0, 806], "#C9D698", "#AFBE78"));
   ctx.restore();
 }
 

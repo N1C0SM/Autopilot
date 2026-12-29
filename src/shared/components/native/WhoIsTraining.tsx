@@ -1,3 +1,4 @@
+import { avatarSrc } from "@/shared/lib/avatarChoices";
 import { useEffect, useRef, useState } from "react";
 import { Lock, Plus, Pencil, Star, X } from "lucide-react";
 import { toast } from "sonner";
@@ -153,7 +154,7 @@ export default function WhoIsTraining() {
       {asking ? (
         <form className="mt-8 flex w-full flex-col items-center" onSubmit={(e) => { e.preventDefault(); void unlock(); }}>
           <span className={`${circle} h-20 w-20`}>
-            {asking.avatar ? <img src={asking.avatar} alt="" className="h-full w-full object-cover" /> : initial(asking, "text-[34px]")}
+            {asking.avatar ? <img src={avatarSrc(asking.avatar)} alt="" className="h-full w-full object-cover" /> : initial(asking, "text-[34px]")}
           </span>
           <label htmlFor="who-password" className="sr-only">Contraseña de {asking.name}</label>
           <input id="who-password" type="password" autoFocus autoComplete="current-password" value={password}
@@ -174,7 +175,7 @@ export default function WhoIsTraining() {
             <button type="button" className={`${row} ${editing ? "" : "pr-[6.5rem]"}`} disabled={!!busy} onClick={() => void choose(a)}
               aria-label={editing ? `Quitar a ${a.name} de este dispositivo` : `Entrar como ${a.name}${isDefault ? " (predeterminada)" : ""}${a.requirePassword ? ", pide contraseña" : ""}`}>
               <span className={circle}>
-                {a.avatar ? <img src={a.avatar} alt="" className="h-full w-full object-cover" /> : initial(a, "text-[22px]")}
+                {a.avatar ? <img src={avatarSrc(a.avatar)} alt="" className="h-full w-full object-cover" /> : initial(a, "text-[22px]")}
                 {busy === a.id && <span className="absolute inset-0 animate-pulse bg-black/40" />}
               </span>
               <span className="min-w-0 flex-1">

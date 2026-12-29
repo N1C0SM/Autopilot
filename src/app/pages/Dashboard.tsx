@@ -1,3 +1,4 @@
+import { avatarSrc } from "@/shared/lib/avatarChoices";
 import { generatePlanGuarded } from "@/shared/lib/planShield";
 import {
   addRoutine, canAddRoutine, canCompleteWithAutopilot, commitRoutineChange, deleteRoutine, duplicateRoutine, FREE_WORKOUT_NAME, freeSessionKey,
@@ -1346,7 +1347,7 @@ const Dashboard = () => {
         active={section}
         onChange={setSection}
         profileName={profileName}
-        profileAvatar={profileAvatar}
+        profileAvatar={avatarSrc(profileAvatar)}
         userId={user?.id}
         lockedTabs={[]}
         hiddenTabs={hideChat ? ["chat"] : []}
@@ -1382,7 +1383,7 @@ const Dashboard = () => {
             onNavigate={(s) => setSection(s as MobileTab)}
             onSignOut={handleSignOut}
             profileName={profileName}
-            profileAvatar={profileAvatar}
+            profileAvatar={avatarSrc(profileAvatar)}
             lockedSections={[]}
             hiddenSections={hideChat ? ["chat"] : []}
             nutrition={nutrition}

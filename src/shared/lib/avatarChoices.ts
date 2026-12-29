@@ -11,3 +11,6 @@ export const AVATARS = [
   { id: "duo", title: "Las dos", src: duo },
 ] as const;
 export type AvatarId = (typeof AVATARS)[number]["id"];
+
+/** Una foto de Autopilot se pinta con el dibujo de hoy, no con la copia que se subió al elegirla (`AvatarView` en la app). */
+export const avatarSrc = (url: string) => AVATARS.find((item) => item.id === url.match(/[?&]m=(\w+)/)?.[1])?.src ?? url;

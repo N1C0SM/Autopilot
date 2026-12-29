@@ -1,4 +1,4 @@
-import { AVATARS, type AvatarId } from "@/shared/lib/avatarChoices";
+import { AVATARS, avatarSrc, type AvatarId } from "@/shared/lib/avatarChoices";
 import { OPEN_PLUS_WELCOME, OPEN_TOUR } from "@/shared/lib/plusWelcome";
 import { FOOD_COPY, FOOD_LIKES, readAllergies, readLikes, writeLikes } from "@/shared/lib/foodPrefs";
 import { FoodPicker } from "@/app/components/FoodPicker";
@@ -768,7 +768,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
           >
             <span aria-hidden="true" className="flex h-[54px] w-[54px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary type-title2 text-primary">
               {avatarUrl && avatarUrl !== failedAvatarUrl
-                ? <img decoding="async" src={avatarUrl} alt="" onError={() => setFailedAvatarUrl(avatarUrl)} className="h-full w-full object-cover" />
+                ? <img decoding="async" src={avatarSrc(avatarUrl)} alt="" onError={() => setFailedAvatarUrl(avatarUrl)} className="h-full w-full object-cover" />
                 : initial || <User className="h-7 w-7 text-muted-foreground" />}
             </span>
             <span className="min-w-0 flex-1">
@@ -838,7 +838,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
               <img
                 loading="lazy"
                 decoding="async"
-                src={avatarUrl}
+                src={avatarSrc(avatarUrl)}
                 alt=""
                 onError={() => setFailedAvatarUrl(avatarUrl)}
                 className="h-full w-full object-cover"

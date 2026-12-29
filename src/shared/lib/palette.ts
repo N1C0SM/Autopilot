@@ -10,8 +10,8 @@
  * fuera del CSS: si mañana cambia el dorado, se cambia en un sitio.
  */
 
-/** Amarillo de marca (token `--brand` = hsl(48 100% 65%) = #FFD84D). Mismo en web, app y canvas. */
-export const BRAND_GOLD = "#FFD84D";
+/** Oliva del logo sobre negro (nombre antiguo). Mismo en web, app y canvas. */
+export const BRAND_GOLD = "#A7B573";
 
 /** Oliva: el acento de la app (`--brand`), para lienzos, en oscuro y en claro. */
 export const ACCENT = { dark: "#A7B573", light: "#71843E" } as const;

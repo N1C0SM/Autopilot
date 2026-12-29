@@ -7,6 +7,8 @@ struct AutopilotApp: App {
     @StateObject private var session = SessionModel()
 
     init() {
+        // El medidor de gráficos de Apple (iPhone en modo desarrollador) se pintaba encima de la cara de la pantera.
+        setenv("MTL_HUD_ENABLED", "0", 1)
         #if os(iOS)
         UNUserNotificationCenter.current().delegate = NoticePresenter.shared
         // Botones de la Live Activity con la pantalla del entreno cerrada (o la app sin abrir).
