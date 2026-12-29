@@ -373,7 +373,7 @@ const HomeOverview = ({
     // a la derecha, la semana, las comidas y el físico.
     <div className="mx-auto flex w-full max-w-[680px] flex-col gap-4 pb-2 lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-x-8 lg:gap-y-5">
       {/* Cabecera de Hoy, igual que en iPhone: una frase según cómo va el día. */}
-      <header className="relative lg:col-span-2">
+      <header className="relative -mt-3 lg:col-span-2 lg:mt-0">
         <Title data-nav-title className="sr-only">Hoy</Title>
         <GreetingHeader greeting={greeting} />
       </header>

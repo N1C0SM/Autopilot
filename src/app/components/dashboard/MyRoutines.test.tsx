@@ -45,12 +45,10 @@ describe("Mis rutinas", () => {
     expect(h.onNew).toHaveBeenCalled();
   });
 
-  it("sin rutinas queda una sola «Nueva rutina» (como «Crear rutina» en el iPhone); con siete sesiones lo dice en claro", () => {
+  it("sin rutinas no se repite «Nueva rutina» (está en el «+»); con siete sesiones lo dice en claro", () => {
     const h = handlers();
     const { rerender } = render(<MyRoutines routines={[]} limitReached={false} {...h} />);
-    expect(screen.getAllByRole("button", { name: /Nueva rutina/ })).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: /Nueva rutina/ }));
-    expect(h.onNew).toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /Nueva rutina/ })).toBeNull();
     rerender(<MyRoutines routines={[routine("Lunes", "Torso", 2)]} limitReached {...h} />);
     expect(screen.getByRole("status")).toHaveTextContent("Tienes 7 sesiones: borra o edita una para añadir otra");
   });

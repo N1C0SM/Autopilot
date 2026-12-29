@@ -100,6 +100,7 @@ const MyRoutines = ({ routines, limitReached, resumableDay = null, doneToday = [
   };
   const showFill = autopilot !== null || fill.status === "running" || fill.status === "done";
 
+  if (count === 0 && !limitReached) return null;
   return (
     <section ref={sectionRef} aria-label="Mis rutinas" className="scroll-mt-20 space-y-3">
       {count > 0 && (
@@ -121,17 +122,8 @@ const MyRoutines = ({ routines, limitReached, resumableDay = null, doneToday = [
         <p id="mis-rutinas-limite" role="status" className="px-1 type-footnote text-muted-foreground">{SESSION_LIMIT_MESSAGE}.</p>
       )}
 
-      {count === 0 ? (
-        <Button
-            type="button"
-            variant="secondary"
-            className="h-[60px] w-full justify-start rounded-card px-5 font-semibold"
-            aria-describedby={limitReached ? "mis-rutinas-limite" : undefined}
-            onClick={() => { void hapticTap(); onNew(); }}
-          >
-            <Plus aria-hidden="true" /> Nueva rutina
-        </Button>
-      ) : (
+      {/* Sin rutinas propias, crear una va en el «+» de arriba: aquí no se repite (como la app). */}
+      {count === 0 ? null : (
         <ul className="space-y-3">
           {routines.map((routine) => {
             const name = routineName(routine);

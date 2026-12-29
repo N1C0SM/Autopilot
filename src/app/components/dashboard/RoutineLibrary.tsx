@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Bookmark, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
@@ -76,16 +76,17 @@ const RoutineLibrary = ({ userId, plans, onApplied }: {
   };
 
   return (
-    <section aria-labelledby="rutinas-guardadas" className="space-y-3">
-      <div>
-        <p className="type-kicker text-muted-foreground">Biblioteca</p>
-        <h3 id="rutinas-guardadas" className="type-title2">Rutinas guardadas</h3>
+    <section aria-labelledby="rutinas-guardadas" className="surface-card space-y-4 p-4">
+      {/* La misma tarjeta que las de Hoy y Progreso: icono suelto, título y su contenido. */}
+      <div className="flex items-center gap-3">
+        <span aria-hidden="true" className="flex h-[26px] w-[26px] shrink-0 items-center justify-center"><Bookmark className="h-[21px] w-[21px]" strokeWidth={1.75} /></span>
+        <h3 id="rutinas-guardadas" className="type-headline">Rutinas guardadas</h3>
       </div>
 
       {routines.length === 0 ? (
         <p className="type-subhead text-muted-foreground">Guarda tu semana como rutina para volver a ella cuando quieras.</p>
       ) : (
-        <ul className="divide-y divide-border border-y border-border">
+        <ul className="divide-y divide-border">
           {routines.map((r) => {
             const active = r.id === activeId;
             return (
