@@ -4,7 +4,7 @@ export const APP_HOSTNAME = new URL(APP_ORIGIN).hostname;
 
 const APP_PATHS = [
   /^\/(?:login|signup|verify-email|forgot-password|reset-password|auth\/callback|onboarding(?:-choice)?|dashboard|settings|my-schedule|admin|drive|trainer|scan|payment-success|unsubscribe)(?:\/|$)/,
-  /^\/(?:invitacion|impersonate\/callback|\.lovable\/oauth\/consent)(?:\/|$)/,
+  /^\/(?:invitacion|amigo|impersonate\/callback|\.lovable\/oauth\/consent)(?:\/|$)/,
 ];
 
 export function isAppPath(pathname: string): boolean {

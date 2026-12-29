@@ -3,6 +3,7 @@ import { Check, Circle, CircleCheck, Copy, Share, UserPlus, X } from "lucide-rea
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { supabase } from "@/shared/integrations/supabase/client";
+import { addFriend, cleanFriendCode, friendInvite } from "@/shared/lib/friendCode";
 import { toYmd } from "@/shared/lib/habit";
 import { MEDAL_GOLD } from "@/app/components/habit/AchievementsGrid";
 import { cn } from "@/shared/lib/utils";
@@ -20,7 +21,7 @@ const rpc = supabase.rpc.bind(supabase) as unknown as
 
 /** Comparte tu código para invitar; sin menú de compartir, lo copia. */
 export async function shareFriendCode(code: string) {
-  const text = `Entrena conmigo en Autopilot. Mi código de amigo es #${code}. https://autopilotplan.com`;
+  const text = friendInvite(code);
   try {
     if (navigator.share) await navigator.share({ text });
     else { await navigator.clipboard.writeText(text); toast.success("Invitación copiada"); }
@@ -36,8 +37,34 @@ export async function friendRanks(friend: string): Promise<Record<string, number
   return !error && data && typeof data === "object" ? data as Record<string, number> : {};
 }
 
+/** Añadir a alguien con su código (`FriendCodeField` en la app). Vale pegar la invitación entera. */
+export function FriendCodeField({ onAdded }: { onAdded: () => void }) {
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const add = async () => {
+    setBusy(true);
+    const result = await addFriend(input);
+    setBusy(false);
+    if (result === "error") { toast.error("No se pudo añadir. Inténtalo de nuevo."); return; }
+    if (result === "missing") { toast.error("Ese código no existe o es el tuyo."); return; }
+    toast.success("Ya entrenáis juntos.");
+    setInput("");
+    onAdded();
+  };
+  return (
+    <form onSubmit={(event) => { event.preventDefault(); void add(); }}>
+      <label htmlFor="friend-code" className="block type-subhead text-muted-foreground">¿Te han pasado un código?</label>
+      <span className="mt-2 flex gap-2">
+        <input id="friend-code" value={input} onChange={(event) => setInput(event.target.value)} placeholder="Código de tu amigo"
+          autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} className="h-12 min-w-0 flex-1 rounded-[14px] bg-secondary px-4 type-body" />
+        <Button type="submit" variant="secondary" className="h-12 px-5" disabled={busy || !cleanFriendCode(input)}>Añadir</Button>
+      </span>
+    </form>
+  );
+}
+
 /** Tu código en Ajustes, como el de un clan: se copia de un toque y se comparte para invitar (`FriendCodeCard` en la app). */
-export function FriendCodeCard({ code, onOpen }: { code: string; onOpen: () => void }) {
+export function FriendCodeCard({ code, onOpen, onAdded }: { code: string; onOpen: () => void; onAdded: () => void }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try { await navigator.clipboard.writeText(`#${code}`); } catch { toast.error("No se pudo copiar."); return; }
@@ -56,6 +83,7 @@ export function FriendCodeCard({ code, onOpen }: { code: string; onOpen: () => v
         {copied ? <Check className="h-5 w-5 text-[hsl(var(--brand))]" aria-hidden="true" /> : <Copy className="h-5 w-5 text-muted-foreground" aria-hidden="true" />}
       </button>
       <Button type="button" size="lg" className="mt-3.5 w-full" onClick={() => void shareFriendCode(code)}><Share className="h-4 w-4" aria-hidden="true" /> Invitar amigos</Button>
+      <div className="sep-t mt-4 pt-4"><FriendCodeField onAdded={onAdded} /></div>
     </section>
   );
 }
@@ -105,19 +133,6 @@ export function RankingRows({ ranking, limit = Infinity, children }: { ranking: 
 }
 
 export function FriendsPanel({ code, friends, ranking, load }: ReturnType<typeof useFriends>) {
-  const [input, setInput] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  const add = async () => {
-    setBusy(true);
-    const { data, error } = await rpc("add_friend", { p_code: input.replace("#", "").trim() });
-    setBusy(false);
-    if (error) { toast.error("No se pudo añadir. Inténtalo de nuevo."); return; }
-    if (data !== true) { toast.error("Ese código no existe. Revísalo."); return; }
-    toast.success("Ya entrenáis juntos.");
-    setInput("");
-    void load();
-  };
   const remove = async (friend: Friend) => {
     if (!window.confirm(`¿Quitar a ${friend.name}?`)) return;
     const { error } = await rpc("remove_friend", { p_friend: friend.friend_id });
@@ -158,11 +173,7 @@ export function FriendsPanel({ code, friends, ranking, load }: ReturnType<typeof
               </li>
             );
           })}</ul>}
-        <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void add(); }}>
-          <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="Código de tu amigo" aria-label="Código de tu amigo"
-            autoCapitalize="characters" autoComplete="off" className="h-11 min-w-0 flex-1 rounded-full bg-secondary px-4 type-body" />
-          <button type="submit" disabled={busy || !input.trim()} className="min-h-11 px-3 type-subhead font-semibold text-primary disabled:opacity-40">Añadir</button>
-        </form>
+        <FriendCodeField onAdded={() => void load()} />
         <Button type="button" variant="secondary" size="lg" className="w-full" onClick={() => void shareFriendCode(code ?? "")}>
           <UserPlus className="h-4 w-4" aria-hidden="true" /> Invitar con mi código #{code}
         </Button>

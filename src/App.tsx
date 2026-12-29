@@ -11,6 +11,7 @@ import { AuthProvider } from "@/shared/contexts/AuthContext";
 import { ProtectedRoute } from "@/shared/components/ProtectedRoute";
 const ForTrainers = lazy(() => import("@/web/pages/ForTrainers"));
 const AcceptInvitation = lazy(() => import("@/web/pages/ForTrainers").then((m) => ({ default: m.AcceptInvitation })));
+const FriendInvite = lazy(() => import("@/app/pages/FriendInvite"));
 const AppDownload = lazy(() => import("@/web/pages/AppDownload"));
 const PlanShieldDialog = lazy(() => import("@/app/components/dashboard/PlanShieldDialog"));
 const PublicInfo = lazy(() => import("@/web/pages/PublicInfo"));
@@ -140,6 +141,7 @@ const DomainRoutes = () => {
           <Route path="/comenzar" element={<Navigate to="/onboarding" replace />} />
           <Route path="/ajustes" element={<Navigate to="/settings" replace />} />
           <Route path="/invitacion/:token" element={<AcceptInvitation />} />
+          <Route path="/amigo/:code" element={<NoIndex><FriendInvite /></NoIndex>} />
           <Route path="/login" element={<Login />} />
           <Route path="/scan" element={<Scan />} />
           <Route path="/scan/user/:userId" element={<ProtectedRoute><Scan /></ProtectedRoute>} />

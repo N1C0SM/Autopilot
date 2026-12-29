@@ -777,7 +777,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             </span>
             <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" strokeWidth={2.5} aria-hidden="true" />
           </button>
-          {!adminMode && social.code && <FriendCodeCard code={social.code} onOpen={() => { void hapticTap(); openPage("ajustes-amigos"); }} />}
+          {!adminMode && social.code && <FriendCodeCard code={social.code} onAdded={() => { void social.load(); openPage("ajustes-amigos"); }} onOpen={() => { void hapticTap(); openPage("ajustes-amigos"); }} />}
           {[
             { title: "Tu cuenta", rows: [
               { id: "ajustes-datos", icon: Target, title: "Tus datos y objetivo", show: hasOnboarding },

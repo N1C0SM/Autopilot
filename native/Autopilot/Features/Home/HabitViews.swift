@@ -867,9 +867,7 @@ struct FriendsSection: View {
     @State private var code: String?
     @State private var friends: [Friend] = []
     @State private var ranking: [Ranked] = []
-    @State private var input = ""
     @State private var message: String?
-    @State private var busy = false
     @State private var removing: Friend?
 
     var body: some View {
@@ -911,14 +909,7 @@ struct FriendsSection: View {
                     Text("Comparte tu código y veréis quién entrena más cada semana. Solo se ven los días entrenados y tu nivel por músculo: ni kilos ni ejercicios.")
                         .font(.apFootnote).foregroundStyle(Palette.muted)
                 }
-                HStack(spacing: 8) {
-                    TextField("Código de tu amigo", text: $input).textFieldStyle(.plain).autocorrectionDisabled()
-                        .padding(.horizontal, 16).frame(minHeight: 44).background(Palette.secondary, in: Capsule())
-                    Button("Añadir") { Task { await add() } }
-                        .font(.apSubhead.weight(.semibold)).buttonStyle(.plain).foregroundStyle(Palette.gold)
-                        .frame(minWidth: 60, minHeight: 44)
-                        .disabled(busy || input.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
+                FriendCodeField { await load() }
                 if let message { Text(message).font(.apFootnote).foregroundStyle(Palette.muted) }
                 ShareLink(item: FriendCode.invite(code)) {
                     Label("Invitar con mi código #\(code)", systemImage: "person.badge.plus")
@@ -938,19 +929,6 @@ struct FriendsSection: View {
         guard code != nil else { return }
         friends = (try? await Backend.client.rpc("get_friends", params: ["p_today": LocalDate.string()]).execute().value) ?? friends
         ranking = await Ranked.load()
-    }
-
-    private func add() async {
-        busy = true
-        defer { busy = false }
-        do {
-            let added: Bool = try await Backend.client.rpc("add_friend", params: ["p_code": input.replacingOccurrences(of: "#", with: "").trimmingCharacters(in: .whitespacesAndNewlines)]).execute().value
-            message = added ? "Ya entrenáis juntos." : "Ese código no existe. Revísalo."
-            if added { Haptics.success(); input = ""; await load() } else { Haptics.error() }
-        } catch {
-            message = "No se pudo añadir. Inténtalo de nuevo."
-            Haptics.error()
-        }
     }
 
     private func remove(_ friend: Friend) async {
@@ -1157,7 +1135,58 @@ struct MuscleRanksView: View {
 // MARK: - Código de amigo
 
 enum FriendCode {
-    static func invite(_ code: String) -> String { "Entrena conmigo en Autopilot. Mi código de amigo es #\(code). https://autopilotplan.com" }
+    /// El mismo texto que `friendInvite` en la web: el enlace añade solo; el código, a mano en Ajustes.
+    static func invite(_ code: String) -> String { "Entrena conmigo en Autopilot: https://autopilotplan.com/amigo/\(code)\nO pon mi código #\(code) en Ajustes." }
+
+    /// Saca el código de lo que se pegue: solo, con «#», el enlace o la invitación entera (`cleanFriendCode`).
+    static func clean(_ text: String) -> String {
+        var found = text
+        if let range = text.range(of: "amigo/", options: .caseInsensitive) { found = String(text[range.upperBound...].prefix { $0.isLetter || $0.isNumber }) }
+        else if let mark = text.firstIndex(of: "#") { found = String(text[text.index(after: mark)...].prefix { $0.isLetter || $0.isNumber }) }
+        return String(found.filter { $0.isASCII && ($0.isLetter || $0.isNumber) }.uppercased().prefix(16))
+    }
+}
+
+/// Añadir a alguien con su código (`FriendCodeField` en la web). Vale pegar la invitación entera.
+struct FriendCodeField: View {
+    var onAdded: () async -> Void
+    @State private var input = ""
+    @State private var message: String?
+    @State private var busy = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("¿Te han pasado un código?").font(.apSubhead).foregroundStyle(Palette.muted)
+            HStack(spacing: 8) {
+                TextField("Código de tu amigo", text: $input).textFieldStyle(.plain).autocorrectionDisabled()
+                    #if os(iOS)
+                    .textInputAutocapitalization(.characters)
+                    #endif
+                    .submitLabel(.done).onSubmit { Task { await add() } }
+                    .padding(.horizontal, 16).frame(minHeight: 48).background(Palette.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                Button("Añadir") { Task { await add() } }
+                    .font(.apSubhead.weight(.semibold)).buttonStyle(.plain).foregroundStyle(Palette.foreground)
+                    .padding(.horizontal, 18).frame(minHeight: 48).background(Palette.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .disabled(busy || FriendCode.clean(input).isEmpty).opacity(FriendCode.clean(input).isEmpty ? 0.5 : 1)
+            }
+            if let message { Text(message).font(.apFootnote).foregroundStyle(Palette.muted) }
+        }
+    }
+
+    private func add() async {
+        let code = FriendCode.clean(input)
+        guard !busy, !code.isEmpty else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            let added: Bool = try await Backend.client.rpc("add_friend", params: ["p_code": code]).execute().value
+            message = added ? "Ya entrenáis juntos." : "Ese código no existe o es el tuyo."
+            if added { Haptics.success(); input = ""; await onAdded() } else { Haptics.error() }
+        } catch {
+            message = "No se pudo añadir. Inténtalo de nuevo."
+            Haptics.error()
+        }
+    }
 }
 
 /// Tu código en Ajustes, como el de un clan: se copia de un toque y se comparte para invitar (`FriendCodeCard` en la web).
@@ -1187,6 +1216,8 @@ struct FriendCodeCard: View {
                     .buttonStyle(.pressableCard)
                     .accessibilityLabel("Copiar tu código \(code)")
                     ShareLink(item: FriendCode.invite(code)) { Label("Invitar amigos", systemImage: "square.and.arrow.up") }.buttonStyle(.pill)
+                    Rectangle().fill(Palette.separator).frame(height: 0.5)
+                    FriendCodeField {}
                 }
                 .padding(16).surface(Radius.card)
             }

@@ -1,3 +1,4 @@
+import { claimPendingFriend } from "@/shared/lib/friendCode";
 import { avatarSrc } from "@/shared/lib/avatarChoices";
 import { generatePlanGuarded } from "@/shared/lib/planShield";
 import {
@@ -184,6 +185,11 @@ const Dashboard = () => {
   useEffect(() => {
     if (section !== "training") { setPlanFocusDay(undefined); setRoutinesFocus(false); }
   }, [section]);
+  // Invitación aceptada antes de tener cuenta: se añade al entrar.
+  const signedIn = Boolean(user);
+  useEffect(() => {
+    if (signedIn) void claimPendingFriend().then((added) => { if (added) toast.success("Ya entrenáis juntos."); }).catch(() => undefined);
+  }, [signedIn]);
   const [progressTab, setProgressTab] = useState<"evolution" | "photos" | "scan">("evolution");
   // Tras un scan, «Físico» vuelve a pedir las fotos (como la app).
   const [photosVersion, setPhotosVersion] = useState(0);
