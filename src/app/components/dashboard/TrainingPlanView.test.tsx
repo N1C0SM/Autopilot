@@ -83,7 +83,7 @@ describe("routine in order", () => {
     expect(screen.getByRole("button", { name: piernas("hecha esta semana") })).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("button", { name: empuje("para hoy") })).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("button", { name: /, 1 de 3 esta semana$/ })).toBeVisible();
-    expect(screen.getByText("Hecha")).toBeVisible();
+    expect(screen.getByRole("button", { name: /hecha esta semana/ })).toBeVisible();
     // Sus ejercicios, abiertos dentro de la misma tarjeta, con series × reps y el descanso con su unidad.
     expect(screen.getByRole("group", { name: "Ejercicios" })).toHaveTextContent("3 × 8");
     expect(screen.getByRole("group", { name: "Ejercicios" })).toHaveTextContent("Descanso 90 s");

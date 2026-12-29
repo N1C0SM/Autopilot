@@ -68,13 +68,15 @@ interface SessionRowProps {
   /** Foto de respaldo (portada propia o en caché, foto del primer ejercicio o foto de marca). */
   photo: string | null;
   muscles: string;
+  /** Qué trabajas y cuánto dura, como en su portada. */
+  summary: string;
   onSelect: () => void;
 }
 
 // Fila de la lista: miniatura, nombre, músculos y «6 ejercicios · ≈ 45 min», con su estado a la
 // derecha («Hoy», «Hecha» o «Siguiente»). Sin días de la semana: cualquier sesión se hace el día que
 // venga bien. Solo la fila abierta pide la portada con IA; las demás usan la caché o su respaldo.
-const SessionRow = ({ number, plan, state, expanded, photo, muscles, onSelect }: SessionRowProps) => {
+const SessionRow = ({ number, plan, state, expanded, photo, muscles, summary, onSelect }: SessionRowProps) => {
   const gym = plan.type === "gimnasio";
   // La figura de su ejercicio, como la portada; sin ella, su foto.
   const figure = gym ? sessionFigure((plan.exercises ?? []).map((exercise) => exercise.name)) : null;
@@ -97,7 +99,7 @@ const SessionRow = ({ number, plan, state, expanded, photo, muscles, onSelect }:
       ) : gym ? (
         <span aria-hidden className="relative h-14 w-14 shrink-0 overflow-hidden rounded-chip bg-secondary">
           {/* Miniatura de 56 px: 192 px, la misma que las de ejercicio (no la portada de 1000). */}
-          {cover && <img src={figure ?? fastImage(cover, THUMB_SIDE)} alt="" decoding="async" loading="lazy" className={cn("absolute inset-0 h-full w-full", figure || isArtwork(cover) ? "object-contain p-1" : "object-cover object-[50%_30%]")} />}
+          {cover && <img src={figure ?? fastImage(cover, THUMB_SIDE)} alt="" decoding="async" loading="lazy" className={cn("absolute inset-0 h-full w-full", figure && "cover-figure", figure || isArtwork(cover) ? "object-contain p-1" : "object-cover object-[50%_30%]")} />}
         </span>
       ) : (
         <span aria-hidden className="flex h-14 w-14 shrink-0 items-center justify-center rounded-chip bg-secondary text-primary">
@@ -106,16 +108,13 @@ const SessionRow = ({ number, plan, state, expanded, photo, muscles, onSelect }:
       )}
       <span aria-hidden className="min-w-0 flex-1">
         <span className="line-clamp-2 break-words type-headline">{name}</span>
-        {/* Con letra grande bajan de línea (hasta dos), nunca se corta una cifra con su unidad. */}
-        {muscles && <span className="mt-0.5 line-clamp-2 type-subhead text-muted-foreground">{muscles}</span>}
-        <span className="mt-0.5 line-clamp-2 type-footnote tabular-nums text-muted-foreground">{line}</span>
+        {/* La misma línea que su portada: qué trabajas y cuánto dura. */}
+        <span className="mt-0.5 line-clamp-2 type-subhead tabular-nums text-muted-foreground">{summary}</span>
       </span>
       {state === "done" ? (
-        <span aria-hidden className="inline-flex shrink-0 items-center gap-1 type-footnote font-semibold text-primary">
-          <Check className="h-3.5 w-3.5" strokeWidth={3} />Hecha
-        </span>
+        <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] bg-primary"><Check className="h-3.5 w-3.5 text-black" strokeWidth={3} /></span>
       ) : state === "today" ? (
-        <span aria-hidden className="shrink-0 rounded-chip bg-primary/15 px-2.5 py-1 type-footnote font-semibold text-primary">Hoy</span>
+        <span aria-hidden className="shrink-0 rounded-[8px] bg-secondary px-2.5 py-1 type-footnote font-semibold text-foreground">Hoy</span>
       ) : state === "next" ? (
         <span aria-hidden className="shrink-0 type-footnote font-medium text-muted-foreground">Siguiente</span>
       ) : null}
@@ -416,6 +415,7 @@ const TrainingPlanView = ({
                         expanded={expanded}
                         photo={rowPhoto(session)}
                         muscles={sessionMuscles(session, metaMuscle)}
+                        summary={coverLine(session, metaMuscle)}
                         onSelect={() => {
                           void hapticSelection();
                           setExpandedDay((current) => (current === session.day ? null : session.day));

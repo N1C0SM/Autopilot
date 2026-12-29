@@ -764,8 +764,8 @@ body.keyboard-open main {
 :root :is([role="checkbox"], [role="radio"])[data-state="checked"] { border-color: hsl(var(--brand)); }
 :root .fill-primary { fill: hsl(var(--brand)); color: hsl(var(--brand)); }
 :root .stroke-primary { stroke: hsl(var(--brand)); }
-:root :is(.bg-primary\/5, .bg-primary\/\[0\.035\]) { background-color: hsl(var(--brand) / 0.06); }
-:root :is(.bg-primary\/10, .bg-primary\/15, .bg-primary\/20, .bg-primary\/\[0\.12\], .bg-primary\/\[0\.16\]) { background-color: hsl(var(--brand) / 0.13); }
+:root :is(.bg-primary\/5, .bg-primary\/\[0\.035\]) { background-color: hsl(var(--foreground) / 0.05); }
+:root :is(.bg-primary\/10, .bg-primary\/15, .bg-primary\/20, .bg-primary\/\[0\.12\], .bg-primary\/\[0\.16\]) { background-color: hsl(var(--foreground) / 0.09); }
 :root :is(.bg-primary\/40, .bg-primary\/45, .bg-primary\/50) { background-color: hsl(var(--brand) / 0.45); }
 
 /* El botón principal es de tinta (blanco en oscuro, negro en claro): el amarillo no es un botón. */

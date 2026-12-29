@@ -2,7 +2,7 @@ import { useExerciseImages } from "@/shared/hooks/useExerciseImages";
 import { useExerciseIdentity } from "@/shared/hooks/useExerciseIdentity";
 import { currentExerciseName } from "@/shared/lib/exerciseIdentity";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, ChevronRight, ChevronsUpDown, WifiOff } from "lucide-react";
+import { ChevronRight, ChevronsUpDown, WifiOff } from "lucide-react";
 import { VolumeCard } from "@/app/components/progress/VolumeCard";
 import { ProgressHero } from "@/app/components/progress/ProgressHero";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
@@ -24,17 +24,6 @@ interface Props {
   /** «Empezar a entrenar» desde la portada sin entrenos (como `onNavigate(.train)` en la app). */
   onGoTrain?: () => void;
 }
-
-/**
- * Subida de la mejor serie desde la primera sesión, en dorado (como las mejoras del resumen del
- * entreno); nada si no ha subido. Es `gainChip` en la app.
- */
-const GainChip = ({ kg }: { kg: number | null }) =>
-  kg ? (
-    <span aria-label={`+${kgText(kg)} kg desde tu primera sesión`} className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap type-footnote font-semibold tabular-nums text-primary">
-      <ArrowUp className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />+{kgText(kg)} kg
-    </span>
-  ) : null;
 
 /** Caché de pantalla de Fuerza: al volver se pinta lo último visto y la red refresca por detrás (como la app). */
 const STRENGTH_CACHE = "progress-strength";
@@ -119,15 +108,10 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
   const exerciseImages = useExerciseImages(exercises);
   const history = historyByExercise[selectedExercise] || [];
   const overview = useMemo(() => buildTrainingOverview(historyByExercise), [historyByExercise]);
-  const latest = history[history.length - 1];
   // Respeta siempre la métrica elegida: sin series con peso, la gráfica explica por qué no hay volumen.
   const selectedMetric = metric;
-  // 1RM estimado del ejercicio: su mejor marca de siempre (solo series con peso).
-  const oneRms = history.map((entry) => entry.bestEstimated1RmKg).filter((v): v is number => v !== null);
-  const best1Rm = oneRms.length ? Math.max(...oneRms) : null;
   const fill = compact ? "flex flex-1 flex-col" : undefined;
 
-  const record = exerciseRecord(history);
   // Las marcas con kilos, los ejercicios con más historial primero; 3 a la vista y el resto al pedirlo.
   const allMarks = exercises.filter((exercise) => exerciseRecord(historyByExercise[exercise]).label);
   const marks = showAll ? allMarks : allMarks.slice(0, 3);
@@ -215,32 +199,13 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
         />
       ) : (
         <>
-          {/* Ejercicio principal: foto (o su huella), mejor marca (la serie de más 1RM) y su subida, con la gráfica en la misma tarjeta. */}
+          {/* Un ejercicio y su evolución. Su mejor marca ya está arriba, en «Mejores marcas»: aquí no se repite. */}
           {/* Rediseño 12-2026: sin tarjeta, entre filos (como Fuerza en la app nativa). */}
           <div id="exercise-detail" className="surface-card shrink-0 scroll-mt-4 p-[18px]">
-            <div className="relative flex items-start gap-3.5 rounded-card transition-opacity duration-150 active:opacity-70 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
-              <ExerciseThumb image={exerciseImages[selectedExercise]} name={selectedExercise} size="lg" />
-              <span className="min-w-0 flex-1">
-                <span className="flex items-start gap-2">
-                  <span className="line-clamp-2 min-w-0 flex-1 type-figure text-[21px]">{selectedExercise}</span>
-                  <ChevronsUpDown className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
-                </span>
-                {record.label ? (
-                  <>
-                    <span className="mt-1 block type-kicker text-muted-foreground">Mejor marca</span>
-                    {/* La cifra en cifra redondeada y nunca partida; la subida baja entera si no cabe. */}
-                    <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-                      <span className="whitespace-nowrap type-figure text-[27px] leading-none">{record.label}</span>
-                      <GainChip kg={record.gainKg} />
-                    </span>
-                  </>
-                ) : (
-                  // Sin peso no hay marca que enseñar: se dice cuántas sesiones lleva, sin guiones.
-                  <span className="mt-1 block type-subhead tabular-nums text-muted-foreground">
-                    {history.length} {history.length === 1 ? "sesión registrada" : "sesiones registradas"}
-                  </span>
-                )}
-              </span>
+            <div className="relative flex items-center gap-3 rounded-card transition-opacity duration-150 active:opacity-70 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
+              <ExerciseThumb image={exerciseImages[selectedExercise]} name={selectedExercise} size="sm" />
+              <span className="line-clamp-2 min-w-0 flex-1 type-headline">{selectedExercise}</span>
+              <ChevronsUpDown className="h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
               <select
                 aria-label="Cambiar de ejercicio"
                 value={selectedExercise}
@@ -258,19 +223,6 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
                 onMetricChange={setMetric}
               />
             </div>
-            {/* 1RM estimado (la mejor marca de siempre) y la última sesión, como `statsRow` en la app. */}
-            {best1Rm !== null && latest && (
-              <div className="mt-4 grid shrink-0 grid-cols-2 pt-3 sep-t">
-                <div className="min-w-0 pr-3">
-                  <p className="type-kicker text-muted-foreground">1RM estimado</p>
-                  <p className="mt-1 whitespace-nowrap type-figure text-[21px] tabular-nums">{kgText(best1Rm)} kg</p>
-                </div>
-                <div className="min-w-0 pl-3 sep-l">
-                  <p className="type-kicker text-muted-foreground">Última sesión</p>
-                  <p className="mt-1 whitespace-nowrap type-figure text-[21px] tabular-nums">{latest.sessionLabel}</p>
-                </div>
-              </div>
-            )}
           </div>
 
           <div className="mt-3 shrink-0"><HabitProgressSection userId={userId} history={historyByExercise} weekRequest={weekRequest} /></div>

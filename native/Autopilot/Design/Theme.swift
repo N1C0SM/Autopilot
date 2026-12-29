@@ -60,8 +60,8 @@ enum Palette {
     /// Acento de textos e iconos: la tinta en los dos modos. El amarillo es la identidad, no un adorno: solo en lo
     /// hecho, el progreso, la racha y el logo (`brandGold`, `goldTint`).
     static let gold = foreground
-    /// Fondo suave de lo elegido o lo hecho.
-    static let goldTint = dynamic(dark: (0.939, 0.809, 0.381, 0.12), light: (0.906, 0.7055, 0.154, 0.13))
+    /// Fondo suave de lo elegido o lo hecho: neutro, porque el amarillo translúcido se ve verdoso sobre negro.
+    static let goldTint = dynamic(dark: (0.949, 0.949, 0.949, 0.10), light: (0.06, 0.06, 0.07, 0.07))
     /// La pestaña activa: amarillo en oscuro; en claro, tinta.
     static let here = dynamic(dark: (0.939, 0.809, 0.381), light: (0.06, 0.06, 0.07))
     /// La cápsula del control segmentado, neutra como la de iOS. Nunca un amarillo translúcido: sobre negro se ve verdoso.

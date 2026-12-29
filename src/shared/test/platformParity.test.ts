@@ -2590,14 +2590,11 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).not.toMatch(/strokeBorder\(Palette\.(gold|foreground)\.opacity|\.background\(Palette\.card, in: card\)/);
     // Cifras protagonistas: no se usan etiquetas pequeñas en esta pantalla.
     expect(heroWeb + strengthWeb + chartWeb + overviewWeb + recordsWeb).not.toMatch(/text-xs|text-\[12px\]|type-caption/);
-    // La subida en dorado, como el resumen del entreno, y sin «vs. último registro» (es desde la primera sesión).
-    expect(app).toContain("Palette.goldTint, in: Capsule())");
     for (const src of [strengthWeb, app]) {
-      expect(src).toContain("kg desde tu primera sesión");
       expect(src).not.toContain("vs. último registro");
     }
-    // Pie de la tarjeta: 1RM estimado y la última sesión (sin «Objetivo» inventado).
-    for (const text of ["1RM estimado", "Última sesión", "Añade peso a tus series", "En Reps ya ves tu evolución.", "Máximo "]) {
+    // La mejor marca vive en «Mejores marcas»: la gráfica no la repite.
+    for (const text of ["Añade peso a tus series", "En Reps ya ves tu evolución."]) {
       expect(strengthWeb + chartWeb, text).toContain(text);
       expect(app, text).toContain(text);
     }
@@ -2621,7 +2618,6 @@ describe("paridad web ↔ apps nativas", () => {
     // Pista de la cabecera de escritorio sin funciones que no hay («peso»).
     expect(read("src/app/pages/Dashboard.tsx")).toContain('progress: "Tu fuerza, tu físico y tus récords"');
     expect(read("native/Autopilot/Features/Shell/RootView.swift")).toContain('case .progress: "Tu fuerza, tu físico y tus récords"');
-    expect(app).toContain('Text("Mejor marca")');
   });
 
   it("Récords sin huecos: récords con título de sección e icono cuando falta la foto, y la mejor marca sin partir, en la web y en la app", () => {
@@ -2630,7 +2626,6 @@ describe("paridad web ↔ apps nativas", () => {
     expect(recordsWeb).toContain('<Dumbbell className="h-[18px] w-[18px] text-muted-foreground" strokeWidth={1.75} />');
     const progressApp = read("native/Autopilot/Features/Progress/ProgressScreen.swift");
     expect(progressApp).not.toContain('Text("TUS RÉCORDS PERSONALES")');
-    expect(progressApp).toContain("Text(\"Mejor marca\")");
   });
 
   it("Ajustes: cada sección abierta lleva su nombre como título grande y «‹ Ajustes» para volver, con los mismos títulos que la app", () => {

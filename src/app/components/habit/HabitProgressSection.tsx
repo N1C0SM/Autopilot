@@ -109,13 +109,23 @@ export function HabitProgressSection({ userId, history, weekRequest = 0 }: {  /*
 
   const loads = useMemo(() => muscleLoads(history, toYmd(addDays(-29, new Date()))), [history]);
   const rows: { title: string; value?: string; open: () => void }[] = [
-    ...(loads.length ? [{ title: "Músculos", value: loads[0].id, open: () => setPanel("muscles") }] : []),
     { title: "Logros", value: `${unlocked.length} de ${ACHIEVEMENTS.length}`, open: () => setPanel("achievements") },
     ...(friends.code ? [{ title: "Amigos", value: friends.friends.length ? String(friends.friends.length) : "Invitar", open: () => setPanel("friends") }] : []),
   ];
 
   return (
     <>
+      {/* El cuerpo con lo trabajado este mes: de un vistazo, qué llevas y qué falta. */}
+      {loads.length > 0 && (
+        <div className="mb-3">
+          <ProgressPanel title="Músculos" detail="30 días" onClick={() => setPanel("muscles")}>
+            <span className="flex items-center gap-5">
+              <BodyPair loads={loads} className="h-[156px] shrink-0" />
+              <MuscleBars loads={loads.slice(0, 4)} />
+            </span>
+          </ProgressPanel>
+        </div>
+      )}
       <ListGroup aria-label="Más de tu progreso">
         {rows.map((row) => <ListRow key={row.title} title={row.title} value={row.value} chevron onClick={row.open} />)}
       </ListGroup>
@@ -155,12 +165,7 @@ export function HabitProgressSection({ userId, history, weekRequest = 0 }: {  /*
           {shown === "muscles" && (
             <>
               <p className="type-footnote text-muted-foreground">Últimos 30 días</p>
-              <span aria-hidden="true" className="my-5 flex h-[220px] justify-center gap-2 [&_svg]:h-full [&_svg]:w-auto">
-                {(["front", "back"] as const).map((side) => (
-                  <MuscleMapFigure key={side} side={side} muscles={loads.map((l) => l.id)}
-                    intensityFor={(m) => `hsl(var(--brand) / ${(loads.find((l) => l.id === m)?.share ?? 0) >= 0.5 ? 1 : 0.45})`} />
-                ))}
-              </span>
+              <BodyPair loads={loads} className="my-5 h-[220px]" />
               <MuscleBars loads={loads} />
             </>
           )}
@@ -172,6 +177,16 @@ export function HabitProgressSection({ userId, history, weekRequest = 0 }: {  /*
   );
 }
 
+/** El cuerpo por delante y por detrás; lo más trabajado, en pleno. */
+const BodyPair = ({ loads, className }: { loads: MuscleLoad[]; className?: string }) => (
+  <span aria-hidden="true" className={cn("flex justify-center gap-2 [&_svg]:h-full [&_svg]:w-auto", className)}>
+    {(["front", "back"] as const).map((side) => (
+      <MuscleMapFigure key={side} side={side} muscles={loads.map((l) => l.id)}
+        intensityFor={(m) => `hsl(var(--foreground) / ${(loads.find((l) => l.id === m)?.share ?? 0) >= 0.5 ? 0.92 : 0.5})`} />
+    ))}
+  </span>
+);
+
 /** Músculos con su barra, de más a menos trabajado. */
 const MuscleBars = ({ loads }: { loads: MuscleLoad[] }) => (
   <span className="flex min-w-0 flex-1 flex-col gap-3.5">
@@ -179,7 +194,7 @@ const MuscleBars = ({ loads }: { loads: MuscleLoad[] }) => (
       <span key={id} className="block">
         <span className="block truncate type-subhead text-foreground">{id}</span>
         <span aria-hidden="true" className="mt-1.5 block h-[5px] overflow-hidden rounded-full bg-secondary">
-          <span className={cn("block h-full rounded-full bg-primary", share < 0.5 && "opacity-55")} style={{ width: `${Math.round(share * 100)}%` }} />
+          <span className={cn("block h-full rounded-full bg-foreground", share < 0.5 && "opacity-50")} style={{ width: `${Math.round(share * 100)}%` }} />
         </span>
       </span>
     ))}

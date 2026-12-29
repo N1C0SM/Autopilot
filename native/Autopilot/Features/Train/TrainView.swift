@@ -275,7 +275,7 @@ struct TrainView: View {
                 if t.cover_url?.nilIfEmpty != nil { TemplateCover(url: t.cover_url, exercises: t.exerciseNames) }
                 else { RoutineCover(days: t.days).padding(.horizontal, 12).padding(.top, 10) }
             }
-            .frame(maxWidth: .infinity).frame(height: 150).clipped()
+            .frame(maxWidth: .infinity).frame(height: 128).clipped()
             VStack(alignment: .leading, spacing: 2) {
                 Text(t.name).font(.apTitle2).foregroundStyle(Palette.foreground).lineLimit(2)
                 Text(([DayPlan.countLabel(t.days.count, "sesión", "sesiones")] + [sessionNames(t)].filter { !$0.isEmpty }).joined(separator: " · "))
@@ -1099,18 +1099,13 @@ struct RoutineListView: View {
     @ViewBuilder private func stateBadge(_ state: RowState?) -> some View {
         switch state {
         case .done:
-            // El entrenamiento no usa verde: su estado «hecho» es dorado (tokens.md).
-            HStack(spacing: 4) {
-                Image(systemName: "checkmark").font(.system(size: 12, weight: .bold))
-                Text("Hecha")
-            }
-            .font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
-            .fixedSize()
-            .accessibilityHidden(true)
+            Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Palette.onGold)
+                .frame(width: 24, height: 24).background(Palette.brandGold, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .accessibilityHidden(true)
         case .today:
             Text("Hoy").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.gold)
                 .padding(.horizontal, 10).padding(.vertical, 4)
-                .background(Palette.goldTint, in: Capsule())
+                .background(Palette.goldTint, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
                 .fixedSize()
                 .accessibilityHidden(true)
         case .next:
@@ -1260,7 +1255,7 @@ struct RoutineListView: View {
         Label(title, systemImage: "checkmark.circle.fill")
             .font(.apHeadline).foregroundStyle(Palette.gold)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .background(Palette.goldTint, in: Capsule())
+            .background(Palette.goldTint, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
             .accessibilityElement(children: .combine)
     }
 
@@ -1368,18 +1363,21 @@ struct RoutineHero: View {
         let days = self.days.filter { !$0.isGym || !($0.exercises ?? []).isEmpty }
         let exercises = days.reduce(0) { $0 + ($1.exercises?.count ?? 0) }
         let done = days.filter { doneThisWeek.contains($0.day) }.count
-        return ZStack(alignment: .bottomLeading) {
-            RoutineCardCover(url: self.days.first?.cover_url, key: name).frame(maxWidth: .infinity).frame(height: 190).clipped()
-            LinearGradient(stops: [.init(color: .black.opacity(0), location: 0.3), .init(color: .black.opacity(0.9), location: 1)],
-                           startPoint: .top, endPoint: .bottom)
+        // La misma portada que en Comunidad: sus figuras y, debajo, el nombre y la semana. Con portada propia, la suya.
+        return VStack(alignment: .leading, spacing: 0) {
+            Group {
+                if self.days.first?.cover_url?.nilIfEmpty != nil { RoutineCardCover(url: self.days.first?.cover_url, key: name) }
+                else { RoutineCover(days: days).padding(.horizontal, 12).padding(.top, 10) }
+            }
+            .frame(maxWidth: .infinity).frame(height: 150).clipped()
             VStack(alignment: .leading, spacing: 4) {
-                Text(name).font(.figure(size: 34, relativeTo: .largeTitle)).foregroundStyle(.white)
-                    .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading).accessibilityAddTraits(.isHeader)
+                Text(name).font(.apLargeTitle).foregroundStyle(Palette.foreground)
+                    .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 Text("\(DayPlan.countLabel(days.count, "sesión", "sesiones")) · \(DayPlan.countLabel(exercises, "ejercicio", "ejercicios"))")
-                    .font(.apSubhead.monospacedDigit()).foregroundStyle(.white.opacity(0.75))
+                    .font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
                 HStack(spacing: 6) {
                     ForEach(days, id: \.day) { plan in
-                        Capsule().fill(doneThisWeek.contains(plan.day) ? Palette.brandGold : .white.opacity(0.25)).frame(height: 6)
+                        Capsule().fill(doneThisWeek.contains(plan.day) ? Palette.brandGold : Palette.secondary).frame(height: 4)
                     }
                 }
                 .padding(.top, 12)
@@ -1388,7 +1386,8 @@ struct RoutineHero: View {
             }
             .padding(16)
         }
-        .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
+        .surface(Radius.card)
+        .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
     }
 }
 
@@ -1722,22 +1721,20 @@ struct RoutineDetailScreen: View {
         let isNext = next?.day == plan.day
         return Button { Haptics.selection(); pushed = plan } label: {
             HStack(spacing: 14) {
-                // El mismo círculo que «Tu semana» en Hoy: su foto y, al hacerla, el dorado con la marca.
-                SessionFigure(exercises: (plan.exercises ?? []).map(\.name))
-                    .frame(width: 52, height: 52)
-                    .overlay {
-                        if done {
-                            Palette.brandGold
-                            Image(systemName: "checkmark").font(.system(size: 20, weight: .bold)).foregroundStyle(Palette.onGold)
-                        }
-                    }
-                    .clipShape(Circle())
+                SessionFigure(exercises: (plan.exercises ?? []).map(\.name), mono: true).padding(4)
+                    .frame(width: 56, height: 56)
+                    .background(Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(plan.sessionName).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(2)
-                    let sub = plan.sessionMuscles.isEmpty ? plan.summaryLine : plan.sessionMuscles
-                    Text(sub).font(.apSubhead).foregroundStyle(Palette.muted).rowLine()
+                    // La misma línea que su portada: qué trabajas y cuánto dura.
+                    Text(plan.coverLine).font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted).lineLimit(2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                if done {
+                    Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Palette.onGold)
+                        .frame(width: 24, height: 24).background(Palette.brandGold, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .accessibilityHidden(true)
+                }
                 if isNext { Text("Siguiente").font(.apSubhead).foregroundStyle(Palette.muted).fixedSize() }
                 DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.6))
             }
@@ -1762,7 +1759,6 @@ struct SessionExerciseRows: View {
                 Button { Haptics.tap(); onOpen(ex) } label: {
                     HStack(spacing: 14) {
                         ExerciseThumb(url: ex.image_url, size: 46, name: ex.name, muscleGroup: ex.muscle_group, video: ex.video_url)
-                            .clipShape(Circle())
                         VStack(alignment: .leading, spacing: 2) {
                             Text(ex.name).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(2)
                             Text("\(DayPlan.countLabel(ex.series, "serie", "series")) · \(ex.reps) reps")
@@ -1830,7 +1826,7 @@ struct SessionDetailScreen: View {
                     Label("Entrenamiento completado", systemImage: "checkmark.circle.fill")
                         .font(.apHeadline).foregroundStyle(Palette.gold)
                         .frame(maxWidth: .infinity, minHeight: 50)
-                        .background(Palette.goldTint, in: Capsule())
+                        .background(Palette.goldTint, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
                         .padding(.horizontal, 20).padding(.bottom, 12)
                 } else {
                     BottomGoldAction(title: resumable ? "Continuar entreno" : "Empezar sesión", action: onStart)

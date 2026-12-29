@@ -173,7 +173,7 @@ struct ScanAnalyzingView: View {
     /// La línea que recorre la foto mientras la IA trabaja (sin ella con «Reducir movimiento»).
     private var scanLine: some View {
         VStack(spacing: 0) {
-            LinearGradient(colors: [Palette.brandGold.opacity(0), Palette.goldTint], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [Palette.brandGold.opacity(0), Palette.brandGold.opacity(0.14)], startPoint: .top, endPoint: .bottom)
             Rectangle().fill(Palette.brandGold).frame(height: 2)
         }
         .frame(height: 64)

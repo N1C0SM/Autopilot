@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Bookmark, Trash2 } from "lucide-react";
+import { Bookmark, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
@@ -75,6 +75,16 @@ const RoutineLibrary = ({ userId, plans, onApplied }: {
     await load();
   };
 
+  // Sin rutinas guardadas, una sola fila: nada que explicar.
+  if (routines.length === 0 && !naming) return (
+    <button type="button" onClick={() => { void hapticTap(); setNaming(true); }}
+      className="surface-card flex min-h-[54px] w-full items-center gap-3 px-4 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <Bookmark className="h-[21px] w-[21px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+      <span className="min-w-0 flex-1 type-headline">Guardar mi semana como rutina</span>
+      <Plus className="h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+    </button>
+  );
+
   return (
     <section aria-labelledby="rutinas-guardadas" className="surface-card space-y-4 p-4">
       {/* La misma tarjeta que las de Hoy y Progreso: icono suelto, título y su contenido. */}
@@ -83,9 +93,7 @@ const RoutineLibrary = ({ userId, plans, onApplied }: {
         <h3 id="rutinas-guardadas" className="type-headline">Rutinas guardadas</h3>
       </div>
 
-      {routines.length === 0 ? (
-        <p className="type-subhead text-muted-foreground">Guarda tu semana como rutina para volver a ella cuando quieras.</p>
-      ) : (
+      {routines.length > 0 && (
         <ul className="divide-y divide-border">
           {routines.map((r) => {
             const active = r.id === activeId;

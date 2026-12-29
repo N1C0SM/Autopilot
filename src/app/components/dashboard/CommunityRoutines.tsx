@@ -111,7 +111,7 @@ const CommunityRoutines = ({ userId, onApplied }: { userId: string; onApplied: (
   return (
     <section className="space-y-5" aria-labelledby="community-routines-title">
       <h3 id="community-routines-title" className="sr-only">Comunidad</h3>
-      <label className="relative block">
+      <label className="relative !mt-0 block">
         <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar rutinas" aria-label="Buscar rutinas de la comunidad" className="pl-11" />
       </label>
@@ -123,8 +123,8 @@ const CommunityRoutines = ({ userId, onApplied }: { userId: string; onApplied: (
             return <li key={routine.id}>
               <button type="button" onClick={() => { void hapticSelection(); setSelected(routine); }} className="surface-card block w-full overflow-hidden text-left transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 {routine.cover_url
-                  ? <img src={routine.cover_url} alt="" loading="lazy" decoding="async" className="h-[150px] w-full object-cover" />
-                  : <RoutineCover days={routine.days} className="h-[150px] w-full px-5 pt-3" />}
+                  ? <img src={routine.cover_url} alt="" loading="lazy" decoding="async" className="h-[128px] w-full object-cover" />
+                  : <RoutineCover days={routine.days} className="h-[128px] w-full px-5 pt-3" />}
                 <span className="block p-4 pt-2.5"><span className="block type-title2">{routine.name}</span><span className="mt-0.5 block type-subhead text-muted-foreground">{routine.days.length} {routine.days.length === 1 ? "sesión" : "sesiones"}{muscles && ` · ${muscles}`}</span></span>
               </button>
             </li>;

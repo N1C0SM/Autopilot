@@ -50,7 +50,7 @@ const ExerciseProgressChart = ({ exerciseName, history, metric, onMetricChange, 
 
   const startLabel = (chartData.find((d) => d.metricValue !== null) ?? history[history.length - 1])?.sessionLabel;
   const sessions = `${history.length} ${history.length === 1 ? "sesión" : "sesiones"}`;
-  const plotClass = compact ? "min-h-[160px] flex-1" : "h-64";
+  const plotClass = compact ? "min-h-[160px] flex-1" : "h-[190px]";
 
   return (
     <div className={compact ? "flex h-full min-h-0 flex-1 flex-col" : "flex flex-col"}>
@@ -69,7 +69,6 @@ const ExerciseProgressChart = ({ exerciseName, history, metric, onMetricChange, 
               </span>
             )}
             {totalChange !== null && hasLine && " · "}
-            {best !== null && hasLine && <>Máximo {fmt(best)} {unit} · </>}
             {sessions}
           </p>
         </div>
@@ -100,7 +99,7 @@ const ExerciseProgressChart = ({ exerciseName, history, metric, onMetricChange, 
             <AreaChart data={chartData} margin={{ top: 12, right: 0, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="hsl(var(--brand))" stopOpacity={0.14} />
+                  <stop offset="0%" stopColor="hsl(var(--brand))" stopOpacity={0.16} />
                   <stop offset="100%" stopColor="hsl(var(--brand))" stopOpacity={0} />
                 </linearGradient>
               </defs>

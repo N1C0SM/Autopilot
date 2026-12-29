@@ -339,7 +339,7 @@ private struct MuscleBars: View {
                     Text(load.id).font(.apSubhead).foregroundStyle(Palette.foreground).rowLine()
                     Capsule().fill(Palette.secondary).frame(height: 5)
                         .overlay(alignment: .leading) {
-                            GeometryReader { geo in Capsule().fill(Palette.brandGold.opacity(load.share >= 0.5 ? 1 : 0.55)).frame(width: max(5, geo.size.width * load.share)) }
+                            GeometryReader { geo in Capsule().fill(Palette.foreground.opacity(load.share >= 0.5 ? 1 : 0.5)).frame(width: max(5, geo.size.width * load.share)) }
                         }
                         .accessibilityHidden(true)
                 }
@@ -474,14 +474,24 @@ struct HabitProgressSection: View {
     }
 
     var body: some View {
+        VStack(spacing: 12) {
+        // El cuerpo con lo trabajado este mes: de un vistazo, qué llevas y qué falta.
+        if let loads = data?.muscles, !loads.isEmpty {
+            ProgressPanel(title: "Músculos", detail: "30 días", action: { panel = .muscles }) {
+                HStack(spacing: 20) {
+                    bodyPair(loads).frame(height: 156).fixedSize(horizontal: true, vertical: false)
+                    MuscleBars(loads: Array(loads.prefix(4)))
+                }
+            }
+        }
         // Lo demás, en una sola lista: una fila por dato y su detalle en una hoja (como la web).
         VStack(spacing: 0) {
-            if let top = data?.muscles.first { row("Músculos", top.id) { panel = .muscles } }
-            if let data { row("Logros", "\(data.unlocked.count) de \(HabitRules.achievements.count)", first: data.muscles.isEmpty) { panel = .achievements } }
+            if let data { row("Logros", "\(data.unlocked.count) de \(HabitRules.achievements.count)", first: true) { panel = .achievements } }
             if friendsReady { row("Amigos", friends.isEmpty ? "Invitar" : "\(friends.count)") { panel = .friends } }
         }
         .padding(.horizontal, 16)
         .surface(Radius.card)
+        }
         .task {
             let code: String? = try? await Backend.client.rpc("get_friend_code").execute().value
             friendsReady = code != nil
@@ -536,21 +546,25 @@ struct HabitProgressSection: View {
             .frame(minHeight: 54).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .overlay(alignment: .top) { if !first, title != "Músculos" { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
+        .overlay(alignment: .top) { if !first { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
         .accessibilityElement(children: .combine)
     }
 
     /// El cuerpo por delante y por detrás con lo trabajado este mes, y sus barras.
     private func muscles(_ loads: [HabitProgress.MuscleLoad]) -> some View {
-        let strong = loads.filter { $0.share >= 0.5 }.map(\.id), soft = loads.filter { $0.share < 0.5 }.map(\.id)
-        return VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 20) {
             Text("Últimos 30 días").font(.apFootnote).foregroundStyle(Palette.muted)
-            HStack(spacing: 8) {
-                MuscleBodyFigure(back: false, primary: strong, synergists: soft)
-                MuscleBodyFigure(back: true, primary: strong, synergists: soft)
-            }
-            .frame(height: 220).frame(maxWidth: .infinity)
+            bodyPair(loads).frame(height: 220).frame(maxWidth: .infinity)
             MuscleBars(loads: loads)
+        }
+    }
+
+    /// Por delante y por detrás; lo más trabajado, en tinta plena.
+    private func bodyPair(_ loads: [HabitProgress.MuscleLoad]) -> some View {
+        let strong = loads.filter { $0.share >= 0.5 }.map(\.id), soft = loads.filter { $0.share < 0.5 }.map(\.id)
+        return HStack(spacing: 8) {
+            MuscleBodyFigure(back: false, primary: strong, synergists: soft, accent: Palette.foreground)
+            MuscleBodyFigure(back: true, primary: strong, synergists: soft, accent: Palette.foreground)
         }
     }
 }

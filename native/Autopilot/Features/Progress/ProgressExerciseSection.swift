@@ -29,7 +29,7 @@ struct ExerciseProgressSection: View {
         let name = names.contains(selected) ? selected : (names.first ?? "")
         let entries = history[name] ?? []
         VStack(alignment: .leading, spacing: 12) {
-            // Ejercicio principal: foto (o su huella), mejor marca (la serie de más 1RM) y su subida, con la gráfica en la misma tarjeta.
+            // Un ejercicio y su evolución. Su mejor marca ya está arriba, en «Mejores marcas»: aquí no se repite.
             // El selector de ejercicio (el `Menu` de la cabecera) es la única forma de cambiar de
             // ejercicio: sin lista de «otros ejercicios» debajo.
             VStack(alignment: .leading, spacing: 16) {
@@ -37,12 +37,11 @@ struct ExerciseProgressSection: View {
                     Picker("Ejercicio", selection: Binding(get: { name }, set: { Haptics.selection(); selected = $0 })) {
                         ForEach(names, id: \.self) { n in Text("\(n) · \(Self.sessions(history[n]?.count ?? 0))").tag(n) }
                     }
-                } label: { header(name, entries) }
+                } label: { header(name) }
                 .menuStyle(.button).buttonStyle(.plain)
                 .accessibilityLabel("Cambiar de ejercicio")
                 .accessibilityValue(name)
                 chart(name, entries)
-                statsRow(entries)
             }
             // Profundidad (12-2026): el ejercicio, su cifra y la gráfica en una tarjeta.
             .padding(16)
@@ -53,57 +52,6 @@ struct ExerciseProgressSection: View {
     /// «1 sesión» / «12 sesiones».
     static func sessions(_ n: Int) -> String { "\(n) \(n == 1 ? "sesión" : "sesiones")" }
 
-    /// Récord del ejercicio y su subida en kg desde la primera sesión con peso (`exerciseRecord` de la web).
-    static func record(_ entries: [ExerciseEntry]) -> (label: String?, gain: Double?) {
-        let sorted = entries.sorted { $0.date < $1.date }
-        let weighted = sorted.filter { $0.best1Rm != nil && $0.bestKg != nil }
-        guard let first = weighted.first,
-              let best = weighted.max(by: { ($0.best1Rm ?? 0) < ($1.best1Rm ?? 0) }) else { return (nil, nil) }
-        // Mismo empate que la web: ante igual 1RM gana el primero.
-        let top = weighted.first { $0.best1Rm == best.best1Rm } ?? best
-        let kg = top.bestKg ?? 0
-        let label = "\(kg.rounded() == kg ? String(Int(kg)) : String(kg).replacingOccurrences(of: ".", with: ",")) kg × \(top.bestReps ?? 0)"
-        let gain = ((kg - (first.bestKg ?? 0)) * 10).rounded() / 10
-        return (label, top != first && gain > 0 ? gain : nil)
-    }
-
-    /// Subida de la mejor serie desde la primera sesión, en dorado (como las mejoras del resumen del
-    /// entreno); nada si no ha subido. Es `GainChip` en la web.
-    @ViewBuilder private func gainChip(_ gain: Double?) -> some View {
-        if let gain {
-            Label("+\(r(gain)) kg", systemImage: "arrow.up")
-                .font(.apFootnote.weight(.semibold).monospacedDigit())
-                .foregroundStyle(Palette.gold)
-                .padding(.horizontal, 10).padding(.vertical, 4)
-                .background(Palette.goldTint, in: Capsule())
-                .fixedSize()
-                .accessibilityLabel("+\(r(gain)) kg desde tu primera sesión")
-        }
-    }
-
-    /// Pie de la tarjeta: 1RM estimado (la mejor marca de siempre) y la última sesión, como la web.
-    @ViewBuilder private func statsRow(_ entries: [ExerciseEntry]) -> some View {
-        if let e1rm = entries.compactMap(\.best1Rm).max(), let last = entries.last {
-            HStack(spacing: 0) {
-                statCell("1RM estimado", "\(r(e1rm)) kg")
-                    .padding(.trailing, 12)
-                statCell("Última sesión", last.label)
-                    .padding(.leading, 12)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.top, 12)
-        }
-    }
-
-    private func statCell(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(label).eyebrow().lineLimit(1).minimumScaleFactor(0.8)
-            Text(value).font(.figure(size: 24)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-
     /// Foto del ejercicio o, sin ella, su huella de movimiento (nunca un cuadro vacío), como `ExerciseThumb` en la web.
     private func photo(_ name: String, size: CGFloat) -> some View {
         // Con su URL como identidad: nunca se queda la foto del ejercicio anterior.
@@ -112,37 +60,15 @@ struct ExerciseProgressSection: View {
             .accessibilityHidden(true)
     }
 
-    private func header(_ name: String, _ entries: [ExerciseEntry]) -> some View {
-        let best = Self.record(entries)
-        return HStack(alignment: .top, spacing: 14) {
-            photo(name, size: 64)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .top, spacing: 8) {
-                    Text(name).font(.heading(24, relativeTo: .title2)).foregroundStyle(Palette.foreground).lineLimit(2)
-                        .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.up.chevron.down").font(.inter(size: 14, weight: .semibold)).foregroundStyle(Palette.muted)
-                }
-                if let label = best.label {
-                    Text("Mejor marca").eyebrow().padding(.top, 4)
-                    // La cifra en Big Shoulders y nunca partida; la subida baja entera si no cabe (como la web).
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .center, spacing: 10) { bestFigure(label); gainChip(best.gain) }
-                        VStack(alignment: .leading, spacing: 6) { bestFigure(label); gainChip(best.gain) }
-                    }
-                    .padding(.top, 2)
-                } else {
-                    // Sin peso no hay marca que enseñar: se dice cuántas sesiones lleva, sin guiones.
-                    Text("\(entries.count) \(entries.count == 1 ? "sesión registrada" : "sesiones registradas")")
-                        .font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted).padding(.top, 2)
-                }
-            }
+    private func header(_ name: String) -> some View {
+        HStack(spacing: 12) {
+            photo(name, size: 40)
+            Text(name).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(2)
+                .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: "chevron.up.chevron.down").font(.inter(size: 14, weight: .semibold)).foregroundStyle(Palette.muted)
         }
+        .frame(minHeight: 44)
         .contentShape(Rectangle())
-    }
-
-    private func bestFigure(_ label: String) -> some View {
-        Text(label).font(.inter(size: 22, weight: .semibold)).monospacedDigit().foregroundStyle(Palette.foreground)
-            .lineLimit(1).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder private func chart(_ name: String, _ history: [ExerciseEntry]) -> some View {
@@ -162,7 +88,7 @@ struct ExerciseProgressSection: View {
             if !values.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     // Cifra protagonista en Big Shoulders, con coma decimal y la unidad que nunca se separa.
-                    (Text(latest.map(r) ?? "—").font(.figure(size: 40)) + Text(" \(unit)").font(.apSubhead).foregroundStyle(Palette.muted))
+                    (Text(latest.map(r) ?? "—").font(.figure(size: 32)) + Text(" \(unit)").font(.apSubhead).foregroundStyle(Palette.muted))
                         .lineLimit(1).minimumScaleFactor(0.7)
                         .contentTransition(.numericText())
                         .animation(reduceMotion ? nil : .snappy, value: metric)
@@ -174,7 +100,6 @@ struct ExerciseProgressSection: View {
                                 .foregroundStyle(change > 0 ? Palette.gold : Palette.muted)
                             Text(" · ")
                         }
-                        if hasLine, let best { Text("Máximo \(r(best)) \(unit) · ") }
                         Text(sessions)
                     }
                     .font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
@@ -198,7 +123,7 @@ struct ExerciseProgressSection: View {
                     ForEach(Array(data.enumerated()), id: \.offset) { i, e in
                         if let v = value(e) {
                             AreaMark(x: .value("Sesión", i), yStart: .value("Base", lo - pad), yEnd: .value(unit, v))
-                                .foregroundStyle(LinearGradient(colors: [Palette.goldTint, Palette.brandGold.opacity(0)], startPoint: .top, endPoint: .bottom))
+                                .foregroundStyle(LinearGradient(colors: [Palette.brandGold.opacity(0.16), Palette.brandGold.opacity(0)], startPoint: .top, endPoint: .bottom))
                                 .interpolationMethod(curve)
                             LineMark(x: .value("Sesión", i), y: .value(unit, v))
                                 .foregroundStyle(Palette.brandGold).lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round)).interpolationMethod(curve)
@@ -206,7 +131,7 @@ struct ExerciseProgressSection: View {
                     }
                     if let lastIndex, let v = value(data[lastIndex]) {
                         PointMark(x: .value("Sesión", lastIndex), y: .value(unit, v))
-                            .symbolSize(220).foregroundStyle(Palette.goldTint)
+                            .symbolSize(220).foregroundStyle(Palette.brandGold.opacity(0.18))
                         PointMark(x: .value("Sesión", lastIndex), y: .value(unit, v))
                             .symbolSize(60).foregroundStyle(Palette.brandGold)
                     }
