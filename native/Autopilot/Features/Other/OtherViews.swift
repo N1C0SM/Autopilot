@@ -362,7 +362,7 @@ struct AppTour: View {
         Page(section: .progress, scene: .achievements, panther: "pantera-senala", turtle: "tortuga-press-arriba", ask: "¡Quiero todas las medallas!",
              title: "Entrena y gánalas", detail: "Cuanto más entrenas, más consigues. Aquí ves las que te faltan.", reply: "¡Ya voy, ya voy!"),
         Page(section: .progress, scene: .friends, panther: "pantera-explica", turtle: "tortuga-duda", ask: "Mi primo dice que entrena más",
-             title: "Invítale y lo vemos", detail: "Mándale tu código. Veréis si el otro ha entrenado esta semana.", reply: "¡Se va a enterar!", friends: true),
+             title: "Invítale y lo vemos", detail: "Mándale tu código y veréis quién entrena más cada semana.", reply: "¡Se va a enterar!", friends: true),
         Page(section: .nutrition, scene: .app, panther: "pantera-explica", turtle: "tortuga-duda", ask: "¿Y hoy qué como?",
              title: "Esto te toca hoy", detail: "Comidas solo con lo que te gusta. Cuando la comes, la marcas.", reply: "¡Qué hambre!", nutrition: true),
         Page(section: .home, scene: .settings(.perfil), panther: "pantera-movil", turtle: "tortuga-selfie", ask: "¡Quiero salir yo!",
