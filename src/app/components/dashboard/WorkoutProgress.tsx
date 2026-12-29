@@ -38,6 +38,9 @@ const mostTrackedOf = (history: Record<string, ExerciseHistoryEntry[]>) =>
 /** Tu mejor 1RM estimado de un ejercicio. */
 const bestOf = (list: ExerciseHistoryEntry[]) => Math.max(0, ...list.map((entry) => entry.bestEstimated1RmKg ?? 0));
 
+/** Tu serie más larga, para lo que se hace sin kilos. */
+const topRepsOf = (list: ExerciseHistoryEntry[]) => Math.max(0, ...list.map((entry) => entry.topReps ?? 0));
+
 /** «1 sesión» / «12 sesiones». */
 const sessionsText = (n: number) => `${n} ${n === 1 ? "sesión" : "sesiones"}`;
 
@@ -114,10 +117,10 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
   const selectedMetric = metric;
   const fill = compact ? "flex flex-1 flex-col" : undefined;
 
-  // Las marcas con kilos, los ejercicios con más historial primero.
+  // Las marcas (sin kilos, las repeticiones), los ejercicios con más historial primero.
   const allMarks = exercises.filter((exercise) => exerciseRecord(historyByExercise[exercise]).label);
   // La mejor de todas, por 1RM estimado: la del widget.
-  const topMark = [...allMarks].sort((a, b) => bestOf(historyByExercise[b]) - bestOf(historyByExercise[a]))[0];
+  const topMark = [...allMarks].sort((a, b) => bestOf(historyByExercise[b]) - bestOf(historyByExercise[a]) || topRepsOf(historyByExercise[b]) - topRepsOf(historyByExercise[a]))[0];
   const pickExercise = (exercise: string) => {
     void hapticSelection();
     setSelectedExercise(exercise);

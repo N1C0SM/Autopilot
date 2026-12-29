@@ -230,6 +230,14 @@ struct SessionExerciseCard: View {
     /// ¿Hay sesión anterior de este ejercicio? Sin ella, la columna «Anterior» sobra.
     private var hasPrevious: Bool { workout.previous[exercise.name]?.contains(where: \.done) == true }
 
+    /// Alguna serie marcada sin kilos: se dice cómo cuenta (`WorkoutTracker` en la web).
+    @ViewBuilder private var noWeightHint: some View {
+        if sets.contains(where: { $0.done && $0.isWarmup != true && $0.weight.trimmingCharacters(in: .whitespaces).isEmpty }) {
+            Text("Sin kilos cuenta como récord de repeticiones.").font(.apFootnote).foregroundStyle(Palette.muted)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.top, 8)
+        }
+    }
+
     @ViewBuilder private var setTable: some View {
         if focused { focusedSetTable } else { listSetTable }
     }
@@ -249,6 +257,7 @@ struct SessionExerciseCard: View {
                     }
                 }
                 .padding(.horizontal, 8)
+                noWeightHint
                 Button { Haptics.selection(); workout.addSet(exercise.name) } label: { Label("Añadir serie", systemImage: "plus") }
                     .buttonStyle(PillButtonStyle(kind: .secondary, height: 44))
                     .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 16)
@@ -268,6 +277,7 @@ struct SessionExerciseCard: View {
                 }
             }
 
+            noWeightHint
             // Justo debajo de las series y con ellas (como Symmetry): píldora ancha y centrada, nunca fija.
             Button { Haptics.selection(); workout.addSet(exercise.name) } label: {
                 Label("Añadir serie", systemImage: "plus")

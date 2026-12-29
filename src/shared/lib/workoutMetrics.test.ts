@@ -90,5 +90,8 @@ describe("exerciseRecord", () => {
   it("no inventa subida con una sola sesión ni sin peso", () => {
     expect(exerciseRecord([entry("2026-10-08", 65)])).toEqual({ label: "65 kg × 8", gainKg: null });
     expect(exerciseRecord([entry("2026-10-08", null)])).toEqual({ label: null, gainKg: null });
+    // Sin kilos, el récord es de repeticiones.
+    const reps = buildExerciseHistory([{ exercise_name: "Abductores", logged_at: "2026-10-08", sets_completed: [{ weight: "", reps: 10, done: true }, { weight: "", reps: 12, done: true }] }]);
+    expect(exerciseRecord(reps.Abductores)).toEqual({ label: "12 reps", gainKg: null });
   });
 });

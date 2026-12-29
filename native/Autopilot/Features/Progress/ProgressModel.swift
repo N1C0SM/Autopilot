@@ -736,6 +736,7 @@ enum ProgressCompute {
             entry.volumeKg += weighted.reduce(0) { $0 + $1.0 * Double($1.1) }
             entry.reps += sets.reduce(0) { $0 + $1.reps }
             entry.loadedSets += weighted.count
+            entry.topReps = max(entry.topReps ?? 0, sets.map(\.reps).max() ?? 0)
             if let value = e1rm, let bestSet, value > (entry.best1Rm ?? 0) {
                 entry.best1Rm = value
                 entry.bestKg = bestSet.0
@@ -961,6 +962,8 @@ struct ExerciseEntry: Hashable, Codable {
     /// Mejor serie del día (por 1RM estimado), como `bestSetLabel` de la web: kg y reps.
     var bestKg: Double? = nil
     var bestReps: Int? = nil
+    /// Más repeticiones en una serie: el récord de lo que se hace sin kilos.
+    var topReps: Int? = nil
 }
 
 /// Registro de peso del día (`weight_logs`, uno por día), el mismo que usa la web en Progreso. También

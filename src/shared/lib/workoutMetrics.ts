@@ -18,6 +18,8 @@ export interface ExerciseHistoryEntry {
   completedSets: number;
   loadedSets: number;
   reps: number;
+  /** Más repeticiones en una serie: el récord de lo que se hace sin kilos. */
+  topReps?: number;
   bestSetLabel: string | null;
 }
 
@@ -69,6 +71,7 @@ export function buildExerciseHistory(logs: WorkoutLogRecord[]): Record<string, E
       completedSets: validSets.length,
       loadedSets: weightedSets.length,
       reps: validSets.reduce((sum, set) => sum + set.reps, 0),
+      topReps: Math.max(...validSets.map((set) => set.reps)),
       bestSetLabel: bestSet ? `${bestSet.weight.toLocaleString("es-ES")} kg × ${bestSet.reps}` : null,
     };
 
@@ -79,6 +82,7 @@ export function buildExerciseHistory(logs: WorkoutLogRecord[]): Record<string, E
       existing.completedSets += entry.completedSets;
       existing.loadedSets += entry.loadedSets;
       existing.reps += entry.reps;
+      existing.topReps = Math.max(existing.topReps ?? 0, entry.topReps ?? 0);
       if (
         entry.bestEstimated1RmKg !== null
         && (existing.bestEstimated1RmKg === null || entry.bestEstimated1RmKg > existing.bestEstimated1RmKg)
@@ -169,7 +173,7 @@ export function buildTrainingOverview(
 }
 
 export interface ExerciseRecordSummary {
-  /** Mejor serie del ejercicio (por 1RM estimado), p. ej. «80 kg × 8»; null si nunca llevó peso. */
+  /** Mejor serie del ejercicio (por 1RM estimado), p. ej. «80 kg × 8»; sin kilos, «12 reps». */
   label: string | null;
   /** Kg que ha subido la mejor serie desde la primera sesión con peso; null si no ha subido. */
   gainKg: number | null;
@@ -182,7 +186,10 @@ const setWeightKg = (entry: ExerciseHistoryEntry) => (entry.bestSetLabel ? Numbe
 export function exerciseRecord(entries: ExerciseHistoryEntry[]): ExerciseRecordSummary {
   const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date));
   const weighted = sorted.filter((entry) => entry.bestEstimated1RmKg !== null && Number.isFinite(setWeightKg(entry)));
-  if (weighted.length === 0) return { label: null, gainKg: null };
+  if (weighted.length === 0) {
+    const reps = Math.max(0, ...sorted.map((entry) => entry.topReps ?? 0));
+    return { label: reps > 0 ? `${reps} reps` : null, gainKg: null };
+  }
   const best = weighted.reduce((top, entry) => ((entry.bestEstimated1RmKg ?? 0) > (top.bestEstimated1RmKg ?? 0) ? entry : top));
   const gain = Math.round((setWeightKg(best) - setWeightKg(weighted[0])) * 10) / 10;
   return { label: best.bestSetLabel, gainKg: best !== weighted[0] && gain > 0 ? gain : null };

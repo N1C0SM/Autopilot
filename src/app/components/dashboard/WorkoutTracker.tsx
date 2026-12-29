@@ -2224,6 +2224,9 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                           );
                         })}
                         </div>
+                        {!trackingConfig.fixedBodyweight && sets.some((set) => set.done && !isWorkoutSetWarmup(set) && !String(set.weight ?? "").trim()) && (
+                          <p className={cn("mt-2 type-footnote text-muted-foreground", focused && "px-4")}>Sin kilos cuenta como récord de repeticiones.</p>
+                        )}
                         {/* Justo debajo de las series y con ellas (como Symmetry y el iPhone): píldora ancha y centrada. */}
                         <Button type="button" variant="secondary" className={cn("mt-3 w-full", focused && "mx-2 w-[calc(100%-1rem)]")} onClick={() => addSetTo(ex.name, ex)}><Plus aria-hidden="true" />Añadir serie</Button>
                       </div>

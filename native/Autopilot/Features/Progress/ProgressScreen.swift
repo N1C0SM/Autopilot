@@ -184,6 +184,39 @@ struct ProgressScreen: View {
     /// Tu mejor marca, para su widget (`Mejores marcas` en la web); todas, en Récords.
     private var bestMark: HabitProgressSection.Mark? {
         model.records.filter { $0.weight > 0 }.max { $0.e1rm < $1.e1rm }.map { .init(name: $0.name, image: $0.image, text: "\($0.weightText) kg × \($0.reps)") }
+            ?? repMarks.first.map { .init(name: $0.name, image: model.exerciseImages[$0.name], text: "\($0.reps) reps") }
+    }
+
+    /// Récords de repeticiones: los ejercicios que nunca han llevado kilos.
+    private var repMarks: [(name: String, reps: Int)] {
+        model.history.compactMap { name, list in
+            guard !list.contains(where: { $0.loadedSets > 0 }), let reps = list.compactMap(\.topReps).max(), reps > 0 else { return nil }
+            return (name, reps)
+        }
+        .sorted { $0.reps != $1.reps ? $0.reps > $1.reps : $0.name < $1.name }
+    }
+
+    @ViewBuilder private var repMarksList: some View {
+        if !repMarks.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Por repeticiones").sectionKicker().accessibilityAddTraits(.isHeader)
+                VStack(spacing: 0) {
+                    ForEach(Array(repMarks.enumerated()), id: \.element.name) { i, mark in
+                        HStack(spacing: 12) {
+                            ExerciseThumb(url: model.exerciseImages[mark.name], size: 46, name: mark.name, moves: false)
+                            Text(mark.name).font(.apHeadline).lineLimit(2)
+                            Spacer(minLength: 8)
+                            Text("\(mark.reps) reps").font(.apHeadline.monospacedDigit()).fixedSize()
+                        }
+                        .frame(minHeight: 66)
+                        .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                .padding(.horizontal, 16).surface(Radius.card)
+                Text("Apunta los kilos y pasarán a ser récords de peso.").font(.apFootnote).foregroundStyle(Palette.muted)
+            }
+        }
     }
 
     /// Músculos, mejores marcas, logros y volumen, cada uno en su tarjeta.
@@ -381,7 +414,7 @@ struct ProgressScreen: View {
             } else if !model.recordsLoaded {
                 progressLoader("Cargando tus récords")
             } else if model.records.isEmpty {
-                recordsEmpty
+                if repMarks.isEmpty { recordsEmpty } else { repMarksList }
             } else if let best = model.bestRecord {
                 // Una columna en iPhone, iPad y Mac (en la columna de 680), igual que la web.
                 VStack(alignment: .leading, spacing: 24) {
@@ -392,6 +425,7 @@ struct ProgressScreen: View {
                         recordsTable
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    repMarksList
                 }
             }
         }
