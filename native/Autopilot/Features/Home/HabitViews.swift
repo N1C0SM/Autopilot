@@ -1055,6 +1055,8 @@ struct MuscleRanksView: View {
     @State private var faces: [Face] = []
     @State private var code: String?
     @State private var rival: FriendsSection.Friend?
+    /// 0, delante; 1, detrás.
+    @State private var turned = 0
     @State private var rivalRanks: [String: Int]?
     @State private var loading = false
 
@@ -1121,8 +1123,9 @@ struct MuscleRanksView: View {
                 .accessibilityElement(children: .ignore).accessibilityLabel("Ganas en \(wins) músculos y \(friend.name) en \(losses)")
                 side(name(friend), other, face: faces.first { $0.friend_id == friend.friend_id }?.avatar_url)
             }
-            HStack(spacing: 24) { RankBody(ranks: ranks); RankBody(ranks: other) }.frame(height: 270)
-            HStack(spacing: 24) { RankBody(ranks: ranks, back: true); RankBody(ranks: other, back: true) }.frame(height: 150)
+            // Una silueta por persona; el mando la gira.
+            HStack(spacing: 24) { RankBody(ranks: ranks, back: turned == 1); RankBody(ranks: other, back: turned == 1) }.frame(height: 300)
+            SegmentedPill(options: ["Delante", "Detrás"], selection: $turned).frame(maxWidth: 240)
             // Músculo a músculo: tu nivel a la izquierda y el suyo a la derecha.
             VStack(spacing: 0) {
                 ForEach(Array(muscles.sorted { (ranks[$0] ?? -1, $1) > (ranks[$1] ?? -1, $0) }.enumerated()), id: \.element) { i, name in

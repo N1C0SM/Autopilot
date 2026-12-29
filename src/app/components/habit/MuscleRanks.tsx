@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Hexagon, Star, UserPlus } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
+import { SegmentThumb } from "@/shared/components/ui/tabs";
 import { ListGroup } from "@/shared/components/ui/list";
 import { MuscleMapFigure } from "@/app/components/dashboard/MuscleMapFigure";
 import { FriendFace, friendRanks, shareFriendCode, ShowMyFace, type useFriends } from "@/app/components/habit/Friends";
@@ -45,6 +46,7 @@ const Mark = ({ level, right }: { level?: number; right?: boolean }) => (
 export default function MuscleRanks({ ranks, social }: { ranks: Ranks; social: ReturnType<typeof useFriends> }) {
   const [rival, setRival] = useState<{ id: string; name: string; ranks: Ranks } | null>(null);
   const [loading, setLoading] = useState(false);
+  const [side, setSide] = useState<"front" | "back">("front");
   const level = overallRank(ranks);
   const sorted = Object.entries(ranks).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const faceOf = (id: string) => social.faces.find((face) => face.friend_id === id)?.avatar_url;
@@ -72,8 +74,15 @@ export default function MuscleRanks({ ranks, social }: { ranks: Ranks; social: R
             </div>
             <Side name={rival.name} url={faceOf(rival.id)} ranks={rival.ranks} />
           </div>
-          <div className="mt-4 flex justify-center gap-6"><RankBody ranks={ranks} side="front" className="h-[260px]" /><RankBody ranks={rival.ranks} side="front" className="h-[260px]" /></div>
-          <div className="mt-3 flex justify-center gap-12"><RankBody ranks={ranks} side="back" className="h-[150px]" /><RankBody ranks={rival.ranks} side="back" className="h-[150px]" /></div>
+          {/* Una silueta por persona; el mando la gira. */}
+          <div className="mt-4 flex justify-center gap-6"><RankBody ranks={ranks} side={side} className="h-[300px]" /><RankBody ranks={rival.ranks} side={side} className="h-[300px]" /></div>
+          <div role="tablist" aria-label="Lado del cuerpo" className="relative mx-auto mt-4 flex h-10 w-[220px] items-center gap-1 rounded-full bg-[hsl(var(--segment-track,var(--secondary)))] p-1">
+            <SegmentThumb />
+            {([["front", "Delante"], ["back", "Detrás"]] as const).map(([id, label]) => (
+              <button key={id} type="button" role="tab" aria-selected={side === id} onClick={() => { void hapticSelection(); setSide(id); }}
+                className={cn("relative h-full flex-1 rounded-full type-subhead", side === id ? "font-semibold text-foreground" : "text-muted-foreground")}>{label}</button>
+            ))}
+          </div>
           {/* Músculo a músculo: tu nivel a la izquierda y el suyo a la derecha. */}
           <ul className="surface-card mt-5 px-4">
             {[...all].sort((a, b) => (ranks[b] ?? -1) - (ranks[a] ?? -1) || a.localeCompare(b)).map((name, i) => (
