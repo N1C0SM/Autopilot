@@ -581,7 +581,7 @@ const NextUp = ({ plan }: { plan: DayPlan }) => (
 /** Descanso, semana completa o entreno hecho: la misma portada, con una figura de recuperación (`calmCard` en la app). */
 const CalmCard = ({ title, line, figure, done = false, action, next }: { title: string; line: string; figure: string; done?: boolean; action?: ReactNode; next?: DayPlan }) => (
   <div className="space-y-3">
-    <SessionCover name={title} line={line} exercises={[figure]} done={done}>{!done && action}</SessionCover>
+    <SessionCover name={title} line={line} exercises={[figure]} done={done}>{!done && action ? <div className="flex">{action}</div> : null}</SessionCover>
     {next && <NextUp plan={next} />}
   </div>
 );
