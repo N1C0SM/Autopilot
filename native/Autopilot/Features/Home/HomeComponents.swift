@@ -381,9 +381,10 @@ struct ResumeDiscard: ViewModifier {
             HStack(spacing: 12) {
                 content
                 Button(action: onDiscard) {
-                    Text("Descartar").font(.apHeadline).foregroundStyle(Palette.foreground)
-                        .frame(maxWidth: .infinity).frame(height: 50)
-                        .background(Palette.secondary, in: Capsule(style: .continuous))
+                    Text("Descartar").font(.apHeadline)
+                        .frame(maxWidth: .infinity).frame(height: 48)
+                        // Sobre la portada amarilla: tinta suave.
+                        .foregroundStyle(Color.black.opacity(0.92)).background(Color.black.opacity(0.1), in: Capsule(style: .continuous))
                         .contentShape(Capsule(style: .continuous))
                 }
                 .buttonStyle(.pressableCard(scale: 0.95))
@@ -403,43 +404,137 @@ struct SoftCover: ViewModifier {
     }
 }
 
-/// Las figuras de los ejercicios de una sesión, en fila (tarjetas de Entreno).
-struct ExerciseStrip: View {
-    let exercises: [GymExercise]
-    var limit = 5
+// MARK: - Portada de una sesión (`SessionCover` en la web)
 
+/// El amarillo de la marca con luz desde arriba, igual en claro y en oscuro (`.cover-accent` en la web).
+struct CoverFill: View {
     var body: some View {
-        let shown = min(limit, exercises.count)
-        HStack(spacing: 8) {
-            ForEach(Array(exercises.prefix(shown).enumerated()), id: \.offset) { _, exercise in
-                ExerciseThumb(url: exercise.image_url, size: 46, name: exercise.name, muscleGroup: exercise.muscle_group, video: exercise.video_url, moves: false)
-            }
-            if exercises.count > shown {
-                Text("+\(exercises.count - shown)").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted).fixedSize()
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(exercises.map(\.name).joined(separator: ", "))
+        LinearGradient(stops: [.init(color: Color(red: 1, green: 0.94, blue: 0.70), location: 0), .init(color: Palette.brandGold, location: 0.55),
+                               .init(color: Color(red: 0.984, green: 0.843, blue: 0.36), location: 1)], startPoint: .top, endPoint: .bottom)
     }
 }
 
-/// Los primeros ejercicios de la sesión de Hoy, con su figura y sus series (como `ExercisePreview` en la web).
-struct ExercisePreview: View {
-    let exercises: [GymExercise]
-    var limit = 3
+/// La figura quieta de un ejercicio (primer fotograma de su animación).
+struct FigureStill: View {
+    let slug: String
+    @State private var image: CGImage?
+    @MainActor private static var cache: [String: CGImage] = [:]
 
     var body: some View {
-        let shown = exercises.count == limit + 1 ? exercises.count : min(limit, exercises.count)
-        VStack(alignment: .leading, spacing: 10) {
-            ForEach(Array(exercises.prefix(shown).enumerated()), id: \.offset) { _, exercise in
-                HStack(spacing: 12) {
-                    ExerciseThumb(url: exercise.image_url, size: 46, name: exercise.name, muscleGroup: exercise.muscle_group, video: exercise.video_url, moves: false)
-                    Text(exercise.name).font(.apBody).foregroundStyle(Palette.foreground).rowLine()
-                    Spacer(minLength: 8)
-                    Text("\(exercise.series) × \(exercise.reps)").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted).fixedSize()
-                }
-            }
-            if exercises.count > shown { Text("Y \(exercises.count - shown) más").font(.apSubhead).foregroundStyle(Palette.muted) }
+        ZStack {
+            if let shown = image ?? Self.cache[slug] { Image(decorative: shown, scale: 1).resizable().interpolation(.high).scaledToFit() } else { Color.clear }
         }
+        .task(id: slug) {
+            if Self.cache[slug] == nil {
+                let slug = slug
+                Self.cache[slug] = await Task.detached(priority: .userInitiated) { FigurePack.load(slug)?.frame(0) }.value
+            }
+            image = Self.cache[slug]
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Portada de una sesión: su nombre, una línea, la figura de su ejercicio y un botón. La misma en Hoy, Entreno y el entreno
+/// activo. Sin fotos de archivo: la imagen es siempre el ejercicio.
+struct SessionCover<Actions: View>: View {
+    static var ink: Color { Color(red: 0.055, green: 0.055, blue: 0.063) }
+    let name: String
+    var line = ""
+    let exercises: [String]
+    /// Lo que toca ahora va en el amarillo de la marca; el resto, en la superficie de la app.
+    let accent: Bool
+    /// La portada de Hoy; si no, la de cada sesión en Entreno.
+    var hero = true
+    var done = false
+    @ViewBuilder var actions: () -> Actions
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        Group {
+            if hero {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(alignment: .top, spacing: 12) {
+                        heading
+                        if done { check }
+                    }
+                    figure.frame(height: 190).frame(maxWidth: .infinity)
+                    if !done { actions() }
+                }
+                .padding(20)
+            } else {
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        heading
+                        Spacer(minLength: 0)
+                        if done { check } else { actions().fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false) }
+                    }
+                    if !typeSize.isAccessibilitySize { figure.frame(width: 124, height: 116).opacity(done ? 0.6 : 1) }
+                }
+                .frame(minHeight: 116)
+                .padding(16)
+            }
+        }
+        .foregroundStyle(accent ? Self.ink : Palette.foreground)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(CoverSurface(accent: accent))
+    }
+
+    private var heading: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(name).font(hero ? .apTitle1 : .apTitle3).fixedSize(horizontal: false, vertical: true)
+            if !line.isEmpty { Text(line).font(.apSubhead.monospacedDigit()).foregroundStyle(accent ? Self.ink.opacity(0.7) : Palette.muted).fixedSize(horizontal: false, vertical: true) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private var check: some View {
+        Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).foregroundStyle(Palette.onGold)
+            .frame(width: 28, height: 28).background(Palette.brandGold, in: Circle())
+            .accessibilityLabel("Hecho")
+    }
+
+    @ViewBuilder private var figure: some View {
+        if let slug = exercises.lazy.compactMap({ BundledFigure.slug($0) }).first {
+            FigureStill(slug: slug).brightness(!accent && scheme == .dark ? 0.08 : 0)
+        } else {
+            Image(systemName: "dumbbell").resizable().scaledToFit().fontWeight(.light).opacity(0.15).padding(hero ? 40 : 24).accessibilityHidden(true)
+        }
+    }
+}
+
+private struct CoverSurface: ViewModifier {
+    let accent: Bool
+    func body(content: Content) -> some View {
+        if accent { content.background { CoverFill() }.clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous)) }
+        else { content.surface(Radius.hero) }
+    }
+}
+
+/// Lo próximo, cuando lo de hoy ya está: su figura, su nombre y lo que dura (`NextUp` en la web).
+struct NextUp: View {
+    let plan: DayPlan
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Group {
+                if let slug = (plan.exercises ?? []).lazy.compactMap({ BundledFigure.slug($0.name) }).first { FigureStill(slug: slug).padding(4) }
+                else { Image(systemName: "dumbbell").font(.system(size: 20)) }
+            }
+            .frame(width: 56, height: 56)
+            .background(Palette.secondary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Próximo entreno").font(.apFootnote).foregroundStyle(Palette.muted)
+                Text(plan.day_title ?? plan.sessionName).font(.apHeadline).foregroundStyle(Palette.foreground).rowLine()
+            }
+            Spacer(minLength: 8)
+            if let minutes = plan.estimatedMinutes { Text("\(minutes)\u{00A0}min").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted).fixedSize() }
+        }
+        .padding(.leading, 12).padding(.trailing, 16).padding(.vertical, 12)
+        .surface(Radius.card)
+        .accessibilityElement(children: .combine)
     }
 }

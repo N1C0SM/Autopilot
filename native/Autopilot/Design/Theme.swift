@@ -301,7 +301,8 @@ struct Card<Content: View>: View {
 
 /// Botón en píldora. `.primary` es la acción dorada (una por pantalla).
 struct PillButtonStyle: ButtonStyle {
-    enum Kind { case primary, secondary, outline, destructive }
+    /// `ink`: sobre la portada amarilla, tinta con texto blanco.
+    enum Kind { case primary, secondary, outline, destructive, ink }
     var kind: Kind = .primary
     var height: CGFloat = 46
     @Environment(\.isEnabled) private var isEnabled
@@ -314,7 +315,7 @@ struct PillButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: height)
             .padding(.horizontal, 24)
             // Desactivado, el dorado pasa a gris (rediseño 12-2026): nunca un dorado transparente y turbio.
-            .foregroundStyle(kind == .primary ? (isEnabled ? Palette.onGold : Palette.muted) : Palette.foreground)
+            .foregroundStyle(kind == .ink ? .white : kind == .primary ? (isEnabled ? Palette.onGold : Palette.muted) : Palette.foreground)
             .background { fill }
             // Contorno claro de la portada («Ver demo», «Iniciar sesión»): acción secundaria sin relleno.
             .overlay { if kind == .outline { Capsule(style: .continuous).strokeBorder(Palette.foreground.opacity(0.3), lineWidth: 1) } }
@@ -335,6 +336,7 @@ struct PillButtonStyle: ButtonStyle {
         case .secondary: RaisedFill(shape: Capsule(style: .continuous))
         case .destructive: Capsule(style: .continuous).fill(Palette.destructive)
         case .outline: Color.clear
+        case .ink: Capsule(style: .continuous).fill(Color(red: 0.055, green: 0.055, blue: 0.063))
         }
     }
 }

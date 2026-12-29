@@ -54,8 +54,7 @@ describe("routine in order", () => {
   it("shows one card per session with its exercises and starts it in one tap", () => {
     const onOpenWorkout = vi.fn();
     render(<TrainingPlanView dayPlans={plans} doneThisWeek={["Lunes"]} onOpenWorkout={onOpenWorkout} />);
-    expect(screen.getByRole("img", { name: "Sentadilla" })).toBeVisible();
-    expect(screen.getByRole("img", { name: "Hecha esta semana" })).toBeVisible();
+    expect(screen.getByRole("img", { name: "Hecho" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Empezar Piernas" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Empezar Empuje" }));
     expect(onOpenWorkout).toHaveBeenCalledWith("Jueves");

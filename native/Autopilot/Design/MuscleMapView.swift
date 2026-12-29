@@ -235,15 +235,11 @@ struct MuscleBodyFigure: View {
     let back: Bool
     let primary: [String]
     var synergists: [String] = []
+    var accent: Color = Palette.brandGold
+    var ink: Color = Palette.foreground
 
     var body: some View {
-        Group {
-            if back {
-                BodyShape(back: true, primary: primary, synergists: synergists)
-            } else {
-                BodyShape(back: false, primary: primary, synergists: synergists)
-            }
-        }
+        BodyShape(back: back, primary: primary, synergists: synergists, accent: accent, ink: ink)
         .aspectRatio(104.0 / 204, contentMode: .fit)
         .accessibilityHidden(true)
     }
@@ -255,11 +251,13 @@ struct MuscleBodyFigure: View {
 /// `dots={false}` en la web (`ExerciseThumb`, `ExerciseMedia`, el visor de `WorkoutTracker`).
 struct ExerciseSilhouette: View {
     let muscleGroup: String?
+    /// Sobre la portada amarilla, en tinta.
+    var onCover = false
 
     var body: some View {
         let group = muscleGroup?.trimmingCharacters(in: .whitespaces) ?? ""
         let primary = group.isEmpty ? [] : [group]
-        MuscleBodyFigure(back: resolveView(primary: primary, synergists: []), primary: primary)
+        MuscleBodyFigure(back: resolveView(primary: primary, synergists: []), primary: primary, accent: onCover ? .black : Palette.brandGold, ink: onCover ? .black : Palette.foreground)
     }
 }
 

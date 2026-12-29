@@ -1014,29 +1014,15 @@ struct RoutineListView: View {
     }
 
     private func sessionCard(_ plan: DayPlan) -> some View {
-        let state = state(of: plan), isNext = state == .today
-        let exercises = plan.exercises ?? []
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(plan.sessionName).font(.apHeadline).foregroundStyle(Palette.foreground)
-                    Text(plan.summaryLine).font(.apSubhead).foregroundStyle(Palette.muted)
-                        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                if state == .done { Image(systemName: "checkmark.circle.fill").font(.system(size: 20)).foregroundStyle(Palette.gold).accessibilityLabel("Hecha esta semana") }
-            }
-            .accessibilityElement(children: .combine)
-            if state != .done, !exercises.isEmpty { ExerciseStrip(exercises: exercises) }
-            if state != .done, !plan.isGym || !exercises.isEmpty {
+        let state = state(of: plan), exercises = plan.exercises ?? []
+        let main = state == .today || resumableDay == plan.day
+        return SessionCover(name: plan.sessionName, line: plan.summaryLine, exercises: exercises.map(\.name), accent: main && state != .done, hero: false, done: state == .done) {
+            if !plan.isGym || !exercises.isEmpty {
                 Button { onOpen(plan.day) } label: { Text(resumableDay == plan.day ? "Continuar" : plan.isGym ? "Empezar" : "Ver actividad") }
-                    .buttonStyle(PillButtonStyle(kind: isNext || resumableDay == plan.day ? .primary : .secondary, height: 44))
+                    .buttonStyle(PillButtonStyle(kind: main ? .ink : .secondary, height: 44))
                     .accessibilityLabel("Empezar \(plan.sessionName)")
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .surface(Radius.card)
     }
 
     /// «Hoy» es la siguiente sesión mientras hoy no se haya entrenado (la misma que propone Hoy).

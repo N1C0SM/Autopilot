@@ -396,9 +396,9 @@ struct HomeView: View {
         return "\(sets.filter(\.done).count) de \(plural(sets.count, "serie", "series"))"
     }
 
-    /// «Descansa y vuelve con Upper B.» o la semana completa, en una línea (como `nextLine` en la web).
+    /// «Ahora toca descansar.» o la semana completa, en una línea (como `nextLine` en la web).
     private func nextLine(_ s: TodaySnapshot) -> String? {
-        if let plan = s.plan { return "Descansa y vuelve con \(plan.sessionName)." }
+        if s.plan != nil { return "Ahora toca descansar." }
         return s.scheduled.isEmpty ? nil : weekDoneLine(s.scheduled.count)
     }
 
@@ -432,7 +432,11 @@ struct HomeView: View {
         return ScrollView(.horizontal) {
             HStack(alignment: .top, spacing: 16) {
                 ForEach(days, id: \.key) { day in
-                    dayCard(card(for: day))
+                    VStack(spacing: 12) {
+                        dayCard(card(for: day))
+                        // Con lo de hoy hecho, lo próximo a la vista.
+                        if day.isToday, snapshot?.completedToday == true, let next = snapshot?.plan { NextUp(plan: next) }
+                    }
                         .containerRelativeFrame(.horizontal)
                         .fixedSize(horizontal: false, vertical: true)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dayHeights[day.key] = $0 }
@@ -490,8 +494,7 @@ struct HomeView: View {
     /// sola al final de una línea.
     private func plural(_ count: Int, _ one: String, _ many: String) -> String { "\(count)\u{00A0}\(count == 1 ? one : many)" }
 
-    /// La sesión del día (como `SessionCard` en la web): el nombre, lo que dura, sus primeros ejercicios con su figura
-    /// y un botón. Sin foto de fondo: limpia y ligera, en claro y en oscuro.
+    /// La portada del día (como `SessionCard` en la web).
     private func sessionCard(_ plan: DayPlan, status: SessionStatus, doneOn: String?, detail: String?) -> some View {
         let name = plan.day_title ?? plan.sessionName
         let exercises = plan.isGym ? plan.exercises ?? [] : []
@@ -499,45 +502,25 @@ struct HomeView: View {
             ? [plan.estimatedMinutes.map { "\($0)\u{00A0}min" }, exercises.isEmpty ? nil : plural(exercises.count, "ejercicio", "ejercicios")]
                 .compactMap { $0 }.joined(separator: " · ")
             : [plan.intensity, plan.duration].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-        return VStack(alignment: .leading, spacing: 16) {
-            // Solo informa: deslizar encima no abre nada, el entreno empieza únicamente con su botón (dueño, 29-12-2026).
-            Group {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(alignment: .top, spacing: 12) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(name).font(.apTitle2).foregroundStyle(Palette.foreground).fixedSize(horizontal: false, vertical: true)
-                            if !line.isEmpty { Text(line).font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted) }
-                        }
-                        Spacer(minLength: 0)
-                        if status == .done { Image(systemName: "checkmark.circle.fill").font(.system(size: 22)).foregroundStyle(Palette.gold) }
-                    }
-                    if status != .done, !exercises.isEmpty { ExercisePreview(exercises: exercises) }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+        // Solo informa: deslizar encima no abre nada, el entreno empieza únicamente con su botón (dueño, 29-12-2026).
+        return SessionCover(name: name, line: status == .done ? "Hecho. Ahora toca descansar." : line, exercises: exercises.map(\.name), accent: status != .done, done: status == .done) {
+            Button { cardAction(plan, status: status) } label: {
+                Text(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver actividad")
             }
-            .accessibilityElement(children: .combine)
-
-            if status != .done {
-                Button { cardAction(plan, status: status) } label: {
-                    Text(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver actividad")
+            .buttonStyle(PillButtonStyle(kind: .ink, height: 48))
+            .tourTarget(plan.day == DayNames.today ? "start" : nil)
+            .accessibilityLabel("\(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver la actividad") \(name)")
+            // Entreno a medias: «Continuar» o «Descartar» (con popup centrado tipo Symmetry).
+            .modifier(ResumeDiscard(show: status == .resume) {
+                if let d = pendingDraft {
+                    Haptics.selection()
+                    IrreversibleConfirmCenter.shared.confirm(
+                        title: "¿Descartar este entreno?", message: "Perderás las series que has anotado.",
+                        confirmTitle: "Descartar"
+                    ) { Haptics.warning(); discardDraft(d) }
                 }
-                .buttonStyle(.pill)
-                .tourTarget(plan.day == DayNames.today ? "start" : nil)
-                .accessibilityLabel("\(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver la actividad") \(name)")
-                // Entreno a medias: «Continuar» o «Descartar» (con popup centrado tipo Symmetry).
-                .modifier(ResumeDiscard(show: status == .resume) {
-                    if let d = pendingDraft {
-                        Haptics.selection()
-                        IrreversibleConfirmCenter.shared.confirm(
-                            title: "¿Descartar este entreno?", message: "Perderás las series que has anotado.",
-                            confirmTitle: "Descartar"
-                        ) { Haptics.warning(); discardDraft(d) }
-                    }
-                })
-            }
+            })
         }
-        .padding(16)
-        .surface(Radius.card)
         .contextMenu {
             Button { openSheet(plan, done: status == .done, doneOn: doneOn) } label: { Label("Ver el detalle", systemImage: "list.bullet.rectangle") }
             Button { Haptics.selection(); editingDay = plan } label: { Label("Editar sesión", systemImage: "pencil") }

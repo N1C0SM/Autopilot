@@ -94,14 +94,22 @@ describe("dashboard home overview", () => {
     expect(onStartWorkout).not.toHaveBeenCalled();
   });
 
-  it("shows the first exercises instead of a photo, and how many are left", () => {
-    const names = ["Remo", "Curl", "Jalón", "Face pull", "Encogimiento"];
-    render(<HomeOverview dayPlans={[{ day: today, type: "gimnasio", cover_url: "https://cdn.example.com/cover.jpg", exercises: names.map((name) => ({ exercise_id: name, name, series: 3, reps: 8, weight: "", rest: "90 s" })) }]} onNavigate={vi.fn()} />);
+  it("the cover shows the exercise's own figure, never a stock cover photo", () => {
+    render(<HomeOverview dayPlans={[{ day: today, type: "gimnasio", cover_url: "https://cdn.example.com/cover.jpg", exercises: ["Sentadilla", "Press banca"].map((name) => ({ exercise_id: name, name, series: 3, reps: 8, weight: "", rest: "90 s" })) }]} onNavigate={vi.fn()} />);
     const card = screen.getByRole("group", { name: /^(?!Esta semana)/ });
-    expect(card.querySelector('img[src="https://cdn.example.com/cover.jpg"]')).toBeNull();
-    expect(within(card).getByText("Jalón")).toBeVisible();
-    expect(within(card).queryByText("Face pull")).toBeNull();
-    expect(within(card).getByText("Y 2 más")).toBeVisible();
+    expect(card.querySelector("img")).toHaveAttribute("src", "/figuras/poster/press-banca.webp");
+    expect(card.querySelector("[data-cover]")).toHaveClass("cover-accent");
+  });
+
+  it("with today done, rests and shows the next session below", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-29T10:00:00"));
+    const session = (day: string, name: string) => ({ day, type: "gimnasio" as const, routine_name: name, exercises: [{ exercise_id: "row", name: "Remo", series: 3, reps: 8, weight: "", rest: "90 s" }] });
+    render(<HomeOverview dayPlans={[session("Lunes", "Push"), session("Martes", "Pull")]} completedToday completedDays={["Lunes"]} doneByDate={{ "2026-12-29": ["Lunes"] }} onNavigate={vi.fn()} />);
+    expect(screen.getByText("Hecho. Ahora toca descansar.")).toBeVisible();
+    expect(screen.getByText("Próximo entreno")).toBeVisible();
+    expect(screen.getByText("Pull")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /^Empezar/ })).toBeNull();
   });
 
   it("sums up the day in panels that open Nutrición and Entrenar", () => {
@@ -154,7 +162,6 @@ describe("dashboard home overview", () => {
 
     const card = screen.getByRole("group", { name: "Pull B" });
     expect(within(card).getByText(/^20\smin · 2\sejercicios$/)).toBeVisible();
-    expect(within(card).getByText("4 × 8")).toBeVisible();
   });
 
   it("never rests just because of the weekday", () => {

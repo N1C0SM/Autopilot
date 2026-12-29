@@ -11,6 +11,7 @@ import { restLabel } from "@/shared/lib/planEditorValues";
 import { sessionLine, sessionMuscles, sessionName } from "@/shared/lib/sessionSummary";
 import AIDisclaimer from "@/shared/components/AIDisclaimer";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
+import { COVER_BUTTON, SessionCover } from "@/app/components/session/SessionCover";
 import { isArtwork } from "@/shared/lib/exerciseArtwork";
 import ExerciseFocus from "@/app/components/ExerciseFocus";
 import { useExerciseMetadata } from "@/shared/hooks/useExerciseMetadata";
@@ -382,40 +383,24 @@ const TrainingPlanView = ({
                   <ChevronRight className={cn("h-4 w-4 shrink-0 text-muted-foreground/70 transition-transform", isSelected && "rotate-90")} strokeWidth={2.5} aria-hidden="true" />
                   <span aria-hidden="true" className="ml-auto shrink-0 type-subhead tabular-nums text-muted-foreground">{done} de {doable.length}</span>
                 </button>
-                {/* Una tarjeta por sesión, limpia: el nombre, sus ejercicios y un botón (como `sessionCard` en la app). */}
+                {/* Una portada por sesión: el nombre, lo que lleva, su figura y un botón (como `sessionCard` en la app). */}
                 {!isSelected && group.days.map((session) => {
                   const state = stateOf(session);
                   const name = session.day_title?.trim() || sessionName(sessionTitle(session));
                   const resume = resumableDay === session.day;
                   const names = (session.exercises ?? []).map((exercise) => exercise.name);
                   const gym = session.type === "gimnasio";
+                  const main = state === "today" || resume;
                   return (
-                    <div key={session.day} className="surface-card p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="min-w-0 flex-1">
-                          <p className="type-headline">{name}</p>
-                          <p className="mt-1 line-clamp-2 type-subhead text-muted-foreground">{sessionLine(session)}</p>
-                        </div>
-                        {state === "done" && <span role="img" aria-label="Hecha esta semana" className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-primary"><Check className="h-3.5 w-3.5 text-primary-foreground" strokeWidth={3} aria-hidden="true" /></span>}
-                      </div>
-                      {/* Las figuras de sus ejercicios, no una portada (`ExerciseStrip` en la app). */}
-                      {state !== "done" && names.length > 0 && (
-                        <div role="img" aria-label={names.join(", ")} className="mt-3.5 flex items-center gap-2">
-                          {(session.exercises ?? []).slice(0, 5).map((exercise, i) => {
-                            const meta = exerciseMetadata.byId[exercise.exercise_id] || exerciseMetadata.byName[exercise.name];
-                            return <ExerciseThumb key={`${exercise.name}-${i}`} image={usableImage(meta?.image_url || exercise.image_url)} name={exercise.name} pattern={meta?.movement_pattern} muscleGroup={exercise.muscle_group || meta?.muscle_group} size="sm" />;
-                          })}
-                          {names.length > 5 && <span className="type-subhead tabular-nums text-muted-foreground">+{names.length - 5}</span>}
-                        </div>
-                      )}
-                      {state !== "done" && (!gym || names.length > 0) && (
-                        <Button type="button" variant={state === "today" || resume ? "default" : "secondary"} className="mt-3.5 w-full"
+                    <SessionCover key={session.day} size="row" heading="p" name={name} line={sessionLine(session)} exercises={names} tone={main ? "accent" : "plain"} done={state === "done"}>
+                      {(!gym || names.length > 0) && (
+                        <Button type="button" variant={main ? "default" : "secondary"} className={cn("px-6", main && COVER_BUTTON)}
                           aria-label={`${resume ? "Continuar" : "Empezar"} ${name}`}
                           onClick={() => { void hapticTap(); onOpenWorkout?.(session.day); }}>
                           {resume ? "Continuar" : gym ? "Empezar" : "Ver actividad"}
                         </Button>
                       )}
-                    </div>
+                    </SessionCover>
                   );
                 })}
                 {isSelected && <ul data-session-list className="surface-card overflow-hidden">

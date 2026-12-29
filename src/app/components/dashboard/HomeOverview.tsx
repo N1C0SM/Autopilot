@@ -23,6 +23,7 @@ import GreetingHeader from "@/app/components/dashboard/GreetingHeader";
 import PlusSheet from "@/app/components/dashboard/PlusSheet";
 import { callName, homeGreeting, plusStep, type HomeMoment } from "@/shared/lib/greetings";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
+import { COVER_BUTTON, SessionCover, sessionFigure } from "@/app/components/session/SessionCover";
 import { prefetchMedia } from "@/app/components/ExerciseLoop";
 import { todayMedia } from "@/shared/lib/mediaPrefetch";
 import { beginFirstImage } from "@/shared/lib/mediaTiming";
@@ -203,7 +204,7 @@ const HomeOverview = ({
   const todayPlan = nextPendingSession(sessions, completedDays);
   const weekComplete = sessions.length > 0 && !todayPlan;
   const nextLine = todayPlan
-    ? `Descansa y vuelve con ${planName(todayPlan)}.`
+    ? "Ahora toca descansar."
     : weekComplete
       ? sessions.length === 1 ? "Has hecho tu sesión de esta semana." : `Has hecho tus ${sessions.length} sesiones de esta semana.`
       : "";
@@ -435,12 +436,13 @@ const HomeOverview = ({
               plan={card.plan}
               status={card.status}
               detail={card.detail}
-              metaOf={metaOf}
+              next={selected.isToday && card.status === "done" ? todayPlan ?? undefined : undefined}
               onAction={runCardAction}
               onDiscard={card.status === "resume" ? () => { void hapticTap(); discardWorkout(); } : undefined}
             />
           ) : (
             <CalmCard
+              next={card.kind === "trained" && selected.isToday ? todayPlan ?? undefined : undefined}
               title={card.kind === "empty" ? "Sin sesiones" : card.kind === "trained" ? "Hoy ya has entrenado" : card.title}
               line={card.kind === "empty" ? "Edita tu rutina para añadir tus sesiones." : card.line}
               done={card.kind === "trained"}
@@ -532,74 +534,64 @@ const HomeOverview = ({
   );
 };
 
+const sessionLineOf = (plan: DayPlan) => {
+  const count = plan.exercises?.length ?? 0, minutes = plan.type === "gimnasio" ? estimateMinutes(plan) : null;
+  return plan.type === "gimnasio"
+    ? [minutes && `${minutes}\u00a0min`, count && plural(count, "ejercicio", "ejercicios")].filter(Boolean).join(" · ")
+    : [plan.intensity, plan.duration].filter(Boolean).join(" · ");
+};
+const namesOf = (plan: DayPlan) => (plan.exercises ?? []).map((exercise) => exercise.name);
+
 /**
- * La sesión del día (como `sessionCard` en la app): el nombre, lo que dura, sus primeros ejercicios con su figura y un
- * botón. Sin foto de fondo: limpia y ligera, en claro y en oscuro.
+ * La portada del día (como `sessionCard` en la app). Solo informa: el entreno empieza únicamente con su botón, nunca al
+ * deslizar o rozar la tarjeta. Hecha, enseña lo de hoy y, debajo, lo próximo.
  */
-const SessionCard = ({ plan, status, detail, metaOf, onAction, onDiscard }: {
+const SessionCard = ({ plan, status, detail, next, onAction, onDiscard }: {
   plan: DayPlan;
   status: "start" | "resume" | "done";
   detail?: string;
-  metaOf: ExerciseMetaOf;
+  next?: DayPlan;
   onAction: () => void;
   onDiscard?: () => void;
 }) => {
-  const gym = plan.type === "gimnasio";
-  const name = planName(plan);
-  const count = plan.exercises?.length ?? 0;
-  const minutes = gym ? estimateMinutes(plan) : null;
-  const line = detail ?? (gym
-    ? [minutes && `${minutes}\u00a0min`, count && plural(count, "ejercicio", "ejercicios")].filter(Boolean).join(" · ")
-    : [plan.intensity, plan.duration].filter(Boolean).join(" · "));
+  const gym = plan.type === "gimnasio", name = planName(plan), done = status === "done";
   return (
-    <div className="surface-card p-4">
-      {/* Solo informa: el entreno empieza únicamente con su botón, nunca al deslizar o rozar la tarjeta. */}
-      <div role="group" aria-label={`${planTitle(plan)}${status === "done" ? ", hecha" : ""}`}>
-        <span className="flex items-start gap-3">
-          <span className="min-w-0 flex-1">
-            <span className="block break-words type-title2">{name}</span>
-            {line && <span className="mt-0.5 block type-subhead tabular-nums text-muted-foreground">{line}</span>}
-          </span>
-          {status === "done" && <DoneTick />}
-        </span>
-        {gym && status !== "done" && count > 0 && <ExercisePreview exercises={plan.exercises ?? []} metaOf={metaOf} />}
-      </div>
-      {status !== "done" && (
-        <div className="mt-4 flex items-center gap-2">
-          <Button size="lg" className="flex-1" onClick={onAction} aria-label={`${status === "resume" ? "Continuar" : gym ? "Empezar" : "Ver la actividad"} ${name}`}>
-            {status === "resume" ? "Continuar" : gym ? "Empezar" : "Ver actividad"}
-          </Button>
-          {onDiscard && <Button size="lg" variant="secondary" className="flex-1" onClick={onDiscard}>Descartar</Button>}
-        </div>
-      )}
+    <div role="group" aria-label={`${planTitle(plan)}${done ? ", hecha" : ""}`} className="space-y-3">
+      <SessionCover name={name} line={done ? "Hecho. Ahora toca descansar." : detail ?? sessionLineOf(plan)} exercises={namesOf(plan)} tone={done ? "plain" : "accent"} done={done}>
+        {!done && (
+          <div className="flex items-center gap-2">
+            <Button size="lg" className={cn("flex-1", COVER_BUTTON)} onClick={onAction} aria-label={`${status === "resume" ? "Continuar" : gym ? "Empezar" : "Ver la actividad"} ${name}`}>
+              {status === "resume" ? "Continuar" : gym ? "Empezar" : "Ver actividad"}
+            </Button>
+            {onDiscard && <Button size="lg" variant="secondary" className="flex-1 bg-[#0E0E10]/10 text-[#0E0E10] hover:bg-[#0E0E10]/15" onClick={onDiscard}>Descartar</Button>}
+          </div>
+        )}
+      </SessionCover>
+      {next && <NextUp plan={next} />}
     </div>
   );
 };
 
-type ExerciseMetaOf = (exercise: { exercise_id: string; name: string }) => { image_url?: string | null; video_url?: string | null; muscle_group?: string | null; movement_pattern?: string | null } | undefined;
-
-/** Los primeros ejercicios de una sesión, con su figura y sus series (`ExercisePreview` en la app). */
-const ExercisePreview = ({ exercises, metaOf, limit = 3 }: { exercises: NonNullable<DayPlan["exercises"]>; metaOf: ExerciseMetaOf; limit?: number }) => {
-  const shown = exercises.length === limit + 1 ? exercises.length : Math.min(limit, exercises.length);
+/** Lo próximo, cuando lo de hoy ya está: su figura, su nombre y lo que dura (`NextUp` en la app). */
+const NextUp = ({ plan }: { plan: DayPlan }) => {
+  const figure = sessionFigure(namesOf(plan));
   return (
-    <span className="mt-3.5 block space-y-2.5">
-      {exercises.slice(0, shown).map((exercise, i) => {
-        const meta = metaOf(exercise);
-        return (
-          <span key={`${exercise.name}-${i}`} className="flex items-center gap-3">
-            <ExerciseThumb image={meta?.image_url || exercise.image_url} name={exercise.name} pattern={meta?.movement_pattern} muscleGroup={exercise.muscle_group || meta?.muscle_group} size="sm" />
-            <span className="min-w-0 flex-1 truncate type-body">{exercise.name}</span>
-            <span className="shrink-0 type-subhead tabular-nums text-muted-foreground">{exercise.series} × {exercise.reps}</span>
-          </span>
-        );
-      })}
-      {exercises.length > shown && <span className="block type-subhead text-muted-foreground">Y {exercises.length - shown} más</span>}
-    </span>
+    <div className="surface-card flex items-center gap-3 p-3">
+      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[16px] bg-secondary p-1">
+        {figure ? <img src={figure} alt="" decoding="async" className="h-full w-full object-contain" /> : <Dumbbell className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block type-footnote text-muted-foreground">Próximo entreno</span>
+        <span className="block truncate type-headline">{planName(plan)}</span>
+      </span>
+      <span className="shrink-0 pr-1 type-subhead tabular-nums text-muted-foreground">{sessionLineOf(plan).split(" · ")[0]}</span>
+    </div>
   );
 };
 
 /** Descanso, semana completa o entreno hecho: título y una línea, sin foto (como `calmCard` en la app). */
-const CalmCard = ({ title, line, done = false, action }: { title: string; line: string; done?: boolean; action?: ReactNode }) => (
+const CalmCard = ({ title, line, done = false, action, next }: { title: string; line: string; done?: boolean; action?: ReactNode; next?: DayPlan }) => (
+  <div className="space-y-3">
   <div className="surface-card p-4">
     <div className="flex items-start gap-3">
       <div className="min-w-0 flex-1">
@@ -609,6 +601,8 @@ const CalmCard = ({ title, line, done = false, action }: { title: string; line: 
       {done ? <DoneTick /> : <Moon className="h-[22px] w-[22px] shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />}
     </div>
     {action && !done && <div className="mt-4 flex">{action}</div>}
+  </div>
+  {next && <NextUp plan={next} />}
   </div>
 );
 
