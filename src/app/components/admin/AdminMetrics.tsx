@@ -252,7 +252,7 @@ const AdminMetrics = ({ users, onRefresh }: { users: Profile[]; onRefresh: () =>
                     contentStyle={{ background: "hsl(var(--popover))", border: "none", borderRadius: 12, fontSize: 13 }}
                     labelStyle={{ color: "hsl(var(--muted-foreground))" }}
                   />
-                  <Area type="monotone" dataKey="entrenos" name="Entrenos" stroke="hsl(var(--primary))" strokeWidth={2} fill="hsl(var(--primary))" fillOpacity={0.15} />
+                  <Area type="monotone" dataKey="entrenos" name="Entrenos" stroke="hsl(var(--brand))" strokeWidth={2} fill="hsl(var(--brand))" fillOpacity={0.15} />
                   <Area type="monotone" dataKey="registros" name="Registros" stroke="hsl(var(--muted-foreground))" strokeWidth={1.5} fill="transparent" />
                 </AreaChart>
               </ResponsiveContainer>

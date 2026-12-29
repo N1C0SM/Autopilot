@@ -262,8 +262,8 @@ struct HomeView: View {
         return phrase.hasPrefix("el ") ? "del \(phrase.dropFirst(3))" : "de \(phrase)"
     }
 
-    /// La semana con el mismo dibujo que el calendario de la racha: los días entrenados en círculo dorado, hoy con
-    /// su aro. Cada día se toca y cambia la tarjeta; el elegido va sobre una ficha gris.
+    /// La semana con el mismo dibujo que el calendario de la racha: los días entrenados con su raya amarilla y hoy con
+    /// la suya en blanco. Cada día se toca y cambia la tarjeta; el elegido va sobre una ficha gris.
     private var weekStrip: some View {
         let trained = Set(snapshot?.trainedDates ?? [])
         let selected = selectedDay
@@ -276,11 +276,9 @@ struct HomeView: View {
                 Button { select(day) } label: {
                     VStack(spacing: 6) {
                         Text(day.letter).font(.apFootnote).foregroundStyle(isSelected ? Palette.foreground : Palette.muted)
-                        Text("\(day.day)").font(.apSubhead.weight(done || day.isToday ? .semibold : .regular).monospacedDigit())
-                            .foregroundStyle(done ? Palette.onGold : Palette.foreground)
-                            .frame(minWidth: 36, minHeight: 36)
-                            .background { if done { Circle().fill(Palette.brandGold) } }
-                            .overlay { if day.isToday && !done { Circle().strokeBorder(Palette.gold, lineWidth: 1.5) } }
+                        Text("\(day.day)").font(.apBody.weight(done || day.isToday ? .semibold : .regular).monospacedDigit())
+                            .foregroundStyle(done || day.isToday ? Palette.foreground : Palette.muted)
+                        Capsule().fill(done ? Palette.brandGold : day.isToday ? Palette.foreground : .clear).frame(width: 18, height: 3)
                     }
                     .padding(.vertical, 8)
                     // El día elegido no crece con la pantalla (Mac, iPad): máximo 60 pt, centrado en su hueco.
@@ -363,17 +361,9 @@ struct HomeView: View {
     /// La frase es de hoy, elijas el día que elijas (`homeGreeting` en la web).
     private var greetingLine: Greeting? {
         guard let moment = todayMoment else { return nil }
-        let name = Greeting.callName(snapshot?.firstName)
-        switch moment {
-        case .resume:
-            let draft = session.userIdString.flatMap { ActiveWorkout.restore(userId: $0) }
-            let left = draft?.logs.values.flatMap { $0 }.filter { $0.isWarmup != true && !$0.done }.count ?? 0
-            return .home(.resume, name: name, setsLeft: left)
-        case .start:
-            guard case let .session(plan, _, _, _) = card(for: weekDays[todayIndex]) else { return .home(.start, name: name) }
-            return .home(.start, name: name, minutes: plan.isGym ? plan.estimatedMinutes : nil)
-        default: return .home(moment, name: name)
-        }
+        guard moment == .resume else { return .home(moment) }
+        let draft = session.userIdString.flatMap { ActiveWorkout.restore(userId: $0) }
+        return .home(.resume, setsLeft: draft?.logs.values.flatMap { $0 }.filter { $0.isWarmup != true && !$0.done }.count ?? 0)
     }
 
     /// Cómo va el día de hoy, elijas el que elijas en la tira.
@@ -401,6 +391,9 @@ struct HomeView: View {
         if s.plan != nil { return "Ahora toca descansar." }
         return s.scheduled.isEmpty ? nil : weekDoneLine(s.scheduled.count)
     }
+
+    /// Kilos, series y última vez, de los registros de ocho semanas.
+    @State private var glance: TrainingGlance?
 
     /// Lo que lee VoiceOver al cambiar de día.
     private func summary(_ card: DayCard) -> String {
@@ -477,10 +470,10 @@ struct HomeView: View {
                 // El mismo botón a todo el ancho que «Empezar» en la sesión.
                 Button { Haptics.tap(); planEditorOpen = true } label: {
                     Text("Editar plan").font(.apHeadline)
-                        .foregroundStyle(Palette.onGold)
+                        .foregroundStyle(Palette.onPrimary)
                         .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(GoldFill(shape: Capsule(style: .continuous)))
-                        .contentShape(Capsule(style: .continuous))
+                        .background(GoldFill(shape: PillButtonStyle.shape))
+                        .contentShape(PillButtonStyle.shape)
                 }
                 .buttonStyle(.pressableCard(scale: 0.95))
             }
@@ -506,11 +499,12 @@ struct HomeView: View {
                 .compactMap { $0 }.joined(separator: " · ")
             : [plan.intensity, plan.duration].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
         // Solo informa: deslizar encima no abre nada, el entreno empieza únicamente con su botón (dueño, 29-12-2026).
-        return SessionCover(name: name, line: status == .done ? "Hecho. Ahora toca descansar." : line, exercises: exercises.map(\.name), done: status == .done) {
+        return SessionCover(name: name, line: status == .done ? "Completado" : line, exercises: exercises.map(\.name), done: status == .done,
+                            rows: status == .done ? [] : rows(exercises), note: status == .done ? nil : lastNote(exercises)) {
             Button { cardAction(plan, status: status) } label: {
                 Text(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver actividad")
             }
-            .buttonStyle(PillButtonStyle(kind: .primary, height: 48))
+            .buttonStyle(PillButtonStyle(kind: .primary, height: 50))
             .tourTarget(plan.day == DayNames.today ? "start" : nil)
             .accessibilityLabel("\(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver la actividad") \(name)")
             // Entreno a medias: «Continuar» o «Descartar» (con popup centrado tipo Symmetry).
@@ -528,6 +522,21 @@ struct HomeView: View {
             Button { openSheet(plan, done: status == .done, doneOn: doneOn) } label: { Label("Ver el detalle", systemImage: "list.bullet.rectangle") }
             Button { Haptics.selection(); editingDay = plan } label: { Label("Editar sesión", systemImage: "pencil") }
         }
+    }
+
+    /// Lo que toca, en filas: nombre, series y el último peso (`SessionCard` en la web).
+    private func rows(_ exercises: [GymExercise]) -> [SessionRow] {
+        var rows = exercises.prefix(5).enumerated().map { i, ex in
+            SessionRow(id: i, name: ex.name, sets: "\(ex.series) × \(ex.reps)", load: glance?.lastKg[ex.name].map { "\($0)\u{00A0}kg" })
+        }
+        if exercises.count > 5 { rows.append(SessionRow(id: 5, name: "\(plural(exercises.count - 5, "ejercicio", "ejercicios")) más", sets: "", load: nil)) }
+        return rows
+    }
+
+    private func lastNote(_ exercises: [GymExercise]) -> (label: String, value: String)? {
+        guard let last = glance?.last(exercises.map(\.name)) else { return nil }
+        let days = HabitRules.parse(last.day).map { Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: $0), to: Calendar.current.startOfDay(for: Date())).day ?? 0 } ?? 0
+        return ("Última vez, \(days <= 0 ? "hoy" : days == 1 ? "ayer" : "hace \(days) días")", "\(NumberText.grouped(last.kg)) kg")
     }
 
     /// Descanso, semana completa o entreno hecho: la misma portada, con una figura de recuperación (`CalmCard` en la web).
@@ -605,6 +614,7 @@ struct HomeView: View {
             sessions: sessions,
             done: done,
             calorieTarget: snapshot?.calories,
+            glance: glance,
             mealsDone: mealsDone?.done ?? 0,
             mealCount: snapshot?.mealCount ?? 0,
             onWeek: { onNavigate(.train) },
@@ -619,7 +629,7 @@ struct HomeView: View {
             // Hoy sigue la referencia en iPhone; en iPad y Mac el resumen del día acompaña a la tarjeta.
             VStack(alignment: .leading, spacing: 20) {
                 if wideLayout { headerRow }
-                // Una frase según cómo va el día.
+                // «Hoy» y la fecha.
                 if let greetingLine { GreetingHeader(greetingLine) }
                 // La semana a la vista (como Fitness o Hevy): toca un día y la tarjeta cambia.
                 weekStrip
@@ -944,6 +954,7 @@ struct HomeView: View {
 
     private func load() async {
         guard let id = session.userId else { return }
+        Task { if let fresh = await TrainingGlance.load(userId: id) { glance = fresh } }
         // Lo de la última visita ya se pinta desde `TodayCache` (memoria o disco); la red lo sustituye sin parpadeo.
         // Plan (sesiones y días hechos), perfil, nutrición y resultado de hoy, todo a la vez.
         async let planLoad: Void = model.load(userId: id)
@@ -1106,6 +1117,7 @@ private struct HomeDashboardExtras: View {
     let sessions: [DayPlan]
     let done: Set<String>
     let calorieTarget: Int?
+    let glance: TrainingGlance?
     let mealsDone: Int
     let mealCount: Int
     let onWeek: () -> Void
@@ -1137,17 +1149,29 @@ private struct HomeDashboardExtras: View {
         .sheet(isPresented: $plusOpen, onDismiss: { Task { await nutrition.refresh(userId) } }) { PlusView() }
     }
 
-    /// Tu semana en una línea: un tramo por sesión, lleno el que ya está hecho.
+    /// Tres cifras de la semana en una sola tarjeta (`WeekFigure` en la web).
     private var weekPanel: some View {
         let count = sessions.filter { done.contains($0.day) }.count
-        return ProgressPanel(title: "Tu semana", icon: "calendar", detail: "\(count) de \(sessions.count)", action: onWeek) {
-            HStack(spacing: 6) {
-                ForEach(sessions.indices, id: \.self) { i in
-                    Capsule().fill(i < count ? Palette.brandGold : Palette.secondary).frame(height: 6)
-                }
+        return Button { Haptics.selection(); onWeek() } label: {
+            HStack(alignment: .top, spacing: 12) {
+                weekFigure(glance.map { NumberText.grouped($0.weekKg) } ?? "–", "kg esta semana")
+                weekFigure("\(count) de \(sessions.count)", "sesiones")
+                weekFigure(glance.map { "\($0.weekSets)" } ?? "–", "series")
             }
-            .accessibilityHidden(true)
+            .padding(.horizontal, 18).padding(.vertical, 16)
+            .surface(Radius.card)
         }
+        .buttonStyle(.pressableCard(scale: 0.985))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Esta semana")
+    }
+
+    private func weekFigure(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value).font(.apTitle2.monospacedDigit()).foregroundStyle(Palette.foreground).lineLimit(1).minimumScaleFactor(0.7)
+            Text(label).font(.apCaption).foregroundStyle(Palette.muted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// Con Plus: las calorías del día y un tramo por comida.

@@ -297,7 +297,7 @@ const UserProgressPanel = ({ userId, travelModeUntil, travelEquipment }: Props) 
                         labelStyle={{ color: "hsl(var(--muted-foreground))" }}
                         itemStyle={{ color: "hsl(var(--foreground))" }}
                       />
-                      <Line type="monotone" dataKey="rpe" name="RPE" stroke="hsl(var(--primary))" strokeWidth={2.5} dot={{ fill: "hsl(var(--primary))", r: 3, strokeWidth: 0 }} activeDot={{ r: 5, strokeWidth: 0 }} />
+                      <Line type="monotone" dataKey="rpe" name="RPE" stroke="hsl(var(--brand))" strokeWidth={2.5} dot={{ fill: "hsl(var(--brand))", r: 3, strokeWidth: 0 }} activeDot={{ r: 5, strokeWidth: 0 }} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>

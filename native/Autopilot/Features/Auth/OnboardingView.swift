@@ -853,7 +853,7 @@ struct CreateAccountView: View {
                     }
                     VStack(spacing: 12) {
                         Button { Task { if codeSent { await verify() } else { await create() } } } label: {
-                            if loading { BrandLoader(color: Palette.onGold).accessibilityHidden(true) }
+                            if loading { BrandLoader(color: Palette.onPrimary).accessibilityHidden(true) }
                             else { Text(codeSent ? "Entrar" : "Guardar mi plan") }
                         }
                         .buttonStyle(.pill)

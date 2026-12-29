@@ -42,6 +42,7 @@ import { pickExerciseImage, useLightMedia } from "@/shared/lib/exerciseLightMedi
 import { parsePositiveWeight } from "@/shared/lib/weight";
 import { WorkoutSummary } from "@/app/components/dashboard/WorkoutSummary";
 import { ExerciseSwap } from "@/app/components/dashboard/ExerciseSwap";
+import { groupedInt } from "@/shared/lib/workoutSummaryFormat";
 import { formatTrainingTitle } from "@/shared/lib/trainingDisplay";
 import { routineSessions } from "@/shared/lib/routineOrder";
 import { hapticImpact, hapticNotify, hapticSelection, hapticSignature, hapticTap } from "@/shared/lib/native";
@@ -109,9 +110,9 @@ const firstSessionIn = (plans: DayPlan[]): string | null => routineSessions(plan
 
 // Un solo dorado: la intensidad del músculo es más o menos dorado, nunca naranja ni rojo.
 const MUSCLE_INTENSITY = {
-  low: { label: "Bajo", range: "1–2 series", fill: "hsl(var(--primary) / 0.4)" },
-  medium: { label: "Medio", range: "3–5 series", fill: "hsl(var(--primary) / 0.7)" },
-  high: { label: "Alto", range: "6+ series", fill: "hsl(var(--primary))" },
+  low: { label: "Bajo", range: "1–2 series", fill: "hsl(var(--brand) / 0.4)" },
+  medium: { label: "Medio", range: "3–5 series", fill: "hsl(var(--brand) / 0.7)" },
+  high: { label: "Alto", range: "6+ series", fill: "hsl(var(--brand))" },
 };
 
 /** «1 serie» / «3 series»: el plural va con la cifra. */
@@ -131,7 +132,7 @@ const SET_KIND_TONE: Record<WorkoutSetKind, string> = {
   failure: "bg-destructive/15 text-destructive",
   drop: "bg-[hsl(var(--drop)/0.15)] text-[hsl(var(--drop))]",
 };
-const NUMBER_FIELD = "scroll-mb-48 h-11 w-full min-w-0 rounded-full border-0 bg-transparent px-1 text-center font-figure text-[22px] font-extrabold tabular-nums outline-none transition-colors duration-150 placeholder:font-normal placeholder:text-muted-foreground/60 focus:bg-accent focus:ring-1 focus:ring-inset focus:ring-primary/40 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-inset aria-[invalid=true]:ring-destructive";
+const NUMBER_FIELD = "scroll-mb-48 h-11 w-full min-w-0 rounded-[10px] border-0 bg-transparent px-1 text-center text-[17px] font-semibold tabular-nums outline-none transition-colors duration-150 placeholder:font-normal placeholder:text-muted-foreground/60 focus:bg-accent focus:ring-1 focus:ring-inset focus:ring-primary/40 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-inset aria-[invalid=true]:ring-destructive";
 // Serie hecha: la fila entera se tiñe de dorado y las cifras quedan sobre el tinte, sin caja.
 const DONE_FIELD = "bg-transparent";
 /** «62,5 × 10» con espacios finos que no se parten. */
@@ -1456,7 +1457,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                   onClick={() => { void hapticTap(); void finishWorkout(); }}
                   disabled={saving || completedSets === 0}
                   aria-label="Finalizar"
-                  className="h-[34px] shrink-0 rounded-full px-4"
+                  className="h-9 shrink-0 rounded-[11px] px-4"
                 >
                   {saving && <Spinner size="sm" className="text-primary-foreground" label="Guardando" />}
                   Finalizar
@@ -1749,13 +1750,15 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
           {!workoutCompleted && completionReady && !loadError && (
           <section className={started ? cn("mx-auto w-full max-w-[680px] lg:max-w-none", focusMode && "-mt-4") : "pb-28 md:pb-0"}>
           {listMode && (
-            // Toda la sesión: el nombre grande y el avance por ejercicios; tiempo total arriba.
-            <header className="px-1 pb-4">
-              <h1 className="line-clamp-2 type-large-title">{sessionName}</h1>
-              <div className="mt-3 flex items-center gap-3">
-                <Progress value={progressPercent} aria-valuenow={Math.round(progressPercent)} aria-label="Avance de la sesión" className="h-[2px] flex-1 rounded-none bg-border [&>div]:bg-primary" />
-                <span className="shrink-0 type-footnote tabular-nums text-muted-foreground">{completedExercises} de {plural(exerciseCount, "ejercicio", "ejercicios")}</span>
-              </div>
+            // Toda la sesión, como un registro: el nombre y tres datos que cambian con cada serie.
+            <header className="px-1 pb-3">
+              <h1 className="line-clamp-2 type-title1">{(activePlan && "day_title" in activePlan && activePlan.day_title) || sessionName}</h1>
+              <dl className="mt-3 grid grid-cols-3 gap-3">
+                {([["Volumen", `${groupedInt(totalVolume)} kg`], ["Series", `${completedSets} de ${totalSets}`], ["Ejercicios", `${completedExercises} de ${exerciseCount}`]] as const).map(([label, value]) => (
+                  <div key={label}><dt className="type-caption1 text-muted-foreground">{label}</dt><dd className="mt-0.5 type-headline tabular-nums">{value}</dd></div>
+                ))}
+              </dl>
+              <Progress value={progressPercent} aria-valuenow={Math.round(progressPercent)} aria-label="Avance de la sesión" className="mt-3 h-[3px] rounded-full bg-secondary [&>div]:bg-primary" />
             </header>
           )}
           {!started && exerciseCount > 0 && (
@@ -1906,7 +1909,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
             );
 
             return (
-              <div key={`${selectedDay}-${i}`} className={focused ? "rounded-b-sheet bg-card" : "border-t border-border"}>
+              <div key={`${selectedDay}-${i}`} className={focused ? "rounded-b-sheet bg-card" : "surface-card px-3"}>
                 {focused ? (
                   <div className="flex items-start gap-2 pl-4 pr-1.5 pt-1.5">
                     {exerciseText}
@@ -1976,7 +1979,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                       transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
                       className="overflow-hidden"
                     >
-                      <div className={focused ? "px-2 pb-4 pt-3.5" : "px-2 pb-3"}>
+                      <div className={focused ? "px-2 pb-4 pt-3.5" : "pb-3"}>
                         {/* Qué toca hoy y por qué (sobrecarga progresiva): el plan se explica solo, como en la app. */}
                         {progression && !allDone && (
                           <div className={cn("mb-2 flex items-baseline gap-2", focused ? "px-3" : "px-1.5")}>
@@ -2118,9 +2121,9 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                                   initial={set.done && !prefersReducedMotion ? { scale: 0.6 } : { opacity: 0.7 }}
                                   animate={prefersReducedMotion ? { opacity: 1 } : { scale: 1, opacity: 1 }}
                                   transition={prefersReducedMotion ? { duration: 0.15 } : { type: "spring", stiffness: 520, damping: 17 }}
-                                  className={cn("flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-150", checkClass)}
+                                  className={cn("flex h-[30px] w-[30px] items-center justify-center rounded-[9px] transition-colors duration-150", checkClass)}
                                 >
-                                  <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
+                                  <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
                                 </motion.span>
                               </button>
                             </div>

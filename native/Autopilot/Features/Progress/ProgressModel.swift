@@ -983,3 +983,43 @@ enum WeightLog {
         return v
     }
 }
+
+/// Los registros de las últimas ocho semanas, resumidos para Hoy (`useTrainingGlance` en la web).
+struct TrainingGlance: Codable {
+    var weekKg = 0.0
+    var weekSets = 0
+    /// Último peso de trabajo de cada ejercicio, el de su mejor serie.
+    var lastKg: [String: String] = [:]
+    /// Kilos por día y ejercicio: con ellos se busca la última vez de una sesión.
+    var byDay: [String: [String: Double]] = [:]
+
+    /// El día más reciente con al menos la mitad de los ejercicios de la sesión.
+    func last(_ names: [String]) -> (day: String, kg: Double)? {
+        guard !names.isEmpty, let day = byDay.keys.filter({ key in names.filter { byDay[key]?[$0] != nil }.count * 2 >= names.count }).max() else { return nil }
+        let kg = names.reduce(0) { $0 + (byDay[day]?[$1] ?? 0) }
+        return kg > 0 ? (day, kg) : nil
+    }
+
+    static func load(userId: UUID) async -> TrainingGlance? {
+        let since = HabitRules.ymd(HabitRules.addDays(-56, Date()))
+        guard let rows: [ProgressCompute.AllLog] = try? await Backend.client.from("workout_logs")
+            .select("exercise_name, sets_completed, logged_at").eq("user_id", value: userId)
+            .gte("logged_at", value: since).order("logged_at", ascending: true).limit(500).execute().value else { return nil }
+        let week = HabitRules.ymd(HabitRules.monday(Date()))
+        var glance = TrainingGlance()
+        for row in rows {
+            let day = String(row.logged_at.prefix(10))
+            let sets = (row.sets_completed ?? []).filter { $0.done && $0.isWarmup != true && $0.reps > 0 }
+            guard !sets.isEmpty else { continue }
+            let kg = ProgressCompute.volume(sets)
+            if day >= week { glance.weekKg += kg; glance.weekSets += sets.count }
+            glance.byDay[day, default: [:]][row.exercise_name, default: 0] += kg
+            func load(_ set: SetLog) -> Double { Double(set.weight.replacingOccurrences(of: ",", with: ".")) ?? 0 }
+            // Van de más antiguo a más nuevo: el último manda.
+            if let best = sets.max(by: { load($0) * (1 + Double($0.reps) / 30) < load($1) * (1 + Double($1.reps) / 30) }), load(best) > 0 {
+                glance.lastKg[row.exercise_name] = NumberText.decimal(load(best), digits: load(best).rounded() == load(best) ? 0 : 1)
+            }
+        }
+        return glance
+    }
+}

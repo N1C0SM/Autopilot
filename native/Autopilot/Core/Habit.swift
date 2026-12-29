@@ -229,33 +229,26 @@ struct Greeting: Equatable {
         return first.isEmpty || first.contains("@") ? "" : first.prefix(1).uppercased() + first.dropFirst()
     }
 
-    static func home(_ moment: Moment, name: String = "", minutes: Int? = nil, setsLeft: Int = 0) -> Greeting {
-        switch moment {
-        case .starter: Greeting(title: name.isEmpty ? "¡Ey!" : "¡Ey, \(name)!", detail: "Te preparo la rutina en un momento.")
-        case .empty: Greeting(title: "Nos falta una sesión", detail: "Añádela y empezamos.")
-        case .resume: Greeting(title: "¡No lo dejes a medias!",
-                                  detail: setsLeft == 1 ? "Te queda 1 serie." : setsLeft > 1 ? "Te quedan \(setsLeft) series." : "Ya casi lo tienes.")
-        case .done: Greeting(title: name.isEmpty ? "¡Muy bien!" : "¡Muy bien, \(name)!", detail: "Por hoy ya está. Descansa.")
-        case .week: Greeting(title: "¡Semana completa!", detail: "El lunes empezamos otra.")
-        case .start: Greeting(title: name.isEmpty ? "¿Entrenamos?" : "\(name), ¿entrenamos?",
-                                 detail: minutes.map { "Son unos \($0) minutos." } ?? "Yo te acompaño.")
-        }
+    static func home(_ moment: Moment, now: Date = Date(), setsLeft: Int = 0) -> Greeting {
+        let text = now.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "es_ES")))
+        let day = text.prefix(1).uppercased() + text.dropFirst()
+        return Greeting(title: "Hoy", detail: moment == .resume && setsLeft > 0
+                            ? "Entreno a medias · \(setsLeft == 1 ? "queda 1 serie" : "quedan \(setsLeft) series")" : day)
     }
 
     /// Lo que Plus haría justo ahora, en una fila de Hoy: ayuda con lo que acabas de hacer, no un anuncio.
     static func plusStep(_ moment: Moment?) -> Greeting {
         switch moment {
-        case .done: Greeting(title: "¿Cuánto peso la próxima vez?", detail: "Plus lo calcula con lo que has levantado.")
-        case .week: Greeting(title: "¿Subimos un poco?", detail: "Plus te dice cuánto peso añadir.")
-        default: Greeting(title: "¿Y qué como hoy?", detail: "Plus te prepara las comidas con lo que te gusta.")
+        case .done: Greeting(title: "Peso para la próxima sesión", detail: "Plus lo calcula con lo que has levantado.")
+        case .week: Greeting(title: "Progresión de cargas", detail: "Plus te dice cuánto peso añadir.")
+        default: Greeting(title: "Comidas del día", detail: "Plus las prepara con lo que te gusta.")
         }
     }
 
-    static let training = Greeting(title: "¿Qué entrenamos?", detail: "Elige una o crea la tuya.")
-    static let nutrition = Greeting(title: "¿Qué comemos hoy?", detail: "Lo tienes todo aquí.")
-    static let settings = Greeting(title: "Ponla a tu gusto", detail: "Cambia lo que quieras.")
+    static let training = Greeting(title: "Entreno", detail: "Tus rutinas y las de la comunidad")
+    static let nutrition = Greeting(title: "Nutrición", detail: "Calorías, macros y comidas")
+    static let settings = Greeting(title: "Ajustes", detail: "Tu cuenta y tu forma de entrenar")
     static func progress(streak: Int) -> Greeting {
-        streak > 1 ? Greeting(title: "¡\(streak) semanas seguidas!", detail: "Así se hace.")
-            : Greeting(title: "Aquí se ve tu esfuerzo", detail: "Entrena y lo verás crecer.")
+        Greeting(title: "Progreso", detail: streak > 1 ? "\(streak) semanas seguidas entrenando" : "Fuerza, físico y récords")
     }
 }

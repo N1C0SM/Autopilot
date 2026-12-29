@@ -426,9 +426,11 @@ struct FigureStill: View {
     }
 }
 
-/// Portada de una sesión: su nombre, una línea, la figura de su ejercicio y un botón. La misma en Hoy, Entreno y el entreno
-/// activo. Sin fotos de archivo: la imagen es siempre el ejercicio. Siempre del mismo color, la superficie de la app; el
-/// amarillo queda para el botón y lo hecho.
+/// Una fila de la portada: ejercicio, series y su último peso.
+struct SessionRow: Identifiable { let id: Int; let name: String; let sets: String; let load: String? }
+
+/// Portada de una sesión: su nombre, una línea, la figura de su ejercicio, lo que toca en filas y un botón. La misma en
+/// Hoy y Entreno (`SessionCover` en la web). Siempre sobre la superficie de la app; el amarillo, solo para lo hecho.
 struct SessionCover<Actions: View>: View {
     let name: String
     var line = ""
@@ -436,62 +438,57 @@ struct SessionCover<Actions: View>: View {
     /// La portada de Hoy; si no, la de cada sesión en Entreno.
     var hero = true
     var done = false
+    var rows: [SessionRow] = []
+    var note: (label: String, value: String)?
     @ViewBuilder var actions: () -> Actions
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        Group {
-            if hero {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(alignment: .top, spacing: 12) {
-                        heading
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 8) {
+                        Text(name).font(hero ? .apTitle1 : .apTitle3).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                         if done { check }
                     }
-                    figure.frame(height: 190).frame(maxWidth: .infinity)
-                    if !done { actions() }
-                }
-                .padding(20)
-            } else {
-                HStack(spacing: 8) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        heading
-                        Spacer(minLength: 0)
-                        if done { check } else { actions().fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false) }
+                    if !line.isEmpty { Text(line).font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 2) }
+                    if let note {
+                        Text(note.label).font(.apSubhead).foregroundStyle(Palette.muted).padding(.top, 10)
+                        Text(note.value).font(.apHeadline.monospacedDigit())
                     }
-                    if !typeSize.isAccessibilitySize { figure.frame(width: 124, height: 116).opacity(done ? 0.6 : 1) }
+                    if !hero, !done { actions().fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false).padding(.top, 12) }
                 }
-                .frame(minHeight: 116)
-                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if !typeSize.isAccessibilitySize {
+                    SessionFigure(exercises: exercises).frame(width: hero ? 128 : 92, height: hero ? 128 : 92).opacity(done && !hero ? 0.6 : 1)
+                }
             }
+            if !rows.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(rows) { row in
+                        Rectangle().fill(Palette.separator).frame(height: 0.5)
+                        HStack(spacing: 12) {
+                            Text(row.name).font(.apCallout).rowLine().frame(maxWidth: .infinity, alignment: .leading)
+                            Text(row.sets).font(.apCallout.monospacedDigit()).foregroundStyle(Palette.muted).fixedSize()
+                            if let load = row.load { Text(load).font(.apCallout.weight(.semibold).monospacedDigit()).fixedSize().frame(minWidth: 58, alignment: .trailing) }
+                        }
+                        .frame(minHeight: 42)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+            if hero, !done { actions() }
         }
         .foregroundStyle(Palette.foreground)
+        .padding(hero ? 18 : 16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .surface(Radius.hero)
-    }
-
-    private var heading: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(name).font(hero ? .apTitle1 : .apTitle3).fixedSize(horizontal: false, vertical: true)
-            if !line.isEmpty { Text(line).font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
+        .surface(Radius.card)
     }
 
     private var check: some View {
-        Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).foregroundStyle(Palette.onGold)
-            .frame(width: 28, height: 28).background(Palette.brandGold, in: Circle())
+        Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Palette.onGold)
+            .frame(width: 24, height: 24).background(Palette.brandGold, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .accessibilityLabel("Hecho")
-    }
-
-    @ViewBuilder private var figure: some View {
-        if let slug = exercises.lazy.compactMap({ BundledFigure.slug($0) }).first {
-            FigureStill(slug: slug).brightness(scheme == .dark ? 0.08 : 0)
-        } else {
-            Image(systemName: "dumbbell").resizable().scaledToFit().fontWeight(.light).opacity(0.15).padding(hero ? 40 : 24).accessibilityHidden(true)
-        }
     }
 }
 

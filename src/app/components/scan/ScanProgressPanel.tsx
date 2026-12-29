@@ -94,8 +94,8 @@ export default function ScanProgressPanel({ userId, compact = false }: { userId:
                 <AreaChart data={chartData} margin={{ top: 12, right: 0, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.28} />
-                      <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                      <stop offset="0%" stopColor="hsl(var(--brand))" stopOpacity={0.28} />
+                      <stop offset="100%" stopColor="hsl(var(--brand))" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid vertical={false} stroke="hsl(var(--foreground))" strokeOpacity={0.07} />
@@ -125,17 +125,17 @@ export default function ScanProgressPanel({ userId, compact = false }: { userId:
                     type="monotone"
                     dataKey="value"
                     connectNulls
-                    stroke="hsl(var(--primary))"
+                    stroke="hsl(var(--brand))"
                     strokeWidth={2}
                     fill={`url(#${gradientId})`}
                     dot={(props: { cx?: number; cy?: number; index?: number }) =>
                       props.index === lastIndex && props.cx != null && props.cy != null ? (
                         <g key={`dot-${props.index}`}>
-                          <circle cx={props.cx} cy={props.cy} r={9} fill="hsl(var(--primary))" fillOpacity={0.2} />
-                          <circle cx={props.cx} cy={props.cy} r={4.5} fill="hsl(var(--primary))" />
+                          <circle cx={props.cx} cy={props.cy} r={9} fill="hsl(var(--brand))" fillOpacity={0.2} />
+                          <circle cx={props.cx} cy={props.cy} r={4.5} fill="hsl(var(--brand))" />
                         </g>
                       ) : <g key={`dot-${props.index}`} />}
-                    activeDot={{ r: 5, fill: "hsl(var(--primary))", stroke: "hsl(var(--card))", strokeWidth: 2 }}
+                    activeDot={{ r: 5, fill: "hsl(var(--brand))", stroke: "hsl(var(--card))", strokeWidth: 2 }}
                     isAnimationActive={false}
                   />
                 </AreaChart>

@@ -660,7 +660,7 @@ private extension ComicCard {
                 if small { Image(systemName: "arrow.right").font(.system(size: 17, weight: .bold)).frame(width: 46) }
                 else { Text(index == count - 1 ? last : "Siguiente").font(.apSubhead.weight(.bold)).lineLimit(1).fixedSize().padding(.horizontal, 20) }
             }
-            .foregroundStyle(Palette.onGold).frame(minHeight: 44).background(Capsule().fill(Palette.brandGold)).contentShape(Capsule())
+            .foregroundStyle(Palette.onPrimary).frame(minHeight: 44).background(PillButtonStyle.shape.fill(Palette.foreground)).contentShape(PillButtonStyle.shape)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(index == count - 1 ? last : "Siguiente")
@@ -2131,7 +2131,7 @@ private struct MacrosWeightCard: View {
             }
             PillField(label: "Tu peso en kg", text: $weight).decimalKeyboard()
             Button { Task { await save() } } label: {
-                if saving { BrandLoader(color: Palette.onGold).accessibilityHidden(true) } else { Text("Calcular mis macros") }
+                if saving { BrandLoader(color: Palette.onPrimary).accessibilityHidden(true) } else { Text("Calcular mis macros") }
             }
             .buttonStyle(.pill)
             .disabled(saving || value == nil)
@@ -2216,10 +2216,10 @@ private struct MealCover: View {
                         if let symbol = action.symbol { Image(systemName: symbol).font(.system(size: 14, weight: .bold)) }
                         Text(action.label).font(.apHeadline)
                     }
-                    .foregroundStyle(Palette.onGold)
+                    .foregroundStyle(Palette.onPrimary)
                     .frame(maxWidth: .infinity).frame(height: 50)
-                    .background(GoldFill(shape: Capsule(style: .continuous)))
-                    .contentShape(Capsule(style: .continuous))
+                    .background(GoldFill(shape: PillButtonStyle.shape))
+                    .contentShape(PillButtonStyle.shape)
                 }
                 .buttonStyle(.pressableCard(scale: 0.95))
             }

@@ -111,7 +111,7 @@ function StreakCalendar({ days, frozen }: { days: ReadonlySet<string>; frozen: s
                     className={cn(
                       "relative mx-auto flex h-9 w-9 items-center justify-center rounded-full type-subhead tabular-nums",
                       done ? "bg-primary font-semibold text-primary-foreground" : day > todayKey && "text-muted-foreground/50",
-                      day === todayKey && !done && "font-semibold shadow-[inset_0_0_0_1.5px_hsl(var(--primary))]",
+                      day === todayKey && !done && "font-semibold shadow-[inset_0_0_0_1.5px_hsl(var(--foreground))]",
                     )}
                   >
                     {date.getDate()}{done && <span className="sr-only">, entrenaste</span>}

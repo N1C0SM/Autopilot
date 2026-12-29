@@ -74,7 +74,7 @@ struct LoginView: View {
                         if loading {
                             // El icono de carga no aporta nada a VoiceOver: el botón ya dice
                             // «Iniciando sesión» mientras dura la petición.
-                            BrandLoader(color: Palette.onGold).accessibilityHidden(true)
+                            BrandLoader(color: Palette.onPrimary).accessibilityHidden(true)
                         } else {
                             Text("Iniciar sesión")
                         }
@@ -197,7 +197,7 @@ struct ForgotPasswordSheet: View {
                 }
             }
             Button { if sent { dismiss() } else { Task { await send() } } } label: {
-                if loading { BrandLoader(color: Palette.onGold).accessibilityHidden(true) }
+                if loading { BrandLoader(color: Palette.onPrimary).accessibilityHidden(true) }
                 else { Text(sent ? "Volver al inicio de sesión" : "Enviar enlace") }
             }
             .buttonStyle(.pill)

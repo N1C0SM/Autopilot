@@ -83,7 +83,7 @@ struct ShareStoryInk {
         background: .black,
         primary: .white,
         secondary: Color(red: 0.659, green: 0.659, blue: 0.682),
-        gold: Palette.gold,
+        gold: Palette.brandGold,
         separator: .white.opacity(0.12),
         glow: Palette.goldTint)
 
@@ -277,7 +277,7 @@ struct ShareSticker: View {
             }
             .lineLimit(1).minimumScaleFactor(0.5).padding(.top, 6)
             if let highlight {
-                Text(highlight).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.gold)
+                Text(highlight).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.brandGold)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             HStack(alignment: .top, spacing: 0) {

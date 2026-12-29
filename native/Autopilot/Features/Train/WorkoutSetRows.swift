@@ -250,8 +250,8 @@ struct SetLine: View {
             // ✓: marca la serie (bajadas incluidas) y arranca el descanso.
             Button { NumberFieldFocus.shared.active?.done(); workout.toggleDone(exercise, set: index) } label: {
                 ZStack {
-                    // Check redondo (como Symmetry y Hevy): lleno y dorado al hacerla, gris si no.
-                    Circle().fill(set.done ? (isWarmup ? Palette.muted : Palette.brandGold) : Palette.secondary)
+                    // Check cuadrado de esquinas suaves (como Hevy): lleno y dorado al hacerla, gris si no.
+                    RoundedRectangle(cornerRadius: 9, style: .continuous).fill(set.done ? (isWarmup ? Palette.muted : Palette.brandGold) : Palette.secondary)
                         // Rebote al marcar: el círculo crece desde 0.6 cuando pasa a hecho (muelle).
                         .scaleEffect(set.done ? 1.0 : 0.85)
                         .animation(A11y.reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.5), value: set.done)

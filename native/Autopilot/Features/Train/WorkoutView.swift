@@ -35,7 +35,7 @@ struct WorkoutView: View {
     /// y permite centrar la serie sin que el teclado la tape.
     @State private var addingExercise = false
     /// Vista elegida en «···» o en Ajustes: lista de toda la sesión (por defecto) o ejercicio a ejercicio.
-    @AppStorage("workout-view") private var workoutView = "focus"
+    @AppStorage("workout-view") private var workoutView = "list"
     @AppStorage("workout-layout") private var workoutLayout = "rows"
     private var focusMode: Bool { workoutView == "focus" }
     /// RPE, bajadas, calentamiento y fallo: ocultos por defecto para que anotar sea serie, kg y reps.
@@ -239,8 +239,8 @@ struct WorkoutView: View {
     /// «Finalizar» arriba a la derecha (como Symmetry): la única acción dorada de la pantalla.
     private var finishButton: some View {
         Button { finish() } label: {
-            if workout.saving { BrandLoader(color: Palette.onGold) }
-            else { Text("Finalizar").fontWeight(.semibold).foregroundStyle(workout.doneSets > 0 ? Palette.onGold : Palette.muted) }
+            if workout.saving { BrandLoader(color: Palette.onPrimary) }
+            else { Text("Finalizar").fontWeight(.semibold).foregroundStyle(workout.doneSets > 0 ? Palette.onPrimary : Palette.muted) }
         }
         .prominentBarButton()
         .disabled(workout.saving || workout.doneSets == 0)
@@ -278,34 +278,36 @@ struct WorkoutView: View {
         }
     }
 
-    // MARK: Cabecera de la lista: el nombre grande y el avance por ejercicios
+    // MARK: Cabecera de la lista: el nombre y tres datos que cambian con cada serie (como la web)
 
     private var listHeader: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(sessionTitle)
-                .font(.heading(44, relativeTo: .largeTitle))
-                .lineLimit(2).minimumScaleFactor(0.6)
-                .accessibilityAddTraits(.isHeader)
-            // Avance por ejercicios; el tiempo total va arriba y el descanso aparece abajo cuando toca.
-            HStack(spacing: 12) {
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Palette.secondary)
-                        Capsule().fill(Palette.brandGold).frame(width: geo.size.width * progress)
-                    }
-                }
-                .frame(height: 5)
-                .accessibilityLabel("Avance de la sesión")
-                .accessibilityValue("\(Int(progress * 100)) por ciento")
-                Text("\(doneExercises) de \(plural(workout.exercises.count, "ejercicio", "ejercicios"))")
-                    .font(.apFootnote.monospacedDigit())
-                    .foregroundStyle(Palette.muted)
-                    .lineLimit(1)
-                    .fixedSize()
+        VStack(alignment: .leading, spacing: 12) {
+            Text(workout.draft.day.day_title?.nilIfEmpty ?? sessionTitle).font(.apTitle1).lineLimit(2).accessibilityAddTraits(.isHeader)
+            HStack(alignment: .top, spacing: 12) {
+                stat("Volumen", "\(NumberText.grouped(workout.volumeKg)) kg")
+                stat("Series", "\(workout.doneSets) de \(workout.totalSets)")
+                stat("Ejercicios", "\(doneExercises) de \(workout.exercises.count)")
             }
-            .padding(.top, 6)
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Palette.secondary)
+                    Capsule().fill(Palette.brandGold).frame(width: geo.size.width * progress)
+                }
+            }
+            .frame(height: 3)
+            .accessibilityLabel("Avance de la sesión")
+            .accessibilityValue("\(Int(progress * 100)) por ciento")
         }
-        .padding(.horizontal, 4).padding(.bottom, 8)
+        .padding(.horizontal, 4).padding(.bottom, 4)
+    }
+
+    private func stat(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).font(.apCaption).foregroundStyle(Palette.muted)
+            Text(value).font(.apHeadline.monospacedDigit()).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Contenido de la sesión
@@ -368,7 +370,7 @@ struct WorkoutView: View {
             Group {
                 if allSetsDone {
                     Button { finish() } label: {
-                        if workout.saving { BrandLoader(color: Palette.onGold) } else { Text("Terminar entreno") }
+                        if workout.saving { BrandLoader(color: Palette.onPrimary) } else { Text("Terminar entreno") }
                     }
                     .buttonStyle(PillButtonStyle(kind: .primary, height: 54)).disabled(workout.saving)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
@@ -515,7 +517,7 @@ struct WorkoutView: View {
 
                 VStack(spacing: 4) {
                     Button { complete(rpe: rpe) } label: {
-                        if workout.saving { BrandLoader(color: Palette.onGold) } else { Text("Guardar y completar") }
+                        if workout.saving { BrandLoader(color: Palette.onPrimary) } else { Text("Guardar y completar") }
                     }
                     .buttonStyle(.pill)
                     .disabled(workout.saving)

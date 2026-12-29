@@ -103,7 +103,7 @@ struct StarterRoutineCard: View {
             EmptyStateView(symbol: "dumbbell", title: "Prepara tu rutina inicial gratis",
                            message: "Te la preparamos en unos segundos.")
             Button { Task { await prepare() } } label: {
-                if preparing { BrandLoader(color: Palette.onGold).accessibilityHidden(true) } else { Text("Preparar mi rutina gratis") }
+                if preparing { BrandLoader(color: Palette.onPrimary).accessibilityHidden(true) } else { Text("Preparar mi rutina gratis") }
             }
             .buttonStyle(.pill)
             .disabled(preparing)

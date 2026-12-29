@@ -78,9 +78,9 @@ struct AccountView: View {
     /// Comida a medio escribir: al guardar también pasa a ser un chip.
     @State private var likesDraft = ""
     @State private var allergiesDraft = ""
-    @State private var workoutView = UserDefaults.standard.string(forKey: "workout-view") ?? "focus"
+    @State private var workoutView = UserDefaults.standard.string(forKey: "workout-view") ?? "list"
     @State private var workoutLayout = UserDefaults.standard.string(forKey: "workout-layout") ?? "rows"
-    @AppStorage("appearance") private var appearance: String = "system"
+    @AppStorage("appearance") private var appearance: String = "dark"
     @AppStorage(HabitReminders.enabledKey) private var trainingReminders = true
     @State private var photo: PhotosPickerItem?
     @State private var avatarBusy = false
@@ -1631,7 +1631,7 @@ private struct AccountUnlockSheet: View {
             Button {
                 Task { await unlock() }
             } label: {
-                if busy { BrandLoader(color: Palette.onGold) } else { Text("Entrar") }
+                if busy { BrandLoader(color: Palette.onPrimary) } else { Text("Entrar") }
             }
             .buttonStyle(PillButtonStyle(kind: .primary, height: 50))
             .disabled(busy || password.isEmpty)

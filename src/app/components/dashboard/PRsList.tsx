@@ -275,7 +275,7 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
         {/* Portada del récord con la foto real del ejercicio; sin foto, la tarjeta compacta con la cifra. */}
         {topImage && <>
           {/* Imágenes sin fondo: la figura entera a la derecha con un halo dorado, no recortada a sangre. */}
-          <span aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_75%_45%,hsl(var(--primary)/0.18),transparent_60%)]" />
+          <span aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_75%_45%,hsl(var(--brand)/0.18),transparent_60%)]" />
           <img src={topImage} alt="" decoding="async" className="absolute inset-y-3 right-2 h-[calc(100%-1.5rem)] w-3/5 object-contain object-right animate-in fade-in duration-500" />
           <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-card via-card/40 to-transparent" />
         </>}

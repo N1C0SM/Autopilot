@@ -577,7 +577,7 @@ struct ScanApplyCard: View {
                 Text(msg).font(.apFootnote).foregroundStyle(Palette.destructive).fixedSize(horizontal: false, vertical: true)
             }
             Button { Haptics.tap(); Task { await apply() } } label: {
-                if state == .running { BrandLoader(color: Palette.onGold) } else { Text("Aplicar todo") }
+                if state == .running { BrandLoader(color: Palette.onPrimary) } else { Text("Aplicar todo") }
             }
             .buttonStyle(.pill)
             .disabled(state == .running)

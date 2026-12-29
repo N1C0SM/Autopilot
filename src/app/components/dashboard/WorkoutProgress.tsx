@@ -3,6 +3,7 @@ import { useExerciseIdentity } from "@/shared/hooks/useExerciseIdentity";
 import { currentExerciseName } from "@/shared/lib/exerciseIdentity";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp, ChevronRight, ChevronsUpDown, Flame, TrendingUp, Trophy, WifiOff } from "lucide-react";
+import { VolumeCard } from "@/app/components/progress/VolumeCard";
 import { ProgressHero } from "@/app/components/progress/ProgressHero";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
 import { Button } from "@/shared/components/ui/button";
@@ -69,6 +70,7 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
   const [loadError, setLoadError] = useState(false);
   const [reload, setReload] = useState(0);
   const [showAll, setShowAll] = useState(false);
+  const [weekRequest, setWeekRequest] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -139,9 +141,9 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
   const fill = compact ? "flex flex-1 flex-col" : undefined;
 
   const record = exerciseRecord(history);
-  // Las demás filas: los ejercicios con más historial primero (ya vienen así); 3 a la vista y el resto con «Ver todos».
-  const others = exercises.filter((exercise) => exercise !== selectedExercise);
-  const visibleOthers = showAll ? others : others.slice(0, 3);
+  // Las marcas con kilos, los ejercicios con más historial primero; 4 a la vista y el resto al pedirlo.
+  const allMarks = exercises.filter((exercise) => exerciseRecord(historyByExercise[exercise]).label);
+  const marks = showAll ? allMarks : allMarks.slice(0, 4);
   const pickExercise = (exercise: string) => {
     void hapticSelection();
     setSelectedExercise(exercise);
@@ -154,11 +156,39 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
       className={compact ? "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain" : "flex flex-col"}
     >
       {!loading && !loadError && exercises.length > 0 && (
-        // Primero la racha con su calendario, como el Resumen de la app; debajo, la fuerza.
-        <>
-          <section aria-label="Tu racha" className="surface-card shrink-0 rounded-sheet p-5"><StreakSummary days={streakDays} /></section>
-          <h3 className="mb-2.5 mt-8 shrink-0 type-section">Tu fuerza</h3>
-        </>
+        // Primero el dato: el volumen por semana y las mejores marcas; debajo, la gráfica del ejercicio elegido.
+        <div className="flex shrink-0 flex-col gap-3 pb-3">
+          <VolumeCard weeks={overview.weeks} onClick={() => setWeekRequest((n) => n + 1)} />
+          <section aria-label="Mejores marcas" className="surface-card px-[18px] pb-1 pt-4">
+            <h3 className="pb-3 type-title3">Mejores marcas</h3>
+            <ul>
+              {marks.map((exercise) => {
+                const best = exerciseRecord(historyByExercise[exercise]);
+                return (
+                  <li key={exercise} className="sep-t">
+                    <button type="button" aria-pressed={exercise === selectedExercise}
+                      onClick={() => { pickExercise(exercise); document.getElementById("exercise-detail")?.scrollIntoView({ block: "start", behavior: "smooth" }); }}
+                      className="flex min-h-[64px] w-full items-center gap-3 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <ExerciseThumb image={exerciseImages[exercise]} name={exercise} size="sm" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate type-callout font-semibold">{exercise}</span>
+                        <span className="block type-footnote text-muted-foreground">{sessionsText(historyByExercise[exercise].length)}</span>
+                      </span>
+                      <span className="shrink-0 text-right tabular-nums">
+                        <span className="block type-callout font-semibold">{best.label}</span>
+                        <span className="block type-footnote text-muted-foreground">{best.gainKg ? `+${kgText(best.gainKg)} kg` : "Sin cambios"}</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {allMarks.length > 4 && (
+              <button type="button" aria-expanded={showAll} onClick={() => { void hapticTap(); setShowAll((value) => !value); }}
+                className="flex min-h-11 w-full items-center type-subhead text-muted-foreground sep-t">{showAll ? "Ver menos" : `Ver las ${allMarks.length}`}</button>
+            )}
+          </section>
+        </div>
       )}
 
       {loading ? (
@@ -201,7 +231,7 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
         <>
           {/* Ejercicio principal: foto (o su huella), mejor marca (la serie de más 1RM) y su subida, con la gráfica en la misma tarjeta. */}
           {/* Rediseño 12-2026: sin tarjeta, entre filos (como Fuerza en la app nativa). */}
-          <div className={compact ? "surface-card flex flex-1 flex-col p-4" : "surface-card p-4"}>
+          <div id="exercise-detail" className={compact ? "surface-card flex flex-1 scroll-mt-4 flex-col p-[18px]" : "surface-card scroll-mt-4 p-[18px]"}>
             <div className="relative flex items-start gap-3.5 rounded-card transition-opacity duration-150 active:opacity-70 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
               <ExerciseThumb image={exerciseImages[selectedExercise]} name={selectedExercise} size="lg" />
               <span className="min-w-0 flex-1">
@@ -258,49 +288,9 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
             )}
           </div>
 
-          {visibleOthers.length > 0 && (
-            <ul aria-label="Otros ejercicios" className="mt-6 border-t border-border">
-              {visibleOthers.map((exercise) => {
-                const best = exerciseRecord(historyByExercise[exercise]);
-                return (
-                  <li key={exercise}>
-                    <button
-                      type="button"
-                      onClick={() => pickExercise(exercise)}
-                      className="flex min-h-[72px] w-full items-center gap-3.5 border-b border-border py-3 text-left transition-opacity duration-150 active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <ExerciseThumb image={exerciseImages[exercise]} name={exercise} size="md" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate type-headline">{exercise}</span>
-                        <span className="mt-0.5 block line-clamp-2 type-footnote tabular-nums text-muted-foreground">
-                          {/* La cifra nunca se parte: si no cabe en una línea, baja entera a la segunda. */}
-                          {best.label ? <><span className="whitespace-nowrap">Mejor marca</span> <span className="whitespace-nowrap">{best.label}</span></> : `${historyByExercise[exercise].length} ${historyByExercise[exercise].length === 1 ? "sesión" : "sesiones"}`}
-                        </span>
-                      </span>
-                      <GainChip kg={best.gainKg} />
-                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={2.5} aria-hidden />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {others.length > 3 && (
-            // Botón en píldora secundaria: el dorado queda para lo importante.
-            <Button
-              type="button"
-              variant="secondary"
-              size="lg"
-              aria-expanded={showAll}
-              onClick={() => { void hapticTap(); setShowAll((value) => !value); }}
-              className="mt-3 w-full shrink-0"
-            >
-              {showAll ? "Ver menos ejercicios" : "Ver todos mis ejercicios"}
-            </Button>
-          )}
-
-          <div className="mt-8 flex shrink-0 flex-col gap-4">
-            <HabitProgressSection userId={userId} history={historyByExercise} weeks={overview.weeks} />
+          <div className="mt-3 flex shrink-0 flex-col gap-3">
+            <HabitProgressSection userId={userId} history={historyByExercise} weeks={overview.weeks} weekRequest={weekRequest} />
+            <section aria-label="Tu racha" className="surface-card p-[18px]"><StreakSummary days={streakDays} /></section>
           </div>
         </>
       )}

@@ -112,7 +112,7 @@ export function WorkoutSummary({
       <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(0_0_0/0.94)_0%,rgb(0_0_0/0.7)_45%,rgb(0_0_0/0.15)_100%)]" />
       {/* Velo corto arriba: el logo se lee sobre cualquier foto. */}
       <span aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-36 bg-[linear-gradient(to_bottom,rgb(0_0_0/0.5)_0%,transparent_100%)]" />
-      <span aria-hidden="true" className="pointer-events-none absolute -bottom-24 left-1/2 -z-10 h-72 w-96 -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,hsl(var(--primary)/0.22),transparent)]" />
+      <span aria-hidden="true" className="pointer-events-none absolute -bottom-24 left-1/2 -z-10 h-72 w-96 -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,hsl(var(--brand)/0.22),transparent)]" />
       <span aria-hidden="true" className="absolute left-1/2 top-5 flex -translate-x-1/2 items-center gap-2">
         <AppIconMark size={24} />
         <span className="type-subhead font-semibold tracking-[-0.02em] text-white">Autopilot</span>

@@ -134,7 +134,7 @@ const ProgressCharts = ({ userId, compact = false }: Props) => {
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData}>
                   <YAxis hide domain={["dataMin - 0.5", "dataMax + 0.5"]} />
-                  <Line type="monotone" dataKey="peso" stroke="hsl(var(--primary))" strokeWidth={2.5} dot={false} isAnimationActive={false} />
+                  <Line type="monotone" dataKey="peso" stroke="hsl(var(--brand))" strokeWidth={2.5} dot={false} isAnimationActive={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -240,10 +240,10 @@ const ProgressCharts = ({ userId, compact = false }: Props) => {
                   <Line
                     type="monotone"
                     dataKey="peso"
-                    stroke="hsl(var(--primary))"
+                    stroke="hsl(var(--brand))"
                     strokeWidth={2.5}
                     dot={false}
-                    activeDot={{ r: 5, fill: "hsl(var(--primary))", stroke: "hsl(var(--background))", strokeWidth: 2 }}
+                    activeDot={{ r: 5, fill: "hsl(var(--brand))", stroke: "hsl(var(--background))", strokeWidth: 2 }}
                   />
                 </LineChart>
               </ResponsiveContainer>

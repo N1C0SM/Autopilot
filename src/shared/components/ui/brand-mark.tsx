@@ -29,7 +29,7 @@ export function BrandMark({ size = 24, beat = false, className, label }: {
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
-      className={cn("shrink-0 text-[#FFE27A]", className)}
+      className={cn("shrink-0 text-[#FFD84D]", className)}
     >
             <g fill="currentColor" stroke="currentColor" strokeWidth={28} strokeLinejoin="round">
         <g className={cn(beat && "origin-center motion-safe:animate-brand-beat")} style={{ transformBox: "fill-box" }}>

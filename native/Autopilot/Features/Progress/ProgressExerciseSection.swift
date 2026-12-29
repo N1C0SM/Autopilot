@@ -201,14 +201,14 @@ struct ExerciseProgressSection: View {
                                 .foregroundStyle(LinearGradient(colors: [Palette.goldTint, Palette.brandGold.opacity(0)], startPoint: .top, endPoint: .bottom))
                                 .interpolationMethod(curve)
                             LineMark(x: .value("Sesión", i), y: .value(unit, v))
-                                .foregroundStyle(Palette.gold).lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round)).interpolationMethod(curve)
+                                .foregroundStyle(Palette.brandGold).lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round)).interpolationMethod(curve)
                         }
                     }
                     if let lastIndex, let v = value(data[lastIndex]) {
                         PointMark(x: .value("Sesión", lastIndex), y: .value(unit, v))
                             .symbolSize(220).foregroundStyle(Palette.goldTint)
                         PointMark(x: .value("Sesión", lastIndex), y: .value(unit, v))
-                            .symbolSize(60).foregroundStyle(Palette.gold)
+                            .symbolSize(60).foregroundStyle(Palette.brandGold)
                     }
                 }
                 .chartYScale(domain: (lo - pad)...((best ?? 1) + pad))

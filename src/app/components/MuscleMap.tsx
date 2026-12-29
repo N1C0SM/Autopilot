@@ -88,15 +88,15 @@ const FrontBody = ({
   secondary: Set<MuscleId>;
 }) => {
   const fill = (id: MuscleId) => {
-    if (highlighted.has(id)) return "hsl(var(--primary))";
-    if (secondary.has(id)) return "hsl(var(--primary) / 0.45)";
+    if (highlighted.has(id)) return "hsl(var(--brand))";
+    if (secondary.has(id)) return "hsl(var(--brand) / 0.45)";
     return BASE;
   };
   const glow = (id: MuscleId) =>
     highlighted.has(id)
-      ? "drop-shadow(0 0 8px hsl(var(--primary) / 0.8)) drop-shadow(0 0 3px hsl(var(--primary)))"
+      ? "drop-shadow(0 0 8px hsl(var(--brand) / 0.8)) drop-shadow(0 0 3px hsl(var(--brand)))"
       : secondary.has(id)
-      ? "drop-shadow(0 0 4px hsl(var(--primary) / 0.4))"
+      ? "drop-shadow(0 0 4px hsl(var(--brand) / 0.4))"
       : "none";
 
   return (
@@ -215,15 +215,15 @@ const BackBody = ({
   secondary: Set<MuscleId>;
 }) => {
   const fill = (id: MuscleId) => {
-    if (highlighted.has(id)) return "hsl(var(--primary))";
-    if (secondary.has(id)) return "hsl(var(--primary) / 0.45)";
+    if (highlighted.has(id)) return "hsl(var(--brand))";
+    if (secondary.has(id)) return "hsl(var(--brand) / 0.45)";
     return BASE;
   };
   const glow = (id: MuscleId) =>
     highlighted.has(id)
-      ? "drop-shadow(0 0 8px hsl(var(--primary) / 0.8)) drop-shadow(0 0 3px hsl(var(--primary)))"
+      ? "drop-shadow(0 0 8px hsl(var(--brand) / 0.8)) drop-shadow(0 0 3px hsl(var(--brand)))"
       : secondary.has(id)
-      ? "drop-shadow(0 0 4px hsl(var(--primary) / 0.4))"
+      ? "drop-shadow(0 0 4px hsl(var(--brand) / 0.4))"
       : "none";
 
   return (

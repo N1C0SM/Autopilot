@@ -57,11 +57,11 @@ enum Palette {
     /// --muted-foreground: el gris del sistema (#8E8E93), un punto frío, no el gris apagado
     static let muted = dynamic(dark: (0.591, 0.591, 0.609), light: (0.365, 0.365, 0.395),
                                darkHigh: (0.813, 0.813, 0.827), lightHigh: (0.288, 0.288, 0.312))
-    /// Acento de textos e iconos: el amarillo de marca (#FFE27A) en oscuro y, en claro, la tinta. Nada de marrón:
-    /// el amarillo queda para rellenos, progreso y lo hecho (`brandGold`, `goldTint`).
-    static let gold = dynamic(dark: (1.0, 0.886, 0.478), light: (0.086, 0.086, 0.098))
+    /// Acento de textos e iconos: la tinta en los dos modos. El amarillo es la identidad, no un adorno: solo en lo
+    /// hecho, el progreso, la racha y el logo (`brandGold`, `goldTint`).
+    static let gold = foreground
     /// Fondo suave de lo elegido o lo hecho.
-    static let goldTint = dynamic(dark: (1.0, 0.886, 0.478, 0.15), light: (1.0, 0.886, 0.478, 0.36))
+    static let goldTint = dynamic(dark: (1.0, 0.847, 0.302, 0.12), light: (0.949, 0.725, 0.0, 0.13))
     /// --destructive: en claro, un rojo más oscuro que se lee como texto
     static let destructive = dynamic(dark: (1.0, 0.271, 0.227), light: (0.774, 0.158, 0.126))
     /// --success
@@ -89,12 +89,13 @@ enum Palette {
     static let chromeTop = dynamic(dark: (0.110, 0.110, 0.118, 0.94), light: (1, 1, 1, 0.94))
     static let chromeBottom = dynamic(dark: (0.110, 0.110, 0.118, 0.94), light: (1, 1, 1, 0.94))
 
-    /// Relleno dorado de marca: el mismo en claro y oscuro, como el icono (nunca el dorado oscuro de texto).
+    /// Amarillo de marca: #FFD84D en oscuro y un punto más hondo en claro, para que se vea sobre blanco.
+    static let brandGold = dynamic(dark: (1.0, 0.847, 0.302), light: (0.949, 0.725, 0.0))
     static let brandGoldTop = Color(red: 1.0, green: 0.925, blue: 0.62)
-    /// La llama de la racha: un punto más vivo en claro, para que se vea sobre blanco.
-    static let flame = dynamic(dark: (1.0, 0.886, 0.478), light: (1.0, 0.79, 0.16))
-    static let brandGold = Color(red: 1.0, green: 0.886, blue: 0.478)
     static let brandGoldBottom = Color(red: 0.878, green: 0.745, blue: 0.33)
+    static let flame = brandGold
+    /// Texto sobre el botón principal, que es de tinta: negro sobre blanco en oscuro y al revés en claro.
+    static let onPrimary = dynamic(dark: (0.04, 0.04, 0.043), light: (1, 1, 1))
     /// Tinta sobre dorado: casi negro cálido, como el AP del icono. En los dos modos.
     static let onGold = Color(red: 0.07, green: 0.06, blue: 0.04)
 }
@@ -122,8 +123,8 @@ struct GoldFill<S: InsettableShape>: View {
     let shape: S
 
     var body: some View {
-        // El dorado de marca queda plano: la profundidad se reserva para las superficies neutras.
-        shape.fill(Palette.brandGold)
+        // El botón principal es de tinta (blanco en oscuro, negro en claro), plano.
+        shape.fill(Palette.foreground)
     }
 }
 
@@ -163,9 +164,9 @@ extension View {
     /// La acción principal de una barra: cristal dorado en iOS 26 y botón relleno antes.
     @ViewBuilder func prominentBarButton() -> some View {
         if #available(iOS 26, macOS 26, *) {
-            self.buttonStyle(.glassProminent).tint(Palette.brandGold)
+            self.buttonStyle(.glassProminent).tint(Palette.foreground)
         } else {
-            self.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Palette.brandGold)
+            self.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Palette.foreground)
         }
     }
 
@@ -201,14 +202,14 @@ extension View {
 }
 
 enum Radius {
-    // Esquinas suaves y uniformes en toda la app (web, iPhone, Android y Mac): 22/28 px de tarjeta, como
+    // Esquinas suaves y uniformes en toda la app (web, iPhone, Android y Mac): 18/20 px de tarjeta, como
     // en `.claude/design/README.md`. Un solo lenguaje de forma para que todas las pantallas encajen.
     static let chip: CGFloat = 14
     static let media: CGFloat = 16
-    static let card: CGFloat = 22
-    static let hero: CGFloat = 28
+    static let card: CGFloat = 18
+    static let hero: CGFloat = 20
     /// Fichas cuadradas dentro de una tarjeta (botones de la cabecera del entreno).
-    static let tile: CGFloat = 18
+    static let tile: CGFloat = 14
     /// Avisos pequeños (toast de Ajustes).
     static let small: CGFloat = 10
 }
@@ -273,6 +274,7 @@ extension Font {
     static let apTitle3 = inter(size: 17, weight: .bold, relativeTo: .title3)
     static let apHeadline = inter(size: 16, weight: .semibold, relativeTo: .headline)
     static let apBody = inter(size: 16, relativeTo: .body)
+    static let apCallout = inter(size: 15, relativeTo: .callout)
     static let apSubhead = inter(size: 14, relativeTo: .subheadline)
     static let apFootnote = inter(size: 13, relativeTo: .footnote)
     static let apCaption = inter(size: 12, relativeTo: .caption2)
@@ -308,7 +310,8 @@ struct Card<Content: View>: View {
 struct PillButtonStyle: ButtonStyle {
     enum Kind { case primary, secondary, outline, destructive }
     var kind: Kind = .primary
-    var height: CGFloat = 46
+    var height: CGFloat = 50
+    static let shape = RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -319,26 +322,26 @@ struct PillButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: height)
             .padding(.horizontal, 24)
             // Desactivado, el dorado pasa a gris (rediseño 12-2026): nunca un dorado transparente y turbio.
-            .foregroundStyle(kind == .primary ? (isEnabled ? Palette.onGold : Palette.muted) : Palette.foreground)
+            .foregroundStyle(kind == .primary ? (isEnabled ? Palette.onPrimary : Palette.muted) : Palette.foreground)
             .background { fill }
             // Contorno claro de la portada («Ver demo», «Iniciar sesión»): acción secundaria sin relleno.
-            .overlay { if kind == .outline { Capsule(style: .continuous).strokeBorder(Palette.foreground.opacity(0.3), lineWidth: 1) } }
+            .overlay { if kind == .outline { Self.shape.strokeBorder(Palette.foreground.opacity(0.3), lineWidth: 1) } }
             .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : (kind == .primary ? 1 : 0.4))
             // Microinteracción: la píldora se hunde un punto al pulsarla. Con «Reducir
             // movimiento» solo cambia la opacidad (que ya es instantánea, sin animación).
             .scaleEffect(configuration.isPressed && !A11y.reduceMotion ? 0.97 : 1)
             .animation(A11y.reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.72), value: configuration.isPressed)
-            .contentShape(Capsule(style: .continuous))
+            .contentShape(Self.shape)
     }
 
     /// Dorado y secundario con relieve, como `.btn-gold` y `.btn-raised` en la web.
     @ViewBuilder private var fill: some View {
         switch kind {
         case .primary:
-            if isEnabled { GoldFill(shape: Capsule(style: .continuous)) }
-            else { Capsule(style: .continuous).fill(Palette.secondary) }
-        case .secondary: RaisedFill(shape: Capsule(style: .continuous))
-        case .destructive: Capsule(style: .continuous).fill(Palette.destructive)
+            if isEnabled { GoldFill(shape: Self.shape) }
+            else { Self.shape.fill(Palette.secondary) }
+        case .secondary: RaisedFill(shape: Self.shape)
+        case .destructive: Self.shape.fill(Palette.destructive)
         case .outline: Color.clear
         }
     }

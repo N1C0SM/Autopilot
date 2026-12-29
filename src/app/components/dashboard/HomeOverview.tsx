@@ -19,9 +19,10 @@ import { useExerciseMetadata } from "@/shared/hooks/useExerciseMetadata";
 import { nextPendingSession, routineSessions, ROUTINE_KEYS } from "@/shared/lib/routineOrder";
 import { ProgressPanel } from "@/app/components/progress/ProgressPanel";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
+import { lastSession, useTrainingGlance, type TrainingGlance } from "@/shared/hooks/useTrainingGlance";
 import GreetingHeader from "@/app/components/dashboard/GreetingHeader";
 import PlusSheet from "@/app/components/dashboard/PlusSheet";
-import { callName, homeGreeting, plusStep, type HomeMoment } from "@/shared/lib/greetings";
+import { homeGreeting, plusStep, type HomeMoment } from "@/shared/lib/greetings";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
 import { FigureRow, SessionCover } from "@/app/components/session/SessionCover";
 import { prefetchMedia } from "@/app/components/ExerciseLoop";
@@ -238,6 +239,7 @@ const HomeOverview = ({
     return { kind: "rest", title: "Descanso", line: "Recuperar también forma parte del plan." };
   };
   const card = cardFor(selected);
+  const glance = useTrainingGlance(userId, completedToday);
 
   // La frase es de hoy, elijas el día que elijas.
   const todayCard = cardFor(week.find((day) => day.isToday) ?? selected);
@@ -247,8 +249,7 @@ const HomeOverview = ({
           : todayCard.status === "resume" ? "resume" : "start";
   const greeting = homeGreeting(
     moment,
-    callName(profileName),
-    todayCard.kind === "session" && todayCard.plan.type === "gimnasio" ? estimateMinutes(todayCard.plan) : null,
+    now,
     activeWorkout ? Object.values(activeWorkout.logs).flat().filter((set) => !set.isWarmup && !set.done).length : 0,
   );
 
@@ -392,10 +393,11 @@ const HomeOverview = ({
               key={day.key}
               className="flex min-w-0 flex-1 justify-center transition-transform duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <span className={cn("flex w-full max-w-[60px] flex-col items-center gap-1.5 rounded-[16px] py-2", isSelected && "bg-card")}>
+              <span className={cn("flex w-full max-w-[60px] flex-col items-center gap-1 rounded-[12px] py-1.5", isSelected && "bg-card")}>
                 <span className={cn("type-footnote", isSelected ? "text-foreground" : "text-muted-foreground")}>{day.letter}</span>
-                <span className={cn("flex h-9 w-9 items-center justify-center rounded-full type-subhead tabular-nums",
-                  done ? "bg-primary font-semibold text-primary-foreground" : day.isToday && "font-semibold ring-[1.5px] ring-inset ring-primary")}>{day.day}</span>
+                <span className={cn("flex h-6 items-center justify-center type-callout tabular-nums",
+                  done || day.isToday ? "font-semibold" : "text-muted-foreground")}>{day.day}</span>
+                <span aria-hidden="true" className={cn("h-[3px] w-[18px] rounded-full", done ? "bg-primary" : day.isToday ? "bg-foreground" : "bg-transparent")} />
               </span>
             </button>
           );
@@ -436,6 +438,7 @@ const HomeOverview = ({
               plan={card.plan}
               status={card.status}
               detail={card.detail}
+              glance={glance}
               next={selected.isToday && card.status === "done" ? todayPlan ?? undefined : undefined}
               onAction={runCardAction}
               onDiscard={card.status === "resume" ? () => { void hapticTap(); discardWorkout(); } : undefined}
@@ -462,6 +465,8 @@ const HomeOverview = ({
         userId={userId}
         sessions={sessions}
         completedDays={completedDays}
+        weekKg={glance?.weekKg ?? null}
+        weekSets={glance?.weekSets ?? null}
         calorieTarget={calorieTarget}
         mealCount={meals.length}
         mealsDone={doneMealCount}
@@ -541,13 +546,20 @@ const sessionLineOf = (plan: DayPlan) => {
     ? [minutes && `${minutes}\u00a0min`, count && plural(count, "ejercicio", "ejercicios")].filter(Boolean).join(" · ")
     : [plan.intensity, plan.duration].filter(Boolean).join(" · ");
 };
+/** «ayer», «hace 5 días». */
+const agoText = (day: string) => {
+  const [y, m, d] = day.split("-").map(Number), today = new Date();
+  const days = Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() - new Date(y, m - 1, d).getTime()) / 864e5);
+  return days <= 0 ? "hoy" : days === 1 ? "ayer" : `hace ${days} días`;
+};
 const namesOf = (plan: DayPlan) => (plan.exercises ?? []).map((exercise) => exercise.name);
 
 /**
  * La portada del día (como `sessionCard` en la app). Solo informa: el entreno empieza únicamente con su botón, nunca al
  * deslizar o rozar la tarjeta. Hecha, enseña lo de hoy y, debajo, lo próximo.
  */
-const SessionCard = ({ plan, status, detail, next, onAction, onDiscard }: {
+const SessionCard = ({ plan, status, detail, next, glance, onAction, onDiscard }: {
+  glance: TrainingGlance | null;
   plan: DayPlan;
   status: "start" | "resume" | "done";
   detail?: string;
@@ -556,9 +568,16 @@ const SessionCard = ({ plan, status, detail, next, onAction, onDiscard }: {
   onDiscard?: () => void;
 }) => {
   const gym = plan.type === "gimnasio", name = planName(plan), done = status === "done";
+  const last = glance && !done ? lastSession(glance, namesOf(plan)) : null;
+  const rows = gym && !done ? (plan.exercises ?? []).slice(0, 5).map((exercise) => ({
+    name: exercise.name, sets: `${exercise.series} × ${exercise.reps}`, load: glance?.lastKg[exercise.name],
+  })) : [];
+  const extra = gym && !done ? (plan.exercises?.length ?? 0) - rows.length : 0;
+  if (extra > 0) rows.push({ name: `${plural(extra, "ejercicio", "ejercicios")} más`, sets: "", load: undefined });
   return (
     <div role="group" aria-label={`${planTitle(plan)}${done ? ", hecha" : ""}`} className="space-y-3">
-      <SessionCover name={name} line={done ? "Hecho. Ahora toca descansar." : detail ?? sessionLineOf(plan)} exercises={namesOf(plan)} done={done}>
+      <SessionCover name={name} line={done ? "Completado" : detail ?? sessionLineOf(plan)} exercises={namesOf(plan)} done={done} rows={rows}
+        note={last ? { label: `Última vez, ${agoText(last.day)}`, value: `${groupedInt(last.kg)} kg` } : undefined}>
         {!done && (
           <div className="flex items-center gap-2">
             <Button size="lg" className="flex-1" onClick={onAction} aria-label={`${status === "resume" ? "Continuar" : gym ? "Empezar" : "Ver la actividad"} ${name}`}>
@@ -592,12 +611,14 @@ type HomeScan = { taken_at: string; physique: number | null };
  * Debajo de la sesión, lo que completa el día en tarjetas a todo el ancho, las mismas que Progreso: la semana,
  * las comidas y el físico (`HomeDashboardExtras` en la app). Los récords viven solo en Progreso.
  */
-const HomeExtras = ({ userId, sessions, completedDays, calorieTarget, mealCount, mealsDone, onNutrition, onScan, onWeek, plus }: {
+const HomeExtras = ({ userId, sessions, completedDays, weekKg, weekSets, calorieTarget, mealCount, mealsDone, onNutrition, onScan, onWeek, plus }: {
   /** Lo que Plus haría justo ahora; una sola fila, sin repetirse en otra parte de Hoy. */
   plus: { title: string; detail: string; onUpgrade: () => void | Promise<void> } | null;
   userId?: string;
   sessions: DayPlan[];
   completedDays: string[];
+  weekKg: number | null;
+  weekSets: number | null;
   calorieTarget: number | null;
   mealCount: number;
   mealsDone: number;
@@ -635,11 +656,13 @@ const HomeExtras = ({ userId, sessions, completedDays, calorieTarget, mealCount,
   return (
     <div className="grid gap-3.5 lg:content-start">
       {sessions.length > 0 && (
-        <ProgressPanel title="Tu semana" icon={CalendarDays} detail={`${doneCount} de ${sessions.length}`} onClick={onWeek}>
-          <span aria-hidden="true" className="flex gap-1.5">
-            {sessions.map((session, i) => <span key={`${session.day}-${i}`} className={cn("h-1.5 flex-1 rounded-full", i < doneCount ? "bg-primary" : "bg-secondary")} />)}
-          </span>
-        </ProgressPanel>
+        // Tres cifras de la semana en una sola tarjeta (`weekPanel` en la app).
+        <button type="button" onClick={() => { void hapticTap(); onWeek(); }} aria-label="Esta semana"
+          className="surface-card grid w-full grid-cols-3 gap-3 px-[18px] py-4 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <WeekFigure value={weekKg === null ? "–" : groupedInt(weekKg)} label="kg esta semana" />
+          <WeekFigure value={`${doneCount} de ${sessions.length}`} label="sesiones" />
+          <WeekFigure value={weekSets === null ? "–" : String(weekSets)} label="series" />
+        </button>
       )}
       {plus && (
         <button type="button" onClick={() => { void hapticTap(); setPlusOpen(true); }}
@@ -660,7 +683,7 @@ const HomeExtras = ({ userId, sessions, completedDays, calorieTarget, mealCount,
           </span>
         )}
       </ProgressPanel>
-      <ProgressPanel title="Tu físico" icon={Camera} detail={scanFailed ? "Sin conexión" : scanLabel} onClick={onScan}>
+      <ProgressPanel title="Físico" icon={Camera} detail={scanFailed ? "Sin conexión" : scanLabel} onClick={onScan}>
         {physique != null ? (
           <span className="flex items-center justify-between gap-4">
             <PanelFigure value={physique.toLocaleString("es-ES", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} unit="de 10" />
@@ -669,11 +692,16 @@ const HomeExtras = ({ userId, sessions, completedDays, calorieTarget, mealCount,
               <circle cx="32" cy="32" r="28.5" fill="none" strokeWidth="7" strokeLinecap="round" pathLength={1} strokeDasharray={`${Math.min(1, Math.max(0, physique / 10))} 1`} className="stroke-primary" />
             </svg>
           </span>
-        ) : <span className="type-subhead text-muted-foreground">{scanLoaded ? "Hazte una foto y sabrás qué mejorar." : "Cargando…"}</span>}
+        ) : <span className="type-subhead text-muted-foreground">{scanLoaded ? "Sin escáner todavía" : "Cargando…"}</span>}
       </ProgressPanel>
     </div>
   );
 };
+
+/** Cifra de la semana con su nombre debajo. */
+const WeekFigure = ({ value, label }: { value: string; label: string }) => (
+  <span className="min-w-0"><span className="block truncate type-title2 tabular-nums">{value}</span><span className="mt-0.5 block type-caption1 text-muted-foreground">{label}</span></span>
+);
 
 /** Cifra grande con su unidad (`ProgressFigure` en la app). */
 const PanelFigure = ({ value, unit }: { value: string; unit: string }) => (

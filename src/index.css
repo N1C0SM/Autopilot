@@ -229,7 +229,7 @@ body.keyboard-open main {
     --popover-foreground: 0 0% 95%;
 
     /* Amarillo de marca (el del logo) — #FFE27A */
-    --primary: 47 100% 74%;
+    --primary: 0 0% 95%;
     --primary-foreground: 0 0% 0%;
 
     --secondary: 240 2% 17.6%;
@@ -250,15 +250,15 @@ body.keyboard-open main {
 
     --border: 240 1.6% 22.4%;
     --input: 240 1.6% 22.4%;
-    --ring: 47 100% 74%;
+    --ring: 0 0% 95%;
 
     /* Radios semánticos: úsalos en pantallas nuevas en vez de md/lg/xl/3xl. */
     --radius: 0.75rem;
     /* Rediseño 12-2026 (igual que `Radius` en la app nativa): un solo sistema de esquinas en web y app. */
     --radius-chip: 14px;
     --radius-media: 16px;
-    --radius-card: 22px;
-    --radius-sheet: 28px;
+    --radius-card: 18px;
+    --radius-sheet: 20px;
 
     /* Dynamic Type: 1 = tamaño Large del sistema (17 pt). `syncDynamicType()` lo
        ajusta al tamaño de texto elegido en Ajustes → Pantalla y brillo → Texto.
@@ -455,11 +455,11 @@ body.keyboard-open main {
      the components layer so a utility at the call site (h-8, text-xs, rounded-lg)
      still wins on every breakpoint. La etiqueta crece con Dynamic Type; la altura
      se mantiene en los 44 pt táctiles de la HIG. */
-  .btn-md   { height: 44px; padding-inline: 20px; border-radius: 9999px; font-size: calc(16px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); }
-  .btn-sm   { position: relative; height: 34px; padding-inline: 16px; border-radius: 9999px; font-size: calc(15px * var(--type-scale)); line-height: calc(20px * var(--type-scale)); }
+  .btn-md   { height: 44px; padding-inline: 20px; border-radius: 14px; font-size: calc(16px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); }
+  .btn-sm   { position: relative; height: 34px; padding-inline: 16px; border-radius: 11px; font-size: calc(15px * var(--type-scale)); line-height: calc(20px * var(--type-scale)); }
   /* El botón pequeño se ve compacto pero su zona táctil mide 44 pt. */
   .btn-sm::before { content: ""; position: absolute; inset: -6px 0; }
-  .btn-lg   { height: 46px; padding-inline: 28px; border-radius: 9999px; font-size: calc(16px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); font-weight: 600; letter-spacing: -0.01em; }
+  .btn-lg   { height: 50px; padding-inline: 28px; border-radius: 14px; font-size: calc(16px * var(--type-scale)); line-height: calc(22px * var(--type-scale)); font-weight: 600; letter-spacing: -0.01em; }
   /* Kicker — etiqueta de sección igual que la landing: 11px bold uppercase tracking-[0.2em] dorado */
   .kicker { font-size: 13px; line-height: 18px; font-weight: 600; color: hsl(var(--primary)); }
   [data-large-type] .btn-md, [data-large-type] .btn-lg { height: auto; min-height: 46px; padding-block: 8px; white-space: normal; border-radius: 24px; }
@@ -754,16 +754,23 @@ body.keyboard-open main {
 .scan-photo-in { animation: scan-photo-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @media (prefers-reduced-motion: reduce) { .scan-photo-in { animation: none; } }
 
-/* En claro no hay marrón: el acento de textos e iconos es la tinta (`--primary`) y el amarillo de la marca queda
-   para los rellenos, el progreso y lo hecho, como en la app (`Palette.gold` / `Palette.brandGold`). */
-:root.light .bg-primary:not(:disabled),
-:root.light :is([role="switch"], [role="checkbox"], [role="radio"])[data-state="checked"] { background-color: hsl(47 100% 74%); }
-:root.light :is([role="checkbox"], [role="radio"])[data-state="checked"] { border-color: hsl(47 100% 74%); }
-:root.light .fill-primary { fill: hsl(45 100% 58%); color: hsl(45 100% 58%); }
-:root.light .stroke-primary { stroke: hsl(45 100% 62%); }
-:root.light :is(.bg-primary\/5, .bg-primary\/\[0\.035\]) { background-color: hsl(47 100% 74% / 0.18); }
-:root.light :is(.bg-primary\/10, .bg-primary\/15, .bg-primary\/20, .bg-primary\/\[0\.12\], .bg-primary\/\[0\.16\]) { background-color: hsl(47 100% 74% / 0.36); }
-:root.light :is(.bg-primary\/40, .bg-primary\/45, .bg-primary\/50) { background-color: hsl(47 100% 74% / 0.7); }
+/* El amarillo es la identidad, no un adorno: solo en lo hecho, el progreso, la racha y el logo. Textos, iconos y botones
+   van en tinta (`--primary`), en los dos modos, como en la app (`Palette.gold` / `Palette.brandGold`). */
+:root.light { --brand: 45 100% 47%; }
+:root:not(.light), .on-dark { --brand: 48 100% 65%; }
+:root .bg-primary:not(:disabled),
+:root :is([role="switch"], [role="checkbox"], [role="radio"])[data-state="checked"] { background-color: hsl(var(--brand)); }
+:root :is([role="checkbox"], [role="radio"])[data-state="checked"] { border-color: hsl(var(--brand)); }
+:root .fill-primary { fill: hsl(var(--brand)); color: hsl(var(--brand)); }
+:root .stroke-primary { stroke: hsl(var(--brand)); }
+:root :is(.bg-primary\/5, .bg-primary\/\[0\.035\]) { background-color: hsl(var(--brand) / 0.06); }
+:root :is(.bg-primary\/10, .bg-primary\/15, .bg-primary\/20, .bg-primary\/\[0\.12\], .bg-primary\/\[0\.16\]) { background-color: hsl(var(--brand) / 0.13); }
+:root :is(.bg-primary\/40, .bg-primary\/45, .bg-primary\/50) { background-color: hsl(var(--brand) / 0.45); }
+
+/* El botón principal es de tinta (blanco en oscuro, negro en claro): el amarillo no es un botón. */
+:root :is(button, a, .btn-gold).bg-primary:not(:disabled):not([role="switch"]):not([role="checkbox"]):not([role="radio"]) {
+  background-color: hsl(var(--foreground)); color: hsl(var(--background)); background-image: none; border-radius: 14px;
+}
 
 /* Mascotas (la pantera y la tortuga) del recorrido y de la bienvenida a Plus: entran suaves y respiran. */
 .mascot { transform-origin: bottom; }
@@ -784,12 +791,12 @@ body.keyboard-open main {
 .on-dark {
   color-scheme: dark;
   --background: 0 0% 0%; --foreground: 0 0% 95%; --card: 240 3.5% 11.4%; --card-foreground: 0 0% 95%;
-  --primary: 47 100% 74%; --primary-foreground: 0 0% 0%; --secondary: 240 2% 17.6%; --secondary-foreground: 0 0% 95%;
+  --primary: 0 0% 95%; --primary-foreground: 0 0% 0%; --secondary: 240 2% 17.6%; --secondary-foreground: 0 0% 95%;
   --muted: 240 2% 17.6%; --muted-foreground: 240 2.2% 60%; --border: 240 1.6% 22.4%; --surface-sheen: none; --surface-shadow: none;
 }
 
 /* Luz suave de marca detrás de las mascotas en las pantallas de Plus. */
-.soft-glow { background: radial-gradient(360px circle at 50% 30%, hsl(47 100% 74% / 0.22), transparent); }
+.soft-glow { background: radial-gradient(360px circle at 50% 30%, hsl(48 100% 65% / 0.22), transparent); }
 .comic-bubble { transform-origin: 50% 100%; }
 .comic-bubble::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 12px; height: 12px; translate: -50% 0; rotate: 45deg; background: #fff; border-radius: 2px; }
 .comic-bubble.beside { transform-origin: 100% 50%; }

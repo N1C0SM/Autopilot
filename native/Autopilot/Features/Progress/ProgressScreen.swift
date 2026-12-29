@@ -202,19 +202,59 @@ struct ProgressScreen: View {
 
     // MARK: Resumen (dashboard — ref. 06)
 
-    /// Tres bloques y ninguno más: la racha con su calendario, los logros y los datos, cada uno en su tarjeta.
+    @State private var weekRequest = 0
+
+    /// Las cuatro mejores marcas en filas; todas, en Récords (`Mejores marcas` en la web).
+    @ViewBuilder private var bestMarks: some View {
+        let records = model.records.filter { $0.weight > 0 }.sorted { $0.e1rm > $1.e1rm }
+        if !records.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Mejores marcas").font(.apTitle3).accessibilityAddTraits(.isHeader).padding(.bottom, 12)
+                ForEach(records.prefix(4), id: \.name) { record in
+                    Rectangle().fill(Palette.separator).frame(height: 0.5)
+                    Button { Haptics.selection(); recordsOpen = true; selectedRecord = record.name } label: {
+                        HStack(spacing: 12) {
+                            ExerciseThumb(url: record.image, size: 46, name: record.name, moves: false)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(record.name).font(.apCallout.weight(.semibold)).rowLine()
+                                Text(record.shortDateText).font(.apFootnote).foregroundStyle(Palette.muted)
+                            }
+                            Spacer(minLength: 8)
+                            Text("\(record.weightText) kg × \(record.reps)").font(.apCallout.weight(.semibold).monospacedDigit()).fixedSize()
+                        }
+                        .foregroundStyle(Palette.foreground).frame(minHeight: 64).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                if records.count > 4 {
+                    Rectangle().fill(Palette.separator).frame(height: 0.5)
+                    Button { Haptics.selection(); recordsOpen = true } label: {
+                        Text("Ver las \(records.count)").font(.apSubhead).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 18).padding(.top, 16).padding(.bottom, 4)
+            .surface(Radius.card)
+        }
+    }
+
+    /// Volumen, mejores marcas, logros, músculos y peso, cada uno en su tarjeta.
     private var summary: some View {
         VStack(alignment: .leading, spacing: 16) {
             if !model.detailsLoaded && model.detailsError == nil {
                 progressLoader("Cargando tu resumen")
             } else if model.detailsLoaded {
-                let days = habitDays.union(model.overview.sessionDates)
-                StreakSummary(info: StreakInfo.compute(days: days), days: days)
-                    .padding(16).surface(Radius.hero)
+                // Primero el dato: volumen y mejores marcas; la racha y su calendario, al final.
+                VolumeCard(weeks: model.overview.weeks.map { (weekStart: $0.weekStart, sessions: $0.sessions, kg: $0.volumeKg) }) { weekRequest += 1 }
+                bestMarks
                 HabitProgressSection(history: model.history, userId: session.userIdString,
                                      weeks: model.overview.weeks.map { (sessions: $0.sessions, kg: $0.volumeKg) },
                                      weights: model.weights.map(\.kg), weightNote: weightDelta, records: model.records,
-                                     onWeight: { weightOpen = true }, onRecords: { recordsOpen = true })
+                                     onWeight: { weightOpen = true }, onRecords: { recordsOpen = true }, weekRequest: weekRequest)
+                let days = habitDays.union(model.overview.sessionDates)
+                StreakSummary(info: StreakInfo.compute(days: days), days: days)
+                    .padding(18).surface(Radius.card)
             } else if model.detailsError != nil {
                 retryState(title: "No hemos podido cargar tu resumen", message: Self.strengthRetryMessage) {
                     Task { await model.load(userId: session.userId, force: true) }
@@ -270,7 +310,7 @@ struct ProgressScreen: View {
                 Button {
                     Task { await logWeight() }
                 } label: {
-                    if savingWeight { BrandLoader(size: 16, color: Palette.onGold) } else { Text("Registrar") }
+                    if savingWeight { BrandLoader(size: 16, color: Palette.onPrimary) } else { Text("Registrar") }
                 }
                 .buttonStyle(PillButtonStyle(kind: .primary, height: 48))
                 .fixedSize()
@@ -306,11 +346,11 @@ struct ProgressScreen: View {
                     .foregroundStyle(LinearGradient(colors: [Palette.brandGold.opacity(0.28), Palette.brandGold.opacity(0)], startPoint: .top, endPoint: .bottom))
                     .interpolationMethod(.catmullRom)
                 LineMark(x: .value("Fecha", point.date), y: .value("Peso", point.kg))
-                    .foregroundStyle(Palette.gold)
+                    .foregroundStyle(Palette.brandGold)
                     .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
                     .interpolationMethod(.catmullRom)
                 PointMark(x: .value("Fecha", point.date), y: .value("Peso", point.kg))
-                    .foregroundStyle(Palette.gold)
+                    .foregroundStyle(Palette.brandGold)
                     .symbolSize(24)
             }
             .chartYScale(domain: low...high)
@@ -833,9 +873,9 @@ struct ProgressScreen: View {
                         AreaMark(x: .value("Fecha", item.0.date), yStart: .value("Base", low), yEnd: .value("1RM", item.1))
                             .foregroundStyle(LinearGradient(colors: [Palette.brandGold.opacity(0.28), Palette.brandGold.opacity(0)], startPoint: .top, endPoint: .bottom))
                         LineMark(x: .value("Fecha", item.0.date), y: .value("1RM", item.1))
-                            .foregroundStyle(Palette.gold).lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                            .foregroundStyle(Palette.brandGold).lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
                         PointMark(x: .value("Fecha", item.0.date), y: .value("1RM", item.1))
-                            .foregroundStyle(Palette.gold).symbolSize(28)
+                            .foregroundStyle(Palette.brandGold).symbolSize(28)
                         }
                     }
                     .chartYScale(domain: low...high)

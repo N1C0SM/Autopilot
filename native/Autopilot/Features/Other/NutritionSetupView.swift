@@ -55,7 +55,7 @@ struct NutritionSetupView: View {
             }
             Button { Task { await save() } } label: {
                 HStack(spacing: 8) {
-                    if saving { BrandLoader(color: Palette.onGold).accessibilityHidden(true) }
+                    if saving { BrandLoader(color: Palette.onPrimary).accessibilityHidden(true) }
                     Text(ready ? "Preparar mis comidas" : FoodPrefs.minimum)
                 }
                 .frame(maxWidth: .infinity)

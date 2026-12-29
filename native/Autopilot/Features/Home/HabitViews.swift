@@ -394,7 +394,7 @@ private struct WeightCurve: View {
                     p.addLine(to: CGPoint(x: last.x, y: geo.size.height)); p.addLine(to: CGPoint(x: first.x, y: geo.size.height)); p.closeSubpath()
                 }
                 .fill(LinearGradient(colors: [Palette.brandGold.opacity(0.28), Palette.brandGold.opacity(0)], startPoint: .top, endPoint: .bottom))
-                line.stroke(Palette.gold, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                line.stroke(Palette.brandGold, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                 Circle().fill(Palette.brandGold).frame(width: 10, height: 10).position(last)
             }
         }
@@ -404,6 +404,52 @@ private struct WeightCurve: View {
 }
 
 /// Lo de Progreso bajo la racha: logros, la semana, el peso, los récords, los niveles y los amigos.
+/// Volumen de ocho semanas: la cifra de la actual, su cambio y la línea (`VolumeCard` en la web). Sin kilos, los entrenos.
+struct VolumeCard: View {
+    let weeks: [(weekStart: String, sessions: Int, kg: Double)]
+    let action: () -> Void
+
+    var body: some View {
+        let byKg = weeks.contains { $0.kg > 0 }
+        let values = weeks.map { byKg ? $0.kg : Double($0.sessions) }
+        if values.count > 1, let top = values.max(), top > 0 {
+            let current = values[values.count - 1], previous = values[values.count - 2]
+            let change = previous > 0 ? Int(((current - previous) / previous * 100).rounded()) : 0
+            Button { Haptics.selection(); action() } label: {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(byKg ? "Volumen esta semana" : "Entrenos esta semana").font(.apFootnote).foregroundStyle(Palette.muted)
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(NumberText.grouped(current) + (byKg ? " kg" : "")).font(.apLargeTitle.monospacedDigit()).foregroundStyle(Palette.foreground)
+                        if change != 0 { Text("\(change > 0 ? "+" : "−")\(abs(change)) % que la anterior").font(.apSubhead).foregroundStyle(Palette.muted) }
+                    }
+                    GeometryReader { geo in
+                        let points = values.enumerated().map { i, v in
+                            CGPoint(x: geo.size.width * CGFloat(i) / CGFloat(values.count - 1), y: geo.size.height - 6 - CGFloat(v / top) * (geo.size.height - 16))
+                        }
+                        ForEach([0.09, 0.45, 0.8], id: \.self) { y in
+                            Rectangle().fill(Palette.separator).frame(height: 0.5).offset(y: geo.size.height * y)
+                        }
+                        Path { $0.addLines(points) }.stroke(Palette.brandGold, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                        Circle().fill(Palette.brandGold).frame(width: 9, height: 9).position(points[points.count - 1])
+                    }
+                    .frame(height: 116).padding(.top, 16)
+                    HStack {
+                        Text(label(weeks[0].weekStart)); Spacer(); Text(label(weeks[weeks.count / 2].weekStart)); Spacer(); Text("Ahora")
+                    }
+                    .font(.apCaption).foregroundStyle(Palette.muted).padding(.top, 8)
+                }
+                .padding(18)
+                .surface(Radius.card)
+            }
+            .buttonStyle(.pressableCard(scale: 0.985))
+            .accessibilityElement(children: .combine)
+            .accessibilityHint("Abre el resumen de tu semana")
+        }
+    }
+
+    private func label(_ ymd: String) -> String { HabitRules.parse(ymd).map(ProgressCompute.dayLabel) ?? "" }
+}
+
 struct HabitProgressSection: View {
     let history: [String: [ExerciseEntry]]
     let userId: String?
@@ -415,6 +461,8 @@ struct HabitProgressSection: View {
     let records: [ProgressModel.Record]
     let onWeight: () -> Void
     let onRecords: () -> Void
+    /// La tarjeta de volumen, arriba en Resumen, abre «Tu semana».
+    var weekRequest = 0
     @State private var data: HabitProgress?
     @State private var celebrating: HabitRules.Achievement?
     @State private var panel: Panel?
@@ -434,23 +482,8 @@ struct HabitProgressSection: View {
     var body: some View {
         VStack(spacing: 16) {
             if let data { achievements(data) }
-            week
             muscles
             weight
-            if !records.isEmpty {
-                ProgressPanel(title: "Récords", icon: "trophy", detail: "\(records.count)", action: onRecords) {
-                    ProgressCircles(items: records.sorted { $0.e1rm > $1.e1rm }.map { RecordItem(id: $0.name, kg: $0.weightText) },
-                                    caption: { ($0.id, nil, true) }) { item in
-                        MedalDisc(earned: true).overlay {
-                            VStack(spacing: -1) {
-                                Text(item.kg).font(.figure(size: 19)).monospacedDigit().minimumScaleFactor(0.6)
-                                Text("kg").font(.system(size: 10, weight: .semibold))
-                            }
-                            .foregroundStyle(Color.black.opacity(0.8)).padding(8)
-                        }
-                    }
-                }
-            }
             if let data, !data.levels.isEmpty {
                 ProgressPanel(title: "Niveles de fuerza", icon: "chart.line.uptrend.xyaxis", action: { panel = .levels }) {
                     ProgressCircles(items: data.levels, caption: { ($0.id, $0.level.name, true) }) { item in
@@ -477,6 +510,7 @@ struct HabitProgressSection: View {
             data = built
             if let userId, !source.isEmpty { celebrating = AchievementStore.takeNew(built.unlocked, userId: userId).last }
         }
+        .onChange(of: weekRequest) { panel = .week }
         .sheet(item: $celebrating) { AchievementSheet(achievement: $0) }
         .sheet(item: $panel) { item in
             NavigationStack {
@@ -520,19 +554,6 @@ struct HabitProgressSection: View {
                     .frame(height: 150)
                     MuscleBars(loads: Array(loads.prefix(4)))
                 }
-            }
-        }
-    }
-
-    @ViewBuilder private var week: some View {
-        if weeks.contains(where: { $0.sessions > 0 }) {
-            let now = weeks.last ?? (sessions: 0, kg: 0)
-            // Kilos si los hay; con peso corporal, los entrenos.
-            let byKg = weeks.contains { $0.kg > 0 }
-            ProgressPanel(title: "Esta semana", icon: "calendar", action: { panel = .week }) {
-                ProgressFigure(value: byKg ? NumberText.grouped(now.kg) : "\(now.sessions)", unit: byKg ? "kg" : now.sessions == 1 ? "entreno" : "entrenos",
-                               note: byKg ? "\(now.sessions) \(now.sessions == 1 ? "entreno" : "entrenos")" : nil)
-                WeekBars(values: weeks.suffix(8).map { byKg ? $0.kg : Double($0.sessions) })
             }
         }
     }
@@ -990,9 +1011,9 @@ struct GreetingHeader: View {
     init(_ greeting: Greeting) { self.greeting = greeting }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(greeting.detail).font(.apSubhead).foregroundStyle(Palette.muted)
             Text(greeting.title).font(.apLargeTitle).foregroundStyle(Palette.foreground).accessibilityAddTraits(.isHeader)
-            Text(greeting.detail).font(.apBody).foregroundStyle(Palette.muted)
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)

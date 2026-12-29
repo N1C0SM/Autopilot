@@ -31,7 +31,7 @@ const DAY_TO_DOW: Record<string, number> = {
 
 // Colores de los bloques del calendario, sobre tokens: entreno en tinte, el resto en gris.
 const COLORS = {
-  training: { bg: "hsl(var(--primary) / 0.22)", text: "hsl(var(--primary))" },
+  training: { bg: "hsl(var(--brand) / 0.22)", text: "hsl(var(--foreground))" },
   external: { bg: "hsl(var(--accent))", text: "hsl(var(--foreground))" },
 };
 

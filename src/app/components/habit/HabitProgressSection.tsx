@@ -67,12 +67,13 @@ async function shareWeek(recap: WeeklyRecap, gain: number) {
 }
 
 /** Los datos de Progreso cada uno en su tarjeta, empezando por los logros; el detalle, en su hoja (como `HabitProgressSection` en la app). */
-export function HabitProgressSection({ userId, history, weeks }: { userId: string; history: Record<string, ExerciseHistoryEntry[]>; weeks: TrainingOverview["weeks"] }) {
+export function HabitProgressSection({ userId, history, weeks, weekRequest = 0 }: { /** La tarjeta de volumen, arriba, abre «Tu semana». */ weekRequest?: number; userId: string; history: Record<string, ExerciseHistoryEntry[]>; weeks: TrainingOverview["weeks"] }) {
   const [sharing, setSharing] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
   // Al cerrar, la hoja conserva su contenido mientras se va.
   const [shown, setShown] = useState<Panel | null>(null);
   useEffect(() => { if (panel) setShown(panel); }, [panel]);
+  useEffect(() => { if (weekRequest) setPanel("week"); }, [weekRequest]);
   const friends = useFriends();
   const { recap, levels, unlocked, stats, empty } = useMemo(() => {
     const entries: HabitEntry[] = Object.entries(history).flatMap(([exercise, list]) =>
@@ -125,16 +126,6 @@ export function HabitProgressSection({ userId, history, weeks }: { userId: strin
       <ProgressPanel title="Logros" icon={Award} detail={`${unlocked.length} de ${ACHIEVEMENTS.length}`} onClick={() => setPanel("achievements")}>
         <ProgressCircles items={highlights.map(({ item, progress }) => ({ id: item.id, circle: <Medal item={item} progress={progress} small />, text: item.title, on: progress >= 1 }))} />
       </ProgressPanel>
-      {weeks.some((w) => w.sessions > 0) && (
-        <ProgressPanel title="Esta semana" icon={CalendarDays} onClick={() => setPanel("week")}>
-          <span className="flex items-baseline gap-1.5">
-            <span className="type-figure text-[34px] leading-none tabular-nums">{groupedInt(byKg ? current?.volumeKg ?? 0 : thisWeek)}</span>
-            <span className="type-title3 text-muted-foreground">{byKg ? "kg" : sessionsLabel(thisWeek)}</span>
-          </span>
-          {byKg && <span className="mt-1 block type-subhead tabular-nums text-muted-foreground">{thisWeek} {sessionsLabel(thisWeek)}</span>}
-          <WeekBars values={weeks.slice(-8).map((w) => (byKg ? w.volumeKg : w.sessions))} />
-        </ProgressPanel>
-      )}
       {loads.length > 0 && (
         <ProgressPanel title="Músculos" icon={PersonStanding} detail="30 días" onClick={() => setPanel("muscles")}>
           <span className="flex items-center gap-5">

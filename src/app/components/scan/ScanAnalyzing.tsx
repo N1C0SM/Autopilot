@@ -57,7 +57,7 @@ export default function ScanAnalyzing({ photo, stage, saves = false, navTitle, o
               transition={{ duration: 2.4, ease: [0.45, 0, 0.55, 1], repeat: Infinity, repeatType: "reverse" }}
             >
               <div className="h-full w-full bg-gradient-to-b from-transparent to-primary/20" />
-              <div className="h-[2px] w-full bg-primary shadow-[0_0_12px_hsl(var(--primary)/0.8)]" />
+              <div className="h-[2px] w-full bg-primary shadow-[0_0_12px_hsl(var(--brand)/0.8)]" />
             </motion.div>
           )}
         </div>
