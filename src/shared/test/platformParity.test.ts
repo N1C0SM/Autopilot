@@ -916,20 +916,20 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("native/Autopilot/Features/Admin/AdminExercises.swift")).toContain("light.pick(ex.name, fallback: ex.image_url, scheme: scheme, hero: false)");
   });
 
-  it("El entreno a medias va sobre la barra, como el reproductor de Música: tocar continúa y mantener pulsado descarta", () => {
+  it("El entreno a medias va sobre la barra, como el reproductor de Música: tocar continúa y la cruz descarta", () => {
     const web = read("src/app/components/dashboard/ResumeWorkoutBar.tsx");
     const app = swift.slice(swift.indexOf("private struct ResumeWorkoutBar"));
 
     expect(web).toContain("aria-label={`Reanudar entrenamiento. ${exerciseName}, ${detail}`}");
-    expect(web).toContain("onContextMenu=");
+    expect(web.indexOf("Reanudar entrenamiento")).toBeLessThan(web.indexOf('aria-label="Descartar entreno"'));
     expect(web).not.toContain("ChevronUp");
-    expect(web).not.toContain("<X className=");
+    expect(web).toContain("<X className=");
 
     expect(app).toContain("Button(action: onResume)");
-    expect(app).toContain("Button(role: .destructive, action: onDiscard)");
+    expect(app.indexOf("Button(action: onResume)")).toBeLessThan(app.indexOf("Button(action: onDiscard)"));
     expect(app).not.toContain('"play.fill"');
     expect(swift).toContain("resumeDraft, showsResume(section) {");
-    expect(app).toContain(".tabViewBottomAccessory(");
+    expect(app).toContain(".tabBarMinimizeBehavior(.never)");
     expect(app).not.toContain('"chevron.up"');
   });
 

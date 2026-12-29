@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 import { HueTile } from "@/app/components/session/SessionCover";
 import { ACTIVE_WORKOUT_EVENT, formatElapsed, readActiveWorkout, type ActiveWorkout } from "@/shared/lib/activeWorkout";
 import { discardActiveWorkout } from "@/shared/lib/discardWorkout";
@@ -13,7 +14,7 @@ interface Props {
   onResume: () => void;
 }
 
-/** Entreno a medias, sobre la barra y fino como el de Hevy: la figura, el ejercicio con su serie y el tiempo corriendo. Tocarlo continúa; mantener pulsado (o clic derecho), descartar. */
+/** Entreno a medias, sobre la barra como el de Hevy: la figura, el ejercicio con su serie y el tiempo corriendo. Tocarlo continúa; la cruz lo descarta, con confirmación. */
 const ResumeWorkoutBar = ({ userId, onResume }: Props) => {
   const [draft, setDraft] = useState<ActiveWorkout | null>(() => readActiveWorkout(userId));
   const [confirming, setConfirming] = useState(false);
@@ -61,20 +62,25 @@ const ResumeWorkoutBar = ({ userId, onResume }: Props) => {
       className="fixed inset-x-3 z-40 mx-auto max-w-[34rem] animate-in fade-in slide-in-from-bottom-4 md:bottom-6"
       style={{ bottom: "calc(var(--mobile-nav-height) + max(env(safe-area-inset-bottom, 0px), var(--mobile-nav-offset)) + 0.5rem)" }}
     >
-      <div className="flex h-[52px] items-center rounded-full border border-foreground/10 bg-[hsl(var(--card)/0.72)] shadow-[0_8px_30px_rgba(0,0,0,0.25)] backdrop-blur-2xl backdrop-saturate-150">
+      <div className="flex surface-card items-center !rounded-[22px] shadow-[0_8px_30px_rgba(0,0,0,0.28)]">
         <button
           type="button"
           aria-label={`Reanudar entrenamiento. ${exerciseName}, ${detail}`}
           onClick={() => { void hapticTap(); onResume(); }}
-          onContextMenu={(event) => { event.preventDefault(); setConfirming(true); }}
-          className="flex h-full min-w-0 flex-1 items-center gap-3 rounded-full pl-[7px] text-left transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [touch-action:manipulation]"
+          className="flex h-full min-w-0 flex-1 items-center gap-3 rounded-[22px] py-[9px] pl-[9px] text-left transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [touch-action:manipulation]"
         >
-          <HueTile exercises={[pendingExercise?.name ?? ""]} size={38} className="!rounded-full" />
+          <HueTile exercises={[pendingExercise?.name ?? ""]} size={52} />
           <span className="min-w-0 flex-1">
-            <span className="block truncate type-subhead font-semibold">{exerciseName}</span>
-            <span className="block truncate text-[13px] leading-4 tabular-nums text-muted-foreground">{detail}</span>
+            <span className="block truncate type-headline">{exerciseName}</span>
+            <span className="mt-0.5 flex gap-1.5 type-subhead tabular-nums">
+              {draft.startedAt && <span aria-hidden="true" className="shrink-0 font-semibold text-[hsl(var(--brand))]">{formatElapsed((draft.pausedAt ?? now) - draft.startedAt)}</span>}
+              <span className="truncate text-muted-foreground">{detail}</span>
+            </span>
           </span>
-          {draft.startedAt && <span aria-hidden="true" className="shrink-0 pr-5 type-subhead font-semibold tabular-nums text-[hsl(var(--brand))]">{formatElapsed((draft.pausedAt ?? now) - draft.startedAt)}</span>}
+        </button>
+        <button type="button" aria-label="Descartar entreno" onClick={() => { void hapticTap(); setConfirming(true); }}
+          className="flex h-[54px] w-[54px] shrink-0 items-center justify-center transition-opacity active:opacity-60 [touch-action:manipulation]">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary"><X className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /></span>
         </button>
       </div>
       <AlertDialog open={confirming} onOpenChange={setConfirming}>

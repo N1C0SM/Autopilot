@@ -348,10 +348,7 @@ struct MainShell: View {
             }
         }
         .tint(Palette.here)
-        // Entreno a medias: sobre la barra, donde Música lleva lo que suena.
-        .modifier(ResumeAccessory(visible: resumeDraft != nil && showsResume(currentTab)) {
-            if let draft = resumeDraft { resumeBar(draft) }
-        })
+        .modifier(SteadyTabBar())
         // Avisos y atajos que piden una sección que no es pestaña: entra como página sobre Hoy.
         .onChange(of: selection, initial: true) { _, target in
             guard let target, !userTabs.contains(target) else { return }
@@ -405,8 +402,9 @@ struct MainShell: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
-                if #unavailable(iOS 26.1), let draft = resumeDraft, showsResume(section) {
-                    resumeBar(draft).surface(Radius.card).padding(.horizontal, 12).padding(.bottom, 8)
+                // Entreno a medias: una tarjeta sobre la barra, en todas las pestañas.
+                if let draft = resumeDraft, showsResume(section) {
+                    resumeBar(draft).padding(.horizontal, 12).padding(.bottom, 8)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
                 UndoToast()
@@ -833,7 +831,7 @@ extension AppSection {
 }
 
 
-/// Entreno minimizado, como Hevy: la figura, el ejercicio con su serie y el tiempo corriendo. Tocar lo abre; mantener pulsado, descartar.
+/// Entreno minimizado, como Hevy: la figura, el ejercicio, el tiempo corriendo y su serie. Tocar lo abre; la cruz lo descarta (con confirmación).
 private struct ResumeWorkoutBar: View {
     let draft: WorkoutDraft
     var onResume: () -> Void
@@ -891,40 +889,49 @@ private struct ResumeWorkoutBar: View {
     }
 
     var body: some View {
-        Button(action: onResume) {
-            HStack(spacing: 10) {
-                HueTile(exercises: [currentExercise?.name ?? ""], size: 36)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(title).font(.apSubhead.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
-                    Text(detail).font(.apCaption.monospacedDigit()).foregroundStyle(.primary.opacity(0.7)).lineLimit(1)
+        HStack(spacing: 0) {
+            Button(action: onResume) {
+                HStack(spacing: 12) {
+                    HueTile(exercises: [currentExercise?.name ?? ""], size: 52)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(1)
+                        HStack(spacing: 6) {
+                            clock.foregroundStyle(Palette.brandGold).fontWeight(.semibold)
+                            Text(detail).foregroundStyle(Palette.muted).lineLimit(1)
+                        }
+                        .font(.apSubhead.monospacedDigit())
+                    }
+                    Spacer(minLength: 4)
                 }
-                Spacer(minLength: 6)
-                clock.font(.apSubhead.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.scan)
+                .padding(.leading, 9).padding(.vertical, 9).contentShape(Rectangle())
             }
-            .padding(.leading, 7).padding(.trailing, 16)
-            .frame(minHeight: 48).contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .accessibilityLabel("Reanudar entrenamiento. \(title), \(detail)")
+            .accessibilityHint("Abre el entreno donde lo dejaste")
+            Button(action: onDiscard) {
+                Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(Palette.foreground)
+                    .frame(width: 32, height: 32).background(Palette.secondary, in: Circle())
+                    .frame(width: 54, height: 54).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Descartar entreno")
         }
-        .buttonStyle(.plain)
-        .contextMenu { Button(role: .destructive, action: onDiscard) { Label("Descartar entreno", systemImage: "trash") } }
-        .accessibilityLabel("Reanudar entrenamiento. \(title), \(detail)")
-        .accessibilityHint("Abre el entreno donde lo dejaste")
-        .accessibilityAction(named: "Descartar entreno", onDiscard)
+        .background(SurfaceBackground(shape: RoundedRectangle(cornerRadius: 22, style: .continuous)))
+        .shadow(color: .black.opacity(0.28), radius: 16, y: 8)
     }
 
     /// El tiempo del entreno, corriendo; en pausa, quieto.
     private var clock: some View {
         Text(timerInterval: draft.startedAt...draft.startedAt.addingTimeInterval(12 * 3600), pauseTime: draft.pausedAt, countsDown: false)
-            .multilineTextAlignment(.trailing).frame(maxWidth: 66, alignment: .trailing)
+            .fixedSize()
     }
 }
 
 #if os(iOS)
-/// La barra del entreno a medias, dentro del cristal de la barra de pestañas (iOS 26.1).
-private struct ResumeAccessory<Bar: View>: ViewModifier {
-    let visible: Bool
-    @ViewBuilder let bar: () -> Bar
+/// La barra de pestañas, siempre entera: ni se esconde ni se encoge al bajar.
+private struct SteadyTabBar: ViewModifier {
     func body(content: Content) -> some View {
-        if #available(iOS 26.1, *) { content.tabViewBottomAccessory(isEnabled: visible, content: bar).tabBarMinimizeBehavior(.never) } else { content }
+        if #available(iOS 26, *) { content.tabBarMinimizeBehavior(.never) } else { content }
     }
 }
 #endif
