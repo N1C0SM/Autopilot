@@ -364,7 +364,7 @@ struct ProgressScreen: View {
                 }
             } else {
                 // Cuenta recién creada: portada con foto real y el camino a Entrenar (en la app, desde Hoy).
-                progressHero(photo: "asset:home-gym-hero", eyebrow: "Tu fuerza", title: "Tu progreso empieza con tu primer entreno",
+                progressHero(title: "Tu progreso empieza con tu primer entreno",
                              message: "Marca tus series al entrenar y aquí verás tus kilos, tu racha y tus récords.",
                              perks: Self.strengthPerks, button: "Empezar a entrenar") { onNavigate(.home) }
             }
@@ -481,59 +481,36 @@ struct ProgressScreen: View {
     /// Sin récords: misma portada que Físico, con foto real, lo que guarda Récords y el camino a Entrenar
     /// (mismo texto que `PRsList` en la web).
     private var recordsEmpty: some View {
-        progressHero(photo: "asset:onboarding-hybrid", eyebrow: "Tus récords", title: "Tu primer récord está a un entreno",
+        progressHero(title: "Tu primer récord está a un entreno",
                      message: "Cada vez que registras una serie con peso, guardamos tu mejor marca de ese ejercicio.",
                      perks: Self.recordPerks, button: "Ir a entrenar") { onNavigate(.home) }
     }
 
     /// Portada de una sección vacía de Progreso: foto real, titular, lo que tendrá aquí (todo real) y una acción.
-    private func progressHero(photo: String, eyebrow: String, title: String, message: String, perks: [Perk], button: String, action: @escaping () -> Void) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Color.clear.frame(height: 208)
-                .overlay {
-                    // Fotos de la app (barra con discos para Fuerza, discos para Récords): con significado y
-                    // siempre disponibles; antes caían en un retrato genérico al no existir las de marca.
-                    if photo.hasPrefix("asset:") {
-                        Image(String(photo.dropFirst(6))).resizable().scaledToFill()
-                    } else {
-                        CachedAsyncImage(url: URL(string: photo)) { $0.resizable().scaledToFill() } placeholder: { Palette.secondary }
-                    }
-                }
-                .clipped()
-                .overlay { LinearGradient(colors: [.black.opacity(0.1), .black.opacity(0.45), .black.opacity(0.85)], startPoint: .top, endPoint: .bottom) }
-                .overlay(alignment: .bottomLeading) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        // Antetítulo en minúsculas y sin espaciado (nunca en mayúsculas), como `ProgressHero` en la web.
-                        Text(eyebrow).font(.apFootnote.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
-                        Text(title).font(.apTitle1).foregroundStyle(.white)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityAddTraits(.isHeader)
-                    }
-                    .padding(.horizontal, 20).padding(.bottom, 12)
-                }
-            VStack(alignment: .leading, spacing: 12) {
+    private func progressHero(title: String, message: String, perks: [Perk], button: String, action: @escaping () -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title).font(.apTitle2).foregroundStyle(Palette.foreground)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
                 Text(message).font(.apSubhead).foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
-                ForEach(perks, id: \.self) { perk in
-                    Label {
-                        Text(perk.text).font(.apSubhead)
-                    } icon: {
-                        Image(systemName: perk.symbol).foregroundStyle(Palette.muted)
-                    }
-                }
-                Button(button) { Haptics.tap(); action() }
-                    .buttonStyle(.pill).padding(.top, 8)
             }
-            .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 20)
+            ForEach(perks, id: \.self) { perk in
+                Label {
+                    Text(perk.text).font(.apSubhead)
+                } icon: {
+                    Image(systemName: perk.symbol).foregroundStyle(Palette.muted)
+                }
+            }
+            Button(button) { Haptics.tap(); action() }
+                .buttonStyle(.pill).padding(.top, 6)
         }
-        .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
-        // Portada sin borde: se separa del fondo por su luz y su sombra (tokens de profundidad).
-        .surface(Radius.hero)
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .surface(Radius.card)
     }
 
-    private static var brandGymPhoto: String { BrandPhotos.string(.gym) }
-    private static var brandPullupPhoto: String { BrandPhotos.string(.pullupBar) }
-    private static var brandDumbbellsPhoto: String { BrandPhotos.string(.dumbbells) }
     /// Lo que guarda Físico: comparación del mismo ángulo, fotos por mes y fotos privadas.
     private struct Perk: Hashable { let symbol: String; let text: String }
     private static let physiquePerks = [

@@ -332,18 +332,22 @@ struct MainShell: View {
 
     #if os(iOS)
     /// Pestañas del usuario en iPhone: una pila de navegación por pestaña (cada una recuerda dónde estaba) en la barra
-    /// del sistema: burbuja de Liquid Glass con su lente en iOS 26, como la de Hevy. Un solo tono: la elegida, en el color del texto.
+    /// del sistema: burbuja de Liquid Glass con su lente en iOS 26, como la de Hevy. Al bajar se encoge, como en las apps de Apple.
     private var userTabsShell: some View {
         TabView(selection: Binding(get: { currentTab }, set: pick)) {
             ForEach(userTabs) { section in
                 tabRoot(section)
                     // Dentro de cada pestaña el acento sigue siendo el amarillo.
                     .tint(Palette.gold)
-                    .tabItem { Label(section.tabTitle, systemImage: section.tabSymbol) }
+                    .tabItem {
+                        // Icono de línea, fino, como el resto de la app; el elegido, en el acento.
+                        Image(systemName: section.tabSymbol).environment(\.symbolVariants, .none)
+                        Text(section.tabTitle)
+                    }
                     .tag(section)
             }
         }
-        .tint(Palette.foreground)
+        .tint(Palette.gold)
         // Entreno a medias: sobre la barra, donde Música lleva lo que suena.
         .modifier(ResumeAccessory(visible: resumeDraft != nil && showsResume(currentTab)) {
             if let draft = resumeDraft { resumeBar(draft) }
@@ -922,7 +926,7 @@ private struct ResumeAccessory<Bar: View>: ViewModifier {
     let visible: Bool
     @ViewBuilder let bar: () -> Bar
     func body(content: Content) -> some View {
-        if #available(iOS 26.1, *) { content.tabViewBottomAccessory(isEnabled: visible, content: bar) } else { content }
+        if #available(iOS 26.1, *) { content.tabViewBottomAccessory(isEnabled: visible, content: bar).tabBarMinimizeBehavior(.onScrollDown) } else { content }
     }
 }
 #endif

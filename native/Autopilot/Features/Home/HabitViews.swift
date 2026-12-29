@@ -252,7 +252,7 @@ enum AchievementStore {
 /// Tarjeta de Progreso, siempre igual: título, dato a la derecha y su contenido a todo el ancho.
 struct ProgressPanel<Content: View>: View {
     let title: String
-    /// En su círculo, como las respuestas del cuestionario.
+    /// Icono de línea, suelto.
     var icon: String? = nil
     var detail: String? = nil
     let action: () -> Void
@@ -263,8 +263,8 @@ struct ProgressPanel<Content: View>: View {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 12) {
                     if let icon {
-                        Image(systemName: icon).font(.system(size: 18, weight: .semibold)).foregroundStyle(Palette.foreground)
-                            .frame(width: 44, height: 44).background(Palette.secondary, in: SwiftUI.Circle()).accessibilityHidden(true)
+                        Image(systemName: icon).font(.system(size: 19, weight: .regular)).foregroundStyle(Palette.foreground)
+                            .frame(width: 26, height: 26).accessibilityHidden(true)
                     }
                     Text(title).font(.apHeadline).foregroundStyle(Palette.foreground)
                     Spacer()
@@ -438,7 +438,7 @@ struct HabitProgressSection: View {
             muscles
             weight
             if !records.isEmpty {
-                ProgressPanel(title: "Récords", icon: "trophy.fill", detail: "\(records.count)", action: onRecords) {
+                ProgressPanel(title: "Récords", icon: "trophy", detail: "\(records.count)", action: onRecords) {
                     ProgressCircles(items: records.sorted { $0.e1rm > $1.e1rm }.map { RecordItem(id: $0.name, kg: $0.weightText) },
                                     caption: { ($0.id, nil, true) }) { item in
                         MedalDisc(earned: true).overlay {
@@ -538,7 +538,7 @@ struct HabitProgressSection: View {
     }
 
     private var weight: some View {
-        ProgressPanel(title: "Peso", icon: "scalemass.fill", action: onWeight) {
+        ProgressPanel(title: "Peso", icon: "scalemass", action: onWeight) {
             if let last = weights.last {
                 ProgressFigure(value: String(format: "%.1f", last).replacingOccurrences(of: ".", with: ","), unit: "kg", note: weightNote)
                 if weights.count > 1 { WeightCurve(values: Array(weights.suffix(12))) }
@@ -551,7 +551,7 @@ struct HabitProgressSection: View {
     private var friendsPanel: some View {
         let shown = friends.prefix(3).map { FriendItem(id: $0.friend_id.uuidString, name: $0.name, trained: $0.trained_this_week) }
             + [FriendItem(id: "invitar", name: "Invitar", trained: false, invite: true)]
-        return ProgressPanel(title: "Amigos", icon: "person.2.fill", detail: ranking.count > 1 ? "Esta semana" : nil, action: { panel = .friends }) {
+        return ProgressPanel(title: "Amigos", icon: "person.2", detail: ranking.count > 1 ? "Esta semana" : nil, action: { panel = .friends }) {
             if ranking.count > 1 { RankingRows(ranking: ranking, limit: 3) { _ in EmptyView() } } else { ProgressCircles(items: shown, caption: { ($0.name, nil, $0.trained || $0.invite) }) { item in
                 if item.invite {
                     Circle().strokeBorder(Palette.muted.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [5, 5]))
@@ -574,7 +574,7 @@ struct HabitProgressSection: View {
         let pending = HabitRules.achievements.filter { item in !data.unlocked.contains { $0.id == item.id } }
             .map { AchievementItem(item: $0, progress: max(0, HabitRules.value($0, data.stats) / $0.target)) }
             .sorted { $0.progress > $1.progress }
-        return ProgressPanel(title: "Logros", icon: "medal.fill", detail: "\(data.unlocked.count) de \(HabitRules.achievements.count)", action: { panel = .achievements }) {
+        return ProgressPanel(title: "Logros", icon: "medal", detail: "\(data.unlocked.count) de \(HabitRules.achievements.count)", action: { panel = .achievements }) {
             ProgressCircles(items: done + pending.prefix(4 - done.count), caption: { ($0.item.title, nil, $0.progress >= 1) }) {
                 AchievementMedal(achievement: $0.item, progress: $0.progress)
             }

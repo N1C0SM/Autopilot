@@ -24,9 +24,6 @@ struct HomeView: View {
     @State private var hasAppeared = false
     /// Día elegido en la tira (yyyy-MM-dd): hoy al entrar. Cambiarlo no vuelve a pedir nada a la red.
     @State private var selectedDate = LocalDate.string()
-    /// Página visible del carrusel de la tarjeta del día (yyyy-MM-dd), atada a la tira: deslizar
-    /// actualiza el día elegido y tocar un día desliza hasta él.
-    @State private var pageID: String? = LocalDate.string()
     /// Hoja de la sesión: la sesión que se ve, si ya está hecha y su título («Sesión de hoy»…).
     /// La hoja se presenta con su contenido ya decidido (`sheet(item:)`): con `isPresented` y el plan en
     /// otro estado, la primera vez salía la hoja vacía («Actividad de hoy · Sesión completada»).
@@ -191,19 +188,13 @@ struct HomeView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var headerActions: some View {
+    @ViewBuilder private var headerActions: some View {
         let account = accounts.accounts.first { $0.id == session.userIdString?.lowercased() }
-        return HStack(spacing: 6) {
-            StreakFlameButton(info: streak) { Haptics.selection(); streakOpen = true }.frame(minWidth: 44, minHeight: 44)
-            NotificationsBell().font(.system(size: 18)).tint(Palette.foreground).frame(minWidth: 44, minHeight: 44)
-            Button { Haptics.tap(); onNavigate(.settings) } label: {
-                AvatarView(name: account?.name.isEmpty == false ? account!.name : snapshot?.firstName ?? "", url: account?.avatar, size: 32)
-                    .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-            }
-            .accessibilityLabel("Perfil y ajustes")
+        NotificationsBell().tint(Palette.foreground)
+        Button { Haptics.tap(); onNavigate(.settings) } label: {
+            AvatarView(name: account?.name.isEmpty == false ? account!.name : snapshot?.firstName ?? "", url: account?.avatar, size: 30)
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(Palette.foreground)
+        .accessibilityLabel("Perfil y ajustes")
     }
 
     // MARK: La semana
@@ -423,40 +414,19 @@ struct HomeView: View {
         }
     }
 
-    /// La tarjeta del día como carrusel paginado nativo: la página sigue al dedo 1:1, hereda la
-    /// velocidad del gesto, encaja sola y rebota en los extremos, como cualquier scroll de iOS (el
-    /// mismo patrón que el carrusel de fotos de `WorkoutExerciseCard`). Una página por día.
+    /// La tarjeta del día elegido, con el alto de lo que lleva dentro. Deslizar a los lados cambia de día.
     private var daySection: some View {
-        let days = weekDays
-        return ScrollView(.horizontal) {
-            LazyHStack(spacing: 0) {
-                ForEach(days, id: \.key) { day in
-                    dayCard(card(for: day))
-                        .frame(maxWidth: .infinity, alignment: .top)
-                        .containerRelativeFrame(.horizontal)
-                        .id(day.key)
-                        // Solo la página visible recibe toques y la lee VoiceOver.
-                        .allowsHitTesting(day.key == selectedDay.key)
-                        .accessibilityHidden(day.key != selectedDay.key)
-                }
-            }
-            .scrollTargetLayout()
-        }
-        .scrollIndicators(.hidden)
-        // Una página por gesto: un día, sin saltarse varios de un tirón.
-        .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
-        .scrollPosition(id: $pageID)
-        // Deslizar cambia el día elegido (la tira se actualiza sola) con su vibración de selección.
-        .onChange(of: pageID) { _, new in
-            guard let new, new != selectedDate else { return }
-            Haptics.selection()
-            selectedDate = new
-        }
-        // Tocar un día de la tira desliza el carrusel hasta su página.
-        .onChange(of: selectedDate) { _, new in
-            guard pageID != new else { return }
-            withAnimation(reduceMotion ? nil : .snappy) { pageID = new }
-        }
+        let day = selectedDay
+        return dayCard(card(for: day))
+            .id(day.key)
+            .transition(.opacity)
+            .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { value in
+                guard abs(value.translation.width) > 60, abs(value.translation.width) > abs(value.translation.height) * 1.5 else { return }
+                let days = weekDays, index = day.index + (value.translation.width < 0 ? 1 : -1)
+                guard days.indices.contains(index) else { return }
+                Haptics.selection()
+                withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { selectedDate = days[index].key }
+            })
     }
 
     @ViewBuilder private func dayCard(_ card: DayCard) -> some View {
@@ -470,8 +440,8 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity, minHeight: cardHeight)
                 .surface(Radius.hero)
         case .empty:
-            RestCard(title: "Sin sesiones", message: "Edita tu rutina para añadir tus sesiones.", wide: wideLayout, kicker: "Tu plan", imageName: "home-gym-hero") {
-                // El mismo botón dorado a todo el ancho que «Empezar» en la sesión.
+            calmCard("Sin sesiones", "Edita tu rutina para añadir tus sesiones.") {
+                // El mismo botón a todo el ancho que «Empezar» en la sesión.
                 Button { Haptics.tap(); planEditorOpen = true } label: {
                     Text("Editar plan").font(.apHeadline)
                         .foregroundStyle(Palette.onGold)
@@ -482,13 +452,11 @@ struct HomeView: View {
                 .buttonStyle(.pressableCard(scale: 0.95))
             }
         case let .rest(title, line):
-            RestCard(title: title, message: line, wide: wideLayout, kicker: dayKicker, imageName: "rest-sunset")
+            calmCard(title, line) { EmptyView() }
         case let .trained(line):
-            RestCard(title: "Entreno hecho", message: line, done: true, wide: wideLayout, kicker: dayKicker, imageName: CoverPhoto.name(for: dayKicker))
+            calmCard("Entreno hecho", line, done: true) { EmptyView() }
         case let .session(plan, status, doneOn, detail):
             sessionCard(plan, status: status, doneOn: doneOn, detail: detail)
-                // Portada oscura en los dos modos: la foto se funde en negro, como el icono y la landing.
-                .environment(\.colorScheme, .dark)
         }
     }
 
@@ -496,97 +464,43 @@ struct HomeView: View {
     /// sola al final de una línea.
     private func plural(_ count: Int, _ one: String, _ many: String) -> String { "\(count)\u{00A0}\(count == 1 ? one : many)" }
 
-    /// La sesión del día (como `SessionCard` en la web): «Entrenamiento», el nombre grande, sus músculos y
-    /// «45 min · 6 ejercicios», con la foto (o el ejercicio en movimiento) fundida a la derecha. La tarjeta
-    /// abre la hoja con los ejercicios; la píldora dorada empieza a un toque. Hecha, la marca «Hecha».
+    /// La sesión del día (como `SessionCard` en la web): el nombre, lo que dura, sus primeros ejercicios con su figura
+    /// y un botón. Sin foto de fondo: limpia y ligera, en claro y en oscuro.
     private func sessionCard(_ plan: DayPlan, status: SessionStatus, doneOn: String?, detail: String?) -> some View {
-        let name = plan.sessionName
-        // Músculos y duración: la misma regla que Entrenar (`DayPlan.sessionMuscles`, `estimatedMinutes`).
-        let muscles = plan.sessionMuscles
-        let count = plan.exercises?.count ?? 0
+        let name = plan.day_title ?? plan.sessionName
+        let exercises = plan.isGym ? plan.exercises ?? [] : []
         let line = detail ?? (plan.isGym
-            ? [plan.estimatedMinutes.map { "\($0)\u{00A0}min" }, count > 0 ? plural(count, "ejercicio", "ejercicios") : nil]
+            ? [plan.estimatedMinutes.map { "\($0)\u{00A0}min" }, exercises.isEmpty ? nil : plural(exercises.count, "ejercicio", "ejercicios")]
                 .compactMap { $0 }.joined(separator: " · ")
             : [plan.intensity, plan.duration].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-        let shape = RoundedRectangle(cornerRadius: Radius.hero, style: .continuous)
-        let actionTitle = status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver actividad"
-        return ZStack(alignment: .bottomLeading) {
+        return VStack(alignment: .leading, spacing: 16) {
             Button { openSheet(plan, done: status == .done, doneOn: doneOn) } label: {
-                VStack(alignment: .leading, spacing: 0) {
-                    // Kicker dorado y nombre condensado en mayúsculas, como el AP (rediseño 12-2026).
-                    // Hecha: el antetítulo lo dice («✓ SESIÓN HECHA»), sin marca encima del texto.
-                    HStack(spacing: 8) {
-                        if status == .done {
-                            // 12-2026: sin dorado (en Hoy el dorado es solo el día elegido y el botón).
-                            Image(systemName: "checkmark.circle.fill").font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(Palette.foreground.opacity(0.85))
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(alignment: .top, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(name).font(.apTitle2).foregroundStyle(Palette.foreground).fixedSize(horizontal: false, vertical: true)
+                            if !line.isEmpty { Text(line).font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted) }
                         }
-                        Text(status == .done ? (plan.isGym ? "Sesión hecha" : "Actividad hecha") : plan.isGym ? (selectedDay.isToday ? "Sesión de hoy" : "Sesión · \(dayKicker)") : "Actividad")
-                            .font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.foreground.opacity(0.8))
+                        Spacer(minLength: 0)
+                        if status == .done { Image(systemName: "checkmark.circle.fill").font(.system(size: 22)).foregroundStyle(Palette.gold) }
+                        else { DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.7)).padding(.top, 6) }
                     }
-                    Text(plan.day_title ?? name)
-                        .font(.figure(size: wideLayout ? 48 : 34, relativeTo: .largeTitle))
-                        .foregroundStyle(Palette.foreground)
-                        .lineLimit(2).minimumScaleFactor(0.85)
-                        .fixedSize(horizontal: false, vertical: true).padding(.top, 8)
-                    // Una línea de contexto, como en Fitness: los músculos y, debajo, minutos y ejercicios.
-                    ForEach([muscles, line].filter { !$0.isEmpty }, id: \.self) { text in
-                        Text(text).font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.foreground.opacity(0.75))
-                            .lineLimit(2).fixedSize(horizontal: false, vertical: true).padding(.top, text == line ? 2 : 6)
-                    }
+                    if status != .done, !exercises.isEmpty { ExercisePreview(exercises: exercises) }
                 }
-                .padding(cardPadding)
-                // Hueco para el botón a todo el ancho (50 pt y su margen; apilados con letra grande).
-                .padding(.bottom, status == .done ? 0 : (dynamicTypeSize.isAccessibilitySize ? 160 : 66))
-                // Portada a sangre (rediseño 12-2026): la foto ocupa la tarjeta entera y se funde a negro
-                // abajo, donde va el texto, como la landing y el icono.
-                // Misma altura que el descanso: todas las tarjetas del día miden igual (salvo con letra enorme).
-                .frame(maxWidth: .infinity, minHeight: cardHeight, maxHeight: dynamicTypeSize.isAccessibilitySize ? .infinity : cardHeight, alignment: .bottomLeading)
-                .background {
-                    ZStack {
-                        Palette.card
-                        if plan.isGym {
-                            Color.clear.overlay { sessionCover(plan) }.clipped()
-                        }
-                        LinearGradient(stops: [.init(color: .black.opacity(0), location: 0.35),
-                                               .init(color: .black.opacity(0.55), location: 0.65),
-                                               .init(color: Palette.background.opacity(0.92), location: 1)],
-                                       startPoint: .top, endPoint: .bottom)
-                    }
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                }
-                .clipShape(shape)
-                .background(SurfaceBackground(shape: shape))
-                .contentShape(shape)
+                .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }
             .buttonStyle(.pressableCard)
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("Ver la sesión \(plan.title)\(status == .done ? ", hecha" : "")")
+            .accessibilityLabel("Ver la sesión \(plan.title)\(status == .done ? ", hecha" : ""), \(line)")
             .accessibilityHint(status == .done ? "Abre lo registrado" : "Abre los ejercicios de la sesión")
 
             if status != .done {
-                // Una sola acción. Tocar la tarjeta abre los ejercicios; con un entreno a medias aparece «Descartar».
-                let actions = dynamicTypeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(spacing: 10))
-                    : AnyLayout(HStackLayout(spacing: 10))
-                actions {
-                    Button { cardAction(plan, status: status) } label: {
-                        HStack(spacing: 8) {
-                            if plan.isGym { Image(systemName: "play.fill").font(.system(size: 14, weight: .bold)) }
-                            Text(actionTitle).font(.apHeadline)
-                        }
-                        .foregroundStyle(Palette.onGold)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 50)
-                        .background(GoldFill(shape: Capsule(style: .continuous)))
-                        .contentShape(Capsule(style: .continuous))
-                    }
-                    .buttonStyle(.pressableCard(scale: 0.95))
-                    .tourTarget(plan.day == DayNames.today ? "start" : nil)
-                    .accessibilityLabel("\(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver la actividad") \(name)")
-
+                Button { cardAction(plan, status: status) } label: {
+                    Text(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver actividad")
                 }
+                .buttonStyle(.pill)
+                .tourTarget(plan.day == DayNames.today ? "start" : nil)
+                .accessibilityLabel("\(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver la actividad") \(name)")
                 // Entreno a medias: «Continuar» o «Descartar» (con popup centrado tipo Symmetry).
                 .modifier(ResumeDiscard(show: status == .resume) {
                     if let d = pendingDraft {
@@ -597,30 +511,33 @@ struct HomeView: View {
                         ) { Haptics.warning(); discardDraft(d) }
                     }
                 })
-                .padding(cardPadding)
             }
         }
+        .padding(16)
+        .surface(Radius.card)
         .contextMenu {
             Button { openSheet(plan, done: status == .done, doneOn: doneOn) } label: { Label("Ver el detalle", systemImage: "list.bullet.rectangle") }
             Button { Haptics.selection(); editingDay = plan } label: { Label("Editar sesión", systemImage: "pencil") }
         }
     }
 
-    /// Portada de la sesión: la suya (foto propia o IA) y, sin ella, la foto de su primer ejercicio en
-    /// movimiento; sin fotos, la de marca (siempre hay una foto real en una sesión de gimnasio). Mientras
-    /// llega, nada: la tarjeta se ve limpia, nunca un cuadro gris (como el `<img>` de la web).
-    @ViewBuilder private func sessionCover(_ plan: DayPlan) -> some View {
-        // La portada propia de la sesión gana; en su ausencia, la foto de discos de peso de la referencia.
-        if let cover = plan.cover_url, let url = URL(string: cover) {
-            CachedAsyncImage(url: url, maxSide: MediaSizing.hero) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
-                .modifier(SoftCover())
-        } else {
-            // Sin portada propia: la del tipo de sesión (Push, Pull, Legs, Upper, Full Body) o la de marca.
-            let typeCover = [plan.day_title, plan.routine_name, plan.title].compactMap { $0 }.lazy
-                .compactMap { RoutineTypeCovers.bundled(for: $0) }.first
-            Image(typeCover ?? CoverPhoto.name(for: plan.routine_name ?? plan.title)).resizable().scaledToFill()
-                .modifier(SoftCover())
+    /// Descanso, semana completa o entreno hecho: título y una línea, sin foto (como `CalmCard` en la web).
+    private func calmCard<Action: View>(_ title: String, _ line: String, done: Bool = false, @ViewBuilder action: () -> Action) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.apTitle2).foregroundStyle(Palette.foreground).accessibilityAddTraits(.isHeader)
+                    Text(line).font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: done ? "checkmark.circle.fill" : "moon").font(.system(size: 22, weight: .regular))
+                    .foregroundStyle(done ? Palette.gold : Palette.muted).accessibilityHidden(true)
+            }
+            action()
         }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .surface(Radius.card)
     }
 
     /// La acción dorada: empezar (o continuar) el entreno a un toque; una actividad abre su hoja.
@@ -732,12 +649,11 @@ struct HomeView: View {
         #if os(iOS)
         .toolbar {
             if !wideLayout {
-                // Sueltos sobre el fondo, sin cápsulas de cristal: racha, avisos y tu foto, que abre Ajustes.
-                if #available(iOS 26, *) {
-                    ToolbarItem(placement: .topBarTrailing) { headerActions }.sharedBackgroundVisibility(.hidden)
-                } else {
-                    ToolbarItem(placement: .topBarTrailing) { headerActions }
+                // Cristal del sistema: la racha a la izquierda; avisos y tu foto, que abre Ajustes, a la derecha.
+                ToolbarItem(placement: .topBarLeading) {
+                    StreakFlameButton(info: streak) { Haptics.selection(); streakOpen = true }
                 }
+                ToolbarItemGroup(placement: .topBarTrailing) { headerActions }
             }
         }
         #endif
@@ -1264,8 +1180,8 @@ private struct HomeDashboardExtras: View {
         let step = Greeting.plusStep(moment)
         return Button { Haptics.tap(); plusOpen = true } label: {
             HStack(spacing: 12) {
-                Image(systemName: "sparkles").font(.system(size: 18, weight: .semibold)).foregroundStyle(Palette.onGold)
-                    .frame(width: 44, height: 44).background(Palette.brandGold, in: Circle())
+                Image(systemName: "sparkles").font(.system(size: 19, weight: .regular)).foregroundStyle(Palette.gold)
+                    .frame(width: 26, height: 26)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(step.title).font(.apHeadline).foregroundStyle(Palette.foreground)
                     Text(step.detail).font(.apSubhead).foregroundStyle(Palette.muted)
@@ -1286,7 +1202,7 @@ private struct HomeDashboardExtras: View {
 
     /// El último escáner: la nota sobre diez y su arco. Sin escáner, la invitación.
     private var scanPanel: some View {
-        ProgressPanel(title: "Tu físico", icon: "camera.fill", detail: scanFailed ? "Sin conexión" : scanLabel, action: onScan) {
+        ProgressPanel(title: "Tu físico", icon: "camera", detail: scanFailed ? "Sin conexión" : scanLabel, action: onScan) {
             if let physique = latestScan?.physique {
                 HStack(spacing: 16) {
                     ProgressFigure(value: NumberText.decimal(physique, digits: 1), unit: "de 10")

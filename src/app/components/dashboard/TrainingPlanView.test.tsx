@@ -51,6 +51,16 @@ describe("routine in order", () => {
   const empuje = (state?: string) => row(2, "Empuje", "1 ejercicio · ≈ 5 min", state);
   const running = "Sesión 3: Running, Intensidad media · 45 min";
 
+  it("shows one card per session with its exercises and starts it in one tap", () => {
+    const onOpenWorkout = vi.fn();
+    render(<TrainingPlanView dayPlans={plans} doneThisWeek={["Lunes"]} onOpenWorkout={onOpenWorkout} />);
+    expect(screen.getByText("Sentadilla, Zancada")).toBeVisible();
+    expect(screen.getByRole("img", { name: "Hecha esta semana" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Empezar Piernas" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Empezar Empuje" }));
+    expect(onOpenWorkout).toHaveBeenCalledWith("Jueves");
+  });
+
   it("lists only the sessions in order, without weekdays or rest days", () => {
     setToday("2026-10-14T12:00:00"); // miércoles: no cambia nada
     render(<TrainingPlanView dayPlans={plans} onOpenWorkout={vi.fn()} />);

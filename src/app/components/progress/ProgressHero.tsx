@@ -8,42 +8,29 @@ export interface ProgressHeroPerk {
 }
 
 interface Props {
-  /** Foto real de marca (`BRAND_PHOTOS`). */
-  photo: string;
   eyebrow: string;
   title: string;
   message: string;
   /** Lo que tendrá la sección (solo funciones reales). */
   perks: ProgressHeroPerk[];
   action?: { label: string; onClick: () => void };
-  /** Encuadre de la foto (`object-position`). */
-  photoPosition?: string;
 }
 
 /**
- * Portada de una sección vacía de Progreso (Fuerza, Físico y Récords): foto real, titular,
- * lo que tendrá aquí y una acción. Es `progressHero` de la app nativa.
+ * Portada de una sección vacía de Progreso (Fuerza, Físico y Récords): titular,
+ * lo que tendrá aquí y una acción, sin foto. Es `progressHero` de la app nativa.
  */
-export function ProgressHero({ photo, eyebrow, title, message, perks, action, photoPosition = "50% 35%" }: Props) {
+export function ProgressHero({ eyebrow, title, message, perks, action }: Props) {
   const titleId = `progress-hero-${eyebrow.toLowerCase().replace(/\s+/g, "-")}`;
   return (
-    // Portada sin borde: la tarjeta se separa del fondo por su luz y su sombra (tokens de profundidad).
-    <section aria-labelledby={titleId} className="overflow-hidden rounded-sheet bg-card">
-      <div className="relative h-52">
-        <img src={photo} alt="" decoding="async" style={{ objectPosition: photoPosition }} className="absolute inset-0 h-full w-full object-cover" />
-        <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/10" />
-        <div className="absolute inset-x-5 bottom-3">
-          {/* Antetítulo en minúsculas y sin espaciado: nunca en mayúsculas (igual que `progressHero` en la app). */}
-          <p className="type-kicker text-white/75">{eyebrow}</p>
-          <h2 id={titleId} className="mt-1 type-title1 text-white">{title}</h2>
-        </div>
-      </div>
-      <div className="px-5 pb-5 pt-2">
+    <section aria-labelledby={titleId} className="surface-card">
+      <div className="p-5">
+        <h2 id={titleId} className="mb-2 type-title2">{title}</h2>
         <p className="type-subhead text-muted-foreground">{message}</p>
         <ul className="mt-4 space-y-3">
           {perks.map(({ icon: Icon, text }) => (
             <li key={text} className="flex items-center gap-3 type-subhead">
-              <span aria-hidden="true" className="h-[2px] w-3 shrink-0 bg-foreground/30" /><span className="sr-only"><Icon /></span>{text}
+              <Icon className="h-[21px] w-[21px] shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />{text}
             </li>
           ))}
         </ul>

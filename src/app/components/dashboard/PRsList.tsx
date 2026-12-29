@@ -11,7 +11,6 @@ import { Spinner } from "@/shared/components/ui/spinner";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
 import { kgText } from "@/shared/lib/workoutSummaryFormat";
-import { BRAND_PHOTOS, useBrandPhotos } from "@/shared/lib/brandPhotos";
 import { ProgressHero } from "@/app/components/progress/ProgressHero";
 import { useExerciseImages } from "@/shared/hooks/useExerciseImages";
 import { fastImage, THUMB_SIDE } from "@/shared/lib/fastImage";
@@ -54,7 +53,6 @@ const toMonthKey = (date: string) => {
 };
 
 const PRsList = ({ userId, onGoTrain }: Props) => {
-  useBrandPhotos(); // repinta las fotos de marca cuando llega su URL actual
   // La biblioteca manda: los nombres guardados en los récords se resuelven a su ficha actual.
   const identity = useExerciseIdentity();
   const [cached] = useState(() => readScreen<PR[]>(userId, RECORDS_CACHE));
@@ -185,8 +183,6 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
     return (
       // Sin récords: misma portada que Físico, con foto real, lo que guarda Récords y el camino a Entrenar.
       <ProgressHero
-        photo={BRAND_PHOTOS.dumbbells}
-        photoPosition="50% 40%"
         eyebrow="Tus récords"
         title="Tu primer récord está a un entreno"
         message="Cada vez que registras una serie con peso, guardamos tu mejor marca de ese ejercicio."

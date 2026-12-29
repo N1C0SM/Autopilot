@@ -402,3 +402,24 @@ struct SoftCover: ViewModifier {
         content.brightness(0.05).contrast(0.92).saturation(1.05)
     }
 }
+
+/// Los primeros ejercicios de una sesión, con su figura y sus series (`ExercisePreview` en la web).
+struct ExercisePreview: View {
+    let exercises: [GymExercise]
+    var limit = 3
+
+    var body: some View {
+        let shown = exercises.count == limit + 1 ? exercises.count : min(limit, exercises.count)
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(Array(exercises.prefix(shown).enumerated()), id: \.offset) { _, exercise in
+                HStack(spacing: 12) {
+                    ExerciseThumb(url: exercise.image_url, size: 46, name: exercise.name, muscleGroup: exercise.muscle_group, video: exercise.video_url, moves: false)
+                    Text(exercise.name).font(.apBody).foregroundStyle(Palette.foreground).rowLine()
+                    Spacer(minLength: 8)
+                    Text("\(exercise.series) × \(exercise.reps)").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted).fixedSize()
+                }
+            }
+            if exercises.count > shown { Text("Y \(exercises.count - shown) más").font(.apSubhead).foregroundStyle(Palette.muted) }
+        }
+    }
+}

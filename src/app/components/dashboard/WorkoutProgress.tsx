@@ -3,7 +3,6 @@ import { useExerciseIdentity } from "@/shared/hooks/useExerciseIdentity";
 import { currentExerciseName } from "@/shared/lib/exerciseIdentity";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp, ChevronRight, ChevronsUpDown, Flame, TrendingUp, Trophy, WifiOff } from "lucide-react";
-import { BRAND_PHOTOS, useBrandPhotos } from "@/shared/lib/brandPhotos";
 import { ProgressHero } from "@/app/components/progress/ProgressHero";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
 import { Button } from "@/shared/components/ui/button";
@@ -58,7 +57,6 @@ const mostTrackedOf = (history: Record<string, ExerciseHistoryEntry[]>) =>
 const sessionsText = (n: number) => `${n} ${n === 1 ? "sesión" : "sesiones"}`;
 
 const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
-  useBrandPhotos(); // repinta las fotos de marca cuando llega su URL actual
   // La biblioteca manda: los nombres guardados en los registros se resuelven a su ficha actual.
   const identity = useExerciseIdentity();
   // Primer fotograma desde la caché: sin el AP girando cada vez que se vuelve a Progreso.
@@ -193,8 +191,6 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
       ) : exercises.length === 0 ? (
         // Sin entrenos: misma portada que Físico y Récords, con foto real y el camino a Entrenar.
         <ProgressHero
-          photo={BRAND_PHOTOS.pullupBar}
-          photoPosition="50% 30%"
           eyebrow="Tu fuerza"
           title="Tu progreso empieza con tu primer entreno"
           message="Marca tus series al entrenar y aquí verás tus kilos, tu racha y tus récords."

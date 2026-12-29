@@ -992,21 +992,50 @@ struct RoutineListView: View {
         }
     }
 
-    /// Tarjeta de rutina, con el mismo dibujo que la sesión de Hoy: la portada entera y el texto encima.
+    /// Una rutina, como en Hevy: su nombre (abre el detalle) y una tarjeta por sesión con lo que lleva y su botón.
     private func routineCard(_ group: RoutineGroup) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Radius.hero, style: .continuous)
-        let exerciseCount = group.days.reduce(0) { $0 + ($1.exercises?.count ?? 0) }
-        return Button {
-            Haptics.selection()
-            pushedRoutine = group.id
-        } label: {
-            RoutineHero(name: group.name, days: group.days, doneThisWeek: doneThisWeek)
-                .contentShape(shape)
+        let done = group.days.filter { doneThisWeek.contains($0.day) }.count
+        return VStack(alignment: .leading, spacing: 12) {
+            Button { Haptics.selection(); pushedRoutine = group.id } label: {
+                HStack(spacing: 6) {
+                    Text(group.name).font(.apTitle3).foregroundStyle(Palette.foreground).multilineTextAlignment(.leading)
+                    DisclosureChevron().foregroundStyle(Palette.muted)
+                    Spacer(minLength: 8)
+                    Text("\(done) de \(group.days.count)").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
+                }
+                .frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .modifier(ZoomSource(id: group.id, ns: cardZoom))
+            .accessibilityLabel("\(group.name), \(done) de \(group.days.count) sesiones esta semana")
+            .accessibilityHint("Abre la rutina y su plan semanal")
+            ForEach(group.days, id: \.day) { sessionCard($0) }
         }
-        .buttonStyle(PressScaleStyle())
-        .modifier(ZoomSource(id: group.id, ns: cardZoom))
-        .accessibilityLabel("\(group.name), \(group.days.count) sesiones, \(exerciseCount) ejercicios")
-        .accessibilityHint("Abre la rutina y su plan semanal")
+    }
+
+    private func sessionCard(_ plan: DayPlan) -> some View {
+        let state = state(of: plan), isNext = state == .today || state == .next
+        let exercises = plan.exercises ?? []
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(plan.sessionName).font(.apHeadline).foregroundStyle(Palette.foreground)
+                    Text(exercises.isEmpty ? plan.summaryLine : exercises.map(\.name).joined(separator: ", ")).font(.apSubhead).foregroundStyle(Palette.muted)
+                        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                if state == .done { Image(systemName: "checkmark.circle.fill").font(.system(size: 20)).foregroundStyle(Palette.gold).accessibilityLabel("Hecha esta semana") }
+            }
+            .accessibilityElement(children: .combine)
+            if state != .done, !plan.isGym || !exercises.isEmpty {
+                Button { onOpen(plan.day) } label: { Text(resumableDay == plan.day ? "Continuar" : plan.isGym ? "Empezar" : "Ver actividad") }
+                    .buttonStyle(PillButtonStyle(kind: isNext || resumableDay == plan.day ? .primary : .secondary, height: 44))
+                    .accessibilityLabel("Empezar \(plan.sessionName)")
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .surface(Radius.card)
     }
 
     /// «Hoy» es la siguiente sesión mientras hoy no se haya entrenado (la misma que propone Hoy).

@@ -344,15 +344,14 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("native/Autopilot/Features/Train/TrainView.swift")).toContain("Capsule().fill(doneThisWeek.contains(plan.day) ? Palette.gold : Palette.secondary)");
     // Progreso: control segmentado con la sección activa en dorado.
     expect(read("native/Autopilot/Features/Progress/ProgressScreen.swift")).toContain("selection: $tab, gold: true)");
-    // Barra de pestañas en burbuja de cristal, como Hevy: la del sistema en la app; un solo tono, sin dorado.
+    // Barra de pestañas en burbuja de cristal, como Hevy: la del sistema en la app; iconos de línea y la elegida en el acento.
     const nav = read("src/app/components/mobile/FloatingMobileNav.tsx");
-    expect(nav).toContain('isActive ? "text-foreground" : "text-foreground/80"');
+    expect(nav).toContain('isActive ? "text-primary" : "text-foreground/80"');
     expect(nav).toContain("tabbar-glass");
     expect(nav).toContain("tabbar-lens");
-    expect(nav).not.toContain("text-primary");
     const tabBar = read("native/Autopilot/Features/Shell/RootView.swift");
-    expect(tabBar).toContain(".tabItem { Label(section.tabTitle, systemImage: section.tabSymbol) }");
-    expect(tabBar).toContain(".tint(Palette.foreground)");
+    expect(tabBar).toContain("Image(systemName: section.tabSymbol).environment(\\.symbolVariants, .none)");
+    expect(tabBar).toContain(".tabBarMinimizeBehavior(.onScrollDown)");
     expect(tabBar).not.toContain(".toolbar(.hidden, for: .tabBar)");
     // Hoy minimalista (26-11-2026): la fecha, el nombre grande y una línea; la semana en píldoras que se
     // tocan (la elegida en dorado, hoy con un aro discreto y un punto en los días entrenados); la tarjeta
@@ -1022,7 +1021,6 @@ describe("paridad web ↔ apps nativas", () => {
       ["src/app/components/library/ExerciseLibrarySheet.tsx", "video={e.video}"],
       ["src/app/components/dashboard/ExercisePicker.tsx", "video={r.video_url}"],
       ["src/app/components/dashboard/HomeOverview.tsx", "video={video}"],
-      ["src/app/components/dashboard/HomeOverview.tsx", "<ExerciseLoop src={video} poster={photo} />"],
       ["src/app/components/dashboard/TrainingPlanView.tsx", "video={video}"],
       ["src/app/components/dashboard/MyRoutines.tsx", "video={meta?.video_url || first?.video_url}"],
       ["src/app/components/dashboard/MyRoutines.tsx", "video={meta?.video_url || exercise.video_url}"],
@@ -1703,7 +1701,7 @@ describe("paridad web ↔ apps nativas", () => {
     const app = read("native/Autopilot/Features/Progress/ProgressScreen.swift");
     const photos = read("src/app/components/dashboard/ProgressPhotos.tsx");
     const records = read("src/app/components/dashboard/PRsList.tsx");
-    expect(app).toContain('eyebrow: "Tus récords"');
+    expect(app).toContain('progressHero(title: "Tu primer récord está a un entreno"');
     expect(photos).toContain("Sin fotos no se muestra nada aquí");
     expect(app).toContain("Sin fotos no se muestra nada aquí");
     for (const text of ['"Ejercicios"', '"Este mes"', '"Último"', "Resumen de tus récords", "Nuevo"]) {
@@ -1729,7 +1727,7 @@ describe("paridad web ↔ apps nativas", () => {
       expect(progressWeb, text).toContain(text);
       expect(progressApp, text).toContain(text);
     }
-    expect(progressApp).toContain('eyebrow: "Tu fuerza"');
+    expect(progressApp).toContain('progressHero(title: "Tu progreso empieza con tu primer entreno"');
     expect(progressApp).toContain('Text("Tu último scan")');
     expect(progressWeb).toContain(">Tu último scan<");
   });

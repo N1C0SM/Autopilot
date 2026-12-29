@@ -23,7 +23,7 @@ interface Props {
 
 /**
  * Barra de pestañas en burbuja de cristal, como la de iOS 26 que lleva Hevy (en la app es la del sistema): flota sobre
- * el contenido y una lente se desliza hasta la elegida. Un solo tono: la elegida, en el color del texto; las demás, algo más suaves.
+ * el contenido y una lente se desliza hasta la elegida. Iconos de línea; la elegida, en el acento.
  */
 const FloatingMobileNav = ({ active, items, label, onChange, className }: Props) => (
   createPortal(
@@ -51,7 +51,7 @@ const FloatingMobileNav = ({ active, items, label, onChange, className }: Props)
             style={{ width: `${100 / items.length}%`, transform: `translateX(${Math.max(0, items.findIndex((i) => i.key === active)) * 100}%)`, opacity: items.some((i) => i.key === active) ? 1 : 0 }}
           />
         </li>
-        {items.map(({ key, label: itemLabel, icon: Icon, activeIcon: ActiveIcon, locked }) => {
+        {items.map(({ key, label: itemLabel, icon: Icon, locked }) => {
           const isActive = active === key;
           return (
             <li key={key} className="min-w-0 flex-1">
@@ -65,11 +65,11 @@ const FloatingMobileNav = ({ active, items, label, onChange, className }: Props)
                 aria-current={isActive ? "page" : undefined}
                 aria-label={itemLabel}
                 className={`relative flex h-full w-full flex-col items-center justify-center gap-0.5 px-0.5 transition-[transform,color] duration-150 ease-out active:scale-[0.94] ${
-                  isActive ? "text-foreground" : "text-foreground/80"
+                  isActive ? "text-primary" : "text-foreground/80"
                 }`}
               >
                 <span className="relative flex h-[22px] items-center justify-center">
-                  {isActive && ActiveIcon ? <ActiveIcon className="h-[21px] w-[21px]" /> : <Icon className="h-[21px] w-[21px]" strokeWidth={1.6} />}
+                  <Icon className="h-[21px] w-[21px]" strokeWidth={1.6} />
                   {locked && (
                     <Lock className="absolute -bottom-0.5 -right-2 h-3 w-3 rounded-full bg-card p-[1px] text-muted-foreground" />
                   )}

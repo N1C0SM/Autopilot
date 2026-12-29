@@ -46,7 +46,6 @@ describe("dashboard home overview", () => {
     expect(screen.getByText("Nicolás, ¿entrenamos?")).toBeVisible();
     expect(screen.getAllByRole("heading", { level: 2, name: "Hoy" })[0]).toBeVisible();
     const card = screen.getByRole("button", { name: "Ver la sesión Pull B · Espalda y bíceps" });
-    expect(within(card).getByText("Sesión de hoy")).toBeVisible();
     expect(within(card).getByText("Pull B")).toBeVisible();
     expect(screen.getByRole("button", { name: /^Ver la sesión/ })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Ver sesión" })).toBeNull();
@@ -77,11 +76,14 @@ describe("dashboard home overview", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("prefers the session cover when there is one", () => {
-    const { container } = render(
-      <HomeOverview dayPlans={[{ day: today, type: "gimnasio", cover_url: "https://cdn.example.com/cover.jpg", exercises: [{ exercise_id: "row", name: "Remo", series: 3, reps: 8, weight: "", rest: "90 s" }] }]} onNavigate={vi.fn()} />,
-    );
-    expect(container.querySelector("img")).toHaveAttribute("src", "https://cdn.example.com/cover.jpg");
+  it("shows the first exercises instead of a photo, and how many are left", () => {
+    const names = ["Remo", "Curl", "Jalón", "Face pull", "Encogimiento"];
+    render(<HomeOverview dayPlans={[{ day: today, type: "gimnasio", cover_url: "https://cdn.example.com/cover.jpg", exercises: names.map((name) => ({ exercise_id: name, name, series: 3, reps: 8, weight: "", rest: "90 s" })) }]} onNavigate={vi.fn()} />);
+    const card = screen.getByRole("button", { name: /^Ver la sesión/ });
+    expect(card.querySelector('img[src="https://cdn.example.com/cover.jpg"]')).toBeNull();
+    expect(within(card).getByText("Jalón")).toBeVisible();
+    expect(within(card).queryByText("Face pull")).toBeNull();
+    expect(within(card).getByText("Y 2 más")).toBeVisible();
   });
 
   it("sums up the day in panels that open Nutrición and Entrenar", () => {
@@ -114,7 +116,6 @@ describe("dashboard home overview", () => {
   it("says the session is logged even when the day's completion is not in the plan", () => {
     render(<HomeOverview dayPlans={[{ day: "Lunes", type: "gimnasio", exercises: [] }]} completedToday onNavigate={vi.fn()} />);
     expect(screen.getByText("Entreno hecho")).toBeVisible();
-    expect(screen.getByText("Hecho")).toBeVisible();
   });
 
   it("sums up the session with its exercises and an approximate length", () => {
@@ -135,8 +136,7 @@ describe("dashboard home overview", () => {
 
     const card = screen.getByRole("button", { name: "Ver la sesión Pull B" });
     expect(within(card).getByText(/^20\smin · 2\sejercicios$/)).toBeVisible();
-    // Sin foco en el plan, los músculos salen de sus ejercicios.
-    expect(within(card).getByText("Espalda y bíceps")).toBeVisible();
+    expect(within(card).getByText("4 × 8")).toBeVisible();
   });
 
   it("never rests just because of the weekday", () => {

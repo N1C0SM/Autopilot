@@ -21,7 +21,6 @@ import { nextPendingSession, routineSessions } from "@/shared/lib/routineOrder";
 import { cleanSessionIcon } from "@/shared/lib/sessionIdentity";
 import SessionIdentitySheet from "@/app/components/dashboard/SessionIdentitySheet";
 import CommunityRoutines from "@/app/components/dashboard/CommunityRoutines";
-import homeGymPhoto from "@/shared/assets/landing/home-gym-hero.png";
 
 interface Props {
   dayPlans: DayPlan[];
@@ -355,8 +354,6 @@ const TrainingPlanView = ({
       {routineGroups.length > 0 ? (
         <ul aria-label="Mis rutinas" className="space-y-3">
           {routineGroups.map((group) => {
-            const first = group.days[0];
-            const photo = first ? usableImage(rowPhoto(first)) || homeGymPhoto : homeGymPhoto;
             // Las que se pueden hacer, como en Hoy: una sesión aún sin ejercicios no cuenta en la semana.
             const doable = group.days.filter((day) => day.type !== "gimnasio" || (day.exercises?.length ?? 0) > 0);
             const exerciseCount = group.days.reduce((count, day) => count + (day.exercises?.length ?? 0), 0);
@@ -364,7 +361,7 @@ const TrainingPlanView = ({
             const isSelected = selectedRoutineId === group.id;
             const nextGroupDay = group.days.find((day) => !doneThisWeek.includes(day.day)) ?? group.days[0];
             return (
-              <li key={group.id} className="overflow-hidden rounded-sheet bg-card">
+              <li key={group.id} className="space-y-3">
                 <button
                   type="button"
                   aria-expanded={isSelected}
@@ -379,18 +376,39 @@ const TrainingPlanView = ({
                       setExpandedDay(nextGroupDay?.day ?? null);
                     }
                   }}
-                  className="dark relative flex h-[190px] w-full flex-col justify-end overflow-hidden rounded-sheet bg-black p-4 text-left text-white transition-opacity active:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex min-h-11 w-full items-center gap-1.5 text-left transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  {/* Como `RoutineHero` en la app: la portada entera, el nombre grande, una línea y un tramo por sesión. */}
-                  {photo && <img src={fastImage(photo, 640)} alt="" aria-hidden="true" decoding="async" loading="lazy" className={cn("absolute inset-0 h-full w-full", isArtwork(photo) ? "object-contain" : "object-cover object-[50%_30%]")} />}
-                  <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_top,rgb(0_0_0/0.9),transparent_70%)]" />
-                  <span className="relative line-clamp-2 pb-1 type-figure text-[32px] leading-[1.15]">{group.name}</span>
-                  <span className="relative mt-1 type-subhead tabular-nums text-white/75">{doable.length} {doable.length === 1 ? "sesión" : "sesiones"} · {exerciseCount} {exerciseCount === 1 ? "ejercicio" : "ejercicios"}</span>
-                  <span aria-hidden="true" className="relative mt-4 flex gap-1.5">
-                    {doable.map((day) => <span key={day.day} className={cn("h-1.5 flex-1 rounded-full", doneThisWeek.includes(day.day) ? "bg-[#FFE27A]" : "bg-white/25")} />)}
-                  </span>
+                  <span className="min-w-0 type-title3">{group.name}</span>
+                  <ChevronRight className={cn("h-4 w-4 shrink-0 text-muted-foreground/70 transition-transform", isSelected && "rotate-90")} strokeWidth={2.5} aria-hidden="true" />
+                  <span aria-hidden="true" className="ml-auto shrink-0 type-subhead tabular-nums text-muted-foreground">{done} de {doable.length}</span>
                 </button>
-                {isSelected && <ul data-session-list className="border-t border-border/70">
+                {/* Una tarjeta por sesión, limpia: el nombre, sus ejercicios y un botón (como `sessionCard` en la app). */}
+                {!isSelected && group.days.map((session) => {
+                  const state = stateOf(session);
+                  const name = session.day_title?.trim() || sessionName(sessionTitle(session));
+                  const resume = resumableDay === session.day;
+                  const names = (session.exercises ?? []).map((exercise) => exercise.name);
+                  const gym = session.type === "gimnasio";
+                  return (
+                    <div key={session.day} className="surface-card p-4">
+                      <div className="flex items-start gap-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="type-headline">{name}</p>
+                          <p className="mt-1 line-clamp-2 type-subhead text-muted-foreground">{names.length ? names.join(", ") : gym ? "Añade sus ejercicios" : [session.intensity, session.duration].filter(Boolean).join(" · ")}</p>
+                        </div>
+                        {state === "done" && <span role="img" aria-label="Hecha esta semana" className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-primary"><Check className="h-3.5 w-3.5 text-primary-foreground" strokeWidth={3} aria-hidden="true" /></span>}
+                      </div>
+                      {state !== "done" && (!gym || names.length > 0) && (
+                        <Button type="button" variant={state === "today" || state === "next" || resume ? "default" : "secondary"} className="mt-3.5 w-full"
+                          aria-label={`${resume ? "Continuar" : "Empezar"} ${name}`}
+                          onClick={() => { void hapticTap(); onOpenWorkout?.(session.day); }}>
+                          {resume ? "Continuar" : gym ? "Empezar" : "Ver actividad"}
+                        </Button>
+                      )}
+                    </div>
+                  );
+                })}
+                {isSelected && <ul data-session-list className="surface-card overflow-hidden">
                   {group.days.map((session, index) => {
                     const expanded = expandedDay === session.day;
                     return <li key={session.day} className="relative">
