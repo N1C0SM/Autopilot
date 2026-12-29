@@ -88,11 +88,12 @@ export const ExerciseThumb = memo(function ExerciseThumb({
   // Listas: la animación pequeña (`-thumb.apng`); si falla, la grande; si falla también, la silueta.
   const small = figure ? null : animationThumb(image);
   const source = small && broken !== small ? small : image && broken !== image ? image : null;
-  const photo = source ? fastImage(source, THUMB_SIDE) : null;
+  // Sobre beige, siempre la versión clara de la figura.
+  const photo = source ? fastImage(isFigure(source) ? source.replace(/-d\.webp$/, "-l.webp") : source, THUMB_SIDE) : null;
   const artwork = !figure && (isArtwork(image) || ownImage !== libraryImage);
 
   return (
-    <div className={cn("relative shrink-0 overflow-hidden", circular ? "rounded-full bg-secondary" : "rounded-media", box, themedTile, className)}>
+    <div className={cn("relative shrink-0 overflow-hidden", circular ? "rounded-full bg-secondary" : "rounded-media", box, themedTile, isFigure(image) && "tone-beige", className)}>
       {/* Base siempre visible: MuscleMap o fondo neutro. Nunca un hueco. */}
       {/* Con la foto ya cargada se oculta: las fotos sin fondo dejarían ver la silueta detrás. */}
       <span className={cn("absolute inset-0 flex items-center justify-center", completed && "opacity-60", photo && loaded && "opacity-0")}>
@@ -167,7 +168,7 @@ const ExerciseMedia = ({ video: ownVideo, image: libraryImage, name, pattern, mu
 
   const gymVisual = isGymVisual(ownImage);
   return (
-    <div className={cn("relative aspect-[5/4] w-full overflow-hidden rounded-media", figure && "bg-black", gymVisual && "bg-white", themed && (light ? "bg-white" : "bg-black"), className)}>
+    <div className={cn("relative aspect-[5/4] w-full overflow-hidden rounded-media", figure && "bg-black", gymVisual && "bg-white", themed && (light ? "bg-white" : "bg-black"), isFigure(ownImage) ? "tone-beige" : "", className)}>
       {/* Base siempre visible: MuscleMap centrado. Nunca fondo vacío. */}
       <div className={cn("absolute inset-0 flex items-center justify-center py-3", still && loaded && "opacity-0")}>
         <MuscleMap primary={musclesOf(muscleGroup)} size={84} />

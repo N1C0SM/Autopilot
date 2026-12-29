@@ -799,7 +799,7 @@ struct ExerciseThumb: View {
             ExerciseLoopView(url: clip, paused: completed) {
                 if let photo, !photo.isEmpty, let u = URL(string: photo) {
                     // PNG real: fondo transparente y figura adaptada a oscuro/claro (ArtworkKeyer).
-                    KeyedArtwork(url: u, maxSide: MediaSizing.thumbSide(size)) { Color.clear }
+                    KeyedArtwork(url: u, maxSide: MediaSizing.thumbSide(size), tile: true) { Color.clear }
                         .id(u)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {

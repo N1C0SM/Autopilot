@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Circle, CircleCheck, UserPlus, X } from "lucide-react";
+import { Check, Circle, CircleCheck, Copy, Share, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { supabase } from "@/shared/integrations/supabase/client";
@@ -17,6 +17,48 @@ interface Friend { friend_id: string; name: string; trained_this_week: boolean; 
 /** Las funciones llegan con `20261228170000_friends.sql`; los tipos generados aún no las conocen. */
 const rpc = supabase.rpc.bind(supabase) as unknown as
   (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>;
+
+/** Comparte tu código para invitar; sin menú de compartir, lo copia. */
+export async function shareFriendCode(code: string) {
+  const text = `Entrena conmigo en Autopilot. Mi código de amigo es #${code}. https://autopilotplan.com`;
+  try {
+    if (navigator.share) await navigator.share({ text });
+    else { await navigator.clipboard.writeText(text); toast.success("Invitación copiada"); }
+  } catch (error) {
+    if (!(error instanceof DOMException && error.name === "AbortError")) toast.error("No se pudo compartir.");
+  }
+}
+/** Publica tu nivel por músculo para tus amigos; sin la función en el servidor, nada. */
+export const publishRanks = (levels: Record<string, number>) => { void Promise.resolve(rpc("set_my_muscle_levels", { p_levels: levels })).catch(() => undefined); };
+/** El nivel por músculo de un amigo; vacío si aún no lo tiene. */
+export async function friendRanks(friend: string): Promise<Record<string, number>> {
+  const { data, error } = await rpc("get_friend_muscle_levels", { p_friend: friend });
+  return !error && data && typeof data === "object" ? data as Record<string, number> : {};
+}
+
+/** Tu código en Ajustes, como el de un clan: se copia de un toque y se comparte para invitar (`FriendCodeCard` en la app). */
+export function FriendCodeCard({ code, onOpen }: { code: string; onOpen: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(`#${code}`); } catch { toast.error("No se pudo copiar."); return; }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1600);
+  };
+  return (
+    <section aria-label="Tu código de amigo" className="surface-card p-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="type-subhead text-muted-foreground">Tu código de amigo</p>
+        <button type="button" onClick={onOpen} className="min-h-6 type-subhead font-semibold text-[hsl(var(--brand))]">Mis amigos</button>
+      </div>
+      <button type="button" onClick={() => void copy()} aria-label={`Copiar tu código ${code}`}
+        className="mt-3 flex min-h-[60px] w-full items-center gap-3 rounded-[16px] bg-secondary px-4 text-left transition-opacity active:opacity-60">
+        <span className="min-w-0 flex-1 truncate font-mono text-[26px] font-bold tracking-wide">#{code}</span>
+        {copied ? <Check className="h-5 w-5 text-[hsl(var(--brand))]" aria-hidden="true" /> : <Copy className="h-5 w-5 text-muted-foreground" aria-hidden="true" />}
+      </button>
+      <Button type="button" size="lg" className="mt-3.5 w-full" onClick={() => void shareFriendCode(code)}><Share className="h-4 w-4" aria-hidden="true" /> Invitar amigos</Button>
+    </section>
+  );
+}
 
 /** Código y amigos; sin la función en el servidor, `code` queda en null y no se enseña nada. */
 export function useFriends() {
@@ -68,7 +110,7 @@ export function FriendsPanel({ code, friends, ranking, load }: ReturnType<typeof
 
   const add = async () => {
     setBusy(true);
-    const { data, error } = await rpc("add_friend", { p_code: input });
+    const { data, error } = await rpc("add_friend", { p_code: input.replace("#", "").trim() });
     setBusy(false);
     if (error) { toast.error("No se pudo añadir. Inténtalo de nuevo."); return; }
     if (data !== true) { toast.error("Ese código no existe. Revísalo."); return; }
@@ -82,20 +124,10 @@ export function FriendsPanel({ code, friends, ranking, load }: ReturnType<typeof
     if (error) toast.error("No se pudo quitar. Inténtalo de nuevo.");
     else void load();
   };
-  const share = async () => {
-    const text = `Entrena conmigo en Autopilot. Mi código de amigo es ${code}. https://autopilotplan.com`;
-    try {
-      if (navigator.share) await navigator.share({ text });
-      else { await navigator.clipboard.writeText(text); toast.success("Código copiado"); }
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError")) toast.error("No se pudo compartir.");
-    }
-  };
-
   return (
       <div className="flex flex-col gap-4">
         {friends.length === 0
-          ? <p className="type-footnote text-muted-foreground">Comparte tu código y veréis quién entrena más cada semana. Solo se ven los días entrenados: ni kilos ni ejercicios.</p>
+          ? <p className="type-footnote text-muted-foreground">Comparte tu código y veréis quién entrena más cada semana. Solo se ven los días entrenados y tu nivel por músculo: ni kilos ni ejercicios.</p>
           : ranking.length > 1 ? (
             <div>
               <RankingRows ranking={ranking}>
@@ -131,8 +163,8 @@ export function FriendsPanel({ code, friends, ranking, load }: ReturnType<typeof
             autoCapitalize="characters" autoComplete="off" className="h-11 min-w-0 flex-1 rounded-full bg-secondary px-4 type-body" />
           <button type="submit" disabled={busy || !input.trim()} className="min-h-11 px-3 type-subhead font-semibold text-primary disabled:opacity-40">Añadir</button>
         </form>
-        <Button type="button" variant="secondary" size="lg" className="w-full" onClick={() => void share()}>
-          <UserPlus className="h-4 w-4" aria-hidden="true" /> Compartir mi código: {code}
+        <Button type="button" variant="secondary" size="lg" className="w-full" onClick={() => void shareFriendCode(code ?? "")}>
+          <UserPlus className="h-4 w-4" aria-hidden="true" /> Invitar con mi código #{code}
         </Button>
       </div>
   );

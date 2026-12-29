@@ -16,7 +16,9 @@ import { AchievementsGrid, Medal, MEDAL_GOLD } from "@/app/components/habit/Achi
 import { ListGroup, ListRow } from "@/shared/components/ui/list";
 import { ProgressCircles, ProgressPanel, WeekBars } from "@/app/components/progress/ProgressPanel";
 import { cn } from "@/shared/lib/utils";
-import { FriendsPanel, RankingRows, useFriends } from "@/app/components/habit/Friends";
+import MuscleRanks from "@/app/components/habit/MuscleRanks";
+import { muscleRanks } from "@/shared/lib/muscleRanks";
+import { FriendsPanel, publishRanks, useFriends } from "@/app/components/habit/Friends";
 import { MuscleMapFigure } from "@/app/components/dashboard/MuscleMapFigure";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
 
@@ -108,6 +110,9 @@ export function HabitProgressSection({ userId, history, weekRequest = 0 }: {  /*
   const muscles = recap ? topMuscles(recap.exercises) : "";
 
   const loads = useMemo(() => muscleLoads(history, toYmd(addDays(-29, new Date()))), [history]);
+  const ranks = useMemo(() => muscleRanks(history), [history]);
+  const { code } = friends;
+  useEffect(() => { if (code && Object.keys(ranks).length) publishRanks(ranks); }, [code, ranks]);
   const rows: { title: string; value?: string; open: () => void }[] = [
     { title: "Logros", value: `${unlocked.length} de ${ACHIEVEMENTS.length}`, open: () => setPanel("achievements") },
     ...(friends.code ? [{ title: "Amigos", value: friends.friends.length ? String(friends.friends.length) : "Invitar", open: () => setPanel("friends") }] : []),
@@ -162,13 +167,7 @@ export function HabitProgressSection({ userId, history, weekRequest = 0 }: {  /*
               </Button>
             </>
           )}
-          {shown === "muscles" && (
-            <>
-              <p className="type-footnote text-muted-foreground">Últimos 30 días</p>
-              <BodyPair loads={loads} className="my-5 h-[220px]" />
-              <MuscleBars loads={loads} />
-            </>
-          )}
+          {shown === "muscles" && <MuscleRanks ranks={ranks} social={friends} />}
           {shown === "achievements" && <AchievementsGrid stats={stats} />}
           {shown === "friends" && <FriendsPanel {...friends} />}
         </div>

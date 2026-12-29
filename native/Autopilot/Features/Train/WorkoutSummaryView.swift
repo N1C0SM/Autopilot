@@ -571,11 +571,11 @@ struct WorkoutCard: Identifiable, View {
 
     private let pad: CGFloat = 26
     private var inner: CGFloat { Self.size.width - pad * 2 }
-    private var ink: Color { light ? Color(red: 0.055, green: 0.055, blue: 0.063) : .white }
+    private var ink: Color { light ? Color(red: 0.086, green: 0.078, blue: 0.063) : Color(red: 0.98, green: 0.965, blue: 0.933) }
     private var soft: Color { ink.opacity(0.6) }
-    /// En claro, las cifras van en tinta (el amarillo no se lee sobre blanco) y el acento queda para el dibujo.
-    private var accent: Color { light ? ink : Palette.brandGold }
-    private var worked: Color { light ? Color(red: 0.969, green: 0.796, blue: 0.271) : Palette.brandGold }
+    /// El beige de la marca (`ACCENT` en la web).
+    private var accent: Color { light ? Color(red: 0.639, green: 0.463, blue: 0.261) : Color(red: 0.875, green: 0.779, blue: 0.645) }
+    private var worked: Color { accent }
 
     static func exerciseCount(_ n: Int) -> String { "\(n) \(n == 1 ? "ejercicio" : "ejercicios")" }
 
@@ -598,7 +598,7 @@ struct WorkoutCard: Identifiable, View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            light ? Color(red: 0.949, green: 0.949, blue: 0.969) : Color(red: 0.043, green: 0.043, blue: 0.051)
+            light ? Color(red: 0.965, green: 0.949, blue: 0.918) : Color(red: 0.075, green: 0.071, blue: 0.059)
             // Una luz tenue detrás, la misma en todas: despega las figuras oscuras del fondo.
             RadialGradient(colors: [.white.opacity(light ? 0.9 : 0.13), .white.opacity(0)], center: UnitPoint(x: 0.5, y: 196.0 / 450), startRadius: 0, endRadius: 190)
             main

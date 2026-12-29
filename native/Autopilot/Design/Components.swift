@@ -248,7 +248,7 @@ struct ThumbDoneOverlay: View {
     var body: some View {
         ZStack {
             Color.black.opacity(0.5)
-            Image(systemName: "checkmark").font(.inter(.headline).weight(.bold)).foregroundStyle(Palette.gold)
+            Image(systemName: "checkmark").font(.inter(.headline).weight(.bold)).foregroundStyle(.white)
         }
     }
 }
@@ -1303,6 +1303,8 @@ struct KeyedArtwork<Placeholder: View>: View {
     var maxSide: CGFloat = 96
     /// Visor con clip: mismo tono que el vídeo adaptado.
     var video = false
+    /// Miniatura de lista: la figura propia, sobre beige.
+    var tile = false
     @ViewBuilder var placeholder: () -> Placeholder
     @Environment(\.colorScheme) private var scheme
     @State private var result: ArtworkKeyer.Result?
@@ -1314,8 +1316,11 @@ struct KeyedArtwork<Placeholder: View>: View {
         Group {
             if BundledFigure.isFigure(url) {
                 // Figura propia: su miniatura ya viene recortada y con la luz de cada apariencia.
-                Image(decorative: BundledFigure.thumbName(url, dark: LightMedia.resolved(scheme) == .dark))
+                Image(decorative: BundledFigure.thumbName(url, dark: !tile && LightMedia.resolved(scheme) == .dark))
                     .resizable().interpolation(.high).scaledToFit()
+                    .padding(tile ? 2 : 0)
+                    .frame(maxWidth: tile ? .infinity : nil, maxHeight: tile ? .infinity : nil)
+                    .background { if tile { Rectangle().fill(Beige.fill) } }
             } else if let result {
                 Image(decorative: result.image, scale: 1)
                     .resizable()

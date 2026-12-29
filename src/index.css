@@ -242,7 +242,7 @@ body.keyboard-open main {
     --accent-foreground: 42 45% 94%;
 
     --destructive: 3 100% 61%;
-  --drop: 214 100% 67%;
+  --drop: 36 16% 56%;
     --destructive-foreground: 0 0% 100%;
 
     --success: 135 64% 50%;
@@ -757,8 +757,8 @@ body.keyboard-open main {
 
 /* El amarillo es la identidad, no un adorno: solo en lo hecho, el progreso, la racha y el logo. Textos, iconos y botones
    van en tinta (`--primary`), en los dos modos, como en la app (`Palette.gold` / `Palette.brandGold`). */
-:root.light { --brand: 26 88% 48%; --data-protein: 347 61% 38%; --data-fat: 40 11% 26%; --data-flame: 26 88% 48%; }
-:root:not(.light), .on-dark { --brand: 27 100% 62%; --data-protein: 349 64% 59%; --data-fat: 41 50% 86%; --data-flame: 27 100% 62%; }
+:root.light { --brand: 32 42% 45%; --data-protein: 40 14% 14%; --data-fat: 36 18% 62%; --data-flame: 26 88% 48%; }
+:root:not(.light), .on-dark { --brand: 35 48% 76%; --data-protein: 42 45% 94%; --data-fat: 36 14% 48%; --data-flame: 27 100% 62%; }
 :root .bg-primary:not(:disabled),
 :root :is([role="switch"], [role="checkbox"], [role="radio"])[data-state="checked"] { background-color: hsl(var(--brand)); }
 :root :is([role="checkbox"], [role="radio"])[data-state="checked"] { border-color: hsl(var(--brand)); }

@@ -547,7 +547,7 @@ enum RoutineSetKind: String {
         switch self {
         case .warmup: Palette.gold
         case .normal: Palette.foreground
-        case .failure: Palette.destructive
+        case .failure: Palette.brandGold
         case .drop: Palette.drop
         }
     }

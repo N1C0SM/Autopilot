@@ -200,6 +200,19 @@ struct HabitProgress {
 
     struct MuscleLoad: Identifiable { let id: String; let share: Double }
 
+    /// Nivel de cada músculo (0 Bronce … 4 Diamante): el mejor de sus ejercicios. Igual que `muscleRanks` en la web.
+    var ranks: [String: Int] = [:]
+
+    static func muscleRanks(_ history: [String: [ExerciseEntry]]) -> [String: Int] {
+        var out: [String: Int] = [:]
+        for (name, list) in history {
+            let marks = list.sorted { $0.date < $1.date }.compactMap(\.best1Rm)
+            guard let first = marks.first, let best = marks.max(), let level = HabitRules.level(first: first, best: best) else { continue }
+            for muscle in musclesForExercise(name: name, muscleGroup: nil).primary { out[muscle] = max(out[muscle] ?? 0, level.index) }
+        }
+        return out
+    }
+
     /// Cada día con un ejercicio suma uno a sus músculos y medio a los que ayudan. Igual que `muscleLoads` en la web.
     static func muscleLoads(_ history: [String: [ExerciseEntry]], today: Date = Date()) -> [MuscleLoad] {
         let from = HabitRules.ymd(HabitRules.addDays(-29, today))
@@ -231,8 +244,10 @@ struct HabitProgress {
         let stats = HabitRules.Stats(sessions: days.count, volumeKg: entries.reduce(0) { $0 + $1.volumeKg },
                                      longestStreak: HabitRules.longestStreak(days: days),
                                      bestLevel: levels.map(\.item.level.index).max() ?? -1)
-        return HabitProgress(recap: HabitRules.recap(entries), levels: levels.prefix(5).map(\.item), unlocked: HabitRules.unlocked(stats), stats: stats,
+        var built = HabitProgress(recap: HabitRules.recap(entries), levels: levels.prefix(5).map(\.item), unlocked: HabitRules.unlocked(stats), stats: stats,
                              muscles: muscleLoads(history))
+        built.ranks = muscleRanks(history)
+        return built
     }
 }
 
@@ -503,6 +518,7 @@ struct HabitProgressSection: View {
             let built = await Task.detached(priority: .utility) { HabitProgress.build(history: source) }.value
             guard !Task.isCancelled else { return }
             data = built
+            if !built.ranks.isEmpty { await MuscleRank.publish(built.ranks) }
             if let userId, !source.isEmpty { celebrating = AchievementStore.takeNew(built.unlocked, userId: userId).last }
         }
         .onChange(of: weekRequest) { panel = .week }
@@ -518,7 +534,7 @@ struct HabitProgressSection: View {
                                     ContentUnavailableView("Aún no hay resumen", systemImage: "calendar",
                                                            description: Text("Registra las series de un entreno y aquí verás tu semana."))
                                 }
-                            case .muscles: muscles(data.muscles)
+                            case .muscles: MuscleRanksView(ranks: data.ranks, loads: data.muscles)
                             case .achievements: AchievementsGrid(stats: data.stats)
                             case .friends: FriendsSection()
                             }
@@ -548,15 +564,6 @@ struct HabitProgressSection: View {
         .buttonStyle(.plain)
         .overlay(alignment: .top) { if !first { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
         .accessibilityElement(children: .combine)
-    }
-
-    /// El cuerpo por delante y por detrás con lo trabajado este mes, y sus barras.
-    private func muscles(_ loads: [HabitProgress.MuscleLoad]) -> some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Text("Últimos 30 días").font(.apFootnote).foregroundStyle(Palette.muted)
-            bodyPair(loads).frame(height: 220).frame(maxWidth: .infinity)
-            MuscleBars(loads: loads)
-        }
     }
 
     /// Por delante y por detrás; lo más trabajado, en pleno.
@@ -893,7 +900,7 @@ struct FriendsSection: View {
                     }
                 } }
                 if friends.isEmpty {
-                    Text("Comparte tu código y veréis quién entrena más cada semana. Solo se ven los días entrenados: ni kilos ni ejercicios.")
+                    Text("Comparte tu código y veréis quién entrena más cada semana. Solo se ven los días entrenados y tu nivel por músculo: ni kilos ni ejercicios.")
                         .font(.apFootnote).foregroundStyle(Palette.muted)
                 }
                 HStack(spacing: 8) {
@@ -905,8 +912,8 @@ struct FriendsSection: View {
                         .disabled(busy || input.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
                 if let message { Text(message).font(.apFootnote).foregroundStyle(Palette.muted) }
-                ShareLink(item: "Entrena conmigo en Autopilot. Mi código de amigo es \(code). https://autopilotplan.com") {
-                    Label("Compartir mi código: \(code)", systemImage: "person.badge.plus")
+                ShareLink(item: FriendCode.invite(code)) {
+                    Label("Invitar con mi código #\(code)", systemImage: "person.badge.plus")
                 }
                 .buttonStyle(.pillSecondary)
             }
@@ -929,7 +936,7 @@ struct FriendsSection: View {
         busy = true
         defer { busy = false }
         do {
-            let added: Bool = try await Backend.client.rpc("add_friend", params: ["p_code": input]).execute().value
+            let added: Bool = try await Backend.client.rpc("add_friend", params: ["p_code": input.replacingOccurrences(of: "#", with: "").trimmingCharacters(in: .whitespacesAndNewlines)]).execute().value
             message = added ? "Ya entrenáis juntos." : "Ese código no existe. Revísalo."
             if added { Haptics.success(); input = ""; await load() } else { Haptics.error() }
         } catch {
@@ -944,6 +951,250 @@ struct FriendsSection: View {
             friends.removeAll { $0.id == friend.id }
             ranking.removeAll { $0.id == friend.id }
         } catch { message = "No se pudo quitar. Inténtalo de nuevo." }
+    }
+}
+
+// MARK: - Niveles por músculo
+
+/// Los cinco niveles y su color, como medallas (`muscleRanks.ts` en la web).
+enum MuscleRank {
+    static let names = HabitRules.levels.map(\.name)
+    static let colors: [Color] = [Color(red: 0.75, green: 0.49, blue: 0.32), Color(red: 0.76, green: 0.78, blue: 0.81), Color(red: 0.95, green: 0.73, blue: 0.27),
+                                  Color(red: 0.40, green: 0.76, blue: 0.72), Color(red: 0.45, green: 0.66, blue: 0.98)]
+    /// Tu nivel general: la media de tus músculos.
+    static func overall(_ ranks: [String: Int]) -> Int? { ranks.isEmpty ? nil : Int((Double(ranks.values.reduce(0, +)) / Double(ranks.count)).rounded()) }
+
+    /// Para que tus amigos puedan compararse. Sin la función en el servidor, nada.
+    static func publish(_ ranks: [String: Int]) async {
+        struct P: Encodable { let p_levels: [String: Int] }
+        _ = try? await Backend.client.rpc("set_my_muscle_levels", params: P(p_levels: ranks)).execute()
+    }
+    static func of(_ friend: UUID) async -> [String: Int]? {
+        try? await Backend.client.rpc("get_friend_muscle_levels", params: ["p_friend": friend.uuidString]).execute().value
+    }
+}
+
+/// La silueta con cada músculo del color de su nivel; lo no entrenado, en gris.
+struct RankBody: View {
+    let ranks: [String: Int]
+    var back = false
+
+    var body: some View {
+        Canvas { ctx, size in
+            let k = min(size.width / 104, size.height / 204)
+            ctx.translateBy(x: (size.width - 100 * k) / 2, y: (size.height - 200 * k) / 2)
+            ctx.scaleBy(x: k, y: k)
+            var zones: [String: Int] = [:]
+            for (muscle, level) in ranks { for zone in BodyMap.regions[muscle] ?? [] { zones[zone] = max(zones[zone] ?? 0, level) } }
+            for zone in back ? BodyMap.zones.back : BodyMap.zones.front {
+                let color = zones[zone.name].map { MuscleRank.colors[min(max($0, 0), 4)] } ?? Palette.foreground.opacity(0.16)
+                ctx.fill(zone.path, with: .color(color))
+            }
+        }
+        .aspectRatio(104.0 / 204, contentMode: .fit).accessibilityHidden(true)
+    }
+}
+
+/// Medalla de un nivel: hexágono con brillo y estrella.
+struct RankBadge: View {
+    let level: Int
+    var size: CGFloat = 36
+    var body: some View {
+        ZStack {
+            Image(systemName: "hexagon.fill").resizable().scaledToFit().foregroundStyle(MuscleRank.colors[level].gradient)
+            Image(systemName: "star.fill").font(.system(size: size * 0.36, weight: .bold)).foregroundStyle(.white.opacity(0.92))
+        }
+        .frame(width: size, height: size).accessibilityHidden(true)
+    }
+}
+
+/// «Músculos»: tu silueta por niveles, qué tienes mejor y tú contra un amigo (`MuscleRanks` en la web).
+struct MuscleRanksView: View {
+    let ranks: [String: Int]
+    let loads: [HabitProgress.MuscleLoad]
+    @State private var friends: [FriendsSection.Friend] = []
+    @State private var code: String?
+    @State private var rival: FriendsSection.Friend?
+    @State private var rivalRanks: [String: Int]?
+    @State private var loading = false
+
+    private var sorted: [(name: String, level: Int)] { ranks.map { ($0.key, $0.value) }.sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.0 < $1.0 } }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            if let rival, let rivalRanks { versus(rival, rivalRanks) } else { mine }
+            legend
+            compare
+            if rival == nil {
+                VStack(spacing: 0) {
+                    ForEach(Array(sorted.enumerated()), id: \.offset) { i, item in
+                        HStack(spacing: 12) {
+                            RankBadge(level: item.level, size: 28)
+                            Text(item.name).font(.apBody)
+                            Spacer()
+                            Text(MuscleRank.names[item.level]).font(.apSubhead).foregroundStyle(Palette.muted)
+                        }
+                        .frame(minHeight: 52)
+                        .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                .padding(.horizontal, 16).surface(Radius.card)
+                Text("Tu nivel sube con lo que mejoras desde tu primera marca, no con los kilos que mueves.").font(.apFootnote).foregroundStyle(Palette.muted)
+            }
+        }
+        .task {
+            code = try? await Backend.client.rpc("get_friend_code").execute().value
+            guard code != nil else { return }
+            friends = (try? await Backend.client.rpc("get_friends", params: ["p_today": LocalDate.string()]).execute().value) ?? []
+        }
+    }
+
+    @ViewBuilder private var mine: some View {
+        if let level = MuscleRank.overall(ranks) {
+            HStack(spacing: 14) {
+                RankBadge(level: level, size: 54)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Tu rango").font(.apFootnote).foregroundStyle(Palette.muted)
+                    Text(MuscleRank.names[level]).font(.apLargeTitle)
+                    if let best = sorted.first { Text("Lo mejor, \(best.name.lowercased())").font(.apSubhead).foregroundStyle(Palette.muted) }
+                }
+            }
+            .accessibilityElement(children: .combine)
+        } else {
+            Text("Registra dos veces un ejercicio y verás aquí el nivel de cada músculo.").font(.apSubhead).foregroundStyle(Palette.muted)
+        }
+        HStack(spacing: 18) { RankBody(ranks: ranks); RankBody(ranks: ranks, back: true) }.frame(height: 300).frame(maxWidth: .infinity)
+    }
+
+    private func versus(_ friend: FriendsSection.Friend, _ other: [String: Int]) -> some View {
+        let muscles = Set(ranks.keys).union(other.keys)
+        let wins = muscles.filter { (ranks[$0] ?? -1) > (other[$0] ?? -1) }.count, losses = muscles.filter { (ranks[$0] ?? -1) < (other[$0] ?? -1) }.count
+        return VStack(spacing: 16) {
+            HStack {
+                side("Tú", ranks)
+                VStack(spacing: 0) {
+                    Text("VS").font(.inter(size: 24, weight: .heavy, relativeTo: .title2)).foregroundStyle(Palette.brandGold)
+                    Text("\(wins) – \(losses)").font(.apHeadline.monospacedDigit())
+                }
+                .accessibilityElement(children: .ignore).accessibilityLabel("Ganas en \(wins) músculos y \(friend.name) en \(losses)")
+                side(friend.name, other)
+            }
+            HStack(spacing: 24) { RankBody(ranks: ranks); RankBody(ranks: other) }.frame(height: 270)
+            HStack(spacing: 24) { RankBody(ranks: ranks, back: true); RankBody(ranks: other, back: true) }.frame(height: 150)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func side(_ name: String, _ ranks: [String: Int]) -> some View {
+        let level = MuscleRank.overall(ranks)
+        return VStack(spacing: 6) {
+            ZStack {
+                Circle().fill(Palette.secondary)
+                Text(name.prefix(1).uppercased()).font(.apTitle2)
+                Circle().strokeBorder(level.map { MuscleRank.colors[$0] } ?? Palette.muted, lineWidth: 3)
+            }
+            .frame(width: 64, height: 64)
+            Text(name).font(.apHeadline).rowLine()
+            Text(level.map { MuscleRank.names[$0] } ?? "Sin nivel").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
+        }
+        .frame(maxWidth: .infinity).accessibilityElement(children: .combine)
+    }
+
+    private var legend: some View {
+        HStack(spacing: 0) {
+            ForEach(MuscleRank.names.indices, id: \.self) { i in
+                VStack(spacing: 5) { RankBadge(level: i, size: 30); Text(MuscleRank.names[i]).font(.apCaption).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8) }.frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.vertical, 14).surface(Radius.card).accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var compare: some View {
+        if let code {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Compárate").font(.apTitle3)
+                if friends.isEmpty {
+                    ShareLink(item: FriendCode.invite(code)) { Label("Invitar a un amigo", systemImage: "person.badge.plus") }.buttonStyle(.pillSecondary)
+                } else {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 10) {
+                            ForEach(friends) { friend in
+                                let on = rival?.id == friend.id
+                                Button {
+                                    Haptics.selection()
+                                    if on { withAnimation(.smooth) { rival = nil; rivalRanks = nil }; return }
+                                    loading = true
+                                    Task {
+                                        let found = await MuscleRank.of(friend.friend_id) ?? [:]
+                                        loading = false
+                                        withAnimation(.smooth) { rivalRanks = found; rival = friend }
+                                    }
+                                } label: {
+                                    Text(friend.name).font(.apSubhead.weight(.semibold)).foregroundStyle(on ? Palette.onPrimary : Palette.foreground)
+                                        .padding(.horizontal, 16).frame(minHeight: 44).background(on ? Palette.foreground : Palette.secondary, in: Capsule())
+                                }
+                                .buttonStyle(.plain).disabled(loading).accessibilityAddTraits(on ? .isSelected : [])
+                            }
+                        }
+                    }
+                    .scrollIndicators(.hidden)
+                    if rival != nil, rivalRanks?.isEmpty == true { Text("Tu amigo aún no tiene niveles. Los verás cuando abra su Progreso.").font(.apFootnote).foregroundStyle(Palette.muted) }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Código de amigo
+
+enum FriendCode {
+    static func invite(_ code: String) -> String { "Entrena conmigo en Autopilot. Mi código de amigo es #\(code). https://autopilotplan.com" }
+}
+
+/// Tu código en Ajustes, como el de un clan: se copia de un toque y se comparte para invitar (`FriendCodeCard` en la web).
+/// Sin la función en el servidor no sale.
+struct FriendCodeCard: View {
+    let onOpen: () -> Void
+    @State private var code: String?
+    @State private var copied = false
+
+    var body: some View {
+        Group {
+            if let code {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("Tu código de amigo").font(.apSubhead).foregroundStyle(Palette.muted)
+                        Spacer()
+                        Button("Mis amigos") { Haptics.selection(); onOpen() }.buttonStyle(.plain).font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.brandGold)
+                    }
+                    Button { copy(code) } label: {
+                        HStack(spacing: 10) {
+                            Text("#\(code)").font(.system(size: 27, weight: .bold, design: .monospaced)).foregroundStyle(Palette.foreground).lineLimit(1).minimumScaleFactor(0.6)
+                            Spacer(minLength: 0)
+                            Image(systemName: copied ? "checkmark" : "doc.on.doc").font(.system(size: 18, weight: .medium)).foregroundStyle(copied ? Palette.brandGold : Palette.muted).contentTransition(.symbolEffect(.replace))
+                        }
+                        .padding(.horizontal, 16).frame(minHeight: 60).background(Palette.secondary, in: RoundedRectangle(cornerRadius: 16, style: .continuous)).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.pressableCard)
+                    .accessibilityLabel("Copiar tu código \(code)")
+                    ShareLink(item: FriendCode.invite(code)) { Label("Invitar amigos", systemImage: "square.and.arrow.up") }.buttonStyle(.pill)
+                }
+                .padding(16).surface(Radius.card)
+            }
+        }
+        .task { if code == nil { code = try? await Backend.client.rpc("get_friend_code").execute().value } }
+    }
+
+    private func copy(_ code: String) {
+        #if os(iOS)
+        UIPasteboard.general.string = "#\(code)"
+        #elseif os(macOS)
+        NSPasteboard.general.clearContents(); NSPasteboard.general.setString("#\(code)", forType: .string)
+        #endif
+        Haptics.success()
+        withAnimation(.snappy) { copied = true }
+        Task { try? await Task.sleep(for: .seconds(1.6)); withAnimation(.snappy) { copied = false } }
     }
 }
 

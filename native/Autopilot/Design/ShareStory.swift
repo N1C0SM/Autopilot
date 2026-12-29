@@ -80,19 +80,19 @@ struct ShareStoryInk {
     let glow: Color
 
     static let dark = ShareStoryInk(
-        background: .black,
+        background: Color(red: 0.075, green: 0.071, blue: 0.059),
         primary: .white,
         secondary: Color(red: 0.659, green: 0.659, blue: 0.682),
-        gold: Palette.brandGold,
+        gold: Color(red: 0.875, green: 0.779, blue: 0.645),
         separator: .white.opacity(0.12),
         glow: Palette.goldTint)
 
-    /// Fondo claro de la app (#F2F2F7), tinta oscura y el dorado de texto del modo claro.
+    /// Fondo claro de la app (blanco roto), tinta y el beige de la marca.
     static let light = ShareStoryInk(
-        background: Color(red: 0.949, green: 0.949, blue: 0.969),
+        background: Color(red: 0.965, green: 0.949, blue: 0.918),
         primary: Color(red: 0.086, green: 0.086, blue: 0.094),
         secondary: Color(red: 0.443, green: 0.443, blue: 0.482),
-        gold: Color(red: 0.584, green: 0.416, blue: 0.059),
+        gold: Color(red: 0.639, green: 0.463, blue: 0.261),
         separator: .black.opacity(0.1),
         glow: Palette.goldTint)
 

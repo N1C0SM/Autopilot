@@ -32,6 +32,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/shared/components/ui/alert-dialog";
 import { MONTHLY_PRICE_EUR, DEFAULT_YEARLY_PRICE_EUR } from "@/shared/config/pricing";
+import { FriendCodeCard, FriendsPanel, useFriends } from "@/app/components/habit/Friends";
 import { getWorkoutLayout, getWorkoutRestSeconds, REST_PRESETS, setWorkoutLayout, setWorkoutRestSeconds, getWorkoutView, setWorkoutView, type WorkoutLayout, type WorkoutView } from "@/shared/lib/workoutPreferences";
 import { getConsumerPlan, type ConsumerPlan } from "@/shared/lib/entitlements";
 import { TIERS } from "@/shared/config/tiers";
@@ -196,6 +197,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
   const [gcalLastSync, setGcalLastSync] = useState<string | null>(null);
   const [gcalLoading, setGcalLoading] = useState(false);
   const [restSeconds, setRestSeconds] = useState(60);
+  const social = useFriends();
   const [workoutView, setWorkoutViewState] = useState<WorkoutView>("list");
   const [workoutLayout, setWorkoutLayoutState] = useState<WorkoutLayout>("rows");
 
@@ -775,6 +777,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             </span>
             <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" strokeWidth={2.5} aria-hidden="true" />
           </button>
+          {!adminMode && social.code && <FriendCodeCard code={social.code} onOpen={() => { void hapticTap(); openPage("ajustes-amigos"); }} />}
           {[
             { title: "Tu cuenta", rows: [
               { id: "ajustes-datos", icon: Target, title: "Tus datos y objetivo", show: hasOnboarding },
@@ -819,6 +822,9 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
       )}
 
       {/* Profile */}
+      {!adminMode && social.code && (
+        <div id="ajustes-amigos" className={`order-1 surface-card scroll-mt-20 p-4${only("ajustes-amigos")}`}><FriendsPanel {...social} /></div>
+      )}
       <div id="ajustes-perfil" className={`order-1 flex scroll-mt-20 flex-col gap-6${only("ajustes-perfil")}`}>
         {/* Foto grande y centrada: encabeza «Perfil» (y el admin). */}
         <div className="flex flex-col items-center px-4 pt-2 text-center">

@@ -5,7 +5,7 @@ import { bodyRegions, regionMuscles } from "@/app/components/dashboard/MuscleMap
 import { Button } from "@/shared/components/ui/button";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { hapticSelection, hapticTap, isNative, shareFileOrImage } from "@/shared/lib/native";
-import { BRAND_GOLD } from "@/shared/lib/palette";
+import { ACCENT, CARD_CANVAS } from "@/shared/lib/palette";
 import { STORY_URL } from "@/shared/lib/shareStory";
 import { drawBrandA, exportStory, loadStoryFonts, loadStoryImage, STORY_FONT } from "@/shared/lib/storyCanvas";
 import { useLightMedia } from "@/shared/lib/exerciseLightMedia";
@@ -91,10 +91,9 @@ async function loadArt(card: WorkoutCard, light: boolean): Promise<Art> {
 
 /** Dibuja una tarjeta, igual que `WorkoutCard` en la app: mismo fondo y misma plantilla en todas. */
 export function drawWorkoutCard(ctx: CanvasRenderingContext2D, card: WorkoutCard, art: Art = {}, light = false) {
-  // En claro, las cifras van en tinta (el amarillo no se lee sobre blanco) y el acento queda para el dibujo.
-  const rgb = light ? "14,14,16" : "255,255,255", ink = `rgb(${rgb})`, soft = `rgba(${rgb},0.6)`, accent = light ? ink : BRAND_GOLD, worked = light ? "#F7CB45" : BRAND_GOLD;
+  const rgb = light ? "22,20,16" : "250,246,238", ink = `rgb(${rgb})`, soft = `rgba(${rgb},0.6)`, accent = light ? ACCENT.light : ACCENT.dark, worked = accent;
   const pad = u(26), inner = W - pad * 2, mid = W / 2;
-  ctx.fillStyle = light ? "#F2F2F7" : "#0B0B0D"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = light ? CARD_CANVAS.light : CARD_CANVAS.dark; ctx.fillRect(0, 0, W, H);
   // Una luz tenue detrás, la misma en todas: despega las figuras oscuras del fondo.
   const glow = ctx.createRadialGradient(mid, u(196), 0, mid, u(196), u(190));
   glow.addColorStop(0, light ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.13)"); glow.addColorStop(1, "rgba(255,255,255,0)");

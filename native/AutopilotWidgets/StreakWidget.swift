@@ -235,7 +235,7 @@ struct RingsWidgetView: View {
     private struct Item { let name: String, value: String, share: Double, color: Color }
     private var items: [Item] {
         let d = entry.data
-        var list = [Item(name: "Entrenos", value: "\(entry.sessionsDone) de \(d.sessionsTotal)", share: d.sessionsTotal > 0 ? Double(entry.sessionsDone) / Double(d.sessionsTotal) : 0, color: W.flame)]
+        var list = [Item(name: "Entrenos", value: "\(entry.sessionsDone) de \(d.sessionsTotal)", share: d.sessionsTotal > 0 ? Double(entry.sessionsDone) / Double(d.sessionsTotal) : 0, color: W.cream)]
         if d.mealsTotal > 0 { list.append(Item(name: "Comidas", value: "\(entry.mealsDone) de \(d.mealsTotal)", share: Double(entry.mealsDone) / Double(d.mealsTotal), color: Color(red: 0.912, green: 0.857, blue: 0.768))) }
         list.append(Item(name: "Físico", value: d.scan.map { String(format: "%.1f", $0).replacingOccurrences(of: ".", with: ",") } ?? "Sin escanear", share: (d.scan ?? 0) / 10, color: Color(red: 0.62, green: 0.60, blue: 0.55)))
         return list

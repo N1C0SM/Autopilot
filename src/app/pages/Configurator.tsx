@@ -85,8 +85,8 @@ const FigureChoices = ({ options, value, onChange }: {
     {options.map((o) => {
       const on = o.v === value;
       return <button key={o.v} type="button" aria-pressed={on} onClick={() => { void hapticSelection(); onChange(o.v); }}
-        className={cn("relative flex aspect-[4/5] items-end overflow-hidden rounded-card bg-card p-3 text-left transition-[transform,box-shadow] duration-200 ease-out active:scale-[0.97]", on ? "ring-[2.5px] ring-foreground" : "ring-0")}>
-        <img src={sessionFigure([o.figure]) ?? undefined} alt="" decoding="async" className="absolute inset-x-1 bottom-10 top-6 h-[calc(100%-4rem)] w-[calc(100%-0.5rem)] object-contain dark:brightness-[1.35]" />
+        className={cn("relative flex aspect-[4/5] items-end overflow-hidden rounded-card tone-beige p-3 text-left transition-[transform,box-shadow] duration-200 ease-out active:scale-[0.97]", on ? "ring-[3px] ring-[hsl(var(--brand))]" : "ring-0")}>
+        <img src={sessionFigure([o.figure]) ?? undefined} alt="" decoding="async" className="absolute inset-x-1 bottom-10 top-6 h-[calc(100%-4rem)] w-[calc(100%-0.5rem)] object-contain" />
         <span className="relative type-headline">{o.l}</span>
         <span className="absolute right-2 top-2"><SelectMark on={on} /></span>
       </button>;
@@ -396,7 +396,7 @@ const Configurator = () => {
         {/* Una serie de verdad, con su animación: se entiende la app antes de pedir nada. No se guarda. */}
         {id === "try" && (
           <div className="space-y-4">
-            {figure ? <img src={figure} alt="" className="mx-auto h-[210px] object-contain" /> : null}
+            {figure ? <div className="tone-beige cover-light overflow-hidden rounded-card py-4"><img src={figure} alt="" className="cover-figure mx-auto h-[210px] object-contain" /></div> : null}
             <section className="space-y-3 rounded-card bg-card p-4">
               <h2 className="type-title2">{exercise}</h2>
               <div className="flex items-center text-center">

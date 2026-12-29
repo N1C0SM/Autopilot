@@ -502,6 +502,8 @@ struct ProgressScreen: View {
     /// Portada de una sección vacía de Progreso: foto real, titular, lo que tendrá aquí (todo real) y una acción.
     private func progressHero(title: String, message: String, button: String, action: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 14) {
+            SessionFigure(exercises: ["Press banca"]).environment(\.colorScheme, .light).padding(12).frame(height: 190).frame(maxWidth: .infinity)
+                .background(Beige.fill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(alignment: .leading, spacing: 6) {
                 Text(title).font(.apTitle2).foregroundStyle(Palette.foreground)
                     .fixedSize(horizontal: false, vertical: true)

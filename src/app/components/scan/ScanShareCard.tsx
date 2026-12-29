@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { hapticTap, shareFileOrImage } from "@/shared/lib/native";
-import { BRAND_GOLD, INK_TEXT } from "@/shared/lib/palette";
+import { ACCENT, INK_TEXT } from "@/shared/lib/palette";
 import { STORY } from "@/shared/lib/shareStory";
 import { BRAND_PHOTOS } from "@/shared/lib/brandPhotos";
 import {
@@ -58,7 +58,7 @@ function drawVersus(ctx: CanvasRenderingContext2D, mine: HTMLImageElement | null
     ctx.restore();
   };
   label("Tú", 36, INK_TEXT.primary);
-  label(name, half + 38, BRAND_GOLD);
+  label(name, half + 38, ACCENT.dark);
 }
 
 export function drawScanStory(ctx: CanvasRenderingContext2D, r: ScanResultData, date = new Date(), photos: ScanStoryPhotos & { brand?: HTMLImageElement | null } = {}, ink: StoryInk = STORY_INK.dark) {

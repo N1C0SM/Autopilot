@@ -577,7 +577,8 @@ struct OnboardingQuizView: View {
         let name = body ? "Elevaciones de piernas" : "Press banca"
         return VStack(spacing: 16) {
             if let url = BundledFigure.url(name).flatMap(URL.init(string:)) {
-                BundledFigurePlayer(url: url) { $0.resizable().scaledToFit() }.frame(height: 210).frame(maxWidth: .infinity).accessibilityHidden(true)
+                BundledFigurePlayer(url: url) { $0.resizable().scaledToFit() }.frame(height: 210).frame(maxWidth: .infinity).padding(.vertical, 16)
+                    .background(Beige.fill, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous)).accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 12) {
                 Text(name).font(.apTitle2)
@@ -693,12 +694,12 @@ struct OnboardingQuizView: View {
             Color.clear.aspectRatio(4 / 5, contentMode: .fit).frame(maxWidth: .infinity)
                 .overlay { FigureStill(slug: Quiz.figure(o.v)).padding(.horizontal, 4).padding(.top, 24).padding(.bottom, 40) }
                 .overlay(alignment: .bottomLeading) {
-                    Text(o.l).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(1).minimumScaleFactor(0.8).padding(12)
+                    Text(o.l).font(.apHeadline).foregroundStyle(Color(red: 0.09, green: 0.08, blue: 0.07)).lineLimit(1).minimumScaleFactor(0.8).padding(12)
                 }
-                .background(Palette.card)
+                .background(Beige.fill)
             .overlay(alignment: .topTrailing) { selectMark(on).padding(8) }
             .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(on ? Palette.foreground : .clear, lineWidth: 2.5))
+            .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(on ? Palette.brandGold : .clear, lineWidth: 3))
         }
         .buttonStyle(.pressableCard)
         .accessibilityLabel(o.l).accessibilityAddTraits(on ? .isSelected : [])

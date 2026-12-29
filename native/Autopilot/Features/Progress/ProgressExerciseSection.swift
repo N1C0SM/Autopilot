@@ -206,7 +206,8 @@ struct ProgressRecordThumb: View {
         ZStack {
             RoundedRectangle(cornerRadius: Radius.chip, style: .continuous).fill(Color.clear)
             if let u = url.flatMap(URL.init(string:)) {
-                RemoteThumb(url: u, maxSide: MediaSizing.thumbSide(size)) { Color.clear }
+                if BundledFigure.isFigure(u) { KeyedArtwork(url: u, tile: true) { Color.clear } }
+                else { RemoteThumb(url: u, maxSide: MediaSizing.thumbSide(size)) { Color.clear } }
             } else {
                 Image(systemName: "dumbbell").foregroundStyle(Palette.muted)
             }

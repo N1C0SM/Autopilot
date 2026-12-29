@@ -130,7 +130,7 @@ const SET_GRID_FIRST = "grid grid-cols-[32px_minmax(0,1fr)_minmax(0,1fr)_44px] i
 const SET_KIND_TONE: Record<WorkoutSetKind, string> = {
   warmup: "bg-primary/15 text-primary",
   normal: "",
-  failure: "bg-destructive/15 text-destructive",
+  failure: "bg-[hsl(var(--brand)/0.15)] text-[hsl(var(--brand))]",
   drop: "bg-[hsl(var(--drop)/0.15)] text-[hsl(var(--drop))]",
 };
 const NUMBER_FIELD = "scroll-mb-48 h-11 w-full min-w-0 rounded-[10px] border-0 bg-transparent px-1 text-center text-[17px] font-semibold tabular-nums outline-none transition-colors duration-150 placeholder:font-normal placeholder:text-muted-foreground/60 focus:bg-accent focus:ring-1 focus:ring-inset focus:ring-primary/40 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-inset aria-[invalid=true]:ring-destructive";

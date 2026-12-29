@@ -755,7 +755,7 @@ private struct ExerciseThumbView: View {
             // PNG real: la ilustración sin fondo y adaptada a oscuro/claro (ArtworkKeyer); sin foto,
             // la silueta con su músculo.
             if let url = shown, let u = URL(string: url) {
-                KeyedArtwork(url: u, maxSide: MediaSizing.thumbSide(max(width, height))) { Color.clear }
+                KeyedArtwork(url: u, maxSide: MediaSizing.thumbSide(max(width, height)), tile: true) { Color.clear }
                     .id(u)
                     .padding(BundledFigure.isFigure(u) ? 0 : min(width, height) * 0.04)
             } else {
@@ -1015,6 +1015,7 @@ struct ExerciseHeroMedia: View {
         let moving = videoURL != nil && policy.allows(reduceMotion: reduceMotion)
         ZStack(alignment: .bottomLeading) {
             themed ? (LightMedia.resolved(scheme) == .light ? Color.white : Color.black) : figureImage != nil && !licensed ? Color.black : Palette.card
+            if let own = image, BundledFigure.isFigure(own) { Rectangle().fill(Beige.fill) }
             ExerciseLoopView(url: videoURL, hero: true, force: playVideo) { still }
             if videoURL != nil, !moving {
                 // Con la foto fija, el clip solo si se pide (y se para igual).

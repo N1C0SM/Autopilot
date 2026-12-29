@@ -88,20 +88,20 @@ enum Palette {
     /// Extremos del degradado dorado (`--gold-sheen`), con `gold` en el centro.
     static let goldLight = dynamic(dark: (1.0, 0.925, 0.62), light: (0.76, 0.56, 0.0))
     static let goldDeep = dynamic(dark: (0.878, 0.745, 0.33), light: (0.482, 0.34, 0.0))
-    /// Bajadas del dropset: el azul de información, uno solo para todas las pantallas.
-    static let drop = Color(red: 0.35, green: 0.62, blue: 1)
+    /// Bajadas del dropset: el gris piedra, uno solo para todas las pantallas.
+    static let drop = fats
     /// Barra de pestañas flotante (`--chrome-sheen`).
     static let chromeTop = dynamic(dark: (0.112, 0.110, 0.098, 0.94), light: (0.994, 0.990, 0.976, 0.94))
     static let chromeBottom = dynamic(dark: (0.112, 0.110, 0.098, 0.94), light: (0.994, 0.990, 0.976, 0.94))
 
     /// El único acento de la app: el naranja de la racha (dueño, 29-12-2026), en lo hecho, el progreso, hoy y la pestaña activa. El amarillo #FFD84D queda en el logo.
-    static let brandGold = dynamic(dark: (1.000, 0.582, 0.240), light: (0.902, 0.424, 0.058))
+    static let brandGold = dynamic(dark: (0.875, 0.779, 0.645), light: (0.639, 0.463, 0.261))
     static let brandGoldTop = Color(red: 1.0, green: 0.925, blue: 0.62)
     static let brandGoldBottom = Color(red: 0.878, green: 0.745, blue: 0.33)
     /// Colores de los datos, los mismos en toda la app (`--data-*` en la web): dan vida a Hoy y Nutrición sin tocar los botones.
-    static let flame = brandGold
-    static let protein = dynamic(dark: (0.855, 0.330, 0.430), light: (0.620, 0.150, 0.250))
-        static let fats = dynamic(dark: (0.930, 0.885, 0.790), light: (0.300, 0.280, 0.240))
+    static let flame = dynamic(dark: (1.000, 0.582, 0.240), light: (0.902, 0.424, 0.058))
+    static let protein = dynamic(dark: (0.967, 0.948, 0.913), light: (0.160, 0.147, 0.120))
+    static let fats = dynamic(dark: (0.547, 0.494, 0.413), light: (0.688, 0.634, 0.552))
     static let scan = dynamic(dark: (0.930, 0.885, 0.790), light: (0.300, 0.280, 0.240))
     /// Proteína, hidratos y grasas, siempre en ese orden.
     static let macros = [protein, brandGold, fats]

@@ -254,6 +254,7 @@ struct AccountView: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Abre tu perfil")
+            if session.role == .user { FriendCodeCard { openPage = .amigos } }
             if planKnown, !paid { plusBanner }
         }
     }
@@ -879,6 +880,7 @@ struct AccountView: View {
     @ViewBuilder private func sections(_ page: SettingsPage) -> some View {
         switch page {
         case .perfil: profileSection
+        case .amigos: FriendsSection()
         case .datos: dataSection
         case .plan: planSection
         case .entreno: trainingSection
@@ -1772,7 +1774,7 @@ struct FoodPicker: View {
 
 /// Pantallas de Ajustes que abre el índice (como `SettingsPanel.tsx`).
 enum SettingsPage: String, Identifiable, Hashable {
-    case perfil, datos, plan, entreno, apariencia, contrasena, privacidad, legal, cuentas
+    case perfil, amigos, datos, plan, entreno, apariencia, contrasena, privacidad, legal, cuentas
     var id: String { rawValue }
     /// Página que Ajustes debe abrir al llegar (enlace directo desde otra pestaña).
     @MainActor static var pending: SettingsPage?
@@ -1785,6 +1787,7 @@ enum SettingsPage: String, Identifiable, Hashable {
     var title: String {
         switch self {
         case .perfil: "Perfil"
+        case .amigos: "Amigos"
         case .datos: "Tus datos y objetivo"
         case .plan: "Mi plan"
         case .entreno: "Tu forma de entrenar"

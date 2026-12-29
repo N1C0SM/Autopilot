@@ -19,8 +19,8 @@ export const RESTS = [60, 90, 120, 180];
 export const SET_KIND_EDITOR: Record<RoutineSetKind, { letter: string; title: string; tone: string }> = {
   warmup: { letter: "C", title: "Calentamiento", tone: "bg-primary/15 text-primary" },
   normal: { letter: "1", title: "Normal", tone: "bg-secondary text-foreground" },
-  failure: { letter: "F", title: "Al fallo", tone: "bg-destructive/15 text-destructive" },
-  drop: { letter: "D", title: "Drop set", tone: "bg-[hsl(214_100%_67%/0.15)] text-[hsl(214_100%_67%)]" },
+  failure: { letter: "F", title: "Al fallo", tone: "bg-[hsl(var(--brand)/0.15)] text-[hsl(var(--brand))]" },
+  drop: { letter: "D", title: "Drop set", tone: "bg-[hsl(var(--drop)/0.15)] text-[hsl(var(--drop))]" },
 };
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
@@ -303,7 +303,7 @@ const ExerciseRowEditor = ({ ex, index, total, onChange, onMove, onRemove }: Pro
                       void hapticSelection();
                       onChange(addRoutineSetDrop(ex, i));
                     }}
-                    className="flex min-h-11 w-full items-center gap-2 rounded-full px-4 type-subhead font-semibold bg-[hsl(214_100%_67%/0.15)] text-[hsl(214_100%_67%)] transition-colors">
+                    className="flex min-h-11 w-full items-center gap-2 rounded-full px-4 type-subhead font-semibold bg-[hsl(var(--drop)/0.15)] text-[hsl(var(--drop))] transition-colors">
                     <Plus className="h-4 w-4" aria-hidden />
                     Añadir bajada
                   </button>

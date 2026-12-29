@@ -1,6 +1,6 @@
 import { ICON_DOWN, ICON_UP } from "@/shared/components/ui/app-icon-mark";
 import { BRAND_SHADE, BRAND_VIEWBOX } from "@/shared/components/ui/brand-mark";
-import { BRAND_GOLD, INK, INK_TEXT } from "@/shared/lib/palette";
+import { ACCENT, BRAND_GOLD, CARD_CANVAS, INK, INK_TEXT } from "@/shared/lib/palette";
 import { STORY, STORY_URL } from "@/shared/lib/shareStory";
 
 /**
@@ -35,13 +35,13 @@ export interface StoryInk {
 
 export const STORY_INK: Record<"dark" | "light", StoryInk> = {
   dark: {
-    dark: true, bg: INK.base, primary: INK_TEXT.primary, secondary: INK_TEXT.secondary,
-    gold: BRAND_GOLD, separator: "rgba(255,255,255,0.12)", glow: "rgba(255, 226, 122, 0.12)",
+    dark: true, bg: CARD_CANVAS.dark, primary: INK_TEXT.primary, secondary: INK_TEXT.secondary,
+    gold: ACCENT.dark, separator: "rgba(255,255,255,0.12)", glow: "rgba(255, 244, 226, 0.10)",
   },
   light: {
-    // El gris claro de la app (#F2F2F7), tinta oscura y el dorado de texto del modo claro (#956A0F).
-    dark: false, bg: "#F2F2F7", primary: "#161618", secondary: "#71717A",
-    gold: "#956A0F", separator: "rgba(0,0,0,0.10)", glow: "rgba(198, 161, 91, 0.18)",
+    // El blanco roto de la app, tinta y el beige de la marca.
+    dark: false, bg: CARD_CANVAS.light, primary: "#161618", secondary: "#71717A",
+    gold: ACCENT.light, separator: "rgba(0,0,0,0.10)", glow: "rgba(198, 161, 91, 0.18)",
   },
 };
 

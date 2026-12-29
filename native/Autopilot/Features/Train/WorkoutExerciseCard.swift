@@ -863,7 +863,7 @@ struct WorkoutThumb: View {
             // Fondo neutro y figura entera: máxima fidelidad (sin recorte).
             ExerciseLoopView(url: video, paused: true) {
                 if let u = url.flatMap(URL.init(string:)) {
-                    KeyedArtwork(url: u, maxSide: MediaSizing.thumbSide(size)) { Color.clear }.id(u)
+                    KeyedArtwork(url: u, maxSide: MediaSizing.thumbSide(size), tile: true) { Color.clear }.id(u)
                 } else {
                     fallback
                 }
