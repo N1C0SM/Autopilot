@@ -31,7 +31,7 @@ const SUNDAY = new Date("2026-10-04T12:00:00");
 
 
 describe("dashboard home overview", () => {
-  it("opens like the iPhone: the date and the day's session as a log with one action, Empezar", () => {
+  it("opens like the iPhone: the date and the day's cover with one action, Empezar", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(SUNDAY);
     const onStartWorkout = vi.fn();
@@ -44,7 +44,8 @@ describe("dashboard home overview", () => {
       />,
     );
     expect(screen.getByText(/4 de octubre$/)).toBeVisible();
-    expect(screen.getByText("3 × 8")).toBeVisible();
+    expect(screen.getByText(/^Espalda y bíceps/)).toBeVisible();
+    expect(screen.queryByText("3 × 8")).toBeNull();
     expect(screen.getAllByRole("heading", { level: 2, name: "Hoy" })[0]).toBeVisible();
     const card = screen.getByRole("group", { name: "Pull B · Espalda y bíceps" });
     expect(within(card).getByText("Pull B")).toBeVisible();
@@ -54,10 +55,13 @@ describe("dashboard home overview", () => {
     expect(onStartWorkout).toHaveBeenCalled();
   });
 
-  it("shows the same full-width panels as the iPhone under the card (la semana, Calorías, Físico)", () => {
-    render(<HomeOverview dayPlans={[{ day: today, type: "gimnasio", routine_name: "Full Body A", exercises: [] }]} onNavigate={vi.fn()} />);
-    for (const name of [/^Esta semana/, /^Calorías/, /^Físico/]) expect(screen.getByRole("button", { name })).toBeVisible();
-    expect(screen.queryByText("Mejores marcas")).toBeNull();
+  it("keeps one line under the cover, and none when Nutrición has its own tab", () => {
+    const plans = [{ day: today, type: "gimnasio" as const, routine_name: "Full Body A", exercises: [] }];
+    const { rerender } = render(<HomeOverview dayPlans={plans} onNavigate={vi.fn()} />);
+    expect(screen.getByRole("button", { name: /^Calorías/ })).toBeVisible();
+    for (const name of [/^Esta semana/, /^Físico/]) expect(screen.queryByRole("button", { name })).toBeNull();
+    rerender(<HomeOverview dayPlans={plans} onNavigate={vi.fn()} nutrition />);
+    expect(screen.queryByRole("button", { name: /^Calorías/ })).toBeNull();
   });
 
   it("starts the session in one tap from the gold «Empezar» pill", () => {
@@ -107,15 +111,12 @@ describe("dashboard home overview", () => {
     vi.setSystemTime(new Date("2026-12-29T10:00:00"));
     const session = (day: string, name: string) => ({ day, type: "gimnasio" as const, routine_name: name, exercises: [{ exercise_id: "row", name: "Remo", series: 3, reps: 8, weight: "", rest: "90 s" }] });
     render(<HomeOverview dayPlans={[session("Lunes", "Push"), session("Martes", "Pull")]} completedToday completedDays={["Lunes"]} doneByDate={{ "2026-12-29": ["Lunes"] }} onNavigate={vi.fn()} />);
-    expect(screen.getByText("Completado")).toBeVisible();
-    expect(screen.getByText("Próximo entreno")).toBeVisible();
-    expect(screen.getByText("Pull")).toBeVisible();
+    expect(screen.getByText("Completado. Lo próximo, Pull.")).toBeVisible();
     expect(screen.queryByRole("button", { name: /^Empezar/ })).toBeNull();
   });
 
-  it("sums up the day in panels that open Nutrición and Entrenar", () => {
+  it("opens Nutrición from the calories line", () => {
     const onNavigate = vi.fn();
-    const onOpenPlan = vi.fn();
     render(
       <HomeOverview
         dayPlans={[
@@ -124,7 +125,6 @@ describe("dashboard home overview", () => {
           { day: "Miércoles", type: "actividad", sport: "Correr", duration: "30 min" },
         ]}
         onNavigate={onNavigate}
-        onOpenPlan={onOpenPlan}
         completedDays={["Lunes"]}
         completedThisWeek={1}
         macros={{ protein: 150, carbs: 250, fats: 70, calories: 2230 }}
@@ -133,12 +133,8 @@ describe("dashboard home overview", () => {
 
     const meals = screen.getByRole("button", { name: /^Calorías/ });
     expect(within(meals).getByText("2.230 kcal")).toBeVisible();
-    const sessions = screen.getByRole("button", { name: /^Esta semana: 1 de 3 sesiones/ });
-    expect(within(sessions).getByText("1 de 3")).toBeVisible();
     fireEvent.click(meals);
     expect(onNavigate).toHaveBeenLastCalledWith("nutrition");
-    fireEvent.click(sessions);
-    expect(onOpenPlan).toHaveBeenCalledOnce();
   });
 
   it("says the session is logged even when the day's completion is not in the plan", () => {
@@ -163,7 +159,7 @@ describe("dashboard home overview", () => {
     );
 
     const card = screen.getByRole("group", { name: "Pull B" });
-    expect(within(card).getByText(/^20\smin · 2\sejercicios$/)).toBeVisible();
+    expect(within(card).getByText(/20\smin$/)).toBeVisible();
   });
 
   it("never rests just because of the weekday", () => {

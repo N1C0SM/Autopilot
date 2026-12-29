@@ -242,7 +242,7 @@ struct ProgressScreen: View {
     private var summary: some View {
         VStack(alignment: .leading, spacing: 16) {
             if !model.detailsLoaded && model.detailsError == nil {
-                progressLoader("Cargando tu resumen")
+                progressLoader("Cargando tu progreso")
             } else if model.detailsLoaded, model.history.isEmpty {
                 strengthExercises
             } else if model.detailsLoaded {
