@@ -657,9 +657,10 @@ const HomeExtras = ({ userId, sessions, completedDays, weekKg, weekSets, calorie
     <div className="grid gap-3.5 lg:content-start">
       {sessions.length > 0 && (
         // Tres cifras de la semana en una sola tarjeta (`weekPanel` en la app).
-        <button type="button" onClick={() => { void hapticTap(); onWeek(); }} aria-label="Esta semana"
-          className="surface-card grid w-full grid-cols-3 gap-3 px-[18px] py-4 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <WeekFigure value={weekKg === null ? "–" : groupedInt(weekKg)} label="kg esta semana" />
+        <button type="button" onClick={() => { void hapticTap(); onWeek(); }} aria-label={`Esta semana: ${doneCount} de ${sessions.length} sesiones${weekKg ? `, ${groupedInt(weekKg)} kg` : ""}${weekSets === null ? "" : `, ${weekSets} series`}`}
+          className="surface-card grid w-full auto-cols-fr grid-flow-col gap-3 px-[18px] py-4 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          {/* Sin kilos anotados (peso corporal), la cifra no aporta: no se enseña «0». */}
+          {weekKg !== 0 && <WeekFigure value={weekKg === null ? "–" : groupedInt(weekKg)} label="kg esta semana" />}
           <WeekFigure value={`${doneCount} de ${sessions.length}`} label="sesiones" />
           <WeekFigure value={weekSets === null ? "–" : String(weekSets)} label="series" />
         </button>

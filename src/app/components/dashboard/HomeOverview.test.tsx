@@ -31,7 +31,7 @@ const SUNDAY = new Date("2026-10-04T12:00:00");
 
 
 describe("dashboard home overview", () => {
-  it("opens like the iPhone: a sentence with your name and the day's session card with one action, Empezar", () => {
+  it("opens like the iPhone: the date and the day's session as a log with one action, Empezar", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(SUNDAY);
     const onStartWorkout = vi.fn();
@@ -43,7 +43,8 @@ describe("dashboard home overview", () => {
         profileName="Nicolás Pérez"
       />,
     );
-    expect(screen.getByText("Nicolás, ¿entrenamos?")).toBeVisible();
+    expect(screen.getByText(/4 de octubre$/)).toBeVisible();
+    expect(screen.getByText("3 × 8")).toBeVisible();
     expect(screen.getAllByRole("heading", { level: 2, name: "Hoy" })[0]).toBeVisible();
     const card = screen.getByRole("group", { name: "Pull B · Espalda y bíceps" });
     expect(within(card).getByText("Pull B")).toBeVisible();
@@ -53,9 +54,9 @@ describe("dashboard home overview", () => {
     expect(onStartWorkout).toHaveBeenCalled();
   });
 
-  it("shows the same full-width panels as the iPhone under the card (Tu semana, Comidas, Tu físico)", () => {
+  it("shows the same full-width panels as the iPhone under the card (la semana, Calorías, Físico)", () => {
     render(<HomeOverview dayPlans={[{ day: today, type: "gimnasio", routine_name: "Full Body A", exercises: [] }]} onNavigate={vi.fn()} />);
-    for (const name of [/^Tu semana/, /^Comidas/, /^Tu físico/]) expect(screen.getByRole("button", { name })).toBeVisible();
+    for (const name of [/^Esta semana/, /^Calorías/, /^Físico/]) expect(screen.getByRole("button", { name })).toBeVisible();
     expect(screen.queryByText("Mejores marcas")).toBeNull();
   });
 
@@ -106,7 +107,7 @@ describe("dashboard home overview", () => {
     vi.setSystemTime(new Date("2026-12-29T10:00:00"));
     const session = (day: string, name: string) => ({ day, type: "gimnasio" as const, routine_name: name, exercises: [{ exercise_id: "row", name: "Remo", series: 3, reps: 8, weight: "", rest: "90 s" }] });
     render(<HomeOverview dayPlans={[session("Lunes", "Push"), session("Martes", "Pull")]} completedToday completedDays={["Lunes"]} doneByDate={{ "2026-12-29": ["Lunes"] }} onNavigate={vi.fn()} />);
-    expect(screen.getByText("Hecho. Ahora toca descansar.")).toBeVisible();
+    expect(screen.getByText("Completado")).toBeVisible();
     expect(screen.getByText("Próximo entreno")).toBeVisible();
     expect(screen.getByText("Pull")).toBeVisible();
     expect(screen.queryByRole("button", { name: /^Empezar/ })).toBeNull();
@@ -130,9 +131,10 @@ describe("dashboard home overview", () => {
       />,
     );
 
-    const meals = screen.getByRole("button", { name: /^Comidas/ });
-    expect(within(meals).getByText("2.230")).toHaveClass("type-figure");
-    const sessions = screen.getByRole("button", { name: /^Tu semana 1 de 3/ });
+    const meals = screen.getByRole("button", { name: /^Calorías/ });
+    expect(within(meals).getByText("2.230 kcal")).toBeVisible();
+    const sessions = screen.getByRole("button", { name: /^Esta semana: 1 de 3 sesiones/ });
+    expect(within(sessions).getByText("1 de 3")).toBeVisible();
     fireEvent.click(meals);
     expect(onNavigate).toHaveBeenLastCalledWith("nutrition");
     fireEvent.click(sessions);

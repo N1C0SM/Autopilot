@@ -4,8 +4,8 @@ Pásala en cada pantalla nueva o cambiada. Si algo falla, no se publica.
 
 ## Identidad
 
-- [ ] Fondo negro, dorado solo en lo importante (una acción dorada por pantalla).
-- [ ] Tarjetas sin bordes, con radios del sistema (22 / 28 px); botones y campos en píldora.
+- [ ] Botón principal de tinta; amarillo solo en logo, lo hecho, progreso, racha y dónde estás.
+- [ ] Tarjetas sin bordes, con radios del sistema (18 / 20 px); botones de 14.
 - [ ] Lo primero que se lee es una cifra grande, una foto real o un titular redondeado.
 - [ ] Fotos reales o de marca; ninguna ilustración, emoji ni icono suelto como protagonista.
 - [ ] Usa los componentes comunes (`EmptyState`, `ListGroup`, `PageHero`, `PublicLayout`, piezas de acceso…) en vez de copias.
@@ -41,4 +41,4 @@ Pásala en cada pantalla nueva o cambiada. Si algo falla, no se publica.
 - [ ] Si tapo el logo y la palabra «Autopilot», ¿se sigue sabiendo que es Autopilot? (el AP, cifras en `.type-figure`, dorado, tratamiento de foto)
 - [ ] La carga usa `Spinner` o `BrandLoader`, que son el indicador del sistema; nunca el AP.
 - [ ] Solo un `BrandMark` por vista, y nunca como relleno.
-- [ ] Ningún dorado fuera del token (`--primary` / `Palette.gold`).
+- [ ] Ningún amarillo fuera del token (`--brand` / `Palette.brandGold`).

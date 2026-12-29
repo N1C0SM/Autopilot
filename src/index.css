@@ -757,7 +757,7 @@ body.keyboard-open main {
 /* El amarillo es la identidad, no un adorno: solo en lo hecho, el progreso, la racha y el logo. Textos, iconos y botones
    van en tinta (`--primary`), en los dos modos, como en la app (`Palette.gold` / `Palette.brandGold`). */
 :root.light { --brand: 45 100% 47%; }
-:root:not(.light), .on-dark { --brand: 48 100% 65%; }
+:root:not(.light), .on-dark { --brand: 46.9 100% 65.1%; }
 :root .bg-primary:not(:disabled),
 :root :is([role="switch"], [role="checkbox"], [role="radio"])[data-state="checked"] { background-color: hsl(var(--brand)); }
 :root :is([role="checkbox"], [role="radio"])[data-state="checked"] { border-color: hsl(var(--brand)); }

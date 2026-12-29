@@ -102,6 +102,7 @@ describe("routine navigation and saved session dates", () => {
     const next = plan("Lunes", "Press");
     render(<WorkoutTracker userId="user" dayPlans={[{ ...first, exercises: [...(first.exercises || []), ...(next.exercises || [])] }]} initialDay="Lunes" />);
     fireEvent.click(await screen.findByRole("button", { name: "Empezar entrenamiento" }));
+    act(() => { setWorkoutView("user", "focus"); });
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Peso de la serie 1 de Remo" })).toBeVisible());
     expect(screen.queryByRole("textbox", { name: "Peso de la serie 1 de Press" })).not.toBeInTheDocument();
 
@@ -115,6 +116,7 @@ describe("routine navigation and saved session dates", () => {
     const next = plan("Lunes", "Press");
     render(<WorkoutTracker userId="user" dayPlans={[{ ...twoSets, exercises: [...(twoSets.exercises || []), ...(next.exercises || [])] }]} initialDay="Lunes" />);
     fireEvent.click(await screen.findByRole("button", { name: "Empezar entrenamiento" }));
+    act(() => { setWorkoutView("user", "focus"); });
     fireEvent.click(screen.getByRole("button", { name: "Marcar serie 2 de Remo" }));
 
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Peso de la serie 1 de Remo" })).toBeVisible());
@@ -218,7 +220,7 @@ describe("routine navigation and saved session dates", () => {
     expect(weight).toHaveAttribute("inputmode", "decimal");
     expect(reps).toHaveAttribute("inputmode", "numeric");
     expect(reps).toHaveAttribute("pattern", "[0-9]*");
-    for (const field of [weight, reps]) expect(field.className).toMatch(/\bfont-figure\b/);
+    for (const field of [weight, reps]) expect(field.className).toMatch(/text-\[17px\]/);
   });
   it("pide confirmación antes de terminar con series pendientes", async () => {
     const twoSets: DayPlan = { ...plan("Viernes", "Press banca"), exercises: [{ exercise_id: "press", name: "Press banca", series: 2, reps: 8, weight: "20", rest: "60 s" }] };
@@ -241,8 +243,9 @@ describe("routine navigation and saved session dates", () => {
   it("entreno profesional: tabla Serie · kg · Reps, avance discreto abajo y «Saltar» termina el descanso", async () => {
     render(<WorkoutTracker userId="user" dayPlans={[{ ...plan("Lunes", "Remo"), exercises: [...(plan("Lunes", "Remo").exercises || []), ...(plan("Lunes", "Press").exercises || [])] }]} initialDay="Lunes" />);
     fireEvent.click(await screen.findByRole("button", { name: "Empezar entrenamiento" }));
-    // Una sola tabla a la vista, con sus columnas; abajo nada fijo hasta que toca descansar.
-    for (const column of ["Serie", "kg", "Reps"]) expect(screen.getByText(column)).toBeInTheDocument();
+    // Cada ejercicio con su tabla; arriba, tres datos de la sesión; abajo nada fijo hasta que toca descansar.
+    for (const column of ["Serie", "kg", "Reps"]) expect(screen.getAllByText(column)).toHaveLength(2);
+    for (const stat of ["Volumen", "Series", "Ejercicios"]) expect(screen.getByText(stat)).toBeInTheDocument();
     expect(screen.queryByRole("timer")).not.toBeInTheDocument();
     expect(screen.queryByText("Tiempo transcurrido")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Marcar serie 1 de Remo" }));

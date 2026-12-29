@@ -1154,7 +1154,8 @@ private struct HomeDashboardExtras: View {
         let count = sessions.filter { done.contains($0.day) }.count
         return Button { Haptics.selection(); onWeek() } label: {
             HStack(alignment: .top, spacing: 12) {
-                weekFigure(glance.map { NumberText.grouped($0.weekKg) } ?? "–", "kg esta semana")
+                // Sin kilos anotados (peso corporal), la cifra no aporta: no se enseña «0».
+                if glance?.weekKg != 0 { weekFigure(glance.map { NumberText.grouped($0.weekKg) } ?? "–", "kg esta semana") }
                 weekFigure("\(count) de \(sessions.count)", "sesiones")
                 weekFigure(glance.map { "\($0.weekSets)" } ?? "–", "series")
             }
@@ -1163,7 +1164,7 @@ private struct HomeDashboardExtras: View {
         }
         .buttonStyle(.pressableCard(scale: 0.985))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Esta semana")
+        .accessibilityHint("Abre tu semana")
     }
 
     private func weekFigure(_ value: String, _ label: String) -> some View {

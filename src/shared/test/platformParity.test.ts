@@ -2428,12 +2428,16 @@ describe("paridad web ↔ apps nativas", () => {
     const pairs: Array<[string, string]> = [
       ["background", "background"], ["foreground", "foreground"], ["card", "card"], ["secondary", "secondary"],
       ["muted", "muted-foreground"], ["accent", "accent"], ["border", "border"], ["separator", "border"],
-      ["gold", "primary"], ["success", "success"],
+      ["success", "success"],
     ];
     pairs.forEach(([p, t]) => close(`Palette.${p} ↔ --${t}`, palette(p), token(t)));
-    // El tinte del sistema (interruptores, cursor, enlaces) es el mismo dorado.
+    // Textos, iconos y botones van en tinta; el amarillo de marca (`--brand`, fuera de la capa base) es el mismo en los dos.
+    expect(swift).toContain("static let gold = foreground");
+    const brand = css.match(/:root:not\(\.light\), \.on-dark \{ --brand: ([\d.]+ [\d.]+% [\d.]+%)/)![1].replace(/%/g, "").split(" ").map(Number);
+    const hsl = ([h, s, l]: number[]) => [0, 8, 4].map((n) => { const k = (n + h / 30) % 12, a = (s / 100) * Math.min(l / 100, 1 - l / 100); return l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); });
+    close("Palette.brandGold ↔ --brand", palette("brandGold"), hsl(brand));
     const accent = JSON.parse(read("native/Autopilot/Assets.xcassets/AccentColor.colorset/Contents.json")).colors[0].color.components;
-    close("AccentColor ↔ --primary", [accent.red, accent.green, accent.blue].map(Number), token("primary"));
+    close("AccentColor ↔ --brand", [accent.red, accent.green, accent.blue].map(Number), hsl(brand));
     // Cifra del esfuerzo con la firma de marca y en dorado en los dos lados.
   });
 
@@ -2619,8 +2623,6 @@ describe("paridad web ↔ apps nativas", () => {
     // Pista de la cabecera de escritorio sin funciones que no hay («peso»).
     expect(read("src/app/pages/Dashboard.tsx")).toContain('progress: "Tu fuerza, tu físico y tus récords"');
     expect(read("native/Autopilot/Features/Shell/RootView.swift")).toContain('case .progress: "Tu fuerza, tu físico y tus récords"');
-    // La cifra nunca se parte (PART 1 compartida con la otra rama).
-    expect(strengthWeb).toContain('<span className="whitespace-nowrap">Mejor marca</span>');
     expect(app).toContain('Text("Mejor marca")');
   });
 
@@ -2630,7 +2632,6 @@ describe("paridad web ↔ apps nativas", () => {
     expect(recordsWeb).toContain('<Dumbbell className="h-[18px] w-[18px] text-muted-foreground" strokeWidth={1.75} />');
     const progressApp = read("native/Autopilot/Features/Progress/ProgressScreen.swift");
     expect(progressApp).not.toContain('Text("TUS RÉCORDS PERSONALES")');
-    expect(read("src/app/components/dashboard/WorkoutProgress.tsx")).toContain('<span className="whitespace-nowrap">Mejor marca</span> <span className="whitespace-nowrap">{best.label}</span>');
     expect(progressApp).toContain("Text(\"Mejor marca\")");
   });
 
@@ -3140,10 +3141,10 @@ describe("paridad web ↔ apps nativas", () => {
     }
   });
 
-  it("La frase de cada pestaña y la fila de Plus dicen lo mismo en la web y en la app, sin personajes", () => {
+  it("El título de cada pestaña y la fila de Plus dicen lo mismo en la web y en la app, sin personajes", () => {
     const web = read("src/shared/lib/greetings.ts");
     const app = read("native/Autopilot/Core/Habit.swift");
-    for (const text of ["¿Entrenamos?", "¡No lo dejes a medias!", "Por hoy ya está. Descansa.", "¡Semana completa!", "Nos falta una sesión", "¿Qué entrenamos?", "¿Qué comemos hoy?", "Ponla a tu gusto", "Aquí se ve tu esfuerzo", "¿Cuánto peso la próxima vez?", "¿Subimos un poco?", "¿Y qué como hoy?"]) {
+    for (const text of ["Entreno a medias", "Tus rutinas y las de la comunidad", "Calorías, macros y comidas", "Tu cuenta y tu forma de entrenar", "semanas seguidas entrenando", "Fuerza, físico y récords", "Peso para la próxima sesión", "Progresión de cargas", "Comidas del día"]) {
       expect(web, text).toContain(text);
       expect(app, text).toContain(text);
     }

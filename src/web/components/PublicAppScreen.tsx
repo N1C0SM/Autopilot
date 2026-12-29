@@ -17,7 +17,7 @@ const card = "rounded-media bg-card";
 /** Progreso con el diseño de la app (rediseño 12-2026): cabecera condensada, pestañas con raya dorada y la gráfica real. */
 export function PublicProgressScreen() {
   return <div className="pb-4">
-    <h2 className="type-large-title">Aquí se ve tu esfuerzo</h2>
+    <h2 className="type-large-title">Progreso</h2>
     <div aria-hidden="true" className="mt-4 grid grid-cols-4 rounded-full bg-secondary p-1 type-footnote">
       {["Fuerza", "Físico", "Récords", "Scan"].map((tab, i) => <span key={tab} className={cn("flex h-8 items-center justify-center rounded-full", i === 0 ? "bg-card font-semibold" : "text-muted-foreground")}>{tab}</span>)}
     </div>

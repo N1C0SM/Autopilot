@@ -37,12 +37,11 @@ afterEach(cleanup);
 describe("public product preview", () => {
   it("renders read-only screens from sample data and switches them from the visible tabs", () => {
     render(<ProductPreview onPlans={() => {}} />);
-    expect(screen.getByRole("heading", { name: /entrenamos/ })).toBeVisible();
-    expect(screen.getByText("Nicolás, ¿entrenamos?")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Hoy" })).toBeVisible();
     expect(screen.getByText("Muestra interactiva · datos de ejemplo")).toBeVisible();
 
     fireEvent.click(screen.getByRole("tab", { name: "Nutrición" }));
-    expect(screen.getByRole("heading", { name: "¿Qué comemos hoy?" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Nutrición" })).toBeVisible();
     expect(screen.getByRole("tab", { name: "Nutrición" })).toHaveAttribute("aria-selected", "true");
 
     fireEvent.click(screen.getByRole("tab", { name: "Entrenar" }));
@@ -50,7 +49,7 @@ describe("public product preview", () => {
     expect(screen.queryByRole("group", { name: "Secciones de la demo" })).toBeNull();
 
     fireEvent.click(screen.getByRole("tab", { name: "Progreso" }));
-    expect(screen.getByRole("heading", { name: "Aquí se ve tu esfuerzo" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Progreso" })).toBeVisible();
     expect(screen.getByText("Datos de ejemplo")).toBeVisible();
   });
 
