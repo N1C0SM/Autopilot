@@ -993,7 +993,7 @@ struct HomeView: View {
             widget.sessionsDone = snap.doneDays?.count ?? 0
             widget.sessionsTotal = snap.scheduled.count
             widget.mealsDone = mealsDone?.done ?? 0
-            widget.mealsTotal = snap.mealCount ?? 0
+            widget.mealsTotal = snap.mealCount
             widget.scan = HomeScanCard.lastScore(id)
             HabitWidget.save(widget, figure: next.flatMap { $0.coverFigure(in: snap.scheduled).first })
             #endif
