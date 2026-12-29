@@ -925,8 +925,8 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
           footer="Esto decide qué pueden ver los demás."
         >
           {([
-            ["name_public", "Nombre público", "Si está apagado, se muestran solo tus iniciales."],
-            ["avatar_public", "Foto de perfil pública", "Si está apagado, se muestra un icono genérico."],
+            ["name_public", "Nombre visible para tus amigos", "Si está apagado, ven tu inicial."],
+            ["avatar_public", "Foto visible para tus amigos", "Si está apagado, ven tu inicial."],
           ] as const).map(([key, label, hint]) => (
             <ListRow
               key={key}

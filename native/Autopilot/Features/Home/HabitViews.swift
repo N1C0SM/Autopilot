@@ -398,15 +398,21 @@ struct HabitProgress {
 
     struct MuscleLoad: Identifiable { let id: String; let share: Double }
 
-    /// Nivel de cada músculo (0 Bronce … 4 Diamante): el mejor de sus ejercicios. Igual que `muscleRanks` en la web.
+    /// Nivel de cada músculo (0 Bronce … 4 Diamante): el mejor de sus ejercicios contra tu primera marca. Sin kilos cuentan las
+    /// repeticiones; todo músculo que trabajas está al menos en Bronce, también los que ayudan. Igual que `muscleRanks` en la web.
     var ranks: [String: Int] = [:]
 
     static func muscleRanks(_ history: [String: [ExerciseEntry]]) -> [String: Int] {
         var out: [String: Int] = [:]
         for (name, list) in history {
-            let marks = list.sorted { $0.date < $1.date }.compactMap(\.best1Rm)
-            guard let first = marks.first, let best = marks.max(), let level = HabitRules.level(first: first, best: best) else { continue }
-            for muscle in musclesForExercise(name: name, muscleGroup: nil).primary { out[muscle] = max(out[muscle] ?? 0, level.index) }
+            guard !list.isEmpty else { continue }
+            let days = list.sorted { $0.date < $1.date }
+            let kilos = days.compactMap(\.best1Rm)
+            let marks = kilos.isEmpty ? days.compactMap(\.topReps).filter { $0 > 0 }.map { 1 + Double($0) / 30 } : kilos
+            let level = marks.first.flatMap { HabitRules.level(first: $0, best: marks.max() ?? $0)?.index } ?? 0
+            let muscles = musclesForExercise(name: name, muscleGroup: nil)
+            for muscle in muscles.primary { out[muscle] = max(out[muscle] ?? 0, level) }
+            for muscle in muscles.synergists { out[muscle] = out[muscle] ?? 0 }
         }
         return out
     }
@@ -820,9 +826,47 @@ struct Ranked: Decodable, Identifiable {
     }
 }
 
+/// El nombre completo y la cara de cada amigo, y lo tuyo (`get_friend_faces`); `visible`, si los demás ven lo tuyo.
+struct Face: Decodable {
+    let friend_id: UUID; let name: String?; let avatar_url: String?; let is_me: Bool; let visible: Bool
+
+    /// Vacío si el servidor aún no tiene la función: se ven las iniciales.
+    static func load() async -> [Face] { (try? await Backend.client.rpc("get_friend_faces").execute().value) ?? [] }
+}
+
+/// Si tus amigos no ven tu nombre o tu foto, un botón para enseñarlos (los dos interruptores de Tu perfil).
+struct ShowMyFace: View {
+    let faces: [Face]
+    let hasFriends: Bool
+    let onDone: () async -> Void
+    @State private var busy = false
+    @State private var failed = false
+
+    var body: some View {
+        if hasFriends, let me = faces.first(where: \.is_me), !me.visible {
+            VStack(alignment: .leading, spacing: 8) {
+                Button("Que mis amigos vean mi nombre y mi foto") {
+                    busy = true
+                    Task {
+                        do {
+                            try await Backend.client.from("profiles").update(["name_public": true, "avatar_public": true]).eq("user_id", value: me.friend_id).execute()
+                            Haptics.success(); failed = false
+                            await onDone()
+                        } catch { failed = true; Haptics.error() }
+                        busy = false
+                    }
+                }
+                .buttonStyle(.pillSecondary).disabled(busy)
+                if failed { Text("No se pudo cambiar. Inténtalo de nuevo.").font(.apFootnote).foregroundStyle(Palette.muted) }
+            }
+        }
+    }
+}
+
 /// El ranking: puesto (con empates), nombre y entrenos; tú, destacado (`RankingRows` en la web).
 struct RankingRows<Accessory: View>: View {
     let ranking: [Ranked]
+    var faces: [Face] = []
     var limit = Int.max
     @ViewBuilder let accessory: (Ranked) -> Accessory
 
@@ -839,12 +883,8 @@ struct RankingRows<Accessory: View>: View {
                 let place = 1 + ranking.filter { $0.workouts > item.workouts }.count, first = place == 1 && item.workouts > 0
                 HStack(spacing: 12) {
                     Text("\(place)").font(.figure(size: 24)).foregroundStyle(first ? Palette.gold : Palette.muted).fixedSize().frame(minWidth: 24)
-                    ZStack {
-                        if first { MedalDisc(earned: true) } else { Circle().fill(Palette.foreground.opacity(0.1)) }
-                        Text(item.name.prefix(1).uppercased()).font(.system(size: 15, weight: .bold)).foregroundStyle(first ? Color.black.opacity(0.8) : Palette.foreground)
-                    }
-                    .frame(width: 36, height: 36).accessibilityHidden(true)
-                    Text(item.is_me ? "Tú" : item.name).font(.apBody.weight(.semibold)).foregroundStyle(Palette.foreground).rowLine()
+                    AvatarView(name: item.name, url: faces.first { $0.friend_id == item.user_id }?.avatar_url, size: 36)
+                    Text(item.is_me ? "Tú" : faces.first { $0.friend_id == item.user_id }?.name ?? item.name).font(.apBody.weight(.semibold)).foregroundStyle(Palette.foreground).rowLine()
                         .frame(maxWidth: .infinity, alignment: .leading)
                     (Text("\(item.workouts)").font(.apHeadline).foregroundColor(Palette.foreground) + Text(item.workouts == 1 ? " entreno" : " entrenos").font(.apSubhead).foregroundColor(Palette.muted))
                         .monospacedDigit().fixedSize()
@@ -867,6 +907,7 @@ struct FriendsSection: View {
     @State private var code: String?
     @State private var friends: [Friend] = []
     @State private var ranking: [Ranked] = []
+    @State private var faces: [Face] = []
     @State private var message: String?
     @State private var removing: Friend?
 
@@ -881,7 +922,7 @@ struct FriendsSection: View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 12) {
                 if ranking.count > 1, !friends.isEmpty {
-                    RankingRows(ranking: ranking) { item in
+                    RankingRows(ranking: ranking, faces: faces) { item in
                         if let friend = friends.first(where: { $0.friend_id == item.user_id }) {
                             Button { removing = friend } label: { Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).frame(width: 44, height: 44).contentShape(Rectangle()) }
                                 .buttonStyle(.plain).foregroundStyle(Palette.muted).accessibilityLabel("Quitar a \(friend.name)")
@@ -890,10 +931,11 @@ struct FriendsSection: View {
                     Text("Cuentan los días entrenados desde el lunes. Cada semana se empieza de cero.").font(.apFootnote).foregroundStyle(Palette.muted)
                 } else { ForEach(friends) { friend in
                     HStack(spacing: 12) {
+                        AvatarView(name: friend.name, url: faces.first { $0.friend_id == friend.friend_id }?.avatar_url, size: 36)
                         Image(systemName: friend.trained_this_week ? "checkmark.circle.fill" : "circle")
                             .foregroundStyle(friend.trained_this_week ? Palette.gold : Palette.muted).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(friend.name).font(.apBody.weight(.semibold)).rowLine()
+                            Text(faces.first { $0.friend_id == friend.friend_id }?.name ?? friend.name).font(.apBody.weight(.semibold)).rowLine()
                             Text(friend.trained_this_week ? "Ya ha entrenado esta semana" : "Aún no ha entrenado esta semana")
                                 .font(.apFootnote).foregroundStyle(Palette.muted)
                         }
@@ -909,6 +951,7 @@ struct FriendsSection: View {
                     Text("Comparte tu código y veréis quién entrena más cada semana. Solo se ven los días entrenados y tu nivel por músculo: ni kilos ni ejercicios.")
                         .font(.apFootnote).foregroundStyle(Palette.muted)
                 }
+                ShowMyFace(faces: faces, hasFriends: !friends.isEmpty) { await load() }
                 FriendCodeField { await load() }
                 if let message { Text(message).font(.apFootnote).foregroundStyle(Palette.muted) }
                 ShareLink(item: FriendCode.invite(code)) {
@@ -929,6 +972,7 @@ struct FriendsSection: View {
         guard code != nil else { return }
         friends = (try? await Backend.client.rpc("get_friends", params: ["p_today": LocalDate.string()]).execute().value) ?? friends
         ranking = await Ranked.load()
+        faces = await Face.load()
     }
 
     private func remove(_ friend: Friend) async {
@@ -954,6 +998,15 @@ enum MuscleRank {
     static func publish(_ ranks: [String: Int]) async {
         struct P: Encodable { let p_levels: [String: Int] }
         _ = try? await Backend.client.rpc("set_my_muscle_levels", params: P(p_levels: ranks)).execute()
+    }
+    /// Tu nivel por músculo, al día para tus amigos sin abrir Progreso: al abrir la app y tras cada entreno (`syncMuscleRanks` en la web).
+    static func sync(userId: UUID, stamp: String) async {
+        let key = "ranks-synced.\(userId.uuidString.lowercased())", value = "\(LocalDate.string())|\(stamp)"
+        guard UserDefaults.standard.string(forKey: key) != value, let logs = await ProgressModel.allLogs(userId: userId), !logs.isEmpty else { return }
+        let ranks = HabitProgress.muscleRanks(ProgressCompute.detail(allLogs: logs, recordRows: [], weightRows: []).history)
+        guard !ranks.isEmpty else { return }
+        await publish(ranks)
+        UserDefaults.standard.set(value, forKey: key)
     }
     static func of(_ friend: UUID) async -> [String: Int]? {
         try? await Backend.client.rpc("get_friend_muscle_levels", params: ["p_friend": friend.uuidString]).execute().value
@@ -999,6 +1052,7 @@ struct MuscleRanksView: View {
     let ranks: [String: Int]
     let loads: [HabitProgress.MuscleLoad]
     @State private var friends: [FriendsSection.Friend] = []
+    @State private var faces: [Face] = []
     @State private var code: String?
     @State private var rival: FriendsSection.Friend?
     @State private var rivalRanks: [String: Int]?
@@ -1026,13 +1080,14 @@ struct MuscleRanksView: View {
                     }
                 }
                 .padding(.horizontal, 16).surface(Radius.card)
-                Text("Tu nivel sube con lo que mejoras desde tu primera marca, no con los kilos que mueves.").font(.apFootnote).foregroundStyle(Palette.muted)
+                Text("Tu nivel sube con lo que mejoras desde tu primera marca, no con los kilos que mueves. Sin kilos, cuentan las repeticiones.").font(.apFootnote).foregroundStyle(Palette.muted)
             }
         }
         .task {
             code = try? await Backend.client.rpc("get_friend_code").execute().value
             guard code != nil else { return }
             friends = (try? await Backend.client.rpc("get_friends", params: ["p_today": LocalDate.string()]).execute().value) ?? []
+            faces = await Face.load()
         }
     }
 
@@ -1048,7 +1103,7 @@ struct MuscleRanksView: View {
             }
             .accessibilityElement(children: .combine)
         } else {
-            Text("Apunta los kilos de tus series y verás aquí el nivel de cada músculo.").font(.apSubhead).foregroundStyle(Palette.muted)
+            Text("Haz tu primer entreno y verás aquí el nivel de cada músculo.").font(.apSubhead).foregroundStyle(Palette.muted)
         }
         HStack(spacing: 18) { RankBody(ranks: ranks); RankBody(ranks: ranks, back: true) }.frame(height: 300).frame(maxWidth: .infinity)
     }
@@ -1058,29 +1113,57 @@ struct MuscleRanksView: View {
         let wins = muscles.filter { (ranks[$0] ?? -1) > (other[$0] ?? -1) }.count, losses = muscles.filter { (ranks[$0] ?? -1) < (other[$0] ?? -1) }.count
         return VStack(spacing: 16) {
             HStack {
-                side("Tú", ranks)
+                side("Tú", ranks, face: faces.first(where: \.is_me)?.avatar_url)
                 VStack(spacing: 0) {
                     Text("VS").font(.inter(size: 24, weight: .heavy, relativeTo: .title2)).foregroundStyle(Palette.brandGold)
                     Text("\(wins) – \(losses)").font(.apHeadline.monospacedDigit())
                 }
                 .accessibilityElement(children: .ignore).accessibilityLabel("Ganas en \(wins) músculos y \(friend.name) en \(losses)")
-                side(friend.name, other)
+                side(name(friend), other, face: faces.first { $0.friend_id == friend.friend_id }?.avatar_url)
             }
             HStack(spacing: 24) { RankBody(ranks: ranks); RankBody(ranks: other) }.frame(height: 270)
             HStack(spacing: 24) { RankBody(ranks: ranks, back: true); RankBody(ranks: other, back: true) }.frame(height: 150)
+            // Músculo a músculo: tu nivel a la izquierda y el suyo a la derecha.
+            VStack(spacing: 0) {
+                ForEach(Array(muscles.sorted { (ranks[$0] ?? -1, $1) > (ranks[$1] ?? -1, $0) }.enumerated()), id: \.element) { i, name in
+                    row(name, other, rival: friend.name)
+                        .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
+                }
+            }
+            .padding(.horizontal, 16).surface(Radius.card)
         }
         .frame(maxWidth: .infinity)
     }
 
-    private func side(_ name: String, _ ranks: [String: Int]) -> some View {
+    private func name(_ friend: FriendsSection.Friend) -> String { faces.first { $0.friend_id == friend.friend_id }?.name ?? friend.name }
+
+    /// Un músculo, tu nivel y el suyo; sin entrenar, una raya.
+    private func row(_ name: String, _ other: [String: Int], rival: String) -> some View {
+        HStack(spacing: 12) {
+            mark(ranks[name]).frame(maxWidth: .infinity, alignment: .leading)
+            Text(name).font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
+            mark(other[name], right: true).frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .frame(minHeight: 48)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(name): tú, \(ranks[name].map { MuscleRank.names[$0] } ?? "sin entrenar"); \(rival), \(other[name].map { MuscleRank.names[$0] } ?? "sin entrenar")")
+    }
+
+    @ViewBuilder private func mark(_ level: Int?, right: Bool = false) -> some View {
+        if let level {
+            HStack(spacing: 8) {
+                if !right { RankBadge(level: level, size: 24) }
+                Text(MuscleRank.names[level]).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8)
+                if right { RankBadge(level: level, size: 24) }
+            }
+        } else { Text("—").font(.apFootnote).foregroundStyle(Palette.muted) }
+    }
+
+    private func side(_ name: String, _ ranks: [String: Int], face: String?) -> some View {
         let level = MuscleRank.overall(ranks)
         return VStack(spacing: 6) {
-            ZStack {
-                Circle().fill(Palette.secondary)
-                Text(name.prefix(1).uppercased()).font(.apTitle2)
-                Circle().strokeBorder(level.map { MuscleRank.colors[$0] } ?? Palette.muted, lineWidth: 3)
-            }
-            .frame(width: 64, height: 64)
+            AvatarView(name: name, url: face, size: 76)
+                .overlay { Circle().strokeBorder(level.map { MuscleRank.colors[$0] } ?? Palette.muted, lineWidth: 3) }
             Text(name).font(.apHeadline).rowLine()
             Text(level.map { MuscleRank.names[$0] } ?? "Sin nivel").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
         }
@@ -1117,15 +1200,19 @@ struct MuscleRanksView: View {
                                         withAnimation(.smooth) { rivalRanks = found; rival = friend }
                                     }
                                 } label: {
-                                    Text(friend.name).font(.apSubhead.weight(.semibold)).foregroundStyle(on ? Palette.onPrimary : Palette.foreground)
-                                        .padding(.horizontal, 16).frame(minHeight: 44).background(on ? Palette.foreground : Palette.secondary, in: Capsule())
+                                    HStack(spacing: 8) {
+                                        AvatarView(name: name(friend), url: faces.first { $0.friend_id == friend.friend_id }?.avatar_url, size: 36)
+                                        Text(name(friend)).font(.apSubhead.weight(.semibold)).foregroundStyle(on ? Palette.onPrimary : Palette.foreground)
+                                    }
+                                        .padding(.leading, 6).padding(.trailing, 16).frame(minHeight: 48).background(on ? Palette.foreground : Palette.secondary, in: Capsule())
                                 }
                                 .buttonStyle(.plain).disabled(loading).accessibilityAddTraits(on ? .isSelected : [])
                             }
                         }
                     }
                     .scrollIndicators(.hidden)
-                    if rival != nil, rivalRanks?.isEmpty == true { Text("Tu amigo aún no tiene niveles. Los verás cuando abra su Progreso.").font(.apFootnote).foregroundStyle(Palette.muted) }
+                    if rival != nil, rivalRanks?.isEmpty == true { Text("Tu amigo aún no tiene niveles. Los verás cuando abra Autopilot.").font(.apFootnote).foregroundStyle(Palette.muted) }
+                    ShowMyFace(faces: faces, hasFriends: true) { faces = await Face.load() }
                 }
             }
         }

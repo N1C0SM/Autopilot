@@ -3,7 +3,7 @@ import { Hexagon, Star, UserPlus } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { ListGroup } from "@/shared/components/ui/list";
 import { MuscleMapFigure } from "@/app/components/dashboard/MuscleMapFigure";
-import { friendRanks, shareFriendCode, type useFriends } from "@/app/components/habit/Friends";
+import { FriendFace, friendRanks, shareFriendCode, ShowMyFace, type useFriends } from "@/app/components/habit/Friends";
 import { hapticSelection } from "@/shared/lib/native";
 import { overallRank, RANK_COLORS, RANK_NAMES, type MuscleRanks as Ranks } from "@/shared/lib/muscleRanks";
 import { cn } from "@/shared/lib/utils";
@@ -22,16 +22,24 @@ export const RankBody = ({ ranks, side, className }: { ranks: Ranks; side: "fron
   </span>
 );
 
-const Side = ({ name, ranks }: { name: string; ranks: Ranks }) => {
+const Side = ({ name, url, ranks }: { name: string; url?: string | null; ranks: Ranks }) => {
   const level = overallRank(ranks);
   return (
     <div className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
-      <span aria-hidden="true" className="flex h-16 w-16 items-center justify-center rounded-full border-[3px] bg-secondary type-title2" style={{ borderColor: level === null ? "hsl(var(--border))" : RANK_COLORS[level] }}>{name.slice(0, 1).toUpperCase()}</span>
+      <FriendFace name={name} url={url} size={76} ring={level === null ? "hsl(var(--border))" : RANK_COLORS[level]} />
       <span className="max-w-full truncate type-headline">{name}</span>
       <span className="type-footnote font-semibold text-muted-foreground">{level === null ? "Sin nivel" : RANK_NAMES[level]}</span>
     </div>
   );
 };
+
+const rankName = (level?: number) => (level === undefined ? "sin entrenar" : RANK_NAMES[level]);
+/** El nivel de un lado de la comparación; sin entrenar, una raya. */
+const Mark = ({ level, right }: { level?: number; right?: boolean }) => (
+  <span aria-hidden="true" className={cn("flex items-center gap-2 type-footnote text-muted-foreground", right && "flex-row-reverse")}>
+    {level === undefined ? "—" : <><RankBadge level={level} size={24} />{RANK_NAMES[level]}</>}
+  </span>
+);
 
 /** «Músculos»: tu silueta por niveles, qué tienes mejor y tú contra un amigo (`MuscleRanksView` en la app). */
 export default function MuscleRanks({ ranks, social }: { ranks: Ranks; social: ReturnType<typeof useFriends> }) {
@@ -39,6 +47,8 @@ export default function MuscleRanks({ ranks, social }: { ranks: Ranks; social: R
   const [loading, setLoading] = useState(false);
   const level = overallRank(ranks);
   const sorted = Object.entries(ranks).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const faceOf = (id: string) => social.faces.find((face) => face.friend_id === id)?.avatar_url;
+  const mine = social.faces.find((face) => face.is_me)?.avatar_url;
   const all = rival ? [...new Set([...Object.keys(ranks), ...Object.keys(rival.ranks)])] : [];
   const wins = all.filter((m) => (ranks[m] ?? -1) > (rival?.ranks[m] ?? -1)).length;
   const losses = all.filter((m) => (ranks[m] ?? -1) < (rival?.ranks[m] ?? -1)).length;
@@ -55,20 +65,28 @@ export default function MuscleRanks({ ranks, social }: { ranks: Ranks; social: R
       {rival ? (
         <section aria-label={`Tú contra ${rival.name}`}>
           <div className="flex items-center">
-            <Side name="Tú" ranks={ranks} />
+            <Side name="Tú" url={mine} ranks={ranks} />
             <div className="text-center" aria-label={`Ganas en ${wins} músculos y ${rival.name} en ${losses}`}>
               <p className="text-[24px] font-extrabold leading-none text-[hsl(var(--brand))]">VS</p>
               <p className="mt-1 type-headline tabular-nums">{wins} – {losses}</p>
             </div>
-            <Side name={rival.name} ranks={rival.ranks} />
+            <Side name={rival.name} url={faceOf(rival.id)} ranks={rival.ranks} />
           </div>
           <div className="mt-4 flex justify-center gap-6"><RankBody ranks={ranks} side="front" className="h-[260px]" /><RankBody ranks={rival.ranks} side="front" className="h-[260px]" /></div>
           <div className="mt-3 flex justify-center gap-12"><RankBody ranks={ranks} side="back" className="h-[150px]" /><RankBody ranks={rival.ranks} side="back" className="h-[150px]" /></div>
+          {/* Músculo a músculo: tu nivel a la izquierda y el suyo a la derecha. */}
+          <ul className="surface-card mt-5 px-4">
+            {[...all].sort((a, b) => (ranks[b] ?? -1) - (ranks[a] ?? -1) || a.localeCompare(b)).map((name, i) => (
+              <li key={name} aria-label={`${name}: tú, ${rankName(ranks[name])}; ${rival.name}, ${rankName(rival.ranks[name])}`} className={cn("grid min-h-[48px] grid-cols-[1fr_auto_1fr] items-center gap-3", i > 0 && "sep-t")}>
+                <Mark level={ranks[name]} /><span className="type-subhead font-semibold">{name}</span><Mark level={rival.ranks[name]} right />
+              </li>
+            ))}
+          </ul>
         </section>
       ) : (
         <section aria-label="Tu nivel por músculo">
           {level === null
-            ? <p className="type-subhead text-muted-foreground">Apunta los kilos de tus series y verás aquí el nivel de cada músculo.</p>
+            ? <p className="type-subhead text-muted-foreground">Haz tu primer entreno y verás aquí el nivel de cada músculo.</p>
             : (
               <div className="flex items-center gap-3.5">
                 <RankBadge level={level} size={54} />
@@ -94,15 +112,16 @@ export default function MuscleRanks({ ranks, social }: { ranks: Ranks; social: R
               <div className="flex gap-2.5 overflow-x-auto">
                 {social.friends.map((friend) => (
                   <button key={friend.friend_id} type="button" disabled={loading} aria-pressed={rival?.id === friend.friend_id} onClick={() => void pick(friend.friend_id, friend.name)}
-                    className={cn("min-h-11 shrink-0 rounded-full px-4 type-subhead font-semibold", rival?.id === friend.friend_id ? "bg-foreground text-background" : "bg-secondary")}>{friend.name}</button>
+                    className={cn("flex min-h-12 shrink-0 items-center gap-2 rounded-full pl-1.5 pr-4 type-subhead font-semibold", rival?.id === friend.friend_id ? "bg-foreground text-background" : "bg-secondary")}><FriendFace name={friend.name} url={faceOf(friend.friend_id)} />{friend.name}</button>
                 ))}
               </div>
             )}
-          {rival && Object.keys(rival.ranks).length === 0 && <p className="mt-3 type-footnote text-muted-foreground">Tu amigo aún no tiene niveles. Los verás cuando abra su Progreso.</p>}
+          {rival && Object.keys(rival.ranks).length === 0 && <p className="mt-3 type-footnote text-muted-foreground">Tu amigo aún no tiene niveles. Los verás cuando abra Autopilot.</p>}
+          <div className="mt-3 empty:hidden"><ShowMyFace faces={social.faces} hasFriends={social.friends.length > 0} onDone={() => void social.load()} /></div>
         </section>
       )}
       {!rival && sorted.length > 0 && (
-        <ListGroup footer="Tu nivel sube con lo que mejoras desde tu primera marca, no con los kilos que mueves.">
+        <ListGroup footer="Tu nivel sube con lo que mejoras desde tu primera marca, no con los kilos que mueves. Sin kilos, cuentan las repeticiones.">
           {sorted.map(([name, rank], i) => (
             <div key={name} className={cn("flex min-h-[52px] items-center gap-3", i > 0 && "sep-t")}>
               <RankBadge level={rank} size={28} /><span className="flex-1 type-body">{name}</span>

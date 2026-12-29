@@ -972,6 +972,9 @@ struct HomeView: View {
             let info = StreakInfo.compute(days: days)
             if fetched != nil || info.weeks > streak.weeks { streak = info; StreakStore.save(info, userId: uid) }
         }
+        // Tu nivel por músculo, al día para tus amigos sin abrir Progreso.
+        let stamp = model.completions.filter { $0.date == LocalDate.string() }.map(\.day).joined(separator: ",")
+        Task.detached(priority: .utility) { await MuscleRank.sync(userId: id, stamp: stamp) }
         // Un único estado (y a la caché) al terminar la fase: sin redibujados en cadena.
         var snap = makeSnapshot(firstName: firstName, calories: nutrition.kcal)
         snap.macros = nutrition.macros

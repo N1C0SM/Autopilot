@@ -428,7 +428,7 @@ final class ProgressModel: ObservableObject {
     /// puede distinguir «sin conexión» de «de verdad no hay datos».
     static let offlineMessage = "Revisa tu conexión y vuelve a intentarlo. Tus datos siguen guardados."
 
-    private nonisolated static func allLogs(userId: UUID) async -> [ProgressCompute.AllLog]? {
+    nonisolated static func allLogs(userId: UUID) async -> [ProgressCompute.AllLog]? {
         let rows: [ProgressCompute.AllLog]? = try? await Backend.client.from("workout_logs")
             .select("exercise_name, sets_completed, logged_at")
             .eq("user_id", value: userId)

@@ -6,14 +6,23 @@ export const RANK_COLORS = ["#BF7D52", "#C2C7CF", "#F2BA45", "#66C2B8", "#73A8FA
 export const RANK_NAMES = LEVELS.map((level) => level.name);
 export type MuscleRanks = Record<string, number>;
 
-/** Nivel de cada músculo (0 Bronce … 4 Diamante): el mejor de sus ejercicios. */
-export function muscleRanks(history: Record<string, { date: string; bestEstimated1RmKg: number | null }[]>): MuscleRanks {
+interface Mark { date: string; bestEstimated1RmKg: number | null; topReps?: number }
+
+/**
+ * Nivel de cada músculo (0 Bronce … 4 Diamante): el mejor de sus ejercicios contra tu primera marca. Sin kilos cuentan las
+ * repeticiones (con la misma fórmula del 1RM). Todo músculo que trabajas está al menos en Bronce, también los que ayudan.
+ */
+export function muscleRanks(history: Record<string, Mark[]>): MuscleRanks {
   const out: MuscleRanks = {};
   for (const [name, list] of Object.entries(history)) {
-    const marks = [...list].sort((a, b) => a.date.localeCompare(b.date)).flatMap((e) => (e.bestEstimated1RmKg === null ? [] : [e.bestEstimated1RmKg]));
-    const level = marks.length ? strengthLevel(marks[0], Math.max(...marks)) : null;
-    if (!level) continue;
-    for (const muscle of musclesForExercise(name).primary) out[muscle] = Math.max(out[muscle] ?? 0, level.index);
+    if (!list.length) continue;
+    const days = [...list].sort((a, b) => a.date.localeCompare(b.date));
+    const kilos = days.flatMap((e) => (e.bestEstimated1RmKg === null ? [] : [e.bestEstimated1RmKg]));
+    const marks = kilos.length ? kilos : days.flatMap((e) => (e.topReps ? [1 + e.topReps / 30] : []));
+    const level = marks.length ? strengthLevel(marks[0], Math.max(...marks))?.index ?? 0 : 0;
+    const { primary, synergists } = musclesForExercise(name);
+    for (const muscle of primary) out[muscle] = Math.max(out[muscle] ?? 0, level);
+    for (const muscle of synergists) out[muscle] = out[muscle] ?? 0;
   }
   return out;
 }

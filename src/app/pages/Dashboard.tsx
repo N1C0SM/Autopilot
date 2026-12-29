@@ -1,4 +1,5 @@
 import { claimPendingFriend } from "@/shared/lib/friendCode";
+import { syncMuscleRanks } from "@/app/components/habit/Friends";
 import { avatarSrc } from "@/shared/lib/avatarChoices";
 import { generatePlanGuarded } from "@/shared/lib/planShield";
 import {
@@ -204,6 +205,10 @@ const Dashboard = () => {
   const [completedDays, setCompletedDays] = useState<string[]>(cached?.completedDays ?? []);
   const [completedTodayDays, setCompletedTodayDays] = useState<string[]>(cached?.completedTodayDays ?? []);
   const [completedToday, setCompletedToday] = useState(cached?.completedToday ?? false);
+  // Tu nivel por músculo, al día para tus amigos sin abrir Progreso.
+  const ownId = user?.id;
+  const trainedStamp = completedTodayDays.join(",");
+  useEffect(() => { if (ownId) void syncMuscleRanks(ownId, trainedStamp).catch(() => undefined); }, [ownId, trainedStamp]);
   // Días de esta semana con algo hecho (tira de Hoy) y, sin plan de nutrición legible, el objetivo
   // estimado con el onboarding (como `MacroEstimate` en la app).
   const [trainedDates, setTrainedDates] = useState<string[]>(cached?.trainedDates ?? []);

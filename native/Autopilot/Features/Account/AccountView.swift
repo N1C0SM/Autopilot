@@ -429,8 +429,8 @@ struct AccountView: View {
                 }
 
                 group("Privacidad", footer: "Esto decide qué pueden ver los demás.") {
-                    toggleRow("Nombre público", "Si está apagado, se muestran solo tus iniciales.", namePublicBinding)
-                    toggleRow("Foto de perfil pública", "Si está apagado, se muestra un icono genérico.", avatarPublicBinding)
+                    toggleRow("Nombre visible para tus amigos", "Si está apagado, ven tu inicial.", namePublicBinding)
+                    toggleRow("Foto visible para tus amigos", "Si está apagado, ven tu inicial.", avatarPublicBinding)
                 }
 
     }
