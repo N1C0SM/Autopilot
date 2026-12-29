@@ -30,8 +30,6 @@ struct ProgressScreen: View {
     @State private var habitDays: Set<String> = []
     @State private var tab = 0
     @State private var viewing: ProgressModel.Photo?
-    /// «Comparar antes y después»: el par que abre el comparador.
-    @State private var comparing: ComparePair?
     /// Navega a récords desde la tarjeta del dashboard.
     @State private var recordsOpen = false
     /// Ejercicio abierto desde la lista de récords.
@@ -203,39 +201,9 @@ struct ProgressScreen: View {
 
     @State private var weekRequest = 0
 
-    /// Las tres mejores marcas en filas; todas, en Récords (`Mejores marcas` en la web).
-    @ViewBuilder private var bestMarks: some View {
-        let records = model.records.filter { $0.weight > 0 }.sorted { $0.e1rm > $1.e1rm }
-        if !records.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Mejores marcas").font(.apTitle3).accessibilityAddTraits(.isHeader).padding(.bottom, 12)
-                ForEach(records.prefix(3), id: \.name) { record in
-                    Rectangle().fill(Palette.separator).frame(height: 0.5)
-                    Button { Haptics.selection(); recordsOpen = true; selectedRecord = record.name } label: {
-                        HStack(spacing: 12) {
-                            ExerciseThumb(url: record.image, size: 46, name: record.name, moves: false)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(record.name).font(.apCallout.weight(.semibold)).rowLine()
-                                Text(record.shortDateText).font(.apFootnote).foregroundStyle(Palette.muted)
-                            }
-                            Spacer(minLength: 8)
-                            Text("\(record.weightText) kg × \(record.reps)").font(.apCallout.weight(.semibold).monospacedDigit()).fixedSize()
-                        }
-                        .foregroundStyle(Palette.foreground).frame(minHeight: 64).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-                if records.count > 3 {
-                    Rectangle().fill(Palette.separator).frame(height: 0.5)
-                    Button { Haptics.selection(); recordsOpen = true } label: {
-                        Text("Ver las \(records.count)").font(.apSubhead).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 18).padding(.top, 16).padding(.bottom, 4)
-            .surface(Radius.card)
-        }
+    /// Tu mejor marca, para su widget (`Mejores marcas` en la web); todas, en Récords.
+    private var bestMark: HabitProgressSection.Mark? {
+        model.records.filter { $0.weight > 0 }.max { $0.e1rm < $1.e1rm }.map { .init(name: $0.name, image: $0.image, text: "\($0.weightText) kg × \($0.reps)") }
     }
 
     /// Volumen, mejores marcas, logros, músculos y peso, cada uno en su tarjeta.
@@ -246,11 +214,10 @@ struct ProgressScreen: View {
             } else if model.detailsLoaded, model.history.isEmpty {
                 strengthExercises
             } else if model.detailsLoaded {
-                // De lo general a lo concreto: volumen, mejores marcas, la gráfica de cada ejercicio y, en una lista, lo demás.
+                // Tu cuerpo por niveles, los dos widgets (marcas y logros), el volumen y la gráfica de cada ejercicio.
+                HabitProgressSection(history: model.history, userId: session.userIdString, weekRequest: weekRequest, mark: bestMark) { recordsOpen = true }
                 VolumeCard(weeks: model.overview.weeks.map { (weekStart: $0.weekStart, sessions: $0.sessions, kg: $0.volumeKg) }) { weekRequest += 1 }
-                bestMarks
                 strengthExercises
-                HabitProgressSection(history: model.history, userId: session.userIdString, weekRequest: weekRequest)
             } else if model.detailsError != nil {
                 retryState(title: "No hemos podido cargar tu resumen", message: Self.strengthRetryMessage) {
                     Task { await model.load(userId: session.userId, force: true) }
@@ -417,55 +384,18 @@ struct ProgressScreen: View {
             } else if !model.photosLoaded {
                 // Primera vez en «Físico»: el AP latiendo mientras llegan las filas y se firman las fotos.
                 progressLoader("Cargando tus fotos")
-            } else if isWide {
-                // Escritorio: comparación a todo el ancho y rejilla de fotos debajo.
-                VStack(alignment: .leading, spacing: 24) {
-                    comparisonBlock.frame(maxWidth: .infinity, alignment: .leading)
-                    photoMonths
-                }
-            } else {
-                // iPhone: una columna, exactamente como hasta ahora.
-                VStack(alignment: .leading, spacing: 24) {
-                    comparisonBlock
+            } else if !model.photos.isEmpty {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Mis escáneres").font(.apTitle3).accessibilityAddTraits(.isHeader)
                     photoMonths
                 }
             }
         }
         .fullScreenCoverCompat(item: $viewing) { p in
-            ProgressPhotoViewer(photo: p, onClose: { viewing = nil }, onDeleted: {
+            ProgressPhotoViewer(photo: p, photos: model.photos, onClose: { viewing = nil }, onDeleted: {
                 viewing = nil
                 Task { await model.loadPhotos(userId: session.userId, force: true) }
             })
-        }
-        .fullScreenCoverCompat(item: $comparing) { pair in
-            BeforeAfterView(photos: model.photos, initial: pair) { comparing = nil }
-        }
-    }
-
-    /// Comparación «antes/ahora» y avisos (sin fotos / faltan dos del mismo ángulo).
-    @ViewBuilder private var comparisonBlock: some View {
-        if model.photos.isEmpty {
-            // Sin ninguna foto, «Compara tu evolución» no tenía sentido: se explica de
-            // dónde salen las fotos (las guarda cada scan), como en la web.
-            photosEmpty
-        } else if let before = model.comparison.last, let after = model.comparison.first {
-            VStack(alignment: .leading, spacing: 12) {
-                // Título de sección en Title 3 con las semanas entre las dos fotos (`evolutionLabel` en la web).
-                Text(Self.evolutionLabel(from: before, to: after)).sectionKicker().accessibilityAddTraits(.isHeader)
-                HStack(alignment: .top, spacing: 12) { heroTile(before, caption: "Antes"); heroTile(after, caption: "Ahora") }
-                // «Comparar»: las dos fotos superpuestas con un deslizador (como `BeforeAfterCompare` en la web).
-                Button {
-                    Haptics.tap()
-                    comparing = ComparePair(before: before, after: after)
-                } label: {
-                    Label("Comparar antes y después", systemImage: "arrow.left.arrow.right")
-                }
-                .buttonStyle(.pill)
-                .padding(.top, 4)
-            }
-        } else {
-            // Hacen falta dos fotos del mismo ángulo: el mismo aviso que en la web.
-            compareTeaser
         }
     }
 
@@ -474,7 +404,7 @@ struct ProgressScreen: View {
         LazyVStack(alignment: .leading, spacing: 24) {
             ForEach(model.photoGroups) { group in
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(group.month).sectionKicker().accessibilityAddTraits(.isHeader)
+                    Text(group.month).font(.apSubhead).foregroundStyle(Palette.muted).accessibilityAddTraits(.isHeader)
                     LazyVGrid(columns: photoColumns, spacing: 8) {
                         ForEach(group.photos) { p in
                             Button { viewing = p } label: { photoTile(p, label: p.shortDate) }
@@ -486,10 +416,6 @@ struct ProgressScreen: View {
             }
         }
     }
-
-    /// Sin fotos: portada con foto real y lo que tendrá aquí (como `ProgressPhotos` de la web).
-    /// Sin fotos no se muestra nada aquí: el escáner ya está arriba, en la propia pestaña.
-    private var photosEmpty: some View { EmptyView() }
 
     /// Sin récords: misma portada que Físico, con foto real, lo que guarda Récords y el camino a Entrenar
     /// (mismo texto que `PRsList` en la web).
@@ -526,52 +452,6 @@ struct ProgressScreen: View {
         if days < 14 { return "\(days) \(days == 1 ? "día" : "días") de evolución" }
         return "\(Int((Double(days) / 7).rounded())) semanas de evolución"
     }
-    /// Con una sola foto no hay nada que comparar: solo una fila discreta con el último escáner, que lo abre.
-    /// «Compara tu evolución» aparece cuando ya hay dos del mismo ángulo.
-    @ViewBuilder private var compareTeaser: some View {
-        if let latest = model.photos.first {
-            Button { Haptics.tap(); viewing = latest } label: {
-                HStack(spacing: 12) {
-                    Color.clear.frame(width: 40, height: 52)
-                        .overlay { RemoteThumb(url: latest.url) { Palette.secondary } }
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Último escáner").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
-                        Text(latest.longDate.isEmpty ? "Sin fecha" : latest.longDate).font(.apFootnote).foregroundStyle(Palette.muted)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
-                }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .surface(Radius.card)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.pressableCard(scale: 0.98))
-            .accessibilityLabel("Ver tu último escáner, del \(latest.shortDate)")
-        }
-    }
-
-    /// Foto grande del «antes/ahora» con su nombre y su fecha debajo (`heroPhoto` en la web).
-    private func heroTile(_ p: ProgressModel.Photo, caption: String) -> some View {
-        // «12 nov 2026», la fecha corta de la web.
-        let date = p.date.map { ProgressCompute.recordDateStyle.format($0).replacingOccurrences(of: ".", with: "") } ?? ""
-        return Button { Haptics.tap(); viewing = p } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                Color.clear.aspectRatio(3/4, contentMode: .fit)
-                    .overlay { RemoteThumb(url: p.url) { Palette.secondary } }
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.media, style: .continuous))
-                Text(caption).eyebrow().padding(.top, 10)
-                if !date.isEmpty {
-                    Text(date).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(caption): foto del \(date)")
-    }
-
     private func photoTile(_ p: ProgressModel.Photo, label: String) -> some View {
         Color.clear.aspectRatio(3/4, contentMode: .fit)
             .overlay { RemoteThumb(url: p.url) { Palette.secondary } }
@@ -593,14 +473,14 @@ struct ProgressScreen: View {
     /// Composición corporal: fotos de progreso y acceso al escáner en un solo tab.
     private var composition: some View {
         VStack(alignment: .leading, spacing: 16) {
-            // Tu cuerpo, por orden: el peso, las fotos y el escáner. Durante el escáner, va solo.
-            if !scanActive {
-                WeightPanel(weights: model.weights.map(\.kg), note: weightDelta) { weightOpen = true }
-                physique
-            }
-            ScanView(onScanned: { model.invalidatePhotos() }, onActiveChange: { scanActive = $0 })
-                .frame(minHeight: 400)
+            // El escáner, siempre arriba; debajo, tus escáneres y el peso. Mientras se usa, va solo.
+            ScanView(onScanned: { model.invalidatePhotos() }, onActiveChange: { scanActive = $0 }, saved: model.photos)
                 .frame(maxWidth: .infinity, alignment: .center)
+            if !scanActive {
+                // Sin fotos no se muestra nada aquí: el escáner ya está arriba, en la propia pestaña.
+                physique
+                WeightPanel(weights: model.weights.map(\.kg), note: weightDelta) { weightOpen = true }
+            }
         }
         .sheet(isPresented: $weightOpen) { weightSheet }
     }
@@ -973,7 +853,10 @@ struct ProgressScreen: View {
 /// (Mac, VoiceOver). Mismo contenido y textos que `PhotoInfoPanel` en la web (`ProgressPhotos.tsx`).
 struct ProgressPhotoViewer: View {
     let photo: ProgressModel.Photo
+    /// Todas las fotos: «Comparar» deja elegir cualquiera.
+    var photos: [ProgressModel.Photo] = []
     var onClose: () -> Void
+    @State private var comparing: ProgressModel.Photo?
     /// Foto eliminada (archivo y registro): la pantalla de Progreso recarga sus fotos.
     var onDeleted: () -> Void = {}
     @State private var showInfo = false
@@ -1015,6 +898,15 @@ struct ProgressPhotoViewer: View {
                             .clipped()
                     }
                     topBar.opacity(pull > 0 ? 0 : 1)
+                    if photos.count > 1, !showInfo {
+                        Button { Haptics.tap(); comparing = photo } label: {
+                            Label("Comparar", systemImage: "square.split.2x1").font(.apHeadline).foregroundStyle(.white)
+                                .padding(.horizontal, 24).frame(minHeight: 50).background(.ultraThinMaterial, in: Capsule()).environment(\.colorScheme, .dark)
+                        }
+                        .buttonStyle(.plain).opacity(pull > 0 ? 0 : 1)
+                        .accessibilityHint("Elige otra foto y míralas una encima de otra")
+                        .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, geo.safeAreaInsets.bottom + 20)
+                    }
                 }
             }
             .ignoresSafeArea(edges: .bottom)
@@ -1023,6 +915,7 @@ struct ProgressPhotoViewer: View {
             scan = await PhotoScanInfo.load(scanId: photo.scanId)
             await prepareShare()
         }
+        .fullScreenCoverCompat(item: $comparing) { anchor in BeforeAfterView(photos: photos, anchor: anchor) { comparing = nil } }
         .confirmationDialog("¿Eliminar esta foto?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Eliminar foto", role: .destructive) { Task { await deletePhoto() } }
             Button("Cancelar", role: .cancel) {}

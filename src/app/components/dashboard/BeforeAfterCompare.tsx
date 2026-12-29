@@ -1,8 +1,7 @@
 import { useRef, useState, useCallback, useMemo, type CSSProperties } from "react";
-import { ChevronsLeftRight, ChevronsUpDown, ImageOff } from "lucide-react";
+import { ChevronsLeftRight, ImageOff } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
-import { ListGroup, ListRow } from "@/shared/components/ui/list";
-import { Tabs, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
+import { cn } from "@/shared/lib/utils";
 import { ProgressInlineState } from "@/app/components/progress/ProgressInlineState";
 import { evolutionLabel, photoPose } from "@/app/components/progress/progressPhotos";
 import { hapticSelection } from "@/shared/lib/native";
@@ -18,39 +17,13 @@ interface Photo {
 interface Props {
   photos: Photo[]; // sorted newest first
   signed: Map<string, string>;
+  /** La foto que se estaba viendo; sin ella, la más nueva. */
+  anchorId?: string;
   onClose: () => void;
 }
 
 const fmt = (d: string) =>
   new Date(d + "T00:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
-
-type Pose = "front" | "back";
-const POSE_LABEL: Record<Pose, string> = { front: "Frente", back: "Espalda" };
-
-/** Selector de fecha en una fila de lista: valor gris a la derecha que abre el selector del sistema. */
-const DateSelect = ({
-  label,
-  value,
-  photos,
-  onChange,
-}: {
-  label: string;
-  value: string | undefined;
-  photos: Photo[];
-  onChange: (id: string) => void;
-}) => (
-  <span className="relative flex h-11 items-center">
-    <select
-      aria-label={label}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="h-11 cursor-pointer appearance-none bg-transparent pr-6 text-right type-body tabular-nums text-muted-foreground focus-visible:outline-none focus-visible:text-foreground"
-    >
-      {photos.map((p) => <option key={p.id} value={p.id}>{fmt(p.taken_at)}</option>)}
-    </select>
-    <ChevronsUpDown className="pointer-events-none absolute right-0 h-4 w-4 text-muted-foreground/60" aria-hidden="true" />
-  </span>
-);
 
 type PhotoState = "ok" | "loading" | "failed";
 
@@ -108,16 +81,16 @@ const CompareLayer = ({
   );
 };
 
-const BeforeAfterCompare = ({ photos: allPhotos, signed, onClose }: Props) => {
-  const counts = { front: allPhotos.filter((p) => photoPose(p.note) === "front").length, back: allPhotos.filter((p) => photoPose(p.note) === "back").length };
-  const [pose, setPoseState] = useState<Pose>(counts.front >= 2 ? "front" : counts.back >= 2 ? "back" : "front");
-  const photos = allPhotos.filter((p) => photoPose(p.note) === pose);
-  const [beforeId, setBeforeId] = useState(photos[photos.length - 1]?.id);
-  const [afterId, setAfterId] = useState(photos[0]?.id);
-  const setPose = (p: Pose) => {
-    const list = allPhotos.filter((x) => photoPose(x.note) === p);
-    setPoseState(p); setBeforeId(list[list.length - 1]?.id); setAfterId(list[0]?.id);
-  };
+/** Una foto contra cualquier otra: la que estabas viendo y la que elijas en la tira (`BeforeAfterView` en la app). */
+const BeforeAfterCompare = ({ photos, signed, anchorId, onClose }: Props) => {
+  const anchor = photos.find((p) => p.id === anchorId) ?? photos[0];
+  // De entrada, la más antigua del mismo ángulo; si es ella misma, la más nueva.
+  const [otherId, setOtherId] = useState(() => {
+    const rest = photos.filter((p) => p.id !== anchor?.id), same = rest.filter((p) => photoPose(p.note) === photoPose(anchor?.note));
+    const pool = same.length ? same : rest;
+    const oldest = photos.filter((p) => photoPose(p.note) === photoPose(anchor?.note)).pop()?.id === anchor?.id;
+    return (oldest ? pool[0] : pool[pool.length - 1])?.id;
+  });
   const [pos, setPos] = useState(50);
   /** Fotos cuya carga falló (por URL firmada). */
   const [failed, setFailed] = useState<Set<string>>(new Set());
@@ -125,8 +98,10 @@ const BeforeAfterCompare = ({ photos: allPhotos, signed, onClose }: Props) => {
   const boxRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
 
-  const before = photos.find((p) => p.id === beforeId);
-  const after = photos.find((p) => p.id === afterId);
+  // Llegan de la más nueva a la más antigua: la de más atrás es el «antes».
+  const at = [anchor?.id, otherId].map((id) => photos.findIndex((p) => p.id === id)).sort((a, b) => b - a);
+  const before = photos[at[0]];
+  const after = photos[at[1]];
 
   const weeks = useMemo(() => {
     if (!before || !after) return "";
@@ -152,32 +127,18 @@ const BeforeAfterCompare = ({ photos: allPhotos, signed, onClose }: Props) => {
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className="sm:max-w-md" onOpenAutoFocus={skipAutoFocusOnTouch}>
         <DialogHeader>
-          <DialogTitle>Antes / Después</DialogTitle>
+          <DialogTitle>Antes y después</DialogTitle>
           <DialogDescription className={canCompare ? undefined : "sr-only"}>
             {canCompare ? `${weeks} · Arrastra la barra` : "Compara dos fotos de tu progreso"}
           </DialogDescription>
         </DialogHeader>
-
-        <Tabs
-          value={pose}
-          onValueChange={(next) => {
-            void hapticSelection();
-            setPose(next as Pose);
-          }}
-        >
-          <TabsList aria-label="Ángulo" className="w-full">
-            {(["front", "back"] as Pose[]).map((p) => (
-              <TabsTrigger key={p} value={p}>{POSE_LABEL[p]}</TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
 
         {!canCompare ? (
           <ProgressInlineState
             inset
             icon={ImageOff}
             title="Faltan fotos"
-            description={`Necesitas al menos 2 fotos de ${pose === "front" ? "frente" : "espalda"} para comparar este ángulo.`}
+            description="Haz otro escáner y podrás compararlos."
             className="py-8"
           />
         ) : (<>
@@ -216,8 +177,8 @@ const BeforeAfterCompare = ({ photos: allPhotos, signed, onClose }: Props) => {
               </div>
             </>
           )}
-          <span className="absolute left-2 top-2 rounded-[6px] bg-black/55 px-2.5 py-1 type-caption1 font-semibold text-white backdrop-blur-md">Antes</span>
-          <span className="absolute right-2 top-2 rounded-[6px] bg-black/55 px-2.5 py-1 type-caption1 font-semibold text-white backdrop-blur-md">Después</span>
+          <span className="absolute left-2 top-2 rounded-[6px] bg-black/55 px-2.5 py-1 type-caption1 font-semibold text-white backdrop-blur-md">Antes · {before && fmt(before.taken_at)}</span>
+          <span className="absolute right-2 top-2 rounded-[6px] bg-black/55 px-2.5 py-1 type-caption1 font-semibold text-white backdrop-blur-md">Después · {after && fmt(after.taken_at)}</span>
         </div>
 
         <input
@@ -230,30 +191,22 @@ const BeforeAfterCompare = ({ photos: allPhotos, signed, onClose }: Props) => {
           className="h-11 w-full accent-primary"
         />
 
-        <ListGroup inset>
-          <ListRow
-            title="Antes"
-            trailing={
-              <DateSelect
-                label="Fecha de antes"
-                value={beforeId}
-                photos={photos}
-                onChange={(id) => { void hapticSelection(); setBeforeId(id); }}
-              />
-            }
-          />
-          <ListRow
-            title="Después"
-            trailing={
-              <DateSelect
-                label="Fecha de después"
-                value={afterId}
-                photos={photos}
-                onChange={(id) => { void hapticSelection(); setAfterId(id); }}
-              />
-            }
-          />
-        </ListGroup>
+        <div>
+          <p className="mb-2.5 type-headline">Compárala con</p>
+          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+            {photos.filter((p) => p.id !== anchor?.id).map((p) => {
+              const src = signed.get(p.photo_url), on = p.id === otherId;
+              return (
+                <button key={p.id} type="button" aria-pressed={on} aria-label={`Comparar con la foto del ${fmt(p.taken_at)}`} onClick={() => { void hapticSelection(); setOtherId(p.id); }} className="w-[66px] shrink-0 text-center">
+                  <span className={cn("block h-[88px] overflow-hidden rounded-[12px] bg-secondary", on && "ring-[3px] ring-inset ring-[hsl(var(--brand))]")}>
+                    {src && <img src={src} alt="" loading="lazy" decoding="async" className={cn("h-full w-full rounded-[12px] object-cover", on && "p-[3px]")} />}
+                  </span>
+                  <span className={cn("mt-1 block truncate type-caption1 tabular-nums", !on && "text-muted-foreground")}>{fmt(p.taken_at)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
         </>)}
       </DialogContent>
     </Dialog>

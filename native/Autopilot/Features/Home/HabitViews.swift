@@ -476,42 +476,48 @@ struct HabitProgressSection: View {
     let userId: String?
     /// La tarjeta de volumen, arriba en Resumen, abre «Tu semana».
     var weekRequest = 0
+    struct Mark { let name: String; let image: String?; let text: String }
+    /// Tu mejor marca, en su widget; al tocar, todas.
+    var mark: Mark? = nil
+    var onMarks: () -> Void = {}
     @State private var data: HabitProgress?
     @State private var celebrating: HabitRules.Achievement?
     @State private var panel: Panel?
-    /// El servidor ya tiene la función de amigos: sin ella no se enseña la fila.
-    @State private var friendsReady = false
-    @State private var friends: [FriendsSection.Friend] = []
 
     private enum Panel: String, Identifiable {
-        case week = "Tu semana", muscles = "Músculos", achievements = "Logros", friends = "Amigos"
+        case week = "Tu semana", muscles = "Músculos", achievements = "Logros"
         var id: String { rawValue }
     }
 
     var body: some View {
         VStack(spacing: 12) {
-        // El cuerpo con lo trabajado este mes: de un vistazo, qué llevas y qué falta.
-        if let loads = data?.muscles, !loads.isEmpty {
-            ProgressPanel(title: "Músculos", detail: "30 días", action: { panel = .muscles }) {
-                HStack(spacing: 20) {
-                    bodyPair(loads).frame(height: 156).fixedSize(horizontal: true, vertical: false)
-                    MuscleBars(loads: Array(loads.prefix(4)))
+        // Tu cuerpo, lo primero: cada músculo del color de su nivel y qué tienes mejor.
+        if let data, !data.muscles.isEmpty { musclesCard(data) }
+        // Dos widgets cuadrados. Los amigos viven en Ajustes, con tu código.
+        if let data {
+            HStack(spacing: 12) {
+                widget("Mejores marcas", action: onMarks) {
+                    if let mark {
+                        ExerciseThumb(url: mark.image, size: 60, name: mark.name, moves: false)
+                        Spacer(minLength: 6)
+                        Text(mark.name).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
+                        Text(mark.text).font(.apTitle3.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
+                    } else {
+                        Spacer(minLength: 0)
+                        Text("Registra una serie con peso.").font(.apFootnote).foregroundStyle(Palette.muted)
+                    }
+                }
+                widget("Logros", action: { panel = .achievements }) {
+                    if let item = data.unlocked.last ?? HabitRules.achievements.first {
+                        AchievementMedal(achievement: item, progress: data.unlocked.isEmpty ? min(HabitRules.value(item, data.stats) / item.target, 1) : 1)
+                            .frame(width: 60, height: 60)
+                        Spacer(minLength: 6)
+                        Text(item.title).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
+                        Text("\(data.unlocked.count) de \(HabitRules.achievements.count)").font(.apTitle3.monospacedDigit())
+                    }
                 }
             }
         }
-        // Lo demás, en una sola lista: una fila por dato y su detalle en una hoja (como la web).
-        VStack(spacing: 0) {
-            if let data { row("Logros", "\(data.unlocked.count) de \(HabitRules.achievements.count)", first: true) { panel = .achievements } }
-            if friendsReady { row("Amigos", friends.isEmpty ? "Invitar" : "\(friends.count)") { panel = .friends } }
-        }
-        .padding(.horizontal, 16)
-        .surface(Radius.card)
-        }
-        .task {
-            let code: String? = try? await Backend.client.rpc("get_friend_code").execute().value
-            friendsReady = code != nil
-            guard code != nil, let list: [FriendsSection.Friend] = try? await Backend.client.rpc("get_friends", params: ["p_today": LocalDate.string()]).execute().value else { return }
-            friends = list
         }
         .task(id: history) {
             let source = history
@@ -536,7 +542,6 @@ struct HabitProgressSection: View {
                                 }
                             case .muscles: MuscleRanksView(ranks: data.ranks, loads: data.muscles)
                             case .achievements: AchievementsGrid(stats: data.stats)
-                            case .friends: FriendsSection()
                             }
                         }
                     }
@@ -551,19 +556,48 @@ struct HabitProgressSection: View {
         }
     }
 
-    private func row(_ title: String, _ value: String, first: Bool = false, action: @escaping () -> Void) -> some View {
+    /// Un widget cuadrado: título, dibujo y dato.
+    private func widget(_ title: String, action: @escaping () -> Void, @ViewBuilder content: () -> some View) -> some View {
         Button { Haptics.selection(); action() } label: {
-            HStack(spacing: 12) {
-                Text(title).font(.apBody).foregroundStyle(Palette.foreground)
-                Spacer(minLength: 8)
-                Text(value).font(.apBody.monospacedDigit()).foregroundStyle(Palette.muted).lineLimit(1)
-                DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.6)).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).font(.apHeadline).lineLimit(1).minimumScaleFactor(0.8).padding(.bottom, 10)
+                content()
             }
-            .frame(minHeight: 54).contentShape(Rectangle())
+            .foregroundStyle(Palette.foreground)
+            .padding(16)
+            .frame(maxWidth: .infinity, minHeight: 172, alignment: .topLeading)
+            .surface(Radius.card).contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
         }
-        .buttonStyle(.plain)
-        .overlay(alignment: .top) { if !first { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
-        .accessibilityElement(children: .combine)
+        .buttonStyle(.pressableCard(scale: 0.98))
+    }
+
+    private func musclesCard(_ data: HabitProgress) -> some View {
+        let sorted = data.ranks.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
+        return ProgressPanel(title: "Músculos", action: { panel = .muscles }) {
+            HStack(spacing: 16) {
+                if let level = MuscleRank.overall(data.ranks) {
+                    HStack(spacing: 6) { RankBody(ranks: data.ranks); RankBody(ranks: data.ranks, back: true) }.frame(height: 190).fixedSize(horizontal: true, vertical: false)
+                    VStack(alignment: .leading, spacing: 12) {
+                        RankBadge(level: level, size: 44)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text("Tu rango").font(.apFootnote).foregroundStyle(Palette.muted)
+                            Text(MuscleRank.names[level]).font(.apTitle2).lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            if let best = sorted.first { Text("Mejor: \(best.key.lowercased())") }
+                            if let last = sorted.last, sorted.count > 1, last.value < (sorted.first?.value ?? 0) { Text("Sube: \(last.key.lowercased())") }
+                        }
+                        .font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .foregroundStyle(Palette.foreground)
+                } else {
+                    bodyPair(data.muscles).frame(height: 156).fixedSize(horizontal: true, vertical: false)
+                    MuscleBars(loads: Array(data.muscles.prefix(4)))
+                }
+                Spacer(minLength: 0)
+            }
+        }
     }
 
     /// Por delante y por detrás; lo más trabajado, en pleno.

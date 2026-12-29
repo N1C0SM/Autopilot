@@ -23,6 +23,10 @@ struct ScanView: View {
     /// Avisa cuando el escáner está en marcha (captura, análisis o resultado): Progreso oculta entonces
     /// «Tu evolución» y el escáner ocupa toda la pantalla.
     var onActiveChange: ((Bool) -> Void)? = nil
+    /// Tus fotos guardadas: con alguna, la portada es una tarjeta corta, y una foto repetida no se guarda otra vez.
+    var saved: [ProgressModel.Photo] = []
+    /// La foto ya estaba en tus escáneres: se dice, sin alarma.
+    @State private var notice: String?
     /// Introducción del escáner (ref. 06): se ve antes de la captura, una vez por apertura.
     @State private var started = false
     @Environment(\.tourDemo) private var demo
@@ -74,6 +78,7 @@ struct ScanView: View {
                                objectiveURL: objectiveURL,
                                objectiveName: objectiveImage != nil && presetId == nil ? "Tu objetivo" : presets.first { $0.id == presetId }?.name) { reset() }
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                if let notice { Text(notice).font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true) }
                 // El análisis se muestra aunque el guardado haya fallado, pero se dice.
                 if let warning {
                     Text(warning).font(.apFootnote).foregroundStyle(Palette.destructive)
@@ -85,7 +90,7 @@ struct ScanView: View {
                                   objectiveName: objectiveImage != nil && presetId == nil ? "tu objetivo" : presets.first { $0.id == presetId }?.name)
                     .transition(.opacity)
             } else if !started {
-                intro
+                if saved.isEmpty { intro } else { compactIntro }
             } else {
                 header
                 photos
@@ -148,6 +153,26 @@ struct ScanView: View {
                 .tourTarget("scanStart")
         }
         .frame(maxWidth: .infinity)
+    }
+
+    /// Con escáneres guardados ya sabes qué hace: título, una línea y el botón, siempre lo primero de Cuerpo.
+    private var compactIntro: some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Escáner corporal").font(.apTitle2).accessibilityAddTraits(.isHeader)
+                Text("Dos fotos y menos de un minuto.").font(.apSubhead).opacity(0.7).fixedSize(horizontal: false, vertical: true)
+                Button("Escanear") { Haptics.tap(); withAnimation(reduceMotion ? nil : .snappy) { started = true } }
+                    .buttonStyle(.pill).padding(.top, 12)
+                    .tourTarget("scanStart")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Image("pose-front").renderingMode(.template).resizable().scaledToFit()
+                .foregroundStyle(Palette.foreground.opacity(0.75)).frame(width: 84, height: 150).accessibilityHidden(true)
+        }
+        .foregroundStyle(Palette.foreground)
+        .padding(20)
+        .background(Beige.fill, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .environment(\.colorScheme, .light)
     }
 
     private func introRow(_ symbol: String, _ title: String, _ detail: String) -> some View {
@@ -575,6 +600,7 @@ struct ScanView: View {
         stage = .analyzing
         error = nil
         warning = nil
+        notice = nil
         defer { stage = nil }
 
         // Si los datos de la ficha aún no habían llegado, el análisis saldría sin altura/peso/edad.
@@ -636,10 +662,23 @@ struct ScanView: View {
             stage = .saving
             // Igual que la web: fotos al bucket privado y el resultado a scan_history.
             let stamp = Int(Date().timeIntervalSince1970 * 1000)
+            // La misma foto no entra dos veces en el historial: la que ya está guardada se reconoce por su imagen.
+            let knownFront = await PhotoPrint.match(photos.0, in: saved), knownBack = await PhotoPrint.match(photos.1, in: saved)
+            let repeated = (photos.0 == nil || knownFront != nil) && (photos.1 == nil || knownBack != nil)
+            if repeated, !(await completes(r, knownFront ?? knownBack)) {
+                guard session.userId == id else { return }
+                notice = "Esta foto ya estaba en tus escáneres: no se ha guardado otra vez."
+                stage = .done
+                if !reduceMotion { try? await Task.sleep(for: ScanLoading.revealDelay) }
+                Haptics.success()
+                result = r
+                return
+            }
             // Las dos subidas a la vez: antes eran dos esperas en serie antes de guardar el scan.
-            async let frontPath = upload(frontData, suffix: "front", userId: id, stamp: stamp)
-            async let backPath = upload(backData, suffix: "back", userId: id, stamp: stamp)
-            let (frontPhoto, backPhoto) = await (frontPath, backPath)
+            async let frontPath = upload(knownFront == nil ? frontData : nil, suffix: "front", userId: id, stamp: stamp)
+            async let backPath = upload(knownBack == nil ? backData : nil, suffix: "back", userId: id, stamp: stamp)
+            let (newFront, newBack) = await (frontPath, backPath)
+            let frontPhoto = newFront ?? ProgressPhotoViewer.storagePath(knownFront?.url), backPhoto = newBack ?? ProgressPhotoViewer.storagePath(knownBack?.url)
             struct Insert: Encodable {
                 let user_id: UUID; let current_photo_url: String?; let back_photo_url: String?; let result: AnyJSON
                 let attractiveness: Double?; let potential: Double?; let physique: Double?; let style: Double?
@@ -680,13 +719,19 @@ struct ScanView: View {
                         let taken_at: String; let scan_history_id: String
                     }
                     var rows: [PhotoRow] = []
-                    if let frontPhoto {
+                    if let frontPhoto = newFront {
                         rows.append(PhotoRow(user_id: id, photo_url: frontPhoto, note: "Scan · frente",
                                              taken_at: LocalDate.string(), scan_history_id: scanId))
                     }
-                    if let backPhoto {
+                    if let backPhoto = newBack {
                         rows.append(PhotoRow(user_id: id, photo_url: backPhoto, note: "Scan · espalda",
                                              taken_at: LocalDate.string(), scan_history_id: scanId))
+                    }
+                    // Las que ya estaban pasan a enseñar este análisis, el más completo.
+                    let old = [knownFront?.id, knownBack?.id].compactMap { $0 }
+                    if !old.isEmpty {
+                        _ = try? await Backend.client.from("progress_photos").update(["scan_history_id": scanId]).in("id", values: old).execute()
+                        if rows.isEmpty { ProgressModel.invalidatePhotoCache(userId: id); onScanned?() }
                     }
                     if !rows.isEmpty {
                         do {
@@ -756,6 +801,15 @@ struct ScanView: View {
         }
     }
 
+    /// Una foto repetida solo se vuelve a guardar si este análisis trae el detalle que al guardado le faltaba.
+    private func completes(_ new: ScanResult, _ known: ProgressModel.Photo?) async -> Bool {
+        guard new.basic != true, new.estimated != true, let scan = known?.scanId else { return false }
+        struct Row: Decodable { let result: ScanResult? }
+        let rows: [Row]? = try? await Backend.client.from("scan_history").select("result").eq("id", value: scan).limit(1).execute().value
+        guard let old = rows?.first?.result else { return false }
+        return old.basic == true || old.estimated == true
+    }
+
     /// Sube una foto (ya en JPEG y reducida) al bucket privado de progreso.
     private func upload(_ data: Data?, suffix: String, userId id: UUID, stamp: Int) async -> String? {
         guard let data else { return nil }
@@ -769,6 +823,41 @@ struct ScanView: View {
 
     /// Id de la fila recién insertada en `scan_history` (para enlazar las fotos del scan).
     private struct ScanRow: Decodable { let id: String }
+}
+
+/// La huella de una foto: 24 × 24 grises. Dos fotos son la misma si casi no se diferencian, aunque se hayan
+/// vuelto a comprimir (`photoPrint.ts` en la web, mismos números).
+enum PhotoPrint {
+    static let side = 24
+    static let tolerance = 3.0
+
+    static func of(_ image: PlatformImage) -> [UInt8]? {
+        guard let cg = image.keyerCGImage else { return nil }
+        var pixels = [UInt8](repeating: 0, count: side * side)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let ctx = CGContext(data: buffer.baseAddress, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side,
+                                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
+            ctx.interpolationQuality = .high
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: side, height: side))
+            return true
+        }
+        return drawn ? pixels : nil
+    }
+
+    static func same(_ a: [UInt8], _ b: [UInt8]) -> Bool {
+        guard a.count == b.count, !a.isEmpty else { return false }
+        return Double(zip(a, b).reduce(0) { $0 + abs(Int($1.0) - Int($1.1)) }) / Double(a.count) <= tolerance
+    }
+
+    /// La foto guardada que es la misma que esta. Mira las 40 últimas.
+    @MainActor static func match(_ image: PlatformImage?, in saved: [ProgressModel.Photo]) async -> ProgressModel.Photo? {
+        guard let image, let mine = of(image) else { return nil }
+        for photo in saved.prefix(40) {
+            guard let url = photo.url, let other = await ImageCache.shared.load(url, maxSide: 200), let print = of(other) else { continue }
+            if same(mine, print) { return photo }
+        }
+        return nil
+    }
 }
 
 /// Etiqueta con el icono en dorado (tarjetas de consejos).

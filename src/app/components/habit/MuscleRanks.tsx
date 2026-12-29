@@ -8,7 +8,7 @@ import { hapticSelection } from "@/shared/lib/native";
 import { overallRank, RANK_COLORS, RANK_NAMES, type MuscleRanks as Ranks } from "@/shared/lib/muscleRanks";
 import { cn } from "@/shared/lib/utils";
 
-const RankBadge = ({ level, size = 36 }: { level: number; size?: number }) => (
+export const RankBadge = ({ level, size = 36 }: { level: number; size?: number }) => (
   <span aria-hidden="true" className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
     <Hexagon className="absolute inset-0 h-full w-full" fill={RANK_COLORS[level]} stroke="none" />
     <Star className="relative" style={{ width: size * 0.4, height: size * 0.4 }} fill="#fff" stroke="none" />
@@ -16,7 +16,7 @@ const RankBadge = ({ level, size = 36 }: { level: number; size?: number }) => (
 );
 
 /** La silueta con cada músculo del color de su nivel; en una zona compartida manda el mejor. */
-const RankBody = ({ ranks, side, className }: { ranks: Ranks; side: "front" | "back"; className?: string }) => (
+export const RankBody = ({ ranks, side, className }: { ranks: Ranks; side: "front" | "back"; className?: string }) => (
   <span aria-hidden="true" className={cn("flex [&_svg]:h-full [&_svg]:w-auto", className)}>
     <MuscleMapFigure side={side} muscles={Object.keys(ranks).sort((a, b) => ranks[b] - ranks[a])} intensityFor={(muscle) => RANK_COLORS[ranks[muscle] ?? 0]} />
   </span>

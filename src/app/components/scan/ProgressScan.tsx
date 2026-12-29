@@ -7,6 +7,8 @@ import { useAuth } from "@/shared/contexts/AuthContext";
 import { Button } from "@/shared/components/ui/button";
 import poseFront from "@/shared/assets/pose-front.png";
 import { compressImage, toBrowserFriendlyImage } from "@/shared/lib/imageCompression";
+import { matchPhoto } from "@/shared/lib/photoPrint";
+import { signedUrlsWithExpiry } from "@/shared/lib/storageSign";
 import { toLocalDateString } from "@/shared/lib/localDates";
 import { recordAcquisitionEvent } from "@/shared/lib/acquisition";
 import { hapticNotify, hapticTap } from "@/shared/lib/native";
@@ -70,6 +72,8 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
   const [result, setResult] = useState<ScanResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
+  /** La foto ya estaba en tus escáneres: se dice, sin alarma. */
+  const [notice, setNotice] = useState<string | null>(null);
   const [canApplyPlan, setCanApplyPlan] = useState(false);
   const [scanOnboarding, setScanOnboarding] = useState<ScanProfile | null>(null);
   const [applyState, setApplyState] = useState<"idle" | "applying" | "done" | "sent" | "nochanges" | "error">("idle");
@@ -152,12 +156,21 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
     }
   };
 
+  /** Una foto repetida solo se vuelve a guardar si este análisis trae el detalle que al guardado le faltaba. */
+  const completes = async (next: ScanResult, scanId?: string | null) => {
+    if (next.basic || (next as { estimated?: boolean }).estimated || !scanId) return false;
+    const { data } = await supabase.from("scan_history").select("result").eq("id", scanId).maybeSingle();
+    const old = data?.result as { basic?: boolean; estimated?: boolean } | null | undefined;
+    return Boolean(old && (old.basic || old.estimated));
+  };
+
   const analyze = async () => {
     if (!user || (!front && !back)) return;
     void hapticTap();
     setStage("analyzing");
     setError(null);
     setWarning(null);
+    setNotice(null);
     try {
       const { data, error: fnErr } = await supabase.functions.invoke("analyze-physique", {
         body: {
@@ -172,7 +185,22 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
       // Igual que la app: fotos al bucket privado, resultado a scan_history y fotos a «Físico».
       setStage("saving");
       const stamp = Date.now();
-      const [frontPath, backPath] = await Promise.all([upload(front, "front", stamp), upload(back, "back", stamp)]);
+      // La misma foto no entra dos veces en el historial: la que ya está guardada se reconoce por su imagen.
+      const { data: savedRows } = await supabase.from("progress_photos").select("id, photo_url, scan_history_id").eq("user_id", user.id)
+        .order("taken_at", { ascending: false }).order("created_at", { ascending: false }).limit(40);
+      const saved = savedRows ?? [];
+      const urls = saved.length ? (await signedUrlsWithExpiry("progress-photos", saved.map((p) => p.photo_url))).urls : new Map<string, string>();
+      const [knownFront, knownBack] = await Promise.all([front, back].map((photo) => matchPhoto(photo, saved, (p) => urls.get(p.photo_url))));
+      if ((!front || knownFront) && (!back || knownBack) && !(await completes(r, (knownFront ?? knownBack)?.scan_history_id))) {
+        setNotice("Esta foto ya estaba en tus escáneres: no se ha guardado otra vez.");
+        setStage("done");
+        await new Promise((done) => setTimeout(done, reduceMotion ? 0 : SCAN_REVEAL_MS));
+        void hapticNotify("success");
+        setResult(r);
+        return;
+      }
+      const [newFront, newBack] = await Promise.all([knownFront ? null : upload(front, "front", stamp), knownBack ? null : upload(back, "back", stamp)]);
+      const frontPath = newFront ?? knownFront?.photo_url ?? null, backPath = newBack ?? knownBack?.photo_url ?? null;
       const { data: row, error: insErr } = await supabase.from("scan_history").insert({
         user_id: user.id,
         current_photo_url: frontPath,
@@ -187,7 +215,10 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
       }).select("id").single();
       let photosSaved = true;
       if (!insErr && row?.id) {
-        const rows = [[frontPath, "Scan · frente"], [backPath, "Scan · espalda"]]
+        // Las que ya estaban pasan a enseñar este análisis, el más completo.
+        const old = [knownFront?.id, knownBack?.id].filter((id): id is string => !!id);
+        if (old.length) { await supabase.from("progress_photos").update({ scan_history_id: row.id }).in("id", old); if (!newFront && !newBack) onScanned?.(); }
+        const rows = [[newFront, "Scan · frente"], [newBack, "Scan · espalda"]]
           .filter((entry): entry is [string, string] => !!entry[0])
           .map(([path, note]) => ({ user_id: user.id, photo_url: path, note, taken_at: toLocalDateString(), scan_history_id: row.id }));
         if (rows.length) {
@@ -219,6 +250,7 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
     setResult(null);
     setError(null);
     setWarning(null);
+    setNotice(null);
     setApplyState("idle");
     setApplyMessage("");
     lastApply.current = null;
@@ -322,6 +354,7 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
           <Button variant="secondary" size="lg" className="w-full" disabled={applyState === "applying"} onClick={() => { void hapticTap(); reset(); }}>
             Hacer otro scan
           </Button>
+          {notice && <p role="status" className="type-footnote text-muted-foreground">{notice}</p>}
           {/* El análisis se muestra aunque el guardado haya fallado, pero se dice. */}
           {warning && <p role="alert" className="type-footnote text-destructive">{warning}</p>}
         </motion.div>

@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { formatDecimal } from "@/shared/lib/numberFormat";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { motion, AnimatePresence, useDragControls, useReducedMotion } from "framer-motion";
-import { Trash2, X, ChevronLeft, ChevronRight, ImageOff, WifiOff, Sparkles, Info } from "lucide-react";
+import { Columns2, Trash2, X, ChevronLeft, ChevronRight, ImageOff, WifiOff, Sparkles, Info } from "lucide-react";
 import { useBrandPhotos } from "@/shared/lib/brandPhotos";
 import BeforeAfterCompare from "@/app/components/dashboard/BeforeAfterCompare";
 import { Button } from "@/shared/components/ui/button";
@@ -24,7 +25,8 @@ import {
 import { toast } from "sonner";
 import { signedUrlsWithExpiry, storagePathFor } from "@/shared/lib/storageSign";
 import { toLocalDateString } from "@/shared/lib/localDates";
-import { evolutionLabel, photoPose, photoPoseLabel } from "@/app/components/progress/progressPhotos";
+import poseFront from "@/shared/assets/pose-front.png";
+import { photoPoseLabel } from "@/app/components/progress/progressPhotos";
 import { compressImage, toBrowserFriendlyImage } from "@/shared/lib/imageCompression";
 
 interface Photo {
@@ -213,7 +215,8 @@ const ProgressPhotos = ({ userId, onGoScan }: Props) => {
   /** Hubo arrastre en la foto: el clic que llega al soltar no cierra el visor. */
   const draggedRef = useRef(false);
   const [photoToDelete, setPhotoToDelete] = useState<Photo | null>(null);
-  const [comparing, setComparing] = useState(false);
+  /** La foto desde la que se compara. */
+  const [comparing, setComparing] = useState<string | null>(null);
   const [refreshAt, setRefreshAt] = useState(0);
   /** Fotos cuya imagen falló al cargar: se muestra un hueco compuesto, nunca la imagen rota del navegador. */
   const [broken, setBroken] = useState<Set<string>>(new Set());
@@ -563,44 +566,10 @@ const ProgressPhotos = ({ userId, onGoScan }: Props) => {
   const shortDate = (d: string) =>
     new Date(d + "T00:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" });
 
-  // Antes y ahora del mismo ángulo que abre la comparación (frente si hay dos, si no espalda).
-  const frontPhotos = photos.filter((p) => photoPose(p.note) === "front");
-  const backPhotos = photos.filter((p) => photoPose(p.note) === "back");
-  const posePhotos = frontPhotos.length >= 2 ? frontPhotos : backPhotos.length >= 2 ? backPhotos : [];
-  const heroAfter = posePhotos[0];
-  const heroBefore = posePhotos[posePhotos.length - 1];
   const ready = !loading && !loadError;
 
-  const openCompare = () => {
-    void hapticTap();
-    setComparing(true);
-  };
-
-  const heroPhoto = (photo: Photo, caption: string) => {
-    const url = signed.get(photo.photo_url);
-    return (
-      <span className="block min-w-0">
-        <span className="block aspect-[3/4] overflow-hidden rounded-media bg-secondary">
-          {url && !broken.has(photo.photo_url) ? (
-            <img
-              src={url}
-              alt={`${caption}: foto del ${formatDate(photo.taken_at)}`}
-              decoding="async"
-              onError={() => onImageError(photo)}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <PhotoPlaceholder label={url ? failedLabel(photo.photo_url) : undefined} />
-          )}
-        </span>
-        <span className="mt-2 block type-headline">{caption}</span>
-        <span className="block type-footnote text-muted-foreground tabular-nums">{formatDate(photo.taken_at)}</span>
-      </span>
-    );
-  };
-
   return (
-    <div className="w-full space-y-8">
+    <div className="w-full space-y-6">
       {loading && (
         // El AP latiendo es la firma de carga — Spinner, nunca bloques grises (ver platformParity.test.ts).
         <div className="flex justify-center py-16">
@@ -641,77 +610,27 @@ const ProgressPhotos = ({ userId, onGoScan }: Props) => {
         />
       )}
 
-      {/* Protagonista: el antes y el ahora del mismo ángulo */}
-      {ready && heroBefore && heroAfter && heroBefore.id !== heroAfter.id && (
-        <section aria-labelledby="progress-photos-evolution">
-          <h2 id="progress-photos-evolution" className="type-title3">
-            {heroBefore.taken_at === heroAfter.taken_at ? "Tu evolución" : evolutionLabel(heroBefore.taken_at, heroAfter.taken_at)}
-          </h2>
-          <button
-            type="button"
-            onClick={openCompare}
-            aria-label="Abrir comparación"
-            className="mt-3 grid w-full grid-cols-2 gap-3 text-left transition-opacity duration-150 active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {heroPhoto(heroBefore, "Antes")}
-            {heroPhoto(heroAfter, "Ahora")}
-          </button>
-          <Button size="lg" className="mt-5 w-full" onClick={openCompare}>
-            Comparar antes y después
-          </Button>
+      {/* El escáner, siempre arriba (`compactIntro` en la app); debajo, tus escáneres. */}
+      {ready && photos.length > 0 && onGoScan && (
+        <section aria-label="Escáner corporal" className="tone-beige cover-light flex items-center gap-2 overflow-hidden rounded-card p-5">
+          <div className="min-w-0 flex-1">
+            <h2 className="type-title2">Escáner corporal</h2>
+            <p className="mt-1 type-subhead text-muted-foreground">Dos fotos y menos de un minuto.</p>
+            <Button size="lg" className="mt-4 w-full" onClick={() => { void hapticTap(); onGoScan(); }}>Escanear</Button>
+          </div>
+          <span aria-hidden="true" className="h-[150px] w-[84px] shrink-0 bg-foreground/75" style={{ mask: `url(${poseFront}) center / contain no-repeat`, WebkitMask: `url(${poseFront}) center / contain no-repeat` }} />
         </section>
       )}
 
-      {/* Aún no hay dos fotos del mismo ángulo: aviso con el patrón de la bienvenida */}
-      {/* Aún sin pareja del mismo ángulo: su último scan en grande (foto real) y cómo conseguir la comparación. */}
-      {ready && photos.length > 0 && posePhotos.length < 2 && (() => {
-        const latest = photos[0];
-        const latestUrl = signed.get(latest.photo_url);
-        return (
-          <section className="flex gap-4 rounded-card bg-card p-4">
-            <button
-              type="button"
-              onClick={() => {
-                void hapticTap();
-                setViewingPhoto(0);
-              }}
-              aria-label={`Ver tu último scan, del ${formatDate(latest.taken_at)}`}
-              className="relative aspect-[3/4] w-28 shrink-0 overflow-hidden rounded-media bg-secondary transition-opacity duration-150 active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {latestUrl && !broken.has(latest.photo_url)
-                ? <img src={latestUrl} alt="" decoding="async" onError={() => onImageError(latest)} className="h-full w-full object-cover" />
-                : <PhotoPlaceholder />}
-            </button>
-            <div className="flex min-w-0 flex-1 flex-col">
-              <p className="type-footnote font-semibold text-primary">Tu último scan</p>
-              <p className="mt-1 type-footnote tabular-nums text-muted-foreground">{latest.taken_at ? longDate(latest.taken_at) : "Sin fecha"}</p>
-              <h2 className="mt-3 type-headline">Compara tu evolución</h2>
-              <p className="mt-1 type-subhead text-muted-foreground">Con otro scan del mismo ángulo verás el antes y el ahora, lado a lado.</p>
-              {onGoScan && (
-                <Button
-                  variant="secondary"
-                  className="mt-4 self-start"
-                  onClick={() => {
-                    void hapticTap();
-                    onGoScan();
-                  }}
-                >
-                  Hacer un scan
-                </Button>
-              )}
-            </div>
-          </section>
-        );
-      })()}
-
       {comparing && photos.length >= 2 && (
-        <BeforeAfterCompare photos={photos} signed={signed} onClose={() => setComparing(false)} />
+        <BeforeAfterCompare photos={photos} signed={signed} anchorId={comparing} onClose={() => setComparing(null)} />
       )}
 
+      {ready && photos.length > 0 && <h2 className="!mb-[-12px] type-title3">Mis escáneres</h2>}
       {/* Photo grid by month */}
       {ready && Object.entries(grouped).map(([month, monthPhotos]) => (
         <section key={month}>
-          <h3 className="mb-2.5 type-title3 first-letter:uppercase">{monthLabel(month)}</h3>
+          <h3 className="mb-2.5 type-subhead text-muted-foreground first-letter:uppercase">{monthLabel(month)}</h3>
           <div className="grid grid-cols-3 gap-2 md:grid-cols-4 lg:grid-cols-6">
             {monthPhotos.map((photo) => {
               const photoUrl = signed.get(photo.photo_url);
@@ -749,7 +668,7 @@ const ProgressPhotos = ({ userId, onGoScan }: Props) => {
       ))}
 
       {/* Visor: como Fotos de Apple, deslizar hacia arriba abre la información y hacia abajo la cierra o cierra el visor. */}
-      <AnimatePresence>
+      {createPortal(<AnimatePresence>
         {viewingPhoto !== null && photos[viewingPhoto] && (
           <motion.div
             role="dialog"
@@ -860,7 +779,7 @@ const ProgressPhotos = ({ userId, onGoScan }: Props) => {
                     src={signed.get(photos[viewingPhoto].photo_url)}
                     alt={`Foto de progreso del ${formatDate(photos[viewingPhoto].taken_at)}`}
                     onError={() => onImageError(photos[viewingPhoto])}
-                    className="min-h-0 max-h-[min(75dvh,100%)] select-none rounded-media object-contain"
+                    className="min-h-0 max-h-[min(70dvh,100%)] select-none rounded-media object-contain"
                   />
                 ) : (
                   <div className="flex h-[60dvh] max-h-full w-[80vw] max-w-lg items-center justify-center overflow-hidden rounded-media bg-secondary">
@@ -875,6 +794,13 @@ const ProgressPhotos = ({ userId, onGoScan }: Props) => {
               </div>
             </motion.div>
 
+            {photos.length > 1 && !showInfo && (
+              <button type="button" onClick={(e) => { e.stopPropagation(); void hapticTap(); setComparing(photos[viewingPhoto].id); setViewingPhoto(null); }}
+                className="absolute bottom-[calc(1.25rem+var(--safe-bottom,0px))] left-1/2 z-20 flex h-[50px] -translate-x-1/2 items-center gap-2 rounded-full bg-white/20 px-6 type-headline text-white backdrop-blur-md active:bg-white/30">
+                <Columns2 className="h-5 w-5" aria-hidden="true" /> Comparar
+              </button>
+            )}
+
             <AnimatePresence>
               {showInfo && (
                 <PhotoInfoPanel
@@ -886,7 +812,7 @@ const ProgressPhotos = ({ userId, onGoScan }: Props) => {
             </AnimatePresence>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>, document.body)}
 
       <AlertDialog
         open={photoToDelete !== null}

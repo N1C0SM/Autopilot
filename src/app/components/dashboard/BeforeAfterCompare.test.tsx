@@ -23,11 +23,10 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("before and after compare", () => {
-  it("opens as a sheet with both photos and the front pose selected", () => {
+  it("opens as a sheet with both photos, oldest first", () => {
     render(<BeforeAfterCompare photos={photos} signed={signed} onClose={vi.fn()} />);
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Frente" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByAltText("Antes")).toHaveAttribute("src", "https://signed.test/old");
     expect(screen.getByAltText("Después")).toHaveAttribute("src", "https://signed.test/new");
   });
@@ -53,16 +52,15 @@ describe("before and after compare", () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
-  it("resets the selection when the pose changes and explains when a pose has too few photos", () => {
-    render(<BeforeAfterCompare photos={photos} signed={signed} onClose={vi.fn()} />);
+  it("compares the photo being viewed with any other, keeping the older one on the left", () => {
+    const all = [photos[0], photo("mid", "2026-09-01", "Espalda"), photos[1]];
+    const urls = new Map(all.map((p) => [p.photo_url, `https://signed.test/${p.id}`]));
+    render(<BeforeAfterCompare photos={all} signed={urls} anchorId="old" onClose={vi.fn()} />);
 
-    fireEvent.mouseDown(screen.getByRole("tab", { name: "Espalda" }), { button: 0 });
-
-    expect(screen.getByRole("tab", { name: "Espalda" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByText("Faltan fotos")).toBeVisible();
-    expect(screen.queryByAltText("Antes")).not.toBeInTheDocument();
-
-    fireEvent.mouseDown(screen.getByRole("tab", { name: "Frente" }), { button: 0 });
     expect(screen.getByAltText("Antes")).toHaveAttribute("src", "https://signed.test/old");
+    expect(screen.getByAltText("Después")).toHaveAttribute("src", "https://signed.test/new");
+    fireEvent.click(screen.getByRole("button", { name: /1 sept? 2026/ }));
+    expect(screen.getByAltText("Antes")).toHaveAttribute("src", "https://signed.test/old");
+    expect(screen.getByAltText("Después")).toHaveAttribute("src", "https://signed.test/mid");
   });
 });

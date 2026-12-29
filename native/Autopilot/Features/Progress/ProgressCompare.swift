@@ -4,32 +4,40 @@ import Accessibility
 import ImageIO
 import Supabase
 
-struct ComparePair: Identifiable, Hashable {
-    let before: ProgressModel.Photo
-    let after: ProgressModel.Photo
-    var id: String { before.id + after.id }
-}
-
 /// Las dos fotos una encima de otra y un deslizador dorado para descubrir el «después», con la fecha
-/// de cada una y un selector para elegir otras (mismo comportamiento que `BeforeAfterCompare` en la web).
+/// de cada una. Una es la que estabas viendo; la otra se elige de la tira entre todas (`BeforeAfterCompare` en la web).
 struct BeforeAfterView: View {
     let photos: [ProgressModel.Photo]
     var onClose: () -> Void
-    @State private var before: ProgressModel.Photo
-    @State private var after: ProgressModel.Photo
+    let anchor: ProgressModel.Photo
+    @State private var other: ProgressModel.Photo
     @State private var split: CGFloat = 0.5
 
-    init(photos: [ProgressModel.Photo], initial: ComparePair, onClose: @escaping () -> Void) {
+    /// De entrada, la más antigua del mismo ángulo; si es ella misma, la más nueva.
+    init(photos: [ProgressModel.Photo], anchor: ProgressModel.Photo, onClose: @escaping () -> Void) {
         self.photos = photos
+        self.anchor = anchor
         self.onClose = onClose
-        _before = State(initialValue: initial.before)
-        _after = State(initialValue: initial.after)
+        let rest = photos.filter { $0.id != anchor.id }, same = rest.filter { $0.angle == anchor.angle }
+        let pool = same.isEmpty ? rest : same
+        let older = photos.last { $0.angle == anchor.angle }?.id != anchor.id
+        _other = State(initialValue: (older ? pool.last : pool.first) ?? anchor)
+    }
+
+    /// Las fotos llegan de la más nueva a la más antigua: la de más atrás en la lista es el «antes».
+    private var pair: (before: ProgressModel.Photo, after: ProgressModel.Photo) {
+        let a = photos.firstIndex { $0.id == anchor.id } ?? 0, b = photos.firstIndex { $0.id == other.id } ?? 0
+        return a > b ? (anchor, other) : (other, anchor)
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        let before = pair.before, after = pair.after
+        return VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Text("Antes y después").font(.apTitle1).accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Antes y después").font(.apTitle1).accessibilityAddTraits(.isHeader)
+                    Text(ProgressScreen.evolutionLabel(from: before, to: after)).font(.apSubhead).foregroundStyle(Palette.muted)
+                }
                 Spacer()
                 Button { Haptics.tap(); onClose() } label: {
                     RoundIcon(symbol: "xmark", size: 36).frame(width: 44, height: 44).contentShape(Rectangle())
@@ -53,9 +61,9 @@ struct BeforeAfterView: View {
                         .frame(maxHeight: .infinity)
                     VStack {
                         HStack {
-                            Text("Antes").font(.apFootnote.weight(.semibold)).foregroundStyle(.white).padding(12)
+                            Text("Antes · \(before.shortDate)").font(.apFootnote.weight(.semibold)).foregroundStyle(.white).padding(12)
                             Spacer()
-                            Text("Ahora").font(.apFootnote.weight(.semibold)).foregroundStyle(.white).padding(12)
+                            Text("Después · \(after.shortDate)").font(.apFootnote.weight(.semibold)).foregroundStyle(.white).padding(12)
                         }
                         Spacer()
                     }
@@ -79,9 +87,26 @@ struct BeforeAfterView: View {
             }
             .aspectRatio(3 / 4, contentMode: .fit)
 
-            HStack(spacing: 12) {
-                picker("Antes", selection: $before)
-                picker("Ahora", selection: $after)
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Compárala con").font(.apHeadline).accessibilityAddTraits(.isHeader)
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) {
+                        ForEach(photos.filter { $0.id != anchor.id }) { item in
+                            let on = item.id == other.id
+                            Button { Haptics.selection(); withAnimation(A11y.reduceMotion ? nil : .smooth(duration: 0.25)) { other = item } } label: {
+                                VStack(spacing: 5) {
+                                    photo(item).frame(width: 66, height: 88)
+                                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(on ? Palette.brandGold : .clear, lineWidth: 3))
+                                    Text(item.shortDate).font(.apCaption.monospacedDigit()).foregroundStyle(on ? Palette.foreground : Palette.muted)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Comparar con la foto del \(item.longDate)").accessibilityAddTraits(on ? .isSelected : [])
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden)
             }
             CompareSummary(before: before, after: after)
         }
@@ -95,24 +120,6 @@ struct BeforeAfterView: View {
         Color.clear.overlay { RemoteThumb(url: p.url, maxSide: 600) { Palette.secondary } }.clipped()
     }
 
-    private func picker(_ label: String, selection: Binding<ProgressModel.Photo>) -> some View {
-        Menu {
-            ForEach(photos) { p in
-                Button(p.longDate) { Haptics.selection(); selection.wrappedValue = p }
-            }
-        } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(label).eyebrow()
-                HStack(spacing: 4) {
-                    Text(selection.wrappedValue.shortDate).font(.apHeadline).foregroundStyle(Palette.foreground)
-                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.muted)
-                }
-            }
-            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(label): \(selection.wrappedValue.longDate)")
-    }
 }
 
 

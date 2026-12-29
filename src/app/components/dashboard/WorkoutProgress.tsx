@@ -35,6 +35,9 @@ const mostTrackedOf = (history: Record<string, ExerciseHistoryEntry[]>) =>
     (b[1][b[1].length - 1]?.date || "").localeCompare(a[1][a[1].length - 1]?.date || ""),
   )[0]?.[0] || "";
 
+/** Tu mejor 1RM estimado de un ejercicio. */
+const bestOf = (list: ExerciseHistoryEntry[]) => Math.max(0, ...list.map((entry) => entry.bestEstimated1RmKg ?? 0));
+
 /** «1 sesión» / «12 sesiones». */
 const sessionsText = (n: number) => `${n} ${n === 1 ? "sesión" : "sesiones"}`;
 
@@ -50,7 +53,6 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
   const [loading, setLoading] = useState(cachedRows === null);
   const [loadError, setLoadError] = useState(false);
   const [reload, setReload] = useState(0);
-  const [showAll, setShowAll] = useState(false);
   const [weekRequest, setWeekRequest] = useState(0);
 
   useEffect(() => {
@@ -112,9 +114,10 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
   const selectedMetric = metric;
   const fill = compact ? "flex flex-1 flex-col" : undefined;
 
-  // Las marcas con kilos, los ejercicios con más historial primero; 3 a la vista y el resto al pedirlo.
+  // Las marcas con kilos, los ejercicios con más historial primero.
   const allMarks = exercises.filter((exercise) => exerciseRecord(historyByExercise[exercise]).label);
-  const marks = showAll ? allMarks : allMarks.slice(0, 3);
+  // La mejor de todas, por 1RM estimado: la del widget.
+  const topMark = [...allMarks].sort((a, b) => bestOf(historyByExercise[b]) - bestOf(historyByExercise[a]))[0];
   const pickExercise = (exercise: string) => {
     void hapticSelection();
     setSelectedExercise(exercise);
@@ -127,18 +130,18 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
       className={compact ? "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain" : "flex flex-col"}
     >
       {!loading && !loadError && exercises.length > 0 && (
-        // De lo general a lo concreto: volumen, mejores marcas, la gráfica de cada ejercicio y, en una lista, lo demás.
+        // Tu cuerpo por niveles, los dos widgets (marcas y logros), el volumen y la gráfica de cada ejercicio.
         <div className="flex shrink-0 flex-col gap-3 pb-3">
-          <VolumeCard weeks={overview.weeks} onClick={() => setWeekRequest((n) => n + 1)} />
-          {marks.length > 0 && <section aria-label="Mejores marcas" className="surface-card px-[18px] pb-1 pt-4">
-            <h3 className="pb-3 type-title3">Mejores marcas</h3>
+          <HabitProgressSection userId={userId} history={historyByExercise} weekRequest={weekRequest}
+            mark={topMark && { name: topMark, image: exerciseImages[topMark], text: exerciseRecord(historyByExercise[topMark]).label ?? "" }}
+            marks={(close) => (
             <ul>
-              {marks.map((exercise) => {
+              {allMarks.map((exercise) => {
                 const best = exerciseRecord(historyByExercise[exercise]);
                 return (
                   <li key={exercise} className="sep-t">
                     <button type="button" aria-pressed={exercise === selectedExercise}
-                      onClick={() => { pickExercise(exercise); document.getElementById("exercise-detail")?.scrollIntoView({ block: "start", behavior: "smooth" }); }}
+                      onClick={() => { pickExercise(exercise); close(); document.getElementById("exercise-detail")?.scrollIntoView({ block: "start", behavior: "smooth" }); }}
                       className="flex min-h-[64px] w-full items-center gap-3 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       <ExerciseThumb image={exerciseImages[exercise]} name={exercise} size="sm" />
                       <span className="min-w-0 flex-1">
@@ -154,11 +157,8 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
                 );
               })}
             </ul>
-            {allMarks.length > 3 && (
-              <button type="button" aria-expanded={showAll} onClick={() => { void hapticTap(); setShowAll((value) => !value); }}
-                className="flex min-h-11 w-full items-center type-subhead text-muted-foreground sep-t">{showAll ? "Ver menos" : `Ver las ${allMarks.length}`}</button>
-            )}
-          </section>}
+            )} />
+          <VolumeCard weeks={overview.weeks} onClick={() => setWeekRequest((n) => n + 1)} />
         </div>
       )}
 
@@ -224,8 +224,6 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
               />
             </div>
           </div>
-
-          <div className="mt-3 shrink-0"><HabitProgressSection userId={userId} history={historyByExercise} weekRequest={weekRequest} /></div>
         </>
       )}
     </div>

@@ -1,29 +1,26 @@
-import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, Dumbbell, Award, PersonStanding, Plus, Share, TrendingUp, Users } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Share } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { hapticNotify, hapticSelection, shareFileOrImage } from "@/shared/lib/native";
-import {
-  ACHIEVEMENTS, achievementValue, addDays, longestStreak, strengthLevel, unlockedAchievements, weeklyRecap,
-  toYmd, type HabitEntry, type StrengthLevel, type WeeklyRecap,
-} from "@/shared/lib/habit";
+import { ACHIEVEMENTS, achievementValue, addDays, longestStreak, strengthLevel, unlockedAchievements, weeklyRecap, toYmd, type HabitEntry, type WeeklyRecap } from "@/shared/lib/habit";
 import { muscleLoads, musclesForExercise, type MuscleLoad } from "@/shared/lib/muscleMapping";
 import { BRAND_PHOTOS } from "@/shared/lib/brandPhotos";
 import { createStoryCanvas, drawBackdrop, drawPhoto, drawStoryText, exportStory, loadStoryFonts, loadStoryImage, STORY_INK } from "@/shared/lib/storyCanvas";
 import type { ExerciseHistoryEntry, TrainingOverview } from "@/shared/lib/workoutMetrics";
-import { groupedInt, kgText } from "@/shared/lib/workoutSummaryFormat";
-import { AchievementsGrid, Medal, MEDAL_GOLD } from "@/app/components/habit/AchievementsGrid";
-import { ListGroup, ListRow } from "@/shared/components/ui/list";
-import { ProgressCircles, ProgressPanel, WeekBars } from "@/app/components/progress/ProgressPanel";
+import { groupedInt } from "@/shared/lib/workoutSummaryFormat";
+import { AchievementsGrid, Medal } from "@/app/components/habit/AchievementsGrid";
+import { ProgressPanel } from "@/app/components/progress/ProgressPanel";
 import { cn } from "@/shared/lib/utils";
-import MuscleRanks from "@/app/components/habit/MuscleRanks";
-import { muscleRanks } from "@/shared/lib/muscleRanks";
-import { FriendsPanel, publishRanks, useFriends } from "@/app/components/habit/Friends";
+import MuscleRanks, { RankBadge, RankBody } from "@/app/components/habit/MuscleRanks";
+import { ExerciseThumb } from "@/app/components/ExerciseMedia";
+import { muscleRanks, overallRank, RANK_NAMES } from "@/shared/lib/muscleRanks";
+import { publishRanks, useFriends } from "@/app/components/habit/Friends";
 import { MuscleMapFigure } from "@/app/components/dashboard/MuscleMapFigure";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
 
-type Panel = "week" | "muscles" | "achievements" | "friends";
-const TITLES: Record<Panel, string> = { week: "Tu semana", muscles: "Músculos", achievements: "Logros", friends: "Amigos" };
+type Panel = "week" | "muscles" | "achievements" | "marks";
+const TITLES: Record<Panel, string> = { week: "Tu semana", muscles: "Músculos", achievements: "Logros", marks: "Mejores marcas" };
 
 const seenKey = (userId: string) => `autopilot:achievements-seen:${userId}`;
 /** Los nuevos desde la última vez; la primera vez no se anuncia lo que ya se tenía. */
@@ -70,7 +67,7 @@ async function shareWeek(recap: WeeklyRecap, gain: number) {
 }
 
 /** Lo demás de Progreso, en una sola lista: una fila por dato y su detalle en una hoja (como `HabitProgressSection` en la app). */
-export function HabitProgressSection({ userId, history, weekRequest = 0 }: {  /** La tarjeta de volumen, arriba, abre «Tu semana». */ weekRequest?: number; userId: string; history: Record<string, ExerciseHistoryEntry[]> }) {
+export function HabitProgressSection({ userId, history, weekRequest = 0, mark, marks }: { /** Tu mejor marca, en su widget. */ mark?: { name: string; image?: string | null; text: string }; /** Todas, en su hoja; al elegir una, se cierra. */ marks?: (close: () => void) => ReactNode; /** La tarjeta de volumen, arriba, abre «Tu semana». */ weekRequest?: number; userId: string; history: Record<string, ExerciseHistoryEntry[]> }) {
   const [sharing, setSharing] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
   // Al cerrar, la hoja conserva su contenido mientras se va.
@@ -113,27 +110,51 @@ export function HabitProgressSection({ userId, history, weekRequest = 0 }: {  /*
   const ranks = useMemo(() => muscleRanks(history), [history]);
   const { code } = friends;
   useEffect(() => { if (code && Object.keys(ranks).length) publishRanks(ranks); }, [code, ranks]);
-  const rows: { title: string; value?: string; open: () => void }[] = [
-    { title: "Logros", value: `${unlocked.length} de ${ACHIEVEMENTS.length}`, open: () => setPanel("achievements") },
-    ...(friends.code ? [{ title: "Amigos", value: friends.friends.length ? String(friends.friends.length) : "Invitar", open: () => setPanel("friends") }] : []),
-  ];
+  const level = overallRank(ranks);
+  const ranked = Object.entries(ranks).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const worst = ranked[ranked.length - 1];
+  const medal = unlocked[unlocked.length - 1] ?? ACHIEVEMENTS[0];
 
   return (
     <>
-      {/* El cuerpo con lo trabajado este mes: de un vistazo, qué llevas y qué falta. */}
+      {/* Tu cuerpo, lo primero: cada músculo del color de su nivel y qué tienes mejor. */}
       {loads.length > 0 && (
-        <div className="mb-3">
-          <ProgressPanel title="Músculos" detail="30 días" onClick={() => setPanel("muscles")}>
-            <span className="flex items-center gap-5">
-              <BodyPair loads={loads} className="h-[156px] shrink-0" />
-              <MuscleBars loads={loads.slice(0, 4)} />
-            </span>
-          </ProgressPanel>
-        </div>
+        <ProgressPanel title="Músculos" onClick={() => setPanel("muscles")}>
+          <span className="flex items-center gap-4">
+            {level === null
+              ? <><BodyPair loads={loads} className="h-[156px] shrink-0" /><MuscleBars loads={loads.slice(0, 4)} /></>
+              : (
+                <>
+                  <span className="flex shrink-0 gap-1.5"><RankBody ranks={ranks} side="front" className="h-[190px]" /><RankBody ranks={ranks} side="back" className="h-[190px]" /></span>
+                  <span className="block min-w-0 flex-1">
+                    <RankBadge level={level} size={44} />
+                    <span className="mt-3 block type-footnote text-muted-foreground">Tu rango</span>
+                    <span className="block truncate type-title2">{RANK_NAMES[level]}</span>
+                    <span className="mt-3 block type-footnote text-muted-foreground">Mejor: {ranked[0][0].toLowerCase()}</span>
+                    {worst[1] < ranked[0][1] && <span className="block type-footnote text-muted-foreground">Sube: {worst[0].toLowerCase()}</span>}
+                  </span>
+                </>
+              )}
+          </span>
+        </ProgressPanel>
       )}
-      <ListGroup aria-label="Más de tu progreso">
-        {rows.map((row) => <ListRow key={row.title} title={row.title} value={row.value} chevron onClick={row.open} />)}
-      </ListGroup>
+      {/* Dos widgets cuadrados. Los amigos viven en Ajustes, con tu código. */}
+      <div className="grid grid-cols-2 gap-3">
+        <Widget title="Mejores marcas" onClick={() => setPanel("marks")}>
+          {mark ? (
+            <>
+              <ExerciseThumb image={mark.image} name={mark.name} className="!h-[60px] !w-[60px]" />
+              <span className="mt-auto block truncate pt-2 type-footnote text-muted-foreground">{mark.name}</span>
+              <span className="block truncate type-title3 tabular-nums">{mark.text}</span>
+            </>
+          ) : <span className="mt-auto block type-footnote text-muted-foreground">Registra una serie con peso.</span>}
+        </Widget>
+        <Widget title="Logros" onClick={() => setPanel("achievements")}>
+          <Medal small item={medal} progress={Math.min(1, achievementValue(medal, stats) / medal.target)} />
+          <span className="mt-auto block truncate pt-2 type-footnote text-muted-foreground">{medal.title}</span>
+          <span className="block type-title3 tabular-nums">{unlocked.length} de {ACHIEVEMENTS.length}</span>
+        </Widget>
+      </div>
       <ResponsiveSheet open={panel !== null} onOpenChange={(open) => { if (!open) setPanel(null); }} title={shown ? TITLES[shown] : ""}>
         <div className="min-h-0 overflow-y-auto pb-6">
           {shown === "week" && !recap && (
@@ -169,12 +190,21 @@ export function HabitProgressSection({ userId, history, weekRequest = 0 }: {  /*
           )}
           {shown === "muscles" && <MuscleRanks ranks={ranks} social={friends} />}
           {shown === "achievements" && <AchievementsGrid stats={stats} />}
-          {shown === "friends" && <FriendsPanel {...friends} />}
+          {shown === "marks" && marks?.(() => setPanel(null))}
         </div>
       </ResponsiveSheet>
     </>
   );
 }
+
+/** Un widget cuadrado: título, dibujo y dato (`widget` en la app). */
+const Widget = ({ title, onClick, children }: { title: string; onClick: () => void; children: ReactNode }) => (
+  <button type="button" onClick={() => { void hapticSelection(); onClick(); }}
+    className="surface-card flex min-h-[172px] min-w-0 flex-col p-4 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <span className="mb-2.5 block truncate type-headline">{title}</span>
+    {children}
+  </button>
+);
 
 /** El cuerpo por delante y por detrás; lo más trabajado, en pleno. */
 const BodyPair = ({ loads, className }: { loads: MuscleLoad[]; className?: string }) => (
