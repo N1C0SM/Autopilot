@@ -1,3 +1,4 @@
+import { hueClass, sessionHue } from "@/shared/lib/sessionHue";
 import { SegmentThumb } from "@/shared/components/ui/tabs";
 import { useEffect, useMemo, useState, type ReactNode, type SyntheticEvent } from "react";
 import { BookOpen, CalendarDays, Check, ChevronRight, Clock, Flame, MoreHorizontal, Pencil, Play, Plus } from "lucide-react";
@@ -97,7 +98,7 @@ const SessionRow = ({ number, plan, state, expanded, photo, muscles, summary, on
           {emoji}
         </span>
       ) : gym ? (
-        <span aria-hidden className="relative h-14 w-14 shrink-0 overflow-hidden rounded-chip bg-secondary">
+        <span aria-hidden className={cn("relative h-14 w-14 shrink-0 overflow-hidden rounded-[15px]", figure ? hueClass(sessionHue((plan.exercises ?? []).map((exercise) => exercise.name))) : "bg-secondary")}>
           {/* Miniatura de 56 px: 192 px, la misma que las de ejercicio (no la portada de 1000). */}
           {cover && <img src={figure ?? fastImage(cover, THUMB_SIDE)} alt="" decoding="async" loading="lazy" className={cn("absolute inset-0 h-full w-full", figure && "cover-figure", figure || isArtwork(cover) ? "object-contain p-1" : "object-cover object-[50%_30%]")} />}
         </span>

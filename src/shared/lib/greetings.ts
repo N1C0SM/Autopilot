@@ -23,10 +23,3 @@ export function screenGreeting(screen: "training" | "progress" | "nutrition" | "
     default: return { title: "Progreso", detail: "" };
   }
 }
-
-/** Lo que Plus haría justo ahora, en una fila de Hoy: ayuda con lo que acabas de hacer, no un anuncio (`plusStep` en la app). */
-export function plusStep(moment: HomeMoment): Greeting {
-  if (moment === "done") return { title: "Peso para la próxima sesión", detail: "Plus lo calcula con lo que has levantado." };
-  if (moment === "week") return { title: "Progresión de cargas", detail: "Plus te dice cuánto peso añadir." };
-  return { title: "Comidas del día", detail: "Plus las prepara con lo que te gusta." };
-}

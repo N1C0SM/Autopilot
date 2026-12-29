@@ -916,17 +916,18 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("native/Autopilot/Features/Admin/AdminExercises.swift")).toContain("light.pick(ex.name, fallback: ex.image_url, scheme: scheme, hero: false)");
   });
 
-  it("El entreno a medias va sobre la barra, como el reproductor de Música: tocar continúa y la equis descarta", () => {
+  it("El entreno a medias va sobre la barra, como el reproductor de Música: tocar continúa y mantener pulsado descarta", () => {
     const web = read("src/app/components/dashboard/ResumeWorkoutBar.tsx");
     const app = swift.slice(swift.indexOf("private struct ResumeWorkoutBar"));
 
     expect(web).toContain("aria-label={`Reanudar entrenamiento. ${exerciseName}, ${detail}`}");
-    expect(web.indexOf("Reanudar entrenamiento")).toBeLessThan(web.indexOf('aria-label="Descartar entreno"'));
+    expect(web).toContain("onContextMenu=");
     expect(web).not.toContain("ChevronUp");
-    expect(web).toContain("<X className=");
+    expect(web).not.toContain("<X className=");
 
-    expect(app.indexOf("Button(action: onResume)")).toBeLessThan(app.indexOf("Button(action: onDiscard)"));
-    expect(app).toContain('Image(systemName: "xmark")');
+    expect(app).toContain("Button(action: onResume)");
+    expect(app).toContain("Button(role: .destructive, action: onDiscard)");
+    expect(app).not.toContain('"play.fill"');
     expect(swift).toContain("resumeDraft, showsResume(section) {");
     expect(app).toContain(".tabViewBottomAccessory(");
     expect(app).not.toContain('"chevron.up"');
@@ -3137,7 +3138,7 @@ describe("paridad web ↔ apps nativas", () => {
   it("El título de cada pestaña y la fila de Plus dicen lo mismo en la web y en la app, sin personajes", () => {
     const web = read("src/shared/lib/greetings.ts");
     const app = read("native/Autopilot/Core/Habit.swift");
-    for (const text of ["Entreno a medias", "Peso para la próxima sesión", "Progresión de cargas", "Comidas del día"]) {
+    for (const text of ["Entreno a medias", ]) {
       expect(web, text).toContain(text);
       expect(app, text).toContain(text);
     }

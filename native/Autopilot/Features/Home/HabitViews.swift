@@ -257,6 +257,7 @@ struct ProgressPanel<Content: View>: View {
     var detail: String? = nil
     /// El dato es la noticia: en tinta.
     var strong = false
+    var tone: Tone? = nil
     let action: () -> Void
     @ViewBuilder let content: Content
 
@@ -270,14 +271,14 @@ struct ProgressPanel<Content: View>: View {
                     }
                     Text(title).font(.apHeadline).foregroundStyle(Palette.foreground)
                     Spacer()
-                    if let detail { Text(detail).font((strong ? Font.apHeadline : .apSubhead).monospacedDigit()).foregroundStyle(strong ? Palette.foreground : Palette.muted) }
-                    DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.7)).accessibilityHidden(true)
+                    if let detail { Text(detail).font((strong ? Font.apHeadline : .apSubhead).monospacedDigit()).foregroundStyle(tone != nil ? Palette.foreground.opacity(0.75) : strong ? Palette.foreground : Palette.muted) }
+                    DisclosureChevron().foregroundStyle(tone != nil ? Palette.foreground.opacity(0.6) : Palette.muted.opacity(0.7)).accessibilityHidden(true)
                 }
                 content
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .surface(Radius.card)
+            .card(tone)
             .contentShape(Rectangle())
             .accessibilityElement(children: .combine)
         }
@@ -337,7 +338,7 @@ private struct MuscleBars: View {
             ForEach(loads) { load in
                 VStack(alignment: .leading, spacing: 6) {
                     Text(load.id).font(.apSubhead).foregroundStyle(Palette.foreground).rowLine()
-                    Capsule().fill(Palette.secondary).frame(height: 5)
+                    Capsule().fill(Palette.foreground.opacity(0.16)).frame(height: 5)
                         .overlay(alignment: .leading) {
                             GeometryReader { geo in Capsule().fill(Palette.foreground.opacity(load.share >= 0.5 ? 1 : 0.5)).frame(width: max(5, geo.size.width * load.share)) }
                         }
@@ -420,19 +421,19 @@ struct VolumeCard: View {
             let change = previous > 0 ? Int(((current - previous) / previous * 100).rounded()) : 0
             Button { Haptics.selection(); action() } label: {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(byKg ? "Volumen esta semana" : "Entrenos esta semana").font(.apFootnote).foregroundStyle(Palette.muted)
+                    Text(byKg ? "Volumen esta semana" : "Entrenos esta semana").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(NumberText.grouped(current) + (byKg ? " kg" : "")).font(.apLargeTitle.monospacedDigit()).foregroundStyle(Palette.foreground)
                         if change != 0 {
-                            (Text("\(change > 0 ? "↑" : "↓") \(abs(change)) %").fontWeight(.semibold).foregroundStyle(change > 0 ? Palette.success : Palette.muted)
-                                + Text(" \(change > 0 ? "más" : "menos") que la anterior").foregroundStyle(Palette.muted)).font(.apSubhead)
+                            (Text("\(change > 0 ? "↑" : "↓") \(abs(change)) %").fontWeight(.semibold).foregroundStyle(Palette.foreground)
+                                + Text(" \(change > 0 ? "más" : "menos") que la anterior").foregroundStyle(Palette.foreground.opacity(0.8))).font(.apSubhead)
                         }
                     }
-                    // Una barra por semana: esta, en amarillo; las demás, en gris; sin entrenos, solo la base.
+                    // Una barra por semana: esta, llena; las demás, más suaves; sin entrenos, solo la base.
                     HStack(alignment: .bottom, spacing: 8) {
                         ForEach(values.indices, id: \.self) { i in
                             RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .fill(i == values.count - 1 ? Palette.brandGold : values[i] > 0 ? Palette.foreground.opacity(0.2) : Palette.secondary)
+                                .fill(i == values.count - 1 ? Palette.foreground : Palette.foreground.opacity(values[i] > 0 ? 0.34 : 0.16))
                                 .frame(height: values[i] > 0 ? max(12, 112 * CGFloat(values[i] / top)) : 6)
                                 .scaleEffect(y: grown ? 1 : 0, anchor: .bottom)
                                 .animation(.smooth(duration: 0.5).delay(Double(i) * 0.035), value: grown)
@@ -442,10 +443,10 @@ struct VolumeCard: View {
                     .onAppear { grown = true }
                     .accessibilityHidden(true)
                     HStack { Text(label(weeks[0].weekStart)); Spacer(); Text("Esta semana") }
-                    .font(.apCaption).foregroundStyle(Palette.muted).padding(.top, 8)
+                    .font(.apCaption).foregroundStyle(Palette.foreground.opacity(0.8)).padding(.top, 8)
                 }
                 .padding(18)
-                .surface(Radius.card)
+                .card(.oliva)
             }
             .buttonStyle(.pressableCard(scale: 0.985))
             .accessibilityElement(children: .combine)
@@ -477,9 +478,9 @@ struct HabitProgressSection: View {
         VStack(spacing: 12) {
         // El cuerpo con lo trabajado este mes: de un vistazo, qué llevas y qué falta.
         if let loads = data?.muscles, !loads.isEmpty {
-            ProgressPanel(title: "Músculos", detail: "30 días", action: { panel = .muscles }) {
+            ProgressPanel(title: "Músculos", detail: "30 días", tone: .granate, action: { panel = .muscles }) {
                 HStack(spacing: 20) {
-                    bodyPair(loads).frame(height: 156).fixedSize(horizontal: true, vertical: false)
+                    bodyPair(loads, accent: Tone.rosa.top).frame(height: 156).fixedSize(horizontal: true, vertical: false)
                     MuscleBars(loads: Array(loads.prefix(4)))
                 }
             }
@@ -560,11 +561,11 @@ struct HabitProgressSection: View {
     }
 
     /// Por delante y por detrás; lo más trabajado, en pleno.
-    private func bodyPair(_ loads: [HabitProgress.MuscleLoad]) -> some View {
+    private func bodyPair(_ loads: [HabitProgress.MuscleLoad], accent: Color = Palette.brandGold) -> some View {
         let strong = loads.filter { $0.share >= 0.5 }.map(\.id), soft = loads.filter { $0.share < 0.5 }.map(\.id)
         return HStack(spacing: 8) {
-            MuscleBodyFigure(back: false, primary: strong, synergists: soft)
-            MuscleBodyFigure(back: true, primary: strong, synergists: soft)
+            MuscleBodyFigure(back: false, primary: strong, synergists: soft, accent: accent)
+            MuscleBodyFigure(back: true, primary: strong, synergists: soft, accent: accent)
         }
     }
 }

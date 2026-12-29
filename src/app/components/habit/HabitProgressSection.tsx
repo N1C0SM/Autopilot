@@ -118,9 +118,9 @@ export function HabitProgressSection({ userId, history, weekRequest = 0 }: {  /*
       {/* El cuerpo con lo trabajado este mes: de un vistazo, qué llevas y qué falta. */}
       {loads.length > 0 && (
         <div className="mb-3">
-          <ProgressPanel title="Músculos" detail="30 días" onClick={() => setPanel("muscles")}>
+          <ProgressPanel tone="granate" title="Músculos" detail="30 días" onClick={() => setPanel("muscles")}>
             <span className="flex items-center gap-5">
-              <BodyPair loads={loads} className="h-[156px] shrink-0" />
+              <BodyPair loads={loads} color="var(--tone-rosa-a)" className="h-[156px] shrink-0" />
               <MuscleBars loads={loads.slice(0, 4)} />
             </span>
           </ProgressPanel>
@@ -178,11 +178,11 @@ export function HabitProgressSection({ userId, history, weekRequest = 0 }: {  /*
 }
 
 /** El cuerpo por delante y por detrás; lo más trabajado, en pleno. */
-const BodyPair = ({ loads, className }: { loads: MuscleLoad[]; className?: string }) => (
+const BodyPair = ({ loads, className, color = "var(--brand)" }: { loads: MuscleLoad[]; className?: string; color?: string }) => (
   <span aria-hidden="true" className={cn("flex justify-center gap-2 [&_svg]:h-full [&_svg]:w-auto", className)}>
     {(["front", "back"] as const).map((side) => (
       <MuscleMapFigure key={side} side={side} muscles={loads.map((l) => l.id)}
-        intensityFor={(m) => `hsl(var(--brand) / ${(loads.find((l) => l.id === m)?.share ?? 0) >= 0.5 ? 1 : 0.5})`} />
+        intensityFor={(m) => `hsl(${color} / ${(loads.find((l) => l.id === m)?.share ?? 0) >= 0.5 ? 1 : 0.5})`} />
     ))}
   </span>
 );
@@ -194,7 +194,7 @@ const MuscleBars = ({ loads }: { loads: MuscleLoad[] }) => (
       <span key={id} className="block">
         <span className="block truncate type-subhead text-foreground">{id}</span>
         <span aria-hidden="true" className="mt-1.5 block h-[5px] overflow-hidden rounded-full bg-secondary">
-          <span className={cn("block h-full rounded-full bg-[hsl(var(--brand))]", share < 0.5 && "opacity-50")} style={{ width: `${Math.round(share * 100)}%` }} />
+          <span className={cn("block h-full rounded-full bg-foreground", share < 0.5 && "opacity-50")} style={{ width: `${Math.round(share * 100)}%` }} />
         </span>
       </span>
     ))}

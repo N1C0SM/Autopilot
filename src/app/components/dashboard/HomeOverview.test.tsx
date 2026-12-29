@@ -68,9 +68,9 @@ describe("dashboard home overview", () => {
   it("says in the nutrition card what Plus adds, only without Plus", () => {
     const plans = [{ day: today, type: "gimnasio" as const, routine_name: "Full Body A", exercises: [] }];
     const { rerender } = render(<HomeOverview dayPlans={plans} onNavigate={vi.fn()} onUpgrade={vi.fn()} />);
-    expect(screen.getByRole("button", { name: /^Nutrición/ })).toHaveTextContent("Con Plus, tus comidas del día ya preparadas.");
+    expect(screen.getByRole("button", { name: /^Nutrición/ })).toHaveTextContent("Tus comidas del día, ya preparadas");
     rerender(<HomeOverview dayPlans={plans} onNavigate={vi.fn()} />);
-    expect(screen.queryByText(/Con Plus/)).toBeNull();
+    expect(screen.queryByText(/ya preparadas/)).toBeNull();
   });
 
   it("starts the session in one tap from the gold «Empezar» pill", () => {

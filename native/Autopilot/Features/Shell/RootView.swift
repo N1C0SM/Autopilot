@@ -833,7 +833,7 @@ extension AppSection {
 }
 
 
-/// Entreno minimizado: descartar a la izquierda, ejercicio y serie pendiente en el centro y reanudar a la derecha.
+/// Entreno minimizado, como Hevy: la figura, el ejercicio con su serie y el tiempo corriendo. Tocar lo abre; mantener pulsado, descartar.
 private struct ResumeWorkoutBar: View {
     let draft: WorkoutDraft
     var onResume: () -> Void
@@ -891,36 +891,30 @@ private struct ResumeWorkoutBar: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            Button(action: onResume) {
-                HStack(spacing: 11) {
-                    // La figura del ejercicio que toca, a color.
-                    WorkoutThumb(url: currentExercise.flatMap { BundledFigure.url($0.name) ?? ExerciseLoops.shared.images[$0.name] ?? $0.image_url }, size: 34, muscleGroup: currentExercise?.muscle_group)
-                        .padding(3).background(Palette.foreground.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(title).font(.apSubhead.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
-                        Text(detail).font(.apCaption.monospacedDigit()).foregroundStyle(.primary.opacity(0.7)).lineLimit(1)
-                    }
-                    Spacer(minLength: 4)
-                    Image(systemName: "play.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(Palette.onPrimary)
-                        .frame(width: 32, height: 32).background(Palette.foreground, in: Circle()).accessibilityHidden(true)
+        Button(action: onResume) {
+            HStack(spacing: 10) {
+                HueTile(exercises: [currentExercise?.name ?? ""], size: 36)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title).font(.apSubhead.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
+                    Text(detail).font(.apCaption.monospacedDigit()).foregroundStyle(.primary.opacity(0.7)).lineLimit(1)
                 }
-                .padding(.leading, 8)
-                .frame(maxHeight: .infinity)
-                .contentShape(Rectangle())
+                Spacer(minLength: 6)
+                clock.font(.apSubhead.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.scan)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Reanudar entrenamiento. \(title), \(detail)")
-            .accessibilityHint("Abre el entreno donde lo dejaste")
-            Button(action: onDiscard) {
-                Image(systemName: "xmark").font(.system(size: 15, weight: .semibold)).foregroundStyle(.primary.opacity(0.6))
-                    .frame(width: 44, height: 44).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Descartar entreno")
+            .padding(.leading, 7).padding(.trailing, 16)
+            .frame(minHeight: 48).contentShape(Rectangle())
         }
-        .frame(minHeight: 48)
-        .fixedSize(horizontal: false, vertical: true)
+        .buttonStyle(.plain)
+        .contextMenu { Button(role: .destructive, action: onDiscard) { Label("Descartar entreno", systemImage: "trash") } }
+        .accessibilityLabel("Reanudar entrenamiento. \(title), \(detail)")
+        .accessibilityHint("Abre el entreno donde lo dejaste")
+        .accessibilityAction(named: "Descartar entreno", onDiscard)
+    }
+
+    /// El tiempo del entreno, corriendo; en pausa, quieto.
+    private var clock: some View {
+        Text(timerInterval: draft.startedAt...draft.startedAt.addingTimeInterval(12 * 3600), pauseTime: draft.pausedAt, countsDown: false)
+            .multilineTextAlignment(.trailing).frame(maxWidth: 66, alignment: .trailing)
     }
 }
 

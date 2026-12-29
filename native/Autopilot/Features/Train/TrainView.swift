@@ -273,7 +273,7 @@ struct TrainView: View {
         VStack(alignment: .leading, spacing: 0) {
             Group {
                 if t.cover_url?.nilIfEmpty != nil { TemplateCover(url: t.cover_url, exercises: t.exerciseNames) }
-                else { RoutineCover(days: t.days).padding(.horizontal, 12).padding(.top, 10) }
+                else { RoutineCover(days: t.days) }
             }
             .frame(maxWidth: .infinity).frame(height: 128).clipped()
             VStack(alignment: .leading, spacing: 2) {
@@ -559,7 +559,7 @@ private struct CommunityRoutineDetail: View {
                 VStack(alignment: .leading, spacing: 20) {
                     Group {
                         if template.cover_url?.nilIfEmpty != nil { TemplateCover(url: template.cover_url, exercises: template.exerciseNames) }
-                        else { RoutineCover(days: template.days).padding(12) }
+                        else { RoutineCover(days: template.days) }
                     }
                         .frame(maxWidth: .infinity).frame(height: 190).clipped()
                         .surface(Radius.hero)
@@ -1030,7 +1030,7 @@ struct RoutineListView: View {
         return SessionCover(name: plan.sessionName, line: plan.coverLine, exercises: plan.coverFigure(in: days), hero: false, done: state == .done) {
             if !plan.isGym || !exercises.isEmpty {
                 Button { onOpen(plan.day) } label: { Text(resumableDay == plan.day ? "Continuar" : plan.isGym ? "Empezar" : "Ver actividad") }
-                    .buttonStyle(PillButtonStyle(kind: main ? .primary : .secondary, height: 44))
+                    .buttonStyle(PillButtonStyle(kind: .primary, height: 44))
                     .accessibilityLabel("Empezar \(plan.sessionName)")
             }
         }
@@ -1367,7 +1367,7 @@ struct RoutineHero: View {
         return VStack(alignment: .leading, spacing: 0) {
             Group {
                 if self.days.first?.cover_url?.nilIfEmpty != nil { RoutineCardCover(url: self.days.first?.cover_url, key: name) }
-                else { RoutineCover(days: days).padding(.horizontal, 12).padding(.top, 10) }
+                else { RoutineCover(days: days) }
             }
             .frame(maxWidth: .infinity).frame(height: 150).clipped()
             VStack(alignment: .leading, spacing: 4) {
@@ -1721,9 +1721,7 @@ struct RoutineDetailScreen: View {
         let isNext = next?.day == plan.day
         return Button { Haptics.selection(); pushed = plan } label: {
             HStack(spacing: 14) {
-                SessionFigure(exercises: (plan.exercises ?? []).map(\.name)).padding(4)
-                    .frame(width: 56, height: 56)
-                    .background(Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+                HueTile(exercises: plan.coverFigure(in: days))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(plan.sessionName).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(2)
                     // La misma línea que su portada: qué trabajas y cuánto dura.

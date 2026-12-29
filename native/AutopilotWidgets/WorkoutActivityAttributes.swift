@@ -138,6 +138,8 @@ public struct WidgetSnapshot: Codable, Equatable {
     public var session: String?
     /// «Pecho y tríceps · 45 min».
     public var line: String?
+    /// Color de la próxima sesión (`Tone`).
+    public var hue: String?
     public var sessionsDone = 0
     public var sessionsTotal = 0
     public var mealsDone = 0

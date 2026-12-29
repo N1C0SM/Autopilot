@@ -1,7 +1,7 @@
 import { dayKcal } from "@/shared/lib/dayKcal";
 import { readMealsDone as readMealsDoneFor } from "@/shared/lib/mealsDone";
 import { useCallback, useEffect, useRef, useState, type ReactNode, type MouseEvent, type TouchEvent } from "react";
-import { CalendarDays, Camera, ChevronRight, Clock, Dumbbell, Flame, Play, Sparkles } from "lucide-react";
+import { CalendarDays, Camera, Clock, Dumbbell, Flame, Play } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { supabase } from "@/shared/integrations/supabase/client";
@@ -20,13 +20,13 @@ import { nextPendingSession, routineSessions, ROUTINE_KEYS } from "@/shared/lib/
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
 import GreetingHeader from "@/app/components/dashboard/GreetingHeader";
 import { HomeNutritionCard, HomeScanCard } from "@/app/components/dashboard/HomeCards";
-import PlusSheet from "@/app/components/dashboard/PlusSheet";
-import { homeGreeting, plusStep, type HomeMoment } from "@/shared/lib/greetings";
+import { homeGreeting, type HomeMoment } from "@/shared/lib/greetings";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
 import { coverFigures, SessionCover } from "@/app/components/session/SessionCover";
 import { prefetchMedia } from "@/app/components/ExerciseLoop";
 import { todayMedia } from "@/shared/lib/mediaPrefetch";
 import { beginFirstImage } from "@/shared/lib/mediaTiming";
+import { hueClass, hueTop, sessionHue } from "@/shared/lib/sessionHue";
 import { ListGroup, ListRow } from "@/shared/components/ui/list";
 // Músculos y duración de la sesión: la misma regla que Entrenar (`sessionSummary.ts`).
 import { countLabel as plural, coverLine } from "@/shared/lib/sessionSummary";
@@ -211,6 +211,13 @@ const HomeOverview = ({
 
   const pendingDays = new Set(sessions.filter((session) => !completedDays.includes(session.day)).map((session) => session.day));
 
+  /** El color de la sesión de ese día: la que hiciste o la que toca. */
+  const figures = coverFigures(sessions);
+  const hueOf = (day: WeekDay) => {
+    const plan = sessions.find((session) => doneByDate[day.key]?.includes(session.day)) ?? sessions.find((session) => session.day === day.planKey);
+    return plan ? sessionHue([figures[plan.day] ?? ""]) : null;
+  };
+
   const cardFor = (day: WeekDay): DayCard => {
     if (!hasPlan) return { kind: "starter" };
     if (sessions.length === 0) return { kind: "empty" };
@@ -383,6 +390,7 @@ const HomeOverview = ({
         {week.map((day) => {
           const isSelected = day.key === selected.key;
           const done = trained.has(day.key);
+          const hue = hueOf(day);
           return (
             <button
               type="button"
@@ -392,12 +400,11 @@ const HomeOverview = ({
               key={day.key}
               className="flex min-w-0 flex-1 justify-center transition-transform duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {/* Entrenado: anillo cerrado. Por hacer: un punto. Elegido: la ficha con relieve. */}
-              <span className={cn("flex w-full max-w-[60px] flex-col items-center gap-1.5 rounded-[16px] pb-2 pt-2", isSelected && "here")}>
-                <span className={cn("type-caption1", isSelected ? "font-semibold" : "text-muted-foreground")}>{day.letter}</span>
-                <span className={cn("flex h-9 w-9 items-center justify-center rounded-full type-callout tabular-nums",
-                  done ? "border-2 border-[hsl(var(--brand))] font-semibold" : day.isToday ? "border border-foreground/40 font-semibold" : isSelected ? "font-semibold" : "text-muted-foreground")}>{day.day}</span>
-                <span aria-hidden="true" className={cn("h-1 w-1 rounded-full", !done && pendingDays.has(day.planKey) ? "bg-foreground/45" : "bg-transparent")} />
+              {/* Entrenado: el color de su sesión, lleno. Por hacer: el mismo color, suave. Elegido: la ficha con relieve. */}
+              <span className={cn("flex w-full max-w-[60px] flex-col items-center gap-[7px] rounded-[16px] py-2", isSelected && "here")}>
+                <span className={cn("type-caption1 font-semibold", !isSelected && "text-muted-foreground")}>{day.letter}</span>
+                <span className={cn("flex h-[38px] w-[38px] items-center justify-center rounded-full type-callout font-bold tabular-nums", done ? hueClass(hue ?? "core") : !hue && !day.isToday && !isSelected && "text-muted-foreground")}
+                  style={done ? undefined : { background: hue && pendingDays.has(day.planKey) ? hueTop(hue, 0.42) : undefined, boxShadow: day.isToday ? `inset 0 0 0 2px ${hue ? hueTop(hue) : "hsl(var(--foreground) / 0.5)"}` : undefined }}>{day.day}</span>
               </span>
             </button>
           );
@@ -470,8 +477,6 @@ const HomeOverview = ({
         onNutrition={() => onNavigate("nutrition")}
         onScan={onOpenScan}
         offersPlus={Boolean(onUpgrade)}
-        // Las comidas ya las ofrece la tarjeta de Nutrición: aquí, solo lo que Plus haría con lo que acabas de levantar.
-        plus={onUpgrade && (moment === "done" || moment === "week") ? { ...plusStep(moment), onUpgrade } : null}
       />
 
       <ResponsiveSheet
@@ -556,13 +561,13 @@ const SessionCard = ({ plan, status, detail, next, figure, onAction, onDiscard }
   const gym = plan.type === "gimnasio", name = planName(plan), done = status === "done";
   return (
     <div role="group" aria-label={`${planTitle(plan)}${done ? ", hecha" : ""}`} className="space-y-3">
-      <SessionCover name={name} line={done ? doneLine("Completado.", next) : detail ?? coverLine(plan)} exercises={figure ? [figure] : []} done={done}>
+      <SessionCover name={name} line={done ? doneLine("Completado.", next) : detail ?? coverLine(plan)} exercises={figure ? [figure] : []} done={done} live>
         {!done && (
           <div className="flex items-center gap-2">
             <Button size="lg" className="flex-1" onClick={onAction} aria-label={`${status === "resume" ? "Continuar" : gym ? "Empezar" : "Ver la actividad"} ${name}`}>
               {status === "resume" ? "Continuar" : gym ? "Empezar" : "Ver actividad"}
             </Button>
-            {onDiscard && <Button size="lg" variant="secondary" className="flex-1" onClick={onDiscard}>Descartar</Button>}
+            {onDiscard && <Button size="lg" variant="secondary" data-soft className="flex-1" onClick={onDiscard}>Descartar</Button>}
           </div>
         )}
       </SessionCover>
@@ -576,16 +581,14 @@ const doneLine = (line: string, next?: DayPlan) => (next ? `${line} Lo próximo,
 /** Descanso, semana completa o entreno hecho: la misma portada, con una figura de recuperación (`calmCard` en la app). */
 const CalmCard = ({ title, line, figure, done = false, action, next }: { title: string; line: string; figure: string; done?: boolean; action?: ReactNode; next?: DayPlan }) => (
   <div className="space-y-3">
-    <SessionCover name={title} line={doneLine(line, next)} exercises={[figure]} done={done}>{!done && action ? <div className="flex">{action}</div> : null}</SessionCover>
+    <SessionCover name={title} line={doneLine(line, next)} exercises={[figure]} done={done} live>{!done && action ? <div className="flex">{action}</div> : null}</SessionCover>
   </div>
 );
 
-/** Debajo de la sesión, lo importante del día: nutrición, escáner y, sin Plus, lo que Plus haría justo ahora (`HomeDashboardExtras` en la app). */
-const HomeExtras = ({ userId, calorieTarget, macros, mealCount, mealsDone, onNutrition, onScan, offersPlus, plus }: {
+/** Debajo de la sesión, lo importante del día: nutrición (con lo que añade Plus) y escáner (`HomeDashboardExtras` en la app). */
+const HomeExtras = ({ userId, calorieTarget, macros, mealCount, mealsDone, onNutrition, onScan, offersPlus }: {
   offersPlus: boolean;
   userId?: string;
-  /** Lo que Plus haría justo ahora; una sola fila, sin repetirse en otra parte de Hoy. */
-  plus: { title: string; detail: string; onUpgrade: () => void | Promise<void> } | null;
   calorieTarget: number | null;
   macros: Macros | null;
   mealCount: number;
@@ -593,20 +596,10 @@ const HomeExtras = ({ userId, calorieTarget, macros, mealCount, mealsDone, onNut
   onNutrition: () => void;
   onScan?: () => void;
 }) => {
-  const [plusOpen, setPlusOpen] = useState(false);
   return (
     <div className="grid gap-3.5 lg:content-start">
       <HomeNutritionCard kcal={calorieTarget} macros={macros} mealsDone={mealsDone} mealCount={mealCount} offersPlus={offersPlus} onClick={onNutrition} />
       {onScan && <HomeScanCard userId={userId} onClick={onScan} />}
-      {plus && (
-        <button type="button" onClick={() => { void hapticTap(); setPlusOpen(true); }}
-          className="surface-card flex w-full items-center gap-3 p-4 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <span aria-hidden="true" className="flex h-[26px] w-[26px] shrink-0 items-center justify-center text-[hsl(var(--brand))]"><Sparkles className="h-[21px] w-[21px]" strokeWidth={1.75} /></span>
-          <span className="min-w-0 flex-1"><span className="block type-headline">{plus.title}</span><span className="mt-0.5 block type-subhead text-muted-foreground">{plus.detail}</span></span>
-          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/70" strokeWidth={2.5} aria-hidden="true" />
-        </button>
-      )}
-      {plus && <PlusSheet open={plusOpen} onOpenChange={setPlusOpen} onUpgrade={plus.onUpgrade} />}
     </div>
   );
 };

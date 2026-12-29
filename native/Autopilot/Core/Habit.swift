@@ -236,15 +236,6 @@ struct Greeting: Equatable {
                             ? "Entreno a medias · \(setsLeft == 1 ? "queda 1 serie" : "quedan \(setsLeft) series")" : day)
     }
 
-    /// Lo que Plus haría justo ahora, en una fila de Hoy: ayuda con lo que acabas de hacer, no un anuncio.
-    static func plusStep(_ moment: Moment?) -> Greeting {
-        switch moment {
-        case .done: Greeting(title: "Peso para la próxima sesión", detail: "Plus lo calcula con lo que has levantado.")
-        case .week: Greeting(title: "Progresión de cargas", detail: "Plus te dice cuánto peso añadir.")
-        default: Greeting(title: "Comidas del día", detail: "Plus las prepara con lo que te gusta.")
-        }
-    }
-
     static let training = Greeting(title: "Entreno", detail: "")
     static let nutrition = Greeting(title: "Nutrición", detail: "")
     static let settings = Greeting(title: "Ajustes", detail: "")

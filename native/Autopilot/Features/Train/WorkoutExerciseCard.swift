@@ -581,10 +581,14 @@ struct FocusViewer: View {
                         let sets = workout.draft.logs[item.name] ?? []
                         let done = !sets.isEmpty && sets.allSatisfy(\.done), current = i == index
                         Button { go(i) } label: {
-                            WorkoutThumb(url: BundledFigure.url(name(item)) ?? loops.images[item.name] ?? item.image_url, size: 52, muscleGroup: item.muscle_group)
-                                .padding(6)
-                                .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                                .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Palette.foreground, lineWidth: 2).opacity(current ? 1 : 0) }
+                            Group {
+                                if BundledFigure.slug(name(item)) != nil { HueTile(exercises: [name(item)], size: 64) }
+                                else {
+                                    WorkoutThumb(url: loops.images[item.name] ?? item.image_url, size: 52, muscleGroup: item.muscle_group)
+                                        .padding(6).background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                }
+                            }
+                                .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Palette.foreground, lineWidth: 2.5).opacity(current ? 1 : 0) }
                                 .opacity(done && !current ? 0.55 : 1)
                                 .overlay(alignment: .bottomTrailing) {
                                     if done {
@@ -683,6 +687,7 @@ struct FocusViewer: View {
                     }
                 }
             }
+            .background { if BundledFigure.slug(name(item)) != nil { StudioLight(radius: 170).background(SessionHue([name(item)]).tone.fill) } }
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .accessibilityHidden(true)
     }

@@ -757,8 +757,8 @@ body.keyboard-open main {
 
 /* El amarillo es la identidad, no un adorno: solo en lo hecho, el progreso, la racha y el logo. Textos, iconos y botones
    van en tinta (`--primary`), en los dos modos, como en la app (`Palette.gold` / `Palette.brandGold`). */
-:root.light { --brand: 44 80% 53%; --data-protein: 6 68% 54%; --data-fat: 215 69% 51%; --data-scan: 165 82% 31%; --data-flame: 26 88% 48%; }
-:root:not(.light), .on-dark { --brand: 46 82% 66%; --data-protein: 6 100% 70%; --data-fat: 214 100% 69%; --data-scan: 164 66% 57%; --data-flame: 27 100% 62%; }
+:root.light { --brand: 44 80% 53%; --data-protein: 347 61% 38%; --data-olive: 71 41% 33%; --data-fat: 206 50% 50%; --data-scan: 206 50% 50%; --data-flame: 26 88% 48%; }
+:root:not(.light), .on-dark { --brand: 46 82% 66%; --data-protein: 349 64% 59%; --data-olive: 70 39% 57%; --data-fat: 205 66% 77%; --data-scan: 205 66% 77%; --data-flame: 27 100% 62%; }
 :root .bg-primary:not(:disabled),
 :root :is([role="switch"], [role="checkbox"], [role="radio"])[data-state="checked"] { background-color: hsl(var(--brand)); }
 :root :is([role="checkbox"], [role="radio"])[data-state="checked"] { border-color: hsl(var(--brand)); }
@@ -776,18 +776,30 @@ body.keyboard-open main {
 :root .on-dark :is(button, a, .btn-gold).bg-primary:not(:disabled) { background-color: hsl(0 0% 95%); color: hsl(0 0% 4%); }
 
 /* Portadas: un plató. Luz arriba, una caída suave abajo y un filo de luz en el borde; la figura en grafito. */
-.cover-light {
-  background-image: radial-gradient(85% 52% at 50% 32%, hsl(240 3% 25%), transparent), linear-gradient(180deg, hsl(240 3% 14%), hsl(240 3% 10%));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), inset 0 0 0 0.5px rgb(255 255 255 / 0.07);
+/* La paleta deportiva del dueño (`Tone` en la app): granate, azul cielo, oliva, crema y rosa, en bloque; tinta crema sobre los
+   oscuros y negra sobre los claros, igual en los dos modos. */
+:root {
+  --tone-granate-a: 348 60% 41%; --tone-granate-b: 346 70% 27%; --tone-cielo-a: 204 77% 81%; --tone-cielo-b: 206 67% 70%;
+  --tone-oliva-a: 70 33% 44%; --tone-oliva-b: 72 42% 29%; --tone-crema-a: 42 77% 91%; --tone-crema-b: 40 48% 83%;
+  --tone-rosa-a: 348 85% 87%; --tone-rosa-b: 345 81% 77%;
 }
-.cover-light-row { background-image: radial-gradient(48% 100% at 80% 45%, hsl(240 3% 24%), transparent), linear-gradient(180deg, hsl(240 3% 13%), hsl(240 3% 10%)); }
-:root.light .cover-light {
-  background-image: radial-gradient(85% 52% at 50% 32%, #fff, transparent), linear-gradient(180deg, #fff, hsl(240 10% 95%));
-  box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.9), 0 1px 2px rgb(20 20 40 / 0.05), 0 10px 28px -14px rgb(20 20 40 / 0.16);
-}
-:root.light .cover-light-row { background-image: radial-gradient(48% 100% at 80% 45%, #fff, transparent), linear-gradient(180deg, #fff, hsl(240 10% 96%)); }
-.cover-figure { filter: brightness(1.25) saturate(1.12) drop-shadow(0 14px 12px rgb(0 0 0 / 0.4)); }
-:root.light .cover-figure { filter: saturate(1.12) drop-shadow(0 12px 10px rgb(20 20 40 / 0.18)); }
+:root .tone { color: hsl(var(--foreground)); box-shadow: none; }
+:root :is(.tone-granate, .tone-oliva) { --foreground: 42 81% 94%; --muted-foreground: 42 40% 84%; --primary: 42 81% 94%; --primary-foreground: 0 0% 8%; --background: 0 0% 8%; }
+:root :is(.tone-cielo, .tone-crema, .tone-rosa) { --foreground: 0 0% 8%; --muted-foreground: 0 0% 27%; --primary: 0 0% 8%; --primary-foreground: 0 0% 100%; --background: 0 0% 100%; }
+.tone-granate { --secondary: 347 45% 45%; background: linear-gradient(135deg, hsl(var(--tone-granate-a)), hsl(var(--tone-granate-b))); }
+.tone-oliva { --secondary: 71 28% 46%; background: linear-gradient(135deg, hsl(var(--tone-oliva-a)), hsl(var(--tone-oliva-b))); }
+.tone-cielo { --secondary: 205 50% 66%; background: linear-gradient(135deg, hsl(var(--tone-cielo-a)), hsl(var(--tone-cielo-b))); }
+.tone-crema { --secondary: 40 30% 78%; background: linear-gradient(135deg, hsl(var(--tone-crema-a)), hsl(var(--tone-crema-b))); }
+.tone-rosa { --secondary: 345 50% 74%; background: linear-gradient(135deg, hsl(var(--tone-rosa-a)), hsl(var(--tone-rosa-b))); }
+/* Portada de sesión: su color, luz de estudio detrás de la figura y la tinta de su tono. */
+.cover-light { position: relative; }
+.cover-light::before { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 55% at 50% 30%, rgb(255 255 255 / 0.3), transparent); pointer-events: none; }
+.cover-light-row::before { background: radial-gradient(45% 95% at 82% 50%, rgb(255 255 255 / 0.3), transparent); }
+.cover-light > * { position: relative; }
+.cover-light > .absolute { position: absolute; }
+.cover-light button:not([data-soft]), .cover-light .cover-button { background: hsl(var(--foreground)) !important; color: hsl(var(--primary-foreground)) !important; }
+.cover-light button[data-soft] { background: hsl(var(--foreground) / 0.14) !important; color: hsl(var(--foreground)) !important; }
+.cover-figure { filter: brightness(1.12) saturate(1.12) drop-shadow(0 12px 12px rgb(0 0 0 / 0.28)); }
 
 /* Las barras de la semana crecen al entrar, de izquierda a derecha. */
 @keyframes bar-grow { from { transform: scaleY(0); } }

@@ -7,11 +7,21 @@ import WidgetKit
 
 private enum W {
     static let flame = Color(red: 1.0, green: 0.584, blue: 0.243), ember = Color(red: 0.93, green: 0.30, blue: 0.16)
-    static let gold = Color(red: 0.939, green: 0.809, blue: 0.381)
-    static let scan = Color(red: 0.298, green: 0.839, blue: 0.698), food = Color(red: 1.0, green: 0.467, blue: 0.408)
-    static let top = Color(red: 0.15, green: 0.15, blue: 0.16), bottom = Color(red: 0.07, green: 0.07, blue: 0.075)
     static let letters = ["L", "M", "X", "J", "V", "S", "D"]
-    static var night: LinearGradient { LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom) }
+    /// Los tonos de la app (`Tone`): bloque de color con su tinta.
+    static func tone(_ name: String?) -> (top: Color, bottom: Color, ink: Color) {
+        let cream = Color(red: 0.985, green: 0.960, blue: 0.900), black = Color(red: 0.08, green: 0.08, blue: 0.08)
+        return switch name {
+        case "granate": (Color(red: 0.655, green: 0.165, blue: 0.265), Color(red: 0.455, green: 0.080, blue: 0.170), cream)
+        case "cielo": (Color(red: 0.655, green: 0.835, blue: 0.955), Color(red: 0.490, green: 0.725, blue: 0.900), black)
+        case "oliva": (Color(red: 0.530, green: 0.580, blue: 0.290), Color(red: 0.365, green: 0.415, blue: 0.170), cream)
+        case "rosa": (Color(red: 0.975, green: 0.755, blue: 0.800), Color(red: 0.925, green: 0.610, blue: 0.690), black)
+        default: (Color(red: 0.965, green: 0.930, blue: 0.850), Color(red: 0.910, green: 0.855, blue: 0.745), black)
+        }
+    }
+    static func fill(_ name: String?) -> LinearGradient {
+        let t = tone(name); return LinearGradient(colors: [t.top, t.bottom], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
     static var fire: LinearGradient { LinearGradient(colors: [Color(red: 1.0, green: 0.68, blue: 0.27), ember], startPoint: .topLeading, endPoint: .bottomTrailing) }
 }
 
@@ -42,7 +52,7 @@ struct HabitEntry: TimelineEntry {
 struct HabitProvider: TimelineProvider {
     func placeholder(in context: Context) -> HabitEntry {
         var data = WidgetSnapshot()
-        data.weeks = 12; data.planned = [0, 2, 4]; data.session = "Push"; data.line = "Pecho y tríceps · 45 min"
+        data.weeks = 12; data.planned = [0, 2, 4]; data.session = "Push"; data.hue = "granate"; data.line = "Pecho y tríceps · 45 min"
         data.sessionsDone = 2; data.sessionsTotal = 3; data.mealsDone = 3; data.mealsTotal = 4; data.scan = 7.4
         var entry = HabitEntry(date: Date(), data: data)
         entry.data.trained = entry.week.prefix(3).enumerated().filter { $0.offset != 1 }.map { HabitEntry.key($0.element) }
@@ -155,7 +165,7 @@ struct StreakWidget: Widget {
         StaticConfiguration(kind: "StreakWidget", provider: HabitProvider()) { entry in
             StreakWidgetView(entry: entry)
                 // Encendida cuando la semana ya cuenta; de noche mientras no.
-                .containerBackground(entry.trainedThisWeek ? W.fire : W.night, for: .widget)
+                .containerBackground(entry.trainedThisWeek ? W.fire : W.fill("granate"), for: .widget)
         }
         .configurationDisplayName("Racha")
         .description("Tus semanas seguidas y los días que has entrenado.")
@@ -169,12 +179,14 @@ struct SessionWidgetView: View {
     let entry: HabitEntry
     @Environment(\.widgetFamily) private var family
 
+    private var ink: Color { W.tone(entry.data.hue).ink }
+
     private var figure: some View {
         Group {
             if let path = WidgetSnapshot.figureURL?.path, let image = UIImage(contentsOfFile: path) {
                 Image(uiImage: image).resizable().scaledToFit().brightness(0.1)
             } else {
-                Image(systemName: "dumbbell.fill").resizable().scaledToFit().foregroundStyle(W.gold).padding(16)
+                Image(systemName: "dumbbell.fill").resizable().scaledToFit().foregroundStyle(ink).padding(16)
             }
         }
         .accessibilityHidden(true)
@@ -182,9 +194,9 @@ struct SessionWidgetView: View {
 
     private var titles: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(entry.trainedToday ? "Lo próximo" : "Te toca").font(.system(size: 12, weight: .semibold)).foregroundStyle(W.gold)
-            Text(entry.data.session ?? "Tu entreno").font(.system(size: family == .systemMedium ? 26 : 19, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-            if family == .systemMedium, let line = entry.data.line { Text(line).font(.system(size: 13)).foregroundStyle(.white.opacity(0.65)).lineLimit(2) }
+            Text(entry.trainedToday ? "Lo próximo" : "Te toca").font(.system(size: 12, weight: .semibold)).foregroundStyle(ink.opacity(0.8))
+            Text(entry.data.session ?? "Tu entreno").font(.system(size: family == .systemMedium ? 26 : 19, weight: .bold)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.7)
+            if family == .systemMedium, let line = entry.data.line { Text(line).font(.system(size: 13)).foregroundStyle(ink.opacity(0.8)).lineLimit(2) }
         }
     }
 
@@ -195,9 +207,9 @@ struct SessionWidgetView: View {
                     titles
                     Spacer(minLength: 8)
                     Label(entry.trainedToday ? "Hecho" : "Empezar", systemImage: entry.trainedToday ? "checkmark" : "play.fill")
-                        .font(.system(size: 14, weight: .bold)).foregroundStyle(.black)
+                        .font(.system(size: 14, weight: .bold)).foregroundStyle(W.tone(entry.data.hue).bottom)
                         .padding(.horizontal, 14).frame(height: 34)
-                        .background(entry.trainedToday ? W.gold : .white, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                        .background(ink, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 figure.frame(maxWidth: 150, maxHeight: .infinity)
@@ -216,7 +228,7 @@ struct SessionWidgetView: View {
 struct SessionWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "SessionWidget", provider: HabitProvider()) { entry in
-            SessionWidgetView(entry: entry).containerBackground(W.night, for: .widget)
+            SessionWidgetView(entry: entry).containerBackground(W.fill(entry.data.hue), for: .widget)
         }
         .configurationDisplayName("Próximo entreno")
         .description("La sesión que te toca, con su ejercicio.")
@@ -233,9 +245,9 @@ struct RingsWidgetView: View {
     private struct Item { let name: String, value: String, share: Double, color: Color }
     private var items: [Item] {
         let d = entry.data
-        var list = [Item(name: "Entrenos", value: "\(entry.sessionsDone) de \(d.sessionsTotal)", share: d.sessionsTotal > 0 ? Double(entry.sessionsDone) / Double(d.sessionsTotal) : 0, color: W.flame)]
-        if d.mealsTotal > 0 { list.append(Item(name: "Comidas", value: "\(entry.mealsDone) de \(d.mealsTotal)", share: Double(entry.mealsDone) / Double(d.mealsTotal), color: W.food)) }
-        list.append(Item(name: "Físico", value: d.scan.map { String(format: "%.1f", $0).replacingOccurrences(of: ".", with: ",") } ?? "Sin escanear", share: (d.scan ?? 0) / 10, color: W.scan))
+        var list = [Item(name: "Entrenos", value: "\(entry.sessionsDone) de \(d.sessionsTotal)", share: d.sessionsTotal > 0 ? Double(entry.sessionsDone) / Double(d.sessionsTotal) : 0, color: W.tone("granate").top)]
+        if d.mealsTotal > 0 { list.append(Item(name: "Comidas", value: "\(entry.mealsDone) de \(d.mealsTotal)", share: Double(entry.mealsDone) / Double(d.mealsTotal), color: W.tone("oliva").top)) }
+        list.append(Item(name: "Físico", value: d.scan.map { String(format: "%.1f", $0).replacingOccurrences(of: ".", with: ",") } ?? "Sin escanear", share: (d.scan ?? 0) / 10, color: Color(red: 0.300, green: 0.580, blue: 0.800)))
         return list
     }
 
@@ -262,7 +274,7 @@ struct RingsWidgetView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                             VStack(alignment: .leading, spacing: 0) {
-                                Text(item.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                                Text(item.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(W.tone("crema").ink)
                                 Text(item.value).font(.system(size: 19, weight: .bold)).monospacedDigit().foregroundStyle(item.color).lineLimit(1).minimumScaleFactor(0.7)
                             }
                         }
@@ -281,7 +293,7 @@ struct RingsWidgetView: View {
 struct RingsWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "RingsWidget", provider: HabitProvider()) { entry in
-            RingsWidgetView(entry: entry).containerBackground(W.night, for: .widget)
+            RingsWidgetView(entry: entry).containerBackground(W.fill("crema"), for: .widget)
         }
         .configurationDisplayName("Anillos")
         .description("Entrenos de la semana, comidas de hoy y tu físico.")

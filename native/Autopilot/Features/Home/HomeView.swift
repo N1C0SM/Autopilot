@@ -276,17 +276,18 @@ struct HomeView: View {
                 let done = trained.contains(day.key)
                 let isSelected = day.key == selected.key
                 Button { select(day) } label: {
-                    // Entrenado: anillo cerrado. Por hacer: un punto. Elegido: la ficha con relieve.
-                    VStack(spacing: 6) {
-                        Text(day.letter).font(.apCaption.weight(isSelected ? .semibold : .regular)).foregroundStyle(isSelected ? Palette.foreground : Palette.muted)
-                        Text("\(day.day)").font(.apCallout.weight(done || day.isToday || isSelected ? .semibold : .regular).monospacedDigit())
-                            .foregroundStyle(done || day.isToday || isSelected ? Palette.foreground : Palette.muted)
-                            .frame(minWidth: 36, minHeight: 36)
-                            .overlay {
-                                if done { Circle().strokeBorder(Palette.brandGold, lineWidth: 2) }
-                                else if day.isToday { Circle().strokeBorder(Palette.foreground.opacity(0.4), lineWidth: 1) }
+                    // Entrenado: el color de su sesión, lleno. Por hacer: el mismo color, suave. Elegido: la ficha con relieve.
+                    let hue = hue(of: day)
+                    VStack(spacing: 7) {
+                        Text(day.letter).font(.apCaption.weight(.semibold)).foregroundStyle(isSelected ? Palette.foreground : Palette.muted)
+                        Text("\(day.day)").font(.apCallout.weight(.bold).monospacedDigit())
+                            .foregroundStyle(done ? (hue ?? .core).tone.ink : hue != nil || day.isToday || isSelected ? Palette.foreground : Palette.muted)
+                            .frame(minWidth: 38, minHeight: 38)
+                            .background {
+                                if done { Circle().fill((hue ?? .core).tone.fill) }
+                                else if let hue, pending.contains(day.planKey) { Circle().fill(hue.tone.top.opacity(0.42)) }
                             }
-                        Circle().fill(!done && pending.contains(day.planKey) ? Palette.foreground.opacity(0.45) : .clear).frame(width: 4, height: 4)
+                            .overlay { if day.isToday, !done { Circle().strokeBorder(hue?.tone.top ?? Palette.foreground.opacity(0.5), lineWidth: 2) } }
                     }
                     .padding(.vertical, 8)
                     // El día elegido no crece con la pantalla (Mac, iPad): máximo 60 pt, centrado en su hueco.
@@ -305,6 +306,14 @@ struct HomeView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Esta semana")
+    }
+
+    /// El color de la sesión de ese día: la que hiciste o la que toca.
+    private func hue(of day: WeekDay) -> SessionHue? {
+        guard let s = snapshot else { return nil }
+        let done = s.doneByDate?[day.key] ?? []
+        guard let plan = s.scheduled.first(where: { done.contains($0.day) }) ?? s.scheduled.first(where: { $0.day == day.planKey }) else { return nil }
+        return SessionHue(plan.coverFigure(in: s.scheduled))
     }
 
     /// Elegir un día desde la tira: vibración de selección, el carrusel se desliza hasta él y
@@ -435,7 +444,7 @@ struct HomeView: View {
         ScrollView(.horizontal) {
             HStack(alignment: .top, spacing: 16) {
                 ForEach(days, id: \.key) { day in
-                    dayStack(day)
+                    dayStack(day, live: day.key == selected.key)
                         .modifier(ZoomSource(id: day.key, ns: coverZoom))
                         .containerRelativeFrame(.horizontal)
                         .accessibilityHidden(day.key != selected.key)
@@ -465,11 +474,11 @@ struct HomeView: View {
     }
 
     /// La tarjeta de un día, a su alto.
-    private func dayStack(_ day: WeekDay) -> some View {
-        dayCard(card(for: day), today: day.isToday).fixedSize(horizontal: false, vertical: true)
+    private func dayStack(_ day: WeekDay, live: Bool = false) -> some View {
+        dayCard(card(for: day), today: day.isToday, live: live).fixedSize(horizontal: false, vertical: true)
     }
 
-    @ViewBuilder private func dayCard(_ card: DayCard, today: Bool) -> some View {
+    @ViewBuilder private func dayCard(_ card: DayCard, today: Bool, live: Bool = false) -> some View {
         switch card {
         case .loading:
             todaySkeleton
@@ -492,11 +501,11 @@ struct HomeView: View {
                 .buttonStyle(.pressableCard(scale: 0.95))
             }
         case let .rest(title, line):
-            calmCard(title, line, figure: title == "Descanso" ? "Paseo suave" : "Respiración 90 90") { EmptyView() }
+            calmCard(title, line, figure: title == "Descanso" ? "Paseo suave" : "Respiración 90 90", live: live) { EmptyView() }
         case let .trained(line):
-            calmCard("Hoy ya has entrenado", doneLine(line, today: today), figure: "Movilidad torácica", done: true) { EmptyView() }
+            calmCard("Hoy ya has entrenado", doneLine(line, today: today), figure: "Movilidad torácica", done: true, live: live) { EmptyView() }
         case let .session(plan, status, doneOn, detail):
-            sessionCard(plan, status: status, doneOn: doneOn, detail: detail, today: today)
+            sessionCard(plan, status: status, doneOn: doneOn, detail: detail, today: today, live: live)
         }
     }
 
@@ -505,11 +514,11 @@ struct HomeView: View {
     private func plural(_ count: Int, _ one: String, _ many: String) -> String { "\(count)\u{00A0}\(count == 1 ? one : many)" }
 
     /// La portada del día (como `SessionCard` en la web).
-    private func sessionCard(_ plan: DayPlan, status: SessionStatus, doneOn: String?, detail: String?, today: Bool) -> some View {
+    private func sessionCard(_ plan: DayPlan, status: SessionStatus, doneOn: String?, detail: String?, today: Bool, live: Bool) -> some View {
         let name = plan.day_title ?? plan.sessionName
         // Solo informa: deslizar encima no abre nada, el entreno empieza únicamente con su botón (dueño, 29-12-2026).
         return SessionCover(name: name, line: status == .done ? doneLine("Completado.", today: today) : detail ?? plan.coverLine,
-                            exercises: plan.coverFigure(in: snapshot?.scheduled ?? []), done: status == .done) {
+                            exercises: plan.coverFigure(in: snapshot?.scheduled ?? []), done: status == .done, live: live) {
             Button { cardAction(plan, status: status) } label: {
                 Text(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver actividad")
             }
@@ -540,9 +549,9 @@ struct HomeView: View {
     }
 
     /// Descanso, semana completa o entreno hecho: la misma portada, con una figura de recuperación (`CalmCard` en la web).
-    private func calmCard<Action: View>(_ title: String, _ line: String, figure: String, done: Bool = false, @ViewBuilder action: () -> Action) -> some View {
+    private func calmCard<Action: View>(_ title: String, _ line: String, figure: String, done: Bool = false, live: Bool = false, @ViewBuilder action: () -> Action) -> some View {
         let button = action()
-        return SessionCover(name: title, line: line, exercises: [figure], done: done) { button }
+        return SessionCover(name: title, line: line, exercises: [figure], done: done, live: live) { button }
     }
 
     /// La acción dorada: empezar (o continuar) el entreno a un toque; una actividad abre su hoja.
@@ -604,10 +613,9 @@ struct HomeView: View {
         }
     }
 
-    /// El resumen del día: nutrición, escáner y, sin Plus, lo que Plus haría ahora. Debajo de la portada en el iPhone y a su lado en ancho.
+    /// El resumen del día: nutrición y escáner. Debajo de la portada en el iPhone y a su lado en ancho.
     private var extras: some View {
         HomeDashboardExtras(
-            moment: todayMoment,
             userId: session.userId,
             calorieTarget: snapshot?.calories,
             macros: snapshot?.macros,
@@ -995,6 +1003,7 @@ struct HomeView: View {
             widget.mealsDone = mealsDone?.done ?? 0
             widget.mealsTotal = snap.mealCount
             widget.scan = HomeScanCard.lastScore(id)
+            widget.hue = next.map { SessionHue($0.coverFigure(in: snap.scheduled)).tone.rawValue }
             HabitWidget.save(widget, figure: next.flatMap { $0.coverFigure(in: snap.scheduled).first })
             #endif
             if fetched != nil {
@@ -1116,11 +1125,8 @@ struct HomeView: View {
 
 }
 
-/// Debajo de la sesión, lo importante del día en tarjetas: nutrición, escáner y, sin Plus, lo que Plus haría justo ahora
-/// (`HomeExtras` en la web).
+/// Debajo de la sesión, lo importante del día en tarjetas: nutrición (con lo que añade Plus) y escáner (`HomeExtras` en la web).
 private struct HomeDashboardExtras: View {
-    /// Cómo va el día: con ello se elige qué propone la fila de Plus.
-    let moment: Greeting.Moment?
     let userId: UUID?
     let calorieTarget: Int?
     let macros: MacroSum?
@@ -1128,42 +1134,13 @@ private struct HomeDashboardExtras: View {
     let mealCount: Int
     let onNutrition: () -> Void
     let onScan: () -> Void
-    @State private var plusOpen = false
     @ObservedObject private var nutrition = NutritionAccess.shared
 
     var body: some View {
         VStack(spacing: 14) {
             HomeNutritionCard(kcal: calorieTarget, macros: macros, mealsDone: mealsDone, mealCount: mealCount, offersPlus: !hasPlus, action: onNutrition)
             HomeScanCard(userId: userId, action: onScan)
-            // Las comidas ya las ofrece la tarjeta de Nutrición: aquí, solo lo que Plus haría con lo que acabas de levantar.
-            if !hasPlus, moment == .done || moment == .week { plusRow }
         }
-        .sheet(isPresented: $plusOpen, onDismiss: { Task { await nutrition.refresh(userId) } }) { PlusView() }
-    }
-
-    /// Sin Plus: lo que haría justo ahora (`plusStep`), en una sola fila. Abre la pantalla de Plus, nunca un enlace externo.
-    private var plusRow: some View {
-        let step = Greeting.plusStep(moment)
-        return Button { Haptics.tap(); plusOpen = true } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "sparkles").font(.system(size: 19, weight: .regular)).foregroundStyle(Palette.brandGold)
-                    .frame(width: 26, height: 26)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(step.title).font(.apHeadline).foregroundStyle(Palette.foreground)
-                    Text(step.detail).font(.apSubhead).foregroundStyle(Palette.muted)
-                }
-                .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 4)
-                DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.7))
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .surface(Radius.card)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(step.title) \(step.detail)")
-        .accessibilityHint("Abre Plus, con 7 días gratis")
     }
 
     /// Con comidas, el servidor ya confirmó Plus (la RLS solo las deja leer con Plus).

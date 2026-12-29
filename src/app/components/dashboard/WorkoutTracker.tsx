@@ -1,3 +1,6 @@
+import { hueClass, sessionHue } from "@/shared/lib/sessionHue";
+import { figureSlug } from "@/shared/lib/bundledFigure";
+import { HueTile } from "@/app/components/session/SessionCover";
 import { exerciseFigure } from "@/shared/lib/exerciseFigure";
 import { isGymVisual } from "@/shared/lib/gymVisual";
 import { ChallengeStrip } from "@/app/components/habit/ChallengeStrip";
@@ -1699,9 +1702,11 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                         aria-selected={isActive}
                         aria-label={`${idx + 1}. ${swaps[item.name] || item.name}${done ? ", hecho" : ""}`}
                         onClick={() => { if (!isActive) { setExpandedExercise(idx); void hapticSelection(); } }}
-                        className={cn("relative shrink-0 rounded-[18px] bg-card p-1.5 transition-opacity [touch-action:manipulation]", isActive ? "ring-2 ring-inset ring-foreground" : done && "opacity-60")}
+                        className={cn("relative shrink-0 rounded-[18px] transition-opacity [touch-action:manipulation]", isActive ? "outline outline-[2.5px] outline-offset-[-1px] outline-foreground" : done && "opacity-60")}
                       >
-                        <ExerciseThumb image={itemMeta?.image_url || item.image_url} name={item.name} muscleGroup={item.muscle_group || itemMeta?.muscle_group} />
+                        {figureSlug(swaps[item.name] || item.name)
+                          ? <HueTile exercises={[swaps[item.name] || item.name]} size={64} />
+                          : <span className="block rounded-[18px] bg-card p-1.5"><ExerciseThumb image={itemMeta?.image_url || item.image_url} name={item.name} muscleGroup={item.muscle_group || itemMeta?.muscle_group} className="!h-[52px] !w-[52px]" /></span>}
                         {done && <span aria-hidden="true" className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-[7px] bg-[hsl(var(--brand))]"><Check className="h-3 w-3 text-black" strokeWidth={3.5} /></span>}
                       </button>
                     );
@@ -1728,7 +1733,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                   aria-label="Desliza para cambiar de ejercicio"
                   // El ejercicio en grande: su clip en bucle sobre la foto; sin foto, el ejercicio por su
                   // músculo en la silueta (nunca un hueco). Portada de 28, como las de Hoy.
-                  className={cn("relative mt-2 h-[25dvh] min-h-[200px] w-full overflow-hidden rounded-t-sheet md:h-[300px] md:cursor-grab md:active:cursor-grabbing", (isFigure(ownImage) || !img) && "p-3", "bg-card")}>
+                  className={cn("relative mt-2 h-[25dvh] min-h-[200px] w-full overflow-hidden rounded-t-sheet md:h-[300px] md:cursor-grab md:active:cursor-grabbing", (isFigure(ownImage) || !img) && "p-3", isFigure(ownImage) ? cn(hueClass(sessionHue([activeName])), "cover-light") : "bg-card")}>
                   {img ? (
                     <img src={img} alt={activeName} draggable={false} decoding="async" onLoad={noteImageShown} {...{ fetchpriority: "high" }} loading="eager" className={cn("h-full w-full", figure ? "bg-black object-contain" : artwork ? cn("object-contain", !isFigure(ownImage) && (isGymVisual(ownImage) || themed) && (lightMedia.light ? "bg-white" : "bg-black")) : "object-cover")} />
                   ) : (

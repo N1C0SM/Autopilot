@@ -99,11 +99,12 @@ enum Palette {
     static let brandGoldBottom = Color(red: 0.878, green: 0.745, blue: 0.33)
     /// Colores de los datos, los mismos en toda la app (`--data-*` en la web): dan vida a Hoy y Nutrición sin tocar los botones.
     static let flame = dynamic(dark: (1.0, 0.584, 0.243), light: (0.886, 0.420, 0.055))
-    static let protein = dynamic(dark: (1.0, 0.467, 0.408), light: (0.851, 0.286, 0.220))
-    static let fats = dynamic(dark: (0.380, 0.651, 1.0), light: (0.157, 0.455, 0.863))
-    static let scan = dynamic(dark: (0.298, 0.839, 0.698), light: (0.055, 0.557, 0.435))
+    static let protein = dynamic(dark: (0.855, 0.330, 0.430), light: (0.620, 0.150, 0.250))
+    static let olive = dynamic(dark: (0.680, 0.735, 0.400), light: (0.430, 0.480, 0.200))
+    static let fats = dynamic(dark: (0.590, 0.800, 0.945), light: (0.250, 0.530, 0.750))
+    static let scan = dynamic(dark: (0.590, 0.800, 0.945), light: (0.250, 0.530, 0.750))
     /// Proteína, hidratos y grasas, siempre en ese orden.
-    static let macros = [protein, brandGold, fats]
+    static let macros = [protein, olive, fats]
     /// Texto sobre el botón principal, que es de tinta: negro sobre blanco en oscuro y al revés en claro.
     static let onPrimary = dynamic(dark: (0.04, 0.04, 0.043), light: (1, 1, 1))
     /// Tinta sobre dorado: casi negro cálido, como el AP del icono. En los dos modos.
@@ -135,6 +136,46 @@ struct SurfaceBackground<S: InsettableShape>: View {
         } else {
             shape.fill(fill).shadow(color: Color(red: 0.08, green: 0.08, blue: 0.16).opacity(0.07), radius: 10, y: 6)
         }
+    }
+}
+
+/// La paleta deportiva del dueño (29-12-2026): granate, azul cielo, oliva, crema y rosa, en bloque, con tinta crema sobre los
+/// oscuros y negra sobre los claros. La usan portadas, tarjetas de datos, calendario y widgets (`.tone-*` en la web).
+enum Tone: String {
+    case granate, cielo, oliva, crema, rosa
+
+    var top: Color {
+        switch self {
+        case .granate: Color(red: 0.655, green: 0.165, blue: 0.265)
+        case .cielo: Color(red: 0.655, green: 0.835, blue: 0.955)
+        case .oliva: Color(red: 0.530, green: 0.580, blue: 0.290)
+        case .crema: Color(red: 0.965, green: 0.930, blue: 0.850)
+        case .rosa: Color(red: 0.975, green: 0.755, blue: 0.800)
+        }
+    }
+    var bottom: Color {
+        switch self {
+        case .granate: Color(red: 0.455, green: 0.080, blue: 0.170)
+        case .cielo: Color(red: 0.490, green: 0.725, blue: 0.900)
+        case .oliva: Color(red: 0.365, green: 0.415, blue: 0.170)
+        case .crema: Color(red: 0.910, green: 0.855, blue: 0.745)
+        case .rosa: Color(red: 0.925, green: 0.610, blue: 0.690)
+        }
+    }
+    /// Lleva tinta clara.
+    var isDark: Bool { self == .granate || self == .oliva }
+    var ink: Color { isDark ? Color(red: 0.985, green: 0.960, blue: 0.900) : Color(red: 0.08, green: 0.08, blue: 0.08) }
+    var fill: LinearGradient { LinearGradient(colors: [top, bottom], startPoint: .topLeading, endPoint: .bottomTrailing) }
+    /// Tres datos sobre crema: proteína, hidratos y grasas.
+    static let data = [granate.top, oliva.top, Color(red: 0.300, green: 0.580, blue: 0.800)]
+}
+
+extension View {
+    /// Tarjeta de datos: con tono, el bloque de color; sin él, la de siempre.
+    @ViewBuilder func card(_ tone: Tone?) -> some View {
+        if let tone {
+            background(tone.fill, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous)).environment(\.colorScheme, tone.isDark ? .dark : .light)
+        } else { surface(Radius.card) }
     }
 }
 

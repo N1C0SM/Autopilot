@@ -689,7 +689,7 @@ struct MyRoutinesSection: View {
         return HStack(spacing: 14) {
             Button { if let first { Haptics.selection(); onEdit(first.day) } } label: {
                 HStack(spacing: 14) {
-                    SessionFigure(exercises: days.flatMap { ($0.exercises ?? []).map(\.name) }).frame(width: 52, height: 52)
+                    HueTile(exercises: days.flatMap { ($0.exercises ?? []).map(\.name) })
                     VStack(alignment: .leading, spacing: 2) {
                         Text(name).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(2).multilineTextAlignment(.leading)
                         Text(DayPlan.countLabel(days.count, "sesión", "sesiones") + (isApplied ? " · En tu plan" : ""))

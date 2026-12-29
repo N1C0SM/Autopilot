@@ -337,6 +337,13 @@ struct WorkoutView: View {
             .disabled(workout.isPaused)
             .padding(.top, 4)
         }
+        if !workout.isTour {
+            Button { Haptics.selection(); discardOpen = true } label: {
+                Text("Descartar entreno").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.destructive)
+                    .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).padding(.top, 8)
+        }
         if let error = workout.saveError {
             Text(error).font(.apFootnote).foregroundStyle(Palette.destructive)
                 .frame(maxWidth: .infinity)

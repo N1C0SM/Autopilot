@@ -124,7 +124,7 @@ const CommunityRoutines = ({ userId, onApplied }: { userId: string; onApplied: (
               <button type="button" onClick={() => { void hapticSelection(); setSelected(routine); }} className="surface-card block w-full overflow-hidden text-left transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 {routine.cover_url
                   ? <img src={routine.cover_url} alt="" loading="lazy" decoding="async" className="h-[128px] w-full object-cover" />
-                  : <RoutineCover days={routine.days} className="h-[128px] w-full px-5 pt-3" />}
+                  : <RoutineCover days={routine.days} className="h-[136px] w-full px-5 py-3" />}
                 <span className="block p-4 pt-2.5"><span className="block type-title2">{routine.name}</span><span className="mt-0.5 block type-subhead text-muted-foreground">{routine.days.length} {routine.days.length === 1 ? "sesión" : "sesiones"}{muscles && ` · ${muscles}`}</span></span>
               </button>
             </li>;
