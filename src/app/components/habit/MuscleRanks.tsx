@@ -12,7 +12,7 @@ import { cn } from "@/shared/lib/utils";
 export const RankBadge = ({ level, size = 36 }: { level: number; size?: number }) => (
   <span aria-hidden="true" className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
     <Hexagon className="absolute inset-0 h-full w-full" fill={RANK_COLORS[level]} stroke="none" />
-    <Star className="relative" style={{ width: size * 0.4, height: size * 0.4 }} fill="#fff" stroke="none" />
+    <Star className="relative" style={{ width: size * 0.4, height: size * 0.4 }} fill="rgb(0 0 0 / 0.7)" stroke="none" />
   </span>
 );
 
