@@ -38,19 +38,9 @@ struct WelcomeView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            BrandMark(size: 44).foregroundStyle(Palette.gold).padding(.top, 20).accessibilityLabel("Autopilot")
+            BrandMark(size: 44).padding(.top, 20).accessibilityLabel("Autopilot")
             Spacer(minLength: 8)
-            Text("¡Ey! ¿Entrenamos?").font(.apTitle2).foregroundStyle(Palette.foreground)
-                .padding(.horizontal, 18).padding(.vertical, 12)
-                .background(Palette.card, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-                .background(alignment: .bottom) {
-                    RoundedRectangle(cornerRadius: 3).fill(Palette.card).frame(width: 18, height: 18).rotationEffect(.degrees(45)).offset(y: 7)
-                }
-                .padding(.bottom, 14)
-            GeometryReader { geo in
-                Mascot(name: "pantera-alto", size: geo.size)
-            }
-            .frame(maxHeight: 360)
+            PantherSays(panther: "pantera-alto", title: "¡Ey! ¿Entrenamos?", big: true, heading: false)
             Text("Tu entrenamiento,\nen piloto automático.")
                 .font(.apLargeTitle).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -72,11 +62,81 @@ struct WelcomeView: View {
     }
 }
 
+/// La pantera que habla: dice la pregunta letra a letra moviendo la boca y, cuando respondes, salta a otro gesto y te
+/// contesta. `big` la pone en grande con el bocadillo encima (bienvenida y saludo). Igual que `PantherSays` en la web.
+struct PantherSays: View {
+    let panther: String
+    let title: String
+    var detail = ""
+    var reply: String?
+    var big = false
+    var heading = true
+    @State private var saidTitle = 0
+    @State private var saidLine = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var line: String { reply ?? detail }
+    private var pose: String { reply == nil ? panther : panther == "pantera-anima" ? "pantera-explica" : "pantera-anima" }
+    private var talking: Bool { (saidTitle > 0 && saidTitle < title.count) || (saidLine > 0 && saidLine < line.count) }
+
+    /// Lo dicho se ve; el resto guarda su sitio para que el bocadillo no cambie de tamaño.
+    private func spoken(_ text: String, _ n: Int) -> Text {
+        let k = reduceMotion ? text.count : min(n, text.count)
+        return Text(text.prefix(k)) + Text(text.dropFirst(k)).foregroundColor(.clear)
+    }
+
+    var body: some View {
+        Group {
+            if big {
+                VStack(spacing: 14) { bubble; cat(CGSize(width: 330, height: 360)).frame(maxWidth: .infinity) }
+            } else {
+                HStack(alignment: .center, spacing: 6) { cat(CGSize(width: 134, height: 152)).padding(.leading, -8); bubble.frame(maxWidth: .infinity, alignment: .leading) }
+            }
+        }
+        .task(id: title) {
+            saidTitle = 0
+            guard await pause(450) else { return }
+            while saidTitle < title.count { saidTitle += 1; guard await pause(30) else { return } }
+        }
+        .task(id: line) {
+            saidLine = 0
+            guard await pause(reply == nil ? 650 + title.count * 30 : 120) else { return }
+            while saidLine < line.count { saidLine += 1; guard await pause(30) else { return } }
+        }
+    }
+
+    private func pause(_ ms: Int) async -> Bool { (try? await Task.sleep(for: .milliseconds(ms))) != nil }
+
+    private func cat(_ size: CGSize) -> some View {
+        Mascot(name: pose, size: size, from: big ? 0 : -1, talking: talking).id(pose)
+    }
+
+    private var bubble: some View {
+        VStack(alignment: big ? .center : .leading, spacing: 4) {
+            spoken(title, saidTitle).font(big ? .apTitle1 : .apTitle2).foregroundStyle(Palette.foreground)
+                .accessibilityLabel(title).accessibilityAddTraits(heading ? .isHeader : [])
+            if !line.isEmpty {
+                spoken(line, saidLine).font(reply == nil ? .apBody : .apBody.weight(.semibold)).foregroundStyle(reply == nil ? Palette.muted : Palette.gold)
+                    .accessibilityLabel(line)
+            }
+        }
+        .multilineTextAlignment(big ? .center : .leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 16).padding(.vertical, 14)
+        .background(Palette.card, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .background(alignment: big ? .bottom : .leading) {
+            RoundedRectangle(cornerRadius: 3).fill(Palette.card).frame(width: 18, height: 18).rotationEffect(.degrees(45))
+                .offset(x: big ? 0 : -7, y: big ? 7 : 0)
+        }
+    }
+}
+
 // MARK: - Respuestas del cuestionario
 
 /// Lo mismo que guarda el configurador de la web (`Configurator.tsx`). Se conserva en el
 /// dispositivo hasta que la cuenta está verificada, así no se pierde si se cierra la app.
 struct OnboardingDraft: Codable, Equatable {
+    var name = ""
     var mode = "individual"
     var partnerEmail = ""
     var goal = ""
@@ -90,13 +150,14 @@ struct OnboardingDraft: Codable, Equatable {
     private static let emailKey = "onboarding-pending-email"
 
     private enum CodingKeys: String, CodingKey {
-        case mode, partnerEmail, goal, focus, days, minutes, structure, weight
+        case name, mode, partnerEmail, goal, focus, days, minutes, structure, weight
     }
 
     init() {}
 
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
+        name = try values.decodeIfPresent(String.self, forKey: .name) ?? ""
         mode = try values.decodeIfPresent(String.self, forKey: .mode) ?? "individual"
         partnerEmail = try values.decodeIfPresent(String.self, forKey: .partnerEmail) ?? ""
         goal = try values.decodeIfPresent(String.self, forKey: .goal) ?? ""
@@ -121,6 +182,7 @@ struct OnboardingDraft: Codable, Equatable {
         set { UserDefaults.standard.set(newValue, forKey: emailKey) }
     }
 
+    var firstName: String { String(name.split(separator: " ").first ?? "") }
     var duo: Bool { mode == "pareja" }
     var weightValue: Double? { Double(weight.replacingOccurrences(of: ",", with: ".")).flatMap { $0 > 30 ? $0 : nil } }
     var validStep0: Bool { !goal.isEmpty && !focus.isEmpty && (!duo || partnerEmail.contains("@") && partnerEmail.contains(".")) }
@@ -194,20 +256,20 @@ private enum Quiz {
 
 /// Las pantallas del cuestionario, con la pantera que pregunta (`QUIZ_STEPS` en onboardingSteps.ts).
 private enum QuizStep: Int, CaseIterable {
-    case hello, goal, focus, mode, days, minutes, weight, `try`, building, plan
+    case hello, name, goal, focus, mode, days, minutes, weight, `try`, building, plan
 
     var panther: String {
         switch self {
-        case .plan: "pantera-alto"
-        case .hello, .focus: "pantera-explica"
-        case .goal, .mode, .minutes: "pantera-senala"
-        case .days, .weight, .building: "pantera-movil"
-        case .try: "pantera-anima"
+        case .hello, .plan: "pantera-alto"
+        case .name, .goal, .mode, .days, .weight: "pantera-explica"
+        case .focus, .minutes, .try: "pantera-anima"
+        case .building: "pantera-movil"
         }
     }
     var title: String {
         switch self {
         case .hello: "¡Ey! Soy la pantera."
+        case .name: "¿Cómo te llamas?"
         case .goal: "¿Qué quieres conseguir?"
         case .focus: "¿Cómo te gusta entrenar?"
         case .mode: "¿Entrenas solo o con alguien?"
@@ -221,11 +283,11 @@ private enum QuizStep: Int, CaseIterable {
     }
     var detail: String {
         switch self {
-        case .hello: "Unas preguntas cortas y tu rutina queda lista."
+        case .hello: "Yo te preparo la rutina. Tú solo entrenas."
         case .days: "Elige al menos dos."
         case .weight: "Es para calcular tus calorías. Puedes saltártelo."
         case .try: "Toca el círculo, como si la acabaras de hacer."
-        case .plan: "Crea tu cuenta gratis y lo guardo."
+        case .plan: "Mira lo que te he preparado."
         default: ""
         }
     }
@@ -249,6 +311,13 @@ private enum QuizReply {
         "weight": "¡Listo! Ya puedo calcular tus calorías.",
         "try": "¡Eso es! Así de fácil es entrenar conmigo.",
     ]
+    static func name(_ name: String) -> String { "¡Mucho gusto, \(name)!" }
+    /// Con tu nombre delante: «Nico, ¿qué quieres conseguir?».
+    static func with(_ name: String, _ text: String) -> String {
+        guard !name.isEmpty else { return text }
+        let sign = text.prefix { "¿¡".contains($0) }, rest = text.dropFirst(sign.count)
+        return "\(name), \(sign)\(rest.prefix(1).lowercased())\(rest.dropFirst())"
+    }
     static func days(_ n: Int) -> String? { n < 2 ? nil : n == 7 ? "¿Los siete? Deja uno para descansar." : "\(n) días a la semana. ¡Eso se cumple!" }
 }
 
@@ -256,7 +325,7 @@ private enum QuizReply {
 struct OnboardingQuizView: View {
     var onExit: () -> Void
     @State private var c = OnboardingDraft.load() ?? OnboardingDraft()
-    @State private var step = OnboardingDraft.load().map { d in !d.validStep0 ? QuizStep.goal : d.days.count < 2 ? .days : .plan } ?? .hello
+    @State private var step = OnboardingDraft.load().map { d in !d.validStep0 ? (d.name.isEmpty ? QuizStep.name : .goal) : d.days.count < 2 ? .days : .plan } ?? .hello
     @State private var accept = OnboardingDraft.pendingEmail != nil
     @State private var showValidation = false
     @State private var creatingAccount = OnboardingDraft.pendingEmail != nil
@@ -271,6 +340,7 @@ struct OnboardingQuizView: View {
     /// Lo que falta en esta pantalla para seguir.
     private var missing: String? {
         switch step {
+        case .name: c.firstName.isEmpty ? "Dime cómo te llamas." : nil
         case .goal: c.goal.isEmpty ? "Elige un objetivo" : nil
         case .focus: c.focus.isEmpty ? "Elige cómo te gusta entrenar" : nil
         case .mode: c.duo && !(c.partnerEmail.contains("@") && c.partnerEmail.contains(".")) ? "Añade un email válido de tu pareja" : nil
@@ -322,7 +392,8 @@ struct OnboardingQuizView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 24) {
-                        if step == .hello { hello } else { says }
+                        PantherSays(panther: step.panther, title: title, detail: step.detail, reply: reply, big: step == .hello)
+                            .padding(.top, step == .hello ? 24 : 0)
                         content
                     }
                     .frame(maxWidth: 560).padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 24).frame(maxWidth: .infinity)
@@ -368,7 +439,13 @@ struct OnboardingQuizView: View {
     private func next() {
         guard missing == nil else { Haptics.error(); showValidation = true; return }
         c.save()
-        if step == .plan {
+        if step == .name {
+            // Al decir tu nombre, te saluda y sigue.
+            guard reply == nil else { return }
+            Haptics.success(); typing = false
+            reply = QuizReply.name(c.firstName)
+            Task { try? await Task.sleep(for: .milliseconds(1700)); if step == .name { go(.goal) } }
+        } else if step == .plan {
             Haptics.signature()
             withAnimation { creatingAccount = true }
         } else if let s = QuizStep(rawValue: step.rawValue + 1) {
@@ -397,49 +474,20 @@ struct OnboardingQuizView: View {
         go(.plan)
     }
 
-    // MARK: La pantera
-
-    private var hello: some View {
-        VStack(spacing: 20) {
-            bubble(tailUp: false).padding(.top, 24)
-            Mascot(name: step.panther, size: CGSize(width: 300, height: 320))
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private var says: some View {
-        HStack(alignment: .center, spacing: 4) {
-            Mascot(name: reply == nil ? step.panther : "pantera-alto", size: CGSize(width: 104, height: 116), from: -1)
-                .id(reply == nil ? step.panther : "reply")
-            bubble(tailUp: true).frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    /// Su bocadillo: la pregunta y, al responder, lo que contesta.
-    private func bubble(tailUp beside: Bool) -> some View {
-        VStack(alignment: beside ? .leading : .center, spacing: 4) {
-            Text(step.title).font(beside ? .apTitle2 : .apTitle1).foregroundStyle(Palette.foreground).accessibilityAddTraits(.isHeader)
-            if let line = reply ?? (step.detail.isEmpty ? nil : step.detail) {
-                Text(line).font(.apBody).foregroundStyle(reply == nil ? Palette.muted : Palette.gold)
-                    .fontWeight(reply == nil ? .regular : .semibold)
-                    .id(line).transition(.scale(scale: 0.8, anchor: .leading).combined(with: .opacity))
-            }
-        }
-        .multilineTextAlignment(beside ? .leading : .center)
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 16).padding(.vertical, 14)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-        .background(alignment: beside ? .leading : .bottom) {
-            RoundedRectangle(cornerRadius: 3).fill(Palette.card).frame(width: 18, height: 18).rotationEffect(.degrees(45))
-                .offset(x: beside ? -7 : 0, y: beside ? 0 : 7)
-        }
-    }
+    /// Te llama por tu nombre en tres pantallas (en todas cansaría), como `NAMED_STEPS`.
+    private var title: String { [.goal, .days, .plan].contains(step) ? QuizReply.with(c.firstName, step.title) : step.title }
 
     // MARK: Lo que se responde
 
     @ViewBuilder private var content: some View {
         switch step {
         case .hello: EmptyView()
+        case .name:
+            TextField("Tu nombre", text: $c.name).font(.apTitle1).multilineTextAlignment(.center).givenName()
+                .focused($typing).submitLabel(.next).onSubmit { next() }
+                .frame(maxWidth: .infinity, minHeight: 68).surface().contentShape(Rectangle()).onTapGesture { typing = true }
+                .onChange(of: c.name) { _, v in if v.count > 40 { c.name = String(v.prefix(40)) }; showValidation = false }
+                .onAppear { typing = true }
         case .goal: choices(Quiz.goals, c.goal) { c.goal = $0 }
         case .focus: HStack(spacing: 10) { ForEach(Quiz.focuses) { photoChoice($0) } }
         case .mode:
@@ -769,16 +817,14 @@ struct CreateAccountView: View {
             }
             .padding(.horizontal, 8)
             ScrollView {
-                VStack(spacing: 28) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        BrandMark(size: 44).padding(.bottom, 24).accessibilityLabel("Autopilot")
-                        Text(codeSent ? "Introduce el código" : "Crea tu cuenta").font(.apLargeTitle)
-                            .lineLimit(1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
-                        Text(codeSent ? "Te hemos enviado un código de 8 dígitos a \(email). Escríbelo aquí para activar tu cuenta."
-                                      : "Y tu plan queda guardado.")
-                            .font(.apBody).foregroundStyle(Palette.muted)
+                VStack(spacing: 20) {
+                    if codeSent {
+                        PantherSays(panther: "pantera-explica", title: "Mira tu correo", detail: "Te he mandado un código de 8 dígitos a \(email).")
+                    } else {
+                        PantherSays(panther: "pantera-explica", title: draft.firstName.isEmpty ? "Guardo tu plan" : "\(draft.firstName), guardo tu plan",
+                                    detail: "Dime tu correo y una contraseña, y es tuyo para siempre.")
+                        planCard
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                     VStack(spacing: 12) {
                         if codeSent {
                             PillField(label: "Código de verificación", text: $code).oneTimeCode()
@@ -787,7 +833,8 @@ struct CreateAccountView: View {
                                     if digits != v { code = digits }
                                 }
                         } else {
-                            PillField(label: "Nombre", text: $name, icon: "person")
+                            // Quien viene del cuestionario ya ha dicho su nombre: no se vuelve a pedir.
+                            if draft.firstName.isEmpty { PillField(label: "Nombre", text: $name, icon: "person") }
                             PillField(label: "Correo electrónico", text: $email, contentType: .email, icon: "envelope")
                             PillField(label: "Contraseña, mínimo 6 caracteres", text: $password, secure: true, contentType: .password, icon: "lock")
                         }
@@ -802,11 +849,11 @@ struct CreateAccountView: View {
                     VStack(spacing: 12) {
                         Button { Task { if codeSent { await verify() } else { await create() } } } label: {
                             if loading { BrandLoader(color: Palette.onGold).accessibilityHidden(true) }
-                            else { Text(codeSent ? "Verificar cuenta" : "Crear cuenta gratis") }
+                            else { Text(codeSent ? "Entrar" : "Guardar mi plan") }
                         }
                         .buttonStyle(.pill)
                         .disabled(loading || (codeSent ? ![6, 8].contains(code.count) : (email.isEmpty || password.count < 6)))
-                        .accessibilityLabel(loading ? (codeSent ? "Verificando" : "Creando cuenta…") : (codeSent ? "Verificar cuenta" : "Crear cuenta gratis"))
+                        .accessibilityLabel(loading ? (codeSent ? "Verificando" : "Guardando tu plan…") : (codeSent ? "Entrar" : "Guardar mi plan"))
                         if codeSent {
                             Button("Reenviar código") { Task { await resend() } }
                                 .font(.apSubhead).foregroundStyle(Palette.gold).frame(minHeight: 44).disabled(loading)
@@ -817,14 +864,35 @@ struct CreateAccountView: View {
             }
             .scrollDismissesKeyboard(.interactively)
         }
-        .background(alignment: .top) { AuthPhotoBackdrop() }
         .screenBackground()
+        .onAppear { if name.isEmpty { name = draft.name } }
         // El código lo envía la función auth-email-hook: despertarla al abrir el formulario
         // quita su arranque en frío (~2 s) del momento de pulsar «Crear cuenta».
         .task { _ = try? await Backend.client.functions.invoke("auth-email-hook", options: FunctionInvokeOptions(method: .get)) }
         .onChange(of: error) { _, text in
             if let text { A11y.announce("Error: \(text)") }
         }
+    }
+
+    /// Lo que se guarda al crear la cuenta: tu objetivo, tus días y tu tiempo (`QuizPlanCard`).
+    @ViewBuilder private var planCard: some View {
+        if !draft.goal.isEmpty, !draft.days.isEmpty {
+            HStack(alignment: .top, spacing: 0) {
+                planFigure("target", Quiz.label(Quiz.goals, draft.goal), "Objetivo")
+                planFigure("calendar", "\(draft.days.count) días", "Cada semana")
+                planFigure("clock", "\(draft.minutes) min", "Por sesión")
+            }
+            .padding(.vertical, 16).surface()
+        }
+    }
+
+    private func planFigure(_ symbol: String, _ value: String, _ caption: String) -> some View {
+        VStack(spacing: 4) {
+            Image(systemName: symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(Palette.gold)
+            Text(value).font(.apSubhead.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
+            Text(caption).font(.apFootnote).foregroundStyle(Palette.muted)
+        }
+        .frame(maxWidth: .infinity).accessibilityElement(children: .combine)
     }
 
     private func create() async {
@@ -917,6 +985,15 @@ extension View {
     @ViewBuilder func decimalKeyboard() -> some View {
         #if os(iOS)
         self.keyboardType(.decimalPad)
+        #else
+        self
+        #endif
+    }
+
+    /// Nombre de pila: mayúscula inicial y el que sugiere el iPhone.
+    @ViewBuilder func givenName() -> some View {
+        #if os(iOS)
+        self.textContentType(.givenName).textInputAutocapitalization(.words).autocorrectionDisabled()
         #else
         self
         #endif

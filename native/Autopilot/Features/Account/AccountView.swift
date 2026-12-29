@@ -2091,15 +2091,15 @@ enum AvatarChoice: String, CaseIterable, Identifiable {
     var image: String { self == .autopilot ? "cara-autopilot" : "cara-\(rawValue)" }
 }
 
-/// Iconos de la app que se eligen en Ajustes › Apariencia: el de siempre, el logo en 3D, solo o con una barra
-/// (scripts/render-app-icons.py) y las mascotas.
+/// Iconos de la app que se eligen en Ajustes › Apariencia: la A plegada en varios colores
+/// (scripts/gen-icon.mjs) y las mascotas.
 enum AppIconChoice: String, CaseIterable, Identifiable {
-    case autopilot, amarillo, noche, blanco, barra, barranoche, sol, hielo, sigilo, pantera, tortuga, duo
+    case autopilot, amarillo, noche, blanco, sol, sigilo, pantera, tortuga, duo
     var id: String { rawValue }
     var title: String {
         switch self {
         case .autopilot: "Autopilot"; case .amarillo: "Amarillo"; case .noche: "Noche"; case .blanco: "Blanco"
-        case .barra: "Barra"; case .barranoche: "Nocturna"; case .sol: "Sol"; case .hielo: "Hielo"; case .sigilo: "Sigilo"
+        case .sol: "Sol"; case .sigilo: "Sigilo"
         case .pantera: "Pantera"; case .tortuga: "Tortuga"; case .duo: "Las dos"
         }
     }

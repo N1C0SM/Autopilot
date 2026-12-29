@@ -7,9 +7,11 @@ import ComicCard, { StepDots } from "@/app/components/dashboard/ComicCard";
 import ComicBurst from "@/app/components/dashboard/ComicBurst";
 import { Button } from "@/shared/components/ui/button";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
-import { TOUR_PAGES, TOUR_PLUS, type TourSection } from "@/shared/lib/plusWelcome";
+import { TOUR_FRESH, TOUR_PAGES, TOUR_PLUS, type TourSection } from "@/shared/lib/plusWelcome";
 
 interface Props {
+  /** Se ha abierto solo, en una cuenta nueva: la pantera no se vuelve a presentar. */
+  fresh?: boolean;
   /** Precio de Plus ya escrito («14,99 €»); sin él no se ofrece (ya lo tienes, campaña, plan oculto o iPhone). */
   plusPrice: string | null;
   nutrition: boolean;
@@ -22,7 +24,7 @@ interface Props {
  * Recorrido por la app (`AppTour` en la app): va sobre las pantallas de verdad. El panel cambia solo a cada pestaña y
  * una tarjeta la explica: la tortuga pregunta y la pantera, la mascota, responde. Al final, Plus con la compra ahí mismo.
  */
-export default function AppTour({ plusPrice, nutrition, onShow, onBuy, onClose }: Props) {
+export default function AppTour({ fresh = false, plusPrice, nutrition, onShow, onBuy, onClose }: Props) {
   const [index, setIndex] = useState(0);
   const [buying, setBuying] = useState(false);
   const touchX = useRef<number | null>(null);
@@ -30,7 +32,8 @@ export default function AppTour({ plusPrice, nutrition, onShow, onBuy, onClose }
   const pages = plusPrice || !nutrition ? TOUR_PAGES.filter((item) => !item.nutrition && (!item.plus || plusPrice)) : TOUR_PAGES.filter((item) => !item.plus);
   const count = pages.length + (plusPrice ? 1 : 0);
   const onPlus = index >= pages.length;
-  const page = pages[Math.min(index, pages.length - 1)];
+  const shown = pages[Math.min(index, pages.length - 1)];
+  const page = fresh && index === 0 ? { ...shown, ...TOUR_FRESH } : shown;
 
   const show = useRef(onShow);
   show.current = onShow;

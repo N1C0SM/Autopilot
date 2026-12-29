@@ -10,8 +10,8 @@
  * fuera del CSS: si mañana cambia el dorado, se cambia en un sitio.
  */
 
-/** Dorado de marca (token `--primary` = hsl(39.25 48.42% 56.67%) = #C6A15B). Mismo en web, app y canvas. */
-export const BRAND_GOLD = "#C6A15B";
+/** Amarillo de marca (token `--primary` = hsl(45.5 100% 56%) = #FFC91F). Mismo en web, app y canvas. */
+export const BRAND_GOLD = "#FFC91F";
 
 /** Lienzo de las imágenes exportadas (historia de entrenamiento, scan). */
 export const INK = {

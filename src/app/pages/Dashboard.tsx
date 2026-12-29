@@ -228,11 +228,11 @@ const Dashboard = () => {
   useEffect(() => { if (section !== "settings") setSettingsPage(null); }, [section]);
   const settingsTitle = section === "settings" && settingsPage ? SETTINGS_PAGE_TITLES[settingsPage] ?? null : null;
 
-  const [tourOpen, setTourOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState<false | "new" | "again">(false);
   const [plusWelcome, setPlusWelcome] = useState(false);
   // Cuenta nueva: la app se enseña sola la primera vez. Al activar Plus, la bienvenida sale sola.
   useEffect(() => {
-    if (!loading && !loadError && user && takeFirstTour(user.id, user.created_at)) setTourOpen(true);
+    if (!loading && !loadError && user && takeFirstTour(user.id, user.created_at)) setTourOpen("new");
   }, [loading, loadError, user]);
   useEffect(() => {
     if (loading || loadError || campaign || !user) return;
@@ -240,7 +240,7 @@ const Dashboard = () => {
   }, [loading, loadError, campaign, user, nutrition, consumerPlan]);
   // Desde Ajustes se vuelven a ver.
   useEffect(() => {
-    const tour = () => setTourOpen(true);
+    const tour = () => setTourOpen("again");
     const plus = () => setPlusWelcome(true);
     window.addEventListener(OPEN_TOUR, tour);
     window.addEventListener(OPEN_PLUS_WELCOME, plus);
@@ -1288,6 +1288,7 @@ const Dashboard = () => {
     <Suspense fallback={null}>
       {tourOpen ? (
         <AppTour
+          fresh={tourOpen === "new"}
           nutrition={nutrition}
           plusPrice={plans.plus && !campaign && !isIOSNative() && consumerPlan === "free" ? euro(plans.plusPrice) : null}
           onShow={showInTour}

@@ -37,8 +37,8 @@ enum Palette {
     static let secondary = dynamic(dark: (0.173, 0.173, 0.180), light: (0.898, 0.898, 0.918))
     /// --muted-foreground: el gris del sistema (#8E8E93), un punto frío, no el gris apagado
     static let muted = dynamic(dark: (0.591, 0.591, 0.609), light: (0.403, 0.403, 0.42))
-    /// Dorado de marca (#C6A15B)
-    static let gold = dynamic(dark: (0.776, 0.631, 0.357), light: (0.541, 0.380, 0.043))
+    /// Amarillo de marca (#FFC91F), el del logo; en claro, un ámbar oscuro que se lee como texto
+    static let gold = dynamic(dark: (1.0, 0.788, 0.122), light: (0.541, 0.388, 0.0))
     static let destructive = Color(red: 1.0, green: 0.271, blue: 0.227)
     /// --success
     static let success = Color(red: 0.18, green: 0.82, blue: 0.34)
@@ -55,8 +55,8 @@ enum Palette {
 
     static let shadow = dynamic(dark: (0, 0, 0, 0.16), light: (0, 0, 0, 0.06))
     /// Extremos del degradado dorado (`--gold-sheen`), con `gold` en el centro.
-    static let goldLight = dynamic(dark: (0.831, 0.722, 0.478), light: (0.704, 0.537, 0.176))
-    static let goldDeep = dynamic(dark: (0.659, 0.529, 0.290), light: (0.482, 0.334, 0.078))
+    static let goldLight = dynamic(dark: (1.0, 0.839, 0.2), light: (0.76, 0.56, 0.0))
+    static let goldDeep = dynamic(dark: (0.878, 0.631, 0.0), light: (0.482, 0.34, 0.0))
     /// Bajadas del dropset: el azul de información, uno solo para todas las pantallas.
     static let drop = Color(red: 0.35, green: 0.62, blue: 1)
     /// Barra de pestañas flotante (`--chrome-sheen`).
@@ -64,9 +64,9 @@ enum Palette {
     static let chromeBottom = dynamic(dark: (0.110, 0.110, 0.118, 0.94), light: (1, 1, 1, 0.94))
 
     /// Relleno dorado de marca: el mismo en claro y oscuro, como el icono (nunca el dorado oscuro de texto).
-    static let brandGoldTop = Color(red: 0.831, green: 0.722, blue: 0.478)
-    static let brandGold = Color(red: 0.776, green: 0.631, blue: 0.357)
-    static let brandGoldBottom = Color(red: 0.659, green: 0.529, blue: 0.290)
+    static let brandGoldTop = Color(red: 1.0, green: 0.839, blue: 0.2)
+    static let brandGold = Color(red: 1.0, green: 0.788, blue: 0.122)
+    static let brandGoldBottom = Color(red: 0.878, green: 0.631, blue: 0.0)
     /// Tinta sobre dorado: casi negro cálido, como el AP del icono. En los dos modos.
     static let onGold = Color(red: 0.07, green: 0.06, blue: 0.04)
 }

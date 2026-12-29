@@ -39,7 +39,7 @@ struct StreakProvider: TimelineProvider {
 struct StreakWidgetView: View {
     let entry: StreakEntry
     @Environment(\.widgetFamily) private var family
-    private let gold = Color(red: 0.776, green: 0.631, blue: 0.357)
+    private let gold = Color(red: 1.0, green: 0.788, blue: 0.122)
 
     private var weeksText: String { entry.weeks == 1 ? "semana" : "semanas" }
     private var next: String { entry.session ?? "Abre Autopilot" }

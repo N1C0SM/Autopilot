@@ -1,4 +1,5 @@
-import { BRAND_A, BRAND_P, BRAND_VIEWBOX } from "@/shared/components/ui/brand-mark";
+import { ICON_DOWN, ICON_UP } from "@/shared/components/ui/app-icon-mark";
+import { BRAND_SHADE, BRAND_VIEWBOX } from "@/shared/components/ui/brand-mark";
 import { BRAND_GOLD, INK, INK_TEXT } from "@/shared/lib/palette";
 import { STORY, STORY_URL } from "@/shared/lib/shareStory";
 
@@ -35,7 +36,7 @@ export interface StoryInk {
 export const STORY_INK: Record<"dark" | "light", StoryInk> = {
   dark: {
     dark: true, bg: INK.base, primary: INK_TEXT.primary, secondary: INK_TEXT.secondary,
-    gold: BRAND_GOLD, separator: "rgba(255,255,255,0.12)", glow: "rgba(216, 178, 94, 0.12)",
+    gold: BRAND_GOLD, separator: "rgba(255,255,255,0.12)", glow: "rgba(255, 201, 31, 0.12)",
   },
   light: {
     // El gris claro de la app (#F2F2F7), tinta oscura y el dorado de texto del modo claro (#956A0F).
@@ -58,36 +59,41 @@ export async function loadStoryFonts(): Promise<void> {
   ].map((font) => fonts.load(font).catch(() => undefined)));
 }
 
-/** Monograma AP de la marca, a lo ancho del cuadro (x, y, size) y centrado en vertical. */
+/** Un trazo de la A plegada, con sus esquinas suaves. */
+const drawLeg = (ctx: CanvasRenderingContext2D, d: string, fill: string | CanvasGradient) => {
+  const leg = new Path2D(d);
+  ctx.fillStyle = fill; ctx.strokeStyle = fill; ctx.lineWidth = 28; ctx.lineJoin = "round";
+  ctx.fill(leg); ctx.stroke(leg);
+};
+
+/** La A plegada de la marca, a lo ancho del cuadro (x, y, size) y centrada en vertical. */
 export function drawBrandA(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, color = BRAND_GOLD) {
   const k = size / BRAND_VIEWBOX.width;
+  const alpha = ctx.globalAlpha;
   ctx.save();
   ctx.translate(x, y + (size - BRAND_VIEWBOX.height * k) / 2); ctx.scale(k, k); ctx.translate(-BRAND_VIEWBOX.x, -BRAND_VIEWBOX.y);
-  ctx.fillStyle = color;
-  ctx.fill(new Path2D(BRAND_A)); ctx.fill(new Path2D(BRAND_P));
+  // El trazo en sombra: el mismo color, oscurecido.
+  drawLeg(ctx, ICON_DOWN, color);
+  ctx.globalAlpha = alpha * BRAND_SHADE; drawLeg(ctx, ICON_DOWN, "#000000");
+  ctx.globalAlpha = alpha; drawLeg(ctx, ICON_UP, color);
   ctx.restore();
 }
 
-/**
- * El icono de la app (cuadro dorado con luz arriba y el AP negro), la misma geometría que
- * `AppIconMark` y `scripts/gen-icon.mjs`: la marca completa en las tarjetas, nunca el AP suelto.
- */
+/** El icono de la app (la A plegada en amarillo sobre negro), igual que `AppIconMark` y `scripts/gen-icon.mjs`. */
 export function drawAppIcon(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  const k = size / 1024;
+  const fade = (from: number[], to: number[], a: string, b: string) => {
+    const g = ctx.createLinearGradient(from[0], from[1], to[0], to[1]);
+    g.addColorStop(0, a); g.addColorStop(1, b);
+    return g;
+  };
   ctx.save();
-  ctx.beginPath(); ctx.roundRect(x, y, size, size, size * 0.2237);
-  const gold = ctx.createLinearGradient(0, y, 0, y + size);
-  gold.addColorStop(0, "#E6C574"); gold.addColorStop(0.5, "#D8B25E"); gold.addColorStop(1, "#C9A04E");
-  ctx.fillStyle = gold; ctx.fill();
-  const light = ctx.createLinearGradient(0, y, 0, y + size * 0.3);
-  light.addColorStop(0, "rgba(255,255,255,0.22)"); light.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = light; ctx.fill();
-  // El monograma ocupa el 64 % del ancho del cuadro, centrado, y va en negro.
-  const k = (size * 0.64) / BRAND_VIEWBOX.width;
-  ctx.translate(x + (size - BRAND_VIEWBOX.width * k) / 2 - BRAND_VIEWBOX.x * k,
-                y + (size - BRAND_VIEWBOX.height * k) / 2 - BRAND_VIEWBOX.y * k);
-  ctx.scale(k, k);
-  ctx.fillStyle = "#0B0A0A";
-  ctx.fill(new Path2D(BRAND_A)); ctx.fill(new Path2D(BRAND_P));
+  ctx.translate(x, y); ctx.scale(k, k);
+  ctx.beginPath(); ctx.roundRect(0, 0, 1024, 1024, 1024 * 0.2237);
+  ctx.fillStyle = fade([0, 0], [0, 1024], "#17171A", "#060607"); ctx.fill();
+  ctx.translate(28.6, 21.9); ctx.scale(0.944, 0.944);
+  drawLeg(ctx, ICON_DOWN, fade([500, 250], [770, 800], "#9A6A00", "#E0A100"));
+  drawLeg(ctx, ICON_UP, fade([0, 230], [0, 806], "#FFD633", "#FFC400"));
   ctx.restore();
 }
 

@@ -798,29 +798,30 @@ struct SubscriptionBadge: View {
     }
 }
 
-/// Firma de Autopilot: el monograma AP (misma geometría que `BRAND_A`/`BRAND_P` en la web).
-/// Logo, marca de agua y loader. `size` es el ancho; el alto sale de su proporción (916 × 500).
-/// Con `beat` la «P» late, salvo con «Reducir movimiento».
+/// Firma de Autopilot: la A plegada (`BrandMark` en la web), los dos trazos en el mismo color y el que baja en sombra.
+/// `size` es el ancho; el alto sale de su proporción. Con `beat` el segundo trazo late, salvo con «Reducir movimiento».
 struct BrandMark: View {
     var size: CGFloat = 24
     var beat = false
-    var color: Color = Palette.gold
+    var color: Color = Palette.brandGold
     @State private var low = false
 
     var body: some View {
         ZStack {
-            BrandShape(part: .a).fill(color)
-            BrandShape(part: .p).fill(color)
+            BrandShape(part: .down).fill(color)
+                // Negro encima, no transparencia: la sombra se ve igual en claro y en oscuro.
+                .overlay { BrandShape(part: .down).fill(.black.opacity(0.34)) }
                 .opacity(low ? 0.35 : 1)
                 .animation(beat ? .spring(response: 0.6, dampingFraction: 0.55).repeatForever() : nil, value: low)
+            BrandShape(part: .up).fill(color)
         }
-        .frame(width: size, height: size * 500 / 916)
+        .frame(width: size, height: size / BrandShape.ratio)
         .accessibilityHidden(true)
         .onAppear { if beat && !A11y.reduceMotion { low = true } }
     }
 }
 
-/// Firma de la cabecera de Hoy (diseño de ChatGPT): el AP dorado y AUTOPILOT, como `BrandLockup` en la web.
+/// Firma de la cabecera de Hoy (diseño de ChatGPT): la A y AUTOPILOT, como `BrandLockup` en la web.
 struct BrandLockup: View {
     var body: some View {
         HStack(spacing: 8) {
@@ -833,7 +834,29 @@ struct BrandLockup: View {
     }
 }
 
-/// El icono de la app (cuadro dorado y el AP negro, de scripts/gen-icon.mjs) para el
+/// La A plegada del icono: el trazo que sube, en luz, y el que baja, en sombra (`ICON_UP`/`ICON_DOWN` en la web).
+struct FoldedA: View {
+    /// Cuánto se ha dibujado de cada trazo (0-1): el arranque los pinta uno detrás de otro.
+    var up: CGFloat = 1
+    var down: CGFloat = 1
+
+    private func tone(_ hex: UInt32) -> Color { Color(red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255) }
+
+    var body: some View {
+        ZStack {
+            BrandShape(part: .down)
+                .fill(LinearGradient(colors: [tone(0x9A6A00), tone(0xE0A100)], startPoint: UnitPoint(x: 0.48, y: 0.05), endPoint: UnitPoint(x: 0.85, y: 1)))
+                .mask(alignment: .top) { GeometryReader { g in Rectangle().frame(height: g.size.height * down) } }
+            BrandShape(part: .up)
+                .fill(LinearGradient(colors: [tone(0xFFD633), tone(0xFFC400)], startPoint: .top, endPoint: .bottom))
+                .mask(alignment: .bottom) { GeometryReader { g in Rectangle().frame(height: g.size.height * up).frame(maxHeight: .infinity, alignment: .bottom) } }
+        }
+        .aspectRatio(BrandShape.ratio, contentMode: .fit)
+        .accessibilityHidden(true)
+    }
+}
+
+/// El icono de la app (la A plegada en amarillo sobre negro, de scripts/gen-icon.mjs) para el
 /// arranque, el acceso, el registro, la bienvenida y «¿Quién entrena?». Esquinas del iPhone (22,37 %)
 /// y sombra suave; igual que `AppIconMark` en la web.
 struct AppIconMark: View {

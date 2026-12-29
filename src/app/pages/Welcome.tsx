@@ -2,7 +2,7 @@ import { useNavigate, Navigate, Link } from "react-router-dom";
 import { useAuth } from "@/shared/contexts/AuthContext";
 import { Helmet } from "react-helmet-async";
 import { hapticTap } from "@/shared/lib/native";
-import Mascot from "@/app/components/dashboard/Mascot";
+import PantherSays from "@/app/components/onboarding/PantherSays";
 import { Button } from "@/shared/components/ui/button";
 import { BrandMark } from "@/shared/components/ui/brand-mark";
 import { Spinner } from "@/shared/components/ui/spinner";
@@ -29,8 +29,7 @@ const Welcome = () => {
       <main className="mx-auto flex w-full max-w-[420px] flex-1 flex-col items-center px-6 pb-3 pt-5 text-center">
         <BrandMark size={44} />
         <div className="flex flex-1 flex-col items-center justify-end pt-4">
-          <p className="relative mb-3.5 rounded-card bg-card px-[18px] py-3 type-title2 before:absolute before:-bottom-[7px] before:left-1/2 before:h-[18px] before:w-[18px] before:-translate-x-1/2 before:rotate-45 before:rounded-[3px] before:bg-card"><span className="relative">¡Ey! ¿Entrenamos?</span></p>
-          <Mascot name="pantera-alto" className="h-[min(44vh,360px)] w-[300px]" />
+          <PantherSays panther="pantera-alto" title="¡Ey! ¿Entrenamos?" big heading={false} />
         </div>
         <h1 className="mt-5 type-large-title">
           Tu entrenamiento,<br />

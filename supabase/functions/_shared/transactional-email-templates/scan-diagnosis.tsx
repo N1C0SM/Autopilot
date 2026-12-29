@@ -34,7 +34,7 @@ interface ScanDiagnosisProps {
   style?: number
 }
 
-const GOLD = '#C6A15B' // el dorado de la app y del resto de correos
+const GOLD = '#FFC91F' // el dorado de la app y del resto de correos
 const LOGO = 'https://autopilotplan.com/email/ap-icon.png'
 
 const figure = (n?: number) =>

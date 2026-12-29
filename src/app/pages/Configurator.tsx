@@ -15,9 +15,9 @@ import { track } from "@/shared/lib/analytics";
 import { hapticImpact, hapticSelection, hapticTap } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
 import { Spinner } from "@/shared/components/ui/spinner";
-import Mascot from "@/app/components/dashboard/Mascot";
+import PantherSays from "@/app/components/onboarding/PantherSays";
 import { figureImage } from "@/shared/lib/bundledFigure";
-import { QUIZ_REPLIES, QUIZ_STEPS, daysReply, quizProgress, type QuizStepId } from "@/shared/lib/onboardingSteps";
+import { NAMED_STEPS, QUIZ_REPLIES, QUIZ_STEPS, daysReply, nameReply, quizProgress, withName, type QuizStepId } from "@/shared/lib/onboardingSteps";
 import PageHead from "@/web/components/PageHead";
 import PlanPreview from "@/app/components/PlanPreview";
 import onboardingGym from "@/shared/assets/onboarding/onboarding-gym.jpg";
@@ -46,10 +46,12 @@ const STRUCTURE = [
 const MODE = [{ v: "individual", l: "Individual", icon: User }, { v: "pareja", l: "En pareja", icon: Users }];
 
 type Cfg = {
+  name: string;
   mode: string; partner_email: string; goal: string; focus: string; days: number[]; minutes: number; structure: string;
   meals: number; avoid: string; likes: string[]; dislikes: string[]; cooking: string; weight: string; checkin_dow: number; checkin_time: string; style: string;
 };
 const initial: Cfg = {
+  name: "",
   mode: "individual", partner_email: "", goal: "", focus: "", days: [], minutes: 55, structure: "coach",
   meals: 3, avoid: "", likes: [], dislikes: [], cooking: "normal", weight: "", checkin_dow: 0, checkin_time: "19:30", style: "flexible",
 };
@@ -62,7 +64,7 @@ const LAST = QUIZ_STEPS.length - 1;
 const stepIndex = (id: QuizStepId) => QUIZ_STEPS.findIndex((x) => x.id === id);
 /** Paso al que reanudar un borrador sin saltarse datos obligatorios. */
 const draftResumeStep = (cfg: Cfg): number => {
-  if (!cfg.goal) return stepIndex("goal");
+  if (!cfg.goal) return stepIndex(cfg.name ? "goal" : "name");
   if (!cfg.focus) return stepIndex("focus");
   if (cfg.mode !== "individual" && !/\S+@\S+\.\S+/.test(cfg.partner_email)) return stepIndex("mode");
   if (!Array.isArray(cfg.days) || cfg.days.length < 2) return stepIndex("days");
@@ -168,9 +170,11 @@ const Configurator = () => {
 
   const id = QUIZ_STEPS[step].id;
   const kilos = Number(String(c.weight).replace(",", "."));
+  const first = c.name.trim().split(/\s+/)[0] ?? "";
   /** Lo que falta en esta pantalla para seguir. */
   const missing = (() => {
     switch (id) {
+      case "name": return first ? null : "Dime cómo te llamas.";
       case "goal": return c.goal ? null : "Elige un objetivo";
       case "focus": return c.focus ? null : "Elige cómo te gusta entrenar";
       case "mode": return c.mode === "pareja" && !/\S+@\S+\.\S+/.test(c.partner_email) ? "Añade un email válido de tu pareja" : null;
@@ -316,15 +320,22 @@ const Configurator = () => {
     if (id === "plan") { void hapticImpact(); void save(); return; }
     void hapticTap();
     saveConfiguratorDraft(c);
+    // Al decir tu nombre, te saluda y sigue.
+    if (id === "name") {
+      if (reply) return;
+      setReply(nameReply(first));
+      window.setTimeout(() => go(step + 1), 1700);
+      return;
+    }
     go(step + 1);
   };
   const action = id === "hello" ? "¡Vamos!" : id === "weight" && !(kilos > 30) ? "Ahora no" : id === "plan" ? (user ? "Guardar mi plan" : "Guardar mi plan gratis") : "Continuar";
-  const { title, detail: hint, panther } = QUIZ_STEPS[step];
+  const { title: plain, detail: hint, panther } = QUIZ_STEPS[step];
+  const title = NAMED_STEPS.includes(id) ? withName(first, plain) : plain;
   const detail = id === "plan" && user ? "Confirma y lo guardo." : hint;
   const calisthenics = c.focus === "calistenia";
   const exercise = calisthenics ? "Elevaciones de piernas" : "Press banca";
   const figure = figureImage(exercise, false, true);
-  const said = reply ?? (detail || null);
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-background text-foreground" style={{ paddingTop: "var(--safe-top, 0px)" }}>
@@ -340,14 +351,7 @@ const Configurator = () => {
       </header>
 
       <main key={step} className={cn("mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 pb-6 pt-3 animate-in fade-in slide-in-from-right-8 duration-300 motion-reduce:animate-none", id === "hello" && "justify-center")}>
-        <div className={cn("flex items-center", id === "hello" ? "flex-col-reverse gap-5" : "gap-3")}>
-          <Mascot key={reply ? "reply" : panther} name={reply ? "pantera-alto" : panther} from={id === "hello" ? "drop" : "left"} className={id === "hello" ? "h-[320px] w-[300px]" : "h-[116px] w-[104px] shrink-0"} />
-          {/* Su bocadillo: la pregunta y, al responder, lo que contesta. */}
-          <div className={cn("relative rounded-card bg-card px-4 py-3.5 before:absolute before:h-[18px] before:w-[18px] before:rotate-45 before:rounded-[3px] before:bg-card", id === "hello" ? "text-center before:-bottom-[7px] before:left-1/2 before:-translate-x-1/2" : "before:-left-[7px] before:top-1/2 before:-translate-y-1/2")}>
-            <h1 className={cn("relative", id === "hello" ? "type-title1" : "type-title2")}>{title}</h1>
-            {said ? <p key={said} aria-live="polite" className={cn("relative mt-1 type-body", reply ? "font-semibold text-primary animate-in zoom-in-90 fade-in duration-300" : "text-muted-foreground")}>{said}</p> : null}
-          </div>
-        </div>
+        <PantherSays panther={panther} title={title} detail={detail} reply={reply} big={id === "hello"} />
 
         {restoredDraft && id === "plan" ? (
           <div className="flex items-center justify-between gap-3 rounded-card bg-card px-4 py-2">
@@ -356,6 +360,10 @@ const Configurator = () => {
           </div>
         ) : null}
 
+        {id === "name" && (
+          <Input type="text" autoFocus autoCapitalize="words" autoComplete="given-name" enterKeyHint="next" maxLength={40} aria-label="Tu nombre" placeholder="Tu nombre" value={c.name}
+            className="h-16 rounded-card text-center text-[24px] font-bold" onKeyDown={(e) => { if (e.key === "Enter") next(); }} onChange={(e) => { set("name", e.target.value); setShowValidation(false); }} />
+        )}
         {id === "goal" && <Choices options={GOALS} isOn={(v) => v === c.goal} onChange={(v) => { set("goal", String(v)); answer(String(v)); }} />}
         {id === "focus" && <PhotoChoices options={FOCUS} value={c.focus} onChange={(v) => { set("focus", v); answer(v); }} />}
         {id === "mode" && (

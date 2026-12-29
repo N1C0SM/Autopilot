@@ -4,16 +4,17 @@
  * luego en el plan; si una pregunta no cambia nada, no se hace.
  */
 export const QUIZ_STEPS = [
-  { id: "hello", panther: "pantera-explica", title: "¡Ey! Soy la pantera.", detail: "Unas preguntas cortas y tu rutina queda lista." },
-  { id: "goal", panther: "pantera-senala", title: "¿Qué quieres conseguir?", detail: "" },
-  { id: "focus", panther: "pantera-explica", title: "¿Cómo te gusta entrenar?", detail: "" },
-  { id: "mode", panther: "pantera-senala", title: "¿Entrenas solo o con alguien?", detail: "" },
-  { id: "days", panther: "pantera-movil", title: "¿Qué días puedes entrenar?", detail: "Elige al menos dos." },
-  { id: "minutes", panther: "pantera-senala", title: "¿Cuánto tiempo tienes cada día?", detail: "" },
-  { id: "weight", panther: "pantera-movil", title: "¿Cuánto pesas?", detail: "Es para calcular tus calorías. Puedes saltártelo." },
+  { id: "hello", panther: "pantera-alto", title: "¡Ey! Soy la pantera.", detail: "Yo te preparo la rutina. Tú solo entrenas." },
+  { id: "name", panther: "pantera-explica", title: "¿Cómo te llamas?", detail: "" },
+  { id: "goal", panther: "pantera-explica", title: "¿Qué quieres conseguir?", detail: "" },
+  { id: "focus", panther: "pantera-anima", title: "¿Cómo te gusta entrenar?", detail: "" },
+  { id: "mode", panther: "pantera-explica", title: "¿Entrenas solo o con alguien?", detail: "" },
+  { id: "days", panther: "pantera-explica", title: "¿Qué días puedes entrenar?", detail: "Elige al menos dos." },
+  { id: "minutes", panther: "pantera-anima", title: "¿Cuánto tiempo tienes cada día?", detail: "" },
+  { id: "weight", panther: "pantera-explica", title: "¿Cuánto pesas?", detail: "Es para calcular tus calorías. Puedes saltártelo." },
   { id: "try", panther: "pantera-anima", title: "Prueba: apunta tu primera serie.", detail: "Toca el círculo, como si la acabaras de hacer." },
   { id: "building", panther: "pantera-movil", title: "Preparando tu plan…", detail: "" },
-  { id: "plan", panther: "pantera-alto", title: "¡Tu plan está listo!", detail: "Crea tu cuenta gratis y lo guardo." },
+  { id: "plan", panther: "pantera-alto", title: "¡Tu plan está listo!", detail: "Mira lo que te he preparado." },
 ] as const;
 export type QuizStepId = (typeof QUIZ_STEPS)[number]["id"];
 
@@ -37,3 +38,17 @@ export const daysReply = (n: number) => (n < 2 ? null : n === 7 ? "¿Los siete? 
 
 /** El avance ya empieza empezado: abrir la app y saludar también cuenta. */
 export const quizProgress = (step: number) => (step + 1) / QUIZ_STEPS.length;
+
+/** La pantera te llama por tu nombre: al saludarte y en las preguntas. */
+export const nameReply = (name: string) => `¡Mucho gusto, ${name}!`;
+/** Con tu nombre delante: «Nico, ¿qué quieres conseguir?». */
+export const withName = (name: string, text: string) => (name ? `${name}, ${text.replace(/^([¿¡]?)(.)/, (_, sign: string, first: string) => sign + first.toLowerCase())}` : text);
+/** Las pantallas en las que te llama por tu nombre (en todas cansaría). */
+export const NAMED_STEPS: readonly string[] = ["goal", "days", "plan"];
+/** Crear la cuenta: el último paso, con tu plan delante. */
+export const ACCOUNT_COPY = {
+  title: "guardo tu plan", titleAlone: "Guardo tu plan",
+  detail: "Dime tu correo y una contraseña, y es tuyo para siempre.",
+  codeTitle: "Mira tu correo",
+  button: "Guardar mi plan", codeButton: "Entrar",
+} as const;

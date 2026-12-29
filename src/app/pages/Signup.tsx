@@ -8,7 +8,7 @@ import Screen from "@/shared/components/native/Screen";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { Camera, Eye, EyeOff, Gift, LockKeyhole, Mail, Sparkles, UserRound } from "lucide-react";
+import { Camera, Eye, EyeOff, Gift, LockKeyhole, Mail, UserRound } from "lucide-react";
 import { AppleSignInButton } from "@/app/components/auth/AppleSignInButton";
 import { GoogleSignInButton } from "@/app/components/auth/GoogleSignInButton";
 import { AuthAppMark, AuthDivider, AuthFieldGroup, AuthFieldNote, AuthFieldRow, AuthHero, AuthImage, AuthNotice } from "@/app/components/auth/AuthScreenParts";
@@ -22,13 +22,18 @@ import { readAnonScanId } from "@/shared/lib/scanAttribution";
 import { appleSignInEnabled, googleSignInEnabled } from "@/shared/lib/platform";
 import { backToLanding } from "@/shared/lib/backToLanding";
 import { readConfiguratorDraft } from "@/shared/lib/configuratorDraft";
+import PantherSays from "@/app/components/onboarding/PantherSays";
+import QuizPlanCard from "@/app/components/onboarding/QuizPlanCard";
+import { ACCOUNT_COPY } from "@/shared/lib/onboardingSteps";
 import { hapticNotify, hapticSelection, hapticTap } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
 import { acquisitionMetadata } from "@/shared/lib/acquisition";
 
 const Signup = () => {
   const [searchParams] = useSearchParams();
-  const [name, setName] = useState("");
+  // Quien viene del cuestionario ya ha dicho su nombre: no se vuelve a pedir.
+  const [quizName] = useState(() => readConfiguratorDraft<{ name?: string }>()?.data.name?.trim() ?? "");
+  const [name, setName] = useState(quizName);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -194,7 +199,7 @@ const Signup = () => {
         {loading ? (
           <><Spinner size="sm" className="text-primary-foreground" aria-hidden="true" /> Creando cuenta…</>
         ) : (
-          isFree || fromQuiz ? "Crear cuenta gratis" : "Crear cuenta"
+          fromQuiz ? ACCOUNT_COPY.button : isFree ? "Crear cuenta gratis" : "Crear cuenta"
         )}
       </Button>
       {(googleSignInEnabled() || appleSignInEnabled()) && <AuthDivider />}
@@ -235,7 +240,7 @@ const Signup = () => {
     </div>
   );
 
-  const hasNotices = (fromScan && Boolean(scanCtx?.result)) || fromQuiz || (Boolean(referralCode) && !isFree);
+  const hasNotices = (fromScan && Boolean(scanCtx?.result)) || (Boolean(referralCode) && !isFree);
 
   return (
     <Screen onBack={() => backToLanding(navigate)} centered maxWidth="sm" contentClassName="py-6" footer={footer} stickyFooter={false}>
@@ -248,20 +253,25 @@ const Signup = () => {
         <meta property="og:url" content="https://autopilotplan.com/signup" />
       </Helmet>
 
-      <AuthHero
-        kickerText="Autopilot · Registro"
-        mark={<AuthAppMark />}
-        title="Crea tu cuenta"
-        description={
-          isFree
-            ? "Gratis, sin tarjeta. Prueba una sesión desde el móvil."
-            : fromQuiz
-            ? "Último paso para desbloquear tu plan."
-            : fromScan
-            ? "Último paso para desbloquear tu informe y tu plan completo."
-            : "Empieza hoy."
-        }
-      />
+      {fromQuiz ? (
+        <div className="space-y-5">
+          <PantherSays panther="pantera-explica" title={quizName ? `${quizName.split(/\s+/)[0]}, ${ACCOUNT_COPY.title}` : ACCOUNT_COPY.titleAlone} detail={ACCOUNT_COPY.detail} />
+          <QuizPlanCard />
+        </div>
+      ) : (
+        <AuthHero
+          kickerText="Autopilot · Registro"
+          mark={<AuthAppMark />}
+          title="Crea tu cuenta"
+          description={
+            isFree
+              ? "Gratis, sin tarjeta. Prueba una sesión desde el móvil."
+                : fromScan
+              ? "Último paso para desbloquear tu informe y tu plan completo."
+              : "Empieza hoy."
+          }
+        />
+      )}
 
       {hasNotices && (
         <div className="mt-8 space-y-6">
@@ -284,12 +294,6 @@ const Signup = () => {
             </AuthNotice>
           )}
 
-          {fromQuiz && (
-            <AuthNotice icon={<Sparkles strokeWidth={1.75} />} title="Tu plan personalizado está reservado">
-              Gratis y sin tarjeta
-            </AuthNotice>
-          )}
-
           {referralCode && !isFree && <AuthNotice icon={<Gift strokeWidth={1.75} />} title="Invitación aplicada" />}
         </div>
       )}
@@ -305,6 +309,7 @@ const Signup = () => {
             </>
           }
         >
+          {fromQuiz && quizName ? null : (
           <AuthFieldRow label="Tu nombre" htmlFor="name" icon={UserRound}>
             <Input
               id="name"
@@ -320,6 +325,7 @@ const Signup = () => {
               placeholder="Nombre"
             />
           </AuthFieldRow>
+          )}
           <AuthFieldRow
             label="Correo electrónico"
             htmlFor="email"

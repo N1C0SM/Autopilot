@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { PLUS_WELCOME, TOUR_PAGES, TOUR_PLUS } from "@/shared/lib/plusWelcome";
+import { PLUS_WELCOME, TOUR_PAGES, TOUR_FRESH, TOUR_PLUS } from "@/shared/lib/plusWelcome";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -293,7 +293,7 @@ describe("paridad web ↔ apps nativas", () => {
       expect(app, key).toContain(key);
     }
     // La cuenta se crea y se verifica con el código dentro de la app, como en la web.
-    for (const text of ["Crea tu cuenta", "Introduce el código", "Reenviar código", "Este correo ya está registrado.",
+    for (const text of ["Reenviar código", "Este correo ya está registrado.",
       "El código no es válido o ha caducado. Pide uno nuevo."]) {
       expect(read("src/app/pages/Signup.tsx") + read("src/app/pages/VerifyEmail.tsx"), text).toContain(text);
       expect(app, text).toContain(text);
@@ -717,32 +717,30 @@ describe("paridad web ↔ apps nativas", () => {
     expect(web).not.toContain("radial-gradient");
     // Los iconos salen de la misma geometría que `BrandMark`, con el negro y el dorado de la app.
     const icons = read("scripts/gen-icon.mjs");
-    expect(icons).toContain('path("BRAND_A")');
-    expect(icons).toContain('path("BRAND_P")');
-    // El monograma AP (12-11-2026): misma geometría en la web y en nativo, sin el rayo de antes.
-    const markGeometry = read("src/shared/components/ui/brand-mark.tsx");
-    // Una sola geometría nativa, compartida por la app y la extensión de la Live Activity.
+    expect(icons).toContain('path("ICON_UP")');
+    expect(icons).toContain('path("ICON_DOWN")');
+    // El símbolo es la misma A plegada que el icono: una sola geometría en la web y otra, igual, en nativo.
+    expect(read("src/shared/components/ui/brand-mark.tsx")).toContain("ICON_UP");
     const nativeMark = read("native/Shared/BrandShape.swift");
-    expect(read("native/Autopilot/Design/Components.swift")).toContain("BrandShape(part: .a).fill(color)");
+    expect(read("native/Autopilot/Design/Components.swift")).toContain("BrandShape(part: .up).fill(color)");
     // La isla nunca lleva el logo: la marca se reconoce por el estilo; sin foto, un icono neutro.
-    expect(read("native/AutopilotWidgets/WorkoutLiveActivity.swift")).not.toContain("BrandShape(part: .a)");
-    expect(markGeometry).not.toContain("BRAND_BOLT");
-    for (const anchor of ["382 50", "396 34", "775 378", "770 148"]) expect(markGeometry, anchor).toContain(anchor);
-    for (const anchor of ["pt(382, 50)", "pt(396, 34)", "pt(775, 211.5)", "pt(770, 210)"]) expect(nativeMark, anchor).toContain(anchor);
-    expect(icons).toContain('const GOLD = "#D8B25E"');
+    expect(read("native/AutopilotWidgets/WorkoutLiveActivity.swift")).not.toContain("BrandShape(part:");
     expect(read("native/Autopilot/Assets.xcassets/LaunchBackground.colorset/Contents.json")).toContain('"red":"0.042"');
     // El icono de las pantallas sale del mismo generador en los dos lados, con las
     // esquinas del iPhone; la bienvenida lo usa a 52 y el arranque, en el sitio del splash (110 de 240).
     const markWeb = read("src/shared/components/ui/app-icon-mark.tsx");
     const markApp = read("native/Autopilot/Design/Components.swift");
-    expect(markWeb).toContain("BRAND_A");
+    // La A plegada (12-2026): mismos puntos en la web, los iconos y la app.
+    for (const [x, y] of [[168, 806], [428, 232], [596, 232], [336, 806], [856, 806], [688, 806]]) {
+      expect(markWeb).toMatch(new RegExp(`${x} ${y}|H${x}`));
+      expect(nativeMark).toContain(`CGPoint(x: ${x}, y: ${y})`);
+    }
     expect(markWeb).not.toContain(".png");
     expect(markApp).toMatch(/struct AppIconMark: View[\s\S]*?Image\("Logo"\)/);
     expect(markWeb).toContain("size * 0.2237");
     expect(markApp).toContain("size * 0.2237");
     expect(icons).toContain('"native/Autopilot/Assets.xcassets/Logo.imageset/logo.png"');
-    expect(icons).toContain("1024 * 110 / 240");
-    expect(read("native/Autopilot/Features/Shell/RootView.swift")).toContain("AppIconMark(size: 110)");
+    expect(read("native/Autopilot/Features/Shell/RootView.swift")).toContain("LaunchIntro(ready:");
   });
 
   it("App fluida: pestañas sin fundido, «Empezar» sin esperas fijas y Hoy pintado desde la caché en frío", () => {
@@ -1590,8 +1588,8 @@ describe("paridad web ↔ apps nativas", () => {
     // Un entreno ya guardado no empieza otra actividad.
     expect(controller).toContain("guard workout.finishedAt == nil, ActivityAuthorizationInfo().areActivitiesEnabled else { return }");
     // Solo el dorado de la marca como acento, cifra redondeada en las cifras.
-    expect(widget).toContain("static let gold = Color(red: 0.776, green: 0.631, blue: 0.357)");
-    expect(read("native/Autopilot/Design/Theme.swift")).toContain("static let gold = dynamic(dark: (0.776, 0.631, 0.357)");
+    expect(widget).toContain("static let gold = Color(red: 1.0, green: 0.788, blue: 0.122)");
+    expect(read("native/Autopilot/Design/Theme.swift")).toContain("static let gold = dynamic(dark: (1.0, 0.788, 0.122)");
     expect(widget).not.toMatch(/Color\.(orange|red|green|blue|yellow)|systemImage: "dumbbell/);
     expect(widget).toContain('.custom("BigShoulders-Bold", size: size, relativeTo: style).weight(.heavy).monospacedDigit()');
     expect(widget).toContain(".keylineTint(LA.gold)");
@@ -3144,7 +3142,7 @@ describe("paridad web ↔ apps nativas", () => {
     for (const page of TOUR_PAGES) {
       for (const text of [page.panther, page.turtle, page.ask, page.title, page.detail, page.reply]) expect(app, text).toContain(`"${text}"`);
     }
-    for (const text of [TOUR_PLUS.title, TOUR_PLUS.detail, PLUS_WELCOME.title, PLUS_WELCOME.menuNote]) expect(app, text).toContain(`"${text}"`);
+    for (const text of [TOUR_FRESH.title, TOUR_FRESH.detail, TOUR_PLUS.title, TOUR_PLUS.detail, PLUS_WELCOME.title, PLUS_WELCOME.menuNote]) expect(app, text).toContain(`"${text}"`);
     const perks = read("src/app/components/dashboard/PlusPerkList.tsx");
     for (const [, title, detail] of perks.matchAll(/title: "([^"]+)", detail: "([^"]+)"/g)) expect(app).toContain(`"${title}", "${detail}"`);
     expect(app).toContain("PlusPurchase(onActive: close)");

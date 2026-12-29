@@ -1,20 +1,16 @@
 import { useId } from "react";
-import { BRAND_A, BRAND_P, BRAND_VIEWBOX } from "@/shared/components/ui/brand-mark";
 import { cn } from "@/shared/lib/utils";
 
+/** La A plegada: el trazo que sube, en luz, y el que baja, en sombra. La misma que `FoldedA` en la app y los iconos (scripts/gen-icon.mjs). */
+export const ICON_UP = "M168 806L428 232H596L336 806Z";
+export const ICON_DOWN = "M856 806L596 232H428L688 806Z";
+
 /**
- * El icono de la app dibujado en vector desde la geometría única de la marca (`BRAND_A`/`BRAND_P`):
- * cuadro dorado con luz arriba y el monograma AP negro, igual que scripts/gen-icon.mjs. Esquinas del
+ * El icono de la app dibujado en vector: un solo símbolo, grande y de frente, en amarillo sobre negro. Esquinas del
  * iPhone (size * 0.2237) y sombra suave; igual que `AppIconMark` en la app nativa.
  */
 export const AppIconMark = ({ size = 64, className }: { size?: number; className?: string }) => {
   const id = useId().replace(/:/g, "");
-  const { x, y, width, height } = BRAND_VIEWBOX;
-  // El monograma ocupa el 64 % del ancho del cuadro, centrado.
-  const markW = 1024 * 0.64;
-  const scale = markW / width;
-  const tx = (1024 - markW) / 2 - x * scale;
-  const ty = (1024 - height * scale) / 2 - y * scale;
   return (
     <svg
       viewBox="0 0 1024 1024"
@@ -25,18 +21,14 @@ export const AppIconMark = ({ size = 64, className }: { size?: number; className
       style={{ width: size, height: size, borderRadius: size * 0.2237 }}
     >
       <defs>
-        <linearGradient id={`${id}t`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#E6C574" /><stop offset=".5" stopColor="#D8B25E" /><stop offset="1" stopColor="#C9A04E" />
-        </linearGradient>
-        <linearGradient id={`${id}l`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity=".22" /><stop offset=".3" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
+        <linearGradient id={`${id}t`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#17171A" /><stop offset="1" stopColor="#060607" /></linearGradient>
+        <linearGradient id={`${id}u`} gradientUnits="userSpaceOnUse" x1="0" y1="230" x2="0" y2="806"><stop offset="0" stopColor="#FFD633" /><stop offset="1" stopColor="#FFC400" /></linearGradient>
+        <linearGradient id={`${id}d`} gradientUnits="userSpaceOnUse" x1="500" y1="250" x2="770" y2="800"><stop offset="0" stopColor="#9A6A00" /><stop offset="1" stopColor="#E0A100" /></linearGradient>
       </defs>
       <rect width="1024" height="1024" fill={`url(#${id}t)`} />
-      <rect width="1024" height="1024" fill={`url(#${id}l)`} />
-      <g transform={`translate(${tx} ${ty}) scale(${scale})`} fill="#0B0A0A">
-        <path d={BRAND_A} />
-        <path d={BRAND_P} />
+      <g transform="translate(28.6 21.9) scale(0.944)" strokeWidth="28" strokeLinejoin="round">
+        <path d={ICON_DOWN} fill={`url(#${id}d)`} stroke={`url(#${id}d)`} />
+        <path d={ICON_UP} fill={`url(#${id}u)`} stroke={`url(#${id}u)`} />
       </g>
     </svg>
   );

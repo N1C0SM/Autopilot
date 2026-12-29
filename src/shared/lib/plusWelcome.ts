@@ -122,6 +122,8 @@ export const TOUR_PAGES: readonly TourPage[] = [
     title: "También te lo digo", detail: "Con Plus miro lo que has hecho y te pongo los kilos que tocan.", reply: "¡Entonces lo quiero!", plus: true,
   },
 ];
+/** El saludo para quien acaba de crear la cuenta: ya conoce a la pantera del cuestionario. */
+export const TOUR_FRESH = { title: "¡Esta es tu app!", detail: "Tu plan ya está puesto. Ven y te la enseño en un momento." };
 export const TOUR_PLUS = { ask: "¡Lo quiero todo!", title: "¡De 60 a 62,5!", detail: "Con Plus subes tú también. Pruébalo 7 días gratis." };
 
 export const OPEN_TOUR = "autopilot:tour";

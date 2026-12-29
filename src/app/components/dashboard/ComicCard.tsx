@@ -64,7 +64,7 @@ export default function ComicCard({ panther, turtle, ask, reply, title, detail, 
   return (
     <>
       <div key={index} className={cn("relative flex items-end justify-between px-2.5", hello ? "mb-2" : "mb-0.5")}>
-        <Mascot name={panther} from="left" delay={50} className={cn("relative shrink-0", hello ? "-mr-10 h-[156px] w-[156px]" : "h-[84px] w-[88px]")} />
+        <Mascot name={panther} from="left" delay={50} talking={said > 0 && said < total} className={cn("relative shrink-0", hello ? "-mr-10 h-[156px] w-[156px]" : "h-[84px] w-[88px]")} />
         <div className={cn("relative flex items-center", hello ? "flex-col gap-1.5" : "gap-2.5")}>
           <p key={String(replied)} className={cn("comic-bubble relative max-w-[156px] rounded-2xl bg-white px-3 py-2 text-center type-footnote font-bold text-black", !hello && "beside")}>{replied ? reply : ask}</p>
           <Mascot name={turtle} from="right" delay={160} className={hello ? "h-[116px] w-[116px]" : "h-20 w-20"} />

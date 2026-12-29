@@ -15,6 +15,8 @@ import { useAuth } from "@/shared/contexts/AuthContext";
 import { track } from "@/shared/lib/analytics";
 import { verifyEmailRedirect } from "@/shared/lib/authRedirect";
 import { hapticNotify, hapticTap } from "@/shared/lib/native";
+import PantherSays from "@/app/components/onboarding/PantherSays";
+import { ACCOUNT_COPY } from "@/shared/lib/onboardingSteps";
 import {
   clearSignupEmail,
   clearVerifyContext,
@@ -55,6 +57,8 @@ const verifyErrorMessage = (message?: string): string => {
  * `initialCooldown` existe para poder probar el reenvío sin esperar 60 s.
  */
 const VerifyEmail = ({ initialCooldown = 60 }: { initialCooldown?: number } = {}) => {
+  // Quien viene del cuestionario sigue con la pantera hasta el final.
+  const [quiz] = useState(() => Boolean(readConfiguratorDraft()));
   const [context] = useState<VerifyContext | null>(() => readVerifyContext());
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
@@ -237,6 +241,7 @@ const VerifyEmail = ({ initialCooldown = 60 }: { initialCooldown?: number } = {}
         noindex
       />
 
+      {quiz ? <PantherSays panther="pantera-explica" title={ACCOUNT_COPY.codeTitle} detail={`Te he mandado un código de 8 dígitos a ${context.email}.`} /> : (
       <AuthHero
         mark={<AuthSymbol icon={MailCheck} />}
         kickerText="Autopilot · Verificación"
@@ -249,6 +254,7 @@ const VerifyEmail = ({ initialCooldown = 60 }: { initialCooldown?: number } = {}
           </>
         }
       />
+      )}
 
       <form id="verify-form" onSubmit={submit} className="mt-8">
         <div className="flex items-center justify-center">

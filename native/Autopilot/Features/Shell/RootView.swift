@@ -115,6 +115,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
 
 struct RootView: View {
     @EnvironmentObject private var session: SessionModel
+    @State private var intro = true
 
     /// Solo QA: `-previewHome` muestra el Inicio con datos de muestra sin cuenta.
     private var previewingHome: Bool {
@@ -159,11 +160,8 @@ struct RootView: View {
                 PreviewWorkoutHost()
                 #endif
             } else if !session.ready {
-                // Arranque: el mismo icono y en el mismo sitio que la pantalla de arranque (LaunchLogo,
-                // 110 pt de 240), así no hay salto entre el splash y la app.
-                AppIconMark(size: 110)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity).screenBackground()
-                    .accessibilityLabel("Autopilot")
+                // Mientras carga, la animación de arranque va encima (`LaunchIntro`).
+                Color("LaunchBackground").ignoresSafeArea().accessibilityLabel("Autopilot")
             } else if session.showPicker {
                 WhoIsTrainingView()
             } else if session.session == nil || session.addingAccount || session.finishingSignup {
@@ -174,6 +172,63 @@ struct RootView: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: session.session?.user.id)
+        .overlay {
+            if intro { LaunchIntro(ready: session.ready || previewingHome || previewingNutrition || previewingWorkout) { intro = false }.transition(.opacity) }
+        }
+    }
+}
+
+/// Al abrir la app: el logo se dibuja de un trazo (sube y baja, como una repetición), da un golpe y entra la app.
+/// Una vez por apertura en frío, 1 s, sobre el mismo fondo que la pantalla de arranque.
+private struct LaunchIntro: View {
+    /// La sesión ya está leída: hasta entonces el logo espera quieto.
+    let ready: Bool
+    let onEnd: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var up: CGFloat = 0
+    @State private var down: CGFloat = 0
+    @State private var squash: CGFloat = 0
+    @State private var played = false
+    @State private var leaving = false
+
+    var body: some View {
+        ZStack {
+            Color("LaunchBackground").ignoresSafeArea()
+            FoldedA(up: up, down: down).frame(width: 168)
+                .scaleEffect(x: 1 + squash * 0.08, y: 1 - squash * 0.12, anchor: .bottom)
+                .scaleEffect(leaving ? 7 : 1)
+        }
+        .opacity(leaving ? 0 : 1)
+        .accessibilityHidden(true)
+        .task { await play() }
+        .onChange(of: ready) { leave() }
+        .onChange(of: played) { leave() }
+    }
+
+    private func play() async {
+        guard !reduceMotion else {
+            up = 1; down = 1
+            try? await Task.sleep(for: .milliseconds(400))
+            played = true
+            return
+        }
+        try? await Task.sleep(for: .milliseconds(80))
+        withAnimation(.easeOut(duration: 0.3)) { up = 1 }
+        try? await Task.sleep(for: .milliseconds(270))
+        withAnimation(.easeIn(duration: 0.2)) { down = 1 }
+        try? await Task.sleep(for: .milliseconds(200))
+        Haptics.signature()
+        withAnimation(.easeOut(duration: 0.07)) { squash = 1 }
+        try? await Task.sleep(for: .milliseconds(70))
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.38)) { squash = 0 }
+        try? await Task.sleep(for: .milliseconds(420))
+        played = true
+    }
+
+    private func leave() {
+        guard ready, played, !leaving else { return }
+        withAnimation(.easeIn(duration: 0.28)) { leaving = true }
+        Task { try? await Task.sleep(for: .milliseconds(300)); onEnd() }
     }
 }
 

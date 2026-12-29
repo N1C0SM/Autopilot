@@ -1,4 +1,5 @@
 import SwiftUI
+import SpriteKit
 import Supabase
 
 /// ¿Tiene acceso a Nutrición (Plus)? Lo comparten la barra de pestañas, Hoy y Nutrición, y se recuerda por
@@ -249,7 +250,11 @@ private struct MiniTabBar: View {
         #endif
     }
 
-    func show() {
+    /// Se ha abierto solo, en una cuenta nueva: ya conoce a la pantera del cuestionario y no se vuelve a presentar.
+    private(set) var fresh = false
+
+    func show(fresh: Bool = false) {
+        self.fresh = fresh
         open = true
         Task { let code: String? = try? await Backend.client.rpc("get_friend_code").execute().value; friends = code != nil }
         Task { campaign = (try? await Backend.client.rpc("get_free_campaign").execute().value) ?? false }
@@ -264,7 +269,7 @@ private struct MiniTabBar: View {
             // Un momento para que Hoy se pinte: el recorrido va encima.
             try? await Task.sleep(for: .milliseconds(1200))
             UserDefaults.standard.set(true, forKey: key)
-            show()
+            show(fresh: true)
         }
     }
 }
@@ -376,6 +381,9 @@ struct AppTour: View {
         Page(section: .home, scene: .workout, panther: "pantera-senala", turtle: "tortuga-press-arriba", ask: "¿Y cuánto levanto mañana?",
              title: "También te lo digo", detail: "Con Plus miro lo que has hecho y te pongo los kilos que tocan.", reply: "¡Entonces lo quiero!", plus: true),
     ]
+    static let freshTitle = "¡Esta es tu app!"
+    static let freshDetail = "Tu plan ya está puesto. Ven y te la enseño en un momento."
+    private var fresh: Bool { tour.fresh && page.scene == .hello }
     static let plusTitle = "¡De 60 a 62,5!"
     static let plusAsk = "¡Lo quiero todo!"
     static let plusDetail = "Con Plus subes tú también. Pruébalo 7 días gratis."
@@ -488,7 +496,7 @@ struct AppTour: View {
     }
 
     private var card: some View {
-        ComicCard(panther: page.panther, turtle: page.turtle, ask: replied ? page.reply : page.ask, title: page.title, detail: page.detail, hello: page.scene == .hello, index: index, count: count,
+        ComicCard(panther: page.panther, turtle: page.turtle, ask: replied ? page.reply : page.ask, title: fresh ? Self.freshTitle : page.title, detail: fresh ? Self.freshDetail : page.detail, hello: page.scene == .hello, index: index, count: count,
                   forward: forward, last: "Empezar", doing: doing, pressing: pressing, small: small,
                   onExpand: { withAnimation(.spring(response: 0.42, dampingFraction: 0.78)) { small = false } }, onSkip: close, onNext: next)
     }
@@ -625,7 +633,7 @@ struct ComicCard: View {
     /// bocadillo de la tortuga a su lado, para dejar la pantalla entera a la app.
     private var mascots: some View {
         HStack(alignment: .bottom, spacing: 0) {
-            Mascot(name: panther, size: hello ? CGSize(width: 220, height: 220) : small ? CGSize(width: 70, height: 66) : CGSize(width: 88, height: 84), delay: 0.05, from: -1)
+            Mascot(name: panther, size: hello ? CGSize(width: 220, height: 220) : small ? CGSize(width: 70, height: 66) : CGSize(width: 88, height: 84), delay: 0.05, from: -1, talking: said > 0 && said < title.count + detail.count)
                 .scaleEffect(x: beat ? 1.02 : 1, y: beat ? 0.965 : 1, anchor: .bottom)
                 .id("p\(index)").transition(.asymmetric(insertion: .identity, removal: .move(edge: .leading).combined(with: .opacity)))
                 .overlay { if small { Color.clear.contentShape(Rectangle()).onTapGesture { Haptics.tap(); onExpand() }.accessibilityLabel("Repetir la explicación").accessibilityAddTraits(.isButton) } }
@@ -680,6 +688,129 @@ private struct StepDots: View {
     }
 }
 
+/// La pantera viva: el mismo dibujo, deformado por zonas en directo. Habla (abre y cierra la boca), parpadea y mueve
+/// cabeza, mano y cola. Mismas medidas, movimiento y sombreado que `pantherRig.ts` en la web (lo vigila la prueba).
+struct PantherRig {
+    let size, eyes, mouth, neck, head, hand, tail, pivots: [Float]
+    let wave: Double
+
+    static let all: [String: PantherRig] = [
+        "pantera-alto": PantherRig(size: [501, 658], eyes: [327, 95, 388, 118], mouth: [340, 153, 329, 198], neck: [322, 235, 34], head: [348, 95, 150, 160], hand: [125, 215, 215, 190], tail: [54, 560, 85, 110], pivots: [150, 365, 112, 648], wave: 1.5),
+        "pantera-explica": PantherRig(size: [483, 657], eyes: [255, 88, 310, 113], mouth: [267, 140, 262, 167], neck: [250, 215, 32], head: [272, 88, 150, 150], hand: [70, 200, 95, 170], tail: [54, 560, 85, 110], pivots: [50, 350, 118, 648], wave: 1),
+        "pantera-anima": PantherRig(size: [617, 613], eyes: [380, 90, 445, 111], mouth: [395, 147, 385, 200], neck: [375, 240, 38], head: [395, 95, 150, 165], hand: [130, 255, 130, 150], tail: [70, 475, 95, 110], pivots: [190, 330, 125, 560], wave: 0.9),
+        "pantera-movil": PantherRig(size: [510, 660], eyes: [265, 71, 320, 88], mouth: [0, 0, 0, 1], neck: [262, 205, 0], head: [270, 85, 130, 150], hand: [95, 215, 130, 175], tail: [45, 610, 75, 75], pivots: [150, 330, 95, 660], wave: 0.4),
+        "pantera-senala": PantherRig(size: [463, 658], eyes: [320, 100, 374, 130], mouth: [0, 0, 0, 1], neck: [310, 240, 0], head: [335, 105, 140, 160], hand: [190, 265, 130, 130], tail: [54, 560, 85, 110], pivots: [150, 200, 118, 648], wave: 0.4),
+    ]
+
+    /// Boca cerrada (0-1), cabeza, mano y cola (radianes) y parpadeo (0-1) en el segundo `t`.
+    func move(_ t: Double, talk: Double) -> (move: SIMD4<Float>, blink: Float) {
+        let syllable = abs(sin(t * 9.5)) * (0.62 + 0.38 * sin(t * 3.1 + 1))
+        let blink = (t + 1.2).truncatingRemainder(dividingBy: 3.3)
+        return (SIMD4(Float(0.82 - talk * syllable * 0.82),
+                      Float(0.028 * sin(t * 1.3) + talk * 0.05 * sin(t * 4.2)),
+                      Float(wave * (0.03 * sin(t * 1.1) + talk * 0.085 * sin(t * 5.3))),
+                      Float(0.13 * sin(t * 1.7) + 0.05 * sin(t * 2.9))),
+                blink < 0.18 ? Float(sin(blink / 0.18 * .pi)) : 0)
+    }
+
+    static let glsl = """
+    float blob(vec2 p, vec4 c) { return 1.0 - smoothstep(0.62, 1.0, length((p - c.xy) / c.zw)); }
+    vec2 spin(vec2 p, vec2 c, float a) { vec2 d = p - c; float s = sin(a); float k = cos(a); return c + vec2(k * d.x + s * d.y, k * d.y - s * d.x); }
+    vec2 rig(vec2 p) {
+      p = spin(p, u_pivots.zw, u_move.w * blob(p, u_tail));
+      p = spin(p, u_pivots.xy, u_move.z * blob(p, u_hand));
+      p = spin(p, u_neck.xy, u_move.y * blob(p, u_head));
+      if (u_neck.z > 0.0) {
+        vec2 axis = u_mouth.zw - u_mouth.xy;
+        float len = length(axis);
+        axis /= len;
+        vec2 d = p - u_mouth.xy;
+        float t = dot(d, axis) / len;
+        float c = u_move.x * (1.0 - smoothstep(0.9, 1.9, abs(d.y * axis.x - d.x * axis.y) / u_neck.z));
+        float from = t < 0.0 ? t : (t < 1.0 - c ? t / (1.0 - c) : t + c * (1.0 - min((t - 1.0 + c) / 1.5, 1.0)));
+        p += axis * (from - t) * len;
+      }
+      return p;
+    }
+    float lid(vec2 p, vec2 eye) {
+      vec2 d = p - eye;
+      return (1.0 - smoothstep(0.8, 1.05, length(d / vec2(20.0, 15.0)))) * (1.0 - smoothstep(-1.5, 1.5, d.y - (32.0 * u_neck.w - 16.0)));
+    }
+    vec4 panther(vec2 at) {
+      vec2 p = rig(vec2(at.x, 1.0 - at.y) * vec2(u_size.x + 80.0, u_size.y + 40.0) - 40.0);
+      vec2 uv = (p + 40.0) / vec2(u_size.x + 80.0, u_size.y + 40.0);
+      vec4 color = PIXEL(vec2(uv.x, 1.0 - uv.y));
+      float shut = max(lid(p, u_eyes.xy), lid(p, u_eyes.zw)) * color.a;
+      return vec4(mix(color.rgb, vec3(0.125, 0.11, 0.105), shut), color.a);
+    }
+    """
+}
+
+/// Dibuja la pantera con SpriteKit, que compila el sombreado al vuelo.
+private final class PantherScene: SKScene {
+    var talking = false
+    private let rig: PantherRig
+    private var talk = 0.0
+    private let neck: SKUniform
+    private let motion = SKUniform(name: "u_move", vectorFloat4: SIMD4(0.82, 0, 0, 0))
+
+    init?(name: String, rig: PantherRig) {
+        self.rig = rig
+        neck = SKUniform(name: "u_neck", vectorFloat4: SIMD4(rig.neck[0], rig.neck[1], rig.neck[2], 0))
+        let w = CGFloat(rig.size[0]), h = CGFloat(rig.size[1]), full = CGSize(width: w + 80, height: h + 40)
+        #if os(macOS)
+        guard let art = NSImage(named: "mascota-\(name)")?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        #else
+        guard let art = UIImage(named: "mascota-\(name)")?.cgImage else { return nil }
+        #endif
+        // Margen alrededor para que la mano y las orejas no se corten al moverse (en Core Graphics la y sube).
+        guard let sheet = CGContext(data: nil, width: Int(full.width), height: Int(full.height), bitsPerComponent: 8, bytesPerRow: 0,
+                                    space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        sheet.interpolationQuality = .high
+        sheet.draw(art, in: CGRect(x: 40, y: 0, width: w, height: h))
+        guard let padded = sheet.makeImage() else { return nil }
+        super.init(size: full)
+        scaleMode = .aspectFit
+        backgroundColor = .clear
+        func four(_ name: String, _ v: [Float]) -> SKUniform { SKUniform(name: name, vectorFloat4: SIMD4(v[0], v[1], v[2], v[3])) }
+        let shader = SKShader(source: "#define PIXEL(p) texture2D(u_texture, p)\n" + PantherRig.glsl + "\nvoid main() { gl_FragColor = panther(v_tex_coord); }")
+        shader.uniforms = [SKUniform(name: "u_size", vectorFloat2: SIMD2(rig.size[0], rig.size[1])), four("u_eyes", rig.eyes), four("u_mouth", rig.mouth),
+                           four("u_head", rig.head), four("u_hand", rig.hand), four("u_tail", rig.tail), four("u_pivots", rig.pivots), neck, motion]
+        let sprite = SKSpriteNode(texture: SKTexture(cgImage: padded), size: full)
+        sprite.position = CGPoint(x: full.width / 2, y: full.height / 2)
+        sprite.shader = shader
+        addChild(sprite)
+    }
+    @available(*, unavailable) required init?(coder: NSCoder) { nil }
+
+    override func update(_ time: TimeInterval) {
+        talk += ((talking ? 1 : 0) - talk) * 0.22
+        let m = rig.move(time.truncatingRemainder(dividingBy: 10_000), talk: talk)
+        motion.vectorFloat4Value = m.move
+        neck.vectorFloat4Value = SIMD4(rig.neck[0], rig.neck[1], rig.neck[2], m.blink)
+    }
+}
+
+private struct LivePanther: View {
+    let name: String
+    let rig: PantherRig
+    let size: CGSize
+    let talking: Bool
+    @State private var scene: PantherScene?
+
+    var body: some View {
+        let w = CGFloat(rig.size[0]), h = CGFloat(rig.size[1]), k = min(size.width / w, size.height / h)
+        Group {
+            if let scene { SpriteView(scene: scene, preferredFramesPerSecond: 60, options: [.allowsTransparency]) }
+            else { Color.clear }
+        }
+        .frame(width: (w + 80) * k, height: (h + 40) * k)
+        .allowsHitTesting(false)
+        .onAppear { if scene == nil { scene = PantherScene(name: name, rig: rig) }; scene?.talking = talking }
+        .onChange(of: talking) { _, on in scene?.talking = on }
+    }
+}
+
 /// Un gesto de la pantera o la tortuga: salta desde su lado (`from`: -1 izquierda, 1 derecha, 0 cae de golpe) y se queda
 /// respirando. Cambia solo con lo que haces (cada paso).
 struct Mascot: View {
@@ -687,6 +818,8 @@ struct Mascot: View {
     let size: CGSize
     var delay: Double = 0
     var from: CGFloat = 0
+    /// Mientras habla mueve la boca, la cabeza y la mano.
+    var talking = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
     @State private var squash: CGFloat = 0
@@ -695,7 +828,7 @@ struct Mascot: View {
 
     var body: some View {
         let on = shown || reduceMotion
-        Image("mascota-\(name)").resizable().scaledToFit()
+        art
             .frame(width: size.width, height: size.height, alignment: .bottom)
             .scaleEffect(x: alive ? 0.99 : 1, y: alive ? 1.035 : 1, anchor: .bottom)
             .rotationEffect(.degrees(alive ? 1.6 : -1.6), anchor: .bottom)
@@ -716,6 +849,12 @@ struct Mascot: View {
                 await land()
                 withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) { alive = true }
             }
+    }
+
+    /// La pantera va viva; la tortuga (y todo con «Reducir movimiento»), con su dibujo.
+    @ViewBuilder private var art: some View {
+        if let rig = PantherRig.all[name], !reduceMotion { LivePanther(name: name, rig: rig, size: size, talking: talking) }
+        else { Image("mascota-\(name)").resizable().scaledToFit() }
     }
 
     private func land() async {

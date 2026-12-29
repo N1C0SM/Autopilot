@@ -1,60 +1,66 @@
-// Iconos de Autopilot desde la geometría única de la marca (`BRAND_A` y `BRAND_P` de
-// src/shared/components/ui/brand-mark.tsx, .claude/design/marca.md): desde el 12-11-2026, cuadro
-// dorado con relieve suave y el monograma AP en negro (la propuesta de ChatGPT).
+// Iconos de Autopilot: la A plegada (12-2026). Un trazo que sube, en luz, y otro que baja, en sombra; un solo símbolo,
+// grande y de frente, sobre negro. La geometría es la de `ICON_UP`/`ICON_DOWN` en
+// src/shared/components/ui/app-icon-mark.tsx (la misma que `FoldedA` en la app, .claude/design/marca.md).
 //
 //   node scripts/gen-icon.mjs
 //
-// Escribe el icono del iPhone y del Mac (native/…/AppIcon.appiconset), los de la web y la
+// Escribe el icono del iPhone y del Mac, los que se eligen en Ajustes › Apariencia, los de la web y la
 // PWA (public/) y las fuentes de Capacitor para Android (resources/). Rasteriza con el
 // Chromium de Playwright (devDependency), así el SVG se pinta igual que en la web.
 import { chromium } from "@playwright/test";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import UPNG from "upng-js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const mark = readFileSync(resolve(ROOT, "src/shared/components/ui/brand-mark.tsx"), "utf8");
+const mark = readFileSync(resolve(ROOT, "src/shared/components/ui/app-icon-mark.tsx"), "utf8");
 const path = (name) => mark.match(new RegExp(`${name} = "([^"]+)"`))[1];
-const A = path("BRAND_A");
-const P = path("BRAND_P");
+const UP = path("ICON_UP");
+const DOWN = path("ICON_DOWN");
 
-// `Palette.background` / `--background` y `Palette.gold` / `--primary`.
+// `Palette.background` / `--background`.
 const BLACK = "#0B0A0A";
-const GOLD = "#D8B25E";
 
 // Todo se dibuja en un lienzo de 1024 y se escala. El radio 229 es la máscara del iPhone (22,37 %).
-// Relieve suave: el cuadro en el dorado de la marca (`GOLD` en el centro de un degradado con luz
-// arriba) y el AP negro, levantado con una sombra corta. Sin brillos ni bisel.
-const DEFS = `<defs>
+// fondo (arriba, abajo), trazo en luz (arriba, abajo), trazo en sombra (junto al pliegue, abajo).
+const DARK = ["#17171A", "#060607"], YELLOW = ["#FFD633", "#FFC400"], SHADE = ["#9A6A00", "#E0A100"];
+const THEMES = {
+  autopilot: [DARK, YELLOW, SHADE],
+  amarillo: [["#FFD426", "#FFBE00"], ["#1A1A1C", "#0B0B0C"], ["#5E4C12", "#2C2610"]],
+  noche: [DARK, ["#FFFFFF", "#E9E9EC"], ["#85858C", "#C9C9CF"]],
+  blanco: [["#FFFFFF", "#ECECF0"], ["#1A1A1C", "#0B0B0C"], ["#77777E", "#3A3A40"]],
+  sol: [["#FFFFFF", "#ECECF0"], YELLOW, ["#B47C00", "#E0A100"]],
+  sigilo: [["#1B1B1E", "#0A0A0B"], ["#4A4A50", "#3A3A40"], ["#222226", "#2E2E33"]],
+};
+const stops = ([a, b]) => `<stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/>`;
+let theme = "autopilot";
+const defs = () => `<defs>
   <clipPath id="round"><rect width="1024" height="1024" rx="229"/></clipPath>
-  <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E6C574"/><stop offset=".5" stop-color="${GOLD}"/><stop offset="1" stop-color="#C9A04E"/></linearGradient>
-  <linearGradient id="light" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/></linearGradient>
-  <linearGradient id="mark" x1="0" y1="34" x2="0" y2="520" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#26221C"/><stop offset="1" stop-color="${BLACK}"/></linearGradient>
-  <filter id="lift" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#5A3F10" flood-opacity=".45"/></filter>
+  <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">${stops(THEMES[theme][0])}</linearGradient>
+  <linearGradient id="up" gradientUnits="userSpaceOnUse" x1="0" y1="230" x2="0" y2="806">${stops(THEMES[theme][1])}</linearGradient>
+  <linearGradient id="down" gradientUnits="userSpaceOnUse" x1="500" y1="250" x2="770" y2="800">${stops(THEMES[theme][2])}</linearGradient>
 </defs>`;
 
-/** El cuadro dorado con luz arriba. */
-const tile = () => `<rect width="1024" height="1024" fill="url(#tile)"/><rect width="1024" height="1024" fill="url(#light)"/>`;
+const tile = () => `<rect width="1024" height="1024" fill="url(#tile)"/>`;
+const stroke = (d, fill) => `<path d="${d}" fill="${fill}" stroke="${fill}" stroke-width="28" stroke-linejoin="round"/>`;
 
-/** El AP con su caja (x 35–941,5, y 41–520) centrado en (cx, cy) y `width` de ancho. */
+/** El símbolo (716 de ancho en 1024) centrado en (cx, cy) y `width` de ancho. */
 const glyph = (cx, cy, width) => {
-  const k = width / 906.5;
-  return `<g transform="translate(${cx - 488.25 * k} ${cy - 280.5 * k}) scale(${k})" filter="url(#lift)" fill="url(#mark)"><path d="${A}"/><path d="${P}"/></g>`;
+  const k = width / 716;
+  return `<g transform="translate(${cx - 512 * k} ${cy - 519 * k}) scale(${k})">${stroke(DOWN, "url(#down)")}${stroke(UP, "url(#up)")}</g>`;
 };
 
-const svg = (size, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1024 1024">${DEFS}${body}</svg>`;
-const icon = (ratio = 0.64) => `${tile()}${glyph(512, 505, 1024 * ratio)}`;
+const svg = (size, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1024 1024">${defs()}${body}</svg>`;
+const icon = (ratio = 0.66) => `${tile()}${glyph(512, 512, 1024 * ratio)}`;
 
 /** Cuadrado a sangre (iPhone, apple-touch): el sistema pone la máscara. */
-const square = (size, ratio = 0.64) => svg(size, icon(ratio));
+const square = (size, ratio = 0.66) => svg(size, icon(ratio));
 /** Ya redondeado, con las esquinas transparentes (pestaña del navegador, PWA, arranque). */
-const rounded = (size, ratio = 0.64) => svg(size, `<g clip-path="url(#round)">${icon(ratio)}</g>`);
-/** Adaptable (maskable / Android): a sangre y con el AP dentro de la zona segura. */
-const adaptive = (size, ratio = 0.56) => svg(size, icon(ratio));
-/** El icono redondeado de `inner` px centrado en un lienzo transparente (arranque). */
-const centered = (size, inner) => svg(size, `<g transform="translate(${512 - inner / 2} ${512 - inner / 2}) scale(${inner / 1024})"><g clip-path="url(#round)">${icon()}</g></g>`);
+const rounded = (size, ratio = 0.66) => svg(size, `<g clip-path="url(#round)">${icon(ratio)}</g>`);
+/** Adaptable (maskable / Android): a sangre y con el símbolo dentro de la zona segura. */
+const adaptive = (size, ratio = 0.54) => svg(size, icon(ratio));
 
 /** Mac: el squircle va dibujado en el icono (plantilla de Apple: 824 de 1024, radio 185,4) con su sombra. */
 const mac = svg(1024, `<filter id="macshadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000" flood-opacity="0.35"/></filter>
@@ -127,23 +133,35 @@ for (const [name, size] of [
   ["128x128@2x", 256], ["256x256", 256], ["256x256@2x", 512], ["512x512", 512], ["512x512@2x", 1024],
 ]) await write(mac, `${icons}/icon_${name}.png`, size);
 
-// Arranque (LaunchLogo sobre LaunchBackground = Palette.background, sin salto de negro) y el logo de la bienvenida.
-// El arranque enseña el icono (110 pt de 240) sobre LaunchBackground, igual que la pantalla de inicio.
-for (const [suffix, size] of [["", 240], ["@2x", 480], ["@3x", 720]]) {
-  await write(centered(size, 1024 * 110 / 240), `native/Autopilot/Assets.xcassets/LaunchLogo.imageset/launch${suffix}.png`, size);
+// Iconos que se eligen en Ajustes › Apariencia (`AppIconChoice`), con su miniatura.
+const assets = "native/Autopilot/Assets.xcassets";
+for (const name of Object.keys(THEMES).filter((n) => n !== "autopilot")) {
+  theme = name;
+  const set = `${assets}/AppIcon${name[0].toUpperCase()}${name.slice(1)}.appiconset`, mini = `${assets}/icono-${name}.imageset`;
+  for (const dir of [set, mini]) mkdirSync(resolve(ROOT, dir), { recursive: true });
+  const info = { author: "xcode", version: 1 };
+  writeFileSync(resolve(ROOT, `${set}/Contents.json`), JSON.stringify({ images: [{ filename: "ios-1024.png", idiom: "universal", platform: "ios", size: "1024x1024" }], info }, null, 1));
+  writeFileSync(resolve(ROOT, `${mini}/Contents.json`), JSON.stringify({ images: [{ filename: `icono-${name}.png`, idiom: "universal" }], info }, null, 1));
+  await write(square(1024), `${set}/ios-1024.png`, 1024, "flat");
+  await write(square(240), `${mini}/icono-${name}.png`, 240, "flat");
+}
+theme = "autopilot";
+// El de siempre, como foto de perfil.
+for (const file of [`${assets}/cara-autopilot.imageset/cara-autopilot.jpg`, "src/shared/assets/avatares/autopilot.jpg"]) {
+  writeFileSync(resolve(ROOT, file), await raster(square(512), 512, "image/jpeg"));
 }
 await write(square(1024), "native/Autopilot/Assets.xcassets/Logo.imageset/logo.png", 1024, "flat");
 // Logo de las tarjetas para compartir (se pinta a 66 px como mucho): 256 px bastan.
 
-// Web y PWA. En los tamaños pequeños el AP crece para seguir leyéndose.
+// Web y PWA. En los tamaños pequeños la A crece para seguir leyéndose.
 await write(square(180), "public/apple-touch-icon.png", 180, "flat");
 await write(rounded(512), "public/favicon.png", 512);
 await write(rounded(192), "public/pwa-192.png", 192);
 await write(rounded(512), "public/pwa-512.png", 512);
-// Maskable: el AP dentro del círculo seguro (80 %).
+// Maskable: la A dentro del círculo seguro (80 %).
 await write(adaptive(512), "public/pwa-maskable-512.png", 512, "flat");
 for (const size of [48, 72, 96, 128, 192, 256, 512]) {
-  await write(adaptive(size, size <= 72 ? 0.62 : 0.56), `public/icons/icon-${size}.webp`, size, "webp");
+  await write(adaptive(size, size <= 72 ? 0.6 : 0.54), `public/icons/icon-${size}.webp`, size, "webp");
 }
 // favicon.ico con 16, 32, 48 y 64 px (PNG dentro del ICO).
 const ico = [];
@@ -164,7 +182,7 @@ console.log("Escrito public/favicon.ico");
 
 // Capacitor (Android): icono, primer plano adaptativo (zona segura de 66/108) y fondo.
 await write(square(1024), "resources/icon.png", 1024, "flat");
-await write(svg(1024, glyph(512, 507, 1024 * 0.5)), "resources/icon-foreground.png", 1024);
+await write(svg(1024, glyph(512, 512, 1024 * 0.46)), "resources/icon-foreground.png", 1024);
 await write(svg(1024, tile()), "resources/icon-background.png", 1024, "flat");
 // Splash de Android: el icono centrado sobre el negro, como el arranque del iPhone.
 const splash = svg(2732, `<rect width="1024" height="1024" fill="${BLACK}"/><g transform="translate(${512 - 67} ${512 - 67}) scale(${134 / 1024})"><g clip-path="url(#round)">${icon()}</g></g>`);
