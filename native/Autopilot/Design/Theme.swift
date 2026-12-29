@@ -94,7 +94,7 @@ enum Palette {
     static let chromeBottom = dynamic(dark: (0.110, 0.110, 0.118, 0.94), light: (1, 1, 1, 0.94))
 
     /// El acento dentro de la app: oliva claro, para que lo hecho, las gráficas y la pestaña combinen con las portadas. El amarillo #FFD84D queda en el logo.
-    static let brandGold = dynamic(dark: (0.7, 0.755, 0.43), light: (0.43, 0.48, 0.2))
+    static let brandGold = dynamic(dark: (0.698, 0.754, 0.426), light: (0.430, 0.479, 0.201))
     static let brandGoldTop = Color(red: 1.0, green: 0.925, blue: 0.62)
     static let brandGoldBottom = Color(red: 0.878, green: 0.745, blue: 0.33)
     /// Colores de los datos, los mismos en toda la app (`--data-*` en la web): dan vida a Hoy y Nutrición sin tocar los botones.

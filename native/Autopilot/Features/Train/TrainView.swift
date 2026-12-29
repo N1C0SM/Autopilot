@@ -1026,7 +1026,6 @@ struct RoutineListView: View {
 
     private func sessionCard(_ plan: DayPlan, in days: [DayPlan]) -> some View {
         let state = state(of: plan), exercises = plan.exercises ?? []
-        let main = state == .today || resumableDay == plan.day
         return SessionCover(name: plan.sessionName, line: plan.coverLine, exercises: plan.coverFigure(in: days), hero: false, done: state == .done) {
             if !plan.isGym || !exercises.isEmpty {
                 Button { onOpen(plan.day) } label: { Text(resumableDay == plan.day ? "Continuar" : plan.isGym ? "Empezar" : "Ver actividad") }
