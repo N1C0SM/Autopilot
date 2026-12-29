@@ -607,3 +607,32 @@ final class ActiveWorkout: ObservableObject {
         }
     }
 }
+
+extension ActiveWorkout {
+    /// Un entreno listo para abrir. Lo anterior (series, esfuerzo y cambios de ejercicio) se pide a la vez, no en
+    /// fila: el entreno se abre en lo que tarda la consulta más lenta. `afterSheet`: espera a que se cierre la hoja.
+    @MainActor
+    static func prepared(userId: UUID, day: DayPlan, withSwaps: Bool = true, afterSheet: Bool = false) async -> ActiveWorkout {
+        let names = (day.exercises ?? []).map(\.name)
+        async let sets = TrainingRepo.previousSets(userId: userId, exercises: names)
+        async let rpe = TrainingRepo.previousRpe(userId: userId, exercises: names)
+        async let swaps = withSwaps ? savedSwaps(userId: userId) : [:]
+        async let sheet: Void? = afterSheet ? try? Task.sleep(for: .milliseconds(350)) : nil
+        let previous = await sets
+        let workout = ActiveWorkout(userId: userId.uuidString.lowercased(), day: day, previous: previous)
+        workout.previous = previous
+        workout.previousRpe = await rpe
+        for (original, replacement) in await swaps where names.contains(original) { workout.swaps[original] = replacement }
+        workout.draft.currentExercise = 0
+        workout.openExercises = [0]
+        _ = await sheet
+        return workout
+    }
+
+    private static func savedSwaps(userId: UUID) async -> [String: String] {
+        struct Pref: Decodable { let original_exercise_name: String; let preferred_exercise_name: String? }
+        let rows: [Pref] = (try? await Backend.client.from("exercise_user_preferences")
+            .select("original_exercise_name, preferred_exercise_name").eq("user_id", value: userId).execute().value) ?? []
+        return rows.reduce(into: [:]) { out, row in if let r = row.preferred_exercise_name { out[row.original_exercise_name] = r } }
+    }
+}

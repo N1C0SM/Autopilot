@@ -505,37 +505,18 @@ struct TrainView: View {
     }
 
     private func start(_ day: DayPlan) async {
-        guard let id = session.userId, let idString = session.userIdString else { return }
+        guard let id = session.userId else { return }
         Haptics.tap()
         starting = true
         defer { starting = false }
-        let names = (day.exercises ?? []).map(\.name)
-        let previous = await TrainingRepo.previousSets(userId: id, exercises: names)
-        let workout = ActiveWorkout(userId: idString, day: day, previous: previous)
-        workout.previous = previous
-        workout.previousRpe = await TrainingRepo.previousRpe(userId: id, exercises: names)
-        struct Pref: Decodable { let original_exercise_name: String; let preferred_exercise_name: String? }
-        let prefs: [Pref] = (try? await Backend.client.from("exercise_user_preferences").select("original_exercise_name, preferred_exercise_name")
-            .eq("user_id", value: id).execute().value) ?? []
-        for p in prefs { if let r = p.preferred_exercise_name, names.contains(p.original_exercise_name) { workout.swaps[p.original_exercise_name] = r } }
-        workout.draft.currentExercise = 0
-        workout.openExercises = [0]
-        active = workout
+        active = await ActiveWorkout.prepared(userId: id, day: day)
     }
 
     /// Entreno vacío desde la cabecera: el mismo que en Hoy (`routine_name` «Entrenamiento libre»).
     private func startEmpty(_ exercises: [GymExercise]) async {
-        guard !exercises.isEmpty, let id = session.userId, let idString = session.userIdString else { return }
+        guard !exercises.isEmpty, let id = session.userId else { return }
         let day = DayPlan(day: DayNames.today, type: "gimnasio", routine_name: CustomRoutines.freeWorkoutName, muscle_focus: "", exercises: exercises)
-        let previous = await TrainingRepo.previousSets(userId: id, exercises: exercises.map(\.name))
-        let workout = ActiveWorkout(userId: idString, day: day, previous: previous)
-        workout.previous = previous
-        workout.previousRpe = await TrainingRepo.previousRpe(userId: id, exercises: exercises.map(\.name))
-        workout.draft.currentExercise = 0
-        workout.openExercises = [0]
-        // La hoja del selector se cierra antes de abrir el entreno a pantalla completa.
-        try? await Task.sleep(for: .milliseconds(350))
-        active = workout
+        active = await ActiveWorkout.prepared(userId: id, day: day, withSwaps: false, afterSheet: true)
     }
 }
 

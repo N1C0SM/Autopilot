@@ -1026,8 +1026,9 @@ struct RoutineExerciseRow: View {
                                     }
                                     Button { Haptics.selection(); onChange(PlanEditorValues.removeSetDrop(exercise, at: i, dropIndex: di)) } label: {
                                         Image(systemName: "minus.circle.fill").foregroundStyle(Palette.destructive)
+                                            .frame(width: 44, height: 38).contentShape(Rectangle())
                                     }
-                                    .buttonStyle(.plain)
+                                    .buttonStyle(.plain).accessibilityLabel("Quitar bajada \(di + 1)")
                                     Spacer(minLength: 0)
                                 }
                                 .padding(.horizontal, 10).frame(height: 38)
@@ -1135,6 +1136,7 @@ private struct StepperChip: View {
                         .frame(width: 44, height: 44).contentShape(Rectangle()).foregroundStyle(Palette.muted)
                 }
                 .buttonStyle(.plain).disabled(value <= range.lowerBound)
+                .accessibilityLabel("\(title): bajar")
                 .opacity(value <= range.lowerBound ? 0.4 : 1)
 
                 TextField("", text: Binding(
@@ -1143,6 +1145,7 @@ private struct StepperChip: View {
                 .font(.apFootnote.monospacedDigit()).multilineTextAlignment(.center)
                 .frame(width: 42, height: 30)
                 .textFieldStyle(.plain)
+                .accessibilityLabel(title)
                 #if os(iOS)
                 .keyboardType(.numberPad)
                 #endif
@@ -1153,6 +1156,7 @@ private struct StepperChip: View {
                         .frame(width: 44, height: 44).contentShape(Rectangle()).foregroundStyle(Palette.muted)
                 }
                 .buttonStyle(.plain).disabled(value >= range.upperBound)
+                .accessibilityLabel("\(title): subir")
                 .opacity(value >= range.upperBound ? 0.4 : 1)
             }
         }

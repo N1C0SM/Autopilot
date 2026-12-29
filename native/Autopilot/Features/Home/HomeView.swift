@@ -917,17 +917,7 @@ struct HomeView: View {
         }
         guard !(day.exercises ?? []).isEmpty else { return }
         Haptics.tap()
-        let previous = await TrainingRepo.previousSets(userId: id, exercises: (day.exercises ?? []).map(\.name))
-        let workout = ActiveWorkout(userId: idString, day: day, previous: previous)
-        workout.previous = previous
-        workout.previousRpe = await TrainingRepo.previousRpe(userId: id, exercises: (day.exercises ?? []).map(\.name))
-        struct Pref: Decodable { let original_exercise_name: String; let preferred_exercise_name: String? }
-        let prefs: [Pref] = (try? await Backend.client.from("exercise_user_preferences").select("original_exercise_name, preferred_exercise_name")
-            .eq("user_id", value: id).execute().value) ?? []
-        for p in prefs { if let r = p.preferred_exercise_name, (day.exercises ?? []).contains(where: { $0.name == p.original_exercise_name }) { workout.swaps[p.original_exercise_name] = r } }
-        workout.draft.currentExercise = 0
-        workout.openExercises = [0]
-        activeWorkout = workout
+        activeWorkout = await ActiveWorkout.prepared(userId: id, day: day)
     }
 
     /// «Entreno vacío» del «+» (como en Hevy y en la web): se eligen los ejercicios y se empieza, sin
@@ -960,17 +950,9 @@ struct HomeView: View {
     /// Entreno vacío: sesión de hoy solo con los ejercicios elegidos (igual que «Entreno vacío» en
     /// la web, `routine_name` «Entrenamiento libre»). Se registra como cualquier entreno.
     private func startEmptyWorkout(_ exercises: [GymExercise]) async {
-        guard !exercises.isEmpty, let id = session.userId, let idString = session.userIdString else { return }
+        guard !exercises.isEmpty, let id = session.userId else { return }
         let day = DayPlan(day: DayNames.today, type: "gimnasio", routine_name: "Entrenamiento libre", muscle_focus: "", exercises: exercises)
-        let previous = await TrainingRepo.previousSets(userId: id, exercises: exercises.map(\.name))
-        let workout = ActiveWorkout(userId: idString, day: day, previous: previous)
-        workout.previous = previous
-        workout.previousRpe = await TrainingRepo.previousRpe(userId: id, exercises: exercises.map(\.name))
-        workout.draft.currentExercise = 0
-        workout.openExercises = [0]
-        // La hoja del selector se cierra antes de abrir el entreno a pantalla completa.
-        try? await Task.sleep(for: .milliseconds(350))
-        activeWorkout = workout
+        activeWorkout = await ActiveWorkout.prepared(userId: id, day: day, withSwaps: false, afterSheet: true)
     }
 
     /// Actividad de la hoja: se marca como hecha hoy y la propia hoja pasa a mostrar el estado hecho.

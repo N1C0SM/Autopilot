@@ -246,8 +246,9 @@ struct PlanExerciseRow: View {
                             onChange(PlanEditorValues.removeSetDrop(exercise, at: i, dropIndex: di))
                         } label: {
                             Image(systemName: "minus.circle.fill").foregroundStyle(Palette.destructive)
+                                .frame(width: 44, height: 44).contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.plain).accessibilityLabel("Quitar bajada \(di + 1)")
 
                         Spacer(minLength: 0)
                     }

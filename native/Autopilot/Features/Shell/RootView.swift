@@ -934,6 +934,11 @@ private struct FlatTabBar: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel(tab.tabTitle)
                         .accessibilityAddTraits(on ? .isSelected : [])
+                        // Con texto grande la barra no crece (como la de iOS): al mantener pulsado se ve ampliada.
+                        .accessibilityShowsLargeContentViewer {
+                            Image(systemName: tab.tabSymbol)
+                            Text(tab.tabTitle)
+                        }
                     }
                 }
                 .dynamicTypeSize(...DynamicTypeSize.large)

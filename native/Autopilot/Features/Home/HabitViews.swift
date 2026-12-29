@@ -883,9 +883,9 @@ struct FriendsSection: View {
                 if ranking.count > 1, !friends.isEmpty {
                     RankingRows(ranking: ranking) { item in
                         if let friend = friends.first(where: { $0.friend_id == item.user_id }) {
-                            Button { removing = friend } label: { Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).frame(width: 36, height: 44) }
+                            Button { removing = friend } label: { Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).frame(width: 44, height: 44).contentShape(Rectangle()) }
                                 .buttonStyle(.plain).foregroundStyle(Palette.muted).accessibilityLabel("Quitar a \(friend.name)")
-                        } else { Color.clear.frame(width: 36, height: 1) }
+                        } else { Color.clear.frame(width: 44, height: 1) }
                     }
                     Text("Cuentan los días entrenados desde el lunes. Cada semana se empieza de cero.").font(.apFootnote).foregroundStyle(Palette.muted)
                 } else { ForEach(friends) { friend in

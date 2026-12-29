@@ -27,6 +27,25 @@ enum Palette {
         #endif
     }
 
+    /// Como `dynamic`, con otro tono cuando está activado «Aumentar contraste» (`prefers-contrast: more` en la web).
+    private static func dynamic(dark: (CGFloat, CGFloat, CGFloat), light: (CGFloat, CGFloat, CGFloat),
+                                darkHigh: (CGFloat, CGFloat, CGFloat), lightHigh: (CGFloat, CGFloat, CGFloat)) -> Color {
+        #if os(macOS)
+        Color(NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            let high = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+            let (r, g, b) = isDark ? (high ? darkHigh : dark) : (high ? lightHigh : light)
+            return NSColor(srgbRed: r, green: g, blue: b, alpha: 1)
+        })
+        #else
+        Color(UIColor { trait in
+            let high = trait.accessibilityContrast == .high
+            let (r, g, b) = trait.userInterfaceStyle == .dark ? (high ? darkHigh : dark) : (high ? lightHigh : light)
+            return UIColor(red: r, green: g, blue: b, alpha: 1)
+        })
+        #endif
+    }
+
     /// --background: negro puro (#000) y, en claro, el gris agrupado de iOS (#F2F2F7)
     static let background = dynamic(dark: (0, 0, 0), light: (0.949, 0.949, 0.969))
     /// --foreground (#F2F2F2)
@@ -36,18 +55,22 @@ enum Palette {
     /// --secondary: relleno de controles de iOS (#2C2C2E / #E5E5EA)
     static let secondary = dynamic(dark: (0.173, 0.173, 0.180), light: (0.898, 0.898, 0.918))
     /// --muted-foreground: el gris del sistema (#8E8E93), un punto frío, no el gris apagado
-    static let muted = dynamic(dark: (0.591, 0.591, 0.609), light: (0.403, 0.403, 0.42))
+    static let muted = dynamic(dark: (0.591, 0.591, 0.609), light: (0.403, 0.403, 0.42),
+                               darkHigh: (0.813, 0.813, 0.827), lightHigh: (0.288, 0.288, 0.312))
     /// Amarillo de marca (#FFE27A), el del logo; en claro, un ámbar oscuro que se lee como texto
     static let gold = dynamic(dark: (1.0, 0.886, 0.478), light: (0.541, 0.388, 0.0))
-    static let destructive = Color(red: 1.0, green: 0.271, blue: 0.227)
+    /// --destructive: en claro, un rojo más oscuro que se lee como texto
+    static let destructive = dynamic(dark: (1.0, 0.271, 0.227), light: (0.774, 0.158, 0.126))
     /// --success
-    static let success = Color(red: 0.18, green: 0.82, blue: 0.34)
+    static let success = dynamic(dark: (0.18, 0.82, 0.34), light: (0.108, 0.492, 0.204))
     /// --border: separador de iOS (#38383A / #C6C6C8)
-    static let separator = dynamic(dark: (0.220, 0.220, 0.227), light: (0.776, 0.776, 0.784))
+    static let separator = dynamic(dark: (0.220, 0.220, 0.227), light: (0.776, 0.776, 0.784),
+                                   darkHigh: (0.422, 0.422, 0.458), lightHigh: (0.563, 0.563, 0.597))
     /// --accent
     static let accent = dynamic(dark: (0.220, 0.220, 0.227), light: (0.776, 0.776, 0.784))
     /// --border (#38383A)
-    static let border = dynamic(dark: (0.220, 0.220, 0.227), light: (0.776, 0.776, 0.784))
+    static let border = dynamic(dark: (0.220, 0.220, 0.227), light: (0.776, 0.776, 0.784),
+                                darkHigh: (0.422, 0.422, 0.458), lightHigh: (0.563, 0.563, 0.597))
 
     /// Campo de entrada: más claro que secondary para contrastar sobre card (#2B2B2B en dark).
     /// Resuelve el problema de los campos invisibles en exterior (0.03 de diferencia → 0.09).

@@ -105,12 +105,15 @@ struct StreakInfo: Equatable {
     static let milestones = [1, 2, 4, 8, 12, 16, 26, 52]
     var nextMilestone: Int { Self.milestones.first { $0 > weeks } ?? (weeks + 4) }
 
-    static func parse(_ ymd: String) -> Date? {
+    /// Uno solo: se llama por cada día entrenado del año y crear un formateador en cada llamada daba tirones.
+    private static let dayFormatter: DateFormatter = {
         let f = DateFormatter()
         f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = .current; f.dateFormat = "yyyy-MM-dd"
-        return f.date(from: String(ymd.prefix(10)))
-    }
+        f.timeZone = .autoupdatingCurrent; f.dateFormat = "yyyy-MM-dd"
+        return f
+    }()
+
+    static func parse(_ ymd: String) -> Date? { dayFormatter.date(from: String(ymd.prefix(10))) }
 
     static func mondayKey(_ date: Date) -> String {
         let cal = Calendar(identifier: .iso8601)
