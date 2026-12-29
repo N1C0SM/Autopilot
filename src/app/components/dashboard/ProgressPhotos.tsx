@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { formatDecimal } from "@/shared/lib/numberFormat";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { motion, AnimatePresence, useDragControls, useReducedMotion } from "framer-motion";
-import { Trash2, X, ChevronLeft, ChevronRight, ImageOff, WifiOff, Sparkles, Info, CalendarDays, Columns2, Lock } from "lucide-react";
+import { Trash2, X, ChevronLeft, ChevronRight, ImageOff, WifiOff, Sparkles, Info } from "lucide-react";
 import { useBrandPhotos } from "@/shared/lib/brandPhotos";
 import BeforeAfterCompare from "@/app/components/dashboard/BeforeAfterCompare";
 import { Button } from "@/shared/components/ui/button";
@@ -197,12 +197,6 @@ const PhotoInfoPanel = ({ photo, onClose }: { photo: Photo; onClose: () => void 
     </motion.div>
   );
 };
-
-const PHYSIQUE_PERKS = [
-  { icon: Columns2, text: "El antes y el ahora, lado a lado" },
-  { icon: CalendarDays, text: "Tus fotos ordenadas por mes" },
-  { icon: Lock, text: "Privadas: solo las ves tú" },
-];
 
 const ProgressPhotos = ({ userId, onGoScan }: Props) => {
   useBrandPhotos(); // repinta las fotos de marca cuando llega su URL actual
@@ -642,8 +636,7 @@ const ProgressPhotos = ({ userId, onGoScan }: Props) => {
         <ProgressHero
           eyebrow="Tu físico"
           title="Tu cambio empieza con una foto"
-          message="Haz un escáner hoy y otro dentro de unas semanas: aquí verás los dos juntos."
-          perks={PHYSIQUE_PERKS}
+          message="Haz un escáner hoy y otro dentro de unas semanas: aquí verás los dos juntos. Solo tú ves tus fotos."
           action={onGoScan ? { label: "Hacer mi primer escáner", onClick: onGoScan } : undefined}
         />
       )}

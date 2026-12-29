@@ -126,7 +126,7 @@ struct AccountView: View {
         return abs(UserDefaults.standard.double(forKey: cancelledKey) - end.timeIntervalSince1970) < 60
     }
     private var planStatus: String {
-        guard paid else { return "Cuenta Free" }
+        guard paid else { return "Gratis" }
         guard subActive else { return "Acceso activo (pago único)" }
         guard let end = subEnd?.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "es_ES"))) else {
             return subStatus == "trialing" ? "Prueba gratuita activa" : "Suscripción activa"
@@ -306,7 +306,7 @@ struct AccountView: View {
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
-            Text("Sistema sigue la apariencia configurada en tu dispositivo.").font(.apFootnote).foregroundStyle(Palette.muted)
+            Text("Sistema cambia con tu dispositivo.").font(.apFootnote).foregroundStyle(Palette.muted)
             #if os(iOS)
             if UIApplication.shared.supportsAlternateIcons { appIconPicker.padding(.top, 18) }
             #endif
@@ -483,7 +483,7 @@ struct AccountView: View {
 
     @ViewBuilder private var trainingSection: some View {
 
-                group("", footer: "Elige cuánto quieres descansar al marcar una serie. El temporizador se inicia solo durante tu entreno. La disposición cambia cómo se organizan las tarjetas, no la vista «Ejercicio a ejercicio».") {
+                group("", footer: "El descanso empieza solo al marcar una serie.") {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Vista del entrenamiento").font(.apBody)
                         SegmentedPill(options: ["Lista vertical", "Ejercicio a ejercicio"], selection: Binding(
@@ -547,9 +547,7 @@ struct AccountView: View {
     #endif
 
     @ViewBuilder private var passwordSection: some View {
-                pageHero("lock", "Protege tu cuenta", "Gestiona tu contraseña y la seguridad de tu cuenta.")
-
-                group("Cambiar contraseña") {
+                group("") {
                     fieldRow("Nueva") { SecureField("Mínimo 6 caracteres", text: $newPassword).multilineTextAlignment(.trailing).textFieldStyle(.plain) }
                     fieldRow("Confirmar") { SecureField("Repite la contraseña", text: $confirmPassword).multilineTextAlignment(.trailing).textFieldStyle(.plain) }
                     actionRow("Cambiar contraseña", disabled: newPassword.count < 6 || newPassword != confirmPassword) { await changePassword() }
@@ -659,8 +657,6 @@ struct AccountView: View {
     }
 
     @ViewBuilder private var privacySection: some View {
-                pageHero("lock.shield", "Tu privacidad, bajo control", "Tú decides qué datos compartes y cómo se utilizan en Autopilot.")
-
                 group("Privacidad y mis datos", footer: "Conforme al RGPD tienes derecho a acceder, portar y eliminar tus datos en cualquier momento.") {
                     // Misma fila que el resto de Ajustes (rediseño 12-2026): título, pista y flecha.
                     Button { Task { await exportData() } } label: {
@@ -701,7 +697,7 @@ struct AccountView: View {
                 group("") {
                     linkRow("Términos", "https://autopilotplan.com/legal/terminos")
                     linkRow("Cookies", "https://autopilotplan.com/legal/cookies")
-                    linkRow("Disclaimer médico", "https://autopilotplan.com/legal/disclaimer-medico")
+                    linkRow("Aviso médico", "https://autopilotplan.com/legal/disclaimer-medico")
                     linkRow("Aviso legal", "https://autopilotplan.com/legal/aviso-legal")
                 }
 

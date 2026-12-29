@@ -151,7 +151,7 @@ struct StreakCalendar: View {
             if on || frozen {
                 GeometryReader { geo in
                     let cell = geo.size.width / 7
-                    Capsule().fill(on ? Palette.goldTint : Palette.secondary)
+                    Capsule().fill(Palette.secondary)
                         .frame(width: cell * CGFloat(length) - (cell - side), height: side)
                         .offset(x: cell * CGFloat(first) + (cell - side) / 2)
                 }
@@ -610,7 +610,7 @@ struct MedalDisc: View {
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
             if earned {
-                Circle().fill(LinearGradient(colors: [Color(red: 1, green: 0.925, blue: 0.66), Color(red: 1, green: 0.863, blue: 0.4)], startPoint: .top, endPoint: .bottom))
+                Circle().fill(Palette.brandGold)
                 Circle().stroke(.black.opacity(0.1), lineWidth: side * 0.02).padding(side * 0.09)
             } else {
                 Circle().fill(Palette.secondary)
@@ -649,7 +649,7 @@ struct AchievementMedal: View {
                 }
                 VStack(spacing: side * 0.02) {
                     Image(systemName: symbol).font(.system(size: side * 0.2, weight: .semibold))
-                    Text(HabitRules.badge(achievement)).font(.system(size: side * 0.25, weight: .bold, design: .rounded))
+                    Text(HabitRules.badge(achievement)).font(.system(size: side * 0.25, weight: .bold))
                         .lineLimit(1).minimumScaleFactor(0.6)
                 }
                 .foregroundStyle(done ? Color.black.opacity(0.82) : Palette.muted)
@@ -958,7 +958,7 @@ struct GreetingHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(greeting.detail).font(.apSubhead).foregroundStyle(Palette.muted)
+            if !greeting.detail.isEmpty { Text(greeting.detail).font(.apSubhead).foregroundStyle(Palette.muted) }
             Text(greeting.title).font(.apLargeTitle).foregroundStyle(Palette.foreground).accessibilityAddTraits(.isHeader)
         }
         .fixedSize(horizontal: false, vertical: true)

@@ -110,10 +110,7 @@ const CommunityRoutines = ({ userId, onApplied }: { userId: string; onApplied: (
 
   return (
     <section className="space-y-5" aria-labelledby="community-routines-title">
-      <div>
-        <h3 id="community-routines-title" className="sr-only">Comunidad</h3>
-        <p className="type-subhead text-muted-foreground">Explora una rutina y revisa sus sesiones antes de usarla.</p>
-      </div>
+      <h3 id="community-routines-title" className="sr-only">Comunidad</h3>
       <label className="relative block">
         <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar rutinas" aria-label="Buscar rutinas de la comunidad" className="pl-11" />

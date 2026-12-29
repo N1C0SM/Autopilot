@@ -278,10 +278,10 @@ body.keyboard-open main {
     --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", "Inter", system-ui, sans-serif;
     --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", "Inter", system-ui, sans-serif;
     --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", "Inter", system-ui, sans-serif;
-    --font-rounded: ui-rounded, "SF Pro Rounded", "Nunito Variable", system-ui, sans-serif;
+    --font-rounded: var(--font-display);
     /* Firma de marca (.claude/design/marca.md): cifras protagonistas redondeadas. */
-    /* Cifras redondeadas (identidad 12-2026), como la app: SF Rounded en Apple, Nunito en el resto. */
-    --font-figure: ui-rounded, "SF Pro Rounded", "Nunito Variable", "Inter Variable", system-ui, sans-serif;
+    /* Una sola letra en toda la app: las cifras, la misma en negrita (como `Font.figure` en la app). */
+    --font-figure: var(--font-display);
     --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
     --dur-brand: 360ms;
 
@@ -686,7 +686,7 @@ body.keyboard-open main {
   font-family: var(--font-figure);
   font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -756,7 +756,7 @@ body.keyboard-open main {
 
 /* El amarillo es la identidad, no un adorno: solo en lo hecho, el progreso, la racha y el logo. Textos, iconos y botones
    van en tinta (`--primary`), en los dos modos, como en la app (`Palette.gold` / `Palette.brandGold`). */
-:root.light { --brand: 45 100% 47%; }
+:root.light { --brand: 46 100% 55%; }
 :root:not(.light), .on-dark { --brand: 46.9 100% 65.1%; }
 :root .bg-primary:not(:disabled),
 :root :is([role="switch"], [role="checkbox"], [role="radio"])[data-state="checked"] { background-color: hsl(var(--brand)); }
@@ -775,8 +775,8 @@ body.keyboard-open main {
 :root .on-dark :is(button, a, .btn-gold).bg-primary:not(:disabled) { background-color: hsl(0 0% 95%); color: hsl(0 0% 4%); }
 
 /* Portadas: luz de estudio neutra detrás de la figura, sin dorado. */
-.cover-light { background-image: radial-gradient(75% 55% at 50% 34%, hsl(240 3% 30%), transparent); }
-.cover-light-row { background-image: radial-gradient(45% 95% at 82% 50%, hsl(240 3% 27%), transparent); }
+.cover-light { background-image: radial-gradient(75% 55% at 50% 34%, hsl(240 3% 24%), transparent); }
+.cover-light-row { background-image: radial-gradient(45% 95% at 82% 50%, hsl(240 3% 22%), transparent); }
 :root.light .cover-light { background-image: radial-gradient(75% 55% at 50% 34%, hsl(240 8% 90%), transparent); }
 :root.light .cover-light-row { background-image: radial-gradient(45% 95% at 82% 50%, hsl(240 8% 91%), transparent); }
 
@@ -785,11 +785,12 @@ body.keyboard-open main {
 .bar-grow { transform-origin: bottom; animation: bar-grow 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @media (prefers-reduced-motion: reduce) { .bar-grow { animation: none; } }
 
-/* Dónde estás: el día elegido, el tramo activo y la pestaña llevan el amarillo en un tinte suave. En claro, el texto sigue en tinta para que se lea. */
-:root .here { background-color: hsl(var(--brand) / 0.16); color: hsl(var(--brand)); }
-:root.light .here { background-color: hsl(var(--brand) / 0.28); color: hsl(var(--foreground)); }
+/* Dónde estás: el día elegido va en amarillo limpio con tinta negra; los tramos, con la cápsula neutra de iOS. Nunca un amarillo translúcido: sobre negro se ve verdoso. */
+:root .here { background-color: hsl(var(--brand)); color: hsl(0 0% 6%); }
+.segment-thumb { background-color: hsl(var(--segment-thumb)); }
+:root.light .segment-thumb { box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
 .segment-here[data-state="active"] { color: hsl(var(--foreground)); }
-:root:not(.light) :is(.here-ink, .segment-here[data-state="active"]) { color: hsl(var(--brand)); }
+:root:not(.light) .here-ink { color: hsl(var(--brand)); }
 
 /* Mascotas (la pantera y la tortuga) del recorrido y de la bienvenida a Plus: entran suaves y respiran. */
 .mascot { transform-origin: bottom; }

@@ -1168,10 +1168,6 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
       setShowCompletionSummary(true);
       lastCompletionRef.current = { day: selectedDay, date: selectedDate };
       void hapticNotify("success");
-      toast.success("Entrenamiento completado", {
-        duration: 8000,
-        action: { label: "Deshacer", onClick: () => { void undoCompletion(); } },
-      });
       try {
         await detectAndSavePRs();
       } catch {
@@ -2053,7 +2049,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                             // Sin filos: la actual con un tinte suave y la hecha en el acento tenue (`SetLine` en la app).
                             className={cn(
                               "relative rounded-[14px] px-1.5 py-1.5 transition-colors duration-300",
-                              set.done && !isWarmup ? "bg-primary/10" : isCurrent && "bg-foreground/5",
+                              set.done && !isWarmup ? "bg-foreground/[0.09]" : isCurrent && "bg-foreground/5",
                               tinted(si) && tinted(si - 1) && "rounded-t-none", tinted(si) && tinted(si + 1) && "rounded-b-none",
                             )}
                           >

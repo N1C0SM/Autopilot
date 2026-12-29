@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { useExerciseIdentity } from "@/shared/hooks/useExerciseIdentity";
 import { currentExerciseName, exerciseGroupKey } from "@/shared/lib/exerciseIdentity";
-import { CalendarDays, ChevronLeft, Dumbbell, Sparkles, Trophy, WifiOff } from "lucide-react";
+import { CalendarDays, ChevronLeft, Dumbbell, WifiOff } from "lucide-react";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { Button } from "@/shared/components/ui/button";
 import { ListGroup, ListRow } from "@/shared/components/ui/list";
@@ -35,13 +35,6 @@ interface Props {
   /** «Ir a entrenar» desde la portada sin récords (como `onNavigate(.train)` en la app). */
   onGoTrain?: () => void;
 }
-
-/** Lo que guarda Récords: la mejor marca de cada ejercicio, los nuevos del mes y su fecha. */
-const RECORD_PERKS = [
-  { icon: Trophy, text: "Tu mejor marca de cada ejercicio" },
-  { icon: Sparkles, text: "Los récords nuevos de cada mes" },
-  { icon: CalendarDays, text: "El día en que rompiste cada uno" },
-];
 
 /** Caché de pantalla de Récords: al volver se pintan al instante y la red refresca por detrás (como la app). */
 const RECORDS_CACHE = "progress-records";
@@ -186,7 +179,6 @@ const PRsList = ({ userId, onGoTrain }: Props) => {
         eyebrow="Tus récords"
         title="Tu primer récord está a un entreno"
         message="Cada vez que registras una serie con peso, guardamos tu mejor marca de ese ejercicio."
-        perks={RECORD_PERKS}
         action={onGoTrain ? { label: "Ir a entrenar", onClick: onGoTrain } : undefined}
       />
     );

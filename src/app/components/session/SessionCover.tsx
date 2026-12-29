@@ -65,13 +65,13 @@ export function SessionCover({ name, line, exercises, size = "hero", done = fals
   );
   return hero ? (
     <div data-cover className="cover-light surface-card overflow-hidden p-[18px]">
-      <div aria-hidden="true" className="mx-auto h-[232px] w-full max-w-[320px]">{image}</div>
+      <div aria-hidden="true" className="mx-auto h-[clamp(216px,34svh,300px)] w-full max-w-[340px]">{image}</div>
       <div className="mt-3">{text}</div>
       {children && <div className="mt-4">{children}</div>}
     </div>
   ) : (
     <div data-cover className="cover-light cover-light-row surface-card relative overflow-hidden p-4">
-      <div aria-hidden="true" className={cn("pointer-events-none absolute -right-2 top-1/2 h-[150px] w-[150px] -translate-y-1/2", done && "opacity-60")}>{image}</div>
+      <div aria-hidden="true" className={cn("pointer-events-none absolute right-3 top-1/2 h-[128px] w-[128px] -translate-y-1/2", done && "opacity-60")}>{image}</div>
       <div className="relative flex min-h-[112px] flex-col justify-center pr-[42%]">
         {text}
         {!done && children && <div className="mt-3">{children}</div>}

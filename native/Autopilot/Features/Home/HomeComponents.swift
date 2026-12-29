@@ -463,7 +463,7 @@ struct SessionCover<Actions: View>: View {
 
     private var poster: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SessionFigure(exercises: exercises, mono: true).frame(maxWidth: .infinity).frame(height: 232)
+            SessionFigure(exercises: exercises, mono: true).frame(maxWidth: .infinity).frame(height: 264)
             titles.padding(.top, 12)
             if !done { actions().padding(.top, 16) }
         }
@@ -480,7 +480,7 @@ struct SessionCover<Actions: View>: View {
         .padding(16)
         .background(alignment: .trailing) {
             if !typeSize.isAccessibilitySize {
-                SessionFigure(exercises: exercises, mono: true).frame(width: 150, height: 150).opacity(done ? 0.6 : 1).offset(x: 8)
+                SessionFigure(exercises: exercises, mono: true).frame(width: 128, height: 128).opacity(done ? 0.6 : 1).padding(.trailing, 12)
             }
         }
     }
@@ -511,7 +511,7 @@ struct StudioLight: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        RadialGradient(colors: [scheme == .dark ? Color(red: 0.29, green: 0.29, blue: 0.31) : Color(red: 0.89, green: 0.89, blue: 0.91), .clear],
+        RadialGradient(colors: [scheme == .dark ? Color(red: 0.23, green: 0.23, blue: 0.245) : Color(red: 0.89, green: 0.89, blue: 0.91), .clear],
                        center: center, startRadius: 0, endRadius: radius)
             .allowsHitTesting(false).accessibilityHidden(true)
     }
@@ -556,7 +556,7 @@ extension DayPlan {
     var coverLine: String {
         guard isGym else { return summaryLine }
         let parts = [sessionMuscles, estimatedMinutes.map { "\($0)\u{00A0}min" } ?? ""].filter { !$0.isEmpty }
-        return parts.isEmpty ? summaryLine : parts.joined(separator: " · ")
+        return parts.isEmpty ? summaryLine : parts.joined(separator: "\u{00A0}·\u{00A0}")
     }
 }
 

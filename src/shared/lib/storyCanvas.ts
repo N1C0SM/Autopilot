@@ -7,10 +7,10 @@ import { STORY, STORY_URL } from "@/shared/lib/shareStory";
  * Piezas de dibujo de las historias para compartir (entreno y scan), comunes a las dos para que
  * salgan iguales: fondo, foto real fundida a negro, el bloque de texto a la izquierda,
  * las cifras de apoyo y la firma (el AP y autopilotplan.com). Su gemelo en la app es
- * `ShareStory.swift`. La letra del sistema para el texto y cifras redondeadas (Nunito, como SF Rounded en la app).
+ * `ShareStory.swift`. La letra del sistema para el texto y para las cifras (la misma en la app).
  */
 export const STORY_FONT = `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", "Inter", system-ui, sans-serif`;
-export const STORY_FIGURE = `"Nunito Variable", ${STORY_FONT}`;
+export const STORY_FIGURE = STORY_FONT;
 
 /**
  * Tinta de las historias: una paleta por apariencia (oscura y clara), como la isla del entreno.
@@ -55,7 +55,7 @@ export async function loadStoryFonts(): Promise<void> {
   const fonts = typeof document !== "undefined" ? document.fonts : undefined;
   if (!fonts?.load) return;
   await Promise.all([
-    `800 120px "Nunito Variable"`, `500 40px "Inter Variable"`, `600 40px "Inter Variable"`, `800 40px "Inter Variable"`,
+    `800 120px "Inter Variable"`, `500 40px "Inter Variable"`, `600 40px "Inter Variable"`, `800 40px "Inter Variable"`,
   ].map((font) => fonts.load(font).catch(() => undefined)));
 }
 

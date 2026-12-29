@@ -47,23 +47,18 @@ export const AuthHero = ({
   mark,
   title,
   description,
-  kicker = true,
-  kickerText = "Autopilot",
   children,
 }: {
   mark: ReactNode;
   title: ReactNode;
   description?: ReactNode;
-  kicker?: boolean;
-  kickerText?: string;
   children?: ReactNode;
 }) => (
   // Rediseño 12-2026: a la izquierda, como la app nativa (monograma, antetítulo y titular condensado),
   // sobre el fondo liso de la app.
   <div className="relative isolate text-left">
     {mark}
-    {kicker ? <p className="mt-6 type-kicker text-muted-foreground">{kickerText}</p> : null}
-    <h1 className={cn("type-large-title", kicker ? "mt-1.5" : "mt-6")}>{title}</h1>
+    <h1 className={"type-large-title mt-6"}>{title}</h1>
     {description ? (
       <p className="mt-3 max-w-[30ch] type-body text-muted-foreground">{description}</p>
     ) : null}
@@ -82,7 +77,7 @@ export const AuthFieldGroup = ({
   className?: string;
 }) => (
   <div className={className}>
-    {/* Cada campo es una píldora, como en «¿Quién entrena?». */}
+    {/* Cada campo, con las mismas esquinas que los botones. */}
     <div className="flex flex-col gap-3">{children}</div>
     {footer}
   </div>
@@ -102,7 +97,7 @@ export const AuthFieldRow = ({
   trailing?: ReactNode;
   children: ReactNode;
 }) => (
-  <div className="group/field rounded-full border border-transparent bg-card pl-4 transition-colors duration-150 focus-within:border-primary/50">
+  <div className="group/field rounded-[14px] border border-transparent bg-card pl-4 transition-colors duration-150 focus-within:border-primary/50">
     <label htmlFor={htmlFor} className="sr-only">
       {label}
     </label>

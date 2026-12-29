@@ -269,8 +269,7 @@ describe("paridad web ↔ apps nativas", () => {
       "Individual", "En pareja", "30–45 min", "45–60 min", "60–90 min",
       "Empuje / Tirón / Pierna", "No lo sé, que Autopilot elija", "Verte más definido", "Sentirte bien cada día", "Es solo una prueba: no se guarda.", "¡Vamos!", "Ahora no",
       "Mismo calendario, cargas adaptadas a cada uno.", "Guardar mi plan gratis",
-      "Tipo de entrenamiento", "Modalidad", "Tu plan incluirá", "Rutina de entrenamiento personalizada",
-      "Progresión de cargas", "Recomendaciones de nutrición", "Seguimiento de tu progreso",
+      "Tipo de entrenamiento", "Modalidad", 
       "y el tratamiento de mis datos de salud para preparar mi plan.",
     ]) {
       expect(quiz, text).toContain(text);
@@ -1514,7 +1513,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain("AppIconMark(size: 64 / ShareStory.scale)");
     // La letra del sistema para el texto y cifra redondeada para las cifras, también en el lienzo de la web.
     expect(canvas).toContain('export const STORY_FONT = `-apple-system, BlinkMacSystemFont, "SF Pro Text"');
-    expect(canvas).toContain("export const STORY_FIGURE = `\"Nunito Variable\", ${STORY_FONT}`;");
+    expect(canvas).toContain("export const STORY_FIGURE = STORY_FONT;");
     expect(app).toContain(".system(size: size, weight: weight)");
     // Un solo bloque de texto para todas, a la izquierda, con la firma dentro.
     expect(canvas).toContain("export function drawStoryText(");
@@ -1724,7 +1723,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(scanWeb).not.toContain("border-dashed border-primary/35");
     const progressApp = read("native/Autopilot/Features/Progress/ProgressScreen.swift");
     const progressWeb = read("src/app/components/dashboard/WorkoutProgress.tsx") + read("src/app/components/dashboard/ProgressPhotos.tsx");
-    for (const text of ["Tu fuerza en cada ejercicio", "Tu racha de semanas entrenando", "Tus récords personales", "Empezar a entrenar", "Compara tu evolución", "Con otro scan del mismo ángulo verás el antes y el ahora, lado a lado."]) {
+    for (const text of ["Empezar a entrenar", "Compara tu evolución", "Con otro scan del mismo ángulo verás el antes y el ahora, lado a lado."]) {
       expect(progressWeb, text).toContain(text);
       expect(progressApp, text).toContain(text);
     }
@@ -2612,8 +2611,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(strengthWeb).toContain("<ExerciseThumb image={exerciseImages[selectedExercise]} name={selectedExercise} size=\"lg\" />");
     expect(app).toContain("ExerciseThumb(url: images[name], size: size, name: name, moves: false)");
     // Récords vacío: misma portada, textos y acción en las dos.
-    for (const text of ["Tu primer récord está a un entreno", "Cada vez que registras una serie con peso, guardamos tu mejor marca de ese ejercicio.", "Ir a entrenar",
-      "Tu mejor marca de cada ejercicio", "Los récords nuevos de cada mes", "El día en que rompiste cada uno"]) {
+    for (const text of ["Tu primer récord está a un entreno", "Cada vez que registras una serie con peso, guardamos tu mejor marca de ese ejercicio.", "Ir a entrenar"]) {
       expect(recordsWeb, text).toContain(text);
       expect(app, text).toContain(text);
     }
@@ -3064,10 +3062,10 @@ describe("paridad web ↔ apps nativas", () => {
     expect(settingsWeb).not.toContain("Nicolás revisa tu plan");
     expect(settingsWeb).not.toContain('onUpgrade("full")');
     expect(settingsWeb + settingsApp).not.toContain("Descarga un JSON");
-    const footer = "Elige cuánto quieres descansar al marcar una serie. El temporizador se inicia solo durante tu entreno. La disposición cambia cómo se organizan las tarjetas, no la vista «Ejercicio a ejercicio».";
+    const footer = "El descanso empieza solo al marcar una serie.";
     expect(settingsWeb).toContain(footer);
     expect(settingsApp).toContain(footer);
-    for (const text of ['"Cuenta Free"', '"Descanso personalizado, en segundos"', "Un archivo con todo lo que guardamos de ti."]) {
+    for (const text of ['"Gratis"', '"Descanso personalizado, en segundos"', "Un archivo con todo lo que guardamos de ti."]) {
       expect(settingsWeb, text).toContain(text);
       expect(settingsApp, text).toContain(text);
     }
@@ -3144,7 +3142,7 @@ describe("paridad web ↔ apps nativas", () => {
   it("El título de cada pestaña y la fila de Plus dicen lo mismo en la web y en la app, sin personajes", () => {
     const web = read("src/shared/lib/greetings.ts");
     const app = read("native/Autopilot/Core/Habit.swift");
-    for (const text of ["Entreno a medias", "Tus rutinas y las de la comunidad", "Calorías, macros y comidas", "Tu cuenta y tu forma de entrenar", "semanas seguidas entrenando", "Fuerza, físico y récords", "Peso para la próxima sesión", "Progresión de cargas", "Comidas del día"]) {
+    for (const text of ["Entreno a medias", "Peso para la próxima sesión", "Progresión de cargas", "Comidas del día"]) {
       expect(web, text).toContain(text);
       expect(app, text).toContain(text);
     }

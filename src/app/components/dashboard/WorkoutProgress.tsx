@@ -2,7 +2,7 @@ import { useExerciseImages } from "@/shared/hooks/useExerciseImages";
 import { useExerciseIdentity } from "@/shared/hooks/useExerciseIdentity";
 import { currentExerciseName } from "@/shared/lib/exerciseIdentity";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, ChevronRight, ChevronsUpDown, Flame, TrendingUp, Trophy, WifiOff } from "lucide-react";
+import { ArrowUp, ChevronRight, ChevronsUpDown, WifiOff } from "lucide-react";
 import { VolumeCard } from "@/app/components/progress/VolumeCard";
 import { ProgressHero } from "@/app/components/progress/ProgressHero";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
@@ -24,13 +24,6 @@ interface Props {
   /** «Empezar a entrenar» desde la portada sin entrenos (como `onNavigate(.train)` en la app). */
   onGoTrain?: () => void;
 }
-
-/** Lo que tendrá Fuerza: todo real (gráfica por ejercicio, racha semanal y récords). */
-const STRENGTH_PERKS = [
-  { icon: TrendingUp, text: "Tu fuerza en cada ejercicio" },
-  { icon: Flame, text: "Tu racha de semanas entrenando" },
-  { icon: Trophy, text: "Tus récords personales" },
-];
 
 /**
  * Subida de la mejor serie desde la primera sesión, en dorado (como las mejoras del resumen del
@@ -218,7 +211,6 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
           eyebrow="Tu fuerza"
           title="Tu progreso empieza con tu primer entreno"
           message="Marca tus series al entrenar y aquí verás tus kilos, tu racha y tus récords."
-          perks={STRENGTH_PERKS}
           action={onGoTrain ? { label: "Empezar a entrenar", onClick: onGoTrain } : undefined}
         />
       ) : (

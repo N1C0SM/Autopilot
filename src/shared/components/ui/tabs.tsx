@@ -27,7 +27,7 @@ export const SegmentThumb = () => {
     size?.observe(list);
     return () => { changes.disconnect(); size?.disconnect(); };
   }, []);
-  return <span ref={ref} aria-hidden="true" className="here pointer-events-none absolute left-0 top-0 rounded-full opacity-0 transition-[transform,width] duration-300 ease-ios motion-reduce:transition-none" />;
+  return <span ref={ref} aria-hidden="true" className="segment-thumb pointer-events-none absolute left-0 top-0 rounded-full opacity-0 transition-[transform,width] duration-300 ease-ios motion-reduce:transition-none" />;
 };
 
 // El control segmentado de iOS (`Picker(.segmented)` en la app): pista gris y la opción activa en una cápsula.

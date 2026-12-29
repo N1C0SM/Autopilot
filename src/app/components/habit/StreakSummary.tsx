@@ -96,7 +96,7 @@ function StreakCalendar({ days, frozen }: { days: ReadonlySet<string>; frozen: s
               {(on || ice) && (
                 <span
                   aria-hidden="true"
-                  className={cn("absolute inset-y-0 rounded-full", on ? "bg-primary/[0.16]" : "bg-secondary")}
+                  className={cn("absolute inset-y-0 rounded-full", "bg-secondary")}
                   // La banda abraza los círculos: media celda menos medio círculo por cada lado.
                   style={{ left: `calc(${((first + 0.5) / 7) * 100}% - 18px)`, right: `calc(${((7 - first - length + 0.5) / 7) * 100}% - 18px)` }}
                 />

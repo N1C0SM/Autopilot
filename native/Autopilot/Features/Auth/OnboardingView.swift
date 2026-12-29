@@ -278,7 +278,7 @@ private enum QuizStep: Int, CaseIterable {
         case .hello: "Yo te preparo la rutina. Tú solo entrenas."
         case .days: "Elige al menos dos."
         case .weight: "Es para calcular tus calorías. Puedes saltártelo."
-        case .try: "Toca el círculo, como si la acabaras de hacer."
+        case .try: "Toca la casilla, como si la acabaras de hacer."
         case .plan: "Mira lo que te he preparado."
         default: ""
         }
@@ -339,7 +339,7 @@ struct OnboardingQuizView: View {
         case .focus: c.focus.isEmpty ? "Elige cómo te gusta entrenar" : nil
         case .mode: c.duo && !(c.partnerEmail.contains("@") && c.partnerEmail.contains(".")) ? "Añade un email válido de tu pareja" : nil
         case .days: c.days.count < 2 ? "Selecciona al menos 2 días para continuar." : nil
-        case .try: setDone ? nil : "Toca el círculo de la serie."
+        case .try: setDone ? nil : "Marca la serie."
         case .plan: accept ? nil : "Marca la casilla de términos y condiciones para guardar tu plan."
         default: nil
         }
@@ -374,7 +374,6 @@ struct OnboardingQuizView: View {
                     Capsule().fill(Palette.secondary)
                         .overlay(alignment: .leading) {
                             Capsule().fill(Palette.brandGold)
-                                .overlay(alignment: .top) { Capsule().fill(.white.opacity(0.35)).frame(height: 4).padding(.horizontal, 8).padding(.top, 3) }
                                 .frame(width: geo.size.width * CGFloat(step.rawValue + 1) / CGFloat(QuizStep.allCases.count))
                         }
                 }
@@ -592,8 +591,7 @@ struct OnboardingQuizView: View {
                     } label: {
                         Image(systemName: "checkmark").font(.system(size: 20, weight: .bold))
                             .foregroundStyle(setDone ? Palette.onGold : Palette.muted)
-                            .frame(width: 56, height: 56).background(setDone ? Palette.brandGold : Palette.secondary, in: Circle())
-                            .scaleEffect(setDone ? 1.08 : 1)
+                            .frame(width: 56, height: 56).background(setDone ? Palette.brandGold : Palette.secondary, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
                     }
                     .buttonStyle(.pressableCard(scale: 0.88))
                     .accessibilityLabel("Marcar la serie como hecha").accessibilityAddTraits(setDone ? .isSelected : [])
@@ -624,26 +622,12 @@ struct OnboardingQuizView: View {
                 summaryRow("calendar", t("Tu semana", "Vuestra semana"), "\(c.days.count) días (\(dayNames)) · \(Quiz.label(Quiz.durations, String(c.minutes)))")
             }
             .surface(Radius.card)
-            Text((c.structure == "coach" ? "Distribución: Autopilot elige la mejor para \(c.days.count) días." : "Distribución: \(Quiz.label(Quiz.structures, c.structure)).")
-                 + (c.duo ? " Mismo calendario, cargas adaptadas a cada uno." : ""))
-                .font(.apFootnote).foregroundStyle(Palette.muted).padding(.horizontal, 4)
-            VStack(alignment: .leading, spacing: 10) {
-                Text(t("Tu plan incluirá", "Vuestro plan incluirá")).font(.apHeadline).accessibilityAddTraits(.isHeader)
-                ForEach(Self.planIncludes, id: \.self) { item in
-                    Label {
-                        Text(item).font(.apSubhead)
-                    } icon: {
-                        Image(systemName: "checkmark").font(.inter(size: 15, weight: .bold)).foregroundStyle(Palette.gold)
-                    }
-                }
+            if c.duo {
+                Text("Mismo calendario, cargas adaptadas a cada uno.").font(.apFootnote).foregroundStyle(Palette.muted).padding(.horizontal, 4)
             }
-            .padding(.horizontal, 4).padding(.top, 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
-
-    /// Lo que de verdad trae el plan gratuito: rutina, progresión, nutrición básica y progreso.
-    private static let planIncludes = ["Rutina de entrenamiento personalizada", "Progresión de cargas", "Recomendaciones de nutrición", "Seguimiento de tu progreso"]
 
     private func summaryRow(_ symbol: String, _ k: String, _ v: String, first: Bool = false) -> some View {
         HStack(spacing: 16) {

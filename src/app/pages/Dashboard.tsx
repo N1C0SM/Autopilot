@@ -30,10 +30,9 @@ import NotificationsBell from "@/app/components/NotificationsBell";
 import { toast } from "sonner";
 import ResumeWorkoutBar from "@/app/components/dashboard/ResumeWorkoutBar";
 import type { DayPlan } from "@/shared/types/training";
-import { HABIT_DAYS_CACHE, StreakFlame } from "@/app/components/habit/StreakFlame";
+import { StreakFlame } from "@/app/components/habit/StreakFlame";
 import GreetingHeader from "@/app/components/dashboard/GreetingHeader";
 import { screenGreeting } from "@/shared/lib/greetings";
-import { habitStreak } from "@/shared/lib/habit";
 import HomeOverview from "@/app/components/dashboard/HomeOverview";
 import ScheduledRestWarning from "@/app/components/dashboard/ScheduledRestWarning";
 import RenewalFlow from "@/app/components/dashboard/RenewalFlow";
@@ -844,8 +843,7 @@ const Dashboard = () => {
 
   /** La frase que recibe en cada pestaña; en Hoy la lleva `HomeOverview`. */
   const greetingHeader = !settingsTitle && (section === "training" || section === "progress" || section === "nutrition" || section === "settings")
-    ? <GreetingHeader greeting={screenGreeting(section, section === "progress" && user
-        ? habitStreak([...(readScreen<string[]>(user.id, HABIT_DAYS_CACHE) ?? []), ...trainedDates]).weeks : 0)} />
+    ? <GreetingHeader greeting={screenGreeting(section)} />
     : null;
 
   /** Reabre el entreno a medias guardado en el borrador local (barra flotante y tarjeta de Hoy). */
@@ -952,7 +950,7 @@ const Dashboard = () => {
             }}
             onResumeWorkout={resumeFromDraft}
             profileName={profileName}
-            macros={(nutrition ? macros : null) ?? macroEstimate}
+            macros={macros ?? macroEstimate}
             completedThisWeek={completedThisWeek}
             completedDays={completedDays}
             completedToday={completedToday}

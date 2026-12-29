@@ -31,7 +31,7 @@ export const TOUR_PAGES: readonly TourPage[] = [
   },
   {
     section: "home", panther: "pantera-senala", turtle: "tortuga-duda", ask: "¡Hecho! ¿Y ahora?",
-    title: "Toca el círculo", detail: "Así marcas que has terminado. El descanso empieza solo.", reply: "Uf… qué bien me viene.",
+    title: "Toca la casilla", detail: "Así marcas que has terminado. El descanso empieza solo.", reply: "Uf… qué bien me viene.",
   },
   {
     section: "home", panther: "pantera-explica", turtle: "tortuga-duda", ask: "Esa era solo para calentar",

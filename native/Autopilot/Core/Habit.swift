@@ -245,10 +245,8 @@ struct Greeting: Equatable {
         }
     }
 
-    static let training = Greeting(title: "Entreno", detail: "Tus rutinas y las de la comunidad")
-    static let nutrition = Greeting(title: "Nutrición", detail: "Calorías, macros y comidas")
-    static let settings = Greeting(title: "Ajustes", detail: "Tu cuenta y tu forma de entrenar")
-    static func progress(streak: Int) -> Greeting {
-        Greeting(title: "Progreso", detail: streak > 1 ? "\(streak) semanas seguidas entrenando" : "Fuerza, físico y récords")
-    }
+    static let training = Greeting(title: "Entreno", detail: "")
+    static let nutrition = Greeting(title: "Nutrición", detail: "")
+    static let settings = Greeting(title: "Ajustes", detail: "")
+    static let progress = Greeting(title: "Progreso", detail: "")
 }

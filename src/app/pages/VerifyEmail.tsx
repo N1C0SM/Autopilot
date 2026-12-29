@@ -244,7 +244,6 @@ const VerifyEmail = ({ initialCooldown = 60 }: { initialCooldown?: number } = {}
       {quiz ? <PantherSays panther="pantera-explica" title={ACCOUNT_COPY.codeTitle} detail={`Te he mandado un código de 8 dígitos a ${context.email}.`} /> : (
       <AuthHero
         mark={<AuthSymbol icon={MailCheck} />}
-        kickerText="Autopilot · Verificación"
         title="Introduce el código"
         description={
           <>

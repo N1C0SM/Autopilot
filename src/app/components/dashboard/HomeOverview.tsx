@@ -392,7 +392,7 @@ const HomeOverview = ({
                 <span className={cn("type-footnote", !isSelected && "text-muted-foreground")}>{day.letter}</span>
                 <span className={cn("flex h-6 items-center justify-center type-callout tabular-nums",
                   done || day.isToday || isSelected ? "font-semibold" : "text-muted-foreground")}>{day.day}</span>
-                <span aria-hidden="true" className={cn("h-[3px] w-[18px] rounded-full", done ? "bg-primary" : day.isToday && !isSelected ? "bg-foreground" : "bg-transparent")} />
+                <span aria-hidden="true" className={cn("h-[3px] w-[18px] rounded-full", done ? (isSelected ? "bg-black" : "bg-primary") : day.isToday && !isSelected ? "bg-foreground" : "bg-transparent")} />
               </span>
             </button>
           );
@@ -586,7 +586,7 @@ const HomeExtras = ({ calorieTarget, mealCount, mealsDone, onNutrition, plus }: 
     <div className="grid gap-3.5 lg:content-start">
       {!plus && onNutrition && (
         <ProgressPanel title={mealCount > 0 ? "Comidas" : "Calorías"} icon={Utensils} detail={calorieTarget ? `${groupedInt(calorieTarget)} kcal` : "Diario y objetivos"} strong={Boolean(calorieTarget)} onClick={onNutrition}>
-          {mealCount > 0 ? (
+          {mealsDone > 0 ? (
             <span role="img" aria-label={`${mealsDone} de ${mealCount} hechas`} className="flex gap-1.5">
               {Array.from({ length: mealCount }, (_, i) => <span key={i} className={cn("h-1 flex-1 rounded-full", i < mealsDone ? "bg-primary" : "bg-secondary")} />)}
             </span>

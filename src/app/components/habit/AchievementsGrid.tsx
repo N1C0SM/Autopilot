@@ -6,7 +6,7 @@ import { cn } from "@/shared/lib/utils";
 const ICONS = { sessions: Dumbbell, volume: Weight, streak: Flame, level: Trophy };
 
 /** El oro de las medallas y de las fichas de Progreso. */
-export const MEDAL_GOLD = "bg-[linear-gradient(180deg,#FFECA8,#FFDC66)] text-black/80";
+export const MEDAL_GOLD = "bg-primary text-black";
 
 /** Medalla de Autopilot: moneda dorada con su cifra; pendiente, gris con el avance en el borde. */
 export function Medal({ item, progress, small = false }: { item: HabitAchievement; progress: number; small?: boolean }) {

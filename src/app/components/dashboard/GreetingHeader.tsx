@@ -5,7 +5,7 @@ export default function GreetingHeader({ greeting }: { greeting: Greeting }) {
   return (
     <div className="flex flex-col-reverse">
       <p className="type-large-title">{greeting.title}</p>
-      <p className="type-subhead text-muted-foreground">{greeting.detail}</p>
+      {greeting.detail && <p className="type-subhead text-muted-foreground">{greeting.detail}</p>}
     </div>
   );
 }

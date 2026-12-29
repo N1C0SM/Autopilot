@@ -12,7 +12,7 @@ export const QUIZ_STEPS = [
   { id: "days", panther: "pantera-explica", title: "¿Qué días puedes entrenar?", detail: "Elige al menos dos." },
   { id: "minutes", panther: "pantera-anima", title: "¿Cuánto tiempo tienes cada día?", detail: "" },
   { id: "weight", panther: "pantera-explica", title: "¿Cuánto pesas?", detail: "Es para calcular tus calorías. Puedes saltártelo." },
-  { id: "try", panther: "pantera-anima", title: "Prueba: apunta tu primera serie.", detail: "Toca el círculo, como si la acabaras de hacer." },
+  { id: "try", panther: "pantera-anima", title: "Prueba: apunta tu primera serie.", detail: "Toca la casilla, como si la acabaras de hacer." },
   { id: "building", panther: "pantera-movil", title: "Preparando tu plan…", detail: "" },
   { id: "plan", panther: "pantera-alto", title: "¡Tu plan está listo!", detail: "Mira lo que te he preparado." },
 ] as const;

@@ -55,8 +55,6 @@ const initial: Cfg = {
 };
 
 const label = (arr: { v: string | number; l: string }[], v: string | number) => arr.find((x) => x.v === v)?.l ?? "—";
-/** Lo que de verdad trae el plan gratuito: rutina, progresión, nutrición básica y progreso. */
-const PLAN_INCLUDES = ["Rutina de entrenamiento personalizada", "Progresión de cargas", "Recomendaciones de nutrición", "Seguimiento de tu progreso"];
 
 const LAST = QUIZ_STEPS.length - 1;
 const stepIndex = (id: QuizStepId) => QUIZ_STEPS.findIndex((x) => x.id === id);
@@ -176,7 +174,7 @@ const Configurator = () => {
       case "focus": return c.focus ? null : "Elige cómo te gusta entrenar";
       case "mode": return c.mode === "pareja" && !/\S+@\S+\.\S+/.test(c.partner_email) ? "Añade un email válido de tu pareja" : null;
       case "days": return c.days.length < 2 ? "Selecciona al menos 2 días para continuar." : null;
-      case "try": return setDone ? null : "Toca el círculo de la serie.";
+      case "try": return setDone ? null : "Marca la serie.";
       case "plan": return accept ? null : "Marca la casilla de términos y condiciones para guardar tu plan.";
       default: return null;
     }
@@ -351,8 +349,8 @@ const Configurator = () => {
         <div className="mx-auto flex h-14 w-full max-w-xl items-center gap-1 pl-2 pr-4">
           <button type="button" aria-label="Atrás" onClick={() => { void hapticTap(); goBack(); }} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full active:opacity-60"><ChevronLeft className="h-6 w-6" strokeWidth={2.5} /></button>
           {/* El avance ya empieza empezado: saludar también cuenta. */}
-          <div className="h-3.5 flex-1 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-label={`Paso ${step + 1} de ${QUIZ_STEPS.length}`} aria-valuemin={1} aria-valuemax={QUIZ_STEPS.length} aria-valuenow={step + 1}>
-            <div className="relative h-full rounded-full bg-primary transition-[width] duration-500 ease-out" style={{ width: `${quizProgress(step) * 100}%` }}><span aria-hidden="true" className="absolute inset-x-2 top-[3px] h-1 rounded-full bg-white/35" /></div>
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-label={`Paso ${step + 1} de ${QUIZ_STEPS.length}`} aria-valuemin={1} aria-valuemax={QUIZ_STEPS.length} aria-valuenow={step + 1}>
+            <div className="relative h-full rounded-full bg-primary transition-[width] duration-500 ease-out" style={{ width: `${quizProgress(step) * 100}%` }}></div>
           </div>
         </div>
       </header>
@@ -406,7 +404,7 @@ const Configurator = () => {
                   <div key={k} className="flex-1"><p className="type-footnote text-muted-foreground">{k}</p><p className="type-figure text-[26px]">{v}</p></div>
                 ))}
                 <button type="button" aria-label="Marcar la serie como hecha" aria-pressed={setDone} onClick={() => { if (setDone) return; void hapticImpact(); setSetDone(true); answer("try"); }}
-                  className={cn("flex h-14 w-14 shrink-0 items-center justify-center rounded-full transition-[transform,background-color] duration-300 active:scale-90", setDone ? "scale-110 bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground")}><Check className="h-6 w-6" strokeWidth={3} /></button>
+                  className={cn("flex h-14 w-14 shrink-0 items-center justify-center rounded-[14px] transition-[transform,background-color] duration-300 active:scale-90", setDone ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground")}><Check className="h-6 w-6" strokeWidth={3} /></button>
               </div>
               <p className="type-footnote text-muted-foreground">Es solo una prueba: no se guarda.</p>
             </section>
@@ -438,22 +436,7 @@ const Configurator = () => {
                 </div>
               ))}
             </section>
-            <p className="-mt-2 px-1 type-footnote text-muted-foreground">
-              {c.structure === "coach"
-                ? `Distribución: Autopilot elige la mejor para ${c.days.length} días.`
-                : `Distribución: ${label(STRUCTURE, c.structure)}.`}
-              {duo ? " Mismo calendario, cargas adaptadas a cada uno." : ""}
-            </p>
-            <section>
-              <h2 className="px-1 type-headline">{t("Tu plan incluirá", "Vuestro plan incluirá")}</h2>
-              <ul className="mt-3 space-y-2.5 px-1">
-                {PLAN_INCLUDES.map((item) => (
-                  <li key={item} className="flex items-center gap-3 type-subhead">
-                    <Check className="h-5 w-5 shrink-0 text-primary" strokeWidth={2.25} aria-hidden="true" />{item}
-                  </li>
-                ))}
-              </ul>
-            </section>
+            {duo && <p className="-mt-2 px-1 type-footnote text-muted-foreground">Mismo calendario, cargas adaptadas a cada uno.</p>}
             <PlanPreview focus={c.focus} goal={c.goal} weight={kilos > 30 ? kilos : undefined} days={c.days.length} registered={Boolean(user)} hideHeader />
             <label id="terms" className="flex min-h-[44px] items-start gap-3 px-4 type-footnote text-muted-foreground">
               <Checkbox checked={accept} onCheckedChange={(v) => { void hapticSelection(); setAccept(!!v); }} className="mt-0.5" />

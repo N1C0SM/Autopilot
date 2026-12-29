@@ -325,7 +325,7 @@ const TrainingPlanView = ({
 
   return (
     // La columna centrada de 680 de Hoy y Nutrición, también en la web ancha (= Mac).
-    <div className="mx-auto flex w-full max-w-[680px] lg:max-w-none flex-col gap-8" onErrorCapture={handleImageError}>
+    <div className="mx-auto flex w-full max-w-[680px] lg:max-w-none flex-col gap-5" onErrorCapture={handleImageError}>
       <h2 className="sr-only">Entrenar</h2>
 
       {/* Las secciones y sus dos botones, en la misma línea. */}
@@ -334,7 +334,7 @@ const TrainingPlanView = ({
         <SegmentThumb />
         {([ ["plan", "Mis rutinas"], ["community", "Comunidad"] ] as const).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={trainTab === id} onClick={() => { void hapticSelection(); setTrainTab(id); }}
-            className={cn("relative h-full flex-1 rounded-full px-3 type-subhead transition-colors duration-200", trainTab === id ? "here-ink font-semibold" : "text-muted-foreground hover:text-foreground")}>
+            className={cn("relative h-full flex-1 rounded-full px-3 type-subhead transition-colors duration-200", trainTab === id ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground")}>
             {label}
           </button>
         ))}

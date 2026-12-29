@@ -260,7 +260,6 @@ const Signup = () => {
         </div>
       ) : (
         <AuthHero
-          kickerText="Autopilot · Registro"
           mark={<AuthAppMark />}
           title="Crea tu cuenta"
           description={

@@ -66,5 +66,5 @@ export const sessionLine = (plan: DayPlan) => {
 export const coverLine = (plan: DayPlan, metaMuscle?: Parameters<typeof sessionMuscles>[1]) => {
   if (plan.type !== "gimnasio") return sessionLine(plan);
   const minutes = estimateMinutes(plan);
-  return [sessionMuscles(plan, metaMuscle), minutes ? `${minutes}\u00a0min` : ""].filter(Boolean).join(" · ") || sessionLine(plan);
+  return [sessionMuscles(plan, metaMuscle), minutes ? `${minutes}\u00a0min` : ""].filter(Boolean).join("\u00a0·\u00a0") || sessionLine(plan);
 };

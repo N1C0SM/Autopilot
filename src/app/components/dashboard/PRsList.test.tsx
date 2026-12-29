@@ -85,6 +85,5 @@ describe("personal records", () => {
     render(<PRsList userId="user" />);
 
     expect(await screen.findByRole("heading", { name: "Tu primer récord está a un entreno" })).toBeVisible();
-    expect(screen.getByText("Tu mejor marca de cada ejercicio")).toBeVisible();
   });
 });

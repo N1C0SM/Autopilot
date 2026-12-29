@@ -62,9 +62,10 @@ enum Palette {
     static let gold = foreground
     /// Fondo suave de lo elegido o lo hecho.
     static let goldTint = dynamic(dark: (1.0, 0.847, 0.302, 0.12), light: (0.949, 0.725, 0.0, 0.13))
-    /// Dónde estás (día elegido, tramo y pestaña activos): amarillo en oscuro; en claro, tinta sobre el tinte, para que se lea.
+    /// La pestaña activa: amarillo en oscuro; en claro, tinta.
     static let here = dynamic(dark: (1.0, 0.847, 0.302), light: (0.06, 0.06, 0.07))
-    static let hereTint = dynamic(dark: (1.0, 0.847, 0.302, 0.16), light: (0.949, 0.725, 0.0, 0.28))
+    /// La cápsula del control segmentado, neutra como la de iOS. Nunca un amarillo translúcido: sobre negro se ve verdoso.
+    static let segment = dynamic(dark: (0.39, 0.39, 0.40), light: (1, 1, 1))
     /// --destructive: en claro, un rojo más oscuro que se lee como texto
     static let destructive = dynamic(dark: (1.0, 0.271, 0.227), light: (0.774, 0.158, 0.126))
     /// --success
@@ -93,7 +94,7 @@ enum Palette {
     static let chromeBottom = dynamic(dark: (0.110, 0.110, 0.118, 0.94), light: (1, 1, 1, 0.94))
 
     /// Amarillo de marca: #FFD84D en oscuro y un punto más hondo en claro, para que se vea sobre blanco.
-    static let brandGold = dynamic(dark: (1.0, 0.847, 0.302), light: (0.949, 0.725, 0.0))
+    static let brandGold = dynamic(dark: (1.0, 0.847, 0.302), light: (1.0, 0.790, 0.100))
     static let brandGoldTop = Color(red: 1.0, green: 0.925, blue: 0.62)
     static let brandGoldBottom = Color(red: 0.878, green: 0.745, blue: 0.33)
     static let flame = brandGold

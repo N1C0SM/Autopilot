@@ -276,16 +276,16 @@ struct HomeView: View {
                 let isSelected = day.key == selected.key
                 Button { select(day) } label: {
                     VStack(spacing: 6) {
-                        Text(day.letter).font(.apFootnote).foregroundStyle(isSelected ? Palette.here : Palette.muted)
+                        Text(day.letter).font(.apFootnote).foregroundStyle(isSelected ? Palette.onGold : Palette.muted)
                         Text("\(day.day)").font(.apBody.weight(done || day.isToday ? .semibold : .regular).monospacedDigit())
-                            .foregroundStyle(isSelected ? Palette.here : done || day.isToday ? Palette.foreground : Palette.muted)
-                        Capsule().fill(done ? Palette.brandGold : day.isToday && !isSelected ? Palette.foreground : .clear).frame(width: 18, height: 3)
+                            .foregroundStyle(isSelected ? Palette.onGold : done || day.isToday ? Palette.foreground : Palette.muted)
+                        Capsule().fill(done ? (isSelected ? Palette.onGold : Palette.brandGold) : day.isToday && !isSelected ? Palette.foreground : .clear).frame(width: 18, height: 3)
                     }
                     .padding(.vertical, 8)
                     // El día elegido no crece con la pantalla (Mac, iPad): máximo 60 pt, centrado en su hueco.
                     .frame(maxWidth: 60, minHeight: 50)
                     .background {
-                        if isSelected { RoundedRectangle(cornerRadius: Radius.media, style: .continuous).fill(Palette.hereTint) }
+                        if isSelected { RoundedRectangle(cornerRadius: Radius.media, style: .continuous).fill(Palette.brandGold) }
                     }
                     .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? nil : .infinity)
                     .contentShape(Rectangle())

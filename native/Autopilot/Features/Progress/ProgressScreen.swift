@@ -102,7 +102,7 @@ struct ProgressScreen: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        GreetingHeader(.progress(streak: HabitRules.streak(days: habitDays.union(model.overview.sessionDates)).weeks))
+                        GreetingHeader(.progress)
                         SegmentedPill(options: ["Fuerza", "Cuerpo"], selection: $tab, gold: true)
                         switch tab {
                         case 0: summary
@@ -379,7 +379,7 @@ struct ProgressScreen: View {
                 // Cuenta recién creada: portada con foto real y el camino a Entrenar (en la app, desde Hoy).
                 progressHero(title: "Tu progreso empieza con tu primer entreno",
                              message: "Marca tus series al entrenar y aquí verás tus kilos, tu racha y tus récords.",
-                             perks: Self.strengthPerks, button: "Empezar a entrenar") { onNavigate(.home) }
+                             button: "Empezar a entrenar") { onNavigate(.home) }
             }
         } else if model.detailsError != nil {
             retryState(title: "No hemos podido cargar tu progreso", message: Self.strengthRetryMessage) {
@@ -496,11 +496,11 @@ struct ProgressScreen: View {
     private var recordsEmpty: some View {
         progressHero(title: "Tu primer récord está a un entreno",
                      message: "Cada vez que registras una serie con peso, guardamos tu mejor marca de ese ejercicio.",
-                     perks: Self.recordPerks, button: "Ir a entrenar") { onNavigate(.home) }
+                     button: "Ir a entrenar") { onNavigate(.home) }
     }
 
     /// Portada de una sección vacía de Progreso: foto real, titular, lo que tendrá aquí (todo real) y una acción.
-    private func progressHero(title: String, message: String, perks: [Perk], button: String, action: @escaping () -> Void) -> some View {
+    private func progressHero(title: String, message: String, button: String, action: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(title).font(.apTitle2).foregroundStyle(Palette.foreground)
@@ -508,13 +508,6 @@ struct ProgressScreen: View {
                     .accessibilityAddTraits(.isHeader)
                 Text(message).font(.apSubhead).foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
-            }
-            ForEach(perks, id: \.self) { perk in
-                Label {
-                    Text(perk.text).font(.apSubhead)
-                } icon: {
-                    Image(systemName: perk.symbol).foregroundStyle(Palette.muted)
-                }
             }
             Button(button) { Haptics.tap(); action() }
                 .buttonStyle(.pill).padding(.top, 6)
@@ -524,20 +517,6 @@ struct ProgressScreen: View {
         .surface(Radius.card)
     }
 
-    /// Lo que guarda Físico: comparación del mismo ángulo, fotos por mes y fotos privadas.
-    private struct Perk: Hashable { let symbol: String; let text: String }
-    private static let physiquePerks = [
-        Perk(symbol: "rectangle.split.2x1", text: "El antes y el ahora, lado a lado"),
-        Perk(symbol: "calendar", text: "Tus fotos ordenadas por mes"),
-        Perk(symbol: "lock", text: "Privadas: solo las ves tú"),
-    ]
-    /// Lo que tendrá Fuerza: todo real (gráfica por ejercicio, racha semanal y récords), como la web.
-    private static let strengthPerks = [
-        Perk(symbol: "chart.line.uptrend.xyaxis", text: "Tu fuerza en cada ejercicio"),
-        Perk(symbol: "flame", text: "Tu racha de semanas entrenando"),
-        Perk(symbol: "trophy", text: "Tus récords personales"),
-    ]
-
     /// «8 semanas de evolución» entre la foto de antes y la de ahora (`evolutionLabel` en la web).
     static func evolutionLabel(from before: ProgressModel.Photo, to after: ProgressModel.Photo) -> String {
         guard let from = before.date, let to = after.date, before.takenAt != after.takenAt else { return "Tu evolución" }
@@ -545,13 +524,6 @@ struct ProgressScreen: View {
         if days < 14 { return "\(days) \(days == 1 ? "día" : "días") de evolución" }
         return "\(Int((Double(days) / 7).rounded())) semanas de evolución"
     }
-    /// Lo que guarda Récords: la mejor marca de cada ejercicio, los nuevos del mes y su fecha.
-    private static let recordPerks = [
-        Perk(symbol: "trophy", text: "Tu mejor marca de cada ejercicio"),
-        Perk(symbol: "sparkles", text: "Los récords nuevos de cada mes"),
-        Perk(symbol: "calendar", text: "El día en que rompiste cada uno"),
-    ]
-
     /// Con una sola foto no hay nada que comparar: solo una fila discreta con el último escáner, que lo abre.
     /// «Compara tu evolución» aparece cuando ya hay dos del mismo ángulo.
     @ViewBuilder private var compareTeaser: some View {

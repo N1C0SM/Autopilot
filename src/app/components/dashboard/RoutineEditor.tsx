@@ -126,7 +126,7 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
         </div>
       )}
     >
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain pb-2">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain pb-2 pt-3">
         {blocked && (
           <p role="status" className="rounded-card bg-card px-4 py-3 type-subhead text-foreground">{SESSION_LIMIT_MESSAGE}.</p>
         )}
@@ -222,7 +222,7 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
           type="button"
           disabled={!nextDay}
           onClick={() => { if (!nextDay) return; void hapticTap(); setSessions((current) => [...current, { id: newId(), day: nextDay, title: "", exercises: [] }]); }}
-          className="flex h-[46px] w-full items-center justify-center gap-2 rounded-full bg-secondary type-headline text-primary transition-opacity active:opacity-70 disabled:opacity-40"
+          className="flex h-[46px] w-full items-center justify-center gap-2 rounded-[14px] bg-secondary type-headline text-primary transition-opacity active:opacity-70 disabled:opacity-40"
         >
           <Plus aria-hidden="true" className="h-5 w-5" /> {sessions.length === 0 ? "Añadir la primera sesión" : "Añadir sesión"}
         </button>

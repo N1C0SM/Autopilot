@@ -70,13 +70,13 @@ const emailChangeError = (message: string): string => {
 type RowSaveState = "idle" | "saving" | "saved";
 
 
-const rowInput = "h-11 min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 text-right shadow-none focus-visible:ring-0 focus-visible:ring-offset-0";
+const rowInput = "h-11 min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 text-right shadow-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none focus-visible:ring-0 focus-visible:ring-offset-0";
 const blockTextarea = "rounded-none bg-transparent px-4";
 
 // Row with the label on the left and the value right-aligned, like a UITableView text field cell.
 const FieldRow = ({ label, htmlFor, children }: { label: string; htmlFor: string; children: ReactNode }) => (
-  <div className="group/row flex min-h-[44px] items-center px-4">
-    <div className="flex min-h-[44px] min-w-0 flex-1 items-center gap-3 group-[:not(:last-child)]/row:sep-b">
+  <div className="group/row flex min-h-[52px] items-center">
+    <div className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 group-[:not(:last-child)]/row:sep-b">
       <label htmlFor={htmlFor} className="shrink-0 type-body">{label}</label>
       {children}
     </div>
@@ -92,7 +92,7 @@ const OptionRow = ({ label, selected, focusable, onSelect }: { label: string; se
     aria-checked={selected}
     tabIndex={focusable ? 0 : -1}
     onClick={onSelect}
-    className="group/row flex min-h-[44px] w-full items-center px-4 text-left transition-colors duration-150 active:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+    className="group/row flex min-h-[52px] w-full items-center text-left transition-opacity duration-150 active:opacity-60 focus-visible:bg-accent focus-visible:outline-none"
   >
     <span className="flex min-h-[44px] min-w-0 flex-1 items-center gap-3 py-[11px] group-[:not(:last-child)]/row:sep-b">
       <span className="min-w-0 flex-1 truncate type-body">{label}</span>
@@ -908,12 +908,10 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
               className={rowInput}
             />
           </FieldRow>
-          <ListRow
-            title={<span className="inline-flex items-center gap-1.5 text-primary">{saveRowContent(profileSaveState, "Guardar perfil")}</span>}
-            disabled={profileSaveState === "saving"}
-            onClick={() => void saveProfile()}
-          />
         </ListGroup>
+        <Button size="lg" className="w-full" disabled={profileSaveState === "saving"} onClick={() => void saveProfile()}>
+          {saveRowContent(profileSaveState, "Guardar perfil")}
+        </Button>
 
         <ListGroup
           className={(hideForAdmin + only("ajustes-perfil")).trim()}
@@ -1007,13 +1005,9 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
               onChange={(list) => editOnboarding({ allergies: list.join(", ") })} />
           </>}
 
-          <ListGroup>
-            <ListRow
-              title={<span className="inline-flex items-center gap-1.5 text-primary">{saveRowContent(dataSaveState, "Guardar datos")}</span>}
-              disabled={dataSaveState === "saving"}
-              onClick={() => void saveOnboarding()}
-            />
-          </ListGroup>
+          <Button size="lg" className="w-full" disabled={dataSaveState === "saving"} onClick={() => void saveOnboarding()}>
+            {saveRowContent(dataSaveState, "Guardar datos")}
+          </Button>
 
           <AlertDialog open={confirmingMeals} onOpenChange={setConfirmingMeals}>
             <AlertDialogContent>
@@ -1038,9 +1032,9 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
         id="ajustes-apariencia"
         className={`order-3 scroll-mt-20${hideForAdmin}${only("ajustes-apariencia")}`}
         header={page ? undefined : "Apariencia"}
-        footer="Sistema sigue la apariencia configurada en tu dispositivo."
+        footer="Sistema cambia con tu dispositivo."
       >
-        <div className="px-4 py-3">
+        <div className="py-3">
           <p className="mb-2 type-body">Modo de color</p>
           <Tabs value={theme === "light" || theme === "dark" ? theme : "system"} onValueChange={(value) => {
             if (value !== "system" && value !== "light" && value !== "dark") return;
@@ -1054,13 +1048,6 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             </TabsList>
           </Tabs>
         </div>
-        <div className="px-4 pb-4">
-          <div className="flex min-h-16 items-center gap-3 rounded-card bg-secondary px-4 py-3">
-            <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-chip border border-border bg-background text-primary type-headline">A</span>
-            <span className="min-w-0 flex-1"><span className="block type-headline">Autopilot</span><span className="mt-0.5 block type-footnote text-muted-foreground">Fondo · tarjeta · acento dorado</span></span>
-            <span aria-hidden="true" className="h-1.5 w-5 shrink-0 rounded-full bg-primary" />
-          </div>
-        </div>
       </ListGroup>
 
       {/* Workout preferences */}
@@ -1068,9 +1055,9 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
         id="ajustes-entreno"
         className={`order-4 scroll-mt-20${hideForAdmin}${only("ajustes-entreno")}`}
         header={page ? undefined : "Tu forma de entrenar"}
-        footer="Elige cuánto quieres descansar al marcar una serie. El temporizador se inicia solo durante tu entreno. La disposición cambia cómo se organizan las tarjetas, no la vista «Ejercicio a ejercicio»."
+        footer="El descanso empieza solo al marcar una serie."
       >
-        <div className="px-4 py-3 sep-b">
+        <div className="py-3 sep-b">
           <p className="mb-2 type-body">Vista del entrenamiento</p>
           <Tabs value={workoutView} onValueChange={(value) => {
             if (!user || (value !== "list" && value !== "focus")) return;
@@ -1083,7 +1070,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             </TabsList>
           </Tabs>
         </div>
-        <div className="px-4 py-3 sep-b">
+        <div className="py-3 sep-b">
           <p className="mb-2 type-body">Disposición de los ejercicios</p>
           <Tabs value={workoutLayout} onValueChange={(value) => {
             if (!user || (value !== "rows" && value !== "columns")) return;
@@ -1096,7 +1083,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             </TabsList>
           </Tabs>
         </div>
-        <div className="group/row px-4">
+        <div className="group/row">
           <div className="py-3 group-[:not(:last-child)]/row:sep-b">
             <p className="mb-2 type-body">Descanso entre series</p>
             <Tabs
@@ -1112,7 +1099,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
                 {REST_PRESETS.map((seconds) => (
                   // There is no TabsContent: drop the dangling aria-controls Radix would emit.
                   <TabsTrigger key={seconds} value={String(seconds)} className="px-1" aria-controls={undefined}>
-                    {seconds >= 60 ? `${seconds / 60} min` : `${seconds} s`}
+                    {seconds >= 60 ? `${String(seconds / 60).replace(".", ",")} min` : `${seconds} s`}
                   </TabsTrigger>
                 ))}
               </TabsList>
@@ -1145,7 +1132,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
       {/* Password */}
       <div id="ajustes-contrasena" className={`order-5 scroll-mt-20 space-y-6${only("ajustes-contrasena")}`}>
         <LinkedAccounts />
-        <ListGroup header="Cambiar contraseña">
+        <ListGroup>
           <FieldRow label="Nueva" htmlFor="settings-new-password">
             <Input
               id="settings-new-password"
@@ -1172,12 +1159,10 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
               className={rowInput}
             />
           </FieldRow>
-          <ListRow
-            title={<span className="text-primary">{changingPassword ? "Cambiando…" : "Cambiar contraseña"}</span>}
-            disabled={changingPassword}
-            onClick={() => void changePassword()}
-          />
         </ListGroup>
+        <Button size="lg" className="w-full" disabled={changingPassword || newPassword.length < 6 || newPassword !== confirmPassword} onClick={() => void changePassword()}>
+          {changingPassword ? "Cambiando…" : "Cambiar contraseña"}
+        </Button>
       </div>
 
       {/* Subscription */}
@@ -1187,7 +1172,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
           current
           status={isActive
             ? (subscriptionStatus === "trialing" ? "Prueba gratuita activa" : "Suscripción activa")
-            : hasPaidAccess ? "Acceso activo (pago único)" : "Cuenta Free"}
+            : hasPaidAccess ? "Acceso activo (pago único)" : "Gratis"}
           perks={consumerPlan === "coach" ? TIERS.full.features : consumerPlan === "plus" ? TIERS.training.features : TIERS.free.features}
         />
         {hasPaidAccess && <ListGroup header="Suscripción" footer={subscriptionFooter}>
@@ -1322,10 +1307,10 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             to="/legal/privacidad"
           />
         </ListGroup>
-        <ListGroup id="ajustes-legal" className={`scroll-mt-20${only("ajustes-legal")}`} header="Legal">
+        <ListGroup id="ajustes-legal" className={`scroll-mt-20${only("ajustes-legal")}`} header={page ? undefined : "Legal"}>
           <ListRow title="Términos" chevron to="/legal/terminos" />
           <ListRow title="Cookies" chevron to="/legal/cookies" />
-          <ListRow title="Disclaimer médico" chevron to="/legal/disclaimer-medico" />
+          <ListRow title="Aviso médico" chevron to="/legal/disclaimer-medico" />
           <ListRow title="Aviso legal" chevron to="/legal/aviso-legal" />
         </ListGroup>
       </div>

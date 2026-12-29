@@ -324,7 +324,7 @@ struct AppTour: View {
         Page(section: .home, scene: .workout, panther: "pantera-explica", turtle: "tortuga-press-arriba", ask: "La última vez levanté 60…",
              title: "Toca el número y cámbialo", detail: "Aquí pones los kilos que levantas. A la izquierda ves los de la última vez.", reply: "62,5. Madre mía…", taps: ["kg0"]),
         Page(section: .home, scene: .workout, panther: "pantera-senala", turtle: "tortuga-duda", ask: "¡Hecho! ¿Y ahora?",
-             title: "Toca el círculo", detail: "Así marcas que has terminado. El descanso empieza solo.", reply: "Uf… qué bien me viene.", taps: ["check0", "rest"]),
+             title: "Toca la casilla", detail: "Así marcas que has terminado. El descanso empieza solo.", reply: "Uf… qué bien me viene.", taps: ["check0", "rest"]),
         Page(section: .home, scene: .workout, panther: "pantera-explica", turtle: "tortuga-duda", ask: "Esa era solo para calentar",
              title: "Toca el número de la serie", detail: "Elige «Calentamiento» y no cuenta. Así de fácil.", reply: "¡Marcada!", taps: ["num1", "kind-warmup"]),
         Page(section: .home, scene: .workout, panther: "pantera-anima", turtle: "tortuga-press-arriba", ask: "¡Quiero hacer otra!",
