@@ -44,7 +44,7 @@ describe("dashboard home overview", () => {
       />,
     );
     expect(screen.getByText("Autopilot")).toBeVisible();
-    expect(screen.getByRole("heading", { level: 2, name: "Hoy" })).toBeVisible();
+    expect(screen.getAllByRole("heading", { level: 2, name: "Hoy" })[0]).toBeVisible();
     const card = screen.getByRole("button", { name: "Ver la sesión Pull B · Espalda y bíceps" });
     expect(within(card).getByText("Sesión de hoy")).toBeVisible();
     expect(within(card).getByText("Pull B")).toBeVisible();

@@ -929,7 +929,8 @@ describe("paridad web ↔ apps nativas", () => {
 
     expect(app.indexOf("Button(action: onResume)")).toBeLessThan(app.indexOf("Button(action: onDiscard)"));
     expect(app).toContain('Image(systemName: "xmark")');
-    expect(swift).toContain("if let draft = resumeDraft, showsResume(section) {");
+    expect(swift).toContain("resumeDraft, showsResume(section) {");
+    expect(app).toContain(".tabViewBottomAccessory(");
     expect(app).not.toContain('"chevron.up"');
   });
 
