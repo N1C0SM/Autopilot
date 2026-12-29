@@ -10,7 +10,7 @@ private enum W {
     static let letters = ["L", "M", "X", "J", "V", "S", "D"]
     /// Los colores de la app: carbón, beige y el naranja de la racha.
     static let cream = Color(red: 0.985, green: 0.960, blue: 0.900), ink = Color(red: 0.10, green: 0.09, blue: 0.08)
-    static var beige: LinearGradient { LinearGradient(colors: [Color(red: 0.912, green: 0.857, blue: 0.768), Color(red: 0.809, green: 0.720, blue: 0.611)], startPoint: .topLeading, endPoint: .bottomTrailing) }
+    static var beige: LinearGradient { LinearGradient(colors: [Color(red: 0.946, green: 0.929, blue: 0.894), Color(red: 0.866, green: 0.842, blue: 0.794)], startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var carbon: LinearGradient { LinearGradient(colors: [Color(red: 0.145, green: 0.138, blue: 0.122), Color(red: 0.071, green: 0.067, blue: 0.059)], startPoint: .top, endPoint: .bottom) }
     static var fire: LinearGradient { LinearGradient(colors: [Color(red: 1.0, green: 0.68, blue: 0.27), ember], startPoint: .topLeading, endPoint: .bottomTrailing) }
 }
@@ -235,8 +235,8 @@ struct RingsWidgetView: View {
     private struct Item { let name: String, value: String, share: Double, color: Color }
     private var items: [Item] {
         let d = entry.data
-        var list = [Item(name: "Entrenos", value: "\(entry.sessionsDone) de \(d.sessionsTotal)", share: d.sessionsTotal > 0 ? Double(entry.sessionsDone) / Double(d.sessionsTotal) : 0, color: W.cream)]
-        if d.mealsTotal > 0 { list.append(Item(name: "Comidas", value: "\(entry.mealsDone) de \(d.mealsTotal)", share: Double(entry.mealsDone) / Double(d.mealsTotal), color: Color(red: 0.912, green: 0.857, blue: 0.768))) }
+        var list = [Item(name: "Entrenos", value: "\(entry.sessionsDone) de \(d.sessionsTotal)", share: d.sessionsTotal > 0 ? Double(entry.sessionsDone) / Double(d.sessionsTotal) : 0, color: Color(red: 0.654, green: 0.710, blue: 0.450))]
+        if d.mealsTotal > 0 { list.append(Item(name: "Comidas", value: "\(entry.mealsDone) de \(d.mealsTotal)", share: Double(entry.mealsDone) / Double(d.mealsTotal), color: Color(red: 0.946, green: 0.929, blue: 0.894))) }
         list.append(Item(name: "Físico", value: d.scan.map { String(format: "%.1f", $0).replacingOccurrences(of: ".", with: ",") } ?? "Sin escanear", share: (d.scan ?? 0) / 10, color: Color(red: 0.62, green: 0.60, blue: 0.55)))
         return list
     }

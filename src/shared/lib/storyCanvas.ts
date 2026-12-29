@@ -39,7 +39,7 @@ export const STORY_INK: Record<"dark" | "light", StoryInk> = {
     gold: ACCENT.dark, separator: "rgba(255,255,255,0.12)", glow: "rgba(255, 244, 226, 0.10)",
   },
   light: {
-    // El blanco roto de la app, tinta y el beige de la marca.
+    // El blanco roto de la app, tinta y el oliva de la marca.
     dark: false, bg: CARD_CANVAS.light, primary: "#161618", secondary: "#71717A",
     gold: ACCENT.light, separator: "rgba(0,0,0,0.10)", glow: "rgba(198, 161, 91, 0.18)",
   },

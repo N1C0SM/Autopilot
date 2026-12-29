@@ -573,8 +573,8 @@ struct WorkoutCard: Identifiable, View {
     private var inner: CGFloat { Self.size.width - pad * 2 }
     private var ink: Color { light ? Color(red: 0.086, green: 0.078, blue: 0.063) : Color(red: 0.98, green: 0.965, blue: 0.933) }
     private var soft: Color { ink.opacity(0.6) }
-    /// El beige de la marca (`ACCENT` en la web).
-    private var accent: Color { light ? Color(red: 0.639, green: 0.463, blue: 0.261) : Color(red: 0.875, green: 0.779, blue: 0.645) }
+    /// El oliva de la marca (`ACCENT` en la web).
+    private var accent: Color { light ? Color(red: 0.444, green: 0.517, blue: 0.243) : Color(red: 0.654, green: 0.710, blue: 0.450) }
     private var worked: Color { accent }
 
     static func exerciseCount(_ n: Int) -> String { "\(n) \(n == 1 ? "ejercicio" : "ejercicios")" }

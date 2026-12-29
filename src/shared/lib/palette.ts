@@ -13,8 +13,8 @@
 /** Amarillo de marca (token `--brand` = hsl(48 100% 65%) = #FFD84D). Mismo en web, app y canvas. */
 export const BRAND_GOLD = "#FFD84D";
 
-/** Beige: el acento de la app (`--brand`), para lienzos, en oscuro y en claro. */
-export const ACCENT = { dark: "#DFC7A4", light: "#A37643" } as const;
+/** Oliva: el acento de la app (`--brand`), para lienzos, en oscuro y en claro. */
+export const ACCENT = { dark: "#A7B573", light: "#71843E" } as const;
 /** Fondo de las tarjetas exportadas: carbón y blanco roto. */
 export const CARD_CANVAS = { dark: "#13120F", light: "#F6F2EA" } as const;
 

@@ -757,8 +757,8 @@ body.keyboard-open main {
 
 /* El amarillo es la identidad, no un adorno: solo en lo hecho, el progreso, la racha y el logo. Textos, iconos y botones
    van en tinta (`--primary`), en los dos modos, como en la app (`Palette.gold` / `Palette.brandGold`). */
-:root.light { --brand: 32 42% 45%; --data-protein: 40 14% 14%; --data-fat: 36 18% 62%; --data-flame: 26 88% 48%; }
-:root:not(.light), .on-dark { --brand: 35 48% 76%; --data-protein: 42 45% 94%; --data-fat: 36 14% 48%; --data-flame: 27 100% 62%; }
+:root.light { --brand: 76 36% 38%; --data-protein: 40 14% 14%; --data-fat: 36 18% 62%; --data-flame: 26 88% 48%; }
+:root:not(.light), .on-dark { --brand: 73 31% 58%; --data-protein: 42 45% 94%; --data-fat: 36 14% 48%; --data-flame: 27 100% 62%; }
 :root .bg-primary:not(:disabled),
 :root :is([role="switch"], [role="checkbox"], [role="radio"])[data-state="checked"] { background-color: hsl(var(--brand)); }
 :root :is([role="checkbox"], [role="radio"])[data-state="checked"] { border-color: hsl(var(--brand)); }
@@ -778,7 +778,7 @@ body.keyboard-open main {
 /* Portadas: un plató. Luz arriba, una caída suave abajo y un filo de luz en el borde; la figura en grafito. */
 /* El beige cálido de portadas y miniaturas, con tinta carbón en los dos modos (`Beige` en la app). El único bloque de color de
    cada pantalla: lo demás, carbón y blanco roto; el naranja de la racha, solo en detalles. */
-:root .tone-beige { --foreground: 40 12% 8%; --muted-foreground: 40 10% 27%; --primary: 40 12% 8%; --primary-foreground: 42 45% 94%; --background: 42 45% 94%; --secondary: 36 30% 70%; color: hsl(var(--foreground)); box-shadow: none; background: linear-gradient(135deg, hsl(37 45% 84%), hsl(33 34% 71%)); }
+:root .tone-beige { --foreground: 40 12% 8%; --muted-foreground: 40 10% 27%; --primary: 40 12% 8%; --primary-foreground: 42 45% 94%; --background: 42 45% 94%; --secondary: 36 30% 70%; color: hsl(var(--foreground)); box-shadow: none; background: linear-gradient(135deg, hsl(40 32% 92%), hsl(39 21% 83%)); }
 /* Portada de sesión: luz de estudio detrás de la figura y la tinta de su tono. */
 .cover-light { position: relative; }
 .cover-light::before { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 55% at 50% 30%, rgb(255 255 255 / 0.3), transparent); pointer-events: none; }

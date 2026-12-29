@@ -95,7 +95,7 @@ enum Palette {
     static let chromeBottom = dynamic(dark: (0.112, 0.110, 0.098, 0.94), light: (0.994, 0.990, 0.976, 0.94))
 
     /// El único acento de la app: el naranja de la racha (dueño, 29-12-2026), en lo hecho, el progreso, hoy y la pestaña activa. El amarillo #FFD84D queda en el logo.
-    static let brandGold = dynamic(dark: (0.875, 0.779, 0.645), light: (0.639, 0.463, 0.261))
+    static let brandGold = dynamic(dark: (0.654, 0.710, 0.450), light: (0.444, 0.517, 0.243))
     static let brandGoldTop = Color(red: 1.0, green: 0.925, blue: 0.62)
     static let brandGoldBottom = Color(red: 0.878, green: 0.745, blue: 0.33)
     /// Colores de los datos, los mismos en toda la app (`--data-*` en la web): dan vida a Hoy y Nutrición sin tocar los botones.
@@ -142,7 +142,7 @@ struct SurfaceBackground<S: InsettableShape>: View {
 /// El beige cálido de las portadas y miniaturas, con tinta carbón, igual en claro y en oscuro (`.tone-beige` en la web).
 /// Es el único bloque de color de cada pantalla (dueño, 29-12-2026): lo demás, carbón y blanco roto; el naranja de la racha, solo en detalles.
 enum Beige {
-    static let fill = LinearGradient(colors: [Color(red: 0.912, green: 0.857, blue: 0.768), Color(red: 0.809, green: 0.720, blue: 0.611)],
+    static let fill = LinearGradient(colors: [Color(red: 0.946, green: 0.929, blue: 0.894), Color(red: 0.866, green: 0.842, blue: 0.794)],
                                      startPoint: .topLeading, endPoint: .bottomTrailing)
 }
 
