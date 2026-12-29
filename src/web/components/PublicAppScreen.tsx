@@ -79,7 +79,6 @@ function ActiveWorkout({ done = 2 }: { done?: number }) {
 function RoutineList() {
   const next = DEMO_ROUTINE.findIndex((session) => !session.done);
   return <div className="pb-4">
-    <p className="type-subhead text-muted-foreground">Tus rutinas y las de la comunidad</p>
     <h2 className="type-large-title">Entreno</h2>
     <ul className="mt-5 space-y-3">
       {DEMO_ROUTINE.map((session, i) => (
@@ -188,7 +187,6 @@ export function PublicBasicNutrition({ plus = true, plusName = "Plus" }: { plus?
   const macros = [{ label: "Proteína", value: 150, dot: "bg-primary" }, { label: "Carbohidratos", value: 260, dot: "bg-foreground/75" }, { label: "Grasas", value: 70, dot: "bg-foreground/25" }];
   return <section className="space-y-7 pb-4">
     <div>
-      <p className="type-subhead text-muted-foreground">Calorías, macros y comidas</p>
       <h2 className="type-large-title">Nutrición</h2>
     </div>
     <div className={cn(card, "p-5")}>

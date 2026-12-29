@@ -18,7 +18,7 @@ import coverDumbbell from "@/shared/assets/academy/tempo-de-ejecucion.jpg";
  * app nativa (negro, tarjetas #1C1C1E de 22 pt, dorado #FFD84D) con datos de ejemplo.
  */
 
-const GOLD = "#FFD84D";
+const GOLD = "#EFCE61";
 const cta = (source: string) => () => { void hapticTap(); track("cta_click", { cta: "free_signup", source }); };
 const mainPill = "inline-flex h-12 items-center justify-center rounded-[14px] bg-[#F2F2F2] px-8 text-[17px] font-semibold text-black transition-[opacity,transform] hover:opacity-90 active:scale-[0.98]";
 
@@ -76,9 +76,8 @@ function HoyScreen() {
       <p className="text-[22px] font-bold leading-tight">Hoy</p>
       <div className="mt-3 grid grid-cols-7 text-center">
         {week.map(([letter, day, state]) => (
-          <span key={letter} className="flex flex-col items-center gap-0.5 rounded-[0.6rem] py-1 text-[9px] text-white/55" style={state === 1 ? { background: "rgba(255,216,77,0.16)", color: GOLD } : undefined}>{letter}
-            <span className={`text-[11px] font-semibold ${state === 1 ? "" : state === 2 ? "text-white" : "text-white/60"}`}>{day}</span>
-            <span className="h-[2px] w-3 rounded-full" style={state === 2 ? { background: GOLD } : undefined} />
+          <span key={letter} className="flex flex-col items-center gap-0.5 rounded-[0.6rem] py-1 text-[9px] text-white/55" style={state === 1 ? { background: "#1c1c1e", boxShadow: "inset 0 0.5px 0 rgba(255,255,255,0.14)", color: "#f2f2f2" } : undefined}>{letter}
+            <span className={`mt-0.5 flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold ${state === 0 ? "text-white/60" : "text-white"}`} style={state === 0 ? undefined : { boxShadow: `inset 0 0 0 1.5px ${state === 2 ? GOLD : "rgba(255,255,255,0.4)"}` }}>{day}</span>
           </span>
         ))}
       </div>
@@ -132,9 +131,9 @@ function WorkoutScreen({ animated = false }: { animated?: boolean }) {
 function ProgressScreen() {
   return (
     <>
-      <div className="pt-1"><p className="text-[10px] text-white/50">Tu evolución</p><p className="text-[26px] font-bold leading-tight">Progreso</p></div>
+      <div className="pt-1"><p className="text-[26px] font-bold leading-tight">Progreso</p></div>
       <div className="mt-2 flex rounded-full bg-[#1C1C1E] p-1 text-[10px] font-semibold">
-        <span className="flex-1 rounded-full py-1.5 text-center" style={{ background: "rgba(255,216,77,0.16)", color: GOLD }}>Fuerza</span>
+        <span className="flex-1 rounded-full py-1.5 text-center" style={{ background: "#636366", color: "#f2f2f2" }}>Fuerza</span>
         <span className="flex-1 py-1.5 text-center text-white/60">Cuerpo</span>
       </div>
       <div className={`mt-2.5 ${card} p-3.5`}>
@@ -174,7 +173,7 @@ function StreakScreen() {
         <div className="mt-4 grid grid-cols-7 gap-1">
           {["L", "M", "X", "J", "V", "S", "D"].map((d, i) => (
             <span key={d} className="flex flex-col items-center gap-1 text-[8.5px] font-semibold text-white/50">{d}
-              <span className="flex h-6 w-6 items-center justify-center rounded-full" style={{ background: i === 0 || i === 2 ? "rgba(198,161,91,0.22)" : "rgba(255,255,255,0.07)", boxShadow: i === 3 ? `0 0 0 1.5px ${GOLD}` : undefined }}>{(i === 0 || i === 2) && <Flame className="h-3 w-3 fill-current" style={{ color: GOLD }} />}</span>
+              <span className="flex h-6 w-6 items-center justify-center rounded-full" style={{ background: i === 0 || i === 2 ? "rgba(255,255,255,0.09)" : "rgba(255,255,255,0.07)", boxShadow: i === 3 ? `0 0 0 1.5px ${GOLD}` : undefined }}>{(i === 0 || i === 2) && <Flame className="h-3 w-3 fill-current" style={{ color: GOLD }} />}</span>
             </span>
           ))}
         </div>
@@ -191,7 +190,7 @@ function StreakScreen() {
 export function AppleHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
   return (
     <section aria-labelledby="hero-t" className="relative isolate overflow-hidden bg-black pt-20 sm:pt-28">
-      <div aria-hidden className="pointer-events-none absolute left-1/2 top-[22rem] -z-10 h-[46rem] w-[70rem] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(198,161,91,0.28),transparent)] blur-2xl" />
+      <div aria-hidden className="pointer-events-none absolute left-1/2 top-[22rem] -z-10 h-[46rem] w-[70rem] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.09),transparent)] blur-2xl" />
       <div className="mx-auto max-w-[980px] px-6 text-center">
         <p className="text-[17px] font-semibold" style={{ color: GOLD }}>Autopilot</p>
         <h1 id="hero-t" className="mt-2 text-[clamp(48px,8vw,96px)] font-semibold leading-[1.02] tracking-[-0.045em] text-white">
@@ -231,13 +230,13 @@ function Feature({ kicker, title, text, points, flip, children }: { kicker: stri
           <ul className="mx-auto mt-8 max-w-[460px] space-y-3 text-left lg:mx-0">
             {points.map((p) => (
               <li key={p} className="flex items-start gap-3 text-[16px] text-white/80">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full" style={{ background: "rgba(198,161,91,0.16)", color: GOLD }}><Check className="h-3 w-3" strokeWidth={3} /></span>{p}
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full" style={{ background: "rgba(255,255,255,0.09)", color: GOLD }}><Check className="h-3 w-3" strokeWidth={3} /></span>{p}
               </li>
             ))}
           </ul>
         </div>
         <div className="relative flex justify-center">
-          <div aria-hidden className="absolute inset-0 -z-10 m-auto h-[80%] w-[80%] rounded-full bg-[radial-gradient(closest-side,rgba(198,161,91,0.18),transparent)] blur-2xl" />
+          <div aria-hidden className="absolute inset-0 -z-10 m-auto h-[80%] w-[80%] rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.07),transparent)] blur-2xl" />
           {children}
         </div>
       </div>
@@ -283,7 +282,7 @@ export function AppleHighlights() {
         <div className="mx-auto mt-16 grid max-w-[1100px] gap-4 md:grid-cols-3">
           {items.map(({ Icon, title, text }) => (
             <div key={title} className="rounded-[2rem] bg-[#141416] p-8 ring-1 ring-white/[0.06]">
-              <span className="flex h-12 w-12 items-center justify-center rounded-full" style={{ background: "rgba(198,161,91,0.14)", color: GOLD }}><Icon className="h-6 w-6" strokeWidth={1.8} /></span>
+              <span className="flex h-12 w-12 items-center justify-center rounded-full" style={{ background: "rgba(255,255,255,0.09)", color: GOLD }}><Icon className="h-6 w-6" strokeWidth={1.8} /></span>
               <p className="mt-6 text-[24px] font-semibold tracking-[-0.02em] text-white">{title}</p>
               <p className="mt-2 text-[17px] leading-[1.5] text-white/60">{text}</p>
             </div>

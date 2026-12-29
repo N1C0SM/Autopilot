@@ -132,10 +132,10 @@ export function PhoneHome({ heading, onSession, onNutrition, wide = false }: Pho
 
       <ol aria-hidden="true" className="grid grid-cols-7 gap-1">
         {demoWeek().map((day) => (
-          <li key={day.letter} className={cn("flex flex-col items-center gap-1 rounded-[12px] py-1.5", day.isToday && "here")}>
-            <span className={cn("type-caption1", !day.isToday && "text-muted-foreground")}>{day.letter}</span>
-            <span className={cn("type-callout tabular-nums", day.trained || day.isToday ? "font-semibold" : "text-muted-foreground")}>{day.day}</span>
-            <span className={cn("h-[3px] w-[18px] rounded-full", day.trained && "bg-primary")} />
+          <li key={day.letter} className={cn("flex flex-col items-center gap-1.5 rounded-[14px] py-1.5", day.isToday && "here")}>
+            <span className={cn("type-caption1", day.isToday ? "font-semibold" : "text-muted-foreground")}>{day.letter}</span>
+            <span className={cn("flex h-8 w-8 items-center justify-center rounded-full type-callout tabular-nums",
+              day.trained ? "border-2 border-[hsl(var(--brand))] font-semibold" : day.isToday ? "border border-foreground/40 font-semibold" : "text-muted-foreground")}>{day.day}</span>
           </li>
         ))}
       </ol>
