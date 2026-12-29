@@ -34,12 +34,10 @@ const Side = ({ name, url, ranks }: { name: string; url?: string | null; ranks: 
   );
 };
 
-const rankName = (level?: number) => (level === undefined ? "sin entrenar" : RANK_NAMES[level]);
-/** El nivel de un lado de la comparación; sin entrenar, una raya. */
-const Mark = ({ level, right }: { level?: number; right?: boolean }) => (
-  <span aria-hidden="true" className={cn("flex items-center gap-2 type-footnote text-muted-foreground", right && "flex-row-reverse")}>
-    {level === undefined ? "—" : <><RankBadge level={level} size={24} />{RANK_NAMES[level]}</>}
-  </span>
+const levels = (n: number) => `${n} ${n === 1 ? "nivel" : "niveles"}`;
+/** El nivel de un lado de la comparación. */
+const Mark = ({ level, right }: { level: number; right?: boolean }) => (
+  <span aria-hidden="true" className={cn("flex items-center gap-2 type-footnote text-muted-foreground", right && "flex-row-reverse")}><RankBadge level={level} size={24} />{RANK_NAMES[level]}</span>
 );
 
 /** «Músculos»: tu silueta por niveles, qué tienes mejor y tú contra un amigo (`MuscleRanksView` en la app). */
@@ -51,9 +49,14 @@ export default function MuscleRanks({ ranks, social }: { ranks: Ranks; social: R
   const sorted = Object.entries(ranks).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const faceOf = (id: string) => social.faces.find((face) => face.friend_id === id)?.avatar_url;
   const mine = social.faces.find((face) => face.is_me)?.avatar_url;
-  const all = rival ? [...new Set([...Object.keys(ranks), ...Object.keys(rival.ranks)])] : [];
-  const wins = all.filter((m) => (ranks[m] ?? -1) > (rival?.ranks[m] ?? -1)).length;
-  const losses = all.filter((m) => (ranks[m] ?? -1) < (rival?.ranks[m] ?? -1)).length;
+  // Solo los músculos que entrenáis los dos: lo que uno no entrena no es ganar.
+  const theirs = rival?.ranks ?? {};
+  const gap = (muscle: string) => ranks[muscle] - theirs[muscle];
+  const both = Object.keys(ranks).filter((m) => m in theirs).sort((a, b) => gap(b) - gap(a) || a.localeCompare(b));
+  const wins = both.filter((m) => gap(m) > 0).length;
+  const losses = both.filter((m) => gap(m) < 0).length;
+  const onlyMe = Object.keys(ranks).filter((m) => !(m in theirs)).sort();
+  const onlyThem = Object.keys(theirs).filter((m) => !(m in ranks)).sort();
   const pick = async (id: string, name: string) => {
     void hapticSelection();
     if (rival?.id === id) { setRival(null); return; }
@@ -83,14 +86,27 @@ export default function MuscleRanks({ ranks, social }: { ranks: Ranks; social: R
                 className={cn("relative h-full flex-1 rounded-full type-subhead", side === id ? "font-semibold text-foreground" : "text-muted-foreground")}>{label}</button>
             ))}
           </div>
-          {/* Músculo a músculo: tu nivel a la izquierda y el suyo a la derecha. */}
-          <ul className="surface-card mt-5 px-4">
-            {[...all].sort((a, b) => (ranks[b] ?? -1) - (ranks[a] ?? -1) || a.localeCompare(b)).map((name, i) => (
-              <li key={name} aria-label={`${name}: tú, ${rankName(ranks[name])}; ${rival.name}, ${rankName(rival.ranks[name])}`} className={cn("grid min-h-[48px] grid-cols-[1fr_auto_1fr] items-center gap-3", i > 0 && "sep-t")}>
-                <Mark level={ranks[name]} /><span className="type-subhead font-semibold">{name}</span><Mark level={rival.ranks[name]} right />
-              </li>
-            ))}
-          </ul>
+          {/* Músculo a músculo: quién gana y por cuánto; tu nivel a la izquierda y el suyo a la derecha. */}
+          {both.length > 0 ? (
+            <ul className="surface-card mt-5 px-4">
+              {both.map((name, i) => {
+                const by = gap(name), text = by === 0 ? "Empate" : `${by > 0 ? "Ganas" : `Gana ${rival.name.split(" ")[0]}`} por ${levels(Math.abs(by))}`;
+                return (
+                  <li key={name} aria-label={`${name}: ${text}. Tú, ${RANK_NAMES[ranks[name]]}; ${rival.name}, ${RANK_NAMES[theirs[name]]}`} className={cn("grid min-h-[64px] grid-cols-[1fr_auto_1fr] items-center gap-2", i > 0 && "sep-t")}>
+                    <Mark level={ranks[name]} />
+                    <span className="text-center"><span className="block type-subhead font-semibold">{name}</span><span className={cn("block type-footnote", by > 0 ? "font-semibold text-[hsl(var(--brand))]" : "text-muted-foreground")}>{text}</span></span>
+                    <Mark level={theirs[name]} right />
+                  </li>
+                );
+              })}
+            </ul>
+          ) : Object.keys(theirs).length > 0 && <p className="mt-5 text-center type-subhead text-muted-foreground">Aún no habéis entrenado los mismos músculos.</p>}
+          {Object.keys(theirs).length > 0 && (onlyMe.length > 0 || onlyThem.length > 0) && (
+            <p className="mt-3 px-1 type-footnote text-muted-foreground">
+              {onlyMe.length > 0 && <span className="block">Solo tú: {onlyMe.join(", ").toLowerCase()}.</span>}
+              {onlyThem.length > 0 && <span className="block">Solo {rival.name.split(" ")[0]}: {onlyThem.join(", ").toLowerCase()}.</span>}
+            </p>
+          )}
         </section>
       ) : (
         <section aria-label="Tu nivel por músculo">

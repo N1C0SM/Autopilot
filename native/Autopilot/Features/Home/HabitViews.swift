@@ -1111,8 +1111,11 @@ struct MuscleRanksView: View {
     }
 
     private func versus(_ friend: FriendsSection.Friend, _ other: [String: Int]) -> some View {
-        let muscles = Set(ranks.keys).union(other.keys)
-        let wins = muscles.filter { (ranks[$0] ?? -1) > (other[$0] ?? -1) }.count, losses = muscles.filter { (ranks[$0] ?? -1) < (other[$0] ?? -1) }.count
+        // Solo los músculos que entrenáis los dos: lo que uno no entrena no es ganar.
+        let gaps = ranks.compactMap { name, mine in other[name].map { (name: name, by: mine - $0) } }.sorted { $0.by != $1.by ? $0.by > $1.by : $0.name < $1.name }
+        let wins = gaps.filter { $0.by > 0 }.count, losses = gaps.filter { $0.by < 0 }.count
+        let onlyMe = ranks.keys.filter { other[$0] == nil }.sorted(), onlyThem = other.keys.filter { ranks[$0] == nil }.sorted()
+        let first = String(name(friend).split(separator: " ").first ?? "tu amigo")
         return VStack(spacing: 16) {
             HStack {
                 side("Tú", ranks, face: faces.first(where: \.is_me)?.avatar_url)
@@ -1126,40 +1129,55 @@ struct MuscleRanksView: View {
             // Una silueta por persona; el mando la gira.
             HStack(spacing: 24) { RankBody(ranks: ranks, back: turned == 1); RankBody(ranks: other, back: turned == 1) }.frame(height: 300)
             SegmentedPill(options: ["Delante", "Detrás"], selection: $turned).frame(maxWidth: 240)
-            // Músculo a músculo: tu nivel a la izquierda y el suyo a la derecha.
-            VStack(spacing: 0) {
-                ForEach(Array(muscles.sorted { (ranks[$0] ?? -1, $1) > (ranks[$1] ?? -1, $0) }.enumerated()), id: \.element) { i, name in
-                    row(name, other, rival: friend.name)
-                        .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
+            // Músculo a músculo: quién gana y por cuánto; tu nivel a la izquierda y el suyo a la derecha.
+            if !gaps.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(Array(gaps.enumerated()), id: \.element.name) { i, item in
+                        row(item.name, by: item.by, other[item.name] ?? 0, rival: first)
+                            .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
+                    }
                 }
+                .padding(.horizontal, 16).surface(Radius.card)
+            } else if !other.isEmpty {
+                Text("Aún no habéis entrenado los mismos músculos.").font(.apSubhead).foregroundStyle(Palette.muted)
             }
-            .padding(.horizontal, 16).surface(Radius.card)
+            if !other.isEmpty, !onlyMe.isEmpty || !onlyThem.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    if !onlyMe.isEmpty { Text("Solo tú: \(onlyMe.joined(separator: ", ").lowercased()).") }
+                    if !onlyThem.isEmpty { Text("Solo \(first): \(onlyThem.joined(separator: ", ").lowercased()).") }
+                }
+                .font(.apFootnote).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
         .frame(maxWidth: .infinity)
     }
 
     private func name(_ friend: FriendsSection.Friend) -> String { faces.first { $0.friend_id == friend.friend_id }?.name ?? friend.name }
 
-    /// Un músculo, tu nivel y el suyo; sin entrenar, una raya.
-    private func row(_ name: String, _ other: [String: Int], rival: String) -> some View {
-        HStack(spacing: 12) {
-            mark(ranks[name]).frame(maxWidth: .infinity, alignment: .leading)
-            Text(name).font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
-            mark(other[name], right: true).frame(maxWidth: .infinity, alignment: .trailing)
+    /// Un músculo: quién gana y por cuántos niveles, entre el tuyo y el suyo.
+    private func row(_ name: String, by: Int, _ theirs: Int, rival: String) -> some View {
+        let mine = ranks[name] ?? 0, n = abs(by)
+        let text = by == 0 ? "Empate" : "\(by > 0 ? "Ganas" : "Gana \(rival)") por \(n) \(n == 1 ? "nivel" : "niveles")"
+        return HStack(spacing: 8) {
+            mark(mine).frame(maxWidth: .infinity, alignment: .leading)
+            VStack(spacing: 1) {
+                Text(name).font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
+                Text(text).font(.apFootnote.weight(by > 0 ? .semibold : .regular)).foregroundStyle(by > 0 ? Palette.brandGold : Palette.muted)
+            }
+            .multilineTextAlignment(.center).layoutPriority(1)
+            mark(theirs, right: true).frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .frame(minHeight: 48)
+        .frame(minHeight: 64)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name): tú, \(ranks[name].map { MuscleRank.names[$0] } ?? "sin entrenar"); \(rival), \(other[name].map { MuscleRank.names[$0] } ?? "sin entrenar")")
+        .accessibilityLabel("\(name): \(text). Tú, \(MuscleRank.names[mine]); \(rival), \(MuscleRank.names[theirs])")
     }
 
-    @ViewBuilder private func mark(_ level: Int?, right: Bool = false) -> some View {
-        if let level {
-            HStack(spacing: 8) {
-                if !right { RankBadge(level: level, size: 24) }
-                Text(MuscleRank.names[level]).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8)
-                if right { RankBadge(level: level, size: 24) }
-            }
-        } else { Text("—").font(.apFootnote).foregroundStyle(Palette.muted) }
+    private func mark(_ level: Int, right: Bool = false) -> some View {
+        HStack(spacing: 8) {
+            if !right { RankBadge(level: level, size: 24) }
+            Text(MuscleRank.names[level]).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.7)
+            if right { RankBadge(level: level, size: 24) }
+        }
     }
 
     private func side(_ name: String, _ ranks: [String: Int], face: String?) -> some View {
