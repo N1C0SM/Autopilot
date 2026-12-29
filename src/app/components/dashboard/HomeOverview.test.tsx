@@ -79,7 +79,7 @@ describe("dashboard home overview", () => {
   it("shows the first exercises instead of a photo, and how many are left", () => {
     const names = ["Remo", "Curl", "Jalón", "Face pull", "Encogimiento"];
     render(<HomeOverview dayPlans={[{ day: today, type: "gimnasio", cover_url: "https://cdn.example.com/cover.jpg", exercises: names.map((name) => ({ exercise_id: name, name, series: 3, reps: 8, weight: "", rest: "90 s" })) }]} onNavigate={vi.fn()} />);
-    const card = screen.getByRole("group", { name: /./ });
+    const card = screen.getByRole("group", { name: /^(?!Esta semana)/ });
     expect(card.querySelector('img[src="https://cdn.example.com/cover.jpg"]')).toBeNull();
     expect(within(card).getByText("Jalón")).toBeVisible();
     expect(within(card).queryByText("Face pull")).toBeNull();

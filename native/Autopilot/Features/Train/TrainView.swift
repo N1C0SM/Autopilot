@@ -1020,13 +1020,14 @@ struct RoutineListView: View {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(plan.sessionName).font(.apHeadline).foregroundStyle(Palette.foreground)
-                    Text(exercises.isEmpty ? plan.summaryLine : exercises.map(\.name).joined(separator: ", ")).font(.apSubhead).foregroundStyle(Palette.muted)
+                    Text(plan.summaryLine).font(.apSubhead).foregroundStyle(Palette.muted)
                         .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
                 if state == .done { Image(systemName: "checkmark.circle.fill").font(.system(size: 20)).foregroundStyle(Palette.gold).accessibilityLabel("Hecha esta semana") }
             }
             .accessibilityElement(children: .combine)
+            if state != .done, !exercises.isEmpty { ExerciseStrip(exercises: exercises) }
             if state != .done, !plan.isGym || !exercises.isEmpty {
                 Button { onOpen(plan.day) } label: { Text(resumableDay == plan.day ? "Continuar" : plan.isGym ? "Empezar" : "Ver actividad") }
                     .buttonStyle(PillButtonStyle(kind: isNext || resumableDay == plan.day ? .primary : .secondary, height: 44))

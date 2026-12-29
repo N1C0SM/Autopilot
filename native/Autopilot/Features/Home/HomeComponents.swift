@@ -403,7 +403,27 @@ struct SoftCover: ViewModifier {
     }
 }
 
-/// Los primeros ejercicios de una sesión, con su figura y sus series (`ExercisePreview` en la web).
+/// Las figuras de los ejercicios de una sesión, en fila (tarjetas de Entreno).
+struct ExerciseStrip: View {
+    let exercises: [GymExercise]
+    var limit = 5
+
+    var body: some View {
+        let shown = min(limit, exercises.count)
+        HStack(spacing: 8) {
+            ForEach(Array(exercises.prefix(shown).enumerated()), id: \.offset) { _, exercise in
+                ExerciseThumb(url: exercise.image_url, size: 46, name: exercise.name, muscleGroup: exercise.muscle_group, video: exercise.video_url, moves: false)
+            }
+            if exercises.count > shown {
+                Text("+\(exercises.count - shown)").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted).fixedSize()
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(exercises.map(\.name).joined(separator: ", "))
+    }
+}
+
+/// Los primeros ejercicios de la sesión de Hoy, con su figura y sus series (como `ExercisePreview` en la web).
 struct ExercisePreview: View {
     let exercises: [GymExercise]
     var limit = 3

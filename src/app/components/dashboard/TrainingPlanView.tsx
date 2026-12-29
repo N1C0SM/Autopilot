@@ -394,10 +394,20 @@ const TrainingPlanView = ({
                       <div className="flex items-start gap-3">
                         <div className="min-w-0 flex-1">
                           <p className="type-headline">{name}</p>
-                          <p className="mt-1 line-clamp-2 type-subhead text-muted-foreground">{names.length ? names.join(", ") : gym ? "Añade sus ejercicios" : [session.intensity, session.duration].filter(Boolean).join(" · ")}</p>
+                          <p className="mt-1 line-clamp-2 type-subhead text-muted-foreground">{sessionLine(session)}</p>
                         </div>
                         {state === "done" && <span role="img" aria-label="Hecha esta semana" className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-primary"><Check className="h-3.5 w-3.5 text-primary-foreground" strokeWidth={3} aria-hidden="true" /></span>}
                       </div>
+                      {/* Las figuras de sus ejercicios, no una portada (`ExerciseStrip` en la app). */}
+                      {state !== "done" && names.length > 0 && (
+                        <div role="img" aria-label={names.join(", ")} className="mt-3.5 flex items-center gap-2">
+                          {(session.exercises ?? []).slice(0, 5).map((exercise, i) => {
+                            const meta = exerciseMetadata.byId[exercise.exercise_id] || exerciseMetadata.byName[exercise.name];
+                            return <ExerciseThumb key={`${exercise.name}-${i}`} image={usableImage(meta?.image_url || exercise.image_url)} name={exercise.name} pattern={meta?.movement_pattern} muscleGroup={exercise.muscle_group || meta?.muscle_group} size="sm" />;
+                          })}
+                          {names.length > 5 && <span className="type-subhead tabular-nums text-muted-foreground">+{names.length - 5}</span>}
+                        </div>
+                      )}
                       {state !== "done" && (!gym || names.length > 0) && (
                         <Button type="button" variant={state === "today" || state === "next" || resume ? "default" : "secondary"} className="mt-3.5 w-full"
                           aria-label={`${resume ? "Continuar" : "Empezar"} ${name}`}
