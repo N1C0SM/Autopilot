@@ -1,9 +1,10 @@
 import { SegmentThumb } from "@/shared/components/ui/tabs";
 import { useEffect, useMemo, useState, type ReactNode, type SyntheticEvent } from "react";
-import { BookOpen, CalendarDays, Check, ChevronRight, Clock, Flame, MoreHorizontal, Pencil, Play, Plus } from "lucide-react";
+import { BookOpen, CalendarDays, Check, ChevronRight, Clock, Flame, Copy, MoreHorizontal, Trash2, Pencil, Play, Plus } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { ListRow } from "@/shared/components/ui/list";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
+import { ownSessions, type LibraryRoutine } from "@/shared/lib/routineLibrary";
 import { cn } from "@/shared/lib/utils";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
 import type { DayPlan } from "@/shared/types/training";
@@ -41,7 +42,13 @@ interface Props {
   onEditPlan?: () => void;
   /** Guarda el nombre y el icono de una sesión («Nombre e icono»); false si no se pudo. */
   onPersonalize?: (day: string, identity: { name: string; icon: string | null }) => Promise<boolean>;
-  /** «Mis rutinas» (rutinas propias con «Empezar» y, en «···», Editar, Duplicar y Borrar): va bajo las sesiones. */
+  /** Tus rutinas guardadas: las que no están en la semana salen igual que la del plan (`own` en la app). */
+  own?: LibraryRoutine[];
+  onEditOwn?: (routine: LibraryRoutine) => void;
+  onApplyOwn?: (routine: LibraryRoutine) => void;
+  onDuplicateOwn?: (routine: LibraryRoutine) => void;
+  onDeleteOwn?: (routine: LibraryRoutine) => void;
+  /** Lo que va bajo las rutinas. */
   routines?: ReactNode;
   /** Comunidad y aplicar plantilla: las rutinas compartidas son la misma biblioteca que iPhone. */
   userId?: string;
@@ -132,7 +139,7 @@ const SessionRow = ({ number, plan, state, expanded, photo, muscles, summary, on
  */
 const TrainingPlanView = ({
   dayPlans, initialDay, doneThisWeek = [], doneToday = [], resumableDay = null, onOpenWorkout,
-  onEmptyWorkout, onOpenLibrary, onNewRoutine, onEditPlan, onPersonalize, routines,
+  onEmptyWorkout, onOpenLibrary, onNewRoutine, onEditPlan, onPersonalize, routines, own, onEditOwn, onApplyOwn, onDuplicateOwn, onDeleteOwn,
   userId, advice = true, onTemplateApplied,
 }: Props) => {
   // La rutina en orden: solo sesiones, sin días de la semana ni días de descanso.
@@ -151,8 +158,18 @@ const TrainingPlanView = ({
     if (plan) plan.name = planRoutineName(plan.days.map((d) => d.routine_name?.trim() || sessionTitle(d)));
     return [...groups.values()];
   }, [sessions]);
+  /** Todas, con la misma pinta: la de tu semana y, debajo, las demás tuyas. */
+  const allGroups = useMemo(() => {
+    const byId = new Map((own ?? []).map((routine) => [routine.id, routine]));
+    const inPlan = new Set(sessions.map((session) => session.routine_id).filter(Boolean));
+    return [
+      ...routineGroups.map((group) => ({ ...group, saved: byId.get(group.days[0]?.routine_id ?? ""), inPlan: true })),
+      ...(own ?? []).filter((routine) => !inPlan.has(routine.id)).map((routine) => ({ id: `own:${routine.id}`, name: routine.name, days: ownSessions(routine), saved: routine as LibraryRoutine | undefined, inPlan: false })),
+    ];
+  }, [own, routineGroups, sessions]);
+  const allSessions = allGroups.flatMap((group) => group.days);
   const next = nextPendingSession(sessions, doneThisWeek);
-  const hasSession = (key?: string | null) => Boolean(key) && sessions.some((session) => session.day === key);
+  const hasSession = (key?: string | null) => Boolean(key) && allSessions.some((session) => session.day === key);
   // Se abre la pedida desde «Hoy»; si no, la siguiente pendiente; si no, la primera.
   const openKeyFor = (preferred?: string | null) =>
     (hasSession(preferred) ? preferred! : next?.day ?? sessions[0]?.day) ?? null;
@@ -188,7 +205,7 @@ const TrainingPlanView = ({
     stimulus?: string | null;
     load?: string | null;
   } | null>(null);
-  const exerciseMetadata = useExerciseMetadata(dayPlans);
+  const exerciseMetadata = useExerciseMetadata(allSessions);
   const metaMuscle = (exercise: { exercise_id: string; name: string }) =>
     (exerciseMetadata.byId[exercise.exercise_id] || exerciseMetadata.byName[exercise.name])?.muscle_group;
   /** Sesión que se está personalizando (nombre e icono). */
@@ -196,7 +213,7 @@ const TrainingPlanView = ({
   const [trainTab, setTrainTab] = useState<"plan" | "community">("plan");
   const personalizePlan = sessions.find((session) => session.day === personalizing) ?? null;
   // Lo secundario de la sesión, tranquilo y al final de lo que se abre.
-  const personalizeButton = (plan: DayPlan) => onPersonalize && (
+  const personalizeButton = (plan: DayPlan) => onPersonalize && sessions.includes(plan) && (
     <button
       type="button"
       onClick={() => { void hapticSelection(); setPersonalizing(plan.day); }}
@@ -216,7 +233,7 @@ const TrainingPlanView = ({
     setFailedImages((prev) => (prev.has(src) ? prev : new Set(prev).add(src)));
   };
 
-  const selectedPlan = sessions.find((session) => session.day === expandedDay);
+  const selectedPlan = allSessions.find((session) => session.day === expandedDay);
   const hasExercises = Boolean(selectedPlan?.exercises && selectedPlan.exercises.length > 0);
   // «Hoy» es la siguiente sesión mientras hoy no se haya entrenado (la misma que propone Hoy).
   const stateOf = (plan: DayPlan): SessionState =>
@@ -350,9 +367,9 @@ const TrainingPlanView = ({
 
       {trainTab === "plan" ? <>
 
-      {routineGroups.length > 0 ? (
-        <ul aria-label="Mis rutinas" className="space-y-3">
-          {routineGroups.map((group) => {
+      {allGroups.length > 0 ? (
+        <ul aria-label="Mis rutinas" className="space-y-6">
+          {allGroups.map((group) => {
             // Las que se pueden hacer, como en Hoy: una sesión aún sin ejercicios no cuenta en la semana.
             const doable = group.days.filter((day) => day.type !== "gimnasio" || (day.exercises?.length ?? 0) > 0);
             const exerciseCount = group.days.reduce((count, day) => count + (day.exercises?.length ?? 0), 0);
@@ -424,6 +441,20 @@ const TrainingPlanView = ({
                     </li>;
                   })}
                 </ul>}
+                {/* Lo que en la app va arriba a la derecha de la rutina abierta. */}
+                {isSelected && group.saved && (
+                  <div className="flex gap-2">
+                    <Button type="button" variant="secondary" className="min-w-0 flex-1" onClick={() => { void hapticTap(); onEditOwn?.(group.saved!); }}>Editar</Button>
+                    {!group.inPlan && <Button type="button" variant="secondary" className="min-w-0 flex-[2]" onClick={() => { void hapticTap(); onApplyOwn?.(group.saved!); }}>Aplicar a mi semana</Button>}
+                    <DropdownMenu>
+                      <DropdownMenuTrigger aria-label={`Más acciones de ${group.name}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-secondary text-foreground transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onSelect={() => onDuplicateOwn?.(group.saved!)}><Copy className="h-4 w-4" aria-hidden="true" />Duplicar</DropdownMenuItem>
+                        <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => onDeleteOwn?.(group.saved!)}><Trash2 className="h-4 w-4" aria-hidden="true" />Borrar</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                )}
               </li>
             );
           })}

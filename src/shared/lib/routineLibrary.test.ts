@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DayPlan } from "@/shared/types/training";
-import { flattenLibrary, groupLibrary, libraryMeta, replaceInPlan, routineFromDraft, routineFromWeek, routinePlan } from "./routineLibrary";
+import { flattenLibrary, groupLibrary, libraryMeta, ownSessions, replaceInPlan, routineFromDraft, routineFromWeek, routinePlan, type LibraryRoutine } from "./routineLibrary";
 
 const s = (day: string, id: string, name: string, extra: Partial<DayPlan> = {}) =>
   ({ day, type: "gimnasio", routine_id: id, routine_name: name, exercises: [{ name: "Press", series: 3, reps: 8 }], ...extra }) as unknown as DayPlan;
@@ -49,5 +49,13 @@ describe("rutinas propias completas", () => {
     const padel = { day: "Martes", type: "actividad", sport: "Pádel" } as unknown as DayPlan;
     const next = replaceInPlan([s("Lunes", "p", "Vieja"), padel, s("Viernes", "p", "Vieja")], routineFromDraft("p", draft));
     expect(next?.map((x) => [x.day, x.type])).toEqual([["Lunes", "gimnasio"], ["Martes", "actividad"], ["Miércoles", "gimnasio"]]);
+  });
+});
+
+describe("rutina propia fuera de la semana", () => {
+  it("da a cada sesión una clave propia y sin repetir, en orden de semana", () => {
+    const day = (name: string, title?: string) => ({ day: name, day_title: title, type: "gimnasio", muscle_focus: [], exercises: [] }) as unknown as LibraryRoutine["sessions"][number];
+    const keys = ownSessions({ id: "r", name: "Mi PPL", sessions: [day("Viernes"), day("Lunes", "Push"), day("Miércoles", "Push")] } as LibraryRoutine).map((s) => s.day);
+    expect(keys).toEqual(["Mi PPL · Push", "Mi PPL · Push 2", "Mi PPL · Sesión 3"]);
   });
 });

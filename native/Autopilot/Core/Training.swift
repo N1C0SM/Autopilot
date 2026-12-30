@@ -401,6 +401,21 @@ enum CustomRoutines {
         return days
     }
 
+    /// Una rutina propia tal y como se enseña y se entrena sin estar en tu semana: cada sesión con su clave
+    /// («Mi PPL · Push»), para que nunca se mezcle con la sesión del plan de ese día (`ownSessions` en la web).
+    static func ownSessions(_ sessions: [DayPlan]) -> [DayPlan] {
+        var used: Set<String> = []
+        return sessions.sorted { (DayNames.all.firstIndex(of: $0.day) ?? 7) < (DayNames.all.firstIndex(of: $1.day) ?? 7) }.enumerated().map { index, session in
+            var copy = session
+            let title = clean(session.day_title).isEmpty ? "Sesión \(index + 1)" : clean(session.day_title)
+            var key = "\(name(session)) · \(title)"
+            if used.contains(key) { key += " \(index + 1)" }
+            used.insert(key)
+            copy.day = key
+            return copy
+        }
+    }
+
     /// Las sesiones de una rutina propia, por su clave (`routineKey`).
     static func sessions(userId: String, key: String) -> [DayPlan] { loadRoutines(userId: userId).filter { routineKey($0) == key } }
 

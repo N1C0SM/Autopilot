@@ -11,7 +11,6 @@ struct TrainView: View {
     /// «Empezar entreno de hoy» (menú del Mac) con Entrenar delante: lo abre aquí, sin cambiar de pantalla.
     static var pendingStart = false
     /// «Ver todas» en «Mis rutinas» de Hoy: Entrenar se abre con «Mis rutinas» arriba.
-    static var focusRoutines = false
     static var routinesOnly = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @EnvironmentObject private var session: SessionModel
@@ -31,7 +30,6 @@ struct TrainView: View {
     @State private var routineEditor: RoutineEditorTarget?
     /// Tus días de entreno, contados como generate-plan; nil hasta leerlos (sin ellos no se ofrece
     /// «Completar con el autopiloto»).
-    @State private var trainingDays: Int?
     @State private var templates: [RoutineTemplate] = []
     @State private var selectedTemplate: RoutineTemplate?
     var onNavigate: (AppSection) -> Void = { _ in }
@@ -89,7 +87,7 @@ struct TrainView: View {
                 } else if let error = model.error, model.days.isEmpty {
                     // Sin conexión: el aviso común con «Reintentar» (en Mac no hay «deslizar para recargar»).
                     RetryStateView(title: error, message: "Revisa tu conexión y vuelve a intentarlo.", hint: "Vuelve a pedir tu rutina") { Task { await load() } }
-                } else if model.days.isEmpty {
+                } else if model.days.isEmpty, routines.isEmpty {
                     // Sin rutina: la misma invitación que Inicio y la web, con su botón, y la tuya desde cero.
                     VStack(spacing: 12) {
                         StarterRoutineCard { await load() }
@@ -103,7 +101,7 @@ struct TrainView: View {
                                     doneThisWeek: model.doneThisWeek,
                                     doneToday: model.doneTodayKeys,
                                     resumableDay: resumableDay,
-                                    routines: AnyView(routinesSection),
+                                    own: ownGroups, ownActions: ownActions,
                                     onEditPlan: { editing = true },
                                     onPersonalize: { day, name, icon, _ in await personalize(day: day, name: name, icon: icon) }) { day in
                         Task { await open(day) }
@@ -164,9 +162,7 @@ struct TrainView: View {
                 Self.pendingStart = false
                 await openToday()
             }
-            if Self.focusRoutines, !model.days.isEmpty { scrollToRoutines(proxy) }
             await load()
-            if Self.focusRoutines { scrollToRoutines(proxy) }
         }
         // Re-tocar Entreno en la barra: arriba del todo, como la pestaña de iOS.
         .onReceive(NotificationCenter.default.publisher(for: .tabReselected)) { note in
@@ -185,7 +181,7 @@ struct TrainView: View {
             }
         }
         .sheet(isPresented: $editing) {
-            PlanEditorView(original: model.days) { saved in model.days = saved; Task { await loadTrainingDays() } }
+            PlanEditorView(original: model.days) { saved in model.days = saved }
                 .presentationBackground(Palette.background)
         }
         .sheet(isPresented: $library) {
@@ -329,18 +325,6 @@ struct TrainView: View {
         }
     }
 
-    /// Lleva «Mis rutinas» arriba (una sola vez por llegada desde Hoy).
-    private func scrollToRoutines(_ proxy: ScrollViewProxy) {
-        Self.focusRoutines = false
-        withAnimation(reduceMotion ? nil : .snappy) { proxy.scrollTo("mis-rutinas", anchor: .top) }
-    }
-
-    /// «Completar con el autopiloto»: solo con un plan todo tuyo que no llega a tus días de entreno.
-    private var autopilotOffer: MyRoutinesSection.Autopilot? {
-        guard CustomRoutines.canCompleteWithAutopilot(model.days, frequency: trainingDays), let trainingDays else { return nil }
-        return MyRoutinesSection.Autopilot(own: model.sessions.count, frequency: trainingDays) { await completeWithAutopilot() }
-    }
-
     /// Las sesiones de una rutina propia: como están en tu semana si es la aplicada (lleva tus últimos cambios) o, si no, las guardadas.
     private func sessions(_ key: String) -> [DayPlan] {
         let applied = model.days.filter { $0.routine_id == key && $0.isGym }
@@ -348,26 +332,34 @@ struct TrainView: View {
         return session.userIdString.map { CustomRoutines.sessions(userId: $0, key: key) } ?? []
     }
 
-    private var routinesSection: some View {
-        MyRoutinesSection(routines: routines, limitReached: false, userId: session.userIdString, resumableDay: resumableDay,
-                          doneToday: model.doneTodayKeys, autopilot: autopilotOffer,
-                          onNew: { routineEditor = RoutineEditorTarget(key: nil) },
-                          onStart: { day in Task { await open(day) } },
-                          onEdit: { key in routineEditor = RoutineEditorTarget(key: key) },
-                          onDuplicate: { key in
-                              guard let uid = session.userIdString else { return false }
-                              let ok = CustomRoutines.duplicate(userId: uid, key: key)
-                              if ok { routines = CustomRoutines.mine(userId: uid); Haptics.success(); A11y.announce("Rutina duplicada") }
-                              return ok
-                          },
-                          onDelete: { key in
-                              guard let uid = session.userIdString else { return false }
-                              let ok = CustomRoutines.delete(userId: uid, key: key)
-                              if ok { routines = CustomRoutines.mine(userId: uid); Haptics.success(); A11y.announce("Rutina borrada") }
-                              return ok
-                          },
-                          onApply: { rid in Task { await applyRoutine(rid) } })
-            .id("mis-rutinas")
+    /// Tus rutinas que no están en la semana: se enseñan igual que la del plan.
+    private var ownGroups: [RoutineListView.RoutineGroup] {
+        let inPlan = Set(model.days.compactMap(\.routine_id))
+        var order: [String] = [], grouped: [String: [DayPlan]] = [:]
+        for plan in routines {
+            let key = CustomRoutines.routineKey(plan)
+            guard !inPlan.contains(key) else { continue }
+            if grouped[key] == nil { order.append(key) }
+            grouped[key, default: []].append(plan)
+        }
+        return order.compactMap { key in
+            guard let days = grouped[key], let first = days.first else { return nil }
+            return .init(id: "own:\(key)", name: CustomRoutines.name(first), days: CustomRoutines.ownSessions(days), ownKey: key, inPlan: false)
+        }
+    }
+
+    private var ownActions: RoutineListView.OwnActions {
+        .init(keys: Set(routines.map(CustomRoutines.routineKey)),
+              edit: { routineEditor = RoutineEditorTarget(key: $0) },
+              apply: { key in Task { await applyRoutine(key) } },
+              duplicate: { key in
+                  guard let uid = session.userIdString, CustomRoutines.duplicate(userId: uid, key: key) else { return }
+                  routines = CustomRoutines.mine(userId: uid); Haptics.success(); A11y.announce("Rutina duplicada")
+              },
+              delete: { key in
+                  guard let uid = session.userIdString, CustomRoutines.delete(userId: uid, key: key) else { return }
+                  routines = CustomRoutines.mine(userId: uid); Haptics.success(); A11y.announce("Rutina borrada")
+              })
     }
 
     // MARK: Cargar, guardar y abrir
@@ -376,7 +368,6 @@ struct TrainView: View {
         await model.load(userId: session.userId)
         // Entreno a medias guardado: la rutina lo ofrece como «Continuar entreno».
         resumableDay = session.userIdString.flatMap { ActiveWorkout.restore(userId: $0)?.day.day }
-        await loadTrainingDays()
         let hidden = UserDefaults.standard.stringArray(forKey: "hidden_templates") ?? []
         templates = await TrainingRepo.routineTemplates().filter { !hidden.contains($0.id.uuidString) }
         if let userId = session.userId { await CustomRoutines.pullLibrary(userId: userId) }
@@ -386,9 +377,6 @@ struct TrainView: View {
         MediaPrefetch.thumbnails(urls)
     }
 
-    /// Tus días de entreno (`trainingDays`) mientras el plan no tenga sesiones del piloto automático
-    /// (vacío o todo tuyo): así, al crear tu primera rutina o al dejar el plan todo tuyo en el editor,
-    /// «Completar con el autopiloto» ya sabe si ofrecerse, como en la web.
     /// Copia una plantilla a las rutinas propias (añade sus días a los días libres, sin reemplazar el plan).
     private func addToOwnRoutines(_ t: RoutineTemplate) async {
         guard let uid = session.userIdString else { return }
@@ -415,11 +403,6 @@ struct TrainView: View {
         }
     }
 
-    private func loadTrainingDays() async {
-        guard let userId = session.userId, model.sessions.allSatisfy({ $0.custom == true }) else { return }
-        trainingDays = await TrainingRepo.trainingFrequency(userId: userId)
-    }
-
     /// «Aplicar al plan»: tu semana pasa a ser esta rutina (antes solo la marcaba, sin tocar el plan).
     private func applyRoutine(_ rid: String) async {
         guard let userId = session.userId, let uid = session.userIdString else { return }
@@ -435,15 +418,6 @@ struct TrainView: View {
             A11y.announce("No se pudo aplicar la rutina. Comprueba la conexión e inténtalo de nuevo.")
             Haptics.error()
         }
-    }
-
-    /// «Completar con el autopiloto» (web `Dashboard.tsx`, `generatePlanGuarded`): generate-plan prepara
-    /// las sesiones que faltan alrededor de tus rutinas (nunca las toca) y el plan se vuelve a leer.
-    /// Devuelve cuántas rutinas respetó, o nil si no se pudo.
-    private func completeWithAutopilot() async -> Int? {
-        guard let userId = session.userId, let kept = await TrainingRepo.generateStarterPlan(userId: userId) else { return nil }
-        await load()
-        return kept
     }
 
     /// Rutinas propias: el cambio se guarda sobre el plan guardado y la pantalla se pone al día.
@@ -482,7 +456,7 @@ struct TrainView: View {
     /// Abre la sesión o la rutina elegida: reanuda el entreno a medias, empieza uno nuevo (el mismo
     /// entreno que en Hoy: `ActiveWorkout` y su borrador) o, si es una actividad, la marca como hecha.
     private func open(_ day: String) async {
-        guard let plan = model.days.first(where: { $0.day == day }) else { return }
+        guard let plan = model.days.first(where: { $0.day == day }) ?? ownGroups.flatMap(\.days).first(where: { $0.day == day }) else { return }
         if let idString = session.userIdString,
            let draft = ActiveWorkout.restore(userId: idString), draft.day.day == plan.day {
             Haptics.tap()
@@ -915,8 +889,9 @@ struct RoutineListView: View {
     var doneToday: Set<String> = []
     /// Sesión con un entreno a medias: su acción pasa a ser «Continuar entreno».
     var resumableDay: String? = nil
-    /// «Mis rutinas» (rutinas propias con «Empezar» y, en «···», Editar, Duplicar y Borrar): va bajo las sesiones.
-    var routines: AnyView? = nil
+    /// Tus rutinas que no están en la semana: mismas filas y misma pantalla que la del plan.
+    var own: [RoutineGroup] = []
+    var ownActions = OwnActions()
     var onEditPlan: (() -> Void)? = nil
     /// Guarda el nombre y el icono de una sesión; false si no se pudo.
     var onPersonalize: ((String, String, String?, String?) async -> Bool)? = nil
@@ -930,10 +905,22 @@ struct RoutineListView: View {
 
     /// Estado de la sesión en la lista (como `SessionState` en la web).
     private enum RowState { case done, today, next }
-    private struct RoutineGroup: Identifiable {
+    struct RoutineGroup: Identifiable {
         let id: String
         let name: String
         let days: [DayPlan]
+        /// Clave de la rutina propia; nil en las del piloto automático y la comunidad.
+        var ownKey: String? = nil
+        var inPlan = true
+    }
+    /// Lo que se puede hacer con una rutina tuya, en su pantalla.
+    struct OwnActions {
+        /// Las que tienes guardadas.
+        var keys: Set<String> = []
+        var edit: (String) -> Void = { _ in }
+        var apply: (String) -> Void = { _ in }
+        var duplicate: (String) -> Void = { _ in }
+        var delete: (String) -> Void = { _ in }
     }
 
     private var sessions: [DayPlan] { RoutineOrder.sessions(days) }
@@ -954,7 +941,8 @@ struct RoutineListView: View {
             guard let group = grouped[key], let first = group.first else { return nil }
             if key == "plan" { return RoutineGroup(id: key, name: RoutineGroupName.forPlan(group.map { $0.routine_name ?? $0.sessionName }), days: group) }
             let name = first.routine_name?.trimmingCharacters(in: .whitespacesAndNewlines)
-            return RoutineGroup(id: key, name: (name?.isEmpty == false ? name! : first.sessionName), days: group)
+            let ownKey = first.routine_id.flatMap { ownActions.keys.contains($0) ? $0 : nil }
+            return RoutineGroup(id: key, name: (name?.isEmpty == false ? name! : first.sessionName), days: group, ownKey: ownKey)
         }
     }
     @State private var selectedRoutineID: String?
@@ -974,10 +962,9 @@ struct RoutineListView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            ForEach(routineGroups) { group in
+            ForEach(routineGroups + own) { group in
                 routineCard(group)
             }
-            if let routines { routines }
         }
         .sheet(item: $detail) { ex in
             // Sin foto, la ficha abre con la silueta de su músculo (nunca un hueco).
@@ -997,9 +984,13 @@ struct RoutineListView: View {
             pushedRoutine = nil
         }
         .navigationDestination(item: $pushedRoutine) { id in
-            if let group = routineGroups.first(where: { $0.id == id }) {
+            if let group = (routineGroups + own).first(where: { $0.id == id }) {
                 RoutineDetailScreen(name: group.name, days: group.days, doneThisWeek: doneThisWeek, doneToday: doneToday,
-                                    resumableDay: resumableDay, onEdit: onEditPlan) { day in onOpen(day) }
+                                    resumableDay: resumableDay,
+                                    onEdit: group.ownKey.map { key in { ownActions.edit(key) } } ?? onEditPlan,
+                                    onApply: group.inPlan ? nil : group.ownKey.map { key in { pushedRoutine = nil; ownActions.apply(key) } },
+                                    onDuplicate: group.ownKey.map { key in { pushedRoutine = nil; ownActions.duplicate(key) } },
+                                    onDelete: group.ownKey.map { key in { pushedRoutine = nil; ownActions.delete(key) } }) { day in onOpen(day) }
                     .modifier(ZoomDestination(id: id, ns: cardZoom))
             }
         }
@@ -1663,8 +1654,14 @@ struct RoutineDetailScreen: View {
     var doneToday: Set<String> = []
     var resumableDay: String?
     var onEdit: (() -> Void)?
+    /// Solo en las tuyas: ponerla en tu semana, copiarla y borrarla.
+    var onApply: (() -> Void)?
+    var onDuplicate: (() -> Void)?
+    var onDelete: (() -> Void)?
     let onOpen: (String) -> Void
     @State private var pushed: DayPlan?
+    @State private var confirmingApply = false
+    @State private var confirmingDelete = false
 
     /// La misma que propone Hoy: la primera pendiente que ya tiene ejercicios.
     private var next: DayPlan? { days.first { !doneThisWeek.contains($0.day) && (!$0.isGym || !($0.exercises ?? []).isEmpty) } }
@@ -1708,6 +1705,32 @@ struct RoutineDetailScreen: View {
                     Button("Editar") { onEdit() }.tint(Palette.foreground).accessibilityLabel("Editar rutina")
                 }
             }
+            if onDuplicate != nil || onDelete != nil {
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        if onApply != nil { Button("Aplicar a mi semana", systemImage: "calendar") { confirmingApply = true } }
+                        if let onDuplicate { Button("Duplicar", systemImage: "plus.square.on.square", action: onDuplicate) }
+                        if onDelete != nil {
+                            Divider()
+                            Button("Borrar", systemImage: "trash", role: .destructive) { confirmingDelete = true }
+                        }
+                    } label: { Label("Más acciones de \(name)", systemImage: "ellipsis") }
+                    .tint(Palette.foreground)
+                }
+            }
+        }
+        // «Aplicar» cambia tu semana y «Borrar» no tiene vuelta: se confirman antes, diciendo qué pasa.
+        .confirmationDialog("¿Aplicar «\(name)»?", isPresented: $confirmingApply, titleVisibility: .visible) {
+            Button("Aplicar rutina") { Haptics.success(); onApply?() }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("Tu semana pasa a ser esta rutina: sus sesiones aparecen en Hoy desde ahora. Tu historial y tus récords no cambian.")
+        }
+        .confirmationDialog("¿Borrar «\(name)»?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Borrar rutina", role: .destructive) { Haptics.warning(); onDelete?() }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("Se quita de tus rutinas. Tu semana, tu historial y tus récords se quedan como están.")
         }
         // Re-tocar Entreno en la barra cierra la sesión abierta (como iOS vuelve a su raíz).
         .onReceive(NotificationCenter.default.publisher(for: .tabReselected)) { note in

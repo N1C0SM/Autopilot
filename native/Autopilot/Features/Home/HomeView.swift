@@ -705,9 +705,7 @@ struct HomeView: View {
             switch action {
             case .emptyWorkout: startEmpty()
             case .newRoutine: newRoutineOpen = true
-            case .myRoutines:
-                TrainView.focusRoutines = true
-                onNavigate(.train)
+            case .myRoutines: onNavigate(.train)
             case .editPlan: planEditorOpen = true
             case .nutrition: onNavigate(.nutrition)
             }

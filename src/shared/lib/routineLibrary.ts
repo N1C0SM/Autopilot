@@ -79,6 +79,21 @@ export function routineFromDraft(id: string, draft: { name: string; sessions: re
   return { id, name, sessions: routinePlan({ id, name, sessions }) };
 }
 
+/**
+ * Una rutina propia tal y como se enseña y se entrena sin estar en tu semana: cada sesión con su clave
+ * («Mi PPL · Push»), para que nunca se mezcle con la sesión del plan de ese día (`CustomRoutines.ownSessions` en la app).
+ */
+export function ownSessions(routine: LibraryRoutine): DayPlan[] {
+  const used = new Set<string>();
+  const order = (day: string) => (ROUTINE_KEYS.includes(day) ? ROUTINE_KEYS.indexOf(day) : ROUTINE_KEYS.length);
+  return [...routine.sessions].sort((a, b) => order(a.day) - order(b.day)).map((session, index) => {
+    let key = `${routine.name} · ${clean(session.day_title) || `Sesión ${index + 1}`}`;
+    if (used.has(key)) key += ` ${index + 1}`;
+    used.add(key);
+    return { ...session, day: key };
+  });
+}
+
 /** El plan con esa rutina puesta al día; lo demás (otras sesiones, actividades) no se toca. null si no cabe. */
 export function replaceInPlan(plans: readonly DayPlan[], routine: LibraryRoutine): DayPlan[] | null {
   const next = plans.filter((plan) => plan.routine_id !== routine.id);

@@ -1023,8 +1023,6 @@ describe("paridad web ↔ apps nativas", () => {
       ["src/app/components/dashboard/ExercisePicker.tsx", "video={r.video_url}"],
       ["src/app/components/dashboard/HomeOverview.tsx", "video={video}"],
       ["src/app/components/dashboard/TrainingPlanView.tsx", "video={video}"],
-      ["src/app/components/dashboard/MyRoutines.tsx", "video={meta?.video_url || first?.video_url}"],
-      ["src/app/components/dashboard/MyRoutines.tsx", "video={meta?.video_url || exercise.video_url}"],
       ["src/app/components/dashboard/ExerciseRowEditor.tsx", "video={ex.video_url}"],
     ];
     for (const [file, text] of web) expect(read(file), `${file}: ${text}`).toContain(text);
@@ -2063,7 +2061,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain("publisher(for: .homeQuickAction)");
     expect(app).toContain("case .emptyWorkout: startEmpty()");
     expect(app).toContain("case .newRoutine: newRoutineOpen = true");
-    expect(app).toMatch(/case \.myRoutines:\s*TrainView\.focusRoutines = true\s*onNavigate\(\.train\)/);
+    expect(app).toMatch(/case \.myRoutines: onNavigate\(\.train\)/);
     expect(app).toContain("case .editPlan: planEditorOpen = true");
     for (const sheet of [".sheet(isPresented: $pickingEmpty)", ".sheet(isPresented: $newRoutineOpen)", ".sheet(isPresented: $planEditorOpen)"]) expect(app, sheet).toContain(sheet);
     // «Ver plan» (y la cifra de Sesiones) también llevan a Entrenar.
@@ -2173,7 +2171,7 @@ describe("paridad web ↔ apps nativas", () => {
 
   it("Rutinas propias: «Nueva rutina», «Mis rutinas», «Duplicar» con «(copia)», «Borrar» con confirmación y «Guardar como rutina», con el mismo texto y el mismo guardado en la web y en la app", () => {
     const web = [
-      "src/app/components/dashboard/MyRoutines.tsx", "src/app/components/dashboard/RoutineEditor.tsx",
+      "src/app/components/dashboard/RoutineLibrary.tsx", "src/app/components/dashboard/TrainingPlanView.tsx", "src/app/components/dashboard/RoutineEditor.tsx",
       "src/app/components/dashboard/SaveRoutineSheet.tsx", "src/app/components/dashboard/HomeOverview.tsx", "src/app/pages/Dashboard.tsx",
       "src/app/components/dashboard/ExercisePicker.tsx",
     ].map(read).join("\n");
@@ -2233,7 +2231,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("native/Autopilot/Features/Train/TrainView.swift")).toMatch(/StarterRoutineCard \{ await load\(\) \}[\s\S]{0,200}Text\("Nueva rutina"\)/);
     expect(read("src/app/components/dashboard/HomeQuickMenu.tsx")).toMatch(/Entreno vacío[\s\S]{0,400}Nueva rutina[\s\S]{0,400}Mis rutinas/);
     expect(read("native/Autopilot/Design/Components.swift")).toMatch(/item\("Entreno vacío"[\s\S]{0,200}item\("Nueva rutina"[\s\S]{0,300}item\("Mis rutinas"/);
-    expect(read("native/Autopilot/Features/Home/HomeView.swift")).toMatch(/case \.myRoutines:\s*TrainView\.focusRoutines = true\s*onNavigate\(\.train\)/);
+    expect(read("native/Autopilot/Features/Home/HomeView.swift")).toMatch(/case \.myRoutines: onNavigate\(\.train\)/);
     expect(read("src/app/pages/Dashboard.tsx")).toContain("onOpenRoutines={() => openTraining(true)}");
     expect(read("src/app/components/dashboard/TrainingPlanView.tsx")).toContain("{routines}");
     expect(read("native/Autopilot/Features/Train/TrainView.swift")).toContain("if let routines { routines }");
@@ -2246,7 +2244,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("native/Autopilot/Features/Train/WorkoutView.swift")).toContain("workout.draft.day.routine_name == CustomRoutines.freeWorkoutName");
     expect(read("native/Autopilot/Features/Train/WorkoutView.swift")).toContain("CustomRoutines.fromWorkout(workout.exercises, logs: workout.draft.logs)");
     // Borrar siempre pasa por la hoja de confirmación.
-    expect(read("src/app/components/dashboard/MyRoutines.tsx")).toContain("<Drawer open={deleting !== null}");
+    expect(read("src/app/components/dashboard/RoutineLibrary.tsx")).toContain("<Drawer open={deleting !== null}");
     expect(read("native/Autopilot/Features/Train/RoutinesView.swift")).toContain('.sheet(item: $deleting) { routine in');
     // Un plan con rutinas tuyas: el piloto automático las respeta y solo adapta sus sesiones (siguiente prueba).
     expect(read("src/app/components/dashboard/PlanShieldDialog.tsx")).toContain("keptRoutinesTitle(notice.count)");
@@ -2298,77 +2296,16 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("native/Autopilot/Design/Components.swift")).toContain('if kept > 0 { A11y.announce("\\(PlanShield.keptTitle(kept)). \\(PlanShield.description)") }');
   });
 
-  it("«Completar con el autopiloto» en Mis rutinas: mismo texto, misma regla para enseñarlo, la misma llamada a generate-plan y «Hemos respetado tus N rutinas», en la web y en la app", () => {
-    const lib = read("src/shared/lib/customRoutines.ts");
-    const core = read("native/Autopilot/Core/Training.swift");
-    const web = read("src/app/components/dashboard/MyRoutines.tsx");
-    const app = read("native/Autopilot/Features/Train/RoutinesView.swift");
-    const dashboard = read("src/app/pages/Dashboard.tsx");
-    const train = read("native/Autopilot/Features/Train/TrainView.swift");
-    // Mismos textos: la acción, lo que hace, la carga y el aviso de error con «Reintentar».
-    const copy = lib.slice(lib.indexOf("export const AUTOPILOT_FILL = {"), lib.indexOf("} as const;", lib.indexOf("export const AUTOPILOT_FILL = {")));
-    const texts = Object.fromEntries([...copy.matchAll(/(\w+): "([^"]+)"/g)].map((m) => [m[1], m[2]]));
-    expect(texts.action).toBe("Completar con el autopiloto");
-    expect(texts.retry).toBe("Reintentar");
-    const swiftNames: Record<string, string> = {
-      action: "fillAction", detail: "fillDetail", running: "fillRunning", errorTitle: "fillErrorTitle", errorDetail: "fillErrorDetail", retry: "fillRetry",
-    };
-    for (const [key, name] of Object.entries(swiftNames)) {
-      expect(texts[key], key).toBeTruthy();
-      expect(core, key).toContain(`static let ${name} = "${texts[key]}"`);
-      expect(web, key).toContain(`AUTOPILOT_FILL.${key}`);
-      expect(app, key).toContain(`CustomRoutines.${name}`);
-    }
-    // Lo que cubren tus rutinas, con su singular.
-    expect(lib).toContain("? `Tu rutina cubre 1 de tus ${frequency} días de entreno`");
-    expect(lib).toContain(": `Tus rutinas cubren ${own} de tus ${frequency} días de entreno`;");
-    expect(core).toContain('? "Tu rutina cubre 1 de tus \\(frequency) días de entreno"');
-    expect(core).toContain(': "Tus rutinas cubren \\(own) de tus \\(frequency) días de entreno"');
-    // Misma regla: hay rutinas tuyas, el plan es todo tuyo (sin sesiones del piloto) y no llega a tus días (máximo 7).
-    expect(lib).toContain("myRoutines(plans).length === 0");
-    expect(core).toContain("guard let frequency, !mine(plans).isEmpty else { return false }");
-    expect(lib).toContain("if (!sessions.every((plan) => plan.custom === true)) return false;");
-    expect(core).toContain("guard sessions.allSatisfy({ $0.custom == true }) else { return false }");
-    expect(lib).toContain("return sessions.length < Math.min(Math.max(Math.floor(frequency), 0), MAX_ROUTINE_SESSIONS);");
-    expect(core).toContain("return sessions.count < min(max(frequency, 0), DayNames.all.count)");
-    // Free y Plus en las dos (generate-plan solo lo rechaza con Coach): la web no lo esconde a Plus.
-    expect(dashboard).not.toContain("autopilot={!coaching");
-    expect(train).toContain("guard CustomRoutines.canCompleteWithAutopilot(model.days, frequency: trainingDays), let trainingDays else { return nil }");
-    // Los días se leen también con el plan vacío (como la web, que siempre los lee): al crear tu primera
-    // rutina la fila ya puede salir, y tras guardar el editor de rutina se vuelven a leer.
-    expect(train).toContain("guard let userId = session.userId, model.sessions.allSatisfy({ $0.custom == true }) else { return }");
-    expect(train).toContain("PlanEditorView(original: model.days) { saved in model.days = saved; Task { await loadTrainingDays() } }");
-    // Tus días de entreno, contados como generate-plan: «Mi horario» manda sobre el cuestionario y, sin nada, 4.
-    const availability = read("src/shared/lib/availability.ts");
-    expect(availability).toContain("export function planTrainingDays(availability: unknown, gymSlots?: unknown): number");
-    expect(availability).toContain('Number.parseInt(String(record.days || "4"), 10)');
-    expect(core).toContain('leadingInt(record["days"]) ?? 4');
-    expect(dashboard).toContain('supabase.from("user_schedule").select("gym_slots").eq("user_id", user.id).maybeSingle()');
-    expect(dashboard).toContain("planTrainingDays(onb.availability, scheduleResult.data?.gym_slots)");
-    expect(core).toContain('Backend.client.from("user_schedule").select("gym_slots")');
-    expect(core).toContain("CustomRoutines.trainingFrequency(availability: row.availability, gymSlots: slots.first?.gym_slots)");
-    // La misma llamada que respeta tus rutinas (sin `force`) y el plan se vuelve a leer.
-    expect(dashboard).toMatch(/const completeWithAutopilot = async \(\): Promise<number \| null> => \{[\s\S]{0,200}generatePlanGuarded\(supabase, \{ user_id: user\.id \}\)[\s\S]{0,120}await fetchData\(\);\s*return keptCustom;/);
-    expect(train).toMatch(/private func completeWithAutopilot\(\) async -> Int\? \{[\s\S]{0,160}TrainingRepo\.generateStarterPlan\(userId: userId\)[\s\S]{0,60}await load\(\)\s*return kept/);
-    // Carga con el AP, éxito con el texto del escudo y error con «Reintentar», en una fila secundaria (no dorada).
-    // El AP en su gris de carga en las dos (`Spinner` sin color propio, `BrandLoader`).
-    expect(web).toContain('<Spinner size="sm" aria-hidden="true" />');
-    expect(app).toContain("BrandLoader(size: 18).accessibilityHidden(true)");
-    expect(app).not.toContain("ProgressView");
-    expect(web).toContain("{keptRoutinesTitle(kept)}");
-    expect(web).toContain("{SHIELD_COPY.description}");
-    expect(app).toContain("Text(PlanShield.keptTitle(kept))");
-    expect(app).toContain("Text(PlanShield.description)");
-    expect(web).toContain('<IconTile icon={TriangleAlert} size="md" tone="destructive" />');
-    expect(app).toContain('IconTile(symbol: "exclamationmark.triangle", size: 40, tint: Palette.destructive)');
-    const webCard = web.slice(web.indexOf("const AutopilotFillCard"), web.indexOf("export const RoutinesPreview"));
-    const appCard = app.slice(app.indexOf("private var autopilotCard: some View"), app.indexOf("private func completeWithAutopilot"));
-    expect(webCard.match(/variant="secondary"/g)).toHaveLength(2);
-    expect(webCard).not.toMatch(/variant="(default|hero)"|btn-gold|bg-primary /);
-    expect(appCard.match(/\.buttonStyle\(PillButtonStyle\(kind: \.secondary, height: 44\)\)/g)).toHaveLength(2);
-    expect(appCard).not.toMatch(/\.buttonStyle\(\.pill\)|GoldFill/);
-    // La fila va bajo tus rutinas, en la misma tarjeta que el resto de la sección.
-    expect(web).toMatch(/\{showFill && \(\s*<AutopilotFillCard/);
+  it("Tus rutinas se ven y se usan igual que la del plan: misma lista, mismas filas y misma clave de sesión, en la web y en la app", () => {
+    const web = read("src/app/components/dashboard/TrainingPlanView.tsx");
+    const app = read("native/Autopilot/Features/Train/TrainView.swift");
+    expect(web).toContain("{allGroups.map((group) => {");
+    expect(app).toContain("ForEach(routineGroups + own) { group in");
+    for (const text of ["Aplicar a mi semana", "Duplicar", "Borrar"]) { expect(web).toContain(text); expect(app).toContain(text); }
+    expect(read("src/shared/lib/routineLibrary.ts")).toContain("`${routine.name} · ${clean(session.day_title) || `Sesión ${index + 1}`}`");
+    expect(read("native/Autopilot/Core/Training.swift")).toContain('"\\(name(session)) · \\(title)"');
+    // Nada de una segunda tarjeta distinta para las tuyas.
+    expect(read("native/Autopilot/Features/Train/RoutinesView.swift")).not.toContain("MyRoutinesSection");
   });
 
   it("Admin → Biblioteca: el catálogo base se importa, redacta y publica igual en la web y en la app", () => {
@@ -2806,7 +2743,7 @@ describe("paridad web ↔ apps nativas", () => {
   it("Entrenar minimalista (como Fitness y Hevy): el modo en una frase, dos píldoras tranquilas, «Esta semana» en una sola lista con «Hoy» / «Hecha» y Mis rutinas compactas, igual en la web y en la app", () => {
     const web = read("src/app/components/dashboard/TrainingPlanView.tsx");
     const app = read("native/Autopilot/Features/Train/TrainView.swift");
-    const routinesWeb = read("src/app/components/dashboard/MyRoutines.tsx");
+    const routinesWeb = read("src/app/components/dashboard/RoutineLibrary.tsx");
     const routinesApp = read("native/Autopilot/Features/Train/RoutinesView.swift");
     const lib = read("src/shared/lib/customRoutines.ts");
     const core = read("native/Autopilot/Core/Training.swift");

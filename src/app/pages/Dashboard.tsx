@@ -3,11 +3,11 @@ import { syncMuscleRanks } from "@/app/components/habit/Friends";
 import { avatarSrc } from "@/shared/lib/avatarChoices";
 import { generatePlanGuarded } from "@/shared/lib/planShield";
 import {
-  addRoutine, canAddRoutine, canCompleteWithAutopilot, commitRoutineChange, deleteRoutine, duplicateRoutine, FREE_WORKOUT_NAME, freeSessionKey,
-  myRoutines, routineKey, saveRoutineSessions, SESSION_LIMIT_MESSAGE, type RoutineChange, type RoutineCommit,
+  addRoutine, canAddRoutine, commitRoutineChange, FREE_WORKOUT_NAME, freeSessionKey,
+  copyName, routineKey, saveRoutineSessions, SESSION_LIMIT_MESSAGE, type RoutineChange, type RoutineCommit,
 } from "@/shared/lib/customRoutines";
-import { planTrainingDays } from "@/shared/lib/availability";
-import { applyLibraryRoutine, fetchLibrary, replaceInPlan, routineFromDraft, saveLibrary, type LibraryRoutine } from "@/shared/lib/routineLibrary";
+import type { RoutineAsk } from "@/app/components/dashboard/RoutineLibrary";
+import { applyLibraryRoutine, fetchLibrary, ownSessions, replaceInPlan, routineFromDraft, saveLibrary, type LibraryRoutine } from "@/shared/lib/routineLibrary";
 import { uploadRoutineCover } from "@/shared/lib/routineCover";
 import { isScheduledRestDay, nextPendingSession, nextRoutineDay, ROUTINE_KEYS, routineSessions } from "@/shared/lib/routineOrder";
 import { withSessionIdentity } from "@/shared/lib/sessionIdentity";
@@ -73,7 +73,6 @@ const ProgressScan = lazy(() => import("@/app/components/scan/ProgressScan"));
 const PlanEditor = lazy(() => import("@/app/components/dashboard/PlanEditor"));
 const FreeSessionBuilder = lazy(() => import("@/app/components/dashboard/FreeSessionBuilder"));
 const RoutineEditor = lazy(() => import("@/app/components/dashboard/RoutineEditor"));
-const MyRoutines = lazy(() => import("@/app/components/dashboard/MyRoutines"));
 const RoutineLibrary = lazy(() => import("@/app/components/dashboard/RoutineLibrary"));
 const ExerciseLibrarySheet = lazy(() => import("@/app/components/library/ExerciseLibrarySheet"));
 const ExerciseLibraryPage = lazy(() => import("@/app/components/library/ExerciseLibrarySheet").then((m) => ({ default: m.ExerciseLibraryPage })));
@@ -159,8 +158,6 @@ const Dashboard = () => {
   const [preparingRoutine, setPreparingRoutine] = useState(false);
   const [subscriptionTier, setSubscriptionTier] = useState<string>(cached?.subscriptionTier ?? "full");
   const [dayPlans, setDayPlans] = useState<DayPlan[]>(cached?.dayPlans ?? []);
-  /** Tus días de entreno, contados como generate-plan (`planTrainingDays`); null hasta leerlos. */
-  const [trainingDays, setTrainingDays] = useState<number | null>(null);
   const [macros, setMacros] = useState<Macros | null>(cached?.macros ?? null);
   const [meals, setMeals] = useState<Meal[]>(cached?.meals ?? []);
   const [loading, setLoading] = useState(!cached);
@@ -189,7 +186,7 @@ const Dashboard = () => {
   // Al salir de Entrenar se limpia el día pedido: si se vuelve a tocar el mismo
   // día en «Hoy», la rutina semanal vuelve a abrirse en ese día.
   useEffect(() => {
-    if (section !== "training") { setPlanFocusDay(undefined); setRoutinesFocus(false); }
+    if (section !== "training") { setPlanFocusDay(undefined); }
   }, [section]);
   // Invitación aceptada antes de tener cuenta: se añade al entrar.
   const signedIn = Boolean(user);
@@ -239,9 +236,9 @@ const Dashboard = () => {
   const [routineEditor, setRoutineEditor] = useState<{ day: string | null; saved?: LibraryRoutine } | null>(null);
   /** Sube al guardar una rutina propia: su lista se vuelve a leer. */
   const [libraryVersion, setLibraryVersion] = useState(0);
-  const [libraryIds, setLibraryIds] = useState<string[]>([]);
+  const [ownRoutines, setOwnRoutines] = useState<LibraryRoutine[]>([]);
+  const [routineAsk, setRoutineAsk] = useState<RoutineAsk | null>(null);
   /** «Ver todas» en «Mis rutinas» de Hoy: Entrenar se abre con «Mis rutinas» arriba. */
-  const [routinesFocus, setRoutinesFocus] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   // Sección de Ajustes abierta: su nombre es el título grande y «Ajustes» pasa a ser el botón de volver.
   const [settingsPage, setSettingsPage] = useState<string | null>(null);
@@ -312,7 +309,7 @@ const Dashboard = () => {
     weekStart.setDate(today.getDate() - ((today.getDay() + 6) % 7));
     const weekStartDate = `${weekStart.getFullYear()}-${String(weekStart.getMonth() + 1).padStart(2, "0")}-${String(weekStart.getDate()).padStart(2, "0")}`;
 
-    const [profileResult, roleResult, onbResult, { data: tp }, { data: np }, todayCompletions, weeklyCompletions, scheduleResult] = await Promise.all([
+    const [profileResult, roleResult, onbResult, { data: tp }, { data: np }, todayCompletions, weeklyCompletions] = await Promise.all([
       supabase
         .from("profiles")
         .select("plan_status, payment_status, name, avatar_url, created_at, subscription_tier, subscription_status, subscription_end, stripe_payment_id")
@@ -333,8 +330,6 @@ const Dashboard = () => {
         .eq("user_id", user.id)
         .gte("completed_at", weekStartDate)
         .lte("completed_at", todayDate),
-      // Días de «Mi horario»: mandan sobre los del cuestionario al preparar el plan («Completar con el autopiloto»).
-      supabase.from("user_schedule").select("gym_slots").eq("user_id", user.id).maybeSingle(),
     ]);
 
     // Solo se envía al panel de admin desde la entrada genérica; ver su propio panel de usuario sigue permitido.
@@ -385,8 +380,6 @@ const Dashboard = () => {
         navigate("/onboarding-choice");
         return;
       }
-      // Sin leer «Mi horario» no se sabe cuántos días cuenta el piloto: no se ofrece completarlos.
-      setTrainingDays(scheduleResult.error ? null : planTrainingDays(onb.availability, scheduleResult.data?.gym_slots));
       const estimate = resolveNutritionPreview(onb);
       setMacroEstimate(estimate.calories && estimate.protein != null
         ? { calories: estimate.calories, protein: estimate.protein, carbs: estimate.carbs ?? 0, fats: estimate.fats ?? 0 }
@@ -672,21 +665,7 @@ const Dashboard = () => {
 
   // Hay plan si está listo o si ya hay sesiones guardadas (p. ej. una rutina creada antes de la inicial).
   const hasPlan = planStatus === "plan_ready" || routineSessions(dayPlans).length > 0;
-  const routines = myRoutines(dayPlans);
   const routineLimit = !canAddRoutine(dayPlans);
-
-  /**
-   * «Completar con el autopiloto» en «Mis rutinas»: generate-plan prepara las sesiones que faltan
-   * alrededor de tus rutinas (nunca las toca) y el plan se vuelve a leer. Devuelve cuántas rutinas
-   * respetó, o null si no se pudo. Es `TrainingRepo.generateStarterPlan` en la app.
-   */
-  const completeWithAutopilot = async (): Promise<number | null> => {
-    if (!user) return null;
-    const { data, error, keptCustom } = await generatePlanGuarded(supabase, { user_id: user.id });
-    if (error || (!data?.success && !data?.protected)) return null;
-    await fetchData();
-    return keptCustom;
-  };
 
   /**
    * Rutinas propias: el cambio se aplica sobre el plan guardado y se guarda en `training_plan`
@@ -706,26 +685,6 @@ const Dashboard = () => {
       toast.error("No se pudo guardar. Comprueba la conexión e inténtalo de nuevo.");
     }
     return result;
-  };
-
-  /** «Empezar» una rutina: el mismo entreno que una sesión del plan (mismo tracker y mismo borrador). */
-  const startRoutine = (day: string) => {
-    if (!user) return;
-    const draft = readActiveWorkout(user.id);
-    if (draft?.plan.day === day) {
-      setFreePlans([draft.plan]);
-      setResumeWorkout(true);
-      setAutoStartWorkout(false);
-    } else {
-      setFreePlans(null);
-      setResumeWorkout(false);
-      setAutoStartWorkout(true);
-    }
-    setTrainingDay(day);
-    setTrainingView("tracker");
-    setRoutinesFocus(false);
-    setWorkoutMode(true);
-    setSection("training");
   };
 
   const isTransform = subscriptionTier === "transform";
@@ -831,12 +790,11 @@ const Dashboard = () => {
     }
   };
 
-  /** Entrenar desde Hoy: la rutina con lo hecho esta semana y, con `routines`, «Mis rutinas» arriba. */
-  const openTraining = (routines = false) => {
+  /** Entrenar desde Hoy: la rutina con lo hecho esta semana. */
+  const openTraining = () => {
     setAutoStartWorkout(false);
     setTrainingView("plan");
     setPlanFocusDay(undefined);
-    setRoutinesFocus(routines);
     setSection("training");
   };
 
@@ -1015,34 +973,32 @@ const Dashboard = () => {
                 onOpenLibrary={() => setLibraryOpen(true)}
                 onNewRoutine={() => setRoutineEditor({ day: null })}
                 onEditPlan={() => setEditorOpen(true)}
+                own={ownRoutines}
+                onEditOwn={(saved) => setRoutineEditor({ day: null, saved })}
+                onApplyOwn={(routine) => setRoutineAsk({ action: "apply", routine })}
+                onDeleteOwn={(routine) => setRoutineAsk({ action: "delete", routine })}
+                onDuplicateOwn={async (routine) => {
+                  const client = supabase as unknown as Parameters<typeof fetchLibrary>[0];
+                  const library = await fetchLibrary(client, user.id);
+                  const copy = { ...routine, id: crypto.randomUUID(), name: copyName(routine.name) };
+                  if (!library.available || !(await saveLibrary(client, user.id, [...library.routines, copy]))) { toast.error("No se pudo duplicar. Inténtalo de nuevo."); return; }
+                  toast.success("Rutina duplicada");
+                  setLibraryVersion((value) => value + 1);
+                }}
                 routines={(
-                  <div className="space-y-10">
-                  <MyRoutines
-                    // Las guardadas ya salen abajo con su portada: aquí, solo las antiguas del plan.
-                    routines={routines.filter((plan) => !libraryIds.includes(routineKey(plan)))}
-                    limitReached={routineLimit}
-                    resumableDay={readActiveWorkout(user.id)?.plan.day}
-                    doneToday={completedTodayDays}
-                    onNew={() => setRoutineEditor({ day: null })}
-                    onStart={startRoutine}
-                    onEdit={(day) => setRoutineEditor({ day })}
-                    onDuplicate={async (day) => (await commitRoutine((plans) => duplicateRoutine(plans, day), "Rutina duplicada")).ok}
-                    onDelete={async (day) => (await commitRoutine((plans) => deleteRoutine(plans, day), "Rutina borrada")).ok}
-                    focus={routinesFocus}
-                    // «Completar con el autopiloto» ya no se ofrece en Mis rutinas (como en la app).
-                    autopilot={null}
-                  />
-                  {/* Biblioteca de rutinas y «Aplicar» (la misma que en el iPhone). */}
-                  <RoutineLibrary userId={user.id} plans={dayPlans} refresh={libraryVersion} onLibrary={setLibraryIds}
-                    onEdit={(saved) => setRoutineEditor({ day: null, saved })} onApplied={(next) => {
-                    setDayPlans(next);
-                    try { localStorage.setItem(`autopilot_cached_routine_${user.id}`, JSON.stringify(next)); } catch { /* sin espacio */ }
-                  }} />
-                  </div>
+                  <RoutineLibrary userId={user.id} plans={dayPlans} refresh={libraryVersion} asking={routineAsk} onAsk={setRoutineAsk} onLibrary={setOwnRoutines}
+                    onApplied={(next) => {
+                      setDayPlans(next);
+                      try { localStorage.setItem(`autopilot_cached_routine_${user.id}`, JSON.stringify(next)); } catch { /* sin espacio */ }
+                    }} />
                 )} onOpenWorkout={(day) => {
-                  setRoutinesFocus(false);
-                  setResumeWorkout(readActiveWorkout(user.id)?.plan.day === day);
-                  setAutoStartWorkout(false);
+                  // Una sesión tuya que no está en la semana se entrena con su propia clave, sin tocar el plan.
+                  const own = dayPlans.some((plan) => plan.day === day) ? undefined : ownRoutines.flatMap(ownSessions).find((plan) => plan.day === day);
+                  const resuming = readActiveWorkout(user.id)?.plan.day === day;
+                  setFreePlans(own ? [own] : null);
+                  setResumeWorkout(resuming);
+                  // «Empezar» empieza: nada entre la rutina y el entreno.
+                  setAutoStartWorkout(!resuming);
                   setTrainingDay(day);
                   setTrainingView("tracker");
                 }} onPersonalize={async (day, identity) => {
