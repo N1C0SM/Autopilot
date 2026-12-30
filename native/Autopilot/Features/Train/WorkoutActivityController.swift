@@ -269,6 +269,10 @@ final class WorkoutActivityController {
         } else {
             print("🏝️ [thumb] imagen desde caché OK")
         }
+        // La subida en Admin, con el músculo en oliva como en el resto de la app.
+        if let url, let raw = image, let cg = raw.cgImage, let toned = ImageRenderer(content: Image(decorative: cg, scale: 1).artTone(url)).cgImage {
+            image = UIImage(cgImage: toned)
+        }
         guard let image,
               let pngData = Self.trimmedThumbnailData(from: image, side: Int(Self.thumbnailSide))
                 ?? image.pngData() else {

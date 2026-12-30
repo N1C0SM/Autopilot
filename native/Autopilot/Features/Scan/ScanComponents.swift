@@ -477,7 +477,7 @@ struct RemoteThumb<Placeholder: View>: View {
     var body: some View {
         Group {
             if let image {
-                Image(platformImage: image).resizable().scaledToFill()
+                Image(platformImage: image).resizable().scaledToFill().artTone(url)
             } else {
                 placeholder
             }

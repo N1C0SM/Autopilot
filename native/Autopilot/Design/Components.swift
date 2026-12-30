@@ -481,12 +481,11 @@ final class ImageCache {
         // Ya descargada en otra sesión: no se vuelve a pedir a la red.
         if let disk = await Self.fromDisk(url, maxSide: maxSide) { return disk }
         // Imágenes de ejercicio: sin tintar/recolorear (máxima fidelidad, como la referencia B/N).
-        let brand = false
         // Primero la versión reducida; si el render fallara, la original de siempre.
         if let fast = Self.fastURL(url, maxSide: maxSide),
            let (data, response) = try? await session.data(for: fast),
            (response as? HTTPURLResponse)?.statusCode ?? 200 < 400,
-           let image = await Self.decode(data, maxSide: maxSide, brand: brand) {
+           let image = await Self.decode(data, maxSide: maxSide) {
             Self.toDisk(image, url, maxSide: maxSide)
             return image
         }
@@ -494,7 +493,7 @@ final class ImageCache {
         for attempt in 0..<3 {
             if let (data, response) = try? await session.data(from: url),
                (response as? HTTPURLResponse)?.statusCode ?? 200 < 400,
-               let image = await Self.decode(data, maxSide: maxSide, brand: brand) {
+               let image = await Self.decode(data, maxSide: maxSide) {
                 Self.toDisk(image, url, maxSide: maxSide)
                 return image
             }
@@ -507,11 +506,11 @@ final class ImageCache {
     /// (por puntos) se borra una vez para no dejar fotos huérfanas ocupando espacio.
     private static let diskDirectory: URL? = {
         guard let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }
-        let dir = base.appendingPathComponent("images-alpha-v7", isDirectory: true)
+        let dir = base.appendingPathComponent("images-alpha-v8", isDirectory: true)
         if !FileManager.default.fileExists(atPath: dir.path) {
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            // v7 (12-2026): ejercicio sin tinte para máxima fidelidad; se descartan copias recoloreadas.
-            let old = base.appendingPathComponent("images-alpha-v6", isDirectory: true)
+            // v8 (30-12-2026): sin el tinte dorado; el oliva se pone al dibujar (`artTone`).
+            let old = base.appendingPathComponent("images-alpha-v7", isDirectory: true)
             Task.detached(priority: .background) { try? FileManager.default.removeItem(at: old) }
         }
         return dir
@@ -559,12 +558,11 @@ final class ImageCache {
     }
 
     /// Reduce fuera del hilo principal: las fotos originales son muy grandes.
-    private static func decode(_ data: Data, maxSide: CGFloat, brand: Bool = false) async -> PlatformImage? {
+    private static func decode(_ data: Data, maxSide: CGFloat) async -> PlatformImage? {
         await Task.detached(priority: .userInitiated) { () -> PlatformImage? in
             guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
             let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: MediaSizing.pixels(maxSide), kCGImageSourceCreateThumbnailWithTransform: true]
-            guard var cg = CGImageSourceCreateThumbnailAtIndex(source, 0, opts as CFDictionary) else { return nil }
-            if brand, let tinted = ExerciseTint.apply(cg) { cg = tinted }
+            guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, opts as CFDictionary) else { return nil }
             #if os(iOS)
             return UIImage(cgImage: cg)
             #else
@@ -606,14 +604,14 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
                 BundledFigurePlayer(url: url) { content($0).figureTone() }
             } else if let frames {
                 if reduceMotion, let first = frames.images.first {
-                    content(Image(platformImage: first))
+                    content(Image(platformImage: first)).artTone(url)
                 } else {
                     TimelineView(.animation(minimumInterval: frames.step)) { ctx in
-                        content(Image(platformImage: frames.frame(at: ctx.date)))
+                        content(Image(platformImage: frames.frame(at: ctx.date))).artTone(url)
                     }
                 }
             } else if let image {
-                content(Image(platformImage: image))
+                content(Image(platformImage: image)).artTone(url)
                     .opacity(needsFade ? 0 : 1)
                     .animation(reduceMotion ? nil : .easeIn(duration: 0.22), value: needsFade)
                     .onAppear { if needsFade { withAnimation(.easeIn(duration: 0.22)) { needsFade = false } } }
@@ -956,40 +954,9 @@ enum MacroEstimate {
 }
 
 
-/// Fotos de ejercicio dentro de la paleta (rediseño 12-2026): el amarillo del músculo pasa al dorado de
-/// marca conservando su sombreado, y los casi negros del fondo se funden con el negro de la app. La figura
-/// no cambia. Solo para `site-assets/exercise-images/`; nunca fotos de personas, comidas ni portadas.
+/// Las imágenes de ejercicio subidas desde Admin (`site-assets/exercise-images/`); nunca fotos de personas, comidas ni portadas.
 enum ExerciseTint {
     static func applies(to url: URL) -> Bool { url.path.contains("/exercise-images/") }
-    /// Versión de modo claro u oscuro (fondo blanco/negro propio).
-    static func isThemed(_ url: URL) -> Bool { url.path.contains("/exercise-images/light/") || url.path.contains("/exercise-images/dark/") }
-
-    static func apply(_ image: CGImage) -> CGImage? {
-        let w = image.width, h = image.height
-        guard w > 0, h > 0,
-              let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
-                                  space: CGColorSpaceCreateDeviceRGB(),
-                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
-        guard let data = ctx.data else { return nil }
-        let px = data.bindMemory(to: UInt8.self, capacity: w * h * 4)
-        // Dorado de marca (#D6B45B) y su luminancia, para teñir sin aplanar el volumen.
-        let gold: (Float, Float, Float) = (0.839, 0.706, 0.357)
-        let goldLum: Float = 0.299 * gold.0 + 0.587 * gold.1 + 0.114 * gold.2
-        for i in stride(from: 0, to: w * h * 4, by: 4) {
-            var r = Float(px[i]) / 255, g = Float(px[i + 1]) / 255, b = Float(px[i + 2]) / 255
-            let a = Float(px[i + 3]) / 255
-            // Cuánto es «amarillo pintado»: rojo y verde altos, azul bajo.
-            let m = min(1, max(0, ((r + g) / 2 - b - 0.2 * a) * 4))
-            if m > 0 {
-                let lum = 0.299 * r + 0.587 * g + 0.114 * b
-                let k = min(1.25, lum / goldLum) * 0.85
-                r += (gold.0 * k - r) * m; g += (gold.1 * k - g) * m; b += (gold.2 * k - b) * m
-            }
-            px[i] = UInt8(min(a, r) * 255); px[i + 1] = UInt8(min(a, g) * 255); px[i + 2] = UInt8(min(a, b) * 255)
-        }
-        return ctx.makeImage()
-    }
 }
 
 
@@ -1330,6 +1297,7 @@ struct KeyedArtwork<Placeholder: View>: View {
                     .resizable()
                     .interpolation(.high)
                     .aspectRatio(contentMode: result.isArtwork && !video ? .fit : .fill)
+                    .artTone(url)
                     .transition(.opacity)
             } else {
                 placeholder()
@@ -1361,17 +1329,14 @@ extension PlatformImage {
 
 // MARK: - Escenario de ejercicio (profundidad)
 
-/// Fondo de miniatura con relieve: un degradado mínimo y un filo de luz arriba (en vez de un disco plano).
+/// Fondo de miniatura: plano, sin relieve ni degradado.
 struct ArtTile<S: InsettableShape>: View {
     let shape: S
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         let dark = scheme == .dark
         shape
-            .fill(LinearGradient(colors: dark ? [Color(red: 0.200, green: 0.192, blue: 0.172), Color(red: 0.116, green: 0.111, blue: 0.098)] : [.white, Color(red: 0.950, green: 0.934, blue: 0.900)],
-                                 startPoint: .top, endPoint: .bottom))
-            .overlay(shape.strokeBorder(LinearGradient(colors: [Color.white.opacity(dark ? 0.12 : 0.9), Color.black.opacity(dark ? 0.2 : 0.06)],
-                                                       startPoint: .top, endPoint: .bottom), lineWidth: 1))
+            .fill(dark ? Color(red: 0.193, green: 0.187, blue: 0.167) : Color(red: 0.932, green: 0.904, blue: 0.848))
     }
 }
 

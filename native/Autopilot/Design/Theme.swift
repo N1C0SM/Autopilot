@@ -87,19 +87,14 @@ enum Palette {
     static let fieldSurface = dynamic(dark: (0.124, 0.119, 0.106), light: (0.994, 0.990, 0.976))
 
     static let shadow = dynamic(dark: (0, 0, 0, 0.16), light: (0, 0, 0, 0.06))
-    /// Extremos del degradado dorado (`--gold-sheen`), con `gold` en el centro.
-    static let goldLight = dynamic(dark: (1.0, 0.925, 0.62), light: (0.76, 0.56, 0.0))
-    static let goldDeep = dynamic(dark: (0.878, 0.745, 0.33), light: (0.482, 0.34, 0.0))
     /// Bajadas del dropset: el gris piedra, uno solo para todas las pantallas.
     static let drop = fats
     /// Barra de pestañas flotante (`--chrome-sheen`).
     static let chromeTop = dynamic(dark: (0.112, 0.110, 0.098, 0.94), light: (0.994, 0.990, 0.976, 0.94))
     static let chromeBottom = dynamic(dark: (0.112, 0.110, 0.098, 0.94), light: (0.994, 0.990, 0.976, 0.94))
 
-    /// El único acento de la app: el naranja de la racha (dueño, 29-12-2026), en lo hecho, el progreso, hoy y la pestaña activa. El amarillo #FFD84D queda en el logo.
+    /// El único acento de la app: el oliva, en lo hecho, el progreso, hoy y la pestaña activa.
     static let brandGold = dynamic(dark: (0.654, 0.710, 0.450), light: (0.444, 0.517, 0.243))
-    static let brandGoldTop = Color(red: 1.0, green: 0.925, blue: 0.62)
-    static let brandGoldBottom = Color(red: 0.878, green: 0.745, blue: 0.33)
     /// Colores de los datos, los mismos en toda la app (`--data-*` en la web): dan vida a Hoy y Nutrición sin tocar los botones.
     static let flame = dynamic(dark: (1.000, 0.582, 0.240), light: (0.902, 0.424, 0.058))
     static let protein = dynamic(dark: (0.967, 0.948, 0.913), light: (0.160, 0.147, 0.120))
@@ -141,8 +136,12 @@ enum Beige {
 
 extension View {
     /// Las figuras propias, con el músculo en el oliva de la marca y sin brillo dorado (`img[src*="/figuras/"]` en la web).
-    /// Lo que se sube en Admin sale tal cual.
-    func figureTone() -> some View { hueRotation(.degrees(28)).saturation(0.62) }
+    func figureTone() -> some View { hueRotation(.degrees(38)).saturation(0.62) }
+    /// Lo mismo para las animaciones subidas en Admin, que traen el músculo pintado de amarillo. Las fotos salen tal cual.
+    func artTone(_ url: URL?) -> some View {
+        let on = url.map { ExerciseTint.applies(to: $0) && ExerciseArtwork.isArtwork($0.absoluteString) } ?? false
+        return hueRotation(.degrees(on ? 38 : 0)).saturation(on ? 0.62 : 1)
+    }
 }
 
 /// Relleno dorado (`.btn-gold` en la web): el dorado de marca, sin cambiar su tono.

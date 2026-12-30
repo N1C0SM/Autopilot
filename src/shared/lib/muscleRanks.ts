@@ -2,7 +2,7 @@ import { LEVELS, strengthLevel } from "@/shared/lib/habit";
 import { musclesForExercise } from "@/shared/lib/muscleMapping";
 
 /** Los cinco niveles en los tonos de la app: tierra, piedra, arena, oliva y oliva claro (`MuscleRank` en la app). */
-export const RANK_COLORS = ["#9E775A", "#ADA896", "#DCBF72", "#869A50", "#C2D193"];
+export const RANK_COLORS = ["#9E775A", "#ADA896", "#66743C", "#95A85A", "#CBDAA0"];
 export const RANK_NAMES = LEVELS.map((level) => level.name);
 export type MuscleRanks = Record<string, number>;
 

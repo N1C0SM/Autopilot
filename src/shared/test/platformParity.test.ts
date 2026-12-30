@@ -1073,7 +1073,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("src/app/components/ExercisePreviewSheet.tsx")).not.toContain("Todavía sin vídeo");
     // Progreso sigue con la foto quieta en los dos lados (la cifra es la protagonista).
     expect(read("src/app/components/dashboard/WorkoutProgress.tsx")).not.toContain("video=");
-    expect(read("native/Autopilot/Features/Progress/ProgressScreen.swift")).toContain("moves: false");
+    expect(read("native/Autopilot/Features/Progress/ProgressScreen.swift")).toContain("ProgressRecordThumb(url: image, size: 52)");
   });
 
   it("Admin → Biblioteca: «Generar vídeos de los ejercicios de los planes» con la misma cuenta, el mismo coste, confirmación, uno a uno y «Parar», en la web y en la app", () => {
@@ -1703,13 +1703,15 @@ describe("paridad web ↔ apps nativas", () => {
   it("Físico vacío y Récords (diseño premium): mismos textos y cifras en la web y en la app", () => {
     const app = read("native/Autopilot/Features/Progress/ProgressScreen.swift");
     const photos = read("src/app/components/dashboard/ProgressPhotos.tsx");
-    const records = read("src/app/components/dashboard/PRsList.tsx");
     expect(app).toContain('progressHero(title: "Tu primer récord está a un entreno"');
     expect(photos).toContain("Tu cambio empieza con una foto");
     expect(app).toContain("Sin fotos no se muestra nada aquí");
-    for (const text of ['"Ejercicios"', '"Este mes"', '"Último"', "Resumen de tus récords", "Nuevo"]) {
-      expect(records, text).toContain(text);
-      expect(app, text).toContain(text);
+    // Una lista y, al tocar, la misma evolución: sin portada, fichas ni medallitas.
+    expect(app).toContain("private var marksList: some View");
+    expect(app).not.toMatch(/recordsHero|recordStat|"8S"/);
+    for (const text of ["Mejor marca · ", "Sesiones"]) {
+      expect(read("src/app/components/dashboard/WorkoutProgress.tsx"), text).toContain(text);
+      expect(read("native/Autopilot/Features/Progress/ProgressExerciseSection.swift"), text).toContain(text);
     }
   });
 
@@ -1968,9 +1970,9 @@ describe("paridad web ↔ apps nativas", () => {
       expect(app, text).toContain(text);
     }
     // «Editar sesión»: una sola acción dorada (Guardar), sin jerga («SF Symbols») ni negativas.
-    expect(sheet.match(/\.buttonStyle\(\.pill\)/g)?.length).toBe(1);
+    expect(sheet).toContain("ToolbarItem(placement: .confirmationAction)");
+    expect(sheet).not.toMatch(/generateCover|sparkles/);
     expect(sheet).not.toMatch(/SF Symbols|Sin ejercicios\. Añade el primero\.|strokeBorder\(Palette\.foreground\.opacity|strokeBorder\(Color\.white/);
-    expect(sheet).toContain("Añade el primer ejercicio de esta sesión.");
   });
 
   it("Ajustes → Mi plan: fila siempre en su sitio y el plan en una insignia, en la web y en la app", () => {
@@ -2585,7 +2587,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain(".symbolSize(220)");
     // Sin foto del ejercicio, su huella; nunca un cuadro gris.
     expect(strengthWeb).toContain("<ExerciseThumb image={images[open]} name={open} size=\"lg\" />");
-    expect(app).toContain("ExerciseThumb(url: image, size: 72, name: name, moves: false)");
+    expect(app).toContain("ProgressRecordThumb(url: image, size: 72)");
     // Récords vacío: misma portada, textos y acción en las dos.
     for (const text of ["Tu primer récord está a un entreno", "Cada vez que registras una serie con peso, guardamos tu mejor marca de ese ejercicio.", "Ir a entrenar"]) {
       expect(recordsWeb, text).toContain(text);

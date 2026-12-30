@@ -4,16 +4,18 @@ import Accessibility
 import ImageIO
 import Supabase
 
-/// La evolución de un ejercicio sin kilos, dentro de su marca (`MarksList` + `ExerciseProgressChart.tsx` en la web).
+/// La evolución de un ejercicio, dentro de su marca (`MarksList` + `ExerciseProgressChart.tsx` en la web).
 struct ExerciseProgressSection: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let name: String
     let image: String?
+    /// «80 kg × 5»; sin kilos, sus repeticiones.
+    var mark: String?
     let entries: [ExerciseEntry]
     @State private var metric = 0
 
     private func value(_ e: ExerciseEntry) -> Double? {
-        switch metric { case 1: e.loadedSets > 0 ? e.volumeKg.rounded() : nil; default: Double(e.reps) }
+        switch weighted ? metric : 2 { case 0: e.best1Rm; case 1: e.loadedSets > 0 ? e.volumeKg.rounded() : nil; default: Double(e.reps) }
     }
     /// Cifras con coma decimal y punto de miles («82,5», «2.366»), como `fmt` en la web.
     private func r(_ v: Double) -> String {
@@ -23,17 +25,40 @@ struct ExerciseProgressSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(spacing: 14) {
-                ExerciseThumb(url: image, size: 72, name: name, moves: false).accessibilityHidden(true)
+                ProgressRecordThumb(url: image, size: 72).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(name).font(.apTitle2).accessibilityAddTraits(.isHeader)
-                    if let reps = entries.compactMap(\.topReps).max() {
-                        Text("Mejor marca · \(reps) reps").font(.apSubhead).foregroundStyle(Palette.muted)
+                    if let text = mark ?? entries.compactMap(\.topReps).max().map({ "\($0) reps" }) {
+                        Text("Mejor marca · \(text)").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
                     }
                 }
                 Spacer(minLength: 0)
             }
-            .padding(16).surface(Radius.card)
             chart(name, entries).padding(16).surface(Radius.card)
+            if !entries.isEmpty { sessionsList }
+        }
+    }
+
+    private var weighted: Bool { entries.contains { $0.loadedSets > 0 } }
+
+    /// Lo que hiciste cada día, lo último primero.
+    private var sessionsList: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Sesiones").sectionKicker().accessibilityAddTraits(.isHeader)
+            LazyVStack(spacing: 0) {
+                ForEach(Array(entries.reversed().enumerated()), id: \.offset) { i, entry in
+                    HStack {
+                        Text(entry.label).font(.apSubhead).foregroundStyle(Palette.muted)
+                        Spacer(minLength: 12)
+                        Text(entry.bestKg.map { "\(Progression.kgText($0)) kg × \(entry.bestReps ?? 0)" } ?? "\(entry.topReps ?? entry.reps) reps")
+                            .font(.apHeadline.monospacedDigit())
+                    }
+                    .frame(minHeight: 48)
+                    .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .padding(.horizontal, 16).surface(Radius.card)
         }
     }
 
@@ -47,7 +72,7 @@ struct ExerciseProgressSection: View {
         let first = values.first
         let best = values.max()
         let change = (latest != nil && (first ?? 0) > 0) ? (latest! - first!) / first! * 100 : nil
-        let unit = metric == 0 ? "reps" : "kg"
+        let unit = !weighted || metric == 2 ? "reps" : "kg"
         let hasLine = values.count > 1
         let sessions = Self.sessions(history.count)
         // El último punto con dato se resalta (halo dorado), como en la web.
@@ -79,8 +104,8 @@ struct ExerciseProgressSection: View {
             }
             // Selector en su propia fila, como la web: «Volumen» ya no se parte en dos líneas.
             // Minimalismo (rediseño 12-2026): sin series con peso no hay volumen que elegir.
-            if history.contains(where: { $0.loadedSets > 0 }) {
-                SegmentedPill(options: ["Reps", "Volumen"], selection: $metric)
+            if weighted {
+                SegmentedPill(options: ["1RM", "Volumen", "Reps"], selection: $metric)
             }
             if hasLine {
                 let lo = values.min() ?? 0, pad = max(1, ((best ?? 0) - lo) * 0.15)
@@ -128,11 +153,10 @@ struct ExerciseProgressSection: View {
                 .accessibilityChartDescriptor(ProgressChartDescriptor(
                     title: name, unit: unit,
                     points: data.compactMap { e in value(e).map { (e.label, $0) } }))
-            } else if values.isEmpty && !history.isEmpty && metric != 0 {
+            } else if values.isEmpty && !history.isEmpty && weighted && metric != 2 {
                 // Mismo estado que `ProgressInlineState` en la web: icono en su losa, Title 3 y una línea.
                 VStack(spacing: 0) {
-                    IconTile(symbol: "dumbbell", size: 40)
-                    Text("Añade peso a tus series").font(.apTitle3).padding(.top, 16)
+                    Text("Añade peso a tus series").font(.apTitle3)
                     Text("El volumen sale de las series con peso. En Reps ya ves tu evolución.").font(.apSubhead).foregroundStyle(Palette.muted)
                         .multilineTextAlignment(.center).padding(.top, 4)
                         .fixedSize(horizontal: false, vertical: true)

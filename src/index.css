@@ -783,8 +783,11 @@ body.keyboard-open main {
 .cover-light > .absolute { position: absolute; }
 .cover-light button:not([data-soft]):not([data-bare]), .cover-light .cover-button { background: hsl(var(--foreground)) !important; color: hsl(var(--primary-foreground)) !important; }
 .cover-light button[data-soft] { background: hsl(var(--foreground) / 0.14) !important; color: hsl(var(--foreground)) !important; }
-/* Las figuras propias, con el músculo en el oliva de la marca y sin brillo dorado (`figureTone` en la app). Lo que se sube en Admin sale tal cual. */
-img[src*="/figuras/"] { filter: hue-rotate(28deg) saturate(0.62); }
+/* Las figuras propias, con el músculo en el oliva de la marca y sin brillo dorado (`figureTone` en la app). */
+img[src*="/figuras/"] { filter: hue-rotate(38deg) saturate(0.62); }
+/* Las animaciones subidas en Admin traen el músculo pintado de amarillo: también a oliva (`artTone` en la app). Las fotos salen tal cual. */
+img[src*="/exercise-images/"]:is([src*=".gif"], [src*=".apng"], [src*=".png"], [src*="/transparente/"]) { filter: hue-rotate(38deg) saturate(0.62); }
+:root.light img[src*="/exercise-images/"]:is([src*=".gif"], [src*=".apng"], [src*=".png"], [src*="/transparente/"]) { filter: brightness(0.68) contrast(1.18) hue-rotate(38deg) saturate(0.62); }
 
 /* Las barras de la semana crecen al entrar, de izquierda a derecha. */
 @keyframes bar-grow { from { transform: scaleY(0); } }

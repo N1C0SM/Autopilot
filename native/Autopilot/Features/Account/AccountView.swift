@@ -263,8 +263,6 @@ struct AccountView: View {
     private var plusBanner: some View {
         Button { Haptics.tap(); headerPlusOpen = true } label: {
             HStack(spacing: 14) {
-                Image(systemName: "sparkles").font(.system(size: 20, weight: .semibold)).foregroundStyle(Palette.gold)
-                    .frame(width: 48, height: 48).background(Palette.secondary, in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Pásate a Plus").font(.apHeadline).foregroundStyle(Palette.foreground)
                     Text("Comidas y escáner completo, 7 días gratis").font(.apSubhead).foregroundStyle(Palette.muted)
@@ -1972,10 +1970,7 @@ struct PlusView: View {
             }
             .frame(maxWidth: 520).frame(maxWidth: .infinity)
             .background {
-                ZStack {
-                    Color.black
-                    RadialGradient(colors: [Palette.brandGold.opacity(0.25), .clear], center: .top, startRadius: 0, endRadius: 420)
-                }
+                Color(red: 0.071, green: 0.067, blue: 0.059)
                 .ignoresSafeArea().accessibilityHidden(true)
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { SheetCloseButton { dismiss() } } }

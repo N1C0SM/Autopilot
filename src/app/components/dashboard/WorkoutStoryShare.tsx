@@ -89,7 +89,7 @@ function figureTone(img: HTMLImageElement): HTMLCanvasElement {
   if (!ctx) return canvas;
   ctx.drawImage(img, 0, 0);
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height), d = pixels.data;
-  const c = Math.cos((28 * Math.PI) / 180), n = Math.sin((28 * Math.PI) / 180), k = 0.62;
+  const c = Math.cos((38 * Math.PI) / 180), n = Math.sin((38 * Math.PI) / 180), k = 0.62;
   for (let i = 0; i < d.length; i += 4) {
     const r = d[i], g = d[i + 1], b = d[i + 2];
     const hr = (0.213 + c * 0.787 - n * 0.213) * r + (0.715 - c * 0.715 - n * 0.715) * g + (0.072 - c * 0.072 + n * 0.928) * b;

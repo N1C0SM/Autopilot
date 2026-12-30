@@ -666,42 +666,6 @@ struct ExerciseLibraryView: View {
         .accessibilityAddTraits(.isButton)
     }
 
-    private func groupTile(_ name: String, count: Int, image: String?) -> some View {
-        let photo = image.flatMap(URL.init(string:))
-        let glyph = ExerciseSilhouette(muscleGroup: name)
-            .frame(height: 62)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(.bottom, 48)
-        return ZStack(alignment: .bottomLeading) {
-            // Mismo gris que `ExerciseThumbView.fallback`: sin foto, la tarjeta no se queda
-            // transparente (se nota el fondo de la pantalla detrás, distinto según el grupo).
-            Palette.secondary
-            if let photo {
-                // La foto rellena la tarjeta sin decidir su tamaño (no se sale ni pisa la de al lado).
-                Color.clear.overlay {
-                    CachedAsyncImage(url: photo, maxSide: 210) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
-                }
-                .clipped()
-                .opacity(0.7)
-                LinearGradient(colors: [.black.opacity(0.8), .black.opacity(0.2), .clear], startPoint: .bottom, endPoint: .top)
-            } else {
-                glyph
-            }
-            LinearGradient(colors: [.black.opacity(0.8), .black.opacity(0.2), .clear], startPoint: .bottom, endPoint: .top)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(name).font(.apHeadline).foregroundStyle(Color.white).lineLimit(1)
-                Text(ExerciseLibraryCatalog.count(count)).font(.apFootnote.monospacedDigit())
-                    .foregroundStyle(Color.white.opacity(0.75)).lineLimit(1)
-            }
-            .padding(12)
-        }
-        .aspectRatio(4 / 3, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-        .surface()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name), \(ExerciseLibraryCatalog.count(count))")
-        .accessibilityAddTraits(.isButton)
-    }
 }
 
 /// Ficha dentro de la pila de la app (pestaña «Ejercicios»): cada variante abre otra encima.

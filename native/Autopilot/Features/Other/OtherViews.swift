@@ -101,7 +101,6 @@ struct PlusWelcome: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            if step >= 1 { SoftGlow().transition(.opacity) }
             ViewThatFits(in: .vertical) {
                 content
                 ScrollView { content }
@@ -501,7 +500,6 @@ struct AppTour: View {
     private var plus: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            SoftGlow()
             VStack(spacing: 0) {
                 HStack {
                     dots
@@ -879,14 +877,6 @@ private struct SpeechBubble: View {
             .opacity(shown || reduceMotion ? 1 : 0)
             .scaleEffect(shown || reduceMotion ? 1 : 0.94, anchor: beside ? .trailing : .bottom)
             .onAppear { withAnimation(.smooth(duration: 0.35).delay(0.35)) { shown = true } }
-    }
-}
-
-/// Luz suave de marca detrás de las mascotas en las pantallas de Plus. Quieta, sin rayos.
-struct SoftGlow: View {
-    var body: some View {
-        RadialGradient(colors: [Palette.brandGold.opacity(0.22), .clear], center: UnitPoint(x: 0.5, y: 0.18), startRadius: 0, endRadius: 360)
-            .ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 

@@ -278,7 +278,6 @@ struct WorkoutSummaryView: View {
                 // Velo corto arriba: el logo se lee sobre cualquier foto.
                 LinearGradient(stops: [.init(color: .black.opacity(0.5), location: 0), .init(color: .clear, location: 0.25)],
                                startPoint: .top, endPoint: .bottom)
-                RadialGradient(colors: [Palette.brandGold.opacity(0.22), .clear], center: .bottom, startRadius: 0, endRadius: 220)
             }
         }
         .overlay(alignment: .top) {

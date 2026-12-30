@@ -32,7 +32,6 @@ struct ProgressScreen: View {
     @State private var recordsOpen = false
     /// Ejercicio abierto desde la lista de récords.
     @State private var selectedRecord: String?
-    @State private var recordRange = "8S"
     /// Ancho del contenido, medido con una preferencia (un `GeometryReader` envolviendo el scroll
     /// rompería el tamaño del contenido).
 
@@ -112,13 +111,12 @@ struct ProgressScreen: View {
                 .screenBackground()
                 // Récords y su detalle son páginas de verdad: la flecha del sistema y deslizar para volver.
                 .navigationDestination(isPresented: $recordsOpen) {
-                    recordsPage("Récords personales") { records }
+                    recordsPage("Mejores marcas") { records }
                         .navigationDestination(item: $selectedRecord) { name in
                             recordsPage(name) {
-                                // Sin kilos, su evolución es la de las repeticiones.
-                                if model.records.contains(where: { $0.name == name }) { recordDetail(name) } else {
-                                    ExerciseProgressSection(name: name, image: model.exerciseImages[name], entries: model.history[name] ?? [])
-                                }
+                                let record = model.records.first { $0.name == name }
+                                ExerciseProgressSection(name: name, image: record?.image ?? model.exerciseImages[name],
+                                                        mark: record.map { "\($0.weightText) kg × \($0.reps)" }, entries: model.history[name] ?? [])
                             }
                         }
                 }
@@ -197,32 +195,6 @@ struct ProgressScreen: View {
             return (name, reps)
         }
         .sorted { $0.reps != $1.reps ? $0.reps > $1.reps : $0.name < $1.name }
-    }
-
-    @ViewBuilder private var repMarksList: some View {
-        if !repMarks.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Por repeticiones").sectionKicker().accessibilityAddTraits(.isHeader)
-                VStack(spacing: 0) {
-                    ForEach(Array(repMarks.enumerated()), id: \.element.name) { i, mark in
-                        Button { Haptics.selection(); selectedRecord = mark.name } label: { HStack(spacing: 12) {
-                            ExerciseThumb(url: model.exerciseImages[mark.name], size: 46, name: mark.name, moves: false)
-                            Text(mark.name).font(.apHeadline).lineLimit(2)
-                            Spacer(minLength: 8)
-                            Text("\(mark.reps) reps").font(.apHeadline.monospacedDigit()).fixedSize()
-                            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
-                        }
-                        .foregroundStyle(Palette.foreground)
-                        .frame(minHeight: 66).contentShape(Rectangle()) }
-                        .buttonStyle(.plain)
-                        .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-                .padding(.horizontal, 16).surface(Radius.card)
-                Text("Apunta los kilos y pasarán a ser récords de peso.").font(.apFootnote).foregroundStyle(Palette.muted)
-            }
-        }
     }
 
     /// Músculos, mejores marcas y logros, cada uno en su tarjeta.
@@ -389,7 +361,7 @@ struct ProgressScreen: View {
         }
     }
 
-    // MARK: Récords (como la web: tarjeta «Tu mejor marca» y lista «Tus récords personales»)
+    // MARK: Mejores marcas (como la web: una lista y, al tocar, la evolución)
 
     private func recordsPage(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         ScrollView {
@@ -415,339 +387,49 @@ struct ProgressScreen: View {
                 }
             } else if !model.recordsLoaded {
                 progressLoader("Cargando tus récords")
-            } else if model.records.isEmpty {
-                if repMarks.isEmpty { recordsEmpty } else { repMarksList }
-            } else if let best = model.bestRecord {
-                // Una columna en iPhone, iPad y Mac (en la columna de 680), igual que la web.
-                VStack(alignment: .leading, spacing: 24) {
-                    recordsHero(best).frame(maxWidth: .infinity)
-                    recordsStats
-                    VStack(alignment: .leading, spacing: 10) {
-                        recordsHeader
-                        recordsTable
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    repMarksList
-                }
-            }
-        }
-    }
-
-    /// Tarjeta grande «Tu mejor marca»: foto a sangre del ejercicio y la cifra en Big Shoulders; sin foto,
-    /// la tarjeta compacta con la cifra (como `PRsList` en la web). Sin borde, con profundidad.
-    @ViewBuilder private func recordsHero(_ best: ProgressModel.Record) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Radius.hero, style: .continuous)
-        let photo = best.image.flatMap(URL.init(string:))
-        Group {
-            if let photo {
-                // Las imágenes de ejercicio ya no tienen fondo: la figura entera a la derecha (sin
-                // recortarla a sangre), y la cifra a la izquierda.
-                ZStack(alignment: .bottomLeading) {
-                    Color.clear.frame(maxWidth: .infinity).frame(height: 220)
-                    // La figura ocupa como mucho el 58 % derecho: la cifra no se pisa con ella.
-                    GeometryReader { g in
-                        CachedAsyncImage(url: photo) { $0.resizable().scaledToFit() } placeholder: { Color.clear }
-                            .frame(width: g.size.width * 0.58, height: g.size.height)
-                            .frame(maxWidth: .infinity, alignment: .trailing)
-                    }
-                        .frame(maxWidth: .infinity, maxHeight: 200, alignment: .trailing)
-                        .padding(.trailing, 8).padding(.vertical, 10)
-                        .frame(maxHeight: .infinity, alignment: .center)
-                        .accessibilityHidden(true)
-                    LinearGradient(colors: [Palette.card.opacity(0.95), Palette.card.opacity(0.4), .clear], startPoint: .leading, endPoint: .trailing)
-                        .frame(maxWidth: .infinity)
-                        .accessibilityHidden(true)
-                    recordsHeroText(best, onPhoto: false)
-                }
-                .clipShape(shape)
+            } else if model.records.isEmpty, repMarks.isEmpty {
+                recordsEmpty
             } else {
-                recordsHeroText(best, onPhoto: false)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .surface(Radius.hero)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Tu mejor marca: \(best.e1rmText) kg, 1RM estimado en \(best.name)")
-    }
-
-    private func recordsHeroText(_ best: ProgressModel.Record, onPhoto: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            // Kicker dorado sin trofeo (rediseño 12-2026), como «SESIÓN DE HOY».
-            Text("Tu mejor marca").font(.apFootnote.weight(.semibold))
-                .foregroundStyle(Palette.foreground.opacity(0.7))
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(best.e1rmText)
-                    .font(.figure(size: 64))
-                    .lineLimit(1).minimumScaleFactor(0.5)
-                    .contentTransition(.numericText())
-                Text("kg").font(.apTitle3)
-                    .foregroundStyle(onPhoto ? Color.white.opacity(0.7) : Palette.muted)
-            }
-            .foregroundStyle(onPhoto ? Color.white : Palette.foreground)
-            Text("1RM estimado en \(best.name)")
-                .font(.apSubhead)
-                .foregroundStyle(onPhoto ? Color.white.opacity(0.75) : Palette.muted)
-                .lineLimit(2)
-        }
-        .padding(16)
-    }
-
-    /// Cifras de los propios récords (como `PRsList` de la web): cuántos, nuevos este mes y el último.
-    private var recordsStats: some View {
-        let month = String(LocalDate.string().prefix(7))
-        let thisMonth = model.records.filter { $0.day.hasPrefix(month) }.count
-        let latest = model.records.max { $0.day < $1.day }
-        // Las tres cifras en una sola tarjeta, como el resumen de Fitness: nada de fichas sueltas.
-        return HStack(alignment: .top, spacing: 12) {
-            recordStat(String(model.records.count), "Ejercicios")
-            recordStat(String(thisMonth), "Este mes")
-            recordStat(latest?.shortDateText ?? "—", "Último")
-        }
-        .padding(16)
-        .surface(Radius.card)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Resumen de tus récords")
-    }
-
-    private func recordStat(_ value: String, _ label: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(value).font(.figure(size: 28)).monospacedDigit().foregroundStyle(Palette.foreground)
-                .lineLimit(1).minimumScaleFactor(0.6)
-            Text(label).font(.apSubhead).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var recordsHeader: some View {
-        // Título de sección como el resto de la app (Title 3), igual que la web.
-        Text("Tus récords personales").sectionKicker().accessibilityAddTraits(.isHeader)
-            // En escritorio la cabecera abre su columna; en iPhone conserva su aire sobre la lista.
-            .padding(.top, isWide ? 0 : 12)
-    }
-
-    /// Lista de récords: `LazyVStack` en iPhone (como hasta ahora) y pila normal en la celda de
-    /// escritorio, donde el alto debe ser determinista para que el layout no salte.
-    private var recordsTable: some View {
-        Group {
-            if isWide {
-                VStack(spacing: 0) { recordsRows }
-            } else {
-                LazyVStack(spacing: 0) { recordsRows }
-            }
-        }
-        .surface()
-    }
-
-    /// Detalle de una marca: evolución estimada de 1RM, rango temporal e historial de sesiones.
-    @ViewBuilder private func recordDetail(_ name: String) -> some View {
-        let allEntries = model.history[name] ?? []
-        let days: Int? = switch recordRange {
-        case "8S": 56
-        case "12S": 84
-        case "6M": 183
-        case "1A": 365
-        default: nil
-        }
-        let cutoff = days.flatMap { Calendar.current.date(byAdding: .day, value: -$0, to: Date()) }
-        let entries = allEntries.filter { entry in
-            guard let cutoff else { return true }
-            return entry.date >= cutoff
-        }
-        let points = entries.compactMap { entry -> (ExerciseEntry, Double)? in
-            guard let value = entry.best1Rm else { return nil }
-            return (entry, value)
-        }
-        let record = model.records.first { $0.name == name }
-        VStack(alignment: .leading, spacing: 20) {
-            HStack(spacing: 14) {
-                ProgressRecordThumb(url: record?.image, size: 72)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(name).font(.apTitle2).accessibilityAddTraits(.isHeader)
-                    Text("Mejor marca · \(record?.weightText ?? "—") kg × \(record?.reps ?? 0)")
-                        .font(.apSubhead).foregroundStyle(Palette.muted)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(16).surface(Radius.card)
-
-            // Resumen útil del ejercicio, calculado solo con sus sesiones reales cargadas.
-            recordHistorySummary(entries: allEntries)
-
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Evolución de fuerza").sectionKicker().accessibilityAddTraits(.isHeader)
-                SegmentedPill(options: ["8S", "12S", "6M", "1A", "Todo"],
-                              selection: Binding(
-                                get: { ["8S", "12S", "6M", "1A", "Todo"].firstIndex(of: recordRange) ?? 0 },
-                                set: { recordRange = ["8S", "12S", "6M", "1A", "Todo"][max(0, min(4, $0))] }
-                              ), gold: true)
-                if points.count > 1 {
-                    let values = points.map(\.1)
-                    let low = (values.min() ?? 0) - 1
-                    let high = (values.max() ?? 0) + 1
-                    // La cifra protagonista (ref. 06 · 3): el último 1RM estimado y cuánto ha subido en el periodo.
-                    let first = values.first ?? 0, last = values.last ?? 0
-                    let change = first > 0 ? Int(((last - first) / first * 100).rounded()) : 0
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("1RM estimado").font(.apFootnote).foregroundStyle(Palette.muted)
-                        HStack(alignment: .firstTextBaseline, spacing: 10) {
-                            Text("\(Progression.kgText(last)) kg").font(.figure(size: 40)).monospacedDigit()
-                            if change != 0 {
-                                Text("\(change > 0 ? "+" : "")\(change) %").font(.apFootnote.weight(.semibold))
-                                    .foregroundStyle(change > 0 ? Palette.gold : Palette.muted)
-                                    .padding(.horizontal, 8).padding(.vertical, 3)
-                                    .background(Capsule().fill((change > 0 ? Palette.brandGold : Palette.muted).opacity(0.15)))
-                            }
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
-                    Chart {
-                        ForEach(points.indices, id: \.self) { index in
-                            let item = points[index]
-                        AreaMark(x: .value("Fecha", item.0.date), yStart: .value("Base", low), yEnd: .value("1RM", item.1))
-                            .foregroundStyle(LinearGradient(colors: [Palette.brandGold.opacity(0.28), Palette.brandGold.opacity(0)], startPoint: .top, endPoint: .bottom))
-                        LineMark(x: .value("Fecha", item.0.date), y: .value("1RM", item.1))
-                            .foregroundStyle(Palette.brandGold).lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                        PointMark(x: .value("Fecha", item.0.date), y: .value("1RM", item.1))
-                            .foregroundStyle(Palette.brandGold).symbolSize(28)
-                        }
-                    }
-                    .chartYScale(domain: low...high)
-                    .chartXAxis {
-                        AxisMarks(values: .automatic(desiredCount: 5)) { _ in
-                            AxisValueLabel(format: .dateTime.day().month(.abbreviated).locale(Locale(identifier: "es_ES")))
-                                .foregroundStyle(Palette.muted)
-                        }
-                    }
-                    .chartYAxis {
-                        AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { _ in
-                            AxisGridLine().foregroundStyle(Palette.separator.opacity(0.5))
-                            AxisValueLabel().foregroundStyle(Palette.muted)
-                        }
-                    }
-                    .frame(height: 190)
-                    .accessibilityLabel("Evolución de fuerza de \(name)")
-                    .accessibilityChartDescriptor(ProgressChartDescriptor(
-                        title: name, unit: "kg", points: points.map { ($0.0.label, $0.1) }))
-                } else if points.count == 1 {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("~\(Progression.kgText(points[0].1)) kg")
-                            .font(.figure(size: 40)).monospacedDigit()
-                        Text("1RM estimado · \(points[0].0.label)")
-                            .font(.apFootnote).foregroundStyle(Palette.muted)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
-                } else {
-                    EmptyStateView(symbol: "chart.line.uptrend.xyaxis", title: "Aún no hay evolución",
-                                   message: "Registra otra sesión de \(name) para comparar tus marcas.")
-                        .padding(.vertical, 12)
-                }
-            }
-            .padding(16).surface(Radius.card)
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Historial de series").sectionKicker().accessibilityAddTraits(.isHeader)
-                if allEntries.isEmpty {
-                    EmptyStateView(symbol: "dumbbell", title: "Sin sesiones recientes",
-                                   message: "Tu récord está guardado. Las sesiones nuevas aparecerán aquí al registrarlas.")
-                        .padding(.vertical, 12).surface()
-                } else {
-                VStack(spacing: 0) {
-                    ForEach(Array(allEntries.reversed().enumerated()), id: \.element.date) { index, entry in
-                        HStack(spacing: 12) {
-                            Text(entry.label).font(.apFootnote).foregroundStyle(Palette.muted).frame(width: 64, alignment: .leading)
-                            VStack(alignment: .leading, spacing: 2) {
-                                if let kg = entry.bestKg {
-                                    Text("\(Progression.kgText(kg)) kg × \(entry.bestReps ?? 0)")
-                                        .font(.apBody.weight(.semibold).monospacedDigit())
-                                } else {
-                                    Text("\(entry.reps) reps · sin peso")
-                                        .font(.apBody.weight(.semibold).monospacedDigit())
-                                }
-                                Text(entry.loadedSets > 0 ? "\(NumberText.grouped(entry.volumeKg)) kg de volumen" : "Sesión registrada")
-                                    .font(.apFootnote).foregroundStyle(Palette.muted)
-                            }
-                            Spacer(minLength: 8)
-                            if let e1rm = entry.best1Rm {
-                                Text("~\(Progression.kgText(e1rm)) kg")
-                                    .font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
-                            }
-                        }
-                        .padding(.horizontal, 16).padding(.vertical, 13)
-                        if index < allEntries.count - 1 { Divider().overlay(Palette.secondary).padding(.leading, 16) }
-                    }
-                }
-                .surface()
-                }
+                marksList
             }
         }
     }
 
-    private func recordHistorySummary(entries: [ExerciseEntry]) -> some View {
-        let weighted = entries.compactMap(\.best1Rm)
-        let totalVolume = entries.reduce(0) { $0 + $1.volumeKg }
-        return HStack(alignment: .top, spacing: 12) {
-            recordStat(String(entries.count), entries.count == 1 ? "Sesión" : "Sesiones")
-            recordStat(weighted.last.map { "~\(Progression.kgText($0)) kg" } ?? "—", "Último 1RM")
-            recordStat("\(NumberText.grouped(totalVolume)) kg", "Volumen")
+    /// Todas tus marcas en una lista: primero las de kilos y luego las de repeticiones (`MarksList` en la web).
+    private var marksList: some View {
+        let marks = model.records.map { (name: $0.name, image: $0.image, text: "\($0.weightText) kg × \($0.reps)") }
+            + repMarks.filter { mark in !model.records.contains { $0.name == mark.name } }.map { (name: $0.name, image: model.exerciseImages[$0.name], text: "\($0.reps) reps") }
+        return LazyVStack(spacing: 0) {
+            ForEach(Array(marks.enumerated()), id: \.element.name) { i, mark in
+                Button { Haptics.selection(); selectedRecord = mark.name } label: { markRow(mark.name, image: mark.image, text: mark.text) }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Abre la evolución de este ejercicio")
+                    .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 64) } }
+            }
         }
-        .padding(16)
-        .surface(Radius.card)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Resumen: \(entries.count) sesiones, volumen total \(NumberText.grouped(totalVolume)) kg")
+        .padding(.horizontal, 16).surface(Radius.card)
     }
 
-    @ViewBuilder private var recordsRows: some View {
-        ForEach(Array(model.records.enumerated()), id: \.element.name) { i, pr in
-            Button {
-                Haptics.selection()
-                recordRange = "8S"
-                selectedRecord = pr.name
-            } label: {
-            HStack(spacing: 14) {
-                ProgressRecordThumb(url: pr.image, size: 52)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(pr.name).font(.apHeadline).lineLimit(2).minimumScaleFactor(0.85)
-                    // Sin fecha (dato raro en el servidor) no se deja una línea vacía.
-                    if !pr.dateText.isEmpty {
-                        HStack(spacing: 6) {
-                            Text(pr.dateText).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1).fixedSize()
-                            if pr.day.hasPrefix(String(LocalDate.string().prefix(7))) {
-                                Text("Nuevo").font(.apCaption.weight(.semibold)).foregroundStyle(Palette.onGold)
-                                    .padding(.horizontal, 7).padding(.vertical, 1)
-                                    .background(Palette.brandGold, in: Capsule())
-                                    .fixedSize()
-                            }
-                        }
-                    }
-                }
-                Spacer(minLength: 8)
-                // Las cifras nunca se parten: «80 kg × 5» y «1RM ~93 kg» van enteras en su línea (como la web).
-                VStack(alignment: .trailing, spacing: 2) {
-                    HStack(spacing: 4) {
-                        Text("\(pr.weightText) kg").font(.apHeadline.monospacedDigit())
-                    }
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                    Text("× \(pr.reps) · 1RM ~\(pr.e1rmText)").font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                }
-                .fixedSize(horizontal: true, vertical: false)
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
+    private func markRow(_ name: String, image: String?, text: String) -> some View {
+        let entries = model.history[name] ?? []
+        let kilos = entries.compactMap(\.bestKg)
+        let gain = (kilos.max() ?? 0) - (kilos.first ?? 0)
+        var detail = ExerciseProgressSection.sessions(entries.count)
+        if gain > 0 { detail += " · +\(Progression.kgText(gain)) kg" }
+        return HStack(spacing: 12) {
+            ProgressRecordThumb(url: image, size: 52)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name).font(.apHeadline).lineLimit(2).multilineTextAlignment(.leading)
+                if !entries.isEmpty { Text(detail).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted) }
             }
-            .padding(.horizontal, 16).padding(.vertical, 14)
-            .accessibilityElement(children: .combine)
-            .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityHint("Abre la evolución de este ejercicio")
-            .overlay(alignment: .bottom) {
-                if i < model.records.count - 1 {
-                    Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 82)
-                }
-            }
+            Text(text).font(.apHeadline.monospacedDigit()).lineLimit(1).fixedSize()
+            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
         }
+        .foregroundStyle(Palette.foreground)
+        .frame(minHeight: 76).contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
-
 }
 
 // MARK: - Visor de fotos

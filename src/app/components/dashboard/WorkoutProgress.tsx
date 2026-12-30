@@ -180,6 +180,15 @@ const MarksList = ({ names, history, images }: { names: string[]; history: Recor
         <div className="surface-card mt-4 p-[18px]">
           <ExerciseProgressChart exerciseName={open} history={list} metric={metric} onMetricChange={setMetric} />
         </div>
+        <h3 className="mb-2.5 mt-5 type-title3">Sesiones</h3>
+        <ul className="surface-card px-4">
+          {[...list].sort((a, b) => b.date.localeCompare(a.date)).map((entry) => (
+            <li key={entry.date} className="flex min-h-12 items-center justify-between gap-3 [&+li]:sep-t">
+              <span className="type-subhead text-muted-foreground">{entry.sessionLabel}</span>
+              <span className="type-headline tabular-nums">{entry.bestSetLabel ?? `${entry.topReps ?? entry.reps} reps`}</span>
+            </li>
+          ))}
+        </ul>
       </div>
     );
   }

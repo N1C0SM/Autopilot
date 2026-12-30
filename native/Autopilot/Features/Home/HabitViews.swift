@@ -1068,8 +1068,8 @@ struct FriendsSection: View {
 /// Los cinco niveles en los tonos de la app: tierra, piedra, arena, oliva y oliva claro (`muscleRanks.ts` en la web).
 enum MuscleRank {
     static let names = HabitRules.levels.map(\.name)
-    static let colors: [Color] = [Color(red: 0.620, green: 0.467, blue: 0.353), Color(red: 0.678, green: 0.659, blue: 0.588), Color(red: 0.863, green: 0.749, blue: 0.447),
-                                  Color(red: 0.525, green: 0.604, blue: 0.314), Color(red: 0.761, green: 0.820, blue: 0.576)]
+    static let colors: [Color] = [Color(red: 0.620, green: 0.467, blue: 0.353), Color(red: 0.678, green: 0.659, blue: 0.588), Color(red: 0.400, green: 0.455, blue: 0.235),
+                                  Color(red: 0.584, green: 0.659, blue: 0.353), Color(red: 0.796, green: 0.855, blue: 0.627)]
     /// Tu nivel general: la media de tus músculos.
     static func overall(_ ranks: [String: Int]) -> Int? { ranks.isEmpty ? nil : Int((Double(ranks.values.reduce(0, +)) / Double(ranks.count)).rounded()) }
 
