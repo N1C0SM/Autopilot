@@ -4,7 +4,7 @@ import { clearConfiguratorDraft, readConfiguratorDraft, saveConfiguratorDraft } 
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowRight, CalendarDays, Check, ChevronLeft, Dumbbell, Flame, HeartPulse, RefreshCw, Target, User, Users, type LucideIcon } from "lucide-react";
+import { ArrowRight, CalendarDays, Camera, Check, ChevronLeft, ChevronRight, ListChecks, Dumbbell, Flame, HeartPulse, RefreshCw, Target, User, Users, type LucideIcon } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Checkbox } from "@/shared/components/ui/checkbox";
@@ -17,8 +17,10 @@ import { hapticImpact, hapticSelection, hapticTap } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
 import { Spinner } from "@/shared/components/ui/spinner";
 import PantherSays from "@/app/components/onboarding/PantherSays";
+import PhotoStart from "@/app/components/onboarding/PhotoStart";
+import { flushPhotoStart } from "@/shared/lib/photoStart";
 import { figureImage } from "@/shared/lib/bundledFigure";
-import { NAMED_STEPS, QUIZ_REPLIES, QUIZ_STEPS, daysReply, nameReply, quizProgress, withName, type QuizStepId } from "@/shared/lib/onboardingSteps";
+import { NAMED_STEPS, PHOTO_COPY, START_COPY, QUIZ_REPLIES, QUIZ_STEPS, daysReply, nameReply, quizProgress, withName, type QuizStepId } from "@/shared/lib/onboardingSteps";
 import PageHead from "@/web/components/PageHead";
 import PlanPreview from "@/app/components/PlanPreview";
 
@@ -28,7 +30,7 @@ const DOW = [
 ];
 const GOALS = [
   { v: "lose_weight", l: "Perder grasa", d: "Verte más definido", icon: Flame }, { v: "gain_muscle", l: "Ganar músculo", d: "Verte más grande y fuerte", icon: Dumbbell },
-  { v: "recomp", l: "Recomposición", d: "Perder grasa y ganar músculo a la vez", icon: RefreshCw }, { v: "general_health", l: "Fuerza y salud", d: "Sentirte bien cada día", icon: HeartPulse },
+  { v: "recomp", l: "Recomposición", d: "Las dos cosas a la vez", icon: RefreshCw }, { v: "general_health", l: "Fuerza y salud", d: "Sentirte bien cada día", icon: HeartPulse },
 ];
 const FOCUS = [
   // Foto propia por modalidad (igual que la app): gimnasio, calistenia y el collage de las dos en Mixto.
@@ -128,6 +130,9 @@ const Configurator = () => {
   const [reply, setReply] = useState<string | null>(null);
   const [setDone, setSetDone] = useState(false);
   const [built, setBuilt] = useState(0);
+  /** Se ha elegido empezar con una foto; `proposed`: el objetivo lo ha propuesto ese análisis. */
+  const [photoStart, setPhotoStart] = useState(false);
+  const [proposed, setProposed] = useState(false);
   const set = <K extends keyof Cfg>(k: K, v: Cfg[K]) => setC((p) => ({ ...p, [k]: v }));
 
   useEffect(() => {
@@ -282,6 +287,8 @@ const Configurator = () => {
         { onConflict: "user_id,logged_at" });
     }
     clearConfiguratorDraft();
+    // La foto con la que empezó pasa a sus escáneres; si falla, la rutina no espera.
+    await flushPhotoStart(user.id).catch(() => undefined);
     try {
       await Promise.all([
         logConsent("terms", true, { source: "configurator" }),
@@ -334,13 +341,23 @@ const Configurator = () => {
     go(step + 1);
   };
   nextRef.current = next;
-  const action = id === "hello" ? "¡Vamos!" : id === "weight" && !(kilos > 30) ? "Ahora no" : id === "plan" ? (user ? "Guardar mi plan" : "Guardar mi plan gratis") : "Continuar";
+  const action = id === "weight" && !(kilos > 30) ? "Ahora no" : id === "plan" ? (user ? "Guardar mi plan" : "Guardar mi plan gratis") : "Continuar";
   const { title: plain, detail: hint, panther } = QUIZ_STEPS[step];
   const title = NAMED_STEPS.includes(id) ? withName(first, plain) : plain;
-  const detail = id === "plan" && user ? "Confirma y lo guardo." : hint;
+  const detail = id === "plan" && user ? "Confirma y lo guardo." : id === "goal" && proposed ? PHOTO_COPY.proposal : hint;
   const calisthenics = c.focus === "calistenia";
   const exercise = calisthenics ? "Elevaciones de piernas" : "Press banca";
   const figure = figureImage(exercise, false, true);
+
+  if (photoStart) return (
+    <PhotoStart onBack={() => setPhotoStart(false)} onDone={(goal) => {
+      const known = GOALS.some((item) => item.v === goal);
+      if (known) set("goal", goal as string);
+      setProposed(known);
+      setPhotoStart(false);
+      go(stepIndex("name"));
+    }} />
+  );
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-background text-foreground" style={{ paddingTop: "var(--safe-top, 0px)" }}>
@@ -357,6 +374,19 @@ const Configurator = () => {
 
       <main key={step} className={cn("mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 pb-6 pt-3 animate-in fade-in slide-in-from-right-8 duration-300 motion-reduce:animate-none", id === "hello" && "justify-center")}>
         <PantherSays panther={panther} title={title} detail={detail} reply={reply} big={id === "hello"} />
+
+        {/* Tú eliges cómo empezar; los dos caminos acaban en tu rutina. */}
+        {id === "hello" && (
+          <div className="space-y-2.5">
+            {([[START_COPY.questions, START_COPY.questionsDetail, ListChecks, next], [START_COPY.photo, START_COPY.photoDetail, Camera, () => { void hapticTap(); setPhotoStart(true); }]] as const).map(([title, line, Icon, run], i) => (
+              <button key={title} type="button" onClick={run} className={cn("flex min-h-[72px] w-full items-center gap-4 rounded-card px-5 py-3 text-left transition-transform duration-150 active:scale-[0.98]", i === 0 ? "bg-foreground text-background" : "bg-card")}>
+                <Icon aria-hidden="true" className="h-6 w-6 shrink-0" strokeWidth={1.75} />
+                <span className="min-w-0 flex-1"><span className="block type-headline">{title}</span><span className="block type-subhead opacity-70">{line}</span></span>
+                <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 opacity-50" strokeWidth={2.5} />
+              </button>
+            ))}
+          </div>
+        )}
 
         {restoredDraft && id === "plan" ? (
           <div className="flex items-center justify-between gap-3 rounded-card bg-card px-4 py-2">
@@ -446,7 +476,7 @@ const Configurator = () => {
         )}
       </main>
 
-      {id === "building" ? null : (
+      {id === "building" || id === "hello" ? null : (
         <footer className="sticky bottom-0 bg-background" style={{ paddingBottom: "var(--safe-bottom, 0px)" }}>
           <div className="mx-auto w-full max-w-xl px-4 py-3">
             {showValidation && missing ? <p role="alert" className="mb-2 text-center type-footnote text-destructive">{missing}</p> : null}

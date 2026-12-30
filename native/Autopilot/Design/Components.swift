@@ -323,6 +323,16 @@ struct ProgressRing: View {
 
 extension AppSection {
     /// Icono de la pestaña: el sistema lo rellena solo, como en sus apps.
+    /// El dibujo propio de la pestaña (`nav-*`, `tabIcons.tsx` en la web); el elegido lleva `-fill`.
+    var navIcon: String? {
+        switch self {
+        case .home: "nav-hoy"
+        case .train: "nav-entreno"
+        case .nutrition: "nav-nutricion"
+        case .progress: "nav-progreso"
+        default: nil
+        }
+    }
     var tabSymbol: String {
         switch self {
         case .progress: "chart.bar"

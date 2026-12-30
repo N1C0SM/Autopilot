@@ -77,7 +77,7 @@ enum Palette {
     static let separator = dynamic(dark: (0.233, 0.230, 0.207), light: (0.807, 0.785, 0.733),
                                darkHigh: (0.466, 0.458, 0.414), lightHigh: (0.622, 0.597, 0.538))
     /// --accent
-    static let accent = dynamic(dark: (0.233, 0.230, 0.207), light: (0.856, 0.834, 0.784))
+    static let accent = dynamic(dark: (0.238, 0.229, 0.202), light: (0.856, 0.834, 0.784))
     /// --border (#38383A)
     static let border = dynamic(dark: (0.233, 0.230, 0.207), light: (0.807, 0.785, 0.733),
                                darkHigh: (0.466, 0.458, 0.414), lightHigh: (0.622, 0.597, 0.538))

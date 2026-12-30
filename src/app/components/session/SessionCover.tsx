@@ -41,14 +41,12 @@ interface Props {
   /** Ejercicios de la sesión: de ahí sale la figura. */
   exercises: string[];
   done?: boolean;
-  /** La figura se mueve: solo en la portada que se está viendo. */
-  live?: boolean;
   /** El botón (o los botones). */
   children?: ReactNode;
 }
 
 /** Portada de Hoy: el nombre y una línea a la izquierda, la figura de su ejercicio a la derecha y el botón debajo (`SessionCover` en la app). */
-export function SessionCover({ name, line, exercises, done = false, live = false, children }: Props) {
+export function SessionCover({ name, line, exercises, done = false, children }: Props) {
   const figure = sessionFigure(exercises);
   return (
     <div data-cover className="tone-beige cover-light overflow-hidden rounded-[20px] p-4">
@@ -61,10 +59,7 @@ export function SessionCover({ name, line, exercises, done = false, live = false
         <div aria-hidden="true" className="relative">
           {figure
             ? (
-              <picture className="contents">
-                {live && figure.includes("/poster/") && <source media="(prefers-reduced-motion: no-preference)" srcSet={figure.replace("/poster/", "/")} />}
-                <img src={figure} alt="" decoding="async" draggable={false} className="cover-figure absolute inset-0 h-full w-full object-contain" />
-              </picture>
+              <img src={figure} alt="" decoding="async" draggable={false} className="cover-figure absolute inset-0 h-full w-full object-contain" />
             )
             : <Dumbbell strokeWidth={0.75} className="absolute inset-0 h-full w-full p-10 opacity-15" />}
         </div>
@@ -75,7 +70,7 @@ export function SessionCover({ name, line, exercises, done = false, live = false
 }
 
 /** Una sesión en la lista de su rutina: al tocarla se ven sus ejercicios; solo la que toca lleva botón (`SessionLine` en la app). */
-export const SessionLine = ({ name, line, exercises, done = false, onOpen, children }: Omit<Props, "live"> & { onOpen: () => void }) => (
+export const SessionLine = ({ name, line, exercises, done = false, onOpen, children }: Props & { onOpen: () => void }) => (
   <li data-cover className="flex items-center gap-3 pr-4 [&+li]:sep-t">
     <button type="button" onClick={onOpen} aria-label={`${name}${line ? `, ${line}` : ""}${done ? ", hecha" : ""}. Ver ejercicios`}
       className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-3 text-left transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">

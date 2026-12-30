@@ -1,4 +1,5 @@
 import SwiftUI
+import PhotosUI
 import Supabase
 
 /// Sin sesión: bienvenida (primer uso), acceso y el cuestionario que prepara la rutina antes de
@@ -226,7 +227,7 @@ private enum Quiz {
     struct Day: Identifiable { let v: Int; let s: String; let l: String; var id: Int { v } }
 
     static let goals = [Option(v: "lose_weight", l: "Perder grasa", d: "Verte más definido", icon: "flame"), Option(v: "gain_muscle", l: "Ganar músculo", d: "Verte más grande y fuerte", icon: "dumbbell"),
-                        Option(v: "recomp", l: "Recomposición", d: "Perder grasa y ganar músculo a la vez", icon: "arrow.triangle.2.circlepath"), Option(v: "general_health", l: "Fuerza y salud", d: "Sentirte bien cada día", icon: "heart.text.square")]
+                        Option(v: "recomp", l: "Recomposición", d: "Las dos cosas a la vez", icon: "arrow.triangle.2.circlepath"), Option(v: "general_health", l: "Fuerza y salud", d: "Sentirte bien cada día", icon: "heart.text.square")]
     static let focuses = [Option(v: "gimnasio", l: "Pesas"), Option(v: "calistenia", l: "Calistenia"), Option(v: "mixto", l: "Híbrido")]
     static let modes = [Option(v: "individual", l: "Individual", icon: "person"), Option(v: "pareja", l: "En pareja", icon: "person.2")]
     static let durations = [Option(v: "40", l: "30–45 min"), Option(v: "55", l: "45–60 min"), Option(v: "75", l: "60–90 min")]
@@ -327,6 +328,9 @@ struct OnboardingQuizView: View {
     @State private var reply: String?
     @State private var setDone = false
     @State private var built = 0
+    /// Se ha elegido empezar con una foto; `proposed`: el objetivo lo ha propuesto ese análisis.
+    @State private var photoStart = false
+    @State private var proposed = false
     @FocusState private var typing: Bool
 
     private func t(_ solo: String, _ pair: String) -> String { c.duo ? pair : solo }
@@ -347,7 +351,6 @@ struct OnboardingQuizView: View {
 
     private var action: String {
         switch step {
-        case .hello: "¡Vamos!"
         case .weight: c.weightValue == nil ? "Ahora no" : "Continuar"
         case .plan: "Guardar mi plan gratis"
         default: "Continuar"
@@ -357,6 +360,13 @@ struct OnboardingQuizView: View {
     var body: some View {
         if creatingAccount {
             CreateAccountView(draft: c) { withAnimation { creatingAccount = false } }
+        } else if photoStart {
+            PhotoStartView(onBack: { withAnimation(.snappy) { photoStart = false } }) { goal in
+                proposed = Quiz.goals.contains { $0.v == goal }
+                if proposed, let goal { c.goal = goal; c.save() }
+                withAnimation(.snappy) { photoStart = false }
+                go(.name)
+            }
         } else {
             quiz
         }
@@ -385,7 +395,7 @@ struct OnboardingQuizView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 24) {
-                        PantherSays(panther: step.panther, title: title, detail: step.detail, reply: reply, big: step == .hello)
+                        PantherSays(panther: step.panther, title: title, detail: step == .goal && proposed ? PhotoCopy.proposal : step.detail, reply: reply, big: step == .hello)
                             .padding(.top, step == .hello ? 24 : 0)
                         content
                     }
@@ -399,7 +409,7 @@ struct OnboardingQuizView: View {
                     if on, step == .plan { withAnimation(A11y.reduceMotion ? nil : .snappy) { proxy.scrollTo("terms", anchor: .bottom) } }
                 }
             }
-            if step != .building {
+            if step != .building, step != .hello {
                 VStack(spacing: 8) {
                     if showValidation, let missing {
                         Text(missing).font(.apFootnote).foregroundStyle(Palette.destructive)
@@ -488,7 +498,7 @@ struct OnboardingQuizView: View {
 
     @ViewBuilder private var content: some View {
         switch step {
-        case .hello: EmptyView()
+        case .hello: starts
         case .name:
             TextField("Tu nombre", text: $c.name).font(.apTitle1).multilineTextAlignment(.center).givenName()
                 .focused($typing).submitLabel(.next).onSubmit { next() }
@@ -537,7 +547,7 @@ struct OnboardingQuizView: View {
             PlanPreviewView(focus: c.focus, goal: c.goal, weight: c.weightValue, days: c.days.count)
             HStack(alignment: .top, spacing: 12) {
                 Button { Haptics.selection(); accept.toggle(); showValidation = false } label: {
-                    Image(systemName: accept ? "checkmark.circle.fill" : "circle").font(.inter(size: 22))
+                    Image(systemName: accept ? "checkmark.square.fill" : "square").font(.inter(size: 22))
                         .foregroundStyle(accept ? Palette.gold : Palette.muted)
                 }
                 .buttonStyle(.plain).frame(minWidth: 44, minHeight: 44, alignment: .top)
@@ -555,6 +565,34 @@ struct OnboardingQuizView: View {
         [Quiz.label(Quiz.goals, c.goal), "\(Quiz.label(Quiz.focuses, c.focus)) · \(Quiz.label(Quiz.modes, c.mode))",
          "\(c.days.count) días a la semana", Quiz.label(Quiz.durations, String(c.minutes))]
             + (c.weightValue.map { ["\(NumberText.decimal($0)) kg"] } ?? [])
+    }
+
+    /// Tú eliges cómo empezar; los dos caminos acaban en tu rutina.
+    private var starts: some View {
+        VStack(spacing: 10) {
+            start("Con unas preguntas", "Un minuto y tienes rutina", "checklist", main: true) { next() }
+            start("Con una foto", "Miro tu físico y empezamos por ahí", "camera", main: false) { Haptics.tap(); withAnimation(.snappy) { photoStart = true } }
+        }
+    }
+
+    private func start(_ title: String, _ line: String, _ symbol: String, main: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 16) {
+                Image(systemName: symbol).font(.system(size: 21, weight: .medium)).frame(width: 28).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(.apHeadline)
+                    Text(line).font(.apSubhead).opacity(0.7).fixedSize(horizontal: false, vertical: true)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                DisclosureChevron().opacity(0.5)
+            }
+            .foregroundStyle(main ? Palette.background : Palette.foreground)
+            .padding(.horizontal, 20).padding(.vertical, 12).frame(maxWidth: .infinity, minHeight: 72)
+            .background(main ? Palette.foreground : Palette.card, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.pressableCard(scale: 0.98))
     }
 
     private var week: some View {
@@ -921,6 +959,8 @@ struct CreateAccountView: View {
             let response = try await Backend.client.auth.verifyOTP(email: email, token: code, type: .signup)
             // Si algo falla al guardar, Inicio ofrece «Preparar mi rutina gratis»: nunca queda vacío.
             try? await draft.persist(userId: response.user.id)
+            // La foto con la que empezó pasa a sus escáneres; si falla, la rutina no espera.
+            await PhotoStart.flush(userId: response.user.id)
             OnboardingDraft.clear()
             // Alta hecha desde «Añadir cuenta»: se sale del modo añadir y entra la cuenta nueva.
             session.addingAccount = false
@@ -998,3 +1038,243 @@ extension View {
         #endif
     }
 }
+
+// MARK: - Empezar con una foto
+
+/// Los mismos textos que `PHOTO_COPY` en la web.
+private enum PhotoCopy {
+    static let title = "Déjame verte."
+    static let detail = "De frente, cuerpo entero y con buena luz."
+    static let consent = "Acepto que Autopilot analice mi foto con inteligencia artificial, solo para preparar mi plan."
+    static let missingPhoto = "Haz o elige una foto."
+    static let missingConsent = "Marca la casilla para poder mirar tu foto."
+    static let action = "Analizar mi foto"
+    static let skip = "Mejor con preguntas"
+    static let next = "Montar mi rutina"
+    static let doneTitle = "Ya te tengo visto."
+    static let doneDetail = "Ahora dime cuándo entrenas y te monto la rutina."
+    static let error = "No he podido mirar bien la foto. Prueba con otra o sigue con las preguntas."
+    static let proposal = "Por tu foto, yo elegiría la marcada."
+}
+
+/// El análisis hecho antes de tener cuenta: espera en el teléfono y, al crearla, pasa a «Mis escáneres» (`photoStart.ts` en la web).
+enum PhotoStart {
+    private static var folder: URL { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("photo-start", isDirectory: true) }
+    private static var photo: URL { folder.appendingPathComponent("front.jpg") }
+    private static var result: URL { folder.appendingPathComponent("result.json") }
+
+    static func save(jpeg: Data, raw: Data) {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        #if os(iOS)
+        try? jpeg.write(to: photo, options: [.atomic, .completeFileProtection])
+        try? raw.write(to: result, options: [.atomic, .completeFileProtection])
+        #else
+        try? jpeg.write(to: photo, options: .atomic)
+        try? raw.write(to: result, options: .atomic)
+        #endif
+    }
+
+    static func clear() { try? FileManager.default.removeItem(at: folder) }
+
+    /// Un reintento y nada inventado: si la IA no ha mirado la foto, es un error y se sigue con las preguntas.
+    static func analyze(_ jpeg: Data) async throws -> (ScanResult, Data) {
+        struct Body: Encodable { let currentImage: String }
+        struct NotSeen: Error {}
+        let body = Body(currentImage: await Task.detached(priority: .userInitiated) { jpeg.dataURL }.value)
+        func call() async throws -> (ScanResult, Data) {
+            let raw = try await withThrowingTaskGroup(of: Data.self) { group in
+                group.addTask { try await Backend.client.functions.invoke("analyze-physique", options: FunctionInvokeOptions(body: body)) { data, _ in data } }
+                group.addTask { try await Task.sleep(for: .seconds(75)); throw CancellationError() }
+                defer { group.cancelAll() }
+                guard let first = try await group.next() else { throw NotSeen() }
+                return first
+            }
+            let found = try JSONDecoder().decode(ScanResult.self, from: raw)
+            guard found.estimated != true, found.physique != nil else { throw NotSeen() }
+            return (found, raw)
+        }
+        do { return try await call() } catch { return try await call() }
+    }
+
+    static func flush(userId: UUID) async {
+        guard let raw = try? Data(contentsOf: result), let jpeg = try? Data(contentsOf: photo),
+              let found = try? JSONDecoder().decode(ScanResult.self, from: raw), let full = try? JSONDecoder().decode(AnyJSON.self, from: raw) else { return }
+        let path = "\(userId.uuidString.lowercased())/scan_\(Int(Date().timeIntervalSince1970 * 1000))_front.jpg"
+        let uploaded = (try? await Backend.client.storage.from("progress-photos").upload(path, data: jpeg, options: FileOptions(contentType: "image/jpeg"))) != nil
+        struct Row: Encodable {
+            let user_id: UUID; let current_photo_url: String?; let result: AnyJSON
+            let attractiveness: Double?; let potential: Double?; let physique: Double?; let style: Double?
+        }
+        struct Saved: Decodable { let id: String }
+        struct PhotoRow: Encodable { let user_id: UUID; let photo_url: String; let note: String; let taken_at: String; let scan_history_id: String }
+        guard let saved: Saved = try? await Backend.client.from("scan_history")
+            .insert(Row(user_id: userId, current_photo_url: uploaded ? path : nil, result: full, attractiveness: found.attractiveness,
+                        potential: found.potential, physique: found.physique, style: found.style)).select("id").single().execute().value else { return }
+        clear()
+        guard uploaded else { return }
+        _ = try? await Backend.client.from("progress_photos")
+            .insert(PhotoRow(user_id: userId, photo_url: path, note: "Scan · frente", taken_at: LocalDate.string(), scan_history_id: saved.id)).execute()
+    }
+}
+
+/// La pantera te mira, te dice por dónde empezar y sigue con las preguntas que faltan (`PhotoStart` en la web).
+private struct PhotoStartView: View {
+    let onBack: () -> Void
+    let onDone: (String?) -> Void
+    @State private var photo: PlatformImage?
+    @State private var item: PhotosPickerItem?
+    @State private var camera = false
+    @State private var accept = false
+    @State private var busy = false
+    @State private var found: ScanResult?
+    @State private var error: String?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                if !busy {
+                    Button { Haptics.tap(); onBack() } label: { Image(systemName: "chevron.left").font(.system(size: 20, weight: .semibold)).frame(width: 44, height: 44) }
+                        .foregroundStyle(Palette.foreground).accessibilityLabel("Atrás")
+                }
+                Spacer()
+            }
+            .frame(minHeight: 44).padding(.leading, 8).padding(.top, 4)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    if busy { ScanAnalyzingView(photo: photo, stage: .analyzing) } else if let found { done(found) } else { ask }
+                }
+                .frame(maxWidth: 560).padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 24).frame(maxWidth: .infinity)
+            }
+            if !busy {
+                VStack(spacing: 6) {
+                    if let error {
+                        Text(error).font(.apFootnote).foregroundStyle(Palette.destructive).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                    }
+                    if let found {
+                        Button(PhotoCopy.next) { Haptics.tap(); onDone(found.inferred_goal) }.buttonStyle(.pill)
+                    } else {
+                        Button(PhotoCopy.action) { Task { await analyze() } }.buttonStyle(.pill)
+                        Button(PhotoCopy.skip) { Haptics.tap(); onDone(nil) }.buttonStyle(.plain).font(.apSubhead.weight(.semibold))
+                            .foregroundStyle(Palette.foreground).frame(minHeight: 44)
+                    }
+                }
+                .frame(maxWidth: 560).padding(.horizontal, 16).padding(.vertical, 12)
+            }
+        }
+        .screenBackground()
+        .onChange(of: item) { _, picked in
+            guard let picked else { return }
+            Task {
+                guard let data = try? await picked.loadTransferable(type: Data.self) else { return }
+                photo = await Task.detached(priority: .userInitiated) { PlatformImage.downscaled(from: data, maxSide: 1600) }.value
+                error = nil; item = nil
+            }
+        }
+        #if os(iOS)
+        .fullScreenCover(isPresented: $camera) { CameraPicker { photo = $0; error = nil }.ignoresSafeArea() }
+        #endif
+    }
+
+    @ViewBuilder private var ask: some View {
+        PantherSays(panther: "pantera-explica", title: PhotoCopy.title, detail: PhotoCopy.detail)
+        ZStack {
+            Palette.card
+            if let photo {
+                Color.clear.overlay { Image(platformImage: photo).resizable().scaledToFill() }
+            } else {
+                Image("pose-front").renderingMode(.template).resizable().scaledToFit().foregroundStyle(Palette.foreground.opacity(0.14)).padding(.vertical, 24)
+            }
+        }
+        .frame(width: 220, height: 300).clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
+        .frame(maxWidth: .infinity).accessibilityLabel(photo == nil ? "Sin foto todavía" : "Tu foto")
+        HStack(spacing: 10) {
+            #if os(iOS)
+            if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                Button { Haptics.tap(); camera = true } label: { Label("Hacer foto", systemImage: "camera") }.buttonStyle(PillButtonStyle(kind: .secondary, height: 48))
+            }
+            #endif
+            PhotosPicker(selection: $item, matching: .images, preferredItemEncoding: .current) { Label("Elegir foto", systemImage: "photo") }
+                .buttonStyle(PillButtonStyle(kind: .secondary, height: 48))
+        }
+        HStack(alignment: .top, spacing: 8) {
+            Button { Haptics.selection(); accept.toggle(); error = nil } label: {
+                Image(systemName: accept ? "checkmark.square.fill" : "square").font(.system(size: 22)).foregroundStyle(accept ? Palette.brandGold : Palette.muted)
+                    .frame(width: 44, height: 44, alignment: .top)
+            }
+            .buttonStyle(.plain).accessibilityLabel(PhotoCopy.consent).accessibilityValue(accept ? "Activado" : "Desactivado")
+            Text("\(PhotoCopy.consent) [Privacidad](https://autopilotplan.com/legal/privacidad)").font(.apFootnote).foregroundStyle(Palette.muted).tint(Palette.foreground)
+                .fixedSize(horizontal: false, vertical: true).padding(.top, 3)
+        }
+    }
+
+    @ViewBuilder private func done(_ r: ScanResult) -> some View {
+        PantherSays(panther: "pantera-anima", title: PhotoCopy.doneTitle, detail: PhotoCopy.doneDetail)
+        let top = (r.improvements ?? []).compactMap(\.label).filter { !$0.isEmpty }.prefix(3)
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 32) { mark("Tu físico", r.physique); mark("Tu potencial", r.potential) }
+            if !top.isEmpty {
+                Rectangle().fill(Palette.separator).frame(height: 0.5)
+                Text("Por dónde empezamos").font(.apHeadline)
+                ForEach(Array(top.enumerated()), id: \.offset) { i, text in
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text("\(i + 1)").foregroundStyle(Palette.muted).monospacedDigit()
+                        Text(text.prefix(1).uppercased() + text.dropFirst()).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .font(.apBody)
+                }
+            }
+        }
+        .padding(20).frame(maxWidth: .infinity, alignment: .leading).surface(Radius.card)
+    }
+
+    private func mark(_ label: String, _ value: Double?) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(label).font(.apSubhead).foregroundStyle(Palette.muted)
+            Text(value.map { $0.formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "es_ES"))) } ?? "—").font(.apLargeTitle.monospacedDigit())
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func analyze() async {
+        guard let photo else { return fail(PhotoCopy.missingPhoto) }
+        guard accept else { return fail(PhotoCopy.missingConsent) }
+        busy = true; error = nil
+        defer { busy = false }
+        guard let jpeg = await Task.detached(priority: .userInitiated, operation: { photo.jpegData() }).value else { return fail(PhotoCopy.error) }
+        do {
+            let (result, raw) = try await PhotoStart.analyze(jpeg)
+            PhotoStart.save(jpeg: jpeg, raw: raw)
+            Haptics.success()
+            found = result
+        } catch { fail(PhotoCopy.error) }
+    }
+
+    private func fail(_ text: String) { Haptics.error(); error = text }
+}
+
+#if os(iOS)
+/// La cámara del sistema, para hacerte la foto en el momento.
+private struct CameraPicker: UIViewControllerRepresentable {
+    let onPhoto: (UIImage) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = .camera
+        picker.delegate = context.coordinator
+        return picker
+    }
+    func updateUIViewController(_ controller: UIImagePickerController, context: Context) {}
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let parent: CameraPicker
+        init(_ parent: CameraPicker) { self.parent = parent }
+        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            if let image = info[.originalImage] as? UIImage { parent.onPhoto(image) }
+            parent.dismiss()
+        }
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { parent.dismiss() }
+    }
+}
+#endif

@@ -51,11 +51,11 @@ export const TOUR_PAGES: readonly TourPage[] = [
   },
   {
     section: "training", panther: "pantera-movil", turtle: "tortuga-duda", ask: "¿Puedo hacer una mía?",
-    title: "Haz la tuya", detail: "Le pones nombre y tocas «Añadir sesión».", reply: "Pecho y espalda. Suena bien.",
+    title: "Haz la tuya", detail: "Le pones nombre y añades tu primera sesión.", reply: "Pecho y espalda. Suena bien.",
   },
   {
     section: "training", panther: "pantera-explica", turtle: "tortuga-press-arriba", ask: "¿Y qué ejercicios pongo?",
-    title: "Mete tus ejercicios", detail: "Toca «Añadir ejercicio» y elige los que te gusten.", reply: "Press banca y remo. ¡Toma!",
+    title: "Mete tus ejercicios", detail: "Toca «Añadir ejercicios» y elige los que te gusten.", reply: "Press banca y remo. ¡Toma!",
   },
   {
     section: "training", panther: "pantera-senala", turtle: "tortuga-duda", ask: "¿Tres series o cuatro?",

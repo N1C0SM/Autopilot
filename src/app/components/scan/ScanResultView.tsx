@@ -163,7 +163,7 @@ function ScoreTile({ label, value, accent }: { label: string; value?: number | n
 /** Cifra de composición con su unidad pegada («18,5 %», «62,3 kg»). */
 function UnitTile({ label, value, unit, accent }: { label: string; value: number; unit: string; accent?: boolean }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-card bg-card p-4">
+    <div className="flex min-w-0 flex-col gap-1">
       <span className="sr-only">{`${label}: ${formatDecimal(value, 1)} ${unit}`}</span>
       <p className="truncate type-footnote text-muted-foreground" aria-hidden="true">{label}</p>
       <p className="whitespace-nowrap" aria-hidden="true">
@@ -261,7 +261,7 @@ const TextRow = ({ children, muted }: { children: ReactNode; muted?: boolean }) 
   <p className={cn("py-2.5", muted ? "type-footnote text-muted-foreground" : "type-subhead")}>{children}</p>
 );
 
-/** «Lectura estimada por IA» (Plus): composición, músculos, proporciones, postura, rasgos y protocolo. */
+/** «En detalle» (Plus): composición, músculos, proporciones, postura, rasgos y protocolo. */
 function ScanDetail({ result }: { result: ScanResultData }) {
   const bc = result.body_composition;
   const pr = result.proportions;
@@ -282,13 +282,13 @@ function ScanDetail({ result }: { result: ScanResultData }) {
   return (
     <section className="flex flex-col gap-[18px]">
       <header className="flex flex-col gap-1">
-        <h3 className="type-title3">Lectura estimada por IA</h3>
-        <p className="type-footnote text-muted-foreground">Es una estimación visual, no un diagnóstico médico.</p>
+        <h3 className="type-title3">En detalle</h3>
+        <p className="type-footnote text-muted-foreground">Estimación visual hecha con IA. No es un diagnóstico médico.</p>
       </header>
 
       {bc && (
-        <Block title="Composición corporal estimada">
-          {tiles.length > 0 && <div className={cn("grid gap-3", tiles.length === 3 ? "grid-cols-3" : tiles.length === 2 ? "grid-cols-2" : "grid-cols-1")}>{tiles}</div>}
+        <Block title="Composición">
+          {tiles.length > 0 && <div className={cn("surface-card grid gap-3 px-[18px] py-4", tiles.length === 3 ? "grid-cols-3" : tiles.length === 2 ? "grid-cols-2" : "grid-cols-1")}>{tiles}</div>}
           {(bc.somatotype || bc.frame_size || bc.fat_distribution) && (
             <Panel>
               {bc.somatotype && <InfoRow label="Somatotipo" value={sentence(bc.somatotype)} />}
@@ -348,7 +348,7 @@ function ScanDetail({ result }: { result: ScanResultData }) {
       )}
 
       {pc && (
-        <Block title="Protocolo recomendado por la IA">
+        <Block title="Lo que te recomiendo">
           {(pc.training_days_per_week != null || pc.weekly_sets_priority != null || pc.protein_g_per_kg != null
             || pc.calorie_adjustment_kcal != null || pc.cardio_minutes_per_week != null) && (
             <Panel>

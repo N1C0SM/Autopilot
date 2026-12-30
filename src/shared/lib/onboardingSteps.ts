@@ -45,6 +45,20 @@ export const nameReply = (name: string) => `¡Mucho gusto, ${name}!`;
 export const withName = (name: string, text: string) => (name ? `${name}, ${text.replace(/^([¿¡]?)(.)/, (_, sign: string, first: string) => sign + first.toLowerCase())}` : text);
 /** Las pantallas en las que te llama por tu nombre (en todas cansaría). */
 export const NAMED_STEPS: readonly string[] = ["goal", "days", "plan"];
+/** En el saludo se elige cómo empezar; con la foto, la pantera te mira primero y luego pregunta lo que falta (`PhotoStart` en la app). */
+export const START_COPY = {
+  questions: "Con unas preguntas", questionsDetail: "Un minuto y tienes rutina",
+  photo: "Con una foto", photoDetail: "Miro tu físico y empezamos por ahí",
+} as const;
+export const PHOTO_COPY = {
+  title: "Déjame verte.", detail: "De frente, cuerpo entero y con buena luz.",
+  consent: "Acepto que Autopilot analice mi foto con inteligencia artificial, solo para preparar mi plan.",
+  missingPhoto: "Haz o elige una foto.", missingConsent: "Marca la casilla para poder mirar tu foto.",
+  action: "Analizar mi foto", skip: "Mejor con preguntas", next: "Montar mi rutina",
+  doneTitle: "Ya te tengo visto.", doneDetail: "Ahora dime cuándo entrenas y te monto la rutina.",
+  error: "No he podido mirar bien la foto. Prueba con otra o sigue con las preguntas.",
+  proposal: "Por tu foto, yo elegiría la marcada.",
+} as const;
 /** Crear la cuenta: el último paso, con tu plan delante. */
 export const ACCOUNT_COPY = {
   title: "guardo tu plan", titleAlone: "Guardo tu plan",

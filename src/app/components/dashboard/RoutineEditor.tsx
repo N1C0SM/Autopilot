@@ -8,6 +8,7 @@ import { ROUTINE_KEYS } from "@/shared/lib/routineOrder";
 import { SESSION_LIMIT_MESSAGE, type RoutineSessionDraft } from "@/shared/lib/customRoutines";
 import type { DayPlan, GymExerciseEntry } from "@/shared/types/training";
 import { cn } from "@/shared/lib/utils";
+import { RoutineCover } from "@/app/components/session/SessionCover";
 import ExercisePicker from "@/app/components/dashboard/ExercisePicker";
 import ExerciseRowEditor from "@/app/components/dashboard/ExerciseRowEditor";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
@@ -38,9 +39,9 @@ let seq = 0;
 const newId = () => `s${++seq}`;
 
 /**
- * «Nueva rutina» y «Editar rutina» (igual que `RoutineEditorView` en la app): el nombre como titular y
- * las sesiones de la semana, cada una en su tarjeta con su día (la tesela dorada, como Hoy), su título
- * y sus ejercicios con el editor compartido. Una sola acción dorada: «Guardar rutina».
+ * «Nueva rutina» y «Editar rutina» (igual que `RoutineEditorView` en la app): la portada con las figuras
+ * de sus sesiones, el nombre, lo que suma y cada sesión en su tarjeta (nombre, día y ejercicios).
+ * Una rutina nueva ya trae su primera sesión: lo primero es elegir ejercicios.
  */
 const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], takenDays = [], limitReached = false, extra, extraDirty = false, onSave }: Props) => {
   const editing = Boolean(routine);
@@ -58,6 +59,10 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
     if (!open) return;
     const source = routine ? (initial.length ? initial : [routine]) : [];
     const drafts = source.map((plan) => ({ id: newId(), day: plan.day, title: plan.day_title ?? "", exercises: clone(plan.exercises ?? []) }));
+    if (!routine) {
+      const free = ROUTINE_KEYS.find((d) => !takenDays.includes(d));
+      if (free) drafts.push({ id: newId(), day: free, title: "", exercises: [] });
+    }
     setName(routine?.routine_name ?? "");
     setSessions(drafts);
     setBaseline(JSON.stringify({ n: (routine?.routine_name ?? "").trim(), s: drafts.map(({ id: _id, ...rest }) => rest) }));
@@ -100,7 +105,6 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
       open={open}
       onOpenChange={(next) => { if (next) onOpenChange(true); else requestClose(); }}
       title={editing ? "Editar rutina" : "Nueva rutina"}
-      description="Añade las sesiones de tu semana y los ejercicios de cada una."
       desktopClassName="sm:max-w-2xl"
       footer={confirmDiscard ? (
         <div role="alert" aria-live="assertive">
@@ -118,11 +122,6 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
           <Button type="button" variant="hero" size="lg" className="min-h-12 w-full" disabled={!ready || saving} onClick={() => void save()}>
             {saving ? "Guardando…" : "Guardar rutina"}
           </Button>
-          {exercises.length > 0 && (
-            <p className="text-center type-footnote tabular-nums text-muted-foreground">
-              {`${exerciseCount(exercises.length)} · ${sets} ${sets === 1 ? "serie" : "series"}`}
-            </p>
-          )}
         </div>
       )}
     >
@@ -130,36 +129,56 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
         {blocked && (
           <p role="status" className="rounded-card bg-card px-4 py-3 type-subhead text-foreground">{SESSION_LIMIT_MESSAGE}.</p>
         )}
-        <label className="block">
-          <span className="sr-only">Nombre de la rutina</span>
-          <input
-            value={name}
-            maxLength={60}
-            placeholder="Nombre"
-            autoComplete="off"
-            onChange={(event) => setName(event.target.value)}
-            className={`w-full border-0 border-b bg-transparent pb-2 type-title1 outline-none placeholder:text-muted-foreground/50 ${name.trim() ? "border-primary" : "border-border"}`}
-          />
-        </label>
+        {!extra && exercises.length > 0 && <RoutineCover days={sessions} className="h-[148px] w-full rounded-card px-5 py-3" />}
+        <div>
+          <label className="block">
+            <span className="sr-only">Nombre de la rutina</span>
+            <input
+              value={name}
+              maxLength={60}
+              placeholder="Nombre de la rutina"
+              autoComplete="off"
+              onChange={(event) => setName(event.target.value)}
+              className="w-full border-0 bg-transparent type-title1 outline-none placeholder:text-muted-foreground/60"
+            />
+          </label>
+          {exercises.length > 0 && (
+            <p className="mt-1 type-subhead tabular-nums text-muted-foreground">
+              {`${sessions.length} ${sessions.length === 1 ? "sesión" : "sesiones"} · ${exerciseCount(exercises.length)} · ${sets} ${sets === 1 ? "serie" : "series"}`}
+            </p>
+          )}
+        </div>
         {extra?.(name)}
 
         {sessions.map((session, index) => {
           const used = usedDays(session.id);
           return (
-            <section key={session.id} aria-label={`Sesión ${index + 1}`} className="surface-card space-y-3.5 rounded-card p-4">
-              <div className="flex items-center justify-between">
-                <p className="type-title3">Sesión {index + 1}</p>
-                <button
-                  type="button"
-                  aria-label={`Quitar sesión ${index + 1}`}
-                  onClick={() => { void hapticTap(); setSessions((current) => current.filter((s) => s.id !== session.id)); }}
-                  className="flex h-8 w-11 items-center justify-center text-muted-foreground transition-opacity active:opacity-60"
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                </button>
+            <section key={session.id} aria-label={`Sesión ${index + 1}`} className="surface-card rounded-card p-4">
+              <div className="flex items-center gap-2">
+                <label className="min-w-0 flex-1">
+                  <span className="sr-only">Nombre de la sesión {index + 1}</span>
+                  <input
+                    value={session.title}
+                    maxLength={40}
+                    placeholder={`Sesión ${index + 1}`}
+                    autoComplete="off"
+                    onChange={(event) => update(session.id, { title: event.target.value })}
+                    className="h-11 w-full border-0 bg-transparent type-title3 outline-none placeholder:text-muted-foreground"
+                  />
+                </label>
+                {sessions.length > 1 && (
+                  <button
+                    type="button"
+                    aria-label={`Quitar sesión ${index + 1}`}
+                    onClick={() => { void hapticTap(); setSessions((current) => current.filter((s) => s.id !== session.id)); }}
+                    className="-mr-2 grid h-11 w-11 shrink-0 place-items-center text-muted-foreground transition-opacity active:opacity-60"
+                  >
+                    <Trash2 className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                )}
               </div>
-              {/* El día como la semana de Hoy: el elegido, en blanco sobre negro. */}
-              <div role="radiogroup" aria-label="Día de la sesión" className="grid grid-cols-7 gap-1">
+              {/* El día, como la semana de Hoy: el elegido, en una casilla neutra. */}
+              <div role="radiogroup" aria-label="Día de la sesión" className="mt-1 grid grid-cols-7 gap-1">
                 {ROUTINE_KEYS.map((d) => {
                   const on = session.day === d;
                   const taken = !on && used.includes(d);
@@ -172,27 +191,16 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
                       aria-label={d}
                       disabled={taken}
                       onClick={() => { void hapticSelection(); update(session.id, { day: d }); }}
-                      className={cn("flex h-11 items-center justify-center rounded-full type-figure text-[18px] transition-colors",
-                        on ? "bg-foreground text-background" : taken ? "text-muted-foreground/40" : "text-foreground")}
+                      className={cn("flex h-11 items-center justify-center rounded-[12px] type-subhead font-semibold transition-colors",
+                        on ? "bg-accent text-foreground" : taken ? "text-muted-foreground/35" : "text-muted-foreground")}
                     >
                       {LETTERS[d]}
                     </button>
                   );
                 })}
               </div>
-              <label className="block">
-                <span className="sr-only">Título de la sesión {index + 1}</span>
-                <input
-                  value={session.title}
-                  maxLength={40}
-                  placeholder="Título (ej. Empuje)"
-                  autoComplete="off"
-                  onChange={(event) => update(session.id, { title: event.target.value })}
-                  className="h-11 w-full border-0 border-b border-border bg-transparent type-headline outline-none placeholder:text-muted-foreground"
-                />
-              </label>
               {session.exercises.length > 0 && (
-                <ul>
+                <ul className="-mx-3 mt-2 [&>li:last-child]:border-b-0">
                   {session.exercises.map((exercise, i) => (
                     <ExerciseRowEditor
                       key={rowKeys(session.exercises)[i]}
@@ -211,21 +219,19 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
                   ))}
                 </ul>
               )}
-              <button type="button" className="flex min-h-12 w-full items-center gap-2 type-subhead font-semibold text-primary transition-opacity active:opacity-60" onClick={() => { void hapticSelection(); setPickerFor(session.id); }}>
-                <Plus aria-hidden="true" className="h-5 w-5" /> Añadir ejercicio
-              </button>
+              <Button type="button" variant="secondary" className="mt-3 h-12 w-full rounded-[14px]" onClick={() => { void hapticSelection(); setPickerFor(session.id); }}>
+                <Plus aria-hidden="true" /> Añadir ejercicios
+              </Button>
             </section>
           );
         })}
 
-        <button
-          type="button"
-          disabled={!nextDay}
-          onClick={() => { if (!nextDay) return; void hapticTap(); setSessions((current) => [...current, { id: newId(), day: nextDay, title: "", exercises: [] }]); }}
-          className="flex h-[46px] w-full items-center justify-center gap-2 rounded-[14px] bg-secondary type-headline text-primary transition-opacity active:opacity-70 disabled:opacity-40"
-        >
-          <Plus aria-hidden="true" className="h-5 w-5" /> {sessions.length === 0 ? "Añadir la primera sesión" : "Añadir sesión"}
-        </button>
+        {nextDay && (
+          <Button type="button" variant="ghost" className="h-12 w-full"
+            onClick={() => { void hapticTap(); setSessions((current) => [...current, { id: newId(), day: nextDay, title: "", exercises: [] }]); }}>
+            <Plus aria-hidden="true" /> Añadir otra sesión
+          </Button>
+        )}
       </div>
       <ExercisePicker
         open={pickerFor !== null}

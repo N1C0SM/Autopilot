@@ -34,7 +34,7 @@ export function ScanHeader({ title, subtitle }: { title: string; subtitle: strin
 export function ScanPhotoTile({ title, hint, badge, image, onFile, onClear }: {
   title: string;
   hint: string;
-  badge: "Recomendada" | "Opcional";
+  badge?: "Recomendada" | "Opcional";
   image: string | null;
   onFile: (f: File) => void;
   /** Web pública: quitar la foto elegida. */
@@ -47,7 +47,7 @@ export function ScanPhotoTile({ title, hint, badge, image, onFile, onClear }: {
           type="file"
           accept="image/*"
           className="sr-only"
-          aria-label={image ? `${title} elegida. Pulsa para cambiarla` : `${title}, ${hint}, ${badge}. Pulsa para elegir foto`}
+          aria-label={image ? `${title} elegida. Pulsa para cambiarla` : `${[title, hint, badge].filter(Boolean).join(", ")}. Pulsa para elegir foto`}
           onChange={(e) => {
             const f = e.target.files?.[0];
             e.target.value = "";
@@ -72,9 +72,9 @@ export function ScanPhotoTile({ title, hint, badge, image, onFile, onClear }: {
           </>
         )}
         {/* Sobre la foto, cristal oscuro y texto claro; sin foto, la píldora gris del sistema (también en modo claro). */}
-        <span className={cn("absolute right-2.5 top-2.5 rounded-full px-[9px] py-1 type-footnote font-semibold",
+        {badge && <span className={cn("absolute right-2.5 top-2.5 rounded-full px-[9px] py-1 type-footnote font-semibold",
           image ? "bg-black/45" : "bg-secondary",
-          badge === "Recomendada" ? "text-primary" : image ? "text-white/80" : "text-muted-foreground")}>{badge}</span>
+          badge === "Recomendada" ? "text-primary" : image ? "text-white/80" : "text-muted-foreground")}>{badge}</span>}
         {image && (
           <span className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-chip bg-background/60 px-3 py-[7px] type-footnote font-semibold backdrop-blur-xl">
             Cambiar foto

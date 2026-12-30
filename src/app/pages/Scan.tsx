@@ -766,7 +766,7 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
     if (res.saved) setScanOnboarding((prev) => ({ ...prev, ...res.saved }));
     const outcome = res.outcome;
     if (run !== applyRun.current) {
-      // «Hacer otro scan» durante la aplicación: la pantalla ya es de otro scan, pero se avisa de cómo acabó.
+      // «Repetir el escáner» durante la aplicación: la pantalla ya es de otro scan, pero se avisa de cómo acabó.
       onPlanChanged?.();
       if (outcome === "session_expired") {
         toast.error("Tu sesión ha caducado. Inicia sesión de nuevo.");
@@ -1697,7 +1697,7 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
                       </Button>
                     )}
                     <Button variant="plain" className="w-full" onClick={() => { void hapticTap(); reset(); }}>
-                      Hacer otro scan
+                      Repetir el escáner
                     </Button>
                   </div>
                   <p className="text-center type-footnote text-muted-foreground">Gratis · Sin tarjeta</p>
@@ -1721,7 +1721,7 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
                     </Button>
                   )}
                   <Button variant="plain" className="w-full" onClick={() => { void hapticTap(); reset(); }}>
-                    Hacer otro scan
+                    Repetir el escáner
                   </Button>
                   {user && (
                     <Button

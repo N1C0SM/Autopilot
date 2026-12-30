@@ -533,8 +533,8 @@ final class ActiveWorkout: ObservableObject {
         }
         center.removePendingNotificationRequests(withIdentifiers: ["rest"])
         let content = UNMutableNotificationContent()
-        content.title = "Descanso terminado"
-        content.body = "Toca la siguiente serie."
+        content.title = "¡Arriba!"
+        content.body = "Se acabó el descanso. Toca la siguiente serie."
         content.sound = .default
         let interval = max(1, date.timeIntervalSinceNow)
         center.add(UNNotificationRequest(identifier: "rest", content: content,

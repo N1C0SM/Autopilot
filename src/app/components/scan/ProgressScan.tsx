@@ -345,7 +345,7 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
           )} />
           <ScanShareButton result={result} />
           <Button variant="secondary" size="lg" className="w-full" disabled={applyState === "applying"} onClick={() => { void hapticTap(); reset(); }}>
-            Hacer otro scan
+            Repetir el escáner
           </Button>
           {notice && <p role="status" className="type-footnote text-muted-foreground">{notice}</p>}
           {/* El análisis se muestra aunque el guardado haya fallado, pero se dice. */}

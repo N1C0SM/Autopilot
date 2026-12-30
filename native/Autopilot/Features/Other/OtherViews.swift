@@ -211,7 +211,7 @@ private struct MiniTabBar: View {
             ForEach(tabs) { tab in
                 let on = tab == active
                 VStack(spacing: 4) {
-                    Image(systemName: tab.tabSymbol).font(.system(size: 18, weight: .semibold)).frame(height: 22)
+                    Image(tab.navIcon ?? "nav-hoy").resizable().scaledToFit().frame(width: 22, height: 22)
                         .symbolEffect(.bounce, value: on && bounce)
                     Text(tab.tabTitle).font(.system(size: 10, weight: .semibold)).lineLimit(1).fixedSize()
                 }
@@ -334,9 +334,9 @@ struct AppTour: View {
         Page(section: .train, scene: .app, panther: "pantera-explica", turtle: "tortuga-press-arriba", ask: "¿Y mañana qué me toca?",
              title: "Aquí están tus rutinas", detail: "Una rutina son tus entrenos de la semana. Tócala para verla o cambiarla.", reply: "¿Mañana también? Vale…"),
         Page(section: .train, scene: .editor, panther: "pantera-movil", turtle: "tortuga-duda", ask: "¿Puedo hacer una mía?",
-             title: "Haz la tuya", detail: "Le pones nombre y tocas «Añadir sesión».", reply: "Pecho y espalda. Suena bien.", taps: ["routineName", "addSession"]),
+             title: "Haz la tuya", detail: "Le pones nombre y añades tu primera sesión.", reply: "Pecho y espalda. Suena bien.", taps: ["routineName", "addSession"]),
         Page(section: .train, scene: .editor, panther: "pantera-explica", turtle: "tortuga-press-arriba", ask: "¿Y qué ejercicios pongo?",
-             title: "Mete tus ejercicios", detail: "Toca «Añadir ejercicio» y elige los que te gusten.", reply: "Press banca y remo. ¡Toma!", taps: ["addExercise", "addMore"]),
+             title: "Mete tus ejercicios", detail: "Toca «Añadir ejercicios» y elige los que te gusten.", reply: "Press banca y remo. ¡Toma!", taps: ["addExercise", "addMore"]),
         Page(section: .train, scene: .editor, panther: "pantera-senala", turtle: "tortuga-duda", ask: "¿Tres series o cuatro?",
              title: "Elige cuántas series", detail: "Toca el ejercicio y luego el más o el menos.", reply: "Cuatro… ya me duele.", taps: ["openExercise", "moreSets"]),
         Page(section: .train, scene: .app, panther: "pantera-movil", turtle: "tortuga-duda", ask: "¿Y si me da pereza pensar?",

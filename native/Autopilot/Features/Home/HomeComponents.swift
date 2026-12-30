@@ -459,8 +459,6 @@ struct SessionCover<Actions: View>: View {
     var line = ""
     let exercises: [String]
     var done = false
-    /// La figura se mueve: solo en la portada que se está viendo.
-    var live = false
     @ViewBuilder var actions: () -> Actions
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -484,13 +482,8 @@ struct SessionCover<Actions: View>: View {
         .environment(\.colorScheme, .light)
     }
 
-    @ViewBuilder private var figure: some View {
-        if live, let name = exercises.first(where: { BundledFigure.slug($0) != nil }), LightMedia.shared.replacement(name) == nil, let url = BundledFigure.url(name).flatMap(URL.init(string:)) {
-            BundledFigurePlayer(url: url) { $0.resizable().interpolation(.high).scaledToFit().figureTone() }
-        } else {
-            SessionFigure(exercises: exercises)
-        }
-    }
+    /// Siempre quieta: las portadas no gastan rendimiento; el movimiento se ve al entrenar.
+    private var figure: some View { SessionFigure(exercises: exercises) }
 
     private var titles: some View {
         VStack(alignment: .leading, spacing: 4) {

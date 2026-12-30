@@ -195,14 +195,14 @@ describe("paridad web ↔ apps nativas", () => {
       "Analizar mi físico",
       "Privado: solo para tu análisis · Menos de 1 minuto",
       "Tu físico", "Puntuación global de tu físico", "Sin puntuación global", "Atractivo", "Potencial", "Estilo",
-      "Qué mejorar", "Hacer otro scan",
+      "Qué mejorar", "Repetir el escáner",
       "El análisis no se pudo guardar en tu historial.", "Las fotos no se pudieron guardar en tu historial.",
-      "Lectura estimada por IA", "Es una estimación visual, no un diagnóstico médico.",
-      "Composición corporal estimada", "Masa magra", "Peso est.", "Somatotipo", "Estructura", "Distribución de grasa",
+      "En detalle", "Estimación visual hecha con IA. No es un diagnóstico médico.",
+      "Composición", "Masa magra", "Peso est.", "Somatotipo", "Estructura", "Distribución de grasa",
       "Lectura por grupo muscular", "Proporciones y simetría", "Ratio hombro/cintura", "Ideal ~1,60", "V-taper", "Simetría",
       "Balance", "Eslabón más débil", "Postura",
       "Rasgos visuales que juegan a tu favor (o en contra)", "Señales observadas en tus fotos: no es un estudio genético.",
-      "Protocolo recomendado por la IA", "Días de entreno por semana", "Series del grupo prioritario", "Proteína por kg",
+      "Lo que te recomiendo", "Días de entreno por semana", "Series del grupo prioritario", "Proteína por kg",
       "Calorías frente a mantenimiento", "Cardio por semana", "Ejercicios clave", "Evita",
     ]) {
       expect(web, text).toContain(text);
@@ -267,7 +267,7 @@ describe("paridad web ↔ apps nativas", () => {
     for (const text of [
       "Perder grasa", "Ganar músculo", "Recomposición", "Fuerza y salud", "Pesas", "Calistenia", "Híbrido",
       "Individual", "En pareja", "30–45 min", "45–60 min", "60–90 min",
-      "Empuje / Tirón / Pierna", "No lo sé, que Autopilot elija", "Verte más definido", "Sentirte bien cada día", "Es solo una prueba: no se guarda.", "¡Vamos!", "Ahora no",
+      "Empuje / Tirón / Pierna", "No lo sé, que Autopilot elija", "Verte más definido", "Sentirte bien cada día", "Es solo una prueba: no se guarda.", "Ahora no",
       "Mismo calendario, cargas adaptadas a cada uno.", "Guardar mi plan gratis",
       "Tipo de entrenamiento", "Modalidad", 
       "y el tratamiento de mis datos de salud para preparar mi plan.",
@@ -1435,13 +1435,13 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("src/app/pages/Scan.tsx")).not.toMatch(/pose-front|pose-back|poseFrontImg/);
     // El mismo orden: foto y nota, tres notas, objetivo, resumen, qué mejorar, lectura IA, Plus, compartir y otro scan.
     expect(result).toMatch(/<ScanHero[\s\S]*?label="Atractivo"[\s\S]*?label="Potencial"[\s\S]*?label="Estilo"[\s\S]*?Hasta tu físico objetivo[\s\S]*?result\.summary[\s\S]*?<ScanImprovements[\s\S]*?<ScanDetail[\s\S]*?<ScanPlusCard/);
-    expect(progress).toMatch(/<ScanResultView[\s\S]*?<ScanShareButton[\s\S]*?Hacer otro scan/);
+    expect(progress).toMatch(/<ScanResultView[\s\S]*?<ScanShareButton[\s\S]*?Repetir el escáner/);
     // Mismos textos en los dos lados.
     const web = progress + upload + result + read("src/app/components/scan/ScanShareCard.tsx");
     for (const text of [
       "Tu físico objetivo", "Elige una referencia o sube la tuya.",
       "Subir foto", "Quitar", "Hasta tu físico objetivo", "Similitud con tu objetivo", "Lo que más te frena", "Qué mejorar",
-      "Compartir resumen", "Hacer otro scan", "Sin puntuación global", "No se pudo abrir esa foto. Prueba con otra.",
+      "Compartir resumen", "Repetir el escáner", "Sin puntuación global", "No se pudo abrir esa foto. Prueba con otra.",
     ]) {
       expect(web, text).toContain(text);
       expect(app, text).toContain(text);

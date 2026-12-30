@@ -11,7 +11,7 @@ import AppKit
 
 /// Resultado, calcado en la web por `ScanResultView.tsx` y en el mismo orden: tu foto con la nota
 /// de físico, Atractivo · Potencial · Estilo, el objetivo (si lo hay), el resumen, «Qué mejorar»,
-/// la lectura estimada por IA (Plus), lo que desbloquea Plus, «Compartir resumen» y «Hacer otro scan».
+/// la lectura estimada por IA (Plus), lo que desbloquea Plus, «Compartir resumen» y «Repetir el escáner».
 struct ScanResultView: View {
     let result: ScanResult
     /// La foto del propio scan (delante o, si no hay, espalda).
@@ -57,7 +57,7 @@ struct ScanResultView: View {
             if hasDetail { detail }
             if result.basic == true { plusCard }
             shareButton
-            Button("Hacer otro scan") { Haptics.tap(); onAgain() }.buttonStyle(.pillSecondary)
+            Button("Repetir el escáner") { Haptics.tap(); onAgain() }.buttonStyle(.pillSecondary)
         }
         .task { await prepareShareCard() }
         .sheet(item: $sharePack) { pack in
@@ -384,7 +384,7 @@ struct ScanResultView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // MARK: - Lectura estimada por IA (Plus)
+    // MARK: - En detalle (Plus)
 
     private var hasDetail: Bool {
         result.body_composition != nil || !(result.muscle_breakdown ?? []).isEmpty || result.proportions != nil
@@ -402,11 +402,11 @@ struct ScanResultView: View {
     private var detail: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Lectura estimada por IA").sectionKicker().accessibilityAddTraits(.isHeader)
-                Text("Es una estimación visual, no un diagnóstico médico.").font(.apFootnote).foregroundStyle(Palette.muted)
+                Text("En detalle").sectionKicker().accessibilityAddTraits(.isHeader)
+                Text("Estimación visual hecha con IA. No es un diagnóstico médico.").font(.apFootnote).foregroundStyle(Palette.muted)
             }
             if let bc = result.body_composition {
-                block("Composición corporal estimada") {
+                block("Composición") {
                     let candidates: [(String, Double, String, Bool)?] = [
                         bc.body_fat_pct.map { ("Grasa", $0, "%", true) },
                         bc.lean_mass_kg.map { ("Masa magra", $0, "kg", false) },
@@ -468,7 +468,7 @@ struct ScanResultView: View {
                 }
             }
             if let pc = result.protocol {
-                block("Protocolo recomendado por la IA") {
+                block("Lo que te recomiendo") {
                     let candidates: [PanelRow?] = [
                         pc.training_days_per_week.map { PanelRow.info("Días de entreno por semana", NumberText.grouped($0)) },
                         pc.weekly_sets_priority.map { PanelRow.info("Series del grupo prioritario", NumberText.grouped($0)) },

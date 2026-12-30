@@ -553,7 +553,7 @@ const SessionCard = ({ plan, status, detail, next, figure, onAction, onDiscard }
   const gym = plan.type === "gimnasio", name = planName(plan), done = status === "done";
   return (
     <div role="group" aria-label={`${planTitle(plan)}${done ? ", hecha" : ""}`} className="space-y-3">
-      <SessionCover name={name} line={done ? doneLine("Completado.", next) : detail ?? coverLine(plan)} exercises={figure ? [figure] : []} done={done} live>
+      <SessionCover name={name} line={done ? doneLine("Completado.", next) : detail ?? coverLine(plan)} exercises={figure ? [figure] : []} done={done}>
         {!done && (
           <div className="flex items-center gap-2">
             <Button size="lg" className="flex-1" onClick={onAction} aria-label={`${status === "resume" ? "Continuar" : gym ? "Empezar" : "Ver la actividad"} ${name}`}>
@@ -573,7 +573,7 @@ const doneLine = (line: string, next?: DayPlan) => (next ? `${line} Lo próximo,
 /** Descanso, semana completa o entreno hecho: la misma portada, con una figura de recuperación (`calmCard` en la app). */
 const CalmCard = ({ title, line, figure, done = false, action, next }: { title: string; line: string; figure: string; done?: boolean; action?: ReactNode; next?: DayPlan }) => (
   <div className="space-y-3">
-    <SessionCover name={title} line={doneLine(line, next)} exercises={[figure]} done={done} live>{!done && action ? <div className="flex">{action}</div> : null}</SessionCover>
+    <SessionCover name={title} line={doneLine(line, next)} exercises={[figure]} done={done}>{!done && action ? <div className="flex">{action}</div> : null}</SessionCover>
   </div>
 );
 

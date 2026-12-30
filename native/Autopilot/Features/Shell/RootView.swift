@@ -296,11 +296,16 @@ struct MainShell: View {
         TabView(selection: Binding(get: { currentTab }, set: pick)) {
             ForEach(userTabs) { section in
                 tabRoot(section)
+                    // El contenido se apaga antes de llegar a la barra: nunca se lee una línea cortada detrás (como en la web).
+                    .overlay(alignment: .bottom) {
+                        LinearGradient(colors: [Palette.background.opacity(0), Palette.background.opacity(0.92)], startPoint: .top, endPoint: .bottom)
+                            .frame(height: 96).ignoresSafeArea(edges: .bottom).allowsHitTesting(false).accessibilityHidden(true)
+                    }
                     // Dentro de cada pestaña el acento es la tinta; el amarillo dice dónde estás.
                     .tint(Palette.gold)
                     .tabItem {
                         // De línea; el elegido, relleno y en el acento.
-                        Image(systemName: section.tabSymbol).environment(\.symbolVariants, section == currentTab ? .fill : .none)
+                        if let icon = section.navIcon { Image(section == currentTab ? icon + "-fill" : icon) } else { Image(systemName: section.tabSymbol) }
                         Text(section.tabTitle)
                     }
                     .tag(section)
@@ -486,7 +491,8 @@ struct MainShell: View {
                 Text(item.title).fontWeight(active ? .semibold : .regular)
             } icon: {
                 Group {
-                    if let lu = item.lucide { Image(systemName: lu).resizable().scaledToFit().frame(width: 18, height: 18) }
+                    if let nav = item.navIcon { Image(active ? nav + "-fill" : nav).resizable().scaledToFit().frame(width: 21, height: 21) }
+                    else if let lu = item.lucide { Image(systemName: lu).resizable().scaledToFit().frame(width: 18, height: 18) }
                     else { Image(systemName: item.symbol).symbolRenderingMode(.monochrome) }
                 }
                     .foregroundStyle(active ? Palette.gold : Palette.foreground)

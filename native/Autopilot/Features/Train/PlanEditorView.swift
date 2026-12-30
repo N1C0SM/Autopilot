@@ -43,17 +43,15 @@ struct PlanEditorView: View {
                             .accessibilityLabel("Nombre de la sesión")
                         if exercises.isEmpty {
                             // Día sin ejercicios: una tarjeta grande que invita a añadirlos (como la web).
-                            Button { picking = true } label: {
-                                VStack(alignment: .leading, spacing: 6) {
-                                    Text("Día de descanso").font(.apFootnote).foregroundStyle(Palette.muted)
-                                    Label("Añadir ejercicios", systemImage: "plus").font(.apHeadline).foregroundStyle(Palette.gold)
-                                    Text("Para entrenar el \(day.lowercased())").font(.apSubhead).foregroundStyle(Palette.muted)
-                                }
-                                .padding(16)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .surface(Radius.card)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Día de descanso").font(.apTitle3)
+                                Text("Añade ejercicios para entrenar el \(day.lowercased())").font(.apSubhead).foregroundStyle(Palette.muted)
+                                Button { Haptics.tap(); picking = true } label: { Label("Añadir ejercicios", systemImage: "plus") }
+                                    .buttonStyle(.pillSecondary).padding(.top, 12)
                             }
-                            .buttonStyle(.pressableCard)
+                            .padding(20)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .surface(Radius.card)
                         } else {
                             VStack(spacing: 0) {
                                 // Clave por ejercicio, no por posición: al subir o bajar una fila abierta, sigue abierta.
@@ -69,11 +67,8 @@ struct PlanEditorView: View {
                                 }
                             }
                             .padding(.horizontal, 16).surface(Radius.card)
-                            Button { picking = true } label: {
-                                Text("+ Añadir ejercicios").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.gold)
-                                    .frame(minHeight: 44)
-                            }
-                            .buttonStyle(.plain)
+                            Button { Haptics.tap(); picking = true } label: { Label("Añadir ejercicios", systemImage: "plus") }
+                                .buttonStyle(.pillSecondary)
                         }
                     }
                     if let error { Text(error).font(.apFootnote).foregroundStyle(Palette.destructive) }
@@ -122,8 +117,8 @@ struct PlanEditorView: View {
                         Circle().fill(has ? Palette.brandGold : .clear).frame(width: 4, height: 4)
                     }
                     .frame(maxWidth: .infinity, minHeight: 48)
-                    .foregroundStyle(day == d ? Palette.background : Palette.muted)
-                    .background { if day == d { Capsule().fill(Palette.foreground) } }
+                    .foregroundStyle(day == d ? Palette.foreground : Palette.muted)
+                    .background { if day == d { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.accent) } }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -198,6 +193,8 @@ struct PlanExerciseRow: View {
     var onChange: (GymExercise) -> Void
     var onMove: (Int) -> Void
     var onRemove: () -> Void
+    /// La fila que toca la tortuga en el recorrido.
+    var tour = false
     @State private var open = false
     /// «Otro» elegido a mano aunque el descanso coincida con uno rápido (se escribe en su contador).
     @State private var customRest = false
@@ -281,7 +278,7 @@ struct PlanExerciseRow: View {
             } label: {
                 HStack(spacing: 12) {
                     ExerciseThumb(url: exercise.image_url, size: 48, name: exercise.name, muscleGroup: exercise.muscle_group, video: exercise.video_url)
-                        .clipShape(Circle())
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(exercise.name).font(.apBody.weight(.semibold)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                         Text(PlanEditorValues.summary(exercise)).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted).rowLine()
@@ -298,6 +295,8 @@ struct PlanExerciseRow: View {
             .buttonStyle(.plain)
             .accessibilityLabel(PlanEditorValues.spoken(exercise))
             .accessibilityAddTraits(open ? .isSelected : [])
+            .tourTarget(tour ? "openExercise" : nil)
+            .onTourTap(tour) { if $0 == "openExercise" { withAnimation(.snappy) { open = true } } }
             if open { editor }
         }
         .contentShape(shape)
@@ -314,6 +313,7 @@ struct PlanExerciseRow: View {
                     if e.set_drops != nil { e.set_drops = Array(e.set_drops!.prefix(n)) }
                     onChange(e)
                 }
+                .tourTarget(tour ? "moreSets" : nil)
                 weightField
             }
             repsSection

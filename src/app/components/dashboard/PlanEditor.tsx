@@ -126,11 +126,11 @@ const PlanEditor = ({ open, onOpenChange, userId, dayPlans, initialDay, onSaved 
           onClick={() => { void hapticSelection(); setDay(d); setCopyOpen(false); }}
           aria-label={`${d}${has ? `: ${daySummary(p)}` : ", sin sesión"}`}
           className={cn(
-            "flex min-h-11 min-w-[52px] flex-1 shrink-0 flex-col items-center justify-center gap-1 rounded-media px-2 py-2 transition-colors",
-            active ? "bg-foreground text-background" : "bg-secondary text-muted-foreground",
+            "flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[12px] py-2 transition-colors",
+            active ? "bg-accent text-foreground" : "text-muted-foreground",
           )}>
-          <span className="type-footnote font-semibold">{d.slice(0, 3)}</span>
-          <span className={cn("h-1.5 w-1.5 rounded-full", has ? "bg-primary" : "bg-border")} aria-hidden />
+          <span className="type-footnote font-semibold">{d === "Miércoles" ? "X" : d[0]}</span>
+          <span className={cn("h-1.5 w-1.5 rounded-full", has ? "bg-[hsl(var(--brand))]" : "bg-transparent")} aria-hidden />
         </button>
       );
     }
@@ -139,9 +139,9 @@ const PlanEditor = ({ open, onOpenChange, userId, dayPlans, initialDay, onSaved 
         onClick={() => { setDay(d); setCopyOpen(false); }}
         className={cn(
           "flex w-full items-center gap-3 rounded-media px-3 py-2.5 text-left transition-colors",
-          active ? "bg-foreground text-background" : "text-muted-foreground hover:bg-secondary",
+          active ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-secondary",
         )}>
-        <span className={cn("h-2 w-2 shrink-0 rounded-full", has ? "bg-primary" : "bg-border")} aria-hidden />
+        <span className={cn("h-2 w-2 shrink-0 rounded-full", has ? "bg-[hsl(var(--brand))]" : "bg-border")} aria-hidden />
         <span className="min-w-0 flex-1">
           <span className={cn("block type-subhead font-medium", !active && "text-foreground")}>{d}</span>
           <span className="block truncate type-footnote">{p?.routine_name ? `${p.routine_name} · ` : ""}{daySummary(p)}</span>
@@ -167,7 +167,7 @@ const PlanEditor = ({ open, onOpenChange, userId, dayPlans, initialDay, onSaved 
               placeholder={`Nombre del ${day.toLowerCase()} (p. ej. Torso A)`}
               value={plan?.routine_name ?? ""}
               onChange={(e) => update((p) => ({ ...p, routine_name: e.target.value }))}
-              className="h-11"
+              className="h-12 border-0 bg-transparent px-0 type-title2 shadow-none focus-visible:ring-0"
             />
             {exercises.length > 0 && (
               <Button type="button" variant="outline" className="h-11 shrink-0" onClick={() => setCopyOpen((v) => !v)} aria-expanded={copyOpen}>
@@ -185,12 +185,13 @@ const PlanEditor = ({ open, onOpenChange, userId, dayPlans, initialDay, onSaved 
           <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2">
             {exercises.length === 0 ? (
               // Día sin ejercicios: una tarjeta grande que invita a añadirlos (como `PlanEditorView`).
-              <button type="button" onClick={() => setPicker(true)}
-                className="flex min-h-[200px] w-full flex-col items-center justify-center gap-2 rounded-sheet bg-card px-6 text-center text-muted-foreground transition-transform duration-150 active:scale-[0.985]">
-                <span aria-hidden className="mb-1 grid h-12 w-12 place-items-center rounded-full bg-secondary text-foreground"><Plus className="h-6 w-6" /></span>
-                <span className="type-headline text-foreground">Día de descanso</span>
-                <span className="type-footnote">Añade ejercicios para entrenar el {day.toLowerCase()}</span>
-              </button>
+              <div className="surface-card rounded-card p-5">
+                <p className="type-title3">Día de descanso</p>
+                <p className="mt-1 type-subhead text-muted-foreground">Añade ejercicios para entrenar el {day.toLowerCase()}</p>
+                <Button type="button" variant="secondary" className="mt-4 h-12 w-full rounded-[14px]" onClick={() => setPicker(true)}>
+                  <Plus aria-hidden="true" /> Añadir ejercicios
+                </Button>
+              </div>
             ) : (
               <>
                 <ul className="surface-card overflow-hidden px-3 [&>li:last-child]:border-b-0">
@@ -263,7 +264,7 @@ const PlanEditor = ({ open, onOpenChange, userId, dayPlans, initialDay, onSaved 
       }
     >
       {/* Móvil: días en fila táctil. Web: semana completa a la izquierda, detalle a la derecha. */}
-      <div className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] md:hidden" role="tablist" aria-label="Día">
+      <div className="-mx-1 mb-3 flex gap-1 px-1 md:hidden" role="tablist" aria-label="Día">
         {DAYS.map((d) => dayButton(d, "chip"))}
       </div>
       <div className="flex min-h-0 flex-1 gap-5 md:min-h-[60dvh]">

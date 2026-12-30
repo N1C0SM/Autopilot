@@ -436,7 +436,7 @@ struct HomeView: View {
         ScrollView(.horizontal) {
             HStack(alignment: .top, spacing: 16) {
                 ForEach(days, id: \.key) { day in
-                    dayStack(day, live: day.key == selected.key)
+                    dayStack(day)
                         .modifier(ZoomSource(id: day.key, ns: coverZoom))
                         .containerRelativeFrame(.horizontal)
                         .accessibilityHidden(day.key != selected.key)
@@ -466,11 +466,11 @@ struct HomeView: View {
     }
 
     /// La tarjeta de un día, a su alto.
-    private func dayStack(_ day: WeekDay, live: Bool = false) -> some View {
-        dayCard(card(for: day), today: day.isToday, live: live).fixedSize(horizontal: false, vertical: true)
+    private func dayStack(_ day: WeekDay) -> some View {
+        dayCard(card(for: day), today: day.isToday).fixedSize(horizontal: false, vertical: true)
     }
 
-    @ViewBuilder private func dayCard(_ card: DayCard, today: Bool, live: Bool = false) -> some View {
+    @ViewBuilder private func dayCard(_ card: DayCard, today: Bool) -> some View {
         switch card {
         case .loading:
             todaySkeleton
@@ -493,11 +493,11 @@ struct HomeView: View {
                 .buttonStyle(.pressableCard(scale: 0.95))
             }
         case let .rest(title, line):
-            calmCard(title, line, figure: title == "Descanso" ? "Paseo suave" : "Respiración 90 90", live: live) { EmptyView() }
+            calmCard(title, line, figure: title == "Descanso" ? "Paseo suave" : "Respiración 90 90") { EmptyView() }
         case let .trained(line):
-            calmCard("Hoy ya has entrenado", doneLine(line, today: today), figure: "Movilidad torácica", done: true, live: live) { EmptyView() }
+            calmCard("Hoy ya has entrenado", doneLine(line, today: today), figure: "Movilidad torácica", done: true) { EmptyView() }
         case let .session(plan, status, doneOn, detail):
-            sessionCard(plan, status: status, doneOn: doneOn, detail: detail, today: today, live: live)
+            sessionCard(plan, status: status, doneOn: doneOn, detail: detail, today: today)
         }
     }
 
@@ -506,11 +506,11 @@ struct HomeView: View {
     private func plural(_ count: Int, _ one: String, _ many: String) -> String { "\(count)\u{00A0}\(count == 1 ? one : many)" }
 
     /// La portada del día (como `SessionCard` en la web).
-    private func sessionCard(_ plan: DayPlan, status: SessionStatus, doneOn: String?, detail: String?, today: Bool, live: Bool) -> some View {
+    private func sessionCard(_ plan: DayPlan, status: SessionStatus, doneOn: String?, detail: String?, today: Bool) -> some View {
         let name = plan.day_title ?? plan.sessionName
         // Solo informa: deslizar encima no abre nada, el entreno empieza únicamente con su botón (dueño, 29-12-2026).
         return SessionCover(name: name, line: status == .done ? doneLine("Completado.", today: today) : detail ?? plan.coverLine,
-                            exercises: plan.coverFigure(in: snapshot?.scheduled ?? []), done: status == .done, live: live) {
+                            exercises: plan.coverFigure(in: snapshot?.scheduled ?? []), done: status == .done) {
             Button { cardAction(plan, status: status) } label: {
                 Text(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver actividad")
             }
@@ -541,9 +541,9 @@ struct HomeView: View {
     }
 
     /// Descanso, semana completa o entreno hecho: la misma portada, con una figura de recuperación (`CalmCard` en la web).
-    private func calmCard<Action: View>(_ title: String, _ line: String, figure: String, done: Bool = false, live: Bool = false, @ViewBuilder action: () -> Action) -> some View {
+    private func calmCard<Action: View>(_ title: String, _ line: String, figure: String, done: Bool = false, @ViewBuilder action: () -> Action) -> some View {
         let button = action()
-        return SessionCover(name: title, line: line, exercises: [figure], done: done, live: live) { button }
+        return SessionCover(name: title, line: line, exercises: [figure], done: done) { button }
     }
 
     /// La acción dorada: empezar (o continuar) el entreno a un toque; una actividad abre su hoja.

@@ -238,7 +238,7 @@ body.keyboard-open main {
     --muted: 46 7% 18%;
     --muted-foreground: 44 9% 61%;
 
-    --accent: 52 6% 22%;
+    --accent: 45 8% 22%;
     --accent-foreground: 42 45% 94%;
 
     --destructive: 3 100% 61%;
@@ -398,9 +398,7 @@ body.keyboard-open main {
   /* Bar material (navigation bar, tab bar, toolbars). */
   .app-chrome {
     border-color: hsl(var(--border) / 0.75);
-    background: hsl(var(--background) / 0.82);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    backdrop-filter: saturate(180%) blur(20px);
+    background: hsl(var(--background) / 0.96);
   }
 
   /* Misma tipografía en móvil y escritorio: una sola identidad, no dos. */
