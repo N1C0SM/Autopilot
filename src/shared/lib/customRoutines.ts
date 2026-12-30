@@ -122,7 +122,7 @@ export interface RoutineSessionDraft { day: string; title: string; exercises: Gy
  */
 export function saveRoutineSessions(
   plans: readonly DayPlan[],
-  routine: { name: string; sessions: RoutineSessionDraft[]; replaceKey?: string | null },
+  routine: { name: string; sessions: RoutineSessionDraft[]; replaceKey?: string | null; cover?: string | null },
 ): RoutineChange {
   const previous = routine.replaceKey ? plans.filter((plan) => routineKey(plan) === routine.replaceKey) : [];
   let next = routine.replaceKey ? plans.filter((plan) => routineKey(plan) !== routine.replaceKey) : [...plans];
@@ -147,6 +147,7 @@ export function saveRoutineSessions(
       custom: true,
       routine_id: rid,
       ...(title ? { day_title: title } : {}),
+      ...(routine.cover ? { cover_url: routine.cover } : {}),
     }];
     added.push(day);
   }

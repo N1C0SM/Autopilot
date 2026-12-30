@@ -36,7 +36,8 @@ struct TrainView: View {
     @State private var selectedTemplate: RoutineTemplate?
     var onNavigate: (AppSection) -> Void = { _ in }
 
-    struct RoutineEditorTarget: Identifiable { let day: String?; var id: String { day ?? "nueva" } }
+    /// `key`: la rutina propia que se edita; nil, una nueva.
+    struct RoutineEditorTarget: Identifiable { let key: String?; var id: String { key ?? "nueva" } }
 
     private var wideLayout: Bool {
         #if os(macOS)
@@ -65,7 +66,6 @@ struct TrainView: View {
 
     @State private var routines: [DayPlan] = []
     @State private var trainTab = 0
-    private var limitReached: Bool { !CustomRoutines.canAdd(model.days) }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -93,7 +93,7 @@ struct TrainView: View {
                     // Sin rutina: la misma invitación que Inicio y la web, con su botón, y la tuya desde cero.
                     VStack(spacing: 12) {
                         StarterRoutineCard { await load() }
-                        Button { Haptics.tap(); routineEditor = RoutineEditorTarget(day: nil) } label: { Text("Nueva rutina") }
+                        Button { Haptics.tap(); routineEditor = RoutineEditorTarget(key: nil) } label: { Text("Nueva rutina") }
                             .buttonStyle(.pillSecondary)
                     }
                     .padding(16)
@@ -134,7 +134,7 @@ struct TrainView: View {
         .screenBackground()
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                Button("Crear rutina", systemImage: "plus") { Haptics.tap(); routineEditor = RoutineEditorTarget(day: nil) }
+                Button("Crear rutina", systemImage: "plus") { Haptics.tap(); routineEditor = RoutineEditorTarget(key: nil) }
                     .tint(Palette.foreground)
                 Menu {
                     Button("Entreno vacío", systemImage: "play") { Haptics.tap(); openEmptyWorkout() }
@@ -200,27 +200,22 @@ struct TrainView: View {
                 .presentationBackground(Palette.background)
         }
         .sheet(item: $routineEditor) { target in
-            RoutineEditorView(routines: {
-                guard let day = target.day, let uid = session.userIdString else { return [] }
-                let all = CustomRoutines.mine(userId: uid)
-                let base = all.first(where: { $0.day == day })
-                let rid = base?.routine_id ?? base.map { CustomRoutines.routineKey($0) }
-                return rid.map { r in all.filter { ($0.routine_id ?? CustomRoutines.routineKey($0)) == r } } ?? []
-            }(),
-                              limitReached: limitReached,
-                              existingRoutines: session.userIdString.map { CustomRoutines.mine(userId: $0) } ?? []) { name, routineDays, rid in
+            RoutineEditorView(routines: target.key.map(sessions) ?? []) { name, routineDays, rid in
                 guard let uid = session.userIdString else { return false }
-                if target.day != nil {
-                    let base = CustomRoutines.mine(userId: uid).first(where: { $0.day == target.day! })
-                    let oldDay = base?.day ?? target.day!
-                    _ = CustomRoutines.updateRoutine(userId: uid, oldDay: oldDay, name: name, days: routineDays)
-                    routines = CustomRoutines.mine(userId: uid)
-                    Haptics.success(); A11y.announce("Rutina guardada")
-                    return true
+                if let key = target.key {
+                    CustomRoutines.updateRoutine(userId: uid, key: key, name: name, days: routineDays)
+                    // La que está en tu semana cambia también en Hoy.
+                    if model.days.contains(where: { $0.routine_id == key }) {
+                        let updated = CustomRoutines.sessions(userId: uid, key: key)
+                        _ = await commit("Rutina guardada") { CustomRoutines.replacing($0, key: key, with: updated) }
+                    }
+                } else {
+                    CustomRoutines.addRoutine(userId: uid, name: name, days: routineDays, routine_id: rid)
+                    // Sin nada en la semana, la rutina nueva ya es tu plan.
+                    if model.sessions.isEmpty, let rid { await applyRoutine(rid) }
                 }
-                _ = CustomRoutines.addRoutine(userId: uid, name: name, days: routineDays, routine_id: rid)
                 routines = CustomRoutines.mine(userId: uid)
-                Haptics.success(); A11y.announce("Rutina creada en Mis rutinas")
+                Haptics.success(); A11y.announce(target.key == nil ? "Rutina creada en Mis rutinas" : "Rutina guardada")
                 return true
             }
             .presentationBackground(Palette.background)
@@ -346,21 +341,28 @@ struct TrainView: View {
         return MyRoutinesSection.Autopilot(own: model.sessions.count, frequency: trainingDays) { await completeWithAutopilot() }
     }
 
+    /// Las sesiones de una rutina propia: como están en tu semana si es la aplicada (lleva tus últimos cambios) o, si no, las guardadas.
+    private func sessions(_ key: String) -> [DayPlan] {
+        let applied = model.days.filter { $0.routine_id == key && $0.isGym }
+        if !applied.isEmpty { return applied }
+        return session.userIdString.map { CustomRoutines.sessions(userId: $0, key: key) } ?? []
+    }
+
     private var routinesSection: some View {
-        MyRoutinesSection(routines: routines, limitReached: limitReached, userId: session.userIdString, resumableDay: resumableDay,
+        MyRoutinesSection(routines: routines, limitReached: false, userId: session.userIdString, resumableDay: resumableDay,
                           doneToday: model.doneTodayKeys, autopilot: autopilotOffer,
-                          onNew: { routineEditor = RoutineEditorTarget(day: nil) },
+                          onNew: { routineEditor = RoutineEditorTarget(key: nil) },
                           onStart: { day in Task { await open(day) } },
-                          onEdit: { day in routineEditor = RoutineEditorTarget(day: day) },
-                          onDuplicate: { day in
+                          onEdit: { key in routineEditor = RoutineEditorTarget(key: key) },
+                          onDuplicate: { key in
                               guard let uid = session.userIdString else { return false }
-                              let ok = CustomRoutines.duplicate(userId: uid, day: day)
+                              let ok = CustomRoutines.duplicate(userId: uid, key: key)
                               if ok { routines = CustomRoutines.mine(userId: uid); Haptics.success(); A11y.announce("Rutina duplicada") }
                               return ok
                           },
-                          onDelete: { day in
+                          onDelete: { key in
                               guard let uid = session.userIdString else { return false }
-                              let ok = CustomRoutines.delete(userId: uid, day: day)
+                              let ok = CustomRoutines.delete(userId: uid, key: key)
                               if ok { routines = CustomRoutines.mine(userId: uid); Haptics.success(); A11y.announce("Rutina borrada") }
                               return ok
                           },
@@ -392,7 +394,7 @@ struct TrainView: View {
         guard let uid = session.userIdString else { return }
         Haptics.tap()
         let rid = UUID().uuidString
-        let days = t.days.map { RoutineDay(day: $0.day, title: $0.day_title ?? "", exercises: $0.exercises ?? []) }
+        let days = t.days.map { RoutineDay(day: $0.day, title: $0.day_title ?? "", exercises: $0.exercises ?? [], cover: t.cover_url) }
         _ = CustomRoutines.addRoutine(userId: uid, name: t.name, days: days, routine_id: rid)
         routines = CustomRoutines.mine(userId: uid)
         A11y.announce("Rutina \(t.name) añadida a tus rutinas")
@@ -1393,13 +1395,13 @@ struct RoutineHero: View {
     }
 }
 
-private struct RoutineCardCover: View {
+struct RoutineCardCover: View {
     let url: String?
     let key: String
     var body: some View {
         Color.clear.overlay {
             ZStack {
-                RoutineTypeCoverImage(name: key, fallbackKey: key)
+                Palette.secondary
                 if let url, let u = URL(string: url), u.scheme == "https" {
                     CachedAsyncImage(url: u, maxSide: 900) { image in
                         image.resizable().scaledToFill().transition(.opacity)

@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ChevronLeft, Image as ImageIcon, Plus } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
 import { exerciseCount } from "@/shared/lib/exerciseLibrary";
@@ -7,6 +8,8 @@ import { ROUTINE_KEYS } from "@/shared/lib/routineOrder";
 import { SESSION_LIMIT_MESSAGE, type RoutineSessionDraft } from "@/shared/lib/customRoutines";
 import type { DayPlan, GymExerciseEntry } from "@/shared/types/training";
 import { cn } from "@/shared/lib/utils";
+import { RoutinePhoto, SessionLine } from "@/app/components/session/SessionCover";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import ExercisePicker from "@/app/components/dashboard/ExercisePicker";
 import SessionExercises from "@/app/components/dashboard/SessionExercises";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
@@ -26,7 +29,9 @@ interface Props {
   extra?: (name: string) => ReactNode;
   extraDirty?: boolean;
   /** Guarda nombre y sesiones; devuelve false si no se pudo (el editor sigue abierto). */
-  onSave: (routine: { name: string; sessions: RoutineSessionDraft[] }) => Promise<boolean>;
+  onSave: (routine: { name: string; sessions: RoutineSessionDraft[]; cover: string | null }) => Promise<boolean>;
+  /** Sube la foto de portada y devuelve su dirección (null si no se pudo). */
+  onUploadCover?: (file: File) => Promise<string | null>;
 }
 
 type Draft = RoutineSessionDraft & { id: string };
@@ -37,14 +42,20 @@ let seq = 0;
 const newId = () => `s${++seq}`;
 
 /**
- * «Nueva rutina» y «Editar rutina» (igual que `RoutineEditorView` en la app): el nombre, lo
- * que suma y cada sesión (nombre, día y sus ejercicios como en el entreno activo, `SessionExercises`).
+ * «Nueva rutina» y «Editar rutina» (igual que `RoutineEditorView` en la app): la portada (tu foto
+ * o las figuras), el nombre y una fila por sesión, como las rutinas de Comunidad; dentro de cada una, sus
+ * ejercicios como en el entreno activo (`SessionExercises`).
  * Una rutina nueva ya trae su primera sesión: lo primero es elegir ejercicios.
  */
-const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], takenDays = [], limitReached = false, extra, extraDirty = false, onSave }: Props) => {
+const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], takenDays = [], limitReached = false, extra, extraDirty = false, onSave, onUploadCover }: Props) => {
   const editing = Boolean(routine);
   const [name, setName] = useState("");
   const [sessions, setSessions] = useState<Draft[]>([]);
+  const [cover, setCover] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  /** La sesión abierta (se entra desde su fila). */
+  const [openId, setOpenId] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [pickerFor, setPickerFor] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -63,13 +74,15 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
     }
     setName(routine?.routine_name ?? "");
     setSessions(drafts);
-    setBaseline(JSON.stringify({ n: (routine?.routine_name ?? "").trim(), s: drafts.map(({ id: _id, ...rest }) => rest) }));
+    setCover(routine?.cover_url ?? null);
+    setOpenId(null);
+    setBaseline(JSON.stringify({ c: routine?.cover_url ?? null, n: (routine?.routine_name ?? "").trim(), s: drafts.map(({ id: _id, ...rest }) => rest) }));
     setFailed(false);
     setConfirmDiscard(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, routineDay]);
 
-  const snapshot = JSON.stringify({ n: name.trim(), s: sessions.map(({ id: _id, ...rest }) => rest) });
+  const snapshot = JSON.stringify({ c: cover, n: name.trim(), s: sessions.map(({ id: _id, ...rest }) => rest) });
   const blocked = !editing && limitReached;
   const dirty = snapshot !== baseline || extraDirty;
   const exercises = sessions.flatMap((session) => session.exercises);
@@ -91,18 +104,43 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
     if (!ready || saving) return;
     setSaving(true);
     setFailed(false);
-    const ok = await onSave({ name: name.trim(), sessions: sessions.map(({ id: _id, ...rest }) => rest) });
+    const ok = await onSave({ name: name.trim(), cover, sessions: sessions.map(({ id: _id, ...rest }) => rest) });
     setSaving(false);
     if (ok) { void hapticTap(); onOpenChange(false); } else setFailed(true);
   };
 
   const picking = sessions.find((s) => s.id === pickerFor);
+  const openIndex = sessions.findIndex((s) => s.id === openId);
+  const session = openIndex >= 0 ? sessions[openIndex] : null;
+  const sessionTitle = (item: Draft, index: number) => item.title.trim() || `Sesión ${index + 1}`;
+  /** «4 ejercicios · 12 series», o lo que falta por hacer. */
+  const sessionLine = (item: Draft) => {
+    if (item.exercises.length === 0) return "Añade sus ejercicios";
+    const count = item.exercises.reduce((total, exercise) => total + (Number(exercise.series) || 0), 0);
+    return `${exerciseCount(item.exercises.length)} · ${count} ${count === 1 ? "serie" : "series"}`;
+  };
+  /** Una sesión nueva se abre sola: lo siguiente es ponerle nombre y ejercicios. */
+  const addSession = () => {
+    if (!nextDay) return;
+    void hapticTap();
+    const id = newId();
+    setSessions((current) => [...current, { id, day: nextDay, title: "", exercises: [] }]);
+    setOpenId(id);
+  };
+  const pickCover = async (file: File | undefined) => {
+    if (!file || !onUploadCover) return;
+    setUploading(true);
+    const url = await onUploadCover(file);
+    setUploading(false);
+    if (url) setCover(url); else toast.error("No se pudo subir la foto. Inténtalo de nuevo.");
+  };
+  const pill = "absolute bottom-2.5 right-2.5 flex h-9 items-center before:absolute before:-inset-1 before:content-[''] gap-1.5 rounded-[12px] bg-background px-3.5 type-subhead font-semibold text-foreground transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60";
 
   return (
     <ResponsiveSheet
       open={open}
       onOpenChange={(next) => { if (next) onOpenChange(true); else requestClose(); }}
-      title={editing ? "Editar rutina" : "Nueva rutina"}
+      title={session ? `Sesión ${openIndex + 1}` : editing ? "Editar rutina" : "Nueva rutina"}
       desktopClassName="sm:max-w-2xl"
       footer={confirmDiscard ? (
         <div role="alert" aria-live="assertive">
@@ -114,6 +152,8 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
             </Button>
           </div>
         </div>
+      ) : session ? (
+        <Button type="button" size="lg" className="min-h-12 w-full" onClick={() => { void hapticTap(); setOpenId(null); }}>Listo</Button>
       ) : (
         <div className="flex flex-col gap-2">
           {failed && <p role="alert" className="text-center type-footnote text-destructive">No se pudo guardar la rutina. Inténtalo de nuevo.</p>}
@@ -123,9 +163,65 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
         </div>
       )}
     >
+      {session ? (
+        <div key={session.id} className="-mx-4 min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 pb-4">
+          <button type="button" onClick={() => { void hapticTap(); setOpenId(null); }} className="-ml-1.5 flex min-h-11 items-center gap-0.5 type-subhead font-semibold text-muted-foreground transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />{name.trim() || (editing ? "Editar rutina" : "Nueva rutina")}
+          </button>
+          <label className="!mt-1 block">
+            <span className="sr-only">Nombre de la sesión {openIndex + 1}</span>
+            <input value={session.title} maxLength={40} placeholder="Push, Pull, Pierna…" autoComplete="off"
+              onChange={(event) => update(session.id, { title: event.target.value })}
+              className="h-12 w-full rounded-[14px] border-0 bg-card px-4 type-headline outline-none placeholder:text-muted-foreground" />
+          </label>
+          <SessionExercises exercises={session.exercises} onChange={(fn) => updateList(session.id, fn)} onAdd={() => setPickerFor(session.id)} />
+          <div>
+            <p className="type-headline">Día</p>
+            <div role="radiogroup" aria-label="Día de la sesión" className="mt-2 grid grid-cols-7 gap-1">
+              {ROUTINE_KEYS.map((d) => {
+                const on = session.day === d;
+                const taken = !on && usedDays(session.id).includes(d);
+                return (
+                  <button key={d} type="button" role="radio" aria-checked={on} aria-label={d} disabled={taken}
+                    onClick={() => { void hapticSelection(); update(session.id, { day: d }); }}
+                    className={cn("flex h-11 items-center justify-center rounded-[12px] type-subhead font-semibold transition-colors",
+                      on ? "bg-accent text-foreground" : taken ? "text-muted-foreground/35" : "text-muted-foreground")}>
+                    {LETTERS[d]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          {sessions.length > 1 && (
+            <Button type="button" variant="plain" className="h-12 w-full text-destructive" onClick={() => { void hapticTap(); setOpenId(null); setSessions((current) => current.filter((s) => s.id !== session.id)); }}>
+              Quitar sesión
+            </Button>
+          )}
+        </div>
+      ) : (
       <div className="-mx-4 min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 pb-2 pt-3">
         {blocked && (
           <p role="status" className="rounded-card bg-card px-4 py-3 type-subhead text-foreground">{SESSION_LIMIT_MESSAGE}.</p>
+        )}
+        {/* La portada, como en Comunidad: tu foto o, sin ella, las figuras de sus sesiones. */}
+        {!extra && (
+          <div className="relative overflow-hidden rounded-card">
+            <RoutinePhoto url={cover} days={sessions} className="h-[160px]" />
+            {onUploadCover && (cover ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger disabled={uploading} className={pill}><ImageIcon className="h-4 w-4" aria-hidden="true" />{uploading ? "Subiendo…" : "Cambiar foto"}</DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => fileRef.current?.click()}>Elegir otra foto</DropdownMenuItem>
+                  <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => { void hapticSelection(); setCover(null); }}>Quitar la foto</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <button type="button" disabled={uploading} onClick={() => { void hapticSelection(); fileRef.current?.click(); }} className={pill}>
+                <ImageIcon className="h-4 w-4" aria-hidden="true" />{uploading ? "Subiendo…" : "Poner foto"}
+              </button>
+            ))}
+            <input ref={fileRef} type="file" accept="image/*" aria-label="Foto de portada" className="hidden" onChange={(event) => { void pickCover(event.target.files?.[0]); event.target.value = ""; }} />
+          </div>
         )}
         <div>
           <label className="block">
@@ -147,69 +243,23 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
         </div>
         {extra?.(name)}
 
-        {sessions.map((session, index) => {
-          const used = usedDays(session.id);
-          return (
-            <section key={session.id} aria-label={`Sesión ${index + 1}`} className={cn(index > 0 && "border-t border-border pt-5")}>
-              <div className="flex items-center gap-2">
-                <label className="min-w-0 flex-1">
-                  <span className="sr-only">Nombre de la sesión {index + 1}</span>
-                  <input
-                    value={session.title}
-                    maxLength={40}
-                    placeholder={`Sesión ${index + 1}`}
-                    autoComplete="off"
-                    onChange={(event) => update(session.id, { title: event.target.value })}
-                    className="h-11 w-full border-0 bg-transparent type-title3 outline-none placeholder:text-muted-foreground"
-                  />
-                </label>
-                {sessions.length > 1 && (
-                  <button
-                    type="button"
-                    aria-label={`Quitar sesión ${index + 1}`}
-                    onClick={() => { void hapticTap(); setSessions((current) => current.filter((s) => s.id !== session.id)); }}
-                    className="-mr-2 grid h-11 w-11 shrink-0 place-items-center text-muted-foreground transition-opacity active:opacity-60"
-                  >
-                    <Trash2 className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-              {/* El día, como la semana de Hoy: el elegido, en una casilla neutra. */}
-              <div role="radiogroup" aria-label="Día de la sesión" className="mt-1 grid grid-cols-7 gap-1">
-                {ROUTINE_KEYS.map((d) => {
-                  const on = session.day === d;
-                  const taken = !on && used.includes(d);
-                  return (
-                    <button
-                      key={d}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      aria-label={d}
-                      disabled={taken}
-                      onClick={() => { void hapticSelection(); update(session.id, { day: d }); }}
-                      className={cn("flex h-11 items-center justify-center rounded-[12px] type-subhead font-semibold transition-colors",
-                        on ? "bg-accent text-foreground" : taken ? "text-muted-foreground/35" : "text-muted-foreground")}
-                    >
-                      {LETTERS[d]}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="mt-3">
-                <SessionExercises exercises={session.exercises} onChange={(fn) => updateList(session.id, fn)} onAdd={() => setPickerFor(session.id)} />
-              </div>
-            </section>
-          );
-        })}
-
-        {nextDay && (
-          <Button type="button" variant="ghost" className="h-12 w-full"
-            onClick={() => { void hapticTap(); setSessions((current) => [...current, { id: newId(), day: nextDay, title: "", exercises: [] }]); }}>
-            <Plus aria-hidden="true" /> Añadir otra sesión
-          </Button>
-        )}
+        {/* Una fila por sesión; al tocarla se entra a sus ejercicios. */}
+        <div className="surface-card overflow-hidden">
+          <ul>
+            {sessions.map((item, index) => (
+              <SessionLine key={item.id} name={sessionTitle(item, index)} line={sessionLine(item)} exercises={item.exercises.map((exercise) => exercise.name)}
+                onOpen={() => { void hapticSelection(); setOpenId(item.id); }} />
+            ))}
+          </ul>
+          {nextDay && (
+            <button type="button" onClick={addSession}
+              className={cn("flex min-h-14 w-full items-center justify-center gap-2 type-headline transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", sessions.length > 0 && "sep-t")}>
+              <Plus className="h-5 w-5" aria-hidden="true" /> {sessions.length ? "Añadir otra sesión" : "Añadir la primera sesión"}
+            </button>
+          )}
+        </div>
       </div>
+      )}
       <ExercisePicker
         open={pickerFor !== null}
         onOpenChange={(next) => { if (!next) setPickerFor(null); }}

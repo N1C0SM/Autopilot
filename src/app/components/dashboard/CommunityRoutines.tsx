@@ -98,7 +98,7 @@ const CommunityRoutines = ({ userId, onApplied }: { userId: string; onApplied: (
     const id = crypto.randomUUID();
     const copy: LibraryRoutine = {
       ...asLibraryRoutine(selected), id,
-      sessions: selected.days.map((day) => ({ ...day, routine_id: id, routine_name: day.routine_name || selected.name, custom: true })),
+      sessions: selected.days.map((day) => ({ ...day, ...(selected.cover_url ? { cover_url: selected.cover_url } : {}), routine_id: id, routine_name: day.routine_name || selected.name, custom: true })),
     };
     const ok = await saveLibrary(libraryDb, userId, [...library.routines, copy]);
     setBusy(false);

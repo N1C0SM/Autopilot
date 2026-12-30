@@ -1,4 +1,5 @@
 import type { DayPlan } from "@/shared/types/training";
+import type { RoutineSessionDraft } from "@/shared/lib/customRoutines";
 import { ROUTINE_KEYS } from "@/shared/lib/routineOrder";
 
 /**
@@ -67,9 +68,33 @@ export function routineFromWeek(plans: readonly DayPlan[], name: string, id: str
   return { id, name: finalName, sessions: sessions.map((s) => ({ ...s, routine_id: id, routine_name: finalName, custom: true })) };
 }
 
-/** «3 sesiones · Lunes, Miércoles, Viernes». */
+/** Una rutina del editor, lista para guardar: cada sesión en su día, sin repetir dentro de la misma, y con su portada. */
+export function routineFromDraft(id: string, draft: { name: string; sessions: readonly RoutineSessionDraft[]; cover?: string | null }): LibraryRoutine {
+  const name = clean(draft.name) || LIBRARY_DEFAULT_NAME;
+  const sessions = draft.sessions.map((session): DayPlan => ({
+    day: session.day, type: "gimnasio", routine_name: name, muscle_focus: "", exercises: clone(session.exercises), custom: true, routine_id: id,
+    ...(session.title.trim() ? { day_title: session.title.trim() } : {}),
+    ...(draft.cover ? { cover_url: draft.cover } : {}),
+  }));
+  return { id, name, sessions: routinePlan({ id, name, sessions }) };
+}
+
+/** El plan con esa rutina puesta al día; lo demás (otras sesiones, actividades) no se toca. null si no cabe. */
+export function replaceInPlan(plans: readonly DayPlan[], routine: LibraryRoutine): DayPlan[] | null {
+  const next = plans.filter((plan) => plan.routine_id !== routine.id);
+  for (const session of routine.sessions) {
+    const day = next.some((plan) => plan.day === session.day) ? ROUTINE_KEYS.find((key) => !next.some((plan) => plan.day === key)) : session.day;
+    if (!day) return null;
+    next.push({ ...clone(session), day });
+  }
+  return next.sort((a, b) => ROUTINE_KEYS.indexOf(a.day) - ROUTINE_KEYS.indexOf(b.day));
+}
+
+/** «3 sesiones · Push, Pull, Legs» (sin nombres, sus días). */
 export function libraryMeta(routine: LibraryRoutine): string {
   const n = routine.sessions.length;
+  const titles = routine.sessions.map((s) => clean(s.day_title)).filter(Boolean).slice(0, 4);
+  if (titles.length) return `${n} ${n === 1 ? "sesión" : "sesiones"} · ${titles.join(", ")}`;
   const days = routine.sessions.map((s) => s.day).filter((d) => ROUTINE_KEYS.includes(d));
   return `${n} ${n === 1 ? "sesión" : "sesiones"}${days.length ? ` · ${days.join(", ")}` : ""}`;
 }

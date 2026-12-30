@@ -35,6 +35,10 @@ export const RoutineCover = ({ days, className }: { days: { day: string; exercis
   );
 };
 
+/** La portada de una rutina: su foto o, sin ella, las figuras de sus sesiones. */
+export const RoutinePhoto = ({ url, days, className }: { url?: string | null; days: { day: string; exercises?: { name: string }[] }[]; className?: string }) =>
+  url ? <img src={url} alt="" loading="lazy" decoding="async" className={cn("w-full bg-secondary object-cover", className)} /> : <RoutineCover days={days} className={cn("w-full px-5 py-3", className)} />;
+
 interface Props {
   name: string;
   line?: string;

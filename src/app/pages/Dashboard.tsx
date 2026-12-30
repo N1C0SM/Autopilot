@@ -7,6 +7,8 @@ import {
   myRoutines, routineKey, saveRoutineSessions, SESSION_LIMIT_MESSAGE, type RoutineChange, type RoutineCommit,
 } from "@/shared/lib/customRoutines";
 import { planTrainingDays } from "@/shared/lib/availability";
+import { applyLibraryRoutine, fetchLibrary, replaceInPlan, routineFromDraft, saveLibrary, type LibraryRoutine } from "@/shared/lib/routineLibrary";
+import { uploadRoutineCover } from "@/shared/lib/routineCover";
 import { isScheduledRestDay, nextPendingSession, nextRoutineDay, ROUTINE_KEYS, routineSessions } from "@/shared/lib/routineOrder";
 import { withSessionIdentity } from "@/shared/lib/sessionIdentity";
 import type { Json } from "@/shared/integrations/supabase/types";
@@ -234,7 +236,10 @@ const Dashboard = () => {
     tomorrowSession?: DayPlan;
   } | null>(null);
   /** «Nueva rutina» (`day: null`) o «Editar» de una rutina de «Mis rutinas». */
-  const [routineEditor, setRoutineEditor] = useState<{ day: string | null } | null>(null);
+  const [routineEditor, setRoutineEditor] = useState<{ day: string | null; saved?: LibraryRoutine } | null>(null);
+  /** Sube al guardar una rutina propia: su lista se vuelve a leer. */
+  const [libraryVersion, setLibraryVersion] = useState(0);
+  const [libraryIds, setLibraryIds] = useState<string[]>([]);
   /** «Ver todas» en «Mis rutinas» de Hoy: Entrenar se abre con «Mis rutinas» arriba. */
   const [routinesFocus, setRoutinesFocus] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
@@ -1013,7 +1018,8 @@ const Dashboard = () => {
                 routines={(
                   <div className="space-y-10">
                   <MyRoutines
-                    routines={routines}
+                    // Las guardadas ya salen abajo con su portada: aquí, solo las antiguas del plan.
+                    routines={routines.filter((plan) => !libraryIds.includes(routineKey(plan)))}
                     limitReached={routineLimit}
                     resumableDay={readActiveWorkout(user.id)?.plan.day}
                     doneToday={completedTodayDays}
@@ -1027,7 +1033,8 @@ const Dashboard = () => {
                     autopilot={null}
                   />
                   {/* Biblioteca de rutinas y «Aplicar» (la misma que en el iPhone). */}
-                  <RoutineLibrary userId={user.id} plans={dayPlans} onApplied={(next) => {
+                  <RoutineLibrary userId={user.id} plans={dayPlans} refresh={libraryVersion} onLibrary={setLibraryIds}
+                    onEdit={(saved) => setRoutineEditor({ day: null, saved })} onApplied={(next) => {
                     setDayPlans(next);
                     try { localStorage.setItem(`autopilot_cached_routine_${user.id}`, JSON.stringify(next)); } catch { /* sin espacio */ }
                   }} />
@@ -1238,7 +1245,43 @@ const Dashboard = () => {
 
   // Hojas compartidas (editor, biblioteca, entreno vacío): una sola vez, no una por pestaña
   // visitada; antes se abrían duplicadas si se pulsaban desde Hoy tras visitar otras pestañas.
-  const editedRoutine = routineEditor?.day ? dayPlans.find((plan) => plan.day === routineEditor.day) ?? null : null;
+  // Una rutina propia guardada se edita como está en tu semana si es la aplicada (lleva tus últimos cambios).
+  const savedRoutine = routineEditor?.saved ?? null;
+  const savedInPlan = savedRoutine ? dayPlans.filter((plan) => plan.type === "gimnasio" && plan.routine_id === savedRoutine.id) : [];
+  const savedSessions = savedInPlan.length ? savedInPlan : savedRoutine?.sessions ?? [];
+  const editedRoutine = savedRoutine ? savedSessions[0] ?? null
+    : routineEditor?.day ? dayPlans.find((plan) => plan.day === routineEditor.day) ?? null : null;
+  /** Rutina nueva o guardada: vive en tus rutinas; en la semana solo entra si ya estaba aplicada o si no tenías plan. */
+  const saveOwnRoutine = async (draft: Parameters<typeof routineFromDraft>[1]): Promise<boolean | null> => {
+    if (!user) return false;
+    const client = supabase as unknown as Parameters<typeof fetchLibrary>[0];
+    const library = await fetchLibrary(client, user.id);
+    if (!library.available) return null;
+    const routine = routineFromDraft(savedRoutine?.id ?? crypto.randomUUID(), draft);
+    const setPlan = (plans: DayPlan[]) => {
+      setDayPlans(plans);
+      try { localStorage.setItem(`autopilot_cached_routine_${user.id}`, JSON.stringify(plans)); } catch { /* sin espacio */ }
+    };
+    const failed = () => { toast.error("No se pudo guardar. Comprueba la conexión e inténtalo de nuevo."); return false; };
+    if (!savedRoutine && routineSessions(dayPlans).length === 0) {
+      const applied = await applyLibraryRoutine(client, user.id, routine);
+      if (!applied) return failed();
+      setPlan(applied);
+    }
+    const known = library.routines.some((item) => item.id === routine.id);
+    if (!(await saveLibrary(client, user.id, known ? library.routines.map((item) => (item.id === routine.id ? routine : item)) : [...library.routines, routine]))) return failed();
+    if (savedInPlan.length) {
+      const result = await commitRoutine((plans) => {
+        const next = replaceInPlan(plans, routine);
+        return next ? { ok: true, plans: next, day: routine.sessions[0].day } : { ok: false, reason: "limit" };
+      }, "Rutina guardada");
+      setLibraryVersion((value) => value + 1);
+      return result.ok;
+    }
+    setLibraryVersion((value) => value + 1);
+    toast.success(savedRoutine ? "Rutina guardada" : "Rutina creada en Mis rutinas");
+    return true;
+  };
   const sharedSheets = (
     <>
       {user && (
@@ -1277,10 +1320,15 @@ const Dashboard = () => {
             open={routineEditor !== null}
             onOpenChange={(open) => { if (!open) setRoutineEditor(null); }}
             routine={editedRoutine}
-            sessions={editedRoutine ? dayPlans.filter((plan) => routineKey(plan) === routineKey(editedRoutine)) : []}
-            takenDays={dayPlans.filter((plan) => !editedRoutine || routineKey(plan) !== routineKey(editedRoutine)).map((plan) => plan.day)}
-            limitReached={routineLimit}
+            sessions={savedRoutine ? savedSessions : editedRoutine ? dayPlans.filter((plan) => routineKey(plan) === routineKey(editedRoutine)) : []}
+            takenDays={savedRoutine || !editedRoutine ? [] : dayPlans.filter((plan) => !editedRoutine || routineKey(plan) !== routineKey(editedRoutine)).map((plan) => plan.day)}
+            limitReached={false}
+            onUploadCover={(file) => uploadRoutineCover(user.id, file)}
             onSave={async (routine) => {
+              if (savedRoutine || !editedRoutine) {
+                const saved = await saveOwnRoutine(routine);
+                if (saved !== null) return saved;
+              }
               const replaceKey = editedRoutine ? routineKey(editedRoutine) : null;
               const result = await commitRoutine(
                 (plans) => saveRoutineSessions(plans, { ...routine, replaceKey }),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DayPlan } from "@/shared/types/training";
-import { flattenLibrary, groupLibrary, routineFromWeek, routinePlan } from "./routineLibrary";
+import { flattenLibrary, groupLibrary, libraryMeta, replaceInPlan, routineFromDraft, routineFromWeek, routinePlan } from "./routineLibrary";
 
 const s = (day: string, id: string, name: string, extra: Partial<DayPlan> = {}) =>
   ({ day, type: "gimnasio", routine_id: id, routine_name: name, exercises: [{ name: "Press", series: 3, reps: 8 }], ...extra }) as unknown as DayPlan;
@@ -30,5 +30,24 @@ describe("routineLibrary", () => {
   it("tolera datos raros", () => {
     expect(groupLibrary(null)).toEqual([]);
     expect(groupLibrary([1, { day: 2 }])).toEqual([]);
+  });
+});
+
+describe("rutinas propias completas", () => {
+  const draft = { name: " Mi PPL ", cover: "https://x/foto.jpg", sessions: [
+    { day: "Lunes", title: "Push", exercises: [{ name: "Press" }] }, { day: "Lunes", title: "Pull", exercises: [{ name: "Remo" }] },
+  ] } as unknown as Parameters<typeof routineFromDraft>[1];
+
+  it("del editor sale una rutina con su portada en todas las sesiones y sin días repetidos", () => {
+    const r = routineFromDraft("p", draft);
+    expect(r.name).toBe("Mi PPL");
+    expect(r.sessions.map((x) => [x.day, x.day_title, x.cover_url])).toEqual([["Lunes", "Push", "https://x/foto.jpg"], ["Martes", "Pull", "https://x/foto.jpg"]]);
+    expect(libraryMeta(r)).toBe("2 sesiones · Push, Pull");
+  });
+
+  it("al guardar la aplicada cambia en la semana sin tocar lo demás", () => {
+    const padel = { day: "Martes", type: "actividad", sport: "Pádel" } as unknown as DayPlan;
+    const next = replaceInPlan([s("Lunes", "p", "Vieja"), padel, s("Viernes", "p", "Vieja")], routineFromDraft("p", draft));
+    expect(next?.map((x) => [x.day, x.type])).toEqual([["Lunes", "gimnasio"], ["Martes", "actividad"], ["Miércoles", "gimnasio"]]);
   });
 });

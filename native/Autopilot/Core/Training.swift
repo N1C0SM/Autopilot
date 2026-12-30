@@ -401,66 +401,80 @@ enum CustomRoutines {
         return days
     }
 
+    /// Las sesiones de una rutina propia, por su clave (`routineKey`).
+    static func sessions(userId: String, key: String) -> [DayPlan] { loadRoutines(userId: userId).filter { routineKey($0) == key } }
+
     @discardableResult
-    static func duplicate(userId: String, day: String) -> Bool {
-        let routines = loadRoutines(userId: userId)
-        guard let source = routines.first(where: { $0.day == day }) else { return false }
-        guard let free = nextFreeKey(routines) else { return false }
-        var copy = source
-        copy.day = free
-        copy.routine_name = copyName(source.routine_name)
-        saveRoutines(userId: userId, routines + [copy])
+    static func duplicate(userId: String, key: String) -> Bool {
+        let routines = loadRoutines(userId: userId), rid = UUID().uuidString
+        let copies = routines.filter { routineKey($0) == key }.map { source -> DayPlan in
+            var copy = source
+            copy.routine_id = rid
+            copy.routine_name = copyName(source.routine_name)
+            return copy
+        }
+        guard !copies.isEmpty else { return false }
+        saveRoutines(userId: userId, routines + copies)
         return true
     }
 
+    /// Borra la rutina entera, con todas sus sesiones.
     @discardableResult
-    static func delete(userId: String, day: String) -> Bool {
+    static func delete(userId: String, key: String) -> Bool {
         let routines = loadRoutines(userId: userId)
-        // Delete all days sharing the routine_id (or name) of this day.
-        guard let target = routines.first(where: { $0.day == day }) else { return false }
-        let key = target.routine_id ?? clean(target.routine_name)
-        // Se borran el día y sus hermanos de la misma rutina.
-        let toRemove = Set(routines.filter { ($0.routine_id ?? clean($0.routine_name)) == key }.map(\.day))
-        let remaining = routines.filter { !toRemove.contains($0.day) }
+        let remaining = routines.filter { routineKey($0) != key }
+        guard remaining.count < routines.count else { return false }
         saveRoutines(userId: userId, remaining)
         return true
+    }
+
+    /// Las sesiones de una rutina: cada una en su día, sin repetir dentro de la misma. Dos rutinas sí pueden
+    /// usar el mismo día: solo la aplicada ocupa tu semana.
+    private static func sessionPlans(_ days: [RoutineDay], name: String, rid: String) -> [DayPlan] {
+        var plans: [DayPlan] = []
+        for rd in days {
+            var day = rd.day
+            if !DayNames.all.contains(day) || plans.contains(where: { $0.day == day }) {
+                guard let free = nextFreeKey(plans) else { continue }
+                day = free
+            }
+            plans.append(DayPlan(day: day, type: "gimnasio", routine_name: name, muscle_focus: "", custom: true, exercises: rd.exercises, routine_id: rid, day_title: rd.title.isEmpty ? nil : rd.title, cover_url: rd.cover))
+        }
+        return plans
     }
 
     @discardableResult
     static func addRoutine(userId: String, name: String, days: [RoutineDay], routine_id: String?) -> Bool {
-        let current = loadRoutines(userId: userId)
-        let rid = routine_id ?? UUID().uuidString
         let cleaned = clean(name).isEmpty ? defaultName : clean(name)
-        var newPlans = current
-        for rd in days {
-            var day = rd.day
-            if newPlans.contains(where: { $0.day == day }) {
-                if let free = nextFreeKey(newPlans) { day = free } else { continue }
-            }
-            guard DayNames.all.contains(day) else { continue }
-            newPlans.append(DayPlan(day: day, type: "gimnasio", routine_name: cleaned, muscle_focus: "", custom: true, exercises: rd.exercises, routine_id: rid, day_title: rd.title.isEmpty ? nil : rd.title, cover_url: rd.cover))
-        }
-        saveRoutines(userId: userId, newPlans)
+        saveRoutines(userId: userId, loadRoutines(userId: userId) + sessionPlans(days, name: cleaned, rid: routine_id ?? UUID().uuidString))
         return true
     }
 
-    @discardableResult
-    static func updateRoutine(userId: String, oldDay: String, name: String, days: [RoutineDay]) -> Bool {
-        let current = loadRoutines(userId: userId)
-        guard let target = current.first(where: { $0.day == oldDay }) else { return false }
-        let oldKey = target.routine_id ?? clean(target.routine_name)
-        let rid = target.routine_id ?? UUID().uuidString
-        let cleaned = clean(name).isEmpty ? target.routine_name ?? defaultName : clean(name)
-        var remaining = current.filter { ($0.routine_id ?? clean($0.routine_name)) != oldKey }
-        for rd in days {
-            var day = rd.day
-            if remaining.contains(where: { $0.day == day }) {
-                if let free = nextFreeKey(remaining) { day = free } else { continue }
+    /// El plan con la rutina `key` puesta al día; lo demás (otras sesiones, actividades) no se toca.
+    static func replacing(_ plans: [DayPlan], key: String, with sessions: [DayPlan]) -> Change {
+        var next = plans.filter { $0.routine_id != key }
+        for session in sessions {
+            var copy = session
+            if next.contains(where: { $0.day == copy.day }) {
+                guard let free = nextFreeKey(next) else { return .limit }
+                copy.day = free
             }
-            guard DayNames.all.contains(day) else { continue }
-            remaining.append(DayPlan(day: day, type: "gimnasio", routine_name: cleaned, muscle_focus: "", custom: true, exercises: rd.exercises, routine_id: rid, day_title: rd.title.isEmpty ? nil : rd.title, cover_url: rd.cover))
+            next.append(copy)
         }
-        saveRoutines(userId: userId, remaining)
+        guard let first = sessions.first else { return .missing }
+        return .ok(sorted(next), day: first.day)
+    }
+
+    /// Guarda los cambios de una rutina en su sitio de la lista.
+    @discardableResult
+    static func updateRoutine(userId: String, key: String, name: String, days: [RoutineDay]) -> Bool {
+        var routines = loadRoutines(userId: userId)
+        let index = routines.firstIndex { routineKey($0) == key }
+        let old = index.map { routines[$0] }
+        let cleaned = clean(name).isEmpty ? old?.routine_name ?? defaultName : clean(name)
+        routines.removeAll { routineKey($0) == key }
+        routines.insert(contentsOf: sessionPlans(days, name: cleaned, rid: old == nil ? key : old?.routine_id ?? UUID().uuidString), at: min(index ?? routines.count, routines.count))
+        saveRoutines(userId: userId, routines)
         return true
     }
 

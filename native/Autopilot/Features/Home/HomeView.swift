@@ -732,6 +732,10 @@ struct HomeView: View {
             RoutineEditorView(limitReached: false, existingRoutines: session.userIdString.map { CustomRoutines.mine(userId: $0) } ?? []) { name, routineDays, rid in
                 guard let uid = session.userIdString else { return false }
                 _ = CustomRoutines.addRoutine(userId: uid, name: name, days: routineDays, routine_id: rid)
+                // Sin nada en la semana, la rutina nueva ya es tu plan (como en Entreno).
+                if model.sessions.isEmpty, let rid, let userId = session.userId {
+                    _ = try? await TrainingRepo.applyRoutine(userId: userId, days: CustomRoutines.sessions(userId: uid, key: rid), routineId: rid, name: name)
+                }
                 Haptics.success()
                 A11y.announce("Rutina creada en Mis rutinas")
                 Task { await load() }

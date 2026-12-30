@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { Bookmark, Plus, Trash2 } from "lucide-react";
+import { Bookmark, Check, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { RoutinePhoto } from "@/app/components/session/SessionCover";
 import { Button } from "@/shared/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import { Input } from "@/shared/components/ui/input";
 import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/shared/components/ui/drawer";
 import { supabase } from "@/shared/integrations/supabase/client";
@@ -16,10 +18,15 @@ const db = supabase as unknown as Client;
 
 /**
  * «Rutinas guardadas»: la biblioteca de rutinas propias (sincronizada con el iPhone) y «Aplicar».
- * Sin menú de tres puntos: cada rutina enseña su acción («Aplicar» o «En tu plan») y la papelera.
+ * Cada una con su portada, como las de Comunidad (`MyRoutinesSection` en la app).
  */
-const RoutineLibrary = ({ userId, plans, onApplied }: {
+const RoutineLibrary = ({ userId, plans, refresh = 0, onEdit, onLibrary, onApplied }: {
   userId: string;
+  /** Cambia al guardar una rutina en el editor: se vuelve a leer. */
+  refresh?: number;
+  onEdit: (routine: LibraryRoutine) => void;
+  /** Las que hay guardadas (sus claves), para no repetirlas en otra lista. */
+  onLibrary?: (ids: string[]) => void;
   plans: DayPlan[];
   /** El plan nuevo tras aplicar, para pintarlo al instante. */
   onApplied: (plans: DayPlan[]) => void;
@@ -31,8 +38,12 @@ const RoutineLibrary = ({ userId, plans, onApplied }: {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => setState(await fetchLibrary(db, userId)), [userId]);
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(async () => {
+    const next = await fetchLibrary(db, userId);
+    setState(next);
+    onLibrary?.(next.routines.map((r) => r.id));
+  }, [userId, onLibrary]);
+  useEffect(() => { void load(); }, [load, refresh]);
 
   // Sin las columnas en la base (migración pendiente) la sección no se enseña.
   if (!state?.available) return null;
@@ -86,38 +97,38 @@ const RoutineLibrary = ({ userId, plans, onApplied }: {
   );
 
   return (
-    <section aria-labelledby="rutinas-guardadas" className="surface-card space-y-4 p-4">
-      {/* La misma tarjeta que las de Hoy y Progreso: icono suelto, título y su contenido. */}
-      <div className="flex items-center gap-3">
-        <span aria-hidden="true" className="flex h-[26px] w-[26px] shrink-0 items-center justify-center"><Bookmark className="h-[21px] w-[21px]" strokeWidth={1.75} /></span>
-        <h3 id="rutinas-guardadas" className="type-headline">Rutinas guardadas</h3>
-      </div>
+    <section aria-labelledby="rutinas-guardadas" className="space-y-3">
+      <h3 id="rutinas-guardadas" className="type-title3">Rutinas propias</h3>
 
+      {/* La misma tarjeta que en Comunidad: su portada, su nombre y sus sesiones. */}
       {routines.length > 0 && (
-        <ul className="divide-y divide-border">
-          {routines.map((r) => {
-            const active = r.id === activeId;
-            return (
-              <li key={r.id} className="flex min-h-[64px] items-center gap-3 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate type-headline leading-none">{r.name}</p>
-                  <p className="mt-1 truncate type-footnote text-muted-foreground">{libraryMeta(r)}</p>
-                </div>
-                {active ? (
-                  <span className="type-kicker text-primary">En tu plan</span>
-                ) : (
-                  <Button type="button" variant="plain" size="sm" className="h-11 px-2 font-semibold text-primary"
-                    onClick={() => { void hapticSelection(); setApplying(r); }}>
-                    Aplicar
-                  </Button>
-                )}
-                <button type="button" aria-label={`Borrar ${r.name}`} onClick={() => { void hapticSelection(); setDeleting(r); }}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center text-muted-foreground transition-opacity active:opacity-60">
-                  <Trash2 className="h-[18px] w-[18px]" aria-hidden="true" />
-                </button>
-              </li>
-            );
-          })}
+        <ul className="grid gap-3 lg:grid-cols-2">
+          {routines.map((r) => (
+            <li key={r.id} className="surface-card relative overflow-hidden">
+              <button type="button" aria-label={`Editar ${r.name}`} onClick={() => { void hapticSelection(); onEdit(r); }}
+                className="block w-full text-left transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                <RoutinePhoto url={r.sessions[0]?.cover_url} days={r.sessions} className="h-[128px]" />
+                <span className="block px-4 pb-3 pr-14 pt-2.5">
+                  <span className="block type-title2">{r.name}</span>
+                  <span className="mt-0.5 line-clamp-2 block type-subhead text-muted-foreground">{libraryMeta(r)}</span>
+                </span>
+              </button>
+              <DropdownMenu>
+                <DropdownMenuTrigger aria-label={`Más acciones de ${r.name}`} className="absolute right-1.5 top-[136px] grid h-11 w-11 place-items-center text-muted-foreground transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => onEdit(r)}><Pencil className="h-4 w-4" aria-hidden="true" />Editar</DropdownMenuItem>
+                  <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeleting(r)}><Trash2 className="h-4 w-4" aria-hidden="true" />Borrar</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <div className="px-4 pb-4">
+                {r.id === activeId
+                  ? <p className="flex items-center gap-1.5 type-subhead font-semibold text-[hsl(var(--brand))]"><Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />En tu semana</p>
+                  : <Button type="button" variant="secondary" className="w-full" onClick={() => { void hapticSelection(); setApplying(r); }}>Aplicar a mi semana</Button>}
+              </div>
+            </li>
+          ))}
         </ul>
       )}
 

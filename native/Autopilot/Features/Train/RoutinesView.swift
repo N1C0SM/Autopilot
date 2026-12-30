@@ -2,8 +2,9 @@ import SwiftUI
 import PhotosUI
 import Supabase
 
-/// «Nueva rutina» y «Editar rutina» (`RoutineEditor.tsx` en la web): el nombre, lo que suma y
-/// cada sesión con sus ejercicios como en el entreno activo (`SessionExercises`).
+/// «Nueva rutina» y «Editar rutina» (`RoutineEditor.tsx` en la web): la portada (tu foto o las
+/// figuras), el nombre y una fila por sesión, como las rutinas de Comunidad; dentro de cada una, sus
+/// ejercicios como en el entreno activo (`SessionExercises`).
 struct RoutineEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.tourDemo) private var demo
@@ -30,6 +31,9 @@ struct RoutineEditorView: View {
     @State private var saving = false
     @State private var failed = false
     @State private var confirmDiscard = false
+    /// La sesión abierta (se entra desde su fila).
+    @State private var openSession: UUID?
+    @State private var choosingPhoto = false
     @State private var routineId: String?
     @EnvironmentObject private var session: SessionModel
     @State private var cover: String?
@@ -76,8 +80,7 @@ struct RoutineEditorView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    // Solo Admin elige portada.
-                    if about != nil { coverEditor }
+                    if about != nil { coverEditor } else { coverBox }
                     VStack(alignment: .leading, spacing: 4) {
                         TextField("", text: $name, prompt: Text("Nombre de la rutina").foregroundStyle(Palette.muted.opacity(0.7)))
                             .font(.apTitle1).textFieldStyle(.plain)
@@ -104,21 +107,24 @@ struct RoutineEditorView: View {
                     }
                     if !editing && limitReached { RoutineLimitNote() }
 
-                    ForEach(Array($days.enumerated()), id: \.element.id) { index, $day in
-                        if index > 0 { Divider().overlay(Palette.border) }
-                        sessionEditor(index: index, day: $day)
-                    }
-
-                    if days.count < 7 {
-                        Button { Haptics.tap(); withAnimation(.snappy) { days.append(EditableDay(weekday: nextWeekday, title: "", exercises: [])) } } label: {
-                            Label(days.isEmpty ? "Añadir la primera sesión" : "Añadir otra sesión", systemImage: "plus")
-                                .font(.apHeadline).foregroundStyle(Palette.foreground)
-                                .frame(maxWidth: .infinity, minHeight: 48)
-                                .contentShape(Rectangle())
+                    // Como una rutina de la comunidad: una fila por sesión; al tocarla se entra a sus ejercicios.
+                    VStack(spacing: 0) {
+                        ForEach(Array(days.enumerated()), id: \.element.id) { index, day in
+                            SessionLine(name: title(index), line: line(day), exercises: day.exercises.map(\.name)) { openSession = day.id }
+                                .overlay(alignment: .top) { if index > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
                         }
-                        .buttonStyle(.plain)
-                        .tourTarget(demo ? "addSession" : nil)
+                        if days.count < 7 {
+                            Button { Haptics.tap(); addSession() } label: {
+                                Label(days.isEmpty ? "Añadir la primera sesión" : "Añadir otra sesión", systemImage: "plus")
+                                    .font(.apHeadline).foregroundStyle(Palette.foreground)
+                                    .frame(maxWidth: .infinity, minHeight: 56).contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .tourTarget(demo ? "addSession" : nil)
+                            .overlay(alignment: .top) { if !days.isEmpty { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
+                        }
                     }
+                    .surface(Radius.card)
                 }
                 .padding(16)
                 .frame(maxWidth: 680)
@@ -131,7 +137,8 @@ struct RoutineEditorView: View {
                 if tap == "routineName" {
                     Task { for letter in "Mi rutina" { name.append(letter); try? await Task.sleep(for: .milliseconds(70)) } }
                 } else if tap == "addSession" {
-                    withAnimation(.snappy) { days.append(EditableDay(weekday: "Lunes", title: "Pecho y espalda", exercises: [])) }
+                    let day = EditableDay(weekday: "Lunes", title: "Pecho y espalda", exercises: [])
+                    days.append(day); openSession = day.id
                 } else if tap == "addExercise" || tap == "addMore", !days.isEmpty {
                     withAnimation(.snappy) { days[0].exercises.append(TourDemo.exercises[tap == "addMore" ? 1 : 0]) }
                 } else if tap == "moreSets", !days.isEmpty, !days[0].exercises.isEmpty {
@@ -139,6 +146,11 @@ struct RoutineEditorView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) { footer }
+            .navigationDestination(item: $openSession) { id in
+                if let index = days.firstIndex(where: { $0.id == id }) { sessionScreen(index: index) }
+            }
+            .photosPicker(isPresented: $choosingPhoto, selection: $photoItem, matching: .images)
+            .onChange(of: photoItem) { _, item in if about == nil { Task { await uploadPicked(item) } } }
             .navigationTitle(editing ? "Editar rutina" : "Nueva rutina")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -248,6 +260,64 @@ struct RoutineEditorView: View {
         .onChange(of: photoItem) { _, item in Task { await uploadPicked(item) } }
     }
 
+    private func title(_ index: Int) -> String {
+        let name = days[index].title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? "Sesión \(index + 1)" : name
+    }
+
+    /// «4 ejercicios · 12 series», o lo que falta por hacer.
+    private func line(_ day: EditableDay) -> String {
+        guard !day.exercises.isEmpty else { return "Añade sus ejercicios" }
+        let sets = day.exercises.reduce(0) { $0 + $1.series }
+        return "\(ExerciseLibraryCatalog.count(day.exercises.count)) · \(sets) \(sets == 1 ? "serie" : "series")"
+    }
+
+    /// Una sesión nueva se abre sola: lo siguiente es ponerle nombre y ejercicios.
+    private func addSession() {
+        let day = EditableDay(weekday: nextWeekday, title: "", exercises: [])
+        days.append(day); openSession = day.id
+    }
+
+    /// La portada: tu foto o, sin ella, las figuras de sus sesiones, como en Comunidad.
+    private var coverBox: some View {
+        Color.clear
+            .overlay {
+                if let cover { RoutineCardCover(url: cover, key: trimmedName) }
+                else { RoutineCover(days: days.map { DayPlan(day: $0.weekday, type: "gimnasio", routine_name: "", exercises: $0.exercises) }) }
+            }
+            .overlay { if coverBusy { ZStack { Color.black.opacity(0.55); BrandLoader() } } }
+            .frame(maxWidth: .infinity).frame(height: 160)
+            .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .overlay(alignment: .bottomTrailing) {
+                Group {
+                    if cover == nil {
+                        Button { Haptics.selection(); choosingPhoto = true } label: { coverPill("Poner foto") }
+                    } else {
+                        Menu {
+                            Button("Elegir otra foto", systemImage: "photo") { choosingPhoto = true }
+                            Button("Quitar la foto", systemImage: "trash", role: .destructive) { Haptics.selection(); cover = nil }
+                        } label: { coverPill("Cambiar foto") }
+                        .menuStyle(.button)
+                    }
+                }
+                .buttonStyle(.plain).disabled(coverBusy)
+            }
+            .overlay(alignment: .topLeading) {
+                if let coverError {
+                    Text(coverError).font(.apFootnote.weight(.semibold)).foregroundStyle(.white)
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(Palette.destructive, in: RoundedRectangle(cornerRadius: 10, style: .continuous)).padding(10)
+                }
+            }
+    }
+
+    private func coverPill(_ text: String) -> some View {
+        Label(text, systemImage: "photo").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
+            .padding(.horizontal, 14).frame(height: 36)
+            .background(Palette.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .padding(10).contentShape(Rectangle())
+    }
+
     private func uploadPicked(_ item: PhotosPickerItem?) async {
         guard let item, let userId = session.userId else { return }
         coverBusy = true; coverError = nil
@@ -291,56 +361,67 @@ struct RoutineEditorView: View {
         ["Lunes": "L", "Martes": "M", "Miércoles": "X", "Jueves": "J", "Viernes": "V", "Sábado": "S", "Domingo": "D"][day] ?? String(day.prefix(1))
     }
 
-    /// Una sesión: su nombre, el día y sus ejercicios, como en el entreno activo.
-    private func sessionEditor(index: Int, day: Binding<EditableDay>) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                TextField("", text: day.title, prompt: Text("Sesión \(index + 1)").foregroundStyle(Palette.muted))
-                    .font(.apTitle3).textFieldStyle(.plain).submitLabel(.done)
-                    .frame(minHeight: 44)
+    /// Una sesión por dentro: su nombre, sus ejercicios como en el entreno activo y, al final, su día.
+    private func sessionScreen(index: Int) -> some View {
+        let id = days[index].id
+        // Por identidad, no por posición: al quitarla, nada apunta a otra sesión.
+        let day = Binding<EditableDay>(get: { days.first { $0.id == id } ?? EditableDay(weekday: "Lunes", title: "", exercises: []) },
+                                       set: { new in if let i = days.firstIndex(where: { $0.id == id }) { days[i] = new } })
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                TextField("", text: day.title, prompt: Text("Push, Pull, Pierna…").foregroundStyle(Palette.muted.opacity(0.7)))
+                    .font(.apTitle1).textFieldStyle(.plain).submitLabel(.done).frame(minHeight: 44)
                     .accessibilityLabel("Nombre de la sesión \(index + 1)")
+                SessionExercises(exercises: day.wrappedValue.exercises,
+                                 onChange: { change in change(&day.wrappedValue.exercises) },
+                                 onAdd: { pickingFor = id },
+                                 tour: demo && index == 0)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Día").font(.apHeadline)
+                    HStack(spacing: 4) {
+                        ForEach(DayNames.all, id: \.self) { d in
+                            let on = day.wrappedValue.weekday == d
+                            let taken = !on && days.contains { $0.weekday == d }
+                            Button { Haptics.selection(); day.wrappedValue.weekday = d } label: {
+                                Text(Self.letter(d)).font(.apSubhead.weight(.semibold))
+                                    .foregroundStyle(on ? Palette.foreground : Palette.muted.opacity(taken ? 0.35 : 1))
+                                    .frame(maxWidth: .infinity, minHeight: 44)
+                                    .background { if on { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.accent) } }
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(taken)
+                            .accessibilityLabel(d)
+                            .accessibilityAddTraits(on ? .isSelected : [])
+                        }
+                    }
+                }
                 if days.count > 1 {
                     Button {
                         Haptics.selection()
-                        let sessionID = day.wrappedValue.id
                         IrreversibleConfirmCenter.shared.confirm(
                             title: "¿Quitar esta sesión?", message: "Perderás todos sus ejercicios.",
                             confirmTitle: "Quitar sesión"
-                        ) { Haptics.warning(); days.removeAll { $0.id == sessionID } }
+                        ) { Haptics.warning(); openSession = nil; days.removeAll { $0.id == id } }
                     } label: {
-                        Image(systemName: "trash").font(.system(size: 16)).foregroundStyle(Palette.muted)
-                            .frame(width: 44, height: 44).contentShape(Rectangle())
+                        Text("Quitar sesión").font(.apHeadline).foregroundStyle(Palette.destructive)
+                            .frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .padding(.trailing, -10)
-                    .accessibilityLabel("Quitar sesión \(index + 1)")
                 }
             }
-            // El día, como la semana de Hoy: el elegido, en una casilla neutra.
-            HStack(spacing: 4) {
-                ForEach(DayNames.all, id: \.self) { d in
-                    let on = day.wrappedValue.weekday == d
-                    let taken = !on && days.contains { $0.weekday == d }
-                    Button { Haptics.selection(); day.wrappedValue.weekday = d } label: {
-                        Text(Self.letter(d)).font(.apSubhead.weight(.semibold))
-                            .foregroundStyle(on ? Palette.foreground : Palette.muted.opacity(taken ? 0.35 : 1))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background { if on { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.accent) } }
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(taken)
-                    .accessibilityLabel(d)
-                    .accessibilityAddTraits(on ? .isSelected : [])
-                }
-            }
-            .padding(.top, 4)
-            SessionExercises(exercises: day.wrappedValue.exercises,
-                             onChange: { change in change(&day.wrappedValue.exercises) },
-                             onAdd: { pickingFor = day.wrappedValue.id },
-                             tour: demo && index == 0)
-                .padding(.top, 14)
+            .padding(16)
+            .frame(maxWidth: 680)
+            .frame(maxWidth: .infinity)
+            .tourScroll()
         }
+        .scrollDismissesKeyboard(.interactively)
+        .screenBackground()
+        .safeAreaInset(edge: .bottom) { NumberKeyBar() }
+        .navigationTitle("Sesión \(index + 1)")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
     }
 
     @ViewBuilder private var footer: some View {
@@ -419,7 +500,7 @@ struct MyRoutinesSection: View {
 
     /// Rutinas agrupadas por nombre: una rutina (push/pull/pierna…) se divide en varios días,
     /// y aquí se pintan juntas en una sola tarjeta en vez de N tarjetas iguales.
-    private var grouped: [(name: String, days: [DayPlan])] {
+    private var grouped: [(key: String, name: String, days: [DayPlan])] {
         var order: [String] = []
         var dict: [String: [DayPlan]] = [:]
         for r in routines {
@@ -430,7 +511,7 @@ struct MyRoutinesSection: View {
         return order.map { key in
             let days = (dict[key] ?? []).sorted { (DayNames.all.firstIndex(of: $0.day) ?? 7) < (DayNames.all.firstIndex(of: $1.day) ?? 7) }
             let display = days.first.map { CustomRoutines.name($0) } ?? CustomRoutines.defaultName
-            return (name: display, days: days)
+            return (key: key, name: display, days: days)
         }
     }
 
@@ -462,13 +543,7 @@ struct MyRoutinesSection: View {
                     .accessibilityHint(limitReached ? CustomRoutines.limitMessage : "Crea una rutina con tus ejercicios")
                 }
                 .frame(minHeight: 44)
-                VStack(spacing: 0) {
-                    ForEach(Array(grouped.enumerated()), id: \.element.name) { index, group in
-                        if index > 0 { Divider().overlay(Palette.secondary).padding(.leading, 84) }
-                        card(name: group.name, days: group.days)
-                    }
-                }
-                .surface(Radius.card)
+                ForEach(grouped, id: \.key) { card(key: $0.key, name: $0.name, days: $0.days) }
             }
         }
         .onAppear {
@@ -606,61 +681,69 @@ struct MyRoutinesSection: View {
         guard !busy else { return false }
         busy = true
         defer { busy = false }
-        let rid = routine.routine_id ?? CustomRoutines.routineKey(routine)
-        let daysToDelete = routines.filter { ($0.routine_id ?? CustomRoutines.routineKey($0)) == rid }.map(\.day)
-        var allOk = true
-        for d in daysToDelete {
-            let ok = await onDelete(d)
-            if !ok { allOk = false; break }
-        }
-        return allOk
+        return await onDelete(CustomRoutines.routineKey(routine))
     }
 
-    private func card(name: String, days: [DayPlan]) -> some View {
-        let first = days.first
-        let isApplied = first.map { appliedKey == CustomRoutines.routineKey($0) } ?? false
-        return HStack(spacing: 14) {
-            Button { if let first { Haptics.selection(); onEdit(first.day) } } label: {
-                HStack(spacing: 14) {
-                    HueTile(exercises: days.flatMap { ($0.exercises ?? []).map(\.name) })
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(name).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(2).multilineTextAlignment(.leading)
-                        Text(DayPlan.countLabel(days.count, "sesión", "sesiones") + (isApplied ? " · En tu plan" : ""))
-                            .font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
+    /// Una rutina propia, con la misma tarjeta que las de Comunidad: su portada, su nombre y sus sesiones.
+    private func card(key: String, name: String, days: [DayPlan]) -> some View {
+        let isApplied = appliedKey == key
+        let titles = days.compactMap { $0.day_title?.nilIfEmpty }.prefix(4).joined(separator: ", ")
+        return VStack(alignment: .leading, spacing: 0) {
+            Button { Haptics.selection(); onEdit(key) } label: {
+                VStack(alignment: .leading, spacing: 0) {
+                    Group {
+                        if let cover = days.first?.cover_url?.nilIfEmpty { RoutineCardCover(url: cover, key: name) } else { RoutineCover(days: days) }
                     }
-                    Spacer(minLength: 0)
+                    .frame(maxWidth: .infinity).frame(height: 128).clipped()
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(name).font(.apTitle2).foregroundStyle(Palette.foreground).lineLimit(2)
+                        Text([DayPlan.countLabel(days.count, "sesión", "sesiones"), titles].filter { !$0.isEmpty }.joined(separator: " · "))
+                            .font(.apSubhead).foregroundStyle(Palette.muted).lineLimit(2)
+                    }
+                    .multilineTextAlignment(.leading)
+                    .padding(.leading, 16).padding(.trailing, 56).padding(.top, 10).padding(.bottom, 12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pressableCard(scale: 0.985))
             .accessibilityHint("Edita la rutina")
-            // Lo demás, en el menú del sistema: nada de papeleras a la vista.
-            Menu {
-                if !isApplied, let apply = onApply, let rid = first.flatMap({ $0.routine_id ?? CustomRoutines.routineKey($0) }) {
-                    Button("Aplicar a mi semana", systemImage: "calendar") { confirmApply = PendingApply(rid: rid, name: name, apply: apply) }
-                }
-                if let first { Button("Editar", systemImage: "pencil") { onEdit(first.day) } }
-                Divider()
-                Button("Borrar", systemImage: "trash", role: .destructive) {
-                    IrreversibleConfirmCenter.shared.confirm(
-                        title: "¿Borrar esta rutina?", message: "Perderás también todas sus sesiones.",
-                        confirmTitle: "Borrar"
-                    ) {
-                        Haptics.warning()
-                        if let first { Task { _ = await performDeleteRoutine(first) } }
+            .overlay(alignment: .bottomTrailing) {
+                // Lo demás, en el menú del sistema: nada de papeleras a la vista.
+                Menu {
+                    Button("Editar", systemImage: "pencil") { onEdit(key) }
+                    Button("Duplicar", systemImage: "plus.square.on.square") { Task { _ = await onDuplicate(key) } }
+                    Divider()
+                    Button("Borrar", systemImage: "trash", role: .destructive) {
+                        IrreversibleConfirmCenter.shared.confirm(
+                            title: "¿Borrar esta rutina?", message: "Perderás también todas sus sesiones.",
+                            confirmTitle: "Borrar"
+                        ) {
+                            Haptics.warning()
+                            if let first = days.first { Task { _ = await performDeleteRoutine(first) } }
+                        }
                     }
+                } label: {
+                    Image(systemName: "ellipsis").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.muted)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
-            } label: {
-                Image(systemName: "ellipsis").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.muted)
-                    .frame(width: 44, height: 44).contentShape(Rectangle())
+                #if os(macOS)
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                #endif
+                .accessibilityLabel("Más acciones de \(name)")
+                .padding(.trailing, 6).padding(.bottom, 6)
             }
-            #if os(macOS)
-            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-            #endif
-            .accessibilityLabel("Más acciones de \(name)")
+            if isApplied {
+                Label("En tu semana", systemImage: "checkmark").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.brandGold)
+                    .padding(.horizontal, 16).padding(.bottom, 16)
+            } else if let apply = onApply {
+                Button("Aplicar a mi semana") { Haptics.selection(); confirmApply = PendingApply(rid: key, name: name, apply: apply) }
+                    .buttonStyle(PillButtonStyle(kind: .secondary, height: 44))
+                    .padding(.horizontal, 16).padding(.bottom, 16)
+            }
         }
-        .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 12)
-        .frame(maxWidth: .infinity, minHeight: 62, alignment: .leading)
+        .surface(Radius.card)
+        .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
     }
 }
 
