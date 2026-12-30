@@ -306,7 +306,7 @@ export function AppleFigures() {
       <ScrollReveal>
         <div className="mx-auto max-w-[1100px]">
           <h2 id="fig-t" className="text-center text-[clamp(40px,5.5vw,64px)] font-semibold leading-[1.04] tracking-[-0.04em] text-white">Mira. Y hazlo.</h2>
-          <p className="mx-auto mt-5 max-w-[560px] text-center text-[19px] leading-[1.5] text-white/60">Cada ejercicio se mueve en la app. En dorado, el músculo que trabaja.</p>
+          <p className="mx-auto mt-5 max-w-[560px] text-center text-[19px] leading-[1.5] text-white/60">Cada ejercicio se mueve en la app. En oliva, el músculo que trabaja.</p>
           <ul className="mt-14 grid grid-cols-2 gap-3 md:grid-cols-3">
             {figures.map(([slug, name, muscle]) => (
               <li key={slug} className="rounded-[1.75rem] bg-[#171612] p-3 pb-5 ring-1 ring-white/[0.06]">
