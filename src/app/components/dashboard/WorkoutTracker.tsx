@@ -1732,7 +1732,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                   aria-label="Desliza para cambiar de ejercicio"
                   // El ejercicio en grande: su clip en bucle sobre la foto; sin foto, el ejercicio por su
                   // músculo en la silueta (nunca un hueco). Portada de 28, como las de Hoy.
-                  className={cn("relative mt-2 h-[25dvh] min-h-[200px] w-full overflow-hidden rounded-t-sheet md:h-[300px] md:cursor-grab md:active:cursor-grabbing", (isFigure(ownImage) || !img) && "p-3", isFigure(ownImage) ? "tone-beige cover-light" : "bg-card")}>
+                  className={cn("relative mt-2 h-[20dvh] min-h-[168px] w-full overflow-hidden rounded-[20px] md:h-[300px] md:cursor-grab md:active:cursor-grabbing", (isFigure(ownImage) || !img) && "p-3", isFigure(ownImage) ? "tone-beige cover-light" : "bg-card")}>
                   {img ? (
                     <img src={img} alt={activeName} draggable={false} decoding="async" onLoad={noteImageShown} {...{ fetchpriority: "high" }} loading="eager" className={cn("h-full w-full", figure ? "bg-black object-contain" : artwork ? cn("object-contain", !isFigure(ownImage) && (isGymVisual(ownImage) || themed) && (lightMedia.light ? "bg-white" : "bg-black")) : "object-cover")} />
                   ) : (
@@ -1758,7 +1758,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
 
           {/* Ejercicios: lista agrupada antes de empezar; en sesión, solo el ejercicio en foco o todos en tarjetas */}
           {!workoutCompleted && completionReady && !loadError && (
-          <section className={started ? cn("mx-auto w-full max-w-[680px] lg:max-w-none", focusMode && "-mt-4") : "pb-28 md:pb-0"}>
+          <section className={started ? "mx-auto w-full max-w-[680px] lg:max-w-none" : "pb-28 md:pb-0"}>
           {listMode && (
             // Toda la sesión, como un registro: el nombre y tres datos que cambian con cada serie.
             <header className="px-1 pb-3">
@@ -1921,9 +1921,9 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
             );
 
             return (
-              <div key={`${selectedDay}-${i}`} data-exercise-card={i} className={focused ? "rounded-b-sheet bg-card" : "surface-card scroll-mt-20 px-3"}>
+              <div key={`${selectedDay}-${i}`} data-exercise-card={i} className={focused ? "" : "surface-card scroll-mt-20 px-3"}>
                 {focused ? (
-                  <div className="flex items-start gap-2 pl-4 pr-1.5 pt-1.5">
+                  <div className="flex items-start gap-2 pl-1 pr-1.5 pt-3.5">
                     {exerciseText}
                     {exerciseMenu}
                   </div>
@@ -1991,10 +1991,10 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                       transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
                       className="overflow-hidden"
                     >
-                      <div className={focused ? "px-2 pb-4 pt-3.5" : "pb-3"}>
+                      <div className={focused ? "pb-4 pt-3" : "pb-3"}>
                         {/* Qué toca hoy y por qué (sobrecarga progresiva): el plan se explica solo, como en la app. */}
                         {progression && !allDone && (
-                          <div className={cn("mb-2 flex items-baseline gap-2", focused ? "px-3" : "px-1.5")}>
+                          <div className={"mb-2 flex items-baseline gap-2 px-1.5"}>
                             <span aria-hidden="true" className={cn("type-footnote font-bold", progressionRaises(progression) ? "text-primary" : "text-muted-foreground")}>
                               {progressionRaises(progression) ? "↗" : "="}
                             </span>
@@ -2059,7 +2059,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                             // Sin filos: la actual con un tinte suave y la hecha en el acento tenue (`SetLine` en la app).
                             className={cn(
                               "relative rounded-[14px] px-1.5 py-1.5 transition-colors duration-300",
-                              set.done && !isWarmup && "bg-secondary/60",
+                              set.done && !isWarmup && "bg-[hsl(var(--done-row))]",
                               tinted(si) && tinted(si - 1) && "rounded-t-none", tinted(si) && tinted(si + 1) && "rounded-b-none",
                             )}
                           >
@@ -2225,10 +2225,10 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                         })}
                         </div>
                         {!trackingConfig.fixedBodyweight && sets.some((set) => set.done && !isWorkoutSetWarmup(set) && !String(set.weight ?? "").trim()) && (
-                          <p className={cn("mt-2 type-footnote text-muted-foreground", focused && "px-4")}>Sin kilos cuenta como récord de repeticiones.</p>
+                          <p className={cn("mt-2 type-footnote text-muted-foreground", "px-1.5")}>Sin kilos cuenta como récord de repeticiones.</p>
                         )}
                         {/* Justo debajo de las series y con ellas (como Symmetry y el iPhone): píldora ancha y centrada. */}
-                        <Button type="button" variant="secondary" className={cn("mt-3 w-full", focused && "mx-2 w-[calc(100%-1rem)]")} onClick={() => addSetTo(ex.name, ex)}><Plus aria-hidden="true" />Añadir serie</Button>
+                        <Button type="button" variant="secondary" className={"mt-3 w-full"} onClick={() => addSetTo(ex.name, ex)}><Plus aria-hidden="true" />Añadir serie</Button>
                       </div>
                     </motion.div>
                   )}

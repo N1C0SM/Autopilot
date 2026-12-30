@@ -115,7 +115,6 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
 
 struct RootView: View {
     @EnvironmentObject private var session: SessionModel
-    @State private var intro = true
 
     /// Solo QA: `-previewHome` muestra el Inicio con datos de muestra sin cuenta.
     private var previewingHome: Bool {
@@ -160,7 +159,7 @@ struct RootView: View {
                 PreviewWorkoutHost()
                 #endif
             } else if !session.ready {
-                // Mientras carga, la animación de arranque va encima (`LaunchIntro`).
+                // Se entra a entrenar: ni logo ni animación, el mismo fondo hasta que la sesión está leída.
                 Color("LaunchBackground").ignoresSafeArea().accessibilityLabel("Autopilot")
             } else if session.showPicker {
                 WhoIsTrainingView()
@@ -172,59 +171,6 @@ struct RootView: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: session.session?.user.id)
-        .overlay {
-            if intro { LaunchIntro(ready: session.ready || previewingHome || previewingNutrition || previewingWorkout) { intro = false }.transition(.opacity) }
-        }
-    }
-}
-
-/// Al abrir la app: el logo se dibuja de un trazo (sube y baja, como una repetición), da un golpe y entra la app.
-/// Una vez por apertura en frío, 1 s, sobre el mismo fondo que la pantalla de arranque.
-private struct LaunchIntro: View {
-    /// La sesión ya está leída: hasta entonces el logo espera quieto.
-    let ready: Bool
-    let onEnd: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var up: CGFloat = 0
-    @State private var down: CGFloat = 0
-    @State private var played = false
-    @State private var leaving = false
-
-    var body: some View {
-        ZStack {
-            Color("LaunchBackground").ignoresSafeArea()
-            FoldedA(up: up, down: down).frame(width: 168)
-                .scaleEffect(leaving ? 1.06 : 1)
-        }
-        .opacity(leaving ? 0 : 1)
-        .accessibilityHidden(true)
-        .task { await play() }
-        .onChange(of: ready) { leave() }
-        .onChange(of: played) { leave() }
-    }
-
-    private func play() async {
-        guard !reduceMotion else {
-            up = 1; down = 1
-            try? await Task.sleep(for: .milliseconds(400))
-            played = true
-            return
-        }
-        try? await Task.sleep(for: .milliseconds(80))
-        // Un solo trazo: arranca despacio, no frena en el vértice y se posa al final.
-        withAnimation(.easeIn(duration: 0.38)) { up = 1 }
-        try? await Task.sleep(for: .milliseconds(380))
-        withAnimation(.easeOut(duration: 0.42)) { down = 1 }
-        try? await Task.sleep(for: .milliseconds(420))
-        Haptics.signature()
-        try? await Task.sleep(for: .milliseconds(260))
-        played = true
-    }
-
-    private func leave() {
-        guard ready, played, !leaving else { return }
-        withAnimation(.smooth(duration: 0.35)) { leaving = true }
-        Task { try? await Task.sleep(for: .milliseconds(360)); onEnd() }
     }
 }
 
@@ -287,6 +233,19 @@ struct MainShell: View {
             withAnimation(.snappy) { resumeDraft = next }
         } else {
             resumeDraft = next
+        }
+    }
+
+    @MainActor private static var openedOngoing = false
+    /// Al abrir la app con un entreno de hoy en marcha, se entra directo a él: a eso se viene. Una vez por arranque.
+    private func openOngoingWorkout() {
+        guard !Self.openedOngoing, session.userIdString != nil, !tour.open else { return }
+        Self.openedOngoing = true
+        guard let draft = resumeDraft, draft.date == LocalDate.string() else { return }
+        selection = .home
+        Task {
+            try? await Task.sleep(for: .milliseconds(150))
+            NotificationCenter.default.post(name: .resumeActiveWorkout, object: nil)
         }
     }
 
@@ -491,6 +450,7 @@ struct MainShell: View {
         }
         .task(id: session.userIdString) {
             refreshResumeDraft()
+            openOngoingWorkout()
             // Versiones de modo claro de las imágenes de ejercicio (una consulta por sesión).
             if session.userIdString != nil { await LightMedia.shared.load() }
         }

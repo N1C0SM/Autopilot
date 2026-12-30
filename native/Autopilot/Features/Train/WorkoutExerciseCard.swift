@@ -247,7 +247,7 @@ struct SessionExerciseCard: View {
         VStack(spacing: 10) {
             progressionLine
             VStack(spacing: 0) {
-                SetTableHeader(advanced: advanced, inset: 14, showPrevious: hasPrevious)
+                SetTableHeader(advanced: advanced, inset: 6, showPrevious: hasPrevious)
                     .padding(.bottom, 6)
                 VStack(spacing: 0) {
                     ForEach(sets.indices, id: \.self) { si in
@@ -256,11 +256,10 @@ struct SessionExerciseCard: View {
                                 isCurrent: si == firstPending, showPrevious: hasPrevious, raised: true)
                     }
                 }
-                .padding(.horizontal, 8)
                 noWeightHint
                 Button { Haptics.selection(); workout.addSet(exercise.name) } label: { Label("Añadir serie", systemImage: "plus") }
                     .buttonStyle(PillButtonStyle(kind: .secondary, height: 44))
-                    .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 16)
+                    .padding(.top, 12).padding(.bottom, 16)
             }
         }
     }
@@ -296,13 +295,12 @@ struct SessionExerciseCard: View {
     var body: some View {
         Group {
             if focused {
-                // Una sola tarjeta, como la sesión de Hoy: la figura, el nombre, una línea, sus series y un botón.
+                // Sin caja, como un cuaderno: la figura, el nombre y sus series directamente sobre el fondo.
                 VStack(alignment: .leading, spacing: 14) {
-                    if let media { media.padding(.top, 12) }
-                    focusedHeader.padding(.leading, 16).padding(.trailing, 6).padding(.top, media == nil ? 14 : 0)
+                    if let media { media }
+                    focusedHeader.padding(.leading, 4)
                     setTable
                 }
-                .surface(Radius.hero)
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     listHeader
@@ -544,7 +542,7 @@ struct FocusViewer: View {
     /// La figura deja sitio para las series.
     private var mediaHeight: CGFloat {
         #if os(iOS)
-        sizeClass == .regular ? 300 : 200
+        sizeClass == .regular ? 280 : 168
         #else
         300
         #endif
@@ -633,7 +631,7 @@ struct FocusViewer: View {
             LazyHStack(alignment: .top, spacing: 16) {
                 ForEach(Array(workout.exercises.enumerated()), id: \.offset) { i, item in
                     SessionExerciseCard(workout: workout, exercise: item, index: i, userId: userId, focused: true,
-                                        media: AnyView(photoPage(item, current: i == index).frame(height: mediaHeight).padding(.horizontal, 12)))
+                                        media: AnyView(photoPage(item, current: i == index).frame(height: mediaHeight)))
                         .containerRelativeFrame(.horizontal)
                         .fixedSize(horizontal: false, vertical: true)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights[i] = $0 }

@@ -734,7 +734,8 @@ describe("paridad web ↔ apps nativas", () => {
     expect(markWeb).toContain("size * 0.2237");
     expect(markApp).toContain("size * 0.2237");
     expect(icons).toContain('"native/Autopilot/Assets.xcassets/Logo.imageset/logo.png"');
-    expect(read("native/Autopilot/Features/Shell/RootView.swift")).toContain("LaunchIntro(ready:");
+    // Al abrir no sale el logo: se entra directo a entrenar (dueño, 30-12-2026).
+    expect(read("native/Autopilot/Features/Shell/RootView.swift")).not.toContain("LaunchIntro");
   });
 
   it("App fluida: pestañas sin fundido, «Empezar» sin esperas fijas y Hoy pintado desde la caché en frío", () => {

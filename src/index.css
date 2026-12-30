@@ -294,6 +294,7 @@ body.keyboard-open main {
 
     /* Como iOS agrupado: las tarjetas son un relleno plano; las separan el color y el espacio. */
     --segment-track: 45 8% 16%;
+    --done-row: 76 25% 15%;
     --segment-thumb: 43 6% 35%;
     /* Profundidad callada: un filo de luz arriba y una caída leve. Se nota en la mano, no en la vista. */
     --surface-sheen: none;
@@ -337,6 +338,7 @@ body.keyboard-open main {
     --sidebar-border: 42 16% 77%;
     --sidebar-ring: 40 12% 8%;
     --segment-track: 42 20% 86%;
+    --done-row: 75 35% 84%;
     --segment-thumb: 0 0% 100%;
     --surface-sheen: none;
     --surface-shadow: none;
@@ -504,9 +506,7 @@ body.keyboard-open main {
 
   /* Menu / popover material (context menus, pickers). */
   .material {
-    background: hsl(var(--popover) / 0.78);
-    -webkit-backdrop-filter: saturate(180%) blur(30px);
-    backdrop-filter: saturate(180%) blur(30px);
+    background: hsl(var(--popover));
   }
 }
 

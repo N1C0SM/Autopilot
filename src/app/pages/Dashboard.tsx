@@ -11,7 +11,7 @@ import { isScheduledRestDay, nextPendingSession, nextRoutineDay, ROUTINE_KEYS, r
 import { withSessionIdentity } from "@/shared/lib/sessionIdentity";
 import type { Json } from "@/shared/integrations/supabase/types";
 import { DASHBOARD_CHAT_ENABLED } from "@/shared/lib/releaseScope";
-import { localDateKey, readActiveWorkout } from "@/shared/lib/activeWorkout";
+import { isActiveWorkoutToday, localDateKey, readActiveWorkout } from "@/shared/lib/activeWorkout";
 import { readScreen, writeScreen } from "@/shared/lib/screenCache";
 import { hasCoaching, hasNutrition, getConsumerPlan, type ConsumerPlan } from "@/shared/lib/entitlements";
 import { PlanPaywall, CoachPendingAssignment } from "@/app/components/dashboard/PlanPaywall";
@@ -127,6 +127,9 @@ interface DashboardSnapshot {
   macroEstimate?: Macros | null;
 }
 
+
+/** El entreno en marcha ya se ha reabierto en esta apertura. */
+let openedOngoing = false;
 
 const Dashboard = () => {
   const { user, signOut } = useAuth();
@@ -599,6 +602,22 @@ const Dashboard = () => {
     };
     void recalculate();
   }, [campaign, user, planStatus]);
+
+  // Al abrir con un entreno de hoy en marcha se entra directo a él: a eso se viene. Una vez por apertura.
+  useEffect(() => {
+    if (loading || !user || openedOngoing) return;
+    openedOngoing = true;
+    const asked = searchParams.get("section");
+    const draft = asked && asked !== "home" && asked !== "training" ? null : readActiveWorkout(user.id);
+    if (!draft || !isActiveWorkoutToday(draft)) return;
+    setFreePlans([draft.plan]);
+    setTrainingDay(draft.plan.day);
+    setResumeWorkout(true);
+    setAutoStartWorkout(false);
+    setTrainingView("tracker");
+    setWorkoutMode(true);
+    setSectionState("training");
+  }, [loading, user, searchParams]);
 
   const handleManageSubscription = async () => {
     const { data, error } = await supabase.functions.invoke("customer-portal");

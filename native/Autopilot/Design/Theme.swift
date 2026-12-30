@@ -55,6 +55,8 @@ enum Palette {
     static let card = dynamic(dark: (0.124, 0.119, 0.106), light: (0.994, 0.990, 0.976))
     /// --secondary: relleno de controles de iOS (#2C2C2E / #E5E5EA)
     static let secondary = dynamic(dark: (0.193, 0.187, 0.167), light: (0.906, 0.885, 0.834))
+    /// La fila de una serie hecha: oliva apagado y macizo (`--done-row` en la web).
+    static let doneRow = dynamic(dark: (0.170, 0.190, 0.115), light: (0.866, 0.894, 0.780))
     /// --muted-foreground: el gris del sistema (#8E8E93), un punto frío, no el gris apagado
     static let muted = dynamic(dark: (0.645, 0.626, 0.575), light: (0.378, 0.361, 0.322),
                                darkHigh: (0.842, 0.830, 0.798), lightHigh: (0.302, 0.289, 0.258))

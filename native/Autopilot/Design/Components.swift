@@ -826,20 +826,14 @@ struct BrandLockup: View {
 
 /// La A plegada del icono: el trazo que sube, en luz, y el que baja, en sombra (`ICON_UP`/`ICON_DOWN` en la web).
 struct FoldedA: View {
-    /// Cuánto se ha dibujado de cada trazo (0-1): el arranque los pinta uno detrás de otro.
-    var up: CGFloat = 1
-    var down: CGFloat = 1
-
     private func tone(_ hex: UInt32) -> Color { Color(red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255) }
 
     var body: some View {
         ZStack {
             BrandShape(part: .down)
                 .fill(LinearGradient(colors: [tone(0x566130), tone(0x8D9C59)], startPoint: UnitPoint(x: 0.48, y: 0.05), endPoint: UnitPoint(x: 0.85, y: 1)))
-                .mask(alignment: .top) { GeometryReader { g in Rectangle().frame(height: g.size.height * down) } }
             BrandShape(part: .up)
                 .fill(LinearGradient(colors: [tone(0xC9D698), tone(0xAFBE78)], startPoint: .top, endPoint: .bottom))
-                .mask(alignment: .bottom) { GeometryReader { g in Rectangle().frame(height: g.size.height * up).frame(maxHeight: .infinity, alignment: .bottom) } }
         }
         .aspectRatio(BrandShape.ratio, contentMode: .fit)
         .accessibilityHidden(true)

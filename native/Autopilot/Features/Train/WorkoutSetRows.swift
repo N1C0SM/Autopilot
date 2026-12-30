@@ -319,7 +319,7 @@ struct SetLine: View {
                 // Las series hechas seguidas forman un solo bloque de color.
                 let top: CGFloat = joinsAbove ? 0 : 14, bottom: CGFloat = joinsBelow ? 0 : 14
                 UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom, topTrailingRadius: top, style: .continuous)
-                    .fill(Palette.secondary.opacity(0.6))
+                    .fill(Palette.doneRow)
             }
         }
         // Sin cajas ni barras: la serie flota sobre el fondo; la actual se marca con su número en dorado.
