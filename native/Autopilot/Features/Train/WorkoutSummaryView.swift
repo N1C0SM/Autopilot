@@ -699,7 +699,7 @@ struct WorkoutCard: Identifiable, View {
     /// La figura del ejercicio; sin ella, la pantera.
     @ViewBuilder private func art(_ figure: CGImage?) -> some View {
         Group {
-            if let figure { Image(decorative: figure, scale: 1).resizable().interpolation(.high).scaledToFit() }
+            if let figure { Image(decorative: figure, scale: 1).resizable().interpolation(.high).scaledToFit().figureTone() }
             else { Image("mascota-pantera-anima").resizable().scaledToFit() }
         }
         .frame(width: 270, height: 206).position(x: 180, y: 198)
