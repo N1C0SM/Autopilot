@@ -1940,7 +1940,17 @@ describe("paridad web ↔ apps nativas", () => {
     // Una sola fila en la app para «Editar mi rutina» y «Editar sesión».
     expect(app).toContain("struct PlanExerciseRow: View");
     expect(app).toContain("PlanExerciseRow(exercise: ex, index: index, total: exercises.count,");
-    expect(sheet).toContain("PlanExerciseRow(exercise: ex, index: index, total: exercises.count,");
+    expect(app).toContain("SessionExercises(exercises: exercises,");
+    expect(sheet).toContain("SessionExercises(exercises: exercises,");
+    // Crear y editar, como el entreno activo: miniaturas arriba y un ejercicio con su descanso (−15 s / +15 s).
+    expect(editor).toContain("<SessionExercises");
+    expect(read("src/app/components/dashboard/RoutineEditor.tsx")).toContain("<SessionExercises");
+    expect(read("native/Autopilot/Features/Train/RoutinesView.swift")).toContain("SessionExercises(exercises:");
+    // La misma hoja «Tipo de serie» que en el entreno.
+    expect(web).toContain("<SetTypeSheet");
+    expect(read("src/app/components/dashboard/WorkoutTracker.tsx")).toContain("<SetTypeSheet");
+    expect(app).toContain("SetTypeSheet(current:");
+    for (const text of ["−15 s", "+15 s"]) { expect(web).toContain(text); expect(app).toContain(text); }
     expect(sheet).not.toContain("struct ExerciseEditRow");
     for (const text of ["Serie", "Reps", "Seg.", "Peso de la serie ", "Descanso ", "Quitar ejercicio", "Subir", "Bajar", "Añadir serie", "Otra bajada", "Superserie con el siguiente", "kg"]) {
       expect(web, text).toContain(text);
@@ -2529,7 +2539,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(values).toContain('text.replace(/[^\\d.,]/g, "").replace(/,/g, ".").split(".")');
     expect(app).toContain('.replacingOccurrences(of: ",", with: ".")\n        let parts = clean.split(separator: ".", omittingEmptySubsequences: false)');
     // Al subir o bajar un ejercicio no se pierde lo que se escribe: clave por ejercicio, no por posición.
-    expect(read("src/app/components/dashboard/PlanEditor.tsx")).toContain("<ExerciseRowEditor key={keys[i]} ex={ex}");
+    expect(read("src/app/components/dashboard/SessionExercises.tsx")).toContain("<ExerciseRowEditor key={keys[i]} ex={ex}");
     expect(app).toContain("ForEach(PlanEditorValues.keyed(exercises)) { row in");
     // Sin ruedas del sistema ni etiquetas en mayúsculas en la fila.
     expect(row).not.toMatch(/ProgressView|\bStepper\(|\.textCase\(\.uppercase\)/);

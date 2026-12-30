@@ -11,7 +11,7 @@ import { supabase } from "@/shared/integrations/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Check, ChevronLeft, CloudOff, Flame, Clock, CalendarDays,
-  TrendingDown, Plus, X, Info, Play, MoreHorizontal, ChevronDown, Moon, ChevronsRight, Link2, Unlink2,
+  TrendingDown, Plus, X, Info, Play, MoreHorizontal, ChevronDown, Moon, ChevronsRight,
 } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Spinner } from "@/shared/components/ui/spinner";
@@ -23,6 +23,7 @@ import { ListGroup, ListRow } from "@/shared/components/ui/list";
 import NavBar from "@/shared/components/native/NavBar";
 import { toast } from "sonner";
 import type { DayPlan, ExerciseTrackingMode, GymExerciseEntry } from "@/shared/types/training";
+import SetTypeSheet, { SET_KIND_TONE } from "@/app/components/dashboard/SetTypeSheet";
 import ExercisePicker from "@/app/components/dashboard/ExercisePicker";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
 import { isFigure } from "@/shared/lib/bundledFigure";
@@ -126,13 +127,6 @@ const decimalComma = (text: string) => text.replace(/(\d)\.(\d)/g, "$1,$2");
 const SET_GRID = "grid grid-cols-[32px_64px_minmax(0,160px)_minmax(0,160px)_44px] justify-between sm:justify-start items-center gap-2";
 // Sin sesión anterior, la columna «Anterior» sobra (como `showPrevious` en la app).
 const SET_GRID_FIRST = "grid grid-cols-[32px_minmax(0,1fr)_minmax(0,1fr)_44px] items-center gap-2";
-/** Color de la letra de cada tipo de serie (igual que `SetKind.color` en la app). */
-const SET_KIND_TONE: Record<WorkoutSetKind, string> = {
-  warmup: "bg-primary/15 text-primary",
-  normal: "",
-  failure: "bg-[hsl(var(--brand)/0.15)] text-[hsl(var(--brand))]",
-  drop: "bg-[hsl(var(--drop)/0.15)] text-[hsl(var(--drop))]",
-};
 const NUMBER_FIELD = "scroll-mb-48 h-11 w-full min-w-0 rounded-[10px] border-0 bg-transparent px-1 text-center text-[17px] font-semibold tabular-nums outline-none transition-colors duration-150 placeholder:font-normal placeholder:text-muted-foreground/60 focus:bg-accent focus:ring-1 focus:ring-inset focus:ring-primary/40 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-inset aria-[invalid=true]:ring-destructive";
 // Serie hecha: la fila entera se tiñe de dorado y las cifras quedan sobre el tinte, sin caja.
 const DONE_FIELD = "bg-transparent";
@@ -2326,69 +2320,26 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
         onClose={() => setTechnique(null)}
       />
 
-      <Drawer open={setTypeTarget !== null} onOpenChange={(open) => { if (!open) setSetTypeTarget(null); }}>
-        <DrawerContent className="mx-auto max-w-md">
-          <DrawerHeader className="px-5 pt-4 text-left">
-            <DrawerTitle className="type-title1">Tipo de serie</DrawerTitle>
-            <DrawerDescription className="sr-only">Calentamiento, normal, al fallo, dropset o superserie</DrawerDescription>
-          </DrawerHeader>
-          <div className="flex flex-col pb-[max(1rem,var(--safe-bottom))]">
-            {(() => {
-              const current = setTypeTarget ? exerciseLogs[setTypeTarget.exercise]?.[setTypeTarget.index] : undefined;
-              const currentKind = current ? getWorkoutSetKind(current) : null;
-              // La superserie es del ejercicio, no de la serie: se ofrece aquí, en el mismo sitio que
-              // el dropset, pero lo que hace es enlazar el ejercicio entero con el siguiente.
-              const targetIndex = setTypeTarget ? exerciseNames.indexOf(setTypeTarget.exercise) : -1;
-              const nextName = targetIndex >= 0 && targetIndex + 1 < exerciseNames.length ? exerciseNames[targetIndex + 1] : null;
-              const nextDisplay = nextName ? swaps[nextName] || nextName : "";
-              const linked = setTypeTarget ? Boolean(supersetLinks[setTypeTarget.exercise]) : false;
-              return (
-                <>
-                  {SET_KINDS.map((k) => (
-                    <button key={k.kind} type="button" aria-pressed={currentKind === k.kind} onClick={() => chooseSetKind(k.kind)}
-                      className="flex min-h-[58px] items-center gap-3.5 px-5 text-left active:bg-secondary/60">
-                      <span aria-hidden="true" className={cn("flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full type-headline", SET_KIND_TONE[k.kind])}>{k.letter}</span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block type-body font-semibold text-foreground">{k.title}</span>
-                        <span className="block type-footnote text-muted-foreground">{k.detail}</span>
-                      </span>
-                      {currentKind === k.kind && <Check aria-hidden="true" className="size-4 text-primary" />}
-                    </button>
-                  ))}
-                  {(linked || nextName) && (
-                    <>
-                      <div aria-hidden="true" className="mx-5 h-px bg-border" />
-                      <button
-                        type="button"
-                        aria-pressed={linked}
-                        onClick={() => {
-                          if (!setTypeTarget) return;
-                          void hapticSelection();
-                          setSupersetLinks((links) => toggleSupersetLink(links, setTypeTarget.exercise));
-                          setSetTypeTarget(null);
-                        }}
-                        className="flex min-h-[58px] items-center gap-3.5 px-5 text-left active:bg-secondary/60"
-                      >
-                        <span aria-hidden="true" className={cn("flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full", linked ? "bg-primary/15 text-primary" : "bg-secondary text-foreground")}>
-                          {linked ? <Unlink2 className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block type-body font-semibold text-foreground">{linked ? "Quitar de la superserie" : "Superserie"}</span>
-                          <span className="block type-footnote text-muted-foreground">{linked ? "Vuelve a ir por separado." : `Con ${nextDisplay}: sin descanso entre los dos.`}</span>
-                        </span>
-                      </button>
-                    </>
-                  )}
-                </>
-              );
-            })()}
-            <button type="button" onClick={() => chooseSetKind(null)} className="flex min-h-[58px] items-center gap-3.5 px-5 text-left text-destructive active:bg-secondary/60">
-              <span aria-hidden="true" className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-destructive/15"><X className="size-4" /></span>
-              <span className="type-body font-semibold">Eliminar serie</span>
-            </button>
-          </div>
-        </DrawerContent>
-      </Drawer>
+      {(() => {
+        const current = setTypeTarget ? exerciseLogs[setTypeTarget.exercise]?.[setTypeTarget.index] : undefined;
+        // La superserie es del ejercicio, no de la serie: se ofrece aquí, en el mismo sitio que
+        // el dropset, pero lo que hace es enlazar el ejercicio entero con el siguiente.
+        const targetIndex = setTypeTarget ? exerciseNames.indexOf(setTypeTarget.exercise) : -1;
+        const nextName = targetIndex >= 0 && targetIndex + 1 < exerciseNames.length ? exerciseNames[targetIndex + 1] : null;
+        return (
+          <SetTypeSheet open={setTypeTarget !== null} onOpenChange={(open) => { if (!open) setSetTypeTarget(null); }}
+            current={current ? getWorkoutSetKind(current) : null}
+            linked={setTypeTarget ? Boolean(supersetLinks[setTypeTarget.exercise]) : false}
+            next={nextName ? swaps[nextName] || nextName : null}
+            onPick={chooseSetKind}
+            onSuperset={() => {
+              if (!setTypeTarget) return;
+              void hapticSelection();
+              setSupersetLinks((links) => toggleSupersetLink(links, setTypeTarget.exercise));
+              setSetTypeTarget(null);
+            }} />
+        );
+      })()}
       <Drawer open={finishIncompleteOpen} onOpenChange={setFinishIncompleteOpen}>
         <DrawerContent className="mx-auto max-w-md">
           <DrawerHeader className="px-5 pt-4 text-left">

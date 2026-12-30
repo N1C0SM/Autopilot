@@ -2,15 +2,13 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
-import { rowKeys } from "@/shared/lib/planEditorValues";
 import { exerciseCount } from "@/shared/lib/exerciseLibrary";
 import { ROUTINE_KEYS } from "@/shared/lib/routineOrder";
 import { SESSION_LIMIT_MESSAGE, type RoutineSessionDraft } from "@/shared/lib/customRoutines";
 import type { DayPlan, GymExerciseEntry } from "@/shared/types/training";
 import { cn } from "@/shared/lib/utils";
-import { RoutineCover } from "@/app/components/session/SessionCover";
 import ExercisePicker from "@/app/components/dashboard/ExercisePicker";
-import ExerciseRowEditor from "@/app/components/dashboard/ExerciseRowEditor";
+import SessionExercises from "@/app/components/dashboard/SessionExercises";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
 
 interface Props {
@@ -39,8 +37,8 @@ let seq = 0;
 const newId = () => `s${++seq}`;
 
 /**
- * «Nueva rutina» y «Editar rutina» (igual que `RoutineEditorView` en la app): la portada con las figuras
- * de sus sesiones, el nombre, lo que suma y cada sesión en su tarjeta (nombre, día y ejercicios).
+ * «Nueva rutina» y «Editar rutina» (igual que `RoutineEditorView` en la app): el nombre, lo
+ * que suma y cada sesión (nombre, día y sus ejercicios como en el entreno activo, `SessionExercises`).
  * Una rutina nueva ya trae su primera sesión: lo primero es elegir ejercicios.
  */
 const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], takenDays = [], limitReached = false, extra, extraDirty = false, onSave }: Props) => {
@@ -125,11 +123,10 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
         </div>
       )}
     >
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain pb-2 pt-3">
+      <div className="-mx-4 min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 pb-2 pt-3">
         {blocked && (
           <p role="status" className="rounded-card bg-card px-4 py-3 type-subhead text-foreground">{SESSION_LIMIT_MESSAGE}.</p>
         )}
-        {!extra && exercises.length > 0 && <RoutineCover days={sessions} className="h-[148px] w-full rounded-card px-5 py-3" />}
         <div>
           <label className="block">
             <span className="sr-only">Nombre de la rutina</span>
@@ -153,7 +150,7 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
         {sessions.map((session, index) => {
           const used = usedDays(session.id);
           return (
-            <section key={session.id} aria-label={`Sesión ${index + 1}`} className="surface-card rounded-card p-4">
+            <section key={session.id} aria-label={`Sesión ${index + 1}`} className={cn(index > 0 && "border-t border-border pt-5")}>
               <div className="flex items-center gap-2">
                 <label className="min-w-0 flex-1">
                   <span className="sr-only">Nombre de la sesión {index + 1}</span>
@@ -199,29 +196,9 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
                   );
                 })}
               </div>
-              {session.exercises.length > 0 && (
-                <ul className="-mx-3 mt-2 [&>li:last-child]:border-b-0">
-                  {session.exercises.map((exercise, i) => (
-                    <ExerciseRowEditor
-                      key={rowKeys(session.exercises)[i]}
-                      ex={exercise}
-                      index={i}
-                      total={session.exercises.length}
-                      onChange={(next) => updateList(session.id, (list) => list.map((item, k) => (k === i ? next : item)))}
-                      onMove={(dir) => updateList(session.id, (list) => {
-                        const next = [...list]; const j = i + dir;
-                        if (j < 0 || j >= next.length) return list;
-                        [next[i], next[j]] = [next[j], next[i]];
-                        return next;
-                      })}
-                      onRemove={() => updateList(session.id, (list) => list.filter((_, k) => k !== i))}
-                    />
-                  ))}
-                </ul>
-              )}
-              <Button type="button" variant="secondary" className="mt-3 h-12 w-full rounded-[14px]" onClick={() => { void hapticSelection(); setPickerFor(session.id); }}>
-                <Plus aria-hidden="true" /> Añadir ejercicios
-              </Button>
+              <div className="mt-3">
+                <SessionExercises exercises={session.exercises} onChange={(fn) => updateList(session.id, fn)} onAdd={() => setPickerFor(session.id)} />
+              </div>
             </section>
           );
         })}

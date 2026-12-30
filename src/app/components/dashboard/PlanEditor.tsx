@@ -7,12 +7,12 @@ import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
 import { clearBackup, readBackup } from "@/shared/lib/planShield";
-import { normalizePlan, planToSave, rowKeys } from "@/shared/lib/planEditorValues";
+import { normalizePlan, planToSave } from "@/shared/lib/planEditorValues";
 import { exerciseCount } from "@/shared/lib/exerciseLibrary";
 import { cn } from "@/shared/lib/utils";
 import { DAYS, type DayPlan, type GymExerciseEntry } from "@/shared/types/training";
 import ExercisePicker from "@/app/components/dashboard/ExercisePicker";
-import ExerciseRowEditor from "@/app/components/dashboard/ExerciseRowEditor";
+import SessionExercises from "@/app/components/dashboard/SessionExercises";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
 
 interface Props {
@@ -58,8 +58,6 @@ const PlanEditor = ({ open, onOpenChange, userId, dayPlans, initialDay, onSaved 
 
   const plan = draft.find((p) => p.day === day);
   const exercises = plan?.type === "gimnasio" ? plan.exercises ?? [] : [];
-  // Clave por ejercicio, no por posición: al subir o bajar una fila abierta, sigue abierta.
-  const keys = rowKeys(exercises);
   const dirty = JSON.stringify(normalizePlan(draft)) !== JSON.stringify(normalizePlan(dayPlans));
 
   // Cerrar con swipe, overlay o Escape no debe tirar el trabajo: si hay cambios sin
@@ -81,13 +79,6 @@ const PlanEditor = ({ open, onOpenChange, userId, dayPlans, initialDay, onSaved 
 
   const setExercises = (fn: (e: GymExerciseEntry[]) => GymExerciseEntry[]) =>
     update((p) => ({ ...p, type: "gimnasio", exercises: fn(p.type === "gimnasio" ? p.exercises ?? [] : []) }));
-
-  const move = (i: number, dir: -1 | 1) =>
-    setExercises((e) => {
-      const n = [...e]; const j = i + dir;
-      if (j < 0 || j >= n.length) return e;
-      [n[i], n[j]] = [n[j], n[i]]; return n;
-    });
 
   const copyTo = (target: string) => {
     if (!plan) return;
@@ -182,7 +173,7 @@ const PlanEditor = ({ open, onOpenChange, userId, dayPlans, initialDay, onSaved 
               ))}
             </div>
           )}
-          <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2">
+          <div className="-mx-4 mt-3 min-h-0 flex-1 overflow-y-auto px-4 overscroll-contain pb-2">
             {exercises.length === 0 ? (
               // Día sin ejercicios: una tarjeta grande que invita a añadirlos (como `PlanEditorView`).
               <div className="surface-card rounded-card p-5">
@@ -193,19 +184,7 @@ const PlanEditor = ({ open, onOpenChange, userId, dayPlans, initialDay, onSaved 
                 </Button>
               </div>
             ) : (
-              <>
-                <ul className="surface-card px-1 [&>li:last-child]:border-b-0">
-                  {exercises.map((ex, i) => (
-                    <ExerciseRowEditor key={keys[i]} ex={ex} index={i} total={exercises.length}
-                      onChange={(e) => setExercises((l) => l.map((x, k) => (k === i ? e : x)))}
-                      onMove={(d) => move(i, d)}
-                      onRemove={() => setExercises((e) => e.filter((_, k) => k !== i))} />
-                  ))}
-                </ul>
-                <Button type="button" variant="secondary" size="lg" className="mt-3 w-full" onClick={() => setPicker(true)}>
-                  <Plus className="h-4 w-4" /> Añadir ejercicios
-                </Button>
-              </>
+              <SessionExercises key={day} exercises={exercises} onChange={setExercises} onAdd={() => setPicker(true)} />
             )}
           </div>
         </>

@@ -5,7 +5,7 @@ import UIKit
 import Supabase
 
 /// «Editar sesión» desde Inicio: el nombre, el día y los ejercicios, con la misma tabla de series que
-/// «Editar mi rutina» (`PlanExerciseRow`). Guardar, arriba.
+/// «Editar mi rutina» (`SessionExercises`). Guardar, arriba.
 struct RoutineDetailSheet: View {
     @EnvironmentObject private var session: SessionModel
     @Environment(\.dismiss) private var dismiss
@@ -52,25 +52,7 @@ struct RoutineDetailSheet: View {
                             .accessibilityLabel(d).accessibilityAddTraits(on ? .isSelected : [])
                         }
                     }
-                    if !exercises.isEmpty {
-                        VStack(spacing: 0) {
-                            ForEach(PlanEditorValues.keyed(exercises)) { row in
-                                let index = row.index, ex = row.exercise
-                                PlanExerciseRow(exercise: ex, index: index, total: exercises.count,
-                                    onChange: { updated in exercises[index] = updated },
-                                    onMove: { dir in
-                                        let target = index + dir
-                                        guard exercises.indices.contains(target) else { return }
-                                        exercises.swapAt(index, target)
-                                    },
-                                    onRemove: { exercises.remove(at: index) })
-                                if index < exercises.count - 1 { Divider().overlay(Palette.border.opacity(0.5)) }
-                            }
-                        }
-                        .padding(.horizontal, 16).surface(Radius.card)
-                    }
-                    Button { Haptics.tap(); addingExercise = true } label: { Label("Añadir ejercicios", systemImage: "plus") }
-                        .buttonStyle(.pillSecondary)
+                    SessionExercises(exercises: exercises, onChange: { change in change(&exercises) }, onAdd: { addingExercise = true })
                     if let error { Text(error).font(.apFootnote).foregroundStyle(Palette.destructive) }
                 }
                 .padding(16)

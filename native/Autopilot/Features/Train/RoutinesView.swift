@@ -2,9 +2,8 @@ import SwiftUI
 import PhotosUI
 import Supabase
 
-/// «Nueva rutina» y «Editar rutina» (`RoutineEditor.tsx` en la web): la portada con las figuras de sus
-/// sesiones, el nombre, lo que suma y cada sesión en su tarjeta, con la misma fila de ejercicio que
-/// «Editar mi rutina» (`PlanExerciseRow`).
+/// «Nueva rutina» y «Editar rutina» (`RoutineEditor.tsx` en la web): el nombre, lo que suma y
+/// cada sesión con sus ejercicios como en el entreno activo (`SessionExercises`).
 struct RoutineEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.tourDemo) private var demo
@@ -77,14 +76,8 @@ struct RoutineEditorView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    // Solo Admin elige portada; las tuyas llevan las figuras de sus sesiones (`RoutineCover`).
-                    if about != nil {
-                        coverEditor
-                    } else if totalSets > 0 {
-                        RoutineCover(days: days.map { DayPlan(day: $0.weekday, type: "gimnasio", routine_name: "", exercises: $0.exercises) })
-                            .frame(height: 148)
-                            .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-                    }
+                    // Solo Admin elige portada.
+                    if about != nil { coverEditor }
                     VStack(alignment: .leading, spacing: 4) {
                         TextField("", text: $name, prompt: Text("Nombre de la rutina").foregroundStyle(Palette.muted.opacity(0.7)))
                             .font(.apTitle1).textFieldStyle(.plain)
@@ -112,6 +105,7 @@ struct RoutineEditorView: View {
                     if !editing && limitReached { RoutineLimitNote() }
 
                     ForEach(Array($days.enumerated()), id: \.element.id) { index, $day in
+                        if index > 0 { Divider().overlay(Palette.border) }
                         sessionEditor(index: index, day: $day)
                     }
 
@@ -297,7 +291,7 @@ struct RoutineEditorView: View {
         ["Lunes": "L", "Martes": "M", "Miércoles": "X", "Jueves": "J", "Viernes": "V", "Sábado": "S", "Domingo": "D"][day] ?? String(day.prefix(1))
     }
 
-    /// Una sesión en su tarjeta: su nombre, el día, los ejercicios en filas y «Añadir ejercicios».
+    /// Una sesión: su nombre, el día y sus ejercicios, como en el entreno activo.
     private func sessionEditor(index: Int, day: Binding<EditableDay>) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
@@ -341,31 +335,12 @@ struct RoutineEditorView: View {
                 }
             }
             .padding(.top, 4)
-            if !day.wrappedValue.exercises.isEmpty {
-                VStack(spacing: 0) {
-                    ForEach(PlanEditorValues.keyed(day.wrappedValue.exercises)) { row in
-                        let i = row.index, total = day.wrappedValue.exercises.count
-                        PlanExerciseRow(exercise: row.exercise, index: i, total: total,
-                                        onChange: { day.wrappedValue.exercises[i] = $0 },
-                                        onMove: { dir in
-                                            let j = i + dir
-                                            if day.wrappedValue.exercises.indices.contains(j) { day.wrappedValue.exercises.swapAt(i, j) }
-                                        },
-                                        onRemove: { day.wrappedValue.exercises.remove(at: i) },
-                                        tour: demo && index == 0 && i == 0)
-                        if i < total - 1 { Divider().overlay(Palette.border.opacity(0.5)) }
-                    }
-                }
-                .padding(.top, 8)
-            }
-            Button { Haptics.selection(); pickingFor = day.wrappedValue.id } label: { Label("Añadir ejercicios", systemImage: "plus") }
-                .buttonStyle(.pillSecondary)
-                .tourTarget(demo && index == 0 ? (day.wrappedValue.exercises.isEmpty ? "addExercise" : "addMore") : nil)
-                .accessibilityLabel("Añadir ejercicios a la sesión \(index + 1)")
-                .padding(.top, 12)
+            SessionExercises(exercises: day.wrappedValue.exercises,
+                             onChange: { change in change(&day.wrappedValue.exercises) },
+                             onAdd: { pickingFor = day.wrappedValue.id },
+                             tour: demo && index == 0)
+                .padding(.top, 14)
         }
-        .padding(16)
-        .surface(Radius.card)
     }
 
     @ViewBuilder private var footer: some View {

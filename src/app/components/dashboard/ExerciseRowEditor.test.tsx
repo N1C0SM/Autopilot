@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ExerciseRowEditor from "@/app/components/dashboard/ExerciseRowEditor";
+import SessionExercises from "@/app/components/dashboard/SessionExercises";
 import { addRoutineSet, removeRoutineSet, setTarget, withRoutineSetKind, withSetTarget } from "@/shared/lib/planEditorValues";
 import { createWorkoutSetLogs } from "@/shared/lib/workoutSet";
 import type { GymExerciseEntry } from "@/shared/types/training";
@@ -64,5 +65,29 @@ describe("ejercicio del editor de rutina, como en el tracker", () => {
   it("el entreno empieza con los kilos y reps de cada serie", () => {
     const ex = withSetTarget({ ...base, reps: 10 }, 2, { weight: "50", reps: "6" });
     expect(createWorkoutSetLogs([ex])["Remo con barra"].map((s) => [s.weight, s.reps])).toEqual([["60", 10], ["60", 10], ["50", 6]]);
+  });
+});
+
+describe("la sesión del editor, como el entreno activo", () => {
+  const list = ["Remo con barra", "Jalón al pecho"].map((name, i) => ({ ...base, exercise_id: `e${i}`, name })) as GymExerciseEntry[];
+
+  it("enseña un ejercicio cada vez, cambia al tocar su miniatura y abre el que se añade", () => {
+    const props = { onChange: vi.fn(), onAdd: vi.fn() };
+    const { rerender } = render(<SessionExercises exercises={list} {...props} />);
+    expect(screen.queryByLabelText("Peso de la serie 1 de Jalón al pecho")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "2. Jalón al pecho" }));
+    fireEvent.change(screen.getByLabelText("Peso de la serie 1 de Jalón al pecho"), { target: { value: "50" } });
+    const next = (props.onChange.mock.lastCall?.[0] as (l: GymExerciseEntry[]) => GymExerciseEntry[])(list);
+    expect(next.map((e) => e.weight)).toEqual(["60", "50"]);
+    rerender(<SessionExercises exercises={[...list, { ...base, exercise_id: "e9", name: "Curl martillo" }]} {...props} />);
+    expect(screen.getByLabelText("Peso de la serie 1 de Curl martillo")).toBeInTheDocument();
+  });
+
+  it("el descanso sube y baja de 15 en 15 segundos", () => {
+    const onChange = show();
+    fireEvent.click(screen.getByRole("button", { name: "Añadir 15 segundos al descanso de Remo con barra" }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ rest: "90s" }));
+    fireEvent.click(screen.getByRole("button", { name: "Quitar 15 segundos al descanso de Remo con barra" }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ rest: "60s" }));
   });
 });

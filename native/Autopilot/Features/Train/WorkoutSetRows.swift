@@ -60,6 +60,8 @@ enum SetKind: CaseIterable {
         }
     }
     var color: Color { switch self { case .warmup: Palette.gold; case .normal: Palette.foreground; case .failure: Palette.brandGold; case .drop: Palette.drop } }
+    /// La letra sobre su color macizo.
+    var ink: Color { switch self { case .warmup: Palette.background; case .normal: Palette.foreground; case .failure, .drop: Palette.onGold } }
 }
 
 /// Hoja «Tipo de serie»: cuatro tipos, «Eliminar serie» y, si hay un siguiente ejercicio, la
@@ -71,6 +73,8 @@ struct SetTypeSheet: View {
     var inSuperset = false
     var nextExercise: String? = nil
     var onSuperset: (() -> Void)? = nil
+    /// Con una sola serie no hay nada que eliminar.
+    var canRemove = true
     var onPick: (SetKind?) -> Void   // nil = quitar la serie
 
     var body: some View {
@@ -79,14 +83,14 @@ struct SetTypeSheet: View {
             ForEach(SetKind.allCases, id: \.self) { k in
                 Button { Haptics.selection(); onPick(k) } label: {
                     HStack(spacing: 14) {
-                        Text(k.letter).font(.apHeadline).foregroundStyle(k.color)
-                            .frame(width: 34, height: 34).background(k.color.opacity(0.14), in: Circle())
+                        Text(k.letter).font(.apHeadline).foregroundStyle(k.ink)
+                            .frame(width: 34, height: 34).background(k == .normal ? Palette.secondary : k.color, in: Circle())
                         VStack(alignment: .leading, spacing: 1) {
                             Text(k.title).font(.apBody.weight(.semibold)).foregroundStyle(Palette.foreground)
                             Text(k.detail).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(2)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        if k == current { Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)).foregroundStyle(Palette.gold) }
+                        if k == current { Image(systemName: "checkmark").font(.system(size: 17, weight: .bold)).foregroundStyle(Palette.brandGold) }
                     }
                     .padding(.horizontal, 20).frame(minHeight: 58).contentShape(Rectangle())
                 }
@@ -99,9 +103,9 @@ struct SetTypeSheet: View {
                 Button { onSuperset?() } label: {
                     HStack(spacing: 14) {
                         Image(systemName: "link").font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(inSuperset ? Palette.gold : Palette.foreground)
+                            .foregroundStyle(inSuperset ? Palette.onGold : Palette.foreground)
                             .frame(width: 34, height: 34)
-                            .background((inSuperset ? Palette.brandGold : Palette.foreground).opacity(0.14), in: Circle())
+                            .background(inSuperset ? Palette.brandGold : Palette.secondary, in: Circle())
                         VStack(alignment: .leading, spacing: 1) {
                             Text(inSuperset ? "Quitar de la superserie" : "Superserie")
                                 .font(.apBody.weight(.semibold)).foregroundStyle(Palette.foreground)
@@ -115,16 +119,16 @@ struct SetTypeSheet: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(inSuperset ? .isSelected : [])
             }
-            Button(role: .destructive) { Haptics.warning(); onPick(nil) } label: {
+            if canRemove { Button(role: .destructive) { Haptics.warning(); onPick(nil) } label: {
                 HStack(spacing: 14) {
-                    Image(systemName: "xmark").font(.system(size: 14, weight: .bold)).foregroundStyle(Palette.destructive)
-                        .frame(width: 34, height: 34).background(Palette.destructive.opacity(0.14), in: Circle())
+                    Image(systemName: "xmark").font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+                        .frame(width: 34, height: 34).background(Palette.destructive, in: Circle())
                     Text("Eliminar serie").font(.apBody.weight(.semibold)).foregroundStyle(Palette.destructive)
                     Spacer()
                 }
                 .padding(.horizontal, 20).frame(minHeight: 58).contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.plain) }
             Spacer(minLength: 0)
         }
     }
@@ -181,9 +185,9 @@ struct SetLine: View {
             Button { Haptics.selection(); choosingType = true } label: {
                 Text(kind == .normal ? "\(index + 1)" : kind.letter)
                     .font(.apHeadline.monospacedDigit())
-                    .foregroundStyle(kind == .normal ? (isCurrent ? Palette.gold : Palette.muted) : kind.color)
+                    .foregroundStyle(kind == .normal ? (isCurrent ? Palette.gold : Palette.muted) : kind.ink)
                     .frame(width: 30, height: 30)
-                    .background(kind == .normal ? Color.clear : kind.color.opacity(0.14), in: Circle())
+                    .background(kind == .normal ? Color.clear : kind.color, in: Circle())
                     .frame(width: SetGrid.number, height: 44)
                     .contentShape(Rectangle())
             }
@@ -302,7 +306,7 @@ struct SetLine: View {
         if kind == .drop {
             Button { Haptics.tap(); workout.addDrop(exercise.name, set: index) } label: {
                 Label("Otra bajada", systemImage: "plus").font(.apSubhead.weight(.semibold))
-                    .foregroundStyle(SetKind.drop.color).frame(minHeight: 44)
+                    .foregroundStyle(Palette.foreground).frame(minHeight: 44)
             }
             .buttonStyle(.plain)
             .padding(.leading, SetGrid.number + SetGrid.spacing)
