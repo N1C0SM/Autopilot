@@ -1,9 +1,11 @@
 import { SegmentThumb } from "@/shared/components/ui/tabs";
-import { useEffect, useMemo, useState, type ReactNode, type SyntheticEvent } from "react";
-import { BookOpen, CalendarDays, Check, ChevronRight, Clock, Flame, Copy, MoreHorizontal, Trash2, Pencil, Play, Plus } from "lucide-react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode, type SyntheticEvent } from "react";
+import { BookOpen, CalendarDays, Check, ChevronRight, Clock, Flame, Copy, EyeOff, MoreHorizontal, Trash2, Users, Pencil, Play, Plus } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { ListRow } from "@/shared/components/ui/list";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
+import type { CommunityStatus } from "@/shared/lib/communityPublishing";
+import type { RoutineAsk } from "@/app/components/dashboard/RoutineLibrary";
 import { ownSessions, type LibraryRoutine } from "@/shared/lib/routineLibrary";
 import { cn } from "@/shared/lib/utils";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
@@ -45,9 +47,11 @@ interface Props {
   /** Tus rutinas guardadas: las que no están en la semana salen igual que la del plan (`own` en la app). */
   own?: LibraryRoutine[];
   onEditOwn?: (routine: LibraryRoutine) => void;
-  onApplyOwn?: (routine: LibraryRoutine) => void;
+  /** Poner en tu semana, publicar, quitar de la comunidad o borrar: se confirma en `RoutineLibrary`. */
+  onAskOwn?: (ask: RoutineAsk) => void;
+  /** Cuáles tienes publicadas; null si aún no se puede publicar. */
+  community?: CommunityStatus | null;
   onDuplicateOwn?: (routine: LibraryRoutine) => void;
-  onDeleteOwn?: (routine: LibraryRoutine) => void;
   /** Lo que va bajo las rutinas. */
   routines?: ReactNode;
   /** Comunidad y aplicar plantilla: las rutinas compartidas son la misma biblioteca que iPhone. */
@@ -139,7 +143,7 @@ const SessionRow = ({ number, plan, state, expanded, photo, muscles, summary, on
  */
 const TrainingPlanView = ({
   dayPlans, initialDay, doneThisWeek = [], doneToday = [], resumableDay = null, onOpenWorkout,
-  onEmptyWorkout, onOpenLibrary, onNewRoutine, onEditPlan, onPersonalize, routines, own, onEditOwn, onApplyOwn, onDuplicateOwn, onDeleteOwn,
+  onEmptyWorkout, onOpenLibrary, onNewRoutine, onEditPlan, onPersonalize, routines, own, onEditOwn, onAskOwn, community, onDuplicateOwn,
   userId, advice = true, onTemplateApplied,
 }: Props) => {
   // La rutina en orden: solo sesiones, sin días de la semana ni días de descanso.
@@ -158,15 +162,19 @@ const TrainingPlanView = ({
     if (plan) plan.name = planRoutineName(plan.days.map((d) => d.routine_name?.trim() || sessionTitle(d)));
     return [...groups.values()];
   }, [sessions]);
-  /** Todas, con la misma pinta: la de tu semana y, debajo, las demás tuyas. */
+  /** Todas, con la misma pinta: la del plan y, en «Rutinas propias», las tuyas (la de tu semana, primero). */
   const allGroups = useMemo(() => {
     const byId = new Map((own ?? []).map((routine) => [routine.id, routine]));
     const inPlan = new Set(sessions.map((session) => session.routine_id).filter(Boolean));
+    const week = routineGroups.map((group) => ({ ...group, saved: byId.get(group.days[0]?.routine_id ?? ""), inPlan: true }));
     return [
-      ...routineGroups.map((group) => ({ ...group, saved: byId.get(group.days[0]?.routine_id ?? ""), inPlan: true })),
+      ...week.filter((group) => !group.saved),
+      ...week.filter((group) => group.saved),
       ...(own ?? []).filter((routine) => !inPlan.has(routine.id)).map((routine) => ({ id: `own:${routine.id}`, name: routine.name, days: ownSessions(routine), saved: routine as LibraryRoutine | undefined, inPlan: false })),
     ];
   }, [own, routineGroups, sessions]);
+  const firstOwn = allGroups.findIndex((group) => group.saved);
+  const ask = (action: RoutineAsk["action"], routine: LibraryRoutine) => { void hapticTap(); onAskOwn?.({ action, routine }); };
   const allSessions = allGroups.flatMap((group) => group.days);
   const next = nextPendingSession(sessions, doneThisWeek);
   const hasSession = (key?: string | null) => Boolean(key) && allSessions.some((session) => session.day === key);
@@ -369,7 +377,7 @@ const TrainingPlanView = ({
 
       {allGroups.length > 0 ? (
         <ul aria-label="Mis rutinas" className="space-y-6">
-          {allGroups.map((group) => {
+          {allGroups.map((group, groupIndex) => {
             // Las que se pueden hacer, como en Hoy: una sesión aún sin ejercicios no cuenta en la semana.
             const doable = group.days.filter((day) => day.type !== "gimnasio" || (day.exercises?.length ?? 0) > 0);
             const exerciseCount = group.days.reduce((count, day) => count + (day.exercises?.length ?? 0), 0);
@@ -377,7 +385,10 @@ const TrainingPlanView = ({
             const isSelected = selectedRoutineId === group.id;
             const nextGroupDay = group.days.find((day) => !doneThisWeek.includes(day.day)) ?? group.days[0];
             return (
-              <li key={group.id} className="space-y-3">
+              <Fragment key={group.id}>
+              {group.saved && groupIndex === firstOwn && <li className="!-mb-3"><h2 className="type-title2">Rutinas propias</h2></li>}
+              <li className="space-y-3">
+                <div className="flex items-center gap-1">
                 <button
                   type="button"
                   aria-expanded={isSelected}
@@ -392,12 +403,32 @@ const TrainingPlanView = ({
                       setExpandedDay(nextGroupDay?.day ?? null);
                     }
                   }}
-                  className="flex min-h-11 w-full items-center gap-1.5 text-left transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 text-left transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className="min-w-0 type-title3">{group.name}</span>
                   <ChevronRight className={cn("h-4 w-4 shrink-0 text-muted-foreground/70 transition-transform", isSelected && "rotate-90")} strokeWidth={2.5} aria-hidden="true" />
-                  <span aria-hidden="true" className="ml-auto shrink-0 type-subhead tabular-nums text-muted-foreground">{done} de {doable.length}</span>
+                  <span aria-hidden="true" className="ml-auto shrink-0 type-subhead tabular-nums text-muted-foreground">{group.saved && group.inPlan ? "En tu semana · " : ""}{done} de {doable.length}</span>
                 </button>
+                {group.saved && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger aria-label={`Más acciones de ${group.name}`} className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-[14px] text-foreground transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {!group.inPlan && <DropdownMenuItem onSelect={() => ask("apply", group.saved!)}><CalendarDays className="h-4 w-4" aria-hidden="true" />Poner en mi semana</DropdownMenuItem>}
+                      {community && (community.routines[group.saved.id] === "review"
+                        ? <DropdownMenuItem onSelect={() => ask("unpublish", group.saved!)}><Users className="h-4 w-4" aria-hidden="true" />En revisión: retirar</DropdownMenuItem>
+                        : community.routines[group.saved.id] === "public"
+                          ? <>
+                            <DropdownMenuItem onSelect={() => ask("publish", group.saved!)}><Users className="h-4 w-4" aria-hidden="true" />Actualizar en la comunidad</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => ask("unpublish", group.saved!)}><EyeOff className="h-4 w-4" aria-hidden="true" />Quitar de la comunidad</DropdownMenuItem>
+                          </>
+                          : <DropdownMenuItem onSelect={() => ask("publish", group.saved!)}><Users className="h-4 w-4" aria-hidden="true" />Publicar en la comunidad</DropdownMenuItem>)}
+                      <DropdownMenuItem onSelect={() => { void hapticTap(); onEditOwn?.(group.saved!); }}><Pencil className="h-4 w-4" aria-hidden="true" />Editar</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => onDuplicateOwn?.(group.saved!)}><Copy className="h-4 w-4" aria-hidden="true" />Duplicar</DropdownMenuItem>
+                      <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => ask("delete", group.saved!)}><Trash2 className="h-4 w-4" aria-hidden="true" />Borrar</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+                </div>
                 {/* Una fila por sesión; solo la que toca lleva botón (como `sessionLine` en la app). */}
                 {!isSelected && <ul className="surface-card overflow-hidden">{group.days.map((session) => {
                   const figures = coverFigures(group.days);
@@ -441,21 +472,8 @@ const TrainingPlanView = ({
                     </li>;
                   })}
                 </ul>}
-                {/* Lo que en la app va arriba a la derecha de la rutina abierta. */}
-                {isSelected && group.saved && (
-                  <div className="flex gap-2">
-                    <Button type="button" variant="secondary" className="min-w-0 flex-1" onClick={() => { void hapticTap(); onEditOwn?.(group.saved!); }}>Editar</Button>
-                    {!group.inPlan && <Button type="button" variant="secondary" className="min-w-0 flex-[2]" onClick={() => { void hapticTap(); onApplyOwn?.(group.saved!); }}>Aplicar a mi semana</Button>}
-                    <DropdownMenu>
-                      <DropdownMenuTrigger aria-label={`Más acciones de ${group.name}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-secondary text-foreground transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onSelect={() => onDuplicateOwn?.(group.saved!)}><Copy className="h-4 w-4" aria-hidden="true" />Duplicar</DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => onDeleteOwn?.(group.saved!)}><Trash2 className="h-4 w-4" aria-hidden="true" />Borrar</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                )}
               </li>
+              </Fragment>
             );
           })}
         </ul>

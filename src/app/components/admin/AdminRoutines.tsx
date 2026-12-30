@@ -13,7 +13,7 @@ import RoutineEditor from "@/app/components/dashboard/RoutineEditor";
 import type { RoutineSessionDraft } from "@/shared/lib/customRoutines";
 import type { DayPlan } from "@/shared/types/training";
 
-type Template = CommunityRoutine & { cover_url: string | null; is_public: boolean };
+type Template = CommunityRoutine & { cover_url: string | null; is_public: boolean; author_name?: string | null; in_review?: boolean };
 type Result = PromiseLike<{ data: Template[] | null; error: unknown }>;
 /** La tabla aún no está en los tipos generados. */
 const db = supabase as unknown as {
@@ -23,7 +23,8 @@ const db = supabase as unknown as {
     delete: () => { eq: (column: string, value: string) => PromiseLike<{ error: unknown }> };
   };
 };
-const COLUMNS = "id,name,description,days,cover_url,is_public";
+const BASE = "id,name,description,days,cover_url,is_public";
+const COLUMNS = `${BASE},author_name,in_review`;
 const blank = (): Template => ({ id: crypto.randomUUID(), name: "", description: null, days: [], cover_url: null, is_public: false });
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -44,6 +45,8 @@ const AdminRoutines = () => {
 
   const load = useCallback(async () => {
     let { data, error } = await db.from("routine_templates").select(COLUMNS).order("name");
+    // Sin la columna del autor todavía, como antes.
+    if (error) ({ data, error } = await db.from("routine_templates").select(BASE).order("name"));
     // Vacía: se guardan las de Autopilot para poder editarlas.
     if (!error && data?.length === 0) {
       await db.from("routine_templates").upsert(COMMUNITY_ROUTINES.map((routine) => ({ ...routine, cover_url: null, is_public: true })));
@@ -106,6 +109,7 @@ const AdminRoutines = () => {
           <span className="min-w-0 flex-1">
             <span className="block type-headline">{item.name}</span>
             <span className="block type-footnote tabular-nums text-muted-foreground">{plural(item.days.length, "sesión", "sesiones")} · {plural(count, "ejercicio", "ejercicios")}</span>
+            {item.author_name && <span className="block type-footnote text-muted-foreground">Por {item.author_name}</span>}
             {missing.length > 0 && <span className="block type-footnote text-destructive">Sin animación: {missing.join(", ")}</span>}
           </span>
         </button>
@@ -115,7 +119,8 @@ const AdminRoutines = () => {
             <DropdownMenuItem onSelect={() => open(item)}>Editar</DropdownMenuItem>
             {item.is_public
               ? <DropdownMenuItem onSelect={() => void store({ ...item, is_public: false }, `«${item.name}» ha pasado a borrador`)}>Pasar a borrador</DropdownMenuItem>
-              : <DropdownMenuItem disabled={missing.length > 0} onSelect={() => void store({ ...item, is_public: true }, `«${item.name}» ya está en Comunidad`)}>Publicar en Comunidad</DropdownMenuItem>}
+              : <DropdownMenuItem disabled={missing.length > 0} onSelect={() => void store({ ...item, is_public: true, ...(item.in_review ? { in_review: false } : {}) }, `«${item.name}» ya está en Comunidad`)}>Publicar en Comunidad</DropdownMenuItem>}
+            {item.in_review && <DropdownMenuItem onSelect={() => void store({ ...item, in_review: false }, `«${item.name}» no se publica`)}>No publicar</DropdownMenuItem>}
             <DropdownMenuItem className="text-destructive" onSelect={() => setDeleting(item)}>Eliminar</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -139,7 +144,7 @@ const AdminRoutines = () => {
       {failed
         ? <div role="alert" className="rounded-card bg-card p-4"><p className="type-subhead text-muted-foreground">No se pudieron cargar las rutinas.</p><Button type="button" variant="secondary" className="mt-3" onClick={() => void load()}>Reintentar</Button></div>
         : !items ? <p role="status" className="type-subhead text-muted-foreground">Cargando las rutinas…</p>
-        : <>{group("Publicadas", items.filter((item) => item.is_public), "Ninguna publicada todavía.")}{group("Borradores", items.filter((item) => !item.is_public), "Sin borradores.")}</>}
+        : <>{items.some((item) => item.in_review) && group("Por revisar", items.filter((item) => item.in_review), "")}{group("Publicadas", items.filter((item) => item.is_public), "Ninguna publicada todavía.")}{group("Borradores", items.filter((item) => !item.is_public && !item.in_review), "Sin borradores.")}</>}
 
       <RoutineEditor
         key={editing?.id ?? "none"}

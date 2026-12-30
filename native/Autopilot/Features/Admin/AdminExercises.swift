@@ -1245,8 +1245,11 @@ struct AdminRoutinesView: View {
                         Text(notice).font(.apSubhead).fixedSize(horizontal: false, vertical: true)
                             .padding(16).frame(maxWidth: .infinity, alignment: .leading).surface(Radius.card)
                     }
+                    if items.contains(where: { $0.in_review == true }) {
+                        group("Por revisar", items.filter { $0.in_review == true }, empty: "")
+                    }
                     group("Publicadas", items.filter { $0.is_public != false }, empty: "Ninguna publicada todavía.")
-                    group("Borradores", items.filter { $0.is_public == false }, empty: "Sin borradores.")
+                    group("Borradores", items.filter { $0.is_public == false && $0.in_review != true }, empty: "Sin borradores.")
                 }
                 .padding(20).frame(maxWidth: 680, alignment: .leading).frame(maxWidth: .infinity)
             }
@@ -1285,6 +1288,7 @@ struct AdminRoutinesView: View {
                         Text(template.name).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(2)
                         Text("\(DayPlan.countLabel(template.days.count, "sesión", "sesiones")) · \(DayPlan.countLabel(count, "ejercicio", "ejercicios"))")
                             .font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
+                        if template.author_name != nil { Text(template.authorLine).font(.apFootnote).foregroundStyle(Palette.muted) }
                         if !missing.isEmpty {
                             Text("Sin animación: \(missing.joined(separator: ", "))").font(.apFootnote).foregroundStyle(Palette.destructive)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -1299,6 +1303,7 @@ struct AdminRoutinesView: View {
                 Button("Editar", systemImage: "pencil") { open(template) }
                 if template.is_public == false {
                     Button("Publicar en Comunidad", systemImage: "person.2") { Task { await publish(template, true) } }.disabled(!missing.isEmpty)
+                    if template.in_review == true { Button("No publicar", systemImage: "eye.slash") { Task { await publish(template, false) } } }
                 } else {
                     Button("Pasar a borrador", systemImage: "eye.slash") { Task { await publish(template, false) } }
                 }
@@ -1347,6 +1352,7 @@ struct AdminRoutinesView: View {
     private func publish(_ template: RoutineTemplate, _ on: Bool) async {
         var next = template
         next.is_public = on
+        if next.in_review == true { next.in_review = false }
         if await TrainingRepo.saveTemplate(next) {
             Haptics.success()
             notice = on ? "«\(template.name)» ya está en Comunidad." : "«\(template.name)» ha pasado a borrador."

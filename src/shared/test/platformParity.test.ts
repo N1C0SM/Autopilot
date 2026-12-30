@@ -2299,11 +2299,17 @@ describe("paridad web ↔ apps nativas", () => {
   it("Tus rutinas se ven y se usan igual que la del plan: misma lista, mismas filas y misma clave de sesión, en la web y en la app", () => {
     const web = read("src/app/components/dashboard/TrainingPlanView.tsx");
     const app = read("native/Autopilot/Features/Train/TrainView.swift");
-    expect(web).toContain("{allGroups.map((group) => {");
-    expect(app).toContain("ForEach(routineGroups + own) { group in");
-    for (const text of ["Aplicar a mi semana", "Duplicar", "Borrar"]) { expect(web).toContain(text); expect(app).toContain(text); }
+    expect(web).toContain("{allGroups.map((group, groupIndex) => {");
+    expect(app).toContain("ForEach(mine) { routineCard($0) }");
+    for (const text of ["Rutinas propias", "En tu semana · ", "Poner en mi semana", "Publicar en la comunidad", "Actualizar en la comunidad", "Quitar de la comunidad", "En revisión: retirar", "Duplicar", "Borrar"]) { expect(web).toContain(text); expect(app).toContain(text); }
     expect(read("src/shared/lib/routineLibrary.ts")).toContain("`${routine.name} · ${clean(session.day_title) || `Sesión ${index + 1}`}`");
     expect(read("native/Autopilot/Core/Training.swift")).toContain('"\\(name(session)) · \\(title)"');
+    // Publicar: el mismo aviso, las mismas funciones del servidor y el autor a la vista en las dos.
+    const dialogs = read("src/app/components/dashboard/RoutineLibrary.tsx");
+    for (const text of ["Cualquiera en Autopilot podrá verla y guardarla, con tu nombre: ", "Tus kilos no se publican.", " La revisamos antes de que aparezca.", "Deja de verse. Sigue en tus rutinas, y quien ya la guardó la conserva."]) { expect(dialogs).toContain(text); expect(app).toContain(text); }
+    for (const fn of ["my_community_routines", "publish_routine", "unpublish_routine"]) { expect(read("src/shared/lib/communityPublishing.ts")).toContain(fn); expect(read("native/Autopilot/Core/Training.swift")).toContain(fn); }
+    expect(read("src/app/components/dashboard/CommunityRoutines.tsx")).toContain("authorLine(routine.author_name)");
+    expect(app).toContain("Text(t.authorLine)");
     // Nada de una segunda tarjeta distinta para las tuyas.
     expect(read("native/Autopilot/Features/Train/RoutinesView.swift")).not.toContain("MyRoutinesSection");
   });

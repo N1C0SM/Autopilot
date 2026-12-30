@@ -28,9 +28,10 @@ struct TrainView: View {
     @State private var restDayWarning: ScheduledRestWarningRequest?
     /// «Nueva rutina» (`day == nil`) o «Editar» de una rutina de «Mis rutinas».
     @State private var routineEditor: RoutineEditorTarget?
-    /// Tus días de entreno, contados como generate-plan; nil hasta leerlos (sin ellos no se ofrece
-    /// «Completar con el autopiloto»).
     @State private var templates: [RoutineTemplate] = []
+    /// Tu nombre de autor y cuáles tienes publicadas; nil si aún no se puede publicar.
+    @State private var community: CommunityStatus?
+    @State private var communityFailure: String?
     @State private var selectedTemplate: RoutineTemplate?
     var onNavigate: (AppSection) -> Void = { _ in }
 
@@ -157,6 +158,9 @@ struct TrainView: View {
                 #endif
         }
         .refreshable { await load() }
+        .alert("No se ha publicado", isPresented: Binding(get: { communityFailure != nil }, set: { if !$0 { communityFailure = nil } })) {
+            Button("Entendido", role: .cancel) {}
+        } message: { Text(communityFailure ?? "") }
         .task {
             if Self.pendingStart {
                 Self.pendingStart = false
@@ -271,6 +275,7 @@ struct TrainView: View {
                 Text(t.name).font(.apTitle2).foregroundStyle(Palette.foreground).lineLimit(2)
                 Text(([DayPlan.countLabel(t.days.count, "sesión", "sesiones")] + [sessionNames(t)].filter { !$0.isEmpty }).joined(separator: " · "))
                     .font(.apSubhead).foregroundStyle(Palette.muted).lineLimit(2)
+                Text(t.authorLine).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1).padding(.top, 2)
             }
             .multilineTextAlignment(.leading)
             .padding(.leading, 16).padding(.trailing, 56).padding(.top, 10).padding(.bottom, 16)
@@ -359,7 +364,39 @@ struct TrainView: View {
               delete: { key in
                   guard let uid = session.userIdString, CustomRoutines.delete(userId: uid, key: key) else { return }
                   routines = CustomRoutines.mine(userId: uid); Haptics.success(); A11y.announce("Rutina borrada")
+              },
+              community: community,
+              publish: { key in Task { await publishRoutine(key) } },
+              unpublish: { key in
+                  Task {
+                      if await CommunityStatus.unpublish(key: key) { Haptics.success() } else {
+                          Haptics.error(); communityFailure = "No se pudo quitar. Inténtalo de nuevo."
+                      }
+                      await loadCommunity()
+                  }
               })
+    }
+
+    /// «Publicar en la comunidad»: con todos sus ejercicios animados y tu nombre de autor.
+    private func publishRoutine(_ key: String) async {
+        let days = sessions(key)
+        guard let first = days.first else { return }
+        let missing = RoutineTemplate(id: UUID(), name: "", description: nil, days: days).withoutAnimation
+        if !missing.isEmpty {
+            communityFailure = "Para publicarla, todos sus ejercicios necesitan animación. Falta la de \(missing.joined(separator: ", "))."
+            return
+        }
+        let result = await CommunityStatus.publish(key: key, name: CustomRoutines.name(first), days: days)
+        if let failure = result.failure { Haptics.error(); communityFailure = failure; return }
+        Haptics.success()
+        A11y.announce(result.state == "public" ? "Ya está en la comunidad" : "Enviada: aparecerá cuando la revisemos")
+        await loadCommunity()
+    }
+
+    private func loadCommunity() async {
+        community = await CommunityStatus.load()
+        let hidden = UserDefaults.standard.stringArray(forKey: "hidden_templates") ?? []
+        templates = await TrainingRepo.routineTemplates().filter { !hidden.contains($0.id.uuidString) }
     }
 
     // MARK: Cargar, guardar y abrir
@@ -368,8 +405,7 @@ struct TrainView: View {
         await model.load(userId: session.userId)
         // Entreno a medias guardado: la rutina lo ofrece como «Continuar entreno».
         resumableDay = session.userIdString.flatMap { ActiveWorkout.restore(userId: $0)?.day.day }
-        let hidden = UserDefaults.standard.stringArray(forKey: "hidden_templates") ?? []
-        templates = await TrainingRepo.routineTemplates().filter { !hidden.contains($0.id.uuidString) }
+        await loadCommunity()
         if let userId = session.userId { await CustomRoutines.pullLibrary(userId: userId) }
         if let uid = session.userIdString { routines = CustomRoutines.mine(userId: uid) }
         // Entrenar y Mis rutinas: las miniaturas de todas las sesiones, por detrás (al abrir una ya están).
@@ -542,6 +578,7 @@ private struct CommunityRoutineDetail: View {
                         .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
                     VStack(alignment: .leading, spacing: 4) {
                         Text(template.name).font(.apLargeTitle).accessibilityAddTraits(.isHeader)
+                        Text(template.authorLine).font(.apBody).foregroundStyle(Palette.muted)
                         Text([DayPlan.countLabel(template.days.count, "sesión", "sesiones"), DayPlan.countLabel(exerciseCount, "ejercicio", "ejercicios"),
                               template.days.compactMap(\.estimatedMinutes).max().map { "\($0) min" }].compactMap { $0 }.joined(separator: " · "))
                             .font(.apBody.monospacedDigit()).foregroundStyle(Palette.muted)
@@ -921,6 +958,10 @@ struct RoutineListView: View {
         var apply: (String) -> Void = { _ in }
         var duplicate: (String) -> Void = { _ in }
         var delete: (String) -> Void = { _ in }
+        /// nil: aún no se puede publicar.
+        var community: CommunityStatus?
+        var publish: (String) -> Void = { _ in }
+        var unpublish: (String) -> Void = { _ in }
     }
 
     private var sessions: [DayPlan] { RoutineOrder.sessions(days) }
@@ -962,8 +1003,12 @@ struct RoutineListView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            ForEach(routineGroups + own) { group in
-                routineCard(group)
+            ForEach(routineGroups.filter { $0.ownKey == nil }) { routineCard($0) }
+            // Todas las tuyas, juntas: primero la que está en tu semana.
+            let mine = routineGroups.filter { $0.ownKey != nil } + own
+            if !mine.isEmpty {
+                Text("Rutinas propias").font(.apTitle2).accessibilityAddTraits(.isHeader).padding(.bottom, -12)
+                ForEach(mine) { routineCard($0) }
             }
         }
         .sheet(item: $detail) { ex in
@@ -988,9 +1033,7 @@ struct RoutineListView: View {
                 RoutineDetailScreen(name: group.name, days: group.days, doneThisWeek: doneThisWeek, doneToday: doneToday,
                                     resumableDay: resumableDay,
                                     onEdit: group.ownKey.map { key in { ownActions.edit(key) } } ?? onEditPlan,
-                                    onApply: group.inPlan ? nil : group.ownKey.map { key in { pushedRoutine = nil; ownActions.apply(key) } },
-                                    onDuplicate: group.ownKey.map { key in { pushedRoutine = nil; ownActions.duplicate(key) } },
-                                    onDelete: group.ownKey.map { key in { pushedRoutine = nil; ownActions.delete(key) } }) { day in onOpen(day) }
+                                    menu: group.ownKey == nil ? nil : AnyView(OwnRoutineMenu(group: group, actions: ownActions) { pushedRoutine = nil })) { day in onOpen(day) }
                     .modifier(ZoomDestination(id: id, ns: cardZoom))
             }
         }
@@ -1000,12 +1043,13 @@ struct RoutineListView: View {
     private func routineCard(_ group: RoutineGroup) -> some View {
         let done = group.days.filter { doneThisWeek.contains($0.day) }.count
         return VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 4) {
             Button { Haptics.selection(); pushedRoutine = group.id } label: {
                 HStack(spacing: 6) {
                     Text(group.name).font(.apTitle3).foregroundStyle(Palette.foreground).multilineTextAlignment(.leading)
                     DisclosureChevron().foregroundStyle(Palette.muted)
                     Spacer(minLength: 8)
-                    Text("\(done) de \(group.days.count)").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
+                    Text("\(group.ownKey != nil && group.inPlan ? "En tu semana · " : "")\(done) de \(group.days.count)").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
                 }
                 .frame(minHeight: 44).contentShape(Rectangle())
             }
@@ -1013,6 +1057,8 @@ struct RoutineListView: View {
             .modifier(ZoomSource(id: group.id, ns: cardZoom))
             .accessibilityLabel("\(group.name), \(done) de \(group.days.count) sesiones esta semana")
             .accessibilityHint("Abre la rutina y su plan semanal")
+            if group.ownKey != nil { OwnRoutineMenu(group: group, actions: ownActions).padding(.trailing, -10) }
+            }
             VStack(spacing: 0) {
                 ForEach(Array(group.days.enumerated()), id: \.element.day) { i, day in
                     sessionLine(day, in: group)
@@ -1647,6 +1693,73 @@ struct BottomGoldAction: View {
     }
 }
 
+/// «···» de una rutina tuya, en la lista y en su pantalla: ponerla en tu semana, publicarla, editarla, copiarla o borrarla.
+struct OwnRoutineMenu: View {
+    let group: RoutineListView.RoutineGroup
+    let actions: RoutineListView.OwnActions
+    /// Al hacer algo que la cambia de sitio, su pantalla se cierra.
+    var close: () -> Void = {}
+    private enum Ask { case apply, publish, unpublish, delete }
+    @State private var asking: Ask?
+
+    private var key: String { group.ownKey ?? "" }
+    private func showing(_ ask: Ask) -> Binding<Bool> { Binding(get: { asking == ask }, set: { if !$0 { asking = nil } }) }
+
+    var body: some View {
+        Menu {
+            if !group.inPlan { Button("Poner en mi semana", systemImage: "calendar") { asking = .apply } }
+            if let community = actions.community {
+                switch community.routines[key] {
+                case "review": Button("En revisión: retirar", systemImage: "person.2.slash") { asking = .unpublish }
+                case "public":
+                    Button("Actualizar en la comunidad", systemImage: "person.2") { asking = .publish }
+                    Button("Quitar de la comunidad", systemImage: "eye.slash") { asking = .unpublish }
+                default: Button("Publicar en la comunidad", systemImage: "person.2") { asking = .publish }
+                }
+            }
+            Divider()
+            Button("Editar", systemImage: "pencil") { actions.edit(key) }
+            Button("Duplicar", systemImage: "plus.square.on.square") { close(); actions.duplicate(key) }
+            Button("Borrar", systemImage: "trash", role: .destructive) { asking = .delete }
+        } label: {
+            Image(systemName: "ellipsis").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.foreground)
+                .frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .accessibilityLabel("Más acciones de \(group.name)")
+        #if os(macOS)
+        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+        #endif
+        .confirmationDialog("¿Poner «\(group.name)» en tu semana?", isPresented: showing(.apply), titleVisibility: .visible) {
+            Button("Poner en mi semana") { Haptics.success(); close(); actions.apply(key) }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("Tu semana pasa a ser esta rutina: sus sesiones aparecen en Hoy desde ahora. Tu historial y tus récords no cambian.")
+        }
+        .confirmationDialog("¿Publicar «\(group.name)»?", isPresented: showing(.publish), titleVisibility: .visible) {
+            if actions.community?.author != nil { Button("Publicar") { actions.publish(key) } }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            if let author = actions.community?.author {
+                Text("Cualquiera en Autopilot podrá verla y guardarla, con tu nombre: \(author). Tus kilos no se publican.\(actions.community?.direct == true ? "" : " La revisamos antes de que aparezca.")")
+            } else {
+                Text(CommunityStatus.nameNeeded)
+            }
+        }
+        .confirmationDialog("¿Quitar «\(group.name)» de la comunidad?", isPresented: showing(.unpublish), titleVisibility: .visible) {
+            Button("Quitar", role: .destructive) { actions.unpublish(key) }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("Deja de verse. Sigue en tus rutinas, y quien ya la guardó la conserva.")
+        }
+        .confirmationDialog("¿Borrar «\(group.name)»?", isPresented: showing(.delete), titleVisibility: .visible) {
+            Button("Borrar rutina", role: .destructive) { Haptics.warning(); close(); actions.delete(key) }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("Se quita de tus rutinas. Tu semana, tu historial y tus récords se quedan como están.")
+        }
+    }
+}
+
 struct RoutineDetailScreen: View {
     let name: String
     let days: [DayPlan]
@@ -1654,14 +1767,10 @@ struct RoutineDetailScreen: View {
     var doneToday: Set<String> = []
     var resumableDay: String?
     var onEdit: (() -> Void)?
-    /// Solo en las tuyas: ponerla en tu semana, copiarla y borrarla.
-    var onApply: (() -> Void)?
-    var onDuplicate: (() -> Void)?
-    var onDelete: (() -> Void)?
+    /// «···» de una rutina tuya (`OwnRoutineMenu`).
+    var menu: AnyView?
     let onOpen: (String) -> Void
     @State private var pushed: DayPlan?
-    @State private var confirmingApply = false
-    @State private var confirmingDelete = false
 
     /// La misma que propone Hoy: la primera pendiente que ya tiene ejercicios.
     private var next: DayPlan? { days.first { !doneThisWeek.contains($0.day) && (!$0.isGym || !($0.exercises ?? []).isEmpty) } }
@@ -1705,32 +1814,7 @@ struct RoutineDetailScreen: View {
                     Button("Editar") { onEdit() }.tint(Palette.foreground).accessibilityLabel("Editar rutina")
                 }
             }
-            if onDuplicate != nil || onDelete != nil {
-                ToolbarItem(placement: .primaryAction) {
-                    Menu {
-                        if onApply != nil { Button("Aplicar a mi semana", systemImage: "calendar") { confirmingApply = true } }
-                        if let onDuplicate { Button("Duplicar", systemImage: "plus.square.on.square", action: onDuplicate) }
-                        if onDelete != nil {
-                            Divider()
-                            Button("Borrar", systemImage: "trash", role: .destructive) { confirmingDelete = true }
-                        }
-                    } label: { Label("Más acciones de \(name)", systemImage: "ellipsis") }
-                    .tint(Palette.foreground)
-                }
-            }
-        }
-        // «Aplicar» cambia tu semana y «Borrar» no tiene vuelta: se confirman antes, diciendo qué pasa.
-        .confirmationDialog("¿Aplicar «\(name)»?", isPresented: $confirmingApply, titleVisibility: .visible) {
-            Button("Aplicar rutina") { Haptics.success(); onApply?() }
-            Button("Cancelar", role: .cancel) {}
-        } message: {
-            Text("Tu semana pasa a ser esta rutina: sus sesiones aparecen en Hoy desde ahora. Tu historial y tus récords no cambian.")
-        }
-        .confirmationDialog("¿Borrar «\(name)»?", isPresented: $confirmingDelete, titleVisibility: .visible) {
-            Button("Borrar rutina", role: .destructive) { Haptics.warning(); onDelete?() }
-            Button("Cancelar", role: .cancel) {}
-        } message: {
-            Text("Se quita de tus rutinas. Tu semana, tu historial y tus récords se quedan como están.")
+            if let menu { ToolbarItem(placement: .primaryAction) { menu } }
         }
         // Re-tocar Entreno en la barra cierra la sesión abierta (como iOS vuelve a su raíz).
         .onReceive(NotificationCenter.default.publisher(for: .tabReselected)) { note in

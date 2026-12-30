@@ -11,10 +11,11 @@ import type { DayPlan, GymExerciseEntry } from "@/shared/types/training";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
 import { useExerciseImage } from "@/shared/lib/exerciseLightMedia";
 import { COMMUNITY_ROUTINES } from "@/shared/lib/communityRoutines";
+import { authorLine } from "@/shared/lib/communityPublishing";
 import { cn } from "@/shared/lib/utils";
 import { RoutineCover } from "@/app/components/session/SessionCover";
 
-type Template = { id: string; name: string; description: string | null; days: DayPlan[]; cover_url?: string | null };
+type Template = { id: string; name: string; description: string | null; days: DayPlan[]; cover_url?: string | null; author_name?: string | null };
 type TemplateClient = {
   from: (table: "routine_templates") => {
     select: (columns: string) => {
@@ -54,9 +55,12 @@ const CommunityRoutines = ({ userId, onApplied }: { userId: string; onApplied: (
 
   const loadTemplates = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await templateDb.from("routine_templates").select("id,name,description,days,cover_url").eq("is_public", true).order("name");
     // Manda la tabla (Admin → Rutinas); los programas de la casa solo cubren que no exista, esté vacía o falle la red.
-    const { data: plain } = error ? await templateDb.from("routine_templates").select("id,name,description,days").eq("is_public", true).order("name") : { data };
+    let plain: Template[] | null = null;
+    for (const columns of ["id,name,description,days,cover_url,author_name", "id,name,description,days,cover_url", "id,name,description,days"]) {
+      const { data, error } = await templateDb.from("routine_templates").select(columns).eq("is_public", true).order("name");
+      if (!error) { plain = data; break; }
+    }
     setTemplates(plain?.length ? plain : COMMUNITY_ROUTINES);
     setLoading(false);
   }, []);
@@ -64,7 +68,7 @@ const CommunityRoutines = ({ userId, onApplied }: { userId: string; onApplied: (
 
   const filtered = useMemo(() => {
     const term = query.trim().toLocaleLowerCase("es");
-    return term ? templates.filter((item) => `${item.name} ${item.description ?? ""}`.toLocaleLowerCase("es").includes(term)) : templates;
+    return term ? templates.filter((item) => `${item.name} ${item.description ?? ""} ${item.author_name ?? ""}`.toLocaleLowerCase("es").includes(term)) : templates;
   }, [templates, query]);
 
   const asLibraryRoutine = (template: Template): LibraryRoutine => ({
@@ -125,14 +129,14 @@ const CommunityRoutines = ({ userId, onApplied }: { userId: string; onApplied: (
                 {routine.cover_url
                   ? <img src={routine.cover_url} alt="" loading="lazy" decoding="async" className="h-[128px] w-full object-cover" />
                   : <RoutineCover days={routine.days} className="h-[136px] w-full px-5 py-3" />}
-                <span className="block p-4 pt-2.5"><span className="block type-title2">{routine.name}</span><span className="mt-0.5 block type-subhead text-muted-foreground">{routine.days.length} {routine.days.length === 1 ? "sesión" : "sesiones"}{muscles && ` · ${muscles}`}</span></span>
+                <span className="block p-4 pt-2.5"><span className="block type-title2">{routine.name}</span><span className="mt-0.5 block type-subhead text-muted-foreground">{routine.days.length} {routine.days.length === 1 ? "sesión" : "sesiones"}{muscles && ` · ${muscles}`}</span><span className="mt-1 block type-footnote text-muted-foreground">{authorLine(routine.author_name)}</span></span>
               </button>
             </li>;
           })}
         </ul>}
       <Dialog open={selected !== null} onOpenChange={(open) => { if (!open) setSelected(null); }}>
         {selected && <DialogContent className="max-h-[88dvh] overflow-y-auto sm:max-w-lg">
-          <DialogHeader><DialogTitle>{selected.name}</DialogTitle><DialogDescription>{selected.description || "Revisa las sesiones y ejercicios de esta rutina."}</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>{selected.name}</DialogTitle><p className="type-subhead text-muted-foreground">{authorLine(selected.author_name)}</p><DialogDescription>{selected.description || "Revisa las sesiones y ejercicios de esta rutina."}</DialogDescription></DialogHeader>
           <div className="space-y-3">
             {selected.days.map((day, index) => <section key={`${day.day}-${index}`} className="rounded-card bg-card px-4 py-3">
               <div className="flex items-baseline justify-between gap-3"><h4 className="type-headline">{day.day_title || day.routine_name || day.day}</h4><span className="type-footnote text-muted-foreground">{day.day}</span></div>

@@ -337,6 +337,13 @@ struct RoutineTemplate: Codable, Identifiable, Hashable {
     var cover_url: String? = nil
     /// `false` = borrador: solo la ve el admin (Admin → Rutinas).
     var is_public: Bool? = nil
+    /// Quien la publicó; nil en las de la casa.
+    var author_name: String? = nil
+    /// Enviada por alguien y pendiente de revisar (Admin → Rutinas → «Por revisar»).
+    var in_review: Bool? = nil
+
+    /// «Por Nicolás» (`authorLine` en la web).
+    var authorLine: String { "Por \(author_name?.nilIfEmpty ?? "Autopilot")" }
 
     /// Ejercicios de la rutina que aún no tienen animación: con alguno no se puede publicar.
     @MainActor var withoutAnimation: [String] {
@@ -347,6 +354,43 @@ struct RoutineTemplate: Codable, Identifiable, Hashable {
             return ![media.plain, media.dark, media.light].contains { ($0[name]?.loop ?? "").isEmpty == false }
         }
     }
+}
+
+/// Publicar tus rutinas en la Comunidad (`communityPublishing.ts` en la web). Migración `20261231100000_community_authors.sql`.
+struct CommunityStatus: Decodable {
+    /// El nombre con el que se publican.
+    var author: String?
+    /// Un admin publica al momento; las demás esperan la revisión.
+    var direct: Bool
+    /// «public», «review» o «draft» de cada rutina tuya publicada, por su clave.
+    var routines: [String: String]
+
+    /// nil mientras las funciones no existan en la base (no se ofrece publicar).
+    static func load() async -> CommunityStatus? {
+        try? await Backend.client.rpc("my_community_routines").execute().value
+    }
+
+    /// Publica o pone al día la rutina. Devuelve su estado, o el motivo por el que no se pudo.
+    static func publish(key: String, name: String, days: [DayPlan]) async -> (state: String?, failure: String?) {
+        struct Params: Encodable { let _source: String; let _name: String; let _days: [DayPlan]; let _cover: String? }
+        do {
+            let state: String = try await Backend.client.rpc("publish_routine", params: Params(
+                _source: key, _name: name, _days: days, _cover: days.compactMap(\.cover_url).first)).execute().value
+            return (state, nil)
+        } catch {
+            let text = "\(error)"
+            if text.contains("name_required") { return (nil, nameNeeded) }
+            if text.contains("too_many") { return (nil, "Ya tienes 10 rutinas publicadas. Quita alguna para publicar otra.") }
+            if text.contains("invalid_routine") { return (nil, "Cada sesión necesita al menos un ejercicio para publicarla.") }
+            return (nil, "No se pudo publicar. Comprueba la conexión e inténtalo de nuevo.")
+        }
+    }
+
+    static func unpublish(key: String) async -> Bool {
+        (try? await Backend.client.rpc("unpublish_routine", params: ["_source": key]).execute()) != nil
+    }
+
+    static let nameNeeded = "Pon tu nombre en Ajustes para publicarla: es el autor que se verá."
 }
 
 extension Notification.Name {
@@ -980,25 +1024,24 @@ private final class TrainingCache: @unchecked Sendable {
 enum TrainingRepo {
     /// Rutinas predefinidas (plantillas comunes a todos los usuarios), leídas de `routine_templates`.
     static func routineTemplates() async -> [RoutineTemplate] {
-        struct Row: Decodable { let id: UUID; let name: String; let description: String?; let days: [DayPlan]; var cover_url: String? = nil }
-        // Con portada; si la columna aún no existe en la base, se lee sin ella (nunca se pierde la lista).
-        let withCover: [Row]? = try? await Backend.client.from("routine_templates")
-            .select("id, name, description, days, cover_url").eq("is_public", value: true).order("name").execute().value
-        var rows = withCover
-        if rows == nil {
+        // Con autor y portada; si una columna aún no existe en la base, se lee sin ella (nunca se pierde la lista).
+        var rows: [RoutineTemplate]?
+        for columns in ["id, name, description, days, cover_url, author_name", "id, name, description, days, cover_url", "id, name, description, days"] where rows == nil {
             rows = try? await Backend.client.from("routine_templates")
-                .select("id, name, description, days").eq("is_public", value: true).order("name").execute().value
+                .select(columns).eq("is_public", value: true).order("name").execute().value
         }
         // Manda la tabla (Admin → Rutinas); los programas de la app solo cubren que no exista, esté vacía o falle la red.
-        let stored = (rows ?? []).map { RoutineTemplate(id: $0.id, name: $0.name, description: $0.description, days: $0.days, cover_url: $0.cover_url) }
+        let stored = rows ?? []
         return stored.isEmpty ? Self.builtinTemplates : stored
     }
 
     /// Todas, también los borradores (solo admin, por RLS); `nil` si la tabla no responde.
     static func allTemplates() async -> [RoutineTemplate]? {
         func read() async -> [RoutineTemplate]? {
-            try? await Backend.client.from("routine_templates")
-                .select("id, name, description, days, cover_url, is_public").order("name").execute().value
+            let base = "id, name, description, days, cover_url, is_public"
+            if let rows: [RoutineTemplate] = try? await Backend.client.from("routine_templates")
+                .select(base + ", author_name, in_review").order("name").execute().value { return rows }
+            return try? await Backend.client.from("routine_templates").select(base).order("name").execute().value
         }
         let rows = await read()
         guard rows?.isEmpty == true else { return rows }
@@ -1014,8 +1057,8 @@ enum TrainingRepo {
     /// Guarda nombre, descripción y portada de una rutina de la comunidad (solo admin, por RLS).
     /// Si es una de las integradas (aún no está en la tabla), la crea con sus días.
     static func saveTemplate(_ t: RoutineTemplate) async -> Bool {
-        struct Payload: Encodable { let id: UUID; let name: String; let description: String?; let days: [DayPlan]; let cover_url: String?; let is_public: Bool }
-        let payload = Payload(id: t.id, name: t.name, description: t.description, days: t.days, cover_url: t.cover_url, is_public: t.is_public ?? true)
+        struct Payload: Encodable { let id: UUID; let name: String; let description: String?; let days: [DayPlan]; let cover_url: String?; let is_public: Bool; let in_review: Bool? }
+        let payload = Payload(id: t.id, name: t.name, description: t.description, days: t.days, cover_url: t.cover_url, is_public: t.is_public ?? true, in_review: t.in_review)
         do {
             try await Backend.client.from("routine_templates").upsert(payload, onConflict: "id").execute()
             return true

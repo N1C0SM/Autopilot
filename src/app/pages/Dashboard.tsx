@@ -6,6 +6,7 @@ import {
   addRoutine, canAddRoutine, commitRoutineChange, FREE_WORKOUT_NAME, freeSessionKey,
   copyName, routineKey, saveRoutineSessions, SESSION_LIMIT_MESSAGE, type RoutineChange, type RoutineCommit,
 } from "@/shared/lib/customRoutines";
+import type { CommunityStatus } from "@/shared/lib/communityPublishing";
 import type { RoutineAsk } from "@/app/components/dashboard/RoutineLibrary";
 import { applyLibraryRoutine, fetchLibrary, ownSessions, replaceInPlan, routineFromDraft, saveLibrary, type LibraryRoutine } from "@/shared/lib/routineLibrary";
 import { uploadRoutineCover } from "@/shared/lib/routineCover";
@@ -237,6 +238,7 @@ const Dashboard = () => {
   /** Sube al guardar una rutina propia: su lista se vuelve a leer. */
   const [libraryVersion, setLibraryVersion] = useState(0);
   const [ownRoutines, setOwnRoutines] = useState<LibraryRoutine[]>([]);
+  const [communityStatus, setCommunityStatus] = useState<CommunityStatus | null>(null);
   const [routineAsk, setRoutineAsk] = useState<RoutineAsk | null>(null);
   /** «Ver todas» en «Mis rutinas» de Hoy: Entrenar se abre con «Mis rutinas» arriba. */
   const [libraryOpen, setLibraryOpen] = useState(false);
@@ -975,8 +977,8 @@ const Dashboard = () => {
                 onEditPlan={() => setEditorOpen(true)}
                 own={ownRoutines}
                 onEditOwn={(saved) => setRoutineEditor({ day: null, saved })}
-                onApplyOwn={(routine) => setRoutineAsk({ action: "apply", routine })}
-                onDeleteOwn={(routine) => setRoutineAsk({ action: "delete", routine })}
+                community={communityStatus}
+                onAskOwn={setRoutineAsk}
                 onDuplicateOwn={async (routine) => {
                   const client = supabase as unknown as Parameters<typeof fetchLibrary>[0];
                   const library = await fetchLibrary(client, user.id);
@@ -986,7 +988,7 @@ const Dashboard = () => {
                   setLibraryVersion((value) => value + 1);
                 }}
                 routines={(
-                  <RoutineLibrary userId={user.id} plans={dayPlans} refresh={libraryVersion} asking={routineAsk} onAsk={setRoutineAsk} onLibrary={setOwnRoutines}
+                  <RoutineLibrary userId={user.id} plans={dayPlans} refresh={libraryVersion} asking={routineAsk} onAsk={setRoutineAsk} onLibrary={setOwnRoutines} onCommunity={setCommunityStatus}
                     onApplied={(next) => {
                       setDayPlans(next);
                       try { localStorage.setItem(`autopilot_cached_routine_${user.id}`, JSON.stringify(next)); } catch { /* sin espacio */ }
