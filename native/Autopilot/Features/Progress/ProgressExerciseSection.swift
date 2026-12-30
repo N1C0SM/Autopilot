@@ -4,15 +4,12 @@ import Accessibility
 import ImageIO
 import Supabase
 
-/// «Por ejercicio» de `WorkoutProgress.tsx` + `ExerciseProgressChart.tsx`: portada con la foto del ejercicio
-/// (tocable para cambiar) y la gráfica con 1RM / Volumen / Reps.
+/// La evolución de un ejercicio sin kilos, dentro de su marca (`MarksList` + `ExerciseProgressChart.tsx` en la web).
 struct ExerciseProgressSection: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let history: [String: [ExerciseEntry]]
-    let images: [String: String]
-    /// Nombres ya ordenados por el modelo (fuera del hilo principal): la vista no reordena en cada dibujado.
-    let names: [String]
-    @State private var selected = ""
+    let name: String
+    let image: String?
+    let entries: [ExerciseEntry]
     @State private var metric = 0
 
     private func value(_ e: ExerciseEntry) -> Double? {
@@ -24,52 +21,24 @@ struct ExerciseProgressSection: View {
     }
 
     var body: some View {
-        // Si el ejercicio elegido desaparece de los datos (borrado, otra cuenta…), no se queda
-        // seleccionado uno que ya no existe: se cae al primero de la lista.
-        let name = names.contains(selected) ? selected : (names.first ?? "")
-        let entries = history[name] ?? []
-        VStack(alignment: .leading, spacing: 12) {
-            // Un ejercicio y su evolución. Su mejor marca ya está arriba, en «Mejores marcas»: aquí no se repite.
-            // El selector de ejercicio (el `Menu` de la cabecera) es la única forma de cambiar de
-            // ejercicio: sin lista de «otros ejercicios» debajo.
-            VStack(alignment: .leading, spacing: 16) {
-                Menu {
-                    Picker("Ejercicio", selection: Binding(get: { name }, set: { Haptics.selection(); selected = $0 })) {
-                        ForEach(names, id: \.self) { n in Text("\(n) · \(Self.sessions(history[n]?.count ?? 0))").tag(n) }
+        VStack(alignment: .leading, spacing: 20) {
+            HStack(spacing: 14) {
+                ExerciseThumb(url: image, size: 72, name: name, moves: false).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(name).font(.apTitle2).accessibilityAddTraits(.isHeader)
+                    if let reps = entries.compactMap(\.topReps).max() {
+                        Text("Mejor marca · \(reps) reps").font(.apSubhead).foregroundStyle(Palette.muted)
                     }
-                } label: { header(name) }
-                .menuStyle(.button).buttonStyle(.plain)
-                .accessibilityLabel("Cambiar de ejercicio")
-                .accessibilityValue(name)
-                chart(name, entries)
+                }
+                Spacer(minLength: 0)
             }
-            // Profundidad (12-2026): el ejercicio, su cifra y la gráfica en una tarjeta.
-            .padding(16)
-            .surface(Radius.card)
+            .padding(16).surface(Radius.card)
+            chart(name, entries).padding(16).surface(Radius.card)
         }
     }
 
     /// «1 sesión» / «12 sesiones».
     static func sessions(_ n: Int) -> String { "\(n) \(n == 1 ? "sesión" : "sesiones")" }
-
-    /// Foto del ejercicio o, sin ella, su huella de movimiento (nunca un cuadro vacío), como `ExerciseThumb` en la web.
-    private func photo(_ name: String, size: CGFloat) -> some View {
-        // Con su URL como identidad: nunca se queda la foto del ejercicio anterior.
-        ExerciseThumb(url: images[name], size: size, name: name, moves: false)
-            .id(images[name] ?? name)
-            .accessibilityHidden(true)
-    }
-
-    private func header(_ name: String) -> some View {
-        HStack(spacing: 12) {
-            photo(name, size: 40)
-            Text(name).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(2)
-                .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "chevron.up.chevron.down").font(.inter(size: 14, weight: .semibold)).foregroundStyle(Palette.muted)
-        }
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
-    }
 
     @ViewBuilder private func chart(_ name: String, _ history: [ExerciseEntry]) -> some View {
         let data = Array(history.suffix(16))
@@ -172,10 +141,8 @@ struct ExerciseProgressSection: View {
                 .frame(maxWidth: .infinity).padding(.vertical, 24)
                 .accessibilityElement(children: .combine)
             } else {
-                // Una sola sesión: sin curva inventada. El punto de partida, tranquilo, y qué falta para ver la línea.
+                // Una sola sesión: sin curva inventada, solo qué falta para ver la línea.
                 VStack(alignment: .leading, spacing: 4) {
-                    let start = (data.first { value($0) != nil } ?? history.last)?.label
-                    Text(start.map { "Punto de partida · \($0)" } ?? "Punto de partida").font(.apHeadline).padding(.top, 4)
                     Text(history.count < 2 ? "Registra otra sesión de este ejercicio y aquí verás tu línea de progreso." : "Registra otra sesión con peso y aquí verás tu línea de progreso.")
                         .font(.apSubhead).foregroundStyle(Palette.muted)
                 }

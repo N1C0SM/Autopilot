@@ -59,7 +59,7 @@ export const TOUR_PAGES: readonly TourPage[] = [
   },
   {
     section: "training", panther: "pantera-senala", turtle: "tortuga-duda", ask: "¿Tres series o cuatro?",
-    title: "Elige cuántas series", detail: "Toca el ejercicio y luego el más o el menos.", reply: "Cuatro… ya me duele.",
+    title: "Elige cuántas series", detail: "Toca «Añadir serie» y sale otra igual.", reply: "Cuatro… ya me duele.",
   },
   {
     section: "training", panther: "pantera-movil", turtle: "tortuga-duda", ask: "¿Y si me da pereza pensar?",

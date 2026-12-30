@@ -58,10 +58,10 @@ describe("exercise progress chart", () => {
     expect(mocks.hapticSelection).toHaveBeenCalledTimes(1);
   });
 
-  it("shows the starting point until there are two sessions to draw", () => {
+  it("asks for one more session until there are two sessions to draw", () => {
     render(<Harness history={[entry()]} onChange={vi.fn()} />);
 
-    expect(screen.getByText(/Punto de partida/)).toBeVisible();
+    expect(screen.getByText(/aquí verás tu línea de progreso/)).toBeVisible();
     expect(screen.queryByRole("img", { name: "Gráfica de Press banca" })).not.toBeInTheDocument();
   });
 
@@ -77,7 +77,7 @@ describe("exercise progress chart", () => {
     );
 
     expect(screen.getByText("Añade peso a tus series")).toBeVisible();
-    expect(screen.queryByText(/Punto de partida/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/aquí verás tu línea de progreso/)).not.toBeInTheDocument();
     expect(screen.queryByRole("img", { name: "Gráfica de Press banca" })).not.toBeInTheDocument();
   });
 

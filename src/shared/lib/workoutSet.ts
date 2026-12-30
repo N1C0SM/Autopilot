@@ -68,6 +68,8 @@ export function createWorkoutSetLogs(
     set_kinds?: Array<"warmup" | "normal" | "failure" | "drop"> | null;
     /** Bajadas del dropset por serie, tal como se programaron en el plan. */
     set_drops?: (WorkoutSetDrop[] | null)[] | null;
+    /** Kilos y repeticiones de cada serie, si en la rutina no son iguales. */
+    set_targets?: { weight: string; reps: string }[] | null;
   }>,
   previousLogs: Record<string, WorkoutSetLog[]> = {},
 ): Record<string, WorkoutSetLog[]> {
@@ -76,10 +78,13 @@ export function createWorkoutSetLogs(
     Array.from({ length: exercise.series }, (_, index) => {
       const previous = previousLogs[exercise.name]?.[index];
       const canReuse = previous?.done && Number.isInteger(previous.reps) && previous.reps > 0;
+      const target = exercise.set_targets?.[index];
+      const planWeight = target?.weight ?? exercise.weight;
+      const planReps = target ? Number(target.reps.match(/\d+/)?.[0] ?? 0) || exercise.reps : exercise.reps;
       const drops = canReuse ? getWorkoutSetDrops(previous) : [];
       const log: WorkoutSetLog = {
-        reps: canReuse ? previous.reps : exercise.reps,
-        weight: canReuse && typeof previous.weight === "string" ? previous.weight : exercise.weight === "0" ? "" : exercise.weight || "",
+        reps: canReuse ? previous.reps : planReps,
+        weight: canReuse && typeof previous.weight === "string" ? previous.weight : planWeight === "0" ? "" : planWeight || "",
         done: false,
         // La marca de calentamiento se copia de la sesión anterior; el resto de
         // series conserva exactamente el mismo formato de siempre.

@@ -256,6 +256,59 @@ export const withSeries = (ex: GymExerciseEntry, series: number): GymExerciseEnt
   const next: GymExerciseEntry = { ...ex, series };
   if (ex.set_kinds) next.set_kinds = ex.set_kinds.slice(0, series);
   if (ex.set_drops) next.set_drops = ex.set_drops.slice(0, series);
+  if (ex.set_targets) next.set_targets = ex.set_targets.slice(0, series);
+  return next;
+};
+
+// ─── La tabla de series del editor, como la del entreno (`PlanEditorValues` en la app) ───────
+
+export type SetTarget = { weight: string; reps: string };
+
+const seriesOf = (ex: Pick<GymExerciseEntry, "series">) => Math.max(1, Number(ex.series) || 1);
+
+/** Kilos y reps de la serie `index`: los suyos o, si todas son iguales, los del ejercicio. */
+export const setTarget = (ex: GymExerciseEntry, index: number): SetTarget =>
+  ex.set_targets?.[index] ?? { weight: String(ex.weight ?? ""), reps: repsText(ex.reps) };
+
+/** Guarda las series: si todas son iguales, basta con los datos del ejercicio. */
+const withTargets = (ex: GymExerciseEntry, targets: SetTarget[]): GymExerciseEntry => {
+  const [first] = targets;
+  const same = targets.every((t) => t.weight === first.weight && t.reps === first.reps);
+  return { ...ex, series: targets.length, weight: first.weight, reps: first.reps as unknown as number, set_targets: same ? null : targets };
+};
+
+const targetsOf = (ex: GymExerciseEntry) => Array.from({ length: seriesOf(ex) }, (_, i) => setTarget(ex, i));
+
+/** Cambia una serie y, con ella, las siguientes que llevaban lo mismo: se escribe una vez. */
+export const withSetTarget = (ex: GymExerciseEntry, index: number, patch: Partial<SetTarget>): GymExerciseEntry => {
+  const targets = targetsOf(ex);
+  const before = targets[index];
+  if (!before) return ex;
+  for (let i = index; i < targets.length; i += 1) {
+    const next = { ...targets[i] };
+    for (const key of Object.keys(patch) as (keyof SetTarget)[]) {
+      if (i > index && targets[i][key] !== before[key]) return withTargets(ex, targets);
+      next[key] = patch[key] as string;
+    }
+    targets[i] = next;
+  }
+  return withTargets(ex, targets);
+};
+
+/** «Añadir serie»: una más, igual que la última. */
+export const addRoutineSet = (ex: GymExerciseEntry): GymExerciseEntry => {
+  const targets = targetsOf(ex);
+  return targets.length >= 10 ? ex : withTargets(ex, [...targets, { ...targets[targets.length - 1] }]);
+};
+
+/** Quita la serie `index` con su tipo y sus bajadas (siempre queda una). */
+export const removeRoutineSet = (ex: GymExerciseEntry, index: number): GymExerciseEntry => {
+  const targets = targetsOf(ex);
+  if (targets.length < 2 || !targets[index]) return ex;
+  const without = <T,>(list: T[] | null | undefined) => (list ? list.filter((_, i) => i !== index) : list);
+  const next = withTargets(ex, without(targets) as SetTarget[]);
+  if (ex.set_kinds) next.set_kinds = without(ex.set_kinds);
+  if (ex.set_drops) next.set_drops = without(ex.set_drops);
   return next;
 };
 

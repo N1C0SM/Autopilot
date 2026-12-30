@@ -83,7 +83,8 @@ final class ActiveWorkout: ObservableObject {
             let raised = NutritionAccess.shared.isOn && next?.label == .up && !(next?.weight.isEmpty ?? true) ? next?.weight : nil
             logs[ex.name] = (0..<max(ex.series, 1)).map { i in
                 let prev = i < last.count ? last[i] : last.last
-                var set = SetLog(reps: prev?.reps ?? ex.repsTarget, weight: raised ?? prev?.weight ?? (ex.weight == "0" ? "" : ex.weight), done: false, isWarmup: nil)
+                let target = ex.target(i)
+                var set = SetLog(reps: prev?.reps ?? GymExercise.firstReps(target.reps), weight: raised ?? prev?.weight ?? (target.weight == "0" ? "" : target.weight), done: false, isWarmup: nil)
                 // La rutina manda: el tipo que eligió en el editor se aplica a cada serie.
                 let planned = ex.set_kinds ?? []
                 switch i < planned.count ? planned[i] : "normal" {
@@ -136,7 +137,7 @@ final class ActiveWorkout: ObservableObject {
             let last = previous[ex.name]?.filter { $0.isWarmup != true && $0.done } ?? []
             draft.logs[ex.name] = (0..<max(ex.series, 1)).map { i in
                 let prev = i < last.count ? last[i] : last.last
-                return SetLog(reps: prev?.reps ?? ex.repsTarget, weight: prev?.weight ?? ex.weight, done: false, isWarmup: nil)
+                return SetLog(reps: prev?.reps ?? GymExercise.firstReps(ex.target(i).reps), weight: prev?.weight ?? ex.target(i).weight, done: false, isWarmup: nil)
             }
         }
         objectWillChange.send()
@@ -333,7 +334,7 @@ final class ActiveWorkout: ObservableObject {
     func suggestedWeight(_ exercise: GymExercise, set index: Int) -> String? {
         let last = previous[exercise.name].flatMap { $0.indices.contains(index) ? $0[index].weight : nil } ?? ""
         let earlier = (draft.logs[exercise.name] ?? []).prefix(index).last { $0.isWarmup != true && !$0.weight.isEmpty }?.weight ?? ""
-        return [earlier, last, exercise.weight].first { Progression.weight($0) != nil }
+        return [earlier, last, exercise.target(index).weight].first { Progression.weight($0) != nil }
     }
 
     func toggleDone(_ exercise: GymExercise, set index: Int) {

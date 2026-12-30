@@ -48,7 +48,6 @@ const ExerciseProgressChart = ({ exerciseName, history, metric, onMetricChange, 
   // El último punto con dato se resalta (halo dorado), como en la app.
   const lastIndex = chartData.reduce((last, d, i) => (d.metricValue !== null ? i : last), -1);
 
-  const startLabel = (chartData.find((d) => d.metricValue !== null) ?? history[history.length - 1])?.sessionLabel;
   const sessions = `${history.length} ${history.length === 1 ? "sesión" : "sesiones"}`;
   const plotClass = compact ? "min-h-[160px] flex-1" : "h-[190px]";
 
@@ -167,12 +166,11 @@ const ExerciseProgressChart = ({ exerciseName, history, metric, onMetricChange, 
           className={`mt-3 py-6 ${plotClass}`}
         />
       ) : (
-        // Una sola sesión: sin curva inventada (igual que el iPhone). El punto de partida y qué falta.
+        // Una sola sesión: sin curva inventada (igual que el iPhone). Solo qué falta.
         <div className="mt-3 flex flex-col">
           <div className="pt-3">
             <div className="min-w-0">
-              <p className="type-headline">{startLabel ? `Punto de partida · ${startLabel}` : "Punto de partida"}</p>
-              <p className="mt-0.5 type-subhead text-muted-foreground">
+              <p className="type-subhead text-muted-foreground">
                 {history.length < 2
                   ? "Registra otra sesión de este ejercicio y aquí verás tu línea de progreso."
                   : "Registra otra sesión con peso y aquí verás tu línea de progreso."}

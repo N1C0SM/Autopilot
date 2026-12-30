@@ -23,14 +23,24 @@ struct GymExercise: Codable, Hashable, Identifiable {
     var set_kinds: [String]? = nil
     /// Bajadas del dropset por serie: set_drops[i] son las bajadas de la serie i (nil si no es dropset).
     var set_drops: [[SetLog.Drop]?]? = nil
+    /// Kilos y repeticiones de cada serie, solo si no son iguales en todas (si no, valen `weight` y `reps`).
+    var set_targets: [SetTarget]? = nil
+    struct SetTarget: Codable, Hashable { var weight: String; var reps: String }
     var id: String { exercise_id + name }
 
+    /// Kilos y reps de la serie `index`: los suyos o, si todas son iguales, los del ejercicio (`setTarget` en la web).
+    func target(_ index: Int) -> SetTarget {
+        guard let set_targets, set_targets.indices.contains(index) else { return SetTarget(weight: weight, reps: reps) }
+        return set_targets[index]
+    }
+
     /// Primer número de las repeticiones, para proponer la serie.
-    var repsTarget: Int { reps.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }.first ?? 10 }
+    var repsTarget: Int { Self.firstReps(reps) }
+    static func firstReps(_ text: String) -> Int { text.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }.first ?? 10 }
 
     enum CodingKeys: String, CodingKey {
         case exercise_id, name, series, reps, weight, rest, image_url, muscle_group
-        case tracking_mode, video_url, exercise_type, fatigue_level, superset, set_kinds, set_drops
+        case tracking_mode, video_url, exercise_type, fatigue_level, superset, set_kinds, set_drops, set_targets
     }
 
     init(exercise_id: String, name: String, series: Int, reps: String, weight: String, rest: String,
@@ -56,6 +66,7 @@ struct GymExercise: Codable, Hashable, Identifiable {
         superset = try? c.decodeIfPresent(Bool.self, forKey: .superset)
         set_kinds = try? c.decodeIfPresent([String].self, forKey: .set_kinds)
         set_drops = try? c.decodeIfPresent([[SetLog.Drop]?].self, forKey: .set_drops)
+        set_targets = try? c.decodeIfPresent([SetTarget].self, forKey: .set_targets)
     }
 
     /// «90 s», «2 min», «60-90 s» → segundos (como `parseRestSeconds` en la web).

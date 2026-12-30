@@ -64,6 +64,7 @@ struct PlanEditorView: View {
                                                         if list.indices.contains(j) { list.swapAt(index, j) }
                                                     } },
                                                     onRemove: { editExercises { $0.remove(at: index) } })
+                                    if index < exercises.count - 1 { Divider().overlay(Palette.border.opacity(0.5)) }
                                 }
                             }
                             .padding(.horizontal, 16).surface(Radius.card)
@@ -182,10 +183,9 @@ struct PlanEditorView: View {
     }
 }
 
-/// Fila de la rutina en una tarjeta sin borde (`ExerciseRowEditor.tsx`): plegada enseña la miniatura,
-/// el nombre y «3 series · 8-12 reps · 90 s»; al tocarla se abren series y peso, las repeticiones
-/// («Fijo» o «Rango», con mínimo y máximo), el descanso (rápidos u «Otro» libre) y «Subir», «Bajar»
-/// y «Quitar». La usan «Editar mi rutina» y «Editar sesión».
+/// Un ejercicio de la rutina, igual que en el entreno (`ExerciseRowEditor.tsx`): su nombre, el descanso y la
+/// tabla de series con kg y reps, y «Añadir serie». Lo de vez en cuando (tipo de serie, orden, superserie,
+/// quitar) va en su menú. La usan «Editar mi rutina», «Nueva rutina» y «Editar sesión».
 struct PlanExerciseRow: View {
     let exercise: GymExercise
     let index: Int
@@ -195,340 +195,173 @@ struct PlanExerciseRow: View {
     var onRemove: () -> Void
     /// La fila que toca la tortuga en el recorrido.
     var tour = false
-    @State private var open = false
-    /// «Otro» elegido a mano aunque el descanso coincida con uno rápido (se escribe en su contador).
-    @State private var customRest = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Índices de series que son dropset y tienen al menos una bajada, para mostrar su editor.
-    private var dropSeries: [Int] {
-        Array(0..<max(1, exercise.series))
-            .filter { PlanEditorValues.setKind(exercise, at: $0) == .drop
-                      && !(PlanEditorValues.setDrops(exercise, at: $0)?.isEmpty ?? true) }
+    /// Lo último que se sabe del ejercicio: los campos avisan 350 ms después de escribir y no pueden pisar otro cambio.
+    private final class Latest { var value: GymExercise?; var seen: GymExercise? }
+    @State private var latest = Latest()
+
+    /// Descansos a elegir, en segundos, los mismos que `RESTS` en la web.
+    static let rests = [30, 45, 60, 90, 120, 150, 180, 240, 300]
+
+    private func edit(_ change: (GymExercise) -> GymExercise) {
+        let base = latest.seen == exercise ? latest.value ?? exercise : exercise
+        let next = change(base)
+        guard next != base else { return }
+        latest.seen = exercise; latest.value = next
+        onChange(next)
     }
 
-    /// Descansos rápidos en segundos («60 s», «90 s», «2 min», «3 min»), los mismos que `RESTS` en la web.
-    static let rests = [60, 90, 120, 180]
-
-    /// Bajadas del dropset: peso y reps de cada bajada, solo para series tipo dropset.
-    private var setDropsSection: some View {
-        ForEach(dropSeries, id: \.self) { i in
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Bajadas de la serie \(i + 1)").eyebrow()
-                let drops = PlanEditorValues.setDrops(exercise, at: i) ?? []
-                ForEach(Array(drops.enumerated()), id: \.offset) { di, drop in
-                    HStack(spacing: 8) {
-                        TextField("kg", text: Binding(
-                            get: { drop.weight.replacingOccurrences(of: ".", with: ",") },
-                            set: { v in
-                                var e = exercise
-                                e = PlanEditorValues.updateSetDrop(e, at: i, dropIndex: di,
-                                                                 weight: PlanEditorValues.typedWeight(v))
-                                onChange(e)
-                            }))
-                        .font(.figure(size: 22)).monospacedDigit().textFieldStyle(.plain)
-                        #if os(iOS)
-                        .keyboardType(.decimalPad)
-                        #endif
-                        Text("kg").font(.apSubhead).foregroundStyle(Palette.muted).accessibilityHidden(true)
-
-                        PlanStepper(name: "Reps de la bajada \(di + 1)", value: drop.reps, range: 1...100, step: 1) { n in
-                            var e = exercise
-                            e = PlanEditorValues.updateSetDrop(e, at: i, dropIndex: di, reps: n)
-                            onChange(e)
-                        }
-
-                        Button {
-                            Haptics.selection()
-                            onChange(PlanEditorValues.removeSetDrop(exercise, at: i, dropIndex: di))
-                        } label: {
-                            Image(systemName: "minus.circle.fill").foregroundStyle(Palette.destructive)
-                                .frame(width: 44, height: 44).contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain).accessibilityLabel("Quitar bajada \(di + 1)")
-
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.horizontal, 14).frame(height: 44)
-                    .background(Palette.fieldSurface, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
-                }
-                Button {
-                    Haptics.selection()
-                    onChange(PlanEditorValues.addSetDrop(exercise, at: i))
-                } label: {
-                    Label("Añadir bajada", systemImage: "plus")
-                        .font(.apSubhead.weight(.semibold))
-                        .foregroundStyle(RoutineSetKind.drop.color)
-                }
-                .buttonStyle(.plain)
-                .padding(.leading, 4)
-            }
-            .padding(.vertical, 8)
-            .background(Palette.fieldSurface, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
-        }
-    }
+    private var seconds: Bool { PlanEditorValues.parseReps(exercise.reps).unit == "s" }
+    private var series: Int { max(1, exercise.series) }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
         VStack(alignment: .leading, spacing: 0) {
-            Button {
-                Haptics.selection()
-                customRest = false
-                withAnimation(reduceMotion ? nil : .snappy) { open.toggle() }
-            } label: {
-                HStack(spacing: 12) {
-                    ExerciseThumb(url: exercise.image_url, size: 48, name: exercise.name, muscleGroup: exercise.muscle_group, video: exercise.video_url)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(exercise.name).font(.apBody.weight(.semibold)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                        Text(PlanEditorValues.summary(exercise)).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted).rowLine()
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.down").font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Palette.muted)
-                        .rotationEffect(.degrees(open ? 180 : 0))
-                        .accessibilityHidden(true)
-                }
-                .padding(.trailing, 4).padding(.vertical, 12)
-                .contentShape(Rectangle())
+            header
+            HStack(spacing: SetGrid.spacing) {
+                Text("Serie").frame(width: SetGrid.number)
+                Text("kg").frame(maxWidth: .infinity)
+                Text(seconds ? "Seg." : "Reps").frame(maxWidth: .infinity)
+                Color.clear.frame(width: SetGrid.check, height: 1)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(PlanEditorValues.spoken(exercise))
-            .accessibilityAddTraits(open ? .isSelected : [])
-            .tourTarget(tour ? "openExercise" : nil)
-            .onTourTap(tour) { if $0 == "openExercise" { withAnimation(.snappy) { open = true } } }
-            if open { editor }
-        }
-        .contentShape(shape)
-    }
-
-    private var editor: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            HStack(alignment: .top, spacing: 8) {
-                PlanStepper(label: "Series", name: "Series", value: exercise.series, range: 1...10) { n in
-                    var e = exercise
-                    e.series = n
-                    // El plan de tipos nunca deja series de más.
-                    if e.set_kinds != nil { e.set_kinds = Array(e.set_kinds!.prefix(n)) }
-                    if e.set_drops != nil { e.set_drops = Array(e.set_drops!.prefix(n)) }
-                    onChange(e)
-                }
-                .tourTarget(tour ? "moreSets" : nil)
-                weightField
+            .font(.apCaption.weight(.medium)).foregroundStyle(Palette.muted)
+            .padding(.top, 12)
+            .accessibilityHidden(true)
+            ForEach(0..<series, id: \.self) { i in setRow(i) }
+            if series < 10 {
+                Button { Haptics.tap(); edit(PlanEditorValues.addSet) } label: { Label("Añadir serie", systemImage: "plus") }
+                    .buttonStyle(.pillSecondary)
+                    .tourTarget(tour ? "moreSets" : nil)
+                    .padding(.top, 8)
             }
-            repsSection
-            restSection
-            setKindsSection
-            setDropsSection
-            if index < total - 1 { supersetToggle }
-            HStack(spacing: 4) {
-                moveButton("arrow.up", label: "Subir \(exercise.name)", disabled: index == 0) { onMove(-1) }
-                moveButton("arrow.down", label: "Bajar \(exercise.name)", disabled: index == total - 1) { onMove(1) }
-                Spacer(minLength: 8)
-                Button {
-                    Haptics.tap()
-                    IrreversibleConfirmCenter.shared.confirm(
-                        title: "¿Quitar este ejercicio?", message: "Perderás sus series, repeticiones y descansos.",
-                        confirmTitle: "Quitar"
-                    ) { Haptics.warning(); onRemove() }
-                } label: {
-                    Label("Quitar", systemImage: "trash").font(.apSubhead.weight(.semibold))
-                        .foregroundStyle(Palette.destructive)
-                        .padding(.horizontal, 16).frame(minHeight: 44)
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Quitar \(exercise.name)")
-            }
-            .padding(.top, 8)
-        }
-        .padding(.bottom, 16).padding(.top, 4)
-    }
-
-    /// Etiqueta pequeña sobre cada control (Footnote gris, nunca en mayúsculas).
-    private func fieldLabel(_ text: String) -> some View {
-        Text(text).eyebrow().accessibilityHidden(true)
-    }
-
-    /// Peso con coma decimal en pantalla y punto al guardarlo («62,5» ↔ «62.5»).
-    private var weightField: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            fieldLabel("Peso")
-            HStack(spacing: 4) {
-                TextField("—", text: Binding(
-                    get: { exercise.weight.replacingOccurrences(of: ".", with: ",") },
-                    set: { v in
-                        // Al salir del campo el Mac puede reescribir el mismo texto: eso no es un cambio.
-                        guard v != exercise.weight.replacingOccurrences(of: ".", with: ",") else { return }
-                        var e = exercise
-                        e.weight = PlanEditorValues.typedWeight(v)
-                        onChange(e)
-                    }))
-                    .font(.figure(size: 22)).monospacedDigit().textFieldStyle(.plain)
-                    #if os(iOS)
-                    .keyboardType(.decimalPad)
-                    #endif
-                    .accessibilityLabel("Peso en kilos")
-                Text("kg").font(.apSubhead).foregroundStyle(Palette.muted).accessibilityHidden(true)
-            }
-            .padding(.horizontal, 14).frame(height: 44)
-            .background(Palette.fieldSurface, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    /// Repeticiones: «Fijo» (− 10 +) o «Rango» (mínimo y máximo, «8-12»). Los isométricos, en segundos.
-    private var repsSection: some View {
-        let reps = PlanEditorValues.parseReps(exercise.reps)
-        let unit = reps.unit
-        let seconds = unit == "s"
-        let limits = PlanEditorValues.repsLimits(unit)
-        let noun = seconds ? "segundos" : "repeticiones"
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 12) {
-                fieldLabel(seconds ? "Tiempo" : "Repeticiones")
-                Spacer(minLength: 8)
-                SegmentedPill(options: ["Fijo", "Rango"], selection: Binding(
-                    get: { reps.isRange ? 1 : 0 },
-                    set: { mode in
-                        if mode == 1, !reps.isRange { setReps(PlanEditorValues.toRange(reps)) }
-                        if mode == 0, reps.isRange { setReps(PlanEditorValues.toFixed(reps)) }
-                    }))
-                    .frame(width: 160)
-                    .accessibilityLabel("Tipo de \(noun)")
-            }
-            HStack(alignment: .top, spacing: 8) {
-                if case let .range(low, high, _) = reps {
-                    PlanStepper(label: "Mínimo", name: "Mínimo de \(noun)", value: low, unit: seconds ? "s" : nil,
-                                range: limits.min...max(limits.min, high - limits.step), step: limits.step) { n in
-                        setReps(.range(n, high, unit: unit))
-                    }
-                    PlanStepper(label: "Máximo", name: "Máximo de \(noun)", value: high, unit: seconds ? "s" : nil,
-                                range: min(limits.max, low + limits.step)...limits.max, step: limits.step) { n in
-                        setReps(.range(low, n, unit: unit))
-                    }
-                } else {
-                    PlanStepper(name: seconds ? "Segundos" : "Repeticiones", value: reps.base, text: reps.storedText,
-                                unit: seconds ? "s" : nil, range: limits.min...limits.max, step: limits.step) { n in
-                        setReps(.fixed(n, unit: unit))
-                    }
-                    Color.clear.frame(maxWidth: .infinity, maxHeight: 1).accessibilityHidden(true)
-                }
+            if exercise.superset == true, index < total - 1 {
+                Label("Superserie con el siguiente", systemImage: "link").font(.apFootnote).foregroundStyle(Palette.muted).padding(.top, 12)
             }
         }
+        .padding(.vertical, 16)
     }
 
-    private func setReps(_ value: PlanEditorValues.Reps) {
-        var e = exercise
-        e.reps = PlanEditorValues.formatReps(value)
-        onChange(e)
-    }
-
-    /// Descanso: los rápidos u «Otro» con su contador libre («75 s»). Se guarda «90s», como el generador.
-    private var restSection: some View {
-        let seconds = PlanEditorValues.restSeconds(exercise.rest)
-        let stored = exercise.rest.trimmingCharacters(in: .whitespacesAndNewlines)
-        let other = customRest || !PlanEditorValues.restIsQuick(exercise.rest, quick: Self.rests)
-        let chosen = other ? nil : (seconds ?? 90)
-        return VStack(alignment: .leading, spacing: 6) {
-            fieldLabel("Descanso")
-            HStack(spacing: 8) {
-                ForEach(Self.rests, id: \.self) { s in
-                    restChip(PlanEditorValues.formatRest(s), on: chosen == s, spoken: "Descanso de \(PlanEditorValues.formatRestSpoken(s))") {
-                        customRest = false
-                        if seconds != s { var e = exercise; e.rest = PlanEditorValues.restValue(s); onChange(e) }
-                    }
-                }
-                restChip("Otro", on: other, spoken: "Otro descanso") { customRest = true }
-            }
-            if other {
-                HStack(alignment: .top, spacing: 8) {
-                    PlanStepper(name: "Descanso en segundos", value: PlanEditorValues.restBase(exercise.rest),
-                                text: seconds == nil && !stored.isEmpty ? stored : nil,
-                                unit: seconds == nil && !stored.isEmpty ? nil : "s",
-                                range: PlanEditorValues.restMin...PlanEditorValues.restMax, step: PlanEditorValues.restStep) { n in
-                        customRest = true
-                        var e = exercise; e.rest = PlanEditorValues.restValue(n); onChange(e)
-                    }
-                    Color.clear.frame(maxWidth: .infinity, maxHeight: 1).accessibilityHidden(true)
-                }
-                .padding(.top, 4)
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Descanso")
-    }
-
-    /// El tipo de cada serie (un toque lo cambia), como los chips de la web.
-    private var setKindsSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            fieldLabel("Tipo de serie")
-            HStack(spacing: 8) {
-                ForEach(Array(0..<max(1, exercise.series)), id: \.self) { i in
-                    let kind = PlanEditorValues.setKind(exercise, at: i)
-                    Button {
-                        Haptics.selection()
-                        onChange(PlanEditorValues.cyclingSetKind(exercise, at: i))
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text("\(i + 1)")
-                            if kind != .normal { Text(kind.letter) }
+    private var header: some View {
+        HStack(spacing: 12) {
+            ExerciseThumb(url: exercise.image_url, size: 48, name: exercise.name, muscleGroup: exercise.muscle_group, video: exercise.video_url)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            VStack(alignment: .leading, spacing: 0) {
+                Text(exercise.name).font(.apHeadline).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Menu {
+                    ForEach(Self.rests, id: \.self) { s in
+                        Button {
+                            Haptics.selection()
+                            if PlanEditorValues.restSeconds(exercise.rest) != s { edit { var e = $0; e.rest = PlanEditorValues.restValue(s); return e } }
+                        } label: {
+                            if PlanEditorValues.restSeconds(exercise.rest) == s { Label(PlanEditorValues.formatRest(s), systemImage: "checkmark") } else { Text(PlanEditorValues.formatRest(s)) }
                         }
-                        .font(.apFootnote.weight(.semibold)).monospacedDigit()
-                        .foregroundStyle(kind.color)
-                        .padding(.horizontal, 10).frame(minHeight: 44)
-                        .background(kind.color.opacity(kind == .normal ? 0.08 : 0.16), in: Capsule())
-                        .contentShape(Capsule())
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Serie \(i + 1): \(kind.title). Cambia el tipo")
+                } label: {
+                    HStack(spacing: 4) {
+                        Text("Descanso \(PlanEditorValues.restLabel(exercise.rest))").font(.apFootnote.monospacedDigit())
+                        Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
+                    }
+                    .foregroundStyle(Palette.muted).frame(minHeight: 32).contentShape(Rectangle())
                 }
-                Spacer(minLength: 0)
+                .menuStyle(.button).buttonStyle(.plain)
+                .accessibilityLabel("Descanso de \(exercise.name): \(PlanEditorValues.restLabel(exercise.rest))")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Menu {
+                if index > 0 { Button("Subir", systemImage: "arrow.up") { Haptics.tap(); onMove(-1) } }
+                if index < total - 1 {
+                    Button("Bajar", systemImage: "arrow.down") { Haptics.tap(); onMove(1) }
+                    Button(exercise.superset == true ? "Quitar la superserie" : "Superserie con el siguiente", systemImage: "link") {
+                        Haptics.selection(); edit { var e = $0; e.superset = e.superset == true ? nil : true; return e }
+                    }
+                }
+                Divider()
+                Button("Quitar ejercicio", systemImage: "trash", role: .destructive) { Haptics.warning(); onRemove() }
+            } label: {
+                Image(systemName: "ellipsis").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.muted)
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .menuStyle(.button).buttonStyle(.plain)
+            .padding(.trailing, -10)
+            .accessibilityLabel("Más opciones de \(exercise.name)")
+        }
+    }
+
+    @ViewBuilder private func setRow(_ i: Int) -> some View {
+        let target = exercise.target(i)
+        let kind = PlanEditorValues.setKind(exercise, at: i)
+        let weight = target.weight == "0" ? "" : target.weight.replacingOccurrences(of: ".", with: ",")
+        let reps = target.reps.replacingOccurrences(of: "s", with: "").trimmingCharacters(in: .whitespaces)
+        let suffix = seconds ? "s" : ""
+        HStack(spacing: SetGrid.spacing) {
+            // El número, como en el entreno: un toque y eliges el tipo de serie.
+            Menu {
+                ForEach([RoutineSetKind.normal, .warmup, .failure, .drop], id: \.self) { k in
+                    Button { Haptics.selection(); edit { PlanEditorValues.withSetKind($0, at: i, k) } } label: {
+                        if k == kind { Label(k.title, systemImage: "checkmark") } else { Text(k.title) }
+                    }
+                }
+            } label: {
+                Text(kind == .normal ? "\(i + 1)" : kind.letter).font(.apHeadline.monospacedDigit())
+                    .foregroundStyle(kind == .normal ? Palette.muted : kind.color)
+                    .frame(width: 30, height: 30)
+                    .background(kind == .normal ? Color.clear : kind.color.opacity(0.14), in: Circle())
+                    .frame(width: SetGrid.number, height: 44).contentShape(Rectangle())
+            }
+            .menuStyle(.button).buttonStyle(.plain)
+            .accessibilityLabel("Serie \(i + 1): \(kind.title). Cambia el tipo")
+            NumberField(value: weight, placeholder: "kg", decimal: true) { v in
+                guard v != weight else { return }
+                edit { PlanEditorValues.withTarget($0, at: i, weight: PlanEditorValues.typedWeight(v)) }
+            }
+            .accessibilityLabel("Peso de la serie \(i + 1) de \(exercise.name)")
+            NumberField(value: reps, placeholder: "10", decimal: false) { v in
+                guard v != reps, v.contains(where: \.isNumber) else { return }
+                edit { PlanEditorValues.withTarget($0, at: i, reps: v + suffix) }
+            }
+            .accessibilityLabel("\(seconds ? "Segundos" : "Repeticiones") de la serie \(i + 1) de \(exercise.name)")
+            if series > 1 {
+                removeButton("Quitar la serie \(i + 1) de \(exercise.name)") { edit { PlanEditorValues.removeSet($0, at: i) } }
+            } else {
+                Color.clear.frame(width: SetGrid.check, height: 1)
             }
         }
+        if kind == .drop { dropRows(i) }
     }
 
-    /// La superserie es del ejercicio entero: enlaza con el siguiente de la sesión.
-    private var supersetToggle: some View {
-        Button {
-            Haptics.selection()
-            var e = exercise
-            e.superset = e.superset == true ? nil : true
-            onChange(e)
-        } label: {
-            Label(exercise.superset == true ? "Quitar la superserie" : "Superserie con el siguiente", systemImage: "link")
-                .font(.apSubhead.weight(.semibold))
-                .foregroundStyle(exercise.superset == true ? Palette.gold : Palette.foreground)
-                .padding(.horizontal, 16).frame(minHeight: 44)
-                .background((exercise.superset == true ? Palette.brandGold : Palette.secondary).opacity(0.16), in: Capsule())
-                .contentShape(Capsule())
+    @ViewBuilder private func dropRows(_ i: Int) -> some View {
+        let drops = PlanEditorValues.setDrops(exercise, at: i) ?? []
+        ForEach(Array(drops.enumerated()), id: \.offset) { di, drop in
+            let weight = drop.weight.replacingOccurrences(of: ".", with: ",")
+            HStack(spacing: SetGrid.spacing) {
+                Image(systemName: "arrow.down.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
+                    .frame(width: SetGrid.number).accessibilityHidden(true)
+                NumberField(value: weight, placeholder: "kg", decimal: true) { v in
+                    guard v != weight else { return }
+                    edit { PlanEditorValues.updateSetDrop($0, at: i, dropIndex: di, weight: PlanEditorValues.typedWeight(v)) }
+                }
+                .accessibilityLabel("Peso de la bajada \(di + 1) de la serie \(i + 1)")
+                NumberField(value: String(drop.reps), placeholder: "10", decimal: false) { v in
+                    guard let n = Int(v), n != drop.reps else { return }
+                    edit { PlanEditorValues.updateSetDrop($0, at: i, dropIndex: di, reps: n) }
+                }
+                .accessibilityLabel("Repeticiones de la bajada \(di + 1) de la serie \(i + 1)")
+                removeButton("Quitar la bajada \(di + 1) de la serie \(i + 1)") { edit { PlanEditorValues.removeSetDrop($0, at: i, dropIndex: di) } }
+            }
+        }
+        Button { Haptics.tap(); edit { PlanEditorValues.addSetDrop($0, at: i) } } label: {
+            Label("Otra bajada", systemImage: "plus").font(.apSubhead.weight(.semibold)).foregroundStyle(RoutineSetKind.drop.color)
+                .frame(minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(exercise.superset == true ? .isSelected : [])
+        .padding(.leading, SetGrid.number + SetGrid.spacing)
     }
 
-    /// Opción del descanso en píldora (44 pt): dorado tenue la elegida.
-    private func restChip(_ title: String, on: Bool, spoken: String, action: @escaping () -> Void) -> some View {
-        Button { Haptics.selection(); action() } label: {
-            Text(title).font(.apSubhead.weight(on ? .semibold : .medium).monospacedDigit())
-                .lineLimit(1).minimumScaleFactor(0.8)
-                .foregroundStyle(on ? Palette.background : Palette.foreground)
-                .frame(maxWidth: .infinity).frame(height: 36)
-                .background(Capsule().fill(on ? Palette.foreground : Palette.secondary))
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(spoken)
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
-
-    private func moveButton(_ symbol: String, label: String, disabled: Bool, action: @escaping () -> Void) -> some View {
+    private func removeButton(_ label: String, action: @escaping () -> Void) -> some View {
         Button { Haptics.tap(); action() } label: {
-            Image(systemName: symbol).font(.system(size: 15, weight: .semibold))
-                .frame(width: 44, height: 44).contentShape(Circle())
+            Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted.opacity(0.7))
+                .frame(width: SetGrid.check, height: 44).contentShape(Rectangle())
         }
-        .buttonStyle(.plain).foregroundStyle(Palette.muted).disabled(disabled).opacity(disabled ? 0.3 : 1)
+        .buttonStyle(.plain)
         .accessibilityLabel(label)
     }
 }
@@ -551,8 +384,6 @@ enum RoutineSetKind: String {
         case .drop: Palette.drop
         }
     }
-    /// El ciclo al tocar la serie: normal → al fallo → dropset → calentamiento → normal.
-    var next: RoutineSetKind { switch self { case .normal: .failure; case .failure: .drop; case .drop: .warmup; case .warmup: .normal } }
 }
 
 enum PlanEditorValues {
@@ -572,12 +403,12 @@ enum PlanEditorValues {
 
     /// Cambia el tipo de una serie; la lista se ajusta a las series del ejercicio (sin huecos).
     /// Al pasar a dropset añade una bajada vacía si la serie no tiene; al salir de dropset las quita.
-    static func cyclingSetKind(_ ex: GymExercise, at index: Int) -> GymExercise {
+    static func withSetKind(_ ex: GymExercise, at index: Int, _ kind: RoutineSetKind) -> GymExercise {
         var e = ex
         let series = max(1, e.series)
         var kinds = (0..<series).map { setKind(e, at: $0) }
         let previous = kinds[index]
-        kinds[index] = kinds[index].next
+        kinds[index] = kind
 
         var set_drops = e.set_drops ?? Array<[SetLog.Drop]?>(repeating: nil, count: series)
         while set_drops.count < series { set_drops.append(nil) }
@@ -591,6 +422,49 @@ enum PlanEditorValues {
 
         e.set_kinds = kinds.allSatisfy { $0 == .normal } ? nil : kinds.map(\.rawValue)
         e.set_drops = set_drops.allSatisfy { $0 == nil } ? nil : set_drops
+        return e
+    }
+
+    /// La tabla de series, como la del entreno (`withSetTarget`, `addRoutineSet` y `removeRoutineSet` en la web).
+    private static func targets(_ ex: GymExercise) -> [GymExercise.SetTarget] { (0..<max(1, ex.series)).map(ex.target) }
+
+    /// Guarda las series: si todas son iguales, basta con los datos del ejercicio.
+    private static func saving(_ ex: GymExercise, _ list: [GymExercise.SetTarget]) -> GymExercise {
+        guard let first = list.first else { return ex }
+        var e = ex
+        e.series = list.count; e.weight = first.weight; e.reps = first.reps
+        e.set_targets = list.allSatisfy { $0 == first } ? nil : list
+        return e
+    }
+
+    /// Cambia una serie y, con ella, las siguientes que llevaban lo mismo: se escribe una vez.
+    static func withTarget(_ ex: GymExercise, at index: Int, weight: String? = nil, reps: String? = nil) -> GymExercise {
+        var list = targets(ex)
+        guard list.indices.contains(index) else { return ex }
+        let before = list[index]
+        for i in index..<list.count {
+            if i > index, (weight != nil && list[i].weight != before.weight) || (reps != nil && list[i].reps != before.reps) { break }
+            if let weight { list[i].weight = weight }
+            if let reps { list[i].reps = reps }
+        }
+        return saving(ex, list)
+    }
+
+    /// «Añadir serie»: una más, igual que la última.
+    static func addSet(_ ex: GymExercise) -> GymExercise {
+        let list = targets(ex)
+        guard list.count < 10, let last = list.last else { return ex }
+        return saving(ex, list + [last])
+    }
+
+    /// Quita la serie `index` con su tipo y sus bajadas (siempre queda una).
+    static func removeSet(_ ex: GymExercise, at index: Int) -> GymExercise {
+        var list = targets(ex)
+        guard list.count > 1, list.indices.contains(index) else { return ex }
+        list.remove(at: index)
+        var e = saving(ex, list)
+        if var kinds = e.set_kinds, kinds.indices.contains(index) { kinds.remove(at: index); e.set_kinds = kinds }
+        if var drops = e.set_drops, drops.indices.contains(index) { drops.remove(at: index); e.set_drops = drops }
         return e
     }
 
@@ -857,98 +731,6 @@ enum PlanEditorValues {
             seen[base] = n + 1
             return KeyedExercise(id: "\(base)#\(n)", index: index, exercise: ex)
         }
-    }
-}
-
-/// Contador en píldora: − cifra + con zona táctil de 44 (`Stepper` en `ExerciseRowEditor.tsx`).
-/// `text` es lo guardado tal cual (unas reps «AMRAP»); `value` es el número del que parten − y +.
-/// Al tocar la cifra se escribe una nueva (la actual queda como pista gris); lo escrito cuenta en
-/// cuanto cabe en `range` y al salir del campo se ajusta a ese margen. Salir sin escribir deja la
-/// cifra como estaba. Abrir y guardar nunca cambian nada.
-struct PlanStepper: View {
-    var label: String? = nil
-    /// Nombre para VoiceOver («Series», «Mínimo de repeticiones»); − / + dicen «Reducir …» y «Aumentar …».
-    let name: String
-    let value: Int
-    var text: String? = nil
-    /// Unidad pegada a la cifra («s»).
-    var unit: String? = nil
-    let range: ClosedRange<Int>
-    var step = 1
-    var onChange: (Int) -> Void
-
-    /// Lo que se está escribiendo (nil si no se escribe).
-    @State private var draft: String?
-    @FocusState private var focused: Bool
-
-    private var current: String { text ?? "\(value)" }
-    private var display: String { draft ?? current }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if let label {
-                Text(label).eyebrow()
-                    .accessibilityHidden(true)
-            }
-            HStack(spacing: 0) {
-                stepButton("minus", "Reducir \(name.lowercased())", disabled: value <= range.lowerBound) { commit(value - step) }
-                HStack(spacing: 4) {
-                    field
-                    if let unit { Text(unit).font(.apSubhead).foregroundStyle(Palette.muted).accessibilityHidden(true) }
-                }
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
-                // Toda la zona central abre el campo (también la «s»), sin quitarle el toque al propio campo.
-                .simultaneousGesture(TapGesture().onEnded { focused = true })
-                stepButton("plus", "Aumentar \(name.lowercased())", disabled: value >= range.upperBound) { commit(value + step) }
-            }
-            .frame(height: 44)
-            .background(Palette.fieldSurface, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
-        }
-        .frame(maxWidth: .infinity)
-        .onChange(of: focused) { _, isFocused in
-            // Al tocar la cifra se escribe una nueva directamente: la actual queda como pista gris.
-            if isFocused { draft = ""; return }
-            // Al salir, lo escrito se ajusta al margen; sin cifra, se queda como estaba.
-            if let draft, let n = Int(draft) { commit(n) }
-            draft = nil
-        }
-    }
-
-    @ViewBuilder private var field: some View {
-        let input = TextField(current, text: Binding(
-            get: { display },
-            set: { v in
-                // Al salir del campo el Mac puede reescribir el mismo texto: eso no es un cambio.
-                guard v != display else { return }
-                let digits = String(v.filter { $0.isASCII && $0.isNumber }.prefix(3))
-                draft = digits
-                if let n = Int(digits), range.contains(n) { commit(n) }
-            }))
-            .font(.apHeadline.monospacedDigit()).multilineTextAlignment(.center).textFieldStyle(.plain)
-            #if os(iOS)
-            .keyboardType(.numberPad)
-            #endif
-            .focused($focused)
-            .onSubmit { focused = false }
-            .accessibilityLabel(name)
-        // Con unidad («20 s»), el campo mide lo que su cifra para que «s» quede pegada y el conjunto centrado.
-        if unit != nil { input.fixedSize() } else { input.frame(maxWidth: .infinity) }
-    }
-
-    private func commit(_ n: Int) {
-        let next = min(range.upperBound, max(range.lowerBound, n))
-        // Con un texto guardado («AMRAP», «60-90 s»), escribir su número de partida también lo cambia.
-        if next != value || text != nil { onChange(next) }
-    }
-
-    private func stepButton(_ symbol: String, _ label: String, disabled: Bool, action: @escaping () -> Void) -> some View {
-        Button { Haptics.selection(); draft = nil; action() } label: {
-            Image(systemName: symbol).font(.system(size: 14, weight: .semibold))
-                .frame(width: 44, height: 44).contentShape(Circle())
-        }
-        .buttonStyle(.plain).foregroundStyle(Palette.muted).disabled(disabled).opacity(disabled ? 0.3 : 1)
-        .accessibilityLabel(label)
     }
 }
 

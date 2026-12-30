@@ -114,7 +114,12 @@ struct ProgressScreen: View {
                 .navigationDestination(isPresented: $recordsOpen) {
                     recordsPage("Récords personales") { records }
                         .navigationDestination(item: $selectedRecord) { name in
-                            recordsPage(name) { recordDetail(name) }
+                            recordsPage(name) {
+                                // Sin kilos, su evolución es la de las repeticiones.
+                                if model.records.contains(where: { $0.name == name }) { recordDetail(name) } else {
+                                    ExerciseProgressSection(name: name, image: model.exerciseImages[name], entries: model.history[name] ?? [])
+                                }
+                            }
                         }
                 }
                 .onAppear {
@@ -181,8 +186,8 @@ struct ProgressScreen: View {
 
     /// Tu mejor marca, para su widget (`Mejores marcas` en la web); todas, en Récords.
     private var bestMark: HabitProgressSection.Mark? {
-        model.records.filter { $0.weight > 0 }.max { $0.e1rm < $1.e1rm }.map { .init(name: $0.name, image: $0.image, text: "\($0.weightText) kg × \($0.reps)") }
-            ?? repMarks.first.map { .init(name: $0.name, image: model.exerciseImages[$0.name], text: "\($0.reps) reps") }
+        model.records.filter { $0.weight > 0 }.max { $0.e1rm < $1.e1rm }.map { .init(name: $0.name, text: "\($0.weightText) kg × \($0.reps)") }
+            ?? repMarks.first.map { .init(name: $0.name, text: "\($0.reps) reps") }
     }
 
     /// Récords de repeticiones: los ejercicios que nunca han llevado kilos.
@@ -200,13 +205,16 @@ struct ProgressScreen: View {
                 Text("Por repeticiones").sectionKicker().accessibilityAddTraits(.isHeader)
                 VStack(spacing: 0) {
                     ForEach(Array(repMarks.enumerated()), id: \.element.name) { i, mark in
-                        HStack(spacing: 12) {
+                        Button { Haptics.selection(); selectedRecord = mark.name } label: { HStack(spacing: 12) {
                             ExerciseThumb(url: model.exerciseImages[mark.name], size: 46, name: mark.name, moves: false)
                             Text(mark.name).font(.apHeadline).lineLimit(2)
                             Spacer(minLength: 8)
                             Text("\(mark.reps) reps").font(.apHeadline.monospacedDigit()).fixedSize()
+                            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
                         }
-                        .frame(minHeight: 66)
+                        .foregroundStyle(Palette.foreground)
+                        .frame(minHeight: 66).contentShape(Rectangle()) }
+                        .buttonStyle(.plain)
                         .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
                         .accessibilityElement(children: .combine)
                     }
@@ -225,9 +233,8 @@ struct ProgressScreen: View {
             } else if model.detailsLoaded, model.history.isEmpty {
                 strengthExercises
             } else if model.detailsLoaded {
-                // Tu cuerpo por niveles, los dos widgets (marcas y logros) y la gráfica de cada ejercicio.
+                // Tu cuerpo por niveles, y los dos widgets: marcas (cada una con su evolución dentro) y logros.
                 HabitProgressSection(history: model.history, userId: session.userIdString, mark: bestMark) { recordsOpen = true }
-                strengthExercises
             } else if model.detailsError != nil {
                 retryState(title: "No hemos podido cargar tu resumen", message: Self.strengthRetryMessage) {
                     Task { await model.load(userId: session.userId, force: true) }
@@ -241,9 +248,7 @@ struct ProgressScreen: View {
     /// «Tu fuerza» por ejercicio o la portada sin entrenos (mismo texto que `WorkoutProgress` en la web).
     @ViewBuilder private var strengthExercises: some View {
         if model.detailsLoaded {
-            if !model.history.isEmpty {
-                ExerciseProgressSection(history: model.history, images: model.exerciseImages, names: model.exerciseNames)
-            } else {
+            if model.history.isEmpty {
                 // Cuenta recién creada: portada con foto real y el camino a Entrenar (en la app, desde Hoy).
                 progressHero(title: "Tu progreso empieza con tu primer entreno",
                              message: "Marca tus series al entrenar y aquí verás tus kilos, tu racha y tus récords.",

@@ -571,7 +571,7 @@ private struct MuscleBars: View {
 struct HabitProgressSection: View {
     let history: [String: [ExerciseEntry]]
     let userId: String?
-    struct Mark { let name: String; let image: String?; let text: String }
+    struct Mark { let name: String; let text: String }
     /// Tu mejor marca, en su widget; al tocar, todas.
     var mark: Mark? = nil
     var onMarks: () -> Void = {}
@@ -588,13 +588,17 @@ struct HabitProgressSection: View {
         VStack(spacing: 12) {
         // Tu cuerpo, lo primero: cada músculo del color de su nivel y qué tienes mejor.
         if let data, !data.muscles.isEmpty { musclesCard(data) }
-        // Dos widgets cuadrados. Los amigos viven en Ajustes, con tu código.
+        // Tu marca en un disco y tu último logro en una medalla. Los amigos viven en Ajustes, con tu código.
         if let data {
             HStack(spacing: 12) {
                 widget("Mejores marcas", action: onMarks) {
                     if let mark {
-                        Text(mark.text).font(.apTitle2.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
-                        Text(mark.name).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(2).padding(.top, 4)
+                        // «80 kg × 5» → «80» y «kg», grabados en el disco.
+                        let parts = mark.text.split(whereSeparator: \.isWhitespace).map(String.init)
+                        PlateArt(value: parts.first ?? "", unit: parts.count > 1 ? parts[1] : "")
+                            .frame(width: 96, height: 96).frame(maxWidth: .infinity).padding(.bottom, 12)
+                        Text(mark.text).font(.apHeadline.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(mark.name).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1).padding(.top, 2)
                     } else {
                         Spacer(minLength: 0)
                         Text("Registra una serie con peso.").font(.apFootnote).foregroundStyle(Palette.muted)
@@ -605,11 +609,15 @@ struct HabitProgressSection: View {
                     // El que tienes más cerca: dice qué falta, no solo lo que ya está.
                     let next = HabitRules.achievements.filter { item in !data.unlocked.contains { $0.id == item.id } }
                         .max { HabitRules.value($0, data.stats) / $0.target < HabitRules.value($1, data.stats) / $1.target }
-                    HStack(alignment: .firstTextBaseline, spacing: 5) {
-                        Text("\(data.unlocked.count)").font(.apTitle2.monospacedDigit())
-                        Text("de \(total)").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
+                    if let medal = data.unlocked.last ?? next {
+                        MedalArt(achievement: medal, progress: min(1, HabitRules.value(medal, data.stats) / medal.target))
+                            .frame(width: 96, height: 96).frame(maxWidth: .infinity).padding(.bottom, 12)
                     }
-                    Text(next.map { "Siguiente: \($0.title.lowercased())" } ?? "Todos conseguidos").font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(2).padding(.top, 4)
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        Text("\(data.unlocked.count)").font(.apHeadline.monospacedDigit())
+                        Text("de \(total)").font(.apHeadline.weight(.regular).monospacedDigit()).foregroundStyle(Palette.muted)
+                    }
+                    Text(next.map { "Siguiente: \($0.title.lowercased())" } ?? "Todos conseguidos").font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1).padding(.top, 2)
                 }
             }
         }
@@ -745,6 +753,75 @@ struct MedalDisc: View {
                 Circle().fill(Palette.secondary)
             }
         }
+    }
+}
+
+/// Medalla con su cinta: la de tu último logro; si aún no hay, la que tienes más cerca, apagada y con su avance (`MedalArt` en la web).
+struct MedalArt: View {
+    let achievement: HabitRules.Achievement
+    let progress: Double
+
+    var body: some View {
+        let done = progress >= 1
+        GeometryReader { geo in
+            let k = min(geo.size.width, geo.size.height) / 96
+            ZStack {
+                Self.strip([(22, 2), (41, 2), (57, 34), (41, 42)], k).fill(Color(red: 0.545, green: 0.514, blue: 0.439))
+                Self.strip([(74, 2), (55, 2), (39, 34), (55, 42)], k).fill(Color(red: 0.659, green: 0.624, blue: 0.541))
+                ZStack {
+                    Circle().fill(done ? Palette.brandGold : Palette.secondary)
+                    Circle().stroke(done ? Color.black.opacity(0.25) : Palette.foreground.opacity(0.1), lineWidth: 1.5 * k).padding(5.5 * k)
+                    if !done, progress > 0 {
+                        Circle().trim(from: 0, to: progress).stroke(Palette.brandGold, style: StrokeStyle(lineWidth: 3 * k, lineCap: .round))
+                            .rotationEffect(.degrees(-90)).padding(1.5 * k)
+                    }
+                    Text(HabitRules.badge(achievement)).font(.inter(size: 26 * k, weight: .bold)).lineLimit(1).minimumScaleFactor(0.35)
+                        .foregroundStyle(done ? Color(red: 0.09, green: 0.086, blue: 0.067) : Palette.muted)
+                        .frame(width: 46 * k)
+                }
+                .frame(width: 66 * k, height: 66 * k).position(x: 48 * k, y: 61 * k)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private static func strip(_ points: [(CGFloat, CGFloat)], _ k: CGFloat) -> Path {
+        Path { p in
+            p.addLines(points.map { CGPoint(x: $0.0 * k, y: $0.1 * k) })
+            p.closeSubpath()
+        }
+    }
+}
+
+/// Un disco de gimnasio con tu mejor marca grabada (`PlateArt` en la web).
+struct PlateArt: View {
+    let value: String
+    let unit: String
+
+    private static let edge = Color(red: 0.357, green: 0.341, blue: 0.298)
+
+    var body: some View {
+        GeometryReader { geo in
+            let k = min(geo.size.width, geo.size.height) / 96
+            ZStack {
+                Circle().fill(Color(red: 0.271, green: 0.259, blue: 0.227)).padding(2 * k)
+                Circle().fill(Color(red: 0.208, green: 0.196, blue: 0.173)).overlay(Circle().stroke(Self.edge, lineWidth: k)).padding(6 * k)
+                // Las cuatro asas.
+                ForEach(0..<4, id: \.self) { i in
+                    Circle().trim(from: 0.0825, to: 0.1675)
+                        .stroke(Color(red: 0.106, green: 0.102, blue: 0.086), style: StrokeStyle(lineWidth: 5 * k, lineCap: .round))
+                        .padding(12 * k).rotationEffect(.degrees(Double(i) * 90))
+                }
+                Circle().fill(Color(red: 0.149, green: 0.141, blue: 0.122)).overlay(Circle().stroke(Self.edge, lineWidth: k)).padding(20 * k)
+                VStack(spacing: 0) {
+                    Text(value).font(.inter(size: 25 * k, weight: .bold).monospacedDigit()).foregroundStyle(Color(red: 0.961, green: 0.941, blue: 0.91))
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                    Text(unit).font(.inter(size: 10 * k, weight: .semibold)).foregroundStyle(Color(red: 0.667, green: 0.718, blue: 0.463))
+                }
+                .frame(width: 48 * k)
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 

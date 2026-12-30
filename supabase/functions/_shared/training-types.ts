@@ -25,6 +25,8 @@ export interface GymExerciseEntry {
   set_kinds?: ("warmup" | "normal" | "failure" | "drop")[] | null;
   /** Bajadas del dropset por serie: set_drops[i] son las bajadas de la serie i (null si la serie no es dropset). */
   set_drops?: (WorkoutSetDrop[] | null)[] | null;
+  /** Kilos y repeticiones de cada serie, solo si no son iguales en todas (si no, valen `weight` y `reps`). */
+  set_targets?: { weight: string; reps: string }[] | null;
 }
 
 export interface DayPlan {

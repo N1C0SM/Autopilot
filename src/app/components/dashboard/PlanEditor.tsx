@@ -194,7 +194,7 @@ const PlanEditor = ({ open, onOpenChange, userId, dayPlans, initialDay, onSaved 
               </div>
             ) : (
               <>
-                <ul className="surface-card overflow-hidden px-3 [&>li:last-child]:border-b-0">
+                <ul className="surface-card px-1 [&>li:last-child]:border-b-0">
                   {exercises.map((ex, i) => (
                     <ExerciseRowEditor key={keys[i]} ex={ex} index={i} total={exercises.length}
                       onChange={(e) => setExercises((l) => l.map((x, k) => (k === i ? e : x)))}

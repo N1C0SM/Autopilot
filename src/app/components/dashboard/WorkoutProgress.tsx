@@ -1,8 +1,8 @@
 import { useExerciseImages } from "@/shared/hooks/useExerciseImages";
 import { useExerciseIdentity } from "@/shared/hooks/useExerciseIdentity";
 import { currentExerciseName } from "@/shared/lib/exerciseIdentity";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronRight, ChevronsUpDown, WifiOff } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight, WifiOff } from "lucide-react";
 import { ProgressHero } from "@/app/components/progress/ProgressHero";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
 import { Button } from "@/shared/components/ui/button";
@@ -27,13 +27,6 @@ interface Props {
 /** Caché de pantalla de Fuerza: al volver se pinta lo último visto y la red refresca por detrás (como la app). */
 const STRENGTH_CACHE = "progress-strength";
 
-/** El ejercicio con más sesiones (así la gráfica arranca con línea real). */
-const mostTrackedOf = (history: Record<string, ExerciseHistoryEntry[]>) =>
-  Object.entries(history).sort((a, b) =>
-    b[1].length - a[1].length ||
-    (b[1][b[1].length - 1]?.date || "").localeCompare(a[1][a[1].length - 1]?.date || ""),
-  )[0]?.[0] || "";
-
 /** Tu mejor 1RM estimado de un ejercicio. */
 const bestOf = (list: ExerciseHistoryEntry[]) => Math.max(0, ...list.map((entry) => entry.bestEstimated1RmKg ?? 0));
 
@@ -50,8 +43,6 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
   const [cachedRows] = useState(() => readScreen<WorkoutLogRecord[]>(userId, STRENGTH_CACHE));
   const painted = useRef(cachedRows !== null);
   const [logs, setLogs] = useState<WorkoutLogRecord[] | null>(cachedRows);
-  const [selectedExercise, setSelectedExercise] = useState(() => (cachedRows ? mostTrackedOf(buildExerciseHistory(cachedRows)) : ""));
-  const [metric, setMetric] = useState<"volumeKg" | "reps" | "bestEstimated1RmKg">("volumeKg");
   const [loading, setLoading] = useState(cachedRows === null);
   const [loadError, setLoadError] = useState(false);
   const [reload, setReload] = useState(0);
@@ -93,12 +84,6 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
     [logs, identity],
   );
 
-  // Si el ejercicio elegido desaparece de los datos (o cambia de nombre), no se queda uno que ya no
-  // existe: se cae al de más sesiones (así la gráfica arranca con línea real).
-  useEffect(() => {
-    setSelectedExercise((current) => current in historyByExercise ? current : mostTrackedOf(historyByExercise));
-  }, [historyByExercise]);
-
   // Primero los ejercicios con 2+ sesiones (tienen gráfica), luego el resto; alfabético dentro.
   const exercises = useMemo(
     () => Object.keys(historyByExercise).sort((a, b) => {
@@ -109,19 +94,12 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
     [historyByExercise],
   );
   const exerciseImages = useExerciseImages(exercises);
-  const history = historyByExercise[selectedExercise] || [];
-  // Respeta siempre la métrica elegida: sin series con peso, la gráfica explica por qué no hay volumen.
-  const selectedMetric = metric;
   const fill = compact ? "flex flex-1 flex-col" : undefined;
 
   // Las marcas (sin kilos, las repeticiones), los ejercicios con más historial primero.
   const allMarks = exercises.filter((exercise) => exerciseRecord(historyByExercise[exercise]).label);
   // La mejor de todas, por 1RM estimado: la del widget.
   const topMark = [...allMarks].sort((a, b) => bestOf(historyByExercise[b]) - bestOf(historyByExercise[a]) || topRepsOf(historyByExercise[b]) - topRepsOf(historyByExercise[a]))[0];
-  const pickExercise = (exercise: string) => {
-    void hapticSelection();
-    setSelectedExercise(exercise);
-  };
 
   return (
     <div
@@ -130,34 +108,11 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
       className={compact ? "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain" : "flex flex-col"}
     >
       {!loading && !loadError && exercises.length > 0 && (
-        // Tu cuerpo por niveles, los dos widgets (marcas y logros) y la gráfica de cada ejercicio.
+        // Tu cuerpo por niveles, y los dos widgets: marcas (cada una con su evolución dentro) y logros.
         <div className="flex shrink-0 flex-col gap-3 pb-3">
           <HabitProgressSection userId={userId} history={historyByExercise}
-            mark={topMark && { name: topMark, image: exerciseImages[topMark], text: exerciseRecord(historyByExercise[topMark]).label ?? "" }}
-            marks={(close) => (
-            <ul>
-              {allMarks.map((exercise) => {
-                const best = exerciseRecord(historyByExercise[exercise]);
-                return (
-                  <li key={exercise} className="sep-t">
-                    <button type="button" aria-pressed={exercise === selectedExercise}
-                      onClick={() => { pickExercise(exercise); close(); document.getElementById("exercise-detail")?.scrollIntoView({ block: "start", behavior: "smooth" }); }}
-                      className="flex min-h-[64px] w-full items-center gap-3 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                      <ExerciseThumb image={exerciseImages[exercise]} name={exercise} size="sm" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate type-callout font-semibold">{exercise}</span>
-                        <span className="block type-footnote text-muted-foreground">{sessionsText(historyByExercise[exercise].length)}</span>
-                      </span>
-                      <span className="shrink-0 text-right tabular-nums">
-                        <span className="block type-callout font-semibold">{best.label}</span>
-                        <span className="block type-footnote text-muted-foreground">{best.gainKg ? `+${kgText(best.gainKg)} kg` : "Sin cambios"}</span>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-            )} />
+            mark={topMark && { name: topMark, text: exerciseRecord(historyByExercise[topMark]).label ?? "" }}
+            marks={() => <MarksList names={allMarks} history={historyByExercise} images={exerciseImages} />} />
         </div>
       )}
 
@@ -196,36 +151,59 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
           message="Marca tus series al entrenar y aquí verás tus kilos, tu racha y tus récords."
           action={onGoTrain ? { label: "Empezar a entrenar", onClick: onGoTrain } : undefined}
         />
-      ) : (
-        <>
-          {/* Un ejercicio y su evolución. Su mejor marca ya está arriba, en «Mejores marcas»: aquí no se repite. */}
-          {/* Rediseño 12-2026: sin tarjeta, entre filos (como Fuerza en la app nativa). */}
-          <div id="exercise-detail" className="surface-card shrink-0 scroll-mt-4 p-[18px]">
-            <div className="relative flex items-center gap-3 rounded-card transition-opacity duration-150 active:opacity-70 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
-              <ExerciseThumb image={exerciseImages[selectedExercise]} name={selectedExercise} size="sm" />
-              <span className="line-clamp-2 min-w-0 flex-1 type-headline">{selectedExercise}</span>
-              <ChevronsUpDown className="h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
-              <select
-                aria-label="Cambiar de ejercicio"
-                value={selectedExercise}
-                onChange={(event) => pickExercise(event.target.value)}
-                className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0 type-body focus-visible:outline-none"
-              >
-                {exercises.map((exercise) => <option key={exercise} value={exercise}>{exercise} · {sessionsText(historyByExercise[exercise].length)}</option>)}
-              </select>
-            </div>
-            <div className="mt-4">
-              <ExerciseProgressChart
-                exerciseName={selectedExercise}
-                history={history}
-                metric={selectedMetric}
-                onMetricChange={setMetric}
-              />
-            </div>
-          </div>
-        </>
-      )}
+      ) : null}
     </div>
+  );
+};
+
+type Metric = "volumeKg" | "reps" | "bestEstimated1RmKg";
+
+/** Todas tus marcas; al tocar una, su evolución en la misma hoja (como Récords en la app). */
+const MarksList = ({ names, history, images }: { names: string[]; history: Record<string, ExerciseHistoryEntry[]>; images: Record<string, string | undefined> }) => {
+  const [open, setOpen] = useState<string | null>(null);
+  const [metric, setMetric] = useState<Metric>("bestEstimated1RmKg");
+  if (open && history[open]) {
+    const list = history[open];
+    return (
+      <div>
+        <button type="button" onClick={() => { void hapticSelection(); setOpen(null); }}
+          className="-ml-1 flex min-h-11 items-center gap-1 type-subhead font-semibold text-muted-foreground transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <ChevronLeft className="h-5 w-5" aria-hidden="true" /> Todas las marcas
+        </button>
+        <div className="mt-1 flex items-center gap-4">
+          <ExerciseThumb image={images[open]} name={open} size="lg" />
+          <span className="min-w-0 flex-1">
+            <span className="block type-title3">{open}</span>
+            <span className="mt-0.5 block type-subhead tabular-nums text-muted-foreground">Mejor marca · {exerciseRecord(list).label}</span>
+          </span>
+        </div>
+        <div className="surface-card mt-4 p-[18px]">
+          <ExerciseProgressChart exerciseName={open} history={list} metric={metric} onMetricChange={setMetric} />
+        </div>
+      </div>
+    );
+  }
+  return (
+    <ul>
+      {names.map((exercise): ReactNode => {
+        const best = exerciseRecord(history[exercise]);
+        return (
+          <li key={exercise} className="[&+li]:sep-t">
+            <button type="button"
+              onClick={() => { void hapticSelection(); setMetric(best.gainKg !== null || bestOf(history[exercise]) > 0 ? "bestEstimated1RmKg" : "reps"); setOpen(exercise); }}
+              className="flex min-h-[72px] w-full items-center gap-3 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <ExerciseThumb image={images[exercise]} name={exercise} size="sm" />
+              <span className="min-w-0 flex-1">
+                <span className="line-clamp-2 block type-headline">{exercise}</span>
+                <span className="block type-footnote text-muted-foreground">{sessionsText(history[exercise].length)}{best.gainKg ? ` · +${kgText(best.gainKg)} kg` : ""}</span>
+              </span>
+              <span className="shrink-0 type-headline tabular-nums">{best.label}</span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/70" strokeWidth={2.5} aria-hidden="true" />
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 };
 

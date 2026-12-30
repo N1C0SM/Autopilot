@@ -1930,7 +1930,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(web).toContain('.select("id,name,muscle_group,exercise_type,movement_pattern,stimulus_type,load_level,image_url,video_url,tracking_mode,fatigue_level")');
   });
 
-  it("Editar rutina y sesión: la misma fila plegable (series y reps con − / +, peso, descanso, subir, bajar y quitar), en la web y en la app", () => {
+  it("Editar rutina y sesión: la misma tabla de series que el entreno (kg, reps, añadir serie, descanso, subir, bajar y quitar), en la web y en la app", () => {
     const web = read("src/app/components/dashboard/ExerciseRowEditor.tsx");
     const editor = read("src/app/components/dashboard/PlanEditor.tsx");
     const app = read("native/Autopilot/Features/Train/PlanEditorView.swift");
@@ -1940,14 +1940,14 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain("PlanExerciseRow(exercise: ex, index: index, total: exercises.count,");
     expect(sheet).toContain("PlanExerciseRow(exercise: ex, index: index, total: exercises.count,");
     expect(sheet).not.toContain("struct ExerciseEditRow");
-    for (const text of ["Series", "Repeticiones", "Peso", "Descanso", "Quitar", "Subir ", "Bajar ", "Reducir ", "Aumentar ", "kg"]) {
+    for (const text of ["Serie", "Reps", "Seg.", "Peso de la serie ", "Descanso ", "Quitar ejercicio", "Subir", "Bajar", "Añadir serie", "Otra bajada", "Superserie con el siguiente", "kg"]) {
       expect(web, text).toContain(text);
       expect(app, text).toContain(text);
     }
     // Mismos descansos rápidos (en segundos) y el mismo resumen con su plural.
     const restsWeb = (web.match(/export const RESTS = \[([^\]]*)\]/)?.[1] ?? "").split(",").map((n) => Number(n.trim()));
     const restsApp = (app.match(/static let rests = \[([^\]]*)\]/)?.[1] ?? "").split(",").map((n) => Number(n.trim()));
-    expect(restsWeb).toEqual([60, 90, 120, 180]);
+    expect(restsWeb).toEqual([30, 45, 60, 90, 120, 150, 180, 240, 300]);
     expect(restsApp).toEqual(restsWeb);
     const values = read("src/shared/lib/planEditorValues.ts");
     expect(values).toContain('`${n} ${n === 1 ? "serie" : "series"}`');
@@ -1958,7 +1958,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(web).not.toMatch(/uppercase|tracking-\[|backdrop-blur/);
     // Zonas de 44 en − / + y en subir / bajar / quitar.
     expect(web).toContain("grid h-11 w-11 shrink-0 place-items-center rounded-full");
-    expect(app).toContain(".frame(width: 44, height: 44).contentShape(Circle())");
+    expect(app).toContain(".frame(width: 44, height: 44).contentShape(Rectangle())");
     // Plurales del día («4 ejercicios · 12 series») sin abreviaturas.
     expect(editor).not.toContain("ejerc.");
     expect(editor).toContain("${exerciseCount(n)} · ${sets} ${sets === 1 ? \"serie\" : \"series\"}");
@@ -2466,49 +2466,33 @@ describe("paridad web ↔ apps nativas", () => {
     const web = read("src/app/components/dashboard/ExerciseRowEditor.tsx");
     const editor = read("src/app/components/dashboard/PlanEditor.tsx");
     const app = read("native/Autopilot/Features/Train/PlanEditorView.swift");
-    // Se leen las reps guardadas (número, rango o texto) y lo que no se entiende se enseña tal cual.
-    expect(web).toContain("const reps = parseReps(ex.reps);");
-    expect(web).toContain('text={reps.kind === "text" ? reps.text : undefined}');
-    expect(app).toContain("let reps = PlanEditorValues.parseReps(exercise.reps)");
-    expect(app).toContain("text: reps.storedText");
-    expect(app).not.toContain("value: exercise.repsTarget");
-    // Un descanso que no es de los rápidos se ve como «Otro» elegido y no se toca.
-    expect(web).toContain("const otherRest = customRest || !restIsQuick(ex.rest, RESTS);");
-    expect(app).toContain("let other = customRest || !PlanEditorValues.restIsQuick(exercise.rest, quick: Self.rests)");
-    // Tocar el descanso que ya estaba elegido no lo reescribe («90 s» sigue siendo «90 s»).
+    // Cada serie enseña lo suyo o lo del ejercicio, y salir sin escribir no cambia nada.
+    expect(web).toContain("const target = setTarget(ex, i);");
+    expect(app).toContain("let target = exercise.target(i)");
+    expect(app).toContain("guard v != weight else { return }");
+    expect(app).toContain("guard v != reps, v.contains(where: \\.isNumber) else { return }");
+    // Elegir el descanso que ya estaba no lo reescribe («90 s» sigue siendo «90 s»).
     expect(web).toContain("if (rest !== s) onChange({ ...ex, rest: restValue(s) });");
-    expect(app).toContain("if seconds != s { var e = exercise; e.rest = PlanEditorValues.restValue(s); onChange(e) }");
-    // El Mac reescribe el texto al salir del campo: eso no cuenta como cambio (contador y peso).
-    expect(app).toContain("guard v != display else { return }");
-    expect(app).toContain('guard v != exercise.weight.replacingOccurrences(of: ".", with: ",") else { return }');
-    // Peso: coma en pantalla (también si se guardó como número) y una sola coma decimal al escribir.
-    expect(web).toContain("value={weightText(ex.weight)}");
-    expect(web).toContain("onChange={(e) => onChange({ ...ex, weight: typedWeight(e.target.value) })}");
-    expect(app).toContain("e.weight = PlanEditorValues.typedWeight(v)");
+    expect(app).toContain("if PlanEditorValues.restSeconds(exercise.rest) != s {");
+    // Peso: coma en pantalla y una sola coma decimal al escribir.
+    expect(web).toContain("weight: typedWeight(text)");
+    expect(app).toContain("weight: PlanEditorValues.typedWeight(v)");
+    // Kilos y reps por serie: mismo campo, y el entreno empieza con ellos.
+    expect(read("src/shared/lib/workoutSet.ts")).toContain("exercise.set_targets?.[index]");
+    expect(read("native/Autopilot/Features/Train/ActiveWorkout.swift")).toContain("let target = ex.target(i)");
     expect(read("src/shared/lib/planEditorValues.ts")).toContain('return decimals.length ? `${whole}.${decimals.join("")}` : whole;');
     expect(app).toContain('return parts.count > 1 ? "\\(whole).\\(parts.dropFirst().joined())" : String(whole)');
     // Guardar no convierte nada y la app no pierde los datos del plan que no edita.
     // Solo los días que cambian pasan a `custom: true` (antes se marcaban todos al guardar).
     expect(editor).toContain("const clean = planToSave(draft, dayPlans);");
-    expect(read("native/Autopilot/Core/Training.swift")).toContain("case tracking_mode, video_url, exercise_type, fatigue_level");
+    expect(read("native/Autopilot/Core/Training.swift")).toContain("case tracking_mode, video_url, exercise_type, fatigue_level, superset, set_kinds, set_drops, set_targets");
   });
 
-  it("Editar rutina: rangos de repeticiones («Fijo» / «Rango») y descanso libre («Otro»), con los mismos textos y el mismo formato que el generador, en la web y en la app", () => {
+  it("Editar rutina: reps y descansos con el mismo formato que el generador, en la web y en la app", () => {
     const web = read("src/app/components/dashboard/ExerciseRowEditor.tsx");
     const values = read("src/shared/lib/planEditorValues.ts");
     const app = read("native/Autopilot/Features/Train/PlanEditorView.swift");
     const row = app.slice(app.indexOf("struct PlanExerciseRow: View"), app.indexOf("struct ExercisePickerRow"));
-    // Mismos textos: control segmentado «Fijo | Rango», mínimo y máximo, isométricos en «Tiempo» y descanso «Otro».
-    for (const text of [
-      "Fijo", "Rango", "Mínimo", "Máximo", "Repeticiones", "Tiempo", "Segundos", "Otro", "Otro descanso",
-      "Descanso en segundos", "Descanso de ", "Tipo de ", "Mínimo de ", "Máximo de ", "Reducir ", "Aumentar ",
-    ]) {
-      expect(web, text).toContain(`${text}`);
-      expect(row, text).toContain(`${text}`);
-    }
-    // Control segmentado común (Tabs en la web, SegmentedPill en la app), nunca uno hecho a mano.
-    expect(web).toContain('<TabsTrigger value="range" className="flex-1" aria-controls={undefined}>Rango</TabsTrigger>');
-    expect(row).toContain('SegmentedPill(options: ["Fijo", "Rango"], selection: Binding(');
     // Mismos patrones para leer reps y descansos («8-12», «20-60s», «180s», «2 min», «1:30»).
     const webPattern = (name: string) => values.match(new RegExp(`export const ${name} = /(.+)/i?;`))?.[1];
     const appPattern = (name: string) => app.match(new RegExp(`static let ${name} = #"(.+)"#`))?.[1];
@@ -2539,18 +2523,10 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain('seconds < 120 || seconds % 30 != 0 ? "\\(seconds) s" : "\\(seconds / 60)\\(seconds % 60 != 0 ? ",5" : "") min"');
     expect(values).toContain("`${ex.name}: ${seriesLabel(ex.series)}, ${repsSpoken(ex.reps)}, descanso de ${restSpoken(ex.rest)}`");
     expect(app).toContain('"\\(e.name): \\(seriesLabel(e.series)), \\(repsSpoken(e.reps)), descanso de \\(restSpoken(e.rest))"');
-    // Mismo peso escrito: coma decimal en pantalla y punto al guardarlo, sin una segunda coma.
-    expect(web).toContain("onChange({ ...ex, weight: typedWeight(e.target.value) })");
-    expect(app).toContain("e.weight = PlanEditorValues.typedWeight(v)");
+    // Mismo peso escrito: punto al guardarlo, sin una segunda coma.
     expect(values).toContain('text.replace(/[^\\d.,]/g, "").replace(/,/g, ".").split(".")');
     expect(app).toContain('.replacingOccurrences(of: ",", with: ".")\n        let parts = clean.split(separator: ".", omittingEmptySubsequences: false)');
-    // Con un texto guardado («AMRAP», «60-90 s»), escribir su número de partida también lo cambia.
-    expect(web).toContain("if (n !== value || text !== undefined) onChange(n);");
-    expect(app).toContain("if next != value || text != nil { onChange(next) }");
-    // Zonas de 44 en los descansos y una sola cifra pegada a su unidad («20 s»).
-    expect(web).toContain('"h-11 min-w-0 truncate rounded-full px-1 type-footnote font-semibold tabular-nums transition-colors"');
-    expect(row).toContain(".frame(maxWidth: .infinity, minHeight: 44)");
-    // Al subir o bajar una fila abierta, sigue abierta: clave por ejercicio, no por posición.
+    // Al subir o bajar un ejercicio no se pierde lo que se escribe: clave por ejercicio, no por posición.
     expect(read("src/app/components/dashboard/PlanEditor.tsx")).toContain("<ExerciseRowEditor key={keys[i]} ex={ex}");
     expect(app).toContain("ForEach(PlanEditorValues.keyed(exercises)) { row in");
     // Sin ruedas del sistema ni etiquetas en mayúsculas en la fila.
@@ -2608,8 +2584,8 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain("AxisGridLine().foregroundStyle(Palette.foreground.opacity(0.07))");
     expect(app).toContain(".symbolSize(220)");
     // Sin foto del ejercicio, su huella; nunca un cuadro gris.
-    expect(strengthWeb).toContain("<ExerciseThumb image={exerciseImages[selectedExercise]} name={selectedExercise} size=\"sm\" />");
-    expect(app).toContain("ExerciseThumb(url: images[name], size: size, name: name, moves: false)");
+    expect(strengthWeb).toContain("<ExerciseThumb image={images[open]} name={open} size=\"lg\" />");
+    expect(app).toContain("ExerciseThumb(url: image, size: 72, name: name, moves: false)");
     // Récords vacío: misma portada, textos y acción en las dos.
     for (const text of ["Tu primer récord está a un entreno", "Cada vez que registras una serie con peso, guardamos tu mejor marca de ese ejercicio.", "Ir a entrenar"]) {
       expect(recordsWeb, text).toContain(text);

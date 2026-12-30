@@ -65,7 +65,7 @@ const FreeSessionBuilder = ({ open, onOpenChange, onStart }: Props) => {
           </button>
         ) : (
           <>
-            <ul className="space-y-3">
+            <ul className="surface-card px-1 [&>li:last-child]:border-b-0">
               {list.map((ex, i) => (
                 <ExerciseRowEditor key={`${ex.exercise_id}-${i}`} ex={ex} index={i} total={list.length}
                   onChange={(e) => setList((l) => l.map((x, k) => (k === i ? e : x)))}

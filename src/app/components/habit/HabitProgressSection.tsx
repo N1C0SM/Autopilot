@@ -4,11 +4,11 @@ import { hapticNotify, hapticSelection } from "@/shared/lib/native";
 import { ACHIEVEMENTS, achievementValue, addDays, longestStreak, strengthLevel, unlockedAchievements, toYmd } from "@/shared/lib/habit";
 import { muscleLoads, type MuscleLoad } from "@/shared/lib/muscleMapping";
 import type { ExerciseHistoryEntry } from "@/shared/lib/workoutMetrics";
-import { AchievementsGrid, Medal } from "@/app/components/habit/AchievementsGrid";
+import { AchievementsGrid } from "@/app/components/habit/AchievementsGrid";
+import { MedalArt, PlateArt } from "@/app/components/habit/ProgressArt";
 import { ProgressPanel } from "@/app/components/progress/ProgressPanel";
 import { cn } from "@/shared/lib/utils";
 import MuscleRanks, { RankBadge, RankBody } from "@/app/components/habit/MuscleRanks";
-import { ExerciseThumb } from "@/app/components/ExerciseMedia";
 import { muscleRanks, overallRank, RANK_NAMES } from "@/shared/lib/muscleRanks";
 import { publishRanks, useFriends } from "@/app/components/habit/Friends";
 import { MuscleMapFigure } from "@/app/components/dashboard/MuscleMapFigure";
@@ -29,7 +29,7 @@ function takeNewAchievements(userId: string, ids: string[]): string[] {
 }
 
 /** Lo demás de Progreso, en una sola lista: una fila por dato y su detalle en una hoja (como `HabitProgressSection` en la app). */
-export function HabitProgressSection({ userId, history, mark, marks }: { /** Tu mejor marca, en su widget. */ mark?: { name: string; image?: string | null; text: string }; /** Todas, en su hoja; al elegir una, se cierra. */ marks?: (close: () => void) => ReactNode; userId: string; history: Record<string, ExerciseHistoryEntry[]> }) {
+export function HabitProgressSection({ userId, history, mark, marks }: { /** Tu mejor marca, en su widget. */ mark?: { name: string; text: string }; /** Todas, en su hoja; cada una abre su evolución. */ marks?: () => ReactNode; userId: string; history: Record<string, ExerciseHistoryEntry[]> }) {
   const [panel, setPanel] = useState<Panel | null>(null);
   // Al cerrar, la hoja conserva su contenido mientras se va.
   const [shown, setShown] = useState<Panel | null>(null);
@@ -72,6 +72,10 @@ export function HabitProgressSection({ userId, history, mark, marks }: { /** Tu 
   const worst = ranked[ranked.length - 1];
   // El logro que tienes más cerca: dice qué falta, no solo lo que ya está.
   const nextGoal = ACHIEVEMENTS.filter((item) => !unlocked.includes(item)).sort((a, b) => achievementValue(b, stats) / b.target - achievementValue(a, stats) / a.target)[0];
+  const medal = unlocked[unlocked.length - 1] ?? nextGoal;
+  // «80 kg × 5» → «80» y «kg», grabados en el disco.
+  const [, value = "", unit = ""] = mark?.text.match(/^([\d.,]+)\s*(\S+)/) ?? [];
+  const plate = [value, unit];
 
   return (
     <>
@@ -96,26 +100,28 @@ export function HabitProgressSection({ userId, history, mark, marks }: { /** Tu 
           </span>
         </ProgressPanel>
       )}
-      {/* Dos widgets cuadrados. Los amigos viven en Ajustes, con tu código. */}
+      {/* Tu marca en un disco y tu último logro en una medalla. Los amigos viven en Ajustes, con tu código. */}
       <div className="grid grid-cols-2 gap-3">
         <Widget title="Mejores marcas" onClick={() => setPanel("marks")}>
           {mark ? (
             <>
-              <span className="block truncate type-title2 tabular-nums">{mark.text}</span>
-              <span className="mt-1 line-clamp-2 block type-footnote text-muted-foreground">{mark.name}</span>
+              <PlateArt value={plate[0]} unit={plate[1]} className="mx-auto mb-3 h-[96px] w-[96px]" />
+              <span className="block truncate type-headline tabular-nums">{mark.text}</span>
+              <span className="mt-0.5 line-clamp-1 block type-footnote text-muted-foreground">{mark.name}</span>
             </>
           ) : <span className="mt-auto block type-footnote text-muted-foreground">Registra una serie con peso.</span>}
         </Widget>
         <Widget title="Logros" onClick={() => setPanel("achievements")}>
-          <span className="block type-title2 tabular-nums">{unlocked.length} <span className="type-subhead font-normal text-muted-foreground">de {ACHIEVEMENTS.length}</span></span>
-          <span className="mt-1 line-clamp-2 block type-footnote text-muted-foreground">{nextGoal ? `Siguiente: ${nextGoal.title.toLowerCase()}` : "Todos conseguidos"}</span>
+          {medal && <MedalArt item={medal} progress={Math.min(1, achievementValue(medal, stats) / medal.target)} className="mx-auto mb-3 h-[96px] w-[96px]" />}
+          <span className="block type-headline tabular-nums">{unlocked.length} <span className="font-normal text-muted-foreground">de {ACHIEVEMENTS.length}</span></span>
+          <span className="mt-0.5 line-clamp-1 block type-footnote text-muted-foreground">{nextGoal ? `Siguiente: ${nextGoal.title.toLowerCase()}` : "Todos conseguidos"}</span>
         </Widget>
       </div>
       <ResponsiveSheet open={panel !== null} onOpenChange={(open) => { if (!open) setPanel(null); }} title={shown ? TITLES[shown] : ""}>
         <div className="min-h-0 overflow-y-auto pb-6">
           {shown === "muscles" && <MuscleRanks ranks={ranks} social={friends} />}
           {shown === "achievements" && <AchievementsGrid stats={stats} />}
-          {shown === "marks" && marks?.(() => setPanel(null))}
+          {shown === "marks" && marks?.()}
         </div>
       </ResponsiveSheet>
     </>

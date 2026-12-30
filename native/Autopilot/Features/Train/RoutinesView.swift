@@ -141,7 +141,7 @@ struct RoutineEditorView: View {
                 } else if tap == "addExercise" || tap == "addMore", !days.isEmpty {
                     withAnimation(.snappy) { days[0].exercises.append(TourDemo.exercises[tap == "addMore" ? 1 : 0]) }
                 } else if tap == "moreSets", !days.isEmpty, !days[0].exercises.isEmpty {
-                    withAnimation(.snappy) { days[0].exercises[0].series += 1 }
+                    withAnimation(.snappy) { days[0].exercises[0] = PlanEditorValues.addSet(days[0].exercises[0]) }
                 }
             }
             .safeAreaInset(edge: .bottom) { footer }
@@ -353,7 +353,7 @@ struct RoutineEditorView: View {
                                         },
                                         onRemove: { day.wrappedValue.exercises.remove(at: i) },
                                         tour: demo && index == 0 && i == 0)
-                        if i < total - 1 { Divider().overlay(Palette.border.opacity(0.5)).padding(.leading, 60) }
+                        if i < total - 1 { Divider().overlay(Palette.border.opacity(0.5)) }
                     }
                 }
                 .padding(.top, 8)

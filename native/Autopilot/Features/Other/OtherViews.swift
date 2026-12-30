@@ -338,7 +338,7 @@ struct AppTour: View {
         Page(section: .train, scene: .editor, panther: "pantera-explica", turtle: "tortuga-press-arriba", ask: "¿Y qué ejercicios pongo?",
              title: "Mete tus ejercicios", detail: "Toca «Añadir ejercicios» y elige los que te gusten.", reply: "Press banca y remo. ¡Toma!", taps: ["addExercise", "addMore"]),
         Page(section: .train, scene: .editor, panther: "pantera-senala", turtle: "tortuga-duda", ask: "¿Tres series o cuatro?",
-             title: "Elige cuántas series", detail: "Toca el ejercicio y luego el más o el menos.", reply: "Cuatro… ya me duele.", taps: ["openExercise", "moreSets"]),
+             title: "Elige cuántas series", detail: "Toca «Añadir serie» y sale otra igual.", reply: "Cuatro… ya me duele.", taps: ["moreSets"]),
         Page(section: .train, scene: .app, panther: "pantera-movil", turtle: "tortuga-duda", ask: "¿Y si me da pereza pensar?",
              title: "Usa una ya hecha", detail: "En Comunidad hay rutinas listas. Tú solo eliges.", reply: "¡Cuántas hay!", taps: ["trainTab"]),
         Page(section: .train, scene: .template, panther: "pantera-senala", turtle: "tortuga-salta", ask: "¡Me gusta esta!",

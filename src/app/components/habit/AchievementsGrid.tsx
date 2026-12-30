@@ -5,10 +5,10 @@ import { cn } from "@/shared/lib/utils";
 
 const ICONS = { sessions: Dumbbell, volume: Weight, streak: Flame, level: Trophy };
 
-/** El oro de las medallas y de las fichas de Progreso. */
-export const MEDAL_GOLD = "bg-primary text-black";
+/** El oliva de las medallas. */
+export const MEDAL_GOLD = "bg-[hsl(var(--brand))] text-black";
 
-/** Medalla de Autopilot: moneda dorada con su cifra; pendiente, gris con el avance en el borde. */
+/** Medalla de Autopilot: moneda oliva con su cifra; pendiente, gris con el avance en el borde. */
 export function Medal({ item, progress, small = false }: { item: HabitAchievement; progress: number; small?: boolean }) {
   const Icon = ICONS[item.kind];
   const done = progress >= 1;
@@ -22,7 +22,7 @@ export function Medal({ item, progress, small = false }: { item: HabitAchievemen
         : (
           <svg viewBox="0 0 88 88" className="absolute inset-0 -rotate-90">
             <circle cx="44" cy="44" r="42" fill="none" strokeWidth="4" className="stroke-foreground/10" />
-            {progress > 0 && <circle cx="44" cy="44" r="42" fill="none" strokeWidth="4" strokeLinecap="round" pathLength={1} strokeDasharray={`${progress} 1`} className="stroke-primary" />}
+            {progress > 0 && <circle cx="44" cy="44" r="42" fill="none" strokeWidth="4" strokeLinecap="round" pathLength={1} strokeDasharray={`${progress} 1`} className="stroke-[hsl(var(--brand))]" />}
           </svg>
         )}
       <Icon className={small ? "h-3.5 w-3.5" : "h-[18px] w-[18px]"} strokeWidth={2.25} />
