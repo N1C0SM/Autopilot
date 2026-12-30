@@ -70,7 +70,8 @@ export function HabitProgressSection({ userId, history, mark, marks }: { /** Tu 
   const level = overallRank(ranks);
   const ranked = Object.entries(ranks).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const worst = ranked[ranked.length - 1];
-  const medal = unlocked[unlocked.length - 1] ?? ACHIEVEMENTS[0];
+  // El logro que tienes más cerca: dice qué falta, no solo lo que ya está.
+  const nextGoal = ACHIEVEMENTS.filter((item) => !unlocked.includes(item)).sort((a, b) => achievementValue(b, stats) / b.target - achievementValue(a, stats) / a.target)[0];
 
   return (
     <>
@@ -84,11 +85,11 @@ export function HabitProgressSection({ userId, history, mark, marks }: { /** Tu 
                 <>
                   <span className="flex shrink-0 gap-1.5"><RankBody ranks={ranks} side="front" className="h-[190px]" /><RankBody ranks={ranks} side="back" className="h-[190px]" /></span>
                   <span className="block min-w-0 flex-1">
-                    <RankBadge level={level} size={44} />
-                    <span className="mt-3 block type-footnote text-muted-foreground">Tu rango</span>
                     <span className="block truncate type-title2">{RANK_NAMES[level]}</span>
-                    <span className="mt-3 block type-footnote text-muted-foreground">Mejor: {ranked[0][0].toLowerCase()}</span>
-                    {worst[1] < ranked[0][1] && <span className="block type-footnote text-muted-foreground">Sube: {worst[0].toLowerCase()}</span>}
+                    <span className="mt-2 block"><RankBadge level={level} size={96} /></span>
+                    <span className="mt-4 block type-footnote text-muted-foreground">Lo más fuerte</span>
+                    <span className="block truncate type-subhead font-semibold">{ranked[0][0]}</span>
+                    {worst[1] < ranked[0][1] && <><span className="mt-2 block type-footnote text-muted-foreground">Por mejorar</span><span className="block truncate type-subhead font-semibold">{worst[0]}</span></>}
                   </span>
                 </>
               )}
@@ -100,16 +101,14 @@ export function HabitProgressSection({ userId, history, mark, marks }: { /** Tu 
         <Widget title="Mejores marcas" onClick={() => setPanel("marks")}>
           {mark ? (
             <>
-              <ExerciseThumb image={mark.image} name={mark.name} className="!h-[60px] !w-[60px]" />
-              <span className="mt-auto block truncate pt-2 type-footnote text-muted-foreground">{mark.name}</span>
-              <span className="block truncate type-title3 tabular-nums">{mark.text}</span>
+              <span className="block truncate type-title2 tabular-nums">{mark.text}</span>
+              <span className="mt-1 line-clamp-2 block type-footnote text-muted-foreground">{mark.name}</span>
             </>
           ) : <span className="mt-auto block type-footnote text-muted-foreground">Registra una serie con peso.</span>}
         </Widget>
         <Widget title="Logros" onClick={() => setPanel("achievements")}>
-          <Medal small item={medal} progress={Math.min(1, achievementValue(medal, stats) / medal.target)} />
-          <span className="mt-auto block truncate pt-2 type-footnote text-muted-foreground">{medal.title}</span>
-          <span className="block type-title3 tabular-nums">{unlocked.length} de {ACHIEVEMENTS.length}</span>
+          <span className="block type-title2 tabular-nums">{unlocked.length} <span className="type-subhead font-normal text-muted-foreground">de {ACHIEVEMENTS.length}</span></span>
+          <span className="mt-1 line-clamp-2 block type-footnote text-muted-foreground">{nextGoal ? `Siguiente: ${nextGoal.title.toLowerCase()}` : "Todos conseguidos"}</span>
         </Widget>
       </div>
       <ResponsiveSheet open={panel !== null} onOpenChange={(open) => { if (!open) setPanel(null); }} title={shown ? TITLES[shown] : ""}>
@@ -126,8 +125,8 @@ export function HabitProgressSection({ userId, history, mark, marks }: { /** Tu 
 /** Un widget cuadrado: título, dibujo y dato (`widget` en la app). */
 const Widget = ({ title, onClick, children }: { title: string; onClick: () => void; children: ReactNode }) => (
   <button type="button" onClick={() => { void hapticSelection(); onClick(); }}
-    className="surface-card flex min-h-[172px] min-w-0 flex-col p-4 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-    <span className="mb-2.5 block truncate type-headline">{title}</span>
+    className="surface-card flex min-h-[112px] min-w-0 flex-col p-4 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <span className="mb-2 block truncate type-subhead text-muted-foreground">{title}</span>
     {children}
   </button>
 );

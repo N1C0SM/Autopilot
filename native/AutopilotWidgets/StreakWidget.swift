@@ -174,7 +174,7 @@ struct SessionWidgetView: View {
     private var figure: some View {
         Group {
             if let path = WidgetSnapshot.figureURL?.path, let image = UIImage(contentsOfFile: path) {
-                Image(uiImage: image).resizable().scaledToFit().brightness(0.1)
+                Image(uiImage: image).resizable().scaledToFit().hueRotation(.degrees(28)).saturation(0.62)
             } else {
                 Image(systemName: "dumbbell.fill").resizable().scaledToFit().foregroundStyle(ink).padding(16)
             }

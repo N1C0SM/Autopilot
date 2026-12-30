@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Check, Dumbbell } from "lucide-react";
+import { Check, ChevronRight, Dumbbell } from "lucide-react";
 import { figureSlug } from "@/shared/lib/bundledFigure";
 import { replacementFigure } from "@/shared/lib/exerciseLightMedia";
 import { cn } from "@/shared/lib/utils";
@@ -40,52 +40,54 @@ interface Props {
   line?: string;
   /** Ejercicios de la sesión: de ahí sale la figura. */
   exercises: string[];
-  /** `hero`: la portada de Hoy. `row`: la de cada sesión en Entreno. */
-  size?: "hero" | "row";
   done?: boolean;
   /** La figura se mueve: solo en la portada que se está viendo. */
   live?: boolean;
   /** El botón (o los botones). */
   children?: ReactNode;
-  heading?: "h3" | "p";
 }
 
-/** Portada de una sesión: la figura de su ejercicio sobre beige (en Hoy, haciéndolo), el nombre, una línea y un botón. La misma en Hoy y Entreno (`SessionCover` en la app). */
-export function SessionCover({ name, line, exercises, size = "hero", done = false, live = false, children, heading: Heading = "h3" }: Props) {
-  const figure = sessionFigure(exercises), hero = size === "hero";
-  const image = figure
-    ? (
-      <picture className="contents">
-        {live && figure.includes("/poster/") && <source media="(prefers-reduced-motion: no-preference)" srcSet={figure.replace("/poster/", "/")} />}
-        <img src={figure} alt="" decoding="async" draggable={false} className="cover-figure h-full w-full object-contain" />
-      </picture>
-    )
-    : <Dumbbell aria-hidden="true" strokeWidth={0.75} className="h-full w-full p-14 opacity-15" />;
-  const text = (
-    <>
-      <div className="flex items-center gap-2">
-        <Heading className={cn("min-w-0 break-words", hero ? "!text-[34px] !font-extrabold !leading-[38px] tracking-tight" : "type-title2")}>{name}</Heading>
-        {done && <CoverCheck />}
+/** Portada de Hoy: el nombre y una línea a la izquierda, la figura de su ejercicio a la derecha y el botón debajo (`SessionCover` en la app). */
+export function SessionCover({ name, line, exercises, done = false, live = false, children }: Props) {
+  const figure = sessionFigure(exercises);
+  return (
+    <div data-cover className="tone-beige cover-light overflow-hidden rounded-[20px] p-4">
+      <div className="grid min-h-[184px] grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-2">
+        <div className="self-end pb-1">
+          <h3 className="break-words !text-[30px] !font-bold !leading-[34px] tracking-tight">{name}</h3>
+          {line && <p className="mt-1 type-subhead tabular-nums opacity-80">{line}</p>}
+          {done && <div className="mt-3"><CoverCheck /></div>}
+        </div>
+        <div aria-hidden="true" className="relative">
+          {figure
+            ? (
+              <picture className="contents">
+                {live && figure.includes("/poster/") && <source media="(prefers-reduced-motion: no-preference)" srcSet={figure.replace("/poster/", "/")} />}
+                <img src={figure} alt="" decoding="async" draggable={false} className="cover-figure absolute inset-0 h-full w-full object-contain" />
+              </picture>
+            )
+            : <Dumbbell strokeWidth={0.75} className="absolute inset-0 h-full w-full p-10 opacity-15" />}
+        </div>
       </div>
-      {line && <p className={cn("mt-0.5 tabular-nums opacity-80", hero ? "type-body" : "type-subhead")}>{line}</p>}
-    </>
-  );
-  return hero ? (
-    <div data-cover className="tone-beige cover-light overflow-hidden rounded-[26px] p-[18px]">
-      <div aria-hidden="true" className="mx-auto h-[clamp(190px,28svh,260px)] w-full max-w-[340px]">{image}</div>
-      <div className="mt-4">{text}</div>
-      {children && <div className="mt-4">{children}</div>}
-    </div>
-  ) : (
-    <div data-cover className="surface-card relative overflow-hidden !rounded-[22px] p-4">
-      <HueTile exercises={exercises} size={116} className="absolute right-3.5 top-1/2 -translate-y-1/2" />
-      <div className="relative flex min-h-[112px] flex-col justify-center pr-[42%]">
-        {text}
-        {!done && children && <div className="mt-3">{children}</div>}
-      </div>
+      {children && <div className="mt-3">{children}</div>}
     </div>
   );
 }
+
+/** Una sesión en la lista de su rutina: al tocarla se ven sus ejercicios; solo la que toca lleva botón (`SessionLine` en la app). */
+export const SessionLine = ({ name, line, exercises, done = false, onOpen, children }: Omit<Props, "live"> & { onOpen: () => void }) => (
+  <li data-cover className="flex items-center gap-3 pr-4 [&+li]:sep-t">
+    <button type="button" onClick={onOpen} aria-label={`${name}${line ? `, ${line}` : ""}${done ? ", hecha" : ""}. Ver ejercicios`}
+      className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-3 text-left transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+      <HueTile exercises={exercises} size={60} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate type-headline">{name}</span>
+        {line && <span className="mt-0.5 line-clamp-2 block type-footnote tabular-nums text-muted-foreground">{line}</span>}
+      </span>
+    </button>
+    {children ?? (done ? <CoverCheck /> : <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/70" strokeWidth={2.5} aria-hidden="true" />)}
+  </li>
+);
 
 const CoverCheck = () => (
   <span role="img" aria-label="Hecho" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] bg-[hsl(73_35%_38%)] text-white">
@@ -98,8 +100,8 @@ export const HueTile = ({ exercises, size = 56, className }: { exercises: string
   const figure = sessionFigure(exercises);
   return (
     <span aria-hidden="true" className={cn("flex shrink-0 items-center justify-center overflow-hidden", "tone-beige", className)}
-      style={{ width: size, height: size, borderRadius: size * 0.27, padding: size * 0.06 }}>
-      {figure ? <img src={figure} alt="" loading="lazy" decoding="async" className="cover-figure h-full w-full object-contain" /> : <Dumbbell className="h-1/2 w-1/2" strokeWidth={1.75} />}
+      style={{ width: size, height: size, borderRadius: size * 0.2, padding: size * 0.06 }}>
+      {figure ? <img src={figure} alt="" decoding="async" className="cover-figure h-full w-full object-contain" /> : <Dumbbell className="h-1/2 w-1/2" strokeWidth={1.75} />}
     </span>
   );
 };

@@ -33,7 +33,7 @@ struct SetTableHeader: View {
             Text("kg").frame(maxWidth: .infinity)
             Text("Reps").frame(maxWidth: .infinity)
             if advanced { Text("RPE").frame(width: SetGrid.rpe) }
-            Image(systemName: "checkmark").font(.inter(size: 12, weight: .semibold)).frame(width: SetGrid.check)
+            Color.clear.frame(width: SetGrid.check, height: 1)
         }
         // Cabeceras tranquilas, sin mayúsculas, como la referencia maestra (Serie · Anterior · kg · reps).
         .font(.apFootnote)
@@ -315,11 +315,11 @@ struct SetLine: View {
         }
         .padding(.horizontal, 6).padding(.vertical, raised ? 6 : 8)
         .background {
-            if raised && (isCurrent || set.done) {
+            if raised && set.done && !isWarmup {
                 // Las series hechas seguidas forman un solo bloque de color.
                 let top: CGFloat = joinsAbove ? 0 : 14, bottom: CGFloat = joinsBelow ? 0 : 14
                 UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom, topTrailingRadius: top, style: .continuous)
-                    .fill(Palette.foreground.opacity(set.done && !isWarmup ? 0.09 : 0.05))
+                    .fill(Palette.secondary.opacity(0.6))
             }
         }
         // Sin cajas ni barras: la serie flota sobre el fondo; la actual se marca con su número en dorado.

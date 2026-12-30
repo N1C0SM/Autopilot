@@ -593,23 +593,23 @@ struct HabitProgressSection: View {
             HStack(spacing: 12) {
                 widget("Mejores marcas", action: onMarks) {
                     if let mark {
-                        ExerciseThumb(url: mark.image, size: 60, name: mark.name, moves: false)
-                        Spacer(minLength: 6)
-                        Text(mark.name).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
-                        Text(mark.text).font(.apTitle3.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(mark.text).font(.apTitle2.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(mark.name).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(2).padding(.top, 4)
                     } else {
                         Spacer(minLength: 0)
                         Text("Registra una serie con peso.").font(.apFootnote).foregroundStyle(Palette.muted)
                     }
                 }
                 widget("Logros", action: { panel = .achievements }) {
-                    if let item = data.unlocked.last ?? HabitRules.achievements.first {
-                        AchievementMedal(achievement: item, progress: data.unlocked.isEmpty ? min(HabitRules.value(item, data.stats) / item.target, 1) : 1)
-                            .frame(width: 60, height: 60)
-                        Spacer(minLength: 6)
-                        Text(item.title).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
-                        Text("\(data.unlocked.count) de \(HabitRules.achievements.count)").font(.apTitle3.monospacedDigit())
+                    let total = HabitRules.achievements.count
+                    // El que tienes más cerca: dice qué falta, no solo lo que ya está.
+                    let next = HabitRules.achievements.filter { item in !data.unlocked.contains { $0.id == item.id } }
+                        .max { HabitRules.value($0, data.stats) / $0.target < HabitRules.value($1, data.stats) / $1.target }
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        Text("\(data.unlocked.count)").font(.apTitle2.monospacedDigit())
+                        Text("de \(total)").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
                     }
+                    Text(next.map { "Siguiente: \($0.title.lowercased())" } ?? "Todos conseguidos").font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(2).padding(.top, 4)
                 }
             }
         }
@@ -649,16 +649,23 @@ struct HabitProgressSection: View {
     private func widget(_ title: String, action: @escaping () -> Void, @ViewBuilder content: () -> some View) -> some View {
         Button { Haptics.selection(); action() } label: {
             VStack(alignment: .leading, spacing: 0) {
-                Text(title).font(.apHeadline).lineLimit(1).minimumScaleFactor(0.8).padding(.bottom, 10)
+                Text(title).font(.apSubhead).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8).padding(.bottom, 8)
                 content()
             }
             .foregroundStyle(Palette.foreground)
             .padding(16)
-            .frame(maxWidth: .infinity, minHeight: 172, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
             .surface(Radius.card).contentShape(Rectangle())
             .accessibilityElement(children: .combine)
         }
         .buttonStyle(.pressableCard(scale: 0.98))
+    }
+
+    private func fact(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(label).font(.apFootnote).foregroundStyle(Palette.muted)
+            Text(value).font(.apSubhead.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+        }
     }
 
     private func musclesCard(_ data: HabitProgress) -> some View {
@@ -668,16 +675,12 @@ struct HabitProgressSection: View {
                 if let level = MuscleRank.overall(data.ranks) {
                     HStack(spacing: 6) { RankBody(ranks: data.ranks); RankBody(ranks: data.ranks, back: true) }.frame(height: 190).fixedSize(horizontal: true, vertical: false)
                     VStack(alignment: .leading, spacing: 12) {
-                        RankBadge(level: level, size: 44)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text("Tu rango").font(.apFootnote).foregroundStyle(Palette.muted)
+                        VStack(alignment: .leading, spacing: 8) {
                             Text(MuscleRank.names[level]).font(.apTitle2).lineLimit(1).minimumScaleFactor(0.7)
+                            RankBadge(level: level, size: 96)
                         }
-                        VStack(alignment: .leading, spacing: 2) {
-                            if let best = sorted.first { Text("Mejor: \(best.key.lowercased())") }
-                            if let last = sorted.last, sorted.count > 1, last.value < (sorted.first?.value ?? 0) { Text("Sube: \(last.key.lowercased())") }
-                        }
-                        .font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                        if let best = sorted.first { fact("Lo más fuerte", best.key) }
+                        if let last = sorted.last, sorted.count > 1, last.value < (sorted.first?.value ?? 0) { fact("Por mejorar", last.key) }
                     }
                     .foregroundStyle(Palette.foreground)
                 } else {
@@ -1033,16 +1036,15 @@ struct RankBody: View {
     }
 }
 
-/// Medalla de un nivel: hexágono con brillo y estrella.
+/// El rango en cinco pasos: se ve de un vistazo dónde estás y cuánto queda (`RankBadge` en la web).
 struct RankBadge: View {
     let level: Int
     var size: CGFloat = 36
     var body: some View {
-        ZStack {
-            Image(systemName: "hexagon.fill").resizable().scaledToFit().foregroundStyle(MuscleRank.colors[level].gradient)
-            Image(systemName: "star.fill").font(.system(size: size * 0.36, weight: .bold)).foregroundStyle(.black.opacity(0.7))
+        HStack(spacing: 3) {
+            ForEach(MuscleRank.colors.indices, id: \.self) { Capsule().fill($0 <= level ? MuscleRank.colors[level] : Palette.foreground.opacity(0.14)).frame(height: 6) }
         }
-        .frame(width: size, height: size).accessibilityHidden(true)
+        .frame(width: size).accessibilityHidden(true)
     }
 }
 
@@ -1070,10 +1072,10 @@ struct MuscleRanksView: View {
                 VStack(spacing: 0) {
                     ForEach(Array(sorted.enumerated()), id: \.offset) { i, item in
                         HStack(spacing: 12) {
-                            RankBadge(level: item.level, size: 28)
                             Text(item.name).font(.apBody)
                             Spacer()
                             Text(MuscleRank.names[item.level]).font(.apSubhead).foregroundStyle(Palette.muted)
+                            RankBadge(level: item.level, size: 44)
                         }
                         .frame(minHeight: 52)
                         .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
@@ -1094,13 +1096,10 @@ struct MuscleRanksView: View {
 
     @ViewBuilder private var mine: some View {
         if let level = MuscleRank.overall(ranks) {
-            HStack(spacing: 14) {
-                RankBadge(level: level, size: 54)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Tu rango").font(.apFootnote).foregroundStyle(Palette.muted)
-                    Text(MuscleRank.names[level]).font(.apLargeTitle)
-                    if let best = sorted.first { Text("Lo mejor, \(best.name.lowercased())").font(.apSubhead).foregroundStyle(Palette.muted) }
-                }
+            VStack(alignment: .leading, spacing: 6) {
+                Text(MuscleRank.names[level]).font(.apLargeTitle)
+                if let best = sorted.first { Text("Lo mejor, \(best.name.lowercased())").font(.apSubhead).foregroundStyle(Palette.muted) }
+                RankBadge(level: level, size: 132).padding(.top, 6)
             }
             .accessibilityElement(children: .combine)
         } else {
@@ -1173,9 +1172,9 @@ struct MuscleRanksView: View {
 
     private func mark(_ level: Int, right: Bool = false) -> some View {
         HStack(spacing: 8) {
-            if !right { RankBadge(level: level, size: 24) }
+            if !right { Circle().fill(MuscleRank.colors[level]).frame(width: 10, height: 10) }
             Text(MuscleRank.names[level]).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.7)
-            if right { RankBadge(level: level, size: 24) }
+            if right { Circle().fill(MuscleRank.colors[level]).frame(width: 10, height: 10) }
         }
     }
 
@@ -1193,7 +1192,7 @@ struct MuscleRanksView: View {
     private var legend: some View {
         HStack(spacing: 0) {
             ForEach(MuscleRank.names.indices, id: \.self) { i in
-                VStack(spacing: 5) { RankBadge(level: i, size: 30); Text(MuscleRank.names[i]).font(.apCaption).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8) }.frame(maxWidth: .infinity)
+                VStack(spacing: 5) { Capsule().fill(MuscleRank.colors[i]).frame(width: 32, height: 6); Text(MuscleRank.names[i]).font(.apCaption).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8) }.frame(maxWidth: .infinity)
             }
         }
         .padding(.vertical, 14).surface(Radius.card).accessibilityHidden(true)
@@ -1263,7 +1262,6 @@ struct FriendCodeField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("¿Te han pasado un código?").font(.apSubhead).foregroundStyle(Palette.muted)
             HStack(spacing: 8) {
                 TextField("Código de tu amigo", text: $input).textFieldStyle(.plain).autocorrectionDisabled()
                     #if os(iOS)
@@ -1306,27 +1304,30 @@ struct FriendCodeCard: View {
     var body: some View {
         Group {
             if let code {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("Tu código de amigo").font(.apSubhead).foregroundStyle(Palette.muted)
-                        Spacer()
-                        Button("Mis amigos") { Haptics.selection(); onOpen() }.buttonStyle(.plain).font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.brandGold)
+                VStack(spacing: 0) {
+                    Button { Haptics.selection(); onOpen() } label: {
+                        HStack { Text("Amigos").font(.apHeadline).foregroundStyle(Palette.foreground); Spacer(); DisclosureChevron().foregroundStyle(Palette.muted) }
+                            .frame(minHeight: 52).contentShape(Rectangle())
                     }
-                    Button { copy(code) } label: {
-                        HStack(spacing: 10) {
-                            Text("#\(code)").font(.system(size: 27, weight: .bold, design: .monospaced)).foregroundStyle(Palette.foreground).lineLimit(1).minimumScaleFactor(0.6)
-                            Spacer(minLength: 0)
-                            Image(systemName: copied ? "checkmark" : "doc.on.doc").font(.system(size: 18, weight: .medium)).foregroundStyle(copied ? Palette.brandGold : Palette.muted).contentTransition(.symbolEffect(.replace))
-                        }
-                        .padding(.horizontal, 16).frame(minHeight: 60).background(Palette.secondary, in: RoundedRectangle(cornerRadius: 16, style: .continuous)).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.pressableCard)
-                    .accessibilityLabel("Copiar tu código \(code)")
-                    ShareLink(item: FriendCode.invite(code)) { Label("Invitar amigos", systemImage: "square.and.arrow.up") }.buttonStyle(.pill)
+                    .buttonStyle(.plain)
                     Rectangle().fill(Palette.separator).frame(height: 0.5)
-                    FriendCodeField {}
+                    Button { copy(code) } label: {
+                        HStack(spacing: 12) {
+                            Text("Tu código").font(.apBody).foregroundStyle(Palette.muted)
+                            Spacer(minLength: 0)
+                            Text("#\(code)").font(.apHeadline.monospacedDigit()).tracking(0.5).foregroundStyle(Palette.foreground).lineLimit(1).minimumScaleFactor(0.7)
+                            Image(systemName: copied ? "checkmark" : "doc.on.doc").font(.system(size: 16, weight: .medium)).foregroundStyle(copied ? Palette.brandGold : Palette.muted).contentTransition(.symbolEffect(.replace))
+                        }
+                        .frame(minHeight: 52).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Copiar tu código \(code)")
+                    Rectangle().fill(Palette.separator).frame(height: 0.5)
+                    FriendCodeField {}.padding(.top, 12)
+                    ShareLink(item: FriendCode.invite(code)) { Label("Invitar a un amigo", systemImage: "square.and.arrow.up") }
+                        .buttonStyle(PillButtonStyle(kind: .secondary, height: 48)).padding(.top, 8)
                 }
-                .padding(16).surface(Radius.card)
+                .padding(.horizontal, 16).padding(.bottom, 16).surface(Radius.card)
             }
         }
         .task { if code == nil { code = try? await Backend.client.rpc("get_friend_code").execute().value } }

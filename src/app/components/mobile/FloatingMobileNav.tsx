@@ -44,6 +44,8 @@ const FloatingMobileNav = ({ active, items, label, onChange, className }: Props)
       }}
       aria-label={label}
     >
+      {/* El contenido se apaga antes de llegar a la barra: nunca se lee una línea cortada detrás. */}
+      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 -top-8 -z-10 bg-gradient-to-t from-background from-45% to-transparent" />
       <ul className="tabbar-glass pointer-events-auto relative mx-auto flex h-[var(--mobile-nav-height)] items-stretch rounded-full p-[3px]" style={{ maxWidth: `${items.length * 5.25}rem` }}>
         <li aria-hidden="true" role="presentation" className="pointer-events-none absolute inset-[3px]">
           <span

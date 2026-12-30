@@ -121,29 +121,26 @@ extension View {
     func rowLine() -> some View { modifier(RowLine()) }
 }
 
-/// Tarjeta de la app: el relleno del sistema con una profundidad callada (`--surface-sheen` y `--surface-shadow` en la web):
-/// en oscuro, un filo de luz arriba; en claro, una sombra larga y muy leve.
+/// Tarjeta de la app: un relleno liso, sin brillos, filos ni sombras (`.surface-card` en la web).
 struct SurfaceBackground<S: InsettableShape>: View {
     let shape: S
     var fill: Color = Palette.card
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        if scheme == .dark {
-            shape.fill(fill)
-                .overlay { shape.fill(LinearGradient(colors: [.white.opacity(0.04), .clear], startPoint: .top, endPoint: .bottom)) }
-                .overlay { shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.11), .white.opacity(0.02)], startPoint: .top, endPoint: .bottom), lineWidth: 0.5) }
-        } else {
-            shape.fill(fill).shadow(color: Color(red: 0.08, green: 0.08, blue: 0.16).opacity(0.07), radius: 10, y: 6)
-        }
+        shape.fill(fill)
     }
 }
 
 /// El beige cálido de las portadas y miniaturas, con tinta carbón, igual en claro y en oscuro (`.tone-beige` en la web).
 /// Es el único bloque de color de cada pantalla (dueño, 29-12-2026): lo demás, carbón y blanco roto; el naranja de la racha, solo en detalles.
 enum Beige {
-    static let fill = LinearGradient(colors: [Color(red: 0.946, green: 0.929, blue: 0.894), Color(red: 0.866, green: 0.842, blue: 0.794)],
-                                     startPoint: .topLeading, endPoint: .bottomTrailing)
+    static let fill = Color(red: 0.932, green: 0.904, blue: 0.848)
+}
+
+extension View {
+    /// Las figuras propias, con el músculo en el oliva de la marca y sin brillo dorado (`img[src*="/figuras/"]` en la web).
+    /// Lo que se sube en Admin sale tal cual.
+    func figureTone() -> some View { hueRotation(.degrees(28)).saturation(0.62) }
 }
 
 /// Relleno dorado (`.btn-gold` en la web): el dorado de marca, sin cambiar su tono.

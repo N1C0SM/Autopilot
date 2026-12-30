@@ -9,10 +9,6 @@ import { readScreen, writeScreen } from "@/shared/lib/screenCache";
 import { cn } from "@/shared/lib/utils";
 import { groupedInt } from "@/shared/lib/workoutSummaryFormat";
 
-const MEALS: [string, LucideIcon][] = [
-  ["Desayuno", Coffee], ["Comida", Utensils],
-  ["Merienda", Apple], ["Cena", Moon],
-];
 
 const Ring = ({ size, width, arcs, children }: { size: number; width: number; arcs: { from: number; to: number; color: string }[]; children: React.ReactNode }) => {
   const r = (size - width) / 2, length = 2 * Math.PI * r;
@@ -74,19 +70,9 @@ export function HomeNutritionCard({ kcal, macros, mealsDone, mealCount, offersPl
         </span>
       )}
       {offersPlus && (
-        <span className="mt-4 block rounded-[16px] bg-foreground/5 p-3.5">
-          <span className="grid grid-cols-4">
-            {MEALS.map(([name, Icon]) => (
-              <span key={name} className="flex flex-col items-center gap-1.5">
-                <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-full bg-foreground/10"><Icon className="h-5 w-5" strokeWidth={2} /></span>
-                <span className="type-caption1">{name}</span>
-              </span>
-            ))}
-          </span>
-          <span className="mt-3.5 flex items-center gap-2">
-            <span className="flex-1 type-subhead font-semibold">Tus comidas del día, ya preparadas</span>
-            <span className="flex h-[26px] items-center rounded-[9px] bg-foreground px-2.5 type-footnote font-bold text-background">Plus</span>
-          </span>
+        <span className="sep-t mt-4 flex items-center gap-3 pt-3.5">
+          <span className="flex-1 type-subhead text-muted-foreground">Tus comidas del día, ya preparadas</span>
+          <span className="type-subhead font-semibold">Ver Plus</span>
         </span>
       )}
     </ProgressPanel>

@@ -9,7 +9,7 @@ import { ACCENT, CARD_CANVAS } from "@/shared/lib/palette";
 import { STORY_URL } from "@/shared/lib/shareStory";
 import { drawBrandA, exportStory, loadStoryFonts, loadStoryImage, STORY_FONT } from "@/shared/lib/storyCanvas";
 import { useLightMedia } from "@/shared/lib/exerciseLightMedia";
-import { figureImage } from "@/shared/lib/bundledFigure";
+import { figureImage, isFigure } from "@/shared/lib/bundledFigure";
 import pantherWin from "@/shared/assets/mascotas/pantera-anima.webp";
 import avion from "@/shared/assets/vehiculos/avion.webp";
 import autobus from "@/shared/assets/vehiculos/autobus.webp";
@@ -80,13 +80,33 @@ export function workoutCards(p: Props): WorkoutCard[] {
   return cards;
 }
 
-type Art = Record<string, HTMLImageElement | null>;
+type Art = Record<string, HTMLImageElement | HTMLCanvasElement | null>;
+/** El mismo tono que las figuras en pantalla (`img[src*="/figuras/"]`), píxel a píxel: Safari no dibuja con `ctx.filter`. */
+function figureTone(img: HTMLImageElement): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return canvas;
+  ctx.drawImage(img, 0, 0);
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height), d = pixels.data;
+  const c = Math.cos((28 * Math.PI) / 180), n = Math.sin((28 * Math.PI) / 180), k = 0.62;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    const hr = (0.213 + c * 0.787 - n * 0.213) * r + (0.715 - c * 0.715 - n * 0.715) * g + (0.072 - c * 0.072 + n * 0.928) * b;
+    const hg = (0.213 - c * 0.213 + n * 0.143) * r + (0.715 + c * 0.285 + n * 0.14) * g + (0.072 - c * 0.072 - n * 0.283) * b;
+    const hb = (0.213 - c * 0.213 - n * 0.787) * r + (0.715 - c * 0.715 + n * 0.715) * g + (0.072 + c * 0.928 + n * 0.072) * b;
+    const grey = 0.213 * hr + 0.715 * hg + 0.072 * hb;
+    d[i] = grey + (hr - grey) * k; d[i + 1] = grey + (hg - grey) * k; d[i + 2] = grey + (hb - grey) * k;
+  }
+  ctx.putImageData(pixels, 0, 0);
+  return canvas;
+}
 /** Lo que hay que tener cargado antes de dibujar: la letra, las figuras y los vehículos. */
 async function loadArt(card: WorkoutCard, light: boolean): Promise<Art> {
   const urls = card.id === "resumen" || card.id === "record" ? [card.figure ?? pantherWin] : card.id === "volumen" ? [card.image]
     : card.id === "ejercicios" ? card.lines.slice(0, 6).map((l) => figureImage(l.text, light, false)).filter((x): x is string => !!x) : [];
   const [images] = await Promise.all([Promise.all(urls.map((url) => loadStoryImage(url))), loadStoryFonts()]);
-  return Object.fromEntries(urls.map((url, i) => [url, images[i]]));
+  return Object.fromEntries(urls.map((url, i) => { const img = images[i]; return [url, img && isFigure(url) ? figureTone(img) : img]; }));
 }
 
 /** Dibuja una tarjeta, igual que `WorkoutCard` en la app: mismo fondo y misma plantilla en todas. */
@@ -108,9 +128,10 @@ export function drawWorkoutCard(ctx: CanvasRenderingContext2D, card: WorkoutCard
     while (ctx.measureText(shown).width > max && shown.length > 4) shown = `${shown.slice(0, -2).trimEnd()}…`;
     ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "middle"; ctx.fillText(shown, x, y);
   };
-  const image = (img: HTMLImageElement | null | undefined, cx: number, cy: number, width: number, height: number) => {
+  const image = (img: HTMLImageElement | HTMLCanvasElement | null | undefined, cx: number, cy: number, width: number, height: number) => {
     if (!img) return;
-    const k = Math.min(height / img.naturalHeight, width / img.naturalWidth), w = img.naturalWidth * k, h = img.naturalHeight * k;
+    const iw = "naturalWidth" in img ? img.naturalWidth : img.width, ih = "naturalHeight" in img ? img.naturalHeight : img.height;
+    const k = Math.min(height / ih, width / iw), w = iw * k, h = ih * k;
     ctx.imageSmoothingQuality = "high"; ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h);
   };
   const header = (title: string, sub: string) => { text(title, mid, u(46), 28, 700, ink, "center"); text(sub, mid, u(73), 15, 500, soft, "center"); };

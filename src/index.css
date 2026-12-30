@@ -293,11 +293,11 @@ body.keyboard-open main {
     --shadow-premium: 0 0 0 1px hsl(41 58% 54% / 0.3);
 
     /* Como iOS agrupado: las tarjetas son un relleno plano; las separan el color y el espacio. */
-    --segment-track: 45 12% 50% / 0.24;
+    --segment-track: 45 8% 16%;
     --segment-thumb: 43 6% 35%;
     /* Profundidad callada: un filo de luz arriba y una caída leve. Se nota en la mano, no en la vista. */
-    --surface-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.04), rgb(255 255 255 / 0) 70%);
-    --surface-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.12);
+    --surface-sheen: none;
+    --surface-shadow: none;
     --control-sheen: none;
     --control-shadow: none;
     --gold-sheen: none;
@@ -336,10 +336,10 @@ body.keyboard-open main {
     --sidebar-accent-foreground: 40 12% 8%;
     --sidebar-border: 42 16% 77%;
     --sidebar-ring: 40 12% 8%;
-    --segment-track: 45 12% 50% / 0.14;
+    --segment-track: 42 20% 86%;
     --segment-thumb: 0 0% 100%;
     --surface-sheen: none;
-    --surface-shadow: 0 1px 2px rgb(50 42 20 / 0.04), 0 10px 28px -14px rgb(50 42 20 / 0.14);
+    --surface-shadow: none;
     --control-sheen: none;
     --control-shadow: none;
     --gold-sheen: none;
@@ -706,7 +706,7 @@ body.keyboard-open main {
    No añade bordes ni acentos de color; se usa igual en app, Admin y web pública. */
 @layer components {
   .surface-card {
-    border-radius: 22px;
+    border-radius: 20px;
     background-color: hsl(var(--card));
     background-image: var(--surface-sheen);
     box-shadow: var(--surface-shadow);
@@ -778,15 +778,15 @@ body.keyboard-open main {
 /* Portadas: un plató. Luz arriba, una caída suave abajo y un filo de luz en el borde; la figura en grafito. */
 /* El beige cálido de portadas y miniaturas, con tinta carbón en los dos modos (`Beige` en la app). El único bloque de color de
    cada pantalla: lo demás, carbón y blanco roto; el naranja de la racha, solo en detalles. */
-:root .tone-beige { --foreground: 40 12% 8%; --muted-foreground: 40 10% 27%; --primary: 40 12% 8%; --primary-foreground: 42 45% 94%; --background: 42 45% 94%; --secondary: 36 30% 70%; color: hsl(var(--foreground)); box-shadow: none; background: linear-gradient(135deg, hsl(40 32% 92%), hsl(39 21% 83%)); }
+:root .tone-beige { --foreground: 40 12% 8%; --muted-foreground: 40 10% 27%; --primary: 40 12% 8%; --primary-foreground: 42 45% 94%; --background: 42 45% 94%; --secondary: 36 30% 70%; color: hsl(var(--foreground)); box-shadow: none; background: hsl(40 38% 89%); }
 /* Portada de sesión: luz de estudio detrás de la figura y la tinta de su tono. */
 .cover-light { position: relative; }
-.cover-light::before { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 55% at 50% 30%, rgb(255 255 255 / 0.3), transparent); pointer-events: none; }
 .cover-light > * { position: relative; }
 .cover-light > .absolute { position: absolute; }
 .cover-light button:not([data-soft]):not([data-bare]), .cover-light .cover-button { background: hsl(var(--foreground)) !important; color: hsl(var(--primary-foreground)) !important; }
 .cover-light button[data-soft] { background: hsl(var(--foreground) / 0.14) !important; color: hsl(var(--foreground)) !important; }
-.cover-figure { filter: brightness(1.12) saturate(1.12) drop-shadow(0 12px 12px rgb(0 0 0 / 0.28)); }
+/* Las figuras propias, con el músculo en el oliva de la marca y sin brillo dorado (`figureTone` en la app). Lo que se sube en Admin sale tal cual. */
+img[src*="/figuras/"] { filter: hue-rotate(28deg) saturate(0.62); }
 
 /* Las barras de la semana crecen al entrar, de izquierda a derecha. */
 @keyframes bar-grow { from { transform: scaleY(0); } }
@@ -839,16 +839,16 @@ body.keyboard-open main {
 
 /* Barra de pestañas de cristal (`FloatingMobileNav`): translúcida, con el filo de luz arriba, como Liquid Glass. */
 .tabbar-glass {
-  background: linear-gradient(180deg, hsl(0 0% 100% / 0.1), hsl(0 0% 100% / 0.03)), hsl(var(--card) / 0.78);
-  -webkit-backdrop-filter: blur(10px) saturate(190%) brightness(0.92);
-  backdrop-filter: blur(10px) saturate(190%) brightness(0.92);
-  box-shadow: inset 0 0 0 0.5px hsl(0 0% 100% / 0.22), inset 0 1px 1px hsl(0 0% 100% / 0.3), inset 0 -1px 1px hsl(0 0% 100% / 0.08), 0 8px 28px hsl(0 0% 0% / 0.35);
+  background: hsl(var(--card) / 0.86);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: inset 0 0 0 0.5px hsl(0 0% 100% / 0.14), 0 8px 24px hsl(0 0% 0% / 0.3);
 }
 .tabbar-lens { background: hsl(var(--foreground) / 0.1); }
 :root.light .tabbar-glass {
-  background: linear-gradient(180deg, hsl(0 0% 100% / 0.5), hsl(0 0% 100% / 0.22)), hsl(var(--card) / 0.7);
-  -webkit-backdrop-filter: blur(10px) saturate(190%);
-  backdrop-filter: blur(10px) saturate(190%);
+  background: hsl(var(--card) / 0.86);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
   box-shadow: inset 0 0 0 0.5px hsl(0 0% 0% / 0.07), inset 0 1px 1px hsl(0 0% 100%), 0 8px 24px hsl(0 0% 0% / 0.13);
 }
 :root.light .tabbar-lens { background: hsl(var(--foreground) / 0.07); }

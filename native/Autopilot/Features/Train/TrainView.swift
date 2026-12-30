@@ -1003,7 +1003,7 @@ struct RoutineListView: View {
         }
     }
 
-    /// Una rutina, como en Hevy: su nombre (abre el detalle) y una tarjeta por sesión con lo que lleva y su botón.
+    /// Una rutina, como en Hevy: su nombre (abre el detalle) y una fila por sesión; solo la que toca lleva botón.
     private func routineCard(_ group: RoutineGroup) -> some View {
         let done = group.days.filter { doneThisWeek.contains($0.day) }.count
         return VStack(alignment: .leading, spacing: 12) {
@@ -1020,20 +1020,23 @@ struct RoutineListView: View {
             .modifier(ZoomSource(id: group.id, ns: cardZoom))
             .accessibilityLabel("\(group.name), \(done) de \(group.days.count) sesiones esta semana")
             .accessibilityHint("Abre la rutina y su plan semanal")
-            ForEach(group.days, id: \.day) { sessionCard($0, in: group.days) }
+            VStack(spacing: 0) {
+                ForEach(Array(group.days.enumerated()), id: \.element.day) { i, day in
+                    sessionLine(day, in: group)
+                        .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
+                }
+            }
+            .surface(20)
         }
     }
 
-    private func sessionCard(_ plan: DayPlan, in days: [DayPlan]) -> some View {
-        let state = state(of: plan), exercises = plan.exercises ?? []
-        return SessionCover(name: plan.sessionName, line: plan.coverLine, exercises: plan.coverFigure(in: days), hero: false, done: state == .done) {
-            if !plan.isGym || !exercises.isEmpty {
-                Button { onOpen(plan.day) } label: { Text(resumableDay == plan.day ? "Continuar" : plan.isGym ? "Empezar" : "Ver actividad") }
-                    .buttonStyle(PillButtonStyle(kind: next?.day == plan.day || resumableDay == plan.day ? .primary : .secondary, height: 44))
-                    .accessibilityLabel("Empezar \(plan.sessionName)")
-            }
-        }
-        .modifier(ZoomSource(id: "sesion-\(plan.day)", ns: workoutZoom))
+    private func sessionLine(_ plan: DayPlan, in group: RoutineGroup) -> some View {
+        let state = state(of: plan), resume = resumableDay == plan.day
+        let first = group.days.first { !doneThisWeek.contains($0.day) }?.day
+        let starts = state != .done && (first == plan.day || resume) && (!plan.isGym || !(plan.exercises ?? []).isEmpty)
+        return SessionLine(name: plan.sessionName, line: plan.coverLine, exercises: plan.coverFigure(in: group.days), done: state == .done,
+                           action: starts ? (resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver", { onOpen(plan.day) }) : nil) { pushedRoutine = group.id }
+            .modifier(ZoomSource(id: "sesion-\(plan.day)", ns: workoutZoom))
     }
 
     /// «Hoy» es la siguiente sesión mientras hoy no se haya entrenado (la misma que propone Hoy).

@@ -593,7 +593,7 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
     var body: some View {
         Group {
             if let url, BundledFigure.isFigure(url) {
-                BundledFigurePlayer(url: url, content: content)
+                BundledFigurePlayer(url: url) { content($0).figureTone() }
             } else if let frames {
                 if reduceMotion, let first = frames.images.first {
                     content(Image(platformImage: first))
@@ -1317,7 +1317,7 @@ struct KeyedArtwork<Placeholder: View>: View {
             if BundledFigure.isFigure(url) {
                 // Figura propia: su miniatura ya viene recortada y con la luz de cada apariencia.
                 Image(decorative: BundledFigure.thumbName(url, dark: !tile && LightMedia.resolved(scheme) == .dark))
-                    .resizable().interpolation(.high).scaledToFit()
+                    .resizable().interpolation(.high).scaledToFit().figureTone()
                     .padding(tile ? 2 : 0)
                     .frame(maxWidth: tile ? .infinity : nil, maxHeight: tile ? .infinity : nil)
                     .background { if tile { Rectangle().fill(Beige.fill) } }

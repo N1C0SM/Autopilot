@@ -1313,7 +1313,8 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             to="/legal/privacidad"
           />
         </ListGroup>
-        <ListGroup id="ajustes-legal" className={`scroll-mt-20${only("ajustes-legal")}`} header={page ? undefined : "Legal"}>
+        <ListGroup id="ajustes-legal" className={`scroll-mt-20${only("ajustes-legal")}`} header={page ? undefined : "Legal"}
+          footer="La IA prepara tu plan y analiza tus escáneres; tú decides qué haces con ello. No sustituye el consejo de un médico.">
           <ListRow title="Términos" chevron to="/legal/terminos" />
           <ListRow title="Cookies" chevron to="/legal/cookies" />
           <ListRow title="Aviso médico" chevron to="/legal/disclaimer-medico" />

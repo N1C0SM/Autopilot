@@ -695,7 +695,7 @@ struct AccountView: View {
 
     @ViewBuilder private var legalSection: some View {
 
-                group("") {
+                group("", footer: "La IA prepara tu plan y analiza tus escáneres; tú decides qué haces con ello. No sustituye el consejo de un médico.") {
                     linkRow("Términos", "https://autopilotplan.com/legal/terminos")
                     linkRow("Cookies", "https://autopilotplan.com/legal/cookies")
                     linkRow("Aviso médico", "https://autopilotplan.com/legal/disclaimer-medico")

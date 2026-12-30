@@ -140,7 +140,7 @@ export function PhoneHome({ heading, onSession, onNutrition, wide = false }: Pho
         ))}
       </ol>
 
-      <SessionCover heading="p" name={DEMO_SESSION.title} line={`${DEMO_SESSION.minutes} min · ${DEMO_SESSION.exercises} ejercicios`} exercises={DEMO_SESSION.names}>
+      <SessionCover name={DEMO_SESSION.title} line={`${DEMO_SESSION.minutes} min · ${DEMO_SESSION.exercises} ejercicios`} exercises={DEMO_SESSION.names}>
         {onSession
           ? <button type="button" onClick={onSession} aria-label={`Empezar ${DEMO_SESSION.title}`} className="btn-gold flex h-12 w-full items-center justify-center rounded-full bg-primary type-headline text-primary-foreground transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Empezar</button>
           : <span className="flex h-12 w-full items-center justify-center rounded-[14px] bg-foreground type-headline text-background">Empezar</span>}

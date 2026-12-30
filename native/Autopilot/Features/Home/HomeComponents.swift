@@ -447,7 +447,7 @@ struct HueTile: View {
 
     var body: some View {
         SessionFigure(exercises: exercises).padding(size * 0.06).frame(width: size, height: size)
-            .background(Beige.fill, in: RoundedRectangle(cornerRadius: size * 0.27, style: .continuous))
+            .background(Beige.fill, in: RoundedRectangle(cornerRadius: size * 0.2, style: .continuous))
             .accessibilityHidden(true)
     }
 }
@@ -458,8 +458,6 @@ struct SessionCover<Actions: View>: View {
     let name: String
     var line = ""
     let exercises: [String]
-    /// La portada de Hoy; si no, la de cada sesión en Entreno.
-    var hero = true
     var done = false
     /// La figura se mueve: solo en la portada que se está viendo.
     var live = false
@@ -467,83 +465,88 @@ struct SessionCover<Actions: View>: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        if hero {
-            poster
-                .foregroundStyle(Palette.foreground)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background { StudioLight(center: UnitPoint(x: 0.5, y: 0.3), radius: 210) }
-                .background(Beige.fill)
-                .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-                .environment(\.colorScheme, .light)
-        } else {
-            row.foregroundStyle(Palette.foreground).frame(maxWidth: .infinity, alignment: .leading).surface(22)
+        VStack(alignment: .leading, spacing: 12) {
+            if typeSize.isAccessibilitySize {
+                figure.frame(maxWidth: .infinity).frame(height: 160)
+                titles
+            } else {
+                HStack(alignment: .bottom, spacing: 8) {
+                    titles.padding(.bottom, 4).frame(maxWidth: .infinity, alignment: .leading)
+                    figure.frame(maxWidth: .infinity).frame(height: 184)
+                }
+            }
+            if !done { actions() }
         }
-    }
-
-    private var poster: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            figure.frame(maxWidth: .infinity).frame(height: 236)
-            titles.padding(.top, 14)
-            if !done { actions().padding(.top, 16) }
-        }
-        .padding(18)
+        .padding(16)
+        .foregroundStyle(Palette.foreground)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Beige.fill, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .environment(\.colorScheme, .light)
     }
 
     @ViewBuilder private var figure: some View {
         if live, let name = exercises.first(where: { BundledFigure.slug($0) != nil }), LightMedia.shared.replacement(name) == nil, let url = BundledFigure.url(name).flatMap(URL.init(string:)) {
-            ZStack {
-                BundledFigurePlayer(url: url) { $0.resizable().interpolation(.high).scaledToFit() }.brightness(0.08).saturation(1.12)
-            }
-            .shadow(color: .black.opacity(0.28), radius: 12, y: 12)
+            BundledFigurePlayer(url: url) { $0.resizable().interpolation(.high).scaledToFit().figureTone() }
         } else {
-            SessionFigure(exercises: exercises).shadow(color: .black.opacity(0.28), radius: 12, y: 12)
-        }
-    }
-
-    private var row: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            titles
-            if !done { actions().fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false).padding(.top, 12) }
-        }
-        .padding(.trailing, typeSize.isAccessibilitySize ? 0 : 140)
-        .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
-        .padding(16)
-        .background(alignment: .trailing) {
-            if !typeSize.isAccessibilitySize {
-                HueTile(exercises: exercises, size: 116).padding(.trailing, 14)
-            }
+            SessionFigure(exercises: exercises)
         }
     }
 
     private var titles: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 8) {
-                Text(name).font(hero ? .inter(size: 34, weight: .heavy, relativeTo: .largeTitle) : .apTitle2).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                if done { check }
-            }
+        VStack(alignment: .leading, spacing: 4) {
+            Text(name).font(.inter(size: 30, weight: .bold, relativeTo: .largeTitle)).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
             if !line.isEmpty {
-                Text(line).font((hero ? Font.apBody : .apSubhead).monospacedDigit()).foregroundStyle(Palette.foreground.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
+                Text(line).font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.foreground.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
             }
+            if done { DoneCheck().padding(.top, 8) }
         }
     }
+}
 
-    private var check: some View {
+/// La casilla de «hecho», del mismo oliva en los dos modos.
+struct DoneCheck: View {
+    var body: some View {
         Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
-            // El oliva de «hecho», igual en los dos modos: la portada es siempre clara.
             .frame(width: 24, height: 24).background(Color(red: 0.444, green: 0.517, blue: 0.243), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .accessibilityLabel("Hecho")
     }
 }
 
-/// Luz de estudio detrás de la figura, sobre el color (`.cover-light` en la web).
-struct StudioLight: View {
-    var center: UnitPoint = .center
-    var radius: CGFloat = 160
+/// Una sesión en la lista de su rutina: al tocarla se ven sus ejercicios; solo la que toca lleva botón (`SessionLine` en la web).
+struct SessionLine: View {
+    let name: String
+    let line: String
+    let exercises: [String]
+    var done = false
+    /// El botón de la que toca; sin él, una flecha.
+    var action: (title: String, run: () -> Void)?
+    let onOpen: () -> Void
 
     var body: some View {
-        RadialGradient(colors: [.white.opacity(0.30), .clear],
-                       center: center, startRadius: 0, endRadius: radius)
-            .allowsHitTesting(false).accessibilityHidden(true)
+        HStack(spacing: 12) {
+            Button { Haptics.selection(); onOpen() } label: {
+                HStack(spacing: 12) {
+                    HueTile(exercises: exercises, size: 60)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(name).font(.apHeadline).foregroundStyle(Palette.foreground)
+                        if !line.isEmpty { Text(line).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted).lineLimit(2) }
+                    }
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    if action == nil {
+                        if done { DoneCheck() } else { DisclosureChevron().foregroundStyle(Palette.muted) }
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine).accessibilityHint("Enseña sus ejercicios")
+            if let action {
+                Button(action.title, action: action.run).buttonStyle(PillButtonStyle(kind: .primary, height: 44)).fixedSize()
+                    .accessibilityLabel("\(action.title) \(name)")
+            }
+        }
+        .padding(12)
     }
 }
 
@@ -559,7 +562,6 @@ struct RoutineCover: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.horizontal, 14).padding(.top, 10)
-        .background { StudioLight(center: UnitPoint(x: 0.5, y: 0.4)) }
         .background(Beige.fill)
         .environment(\.colorScheme, .light)
         .accessibilityHidden(true)
@@ -603,7 +605,7 @@ struct SessionFigure: View {
         if let changed = exercises.lazy.compactMap({ media.replacement($0) }).first.flatMap(URL.init(string:)) {
             CachedAsyncImage(url: changed, maxSide: 480) { $0.resizable().scaledToFit() } placeholder: { Color.clear }.accessibilityHidden(true)
         } else if let slug = exercises.lazy.compactMap({ BundledFigure.slug($0) }).first {
-            FigureStill(slug: slug).brightness(scheme == .dark ? 0.08 : 0).saturation(1.12)
+            FigureStill(slug: slug).figureTone()
         } else {
             Image(systemName: "dumbbell").resizable().scaledToFit().fontWeight(.light).opacity(0.3).padding(12).accessibilityHidden(true)
         }
@@ -649,33 +651,16 @@ struct HomeNutritionCard: View {
                 .accessibilityHidden(true)
             }
             if offersPlus {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(spacing: 0) {
-                        meal("Desayuno", "cup.and.saucer.fill")
-                        meal("Comida", "fork.knife")
-                        meal("Merienda", "carrot.fill")
-                        meal("Cena", "moon.fill")
-                    }
-                    HStack(spacing: 8) {
-                        Text("Tus comidas del día, ya preparadas").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
-                            .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 4)
-                        Text("Plus").font(.apFootnote.weight(.bold)).foregroundStyle(Palette.onPrimary)
-                            .padding(.horizontal, 10).frame(height: 26).background(Palette.foreground, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                    }
+                HStack(spacing: 12) {
+                    Text("Tus comidas del día, ya preparadas").font(.apSubhead).foregroundStyle(Palette.muted)
+                        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    Text("Ver Plus").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
                 }
-                .padding(14).background(Palette.foreground.opacity(0.05), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .padding(.top, 14)
+                .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 0.5) }
             }
         }
-    }
-
-    private func meal(_ name: String, _ symbol: String) -> some View {
-        VStack(spacing: 6) {
-            Image(systemName: symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(Palette.foreground)
-                .frame(width: 44, height: 44).background(Palette.foreground.opacity(0.08), in: Circle())
-            Text(name).font(.apCaption).foregroundStyle(Palette.foreground).lineLimit(1).minimumScaleFactor(0.8)
-        }
-        .frame(maxWidth: .infinity)
     }
 
     private func row(_ name: String, _ grams: Double, _ color: Color) -> some View {

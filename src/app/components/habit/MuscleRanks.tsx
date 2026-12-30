@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Hexagon, Star, UserPlus } from "lucide-react";
+import { UserPlus } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { SegmentThumb } from "@/shared/components/ui/tabs";
 import { ListGroup } from "@/shared/components/ui/list";
@@ -9,10 +9,10 @@ import { hapticSelection } from "@/shared/lib/native";
 import { overallRank, RANK_COLORS, RANK_NAMES, type MuscleRanks as Ranks } from "@/shared/lib/muscleRanks";
 import { cn } from "@/shared/lib/utils";
 
+/** El rango en cinco pasos: se ve de un vistazo dónde estás y cuánto queda (`RankBadge` en la app). */
 export const RankBadge = ({ level, size = 36 }: { level: number; size?: number }) => (
-  <span aria-hidden="true" className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
-    <Hexagon className="absolute inset-0 h-full w-full" fill={RANK_COLORS[level]} stroke="none" />
-    <Star className="relative" style={{ width: size * 0.4, height: size * 0.4 }} fill="rgb(0 0 0 / 0.7)" stroke="none" />
+  <span aria-hidden="true" className="flex shrink-0 gap-[3px]" style={{ width: size }}>
+    {RANK_COLORS.map((color, i) => <span key={color} className="h-1.5 flex-1 rounded-full" style={{ background: i <= level ? RANK_COLORS[level] : "hsl(var(--foreground) / 0.14)" }} />)}
   </span>
 );
 
@@ -37,7 +37,7 @@ const Side = ({ name, url, ranks }: { name: string; url?: string | null; ranks: 
 const levels = (n: number) => `${n} ${n === 1 ? "nivel" : "niveles"}`;
 /** El nivel de un lado de la comparación. */
 const Mark = ({ level, right }: { level: number; right?: boolean }) => (
-  <span aria-hidden="true" className={cn("flex items-center gap-2 type-footnote text-muted-foreground", right && "flex-row-reverse")}><RankBadge level={level} size={24} />{RANK_NAMES[level]}</span>
+  <span aria-hidden="true" className={cn("flex items-center gap-2 type-footnote text-muted-foreground", right && "flex-row-reverse")}><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: RANK_COLORS[level] }} />{RANK_NAMES[level]}</span>
 );
 
 /** «Músculos»: tu silueta por niveles, qué tienes mejor y tú contra un amigo (`MuscleRanksView` en la app). */
@@ -113,20 +113,17 @@ export default function MuscleRanks({ ranks, social }: { ranks: Ranks; social: R
           {level === null
             ? <p className="type-subhead text-muted-foreground">Haz tu primer entreno y verás aquí el nivel de cada músculo.</p>
             : (
-              <div className="flex items-center gap-3.5">
-                <RankBadge level={level} size={54} />
-                <div>
-                  <p className="type-footnote text-muted-foreground">Tu rango</p>
-                  <p className="type-large-title leading-none">{RANK_NAMES[level]}</p>
-                  {sorted[0] && <p className="mt-1 type-subhead text-muted-foreground">Lo mejor, {sorted[0][0].toLowerCase()}</p>}
-                </div>
+              <div>
+                <p className="type-large-title leading-none">{RANK_NAMES[level]}</p>
+                {sorted[0] && <p className="mb-3 mt-1.5 type-subhead text-muted-foreground">Lo mejor, {sorted[0][0].toLowerCase()}</p>}
+                <RankBadge level={level} size={132} />
               </div>
             )}
           <div className="mt-5 flex justify-center gap-5"><RankBody ranks={ranks} side="front" className="h-[290px]" /><RankBody ranks={ranks} side="back" className="h-[290px]" /></div>
         </section>
       )}
       <div aria-hidden="true" className="surface-card grid grid-cols-5 py-3.5">
-        {RANK_NAMES.map((name, i) => <span key={name} className="flex flex-col items-center gap-1.5"><RankBadge level={i} size={30} /><span className="type-caption1 text-muted-foreground">{name}</span></span>)}
+        {RANK_NAMES.map((name, i) => <span key={name} className="flex flex-col items-center gap-1.5"><span className="h-1.5 w-8 rounded-full" style={{ background: RANK_COLORS[i] }} /><span className="type-caption1 text-muted-foreground">{name}</span></span>)}
       </div>
       {social.code && (
         <section aria-label="Compárate con un amigo">
@@ -149,8 +146,8 @@ export default function MuscleRanks({ ranks, social }: { ranks: Ranks; social: R
         <ListGroup footer="Tu nivel sube con lo que mejoras desde tu primera marca, no con los kilos que mueves. Sin kilos, cuentan las repeticiones.">
           {sorted.map(([name, rank], i) => (
             <div key={name} className={cn("flex min-h-[52px] items-center gap-3", i > 0 && "sep-t")}>
-              <RankBadge level={rank} size={28} /><span className="flex-1 type-body">{name}</span>
-              <span className="type-subhead text-muted-foreground">{RANK_NAMES[rank]}</span>
+              <span className="flex-1 type-body">{name}</span>
+              <span className="type-subhead text-muted-foreground">{RANK_NAMES[rank]}</span><RankBadge level={rank} size={44} />
             </div>
           ))}
         </ListGroup>

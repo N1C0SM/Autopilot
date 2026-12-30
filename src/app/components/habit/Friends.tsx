@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Check, Circle, CircleCheck, Copy, Share, UserPlus, X } from "lucide-react";
+import { Check, Circle, CircleCheck, Copy, Share, UserPlus, X, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { supabase } from "@/shared/integrations/supabase/client";
@@ -80,10 +80,10 @@ export function FriendCodeField({ onAdded }: { onAdded: () => void }) {
   };
   return (
     <form onSubmit={(event) => { event.preventDefault(); void add(); }}>
-      <label htmlFor="friend-code" className="block type-subhead text-muted-foreground">¿Te han pasado un código?</label>
-      <span className="mt-2 flex gap-2">
+      <label htmlFor="friend-code" className="sr-only">Código de tu amigo</label>
+      <span className="flex gap-2">
         <input id="friend-code" value={input} onChange={(event) => setInput(event.target.value)} placeholder="Código de tu amigo"
-          autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} className="h-12 min-w-0 flex-1 rounded-[14px] bg-secondary px-4 type-body" />
+          autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} className="h-12 min-w-0 flex-1 rounded-[14px] bg-secondary px-4 type-body placeholder:text-muted-foreground" />
         <Button type="submit" variant="secondary" className="h-12 px-5" disabled={busy || !cleanFriendCode(input)}>Añadir</Button>
       </span>
     </form>
@@ -99,18 +99,19 @@ export function FriendCodeCard({ code, onOpen, onAdded }: { code: string; onOpen
     window.setTimeout(() => setCopied(false), 1600);
   };
   return (
-    <section aria-label="Tu código de amigo" className="surface-card p-4">
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="type-subhead text-muted-foreground">Tu código de amigo</p>
-        <button type="button" onClick={onOpen} className="min-h-6 type-subhead font-semibold text-[hsl(var(--brand))]">Mis amigos</button>
-      </div>
-      <button type="button" onClick={() => void copy()} aria-label={`Copiar tu código ${code}`}
-        className="mt-3 flex min-h-[60px] w-full items-center gap-3 rounded-[16px] bg-secondary px-4 text-left transition-opacity active:opacity-60">
-        <span className="min-w-0 flex-1 truncate font-mono text-[26px] font-bold tracking-wide">#{code}</span>
-        {copied ? <Check className="h-5 w-5 text-[hsl(var(--brand))]" aria-hidden="true" /> : <Copy className="h-5 w-5 text-muted-foreground" aria-hidden="true" />}
+    <section aria-label="Tu código de amigo" className="surface-card px-4 pb-4">
+      <button type="button" onClick={onOpen} className="flex min-h-[52px] w-full items-center gap-2 text-left active:opacity-60">
+        <span className="flex-1 type-headline">Amigos</span>
+        <ChevronRight className="h-4 w-4 text-muted-foreground/70" strokeWidth={2.5} aria-hidden="true" />
       </button>
-      <Button type="button" size="lg" className="mt-3.5 w-full" onClick={() => void shareFriendCode(code)}><Share className="h-4 w-4" aria-hidden="true" /> Invitar amigos</Button>
-      <div className="sep-t mt-4 pt-4"><FriendCodeField onAdded={onAdded} /></div>
+      <button type="button" onClick={() => void copy()} aria-label={`Copiar tu código ${code}`}
+        className="sep-t flex min-h-[52px] w-full items-center gap-3 text-left transition-opacity active:opacity-60">
+        <span className="type-body text-muted-foreground">Tu código</span>
+        <span className="min-w-0 flex-1 truncate text-right type-headline tabular-nums tracking-wide">#{code}</span>
+        {copied ? <Check className="h-[18px] w-[18px] text-[hsl(var(--brand))]" aria-hidden="true" /> : <Copy className="h-[18px] w-[18px] text-muted-foreground" aria-hidden="true" />}
+      </button>
+      <div className="sep-t pt-3"><FriendCodeField onAdded={onAdded} /></div>
+      <Button type="button" variant="secondary" className="mt-2 h-12 w-full" onClick={() => void shareFriendCode(code)}><Share className="h-4 w-4" aria-hidden="true" /> Invitar a un amigo</Button>
     </section>
   );
 }

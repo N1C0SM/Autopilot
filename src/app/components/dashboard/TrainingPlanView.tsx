@@ -10,9 +10,8 @@ import type { DayPlan } from "@/shared/types/training";
 import { formatTrainingTitle } from "@/shared/lib/trainingDisplay";
 import { restLabel } from "@/shared/lib/planEditorValues";
 import { coverLine, sessionLine, sessionMuscles, sessionName } from "@/shared/lib/sessionSummary";
-import AIDisclaimer from "@/shared/components/AIDisclaimer";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
-import { coverFigures, SessionCover, sessionFigure } from "@/app/components/session/SessionCover";
+import { coverFigures, SessionLine, sessionFigure } from "@/app/components/session/SessionCover";
 import { isArtwork } from "@/shared/lib/exerciseArtwork";
 import ExerciseFocus from "@/app/components/ExerciseFocus";
 import { useExerciseMetadata } from "@/shared/hooks/useExerciseMetadata";
@@ -382,27 +381,27 @@ const TrainingPlanView = ({
                   <ChevronRight className={cn("h-4 w-4 shrink-0 text-muted-foreground/70 transition-transform", isSelected && "rotate-90")} strokeWidth={2.5} aria-hidden="true" />
                   <span aria-hidden="true" className="ml-auto shrink-0 type-subhead tabular-nums text-muted-foreground">{done} de {doable.length}</span>
                 </button>
-                {/* Una portada por sesión: el nombre, lo que lleva, su figura y un botón (como `sessionCard` en la app). */}
-                {!isSelected && group.days.map((session) => {
+                {/* Una fila por sesión; solo la que toca lleva botón (como `sessionLine` en la app). */}
+                {!isSelected && <ul className="surface-card overflow-hidden">{group.days.map((session) => {
                   const figures = coverFigures(group.days);
                   const state = stateOf(session);
                   const name = session.day_title?.trim() || sessionName(sessionTitle(session));
                   const resume = resumableDay === session.day;
-                  const names = (session.exercises ?? []).map((exercise) => exercise.name);
                   const gym = session.type === "gimnasio";
-                  const main = state === "today" || resume;
+                  const main = nextGroupDay?.day === session.day || resume;
                   return (
-                    <SessionCover key={session.day} size="row" heading="p" name={name} line={coverLine(session, metaMuscle)} exercises={figures[session.day] ? [figures[session.day]] : []} done={state === "done"}>
-                      {(!gym || names.length > 0) && (
-                        <Button type="button" variant={main ? "default" : "secondary"} className="px-6"
+                    <SessionLine key={session.day} name={name} line={coverLine(session, metaMuscle)} exercises={figures[session.day] ? [figures[session.day]] : []} done={state === "done"}
+                      onOpen={() => { void hapticSelection(); setSelectedRoutineId(group.id); setExpandedDay(session.day); }}>
+                      {main && state !== "done" && (!gym || (session.exercises?.length ?? 0) > 0) ? (
+                        <Button type="button" className="h-10 shrink-0 px-4"
                           aria-label={`${resume ? "Continuar" : "Empezar"} ${name}`}
                           onClick={() => { void hapticTap(); onOpenWorkout?.(session.day); }}>
-                          {resume ? "Continuar" : gym ? "Empezar" : "Ver actividad"}
+                          {resume ? "Continuar" : gym ? "Empezar" : "Ver"}
                         </Button>
-                      )}
-                    </SessionCover>
+                      ) : undefined}
+                    </SessionLine>
                   );
-                })}
+                })}</ul>}
                 {isSelected && <ul data-session-list className="surface-card overflow-hidden">
                   {group.days.map((session, index) => {
                     const expanded = expandedDay === session.day;
@@ -447,7 +446,6 @@ const TrainingPlanView = ({
 
       {routines}
 
-      <AIDisclaimer variant="compact" className="px-4 text-center" />
       </> : userId && onTemplateApplied ? <CommunityRoutines userId={userId} onApplied={onTemplateApplied} /> : null}
 
       {/* El ejercicio a pantalla completa: nada más alrededor */}

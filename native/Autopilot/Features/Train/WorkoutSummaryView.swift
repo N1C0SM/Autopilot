@@ -670,7 +670,7 @@ struct WorkoutCard: Identifiable, View {
                     HStack(spacing: 11) {
                         ZStack {
                             Circle().fill(light ? .white : ink.opacity(0.1))
-                            if let slug = BundledFigure.slug(line.text) { Image("mini-\(slug)-\(light ? "l" : "d")").resizable().scaledToFit().padding(1) }
+                            if let slug = BundledFigure.slug(line.text) { Image("mini-\(slug)-\(light ? "l" : "d")").resizable().scaledToFit().figureTone().padding(1) }
                             else { Text(line.text.prefix(1)).font(.system(size: 15, weight: .bold)).foregroundStyle(soft) }
                         }
                         .frame(width: 36, height: 36).clipShape(Circle())

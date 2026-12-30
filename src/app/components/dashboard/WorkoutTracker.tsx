@@ -2011,9 +2011,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                           {showPrevious && <span className="text-center">Anterior</span>}
                           <span className="truncate text-center">{columns.load}</span>
                           <span className="truncate text-center">{columns.value}</span>
-                          <span className="flex items-center justify-center">
-                            <Check className="h-3.5 w-3.5" strokeWidth={2} />
-                          </span>
+                          <span />
                         </div>
 
                         {/* En foco la tabla es la tarjeta; en la lista ya va dentro de la del ejercicio. */}
@@ -2061,7 +2059,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                             // Sin filos: la actual con un tinte suave y la hecha en el acento tenue (`SetLine` en la app).
                             className={cn(
                               "relative rounded-[14px] px-1.5 py-1.5 transition-colors duration-300",
-                              set.done && !isWarmup ? "bg-foreground/[0.09]" : isCurrent && "bg-foreground/5",
+                              set.done && !isWarmup && "bg-secondary/60",
                               tinted(si) && tinted(si - 1) && "rounded-t-none", tinted(si) && tinted(si + 1) && "rounded-b-none",
                             )}
                           >

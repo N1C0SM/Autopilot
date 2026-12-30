@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Check, Lock, UtensilsCrossed } from "lucide-react";
-import { SessionCover } from "@/app/components/session/SessionCover";
+import { SessionLine } from "@/app/components/session/SessionCover";
 import ExerciseProgressChart from "@/app/components/dashboard/ExerciseProgressChart";
 import { cn } from "@/shared/lib/utils";
 import { previewExercises, previewHistory } from "@/web/components/previewData";
@@ -83,13 +83,11 @@ function RoutineList() {
   const next = DEMO_ROUTINE.findIndex((session) => !session.done);
   return <div className="pb-4">
     <h2 className="type-large-title">Entreno</h2>
-    <ul className="mt-5 space-y-3">
+    <ul className="surface-card mt-5 overflow-hidden">
       {DEMO_ROUTINE.map((session, i) => (
-        <li key={session.name}>
-          <SessionCover size="row" heading="p" name={session.name} line={`3 ejercicios · ≈ ${DEMO_SESSION.minutes} min`} exercises={[session.figure]} done={session.done}>
-            <span className={cn("inline-flex h-10 items-center rounded-[11px] px-5 type-subhead font-semibold", i === next ? "bg-foreground text-background" : "bg-secondary")}>Empezar</span>
-          </SessionCover>
-        </li>
+        <SessionLine key={session.name} name={session.name} line={`3 ejercicios · ≈ ${DEMO_SESSION.minutes} min`} exercises={[session.figure]} done={session.done} onOpen={() => undefined}>
+          {i === next ? <span className="inline-flex h-10 items-center rounded-[14px] bg-foreground px-4 type-subhead font-semibold text-background">Empezar</span> : undefined}
+        </SessionLine>
       ))}
     </ul>
   </div>;

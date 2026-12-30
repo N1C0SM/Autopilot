@@ -2,6 +2,7 @@ import Foundation
 #if os(iOS)
 import ActivityKit
 import Combine
+import SwiftUI
 import UIKit
 #endif
 
@@ -408,7 +409,10 @@ final class WorkoutActivityController {
             guard let pack = FigurePack.load(slug) else { return nil }
             return pack.frame(pack.ranges.count / 2)
         }.value
-        if let frame { return UIImage(cgImage: frame) }
+        if let frame {
+            let toned = ImageRenderer(content: Image(decorative: frame, scale: 1).figureTone()).cgImage
+            return UIImage(cgImage: toned ?? frame)
+        }
         return UIImage(named: "mini-\(slug)-d")
     }
 
