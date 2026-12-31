@@ -47,6 +47,14 @@ struct AutopilotApp: App {
                         #if os(iOS)
                         QuickAction.request("dinero")
                         #endif
+                    } else if url.host() == "rutina" {
+                        RoutineLink.open(url)
+                        // En frío, la app se monta un instante después que el logo.
+                        Task { @MainActor in
+                            try? await Task.sleep(for: .milliseconds(300))
+                            NotificationCenter.default.post(name: .goToSection, object: AppSection.train)
+                            NotificationCenter.default.post(name: .refreshSection, object: nil)
+                        }
                     } else if url.host() == "comer" {
                         // En frío, la app se monta un instante después que el logo.
                         Task { @MainActor in

@@ -219,7 +219,6 @@ struct AccountView: View {
             hubRow("dumbbell", "Tu forma de entrenar", to: .entreno)
         }
         group("La app") {
-            hubRow("bell", "Notificaciones", to: .avisos)
             hubRow("moon", "Apariencia", to: .apariencia)
             // Quien administra las lee en el panel; no se las manda a sí mismo.
             if !session.isAdminAccount { hubRow("bubble.left", "Sugerencias", to: .sugerencias) }
@@ -542,15 +541,13 @@ struct AccountView: View {
 
     }
 
-    /// Notificaciones: encenderlas y leer las últimas.
-    @ViewBuilder private var noticesSection: some View {
-        #if os(iOS)
-        group("") {
+    /// Notificaciones, dentro de Privacidad: si las recibes o no y las últimas.
+    private var noticesSection: some View {
+        group("Notificaciones") {
+            #if os(iOS)
             toggleRow("Avisarme de entrenar", "Solo si tienes una sesión pendiente o tu racha peligra. Y en tu día libre, que descanses.",
                       Binding(get: { trainingReminders }, set: { setTrainingReminders($0) }))
-        }
-        if noticesBlocked {
-            group("") {
+            if noticesBlocked {
                 Button {
                     if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
                 } label: {
@@ -559,9 +556,9 @@ struct AccountView: View {
                 }
                 .buttonStyle(.plain)
             }
+            #endif
+            NoticesRow()
         }
-        #endif
-        group("") { NoticesRow() }
     }
 
     /// Al final de Ajustes, encima de «Cerrar sesión», y solo en una cuenta admin que está entrenando: el panel, probar un aviso y el recorrido.
@@ -709,6 +706,7 @@ struct AccountView: View {
     }
 
     @ViewBuilder private var privacySection: some View {
+                noticesSection
                 group("Lo que ven tus amigos") {
                     toggleRow("Nombre visible para tus amigos", "Si está apagado, ven tu inicial.", namePublicBinding)
                     toggleRow("Foto visible para tus amigos", "Si está apagado, ven tu inicial.", avatarPublicBinding)
@@ -939,7 +937,6 @@ struct AccountView: View {
         case .datos: dataSection
         case .plan: planSection
         case .entreno: trainingSection
-        case .avisos: noticesSection
         case .apariencia: appearanceSection
         case .sugerencias: FeedbackForm()
         case .contrasena: passwordSection
@@ -1045,7 +1042,6 @@ struct AccountView: View {
                     // El admin no tiene índice: todo seguido, como hasta ahora.
                     profileSection
                     trainingSection
-                    noticesSection
                     passwordSection
                     privacySection
                     legalSection
@@ -1866,7 +1862,7 @@ struct FoodPicker: View {
 
 /// Pantallas de Ajustes que abre el índice (como `SettingsPanel.tsx`).
 enum SettingsPage: String, Identifiable, Hashable {
-    case perfil, amigos, datos, plan, entreno, avisos, apariencia, sugerencias, contrasena, privacidad, legal, cuentas
+    case perfil, amigos, datos, plan, entreno, apariencia, sugerencias, contrasena, privacidad, legal, cuentas
     var id: String { rawValue }
     /// Página que Ajustes debe abrir al llegar (enlace directo desde otra pestaña).
     @MainActor static var pending: SettingsPage?
@@ -1883,7 +1879,6 @@ enum SettingsPage: String, Identifiable, Hashable {
         case .datos: "Tus datos y objetivo"
         case .plan: "Suscripción"
         case .entreno: "Tu forma de entrenar"
-        case .avisos: "Notificaciones"
         case .apariencia: "Apariencia"
         case .sugerencias: "Sugerencias"
         case .contrasena: "Contraseña"

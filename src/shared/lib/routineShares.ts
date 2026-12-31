@@ -42,6 +42,37 @@ export async function acceptShared(client: Client, id: string, key: string) {
 export const leaveShared = (client: Client, key: string) => client.rpc("leave_shared_routine", { _key: key });
 export const dismissShared = (client: Client, id: string) => client.rpc("dismiss_shared_routine", { _id: id });
 
+/** El enlace que se manda a cualquiera (`20261231220000_routine_links.sql`; `RoutineLink` en la app). null si la base aún no lo tiene. */
+export async function createRoutineLink(client: Client, routine: LibraryRoutine): Promise<string | null> {
+  const { data, error } = await client.rpc("create_routine_link", {
+    _name: routine.name, _days: routine.sessions, _cover: routine.sessions.find((session) => session.cover_url)?.cover_url ?? null,
+  });
+  return error || typeof data !== "string" ? null : data;
+}
+export const routineLinkText = (name: string, code: string) => `Te paso mi rutina «${name}» de Autopilot: https://autopilotplan.com/rutina/${code}`;
+
+/** Lo que enseña la página del enlace: «missing» si ya no vale, null sin conexión. */
+export type LinkedRoutine = { from_name: string | null; name: string; days: DayPlan[]; cover_url: string | null };
+export async function fetchRoutineLink(client: Client, code: string): Promise<LinkedRoutine | "missing" | null> {
+  const { data, error } = await client.rpc("get_routine_link", { _code: code });
+  return error || !Array.isArray(data) ? null : (data[0] as LinkedRoutine | undefined) ?? "missing";
+}
+
+const PENDING = "autopilot_routine_code";
+/** El enlace abierto: espera aquí hasta entrar con tu cuenta. */
+export const savePendingRoutine = (code: string) => { try { localStorage.setItem(PENDING, code); } catch { /* sin espacio */ } };
+export const ROUTINE_LINK_ANSWERS = { mine: "Esta rutina es tuya.", have: "Ya la tienes en Mis rutinas.", missing: "Este enlace ya no vale." } as const;
+/** La recoge al entrar: «added» la deja esperando en Entreno. Sin red, se reintenta la próxima vez. */
+export async function claimPendingRoutine(client: Client): Promise<"added" | keyof typeof ROUTINE_LINK_ANSWERS | null> {
+  let code: string | null = null;
+  try { code = localStorage.getItem(PENDING); } catch { /* bloqueado */ }
+  if (!code) return null;
+  const { data, error } = await client.rpc("claim_routine_link", { _code: code });
+  if (error) return null;
+  try { localStorage.removeItem(PENDING); } catch { /* bloqueado */ }
+  return data === "added" || data === "mine" || data === "have" || data === "missing" ? data : null;
+}
+
 type Printable = { exercises?: { name: string; series?: number | string; reps?: number | string }[] };
 /**
  * La huella de una rutina: sus sesiones con sus ejercicios, series y repeticiones. Dos con la misma son la

@@ -42,7 +42,7 @@ const notificationCategory = (item: Notification): "Entreno" | "Progreso" | "Cue
   return "Cuenta";
 };
 
-/** «Últimos avisos» en Ajustes → Notificaciones (`NoticesRow` en la app). */
+/** «Últimos avisos» en Ajustes → Privacidad y mis datos (`NoticesRow` en la app). */
 const NoticesRow = ({ userId }: Props) => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [open, setOpen] = useState(false);

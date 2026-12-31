@@ -560,6 +560,35 @@ struct SharedRoutine: Decodable, Identifiable {
     static func dismiss(_ id: UUID) async { _ = try? await Backend.client.rpc("dismiss_shared_routine", params: ["_id": id.uuidString]).execute() }
 }
 
+/// Una rutina por enlace, para cualquiera que tenga la app (`createRoutineLink` en la web). Migración `20261231220000_routine_links.sql`.
+enum RoutineLink {
+    static let answers = ["mine": "Esta rutina es tuya.", "have": "Ya la tienes en Mis rutinas.", "missing": "Este enlace ya no vale."]
+    private static let pendingKey = "pending-routine-link"
+
+    /// El texto que se manda; nil si la base aún no lo tiene o no hay red.
+    static func text(name: String, days: [DayPlan]) async -> String? {
+        struct Params: Encodable { let _name: String; let _days: [DayPlan]; let _cover: String? }
+        let params = Params(_name: name, _days: days, _cover: days.compactMap(\.cover_url).first)
+        guard let code: String = try? await Backend.client.rpc("create_routine_link", params: params).execute().value else { return nil }
+        return "Te paso mi rutina «\(name)» de Autopilot: https://autopilotplan.com/rutina/\(code)"
+    }
+
+    /// `autopilot://rutina/CÓDIGO`, desde la página del enlace: espera aquí hasta entrar con tu cuenta.
+    static func open(_ url: URL) {
+        let code = url.lastPathComponent.filter { $0.isASCII && ($0.isLetter || $0.isNumber) }
+        if (6...32).contains(code.count) { UserDefaults.standard.set(code, forKey: pendingKey) }
+    }
+    static var isPending: Bool { UserDefaults.standard.string(forKey: pendingKey) != nil }
+
+    /// La recoge: «added» la deja arriba en Entreno. Sin red, se reintenta la próxima vez.
+    static func claim() async -> String? {
+        guard let code = UserDefaults.standard.string(forKey: pendingKey),
+              let answer: String = try? await Backend.client.rpc("claim_routine_link", params: ["_code": code]).execute().value else { return nil }
+        UserDefaults.standard.removeObject(forKey: pendingKey)
+        return answer
+    }
+}
+
 /// Con quién tienes una rutina: `accepted`, es de los dos; si no, se la has pasado y aún no ha contestado (`RoutineFriend` en la web).
 struct RoutineFriend: Decodable {
     let routine_key: String; let friend_id: UUID; let friend_name: String; let accepted: Bool

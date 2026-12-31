@@ -118,6 +118,9 @@ struct TrainView: View {
                     // Sin conexión: el aviso común con «Reintentar» (en Mac no hay «deslizar para recargar»).
                     RetryStateView(title: error, message: "Revisa tu conexión y vuelve a intentarlo.", hint: "Vuelve a pedir tu rutina") { Task { await load() } }
                 } else if model.days.isEmpty, routines.isEmpty {
+                    ForEach(shared ?? []) { routine in
+                        SharedRoutineCard(routine: routine) { keep in keepShared(routine, keep) }
+                    }
                     // Sin rutina: la misma invitación que Inicio y la web, con su botón, y la tuya desde cero.
                     VStack(spacing: 12) {
                         StarterRoutineCard { await load() }
@@ -467,7 +470,11 @@ struct TrainView: View {
 
     /// Ya contestadas: una lectura en marcha no las vuelve a enseñar.
     @State private var answered: Set<UUID> = []
-    private func loadShared() async { shared = await SharedRoutine.load()?.filter { !answered.contains($0.id) }
+    private func loadShared() async {
+        if let answer = await RoutineLink.claim() {
+            if answer == "added" { Haptics.success(); trainTab = 0 } else { communityFailure = RoutineLink.answers[answer] }
+        }
+        shared = await SharedRoutine.load()?.filter { !answered.contains($0.id) }
         routineFriends = await RoutineFriend.load()
     }
 
@@ -1158,7 +1165,7 @@ struct RoutineListView: View {
     private func planMenu(_ group: RoutineGroup) -> some View {
         Menu {
             if let onEditPlan { Button("Editar", systemImage: "pencil") { onEditPlan() } }
-            if let share = ownActions.share { Button("Compartir con un amigo", systemImage: "paperplane") { share(group) } }
+            if let share = ownActions.share { Button("Compartir", systemImage: "paperplane") { share(group) } }
             if distinctOwn.count == own.count { Button("Guardar en mis rutinas", systemImage: "bookmark") { ownActions.save(group) } }
         } label: {
             Image(systemName: "ellipsis").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.foreground)
@@ -1791,7 +1798,7 @@ struct OwnRoutineMenu: View {
     var body: some View {
         Menu {
             if !group.inPlan { Button("Poner en mi semana", systemImage: "calendar") { asking = .apply } }
-            if let share = actions.share { Button("Compartir con un amigo", systemImage: "paperplane") { share(group) } }
+            if let share = actions.share { Button("Compartir", systemImage: "paperplane") { share(group) } }
             if let community = actions.community {
                 switch community.routines[key] {
                 case "review": Button("En revisión: retirar", systemImage: "person.2.slash") { asking = .unpublish }

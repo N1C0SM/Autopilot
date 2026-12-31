@@ -572,6 +572,8 @@ struct MainShell: View {
         .task(id: session.userIdString) {
             refreshResumeDraft()
             openOngoingWorkout()
+            // Una rutina abierta desde un enlace antes de entrar: te espera en Entreno.
+            if session.userIdString != nil, session.role == .user, RoutineLink.isPending { selection = .train }
             // Versiones de modo claro de las imágenes de ejercicio (una consulta por sesión).
             if session.userIdString != nil { await LightMedia.shared.load() }
         }

@@ -393,7 +393,7 @@ const TrainingPlanView = ({
           <DropdownMenuTrigger aria-label={`Más acciones de ${group.name}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] text-foreground transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             {!group.inPlan && <DropdownMenuItem onSelect={() => ask("apply", group.saved!)}><CalendarDays className="h-4 w-4" aria-hidden="true" />Poner en mi semana</DropdownMenuItem>}
-            {shared && <DropdownMenuItem onSelect={() => ask("share", asRoutine(group))}><Send className="h-4 w-4" aria-hidden="true" />Compartir con un amigo</DropdownMenuItem>}
+            {shared && <DropdownMenuItem onSelect={() => ask("share", asRoutine(group))}><Send className="h-4 w-4" aria-hidden="true" />Compartir</DropdownMenuItem>}
 {community && (community.routines[group.saved.id] === "review"
               ? <DropdownMenuItem onSelect={() => ask("unpublish", group.saved!)}><Users className="h-4 w-4" aria-hidden="true" />En revisión: retirar</DropdownMenuItem>
               : community.routines[group.saved.id] === "public"
@@ -413,7 +413,7 @@ const TrainingPlanView = ({
           <DropdownMenuTrigger aria-label={`Más acciones de ${group.name}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] text-foreground transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             {onEditPlan && <DropdownMenuItem onSelect={() => { void hapticTap(); onEditPlan(); }}><Pencil className="h-4 w-4" aria-hidden="true" />Editar</DropdownMenuItem>}
-            {shared && <DropdownMenuItem onSelect={() => ask("share", asRoutine(group))}><Send className="h-4 w-4" aria-hidden="true" />Compartir con un amigo</DropdownMenuItem>}
+            {shared && <DropdownMenuItem onSelect={() => ask("share", asRoutine(group))}><Send className="h-4 w-4" aria-hidden="true" />Compartir</DropdownMenuItem>}
 {onSaveWeek && !twinRoutine(own ?? [], group.days) && <DropdownMenuItem onSelect={() => { void hapticTap(); onSaveWeek(group.name, group.days); }}><Bookmark className="h-4 w-4" aria-hidden="true" />Guardar en mis rutinas</DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>

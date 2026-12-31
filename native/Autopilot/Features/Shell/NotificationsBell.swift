@@ -74,7 +74,7 @@ enum NoticesRepo {
     }
 }
 
-/// «Últimos avisos» en Ajustes → Notificaciones, con los que quedan sin leer. Abrirlos los marca como leídos.
+/// «Últimos avisos» en Ajustes → Privacidad y mis datos, con los que quedan sin leer. Abrirlos los marca como leídos.
 struct NoticesRow: View {
     @EnvironmentObject private var session: SessionModel
     @State private var notices: [AppNotice] = []

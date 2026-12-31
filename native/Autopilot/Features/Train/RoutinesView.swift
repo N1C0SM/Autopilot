@@ -493,6 +493,8 @@ struct ShareRoutineSheet: View {
     private var faces: [Face] { social.faces }
     @State private var sent: Set<UUID> = []
     @State private var failed = false
+    /// Para quien no es tu amigo; se prepara al abrir para que salga al tocar.
+    @State private var link: String?
 
     var body: some View {
         NavigationStack {
@@ -518,6 +520,13 @@ struct ShareRoutineSheet: View {
                     } else {
                         Text("Buscando a tus amigos…").font(.apSubhead).foregroundStyle(Palette.muted)
                     }
+                    if let link {
+                        VStack(spacing: 8) {
+                            ShareLink(item: link) { Label("Mandar un enlace", systemImage: "link") }.buttonStyle(.pillSecondary)
+                            Text("Vale para cualquiera que tenga Autopilot.").font(.apFootnote).foregroundStyle(Palette.muted)
+                        }
+                        .frame(maxWidth: .infinity).transition(.opacity)
+                    }
                     if failed { Text("No se pudo enviar. Inténtalo de nuevo.").font(.apFootnote).foregroundStyle(Palette.destructive) }
                 }
                 .padding(16).frame(maxWidth: 680, alignment: .leading).frame(maxWidth: .infinity)
@@ -529,6 +538,10 @@ struct ShareRoutineSheet: View {
             #endif
         }
         .task { await social.load(session.userId) }
+        .task {
+            let made = await RoutineLink.text(name: name, days: days)
+            withAnimation(.smooth(duration: 0.3)) { link = made }
+        }
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 420)
         #endif

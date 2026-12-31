@@ -8,7 +8,7 @@ import {
 } from "@/shared/lib/customRoutines";
 import type { CommunityStatus } from "@/shared/lib/communityPublishing";
 import type { RoutineAsk } from "@/app/components/dashboard/RoutineLibrary";
-import { acceptShared, dismissShared, twinMessage, twinRoutine, type RoutineFriend, type SharedRoutine } from "@/shared/lib/routineShares";
+import { acceptShared, dismissShared, twinMessage, twinRoutine, type RoutineFriend, type SharedRoutine, claimPendingRoutine, ROUTINE_LINK_ANSWERS } from "@/shared/lib/routineShares";
 import { applyLibraryRoutine, fetchLibrary, ownSessions, replaceInPlan, routineFromDraft, routineFromWeek, saveLibrary, type LibraryRoutine } from "@/shared/lib/routineLibrary";
 import { uploadRoutineCover } from "@/shared/lib/routineCover";
 import { isScheduledRestDay, nextPendingSession, nextRoutineDay, ROUTINE_KEYS, routineSessions } from "@/shared/lib/routineOrder";
@@ -196,6 +196,12 @@ const Dashboard = () => {
   const signedIn = Boolean(user);
   useEffect(() => {
     if (signedIn) void claimPendingFriend().then((added) => { if (added) toast.success("Ya entrenáis juntos."); }).catch(() => undefined);
+    // Rutina abierta desde un enlace: espera arriba en Entreno.
+    if (signedIn) void claimPendingRoutine(supabase as unknown as Parameters<typeof claimPendingRoutine>[0]).then((answer) => {
+      if (!answer) return;
+      setSectionState("training");
+      if (answer === "added") setLibraryVersion((value) => value + 1); else toast.message(ROUTINE_LINK_ANSWERS[answer]);
+    });
   }, [signedIn]);
   const [progressTab, setProgressTab] = useState<"evolution" | "photos" | "scan">("evolution");
   // Tras un scan, «Físico» vuelve a pedir las fotos (como la app).

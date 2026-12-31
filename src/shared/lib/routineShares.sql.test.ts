@@ -80,3 +80,30 @@ it("en la Comunidad no entra otra igual, aunque cambien el nombre, los días o l
   await expect(publish(ANA, "b", "Otra", [day("Jueves", "remo", "5"), day("Viernes", "Press banca")])).rejects.toThrow("duplicate_routine:Mi PPL 2");
   await publish(ANA, "b", "Otra", [day("Jueves", "Remo"), day("Viernes", "Sentadilla")]);
 });
+
+it("por enlace, la recibe cualquiera aunque no seáis amigos: sin kilos, el mismo enlace para la misma rutina y solo si existe", async () => {
+  await db.exec("RESET ROLE"); await db.exec(sql("20261231220000_routine_links.sql"));
+  const make = async (days: unknown) => (await as<{ c: string }>(ME, "SELECT public.create_routine_link('Mi PPL', $1) AS c", [JSON.stringify(days)]))[0].c;
+  const code = await make([day("Lunes", "Remo")]);
+  expect(code).toMatch(/^[0-9A-F]{12}$/);
+  expect(await make([day("Martes", "Remo", "120")])).toBe(code);
+  const claim = async (who: string, c = code) => (await as<{ r: string }>(who, "SELECT public.claim_routine_link($1) AS r", [c]))[0].r;
+  expect(await claim(ME)).toBe("mine");
+  expect(await claim(OTHER, "000000000000")).toBe("missing");
+  expect(await claim(OTHER, code.toLowerCase())).toBe("added");
+  expect(await claim(OTHER)).toBe("added");
+  const got = await as<{ id: string; from_name: string; days: { exercises: Record<string, unknown>[] }[] }>(OTHER, "SELECT * FROM public.my_shared_routines()");
+  expect(got).toHaveLength(1);
+  expect(got[0].from_name).toBe("Nico");
+  expect(got[0].days[0].exercises[0]).toMatchObject({ name: "Remo", weight: "0" });
+  expect(JSON.stringify(got[0].days)).not.toMatch(/set_targets|120/);
+  await as(OTHER, "SELECT public.accept_shared_routine($1, 'x')", [got[0].id]);
+  expect(await claim(OTHER)).toBe("have");
+  // Sin amistad no aparece «Con Nico».
+  expect(await as(OTHER, "SELECT * FROM public.my_routine_friends()")).toHaveLength(0);
+  // La página se ve sin cuenta; crear y recibir, no.
+  await db.exec("RESET ROLE; SELECT set_config('request.jwt.claim.sub', '', false); SET ROLE anon");
+  expect((await db.query("SELECT * FROM public.get_routine_link($1)", [code])).rows).toMatchObject([{ from_name: "Nico", name: "Mi PPL" }]);
+  await expect(db.query("SELECT public.claim_routine_link($1)", [code])).rejects.toThrow();
+  await expect(db.query("SELECT * FROM public.routine_links")).rejects.toThrow();
+});

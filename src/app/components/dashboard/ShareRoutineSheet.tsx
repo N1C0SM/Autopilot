@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Check } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, Link2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/shared/components/ui/drawer";
@@ -7,9 +7,32 @@ import { AddFriendCard, FriendFace, FriendRequests, useFriends } from "@/app/com
 import { supabase } from "@/shared/integrations/supabase/client";
 import { hapticNotify, hapticTap } from "@/shared/lib/native";
 import type { LibraryRoutine } from "@/shared/lib/routineLibrary";
-import { shareRoutine, type RoutineFriend } from "@/shared/lib/routineShares";
+import { createRoutineLink, routineLinkText, shareRoutine, type RoutineFriend } from "@/shared/lib/routineShares";
 
 const db = supabase as unknown as Parameters<typeof shareRoutine>[0];
+
+/** Para quien no es tu amigo: un enlace que abre cualquiera con la app. Se prepara al abrir para que salga al tocar. */
+const LinkButton = ({ routine }: { routine: LibraryRoutine }) => {
+  const [code, setCode] = useState<string | null>(null);
+  useEffect(() => { let on = true; void createRoutineLink(db, routine).then((value) => { if (on) setCode(value); }); return () => { on = false; }; }, [routine]);
+  if (!code) return null;
+  const send = async () => {
+    void hapticTap();
+    const text = routineLinkText(routine.name, code);
+    try {
+      if (navigator.share) await navigator.share({ text });
+      else { await navigator.clipboard.writeText(text); toast.success("Enlace copiado"); }
+    } catch (error) {
+      if ((error as Error)?.name !== "AbortError") toast.error("No se pudo compartir. Inténtalo de nuevo.");
+    }
+  };
+  return (
+    <div className="px-5 pb-6">
+      <Button type="button" variant="secondary" size="lg" className="w-full" onClick={() => void send()}><Link2 className="h-4 w-4" aria-hidden="true" /> Mandar un enlace</Button>
+      <p className="mt-2 text-center type-footnote text-muted-foreground">Vale para cualquiera que tenga Autopilot.</p>
+    </div>
+  );
+};
 
 /** Pasarle una rutina a un amigo: tus amigos y un botón en cada uno (`ShareRoutineSheet` en la app). */
 const Friends = ({ routine, shared, onSent }: { routine: LibraryRoutine; shared: readonly RoutineFriend[]; onSent?: () => void }) => {
@@ -25,7 +48,7 @@ const Friends = ({ routine, shared, onSent }: { routine: LibraryRoutine; shared:
     void hapticNotify("error");
     toast.error("No se pudo enviar. Inténtalo de nuevo.");
   };
-  if (!loaded) return <p role="status" className="px-5 pb-8 type-subhead text-muted-foreground">Buscando a tus amigos…</p>;
+  if (!loaded) return <p role="status" className="px-5 pb-6 type-subhead text-muted-foreground">Buscando a tus amigos…</p>;
   if (friends.length === 0) return (
     <div className="space-y-4 px-5 pb-6">
       <p className="type-subhead text-muted-foreground">Aún no tienes amigos en Autopilot. Añade a uno y podrás pasársela.</p>
@@ -63,7 +86,7 @@ const ShareRoutineSheet = ({ routine, shared = [], onSent, onClose }: {
         <DrawerTitle>{`Compartir «${routine?.name ?? ""}»`}</DrawerTitle>
         <DrawerDescription>Le aparece en Entreno para guardarla. Tus kilos no se envían.</DrawerDescription>
       </DrawerHeader>
-      {routine && <Friends routine={routine} shared={shared} onSent={onSent} />}
+      {routine && <><Friends routine={routine} shared={shared} onSent={onSent} /><LinkButton routine={routine} /></>}
     </DrawerContent>
   </Drawer>
 );
