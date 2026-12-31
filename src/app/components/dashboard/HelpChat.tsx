@@ -1,62 +1,78 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, CircleHelp } from "lucide-react";
 import pantera from "@/shared/assets/avatares/pantera.jpg";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
 import { Button } from "@/shared/components/ui/button";
-import { findHelp, HELP_HELLO, HELP_START, HELP_TOPICS, HELP_UNKNOWN, type HelpTopic } from "@/shared/lib/helpTopics";
+import { findHelp, HELP_HELLO, HELP_UNKNOWN, type HelpStep } from "@/shared/lib/helpTopics";
 import { TOUR_PAGES } from "@/shared/lib/plusWelcome";
+import { supabase } from "@/shared/integrations/supabase/client";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
 
 interface Props {
   hasPlus: boolean;
-  /** Con cuatro pestañas la barra llega hasta los lados: el botón sube encima. */
-  raised?: boolean;
   /** Los pasos del recorrido que lo enseñan («*», entero). */
-  onShow: (steps: readonly string[]) => void;
+  onShow: (steps: readonly HelpStep[]) => void;
 }
-interface Line { mine: boolean; text: string; topic?: HelpTopic | null }
+interface Line { mine: boolean; text: string; steps?: readonly HelpStep[] }
 
 /** Lo que se puede enseñar en esta pantalla (hay pasos que solo existen en la app). */
-const showable = (topic: HelpTopic, hasPlus: boolean) =>
-  topic.steps.filter((step) => step === "*" || TOUR_PAGES.some((page) => page.title === step && !(hasPlus ? page.plus : page.nutrition)));
+const showable = (steps: readonly HelpStep[], hasPlus: boolean) =>
+  steps.filter(({ title }) => title === "*" || TOUR_PAGES.some((page) => page.title === title && !(hasPlus ? page.plus : page.nutrition)));
 
-/** La pantera, siempre a mano (`HelpChat` en la app): le preguntas, te dice si se puede y te lo enseña sobre la pantalla. */
-export default function HelpChat({ hasPlus, raised, onShow }: Props) {
+/** Sin la función en el servidor no se vuelve a intentar hasta recargar: contesta al momento con lo que sabe. */
+let reachable = true;
+/** La respuesta de la IA, o nada si no llega a tiempo. */
+async function askAi(question: string, lines: Line[], plus: boolean): Promise<Line | null> {
+  if (!reachable) return null;
+  const history = lines.slice(-6).map((line) => ({ role: line.mine ? "user" : "assistant", content: line.text }));
+  const late = new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 15_000));
+  const reply = await Promise.race([supabase.functions.invoke("help-chat", { body: { question, history, plus } }).catch(() => null), late]);
+  if (reply?.error && (reply.error.name === "FunctionsFetchError" || reply.error.context?.status === 404)) reachable = false;
+  const answer = reply?.data?.answer, steps = reply?.data?.steps;
+  return typeof answer === "string" && answer ? { mine: false, text: answer, steps: Array.isArray(steps) ? steps : [] } : null;
+}
+
+/** La pantera, siempre a mano (`HelpChat` en la app): le escribes lo que quieras, te contesta sobre tu caso y te lo enseña sobre la pantalla. */
+export default function HelpChat({ hasPlus, onShow }: Props) {
   const [open, setOpen] = useState(false);
   const [lines, setLines] = useState<Line[]>([]);
+  const [thinking, setThinking] = useState(false);
   const [text, setText] = useState("");
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => { end.current?.scrollIntoView?.({ block: "end", behavior: "smooth" }); }, [lines]);
+  useEffect(() => { end.current?.scrollIntoView?.({ block: "end", behavior: "smooth" }); }, [lines, thinking]);
 
-  const ask = (said: string, topic = findHelp(said)) => {
-    if (!said.trim()) return;
+    const ask = async () => {
+    const said = text.trim();
+    if (!said || thinking) return;
     void hapticTap();
     setText("");
-    setLines((old) => [...old, { mine: true, text: said.trim() }, { mine: false, text: topic ? (!hasPlus && topic.free) || topic.answer : HELP_UNKNOWN, topic }]);
+    setLines((old) => [...old, { mine: true, text: said }]);
+    setThinking(true);
+    const topic = findHelp(said);
+    const known: Line = { mine: false, text: topic ? (!hasPlus && topic.free) || topic.answer : HELP_UNKNOWN, steps: topic?.steps.map((title) => ({ title })) };
+    const reply = (await askAi(said, lines, hasPlus)) ?? known;
+    setThinking(false);
+    setLines((old) => [...old, { ...reply, steps: showable(reply.steps ?? [], hasPlus) }]);
   };
-  const last = lines[lines.length - 1];
-  const asked = new Set(lines.map((line) => line.text));
-  const chips = !last || !last.topic ? HELP_TOPICS.filter((topic) => HELP_START.includes(topic.id) && !asked.has(topic.question)) : [];
   const bubble = "max-w-[84%] rounded-[20px] px-4 py-2.5 type-body animate-in fade-in slide-in-from-bottom-1 duration-300";
 
   return (
     <>
-      {!open && <button
+      <button
         type="button" data-tour="help" aria-label="Preguntar a la pantera" aria-haspopup="dialog"
         onClick={() => { void hapticSelection(); setOpen(true); }}
-        className="fixed left-3 z-[51] h-12 w-12 overflow-hidden rounded-full border-2 border-background bg-secondary transition-transform duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:left-auto md:right-6"
-        style={{ bottom: `calc(max(env(safe-area-inset-bottom, 0px), var(--mobile-nav-offset)) + ${raised ? "var(--mobile-nav-height) + 12px" : "2px"})` }}
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <img src={pantera} alt="" className="h-full w-full object-cover" />
-      </button>}
+        <CircleHelp className="h-[22px] w-[22px]" strokeWidth={1.75} aria-hidden="true" />
+      </button>
       <ResponsiveSheet
         open={open} onOpenChange={setOpen} title="Pregúntame"
         footer={
-          <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
-            <input value={text} onChange={(e) => setText(e.target.value)} aria-label="Tu pregunta" placeholder="¿Cómo cambio un ejercicio?" enterKeyHint="send" autoComplete="off" maxLength={200}
+          <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); void ask(); }}>
+            <input value={text} onChange={(e) => setText(e.target.value)} aria-label="Tu pregunta" placeholder="Escríbeme lo que sea" enterKeyHint="send" autoComplete="off" maxLength={200}
               className="h-12 min-w-0 flex-1 rounded-[14px] bg-secondary px-4 text-[17px] outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring" />
-            <Button type="submit" size="icon" variant="hero" aria-label="Enviar" disabled={!text.trim()} className="h-12 w-12 shrink-0"><ArrowUp className="h-5 w-5" /></Button>
+            <Button type="submit" size="icon" variant="hero" aria-label="Enviar" disabled={!text.trim() || thinking} className="h-12 w-12 shrink-0"><ArrowUp className="h-5 w-5" /></Button>
           </form>
         }
       >
@@ -72,18 +88,16 @@ export default function HelpChat({ hasPlus, raised, onShow }: Props) {
                 <img src={pantera} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
                 <div className={cn(bubble, "bg-secondary")}>
                   <p>{line.text}</p>
-                  {line.topic && showable(line.topic, hasPlus).length > 0 && (
-                    <Button className="mt-3 w-full" onClick={() => { void hapticTap(); setOpen(false); onShow(showable(line.topic as HelpTopic, hasPlus)); }}>Enséñamelo</Button>
+                  {!!line.steps?.length && (
+                    <Button className="mt-3 w-full" onClick={() => { void hapticTap(); setOpen(false); onShow(line.steps ?? []); }}>Enséñamelo</Button>
                   )}
                 </div>
               </div>
             ))}
-          {chips.length > 0 && (
-            <div className="flex flex-wrap gap-2 pl-[46px]">
-              {chips.map((topic) => (
-                <button key={topic.id} type="button" onClick={() => ask(topic.question, topic)}
-                  className="min-h-11 rounded-[14px] border border-border px-3.5 text-left type-subhead font-semibold transition-colors active:bg-secondary">{topic.question}</button>
-              ))}
+          {thinking && (
+            <div className="flex items-end gap-2.5" aria-label="Pensando">
+              <img src={pantera} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
+              <p aria-hidden className={cn(bubble, "flex h-11 items-center gap-1.5 bg-secondary")}>{[0, 1, 2].map((i) => <span key={i} className="h-2 w-2 animate-pulse rounded-full bg-muted-foreground" style={{ animationDelay: `${i * 180}ms` }} />)}</p>
             </div>
           )}
           <div ref={end} />

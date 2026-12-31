@@ -1506,8 +1506,34 @@ extension EnvironmentValues {
 @MainActor enum TourBus {
     static let taps = PassthroughSubject<String, Never>()
     static var frames: [String: CGRect] = [:]
-
+    /// Los que van en una barra del sistema: ahí SwiftUI no sabe su sitio en la ventana y se le pregunta a su vista.
+    static var anchors: [String: () -> CGRect?] = [:]
 }
+
+#if os(iOS)
+private struct TourAnchor: UIViewRepresentable {
+    let id: String
+    /// Cada pestaña tiene el suyo: manda el que está en la ventana.
+    final class Probe: UIView {
+        var id = ""
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard window != nil else { return }
+            TourBus.anchors[id] = { [weak self] in
+                guard let self, self.window != nil, self.bounds.width > 0 else { return nil }
+                return self.convert(self.bounds, to: nil)
+            }
+        }
+    }
+    func makeUIView(context: Context) -> Probe {
+        let view = Probe()
+        view.id = id
+        view.isUserInteractionEnabled = false
+        return view
+    }
+    func updateUIView(_ view: Probe, context: Context) {}
+}
+#endif
 
 /// Cuánto ha «desplazado» la tortuga la pantalla: se mueve el contenido dentro de su lista, como al deslizar.
 @MainActor final class TourLift: ObservableObject {
@@ -1535,6 +1561,14 @@ extension View {
     func tourTarget(_ id: String?) -> some View {
         onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { if let id { TourBus.frames[id] = $0 } }
             .onDisappear { if let id { TourBus.frames[id] = nil } }
+    }
+    /// Lo mismo para un botón de la barra de navegación.
+    @ViewBuilder func tourAnchor(_ id: String) -> some View {
+        #if os(iOS)
+        background { TourAnchor(id: id) }
+        #else
+        self
+        #endif
     }
     /// El contenido de esta lista se desplaza en el recorrido.
     func tourScroll() -> some View { modifier(TourScroll()) }

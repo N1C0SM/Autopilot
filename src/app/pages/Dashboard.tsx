@@ -59,6 +59,7 @@ import { useFreeCampaign } from "@/shared/lib/freeCampaign";
 import { describeCheckoutError } from "@/shared/lib/checkoutErrors";
 import BasicNutrition from "@/app/components/dashboard/BasicNutrition";
 import { OPEN_PLUS_WELCOME, OPEN_TOUR, plusJustUnlocked, takeFirstTour, type TourSection } from "@/shared/lib/plusWelcome";
+import type { HelpStep } from "@/shared/lib/helpTopics";
 
 const AppTour = lazy(() => import("@/app/components/dashboard/AppTour"));
 const HelpChat = lazy(() => import("@/app/components/dashboard/HelpChat"));
@@ -251,7 +252,7 @@ const Dashboard = () => {
   useEffect(() => { if (section !== "settings") setSettingsPage(null); }, [section]);
   const settingsTitle = section === "settings" && settingsPage ? SETTINGS_PAGE_TITLES[settingsPage] ?? null : null;
 
-  const [tourOpen, setTourOpen] = useState<false | "new" | "again" | readonly string[]>(false);
+  const [tourOpen, setTourOpen] = useState<false | "new" | "again" | readonly HelpStep[]>(false);
   const [plusWelcome, setPlusWelcome] = useState(false);
   // Cuenta nueva: la app se enseña sola la primera vez. Al activar Plus, la bienvenida sale sola.
   useEffect(() => {
@@ -836,6 +837,11 @@ const Dashboard = () => {
   const todaySession = completedToday ? undefined : nextPendingSession(routineSessions(dayPlans), completedDays);
 
   /** Arriba a la derecha en Hoy: la racha, como en la app. */
+  const helpChat = user && (
+    <Suspense fallback={<span className="h-11 w-11" />}>
+      <HelpChat hasPlus={nutrition} onShow={(steps) => { window.scrollTo({ top: 0 }); setTourOpen(steps.some((step) => step.title === "*") ? "again" : steps); }} />
+    </Suspense>
+  );
   const homeQuickMenu = (<>
     {user && <StreakFlame userId={user.id} trainedDates={trainedDates} plans={dayPlans} />}
   </>);
@@ -1360,11 +1366,6 @@ const Dashboard = () => {
 
   const pageContent = (
     <>
-      {!workoutMode && user && !loading && (
-        <Suspense fallback={null}>
-          <HelpChat hasPlus={nutrition} raised={nutrition} onShow={(steps) => { window.scrollTo({ top: 0 }); setTourOpen(steps.includes("*") ? "again" : steps); }} />
-        </Suspense>
-      )}
       {welcomeOverlay}
       {sharedSheets}
       {user && !workoutMode && section !== "settings" && <ResumeWorkoutBar userId={user.id} onResume={resumeFromDraft} />}
@@ -1411,7 +1412,7 @@ const Dashboard = () => {
         pushedTabs={PUSHED_TABS}
         onRefresh={() => fetchData()}
         workoutMode={workoutMode}
-        headerAction={section === "home" ? homeQuickMenu : undefined}
+        headerAction={<>{section === "home" && homeQuickMenu}{helpChat}</>}
         onQuickTrain={section !== "home" && section !== "training" && section !== "settings" ? () => {
           setAutoStartWorkout(false);
           setSection("home");
@@ -1471,6 +1472,7 @@ const Dashboard = () => {
               </p>
             </div>
             {section === "home" && homeQuickMenu}
+            {helpChat}
             {user && <NotificationsBell userId={user.id} />}
           </header>
 

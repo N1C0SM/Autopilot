@@ -248,9 +248,9 @@ private struct MiniTabBar: View {
     private(set) var fresh = false
 
     /// Solo estos pasos: los ha pedido el chat de la pantera.
-    private(set) var steps: [String]?
+    private(set) var steps: [HelpStep]?
 
-    func show(fresh: Bool = false, steps: [String]? = nil) {
+    func show(fresh: Bool = false, steps: [HelpStep]? = nil) {
         self.fresh = fresh
         self.steps = steps
         open = true
@@ -314,7 +314,7 @@ struct AppTour: View {
     /// Lo que se ve: la app tal cual (`app`) o una de sus pantallas de verdad con datos de ejemplo.
     enum Scene: Hashable { case hello, app, workout, summary, editor, template, picker, library, scan, result, streak, achievements, friends, account, settings(SettingsPage) }
     struct Page {
-        let section: AppSection; let scene: Scene; let panther: String; let turtle: String; let ask: String; let title: String; let detail: String
+        let section: AppSection; let scene: Scene; let panther: String; let turtle: String; let ask: String; let title: String; var detail: String
         /// Lo que contesta la tortuga cuando ya lo ha hecho.
         let reply: String
         /// Lo que tocas tú en este paso, en orden (`TourBus`).
@@ -391,7 +391,7 @@ struct AppTour: View {
         Page(section: .home, scene: .workout, panther: "pantera-senala", turtle: "tortuga-press-arriba", ask: "¿Y cuánto levanto mañana?",
              title: "Los kilos los pongo yo", detail: "Miro lo que has hecho y te digo cuánto levantar la próxima vez.", reply: "¡Tú mandas!", nutrition: true),
         Page(section: .home, scene: .app, panther: "pantera-alto", turtle: "tortuga-duda", ask: "¿Y si luego se me olvida todo?",
-             title: "Pregúntame lo que quieras", detail: "Estoy siempre aquí abajo. Te digo si se puede y te lo enseño.", reply: "¡Te voy a freír a preguntas!", taps: ["help"]),
+             title: "Pregúntame lo que quieras", detail: "Estoy siempre en la interrogación, arriba. Te digo si se puede y te lo enseño.", reply: "¡Te voy a freír a preguntas!", taps: ["help"]),
         Page(section: .home, scene: .app, panther: "pantera-alto", turtle: "tortuga-salta", ask: "¿Y todo esto cuánto cuesta?",
              title: "Hasta aquí, todo gratis", detail: "Tu rutina, tus registros, el escáner básico y tu progreso. Ahora, lo que añade Plus.", reply: "¡A ver, a ver!", plus: true),
         Page(section: .nutrition, scene: .app, panther: "pantera-explica", turtle: "tortuga-duda", ask: "¿Y si quiero saber qué comer?",
@@ -402,7 +402,7 @@ struct AppTour: View {
              title: "También te lo digo", detail: "Con Plus miro lo que has hecho y te pongo los kilos que tocan.", reply: "¡Entonces lo quiero!", plus: true),
     ]
     /// Lo que hay que tocar en cada paso, dicho en corto (`TOUR_HINTS` en la web).
-    static let hints: [String: String] = ["day": "Desliza la tarjeta", "today": "Toca el día de hoy", "streak": "Toca la llama", "start": "Toca «Empezar»", "kg0": "Toca el 60", "check0": "Toca la casilla", "help": "Tócame aquí abajo", "rest": "Toca el descanso", "num1": "Toca el 2", "kind-warmup": "Toca «Calentamiento»", "addSet": "Toca «Añadir serie»", "addSession": "Toca «Añadir la primera sesión»", "newRoutine": "Toca el «+»", "addExercise": "Toca «Añadir ejercicios»", "trainTab": "Toca «Comunidad»", "apply": "Toca «Aplicar al plan»", "scanStart": "Toca el botón de escanear"]
+    static let hints: [String: String] = ["day": "Desliza la tarjeta", "today": "Toca el día de hoy", "streak": "Toca la llama", "start": "Toca «Empezar»", "kg0": "Toca el 60", "check0": "Toca la casilla", "help": "Toca la interrogación", "rest": "Toca el descanso", "num1": "Toca el 2", "kind-warmup": "Toca «Calentamiento»", "addSet": "Toca «Añadir serie»", "addSession": "Toca «Añadir la primera sesión»", "newRoutine": "Toca el «+»", "addExercise": "Toca «Añadir ejercicios»", "trainTab": "Toca «Comunidad»", "apply": "Toca «Aplicar al plan»", "scanStart": "Toca el botón de escanear"]
     /// Lo que dice la pantera cuando lo haces (`TOUR_PRAISE`).
     static let praise = ["¡Muy bien!", "¡Eso es!", "¡Así se hace!", "¡Perfecto!"]
     /// Lo principal, para quien entra por primera vez (`TOUR_CORE`); el resto se le pregunta a la pantera.
@@ -413,7 +413,18 @@ struct AppTour: View {
     static let plusTitle = "¡De 60 a 62,5!"
     static let plusAsk = "¡Lo quiero todo!"
     static let plusDetail = "Con Plus subes tú también. Pruébalo 7 días gratis."
-    private var pages: [Page] { Self.allPages.filter { (!$0.nutrition || !offersPlus) && (!$0.friends || tour.friends) && (!$0.plus || offersPlus) && (tour.steps?.contains($0.title) ?? (!tour.fresh || Self.core.contains($0.title))) } }
+    private var pages: [Page] {
+        let all = Self.allPages.filter { (!$0.nutrition || !offersPlus) && (!$0.friends || tour.friends) && (!$0.plus || offersPlus) }
+        // Lo que ha pedido el chat, en su orden y con las palabras que ha elegido para ti.
+        if let steps = tour.steps {
+            return steps.compactMap { step in
+                guard var page = all.first(where: { $0.title == step.title }) else { return nil }
+                if let say = step.say, !say.isEmpty { page.detail = say }
+                return page
+            }
+        }
+        return tour.fresh ? all.filter { Self.core.contains($0.title) } : all
+    }
     private var count: Int { pages.count + (offersPlus && tour.steps == nil ? 1 : 0) }
     private var onPlus: Bool { index >= pages.count }
     private var page: Page { pages[min(index, pages.count - 1)] }
@@ -483,6 +494,7 @@ struct AppTour: View {
 
     /// Zona que se pulsa: el control o, en el selector de Entreno, su mitad de «Comunidad».
     private func target(_ id: String) -> CGRect? {
+        if let live = TourBus.anchors[id]?() { return live }
         guard let frame = TourBus.frames[id] else { return nil }
         return id == "trainTab" ? CGRect(x: frame.midX, y: frame.minY, width: frame.width / 2, height: frame.height) : frame
     }
@@ -515,7 +527,7 @@ struct AppTour: View {
             withAnimation(reduceMotion ? nil : .smooth(duration: 0.4)) { small = true }
             guard (try? await Task.sleep(for: .milliseconds(400))) != nil, !page.taps.isEmpty else { return }
             for id in page.taps {
-                for _ in 0..<20 where TourBus.frames[id] == nil {
+                for _ in 0..<20 where target(id) == nil {
                     guard (try? await Task.sleep(for: .milliseconds(150))) != nil else { return }
                 }
                 // Lo que queda fuera de la vista se acerca solo.
@@ -1129,13 +1141,15 @@ private struct TourSpot: View {
 }
 
 /// El chat de la pantera (`helpTopics.ts` en la web, los mismos temas): entiende la pregunta por sus palabras, responde al
-/// momento, sin conexión y sin IA, y «Enséñamelo» abre el recorrido solo con esos pasos («*», entero).
+/// momento y sin conexión (de respaldo cuando la IA de `help-chat` no contesta), y «Enséñamelo» abre el recorrido solo con esos pasos («*», entero).
+/// Un paso de la demostración: cuál es y, si lo cuenta la IA, qué dice la pantera ahí.
+struct HelpStep: Codable, Equatable { let title: String; var say: String? }
+
 struct HelpTopic: Identifiable {
     let id: String; let question: String; let keys: [String]; let answer: String; var free: String?; let steps: [String]
 
-    static let hello = "¿Qué quieres saber? Te digo si se puede y te lo enseño."
-    static let unknown = "Eso todavía no lo sé. Prueba con otras palabras o elige una de estas."
-    static let start = ["empezar", "cambiar", "escaner", "crear", "comida", "plus"]
+    static let hello = "Dime qué necesitas, con tus palabras. Te lo explico y te lo enseño."
+    static let unknown = "Ahora mismo no sé contestarte a eso. Dímelo de otra forma o prueba en un rato."
     static let all: [HelpTopic] = [
         HelpTopic(id: "origen", question: "¿De dónde sale mi rutina?", keys: ["de donde sale", "de donde viene", "quien hizo", "quien ha hecho", "por que me sale", "porque me sale", "por que esta rutina", "quien me puso"],
                   answer: "Te la hice yo con lo que me contaste al empezar: tu objetivo, tus días y tu material. Puedes cambiarla cuando quieras.", steps: ["Esta rutina es tuya", "Aquí están tus rutinas"]),
@@ -1220,23 +1234,22 @@ struct HelpTopic: Identifiable {
     }
 }
 
-/// La pantera, siempre a mano (`HelpChat.tsx` en la web): le preguntas, te dice si se puede y te lo enseña sobre la pantalla.
+/// La pantera, siempre a mano (`HelpChat.tsx` en la web): le escribes lo que quieras, te contesta sobre tu caso y te lo enseña sobre la pantalla.
 struct HelpChatButton: View {
     let hasPlus: Bool
     @State private var open = false
-    @State private var steps: [String]?
+    @State private var steps: [HelpStep]?
 
     var body: some View {
         Button { Haptics.selection(); open = true } label: {
-            Image("cara-pantera").resizable().scaledToFill().frame(width: 48, height: 48).clipShape(Circle())
-                .overlay { Circle().strokeBorder(Palette.background, lineWidth: 2) }
+            Label("Preguntar a la pantera", systemImage: "questionmark.circle")
         }
-        .buttonStyle(.pressableCard(scale: 0.94))
-        .tourTarget("help")
+        .tint(Palette.foreground)
+        .tourAnchor("help")
         .accessibilityLabel("Preguntar a la pantera")
         .sheet(isPresented: $open, onDismiss: {
             // El recorrido va encima de la app: primero se cierra la hoja.
-            if let steps { AppTourState.shared.show(steps: steps.contains("*") ? nil : steps) }
+            if let steps { AppTourState.shared.show(steps: steps.contains { $0.title == "*" } ? nil : steps) }
             steps = nil
         }) {
             HelpChat(hasPlus: hasPlus) { steps = $0; open = false }
@@ -1246,30 +1259,54 @@ struct HelpChatButton: View {
 
 private struct HelpChat: View {
     let hasPlus: Bool
-    let onShow: ([String]) -> Void
-    private struct Line: Identifiable { let id = UUID(); let mine: Bool; let text: String; var topic: HelpTopic? }
+    let onShow: ([HelpStep]) -> Void
+    private struct Line: Identifiable { let id = UUID(); let mine: Bool; let text: String; var steps: [HelpStep] = [] }
     @State private var lines: [Line] = []
     @State private var text = ""
     @Environment(\.dismiss) private var dismiss
 
-    private func ask(_ said: String, topic: HelpTopic?) {
-        let said = said.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !said.isEmpty else { return }
+    @State private var thinking = false
+    /// Sin la función en el servidor no se vuelve a intentar hasta reabrir la app: contesta al momento con lo que sabe.
+    @MainActor private static var reachable = true
+
+    private struct Turn: Encodable { let role: String; let content: String }
+    private struct Question: Encodable { let question: String; let history: [Turn]; let plus: Bool }
+    private struct Reply: Decodable { let answer: String; let steps: [HelpStep]? }
+
+    /// La respuesta de la IA (`help-chat`), o nada si no llega a tiempo.
+    private func askAI(_ said: String, history: [Turn]) async -> Reply? {
+        guard Self.reachable else { return nil }
+        let body = Question(question: said, history: history, plus: hasPlus)
+        let call = Task { () -> Reply? in
+            do { return try await Backend.client.functions.invoke("help-chat", options: FunctionInvokeOptions(body: body)) }
+            catch FunctionsError.httpError(let code, _) where code == 404 { Self.reachable = false; return nil }
+            catch { return nil }
+        }
+        let limit = Task { try? await Task.sleep(for: .seconds(15)); call.cancel() }
+        defer { limit.cancel() }
+        return await call.value
+    }
+
+    private func ask() {
+        let said = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !said.isEmpty, !thinking else { return }
         Haptics.tap()
         text = ""
-        let answer = topic.map { hasPlus ? $0.answer : $0.free ?? $0.answer } ?? HelpTopic.unknown
-        withAnimation(.smooth(duration: 0.3)) { lines += [Line(mine: true, text: said), Line(mine: false, text: answer, topic: topic)] }
-        A11y.announce(answer)
+        let history = lines.suffix(6).map { Turn(role: $0.mine ? "user" : "assistant", content: $0.text) }
+        withAnimation(.smooth(duration: 0.3)) { lines.append(Line(mine: true, text: said)); thinking = true }
+        Task {
+            let reply = await askAI(said, history: history)
+            let topic = HelpTopic.find(said)
+            let answer = reply?.answer ?? topic.map { hasPlus ? $0.answer : $0.free ?? $0.answer } ?? HelpTopic.unknown
+            let shown = showable(reply.map { $0.steps ?? [] } ?? topic?.steps.map { HelpStep(title: $0) } ?? [])
+            withAnimation(.smooth(duration: 0.3)) { thinking = false; lines.append(Line(mine: false, text: answer, steps: shown)) }
+            A11y.announce(answer)
+        }
     }
 
     /// Lo que se puede enseñar con tu plan.
-    private func showable(_ topic: HelpTopic) -> [String] {
-        topic.steps.filter { step in step == "*" || AppTour.allPages.contains { $0.title == step && !(hasPlus ? $0.plus : $0.nutrition) } }
-    }
-
-    private var chips: [HelpTopic] {
-        guard lines.last?.topic == nil else { return [] }
-        return HelpTopic.all.filter { topic in HelpTopic.start.contains(topic.id) && !lines.contains { $0.text == topic.question } }
+    private func showable(_ steps: [HelpStep]) -> [HelpStep] {
+        steps.filter { step in step.title == "*" || AppTour.allPages.contains { $0.title == step.title && !(hasPlus ? $0.plus : $0.nutrition) } }
     }
 
     var body: some View {
@@ -1277,34 +1314,21 @@ private struct HelpChat: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
-                        said(HelpTopic.hello, topic: nil)
+                        said(HelpTopic.hello)
                         ForEach(lines) { line in
                             if line.mine {
                                 Text(line.text).font(.apBody).foregroundStyle(Palette.onPrimary)
                                     .padding(.horizontal, 16).padding(.vertical, 10)
                                     .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.foreground))
                                     .padding(.leading, 56).frame(maxWidth: .infinity, alignment: .trailing)
-                            } else { said(line.text, topic: line.topic) }
+                            } else { said(line.text, steps: line.steps) }
                         }
-                        if !chips.isEmpty {
-                            VStack(alignment: .leading, spacing: 8) {
-                                ForEach(chips) { topic in
-                                    Button { ask(topic.question, topic: topic) } label: {
-                                        Text(topic.question).font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground).multilineTextAlignment(.leading)
-                                            .padding(.horizontal, 14).frame(minHeight: 44)
-                                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.foreground.opacity(0.16)))
-                                            .contentShape(Rectangle())
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                            .padding(.leading, 46)
-                        }
+                        if thinking { said("…").phaseAnimator([1, 0.45]) { view, o in view.opacity(o) } animation: { _ in .easeInOut(duration: 0.6) }.accessibilityLabel("Pensando") }
                         Color.clear.frame(height: 1).id("end")
                     }
                     .padding(16).frame(maxWidth: 680).frame(maxWidth: .infinity)
                 }
-                .onChange(of: lines.count) { withAnimation(.smooth(duration: 0.3)) { proxy.scrollTo("end", anchor: .bottom) } }
+                .onChange(of: lines.count + (thinking ? 1 : 0)) { withAnimation(.smooth(duration: 0.3)) { proxy.scrollTo("end", anchor: .bottom) } }
             }
             .screenBackground()
             .safeAreaInset(edge: .bottom) { field }
@@ -1315,13 +1339,13 @@ private struct HelpChat: View {
         .presentationDragIndicator(.visible)
     }
 
-    private func said(_ text: String, topic: HelpTopic?) -> some View {
+    private func said(_ text: String, steps: [HelpStep] = []) -> some View {
         HStack(alignment: .bottom, spacing: 10) {
             Image("cara-pantera").resizable().scaledToFill().frame(width: 36, height: 36).clipShape(Circle()).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 12) {
                 Text(text).font(.apBody).foregroundStyle(Palette.foreground).fixedSize(horizontal: false, vertical: true)
-                if let topic, !showable(topic).isEmpty {
-                    Button("Enséñamelo") { Haptics.tap(); onShow(showable(topic)) }.buttonStyle(.pill)
+                if !steps.isEmpty {
+                    Button("Enséñamelo") { Haptics.tap(); onShow(steps) }.buttonStyle(.pill)
                 }
             }
             .padding(.horizontal, 16).padding(.vertical, 10)
@@ -1332,16 +1356,16 @@ private struct HelpChat: View {
 
     private var field: some View {
         HStack(spacing: 8) {
-            TextField("¿Cómo cambio un ejercicio?", text: $text).font(.apBody).submitLabel(.send)
-                .onSubmit { ask(text, topic: HelpTopic.find(text)) }
+            TextField("Escríbeme lo que sea", text: $text).font(.apBody).submitLabel(.send)
+                .onSubmit { ask() }
                 .padding(.horizontal, 16).frame(height: 48)
                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.secondary))
                 .accessibilityLabel("Tu pregunta")
-            Button { ask(text, topic: HelpTopic.find(text)) } label: {
+            Button { ask() } label: {
                 Image(systemName: "arrow.up").font(.system(size: 18, weight: .bold)).foregroundStyle(Palette.onPrimary)
                     .frame(width: 48, height: 48).background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.foreground))
             }
-            .buttonStyle(.plain).disabled(text.isEmpty).opacity(text.isEmpty ? 0.4 : 1).accessibilityLabel("Enviar")
+            .buttonStyle(.plain).disabled(text.isEmpty || thinking).opacity(text.isEmpty || thinking ? 0.4 : 1).accessibilityLabel("Enviar")
         }
         .padding(.horizontal, 16).padding(.vertical, 10).frame(maxWidth: 680).frame(maxWidth: .infinity).background(Palette.background)
     }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { findHelp, HELP_HELLO, HELP_START, HELP_TOPICS, HELP_UNKNOWN, TOUR_CORE } from "@/shared/lib/helpTopics";
+import { findHelp, HELP_HELLO, HELP_TOPICS, HELP_UNKNOWN, TOUR_CORE } from "@/shared/lib/helpTopics";
 import { TOUR_PAGES } from "@/shared/lib/plusWelcome";
 
 const app = readFileSync("native/Autopilot/Features/Other/OtherViews.swift", "utf8");
@@ -22,7 +22,6 @@ describe("El chat de la pantera", () => {
 
   it("los mismos temas en la app, y cada paso existe en el recorrido", () => {
     for (const text of [HELP_HELLO, HELP_UNKNOWN, ...HELP_TOPICS.flatMap((t) => [t.question, t.answer, ...(t.free ? [t.free] : []), ...t.keys])]) expect(app, text).toContain(`"${text}"`);
-    for (const id of HELP_START) expect(HELP_TOPICS.some((t) => t.id === id), id).toBe(true);
     for (const step of [...TOUR_CORE, ...HELP_TOPICS.flatMap((t) => t.steps)]) if (step !== "*") expect(app, step).toContain(`title: "${step}"`);
     const web = new Set(TOUR_PAGES.map((page) => page.title));
     for (const step of TOUR_CORE) expect(web.has(step), step).toBe(true);

@@ -134,7 +134,7 @@ export const TOUR_PAGES: readonly TourPage[] = [
   },
   {
     section: "home", panther: "pantera-alto", turtle: "tortuga-duda", ask: "¿Y si luego se me olvida todo?",
-    title: "Pregúntame lo que quieras", detail: "Estoy siempre aquí abajo. Te digo si se puede y te lo enseño.", reply: "¡Te voy a freír a preguntas!", taps: ["help"],
+    title: "Pregúntame lo que quieras", detail: "Estoy siempre en la interrogación, arriba. Te digo si se puede y te lo enseño.", reply: "¡Te voy a freír a preguntas!", taps: ["help"],
   },
   {
     section: "home", panther: "pantera-alto", turtle: "tortuga-salta", ask: "¿Y todo esto cuánto cuesta?",
@@ -161,7 +161,7 @@ export const TOUR_HINTS: Record<string, string> = {
   "start": "Toca «Empezar»",
   "kg0": "Toca el 60",
   "check0": "Toca la casilla",
-  "help": "Tócame aquí abajo",
+  "help": "Toca la interrogación",
   "rest": "Toca el descanso",
   "num1": "Toca el 2",
   "kind-warmup": "Toca «Calentamiento»",

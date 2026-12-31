@@ -8,7 +8,7 @@ import { Button } from "@/shared/components/ui/button";
 import { hapticNotify, hapticSelection, hapticTap } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
 import TourWorkout from "@/app/components/dashboard/TourWorkout";
-import { TOUR_CORE } from "@/shared/lib/helpTopics";
+import { TOUR_CORE, type HelpStep } from "@/shared/lib/helpTopics";
 import { TOUR_FRESH, TOUR_HINTS, TOUR_PAGES, TOUR_PRAISE, TOUR_PLUS, type TourSection } from "@/shared/lib/plusWelcome";
 
 const press = (id: string) => document.querySelector<HTMLElement>(`[data-tour="${id}"]`)?.click();
@@ -17,7 +17,7 @@ interface Props {
   /** Se ha abierto solo, en una cuenta nueva: la pantera no se vuelve a presentar. */
   fresh?: boolean;
   /** Solo estos pasos (los ha pedido el chat); en una cuenta nueva, lo principal. */
-  steps?: readonly string[];
+  steps?: readonly HelpStep[];
   /** Precio de Plus ya escrito («14,99 €»); sin él no se ofrece (ya lo tienes, campaña, plan oculto o iPhone). */
   plusPrice: string | null;
   nutrition: boolean;
@@ -46,8 +46,10 @@ export default function AppTour({ fresh = false, steps, plusPrice, nutrition, on
   const touchX = useRef<number | null>(null);
   // Con Plus activo (o en campaña) se enseñan también tus comidas.
   const all = plusPrice || !nutrition ? TOUR_PAGES.filter((item) => !item.nutrition && (!item.plus || plusPrice)) : TOUR_PAGES.filter((item) => !item.plus);
-  const only = steps ?? (fresh ? TOUR_CORE : null);
-  const pages = only ? all.filter((item) => only.includes(item.title)) : all;
+  // Lo que ha pedido el chat, en su orden y con las palabras que ha elegido para ti.
+  const pages = steps?.length
+    ? steps.flatMap(({ title, say }) => all.filter((item) => item.title === title).map((item) => (say ? { ...item, detail: say } : item)))
+    : fresh ? all.filter((item) => TOUR_CORE.includes(item.title)) : all;
   const count = pages.length + (plusPrice && !steps ? 1 : 0);
   const onPlus = index >= pages.length;
   const shown = pages[Math.min(index, pages.length - 1)];
