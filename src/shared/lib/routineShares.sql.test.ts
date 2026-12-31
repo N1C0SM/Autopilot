@@ -52,6 +52,22 @@ it("pasa la rutina a un amigo, sin los kilos, una sola vez, y desaparece al guar
   expect(await as(ANA, "SELECT * FROM public.my_shared_routines()")).toHaveLength(0);
 });
 
+it("al guardarla es de los dos: cada uno ve al otro con su clave, y al borrarla deja de serlo", async () => {
+  const friends = (user: string) => as<{ routine_key: string; friend_name: string; accepted: boolean }>(user, "SELECT routine_key, friend_name, accepted FROM public.my_routine_friends()");
+  await as(ME, "SELECT public.share_routine(_friend => $1, _name => 'Pierna', _days => $2, _source => 'mia')", [ANA, JSON.stringify([day("Lunes", "Prensa")])]);
+  expect(await friends(ME)).toEqual([{ routine_key: "mia", friend_name: "Ana", accepted: false }]);
+  expect(await friends(ANA)).toEqual([]);
+  const [{ id }] = await as<{ id: string }>(ANA, "SELECT id FROM public.my_shared_routines()");
+  await as(OTHER, "SELECT public.accept_shared_routine($1, 'x')", [id]);
+  expect(await as(ANA, "SELECT id FROM public.my_shared_routines()")).toHaveLength(1);
+  await as(ANA, "SELECT public.accept_shared_routine($1, 'suya')", [id]);
+  expect(await as(ANA, "SELECT id FROM public.my_shared_routines()")).toHaveLength(0);
+  expect(await friends(ME)).toEqual([{ routine_key: "mia", friend_name: "Ana", accepted: true }]);
+  expect(await friends(ANA)).toEqual([{ routine_key: "suya", friend_name: "Nico", accepted: true }]);
+  await as(ANA, "SELECT public.leave_shared_routine('suya')");
+  expect(await friends(ME)).toEqual([]);
+});
+
 it("no deja pasarla a quien no es tu amigo ni leer la tabla", async () => {
   await expect(share(ME, OTHER, [day("Lunes", "Press banca")])).rejects.toThrow("not_friends");
   await expect(as(ANA, "SELECT * FROM public.routine_shares")).rejects.toThrow();

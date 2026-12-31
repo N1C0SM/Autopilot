@@ -7,19 +7,19 @@ import { FriendFace, shareFriendCode, useFriends } from "@/app/components/habit/
 import { supabase } from "@/shared/integrations/supabase/client";
 import { hapticNotify, hapticTap } from "@/shared/lib/native";
 import type { LibraryRoutine } from "@/shared/lib/routineLibrary";
-import { shareRoutine } from "@/shared/lib/routineShares";
+import { shareRoutine, type RoutineFriend } from "@/shared/lib/routineShares";
 
 const db = supabase as unknown as Parameters<typeof shareRoutine>[0];
 
 /** Pasarle una rutina a un amigo: tus amigos y un botón en cada uno (`ShareRoutineSheet` en la app). */
-const Friends = ({ routine }: { routine: LibraryRoutine }) => {
+const Friends = ({ routine, shared, onSent }: { routine: LibraryRoutine; shared: readonly RoutineFriend[]; onSent?: () => void }) => {
   const { code, friends, faces, loaded } = useFriends();
   const [sent, setSent] = useState<string[]>([]);
   const send = async (id: string) => {
     void hapticTap();
     // Responde al tocar; si falla, se deshace y se dice.
     setSent((list) => [...list, id]);
-    if (await shareRoutine(db, id, routine)) { void hapticNotify("success"); return; }
+    if (await shareRoutine(db, id, routine)) { void hapticNotify("success"); onSent?.(); return; }
     setSent((list) => list.filter((item) => item !== id));
     void hapticNotify("error");
     toast.error("No se pudo enviar. Inténtalo de nuevo.");
@@ -33,27 +33,36 @@ const Friends = ({ routine }: { routine: LibraryRoutine }) => {
   );
   return (
     <ul className="max-h-[50dvh] overflow-y-auto px-5 pb-6">
-      {friends.map((friend) => (
+      {friends.map((friend) => {
+        const known = shared.find((item) => item.friend_id === friend.friend_id && item.routine_key === routine.id);
+        return (
         <li key={friend.friend_id} className="flex min-h-[60px] items-center gap-3 [&+li]:sep-t">
           <FriendFace name={friend.name} url={faces.find((face) => face.friend_id === friend.friend_id)?.avatar_url} size={40} />
           <span className="min-w-0 flex-1 truncate type-headline">{friend.name}</span>
-          {sent.includes(friend.friend_id)
+          {known?.accepted ? <span className="type-subhead text-muted-foreground">Ya la tenéis los dos</span> : known || sent.includes(friend.friend_id)
             ? <span role="status" className="flex min-h-11 items-center gap-1.5 type-subhead font-semibold text-muted-foreground"><Check className="h-4 w-4" aria-hidden="true" />Enviada</span>
             : <Button type="button" className="h-11 px-5" aria-label={`Enviar a ${friend.name}`} onClick={() => void send(friend.friend_id)}>Enviar</Button>}
         </li>
-      ))}
+        );
+      })}
     </ul>
   );
 };
 
-const ShareRoutineSheet = ({ routine, onClose }: { routine: LibraryRoutine | null; onClose: () => void }) => (
+const ShareRoutineSheet = ({ routine, shared = [], onSent, onClose }: {
+  routine: LibraryRoutine | null;
+  /** Con quién la tienes ya y a quién se la has pasado. */
+  shared?: readonly RoutineFriend[];
+  onSent?: () => void;
+  onClose: () => void;
+}) => (
   <Drawer open={routine !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
     <DrawerContent className="mx-auto max-w-md">
       <DrawerHeader className="px-5 pt-4 text-left">
         <DrawerTitle>{`Compartir «${routine?.name ?? ""}»`}</DrawerTitle>
         <DrawerDescription>Le aparece en Entreno para guardarla. Tus kilos no se envían.</DrawerDescription>
       </DrawerHeader>
-      {routine && <Friends routine={routine} />}
+      {routine && <Friends routine={routine} shared={shared} onSent={onSent} />}
     </DrawerContent>
   </Drawer>
 );

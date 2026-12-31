@@ -8,7 +8,7 @@ import {
   applyLibraryRoutine, fetchLibrary, routinePlan, saveLibrary, type LibraryRoutine,
 } from "@/shared/lib/routineLibrary";
 import { fetchCommunityStatus, publishRoutine, unpublishRoutine, type CommunityStatus } from "@/shared/lib/communityPublishing";
-import { fetchSharedRoutines, type SharedRoutine } from "@/shared/lib/routineShares";
+import { fetchRoutineFriends, fetchSharedRoutines, leaveShared, type RoutineFriend, type SharedRoutine } from "@/shared/lib/routineShares";
 import ShareRoutineSheet from "@/app/components/dashboard/ShareRoutineSheet";
 import { withoutAnimation } from "@/shared/lib/communityRoutines";
 import { useLightMedia } from "@/shared/lib/exerciseLightMedia";
@@ -24,7 +24,7 @@ export type RoutineAsk = { action: "apply" | "delete" | "publish" | "unpublish" 
  * La biblioteca de rutinas propias (sincronizada con el iPhone): lee las guardadas, que Entreno pinta igual
  * que la del plan, y confirma «Aplicar» y «Borrar».
  */
-const RoutineLibrary = ({ userId, refresh = 0, asking, onAsk, onLibrary, onCommunity, onShared, plans, onApplied }: {
+const RoutineLibrary = ({ userId, refresh = 0, asking, onAsk, onLibrary, onCommunity, onShared, friends = [], onFriends, plans, onApplied }: {
   userId: string;
   /** Cambia al guardar una rutina en el editor: se vuelve a leer. */
   refresh?: number;
@@ -37,6 +37,9 @@ const RoutineLibrary = ({ userId, refresh = 0, asking, onAsk, onLibrary, onCommu
   onCommunity?: (status: CommunityStatus | null) => void;
   /** Lo que te han pasado tus amigos; null si aún no se puede compartir. */
   onShared?: (routines: SharedRoutine[] | null) => void;
+  /** Con quién tienes cada rutina. */
+  friends?: RoutineFriend[];
+  onFriends?: (friends: RoutineFriend[]) => void;
   /** Tu semana ahora: si aplicar falla, vuelve a ser esta. */
   plans: DayPlan[];
   /** El plan nuevo tras aplicar, para pintarlo al instante. */
@@ -53,24 +56,26 @@ const RoutineLibrary = ({ userId, refresh = 0, asking, onAsk, onLibrary, onCommu
 
   const onLibraryRef = useRef(onLibrary);
   onLibraryRef.current = onLibrary;
+  const loadFriends = useCallback(async () => { onFriends?.(await fetchRoutineFriends(community)); }, [onFriends]);
   // Cada cosa se pinta en cuanto llega, sin esperar a las demás.
   const load = useCallback(async () => {
     await Promise.all([
       fetchLibrary(db, userId).then((next) => { setState(next); onLibraryRef.current?.(next.routines, next.available); }),
       fetchCommunityStatus(community).then((current) => { setStatus(current); onCommunity?.(current); }),
       fetchSharedRoutines(community).then((shared) => onShared?.(shared)),
+      loadFriends(),
     ]);
-  }, [userId, onCommunity, onShared]);
+  }, [userId, onCommunity, onShared, loadFriends]);
   useEffect(() => { void load(); }, [load, refresh]);
   // Al volver a la app, lo que un amigo te acaba de pasar ya está.
   useEffect(() => {
-    const back = () => { if (document.visibilityState === "visible") void fetchSharedRoutines(community).then((shared) => onShared?.(shared)); };
+    const back = () => { if (document.visibilityState === "visible") { void fetchSharedRoutines(community).then((shared) => onShared?.(shared)); void loadFriends(); } };
     document.addEventListener("visibilitychange", back);
     return () => document.removeEventListener("visibilitychange", back);
-  }, [onShared]);
+  }, [onShared, loadFriends]);
 
   // Sin las columnas en la base (migración pendiente) la sección no se enseña.
-  const sharing = <ShareRoutineSheet routine={asking?.action === "share" ? asking.routine : null} onClose={() => onAsk(null)} />;
+  const sharing = <ShareRoutineSheet routine={asking?.action === "share" ? asking.routine : null} shared={friends} onSent={() => void loadFriends()} onClose={() => onAsk(null)} />;
   if (!state?.available) return sharing;
   const { routines } = state;
 
@@ -94,7 +99,11 @@ const RoutineLibrary = ({ userId, refresh = 0, asking, onAsk, onLibrary, onCommu
     void hapticTap();
     onLibrary?.(left, true);
     onAsk(null);
-    if (await saveLibrary(db, userId, left)) { setState((s) => (s ? { ...s, routines: left } : s)); return; }
+    if (await saveLibrary(db, userId, left)) {
+      setState((s) => (s ? { ...s, routines: left } : s));
+      if (friends.some((friend) => friend.routine_key === deleting.id)) { await leaveShared(community, deleting.id); void loadFriends(); }
+      return;
+    }
     onLibrary?.(routines, true);
     void hapticNotify("error");
     toast.error("No se pudo borrar. Inténtalo de nuevo.");

@@ -402,13 +402,31 @@ struct SharedRoutine: Decodable, Identifiable {
     static func load() async -> [SharedRoutine]? { try? await Backend.client.rpc("my_shared_routines").execute().value }
 
     /// Se la pasa a un amigo, sin los kilos (los quita la base).
-    static func send(to friend: UUID, name: String, days: [DayPlan]) async -> Bool {
-        struct Params: Encodable { let _friend: UUID; let _name: String; let _days: [DayPlan]; let _cover: String? }
-        return (try? await Backend.client.rpc("share_routine", params: Params(_friend: friend, _name: name, _days: days, _cover: days.compactMap(\.cover_url).first)).execute()) != nil
+    static func send(to friend: UUID, name: String, days: [DayPlan], key: String?) async -> Bool {
+        struct Params: Encodable { let _friend: UUID; let _name: String; let _days: [DayPlan]; let _cover: String?; let _source: String? }
+        return (try? await Backend.client.rpc("share_routine", params: Params(_friend: friend, _name: name, _days: days, _cover: days.compactMap(\.cover_url).first, _source: key)).execute()) != nil
     }
 
-    /// Guardada o descartada: desaparece.
+    /// «Guardar»: desde ahora es de los dos; `key`, la clave con la que queda en tus rutinas.
+    static func accept(_ id: UUID, key: String) async { _ = try? await Backend.client.rpc("accept_shared_routine", params: ["_id": id.uuidString, "_key": key]).execute() }
+    /// Al borrar tu rutina deja de ser de los dos.
+    static func leave(_ key: String) async { _ = try? await Backend.client.rpc("leave_shared_routine", params: ["_key": key]).execute() }
+    /// «Ahora no»: desaparece.
     static func dismiss(_ id: UUID) async { _ = try? await Backend.client.rpc("dismiss_shared_routine", params: ["_id": id.uuidString]).execute() }
+}
+
+/// Con quién tienes una rutina: `accepted`, es de los dos; si no, se la has pasado y aún no ha contestado (`RoutineFriend` en la web).
+struct RoutineFriend: Decodable {
+    let routine_key: String; let friend_id: UUID; let friend_name: String; let accepted: Bool
+
+    static func load() async -> [RoutineFriend] { (try? await Backend.client.rpc("my_routine_friends").execute().value) ?? [] }
+
+    /// «Con Diego», «Con Diego y Marta»; vacío si es solo tuya (`withFriends` en la web).
+    static func line(_ friends: [RoutineFriend], key: String?) -> String {
+        let names = friends.filter { $0.accepted && $0.routine_key == key }.map(\.friend_name)
+        guard let last = names.last else { return "" }
+        return "Con " + (names.count == 1 ? last : "\(names.dropLast().joined(separator: ", ")) y \(last)")
+    }
 }
 
 extension Notification.Name {

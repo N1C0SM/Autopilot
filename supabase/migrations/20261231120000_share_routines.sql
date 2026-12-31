@@ -97,7 +97,12 @@ ALTER TABLE public.routine_shares ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.routine_shares FROM anon, authenticated;
 GRANT ALL ON public.routine_shares TO service_role;
 
-CREATE OR REPLACE FUNCTION public.share_routine(_friend uuid, _name text, _days jsonb, _cover text DEFAULT NULL)
+-- Una rutina que os habéis pasado es de los dos: `accepted`, y con qué clave la tiene cada uno.
+ALTER TABLE public.routine_shares ADD COLUMN IF NOT EXISTS accepted boolean NOT NULL DEFAULT false;
+ALTER TABLE public.routine_shares ADD COLUMN IF NOT EXISTS from_key text;
+ALTER TABLE public.routine_shares ADD COLUMN IF NOT EXISTS to_key text;
+DROP FUNCTION IF EXISTS public.share_routine(uuid, text, jsonb, text);
+CREATE OR REPLACE FUNCTION public.share_routine(_friend uuid, _name text, _days jsonb, _cover text DEFAULT NULL, _source text DEFAULT NULL)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE
   _me uuid := auth.uid();
@@ -111,11 +116,11 @@ BEGIN
      WHERE jsonb_typeof(d->'exercises') IS DISTINCT FROM 'array' OR d->'exercises' = '[]'::jsonb) THEN RAISE EXCEPTION 'invalid_routine'; END IF;
   IF _cover IS NOT NULL AND (_cover !~ '^https://' OR position('/avatars/' || _me::text || '/' IN _cover) = 0) THEN _cover := NULL; END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended(_me::text, 1));
-  IF (SELECT count(*) FROM public.routine_shares s WHERE s.from_user = _me AND s.to_user = _friend) >= 20 THEN RAISE EXCEPTION 'too_many'; END IF;
+  IF (SELECT count(*) FROM public.routine_shares s WHERE s.from_user = _me AND s.to_user = _friend AND NOT s.accepted) >= 20 THEN RAISE EXCEPTION 'too_many'; END IF;
   _clean := public.clean_routine_days(_days, _name);
-  INSERT INTO public.routine_shares (from_user, to_user, name, days, cover_url, print)
-  VALUES (_me, _friend, _name, _clean, _cover, public.routine_print(_clean))
-  ON CONFLICT (from_user, to_user, print) DO UPDATE SET name = excluded.name, days = excluded.days, cover_url = excluded.cover_url, created_at = now();
+  INSERT INTO public.routine_shares (from_user, to_user, name, days, cover_url, print, from_key)
+  VALUES (_me, _friend, _name, _clean, _cover, public.routine_print(_clean), left(nullif(trim(_source), ''), 100))
+  ON CONFLICT (from_user, to_user, print) DO UPDATE SET name = excluded.name, days = excluded.days, cover_url = excluded.cover_url, from_key = coalesce(excluded.from_key, routine_shares.from_key), created_at = now();
 END;
 $$;
 
@@ -128,13 +133,37 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
   FROM public.routine_shares s
   JOIN public.friendships f ON f.user_a = least(s.from_user, s.to_user) AND f.user_b = greatest(s.from_user, s.to_user)
   LEFT JOIN public.profiles p ON p.user_id = s.from_user
-  WHERE s.to_user = auth.uid() ORDER BY s.created_at DESC LIMIT 20;
+  WHERE s.to_user = auth.uid() AND NOT s.accepted ORDER BY s.created_at DESC LIMIT 20;
 $$;
 
--- Guardada o descartada: desaparece.
+-- «Ahora no»: desaparece.
 CREATE OR REPLACE FUNCTION public.dismiss_shared_routine(_id uuid)
 RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$
-  DELETE FROM public.routine_shares WHERE id = _id AND to_user = auth.uid();
+  DELETE FROM public.routine_shares WHERE id = _id AND to_user = auth.uid() AND NOT accepted;
 $$;
-REVOKE EXECUTE ON FUNCTION public.share_routine(uuid, text, jsonb, text), public.my_shared_routines(), public.dismiss_shared_routine(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.share_routine(uuid, text, jsonb, text), public.my_shared_routines(), public.dismiss_shared_routine(uuid) TO authenticated;
+-- «Guardar»: desde ahora es de los dos. `_key`, la clave con la que queda en tus rutinas.
+CREATE OR REPLACE FUNCTION public.accept_shared_routine(_id uuid, _key text)
+RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$
+  UPDATE public.routine_shares SET accepted = true, to_key = left(_key, 100) WHERE id = _id AND to_user = auth.uid();
+$$;
+
+-- Con quién tienes cada rutina («Con Diego») y a quién se la has pasado sin respuesta aún.
+CREATE OR REPLACE FUNCTION public.my_routine_friends()
+RETURNS TABLE (routine_key text, friend_id uuid, friend_name text, accepted boolean)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  SELECT m.key, m.friend, CASE WHEN coalesce(trim(p.name), '') = '' THEN 'un amigo' WHEN p.name_public THEN split_part(trim(p.name), ' ', 1) ELSE upper(left(trim(p.name), 1)) || '.' END, bool_or(m.accepted)
+  FROM (SELECT s.from_key AS key, s.to_user AS friend, s.accepted FROM public.routine_shares s WHERE s.from_user = auth.uid()
+        UNION ALL
+        SELECT s.to_key, s.from_user, true FROM public.routine_shares s WHERE s.to_user = auth.uid() AND s.accepted) m
+  JOIN public.friendships f ON f.user_a = least(auth.uid(), m.friend) AND f.user_b = greatest(auth.uid(), m.friend)
+  LEFT JOIN public.profiles p ON p.user_id = m.friend
+  WHERE m.key IS NOT NULL GROUP BY 1, 2, 3 ORDER BY 3;
+$$;
+
+-- Al borrar tu rutina deja de ser de los dos, y se podrá volver a pasar.
+CREATE OR REPLACE FUNCTION public.leave_shared_routine(_key text)
+RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$
+  DELETE FROM public.routine_shares WHERE accepted AND ((from_user = auth.uid() AND from_key = _key) OR (to_user = auth.uid() AND to_key = _key));
+$$;
+REVOKE EXECUTE ON FUNCTION public.share_routine(uuid, text, jsonb, text, text), public.my_shared_routines(), public.dismiss_shared_routine(uuid), public.accept_shared_routine(uuid, text), public.my_routine_friends(), public.leave_shared_routine(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.share_routine(uuid, text, jsonb, text, text), public.my_shared_routines(), public.dismiss_shared_routine(uuid), public.accept_shared_routine(uuid, text), public.my_routine_friends(), public.leave_shared_routine(text) TO authenticated;

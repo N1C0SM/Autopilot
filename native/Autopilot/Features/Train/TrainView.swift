@@ -44,6 +44,8 @@ struct TrainView: View {
     }
     /// Lo que te han pasado tus amigos; nil si aún no se puede compartir.
     @State private var shared: [SharedRoutine]?
+    /// Con quién tienes cada rutina.
+    @State private var routineFriends: [RoutineFriend] = []
     /// La que se está pasando a un amigo.
     @State private var sharing: RoutineListView.RoutineGroup?
 
@@ -241,7 +243,8 @@ struct TrainView: View {
             .presentationBackground(Palette.background)
         }
         .sheet(item: $sharing) { group in
-            ShareRoutineSheet(name: group.name, days: group.days.filter { $0.isGym && !($0.exercises ?? []).isEmpty })
+            ShareRoutineSheet(name: group.name, days: group.days.filter { $0.isGym && !($0.exercises ?? []).isEmpty },
+                              key: group.key, shared: routineFriends) { await loadShared() }
                 .presentationDetents([.medium, .large]).presentationBackground(Palette.background)
         }
         .fullScreenCoverCompat(item: $active) { workout in
@@ -387,8 +390,10 @@ struct TrainView: View {
               delete: { key in
                   guard let uid = session.userIdString, CustomRoutines.delete(userId: uid, key: key) else { return }
                   routines = CustomRoutines.mine(userId: uid); Haptics.success(); A11y.announce("Rutina borrada")
+                  if routineFriends.contains(where: { $0.routine_key == key }) { Task { await SharedRoutine.leave(key); routineFriends = await RoutineFriend.load() } }
               },
               community: community,
+              friends: routineFriends,
               share: shared == nil ? nil : { sharing = $0 },
               publish: { key in Task { await publishRoutine(key) } },
               unpublish: { key in
@@ -458,15 +463,19 @@ struct TrainView: View {
 
     /// Ya contestadas: una lectura en marcha no las vuelve a enseñar.
     @State private var answered: Set<UUID> = []
-    private func loadShared() async { shared = await SharedRoutine.load()?.filter { !answered.contains($0.id) } }
+    private func loadShared() async { shared = await SharedRoutine.load()?.filter { !answered.contains($0.id) }
+        routineFriends = await RoutineFriend.load()
+    }
 
     /// Lo que te pasa un amigo: desaparece al tocar y, si la guardas, ya está en tu lista.
     private func keepShared(_ routine: SharedRoutine, _ keep: Bool) {
         guard let uid = session.userIdString else { return }
         answered.insert(routine.id)
         withAnimation(reduceMotion ? nil : .snappy) { shared?.removeAll { $0.id == routine.id } }
+        var key = routine.id.uuidString
         if keep {
             if let twin = CustomRoutines.twin(in: routines, of: routine.days.map { $0.exercises ?? [] }) {
+                key = twin.key
                 communityFailure = CustomRoutines.twinMessage(twin.name)
             } else {
                 let days = routine.days.map { RoutineDay(day: $0.day, title: $0.day_title ?? "", exercises: $0.exercises ?? [], cover: routine.cover_url) }
@@ -475,7 +484,9 @@ struct TrainView: View {
                 Haptics.success(); A11y.announce("\(routine.name) está en Mis rutinas")
             }
         } else { Haptics.selection() }
-        Task { await SharedRoutine.dismiss(routine.id) }
+        Task { [key] in
+            if keep { await SharedRoutine.accept(routine.id, key: key); routineFriends = await RoutineFriend.load() } else { await SharedRoutine.dismiss(routine.id) }
+        }
     }
 
     /// Copia una plantilla a las rutinas propias (añade sus días a los días libres, sin reemplazar el plan).
@@ -1017,6 +1028,8 @@ struct RoutineListView: View {
         /// Clave de la rutina propia; nil en las del piloto automático y la comunidad.
         var ownKey: String? = nil
         var inPlan = true
+        /// La clave con la que se comparte; nil en la del piloto automático.
+        var key: String? { ownKey ?? days.first?.routine_id }
     }
     /// Lo que se puede hacer con una rutina tuya, en su pantalla.
     struct OwnActions {
@@ -1028,6 +1041,8 @@ struct RoutineListView: View {
         var delete: (String) -> Void = { _ in }
         /// nil: aún no se puede publicar.
         var community: CommunityStatus?
+        /// Con quién tienes cada rutina: «Con Diego».
+        var friends: [RoutineFriend] = []
         /// Pasarla a un amigo; nil: aún no se puede.
         var share: ((RoutineGroup) -> Void)?
         var publish: (String) -> Void = { _ in }
@@ -1153,7 +1168,7 @@ struct RoutineListView: View {
     private func status(_ group: RoutineGroup) -> String {
         let done = doneCount(group), total = doable(group).count
         let review = group.ownKey.map { ownActions.community?.routines[$0] == "review" } ?? false
-        return [review ? "En revisión" : "", group.inPlan ? "En tu semana · \(done) de \(total)" : done > 0 ? "\(done) de \(total) esta semana" : ""]
+        return [RoutineFriend.line(ownActions.friends, key: group.key), review ? "En revisión" : "", group.inPlan ? "En tu semana · \(done) de \(total)" : done > 0 ? "\(done) de \(total) esta semana" : ""]
             .filter { !$0.isEmpty }.joined(separator: " · ")
     }
 

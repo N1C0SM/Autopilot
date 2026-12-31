@@ -483,6 +483,10 @@ struct ShareRoutineSheet: View {
     @Environment(\.dismiss) private var dismiss
     let name: String
     let days: [DayPlan]
+    var key: String?
+    /// Con quién la tienes ya y a quién se la has pasado.
+    var shared: [RoutineFriend] = []
+    var onSent: () async -> Void = {}
     @State private var friends: [FriendsSection.Friend]?
     @State private var faces: [Face] = []
     @State private var code: String?
@@ -540,7 +544,10 @@ struct ShareRoutineSheet: View {
         return HStack(spacing: 12) {
             AvatarView(name: shown, url: face?.avatar_url, size: 40)
             Text(shown).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-            if sent.contains(friend.friend_id) {
+            let known = key.flatMap { key in shared.first { $0.friend_id == friend.friend_id && $0.routine_key == key } }
+            if known?.accepted == true {
+                Text("Ya la tenéis los dos").font(.apSubhead).foregroundStyle(Palette.muted).frame(minHeight: 44)
+            } else if known != nil || sent.contains(friend.friend_id) {
                 Label("Enviada", systemImage: "checkmark").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted).frame(minHeight: 44)
             } else {
                 Button("Enviar") { send(friend.friend_id) }.buttonStyle(PillButtonStyle(kind: .primary, height: 44)).fixedSize()
@@ -555,7 +562,7 @@ struct ShareRoutineSheet: View {
         Haptics.success(); failed = false
         withAnimation(.snappy) { _ = sent.insert(friend) }
         Task {
-            guard await !SharedRoutine.send(to: friend, name: name, days: days) else { return }
+            guard await !SharedRoutine.send(to: friend, name: name, days: days, key: key) else { await onSent(); return }
             withAnimation(.snappy) { _ = sent.remove(friend) }
             failed = true; Haptics.error()
         }

@@ -8,7 +8,7 @@ import {
 } from "@/shared/lib/customRoutines";
 import type { CommunityStatus } from "@/shared/lib/communityPublishing";
 import type { RoutineAsk } from "@/app/components/dashboard/RoutineLibrary";
-import { dismissShared, twinMessage, twinRoutine, type SharedRoutine } from "@/shared/lib/routineShares";
+import { acceptShared, dismissShared, twinMessage, twinRoutine, type RoutineFriend, type SharedRoutine } from "@/shared/lib/routineShares";
 import { applyLibraryRoutine, fetchLibrary, ownSessions, replaceInPlan, routineFromDraft, routineFromWeek, saveLibrary, type LibraryRoutine } from "@/shared/lib/routineLibrary";
 import { uploadRoutineCover } from "@/shared/lib/routineCover";
 import { isScheduledRestDay, nextPendingSession, nextRoutineDay, ROUTINE_KEYS, routineSessions } from "@/shared/lib/routineOrder";
@@ -245,6 +245,7 @@ const Dashboard = () => {
   const [libraryReady, setLibraryReady] = useState(false);
   const [communityStatus, setCommunityStatus] = useState<CommunityStatus | null>(null);
   const [sharedRoutines, setSharedRoutines] = useState<SharedRoutine[] | null>(null);
+  const [routineFriends, setRoutineFriends] = useState<RoutineFriend[]>([]);
   /** Ya contestadas: una lectura en marcha no las vuelve a enseñar. */
   const answeredShares = useRef(new Set<string>());
   const showShared = useCallback((list: SharedRoutine[] | null) => setSharedRoutines(list?.filter((item) => !answeredShares.current.has(item.id)) ?? null), []);
@@ -992,6 +993,7 @@ const Dashboard = () => {
                 own={ownRoutines}
                 onLibraryChange={() => setLibraryVersion((value) => value + 1)}
                 shared={sharedRoutines}
+                friends={routineFriends}
                 onShared={keepShared}
                 onEditOwn={(saved) => setRoutineEditor({ day: null, saved })}
                 community={communityStatus}
@@ -1014,7 +1016,7 @@ const Dashboard = () => {
                   setRoutineEditor({ day: null, copy: true, saved: { id, name, sessions: routine.sessions.map((session) => ({ ...session, routine_id: id, routine_name: name })) } });
                 }}
                 routines={(
-                  <RoutineLibrary userId={user.id} refresh={libraryVersion} asking={routineAsk} onAsk={setRoutineAsk} onLibrary={(routines, available) => { setOwnRoutines(routines); setLibraryReady(available); }} onCommunity={setCommunityStatus} onShared={showShared} plans={dayPlans}
+                  <RoutineLibrary userId={user.id} refresh={libraryVersion} asking={routineAsk} onAsk={setRoutineAsk} onLibrary={(routines, available) => { setOwnRoutines(routines); setLibraryReady(available); }} onCommunity={setCommunityStatus} onShared={showShared} friends={routineFriends} onFriends={setRoutineFriends} plans={dayPlans}
                     onApplied={(next) => {
                       setDayPlans(next);
                       try { localStorage.setItem(`autopilot_cached_routine_${user.id}`, JSON.stringify(next)); } catch { /* sin espacio */ }
@@ -1242,8 +1244,9 @@ const Dashboard = () => {
     const before = sharedRoutines, mine = ownRoutines;
     answeredShares.current.add(routine.id);
     setSharedRoutines((list) => list?.filter((item) => item.id !== routine.id) ?? null);
+    const shares = supabase as unknown as Parameters<typeof dismissShared>[0];
+    const twin = keep ? twinRoutine(ownRoutines, routine.days) : null;
     if (keep) {
-      const twin = twinRoutine(ownRoutines, routine.days);
       if (twin) toast.message(twinMessage(twin.name));
       else {
         const saved: LibraryRoutine = { id: routine.id, name: routine.name, sessions: routine.days.map((day) => ({ ...day, routine_id: routine.id, routine_name: routine.name, custom: true, ...(routine.cover_url ? { cover_url: routine.cover_url } : {}) })) };
@@ -1255,10 +1258,10 @@ const Dashboard = () => {
           toast.error("No se pudo guardar. Inténtalo de nuevo.");
           return;
         }
-        setLibraryVersion((value) => value + 1);
       }
     }
-    await dismissShared(supabase as unknown as Parameters<typeof dismissShared>[0], routine.id);
+    await (keep ? acceptShared(shares, routine.id, twin?.id ?? routine.id) : dismissShared(shares, routine.id));
+    if (keep) setLibraryVersion((value) => value + 1);
   };
   /** Rutina nueva o guardada: vive en tus rutinas; en la semana solo entra si ya estaba aplicada o si no tenías plan. */
   const saveOwnRoutine = async (draft: Parameters<typeof routineFromDraft>[1]): Promise<boolean | null> => {

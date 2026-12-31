@@ -6,7 +6,7 @@ import { ListRow } from "@/shared/components/ui/list";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import type { CommunityStatus } from "@/shared/lib/communityPublishing";
 import type { RoutineAsk } from "@/app/components/dashboard/RoutineLibrary";
-import { twinRoutine, type SharedRoutine } from "@/shared/lib/routineShares";
+import { twinRoutine, withFriends, type RoutineFriend, type SharedRoutine } from "@/shared/lib/routineShares";
 import { ownSessions, type LibraryRoutine } from "@/shared/lib/routineLibrary";
 import { cn } from "@/shared/lib/utils";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
@@ -57,6 +57,8 @@ interface Props {
   onDuplicateOwn?: (routine: LibraryRoutine) => void;
   /** Rutinas que te ha pasado un amigo; null si aún no se puede compartir. */
   shared?: SharedRoutine[] | null;
+  /** Con quién tienes cada rutina: «Con Diego». */
+  friends?: RoutineFriend[];
   /** Guardarla con las tuyas (true) o descartarla. */
   onShared?: (routine: SharedRoutine, keep: boolean) => void;
   /** Lo que va bajo las rutinas. */
@@ -152,7 +154,7 @@ const SessionRow = ({ number, plan, state, expanded, photo, muscles, summary, on
  */
 const TrainingPlanView = ({
   dayPlans, initialDay, doneThisWeek = [], doneToday = [], resumableDay = null, onOpenWorkout,
-  onEmptyWorkout, onOpenLibrary, onNewRoutine, onEditPlan, onPersonalize, routines, own, onEditOwn, onAskOwn, community, onSaveWeek, onDuplicateOwn, shared, onShared,
+  onEmptyWorkout, onOpenLibrary, onNewRoutine, onEditPlan, onPersonalize, routines, own, onEditOwn, onAskOwn, community, onSaveWeek, onDuplicateOwn, shared, friends = [], onShared,
   userId, advice = true, onTemplateApplied, onLibraryChange,
 }: Props) => {
   // La rutina en orden: solo sesiones, sin días de la semana ni días de descanso.
@@ -184,7 +186,7 @@ const TrainingPlanView = ({
     ];
   }, [own, routineGroups, sessions]);
   const ask = (action: RoutineAsk["action"], routine: LibraryRoutine) => { void hapticTap(); onAskOwn?.({ action, routine }); };
-  const asRoutine = (group: (typeof allGroups)[number]): LibraryRoutine => group.saved ?? { id: group.id, name: group.name, sessions: group.days.filter((day) => day.type === "gimnasio" && (day.exercises?.length ?? 0) > 0) };
+  const asRoutine = (group: (typeof allGroups)[number]): LibraryRoutine => group.saved ?? { id: group.days[0]?.routine_id ?? "", name: group.name, sessions: group.days.filter((day) => day.type === "gimnasio" && (day.exercises?.length ?? 0) > 0) };
   const allSessions = allGroups.flatMap((group) => group.days);
   const next = nextPendingSession(sessions, doneThisWeek);
   const hasSession = (key?: string | null) => Boolean(key) && allSessions.some((session) => session.day === key);
@@ -378,6 +380,7 @@ const TrainingPlanView = ({
   const statusOf = (group: Group) => {
     const { done, total } = progressOf(group);
     return [
+      withFriends(friends, group.saved?.id ?? group.days[0]?.routine_id),
       group.saved && community?.routines[group.saved.id] === "review" ? "En revisión" : "",
       group.inPlan ? `En tu semana · ${done} de ${total}` : done > 0 ? `${done} de ${total} esta semana` : "",
     ].filter(Boolean).join(" · ");

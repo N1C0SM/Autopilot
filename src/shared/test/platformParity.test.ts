@@ -2323,6 +2323,7 @@ describe("paridad web ↔ apps nativas", () => {
       "Compartir con un amigo", "Le aparece en Entreno para guardarla. Tus kilos no se envían.", "Buscando a tus amigos…",
       "Aún no tienes amigos en Autopilot. Invita a uno y podrás pasársela.", "Invitar a un amigo", "Enviada", "te pasa esta rutina", "Ahora no",
       "Ya tienes una igual: «", " Cambia algo para guardarla.", "Ya está en Mis rutinas", "my_shared_routines", "share_routine", "dismiss_shared_routine",
+      "Ya la tenéis los dos", "accept_shared_routine", "leave_shared_routine", "my_routine_friends",
     ]) { expect(web, text).toContain(text); expect(app, text).toContain(text); }
   });
 

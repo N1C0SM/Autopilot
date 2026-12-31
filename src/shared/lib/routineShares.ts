@@ -14,11 +14,27 @@ export async function fetchSharedRoutines(client: Client): Promise<SharedRoutine
 export async function shareRoutine(client: Client, friend: string, routine: LibraryRoutine): Promise<boolean> {
   const { error } = await client.rpc("share_routine", {
     _friend: friend, _name: routine.name, _days: routine.sessions,
-    _cover: routine.sessions.find((session) => session.cover_url)?.cover_url ?? null,
+    _cover: routine.sessions.find((session) => session.cover_url)?.cover_url ?? null, _source: routine.id || null,
   });
   return !error;
 }
 
+/** Con quién tienes una rutina: `accepted`, es de los dos; si no, se la has pasado y aún no ha contestado. */
+export type RoutineFriend = { routine_key: string; friend_id: string; friend_name: string; accepted: boolean };
+export async function fetchRoutineFriends(client: Client): Promise<RoutineFriend[]> {
+  const { data, error } = await client.rpc("my_routine_friends");
+  return error || !Array.isArray(data) ? [] : (data as RoutineFriend[]);
+}
+/** «Con Diego», «Con Diego y Marta»; vacío si es solo tuya (`RoutineFriend.line` en la app). */
+export function withFriends(friends: readonly RoutineFriend[], key?: string | null): string {
+  const names = friends.filter((friend) => friend.accepted && friend.routine_key === key).map((friend) => friend.friend_name);
+  return names.length === 0 ? "" : `Con ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} y ${names[names.length - 1]}`}`;
+}
+
+/** «Guardar»: desde ahora es de los dos; `key`, la clave con la que queda en tus rutinas. */
+export const acceptShared = (client: Client, id: string, key: string) => client.rpc("accept_shared_routine", { _id: id, _key: key });
+/** Al borrar tu rutina deja de ser de los dos. */
+export const leaveShared = (client: Client, key: string) => client.rpc("leave_shared_routine", { _key: key });
 export const dismissShared = (client: Client, id: string) => client.rpc("dismiss_shared_routine", { _id: id });
 
 type Printable = { exercises?: { name: string; series?: number | string; reps?: number | string }[] };
