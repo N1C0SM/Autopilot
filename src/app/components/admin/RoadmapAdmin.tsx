@@ -22,6 +22,13 @@ type Proposal = { id: string; title: string; version_id: string | null; reason: 
 const phaseNames = ['Lanzamiento y día a día', 'Inteligencia y adaptación', 'Análisis físico y visión', 'Ecosistema y comunidad'];
 const effortLabels = { small: 'Rápido', medium: 'Medio', large: 'Grande' };
 
+interface Launch { version: string; ready: boolean; checks: Array<{ id: string; title: string; ok: boolean; detail: string }> }
+/** `check_launch` avisa además a los admin, una vez, cuando se cumple todo (`20261231150000_launch_check.sql`). */
+async function launchCheck(): Promise<Launch | null> {
+  const { data, error } = await (supabase.rpc.bind(supabase) as unknown as (fn: string) => PromiseLike<{ data: unknown; error: unknown }>)('check_launch');
+  return error || !data ? null : data as Launch;
+}
+
 export default function RoadmapAdmin() {
   const [versions, setVersions] = useState<Version[]>([]);
   const [items, setItems] = useState<Item[]>([]);
@@ -42,6 +49,8 @@ export default function RoadmapAdmin() {
   const [aiHelp, setAiHelp] = useState<Item | null>(null);
   const [proofFor, setProofFor] = useState<Item | null>(null);
   const [proofText, setProofText] = useState('');
+  const [launch, setLaunch] = useState<Launch | null>(null);
+  const [lateTask, setLateTask] = useState<Partial<Item> | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -80,7 +89,13 @@ export default function RoadmapAdmin() {
         if (r.error) throw r.error;
         finalI = finalI.map(row => row.id === p.id ? { ...row, ...p } : row);
       }
-      setVersions(finalV); setItems(finalI);
+      // Lista o no, lo dicen los datos: pagos, App Store y gente entrenando. Sin la función en el servidor, no se enseña.
+      const check = await launchCheck();
+      if (check) {
+        const fresh = await supabase.from('roadmap_items').select('*').order('position').order('created_at');
+        finalI = fresh.data ?? finalI;
+      }
+      setLaunch(check); setVersions(finalV); setItems(finalI);
     } catch { setError(true); } finally { setLoading(false); }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -126,6 +141,9 @@ export default function RoadmapAdmin() {
       }
       setEditing(null); toast.success('Tarea guardada');
     };
+    // Una función nueva en la versión que está a punto de salir retrasa el lanzamiento: se pregunta antes.
+    if (!editing.id && draft.version_id === current?.id && !lateTask) { setLateTask({ ...editing }); return; }
+    setLateTask(null);
     if (needsFocusWarning(draft.version_id, current?.id ?? '1.0', draft.status)) setFocusAction(() => action);
     else await run(action);
   }
@@ -198,6 +216,13 @@ export default function RoadmapAdmin() {
       <div className="flex items-center justify-between gap-4"><div><p className="type-kicker text-muted-foreground font-semibold">Autopilot · Dirección de producto</p><h2 className="type-title1 mt-2 flex items-center gap-2"><Focus className="size-6 text-primary" />Foco: v{current?.id ?? '1.0'}</h2></div><Button variant="ghost" size="icon" aria-label="Actualizar Roadmap" title="Actualizar" disabled={busy} onClick={() => void load()}><RefreshCw /></Button></div>
       <p className="text-muted-foreground mt-2">{current?.title}</p>
       <div className="mt-4 flex items-center gap-4 max-w-lg"><Progress value={percent} className="h-1.5" /><span className="type-footnote tabular-nums whitespace-nowrap">{done}/{currentTasks.length} hechos</span></div>
+      {launch && (
+        <div className="surface-card mt-5 max-w-2xl px-4 py-2" aria-label={`Lanzar la ${launch.version}`}>
+          <p className="py-2 type-title3">{launch.ready ? `La ${launch.version} está lista para lanzar` : `Para lanzar la ${launch.version}`}<span className="ml-2 type-subhead font-normal tabular-nums text-muted-foreground">{launch.checks.filter(c => c.ok).length} de {launch.checks.length}</span></p>
+          <ul>{launch.checks.map(c => <li key={c.id} className="sep-t flex items-start gap-3 py-3">{c.ok ? <Check className="mt-0.5 size-5 shrink-0 text-[hsl(var(--brand))]" aria-label="Cumplido" /> : <Circle className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-label="Pendiente" />}<span className="min-w-0"><span className="block type-body font-semibold">{c.title}</span><span className="block type-footnote text-muted-foreground">{c.detail}</span></span></li>)}</ul>
+          <p className="sep-t py-3 type-footnote text-muted-foreground">{launch.ready ? 'No le añadas nada más: publícala.' : 'Se comprueba solo. Cuando se cumpla todo te llega un aviso.'}</p>
+        </div>
+      )}
       {futureWork.length > 0 && <div role="status" className="mt-4 flex items-start gap-3 type-subhead text-primary"><Focus className="size-4 shrink-0 mt-0.5" /><p>{futureWork.length} tareas fuera del foco están en curso. Prioridad ahora: v{current?.id}, {currentTasks.find(i => i.status !== 'done')?.title ?? 'validar esta versión'}.</p></div>}
     </section>
     <Tabs defaultValue="versions">
@@ -255,6 +280,7 @@ export default function RoadmapAdmin() {
     <Dialog open={!!aiHelp} onOpenChange={open => { if (!open) setAiHelp(null); }}><DialogContent><DialogHeader><DialogTitle>Implementar con ayuda de IA</DialogTitle><DialogDescription>La IA puede ayudarte a desarrollar esta tarea. Algunas partes pueden requerir servicios externos o pruebas reales; el Roadmap no cambia ni publica la aplicación automáticamente.</DialogDescription></DialogHeader><p className="font-semibold">{aiHelp?.title}</p><Textarea aria-label="Petición de desarrollo" readOnly value={aiHelp ? `Revisa si ya existe «${aiHelp.title}» en Autopilot. Si falta, impleméntalo y pruébalo sin ampliar el alcance. Versión: ${aiHelp.version_id ?? 'Hielo'}. Detalles: ${aiHelp.description}. Marca Hecho solo con evidencia verificable y avisa si está fuera del foco actual.` : ''} /><Button onClick={async () => { if (!aiHelp) return; try { await navigator.clipboard.writeText(`Revisa si ya existe «${aiHelp.title}» en Autopilot. Si falta, impleméntalo y pruébalo sin ampliar el alcance. Versión: ${aiHelp.version_id ?? 'Hielo'}. Detalles: ${aiHelp.description}. Marca Hecho solo con evidencia verificable y avisa si está fuera del foco actual.`); toast.success('Petición copiada'); } catch { toast.error('No se pudo copiar; puedes seleccionar el texto.'); } }}>Copiar petición</Button></DialogContent></Dialog>
     <Dialog open={!!editing} onOpenChange={open => { if (!open) setEditing(null); }}><DialogContent className="max-h-[85dvh] overflow-y-auto"><DialogHeader><DialogTitle>{editing?.id ? 'Editar tarea' : 'Nueva tarea'}</DialogTitle><DialogDescription>Alcance de la versión</DialogDescription></DialogHeader><label className="type-subhead space-y-2">Título<Input value={editing?.title ?? ''} maxLength={250} onChange={e => setEditing(prev => ({ ...prev, title: e.target.value }))} /></label><label className="type-subhead space-y-2">Detalles<Textarea value={editing?.description ?? ''} onChange={e => setEditing(prev => ({ ...prev, description: e.target.value }))} /></label><label className="type-subhead">Versión<Select value={editing?.version_id ?? 'ice'} onValueChange={value => setEditing(prev => ({ ...prev, version_id: value === 'ice' ? null : value }))}><SelectTrigger aria-label="Versión de tarea"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ice">Hielo</SelectItem>{versions.map(v => <SelectItem key={v.id} value={v.id}>v{v.id} · {v.title}</SelectItem>)}</SelectContent></Select></label><label className="type-subhead">Esfuerzo<Select value={editing?.effort ?? 'medium'} onValueChange={value => setEditing(prev => ({ ...prev, effort: value }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{Object.entries(effortLabels).map(([key,label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent></Select></label><Button disabled={busy || !editing?.title?.trim()} onClick={() => void saveTask()}>Guardar tarea</Button></DialogContent></Dialog>
     <Dialog open={!!versionEdit} onOpenChange={open => { if (!open) setVersionEdit(null); }}><DialogContent className="max-h-[85dvh] overflow-y-auto"><DialogHeader><DialogTitle>Versión {versionEdit?.id}</DialogTitle><DialogDescription>Objetivo y lanzamiento</DialogDescription></DialogHeader><label className="type-subhead">Nombre<Input value={versionEdit?.title ?? ''} onChange={e => setVersionEdit(prev => prev ? { ...prev, title: e.target.value } : null)} /></label><label className="type-subhead">Objetivo<Textarea value={versionEdit?.objective ?? ''} onChange={e => setVersionEdit(prev => prev ? { ...prev, objective: e.target.value } : null)} /></label><Select value={versionEdit?.release_stage ?? 'internal'} onValueChange={value => setVersionEdit(prev => prev ? { ...prev, release_stage: value } : null)}><SelectTrigger aria-label="Etapa de lanzamiento"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="internal">Desarrollo interno</SelectItem><SelectItem value="beta">Beta</SelectItem><SelectItem value="rc">Candidata de lanzamiento</SelectItem><SelectItem value="released">Publicada</SelectItem></SelectContent></Select><label className="type-subhead">Notas de versión<Textarea value={versionEdit?.release_notes ?? ''} onChange={e => setVersionEdit(prev => prev ? { ...prev, release_notes: e.target.value } : null)} /></label><Button disabled={busy || !versionEdit?.title.trim()} onClick={() => void run(async () => { if (!versionEdit) return; const { error: saveError } = await supabase.from('roadmap_versions').update({ title: versionEdit.title, objective: versionEdit.objective, release_stage: versionEdit.release_stage, release_notes: versionEdit.release_notes, updated_at: new Date().toISOString() }).eq('id', versionEdit.id); if (saveError) throw saveError; setVersionEdit(null); await load(); toast.success('Versión guardada'); })}>Guardar versión</Button>{versionEdit && !versionEdit.is_current && <Button variant="secondary" disabled={busy} onClick={() => setFocusAction(() => async () => { const { error: switchError } = await supabase.rpc('roadmap_set_current', { target: versionEdit.id }); if (switchError) throw switchError; setVersionEdit(null); await load(); toast.success('Foco actualizado'); })}><Focus />Establecer como actual</Button>}</DialogContent></Dialog>
+    <Dialog open={!!lateTask} onOpenChange={open => { if (!open) setLateTask(null); }}><DialogContent><DialogHeader><DialogTitle>Esto retrasa la {current?.id}</DialogTitle><DialogDescription>Si entra «{lateTask?.title}», no podrás lanzar hasta que esté hecha. ¿Puede esperar?</DialogDescription></DialogHeader><Button disabled={busy} onClick={() => { setLateTask(null); setEditing(prev => ({ ...prev, version_id: null })); toast.info('Guárdala: queda para después de lanzar.'); }}>Dejarla para después</Button><Button variant="secondary" disabled={busy} onClick={() => void saveTask()}>Meterla en la {current?.id}</Button></DialogContent></Dialog>
     <Dialog open={!!focusAction} onOpenChange={open => { if (!open) setFocusAction(null); }}><DialogContent><DialogHeader><DialogTitle>Mantén el foco</DialogTitle><DialogDescription>Ahora: v{current?.id} · {current?.title}. Aún quedan {currentTasks.length - done} tareas pendientes. ¿Quieres cambiar el foco o empezar esta tarea igualmente?</DialogDescription></DialogHeader><Button onClick={() => setFocusAction(null)}>Seguir con v{current?.id}</Button><Button variant="secondary" disabled={busy} onClick={() => { const action = focusAction; if (action) void run(async () => { await action(); setFocusAction(null); }); }}>Continuar igualmente</Button></DialogContent></Dialog>
     <Dialog open={!!proofFor} onOpenChange={open => { if (!open) setProofFor(null); }}><DialogContent><DialogHeader><DialogTitle>¿Cómo sabes que está hecho?</DialogTitle><DialogDescription>«{proofFor?.title}» no tiene prueba en el código. Escribe qué lo demuestra (p. ej. «compra real probada el 18/10»). Se mostrará como confirmado por ti, no como verificado.</DialogDescription></DialogHeader><Textarea aria-label="Prueba de finalización" value={proofText} maxLength={300} onChange={e => setProofText(e.target.value)} /><Button disabled={busy || proofText.trim().length < 10} onClick={() => { if (proofFor) changeStatus(proofFor, 'done', proofText.trim()); setProofFor(null); }}>Marcar como Hecho</Button></DialogContent></Dialog>
     <Dialog open={!!deleting}  onOpenChange={open => { if (!open) setDeleting(null); }}><DialogContent><DialogHeader><DialogTitle>Eliminar tarea</DialogTitle><DialogDescription>¿Eliminar «{deleting?.title}»? No se puede deshacer.</DialogDescription></DialogHeader><Button variant="secondary" onClick={() => setDeleting(null)}>Cancelar</Button><Button variant="destructive" disabled={busy} onClick={() => void run(async () => { if (!deleting) return; const { error: deleteError } = await supabase.from('roadmap_items').delete().eq('id', deleting.id); if (deleteError) throw deleteError; setItems(prev => prev.filter(i => i.id !== deleting.id)); setDeleting(null); })}>Eliminar</Button></DialogContent></Dialog>

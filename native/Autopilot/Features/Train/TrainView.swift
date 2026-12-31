@@ -79,15 +79,31 @@ struct TrainView: View {
     @State private var routines: [DayPlan]
     @State private var trainTab = 0
 
+    private func roundIcon(_ symbol: String) -> some View {
+        Image(systemName: symbol).font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.foreground)
+            .frame(width: 44, height: 44).background(Palette.secondary, in: Circle()).contentShape(Circle())
+    }
+
     var body: some View {
         ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 GreetingHeader(.training)
-                SegmentedPill(options: ["Mis rutinas", "Comunidad"], selection: $trainTab, gold: true)
-                    .tourTarget("trainTab")
-                    .onReceive(TourBus.taps) { if $0 == "train.community" { withAnimation { trainTab = 1 } } else if $0 == "train.routines" { trainTab = 0 } }
-                    .padding(.bottom, 4)
+                HStack(spacing: 8) {
+                    SegmentedPill(options: ["Mis rutinas", "Comunidad"], selection: $trainTab, gold: true)
+                        .tourTarget("trainTab")
+                        .onReceive(TourBus.taps) { if $0 == "train.community" { withAnimation { trainTab = 1 } } else if $0 == "train.routines" { trainTab = 0 } }
+                    // Junto a las pestañas, como en la web: arriba solo van la racha, la pregunta y tu foto.
+                    Button { Haptics.tap(); routineEditor = RoutineEditorTarget(key: nil) } label: { roundIcon("plus") }
+                        .buttonStyle(.plain).accessibilityLabel("Crear rutina")
+                    Menu {
+                        Button("Entrenar sin rutina", systemImage: "play") { Haptics.tap(); openEmptyWorkout() }
+                        Button("Biblioteca de ejercicios", systemImage: "book") { Haptics.tap(); library = true }
+                        Button("Editar mi semana", systemImage: "slider.horizontal.3") { Haptics.tap(); editing = true }
+                    } label: { roundIcon("ellipsis") }
+                        .menuStyle(.button).buttonStyle(.plain).accessibilityLabel("Más opciones de Entreno")
+                }
+                .padding(.bottom, 4)
 
                 if trainTab == 0 {
                 // Sin respuesta todavía (ni caché): cargando con el AP, nunca «sin rutina».
@@ -147,20 +163,6 @@ struct TrainView: View {
             .id("ap-top")
         }
         .screenBackground()
-        .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                Button("Crear rutina", systemImage: "plus") { Haptics.tap(); routineEditor = RoutineEditorTarget(key: nil) }
-                    .tint(Palette.foreground)
-                Menu {
-                    Button("Entrenar sin rutina", systemImage: "play") { Haptics.tap(); openEmptyWorkout() }
-                    Button("Biblioteca de ejercicios", systemImage: "book") { Haptics.tap(); library = true }
-                    Button("Editar mi semana", systemImage: "slider.horizontal.3") { Haptics.tap(); editing = true }
-                } label: {
-                    Label("Más opciones de Entreno", systemImage: "ellipsis")
-                }
-                .tint(Palette.foreground)
-            }
-        }
         .sheet(item: $selectedTemplate) { template in
             CommunityRoutineDetail(template: template, isAdmin: session.role == .admin,
                                    saved: CustomRoutines.twin(in: routines, of: template.days.map { $0.exercises ?? [] }) != nil,

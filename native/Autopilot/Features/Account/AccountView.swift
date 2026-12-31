@@ -546,7 +546,7 @@ struct AccountView: View {
             Button {
                 Haptics.tap()
                 Task {
-                    let sent = await HabitReminders.sendTest()
+                    let sent = await HabitReminders.sendTest(userId: session.userId)
                     noticesBlocked = !sent
                     show(sent ? "Enviada: llega en 5 segundos" : "El iPhone no deja salir las notificaciones de Autopilot")
                 }

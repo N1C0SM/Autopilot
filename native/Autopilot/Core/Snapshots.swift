@@ -1,5 +1,6 @@
 import Foundation
 import UserNotifications
+import Intents
 #if os(iOS)
 import UIKit
 #endif
@@ -164,7 +165,7 @@ extension StreakStore {
                 (ids[1], 1, 18, 0, last),
             ]
             for (id, weekday, hour, minute, body) in plan {
-                let content = NoticeVoice.panther.content(info.freezeAvailable ? "Tu racha te espera" : "Tu racha se apaga", body)
+                let content = NoticeVoice.panther.content("Que se te pasa la semana", body)
                 var date = DateComponents(); date.weekday = weekday; date.hour = hour; date.minute = minute
                 center.add(UNNotificationRequest(identifier: id, content: content,
                                                  trigger: UNCalendarNotificationTrigger(dateMatching: date, repeats: false)))
@@ -179,24 +180,37 @@ extension StreakStore {
 /// hora antes de tu hora habitual; y en el día libre que sigue a uno de entreno, por la mañana, que descanses.
 /// Uno al día como mucho, nunca si ya has entrenado, y si dejas de abrir la app se agotan solos (no se repiten).
 /// Solo iPhone: con el Mac abierto llegarían dos veces.
-/// Quién habla en los avisos: la pantera te llama a entrenar y la tortuga te manda descansar, con su cara al lado.
+/// Quién habla en los avisos: la pantera te llama a entrenar y la tortuga te manda descansar, como una madre: con cariño,
+/// pendiente de ti y sin reproches. Su cara es la que sale, como en un mensaje, con el icono de Autopilot pequeño al lado.
 enum NoticeVoice {
     case panther, tortoise
 
-    func content(_ title: String, _ body: String) -> UNMutableNotificationContent {
+    func content(_ title: String, _ body: String) -> UNNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
         content.sound = .default
         content.threadIdentifier = "habit"
         #if os(iOS)
-        // El sistema se queda con el archivo, así que cada aviso lleva su copia.
         let name = self == .panther ? "cara-pantera" : "cara-tortuga"
+        guard let data = UIImage(named: name)?.jpegData(compressionQuality: 0.9) else { return content }
+        // Un mensaje suyo: el sistema pone su nombre de título y su cara en grande.
+        let who = self == .panther ? "Pantera" : "Tortuga"
+        let sender = INPerson(personHandle: INPersonHandle(value: name, type: .unknown), nameComponents: nil, displayName: who,
+                              image: INImage(imageData: data), contactIdentifier: nil, customIdentifier: name)
+        let intent = INSendMessageIntent(recipients: nil, outgoingMessageType: .outgoingMessageText, content: body, speakableGroupName: nil,
+                                         conversationIdentifier: name, serviceName: nil, sender: sender, attachments: nil)
+        intent.setImage(INImage(imageData: data), forParameterNamed: \.sender)
+        let interaction = INInteraction(intent: intent, response: nil)
+        interaction.direction = .incoming
+        interaction.donate(completion: nil)
+        let message = content.mutableCopy() as? UNMutableNotificationContent
+        message?.title = who
+        message?.subtitle = title
+        if let spoken = try? message?.updating(from: intent) { return spoken }
+        // Si el sistema no lo admite, la cara va como imagen a la derecha. Cada aviso lleva su copia: el archivo se lo queda él.
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(name)-\(UUID().uuidString).jpg")
-        if let data = UIImage(named: name)?.jpegData(compressionQuality: 0.9), (try? data.write(to: file)) != nil,
-           let face = try? UNNotificationAttachment(identifier: name, url: file) {
-            content.attachments = [face]
-        }
+        if (try? data.write(to: file)) != nil, let face = try? UNNotificationAttachment(identifier: name, url: file) { content.attachments = [face] }
         #endif
         return content
     }
@@ -247,21 +261,33 @@ enum HabitReminders {
 
     static func welcome() async {
         UserDefaults.standard.set(true, forKey: "notifications-welcome")
-        let content = NoticeVoice.panther.content("Soy la pantera", "Te aviso antes de cada entreno y cuando toque parar. Nada más.")
+        let content = NoticeVoice.panther.content("Ya estoy pendiente de ti", "Te aviso antes de cada entreno y te mando a descansar cuando toque. Nada más, te lo prometo.")
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(
             identifier: "welcome", content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 4, repeats: false)))
     }
 
-    /// Ajustes → Notificaciones → «Enviar una de prueba»: a los cinco segundos, igual que las de verdad. Falso si el iPhone no las deja salir.
-    static func sendTest() async -> Bool {
+    /// Ajustes → Notificaciones → «Enviar una de prueba»: la de verdad de tu próxima sesión, con tu marca, a los cinco segundos.
+    /// Falso si el iPhone no las deja salir.
+    static func sendTest(userId: UUID?) async -> Bool {
         let center = UNUserNotificationCenter.current()
         guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return false }
-        let content = NoticeVoice.panther.content("Funciona", "Así te llegarán: cuando toque entrenar, descansar o haya algo nuevo.")
+        var text = (title: "Venga, que hoy toca entrenar", body: "Ya te lo tengo todo preparado. Entra, calienta bien y bebe agua.")
+        if let userId, let sessions = TrainingRepo.instantPlan(userId: userId)?.filter({ $0.exercises?.isEmpty == false }), !sessions.isEmpty {
+            let monday = StreakInfo.mondayKey(Date())
+            let done = Set((TrainingRepo.cachedCompletions(userId: userId, since: monday) ?? []).filter { $0.date >= monday }.map(\.day))
+            text = await training(userId: userId, sessions.first { !done.contains($0.day) } ?? sessions[0], turn: Int.random(in: 0...2))
+        }
         do {
-            try await center.add(UNNotificationRequest(identifier: "test", content: content,
+            try await center.add(UNNotificationRequest(identifier: "test", content: NoticeVoice.panther.content(text.title, text.body),
                                                        trigger: UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)))
             return true
         } catch { return false }
+    }
+
+    /// Lo que te dice la pantera antes de una sesión: tres formas, según el día.
+    private static func training(userId: UUID, _ session: DayPlan, turn: Int) async -> (title: String, body: String) {
+        let title = ["Venga, que hoy toca \(session.sessionName)", "¿Tienes la bolsa lista? Toca \(session.sessionName)", "\(session.sessionName), cariño. Que no se te haga tarde"][turn % 3]
+        return (title, await message(userId: userId, next: session, turn: turn))
     }
 
     /// Minuto del día del aviso: media hora antes de la mediana de los últimos inicios, entre las 7:00 y las 21:30.
@@ -322,11 +348,10 @@ enum HabitReminders {
             switch item.kind {
             case .train(let index):
                 let session = sessions[index], turn = Calendar.current.component(.day, from: item.date)
-                title = ["Hoy toca \(session.sessionName)", "\(session.sessionName). ¿Vamos?", "Te espero: \(session.sessionName)"][turn % 3]
-                body = await message(userId: userId, next: session, turn: turn)
+                (title, body) = await training(userId: userId, session, turn: turn)
             case .rest:
-                title = "Hoy, sin prisa"
-                body = "Soy la tortuga. Hoy se descansa: el músculo crece cuando paras."
+                title = "Hoy descansas, que te lo digo yo"
+                body = "El músculo crece cuando paras. Come bien y acuéstate pronto."
             }
             // Apagado o sesión cerrada mientras se leía la última marca: no se programa nada más.
             guard enabled, !Task.isCancelled else { return }
@@ -342,23 +367,23 @@ enum HabitReminders {
         for offset in 0...6 {
             guard let day = Calendar.current.date(byAdding: .day, value: offset, to: Date()), !busy.contains(LocalDate.string(day)),
                   let at = Calendar.current.date(bySettingHour: 11, minute: 0, second: 0, of: day), at > Date(), at >= due else { continue }
-            await add(id(at), title: "¿Te miro otra vez?", body: "Han pasado cuatro semanas. Una foto y te digo qué ha cambiado.", at: at)
+            await add(id(at), title: "A ver, que te mire", body: "Han pasado cuatro semanas. Hazte la foto y te digo qué ha cambiado.", at: at)
             return
         }
     }
 
     /// La última marca del primer ejercicio de la sesión; sin historial, una frase neutra.
     private static func message(userId: UUID, next: DayPlan, turn: Int) async -> String {
-        let fallback = "Ya la tengo preparada. Tú entra y empieza por la primera serie."
+        let fallback = "Ya te lo tengo todo preparado. Entra, calienta bien y bebe agua."
         guard let exercise = next.exercises?.first?.name else { return fallback }
         func kg(_ set: SetLog) -> Double { Double(set.weight.replacingOccurrences(of: ",", with: ".")) ?? 0 }
         let sets = (await TrainingRepo.previousSets(userId: userId, exercises: [exercise])[exercise] ?? [])
             .filter { $0.done && $0.isWarmup != true && $0.reps > 0 }
         guard let best = sets.max(by: { (kg($0), $0.reps) < (kg($1), $1.reps) }) else { return fallback }
         let mark = kg(best) > 0 ? "\(best.weight) kg × \(best.reps)" : "\(best.reps) repeticiones"
-        return ["La última vez hiciste \(mark) en \(exercise). ¿A por una más?",
-                "\(exercise): te quedaste en \(mark). Yo digo que hoy cae.",
-                "Empezamos por \(exercise). Tu marca es \(mark)."][turn % 3]
+        return ["La última vez hiciste \(mark) en \(exercise). Hoy un poquito más, que te conozco. Y llévate agua.",
+                "En \(exercise) te quedaste en \(mark). Come algo antes y no empieces sin calentar.",
+                "Empiezas por \(exercise), y tu marca es \(mark). Ve con cabeza y luego me cuentas."][turn % 3]
     }
 }
 

@@ -157,6 +157,13 @@ final class SessionModel: ObservableObject {
         guard let isAdmin else { return }
         if isAdmin {
             setRole(.admin, for: id)
+            // ¿Ya se puede lanzar? Si se acaba de cumplir todo, el servidor deja el aviso y aquí suena.
+            Task {
+                _ = await Launch.check()
+                #if os(iOS)
+                await NoticeAlerts.check()
+                #endif
+            }
             return
         }
         guard let isTrainer = await trainerCheck, userId == id else { return }

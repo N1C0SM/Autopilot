@@ -32,6 +32,9 @@ struct RoadmapView: View {
     @State private var proposals: [Proposal] = []
     @State private var versionEdit: Version?
     @State private var aiHelp: Item?
+    @State private var launch: Launch?
+    /// Función nueva en la versión que está a punto de salir: se pregunta antes de guardarla.
+    @State private var lateTask: Item?
     struct Proposal: Codable, Identifiable, Hashable { let id: String; var title: String?; var version_id: String?; let reason: String?; let effort: String?; let status: String?; let evidence: String? }
 
     private static let phaseNames = ["Lanzamiento y día a día", "Inteligencia y adaptación", "Análisis físico y visión", "Ecosistema y comunidad"]
@@ -78,7 +81,18 @@ struct RoadmapView: View {
         .task { await load() }
         .refreshable { await load() }
         .onReceive(NotificationCenter.default.publisher(for: .refreshSection)) { _ in Task { await load() } }
-        .sheet(item: $editing) { item in TaskEditor(item: item, versions: versions, isNew: creating) { saved in Task { await save(saved) } } }
+        .sheet(item: $editing) { item in TaskEditor(item: item, versions: versions, isNew: creating) { saved in
+            if creating, saved.version_id == current?.id, current != nil {
+                editing = nil
+                // La hoja se cierra antes de preguntar.
+                Task { try? await Task.sleep(for: .milliseconds(450)); lateTask = saved }
+            } else { Task { await save(saved) } }
+        } }
+        .confirmationDialog("Esto retrasa la \(current?.id ?? "")", isPresented: Binding(get: { lateTask != nil }, set: { if !$0 { lateTask = nil } }), titleVisibility: .visible, presenting: lateTask) { task in
+            Button("Dejarla para después de lanzar") { var later = task; later.version_id = nil; Task { await save(later) } }
+            Button("Meterla en la \(current?.id ?? "")") { Task { await save(task) } }
+            Button("Cancelar", role: .cancel) {}
+        } message: { task in Text("Si entra «\(task.title)», no podrás lanzar hasta que esté hecha. ¿Puede esperar?") }
         .confirmationDialog("Eliminar tarea", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
             Button("Eliminar", role: .destructive) { if let d = deleting { Task { await delete(d) } } }
             Button("Cancelar", role: .cancel) {}
@@ -129,6 +143,7 @@ struct RoadmapView: View {
             }
             .frame(maxWidth: 520)
             .padding(.top, 8)
+            if let launch { launchCard(launch).padding(.top, 12) }
             let future = items.filter { $0.status == "pending" && $0.version_id != current?.id }
             if !future.isEmpty {
                 Label("\(future.count) tareas fuera del foco están en curso. Prioridad ahora: v\(current?.id ?? ""), \(currentTasks.first { $0.status != "done" }?.title ?? "validar esta versión").",
@@ -138,6 +153,33 @@ struct RoadmapView: View {
         }
         .padding(.bottom, 20)
         .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 0.5) }
+    }
+
+    private func launchCard(_ launch: Launch) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(launch.ready ? "La \(launch.version) está lista para lanzar" : "Para lanzar la \(launch.version)").font(.apTitle3)
+                Text("\(launch.checks.filter(\.ok).count) de \(launch.checks.count)").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
+            }
+            .padding(.vertical, 12)
+            ForEach(launch.checks) { check in
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: check.ok ? "checkmark" : "circle").font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(check.ok ? Palette.brandGold : Palette.muted).frame(width: 22, height: 22).accessibilityLabel(check.ok ? "Cumplido" : "Pendiente")
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(check.title).font(.apBody.weight(.semibold))
+                        Text(check.detail).font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 0.5) }
+                .accessibilityElement(children: .combine)
+            }
+            Text(launch.ready ? "No le añadas nada más: publícala." : "Se comprueba solo. Cuando se cumpla todo te llega un aviso.").font(.apFootnote).foregroundStyle(Palette.muted)
+                .padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 0.5) }
+        }
+        .padding(.horizontal, 16).surface(Radius.card).frame(maxWidth: 680)
     }
 
     // MARK: Versiones
@@ -482,6 +524,11 @@ struct RoadmapView: View {
             async let i: [Item] = Backend.client.from("roadmap_items").select().order("position").order("created_at").execute().value
             versions = try await v
             items = try await i
+            // Lista o no, lo dicen los datos: pagos, App Store y gente entrenando. Sin la función en el servidor, no se enseña.
+            if let check = await Launch.check() {
+                launch = check
+                if let fresh: [Item] = try? await Backend.client.from("roadmap_items").select().order("position").order("created_at").execute().value { items = fresh }
+            }
             if let c = versions.first(where: { $0.is_current == true }), !versions.contains(where: { $0.id == selected }) || selected == "1.0" { selected = c.id }
             failed = false
         } catch { failed = true }
@@ -642,5 +689,23 @@ struct VersionEditor: View {
                 .eq("id", value: version.id).execute()
             onDone("Versión guardada")
         } catch { onDone("No se pudo guardar") }
+    }
+}
+
+/// Lo que falta para lanzar la versión actual, comprobado en el servidor (`check_launch`), que además avisa a los admin
+/// una sola vez cuando se cumple todo. Se mira al abrir la app con una cuenta admin y al entrar en el Roadmap.
+struct Launch: Decodable {
+    struct Check: Decodable, Identifiable { let id: String; let title: String; let ok: Bool; let detail: String }
+    let version: String; let ready: Bool; let checks: [Check]
+
+    static func check() async -> Launch? {
+        struct P: Encodable { let p_apple: Bool }
+        #if os(iOS)
+        await PlusStore.shared.load()
+        let apple = await PlusStore.shared.product != nil
+        // Solo se afirma lo que el iPhone ve: si no lo encuentra, puede ser la red, y vale lo último que se supo.
+        if apple { return try? await Backend.client.rpc("check_launch", params: P(p_apple: true)).execute().value }
+        #endif
+        return try? await Backend.client.rpc("check_launch").execute().value
     }
 }

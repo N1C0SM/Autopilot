@@ -766,7 +766,7 @@ struct SectionView: View {
         #else
         // El escáner abre con su propia portada: la barra solo lleva la flecha. En Hoy, la racha, los avisos y tu foto
         // no dejan centrar el título, y la frase ya recibe.
-        .navigationTitle(section == .scan || section == .home ? "" : section.navTitle)
+        .navigationTitle(section == .scan || (!pushed && [.home, .train, .nutrition, .progress].contains(section)) ? "" : section.navTitle)
         #endif
         #if os(iOS)
         // El título va pequeño en la barra: la frase de la pestaña es la cabecera.
