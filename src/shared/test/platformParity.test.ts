@@ -2300,7 +2300,7 @@ describe("paridad web ↔ apps nativas", () => {
     const app = read("native/Autopilot/Features/Train/TrainView.swift");
     expect(web).toContain("{allGroups.map(renderCard)}");
     for (const code of [web, app]) expect(code).not.toContain("Rutinas propias");
-    expect(app).toContain("ForEach(routineGroups + own) { routineCard($0) }");
+    expect(app).toContain("ForEach(routineGroups + distinctOwn) { routineCard($0) }");
     // La del plan lleva los mismos tres puntos: cambiarla y guardarla con las tuyas.
     for (const text of ["Guardar en mis rutinas", "En revisión"]) { expect(web).toContain(text); expect(app).toContain(text); }
     for (const text of ["En tu semana · ", "Poner en mi semana", "Publicar en la comunidad", "Actualizar en la comunidad", "Quitar de la comunidad", "En revisión: retirar", "Hacer una copia", "Borrar"]) { expect(web).toContain(text); expect(app).toContain(text); }
