@@ -22,6 +22,7 @@ public struct DayMeal: Codable, Hashable {
 import ActivityKit
 import AppIntents
 import Foundation
+import WidgetKit
 
 /// Live Activity del entreno (pantalla de bloqueo e isla dinámica del iPhone). Este archivo se
 /// compila igual en la app (que la empieza, actualiza y termina) y en la extensión de widgets
