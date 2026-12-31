@@ -203,47 +203,31 @@ struct RootView: View {
     }
 }
 
-/// La misma imagen que la pantalla de carga de iOS, encima de la app mientras se prepara debajo: el logo se queda un momento, le
-/// pasa un brillo y se acerca hasta dejarte dentro (algo más de un segundo, una vez por arranque). Con un entreno a medias o
-/// viniendo del widget o del menú del icono se va enseguida: ahí se viene a entrenar.
+/// La misma imagen que la pantalla de carga de iOS, encima de la app mientras se prepara debajo: como en Symmetry y Hevy, el logo
+/// quieto y centrado, y un fundido con la app. Con un entreno a medias o viniendo del widget se va enseguida.
 private struct LaunchCover: View {
     let ready: Bool
     let userId: String?
-    @State private var shine = false
     @State private var leaving = false
     @State private var gone = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         #if os(iOS)
         if !gone {
-            ZStack {
-                Color("LaunchBackground").opacity(leaving ? 0 : 1)
-                Image("LaunchAP")
-                    .overlay {
-                        LinearGradient(colors: [.white.opacity(0), .white.opacity(0.55), .white.opacity(0)], startPoint: .leading, endPoint: .trailing)
-                            .frame(width: 70, height: 220).rotationEffect(.degrees(24))
-                            .offset(x: shine ? 130 : -130)
-                            .mask { Image("LaunchAP").frame(width: 130, height: 130) }
-                    }
-                    .scaleEffect(reduceMotion ? 1 : leaving ? 5 : shine ? 1.08 : 1)
-                    .opacity(leaving ? 0 : 1)
-            }
-            .ignoresSafeArea()
-            // Hasta que se ve la app, un toque no pulsa nada de debajo.
-            .allowsHitTesting(!leaving)
-            .accessibilityHidden(true)
-            .task(id: ready) {
-                guard ready else { return }
-                let hurry = HomeView.pendingStartToday || userId.flatMap { ActiveWorkout.restore(userId: $0) }?.date == LocalDate.string()
-                if !hurry {
-                    if !reduceMotion { withAnimation(.easeInOut(duration: 0.8)) { shine = true } }
-                    try? await Task.sleep(for: .milliseconds(850))
+            Color("LaunchBackground").overlay { Image("LaunchMark") }
+                .opacity(leaving ? 0 : 1)
+                .ignoresSafeArea()
+                // Hasta que se ve la app, un toque no pulsa nada de debajo.
+                .allowsHitTesting(!leaving)
+                .accessibilityHidden(true)
+                .task(id: ready) {
+                    guard ready else { return }
+                    let hurry = HomeView.pendingStartToday || userId.flatMap { ActiveWorkout.restore(userId: $0) }?.date == LocalDate.string()
+                    if !hurry { try? await Task.sleep(for: .milliseconds(1300)) }
+                    withAnimation(.easeInOut(duration: 0.45)) { leaving = true }
+                    try? await Task.sleep(for: .milliseconds(500))
+                    gone = true
                 }
-                withAnimation(.easeIn(duration: 0.45)) { leaving = true }
-                try? await Task.sleep(for: .milliseconds(500))
-                gone = true
-            }
         }
         #endif
     }

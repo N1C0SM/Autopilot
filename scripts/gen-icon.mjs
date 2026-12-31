@@ -155,7 +155,7 @@ for (const file of [`${assets}/cara-autopilot.imageset/cara-autopilot.jpg`, "src
 }
 await write(square(1024), "native/Autopilot/Assets.xcassets/Logo.imageset/logo.png", 1024, "flat");
 // Pantalla de carga del iPhone: el símbolo solo sobre `LaunchBackground`.
-for (const k of [1, 2, 3]) await write(svg(1024, glyph(512, 512, 880)), `${assets}/LaunchAP.imageset/launch-logo@${k}x.png`, 130 * k);
+for (const k of [1, 2, 3]) await write(svg(1024, glyph(512, 512, 880)), `${assets}/LaunchMark.imageset/launch-logo@${k}x.png`, 166 * k);
 // Logo de las tarjetas para compartir (se pinta a 66 px como mucho): 256 px bastan.
 
 // Web y PWA. En los tamaños pequeños la A crece para seguir leyéndose.
