@@ -6,7 +6,7 @@ import { Button } from "@/shared/components/ui/button";
 import { ListGroup, ListRow } from "@/shared/components/ui/list";
 import { breakEven, DEFAULT_MONEY, loadMoneyPlan, MONEY_STEPS, monthlyMoney, payingClients, perUser, saveMoneyPlan, type MoneyCost, type MoneyGoal, type MoneyPlan } from "@/shared/lib/adminMoney";
 
-const euro = (value: number) => `${value.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const euro = (value: number) => `${value.toLocaleString("es-ES", { useGrouping: "always" as never, minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 
 /** Cifra que se escribe en la propia fila; admite coma. */
 const NumberField = ({ label, value, unit, onChange }: { label: string; value: number; unit?: string; onChange: (value: number) => void }) => {
@@ -57,7 +57,9 @@ const AdminMoney = ({ users }: { users: Profile[] }) => {
   const money = monthlyMoney(plan, { plus, coach: real.coach });
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
+    <div className="mx-auto w-full max-w-3xl flex flex-col gap-6 lg:grid lg:max-w-none lg:grid-cols-2 lg:items-start">
+      {/* En PC, las cuentas a la izquierda y las metas al lado. */}
+      <div className="contents lg:flex lg:flex-col lg:gap-6">
       <section className="surface-card p-4">
         <p className="type-subhead text-muted-foreground">Te quedan al mes</p>
         <p className="type-large-title tabular-nums">{euro(money.net)}</p>
@@ -70,7 +72,37 @@ const AdminMoney = ({ users }: { users: Profile[] }) => {
         </dl>
       </section>
 
-      <section aria-labelledby="money-goals">
+      <ListGroup className="order-3 lg:order-none" header="La cuenta" footer="Cambia los usuarios para ver cuánto ganarías con más. Los días de prueba no cuentan. El precio de aquí es solo para calcular.">
+        <ListRow title="Usuarios de pago" subtitle={people !== null && people !== real.plus ? `Ahora tienes ${real.plus}` : undefined} trailing={<NumberField label="Usuarios de pago" value={plus} unit=" " onChange={(v) => setPeople(Math.round(v))} />} />
+        <ListRow title="Precio de Plus" trailing={<NumberField label="Precio de Plus" value={plan.plus} unit="€" onChange={(v) => change({ ...plan, plus: v })} />} />
+        {real.coach > 0 && <ListRow title="Precio de Coach" subtitle={`${real.coach} de pago`} trailing={<NumberField label="Precio de Coach" value={plan.coach} unit="€" onChange={(v) => change({ ...plan, coach: v })} />} />}
+        <ListRow title="IVA" trailing={<NumberField label="IVA" value={plan.vat} unit="%" onChange={(v) => change({ ...plan, vat: v })} />} />
+        <ListRow title="Comisión de Apple" trailing={<NumberField label="Comisión de Apple" value={plan.fee} unit="%" onChange={(v) => change({ ...plan, fee: Math.min(v, 100) })} />} />
+      </ListGroup>
+
+      <div className="order-4 space-y-3 lg:order-none">
+      <ListGroup header="Tus gastos">
+        {plan.costs.length === 0 && <ListRow title="Sin gastos" />}
+        {plan.costs.map((cost) => (
+          <div key={cost.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-3 [&:not(:last-child)]:sep-b">
+            <input
+              aria-label="Nombre del gasto" value={cost.name} placeholder="Nombre del gasto" onChange={(e) => setCost(cost.id, { name: e.target.value })}
+              className="h-10 min-w-[60%] flex-1 bg-transparent type-body outline-none placeholder:text-muted-foreground"
+            />
+            <button type="button" aria-label={`Quitar ${cost.name || "gasto"}`} onClick={() => change({ ...plan, costs: plan.costs.filter((c) => c.id !== cost.id) })} className="grid h-10 w-10 place-items-center text-muted-foreground"><X className="h-4 w-4" /></button>
+            <div className="flex w-full items-center justify-between gap-2">
+              <button type="button" aria-label="Cambiar entre al mes y al año" onClick={() => setCost(cost.id, { every: cost.every === "year" ? "month" : "year" })} className="h-10 rounded-xl bg-secondary px-3 type-subhead">{cost.every === "year" ? "Al año" : "Al mes"}</button>
+              <NumberField label={`Importe de ${cost.name || "gasto"}`} value={cost.amount} unit="€" onChange={(v) => setCost(cost.id, { amount: v })} />
+            </div>
+          </div>
+        ))}
+      </ListGroup>
+      <Button variant="tinted" className="w-full" onClick={() => change({ ...plan, costs: [...plan.costs, { id: crypto.randomUUID(), name: "", amount: 0, every: "month" }] })}>Añadir gasto</Button>
+      </div>
+      </div>
+
+      <div className="contents lg:flex lg:flex-col lg:gap-6">
+      <section aria-labelledby="money-goals" className="order-2 lg:order-none">
         <div className="flex items-center justify-between px-4 pb-1">
           <h2 id="money-goals" className="type-subhead font-semibold text-muted-foreground">Tus metas</h2>
           <button type="button" onClick={() => setEditing(!editing)} className="min-h-11 type-subhead font-semibold transition-opacity active:opacity-60">{editing ? "Listo" : "Editar"}</button>
@@ -105,7 +137,7 @@ const AdminMoney = ({ users }: { users: Profile[] }) => {
         {editing && <Button variant="tinted" className="mt-3 w-full" onClick={() => change({ ...plan, goals: [...plan.goals, { id: crypto.randomUUID(), name: "", users: 0 }] })}>Añadir meta</Button>}
       </section>
 
-      <section aria-labelledby="money-steps">
+      <section aria-labelledby="money-steps" className="order-2 lg:order-none">
         <h2 id="money-steps" className="px-4 pb-2 type-subhead font-semibold text-muted-foreground">Cuánto te quedaría</h2>
         <dl className="surface-card grid grid-cols-2 gap-x-8 px-4 py-2 sm:grid-cols-4">
           {MONEY_STEPS.map((users) => (
@@ -113,32 +145,7 @@ const AdminMoney = ({ users }: { users: Profile[] }) => {
           ))}
         </dl>
       </section>
-
-      <ListGroup header="La cuenta" footer="Cambia los usuarios para ver cuánto ganarías con más. Los días de prueba no cuentan. El precio de aquí es solo para calcular.">
-        <ListRow title="Usuarios de pago" subtitle={people !== null && people !== real.plus ? `Ahora tienes ${real.plus}` : undefined} trailing={<NumberField label="Usuarios de pago" value={plus} unit=" " onChange={(v) => setPeople(Math.round(v))} />} />
-        <ListRow title="Precio de Plus" trailing={<NumberField label="Precio de Plus" value={plan.plus} unit="€" onChange={(v) => change({ ...plan, plus: v })} />} />
-        {real.coach > 0 && <ListRow title="Precio de Coach" subtitle={`${real.coach} de pago`} trailing={<NumberField label="Precio de Coach" value={plan.coach} unit="€" onChange={(v) => change({ ...plan, coach: v })} />} />}
-        <ListRow title="IVA" trailing={<NumberField label="IVA" value={plan.vat} unit="%" onChange={(v) => change({ ...plan, vat: v })} />} />
-        <ListRow title="Comisión de Apple" trailing={<NumberField label="Comisión de Apple" value={plan.fee} unit="%" onChange={(v) => change({ ...plan, fee: Math.min(v, 100) })} />} />
-      </ListGroup>
-
-      <ListGroup header="Tus gastos">
-        {plan.costs.length === 0 && <ListRow title="Sin gastos" />}
-        {plan.costs.map((cost) => (
-          <div key={cost.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-3 [&:not(:last-child)]:sep-b">
-            <input
-              aria-label="Nombre del gasto" value={cost.name} placeholder="Nombre del gasto" onChange={(e) => setCost(cost.id, { name: e.target.value })}
-              className="h-10 min-w-[60%] flex-1 bg-transparent type-body outline-none placeholder:text-muted-foreground"
-            />
-            <button type="button" aria-label={`Quitar ${cost.name || "gasto"}`} onClick={() => change({ ...plan, costs: plan.costs.filter((c) => c.id !== cost.id) })} className="grid h-10 w-10 place-items-center text-muted-foreground"><X className="h-4 w-4" /></button>
-            <div className="flex w-full items-center justify-between gap-2">
-              <button type="button" aria-label="Cambiar entre al mes y al año" onClick={() => setCost(cost.id, { every: cost.every === "year" ? "month" : "year" })} className="h-10 rounded-xl bg-secondary px-3 type-subhead">{cost.every === "year" ? "Al año" : "Al mes"}</button>
-              <NumberField label={`Importe de ${cost.name || "gasto"}`} value={cost.amount} unit="€" onChange={(v) => setCost(cost.id, { amount: v })} />
-            </div>
-          </div>
-        ))}
-      </ListGroup>
-      <Button variant="tinted" className="w-full" onClick={() => change({ ...plan, costs: [...plan.costs, { id: crypto.randomUUID(), name: "", amount: 0, every: "month" }] })}>Añadir gasto</Button>
+      </div>
     </div>
   );
 };

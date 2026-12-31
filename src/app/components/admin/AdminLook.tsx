@@ -106,7 +106,7 @@ const AdminLook = () => {
   const icons: { id: string; title: string; url?: string }[] = [...APP_ICONS, ...look.icons];
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-8">
+    <div className="mx-auto w-full max-w-3xl space-y-8 lg:max-w-none">
       <Group title="Icono predeterminado" note="Es el de quien no ha elegido otro. Cambia al abrir la app y el iPhone avisa de ello. En la App Store y recién instalada sale siempre el de Autopilot.">
         {icons.map(({ id, title, url }) => (
           <button key={id} type="button" aria-pressed={look.icon === id} aria-label={`Predeterminado: ${title}`} disabled={look.icon === id}

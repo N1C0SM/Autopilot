@@ -2565,8 +2565,6 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("src/app/components/progress/progressPhotos.ts")).toContain("semanas de evolución");
     expect(app).toContain('"\\(Int((Double(days) / 7).rounded())) semanas de evolución"');
     // Pista de la cabecera de escritorio sin funciones que no hay («peso»).
-    expect(read("src/app/pages/Dashboard.tsx")).toContain('progress: "Tu fuerza, tu físico y tus récords"');
-    expect(read("native/Autopilot/Features/Shell/RootView.swift")).toContain('case .progress: "Tu fuerza, tu físico y tus récords"');
   });
 
   it("Récords sin huecos: récords con título de sección e icono cuando falta la foto, y la mejor marca sin partir, en la web y en la app", () => {

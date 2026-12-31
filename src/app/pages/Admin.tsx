@@ -334,7 +334,7 @@ const Admin = () => {
 
           <main
             ref={contentRef}
-            className="mx-auto w-full max-w-[1680px] min-w-0 flex-1 overflow-x-hidden pl-[max(1rem,var(--safe-left,0px))] pr-[max(1rem,var(--safe-right,0px))] pb-[var(--mobile-nav-content-padding)] pt-2 sm:pl-[max(1.25rem,var(--safe-left,0px))] sm:pr-[max(1.25rem,var(--safe-right,0px))] md:px-7 md:pb-8 md:pt-7 lg:px-10 lg:pt-8"
+            className="mx-auto w-full max-w-[1260px] min-w-0 flex-1 overflow-x-hidden pl-[max(1rem,var(--safe-left,0px))] pr-[max(1rem,var(--safe-right,0px))] pb-[var(--mobile-nav-content-padding)] pt-2 sm:pl-[max(1.25rem,var(--safe-left,0px))] sm:pr-[max(1.25rem,var(--safe-right,0px))] md:px-7 md:pb-8 md:pt-7 lg:px-10 lg:pt-8"
           >
             {!detailUser && (
               <div className="pb-5 pt-1">

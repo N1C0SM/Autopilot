@@ -840,7 +840,6 @@ struct SectionView: View {
         .id(session.userIdString ?? "")
         #if os(macOS)
         .navigationTitle(section.deskTitle)
-        .navigationSubtitle(section.deskHint ?? "")
         #else
         // El escáner abre con su propia portada: la barra solo lleva la flecha. En Hoy, la racha, los avisos y tu foto
         // no dejan centrar el título, y la frase ya recibe.
@@ -871,25 +870,13 @@ extension AppSection {
         }
     }
 
-    /// Título y pista de la cabecera de escritorio (SECTION_LABELS / SECTION_HINTS de la web).
+    /// Título de la cabecera de escritorio (SECTION_LABELS de la web).
     var deskTitle: String {
         switch self {
         case .progress: "Progreso"
         default: title
         }
     }
-    var deskHint: String? {
-        switch self {
-        case .home: "Tu entreno de hoy y lo que toca comer"
-        case .train: "Tus sesiones en orden, el día que te venga bien"
-        case .library: "Técnica, músculos y variantes de cada ejercicio"
-        case .nutrition: "Tus macros y comidas del día"
-        case .progress: "Tu fuerza, tu físico y tus récords"
-        case .settings: "Perfil, suscripción y notificaciones"
-        default: nil
-        }
-    }
-
     var navTitle: String {
         switch self {
         case .home: "Hoy"

@@ -165,7 +165,7 @@ const AdminRoutines = () => {
   );
 
   return (
-    <div className="mx-auto max-w-[680px] space-y-6">
+    <div className="mx-auto max-w-[680px] space-y-6 lg:mx-0">
       <div className="space-y-3">
         <p className="type-subhead text-muted-foreground">Las rutinas de Comunidad. En borrador solo las ves tú; para publicar una, tuya o de cualquiera, tiene que cumplir tus reglas.</p>
         <p className="type-footnote text-muted-foreground">{limitsLine(limits)} Un nombre que encaje con sus ejercicios y todos con animación.</p>

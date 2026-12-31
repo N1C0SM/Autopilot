@@ -33,7 +33,7 @@ const AdminHome = ({ users, toReview, notices, onNavigate, onSelectUser, onOpenN
   const unread = (notices ?? []).filter((notice) => !notice.read && notice.target !== "routines").slice(0, 3);
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
+    <div className="mx-auto w-full max-w-3xl space-y-6 lg:grid lg:max-w-none lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
       <ListGroup header="Te espera">
         {todo.map((row) => (
           <ListRow key={row.title} title={row.title} value={<span className="font-semibold tabular-nums text-foreground">{row.count}</span>} chevron onClick={() => onNavigate(row.section)} />
@@ -43,7 +43,7 @@ const AdminHome = ({ users, toReview, notices, onNavigate, onSelectUser, onOpenN
         <ListRow title="Todos los avisos" chevron onClick={() => onNavigate("alerts")} />
       </ListGroup>
 
-      <button type="button" onClick={() => onNavigate("acquisition")} aria-label="Ver crecimiento" className="surface-card grid w-full grid-cols-3 gap-3 p-4 text-left transition-opacity active:opacity-60">
+      <button type="button" onClick={() => onNavigate("acquisition")} aria-label="Ver crecimiento" className="surface-card grid w-full grid-cols-3 gap-3 p-4 lg:order-first lg:col-span-2 lg:p-6 text-left transition-opacity active:opacity-60">
         {[
           { label: "Usuarios", value: String(users.length) },
           { label: "Nuevos, 7 días", value: String(users.filter((u) => new Date(u.created_at).getTime() >= weekAgo).length) },

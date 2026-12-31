@@ -49,7 +49,7 @@ const AdminNotifications = ({ notices, error, onRefresh, onOpen, onMarkAllRead }
     return <EmptyState icon={Bell} title="Todo al día" description="Aquí verás las rutinas por revisar, las cancelaciones y cuándo se puede lanzar." />;
   }
   return (
-    <section aria-label="Avisos" className="mx-auto w-full max-w-3xl space-y-4">
+    <section aria-label="Avisos" className="mx-auto w-full max-w-3xl space-y-4 lg:mx-0">
       <div className="surface-card px-4">
         {notices.map((notice) => <AdminNoticeRow key={notice.id} notice={notice} onOpen={onOpen} />)}
       </div>
