@@ -673,6 +673,7 @@ struct HabitProgressSection: View {
             guard !Task.isCancelled else { return }
             self.built = built
             if !built.ranks.isEmpty { await MuscleRank.publish(built.ranks) }
+            await FriendShowcase.publish(built.unlocked)
             if let userId, !source.isEmpty { celebrating = Celebration(AchievementStore.takeNew(built.unlocked, userId: userId)) }
             // Los retos se dan por hechos solos en cuanto tus series lo dicen.
             guard let userId else { return }
@@ -1360,7 +1361,7 @@ struct FriendsSection: View {
         FriendGroupsSection { id in rival = social.friends.first { $0.friend_id == id } }
         ShowMyFace(faces: social.faces, hasFriends: !social.friends.isEmpty) { await social.load(session.userId) }
         AddFriendCard()
-        Text("Tus amigos ven los días que entrenas y tu nivel por músculo. Nunca tus kilos ni tus ejercicios.").font(.apFootnote).foregroundStyle(Palette.muted).padding(.horizontal, 4)
+        Text("Tus amigos ven los días que entrenas y tu nivel por músculo. Tus medallas y tus rutinas, solo si las enciendes en Privacidad. Nunca tus kilos.").font(.apFootnote).foregroundStyle(Palette.muted).padding(.horizontal, 4)
     }
 }
 
@@ -1575,6 +1576,34 @@ struct GroupMuscle: Identifiable {
             return Row(person: row.person, level: row.level, place: above + 1)
         }
     }
+    /// Lo que lleva la imagen del grupo por cada lado del cuerpo (`groupSides` en la web).
+    struct Side {
+        struct Person: Identifiable { let id: UUID; let name: String; let ranks: [String: Int]; let level: Int? }
+        struct Win { let muscle: String; let who: String }
+        let back: Bool; let people: [Person]; let wins: [Win]
+    }
+    /// Un lado por imagen, primero el que más entrenáis; hasta seis personas, tú siempre, las que más músculos mandan.
+    static func sides(_ people: [FriendGroup.Person], _ levels: [UUID: [String: Int]]) -> [Side] {
+        let shared: [GroupMuscle] = of(people, levels).filter { $0.rows.count > 1 }
+        var led: [UUID: Int] = [:]
+        for muscle in shared { for person in muscle.leaders { led[person.user_id, default: 0] += 1 } }
+        let sorted = people.sorted { (a: FriendGroup.Person, b: FriendGroup.Person) -> Bool in
+            if a.is_me != b.is_me { return a.is_me }
+            let x = led[a.user_id] ?? 0, y = led[b.user_id] ?? 0
+            return x != y ? x > y : a.name.localizedCompare(b.name) == .orderedAscending
+        }
+        let shown: [Side.Person] = sorted.prefix(6).map { person in
+            let ranks = levels[person.user_id] ?? [:]
+            return Side.Person(id: person.user_id, name: person.name, ranks: ranks, level: MuscleRank.overall(ranks))
+        }
+        let trained = Set(shown.flatMap { Array($0.ranks.keys) })
+        func count(_ back: Bool) -> Int { trained.filter { WorkoutCard.back.contains($0) == back }.count }
+        let order: [Bool] = count(true) > count(false) ? [true, false] : [false, true]
+        return order.filter { count($0) > 0 }.map { back in
+            let mine = shared.filter { WorkoutCard.back.contains($0.name) == back }.prefix(6)
+            return Side(back: back, people: shown, wins: mine.map { Side.Win(muscle: $0.name, who: $0.leaders.count == 1 ? $0.leaders[0].name : "Empate") })
+        }
+    }
     static func line(_ muscles: [GroupMuscle]) -> String {
         let shared = muscles.filter { $0.rows.count > 1 }
         guard !shared.isEmpty else { return "Aún no entrenáis los mismos músculos." }
@@ -1597,6 +1626,7 @@ private struct GroupMusclesCard: View {
     /// 0, delante; 1, detrás.
     @State private var turned = 0
     @State private var open: String?
+    @State private var sharing = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -1607,6 +1637,9 @@ private struct GroupMusclesCard: View {
             }
             .padding(.top, 16)
             SegmentedPill(options: ["Delante", "Detrás"], selection: $turned).frame(maxWidth: 240).frame(maxWidth: .infinity).padding(.vertical, 16)
+            legend
+            Button { Haptics.tap(); sharing = true } label: { Label("Compartir imagen", systemImage: "square.and.arrow.up") }
+                .buttonStyle(.pillSecondary).padding(.horizontal, 16).padding(.vertical, 16)
             ForEach(muscles) { muscle in
                 VStack(spacing: 0) {
                     header(muscle)
@@ -1617,6 +1650,24 @@ private struct GroupMusclesCard: View {
             }
         }
         .padding(.top, 16).padding(.bottom, 4).frame(maxWidth: .infinity, alignment: .leading).surface(Radius.card)
+        .sheet(isPresented: $sharing) {
+            WorkoutCardsView(cards: GroupMuscle.sides(group.people, levels).map { WorkoutCard(id: $0.back ? "grupo-detras" : "grupo-delante", content: .group(title: group.name, side: $0)) }, title: group.name)
+                .padding(.top, 24).background(Palette.background).presentationDragIndicator(.visible)
+        }
+    }
+
+    /// Qué quiere decir cada color, de menos a más.
+    private var legend: some View {
+        HStack(spacing: 0) {
+            ForEach(MuscleRank.names.indices, id: \.self) { i in
+                VStack(spacing: 6) {
+                    Capsule().fill(MuscleRank.colors[i]).frame(width: 32, height: 6)
+                    Text(MuscleRank.names[i]).font(.apCaption).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.horizontal, 8).accessibilityHidden(true)
     }
 
     private func person(_ item: FriendGroup.Person) -> some View {
@@ -2017,6 +2068,7 @@ struct FriendVersus: View {
             ScrollView {
                 VStack(spacing: 20) {
                     if let found { versus(friend, found) } else { ProgressView().frame(maxWidth: .infinity, minHeight: 240) }
+                    if found != nil { FriendShowcaseView(friend: friend.friend_id, name: String(friend.shown(faces).split(separator: " ").first ?? "Tu amigo")) }
                     if failed { Text("No se pudo quitar. Inténtalo de nuevo.").font(.apFootnote).foregroundStyle(Palette.muted) }
                     Button("Quitar de amigos") { removing = true }.font(.apBody).buttonStyle(.plain).foregroundStyle(Palette.destructive).frame(minHeight: 44)
                 }
@@ -2128,6 +2180,153 @@ struct FriendVersus: View {
     }
 }
 
+// MARK: - Lo que enseña un amigo
+
+/// Sus medallas y sus rutinas (`friendShowcase.ts` en la web; `20261231236000_friend_showcase.sql`). `nil` en lo que no enseña.
+struct FriendShowcase: Decodable {
+    struct Routine: Decodable, Identifiable { let key: String; let name: String; let cover_url: String?; let days: [DayPlan]; var id: String { key } }
+    struct Mine: Codable, Equatable { var medals_public: Bool; var routines_public: Bool }
+    let medals: [String]?
+    let routines: [Routine]?
+
+    static let answers = ["added": "Te espera en Entreno para guardarla.", "have": "Ya la tienes en Mis rutinas.", "missing": "Ya no la enseña.", "error": "No se pudo guardar. Inténtalo de nuevo."]
+
+    /// `nil` si el servidor aún no tiene las funciones: no se enseña nada.
+    static func mine() async -> Mine? {
+        let rows: [Mine]? = try? await Backend.client.rpc("my_showcase").execute().value
+        return rows?.first
+    }
+    static func save(_ value: Mine) async -> Bool {
+        (try? await Backend.client.rpc("set_my_showcase", params: ["p_medals": value.medals_public, "p_routines": value.routines_public]).execute()) != nil
+    }
+    static func publish(_ medals: [HabitRules.Achievement]) async {
+        guard !medals.isEmpty else { return }
+        _ = try? await Backend.client.rpc("set_my_medals", params: ["p_ids": medals.map(\.id)]).execute()
+    }
+    static func of(_ friend: UUID) async -> FriendShowcase? {
+        try? await Backend.client.rpc("get_friend_showcase", params: ["p_friend": friend.uuidString]).execute().value
+    }
+    static func claim(_ friend: UUID, _ key: String) async -> String {
+        let answer: String? = try? await Backend.client.rpc("claim_friend_routine", params: ["p_friend": friend.uuidString, "p_key": key]).execute().value
+        return answer.flatMap { answers[$0] == nil ? nil : $0 } ?? "error"
+    }
+    /// Lo que no enseña, dicho en una línea.
+    func hidden(_ name: String) -> String? {
+        let what = [medals == nil ? "sus medallas" : nil, routines == nil ? "sus rutinas" : nil].compactMap { $0 }
+        return what.isEmpty ? nil : "\(name) no enseña \(what.joined(separator: " ni "))."
+    }
+}
+
+/// Las medallas y las rutinas que enseña un amigo, bajo la comparación (`FriendShowcase.tsx` en la web).
+struct FriendShowcaseView: View {
+    let friend: UUID
+    let name: String
+    @State private var show: FriendShowcase?
+    @State private var open: String?
+    @State private var taken: Set<String> = []
+    @State private var note: String?
+
+    var body: some View {
+        // Con un contenedor de verdad: en un `Group` vacío la carga no llegaría a arrancar.
+        VStack(alignment: .leading, spacing: 24) {
+            if let show {
+                if let ids = show.medals { medals(HabitRules.achievements.filter { ids.contains($0.id) }) }
+                if let list = show.routines { routines(list) }
+                if let hidden = show.hidden(name) { Text(hidden).font(.apFootnote).foregroundStyle(Palette.muted).padding(.horizontal, 4) }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 12)
+        .task {
+            let found = await FriendShowcase.of(friend)
+            withAnimation(A11y.reduceMotion ? nil : .smooth(duration: 0.3)) { show = found }
+        }
+    }
+
+    private func medals(_ list: [HabitRules.Achievement]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Sus medallas").font(.apTitle3).accessibilityAddTraits(.isHeader)
+                Spacer()
+                Text("\(list.count) de \(HabitRules.achievements.count)").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
+            }
+            if list.isEmpty { Text("Aún no tiene ninguna.").font(.apSubhead).foregroundStyle(Palette.muted) }
+            else {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 3), spacing: 16) {
+                    ForEach(list, id: \.id) { item in
+                        VStack(spacing: 6) {
+                            MedalArt(achievement: item, progress: 1).frame(width: 64, height: 64)
+                            Text(item.title).font(.apFootnote.weight(.semibold)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                .padding(.horizontal, 12).padding(.vertical, 16).surface(Radius.card)
+            }
+        }
+    }
+
+    private func routines(_ list: [FriendShowcase.Routine]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Sus rutinas").font(.apTitle3).accessibilityAddTraits(.isHeader)
+            if list.isEmpty { Text("Aún no tiene ninguna.").font(.apSubhead).foregroundStyle(Palette.muted) }
+            ForEach(list) { card($0) }
+            if let note { Text(note).font(.apFootnote).foregroundStyle(Palette.muted).padding(.horizontal, 4) }
+        }
+    }
+
+    private func card(_ routine: FriendShowcase.Routine) -> some View {
+        let opened = open == routine.key
+        return VStack(alignment: .leading, spacing: 0) {
+            Group {
+                if routine.cover_url?.nilIfEmpty != nil { RoutineCardCover(url: routine.cover_url, key: routine.name) } else { RoutineCover(days: routine.days) }
+            }
+            .frame(maxWidth: .infinity).frame(height: 128).clipped()
+            Button { Haptics.selection(); withAnimation(A11y.reduceMotion ? nil : .smooth(duration: 0.25)) { open = opened ? nil : routine.key } } label: {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(routine.name).font(.apHeadline).foregroundStyle(Palette.foreground).rowLine()
+                        Text(DayPlan.countLabel(routine.days.count, "sesión", "sesiones")).font(.apSubhead).foregroundStyle(Palette.muted)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.down").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted.opacity(0.6))
+                        .rotationEffect(.degrees(opened ? 180 : 0)).accessibilityHidden(true)
+                }
+                .padding(.horizontal, 16).padding(.vertical, 12).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).accessibilityHint(opened ? "Oculta sus sesiones" : "Enseña sus sesiones")
+            if opened { sessions(routine).transition(.opacity) }
+        }
+        .surface(Radius.card).clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+    }
+
+    private func sessions(_ routine: FriendShowcase.Routine) -> some View {
+        let mine = taken.contains(routine.key)
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(routine.days.enumerated()), id: \.offset) { i, day in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(day.day_title?.nilIfEmpty ?? "Sesión \(i + 1)").font(.apSubhead.weight(.semibold))
+                    Text((day.exercises ?? []).map(\.name).joined(separator: ", ")).font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 0.5) }
+            }
+            Button(mine ? "Te espera en Entreno" : "Quedármela") { take(routine.key) }.buttonStyle(PillButtonStyle(kind: .primary, height: 44)).disabled(mine)
+        }
+        .padding(.horizontal, 16).padding(.bottom, 16)
+    }
+
+    /// Responde al tocar; si falla, vuelve.
+    private func take(_ key: String) {
+        Haptics.tap(); taken.insert(key)
+        Task {
+            let answer = await FriendShowcase.claim(friend, key)
+            if answer == "added" || answer == "have" { Haptics.success() } else { Haptics.error(); taken.remove(key) }
+            withAnimation(.smooth(duration: 0.3)) { note = FriendShowcase.answers[answer] }
+            if let note { A11y.announce(note) }
+        }
+    }
+}
+
 // MARK: - Niveles por músculo
 
 /// Los cinco niveles en los tonos de la app: tierra, piedra, arena, oliva y oliva claro (`muscleRanks.ts` en la web).
@@ -2145,11 +2344,13 @@ enum MuscleRank {
     }
     /// Tu nivel por músculo, al día para tus amigos sin abrir Progreso: al abrir la app y tras cada entreno (`syncMuscleRanks` en la web).
     static func sync(userId: UUID, stamp: String) async {
-        let key = "ranks-synced-2.\(userId.uuidString.lowercased())", value = "\(LocalDate.string())|\(stamp)"
+        let key = "ranks-synced-3.\(userId.uuidString.lowercased())", value = "\(LocalDate.string())|\(stamp)"
         guard UserDefaults.standard.string(forKey: key) != value, let logs = await ProgressModel.allLogs(userId: userId), !logs.isEmpty else { return }
-        let ranks = HabitProgress.muscleRanks(ProgressCompute.detail(allLogs: logs, recordRows: [], weightRows: []).history)
+        let history = ProgressCompute.detail(allLogs: logs, recordRows: [], weightRows: []).history
+        let ranks = HabitProgress.muscleRanks(history)
         guard !ranks.isEmpty else { return }
         await publish(ranks)
+        await FriendShowcase.publish(HabitProgress.build(history: history).unlocked)
         UserDefaults.standard.set(value, forKey: key)
     }
     static func of(_ friend: UUID) async -> [String: Int]? {
@@ -2161,6 +2362,8 @@ enum MuscleRank {
 struct RankBody: View {
     let ranks: [String: Int]
     var back = false
+    /// Lo no entrenado; en una imagen para compartir, la tinta de la imagen.
+    var rest: Color?
 
     var body: some View {
         Canvas { ctx, size in
@@ -2170,7 +2373,7 @@ struct RankBody: View {
             var zones: [String: Int] = [:]
             for (muscle, level) in ranks { for zone in BodyMap.regions[muscle] ?? [] { zones[zone] = max(zones[zone] ?? 0, level) } }
             for zone in back ? BodyMap.zones.back : BodyMap.zones.front {
-                let color = zones[zone.name].map { MuscleRank.colors[min(max($0, 0), 4)] } ?? Palette.foreground.opacity(0.16)
+                let color = zones[zone.name].map { MuscleRank.colors[min(max($0, 0), 4)] } ?? rest ?? Palette.foreground.opacity(0.16)
                 ctx.fill(zone.path, with: .color(color))
             }
         }

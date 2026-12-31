@@ -2,6 +2,7 @@ import { CANCEL_COPY, sendFeedback } from "@/shared/lib/feedback";
 import { CancelPlusSheet, FeedbackForm } from "@/app/components/FeedbackForms";
 import { forgetAccount } from "@/shared/lib/accounts";
 import { avatarId, avatarMark, avatarSrc, type AvatarId } from "@/shared/lib/avatarChoices";
+import { loadMyShowcase, saveMyShowcase, type MyShowcase } from "@/shared/lib/friendShowcase";
 import { goalFor, goalLine, ownedAchievements } from "@/shared/lib/rewards";
 import { lookFaces, useAppLook } from "@/shared/lib/appLook";
 import { OPEN_PLUS_WELCOME, OPEN_TOUR } from "@/shared/lib/plusWelcome";
@@ -186,6 +187,18 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
   const [testingMedals, setTestingMedals] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [privacy, setPrivacy] = useState({ name_public: false, avatar_public: false, progress_public: false });
+  // Medallas y rutinas: apagadas hasta que las enciendes. `null`, el servidor aún no lo tiene.
+  const [showcase, setShowcase] = useState<MyShowcase | null>(null);
+  useEffect(() => { let on = true; if (user && page === "ajustes-privacidad") void loadMyShowcase().then((value) => { if (on) setShowcase(value); }); return () => { on = false; }; }, [user, page]);
+  const updateShowcase = async (key: keyof MyShowcase, value: boolean) => {
+    if (!showcase) return;
+    const next = { ...showcase, [key]: value };
+    setShowcase(next);
+    if (await saveMyShowcase(next)) return;
+    setShowcase(showcase);
+    toast.error("No se pudo guardar la privacidad");
+    void hapticNotify("error");
+  };
   const updatePrivacy = async (key: keyof typeof privacy, value: boolean) => {
     if (!user) return;
     setPrivacy((p) => ({ ...p, [key]: value }));
@@ -1382,6 +1395,13 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
                 />
               }
             />
+          ))}
+          {showcase && ([
+            ["medals_public", "Medallas visibles para tus amigos", "Las ven al tocar tu nombre."],
+            ["routines_public", "Rutinas visibles para tus amigos", "Pueden verlas y guardárselas, sin tus kilos."],
+          ] as const).map(([key, label, hint]) => (
+            <ListRow key={key} title={label} subtitle={hint}
+              trailing={<Switch checked={showcase[key]} onCheckedChange={(v) => { void hapticSelection(); void updateShowcase(key, v); }} aria-label={label} />} />
           ))}
         </ListGroup>
         <ListGroup

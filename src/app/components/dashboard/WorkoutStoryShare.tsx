@@ -18,7 +18,8 @@ import coche from "@/shared/assets/vehiculos/coche.webp";
 import { MedalReveal } from "@/app/components/habit/MedalReveal";
 import { cn } from "@/shared/lib/utils";
 import { achievementBadge, type HabitAchievement } from "@/shared/lib/habit";
-import { RANK_NAMES } from "@/shared/lib/muscleRanks";
+import type { GroupSide } from "@/shared/lib/groupMuscles";
+import { RANK_COLORS, RANK_NAMES } from "@/shared/lib/muscleRanks";
 import type { WorkoutWins } from "@/shared/lib/workoutWins";
 import { durationParts, groupedInt } from "@/shared/lib/workoutSummaryFormat";
 
@@ -39,6 +40,8 @@ interface Props {
   wins?: WorkoutWins | null;
   /** Todo lo que llevas, en una sola tarjeta: la que se gana con 50 entrenos. */
   story?: Stat[];
+  /** Los músculos de un grupo de amigos: una tarjeta por lado del cuerpo. */
+  group?: GroupSide[];
 }
 
 type Stat = { label: string; value: string };
@@ -48,6 +51,7 @@ export type WorkoutCard =
   | { id: "record"; name: string; value: string; before?: string; figure: string | null }
   | { id: "nivel"; muscle: string; level: number; back: boolean }
   | { id: "logro"; item: HabitAchievement }
+  | { id: "grupo"; title: string; side: GroupSide }
   | { id: "musculos"; title: string; strong: string[]; soft: string[]; lines: Line[]; back: boolean }
   | { id: "volumen"; kg: string; count: number; name: string; image: string }
   | { id: "ejercicios"; title: string; lines: Line[] };
@@ -69,6 +73,7 @@ const BACK = new Set(["Espalda", "Dorsales", "Trapecios", "Romboides", "Lumbares
 const showsBack = (counts: Record<string, number>, muscles: string[]) => muscles.reduce((sum, m) => sum + (BACK.has(m) ? 1 : -1) * (counts[m] || 1), 0) > 0;
 /** Una tarjeta por idea: resumen, récord, músculos, con qué se compara lo levantado y ejercicios (`cards` en la app). */
 export function workoutCards(p: Props): WorkoutCard[] {
+  if (p.group) return p.group.map((side) => ({ id: "grupo", title: p.title, side }));
   if (p.story) return [{ id: "resumen", title: p.title, sub: "Todo lo que llevo", stats: p.story, figure: null }];
   const time = p.durationMs && p.durationMs > 0 ? durationParts(p.durationMs) : null;
   const title = p.title.split(" · ")[0] || "Entreno";
@@ -188,6 +193,36 @@ export function drawWorkoutCard(ctx: CanvasRenderingContext2D, card: WorkoutCard
     ctx.restore();
     text(achievementBadge(card.item), mid, u(206) + 13 * k, 58, 700, "#171611", "center", 46 * k);
     text(card.item.detail, mid, u(348), 22, 700, ink, "center");
+  } else if (card.id === "grupo") {
+    const { people, wins, back } = card.side;
+    header(card.title, back ? "Nuestros músculos, por detrás" : "Nuestros músculos, por delante");
+    // Una silueta por persona, con el color de su nivel en cada músculo.
+    const cell = inner / people.length, tall = Math.min(u(170), cell / 0.53), k = tall / 200, middle = u(182);
+    people.forEach((person, i) => {
+      const x = pad + cell * (i + 0.5), owner = regionMuscles(Object.keys(person.ranks).sort((a, b) => person.ranks[b] - person.ranks[a]));
+      ctx.save(); ctx.translate(x - 50 * k, middle - 100 * k); ctx.scale(k, k);
+      for (const region of bodyRegions(back ? "back" : "front")) {
+        const muscle = owner.get(region.muscle);
+        ctx.fillStyle = muscle ? RANK_COLORS[person.ranks[muscle]] : ink; ctx.globalAlpha = muscle ? 1 : light ? 0.16 : 0.24;
+        region.paths.forEach((d) => ctx.fill(new Path2D(d)));
+      }
+      ctx.restore();
+      text(person.name, x, middle + tall / 2 + u(13), 15, 700, ink, "center", cell - u(4));
+      text(person.level === null ? "Sin nivel" : RANK_NAMES[person.level], x, middle + tall / 2 + u(29), 11, 500, soft, "center", cell - u(4));
+    });
+    // Qué quiere decir cada color, de menos a más.
+    RANK_NAMES.forEach((name, i) => {
+      const x = pad + (inner / RANK_NAMES.length) * (i + 0.5), y = u(315);
+      ctx.fillStyle = RANK_COLORS[i]; ctx.beginPath(); ctx.roundRect(x - u(14), y - u(2.5), u(28), u(5), u(2.5)); ctx.fill();
+      text(name, x, y + u(13), 10.5, 600, soft, "center");
+    });
+    // Quién gana en cada músculo, a dos columnas.
+    const col = (inner - u(20)) / 2;
+    wins.forEach((win, i) => {
+      const x = pad + (i % 2) * (col + u(20)), y = u(355) + Math.floor(i / 2) * u(18);
+      text(win.muscle, x, y, 12.5, 500, soft, "left", col * 0.46);
+      text(win.who === "Empate" ? win.who : `Gana ${win.who}`, x + col, y, 12.5, 700, win.who === "Empate" ? soft : ink, "right", col * 0.52);
+    });
   } else if (card.id === "musculos") {
     header(card.title, "Músculos trabajados");
     // Como Hevy: los ejercicios a la izquierda y el cuerpo, grande, a la derecha.
@@ -263,9 +298,9 @@ function CardPreview({ card, light, label }: { card: WorkoutCard; light: boolean
   return <canvas ref={ref} width={W} height={H} role="img" aria-label={label} className="aspect-[4/5] w-full rounded-[28px] border-[0.5px] border-foreground/10" />;
 }
 
-const NAMES: Record<WorkoutCard["id"], string> = { resumen: "Resumen", musculos: "Músculos", volumen: "Volumen", ejercicios: "Ejercicios", record: "Récord", nivel: "Nivel", logro: "Logro" };
+const NAMES: Record<WorkoutCard["id"], string> = { resumen: "Resumen", musculos: "Músculos", volumen: "Volumen", ejercicios: "Ejercicios", record: "Récord", nivel: "Nivel", logro: "Logro", grupo: "Grupo" };
 /** Puede haber varios récords o logros: cada tarjeta, con su nombre propio. */
-const cardKey = (c: WorkoutCard) => (c.id === "record" ? `record-${c.name}` : c.id === "nivel" ? `nivel-${c.muscle}` : c.id === "logro" ? `logro-${c.item.id}` : c.id);
+const cardKey = (c: WorkoutCard) => (c.id === "record" ? `record-${c.name}` : c.id === "nivel" ? `nivel-${c.muscle}` : c.id === "logro" ? `logro-${c.item.id}` : c.id === "grupo" ? `grupo-${c.side.back ? "detras" : "delante"}` : c.id);
 
 /** Al terminar: las tarjetas se deslizan y se comparten. Nada más (`WorkoutCardsView` en la app). */
 export function WorkoutStoryShare(props: Props) {
@@ -319,7 +354,7 @@ export function WorkoutStoryShare(props: Props) {
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-5">
-      {!props.story && !props.variant && <MedalReveal items={seen ? [] : props.wins?.achievements ?? []} onDone={() => setSeen(true)} />}
+      {!props.story && !props.group && !props.variant && <MedalReveal items={seen ? [] : props.wins?.achievements ?? []} onDone={() => setSeen(true)} />}
       {!props.variant && (
         <>
           <div ref={scroller} onScroll={(e) => { const el = e.currentTarget; if (el.clientWidth) setIndex(Math.min(cards.length - 1, Math.max(0, Math.round(el.scrollLeft / el.clientWidth)))); }}

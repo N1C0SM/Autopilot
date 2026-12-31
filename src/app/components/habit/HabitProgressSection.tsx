@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { hapticSelection } from "@/shared/lib/native";
-import { ACHIEVEMENTS, achievementValue, addDays, habitStats, strengthLevel, unlockedAchievements, toYmd, type HabitAchievement } from "@/shared/lib/habit";
+import { historyAchievements, publishMedals } from "@/shared/lib/friendShowcase";
+import { ACHIEVEMENTS, achievementValue, addDays, toYmd, type HabitAchievement } from "@/shared/lib/habit";
 import { muscleLoads, type MuscleLoad } from "@/shared/lib/muscleMapping";
 import type { ExerciseHistoryEntry } from "@/shared/lib/workoutMetrics";
 import { MedalReveal } from "@/app/components/habit/MedalReveal";
@@ -31,22 +32,12 @@ export function HabitProgressSection({ userId, history, mark, marks }: { /** Tu 
   const [revealed, setRevealed] = useState<HabitAchievement[]>([]);
   const friends = useFriends();
   const challenges = useChallenges(userId);
-  const { unlocked, stats, empty } = useMemo(() => {
-    const entries = Object.entries(history).flatMap(([exercise, list]) =>
-      list.map((e) => ({ exercise, day: e.date.slice(0, 10), volumeKg: e.volumeKg })));
-    const levels = Object.entries(history).flatMap(([name, list]) => {
-      const marks = [...list].sort((a, b) => a.date.localeCompare(b.date)).flatMap((e) => (e.bestEstimated1RmKg === null ? [] : [e.bestEstimated1RmKg]));
-      const level = marks.length > 1 ? strengthLevel(marks[0], Math.max(...marks)) : null;
-      return level ? [{ name, sessions: marks.length, level }] : [];
-    }).sort((a, b) => b.sessions - a.sessions || (a.name < b.name ? -1 : 1));
-    const stats = habitStats(entries, Math.max(-1, ...levels.map((item) => item.level.index)));
-    const unlocked = unlockedAchievements(stats);
-    return { unlocked, stats, empty: entries.length === 0 };
-  }, [history]);
+  const { unlocked, stats, empty } = useMemo(() => historyAchievements(history), [history]);
 
   useEffect(() => {
     if (empty) return;
     saveOwnedAchievements(userId, unlocked.map((a) => a.id));
+    publishMedals(unlocked.map((a) => a.id));
     const fresh = takeNewAchievements(userId, unlocked.map((a) => a.id));
     const won = ACHIEVEMENTS.filter((a) => fresh.includes(a.id)).slice(-3);
     if (won.length) setRevealed(won);

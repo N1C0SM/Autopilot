@@ -52,6 +52,8 @@ struct AccountView: View {
     @State private var avatar: String?
     @State private var namePublic = false
     @State private var avatarPublic = false
+    /// Medallas y rutinas: apagadas hasta que las enciendes. `nil`, el servidor aún no lo tiene.
+    @State private var showcase: FriendShowcase.Mine?
     @State private var age = ""
     @State private var height = ""
     @State private var weight = ""
@@ -738,7 +740,12 @@ struct AccountView: View {
                 group("Lo que ven tus amigos") {
                     toggleRow("Nombre visible para tus amigos", "Si está apagado, ven tu inicial.", namePublicBinding)
                     toggleRow("Foto visible para tus amigos", "Si está apagado, ven tu inicial.", avatarPublicBinding)
+                    if showcase != nil {
+                        toggleRow("Medallas visibles para tus amigos", "Las ven al tocar tu nombre.", showcaseBinding(\.medals_public))
+                        toggleRow("Rutinas visibles para tus amigos", "Pueden verlas y guardárselas, sin tus kilos.", showcaseBinding(\.routines_public))
+                    }
                 }
+                .task(id: session.userIdString) { showcase = await FriendShowcase.mine() }
                 group("Tus datos", footer: "Conforme al RGPD tienes derecho a acceder, portar y eliminar tus datos en cualquier momento.") {
                     // Misma fila que el resto de Ajustes (rediseño 12-2026): título, pista y flecha.
                     Button { Task { await exportData() } } label: {
@@ -1582,6 +1589,20 @@ struct AccountView: View {
             let previous = avatarPublic
             avatarPublic = value
             Task { await savePrivacy(previousAvatar: previous) }
+        })
+    }
+
+    private func showcaseBinding(_ key: WritableKeyPath<FriendShowcase.Mine, Bool>) -> Binding<Bool> {
+        Binding(get: { showcase?[keyPath: key] ?? false }, set: { value in
+            guard let previous = showcase else { return }
+            var next = previous
+            next[keyPath: key] = value
+            showcase = next
+            Task {
+                guard await !FriendShowcase.save(next) else { return }
+                if showcase == next { showcase = previous }
+                Haptics.error(); show("No se pudo guardar la privacidad")
+            }
         })
     }
 

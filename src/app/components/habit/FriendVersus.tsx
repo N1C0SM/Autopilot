@@ -5,6 +5,7 @@ import { SegmentThumb } from "@/shared/components/ui/tabs";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { MuscleMapFigure } from "@/app/components/dashboard/MuscleMapFigure";
 import { FriendFace, friendRanks, removeFriend, type useFriends } from "@/app/components/habit/Friends";
+import FriendShowcase from "@/app/components/habit/FriendShowcase";
 import { hapticSelection } from "@/shared/lib/native";
 import { overallRank, RANK_COLORS, RANK_NAMES, type MuscleRanks as Ranks } from "@/shared/lib/muscleRanks";
 import { cn } from "@/shared/lib/utils";
@@ -107,6 +108,7 @@ export default function FriendVersus({ id, ranks, social, onBack }: { id: string
           )}
         </section>
       )}
+      {found !== null && friend && <FriendShowcase id={id} name={first} />}
     </div>
   );
 }

@@ -567,6 +567,7 @@ struct WorkoutCard: Identifiable, View {
         case record(name: String, value: String, before: String?, figure: CGImage?)
         case level(muscle: String, level: Int, back: Bool)
         case medal(HabitRules.Achievement)
+        case group(title: String, side: GroupMuscle.Side)
         case muscles(title: String, lines: [Line], back: Bool, strong: [String], soft: [String])
         case lifted(kg: String, count: Int, name: String, image: String)
         case exercises(title: String, lines: [Line])
@@ -598,8 +599,8 @@ struct WorkoutCard: Identifiable, View {
     static func exerciseCount(_ n: Int) -> String { "\(n) \(n == 1 ? "ejercicio" : "ejercicios")" }
 
     /// La cara del cuerpo donde más se ha trabajado (`showsBack` en la web).
+    static let back: Set<String> = ["Espalda", "Dorsales", "Trapecios", "Romboides", "Lumbares", "Glúteos", "Isquiotibiales", "Gemelos"]
     static func showsBack(_ counts: [String: Double], _ muscles: [String]) -> Bool {
-        let back: Set<String> = ["Espalda", "Dorsales", "Trapecios", "Romboides", "Lumbares", "Glúteos", "Isquiotibiales", "Gemelos"]
         return muscles.reduce(0.0) { $0 + (back.contains($1) ? 1 : -1) * max(counts[$1] ?? 1, 0.5) } > 0
     }
 
@@ -659,6 +660,7 @@ struct WorkoutCard: Identifiable, View {
             // La misma medalla que en Progreso, grande.
             MedalArt(achievement: item, progress: 1).frame(width: 214, height: 214).position(x: 180, y: 206)
             Text(item.detail).font(.system(size: 22, weight: .bold)).foregroundStyle(ink).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6).frame(width: inner).position(x: 180, y: 348)
+        case let .group(title, side): group(title, side)
         case let .muscles(title, lines, back, strong, softer):
             header(title, "Músculos trabajados")
             // Como Hevy: los ejercicios a la izquierda y el cuerpo, grande, a la derecha.
@@ -730,6 +732,47 @@ struct WorkoutCard: Identifiable, View {
             else { Image("mascota-pantera-anima").resizable().scaledToFit() }
         }
         .frame(width: 270, height: 206).position(x: 180, y: 198)
+    }
+
+    /// Una silueta por persona con el color de su nivel, qué quiere decir cada color y quién gana en cada músculo.
+    @ViewBuilder private func group(_ title: String, _ side: GroupMuscle.Side) -> some View {
+        let cell = inner / CGFloat(max(side.people.count, 1)), tall = min(170, cell / 0.53)
+        header(title, side.back ? "Nuestros músculos, por detrás" : "Nuestros músculos, por delante")
+        HStack(spacing: 0) {
+            ForEach(side.people) { person in
+                RankBody(ranks: person.ranks, back: side.back, rest: ink.opacity(light ? 0.16 : 0.24)).frame(width: tall * 0.52, height: tall * 1.02).frame(width: cell)
+            }
+        }
+        .position(x: 180, y: 182)
+        HStack(spacing: 0) {
+            ForEach(side.people) { person in
+                VStack(spacing: 1) {
+                    Text(person.name).font(.system(size: 15, weight: .bold)).foregroundStyle(ink)
+                    Text(person.level.map { MuscleRank.names[$0] } ?? "Sin nivel").font(.system(size: 11, weight: .medium)).foregroundStyle(soft)
+                }
+                .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 2).frame(width: cell)
+            }
+        }
+        .position(x: 180, y: 182 + tall / 2 + 21)
+        HStack(spacing: 0) {
+            ForEach(MuscleRank.names.indices, id: \.self) { i in
+                VStack(spacing: 4) {
+                    Capsule().fill(MuscleRank.colors[i]).frame(width: 28, height: 5)
+                    Text(MuscleRank.names[i]).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(soft).lineLimit(1)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .frame(width: inner).position(x: 180, y: 322)
+        ForEach(Array(side.wins.enumerated()), id: \.offset) { i, win in
+            HStack(spacing: 4) {
+                Text(win.muscle).font(.system(size: 12.5, weight: .medium)).foregroundStyle(soft)
+                Spacer(minLength: 0)
+                Text(win.who == "Empate" ? win.who : "Gana \(win.who)").font(.system(size: 12.5, weight: .bold)).foregroundStyle(win.who == "Empate" ? soft : ink)
+            }
+            .lineLimit(1).minimumScaleFactor(0.6).frame(width: 144)
+            .position(x: i % 2 == 0 ? 98 : 262, y: 355 + CGFloat(i / 2) * 18)
+        }
     }
 
     private func big(_ text: String) -> some View {

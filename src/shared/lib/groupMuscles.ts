@@ -1,5 +1,5 @@
 import { supabase } from "@/shared/integrations/supabase/client";
-import type { MuscleRanks } from "@/shared/lib/muscleRanks";
+import { overallRank, type MuscleRanks } from "@/shared/lib/muscleRanks";
 
 /** Los músculos de todo un grupo, uno a uno (`GroupMuscle` en la app; `20261231233000_group_muscle_levels.sql`). */
 export interface MusclePerson { user_id: string; name: string; is_me: boolean }
@@ -32,6 +32,23 @@ export function groupMuscles<P extends MusclePerson>(people: P[], levels: Record
 export function groupMusclesLine(muscles: GroupMuscle[]): string {
   const shared = muscles.filter((m) => m.rows.length > 1), n = shared.filter((m) => m.mine).length;
   return shared.length ? `Vas en cabeza en ${n} de ${shared.length} ${shared.length === 1 ? "músculo" : "músculos"}.` : "Aún no entrenáis los mismos músculos.";
+}
+
+const BACK = new Set(["Espalda", "Dorsales", "Trapecios", "Romboides", "Lumbares", "Glúteos", "Isquiotibiales", "Gemelos"]);
+/** Lo que lleva la imagen del grupo por cada lado del cuerpo (`GroupMuscle.sides` en la app). */
+export interface GroupSide { back: boolean; people: { name: string; ranks: MuscleRanks; level: number | null }[]; wins: { muscle: string; who: string }[] }
+
+/** Un lado por imagen, primero el que más entrenáis; hasta seis personas, tú siempre, las que más músculos mandan. */
+export function groupSides<P extends MusclePerson>(people: P[], levels: Record<string, MuscleRanks>): GroupSide[] {
+  const muscles = groupMuscles(people, levels).filter((m) => m.rows.length > 1 || people.length === 1);
+  const led = (p: P) => muscles.filter((m) => m.leaders.includes(p)).length;
+  const shown = [...people].sort((a, b) => Number(b.is_me) - Number(a.is_me) || led(b) - led(a) || a.name.localeCompare(b.name)).slice(0, 6)
+    .map((p) => { const ranks = levels[p.user_id] ?? {}; return { name: p.name, ranks, level: overallRank(ranks) }; });
+  const trained = [...new Set(shown.flatMap((p) => Object.keys(p.ranks)))];
+  return [false, true].map((back) => ({
+    back, people: shown, wins: muscles.filter((m) => BACK.has(m.name) === back).slice(0, 6).map((m) => ({ muscle: m.name, who: m.leaders.length === 1 ? m.leaders[0].name : "Empate" })),
+  })).filter((side) => trained.some((name) => BACK.has(name) === side.back))
+    .sort((a, b) => trained.filter((name) => BACK.has(name) === b.back).length - trained.filter((name) => BACK.has(name) === a.back).length);
 }
 
 /** `null` si el servidor aún no tiene la función: no se enseña nada. */

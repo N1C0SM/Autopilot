@@ -5,6 +5,7 @@ import { Button } from "@/shared/components/ui/button";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { ADD_ANSWERS, addFriend, answerRequest, cleanUsername, linkCode, NAME_ANSWERS, saveUsername, type FriendRequest } from "@/shared/lib/friendInvites";
 import { avatarSrc } from "@/shared/lib/avatarChoices";
+import { historyAchievements, publishMedals } from "@/shared/lib/friendShowcase";
 import { addDays, toYmd } from "@/shared/lib/habit";
 import { muscleRanks } from "@/shared/lib/muscleRanks";
 import { buildExerciseHistory, type WorkoutLogRecord } from "@/shared/lib/workoutMetrics";
@@ -34,20 +35,22 @@ const rpc = supabase.rpc.bind(supabase) as unknown as
 
 /** Publica tu nivel por músculo para tus amigos; sin la función en el servidor, nada. */
 export const publishRanks = (levels: Record<string, number>) => { void Promise.resolve(rpc("set_my_muscle_levels", { p_levels: levels })).catch(() => undefined); };
-/** Tu nivel por músculo, de tus series guardadas; vacío sin entrenos o sin red. */
-export async function myRanks(userId: string): Promise<Record<string, number>> {
+/** Lo que llevas hecho, de tus series guardadas; vacío sin entrenos o sin red. */
+async function myHistory(userId: string) {
   const { data, error } = await supabase.from("workout_logs").select("exercise_name, logged_at, sets_completed")
     .eq("user_id", userId).gte("logged_at", toYmd(addDays(-370, new Date()))).order("logged_at", { ascending: false }).limit(1000);
-  return error || !data?.length ? {} : muscleRanks(buildExerciseHistory(data as WorkoutLogRecord[]));
+  return error || !data?.length ? {} : buildExerciseHistory(data as WorkoutLogRecord[]);
 }
-/** Tu nivel por músculo, al día para tus amigos sin tener que abrir Progreso: al entrar y tras cada entreno (`MuscleRank.sync` en la app). */
+export const myRanks = async (userId: string): Promise<Record<string, number>> => muscleRanks(await myHistory(userId));
+/** Tu nivel por músculo y tus medallas, al día para tus amigos sin tener que abrir Progreso: al entrar y tras cada entreno (`MuscleRank.sync` en la app). */
 export async function syncMuscleRanks(userId: string, stamp: string) {
-  const key = `autopilot:ranks-synced-2:${userId}`;
+  const key = `autopilot:ranks-synced-3:${userId}`;
   const value = `${toYmd(new Date())}|${stamp}`;
   try { if (localStorage.getItem(key) === value) return; } catch { /* bloqueado */ }
-  const ranks = await myRanks(userId);
+  const history = await myHistory(userId), ranks = muscleRanks(history);
   if (!Object.keys(ranks).length) return;
   publishRanks(ranks);
+  publishMedals(historyAchievements(history).unlocked.map((a) => a.id));
   try { localStorage.setItem(key, value); } catch { /* sin espacio */ }
 }
 /** El nivel por músculo de un amigo; vacío si aún no lo tiene. */
@@ -288,7 +291,7 @@ export function FriendsPanel({ social, onOpen, groups }: { social: ReturnType<ty
       {groups}
       <ShowMyFace faces={faces} hasFriends={friends.length > 0} onDone={() => void load()} />
       <AddFriendCard social={social} />
-      <p className="px-1 type-footnote text-muted-foreground">Tus amigos ven los días que entrenas y tu nivel por músculo. Nunca tus kilos ni tus ejercicios.</p>
+      <p className="px-1 type-footnote text-muted-foreground">Tus amigos ven los días que entrenas y tu nivel por músculo. Tus medallas y tus rutinas, solo si las enciendes en Privacidad. Nunca tus kilos.</p>
     </div>
   );
 }

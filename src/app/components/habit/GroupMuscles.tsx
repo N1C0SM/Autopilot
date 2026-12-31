@@ -1,11 +1,14 @@
-import { useEffect, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ChevronDown, Share } from "lucide-react";
+import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
+import { Button } from "@/shared/components/ui/button";
 import { SegmentThumb } from "@/shared/components/ui/tabs";
+import { WorkoutStoryShare } from "@/app/components/dashboard/WorkoutStoryShare";
 import { FriendFace } from "@/app/components/habit/Friends";
 import { RankBadge, RankBody } from "@/app/components/habit/FriendVersus";
 import type { FriendGroup } from "@/shared/lib/friendGroups";
-import { groupMuscles, groupMusclesLine, loadGroupMuscles } from "@/shared/lib/groupMuscles";
-import { overallRank, RANK_NAMES, type MuscleRanks } from "@/shared/lib/muscleRanks";
+import { groupMuscles, groupMusclesLine, groupSides, loadGroupMuscles } from "@/shared/lib/groupMuscles";
+import { overallRank, RANK_COLORS, RANK_NAMES, type MuscleRanks } from "@/shared/lib/muscleRanks";
 import { hapticSelection } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
 
@@ -14,6 +17,8 @@ export default function GroupMuscles({ group }: { group: FriendGroup }) {
   const [levels, setLevels] = useState<Record<string, MuscleRanks> | null>(null);
   const [side, setSide] = useState<"front" | "back">("front");
   const [open, setOpen] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const sides = useMemo(() => (levels ? groupSides(group.people, levels) : []), [group.people, levels]);
   useEffect(() => { let active = true; void loadGroupMuscles(group.id).then((value) => { if (active) setLevels(value); }); return () => { active = false; }; }, [group.id, group.people.length]);
   const muscles = levels ? groupMuscles(group.people, levels) : [];
   if (!levels || group.people.length < 2 || !muscles.length) return null;
@@ -41,6 +46,13 @@ export default function GroupMuscles({ group }: { group: FriendGroup }) {
             className={cn("relative h-full flex-1 rounded-full type-subhead", side === id ? "font-semibold text-foreground" : "text-muted-foreground")}>{label}</button>
         ))}
       </div>
+      <div className="mb-4 mt-4 grid grid-cols-5 px-2">
+        {RANK_NAMES.map((name, i) => <span key={name} className="flex flex-col items-center gap-1.5"><span aria-hidden="true" className="h-1.5 w-8 rounded-full" style={{ background: RANK_COLORS[i] }} /><span className="type-caption1 text-muted-foreground">{name}</span></span>)}
+      </div>
+      {sides.length > 0 && <div className="mb-4 px-4"><Button type="button" variant="secondary" size="lg" className="w-full" onClick={() => { void hapticSelection(); setSharing(true); }}><Share aria-hidden="true" />Compartir imagen</Button></div>}
+      <ResponsiveSheet open={sharing} onOpenChange={setSharing} title={group.name}>
+        <div className="min-h-0 overflow-y-auto pb-6"><WorkoutStoryShare title={group.name} volumeKg={0} sets={0} exercises={0} muscles={[]} group={sides} /></div>
+      </ResponsiveSheet>
       <ul className="px-4">
         {muscles.map((muscle) => (
           <li key={muscle.name} className="sep-t">
