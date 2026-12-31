@@ -59,7 +59,7 @@ export default function AppDownload() {
     <PublicLayout title="Descargar la app" description="Instala Autopilot en tu móvil: tu plan de entrenamiento y nutrición en la pantalla de inicio.">
       <PageHero title="Instala" accent="Autopilot">Tu plan de entrenamiento y nutrición, en tu pantalla de inicio.</PageHero>
       <div className="mx-auto max-w-md space-y-4 px-5 pb-20 sm:px-8">
-        <AppStoreBadges />
+        <AppStoreBadges source="app_page" />
         {android}
       </div>
     </PublicLayout>

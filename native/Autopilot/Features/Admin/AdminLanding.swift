@@ -100,11 +100,13 @@ struct AdminLandingView: View {
                         }
                         Button("Guardar vídeo") { Task { await saveFields(["hero_video_url", "hero_video_poster_url"]) } }.buttonStyle(.pill).frame(maxWidth: 320)
                     }
-                    section("Enlaces a la app (App Store / Google Play)", "Pega aquí las URLs cuando publiques la app. Si dejas un campo vacío, ese botón se ocultará en la web.") {
+                    section("Botones de App Store y Google Play", "Salen en la portada, en el cierre de cada página y abajo del todo. En un iPhone sale el de Apple, y Safari enseña además su propio aviso; en un Android, el de Google.") {
                         group {
-                            settingToggle("Mostrar descarga de la app", nil, "show_app_download", first: true)
-                            settingText("App Store", "https://apps.apple.com/app/id0000000000", "app_store_url")
-                            settingText("Google Play", "https://play.google.com/store/apps/details?id=…", "play_store_url")
+                            settingToggle("Mostrar los botones", nil, "show_app_download", first: true)
+                            settingText("App Store (iPhone)", "https://apps.apple.com/app/id0000000000", "app_store_url")
+                            storeState("app_store_url")
+                            settingText("Google Play (Android)", "https://play.google.com/store/apps/details?id=…", "play_store_url")
+                            storeState("play_store_url")
                         }
                         Button("Guardar enlaces") { Task { await saveFields(["app_store_url", "play_store_url"]) } }.buttonStyle(.pill).frame(maxWidth: 320)
                     }
@@ -341,6 +343,13 @@ struct AdminLandingView: View {
             }
         }
         .tint(Palette.gold).padding(.vertical, 6).rowStyle(first: first)
+    }
+
+    /// Si ese botón se ve ahora mismo en la web, y por qué no.
+    private func storeState(_ key: String) -> some View {
+        let missing = settings.str(key).trimmingCharacters(in: .whitespaces).isEmpty
+        return Text(missing ? "Falta el enlace: este botón no sale." : settings.bool("show_app_download") ? "Se ve en la web." : "Apagado.")
+            .font(.apFootnote).foregroundStyle(Palette.muted).padding(.bottom, 8)
     }
 
     private func settingNumber(_ title: String, _ subtitle: String?, _ key: String, first: Bool = false, autosave: Bool = true) -> some View {

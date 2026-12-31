@@ -9,9 +9,10 @@ import { ListGroup, ListRow } from "@/shared/components/ui/list";
 import { hapticTap } from "@/shared/lib/native";
 import { track } from "@/shared/lib/analytics";
 import { supabase } from "@/shared/integrations/supabase/client";
+import { useApkDownloadEnabled } from "@/shared/lib/apkDownload";
 import { socialLinkList } from "@/shared/lib/socialLinks";
 import { BrandMark } from "@/shared/components/ui/brand-mark";
-import AppStoreBadges from "@/web/components/AppStoreBadges";
+import AppStoreBadges, { SmartAppBanner } from "@/web/components/AppStoreBadges";
 import { usePlanAvailability } from "@/shared/lib/planCatalog";
 
 const navigation = [
@@ -22,7 +23,8 @@ const navigation = [
 export default function PublicLayout({ title, description, children }: { title: string; description: string; children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { pathname, hash } = useLocation();
-  const [showApp, setShowApp] = useState(false);
+  /** La página del APK manda sobre su propio enlace. */
+  const [showApp] = useApkDownloadEnabled();
   /** El producto B2B está apagado por defecto: si no hay plan público, no se anuncia. */
   const [showTrainers, setShowTrainers] = useState(false);
   const [socials, setSocials] = useState<ReturnType<typeof socialLinkList>>([]);
@@ -38,14 +40,6 @@ export default function PublicLayout({ title, description, children }: { title: 
   useEffect(() => {
     let alive = true;
     void supabase.rpc("get_social_links_public").then(({ data }) => { if (alive) setSocials(socialLinkList(data)); });
-    return () => { alive = false; };
-  }, []);
-  useEffect(() => {
-    let alive = true;
-    void supabase.rpc("get_public_settings").then(({ data }) => {
-      const row = Array.isArray(data) ? data[0] : data;
-      if (alive && row) setShowApp(row.show_app_download !== false);
-    });
     return () => { alive = false; };
   }, []);
   useEffect(() => {
@@ -83,6 +77,7 @@ export default function PublicLayout({ title, description, children }: { title: 
       <meta name="twitter:description" content={description} />
       <meta name="twitter:image" content="https://autopilotplan.com/og-image.png" />
     </Helmet>
+    <SmartAppBanner />
     <a href="#contenido" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-2 focus:z-[60] focus:bg-background focus:p-3">Saltar al contenido</a>
     <header className="app-chrome sep-b sticky top-0 z-50 pt-safe">
       {/* La cabecera manda por jerarquía, no por tamaño: logotipo con más peso, enlaces
@@ -139,7 +134,7 @@ export default function PublicLayout({ title, description, children }: { title: 
             <Link to="/" aria-label="Autopilot, inicio" className="inline-flex items-center gap-2 text-[20px] font-bold tracking-[0.01em] text-foreground"><BrandMark size={26} />AUTOPILOT</Link>
             <p className="mt-3 max-w-xs type-subhead text-muted-foreground">Entrena con plan. Registra cada serie. Mira cómo progresas.</p>
             <Button variant="tinted" asChild className="mt-6"><AppLink to="/onboarding" onClick={() => void hapticTap()}>Crear mi rutina gratis</AppLink></Button>
-            <AppStoreBadges size="compact" align="start" className="mt-5" />
+            <AppStoreBadges source="footer" className="mt-4" />
           </div>
           {[
             ["Producto", [["/como-funciona", "Cómo funciona"], ["/planes", "Planes"], ...(showApp ? [["/app", "App móvil"]] : []), ...(showTrainers ? [["/para-entrenadores", "Para entrenadores"]] : [])]],

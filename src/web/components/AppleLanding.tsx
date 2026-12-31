@@ -315,6 +315,7 @@ export function AppleHero() {
             <AppLink to="/signup" onClick={cta("hero")} className={`${inkButton} w-full sm:w-auto`}>Empezar gratis</AppLink>
             <p className="text-[15px] text-[#13120F]/70">Sin tarjeta. El plan Free no caduca.</p>
           </div>
+          <AppStoreBadges source="hero" className="mt-5" />
         </div>
         <div className="flex flex-col items-center lg:items-end">
           <Figure slug="press-banca" moving={moving} eager className="h-[min(62vw,25rem)] w-full max-w-[34rem]" />
@@ -446,9 +447,9 @@ export function CoverCta({ source }: { source: string }) {
       <div className="mx-auto max-w-[1240px] px-6 pt-20 sm:pt-28 lg:px-10">
         <h2 id="final-t" className="max-w-[13ch] text-[clamp(44px,7vw,92px)] font-semibold leading-[0.98] tracking-[-0.05em]">Hoy toca empezar.</h2>
         <p className="mt-5 max-w-[30rem] text-[19px] leading-[1.45] text-[#13120F]/75">Unas preguntas y tienes tu rutina. Gratis y sin tarjeta.</p>
-        <div className="mt-8 flex flex-wrap items-center gap-4">
+        <div className="mt-8 flex flex-wrap items-center gap-2.5">
           <AppLink to="/onboarding" onClick={cta(source)} className={`${inkButton} w-full sm:w-auto`}>Crear mi rutina gratis</AppLink>
-          <AppStoreBadges size="compact" />
+          <AppStoreBadges source={source} />
         </div>
         <div aria-hidden="true" className="-mx-6 mt-12 flex items-end justify-center gap-1 sm:mx-0 sm:mt-6 sm:justify-between sm:gap-4">
           {["elevacion-lateral-mancuernas", "jalon-pecho", "press-inclinado-mancuernas", "peso-muerto-rumano-mancuernas"].map((slug, i) => (
