@@ -1,4 +1,5 @@
 import SwiftUI
+import QuartzCore
 import Supabase
 
 /// Cifras del entrenamiento completado en filas equilibradas: 3 columnas iguales o 2, sin huecos.
@@ -397,6 +398,15 @@ struct ResumeDiscard: ViewModifier {
 
 // MARK: - Portada de una sesión (`SessionCover` en la web)
 
+private struct CoverMeasuringKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    /// La copia oculta que da el alto al carrusel: sin figura, que no hace falta dibujar.
+    var coverMeasuring: Bool {
+        get { self[CoverMeasuringKey.self] }
+        set { self[CoverMeasuringKey.self] = newValue }
+    }
+}
+
 /// La figura quieta de un ejercicio (primer fotograma de su animación).
 struct FigureStill: View {
     let slug: String
@@ -457,10 +467,13 @@ struct HueTile: View {
 struct SessionCover<Actions: View>: View {
     let name: String
     var line = ""
+    /// El día, cuando no es hoy: dos descansos seguidos no parecen la misma portada.
+    var day: String? = nil
     let exercises: [String]
     var done = false
     @ViewBuilder var actions: () -> Actions
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.coverMeasuring) private var measuring
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -470,26 +483,27 @@ struct SessionCover<Actions: View>: View {
             } else {
                 HStack(alignment: .bottom, spacing: 8) {
                     titles.padding(.bottom, 4).frame(maxWidth: .infinity, alignment: .leading)
-                    figure.frame(maxWidth: .infinity).frame(height: 184)
+                    figure.frame(maxWidth: .infinity).frame(minHeight: 184, idealHeight: 184, maxHeight: .infinity)
                 }
             }
             if !done { actions() }
         }
         .padding(16)
         .foregroundStyle(Palette.foreground)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background(Beige.fill)
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .environment(\.colorScheme, .light)
     }
 
     /// Siempre quieta: las portadas no gastan rendimiento; el movimiento se ve al entrenar.
-    private var figure: some View {
-        SessionFigure(exercises: exercises)
+    @ViewBuilder private var figure: some View {
+        if measuring { Color.clear } else { SessionFigure(exercises: exercises) }
     }
 
     private var titles: some View {
         VStack(alignment: .leading, spacing: 4) {
+            if let day { Text(day).font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground.opacity(0.6)) }
             Text(name).font(.inter(size: 30, weight: .bold, relativeTo: .largeTitle)).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
             if !line.isEmpty {
                 Text(line).font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.foreground.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
@@ -499,9 +513,66 @@ struct SessionCover<Actions: View>: View {
     }
 }
 
+/// El movimiento del carrusel: dónde se ve en cada fotograma. Lo mueve el propio reloj de la pantalla y no una animación de SwiftUI, que no
+/// dice por dónde va: si el dedo la vuelve a coger a medio camino, sigue justo desde ahí. Solo lo leen los modificadores, así las portadas no se rehacen.
+@Observable private final class PagerMotion: NSObject {
+    private(set) var position: CGFloat
+    /// Página a la que va (o en la que está).
+    @ObservationIgnored private(set) var target: Int
+    @ObservationIgnored private var from: CGFloat = 0
+    @ObservationIgnored private var speed: CGFloat = 0
+    @ObservationIgnored private var start: CFTimeInterval?
+    @ObservationIgnored private var arrived: (() -> Void)?
+    #if os(iOS)
+    @ObservationIgnored private var link: CADisplayLink?
+    #else
+    @ObservationIgnored private var link: Timer?
+    #endif
+    /// Un muelle sin rebote: se coloca en medio segundo, siempre igual.
+    private static let stiffness: CGFloat = 4 * .pi
+
+    init(_ page: Int) { position = CGFloat(page); target = page }
+
+    func stop() { link?.invalidate(); link = nil; start = nil; arrived = nil }
+    func place(_ value: CGFloat) { stop(); position = value }
+    func aim(_ page: Int) { target = page }
+
+    /// Va a una página, con la velocidad que traía el dedo (con tope, para que ninguna salga disparada ni se pase).
+    func settle(on page: Int, velocity: CGFloat = 0, then done: (() -> Void)? = nil) {
+        stop()
+        target = page
+        from = position - CGFloat(page)
+        guard abs(from) > 0.0005 else { position = CGFloat(page); done?(); return }
+        let toward = from > 0 ? -velocity : velocity
+        speed = min(Self.stiffness * abs(from), max(0, toward)) * (from > 0 ? -1 : 1)
+        arrived = done
+        #if os(iOS)
+        let link = CADisplayLink(target: self, selector: #selector(tick))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
+        link.add(to: .main, forMode: .common)
+        #else
+        let link = Timer(timeInterval: 1 / 60, target: self, selector: #selector(tick), userInfo: nil, repeats: true)
+        RunLoop.main.add(link, forMode: .common)
+        #endif
+        self.link = link
+    }
+
+    @objc private func tick() {
+        let now = CACurrentMediaTime()
+        // Cuenta desde el primer fotograma: si cambiar de día tarda un poco en dibujarse, no se come el principio.
+        guard let start else { self.start = now; return }
+        let t = CGFloat(now - start), w = Self.stiffness
+        let left = (from + (speed + w * from) * t) * exp(-w * t)
+        if abs(left) < 0.0008 {
+            let done = arrived
+            place(CGFloat(target)); done?()
+        } else { position = CGFloat(target) + left }
+    }
+}
+
 /// El carrusel de los días de Hoy. Propio y no un `ScrollView`: el del sistema frena según la fuerza del dedo y avisaba del día nuevo a
 /// mitad del gesto, con un tirón. Aquí la portada va pegada al dedo y, al soltar, el día cambia y todo se coloca en un solo movimiento,
-/// siempre al mismo ritmo; nunca pasa más de una portada, tampoco al tocar un día lejano.
+/// siempre al mismo ritmo; nunca pasa más de una portada, tampoco al tocar un día lejano. Todas miden lo mismo.
 struct DayPager<Page: View>: View {
     let index: Int
     let count: Int
@@ -510,85 +581,84 @@ struct DayPager<Page: View>: View {
     /// El hueco y el día que enseña (solo difieren durante un salto).
     @ViewBuilder let page: (Int, Int) -> Page
 
-    /// Página en pantalla, con decimales mientras se mueve.
-    @State private var position: CGFloat
-    @State private var target: Int
-    @State private var dragging = false
-    /// Mientras se coloca, si el dedo la vuelve a coger sigue desde donde se ve, sin salto.
-    @State private var settling = Date.distantPast
+    @State private var motion: PagerMotion
+    /// Dónde estaba la portada al cogerla con el dedo.
+    @State private var grabbed: CGFloat?
     /// Salto a un día lejano: la vecina del destino enseña un momento la portada actual.
     @State private var stand: (slot: Int, shows: Int)?
-    @State private var jump: Task<Void, Never>?
 
     private static var gap: CGFloat { 16 }
 
     init(index: Int, count: Int, reduceMotion: Bool, onSelect: @escaping (Int) -> Void, @ViewBuilder page: @escaping (Int, Int) -> Page) {
         self.index = index; self.count = count; self.reduceMotion = reduceMotion; self.onSelect = onSelect; self.page = page
-        _position = State(initialValue: CGFloat(index)); _target = State(initialValue: index)
+        _motion = State(initialValue: PagerMotion(index))
     }
 
     var body: some View {
         GeometryReader { geo in
             let step = max(1, geo.size.width + Self.gap)
-            HStack(alignment: .top, spacing: Self.gap) {
+            ZStack(alignment: .topLeading) {
                 ForEach(0..<count, id: \.self) { slot in
-                    let away = reduceMotion ? 0 : min(1, abs(position - CGFloat(slot)))
                     page(slot, stand?.slot == slot ? stand?.shows ?? slot : slot)
-                        .frame(width: geo.size.width)
-                        .scaleEffect(1 - away * 0.05).opacity(1 - away * 0.3)
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .modifier(PagerSlot(motion: motion, slot: slot, step: step, still: reduceMotion))
                         .accessibilityHidden(slot != index)
                 }
             }
-            .offset(x: -position * step)
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
             .contentShape(Rectangle())
             .modifier(HorizontalDrag { x in drag(x / step) } onEnd: { x, velocity in release(x / step, velocity / step) })
         }
-        .onChange(of: index) { _, new in if new != target { go(to: new) } }
+        .onChange(of: index) { _, new in if new != motion.target { go(to: new) } }
+        .onDisappear { motion.place(CGFloat(motion.target)); grabbed = nil; stand = nil }
     }
 
     private func drag(_ moved: CGFloat) {
-        if !dragging { jump?.cancel(); stand = nil; dragging = true }
-        var next = CGFloat(target) - moved
+        // Un salto a un día lejano termina antes de poder cogerlo: dura medio segundo.
+        guard stand == nil else { return }
+        let base = grabbed ?? motion.position + moved
+        if grabbed == nil { grabbed = base }
         // En los extremos cede un poco y no pasa de ahí.
-        let last = CGFloat(count - 1)
-        if next < 0 { next *= 0.3 } else if next > last { next = last + (next - last) * 0.3 }
-        withAnimation(Date() < settling ? .interactiveSpring(response: 0.2, dampingFraction: 1) : nil) { position = next }
+        let next = base - moved, last = CGFloat(count - 1)
+        motion.place(next < 0 ? next * 0.3 : next > last ? last + (next - last) * 0.3 : next)
     }
 
     private func release(_ moved: CGFloat, _ velocity: CGFloat) {
-        dragging = false
-        let forward = moved < -0.35 || (moved < -0.02 && velocity < -0.6), back = moved > 0.35 || (moved > 0.02 && velocity > 0.6)
-        let next = min(count - 1, max(0, target + (forward ? 1 : back ? -1 : 0)))
-        // Sigue con la velocidad del dedo, pero con tope: así ninguna sale disparada.
-        let left = CGFloat(next) - position
-        let push = abs(left) < 0.01 ? 0 : min(6, max(0, -velocity / left))
-        settling = Date().addingTimeInterval(0.6)
-        let changed = next != target
-        target = next
-        withAnimation(reduceMotion ? nil : .interpolatingSpring(Spring(duration: 0.5, bounce: 0), initialVelocity: push)) {
-            position = CGFloat(next)
-            if changed { onSelect(next) }
-        }
+        guard grabbed != nil else { return }
+        grabbed = nil
+        let at = motion.position
+        let page: CGFloat = if velocity < -0.6, moved < -0.02 { floor(at) + 1 } else if velocity > 0.6, moved > 0.02 { ceil(at) - 1 }
+            else if moved < 0 { floor(at + 0.65) } else if moved > 0 { ceil(at - 0.65) } else { at.rounded() }
+        let next = min(count - 1, max(0, Int(page)))
+        let changed = next != index
+        if reduceMotion { motion.aim(next); motion.place(CGFloat(next)) } else { motion.settle(on: next, velocity: -velocity) }
+        if changed { withAnimation(reduceMotion ? nil : .daySlide) { onSelect(next) } }
     }
 
     private func go(to new: Int) {
-        jump?.cancel(); stand = nil
-        let from = target
-        target = new
-        settling = Date().addingTimeInterval(0.6)
-        guard !reduceMotion else { position = CGFloat(new); return }
-        guard abs(new - from) > 1 else { withAnimation(.daySlide) { position = CGFloat(new) }; return }
-        let slot = new > from ? new - 1 : new + 1
-        withTransaction(Transaction(animation: nil)) { stand = (slot, from); position = CGFloat(slot) }
-        jump = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(20))
-            guard !Task.isCancelled else { return }
-            withAnimation(.daySlide) { position = CGFloat(new) }
-            // Al acabar, la vecina vuelve a ser ella misma. No retrasa nada: ya se ve el día elegido.
-            try? await Task.sleep(for: .milliseconds(560))
-            guard !Task.isCancelled else { return }
-            stand = nil
-        }
+        grabbed = nil
+        guard !reduceMotion else { motion.aim(new); motion.place(CGFloat(new)); return }
+        // A medio salto, el nuevo parte de la portada que se ve.
+        let shown = Int(motion.position.rounded()), current = stand?.slot == shown ? stand?.shows ?? shown : shown
+        guard abs(CGFloat(new) - motion.position) > 1.01 || stand != nil else { motion.settle(on: new); return }
+        let slot = new > current ? new - 1 : new + 1
+        guard (0..<count).contains(slot), new != current else { stand = nil; motion.settle(on: new); return }
+        withTransaction(Transaction(animation: nil)) { stand = slot == current ? nil : (slot, current); motion.place(CGFloat(slot) + motion.position - CGFloat(shown)) }
+        motion.settle(on: new) { stand = nil }
+    }
+}
+
+/// Coloca una portada según el movimiento: solo esto se recalcula en cada fotograma.
+private struct PagerSlot: ViewModifier {
+    let motion: PagerMotion
+    let slot: Int
+    let step: CGFloat
+    let still: Bool
+
+    func body(content: Content) -> some View {
+        let away = CGFloat(slot) - motion.position, far = still ? 0 : min(1, abs(away))
+        content.scaleEffect(1 - far * 0.05).opacity(abs(away) > 1.5 ? 0 : 1 - far * 0.3).offset(x: away * step)
+            .transaction { $0.animation = nil }
     }
 }
 

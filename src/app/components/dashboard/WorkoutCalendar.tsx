@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { ChevronRight } from "lucide-react";
+import { HueTile } from "@/app/components/session/SessionCover";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
 import { StreakCalendar } from "@/app/components/habit/StreakSummary";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
@@ -6,6 +8,7 @@ import { useExerciseImages } from "@/shared/hooks/useExerciseImages";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { addDays, habitStreak, toYmd } from "@/shared/lib/habit";
 import { buildRecentSessions, sessionDay, type SessionLogRow } from "@/shared/lib/recentSessions";
+import { hapticSelection } from "@/shared/lib/native";
 import { readScreen, writeScreen } from "@/shared/lib/screenCache";
 import { groupedInt } from "@/shared/lib/workoutSummaryFormat";
 
@@ -13,7 +16,7 @@ const CACHE = "workout-calendar";
 interface Done { day_label: string; completed_at: string }
 interface Data { logs: SessionLogRow[]; done: Done[] }
 
-/** Todos tus entrenos en un calendario, en la hoja de la racha; al tocar un día sale lo que hiciste (`WorkoutCalendar` en la app). */
+/** Todos tus entrenos en un calendario, en la hoja de la racha: al tocar un día, una línea dice qué hiciste; al entrar en ella, todo el detalle (`WorkoutCalendar` en la app). */
 export default function WorkoutCalendar({ userId, plans, known, refreshKey }: {
   userId: string;
   /** Sesiones de la rutina: su clave, su nombre y sus ejercicios. */
@@ -24,9 +27,8 @@ export default function WorkoutCalendar({ userId, plans, known, refreshKey }: {
   refreshKey: string;
 }) {
   const [{ logs, done }, setData] = useState<Data>(() => readScreen<Data>(userId, CACHE) ?? { logs: [], done: [] });
-  const [selected, setSelected] = useState<string | null>(null);
-  // Al cerrar, la hoja conserva su contenido mientras se va.
   const [shown, setShown] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -57,8 +59,21 @@ export default function WorkoutCalendar({ userId, plans, known, refreshKey }: {
 
   return (
     <section aria-label="Calendario de entrenos">
-      <StreakCalendar days={days} frozen={frozen} onSelect={(day) => { setShown(day); setSelected(day); }} />
-      <ResponsiveSheet open={selected !== null} onOpenChange={(open) => { if (!open) setSelected(null); }} title={shown ? sessionDay(shown) : ""}>
+      <StreakCalendar days={days} frozen={frozen} selected={shown} onSelect={(day) => setShown((now) => (now === day ? null : day))} />
+      {shown && (
+        <div key={shown} aria-live="polite" className="mt-4 border-t border-foreground/10 pt-2 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
+          {list.map((session) => (
+            <button key={session.key} type="button" onClick={() => { void hapticSelection(); setOpen(true); }} aria-label={`${sessionDay(shown)}: ${session.title}. Ver el detalle`}
+              className="flex min-h-14 w-full items-center gap-3 py-2 text-left transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <HueTile exercises={session.exercises.map((exercise) => exercise.name)} size={48} />
+              <span className="min-w-0 flex-1"><span className="block truncate type-headline">{session.title}</span><span className="block type-footnote text-muted-foreground">{sessionDay(shown)}</span></span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" strokeWidth={2.5} aria-hidden="true" />
+            </button>
+          ))}
+          {bare.map((name) => <p key={name} className="py-3"><span className="block type-headline">{name}</span><span className="block type-footnote text-muted-foreground">{sessionDay(shown)}</span></p>)}
+        </div>
+      )}
+      <ResponsiveSheet open={open} onOpenChange={setOpen} title={shown ? sessionDay(shown) : ""}>
         <div className="flex min-h-0 flex-col gap-3 overflow-y-auto pb-6 pt-2">
           {list.map((session) => (
             <article key={session.key} className="surface-card shrink-0 p-4">
@@ -77,12 +92,6 @@ export default function WorkoutCalendar({ userId, plans, known, refreshKey }: {
                   </li>
                 ))}
               </ul>
-            </article>
-          ))}
-          {bare.map((name) => (
-            <article key={name} className="surface-card shrink-0 p-4">
-              <h3 className="type-title3">{name}</h3>
-              <p className="mt-1 type-subhead text-muted-foreground">Completado, sin series apuntadas.</p>
             </article>
           ))}
         </div>

@@ -80,6 +80,7 @@ struct StreakSummary: View {
 /// y la semana que salvó el comodín, en gris.
 struct StreakCalendar: View {
     let days: Set<String>
+    var selected: String? = nil
     /// Los días entrenados se pueden tocar.
     var onSelect: ((String) -> Void)? = nil
     @State private var offset = 0
@@ -184,6 +185,7 @@ struct StreakCalendar: View {
             .foregroundStyle(done ? Palette.onGold : future ? Palette.muted.opacity(0.5) : Palette.foreground)
             .frame(width: side, height: side)
             .background { if done { Circle().fill(Palette.brandGold) } }
+            .overlay { if done, HabitRules.ymd(date) == selected { Circle().inset(by: -4).strokeBorder(Palette.foreground, lineWidth: 2) } }
             .overlay { if today && !done { Circle().strokeBorder(Palette.gold, lineWidth: 1.5) } }
             .accessibilityLabel("\(date.formatted(.dateTime.day().month(.wide).locale(Self.es)))\(done ? ", entrenaste" : "")")
     }
@@ -273,7 +275,7 @@ struct RecentSession: Identifiable {
     }
 }
 
-/// Todos tus entrenos en un calendario, en la hoja de la racha; al tocar un día sale lo que hiciste (`WorkoutCalendar.tsx`).
+/// Todos tus entrenos en un calendario, en la hoja de la racha: al tocar un día, una línea dice qué hiciste; al entrar en ella, todo el detalle (`WorkoutCalendar.tsx`).
 struct WorkoutCalendar: View {
     let userId: UUID?
     let plans: [DayPlan]
@@ -286,11 +288,19 @@ struct WorkoutCalendar: View {
     @State private var sessions: [RecentSession] = []
     @State private var done: [Done] = []
     @State private var days: Set<String> = []
+    /// El día tocado y, al entrar, el que se abre.
+    @State private var shown: String?
     @State private var picked: Picked?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        StreakCalendar(days: known.union(days)) { picked = Picked(id: $0) }
+        VStack(alignment: .leading, spacing: 14) {
+            StreakCalendar(days: known.union(days), selected: shown) { day in
+                withAnimation(reduceMotion ? nil : .snappy) { shown = shown == day ? nil : day }
+            }
+            if let shown { summary(shown).transition(.opacity) }
+        }
         .task { await load() }
         .sheet(item: $picked) { sheet($0.id) }
     }
@@ -317,24 +327,44 @@ struct WorkoutCalendar: View {
         days = Set(sessions.map(\.date)).union(done.map(\.date))
     }
 
-    private func sheet(_ date: String) -> some View {
+    /// Qué hiciste ese día, y nada más: el detalle se abre al tocarlo.
+    private func summary(_ date: String) -> some View {
         let list = sessions.filter { $0.date == date }
         // Hecho sin series apuntadas (una actividad, un entreno marcado a mano): al menos, su nombre.
         var bare = list.isEmpty ? Set(done.filter { $0.date == date }.map { item in
             plans.first { $0.day == item.day }.map { $0.day_title ?? $0.sessionName } ?? "Entreno"
         }).sorted() : []
         if list.isEmpty, bare.isEmpty { bare = ["Entreno"] }
-        return NavigationStack {
+        return VStack(alignment: .leading, spacing: 0) {
+            Divider().overlay(Palette.foreground.opacity(0.1)).padding(.bottom, 4)
+            ForEach(list) { session in
+                Button { Haptics.selection(); picked = Picked(id: date) } label: {
+                    HStack(spacing: 12) {
+                        HueTile(exercises: session.exercises.map(\.name), size: 48)
+                        dayLine(session.title, date)
+                        Spacer(minLength: 0)
+                        DisclosureChevron().foregroundStyle(Palette.muted)
+                    }
+                    .padding(.vertical, 8).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityHint("Abre el detalle")
+            }
+            ForEach(bare, id: \.self) { dayLine($0, date).padding(.vertical, 12) }
+        }
+    }
+
+    private func dayLine(_ title: String, _ date: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(1)
+            Text(RecentSession.day(date)).font(.apFootnote).foregroundStyle(Palette.muted)
+        }
+    }
+
+    private func sheet(_ date: String) -> some View {
+        NavigationStack {
             ScrollView {
                 VStack(spacing: 12) {
-                    ForEach(list) { card($0) }
-                    ForEach(bare, id: \.self) { name in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(name).font(.apTitle3).foregroundStyle(Palette.foreground)
-                            Text("Completado, sin series apuntadas.").font(.apSubhead).foregroundStyle(Palette.muted)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(16).surface(Radius.card)
-                    }
+                    ForEach(sessions.filter { $0.date == date }) { card($0) }
                 }
                 .padding(16)
             }

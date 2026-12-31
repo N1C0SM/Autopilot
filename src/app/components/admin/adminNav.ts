@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, UserCog, Dumbbell, SlidersHorizontal, Mail, Globe, CreditCard, MailOpen, Target, FileText, FolderOpen, Layers, UserCircle, Route, TrendingUp, Bell, ListChecks, Wallet } from "lucide-react";
+import { LayoutDashboard, Users, UserCog, Dumbbell, SlidersHorizontal, Mail, Globe, CreditCard, MailOpen, Target, FileText, FolderOpen, Layers, UserCircle, Route, TrendingUp, Bell, ListChecks, Wallet, Images } from "lucide-react";
 import type { AdminSection } from "@/app/pages/Admin";
 
 export type AdminNavItem = { title: string; section: AdminSection; icon: typeof LayoutDashboard; hint?: string };
@@ -29,6 +29,7 @@ export const ADMIN_NAV_GROUPS: { label: string; items: AdminNavItem[] }[] = [
   ] },
   { label: "Web y correos", items: [
     { title: "Página web", section: "landing", icon: Globe, hint: "Textos, fotos y claves de IA" },
+    { title: "Iconos y fotos", section: "look", icon: Images, hint: "El icono de la app y las fotos de perfil" },
     { title: "Blog", section: "blog", icon: FileText, hint: "Artículos" },
     { title: "Libros", section: "drive", icon: FolderOpen, hint: "Tus archivos y los que se venden" },
     { title: "Correos", section: "emails", icon: MailOpen, hint: "Los que envía la app" },

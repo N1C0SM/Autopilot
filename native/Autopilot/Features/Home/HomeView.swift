@@ -421,7 +421,7 @@ struct HomeView: View {
     @ViewBuilder private var daySection: some View {
         let selected = selectedDay, current = card(for: selected)
         switch current {
-        case .loading, .starter, .empty: dayCard(current, today: selected.isToday)
+        case .loading, .starter, .empty: dayCard(current, day: selected)
         default:
             VStack(spacing: 12) {
                 dayPager(selected).tourTarget("day")
@@ -431,8 +431,9 @@ struct HomeView: View {
 
     private func dayPager(_ selected: WeekDay) -> some View {
         let days = weekDays, edge = wideLayout ? 0 : horizontalPadding
-        // La sección mide siempre lo que la tarjeta elegida (una copia oculta le da el alto): nunca un hueco debajo.
-        return dayStack(selected).hidden().accessibilityHidden(true).overlay(alignment: .top) {
+        // Todas miden lo que la más alta de la semana (unas copias ocultas dan el alto): ninguna entra cortada ni mueve lo de debajo.
+        return ZStack { ForEach(days, id: \.key) { dayStack($0).fixedSize(horizontal: false, vertical: true) } }
+            .environment(\.coverMeasuring, true).hidden().accessibilityHidden(true).overlay(alignment: .top) {
             DayPager(index: selected.index, count: days.count, reduceMotion: reduceMotion) { index in
                 Haptics.selection()
                 selectedDate = days[index].key
@@ -444,12 +445,10 @@ struct HomeView: View {
         }
     }
 
-    /// La tarjeta de un día, a su alto.
-    private func dayStack(_ day: WeekDay) -> some View {
-        dayCard(card(for: day), today: day.isToday).fixedSize(horizontal: false, vertical: true)
-    }
+    private func dayStack(_ day: WeekDay) -> some View { dayCard(card(for: day), day: day) }
 
-    @ViewBuilder private func dayCard(_ card: DayCard, today: Bool) -> some View {
+    @ViewBuilder private func dayCard(_ card: DayCard, day: WeekDay) -> some View {
+        let today = day.isToday, label = today ? nil : dayTitle(day)
         switch card {
         case .loading:
             todaySkeleton
@@ -472,23 +471,26 @@ struct HomeView: View {
                 .buttonStyle(.pressableCard(scale: 0.95))
             }
         case let .rest(title, line):
-            calmCard(title, line, figure: title == "Descanso" ? "Paseo suave" : "Respiración 90 90") { EmptyView() }
+            calmCard(title, line, day: label, figure: title == "Descanso" ? Self.restFigures[day.index % Self.restFigures.count] : "Respiración 90 90") { EmptyView() }
         case let .trained(line):
-            calmCard("Hoy ya has entrenado", doneLine(line, today: today), figure: "Movilidad torácica", done: true) { EmptyView() }
+            calmCard(today ? "Hoy ya has entrenado" : "Entrenaste", doneLine(line, today: today), day: label, figure: "Movilidad torácica", done: true) { EmptyView() }
         case let .session(plan, status, doneOn, detail):
-            sessionCard(plan, status: status, doneOn: doneOn, detail: detail, today: today)
+            sessionCard(plan, status: status, doneOn: doneOn, detail: detail, today: today, day: label)
         }
     }
+
+    /// Cada descanso con su figura: dos seguidos no son la misma portada (`REST_FIGURES` en la web).
+    private static let restFigures = ["Paseo suave", "Respiración 90 90", "Movilidad torácica"]
 
     /// «1 ejercicio» / «6 ejercicios», con espacio que no se parte (`plural` en la web): la cifra nunca queda
     /// sola al final de una línea.
     private func plural(_ count: Int, _ one: String, _ many: String) -> String { "\(count)\u{00A0}\(count == 1 ? one : many)" }
 
     /// La portada del día (como `SessionCard` en la web).
-    private func sessionCard(_ plan: DayPlan, status: SessionStatus, doneOn: String?, detail: String?, today: Bool) -> some View {
+    private func sessionCard(_ plan: DayPlan, status: SessionStatus, doneOn: String?, detail: String?, today: Bool, day: String?) -> some View {
         let name = plan.day_title ?? plan.sessionName
         // Solo informa: deslizar encima no abre nada, el entreno empieza únicamente con su botón (dueño, 29-12-2026).
-        return SessionCover(name: name, line: status == .done ? doneLine("Completado.", today: today) : detail ?? plan.coverLine,
+        return SessionCover(name: name, line: status == .done ? doneLine("Completado.", today: today) : detail ?? plan.coverLine, day: day,
                             exercises: plan.coverFigure(in: snapshot?.scheduled ?? []), done: status == .done) {
             Button { cardAction(plan, status: status) } label: {
                 Text(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver actividad")
@@ -520,9 +522,9 @@ struct HomeView: View {
     }
 
     /// Descanso, semana completa o entreno hecho: la misma portada, con una figura de recuperación (`CalmCard` en la web).
-    private func calmCard<Action: View>(_ title: String, _ line: String, figure: String, done: Bool = false, @ViewBuilder action: () -> Action) -> some View {
+    private func calmCard<Action: View>(_ title: String, _ line: String, day: String? = nil, figure: String, done: Bool = false, @ViewBuilder action: () -> Action) -> some View {
         let button = action()
-        return SessionCover(name: title, line: line, exercises: [figure], done: done) { button }
+        return SessionCover(name: title, line: line, day: day, exercises: [figure], done: done) { button }
     }
 
     /// La acción dorada: empezar (o continuar) el entreno a un toque; una actividad abre su hoja.
@@ -963,6 +965,7 @@ struct HomeView: View {
         // Tu nivel por músculo, al día para tus amigos sin abrir Progreso.
         let stamp = model.completions.filter { $0.date == LocalDate.string() }.map(\.day).joined(separator: ",")
         Task.detached(priority: .utility) { await MuscleRank.sync(userId: id, stamp: stamp) }
+        Task { await AppLook.applyDefaultIcon() }
         // Un único estado (y a la caché) al terminar la fase: sin redibujados en cadena.
         var snap = makeSnapshot(firstName: firstName, calories: nutrition.kcal)
         snap.macros = nutrition.macros
@@ -1207,18 +1210,7 @@ struct StreakSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 StreakSummary(info: info, days: days, userId: userId, plans: plans).padding(16).surface(Radius.hero)
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Text("Próximo hito").font(.apHeadline)
-                        Spacer()
-                        Text("\(info.nextMilestone) \(info.nextMilestone == 1 ? "semana" : "semanas")").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
-                    }
-                    ProgressView(value: Double(info.weeks), total: Double(info.nextMilestone)).tint(Palette.brandGold).accessibilityHidden(true)
-                    Text(info.freezeAvailable ? "Tienes el comodín de este mes: salva una semana sin entrenar."
-                                              : "Comodín de este mes usado. El próximo, el mes que viene.")
-                        .font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(16).surface(Radius.card)
+                StreakMilestones(info: info)
             }
             .padding(.horizontal, 16).padding(.top, 28).padding(.bottom, 16)
         }
@@ -1227,5 +1219,66 @@ struct StreakSheet: View {
                 .buttonStyle(.pill).padding(.horizontal, 16).padding(.vertical, 12)
         }
         .background(Palette.background.ignoresSafeArea())
+    }
+}
+
+/// El próximo hito: el camino de la racha con sus llamas, la siguiente a medio encender (`StreakMilestones` en la web).
+private struct StreakMilestones: View {
+    let info: StreakInfo
+
+    var body: some View {
+        let path = info.path, left = path.next - info.weeks
+        VStack(alignment: .leading, spacing: 0) {
+            Text(left == 1 ? "Te falta 1 semana" : "Te faltan \(left) semanas").font(.apHeadline)
+            Text("Próximo hito: \(path.next) \(path.next == 1 ? "semana entrenando" : "semanas seguidas")").font(.apSubhead).foregroundStyle(Palette.muted)
+            HStack(alignment: .top, spacing: 0) {
+                ForEach(Array(path.stops.enumerated()), id: \.element) { index, stop in
+                    node(stop, path.next, path.progress)
+                        .background(alignment: .top) {
+                            if index > 0 {
+                                GeometryReader { geo in
+                                    Rectangle().fill(path.stops[index - 1] == path.got && stop == path.next ? Palette.flame : Palette.foreground.opacity(0.1))
+                                        .frame(width: geo.size.width, height: 3).offset(x: -geo.size.width / 2, y: 26.5)
+                                }
+                            }
+                        }
+                        // La línea sale por la izquierda: cada parada tapa la que viene detrás.
+                        .zIndex(Double(path.stops.count - index) * -1)
+                }
+            }
+            .padding(.top, 20)
+            Divider().overlay(Palette.foreground.opacity(0.1)).padding(.top, 16)
+            Label(info.freezeAvailable ? "Comodín listo: salva una semana sin entrenar." : "Comodín usado. Vuelve el mes que viene.", systemImage: "snowflake")
+                .font(.apFootnote).foregroundStyle(Palette.muted).padding(.top, 12).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16).surface(Radius.card)
+    }
+
+    private func node(_ stop: Int, _ next: Int, _ progress: Double) -> some View {
+        let done = stop <= info.weeks, now = stop == next
+        return VStack(spacing: 6) {
+            ZStack {
+                if now {
+                    Circle().fill(Palette.card)
+                    Circle().strokeBorder(Palette.foreground.opacity(0.12), lineWidth: 4)
+                    // El anillo se llena con las semanas que llevas desde el último hito.
+                    Circle().inset(by: 2).trim(from: 0, to: max(progress, 0.04)).stroke(Palette.flame, style: StrokeStyle(lineWidth: 4, lineCap: .round)).rotationEffect(.degrees(-90))
+                    Image(systemName: "flame.fill").font(.system(size: 24)).foregroundStyle(Palette.flame)
+                } else if done {
+                    Circle().fill(Palette.flame)
+                    Image(systemName: "flame.fill").font(.system(size: 17)).foregroundStyle(.white)
+                } else {
+                    Circle().fill(Palette.card)
+                    Circle().strokeBorder(Palette.foreground.opacity(0.12), lineWidth: 2)
+                    Image(systemName: "flame").font(.system(size: 17)).foregroundStyle(Palette.muted.opacity(0.6))
+                }
+            }
+            .frame(width: now ? 56 : 40, height: now ? 56 : 40).frame(height: 56)
+            Text("\(stop)").font((now ? Font.apHeadline : .apSubhead).monospacedDigit()).foregroundStyle(now ? Palette.foreground : Palette.muted)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(stop) \(stop == 1 ? "semana" : "semanas")\(done ? ", conseguido" : now ? ", el próximo" : "")")
     }
 }

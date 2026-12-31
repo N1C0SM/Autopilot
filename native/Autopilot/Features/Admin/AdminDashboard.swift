@@ -1,5 +1,6 @@
 import SwiftUI
 import Charts
+import PhotosUI
 import Supabase
 
 /// Datos comunes de Admin, con las mismas reglas que la web: clientes = perfiles sin
@@ -921,4 +922,156 @@ private struct MoneyField: View {
         .onChange(of: text) { _, next in if Self.number(next) != value { value = Self.number(next) } }
         .onChange(of: value) { _, next in if Self.number(text) != next { text = Self.write(next) } }
     }
+}
+
+// MARK: - Iconos y fotos
+
+/// Admin → Iconos y fotos (`AdminLook.tsx` en la web). Cada toque se guarda solo.
+struct AdminLookView: View {
+    @State private var look: AppLook?
+    @State private var picked: [PhotosPickerItem] = []
+    @State private var uploading = false
+    @State private var saving: Task<Void, Never>?
+    @State private var toast: String?
+    private let columns = [GridItem(.adaptive(minimum: 76), spacing: 8)]
+
+    var body: some View {
+        ScrollView {
+            if let look {
+                VStack(alignment: .leading, spacing: 28) {
+                    group("Icono predeterminado", "Es el de quien no ha elegido otro. Cambia al abrir la app y el iPhone avisa de ello. En la App Store y recién instalada sale siempre el de Autopilot.") {
+                        ForEach(AppIconChoice.allCases) { choice in defaultTile(choice, look) }
+                    }
+                    group("Iconos que se pueden elegir", "Toca uno para quitarlo o ponerlo en Ajustes → Apariencia. Quien ya lo tenga, lo conserva. Un icono nuevo tiene que ir dentro de la app: llega con la siguiente versión.") {
+                        ForEach(AppIconChoice.allCases) { choice in
+                            toggle(choice.title, on: !look.icons_off.contains(choice.rawValue), locked: look.icon == choice.rawValue) {
+                                change { $0.icons_off = Self.flip($0.icons_off, choice.rawValue) }
+                            } image: { icon(choice) }
+                        }
+                    }
+                    group("Fotos de perfil", "Las que salen al cambiar la foto, además de poder subir la suya. Las nuevas aparecen al momento, sin actualizar la app.") {
+                        ForEach(AvatarChoice.allCases) { choice in
+                            toggle(choice.title, on: !look.faces_off.contains(choice.rawValue)) {
+                                change { $0.faces_off = Self.flip($0.faces_off, choice.rawValue) }
+                            } image: { Image(choice.image).resizable().scaledToFill().frame(width: 64, height: 64).clipShape(Circle()) }
+                        }
+                        ForEach(Array(look.faces.enumerated()), id: \.element) { index, url in uploaded(url, index) }
+                        PhotosPicker(selection: $picked, matching: .images) {
+                            VStack(spacing: 8) {
+                                Group { if uploading { ProgressView() } else { Image(systemName: "photo.badge.plus").font(.system(size: 22, weight: .medium)) } }
+                                    .frame(width: 64, height: 64).background(Palette.secondary, in: Circle())
+                                Text("Añadir").font(.apFootnote)
+                            }
+                            .foregroundStyle(Palette.foreground).frame(maxWidth: .infinity).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.pressableCard(scale: 0.95)).disabled(uploading)
+                    }
+                }
+                .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 28)
+                .frame(maxWidth: 680).frame(maxWidth: .infinity)
+            } else {
+                ProgressView().frame(maxWidth: .infinity).padding(.top, 80)
+            }
+        }
+        .screenBackground()
+        .overlay(alignment: .top) { ToastView(text: toast) }
+        .task { if look == nil { look = await AppLook.load() ?? AppLook.cached } }
+        .onChange(of: picked) { _, items in
+            guard !items.isEmpty else { return }
+            picked = []
+            Task { await upload(items) }
+        }
+    }
+
+    private func group<C: View>(_ title: String, _ note: String, @ViewBuilder _ tiles: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted).padding(.horizontal, 16).accessibilityAddTraits(.isHeader)
+            LazyVGrid(columns: columns, spacing: 16) { tiles() }.padding(16).surface(Radius.card)
+            Text(note).font(.apFootnote).foregroundStyle(Palette.muted).padding(.horizontal, 16).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func icon(_ choice: AppIconChoice) -> some View {
+        Image(choice.image).resizable().scaledToFill().frame(width: 64, height: 64).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    private func defaultTile(_ choice: AppIconChoice, _ look: AppLook) -> some View {
+        let on = look.icon == choice.rawValue
+        return Button {
+            change { $0.icon = choice.rawValue; $0.icons_off.removeAll { $0 == choice.rawValue } }
+        } label: {
+            VStack(spacing: 6) {
+                icon(choice).padding(4)
+                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(on ? Palette.foreground : .clear, lineWidth: 2.5))
+                Text(choice.title).font(.apFootnote.weight(on ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(Palette.foreground).frame(maxWidth: .infinity).contentShape(Rectangle())
+        }
+        .buttonStyle(.pressableCard(scale: 0.95)).allowsHitTesting(!on)
+        .accessibilityLabel("Predeterminado: \(choice.title)").accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// Con marca, la gente lo puede elegir; apagado, no sale en Ajustes.
+    private func toggle<I: View>(_ title: String, on: Bool, locked: Bool = false, _ action: @escaping () -> Void, @ViewBuilder image: () -> I) -> some View {
+        Button(action: action) {
+            VStack(spacing: 8) {
+                image().opacity(on ? 1 : 0.35)
+                    .overlay(alignment: .bottomTrailing) { if on { DoneCheck().offset(x: 6, y: 6) } }
+                Text(title).font(.apFootnote).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(Palette.foreground).frame(maxWidth: .infinity).contentShape(Rectangle())
+        }
+        .buttonStyle(.pressableCard(scale: 0.95)).allowsHitTesting(!locked)
+        .accessibilityLabel(title).accessibilityValue(on ? "Se puede elegir" : "Quitado")
+    }
+
+    private func uploaded(_ url: String, _ index: Int) -> some View {
+        VStack(spacing: 8) {
+            AvatarView(name: "", url: url, size: 64)
+                .overlay(alignment: .topTrailing) {
+                    Button { change { $0.faces.removeAll { $0 == url } } } label: {
+                        Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.background)
+                            .frame(width: 24, height: 24).background(Palette.foreground, in: Circle())
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).offset(x: 14, y: -14).accessibilityLabel("Quitar la foto \(index + 1)")
+                }
+            Text("Tuya").font(.apFootnote).foregroundStyle(Palette.foreground)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private static func flip(_ list: [String], _ id: String) -> [String] { list.contains(id) ? list.filter { $0 != id } : list + [id] }
+
+    private func change(_ edit: (inout AppLook) -> Void) {
+        guard let before = look else { return }
+        var next = before
+        edit(&next)
+        Haptics.selection()
+        look = next
+        let previous = saving
+        // En orden: dos toques seguidos no se pisan.
+        saving = Task {
+            await previous?.value
+            if await next.save() { return }
+            look = before; Haptics.error(); show("No se pudo guardar")
+        }
+    }
+
+    private func upload(_ items: [PhotosPickerItem]) async {
+        uploading = true
+        var urls: [String] = []
+        for item in items {
+            guard let data = try? await item.loadTransferable(type: Data.self), let jpeg = PlatformImage(data: data)?.jpegData(maxSide: 512) else { continue }
+            let path = "avatars/\(UUID().uuidString.lowercased()).jpg", bucket = Backend.client.storage.from("site-assets")
+            guard (try? await bucket.upload(path, data: jpeg, options: FileOptions(contentType: "image/jpeg"))) != nil,
+                  let url = try? bucket.getPublicURL(path: path).absoluteString else { continue }
+            urls.append(url)
+        }
+        uploading = false
+        if urls.count < items.count { Haptics.error(); show("No se pudo subir alguna foto") }
+        if !urls.isEmpty { change { $0.faces += urls } }
+    }
+
+    private func show(_ text: String) { toast = text; Task { try? await Task.sleep(for: .seconds(2.5)); toast = nil } }
 }

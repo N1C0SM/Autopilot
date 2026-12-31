@@ -1,5 +1,6 @@
 import { forgetAccount } from "@/shared/lib/accounts";
-import { AVATARS, avatarSrc, type AvatarId } from "@/shared/lib/avatarChoices";
+import { avatarSrc, type AvatarId } from "@/shared/lib/avatarChoices";
+import { lookFaces, useAppLook } from "@/shared/lib/appLook";
 import { OPEN_PLUS_WELCOME, OPEN_TOUR } from "@/shared/lib/plusWelcome";
 import { FOOD_COPY, FOOD_LIKES, readAllergies, readLikes, writeLikes } from "@/shared/lib/foodPrefs";
 import { FoodPicker } from "@/app/components/FoodPicker";
@@ -331,6 +332,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
   };
 
   /** Sube la foto (la tuya o una de Autopilot) y la guarda en tu perfil. */
+  const look = useAppLook();
   const saveAvatar = async (image: Blob, choice?: AvatarId) => {
     if (!user) return;
     const ext = /^image\/(png|webp|gif)$/.exec(image.type)?.[1] ?? "jpg";
@@ -345,7 +347,10 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
     }
 
     const { data: publicUrl } = supabase.storage.from("avatars").getPublicUrl(path);
-    const url = `${publicUrl.publicUrl}?t=${Date.now()}${choice ? `&m=${choice}` : ""}`;
+    await setProfilePhoto(`${publicUrl.publicUrl}?t=${Date.now()}${choice ? `&m=${choice}` : ""}`);
+  };
+  const setProfilePhoto = async (url: string) => {
+    if (!user) return;
     const { error: profileError } = await supabase.from("profiles").update({ avatar_url: url }).eq("user_id", user.id);
     if (profileError) {
       toast.error("La foto se subió pero no se pudo guardar en tu perfil. Inténtalo de nuevo.");
@@ -881,17 +886,28 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             {uploading ? "Subiendo foto…" : "Cambiar foto"}
           </Button>
           {/* Sin foto propia, o por gusto: el icono de Autopilot, la pantera, la tortuga o las dos. */}
-          <div role="group" aria-label="Fotos de Autopilot" className="mt-4 flex gap-1.5">
+          <div role="group" aria-label="Fotos de Autopilot" className="mt-4 flex flex-wrap justify-center gap-1.5">
             <button type="button" aria-label="Añadir tu propia foto" disabled={uploading} onClick={() => { void hapticTap(); fileInputRef.current?.click(); }}
               className="rounded-full border-[2.5px] border-transparent p-1 transition-transform active:scale-90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <span className="flex h-14 w-14 items-center justify-center rounded-full bg-secondary"><ImagePlus className="h-6 w-6" /></span>
             </button>
-            {AVATARS.map(({ id, title, src }) => {
+            {lookFaces(look).map(({ id, title, src }) => {
               const on = avatarUrl.includes(`m=${id}`);
               return (
                 <button key={id} type="button" aria-label={`Usar como foto: ${title}`} aria-pressed={on} disabled={uploading} onClick={() => void chooseAvatar(id, src)}
                   className={`rounded-full border-[2.5px] p-1 transition-transform active:scale-90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${on ? "scale-105 border-foreground" : "border-transparent"}`}>
                   <img src={src} alt="" className="h-14 w-14 rounded-full object-cover" />
+                </button>
+              );
+            })}
+            {/* Las que pone el admin en Iconos y fotos. */}
+            {look.faces.map((src, i) => {
+              const on = avatarUrl === src;
+              return (
+                <button key={src} type="button" aria-label={`Usar como foto: la ${i + 1} de Autopilot`} aria-pressed={on} disabled={uploading}
+                  onClick={() => { void hapticSelection(); setUploading(true); void setProfilePhoto(src).finally(() => setUploading(false)); }}
+                  className={`rounded-full border-[2.5px] p-1 transition-transform active:scale-90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${on ? "scale-105 border-foreground" : "border-transparent"}`}>
+                  <img src={src} alt="" loading="lazy" className="h-14 w-14 rounded-full object-cover" />
                 </button>
               );
             })}

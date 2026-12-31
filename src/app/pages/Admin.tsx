@@ -35,6 +35,7 @@ const PaymentReminders = lazy(() => import("@/app/components/admin/PaymentRemind
 const SiteContentEditor = lazy(() => import("@/app/components/admin/SiteContentEditor"));
 const BlogPostsEditor = lazy(() => import("@/app/components/admin/BlogPostsEditor"));
 const TrainerManagement = lazy(() => import("@/app/components/admin/TrainerManagement"));
+const AdminLook = lazy(() => import("@/app/components/admin/AdminLook"));
 const EmailTemplatesEditor = lazy(() => import("@/app/components/admin/EmailTemplatesEditor"));
 const GoalPhysiquesEditor = lazy(() => import("@/app/components/admin/GoalPhysiquesEditor"));
 const ProductsAdmin = lazy(() => import("@/app/components/admin/ProductsAdmin"));
@@ -75,7 +76,7 @@ export interface Profile {
   renewal_decision?: string | null;
 }
 
-export type AdminSection = "dashboard" | "manage" | "alerts" | "metrics" | "acquisition" | "users" | "trainers" | "reminders" | "exercises" | "routines" | "drive" | "rules" | "landing" | "blog" | "physiques" | "payments" | "emails" | "products" | "account" | "roadmap" | "money";
+export type AdminSection = "dashboard" | "manage" | "alerts" | "metrics" | "acquisition" | "users" | "trainers" | "reminders" | "exercises" | "routines" | "drive" | "rules" | "landing" | "blog" | "physiques" | "payments" | "emails" | "products" | "account" | "roadmap" | "money" | "look";
 
 const SECTION_TITLES: Record<AdminSection, string> = {
   dashboard: "Hoy",
@@ -99,6 +100,7 @@ const SECTION_TITLES: Record<AdminSection, string> = {
   account: "Mi cuenta",
   roadmap: "Roadmap",
   money: "Dinero",
+  look: "Iconos y fotos",
 };
 
 const Admin = () => {
@@ -442,6 +444,7 @@ const Admin = () => {
 
             {section === "products" && <ProductsAdmin />}
             {section === "roadmap" && <RoadmapAdmin />}
+            {section === "look" && <AdminLook />}
             {section === "money" && <AdminMoney users={clients} />}
 
             {section === "account" && (

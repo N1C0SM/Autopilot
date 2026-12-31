@@ -444,6 +444,7 @@ const HomeOverview = ({
             </div>
           ) : card.kind === "session" ? (
             <SessionCard
+              day={selected.isToday ? undefined : dayTitle(selected, todayIndex)}
               plan={card.plan}
               figure={coverFigures(sessions)[card.plan.day] ?? coverFigures([card.plan])[card.plan.day]}
               status={card.status}
@@ -454,9 +455,10 @@ const HomeOverview = ({
             />
           ) : (
             <CalmCard
+              day={selected.isToday ? undefined : dayTitle(selected, todayIndex)}
               next={card.kind === "trained" && selected.isToday ? todayPlan ?? undefined : undefined}
-              title={card.kind === "empty" ? "Sin sesiones" : card.kind === "trained" ? "Hoy ya has entrenado" : card.title}
-              figure={card.kind === "empty" ? "Press banca" : card.kind === "trained" ? "Movilidad torácica" : card.title === "Descanso" ? "Paseo suave" : "Respiración 90 90"}
+              title={card.kind === "empty" ? "Sin sesiones" : card.kind === "trained" ? (selected.isToday ? "Hoy ya has entrenado" : "Entrenaste") : card.title}
+              figure={card.kind === "empty" ? "Press banca" : card.kind === "trained" ? "Movilidad torácica" : card.title === "Descanso" ? REST_FIGURES[week.findIndex((day) => day.key === selected.key) % REST_FIGURES.length] : "Respiración 90 90"}
               line={card.kind === "empty" ? "Edita tu rutina para añadir tus sesiones." : card.line}
               done={card.kind === "trained"}
               action={card.kind === "empty" && onEditRoutine ? (
@@ -550,7 +552,8 @@ const HomeOverview = ({
  * La portada del día (como `sessionCard` en la app). Solo informa: el entreno empieza únicamente con su botón, nunca al
  * deslizar o rozar la tarjeta. Hecha, enseña lo de hoy y, debajo, lo próximo.
  */
-const SessionCard = ({ plan, status, detail, next, figure, onAction, onDiscard }: {
+const SessionCard = ({ day, plan, status, detail, next, figure, onAction, onDiscard }: {
+  day?: string;
   plan: DayPlan;
   status: "start" | "resume" | "done";
   detail?: string;
@@ -563,7 +566,7 @@ const SessionCard = ({ plan, status, detail, next, figure, onAction, onDiscard }
   const gym = plan.type === "gimnasio", name = planName(plan), done = status === "done";
   return (
     <div role="group" aria-label={`${planTitle(plan)}${done ? ", hecha" : ""}`} className="space-y-3">
-      <SessionCover name={name} line={done ? doneLine("Completado.", next) : detail ?? coverLine(plan)} exercises={figure ? [figure] : []} done={done}>
+      <SessionCover day={day} name={name} line={done ? doneLine("Completado.", next) : detail ?? coverLine(plan)} exercises={figure ? [figure] : []} done={done}>
         {!done && (
           <div className="flex items-center gap-2">
             <Button size="lg" data-tour="start" className="flex-1" onClick={onAction} aria-label={`${status === "resume" ? "Continuar" : gym ? "Empezar" : "Ver la actividad"} ${name}`}>
@@ -580,10 +583,13 @@ const SessionCard = ({ plan, status, detail, next, figure, onAction, onDiscard }
 /** Con lo de hoy hecho, lo próximo en la misma línea: «Completado. Lo próximo, Pull.» (`doneLine` en la app). */
 const doneLine = (line: string, next?: DayPlan) => (next ? `${line} Lo próximo, ${planName(next)}.` : line);
 
+/** Cada descanso con su figura: dos seguidos no son la misma portada (`restFigures` en la app). */
+const REST_FIGURES = ["Paseo suave", "Respiración 90 90", "Movilidad torácica"];
+
 /** Descanso, semana completa o entreno hecho: la misma portada, con una figura de recuperación (`calmCard` en la app). */
-const CalmCard = ({ title, line, figure, done = false, action, next }: { title: string; line: string; figure: string; done?: boolean; action?: ReactNode; next?: DayPlan }) => (
+const CalmCard = ({ day, title, line, figure, done = false, action, next }: { day?: string; title: string; line: string; figure: string; done?: boolean; action?: ReactNode; next?: DayPlan }) => (
   <div className="space-y-3">
-    <SessionCover name={title} line={doneLine(line, next)} exercises={[figure]} done={done}>{!done && action ? <div className="flex">{action}</div> : null}</SessionCover>
+    <SessionCover day={day} name={title} line={doneLine(line, next)} exercises={[figure]} done={done}>{!done && action ? <div className="flex">{action}</div> : null}</SessionCover>
   </div>
 );
 

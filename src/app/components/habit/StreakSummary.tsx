@@ -36,7 +36,7 @@ export function StreakSummary({ days, children }: { days: ReadonlySet<string>; /
  * El mes de la racha: cada semana con entreno queda unida por una banda, los días entrenados van en dorado
  * y la semana que salvó el comodín, en gris.
  */
-export function StreakCalendar({ days, frozen, onSelect }: { days: ReadonlySet<string>; frozen: string[]; /** Los días entrenados se pueden tocar. */ onSelect?: (day: string) => void }) {
+export function StreakCalendar({ days, frozen, selected, onSelect }: { selected?: string | null; days: ReadonlySet<string>; frozen: string[]; /** Los días entrenados se pueden tocar. */ onSelect?: (day: string) => void }) {
   const [offset, setOffset] = useState(0);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const trained = useMemo(() => new Set([...days].map(mondayKey)), [days]);
@@ -111,6 +111,7 @@ export function StreakCalendar({ days, frozen, onSelect }: { days: ReadonlySet<s
                     key={i}
                     {...(done && onSelect ? {
                       type: "button" as const,
+                      "aria-pressed": day === selected,
                       "aria-label": `${date.toLocaleDateString("es-ES", { day: "numeric", month: "long" })}, ver el entreno`,
                       onClick: () => { void hapticSelection(); onSelect(day); },
                     } : {})}
@@ -118,6 +119,7 @@ export function StreakCalendar({ days, frozen, onSelect }: { days: ReadonlySet<s
                       Cell === "button" && "!rounded-full after:absolute after:-inset-1 transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       "relative mx-auto flex h-9 w-9 items-center justify-center rounded-full type-subhead tabular-nums",
                       done ? "bg-[hsl(var(--brand))] font-semibold text-background" : day > todayKey && "text-muted-foreground/50",
+                      day === selected && "shadow-[0_0_0_2px_hsl(var(--card)),0_0_0_4px_hsl(var(--foreground))]",
                       day === todayKey && !done && "font-semibold shadow-[inset_0_0_0_1.5px_hsl(var(--foreground))]",
                     )}
                   >

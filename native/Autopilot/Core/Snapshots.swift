@@ -107,7 +107,13 @@ struct StreakInfo: Equatable {
     var atRisk: Bool { weeks > 0 && !trainedThisWeek }
 
     static let milestones = [1, 2, 4, 8, 12, 16, 26, 52]
-    var nextMilestone: Int { Self.milestones.first { $0 > weeks } ?? (weeks + 4) }
+    /// El camino de la racha: el hito que ya tienes, el próximo y los que vienen (`streakPath` en la web: cambia los dos a la vez).
+    var path: (got: Int, next: Int, stops: [Int], progress: Double) {
+        var all = Self.milestones
+        while all[all.count - 1] <= weeks || all.filter({ $0 > weeks }).count < 3 { all.append(all[all.count - 1] + 26) }
+        let ahead = all.filter { $0 > weeks }, got = all.last { $0 <= weeks } ?? 0
+        return (got, ahead[0], Array(((got > 0 ? [got] : []) + ahead).prefix(4)), Double(weeks - got) / Double(ahead[0] - got))
+    }
 
     /// Uno solo: se llama por cada día entrenado del año y crear un formateador en cada llamada daba tirones.
     private static let dayFormatter: DateFormatter = {

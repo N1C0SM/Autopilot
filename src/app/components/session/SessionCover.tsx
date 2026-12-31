@@ -42,6 +42,8 @@ export const RoutinePhoto = ({ url, days, className }: { url?: string | null; da
 interface Props {
   name: string;
   line?: string;
+  /** El día, cuando no es hoy. */
+  day?: string;
   /** Ejercicios de la sesión: de ahí sale la figura. */
   exercises: string[];
   done?: boolean;
@@ -50,12 +52,13 @@ interface Props {
 }
 
 /** Portada de Hoy: el nombre y una línea a la izquierda, la figura de su ejercicio a la derecha y el botón debajo (`SessionCover` en la app). */
-export function SessionCover({ name, line, exercises, done = false, children }: Props) {
+export function SessionCover({ day, name, line, exercises, done = false, children }: Props) {
   const figure = sessionFigure(exercises);
   return (
     <div data-cover className="tone-beige cover-light overflow-hidden rounded-[20px] p-4">
-      <div className="grid min-h-[184px] grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-2">
+      <div className={cn("grid", children ? "min-h-[184px]" : "min-h-[246px]", "grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-2")}>
         <div className="self-end pb-1">
+          {day && <p className="type-subhead font-semibold opacity-60">{day}</p>}
           <h3 className="break-words !text-[30px] !font-bold !leading-[34px] tracking-tight">{name}</h3>
           {line && <p className="mt-1 type-subhead tabular-nums opacity-80">{line}</p>}
           {done && <div className="mt-3"><CoverCheck /></div>}

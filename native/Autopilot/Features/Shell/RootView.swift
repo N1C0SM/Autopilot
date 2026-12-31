@@ -12,7 +12,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     // Admin
     case adminDashboard, adminManage, adminAlerts, adminMetrics, adminAcquisition, adminRoadmap, adminUsers, adminTrainers, adminReminders,
          adminExercises, adminRoutines, adminRules, adminPhysiques, adminDrive, adminLanding, adminBlog, adminEmails,
-         adminProducts, adminPayments, adminMoney, account
+         adminProducts, adminPayments, adminMoney, adminLook, account
 
     var id: String { rawValue }
 
@@ -31,7 +31,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         ("Cada día", [.adminDashboard, .adminUsers, .adminAlerts]),
         ("Entrenamiento", [.adminRoutines, .adminExercises, .adminRules, .adminPhysiques]),
         ("Negocio", [.adminAcquisition, .adminMoney, .adminProducts, .adminPayments, .adminReminders, .adminRoadmap]),
-        ("Web y correos", [.adminLanding, .adminBlog, .adminDrive, .adminEmails]),
+        ("Web y correos", [.adminLanding, .adminLook, .adminBlog, .adminDrive, .adminEmails]),
         ("Equipo", [.adminTrainers, .account]),
     ]
     /// Admin en el iPhone: tres pestañas, como la app de entrenar.
@@ -46,6 +46,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .adminPhysiques: "Los objetivos que se pueden elegir"
         case .adminAcquisition: "De dónde llegan y cuánto dejan"
         case .adminMoney: "Lo que te queda cada mes"
+        case .adminLook: "El icono de la app y las fotos de perfil"
         case .adminProducts: "Gratis, Plus y Coach"
         case .adminPayments: "De prueba o reales"
         case .adminReminders: "Correos a quien no ha pagado"
@@ -102,6 +103,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .adminProducts: "Planes y precios"
         case .adminPayments: "Pagos"
         case .adminMoney: "Dinero"
+        case .adminLook: "Iconos y fotos"
         case .account: "Mi cuenta"
         }
     }
@@ -137,6 +139,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .adminProducts: "square.stack.3d.up"
         case .adminPayments: "creditcard"
         case .adminMoney: "eurosign.circle"
+        case .adminLook: "photo.on.rectangle"
         case .account: "person.crop.circle"
         }
     }
@@ -812,6 +815,7 @@ struct SectionView: View {
             case .adminReminders: AdminRemindersView()
             case .adminPayments: AdminPaymentsView()
             case .adminMoney: AdminMoneyView()
+            case .adminLook: AdminLookView()
             case .adminTrainers: AdminTrainersView()
             case .adminRules: AdminRulesView()
             case .adminPhysiques: AdminPhysiquesView()

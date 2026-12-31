@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Flame } from "lucide-react";
+import { Flame, Snowflake } from "lucide-react";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
 import WorkoutCalendar from "@/app/components/dashboard/WorkoutCalendar";
 import { calendarPlans } from "@/shared/lib/recentSessions";
@@ -7,15 +7,49 @@ import type { DayPlan } from "@/shared/types/training";
 import { Button } from "@/shared/components/ui/button";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { StreakSummary } from "@/app/components/habit/StreakSummary";
-import { addDays, habitStreak, toYmd } from "@/shared/lib/habit";
+import { addDays, habitStreak, streakPath, toYmd } from "@/shared/lib/habit";
 import { hapticSelection } from "@/shared/lib/native";
 import { readScreen, writeScreen } from "@/shared/lib/screenCache";
 import { cn } from "@/shared/lib/utils";
 
 /** Días de la racha: Hoy los guarda y Progreso los lee, para que digan lo mismo. */
 export const HABIT_DAYS_CACHE = "habit-days";
-const MILESTONES = [1, 2, 4, 8, 12, 16, 26, 52];
 const weeksText = (n: number) => (n === 1 ? "semana" : "semanas");
+
+/** El próximo hito: el camino de la racha con sus llamas, la siguiente a medio encender (`StreakMilestones` en la app). */
+const StreakMilestones = ({ weeks, freeze }: { weeks: number; freeze: boolean }) => {
+  const { got, next, stops, progress } = streakPath(weeks), left = next - weeks;
+  return (
+    <section aria-label="Próximo hito" className="rounded-card bg-secondary p-4">
+      <p className="type-headline">{left === 1 ? "Te falta 1 semana" : `Te faltan ${left} semanas`}</p>
+      <p className="type-subhead text-muted-foreground">Próximo hito: {next} {weeksText(next)} {next === 1 ? "entrenando" : "seguidas"}</p>
+      <ol className="mt-5 flex items-start">
+        {stops.map((stop, i) => {
+          const done = stop <= weeks, now = stop === next;
+          // El anillo del próximo se llena con las semanas que llevas desde el último.
+          const ring = `conic-gradient(hsl(var(--data-flame)) ${Math.max(progress, 0.04) * 360}deg, hsl(var(--foreground) / 0.12) 0)`;
+          return (
+            <li key={stop} aria-label={`${stop} ${weeksText(stop)}${done ? ", conseguido" : now ? ", el próximo" : ""}`} className="relative flex flex-1 flex-col items-center">
+              {i > 0 && <span aria-hidden="true" className={cn("absolute right-1/2 top-7 h-[3px] w-full", stops[i - 1] === got && now ? "bg-[hsl(var(--data-flame))]" : "bg-foreground/10")} />}
+              <span className="relative flex h-14 items-center justify-center">
+                <span className={cn("flex items-center justify-center rounded-full", now ? "h-14 w-14 p-1" : "h-10 w-10", done && "bg-[hsl(var(--data-flame))]", !done && !now && "bg-[hsl(var(--secondary))] shadow-[inset_0_0_0_2px_hsl(var(--foreground)/0.12)]")} style={now ? { background: ring } : undefined}>
+                  {now
+                    ? <span className="flex h-full w-full items-center justify-center rounded-full bg-secondary"><Flame className="h-6 w-6 fill-[hsl(var(--data-flame))] text-[hsl(var(--data-flame))]" aria-hidden="true" /></span>
+                    : <Flame className={cn("h-[18px] w-[18px]", done ? "fill-white text-white" : "text-muted-foreground/60")} aria-hidden="true" />}
+                </span>
+              </span>
+              <span className={cn("mt-1.5 tabular-nums", now ? "type-headline" : "type-subhead text-muted-foreground")}>{stop}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="mt-4 flex items-center gap-2 border-t border-foreground/10 pt-3 type-footnote text-muted-foreground">
+        <Snowflake className={cn("h-4 w-4 shrink-0", !freeze && "opacity-40")} aria-hidden="true" />
+        {freeze ? "Comodín listo: salva una semana sin entrenar." : "Comodín usado. Vuelve el mes que viene."}
+      </p>
+    </section>
+  );
+};
 
 /** La llama de Hoy y su hoja, como `StreakFlameButton` y `StreakSheet` en la app. */
 export function StreakFlame({ userId, trainedDates, plans }: { userId: string; trainedDates: string[]; plans: DayPlan[] }) {
@@ -40,7 +74,6 @@ export function StreakFlame({ userId, trainedDates, plans }: { userId: string; t
   const streak = useMemo(() => habitStreak(all), [all]);
   const sessions = useMemo(() => calendarPlans(plans), [plans]);
   const atRisk = streak.weeks > 0 && !streak.trainedThisWeek;
-  const next = MILESTONES.find((m) => m > streak.weeks) ?? streak.weeks + 4;
 
   return (
     <>
@@ -61,13 +94,7 @@ export function StreakFlame({ userId, trainedDates, plans }: { userId: string; t
       }>
         <div className="flex flex-col gap-4 overflow-y-auto pb-4">
           <StreakSummary days={all}><WorkoutCalendar userId={userId} plans={sessions} known={all} refreshKey={trainedDates.join("|")} /></StreakSummary>
-          <div className="rounded-card bg-secondary p-4">
-            <p className="flex items-baseline justify-between gap-3"><span className="type-headline">Próximo hito</span><span className="type-subhead tabular-nums text-muted-foreground">{next} {weeksText(next)}</span></p>
-            <div aria-hidden="true" className="mt-3 h-1 overflow-hidden rounded-full bg-foreground/10"><div className="h-full rounded-full bg-primary" style={{ width: `${Math.round((streak.weeks / next) * 100)}%` }} /></div>
-            <p className="mt-3 type-footnote text-muted-foreground">
-              {streak.freezeAvailable ? "Tienes el comodín de este mes: salva una semana sin entrenar." : "Comodín de este mes usado. El próximo, el mes que viene."}
-            </p>
-          </div>
+          <StreakMilestones weeks={streak.weeks} freeze={streak.freezeAvailable} />
         </div>
       </ResponsiveSheet>
     </>

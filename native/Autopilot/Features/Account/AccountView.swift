@@ -41,6 +41,8 @@ struct AccountView: View {
     init(only: SettingsPage? = nil) { self.only = only }
     @Environment(\.tourDemo) private var demo
     @State private var demoFace: AvatarChoice?
+    /// Lo que se puede elegir (Admin → Iconos y fotos).
+    @State private var look = AppLook.cached
     @EnvironmentObject private var session: SessionModel
     @EnvironmentObject private var accounts: AccountStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -327,12 +329,12 @@ struct AccountView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Icono de la app").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted).padding(.horizontal, 16).accessibilityAddTraits(.isHeader)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 16) {
-                ForEach(AppIconChoice.allCases) { choice in
+                ForEach(AppIconChoice.allCases.filter { !look.icons_off.contains($0.rawValue) || appIcon == $0.appIcon }) { choice in
                     let on = appIcon == choice.appIcon
                     Button {
                         Haptics.selection()
                         Task {
-                            do { try await UIApplication.shared.setAlternateIconName(choice.appIcon); appIcon = choice.appIcon }
+                            do { try await UIApplication.shared.setAlternateIconName(choice.appIcon); appIcon = choice.appIcon; AppLook.chosenByUser() }
                             catch { Haptics.error(); show("No se pudo cambiar el icono") }
                         }
                     } label: {
@@ -384,7 +386,7 @@ struct AccountView: View {
 
     /// Sin foto propia, o por gusto: el icono de Autopilot, la pantera, la tortuga o las dos.
     private var avatarChoices: some View {
-        HStack(spacing: 6) {
+        FlowRow(spacing: 6) {
             // La tuya, la primera: abre tus fotos.
             PhotosPicker(selection: $photo, matching: .images) {
                 Image(systemName: "photo.badge.plus").font(.system(size: 21, weight: .semibold)).foregroundStyle(Palette.foreground)
@@ -393,7 +395,7 @@ struct AccountView: View {
             .buttonStyle(.pressableCard(scale: 0.88))
             .disabled(avatarBusy)
             .accessibilityLabel("Añadir tu propia foto")
-            ForEach(AvatarChoice.allCases) { choice in
+            ForEach(AvatarChoice.allCases.filter { !look.faces_off.contains($0.rawValue) }) { choice in
                 let on = demoFace.map { $0 == choice } ?? (avatar?.contains("m=\(choice.rawValue)") == true)
                 Button {
                     guard !avatarBusy, let jpg = PlatformImage(named: choice.image)?.jpegData(maxSide: 512) else { return }
@@ -407,6 +409,25 @@ struct AccountView: View {
                 .buttonStyle(.pressableCard(scale: 0.88))
                 .tourTarget(demo ? "face-\(choice.rawValue)" : nil)
                 .accessibilityLabel("Usar como foto: \(choice.title)")
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+            // Las que pone el admin en Iconos y fotos.
+            ForEach(Array(look.faces.enumerated()), id: \.element) { index, url in
+                let on = avatar == url
+                Button {
+                    guard !avatarBusy, let id = session.userId else { return }
+                    Haptics.selection()
+                    Task {
+                        avatarBusy = true; defer { avatarBusy = false }
+                        do { try await setProfilePhoto(url, id: id) } catch { Haptics.error(); show("No se pudo cambiar la foto") }
+                    }
+                } label: {
+                    AvatarView(name: "", url: url, size: 56)
+                        .padding(4).overlay(Circle().strokeBorder(on ? Palette.foreground : .clear, lineWidth: 2.5))
+                        .scaleEffect(on ? 1.06 : 1)
+                }
+                .buttonStyle(.pressableCard(scale: 0.88))
+                .accessibilityLabel("Usar como foto: la \(index + 1) de Autopilot")
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
@@ -985,6 +1006,7 @@ struct AccountView: View {
         if let only {
             page(only)
                 .task { await load() }
+                .task { if let fresh = await AppLook.load() { look = fresh } }
                 .onTourTap(demo) { tap in
                     withAnimation(.snappy) {
                         if tap.hasPrefix("face-") { demoFace = AvatarChoice(rawValue: String(tap.dropFirst(5))) }
@@ -1147,33 +1169,37 @@ struct AccountView: View {
                 throw NSError(domain: "avatar-upload", code: status, userInfo: [NSLocalizedDescriptionKey: "upload: \(msg)"])
             }
             let url = Backend.url.appendingPathComponent("storage/v1/object/public/avatars/\(path)").absoluteString + "?t=\(Int(Date().timeIntervalSince1970))" + (choice.map { "&m=\($0.rawValue)" } ?? "")
-            var updateComponents = URLComponents(url: Backend.url.appendingPathComponent("rest/v1/profiles"), resolvingAgainstBaseURL: false)!
-            updateComponents.queryItems = [URLQueryItem(name: "user_id", value: "eq.\(id.uuidString.lowercased())")]
-            let updateURL = updateComponents.url!
-            var ureq = URLRequest(url: updateURL)
-            ureq.httpMethod = "PATCH"
-            ureq.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            ureq.setValue(Backend.publishableKey, forHTTPHeaderField: "apikey")
-            if let token = try? await Backend.client.auth.session.accessToken {
-                ureq.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-            }
-            ureq.setValue("return=minimal", forHTTPHeaderField: "Prefer")
-            let body = try JSONSerialization.data(withJSONObject: ["avatar_url": url])
-            ureq.httpBody = body
-            let (udata, uresponse) = try await URLSession.shared.data(for: ureq)
-            let ustatus = (uresponse as? HTTPURLResponse)?.statusCode ?? 0
-            guard (200..<300).contains(ustatus) else {
-                let msg = String(data: udata, encoding: .utf8) ?? "HTTP \(ustatus)"
-                throw NSError(domain: "avatar-profile", code: ustatus, userInfo: [NSLocalizedDescriptionKey: "profile: \(msg)"])
-            }
-            avatar = url
-            accounts.updateProfile(id: id.uuidString.lowercased(), avatar: url)
-            Haptics.success(); show("Foto actualizada")
+            try await setProfilePhoto(url, id: id)
         } catch let e {
             Haptics.error()
             print("AVATAR UPLOAD ERROR: \(e)")
             show("No se pudo subir la foto: \(e.localizedDescription)")
         }
+    }
+
+    private func setProfilePhoto(_ url: String, id: UUID) async throws {
+        var updateComponents = URLComponents(url: Backend.url.appendingPathComponent("rest/v1/profiles"), resolvingAgainstBaseURL: false)!
+        updateComponents.queryItems = [URLQueryItem(name: "user_id", value: "eq.\(id.uuidString.lowercased())")]
+        let updateURL = updateComponents.url!
+        var ureq = URLRequest(url: updateURL)
+        ureq.httpMethod = "PATCH"
+        ureq.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        ureq.setValue(Backend.publishableKey, forHTTPHeaderField: "apikey")
+        if let token = try? await Backend.client.auth.session.accessToken {
+            ureq.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        ureq.setValue("return=minimal", forHTTPHeaderField: "Prefer")
+        let body = try JSONSerialization.data(withJSONObject: ["avatar_url": url])
+        ureq.httpBody = body
+        let (udata, uresponse) = try await URLSession.shared.data(for: ureq)
+        let ustatus = (uresponse as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(ustatus) else {
+            let msg = String(data: udata, encoding: .utf8) ?? "HTTP \(ustatus)"
+            throw NSError(domain: "avatar-profile", code: ustatus, userInfo: [NSLocalizedDescriptionKey: "profile: \(msg)"])
+        }
+        avatar = url
+        accounts.updateProfile(id: id.uuidString.lowercased(), avatar: url)
+        Haptics.success(); show("Foto actualizada")
     }
 
     private func exportData() async {
@@ -2132,6 +2158,59 @@ enum AvatarChoice: String, CaseIterable, Identifiable {
         switch self { case .autopilot: "Autopilot"; case .pantera: "Pantera"; case .tortuga: "Tortuga"; case .duo: "Las dos" }
     }
     var image: String { self == .autopilot ? "cara-autopilot" : "cara-\(rawValue)" }
+}
+
+/// Admin → Iconos y fotos (`appLook.ts` en la web): el icono predeterminado y qué iconos y fotos de perfil se pueden elegir.
+/// Se guarda lo que se quita: lo nuevo sale encendido. Sin la tabla o sin red, todo como viene de casa.
+struct AppLook: Codable, Equatable {
+    var icon = "autopilot"
+    var icons_off: [String] = [], faces_off: [String] = [], faces: [String] = []
+
+    init() {}
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let icon = try c.decodeIfPresent(String.self, forKey: .icon) ?? "autopilot"
+        self.icon = AppIconChoice(rawValue: icon) == nil ? "autopilot" : icon
+        icons_off = (try c.decodeIfPresent([String].self, forKey: .icons_off) ?? []).filter { $0 != icon }
+        faces_off = try c.decodeIfPresent([String].self, forKey: .faces_off) ?? []
+        faces = (try c.decodeIfPresent([String].self, forKey: .faces) ?? []).filter { $0.hasPrefix("https://") }
+    }
+
+    private static let key = "app-look", chosen = "app-icon-chosen", applied = "app-icon-default"
+    static var cached: AppLook { UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(AppLook.self, from: $0) } ?? AppLook() }
+
+    /// `nil` si no se pudo leer.
+    static func load() async -> AppLook? {
+        struct Row: Decodable { let config: AppLook }
+        guard let rows: [Row] = try? await Backend.client.from("app_look").select("config").limit(1).execute().value else { return nil }
+        let look = rows.first?.config ?? AppLook()
+        UserDefaults.standard.set(try? JSONEncoder().encode(look), forKey: key)
+        return look
+    }
+
+    func save() async -> Bool {
+        struct Row: Encodable { let id = true; let config: AppLook }
+        guard (try? await Backend.client.from("app_look").upsert(Row(config: self)).execute()) != nil else { return false }
+        UserDefaults.standard.set(try? JSONEncoder().encode(self), forKey: Self.key)
+        return true
+    }
+
+    /// Quien elige el suyo ya no cambia con el predeterminado.
+    static func chosenByUser() { UserDefaults.standard.set(true, forKey: chosen) }
+
+    /// Pone el predeterminado a quien no ha elegido otro, una vez por cambio (iOS avisa siempre de que el icono ha cambiado).
+    @MainActor static func applyDefaultIcon() async {
+        guard let look = await load() else { return }
+        #if os(iOS)
+        let defaults = UserDefaults.standard, app = UIApplication.shared
+        let last = defaults.string(forKey: applied) ?? "autopilot"
+        guard look.icon != last, !defaults.bool(forKey: chosen), app.supportsAlternateIcons, app.applicationState == .active else { return }
+        // Ya tenía otro puesto a mano, de antes de que se guardara.
+        guard app.alternateIconName == AppIconChoice(rawValue: last)?.appIcon else { chosenByUser(); return }
+        guard let next = AppIconChoice(rawValue: look.icon), (try? await app.setAlternateIconName(next.appIcon)) != nil else { return }
+        defaults.set(look.icon, forKey: applied)
+        #endif
+    }
 }
 
 /// Iconos de la app que se eligen en Ajustes › Apariencia: la A plegada en varios colores

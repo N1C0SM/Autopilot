@@ -199,3 +199,12 @@ export function weeklyRecap(entries: HabitEntry[], now: Date = new Date()): Week
     exercises: [...count].sort((a, b) => b[1] - a[1] || byName(a[0], b[0])).map(([name]) => name),
   };
 }
+
+const MILESTONES = [1, 2, 4, 8, 12, 16, 26, 52];
+/** El camino de la racha: el hito que ya tienes, el próximo y los que vienen (hasta cuatro). `StreakInfo.path` en la app: cambia los dos a la vez. */
+export function streakPath(weeks: number): { got: number; next: number; stops: number[]; progress: number } {
+  const all = [...MILESTONES];
+  while (all[all.length - 1] <= weeks || all.filter((stop) => stop > weeks).length < 3) all.push(all[all.length - 1] + 26);
+  const ahead = all.filter((stop) => stop > weeks), got = all.filter((stop) => stop <= weeks).pop() ?? 0;
+  return { got, next: ahead[0], stops: [...(got ? [got] : []), ...ahead].slice(0, 4), progress: (weeks - got) / (ahead[0] - got) };
+}
