@@ -412,6 +412,14 @@ struct FigureStill: View {
     @MainActor private static var cache: [String: CGImage] = [:]
     @MainActor private static var loading: [String: Task<CGImage?, Never>] = [:]
 
+    /// La primera de todas (la portada al abrir la app) se descodifica en el acto, unos milisegundos: así el primer fotograma ya la lleva.
+    @MainActor private static func ready(_ slug: String) -> CGImage? {
+        if let hit = cache[slug] { return hit }
+        guard cache.isEmpty, let first = FigurePack.load(slug)?.frame(0) else { return nil }
+        cache[slug] = first
+        return first
+    }
+
     /// Descodifica fuera del hilo principal, una sola vez por figura aunque la pidan varias vistas.
     @MainActor private static func still(_ slug: String) async -> CGImage? {
         if let ready = cache[slug] { return ready }
@@ -430,7 +438,7 @@ struct FigureStill: View {
 
     var body: some View {
         ZStack {
-            if let shown = image ?? Self.cache[slug] { Image(decorative: shown, scale: 1).resizable().interpolation(.high).scaledToFit() } else { Color.clear }
+            if let shown = image ?? Self.ready(slug) { Image(decorative: shown, scale: 1).resizable().interpolation(.high).scaledToFit() } else { Color.clear }
         }
         .task(id: slug) {
             image = await Self.still(slug)

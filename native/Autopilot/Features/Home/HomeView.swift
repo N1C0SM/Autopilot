@@ -452,11 +452,15 @@ struct HomeView: View {
             selectedDate = key
         }))
         .scrollClipDisabled()
-        // Al abrir en frío `scrollPosition` no coloca el carrusel y se quedaba en el lunes: se lleva al día elegido.
-        .onAppear { proxy.scrollTo(selectedDay.key, anchor: .leading) }
-        .task {
-            try? await Task.sleep(for: .milliseconds(50))
-            proxy.scrollTo(selectedDay.key, anchor: .leading)
+        // Al abrir en frío `scrollPosition` no coloca el carrusel, y el primer ancho es el de toda la pantalla: al estrecharse
+        // se quedaba a medias entre dos días. Se recoloca con cada ancho, antes de que se vea.
+        .background {
+            GeometryReader { geo in
+                Color.clear.onChange(of: geo.size.width, initial: true) { _, _ in
+                    proxy.scrollTo(selectedDay.key, anchor: .leading)
+                    Task { @MainActor in proxy.scrollTo(selectedDay.key, anchor: .leading) }
+                }
+            }
         }
         // Las vecinas entran desde el borde de la pantalla, sin pisar lo de debajo.
         .mask { Rectangle().padding(.horizontal, -edge) }
@@ -668,6 +672,7 @@ struct HomeView: View {
         // La primera aparición la carga `.task`; `onAppear` solo refresca al volver a Hoy. Antes cargaban los dos a
         // la vez al abrir la app y el perfil, la nutrición y el cuestionario se pedían dos veces (13 → 10 peticiones).
         .onAppear {
+            if !hasAppeared { MediaTiming.begin("Hoy") }
             if let uid = session.userIdString {
                 if streak.weeks == 0 { streak = StreakStore.loadInfo(userId: uid) }
                 if streakDays.isEmpty { streakDays = Set(Snapshots.load([String].self, StreakStore.daysKey(uid)) ?? []) }
@@ -685,7 +690,6 @@ struct HomeView: View {
             #endif
             // Hoy: cuenta hasta la primera foto (Instruments) y precarga la sesión de hoy por detrás,
             // primero con lo guardado y, al llegar la red, con lo nuevo. Como `todayMedia` en la web.
-            MediaTiming.begin("Hoy")
             prefetchToday()
             await load()
             prefetchToday()
@@ -995,7 +999,7 @@ struct HomeView: View {
         Snapshots.save(snap, Self.latestKey(id))
         // Sin historial fiable (sin red) se dejan los avisos que ya hubiera.
         let next = snap.plan ?? snap.scheduled.first
-        if let uid = session.userIdString {
+        if session.userIdString != nil {
             #if os(iOS)
             var widget = WidgetSnapshot()
             widget.weeks = streak.weeks
