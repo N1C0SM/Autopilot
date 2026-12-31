@@ -181,9 +181,20 @@ extension StreakStore {
 /// Uno al día como mucho, nunca si ya has entrenado, y si dejas de abrir la app se agotan solos (no se repiten).
 /// Solo iPhone: con el Mac abierto llegarían dos veces.
 /// Quién habla en los avisos: la pantera te llama a entrenar y la tortuga te manda descansar, como una madre: con cariño,
-/// pendiente de ti y sin reproches. Su cara es la que sale, como en un mensaje, con el icono de Autopilot pequeño al lado.
+/// pendiente de ti y sin reproches. Su cara va al lado.
 enum NoticeVoice {
     case panther, tortoise
+
+    /// Que el aviso sea un mensaje suyo, con su cara en grande, pide un permiso que Apple solo da a la cuenta de desarrollador
+    /// de pago (`com.apple.developer.usernotifications.communication` en App.entitlements). Con ella: añadirlo y poner `true`.
+    private static let asMessage = false
+    /// El icono elegido en Ajustes: con «Pantera», el aviso ya sale con su cara en grande y no se repite a la derecha.
+    static let iconKey = "chosen-app-icon"
+    @MainActor static func rememberIcon() {
+        #if os(iOS)
+        UserDefaults.standard.set(UIApplication.shared.alternateIconName, forKey: iconKey)
+        #endif
+    }
 
     func content(_ title: String, _ body: String) -> UNNotificationContent {
         let content = UNMutableNotificationContent()
@@ -201,14 +212,17 @@ enum NoticeVoice {
         let intent = INSendMessageIntent(recipients: nil, outgoingMessageType: .outgoingMessageText, content: body, speakableGroupName: nil,
                                          conversationIdentifier: name, serviceName: nil, sender: sender, attachments: nil)
         intent.setImage(INImage(imageData: data), forParameterNamed: \.sender)
-        let interaction = INInteraction(intent: intent, response: nil)
-        interaction.direction = .incoming
-        interaction.donate(completion: nil)
-        let message = content.mutableCopy() as? UNMutableNotificationContent
-        message?.title = who
-        message?.subtitle = title
-        if let spoken = try? message?.updating(from: intent) { return spoken }
-        // Si el sistema no lo admite, la cara va como imagen a la derecha. Cada aviso lleva su copia: el archivo se lo queda él.
+        if Self.asMessage {
+            let interaction = INInteraction(intent: intent, response: nil)
+            interaction.direction = .incoming
+            interaction.donate(completion: nil)
+            let message = content.mutableCopy() as? UNMutableNotificationContent
+            message?.title = who
+            message?.subtitle = title
+            if let spoken = try? message?.updating(from: intent) { return spoken }
+        }
+        if self == .panther, UserDefaults.standard.string(forKey: Self.iconKey) == "AppIconPantera" { return content }
+        // La cara, como imagen a la derecha. Cada aviso lleva su copia: el sistema se queda con el archivo.
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(name)-\(UUID().uuidString).jpg")
         if (try? data.write(to: file)) != nil, let face = try? UNNotificationAttachment(identifier: name, url: file) { content.attachments = [face] }
         #endif
@@ -269,6 +283,7 @@ enum HabitReminders {
     /// Ajustes → Notificaciones → «Enviar una de prueba»: la de verdad de tu próxima sesión, con tu marca, a los cinco segundos.
     /// Falso si el iPhone no las deja salir.
     static func sendTest(userId: UUID?) async -> Bool {
+        await NoticeVoice.rememberIcon()
         let center = UNUserNotificationCenter.current()
         guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return false }
         var text = (title: "Venga, que hoy toca entrenar", body: "Ya te lo tengo todo preparado. Entra, calienta bien y bebe agua.")
@@ -334,6 +349,7 @@ enum HabitReminders {
     /// Rehace los avisos con lo último que se sabe. Nunca pide permiso.
     static func reschedule(userId: UUID, sessions: [DayPlan], done: Set<String>, trained: Set<String>, streak: StreakInfo) async {
         #if os(iOS)
+        await NoticeVoice.rememberIcon()
         let center = UNUserNotificationCenter.current()
         let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("habit-") }
         center.removePendingNotificationRequests(withIdentifiers: old)

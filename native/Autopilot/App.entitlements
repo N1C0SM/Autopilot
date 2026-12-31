@@ -1,7 +1,4 @@
 <plist version="1.0"><dict>
-    <!-- Los avisos salen con la cara de la pantera, como un mensaje suyo. -->
-    <key>com.apple.developer.usernotifications.communication</key>
-    <true/>
     <key>com.apple.developer.healthkit</key>
     <true/>
     <key>com.apple.developer.healthkit.access</key>
