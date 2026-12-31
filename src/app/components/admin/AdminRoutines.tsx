@@ -9,6 +9,7 @@ import { supabase } from "@/shared/integrations/supabase/client";
 import { hapticNotify, hapticTap } from "@/shared/lib/native";
 import { useLightMedia } from "@/shared/lib/exerciseLightMedia";
 import { COMMUNITY_ROUTINES, withoutAnimation, type CommunityRoutine } from "@/shared/lib/communityRoutines";
+import { publishProblems, REVIEW_REASONS } from "@/shared/lib/publishRules";
 import RoutineEditor from "@/app/components/dashboard/RoutineEditor";
 import type { RoutineSessionDraft } from "@/shared/lib/customRoutines";
 import type { DayPlan } from "@/shared/types/training";
@@ -41,6 +42,10 @@ const AdminRoutines = () => {
   const [about, setAbout] = useState("");
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState<Template | null>(null);
+  /** La que se acepta o se rechaza, con lo que se le escribe a quien la envió. */
+  const [review, setReview] = useState<{ item: Template; accept: boolean } | null>(null);
+  const [note, setNote] = useState("");
+  const [answering, setAnswering] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
@@ -97,8 +102,23 @@ const AdminRoutines = () => {
     toast.error(data?.unavailable === "no_ai_credits" ? "No quedan créditos de IA. Sube una foto." : "No se pudo generar la portada.");
   };
 
+  const answer = async () => {
+    if (!review) return;
+    setAnswering(true);
+    const { error } = await (supabase.rpc.bind(supabase) as unknown as (fn: string, args: object) => PromiseLike<{ error: unknown }>)(
+      "review_routine", { _id: review.item.id, _accept: review.accept, _note: note.trim() || null });
+    setAnswering(false);
+    if (error) { void hapticNotify("error"); toast.error("No se pudo enviar. Inténtalo de nuevo."); return; }
+    void hapticNotify("success");
+    toast.success(review.accept ? `«${review.item.name}» ya está en Comunidad` : `«${review.item.name}» rechazada. Le hemos dicho por qué.`);
+    setReview(null);
+    await load();
+  };
+  const startReview = (item: Template, accept: boolean) => { void hapticTap(); setNote(""); setReview({ item, accept }); };
+
   const row = (item: Template) => {
     const missing = withoutAnimation(item.days, map);
+    const doubts = item.in_review ? publishProblems(item.name, item.days) : [];
     const count = item.days.reduce((total, day) => total + (day.exercises?.length ?? 0), 0);
     return (
       <li key={item.id} className="flex items-center gap-3 py-3 pl-4 pr-2">
@@ -111,16 +131,19 @@ const AdminRoutines = () => {
             <span className="block type-footnote tabular-nums text-muted-foreground">{plural(item.days.length, "sesión", "sesiones")} · {plural(count, "ejercicio", "ejercicios")}</span>
             {item.author_name && <span className="block type-footnote text-muted-foreground">Por {item.author_name}</span>}
             {missing.length > 0 && <span className="block type-footnote text-destructive">Sin animación: {missing.join(", ")}</span>}
+            {doubts.map((doubt) => <span key={doubt} className="block type-footnote text-destructive">{doubt}</span>)}
           </span>
         </button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" className="h-11 w-11" aria-label={`Opciones de ${item.name}`}><MoreHorizontal className="h-5 w-5" /></Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => open(item)}>Editar</DropdownMenuItem>
-            {item.is_public
+            {item.in_review ? <>
+              <DropdownMenuItem disabled={missing.length > 0} onSelect={() => startReview(item, true)}>Aceptar</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => startReview(item, false)}>Rechazar</DropdownMenuItem>
+            </> : item.is_public
               ? <DropdownMenuItem onSelect={() => void store({ ...item, is_public: false }, `«${item.name}» ha pasado a borrador`)}>Pasar a borrador</DropdownMenuItem>
-              : <DropdownMenuItem disabled={missing.length > 0} onSelect={() => void store({ ...item, is_public: true, ...(item.in_review ? { in_review: false } : {}) }, `«${item.name}» ya está en Comunidad`)}>Publicar en Comunidad</DropdownMenuItem>}
-            {item.in_review && <DropdownMenuItem onSelect={() => void store({ ...item, in_review: false }, `«${item.name}» no se publica`)}>No publicar</DropdownMenuItem>}
+              : <DropdownMenuItem disabled={missing.length > 0} onSelect={() => void store({ ...item, is_public: true }, `«${item.name}» ya está en Comunidad`)}>Publicar en Comunidad</DropdownMenuItem>}
             <DropdownMenuItem className="text-destructive" onSelect={() => setDeleting(item)}>Eliminar</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -169,6 +192,23 @@ const AdminRoutines = () => {
         )}
         onSave={save}
       />
+
+      <AlertDialog open={review !== null} onOpenChange={(next) => { if (!next) setReview(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{`${review?.accept ? "Aceptar" : "Rechazar"} «${review?.item.name ?? ""}»`}</AlertDialogTitle>
+            <AlertDialogDescription>{review?.accept ? "Sale en Comunidad y le llega un aviso. Si quieres, dile algo." : "Le llega un aviso con lo que escribas, para que pueda arreglarla."}</AlertDialogDescription>
+          </AlertDialogHeader>
+          {!review?.accept && <div className="flex flex-wrap gap-2">{REVIEW_REASONS.map((reason) => (
+            <button key={reason} type="button" onClick={() => setNote((text) => (text.includes(reason) ? text : `${text.trim()} ${reason}`.trim()))} className="min-h-11 rounded-[14px] bg-secondary px-3 text-left type-footnote transition-opacity active:opacity-60">{reason}</button>
+          ))}</div>}
+          <Textarea value={note} maxLength={400} rows={3} aria-label="Qué le dices" placeholder={review?.accept ? "Qué te ha gustado (opcional)" : "Por qué no se publica"} onChange={(event) => setNote(event.target.value)} />
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction disabled={answering || (!review?.accept && !note.trim())} onClick={(event) => { event.preventDefault(); void answer(); }}>{answering ? "Enviando…" : review?.accept ? "Aceptar y publicar" : "Rechazar y avisar"}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={deleting !== null} onOpenChange={(next) => { if (!next) setDeleting(null); }}>
         <AlertDialogContent>

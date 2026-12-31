@@ -80,12 +80,15 @@ struct AutopilotApp: App {
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
                     handleLiveActivityCommand()
                     WorkoutActivityController.shared.reconcile(userId: session.userIdString)
+                    Task { await NoticeAlerts.check() }
                 }
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in NoticeAlerts.schedule() }
                 // Sin Live Activities fantasma: al arrancar y al cambiar de cuenta se cierran las que ya
                 // no tienen un entreno a medias detrás.
                 .task(id: session.userId) {
                     guard session.userId != nil else { return }
                     WorkoutActivityController.shared.reconcile(userId: session.userIdString)
+                    await NoticeAlerts.check()
                 }
                 // Guardar el entreno escribe en `UserDefaults` fuera del hilo principal: el aviso se recoge
                 // en el principal (antes, aviso morado «Publishing changes from background threads»).
@@ -101,6 +104,11 @@ struct AutopilotApp: App {
         #if os(macOS)
         .defaultSize(width: 1200, height: 820)
         .commands { AppCommands(session: session) }
+        #else
+        .backgroundTask(.appRefresh(NoticeAlerts.task)) {
+            NoticeAlerts.schedule()
+            await NoticeAlerts.check()
+        }
         #endif
     }
 }

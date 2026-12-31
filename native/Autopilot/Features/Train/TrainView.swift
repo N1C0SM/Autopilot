@@ -418,6 +418,8 @@ struct TrainView: View {
     private func publishRoutine(_ key: String) async {
         let days = sessions(key)
         guard let first = days.first else { return }
+        let problems = PublishRules.problems(name: CustomRoutines.name(first), days: days)
+        if !problems.isEmpty { Haptics.warning(); communityFailure = "Antes de publicarla: " + problems.joined(separator: " "); return }
         let missing = RoutineTemplate(id: UUID(), name: "", description: nil, days: days).withoutAnimation
         if !missing.isEmpty {
             communityFailure = "Para publicarla, todos sus ejercicios necesitan animación. Falta la de \(missing.joined(separator: ", "))."

@@ -38,7 +38,8 @@ import { MuscleMap } from "@/app/components/MuscleMap";
 import { inferMotionPattern } from "@/shared/lib/exerciseMotion";
 import { useExerciseMetadata } from "@/shared/hooks/useExerciseMetadata";
 import { getWorkoutLayout, getWorkoutRestPreference, getWorkoutView, setWorkoutView, WORKOUT_VIEW_EVENT, type WorkoutLayout } from "@/shared/lib/workoutPreferences";
-import { readActiveWorkout, saveActiveWorkout, clearActiveWorkout, clearPendingOfflineSeries, remainingRestSeconds, playRestBeep, formatElapsed } from "@/shared/lib/activeWorkout";
+import { ringRest, unlockRestSound } from "@/shared/lib/restAlarm";
+import { readActiveWorkout, saveActiveWorkout, clearActiveWorkout, clearPendingOfflineSeries, remainingRestSeconds, formatElapsed } from "@/shared/lib/activeWorkout";
 import { getProgressionSuggestion, progressionHeadline, progressionRaises } from "@/shared/lib/workoutProgression";
 import { pickExerciseImage, useLightMedia } from "@/shared/lib/exerciseLightMedia";
 import { parsePositiveWeight } from "@/shared/lib/weight";
@@ -579,6 +580,12 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
     onAutoStartConsumed?.();
   }, [autoStart, currentDate, currentPlan?.type, dayPlans, initialDay, loadError, logsReady, onAutoStartConsumed, onSessionModeChange, selectedDate, selectedDay, started, workoutCompleted]);
 
+  // El primer toque del entreno deja listo el sonido del descanso.
+  useEffect(() => {
+    window.addEventListener("pointerdown", unlockRestSound, { once: true });
+    return () => window.removeEventListener("pointerdown", unlockRestSound);
+  }, []);
+
   // Absolute deadline: suspended timers cannot extend the athlete's rest.
   useEffect(() => {
     if (restEndsAt === null) return;
@@ -589,9 +596,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
       setRestTimerState(remaining);
       if (remaining === null) {
         setRestEndsAt(null);
-        try { navigator.vibrate?.([200, 100, 200]); } catch { /* noop */ }
-        playRestBeep();
-        void hapticNotify("success");
+        ringRest();
       }
     };
     sync();

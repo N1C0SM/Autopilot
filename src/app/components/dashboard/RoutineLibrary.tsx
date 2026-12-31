@@ -10,6 +10,7 @@ import {
 import { fetchCommunityStatus, publishRoutine, unpublishRoutine, type CommunityStatus } from "@/shared/lib/communityPublishing";
 import { fetchRoutineFriends, fetchSharedRoutines, leaveShared, type RoutineFriend, type SharedRoutine } from "@/shared/lib/routineShares";
 import ShareRoutineSheet from "@/app/components/dashboard/ShareRoutineSheet";
+import { publishProblems } from "@/shared/lib/publishRules";
 import { withoutAnimation } from "@/shared/lib/communityRoutines";
 import { useLightMedia } from "@/shared/lib/exerciseLightMedia";
 import type { DayPlan } from "@/shared/types/training";
@@ -111,7 +112,9 @@ const RoutineLibrary = ({ userId, refresh = 0, asking, onAsk, onLibrary, onCommu
 
   /** Lo que falta para poder publicarla, o null si está lista. */
   const missing = publishing ? withoutAnimation(publishing.sessions, map) : [];
-  const blocked = missing.length ? `Para publicarla, todos sus ejercicios necesitan animación. Falta la de ${missing.join(", ")}.`
+  const problems = publishing ? publishProblems(publishing.name, publishing.sessions) : [];
+  const blocked = problems.length ? `Antes de publicarla: ${problems.join(" ")}`
+    : missing.length ? `Para publicarla, todos sus ejercicios necesitan animación. Falta la de ${missing.join(", ")}.`
     : status && !status.author ? "Pon tu nombre en Ajustes para publicarla: es el autor que se verá." : null;
 
   const confirmPublish = async () => {

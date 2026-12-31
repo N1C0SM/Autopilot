@@ -394,6 +394,83 @@ struct CommunityStatus: Decodable {
     static let nameNeeded = "Pon tu nombre en Ajustes para publicarla: es el autor que se verá."
 }
 
+/// Lo que tiene que cumplir una rutina para publicarse en la Comunidad: nombres que digan algo y ejercicios que
+/// encajen con ellos (`publishRules.ts` en la web; mismos textos y mismas reglas, cambiar las dos a la vez).
+enum PublishRules {
+    private static let acronyms = ["ppl", "ul", "fb", "hiit", "hit", "wod", "emom", "amrap", "gvt", "rpe"]
+    private static let empty = ["hola", "test", "prueba", "pruebas", "rutina", "mi rutina", "nueva rutina", "sin nombre", "sesion", "entreno", "ejercicio", "dia", "nombre", "xd", "jaja", "nada", "ojo"]
+    private static let arms = ["bicep", "tricep", "antebrazo"], back = ["espalda", "dorsal", "trapecio", "lumbar"], core = ["core", "abdom", "oblicuo"]
+    private static let legs = ["cuadricep", "isquio", "femoral", "gluteo", "gemelo", "aductor", "abductor", "pierna", "soleo"]
+    /// Lo que promete cada palabra, los músculos que lo cumplen y los que suelen acompañarlos.
+    private static let focus: [(label: String, keys: [String], muscles: [String], near: [String])] = [
+        ("empuje", ["push", "empuje"], ["pecho", "hombro", "tricep"], []),
+        ("tirón", ["pull", "tiron", "traccion"], back + ["bicep", "antebrazo", "hombro"], []),
+        ("pierna", ["leg", "pierna", "lower", "inferior"], legs, []),
+        ("torso", ["torso", "upper", "superior"], ["pecho", "hombro"] + back + arms, []),
+        ("pecho", ["pecho", "chest", "pectoral"], ["pecho"], ["hombro", "tricep"]),
+        ("espalda", ["espalda", "back"], back, ["bicep", "antebrazo", "hombro"]),
+        ("hombro", ["hombro", "shoulder", "deltoide"], ["hombro"], ["trapecio", "pecho", "tricep"]),
+        ("brazo", ["brazo", "arms"], arms, []),
+        ("bíceps", ["bicep"], ["bicep"], arms),
+        ("tríceps", ["tricep"], ["tricep"], arms),
+        ("glúteo", ["gluteo", "glute"], ["gluteo"], legs),
+        ("core", ["core", "abdom", "abs"], core, []),
+    ]
+    /// Motivos de siempre, para no escribirlos cada vez.
+    static let reasons = ["El nombre no dice qué se entrena.", "Los ejercicios no encajan con el nombre.",
+                          "Le faltan ejercicios para ser una sesión completa.", "Ya hay una muy parecida en la Comunidad."]
+
+    private static func plain(_ text: String) -> String {
+        text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es_ES")).lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// No dice nada: «asdf», «ccc», «hola», «.».
+    static func isEmptyName(_ raw: String) -> Bool {
+        var text = plain(raw)
+        if text.hasSuffix("(copia)") { text = String(text.dropLast(7)).trimmingCharacters(in: .whitespaces) }
+        if acronyms.contains(text) { return false }
+        let letters = text.filter { $0.isLetter }
+        let same = Array(text.filter { !$0.isNumber && $0 != "." })
+        let triple = same.count > 2 && (2..<same.count).contains { !same[$0].isWhitespace && same[$0] == same[$0 - 1] && same[$0] == same[$0 - 2] }
+        return letters.count < 3 || empty.contains(text) || triple || !letters.contains { "aeiouy".contains($0) }
+            || ["asd", "qwe", "zxc", "jkl", "dfg"].contains { letters.hasPrefix($0) }
+    }
+
+    private static func mismatch(_ raw: String, _ exercises: [GymExercise]) -> String? {
+        let title = raw.trimmingCharacters(in: .whitespacesAndNewlines), words = plain(title)
+        let groups = exercises.map { plain($0.muscle_group ?? "") }.filter { !$0.isEmpty }
+        let promised = focus.filter { $0.keys.contains { words.contains($0) } }
+        guard !promised.isEmpty, !groups.isEmpty else { return nil }
+        func fits(_ group: String, _ muscles: [String]) -> Bool { muscles.contains { group.contains($0) } }
+        for item in promised where !groups.contains(where: { fits($0, item.muscles) }) { return "«\(title)» no tiene ningún ejercicio de \(item.label)." }
+        // El abdomen acompaña a cualquier sesión: no cuenta en contra.
+        let rest = groups.filter { !fits($0, core) }
+        let inside = rest.filter { group in promised.contains { fits(group, $0.muscles + $0.near) } }.count
+        return !rest.isEmpty && inside * 2 < rest.count ? "«\(title)» no encaja: la mayoría de sus ejercicios trabajan otra cosa." : nil
+    }
+
+    /// Lo que falta para poder publicarla, dicho para arreglarlo; vacío si está lista.
+    static func problems(name: String, days: [DayPlan]) -> [String] {
+        var out: [String] = []
+        let lower = name.lowercased()
+        if isEmptyName(name) { out.append("Ponle un nombre que diga qué es, como «Torso y pierna» o «Push de fuerza».") }
+        else if lower.contains("(copia)") { out.append("Quita «(copia)» del nombre.") }
+        else if ["http:", "https:", "www.", "@"].contains(where: lower.contains) { out.append("El nombre no puede llevar enlaces.") }
+        for (index, day) in days.enumerated() {
+            let title = (day.day_title ?? "").trimmingCharacters(in: .whitespacesAndNewlines), exercises = day.exercises ?? []
+            let label = title.isEmpty ? "Sesión \(index + 1)" : title
+            if days.count > 1, isEmptyName(title) { out.append("Pon a la sesión \(index + 1) un nombre que diga qué se trabaja.") }
+            if exercises.count < 3 { out.append("«\(label)» necesita al menos 3 ejercicios.") }
+            var seen: Set<String> = []
+            if let twice = exercises.first(where: { !seen.insert(plain($0.name)).inserted }) { out.append("«\(label)» repite \(twice.name).") }
+            if exercises.contains(where: { !(1...10).contains($0.series) }) { out.append("En «\(label)», entre 1 y 10 series por ejercicio.") }
+            if !title.isEmpty, let wrong = mismatch(title, exercises) { out.append(wrong) }
+        }
+        if !isEmptyName(name), let wrong = mismatch(name, days.flatMap { $0.exercises ?? [] }), !out.contains(wrong) { out.append(wrong) }
+        return out
+    }
+}
+
 /// Una rutina que te pasa un amigo (`routineShares.ts` en la web). Migración `20261231120000_share_routines.sql`.
 struct SharedRoutine: Decodable, Identifiable {
     let id: UUID; let from_name: String; let name: String; let days: [DayPlan]; let cover_url: String?
@@ -1101,6 +1178,12 @@ enum TrainingRepo {
         // Vacía: se guardan las de Autopilot para poder editarlas.
         for template in builtinTemplates { _ = await saveTemplate(template) }
         return await read()
+    }
+
+    /// Acepta o rechaza una rutina enviada; a quien la envió le llega un aviso con la nota (un «no» siempre la lleva).
+    static func reviewTemplate(_ id: UUID, accept: Bool, note: String) async -> Bool {
+        struct Params: Encodable { let _id: UUID; let _accept: Bool; let _note: String? }
+        return (try? await Backend.client.rpc("review_routine", params: Params(_id: id, _accept: accept, _note: note.nilIfEmpty)).execute()) != nil
     }
 
     static func deleteTemplate(_ id: UUID) async -> Bool {

@@ -2,6 +2,7 @@ import { AVATARS, avatarSrc, type AvatarId } from "@/shared/lib/avatarChoices";
 import { OPEN_PLUS_WELCOME, OPEN_TOUR } from "@/shared/lib/plusWelcome";
 import { FOOD_COPY, FOOD_LIKES, readAllergies, readLikes, writeLikes } from "@/shared/lib/foodPrefs";
 import { FoodPicker } from "@/app/components/FoodPicker";
+import RestSoundSettings from "@/app/components/settings/RestSoundSettings";
 import PlanCard from "@/app/components/settings/PlanCard";
 import AccountSwitcher from "@/app/components/AccountSwitcher";
 import LinkedAccounts from "@/app/components/settings/LinkedAccounts";
@@ -1135,6 +1136,8 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
           <span className="shrink-0 type-body text-muted-foreground">segundos</span>
         </FieldRow>
       </ListGroup>
+
+      <RestSoundSettings className={`order-4${hideForAdmin}${only("ajustes-entreno")}`} />
 
       {/* Password */}
       <div id="ajustes-contrasena" className={`order-5 scroll-mt-20 space-y-6${only("ajustes-contrasena")}`}>

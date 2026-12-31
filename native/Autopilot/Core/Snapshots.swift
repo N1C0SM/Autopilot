@@ -350,10 +350,43 @@ enum HabitReminders {
     }
 }
 
-/// Con la app abierta los avisos también salen (antes el sistema los callaba), salvo el del descanso, que ya vibra y suena dentro.
+/// Con la app abierta los avisos también salen (antes el sistema los callaba), salvo el del descanso: ese suena y vibra dentro, en la pantalla que sea.
 final class NoticePresenter: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NoticePresenter()
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        notification.request.identifier == "rest" ? [] : [.banner, .sound, .list]
+        guard notification.request.identifier == "rest" else { return [.banner, .sound, .list] }
+        await RestAlarm.ring()
+        return []
     }
 }
+
+#if os(iOS)
+import BackgroundTasks
+
+/// Los avisos de la cuenta (rutina aceptada o rechazada, rutina por revisar…) también en el móvil: al abrir la app y cuando
+/// el iPhone la despierta en segundo plano, que lo decide él. Al instante haría falta el servicio de avisos de Apple.
+enum NoticeAlerts {
+    static let task = "app.autopilotplan.notices"
+    private static let key = "alerted-notices"
+
+    static func schedule() {
+        let request = BGAppRefreshTaskRequest(identifier: task)
+        request.earliestBeginDate = Date().addingTimeInterval(15 * 60)
+        try? BGTaskScheduler.shared.submit(request)
+    }
+
+    static func check() async {
+        guard let userId = try? await Backend.client.auth.session.user.id, let notices = try? await NoticesRepo.latest(userId: userId) else { return }
+        let ids = notices.map(\.id.uuidString), store = UserDefaults.standard
+        let slot = "\(key)-\(userId.uuidString)"
+        // La primera vez solo se apuntan: nada de avisos viejos de golpe.
+        guard let known = store.stringArray(forKey: slot) else { store.set(ids, forKey: slot); return }
+        let fresh = notices.filter { !$0.read && !known.contains($0.id.uuidString) }
+        store.set(ids, forKey: slot)
+        for notice in fresh.prefix(3).reversed() {
+            let content = NoticeVoice.panther.content(notice.title, notice.message ?? "")
+            try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "notice-\(notice.id.uuidString)", content: content, trigger: nil))
+        }
+    }
+}
+#endif

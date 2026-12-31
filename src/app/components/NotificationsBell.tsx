@@ -37,7 +37,7 @@ const groupByTime = (items: Notification[]) => {
 };
 
 const notificationCategory = (item: Notification): "Entreno" | "Progreso" | "Cuenta" => {
-  if (item.type === "reminder") return "Entreno";
+  if (item.type === "reminder" || item.type.startsWith("routine_")) return "Entreno";
   if (item.type === "macros_adjusted") return "Progreso";
   return "Cuenta";
 };
@@ -107,6 +107,7 @@ const NotificationsBell = ({ userId }: Props) => {
     switch (type) {
       case "plan_renewed": return <CalendarSync className="text-muted-foreground" />;
       case "macros_adjusted": return <Target className="text-muted-foreground" />;
+      case "routine_review": case "routine_pending":
       case "reminder": return <Dumbbell className="text-muted-foreground" />;
       default: return <Inbox className="text-muted-foreground" />;
     }

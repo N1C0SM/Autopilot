@@ -69,6 +69,7 @@ enum NoticesRepo {
         case "plan_renewed": "person"
         case "macros_adjusted": "fork.knife"
         case "reminder": "calendar"
+        case "routine_review", "routine_pending": "dumbbell"
         case "record": "chart.bar"
         case "scan": "viewfinder"
         case "goal": "trophy"
@@ -103,6 +104,9 @@ struct NotificationsBell: View {
         }
         .accessibilityLabel(unread > 0 ? "Notificaciones, \(unread) sin leer" : "Notificaciones")
         .task(id: session.userIdString) { await load() }
+        #if os(iOS)
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in Task { await load() } }
+        #endif
         // Desde una barra, una hoja: el botón vive en la cabecera de varias pantallas.
         .sheet(isPresented: $open) {
             NavigationStack { NoticesScreen(notices: notices, fresh: $fresh) }
@@ -131,7 +135,7 @@ struct NoticesScreen: View {
     private static func belongs(_ notice: AppNotice, to category: Int) -> Bool {
         guard category > 0 else { return true }
         let group = switch (notice.type ?? "") {
-        case "reminder", "workout", "training": 1
+        case "reminder", "workout", "training", "routine_review", "routine_pending": 1
         case "macros_adjusted", "record", "scan", "progress": 2
         default: 3
         }

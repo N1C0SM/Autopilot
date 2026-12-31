@@ -522,6 +522,7 @@ struct AccountView: View {
                             .accessibilityHidden(true)
                     }
                 }
+                group(RestAlarm.header, footer: RestAlarm.footer) { RestSoundRows() }
                 #if os(iOS)
                 group("Recordatorios") {
                     toggleRow("Avisarme de entrenar", "Solo si tienes una sesión pendiente o tu racha peligra. Y en tu día libre, que descanses.",

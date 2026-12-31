@@ -2327,6 +2327,19 @@ describe("paridad web ↔ apps nativas", () => {
     ]) { expect(web, text).toContain(text); expect(app, text).toContain(text); }
   });
 
+  it("Descanso con sonido, reglas para publicar y revisión con motivo: iguales en la web y en la app", () => {
+    const sound = read("src/shared/lib/restAlarm.ts"), alarm = read("native/Autopilot/Core/Haptics.swift");
+    for (const text of ["Al acabar el descanso", "Toca un sonido para oírlo.", "Campana", "Pitido", "Silbato", "Gong", "Subida", "Sin sonido", "Tu sonido", "Elegir archivo", "Vibrar", "No se pudo usar ese archivo."]) { expect(sound).toContain(text); expect(alarm).toContain(text); }
+    // Suena también con la app abierta, en la pantalla que sea, y con la app cerrada usa el mismo sonido.
+    expect(read("native/Autopilot/Core/Snapshots.swift")).toContain("await RestAlarm.ring()");
+    expect(read("native/Autopilot/Features/Train/ActiveWorkout.swift")).toContain("content.sound = RestAlarm.notificationSound");
+    const rules = read("src/shared/lib/publishRules.ts"), core = read("native/Autopilot/Core/Training.swift");
+    for (const text of ["Ponle un nombre que diga qué es, como «Torso y pierna» o «Push de fuerza».", "necesita al menos 3 ejercicios.", "no encaja: la mayoría de sus ejercicios trabajan otra cosa.", "no tiene ningún ejercicio de ", "un nombre que diga qué se trabaja.",
+      "El nombre no dice qué se entrena.", "Los ejercicios no encajan con el nombre.", "Le faltan ejercicios para ser una sesión completa.", "Ya hay una muy parecida en la Comunidad."]) { expect(rules).toContain(text); expect(core).toContain(text); }
+    const admin = read("src/app/components/admin/AdminRoutines.tsx"), adminApp = read("native/Autopilot/Features/Admin/AdminExercises.swift");
+    for (const text of ["Le llega un aviso con lo que escribas, para que pueda arreglarla.", "Aceptar y publicar", "Rechazar y avisar", "Por qué no se publica"]) { expect(admin).toContain(text); expect(adminApp).toContain(text); }
+  });
+
   it("Admin → Biblioteca: el catálogo base se importa, redacta y publica igual en la web y en la app", () => {
     const web = read("src/app/components/admin-library/CatalogImport.tsx");
     const app = read("native/Autopilot/Features/Admin/AdminCatalogImport.swift");

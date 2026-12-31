@@ -1216,6 +1216,72 @@ enum TransparentMedia {
 
 /// Admin → Rutinas: crear, editar (nombre, foto propia o con IA, descripción y ejercicios), publicar en Comunidad o dejar
 /// en borrador. Una rutina con algún ejercicio sin animación se queda en borrador hasta que la tenga.
+struct RoutineReview: Identifiable {
+    let template: RoutineTemplate
+    let accept: Bool
+    var id: UUID { template.id }
+}
+
+/// Aceptar o rechazar una rutina enviada a la Comunidad, con lo que se le dice a quien la envió.
+struct RoutineReviewSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let review: RoutineReview
+    let onSend: (String) async -> Bool
+    @State private var note = ""
+    @State private var sending = false
+    @State private var failed = false
+
+    private var clean: String { note.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("\(review.accept ? "Aceptar" : "Rechazar") «\(review.template.name)»").font(.apTitle1).accessibilityAddTraits(.isHeader)
+                        Text(review.accept ? "Sale en Comunidad y le llega un aviso. Si quieres, dile algo." : "Le llega un aviso con lo que escribas, para que pueda arreglarla.")
+                            .font(.apSubhead).foregroundStyle(Palette.muted)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    if !review.accept {
+                        VStack(spacing: 8) {
+                            ForEach(PublishRules.reasons, id: \.self) { reason in
+                                Button { Haptics.selection(); if !note.contains(reason) { note = clean.isEmpty ? reason : "\(clean) \(reason)" } } label: {
+                                    Text(reason).font(.apSubhead).foregroundStyle(Palette.foreground).multilineTextAlignment(.leading)
+                                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.horizontal, 14)
+                                        .background(Palette.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous)).contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    TextField("", text: $note, prompt: Text(review.accept ? "Qué te ha gustado (opcional)" : "Por qué no se publica").foregroundStyle(Palette.muted), axis: .vertical)
+                        .font(.apBody).lineLimit(3...6).textFieldStyle(.plain).padding(14).surface(Radius.chip).accessibilityLabel("Qué le dices")
+                    if failed { Text("No se pudo enviar. Inténtalo de nuevo.").font(.apFootnote).foregroundStyle(Palette.destructive) }
+                    Button(sending ? "Enviando…" : review.accept ? "Aceptar y publicar" : "Rechazar y avisar") {
+                        sending = true; failed = false
+                        Task {
+                            let ok = await onSend(clean)
+                            sending = false
+                            if ok { Haptics.success(); dismiss() } else { failed = true; Haptics.error() }
+                        }
+                    }
+                    .buttonStyle(.pill).disabled(sending || (!review.accept && clean.isEmpty))
+                }
+                .padding(16).frame(maxWidth: 680, alignment: .leading).frame(maxWidth: .infinity)
+            }
+            .screenBackground()
+            .toolbar { ToolbarItem(placement: .cancellationAction) { SheetCloseButton { dismiss() } } }
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+        }
+        #if os(macOS)
+        .frame(minWidth: 460, minHeight: 460)
+        #endif
+    }
+}
+
 struct AdminRoutinesView: View {
     @State private var items: [RoutineTemplate] = []
     @State private var fetched = false
@@ -1223,6 +1289,8 @@ struct AdminRoutinesView: View {
     @State private var editing: RoutineTemplate?
     @State private var about = ""
     @State private var notice: String?
+    /// La que se acepta o se rechaza.
+    @State private var review: RoutineReview?
     @ObservedObject private var media = LightMedia.shared
 
     var body: some View {
@@ -1257,6 +1325,15 @@ struct AdminRoutinesView: View {
         .screenBackground()
         .task { await media.load(); await load() }
         .refreshable { await load() }
+        .sheet(item: $review) { item in
+            RoutineReviewSheet(review: item) { note in
+                guard await TrainingRepo.reviewTemplate(item.template.id, accept: item.accept, note: note) else { return false }
+                notice = item.accept ? "«\(item.template.name)» ya está en Comunidad." : "«\(item.template.name)» rechazada. Le hemos dicho por qué."
+                await load()
+                return true
+            }
+            .presentationDetents([.medium, .large]).presentationBackground(Palette.background)
+        }
         .sheet(item: $editing) { template in
             RoutineEditorView(routines: template.editorDays, about: $about) { name, days, _ in await save(template, name, days) }
                 .presentationBackground(Palette.background)
@@ -1293,6 +1370,11 @@ struct AdminRoutinesView: View {
                             Text("Sin animación: \(missing.joined(separator: ", "))").font(.apFootnote).foregroundStyle(Palette.destructive)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
+                        if template.in_review == true {
+                            ForEach(PublishRules.problems(name: template.name, days: template.days), id: \.self) { doubt in
+                                Text(doubt).font(.apFootnote).foregroundStyle(Palette.destructive).fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
                     }
                     .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -1301,9 +1383,11 @@ struct AdminRoutinesView: View {
             .buttonStyle(.plain)
             Menu {
                 Button("Editar", systemImage: "pencil") { open(template) }
-                if template.is_public == false {
+                if template.in_review == true {
+                    Button("Aceptar", systemImage: "checkmark") { review = RoutineReview(template: template, accept: true) }.disabled(!missing.isEmpty)
+                    Button("Rechazar", systemImage: "xmark") { review = RoutineReview(template: template, accept: false) }
+                } else if template.is_public == false {
                     Button("Publicar en Comunidad", systemImage: "person.2") { Task { await publish(template, true) } }.disabled(!missing.isEmpty)
-                    if template.in_review == true { Button("No publicar", systemImage: "eye.slash") { Task { await publish(template, false) } } }
                 } else {
                     Button("Pasar a borrador", systemImage: "eye.slash") { Task { await publish(template, false) } }
                 }
@@ -1352,7 +1436,6 @@ struct AdminRoutinesView: View {
     private func publish(_ template: RoutineTemplate, _ on: Bool) async {
         var next = template
         next.is_public = on
-        if next.in_review == true { next.in_review = false }
         if await TrainingRepo.saveTemplate(next) {
             Haptics.success()
             notice = on ? "«\(template.name)» ya está en Comunidad." : "«\(template.name)» ha pasado a borrador."

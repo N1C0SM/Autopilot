@@ -564,7 +564,7 @@ struct RestTimerRow: View {
                     .accessibilityHidden(true)
                 }
             }
-            .onChange(of: left == 0) { _, done in if done { Haptics.success(); workout.skipRest() } }
+            .onChange(of: left == 0) { _, done in if done { if !workout.isTour { RestAlarm.ring() }; workout.skipRest() } }
             // Si se vuelve después de que acabara el descanso, no dejar «0:00».
             .onAppear { if workout.draft.pausedAt == nil, end <= Date() { workout.skipRest() } }
         }
