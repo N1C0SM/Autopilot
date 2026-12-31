@@ -23,6 +23,24 @@ export const codeEvidence: CodeEvidence[] = [
   { title: 'Dashboard Web', summary: 'La app entera también en la web', files: ['src/app/pages/Dashboard.tsx'], tests: ['src/shared/test/platformParity.test.ts'] },
 ];
 
+/** Lo que está hecho y nunca estuvo en ninguna versión del Roadmap. Igual que `OffPlan.never` en la app; el test comprueba los archivos. */
+export const neverPlanned: { title: string; file: string }[] = [
+  { title: 'Racha semanal y calendario', file: 'src/shared/lib/habit.ts' },
+  { title: 'Logros con medalla', file: 'src/app/components/habit/AchievementsGrid.tsx' },
+  { title: 'Niveles por músculo', file: 'src/shared/lib/muscleRanks.ts' },
+  { title: 'Amigos con código y comparación', file: 'src/app/components/habit/FriendVersus.tsx' },
+  { title: 'Rutinas compartidas con amigos', file: 'src/app/components/dashboard/ShareRoutineSheet.tsx' },
+  { title: 'Recorrido con la pantera', file: 'src/app/components/dashboard/AppTour.tsx' },
+  { title: 'Preguntar a la pantera', file: 'src/app/components/dashboard/HelpChat.tsx' },
+  { title: 'Empezar con una foto', file: 'src/app/components/onboarding/PhotoStart.tsx' },
+  { title: 'Sonido al acabar el descanso', file: 'src/shared/lib/restAlarm.ts' },
+  { title: 'Mascotas de perfil e iconos de la app', file: 'src/shared/lib/avatarChoices.ts' },
+  { title: 'Comidas según tus gustos', file: 'src/shared/lib/foodPrefs.ts' },
+  { title: 'Aviso al entrenar en descanso', file: 'src/app/components/dashboard/ScheduledRestWarning.tsx' },
+  { title: 'Una cuenta para administrar y entrenar', file: 'src/shared/lib/adminMode.ts' },
+  { title: 'App de Mac', file: 'native/project.yml' },
+];
+
 // Tareas que el código no puede demostrar (tiendas, cobros reales, dispositivos).
 // Las responde `check_launch` (20261231150000_launch_check.sql) con datos de verdad.
 export const needsRealWorldProof = ['Suscripción Plus y cuenta gratuita', 'Estabilidad para publicación oficial'];
@@ -48,4 +66,11 @@ export function reconcile<T extends { id: string; title: string; status: string;
     }
   }
   return patches;
+}
+
+/** Lo que ha entrado ya en la versión actual sin estar en ella: tareas hechas que eran de versiones posteriores, en su orden. */
+export function broughtForward<T extends { title: string; version_id: string | null }>(items: T[], versionIds: string[], current: string | undefined): T[] {
+  const now = versionIds.indexOf(current ?? '');
+  const at = (item: T) => versionIds.indexOf(item.version_id ?? '');
+  return items.filter(item => at(item) > now && findEvidence(item.title)).sort((a, b) => at(a) - at(b));
 }

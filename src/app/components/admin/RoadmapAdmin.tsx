@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Circle, Focus, Lightbulb, Plus, RefreshCw, Search, Pencil, Trash2, Route, Wand2, Archive } from 'lucide-react';
+import { Check, Circle, Focus, Lightbulb, Plus, RefreshCw, Search, Pencil, Trash2, Route, Wand2, Archive, ChevronDown } from 'lucide-react';
 import { supabase } from '@/shared/integrations/supabase/client';
 import type { Tables } from '@/shared/integrations/supabase/types';
 import { Button } from '@/shared/components/ui/button';
@@ -14,7 +14,7 @@ import { Spinner } from '@/shared/components/ui/spinner';
 import { toast } from 'sonner';
 import master from '@/shared/lib/roadmap/master.json';
 import { needsFocusWarning, statusLabels, roadmapStatusMeaning, findExistingIdea, filterRoadmapIdeas } from '@/shared/lib/roadmap/rules';
-import { reconcile, findEvidence, evidenceLabel, isCodeVerified, needsRealWorldProof } from '@/shared/lib/roadmap/evidence';
+import { reconcile, findEvidence, evidenceLabel, isCodeVerified, needsRealWorldProof, broughtForward, neverPlanned } from '@/shared/lib/roadmap/evidence';
 
 type Item = Tables<'roadmap_items'>;
 type Version = Tables<'roadmap_versions'>;
@@ -107,6 +107,7 @@ export default function RoadmapAdmin() {
   const percent = currentTasks.length ? Math.round(done / currentTasks.length * 100) : 0;
   const futureWork = items.filter(i => i.status === 'pending' && i.version_id !== current?.id);
   const inbox = items.filter(i => i.status === 'idea');
+  const early = broughtForward(items, versions.map(v => v.id), current?.id);
   const matches = (i: Item) => `${i.title} ${i.description}`.toLocaleLowerCase('es').includes(search.toLocaleLowerCase('es'));
   const selectedTasks = items.filter(i => (selected === 'ice' ? !i.version_id : i.version_id === selected) && matches(i));
   const ideaGroups = versions.map(v => ({ version: v, groupIdeas: inbox.filter(i => i.version_id === v.id) })).filter(g => g.groupIdeas.length > 0);
@@ -223,6 +224,12 @@ export default function RoadmapAdmin() {
           <p className="sep-t py-3 type-footnote text-muted-foreground">{launch.ready ? 'No le añadas nada más: publícala.' : 'Se comprueba solo. Cuando se cumpla todo te llega un aviso.'}</p>
         </div>
       )}
+      <details className="surface-card group mt-3 max-w-2xl px-4">
+        <summary className="flex min-h-[52px] cursor-pointer list-none items-center gap-3 py-3 [&::-webkit-details-marker]:hidden"><span className="min-w-0 flex-1"><span className="block type-body font-semibold">Ha entrado sin planificarlo</span><span className="block type-footnote text-muted-foreground">Ya está hecho y no estaba en la {current?.id}</span></span><span className="type-body font-semibold tabular-nums">{early.length + neverPlanned.length}</span><ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
+        {[{ title: 'No estaba en ninguna versión', rows: neverPlanned.map(e => ({ name: e.title, version: '' })) }, { title: 'Era de más adelante', rows: early.map(i => ({ name: i.title, version: `v${i.version_id}` })) }].filter(g => g.rows.length > 0).map(g => (
+          <section key={g.title} className="sep-t py-3"><h3 className="type-subhead font-semibold text-muted-foreground">{g.title} · {g.rows.length}</h3><ul className="mt-1">{g.rows.map(r => <li key={r.name + r.version} className="flex items-baseline justify-between gap-3 py-1.5 type-body"><span className="min-w-0">{r.name}</span><span className="type-footnote tabular-nums text-muted-foreground">{r.version}</span></li>)}</ul></section>
+        ))}
+      </details>
       {futureWork.length > 0 && <div role="status" className="mt-4 flex items-start gap-3 type-subhead text-primary"><Focus className="size-4 shrink-0 mt-0.5" /><p>{futureWork.length} tareas fuera del foco están en curso. Prioridad ahora: v{current?.id}, {currentTasks.find(i => i.status !== 'done')?.title ?? 'validar esta versión'}.</p></div>}
     </section>
     <Tabs defaultValue="versions">

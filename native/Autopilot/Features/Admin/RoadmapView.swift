@@ -33,6 +33,7 @@ struct RoadmapView: View {
     @State private var versionEdit: Version?
     @State private var aiHelp: Item?
     @State private var launch: Launch?
+    @State private var offPlanOpen = false
     /// Función nueva en la versión que está a punto de salir: se pregunta antes de guardarla.
     @State private var lateTask: Item?
     struct Proposal: Codable, Identifiable, Hashable { let id: String; var title: String?; var version_id: String?; let reason: String?; let effort: String?; let status: String?; let evidence: String? }
@@ -144,6 +145,7 @@ struct RoadmapView: View {
             .frame(maxWidth: 520)
             .padding(.top, 8)
             if let launch { launchCard(launch).padding(.top, 12) }
+            offPlanCard.padding(.top, 4)
             let future = items.filter { $0.status == "pending" && $0.version_id != current?.id }
             if !future.isEmpty {
                 Label("\(future.count) tareas fuera del foco están en curso. Prioridad ahora: v\(current?.id ?? ""), \(currentTasks.first { $0.status != "done" }?.title ?? "validar esta versión").",
@@ -153,6 +155,49 @@ struct RoadmapView: View {
         }
         .padding(.bottom, 20)
         .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 0.5) }
+    }
+
+    /// Lo que ya está hecho y no estaba en la versión actual: para ver cuánto se ha colado.
+    private var offPlanCard: some View {
+        let early = OffPlan.early(items.map { ($0.title, $0.version_id) }, versions: versions.map(\.id), current: current?.id)
+        return VStack(alignment: .leading, spacing: 0) {
+            Button { Haptics.tap(); withAnimation(.snappy) { offPlanOpen.toggle() } } label: {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Ha entrado sin planificarlo").font(.apBody.weight(.semibold)).foregroundStyle(Palette.foreground)
+                        Text("Ya está hecho y no estaba en la \(current?.id ?? "1.0")").font(.apFootnote).foregroundStyle(Palette.muted)
+                    }
+                    .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                    Text("\(early.count + OffPlan.never.count)").font(.apBody.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.foreground)
+                    Image(systemName: "chevron.down").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
+                        .rotationEffect(.degrees(offPlanOpen ? 180 : 0)).accessibilityHidden(true)
+                }
+                .padding(.vertical, 12).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(offPlanOpen ? "Abierto" : "Cerrado")
+            if offPlanOpen {
+                offPlanGroup("No estaba en ninguna versión", OffPlan.never.map { ($0, "") })
+                if !early.isEmpty { offPlanGroup("Era de más adelante", early.map { ($0.title, "v\($0.version)") }) }
+            }
+        }
+        .padding(.horizontal, 16).surface(Radius.card).frame(maxWidth: 680)
+    }
+
+    private func offPlanGroup(_ title: String, _ rows: [(name: String, version: String)]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("\(title) · \(rows.count)").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted).padding(.bottom, 4)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(row.name).font(.apBody).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(row.version).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
+                }
+                .padding(.vertical, 6).accessibilityElement(children: .combine)
+            }
+        }
+        .padding(.vertical, 12)
+        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 0.5) }
     }
 
     private func launchCard(_ launch: Launch) -> some View {
@@ -707,5 +752,55 @@ struct Launch: Decodable {
         if apple { return try? await Backend.client.rpc("check_launch", params: P(p_apple: true)).execute().value }
         #endif
         return try? await Backend.client.rpc("check_launch").execute().value
+    }
+}
+
+/// Lo que ha entrado sin estar en la versión actual (`neverPlanned` y `broughtForward` en `evidence.ts`; un test compara las listas).
+enum OffPlan {
+    static let never: [String] = [
+        "Racha semanal y calendario",
+        "Logros con medalla",
+        "Niveles por músculo",
+        "Amigos con código y comparación",
+        "Rutinas compartidas con amigos",
+        "Recorrido con la pantera",
+        "Preguntar a la pantera",
+        "Empezar con una foto",
+        "Sonido al acabar el descanso",
+        "Mascotas de perfil e iconos de la app",
+        "Comidas según tus gustos",
+        "Aviso al entrenar en descanso",
+        "Una cuenta para administrar y entrenar",
+        "App de Mac",
+    ]
+    /// Tareas del Roadmap que el código ya demuestra hechas.
+    static let built: Set<String> = [
+        "Rutinas personalizadas",
+        "Seguimiento en sala",
+        "Sobrecarga progresiva",
+        "Scan Corporal (V1)",
+        "Nutrición básica",
+        "Sustitución inteligente",
+        "Dynamic Island & Lock Screen (Live Activities)",
+        "Objetivos de macronutrientes",
+        "Registro diario de comidas",
+        "Ajuste nutricional según objetivo",
+        "Tarjeta de entrenamiento para compartir",
+        "Historial y estadísticas de entrenamiento",
+        "Entrenamiento en isla dinámica y bloqueo",
+        "Inicio rápido de rutinas",
+        "Sincronización con Apple Health",
+        "Comunidad Autopilot",
+        "Retos y tablas de clasificación (Leaderboards)",
+        "Dashboard Web",
+    ]
+
+    static func early(_ items: [(title: String, version: String?)], versions: [String], current: String?) -> [(title: String, version: String)] {
+        guard let now = versions.firstIndex(of: current ?? "") else { return [] }
+        return items.compactMap { item -> (at: Int, title: String, version: String)? in
+            guard let version = item.version, let at = versions.firstIndex(of: version), at > now, built.contains(item.title) else { return nil }
+            return (at, item.title, version)
+        }
+        .sorted { $0.at < $1.at }.map { ($0.title, $0.version) }
     }
 }
