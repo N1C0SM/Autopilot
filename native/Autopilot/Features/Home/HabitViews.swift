@@ -1551,18 +1551,6 @@ struct MuscleRanksView: View {
     }
 }
 
-        if social.username != nil {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Compárate").font(.apTitle3).accessibilityAddTraits(.isHeader)
-                if !social.friends.isEmpty { FriendsList { rival = $0 } }
-                FriendRequests()
-                AddFriendCard()
-                ShowMyFace(faces: social.faces, hasFriends: !social.friends.isEmpty) { await social.load(session.userId) }
-            }
-        }
-    }
-}
-
 // MARK: - Amigos por nombre de usuario
 
 /// Tus amigos, quién te lo ha pedido y tu nombre de usuario (`useFriends` y `friendInvites.ts` en la web).
