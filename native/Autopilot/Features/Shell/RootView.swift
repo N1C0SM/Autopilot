@@ -199,14 +199,17 @@ struct RootView: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: session.session?.user.id)
-        .overlay { LaunchCover(ready: session.ready) }
+        .overlay { LaunchCover(ready: session.ready, userId: session.userIdString) }
     }
 }
 
-/// La misma imagen que la pantalla de carga de iOS, encima de la app ya puesta: el logo se acerca y se funde. No retrasa nada:
-/// debajo ya se puede tocar.
+/// La misma imagen que la pantalla de carga de iOS, encima de la app mientras se prepara debajo: el logo se queda un momento, le
+/// pasa un brillo y se acerca hasta dejarte dentro (algo más de un segundo, una vez por arranque). Con un entreno a medias o
+/// viniendo del widget o del menú del icono se va enseguida: ahí se viene a entrenar.
 private struct LaunchCover: View {
     let ready: Bool
+    let userId: String?
+    @State private var shine = false
     @State private var leaving = false
     @State private var gone = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -214,16 +217,30 @@ private struct LaunchCover: View {
     var body: some View {
         #if os(iOS)
         if !gone {
-            Color("LaunchBackground").overlay {
-                Image("LaunchAP").scaleEffect(leaving && !reduceMotion ? 1.35 : 1)
+            ZStack {
+                Color("LaunchBackground").opacity(leaving ? 0 : 1)
+                Image("LaunchAP")
+                    .overlay {
+                        LinearGradient(colors: [.white.opacity(0), .white.opacity(0.55), .white.opacity(0)], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: 70, height: 220).rotationEffect(.degrees(24))
+                            .offset(x: shine ? 130 : -130)
+                            .mask { Image("LaunchAP").frame(width: 130, height: 130) }
+                    }
+                    .scaleEffect(reduceMotion ? 1 : leaving ? 5 : shine ? 1.08 : 1)
+                    .opacity(leaving ? 0 : 1)
             }
-            .opacity(leaving ? 0 : 1)
             .ignoresSafeArea()
-            .allowsHitTesting(false)
+            // Hasta que se ve la app, un toque no pulsa nada de debajo.
+            .allowsHitTesting(!leaving)
             .accessibilityHidden(true)
             .task(id: ready) {
                 guard ready else { return }
-                withAnimation(.easeInOut(duration: 0.45)) { leaving = true }
+                let hurry = HomeView.pendingStartToday || userId.flatMap { ActiveWorkout.restore(userId: $0) }?.date == LocalDate.string()
+                if !hurry {
+                    if !reduceMotion { withAnimation(.easeInOut(duration: 0.8)) { shine = true } }
+                    try? await Task.sleep(for: .milliseconds(850))
+                }
+                withAnimation(.easeIn(duration: 0.45)) { leaving = true }
                 try? await Task.sleep(for: .milliseconds(500))
                 gone = true
             }
