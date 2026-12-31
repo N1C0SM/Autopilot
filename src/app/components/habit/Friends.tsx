@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Check, Circle, CircleCheck, Copy, Share, UserPlus, X, ChevronRight } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Check, Copy, Share, UserPlus, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { supabase } from "@/shared/integrations/supabase/client";
@@ -9,11 +9,8 @@ import { addDays, toYmd } from "@/shared/lib/habit";
 import { muscleRanks } from "@/shared/lib/muscleRanks";
 import { buildExerciseHistory, type WorkoutLogRecord } from "@/shared/lib/workoutMetrics";
 import { cn } from "@/shared/lib/utils";
-
-/** Un puesto del ranking de la semana (`get_friend_ranking`). */
-export interface Ranked { user_id: string; name: string; workouts: number; is_me: boolean }
-/** Puesto con empates: quien lleva los mismos entrenos comparte número. */
-export const rankOf = (list: Ranked[], item: Ranked) => 1 + list.filter((other) => other.workouts > item.workouts).length;
+import { hapticSelection } from "@/shared/lib/native";
+import { rankingLine, rankOf, weekLeft, type Ranked } from "@/shared/lib/friendRanking";
 
 /** El nombre completo y la cara de cada amigo, y lo tuyo (`get_friend_faces`); `visible`, si los demás ven lo tuyo. */
 export interface Face { friend_id: string; name: string | null; avatar_url: string | null; is_me: boolean; visible: boolean }
@@ -47,15 +44,20 @@ export async function shareFriendCode(code: string) {
 }
 /** Publica tu nivel por músculo para tus amigos; sin la función en el servidor, nada. */
 export const publishRanks = (levels: Record<string, number>) => { void Promise.resolve(rpc("set_my_muscle_levels", { p_levels: levels })).catch(() => undefined); };
+/** Tu nivel por músculo, de tus series guardadas; vacío sin entrenos o sin red. */
+export async function myRanks(userId: string): Promise<Record<string, number>> {
+  const { data, error } = await supabase.from("workout_logs").select("exercise_name, logged_at, sets_completed")
+    .eq("user_id", userId).gte("logged_at", toYmd(addDays(-370, new Date()))).order("logged_at", { ascending: false }).limit(1000);
+  return error || !data?.length ? {} : muscleRanks(buildExerciseHistory(data as WorkoutLogRecord[]));
+}
 /** Tu nivel por músculo, al día para tus amigos sin tener que abrir Progreso: al entrar y tras cada entreno (`MuscleRank.sync` en la app). */
 export async function syncMuscleRanks(userId: string, stamp: string) {
   const key = `autopilot:ranks-synced:${userId}`;
   const value = `${toYmd(new Date())}|${stamp}`;
   try { if (localStorage.getItem(key) === value) return; } catch { /* bloqueado */ }
-  const { data, error } = await supabase.from("workout_logs").select("exercise_name, logged_at, sets_completed")
-    .eq("user_id", userId).gte("logged_at", toYmd(addDays(-370, new Date()))).order("logged_at", { ascending: false }).limit(1000);
-  if (error || !data?.length) return;
-  publishRanks(muscleRanks(buildExerciseHistory(data as WorkoutLogRecord[])));
+  const ranks = await myRanks(userId);
+  if (!Object.keys(ranks).length) return;
+  publishRanks(ranks);
   try { localStorage.setItem(key, value); } catch { /* sin espacio */ }
 }
 /** El nivel por músculo de un amigo; vacío si aún no lo tiene. */
@@ -142,27 +144,43 @@ export function useFriends() {
   return { code, friends, ranking, faces, loaded, load };
 }
 
-/** El ranking de la semana: puesto, nombre y entrenos; tú, destacado (`RankingRow` en la app). */
-export function RankingRows({ ranking, faces = [], limit = Infinity, children }: { ranking: Ranked[]; faces?: Face[]; limit?: number; children?: (item: Ranked) => ReactNode }) {
-  const top = ranking.slice(0, limit);
-  // Si no estás entre los que se ven, tu puesto ocupa la última fila.
-  const me = ranking.find((item) => item.is_me);
-  const shown = me && !top.includes(me) ? [...top.slice(0, -1), me] : top;
+/** Un amigo en una lista: su cara, su nombre y se abre (`FriendRow` en la app). */
+export const FriendRow = ({ name, url, onOpen }: { name: string; url?: string | null; onOpen: () => void }) => (
+  <button type="button" onClick={() => { void hapticSelection(); onOpen(); }} className="flex min-h-[60px] w-full items-center gap-3 text-left active:opacity-60">
+    <FriendFace name={name} url={url} />
+    <span className="min-w-0 flex-1 truncate type-body font-semibold">{name}</span>
+    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" strokeWidth={2.5} aria-hidden="true" />
+  </button>
+);
+
+/** El ranking de la semana: puesto, cara, nombre y días; tocar a un amigo os compara (`RankingCard` en la app). */
+function RankingCard({ ranking, faces, onOpen }: { ranking: Ranked[]; faces: Face[]; onOpen: (id: string) => void }) {
   return (
-    <span className="flex flex-col gap-1">
-      {shown.map((item) => {
-        const place = rankOf(ranking, item), first = place === 1 && item.workouts > 0;
-        return (
-          <span key={item.user_id} className={cn("flex min-h-[52px] items-center gap-3 rounded-2xl px-2", item.is_me && "bg-secondary")}>
-            <span className={cn("w-6 shrink-0 text-center type-figure text-[20px]", first ? "text-primary" : "text-muted-foreground")}>{place}</span>
-            <FriendFace name={item.name} url={faces.find((face) => face.friend_id === item.user_id)?.avatar_url} />
-            <span className="min-w-0 flex-1 truncate type-body font-semibold text-foreground">{item.is_me ? "Tú" : item.name}</span>
-            <span className="shrink-0 type-subhead tabular-nums text-muted-foreground"><span className="type-headline text-foreground">{item.workouts}</span> {item.workouts === 1 ? "entreno" : "entrenos"}</span>
-            {children?.(item)}
-          </span>
-        );
-      })}
-    </span>
+    <section aria-label="Esta semana" className="surface-card px-4 pb-2 pt-4">
+      <p className="flex items-baseline justify-between gap-3"><span className="type-title3">Esta semana</span><span className="type-footnote text-muted-foreground">{weekLeft()}</span></p>
+      <p className="mb-2 mt-1 type-subhead text-muted-foreground">{rankingLine(ranking)}</p>
+      <ol>
+        {ranking.map((item, i) => {
+          const place = rankOf(ranking, item), first = place === 1 && item.workouts > 0;
+          const row = (
+            <>
+              <span className={cn("w-6 shrink-0 text-center type-figure text-[20px]", first ? "text-[hsl(var(--brand))]" : "text-muted-foreground")}>{place}</span>
+              <FriendFace name={item.name} url={faces.find((face) => face.friend_id === item.user_id)?.avatar_url} size={40} />
+              <span className={cn("min-w-0 flex-1 truncate type-body", item.is_me ? "font-bold" : "font-semibold")}>{item.is_me ? "Tú" : item.name}</span>
+              <span className="shrink-0 type-subhead tabular-nums text-muted-foreground"><span className="type-headline text-foreground">{item.workouts}</span> {item.workouts === 1 ? "día" : "días"}</span>
+              <ChevronRight className={cn("h-4 w-4 shrink-0 text-muted-foreground/60", item.is_me && "invisible")} strokeWidth={2.5} aria-hidden="true" />
+            </>
+          );
+          return (
+            <li key={item.user_id} className={cn(i > 0 && "sep-t")}>
+              {item.is_me
+                ? <span className="flex min-h-[60px] items-center gap-3">{row}</span>
+                : <button type="button" onClick={() => { void hapticSelection(); onOpen(item.user_id); }} className="flex min-h-[60px] w-full items-center gap-3 text-left active:opacity-60">{row}</button>}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }
 
@@ -182,53 +200,27 @@ export function ShowMyFace({ faces, hasFriends, onDone }: { faces: Face[]; hasFr
   return <Button type="button" variant="secondary" size="lg" className="w-full" disabled={busy} onClick={() => void show()}>Que mis amigos vean mi nombre y mi foto</Button>;
 }
 
-export function FriendsPanel({ code, friends, ranking, faces, load }: ReturnType<typeof useFriends>) {
-  const remove = async (friend: Friend) => {
-    if (!window.confirm(`¿Quitar a ${friend.name}?`)) return;
-    const { error } = await rpc("remove_friend", { p_friend: friend.friend_id });
-    if (error) toast.error("No se pudo quitar. Inténtalo de nuevo.");
-    else void load();
-  };
+/** Quitar a un amigo; falso si no se pudo. */
+export const removeFriend = async (friend: string): Promise<boolean> => !(await rpc("remove_friend", { p_friend: friend })).error;
+
+/** «Amigos» en Ajustes: cómo vais esta semana y, debajo, cómo añadir a alguien (`FriendsSection` en la app). */
+export function FriendsPanel({ social, onOpen }: { social: ReturnType<typeof useFriends>; onOpen: (id: string) => void }) {
+  const { code, friends, ranking, faces, load } = social;
   return (
-      <div className="flex flex-col gap-4">
-        {friends.length === 0
-          ? <p className="type-footnote text-muted-foreground">Comparte tu código y veréis quién entrena más cada semana. Solo se ven los días entrenados y tu nivel por músculo: ni kilos ni ejercicios.</p>
-          : ranking.length > 1 ? (
-            <div>
-              <RankingRows ranking={ranking} faces={faces}>
-                {(item) => {
-                  const friend = friends.find((f) => f.friend_id === item.user_id);
-                  return friend ? (
-                    <button type="button" aria-label={`Quitar a ${friend.name}`} onClick={() => void remove(friend)} className="-mr-2 flex h-11 w-9 shrink-0 items-center justify-center text-muted-foreground">
-                      <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  ) : <span className="-mr-2 w-9 shrink-0" />;
-                }}
-              </RankingRows>
-              <p className="mt-3 type-footnote text-muted-foreground">Cuentan los días entrenados desde el lunes. Cada semana se empieza de cero.</p>
-            </div>
-          ) : <ul>{friends.map((friend) => {
-            const Icon = friend.trained_this_week ? CircleCheck : Circle;
-            return (
-              <li key={friend.friend_id} className="flex min-h-[52px] items-center gap-3">
-                <FriendFace name={friend.name} url={faces.find((face) => face.friend_id === friend.friend_id)?.avatar_url} />
-                <Icon className={cn("h-5 w-5 shrink-0", friend.trained_this_week ? "text-primary" : "text-muted-foreground")} aria-hidden="true" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate type-body font-semibold">{friend.name}</span>
-                  <span className="block type-footnote text-muted-foreground">{friend.trained_this_week ? "Ya ha entrenado esta semana" : "Aún no ha entrenado esta semana"}</span>
-                </span>
-                {friend.shared_weeks > 0 && <span className="shrink-0 type-footnote font-semibold text-primary">{friend.shared_weeks} sem. juntos</span>}
-                <button type="button" aria-label={`Quitar a ${friend.name}`} onClick={() => void remove(friend)} className="flex h-11 w-11 shrink-0 items-center justify-center text-muted-foreground">
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </li>
-            );
-          })}</ul>}
-        <ShowMyFace faces={faces} hasFriends={friends.length > 0} onDone={() => void load()} />
+    <div className="flex flex-col gap-4">
+      {friends.length > 0 && (ranking.length > 1
+        ? <RankingCard ranking={ranking} faces={faces} onOpen={onOpen} />
+        : <ul className="surface-card px-4">{friends.map((friend, i) => <li key={friend.friend_id} className={cn(i > 0 && "sep-t")}><FriendRow name={friend.name} url={faces.find((face) => face.friend_id === friend.friend_id)?.avatar_url} onOpen={() => onOpen(friend.friend_id)} /></li>)}</ul>)}
+      <ShowMyFace faces={faces} hasFriends={friends.length > 0} onDone={() => void load()} />
+      <section aria-label="Añadir amigos" className="surface-card flex flex-col gap-3 p-4">
+        <h3 className="type-title3">{friends.length ? "Añadir a otro" : "Entrena con un amigo"}</h3>
+        {friends.length === 0 && <p className="type-subhead text-muted-foreground">Mándale tu código o escribe el suyo. Veréis quién entrena más días cada semana.</p>}
         <FriendCodeField onAdded={() => void load()} />
         <Button type="button" variant="secondary" size="lg" className="w-full" onClick={() => void shareFriendCode(code ?? "")}>
           <UserPlus className="h-4 w-4" aria-hidden="true" /> Invitar con mi código #{code}
         </Button>
-      </div>
+      </section>
+      <p className="px-1 type-footnote text-muted-foreground">Tus amigos ven los días que entrenas y tu nivel por músculo. Nunca tus kilos ni tus ejercicios.</p>
+    </div>
   );
 }

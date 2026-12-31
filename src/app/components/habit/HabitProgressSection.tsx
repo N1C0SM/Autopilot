@@ -4,29 +4,22 @@ import { hapticNotify, hapticSelection } from "@/shared/lib/native";
 import { ACHIEVEMENTS, achievementValue, addDays, longestStreak, strengthLevel, unlockedAchievements, toYmd } from "@/shared/lib/habit";
 import { muscleLoads, type MuscleLoad } from "@/shared/lib/muscleMapping";
 import type { ExerciseHistoryEntry } from "@/shared/lib/workoutMetrics";
+import { takeNewAchievements } from "@/app/components/habit/achievementsSeen";
+import Challenges from "@/app/components/habit/Challenges";
+import { useChallenges } from "@/app/components/habit/useChallenges";
+import { challengeMedal, settleChallenges } from "@/shared/lib/challenges";
 import { AchievementsGrid } from "@/app/components/habit/AchievementsGrid";
 import { MedalArt, PlateArt } from "@/app/components/habit/ProgressArt";
 import { ProgressPanel } from "@/app/components/progress/ProgressPanel";
 import { cn } from "@/shared/lib/utils";
 import MuscleRanks, { RankBadge, RankBody } from "@/app/components/habit/MuscleRanks";
-import { muscleRanks, overallRank, RANK_NAMES } from "@/shared/lib/muscleRanks";
+import { muscleRanks, muscleSteps, overallRank, RANK_NAMES } from "@/shared/lib/muscleRanks";
 import { publishRanks, useFriends } from "@/app/components/habit/Friends";
 import { MuscleMapFigure } from "@/app/components/dashboard/MuscleMapFigure";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
 
 type Panel = "muscles" | "achievements" | "marks";
 const TITLES: Record<Panel, string> = { muscles: "Músculos", achievements: "Logros", marks: "Mejores marcas" };
-
-const seenKey = (userId: string) => `autopilot:achievements-seen:${userId}`;
-/** Los nuevos desde la última vez; la primera vez no se anuncia lo que ya se tenía. */
-function takeNewAchievements(userId: string, ids: string[]): string[] {
-  try {
-    const raw = localStorage.getItem(seenKey(userId));
-    const seen = new Set<string>(raw ? JSON.parse(raw) as string[] : []);
-    localStorage.setItem(seenKey(userId), JSON.stringify([...new Set([...seen, ...ids])]));
-    return raw === null ? [] : ids.filter((id) => !seen.has(id));
-  } catch { return []; }
-}
 
 /** Lo demás de Progreso, en una sola lista: una fila por dato y su detalle en una hoja (como `HabitProgressSection` en la app). */
 export function HabitProgressSection({ userId, history, mark, marks }: { /** Tu mejor marca, en su widget. */ mark?: { name: string; text: string }; /** Todas, en su hoja; cada una abre su evolución. */ marks?: () => ReactNode; userId: string; history: Record<string, ExerciseHistoryEntry[]> }) {
@@ -35,6 +28,7 @@ export function HabitProgressSection({ userId, history, mark, marks }: { /** Tu 
   const [shown, setShown] = useState<Panel | null>(null);
   useEffect(() => { if (panel) setShown(panel); }, [panel]);
   const friends = useFriends();
+  const challenges = useChallenges(userId);
   const { unlocked, stats, empty } = useMemo(() => {
     const entries = Object.values(history).flatMap((list) =>
       list.map((e) => ({ day: e.date.slice(0, 10), volumeKg: e.volumeKg })));
@@ -63,8 +57,20 @@ export function HabitProgressSection({ userId, history, mark, marks }: { /** Tu 
     toast.success(`Logro desbloqueado: ${last.title}`, { description: last.detail });
   }, [userId, unlocked, empty]);
 
+  // Los retos se dan por hechos solos en cuanto tus series lo dicen.
+  useEffect(() => {
+    if (empty) return;
+    const { list, fresh } = settleChallenges(challenges.items, history, toYmd(new Date()));
+    if (!fresh.length) return;
+    challenges.save(list);
+    void hapticNotify("success");
+    toast.success("Reto conseguido", { description: fresh[fresh.length - 1].title });
+  }, [challenges, history, empty]);
+  const won = useMemo(() => challenges.items.filter((c) => c.done).reverse().map(challengeMedal), [challenges.items]);
+
   const loads = useMemo(() => muscleLoads(history, toYmd(addDays(-29, new Date()))), [history]);
   const ranks = useMemo(() => muscleRanks(history), [history]);
+  const steps = useMemo(() => muscleSteps(history), [history]);
   const { code } = friends;
   useEffect(() => { if (code && Object.keys(ranks).length) publishRanks(ranks); }, [code, ranks]);
   const level = overallRank(ranks);
@@ -72,7 +78,7 @@ export function HabitProgressSection({ userId, history, mark, marks }: { /** Tu 
   const worst = ranked[ranked.length - 1];
   // El logro que tienes más cerca: dice qué falta, no solo lo que ya está.
   const nextGoal = ACHIEVEMENTS.filter((item) => !unlocked.includes(item)).sort((a, b) => achievementValue(b, stats) / b.target - achievementValue(a, stats) / a.target)[0];
-  const medal = unlocked[unlocked.length - 1] ?? nextGoal;
+  const medal = won[0] ?? unlocked[unlocked.length - 1] ?? nextGoal;
   // «80 kg × 5» → «80» y «kg», grabados en el disco.
   const [, value = "", unit = ""] = mark?.text.match(/^([\d.,]+)\s*(\S+)/) ?? [];
   const plate = [value, unit];
@@ -112,15 +118,15 @@ export function HabitProgressSection({ userId, history, mark, marks }: { /** Tu 
           ) : <span className="mt-auto block type-footnote text-muted-foreground">Registra una serie con peso.</span>}
         </Widget>
         <Widget title="Logros" onClick={() => setPanel("achievements")}>
-          {medal && <MedalArt item={medal} progress={Math.min(1, achievementValue(medal, stats) / medal.target)} className="mx-auto mb-3 h-[96px] w-[96px]" />}
-          <span className="block type-headline tabular-nums">{unlocked.length} <span className="font-normal text-muted-foreground">de {ACHIEVEMENTS.length}</span></span>
+          {medal && <MedalArt item={medal} progress={won.includes(medal) ? 1 : Math.min(1, achievementValue(medal, stats) / medal.target)} className="mx-auto mb-3 h-[96px] w-[96px]" />}
+          <span className="block type-headline tabular-nums">{unlocked.length + won.length} <span className="font-normal text-muted-foreground">de {ACHIEVEMENTS.length + won.length}</span></span>
           <span className="mt-0.5 line-clamp-1 block type-footnote text-muted-foreground">{nextGoal ? `Siguiente: ${nextGoal.title.toLowerCase()}` : "Todos conseguidos"}</span>
         </Widget>
       </div>
       <ResponsiveSheet open={panel !== null} onOpenChange={(open) => { if (!open) setPanel(null); }} title={shown ? TITLES[shown] : ""}>
         <div className="min-h-0 overflow-y-auto pb-6">
-          {shown === "muscles" && <MuscleRanks ranks={ranks} social={friends} />}
-          {shown === "achievements" && <AchievementsGrid stats={stats} />}
+          {shown === "muscles" && <MuscleRanks ranks={ranks} steps={steps} social={friends} />}
+          {shown === "achievements" && <><Challenges store={challenges} history={history} /><AchievementsGrid stats={stats} won={won} /></>}
           {shown === "marks" && marks?.()}
         </div>
       </ResponsiveSheet>

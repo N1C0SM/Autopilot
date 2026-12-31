@@ -35,7 +35,8 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/shared/components/ui/alert-dialog";
 import { MONTHLY_PRICE_EUR, DEFAULT_YEARLY_PRICE_EUR } from "@/shared/config/pricing";
-import { FriendCodeCard, FriendsPanel, useFriends } from "@/app/components/habit/Friends";
+import { FriendCodeCard, useFriends } from "@/app/components/habit/Friends";
+import FriendsPage from "@/app/components/habit/FriendsPage";
 import { getWorkoutLayout, getWorkoutRestSeconds, REST_PRESETS, setWorkoutLayout, setWorkoutRestSeconds, getWorkoutView, setWorkoutView, type WorkoutLayout, type WorkoutView } from "@/shared/lib/workoutPreferences";
 import { getConsumerPlan, type ConsumerPlan } from "@/shared/lib/entitlements";
 import { TIERS } from "@/shared/config/tiers";
@@ -838,7 +839,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
 
       {/* Profile */}
       {!adminMode && social.code && (
-        <div id="ajustes-amigos" className={`order-1 surface-card scroll-mt-20 p-4${only("ajustes-amigos")}`}><FriendsPanel {...social} /></div>
+        <div id="ajustes-amigos" className={`order-1 scroll-mt-20${only("ajustes-amigos")}`}>{user && page === "ajustes-amigos" && <FriendsPage userId={user.id} social={social} />}</div>
       )}
       <div id="ajustes-perfil" className={`order-1 flex scroll-mt-20 flex-col gap-6${only("ajustes-perfil")}`}>
         {/* Foto grande y centrada: encabeza «Perfil» (y el admin). */}

@@ -55,7 +55,6 @@ struct HomeView: View {
     @Namespace private var coverZoom
     @State private var streakOpen = false
     /// Próximo entreno elegido al terminar el anterior, y logro recién conseguido.
-    @State private var newAchievement: HabitRules.Achievement?
     /// Instante de inicio del confeti: se guarda aquí para que un redibujado de Inicio no
     /// reinicie las partículas a mitad de la caída.
     @State private var confettiStart = Date()
@@ -723,7 +722,6 @@ struct HomeView: View {
             startAfterDismiss = false
             if let plan = sheetPlan { Task { await startRoutine(plan) } }
         }) { request in sheetView(request) }
-        .sheet(item: $newAchievement) { AchievementSheet(achievement: $0) }
         .sheet(isPresented: $streakOpen) {
             StreakSheet(info: streak, days: streakDays, userId: session.userId, plans: model.sessions)
                 .presentationDetents([.large])
@@ -1021,10 +1019,6 @@ struct HomeView: View {
             widget.fats = snap.macros.map { Int($0.f.rounded()) }
             HabitWidget.save(widget, figure: next.flatMap { $0.coverFigure(in: snap.scheduled).first })
             #endif
-            if fetched != nil {
-                let stats = HabitRules.Stats(sessions: days.count, longestStreak: HabitRules.longestStreak(days: days))
-                newAchievement = AchievementStore.takeNew(HabitRules.unlocked(stats), userId: uid).last ?? newAchievement
-            }
         }
         if fetched != nil {
             if !days.isEmpty { await HabitReminders.askOnce() }

@@ -20,6 +20,8 @@ export interface ExerciseHistoryEntry {
   reps: number;
   /** Más repeticiones en una serie: el récord de lo que se hace sin kilos. */
   topReps?: number;
+  /** El peso más alto que moviste ese día, aunque no sea tu mejor serie calculada. */
+  topKg?: number;
   bestSetLabel: string | null;
 }
 
@@ -72,6 +74,7 @@ export function buildExerciseHistory(logs: WorkoutLogRecord[]): Record<string, E
       loadedSets: weightedSets.length,
       reps: validSets.reduce((sum, set) => sum + set.reps, 0),
       topReps: Math.max(...validSets.map((set) => set.reps)),
+      topKg: Math.max(0, ...weightedSets.map((set) => set.weight)),
       bestSetLabel: bestSet ? `${bestSet.weight.toLocaleString("es-ES")} kg × ${bestSet.reps}` : null,
     };
 
@@ -83,6 +86,7 @@ export function buildExerciseHistory(logs: WorkoutLogRecord[]): Record<string, E
       existing.loadedSets += entry.loadedSets;
       existing.reps += entry.reps;
       existing.topReps = Math.max(existing.topReps ?? 0, entry.topReps ?? 0);
+      existing.topKg = Math.max(existing.topKg ?? 0, entry.topKg ?? 0);
       if (
         entry.bestEstimated1RmKg !== null
         && (existing.bestEstimated1RmKg === null || entry.bestEstimated1RmKg > existing.bestEstimated1RmKg)

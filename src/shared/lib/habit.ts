@@ -133,7 +133,7 @@ export function strengthLevel(first: number, best: number): StrengthLevel | null
 
 export interface HabitStats { sessions: number; volumeKg: number; longestStreak: number; bestLevel: number }
 type AchievementKind = "sessions" | "volume" | "streak" | "level";
-export interface HabitAchievement { id: string; title: string; detail: string; kind: AchievementKind; target: number }
+export interface HabitAchievement { id: string; title: string; detail: string; kind: AchievementKind; target: number; /** Lo que pone la medalla de un reto tuyo. */ badge?: string }
 
 export const ACHIEVEMENTS: HabitAchievement[] = [
   { id: "s1", title: "Primer paso", detail: "Tu primer entreno", kind: "sessions", target: 1 },
@@ -157,7 +157,7 @@ export const unlockedAchievements = (stats: HabitStats) => ACHIEVEMENTS.filter((
 
 /** Lo que pone la medalla: «10», «50 t», «Oro». */
 export const achievementBadge = (a: HabitAchievement) =>
-  a.kind === "volume" ? `${a.target / 1000} t` : a.kind === "level" ? LEVELS[a.target].name : String(a.target);
+  a.badge ?? (a.kind === "volume" ? `${a.target / 1000} t` : a.kind === "level" ? LEVELS[a.target].name : String(a.target));
 
 /** Un ejercicio en un día de entreno: lo mínimo que necesitan el resumen, los niveles y los logros. */
 export interface HabitEntry { exercise: string; day: string; volumeKg: number; best1Rm: number | null }

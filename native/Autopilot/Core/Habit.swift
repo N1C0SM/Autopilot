@@ -145,6 +145,8 @@ enum HabitRules {
     struct Achievement: Identifiable, Equatable {
         enum Kind { case sessions, volume, streak, level }
         let id: String; let title: String; let detail: String; let kind: Kind; let target: Double
+        /// Lo que pone la medalla de un reto tuyo.
+        var badge: String? = nil
     }
 
     static let achievements: [Achievement] = [
@@ -175,7 +177,8 @@ enum HabitRules {
 
     /// Lo que pone la medalla: «10», «50 t», «Oro».
     static func badge(_ a: Achievement) -> String {
-        switch a.kind {
+        if let badge = a.badge { return badge }
+        return switch a.kind {
         case .volume: "\(Int(a.target / 1000)) t"
         case .level: levels[Int(a.target)].name
         default: "\(Int(a.target))"
@@ -240,4 +243,241 @@ struct Greeting: Equatable {
     static let nutrition = Greeting(title: "Nutrición", detail: "")
     static let settings = Greeting(title: "Ajustes", detail: "")
     static let progress = Greeting(title: "Progreso", detail: "")
+}
+
+// MARK: - Retos
+
+/// Un reto tuyo: lo mide la app con tus series (o lo marcas tú, en `manual`). `from`, desde cuándo cuentan entrenos y kilos.
+/// Mismos cálculos y textos que `challenges.ts` en la web: cambiar los dos a la vez.
+struct Challenge: Codable, Identifiable, Equatable {
+    enum Kind: String, Codable { case kg, reps, sessions, volume, streak, manual }
+    var id = UUID().uuidString.lowercased()
+    var title: String
+    var kind: Kind
+    var target: Double
+    var exercise: String? = nil
+    var from = ""
+    var done: String? = nil
+    /// Los que se pueden tener a la vez sin hacer.
+    static let limit = 5
+
+    typealias History = [String: [ExerciseEntry]]
+
+    private static func text(_ n: Double) -> String { n.rounded() == n ? NumberText.grouped(n) : NumberText.decimal(n, digits: 1) }
+    private static func days(_ history: History) -> Set<String> { Set(history.values.joined().map { HabitRules.ymd($0.date) }) }
+    private var unit: String {
+        switch kind {
+        case .kg, .volume: "kg"
+        case .reps: target == 1 ? "repetición" : "repeticiones"
+        case .sessions: target == 1 ? "entreno" : "entrenos"
+        case .streak: target == 1 ? "semana" : "semanas"
+        case .manual: ""
+        }
+    }
+
+    func value(_ history: History) -> Double {
+        if done != nil { return target }
+        let own = exercise.flatMap { history[$0] } ?? []
+        switch kind {
+        case .kg: return own.compactMap(\.topKg).max() ?? 0
+        case .reps: return Double(own.compactMap(\.topReps).max() ?? 0)
+        case .sessions: return Double(Self.days(history).filter { $0 >= from }.count)
+        case .volume: return history.values.joined().filter { HabitRules.ymd($0.date) >= from }.reduce(0) { $0 + $1.volumeKg }
+        case .streak: return Double(HabitRules.longestStreak(days: Self.days(history)))
+        case .manual: return 0
+        }
+    }
+
+    /// «80 de 100 kg».
+    func progressText(_ value: Double) -> String {
+        kind == .manual ? "Márcalo tú cuando lo consigas" : "\(Self.text(min((value * 10).rounded(.down) / 10, target))) de \(Self.text(target)) \(unit)"
+    }
+
+    /// Un reto conseguido es una medalla más.
+    var medal: HabitRules.Achievement {
+        let shape: HabitRules.Achievement.Kind = kind == .sessions ? .sessions : kind == .volume ? .volume : kind == .streak ? .streak : .level
+        return .init(id: id, title: title, detail: kind == .manual ? "Tu reto" : "\(Self.text(target)) \(unit)" + (exercise.map { " en \($0)" } ?? ""), kind: shape, target: target,
+                     badge: kind == .manual ? "✓" : kind == .volume && target >= 1000 ? "\(Self.text(target / 1000)) t" : Self.text(target))
+    }
+
+    /// Pone fecha a los que ya están; devuelve también cuáles son nuevos.
+    static func settle(_ list: [Challenge], _ history: History, today: String) -> (list: [Challenge], fresh: [Challenge]) {
+        var fresh: [Challenge] = []
+        let next = list.map { item -> Challenge in
+            guard item.done == nil, item.kind != .manual, item.value(history) >= item.target else { return item }
+            var done = item
+            done.done = today
+            fresh.append(done)
+            return done
+        }
+        return (next, fresh)
+    }
+
+    private static func plain(_ text: String) -> String {
+        let folded = text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es_ES")).lowercased()
+        let kept = folded.map { ($0.isASCII && ($0.isLetter || $0.isNumber)) || $0 == "," || $0 == "." ? $0 : " " }
+        return " " + String(kept).split(separator: " ").joined(separator: " ") + " "
+    }
+
+    /// Lo que has escrito, hecho reto: «100 kg en press banca», «20 entrenos», «12 dominadas». Lo que no se puede medir lo marcas tú.
+    static func parse(_ input: String, exercises: [String]) -> Challenge? {
+        let clean = String(input.split(whereSeparator: \.isWhitespace).joined(separator: " ").prefix(60))
+        guard clean.count >= 3 else { return nil }
+        let title = clean.prefix(1).uppercased() + clean.dropFirst(), said = plain(clean)
+        let manual = Challenge(title: title, kind: .manual, target: 1)
+        func has(_ words: String...) -> Bool { words.contains { said.contains(" \($0) ") } }
+        guard let start = said.firstIndex(where: \.isNumber) else { return manual }
+        var raw = String(said[start...].prefix { $0.isNumber || $0 == "." || $0 == "," })
+        while let last = raw.last, !last.isNumber { raw.removeLast() }
+        let groups = raw.split(separator: ".", omittingEmptySubsequences: false)
+        let thousands = groups.count > 1 && (1...3).contains(groups[0].count) && groups.dropFirst().allSatisfy { $0.count == 3 && $0.allSatisfy(\.isNumber) }
+        guard let amount = Double(thousands ? raw.replacingOccurrences(of: ".", with: "") : raw.replacingOccurrences(of: ",", with: ".")), amount > 0, amount <= 10_000_000 else { return manual }
+        // El ejercicio: el nombre del que más palabras has dicho; con todas, mejor.
+        var exercise: String?, top = 0.0
+        for name in exercises {
+            let words = plain(name).split(separator: " ").map(String.init).filter { $0.count > 3 }
+            let hits = words.filter { said.contains(" \($0)") || ($0.hasSuffix("s") && said.contains(" \($0.dropLast()) ")) }.count
+            guard hits > 0, hits == words.count || hits >= 2 else { continue }
+            let score = Double(hits) + Double(hits) / Double(words.count)
+            if score > top { exercise = name; top = score }
+        }
+        let rest = said[start...].dropFirst(raw.count)
+        if said.contains(" tonelada") { return Challenge(title: title, kind: .volume, target: amount * 1000) }
+        if has("kg", "kgs", "kilo", "kilos") || rest.hasPrefix("kg") {
+            if let exercise { return Challenge(title: title, kind: .kg, target: amount, exercise: exercise) }
+            return has("mover", "levantar", "total", "volumen", "muevo", "levanto") ? Challenge(title: title, kind: .volume, target: amount) : manual
+        }
+        let whole = max(1, amount.rounded())
+        if has("entreno", "entrenos", "entrenar", "sesion", "sesiones"), !said.contains(" semana") { return Challenge(title: title, kind: .sessions, target: whole) }
+        if has("semana", "semanas"), has("racha") || said.contains(" seguid") || said.contains(" sin fallar") || said.contains(" sin parar") { return Challenge(title: title, kind: .streak, target: whole) }
+        return exercise.map { Challenge(title: title, kind: .reps, target: whole, exercise: $0) } ?? manual
+    }
+
+    /// Tres retos hechos a tu medida con lo que entrenas; los que ya tienes no se repiten.
+    static func suggest(_ history: History, active: [Challenge], now: Date = Date()) -> [Challenge] {
+        let open = active.filter { $0.done == nil }
+        var out: [Challenge] = []
+        let ranked = history.sorted { $0.value.count != $1.value.count ? $0.value.count > $1.value.count : $0.key < $1.key }
+        func kg(_ list: [ExerciseEntry]) -> Double { list.compactMap(\.topKg).max() ?? 0 }
+        // El siguiente peso redondo de lo que más haces.
+        if let lift = ranked.first(where: { item in kg(item.value) > 0 && !open.contains { $0.kind == .kg && $0.exercise == item.key } }) {
+            let best = kg(lift.value), step: Double = best < 40 ? 5 : 10
+            var target = (best / step).rounded(.down) * step + step
+            if target - best < step / 4 { target += step }
+            out.append(Challenge(title: "\(text(target)) kg en \(lift.key)", kind: .kg, target: target, exercise: lift.key))
+        }
+        // Un mes a tu ritmo, y uno más por semana.
+        if !open.contains(where: { $0.kind == .sessions }) {
+            let from = HabitRules.ymd(HabitRules.addDays(-27, now)), to = HabitRules.ymd(now)
+            let sessions = min(20, max(8, days(history).filter { $0 >= from && $0 <= to }.count + 4))
+            out.append(Challenge(title: "\(sessions) entrenos más", kind: .sessions, target: Double(sessions)))
+        }
+        if let free = ranked.first(where: { item in kg(item.value) == 0 && item.value.contains { ($0.topReps ?? 0) > 0 } && !open.contains { $0.kind == .reps && $0.exercise == item.key } }) {
+            let target = (free.value.compactMap(\.topReps).max() ?? 0) + 3
+            out.append(Challenge(title: "\(target) repeticiones de \(free.key)", kind: .reps, target: Double(target), exercise: free.key))
+        } else if !open.contains(where: { $0.kind == .streak }) {
+            let best = HabitRules.longestStreak(days: days(history))
+            let target = [2, 4, 8, 12, 16, 26, 52].first { $0 > best } ?? best + 4
+            out.append(Challenge(title: "\(target) semanas seguidas", kind: .streak, target: Double(target)))
+        }
+        return out
+    }
+}
+
+/// Tus retos: al momento en el móvil y, detrás, en tu cuenta; manda la copia más reciente (`useChallenges` en la web).
+enum ChallengeStore {
+    private struct Stored: Codable { var items: [Challenge]; var at: String }
+    private struct Row: Decodable { let items: [Challenge]; let updated_at: String }
+    private struct Upsert: Encodable { let user_id: String; let items: [Challenge]; let updated_at: String }
+    private static func key(_ userId: String) -> String { "challenges|\(userId.lowercased())" }
+
+    private static func date(_ iso: String) -> Date? {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f.date(from: iso) ?? ISO8601DateFormatter().date(from: iso)
+    }
+
+    // En los ajustes del aparato y no en la caché, que el sistema puede borrar.
+    private static func read(_ userId: String) -> Stored? { UserDefaults.standard.data(forKey: key(userId)).flatMap { try? JSONDecoder().decode(Stored.self, from: $0) } }
+    private static func write(_ stored: Stored, _ userId: String) { UserDefaults.standard.set(try? JSONEncoder().encode(stored), forKey: key(userId)) }
+
+    static func local(_ userId: String) -> [Challenge] { read(userId)?.items ?? [] }
+
+    static func load(_ userId: String) async -> [Challenge] {
+        let mine = read(userId)
+        // Sin red o sin la tabla en el servidor: lo del móvil.
+        guard let rows: [Row] = try? await Backend.client.from("user_challenges").select("items, updated_at").eq("user_id", value: userId).limit(1).execute().value else { return mine?.items ?? [] }
+        guard let row = rows.first else {
+            if let mine, !mine.items.isEmpty { await push(userId, mine) }
+            return mine?.items ?? []
+        }
+        if let mine, let a = date(mine.at), let b = date(row.updated_at), a > b { await push(userId, mine); return mine.items }
+        write(Stored(items: row.items, at: row.updated_at), userId)
+        return row.items
+    }
+
+    static func save(_ items: [Challenge], _ userId: String) {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let stored = Stored(items: items, at: f.string(from: Date()))
+        write(stored, userId)
+        Task { await push(userId, stored) }
+    }
+
+    private static func push(_ userId: String, _ stored: Stored) async {
+        _ = try? await Backend.client.from("user_challenges").upsert(Upsert(user_id: userId, items: stored.items, updated_at: stored.at), onConflict: "user_id").execute()
+    }
+}
+
+// MARK: - Lo conseguido en un entreno
+
+/// Récords, músculos que suben de nivel y logros: tu historial con y sin este entreno (`workoutWins.ts` en la web).
+struct WorkoutWins {
+    struct Record { let name: String; let value: String; let before: String }
+    var records: [Record] = []
+    var levels: [(muscle: String, level: Int)] = []
+    var achievements: [HabitRules.Achievement] = []
+
+    static func compare(before: [String: [ExerciseEntry]], after: [String: [ExerciseEntry]], today: String) -> WorkoutWins {
+        func kg(_ n: Double) -> String { NumberText.decimal(n, digits: n.rounded() == n ? 0 : 1) }
+        func set(_ e: ExerciseEntry) -> String { "\(kg(e.bestKg ?? 0)) kg × \(e.bestReps ?? 0)" }
+        func reps(_ n: Int) -> String { "\(n) \(n == 1 ? "rep" : "reps")" }
+        var found: [(record: Record, gain: Double)] = []
+        for (name, list) in after {
+            guard let now = list.first(where: { HabitRules.ymd($0.date) == today }), let old = before[name], !old.isEmpty else { continue }
+            if let best = now.best1Rm {
+                guard let top = old.filter({ $0.best1Rm != nil }).max(by: { ($0.best1Rm ?? 0) < ($1.best1Rm ?? 0) }), let was = top.best1Rm, best > was else { continue }
+                found.append((Record(name: name, value: set(now), before: set(top)), best / was))
+            } else if old.allSatisfy({ $0.best1Rm == nil }) {
+                let most = old.compactMap(\.topReps).max() ?? 0, count = now.topReps ?? 0
+                if most > 0, count > most { found.append((Record(name: name, value: reps(count), before: reps(most)), Double(count) / Double(most))) }
+            }
+        }
+        let was = HabitProgress.build(history: before), now = HabitProgress.build(history: after)
+        var wins = WorkoutWins()
+        wins.records = found.sorted { $0.gain != $1.gain ? $0.gain > $1.gain : $0.record.name < $1.record.name }.prefix(3).map(\.record)
+        wins.levels = Array(now.ranks.compactMap { muscle, level in was.ranks[muscle].flatMap { level > $0 ? (muscle: muscle, level: level) : nil } }
+            .sorted { $0.level != $1.level ? $0.level > $1.level : $0.muscle < $1.muscle }.prefix(2))
+        wins.achievements = now.unlocked.filter { item in !was.unlocked.contains { $0.id == item.id } }
+        return wins
+    }
+
+    /// Lo de este entreno contra lo guardado; nil sin red (entonces las tarjetas se quedan como están).
+    static func of(_ logs: [String: [SetLog]], date: String, userId: UUID) async -> WorkoutWins? {
+        guard let saved = await ProgressModel.allLogs(userId: userId) else { return nil }
+        let mine = logs.filter { $0.value.contains(where: \.done) }.map { ProgressCompute.AllLog(exercise_name: $0.key, sets_completed: $0.value, logged_at: date) }
+        let names = Set(mine.map(\.exercise_name))
+        // Lo de hoy ya puede estar guardado: se aparta para comparar con lo de antes.
+        let old = saved.filter { !$0.logged_at.hasPrefix(date) || !names.contains($0.exercise_name) }
+        func history(_ rows: [ProgressCompute.AllLog]) -> [String: [ExerciseEntry]] { ProgressCompute.detail(allLogs: rows, recordRows: [], weightRows: []).history }
+        let after = history(old + mine)
+        var wins = compare(before: history(old), after: after, today: date)
+        let id = userId.uuidString.lowercased()
+        // Ya se celebran aquí: Progreso no los anuncia otra vez.
+        _ = AchievementStore.takeNew(wins.achievements, userId: id)
+        // Tus retos conseguidos hoy, los primeros.
+        let settled = Challenge.settle(await ChallengeStore.load(id), after, today: date)
+        if !settled.fresh.isEmpty { ChallengeStore.save(settled.list, id); wins.achievements = settled.fresh.map(\.medal) + wins.achievements }
+        return wins
+    }
 }

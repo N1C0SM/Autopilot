@@ -43,6 +43,7 @@ import { readActiveWorkout, saveActiveWorkout, clearActiveWorkout, clearPendingO
 import { getProgressionSuggestion, progressionHeadline, progressionRaises } from "@/shared/lib/workoutProgression";
 import { pickExerciseImage, useLightMedia } from "@/shared/lib/exerciseLightMedia";
 import { parsePositiveWeight } from "@/shared/lib/weight";
+import { useWorkoutWins } from "@/app/components/dashboard/useWorkoutWins";
 import { WorkoutSummary } from "@/app/components/dashboard/WorkoutSummary";
 import { ExerciseSwap } from "@/app/components/dashboard/ExerciseSwap";
 import { groupedInt } from "@/shared/lib/workoutSummaryFormat";
@@ -1334,6 +1335,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
       }}
     />
   ) : undefined;
+  const wins = useWorkoutWins(userId, selectedDate, Object.entries(exerciseLogs).map(([name, sets]) => ({ name, sets })), workoutCompleted && showCompletionSummary);
   const renderSummary = (inDialog: boolean) => (
     <WorkoutSummary
       sheet={inDialog}
@@ -1350,6 +1352,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
       plannedExercises={currentPlan?.exercises?.length || 0}
       rpe={sessionRpe}
       records={personalRecords}
+      wins={wins}
       muscles={musclesWorked}
       muscleSetCounts={muscleSetCounts}
       intensityFor={(muscle) => getMuscleIntensity(muscleSetCounts[muscle]).fill}

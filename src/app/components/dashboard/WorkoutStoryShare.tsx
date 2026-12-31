@@ -16,6 +16,9 @@ import autobus from "@/shared/assets/vehiculos/autobus.webp";
 import camion from "@/shared/assets/vehiculos/camion.webp";
 import coche from "@/shared/assets/vehiculos/coche.webp";
 import { cn } from "@/shared/lib/utils";
+import { achievementBadge, type HabitAchievement } from "@/shared/lib/habit";
+import { RANK_NAMES } from "@/shared/lib/muscleRanks";
+import type { WorkoutWins } from "@/shared/lib/workoutWins";
 import { durationParts, groupedInt } from "@/shared/lib/workoutSummaryFormat";
 
 interface Props {
@@ -31,13 +34,17 @@ interface Props {
   /** Cada ejercicio hecho, con su mejor peso (o repeticiones) y sus series. */
   lines?: Array<{ text: string; detail: string; sets: number }>;
   record?: { name: string; value: string | null } | null;
+  /** Lo conseguido en este entreno; mientras se calcula o sin red, manda `record`. */
+  wins?: WorkoutWins | null;
 }
 
 type Stat = { label: string; value: string };
 type Line = { text: string; detail: string; sets: number };
 export type WorkoutCard =
   | { id: "resumen"; title: string; sub: string; stats: Stat[]; figure: string | null }
-  | { id: "record"; name: string; value: string; figure: string | null }
+  | { id: "record"; name: string; value: string; before?: string; figure: string | null }
+  | { id: "nivel"; muscle: string; level: number; back: boolean }
+  | { id: "logro"; item: HabitAchievement }
   | { id: "musculos"; title: string; strong: string[]; soft: string[]; lines: Line[]; back: boolean }
   | { id: "volumen"; kg: string; count: number; name: string; image: string }
   | { id: "ejercicios"; title: string; lines: Line[] };
@@ -72,7 +79,11 @@ export function workoutCards(p: Props): WorkoutCard[] {
     ],
     figure: (p.lines ?? []).map((l) => figureImage(l.text, false, true)).find(Boolean) ?? null,
   }];
-  if (p.record?.value) cards.push({ id: "record", name: p.record.name, value: p.record.value, figure: figureImage(p.record.name, false, true) });
+  // Lo que has conseguido va justo después del resumen: récords, músculos que suben y logros.
+  const records = p.wins ? p.wins.records : p.record?.value ? [{ name: p.record.name, value: p.record.value, before: undefined }] : [];
+  for (const { name, value, before } of records) cards.push({ id: "record", name, value, before, figure: figureImage(name, false, true) });
+  for (const { muscle, level } of p.wins?.levels ?? []) cards.push({ id: "nivel", muscle, level, back: BACK.has(muscle) });
+  for (const item of p.wins?.achievements ?? []) cards.push({ id: "logro", item });
   if (order.length) cards.push({ id: "musculos", title, lines: p.lines ?? [], back: showsBack(counts, order), strong: order.filter((m) => (counts[m] ?? 0) >= 3), soft: order.filter((m) => (counts[m] ?? 0) < 3) });
   const like = EQUIVALENTS.find((e) => p.volumeKg >= e.kg);
   if (like) { const count = Math.floor(p.volumeKg / like.kg); cards.push({ id: "volumen", kg: `${groupedInt(p.volumeKg)} kg`, count, name: count > 1 ? like.many : like.one.split(" ")[1], image: like.image }); }
@@ -147,9 +158,32 @@ export function drawWorkoutCard(ctx: CanvasRenderingContext2D, card: WorkoutCard
       text(stat.label, x, u(366), 13, 500, soft, "center", col);
     });
   } else if (card.id === "record") {
-    header(card.name, "Nuevo récord");
+    header(card.name, card.before ? `Nuevo récord · antes, ${card.before}` : "Nuevo récord");
     image(art[card.figure ?? pantherWin], mid, u(198), u(270), u(206));
     big(card.value);
+  } else if (card.id === "nivel") {
+    header(card.muscle, "Sube de nivel");
+    const k = u(226) / 200, zones = regionMuscles([card.muscle]);
+    ctx.save(); ctx.translate(mid - 50 * k, u(204) - 100 * k); ctx.scale(k, k);
+    for (const region of bodyRegions(card.back ? "back" : "front")) {
+      const lit = zones.has(region.muscle);
+      ctx.fillStyle = lit ? accent : ink; ctx.globalAlpha = lit ? 1 : light ? 0.16 : 0.24;
+      region.paths.forEach((d) => ctx.fill(new Path2D(d)));
+    }
+    ctx.restore();
+    big(RANK_NAMES[card.level]);
+  } else if (card.id === "logro") {
+    header(card.item.title, card.item.badge ? "Reto conseguido" : "Logro conseguido");
+    // La misma medalla que en Progreso (`MedalArt`), grande.
+    const k = u(214) / 96;
+    ctx.save(); ctx.translate(mid - 48 * k, u(206) - 48 * k); ctx.scale(k, k);
+    ctx.fillStyle = "#8b8370"; ctx.fill(new Path2D("M22 2H41L57 34L41 42Z"));
+    ctx.fillStyle = "#a89f8a"; ctx.fill(new Path2D("M74 2H55L39 34L55 42Z"));
+    ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(48, 61, 33, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,0.25)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(48, 61, 27.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    text(achievementBadge(card.item), mid, u(206) + 13 * k, 58, 700, "#171611", "center", 46 * k);
+    text(card.item.detail, mid, u(348), 22, 700, ink, "center");
   } else if (card.id === "musculos") {
     header(card.title, "Músculos trabajados");
     // Como Hevy: los ejercicios a la izquierda y el cuerpo, grande, a la derecha.
@@ -225,7 +259,9 @@ function CardPreview({ card, light, label }: { card: WorkoutCard; light: boolean
   return <canvas ref={ref} width={W} height={H} role="img" aria-label={label} className="aspect-[4/5] w-full rounded-[28px] border-[0.5px] border-foreground/10" />;
 }
 
-const NAMES: Record<WorkoutCard["id"], string> = { resumen: "Resumen", musculos: "Músculos", volumen: "Volumen", ejercicios: "Ejercicios", record: "Récord" };
+const NAMES: Record<WorkoutCard["id"], string> = { resumen: "Resumen", musculos: "Músculos", volumen: "Volumen", ejercicios: "Ejercicios", record: "Récord", nivel: "Nivel", logro: "Logro" };
+/** Puede haber varios récords o logros: cada tarjeta, con su nombre propio. */
+const cardKey = (c: WorkoutCard) => (c.id === "record" ? `record-${c.name}` : c.id === "nivel" ? `nivel-${c.muscle}` : c.id === "logro" ? `logro-${c.item.id}` : c.id);
 
 /** Al terminar: las tarjetas se deslizan y se comparten. Nada más (`WorkoutCardsView` en la app). */
 export function WorkoutStoryShare(props: Props) {
@@ -282,11 +318,11 @@ export function WorkoutStoryShare(props: Props) {
         <>
           <div ref={scroller} onScroll={(e) => { const el = e.currentTarget; if (el.clientWidth) setIndex(Math.min(cards.length - 1, Math.max(0, Math.round(el.scrollLeft / el.clientWidth)))); }}
             className="mx-auto flex w-full max-w-[420px] snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {cards.map((c) => <div key={c.id} className="w-full min-w-full shrink-0 snap-start snap-always px-1"><CardPreview card={c} light={light} label={`Tarjeta ${NAMES[c.id]}`} /></div>)}
+            {cards.map((c) => <div key={cardKey(c)} className="w-full min-w-full shrink-0 snap-start snap-always px-1"><CardPreview card={c} light={light} label={`Tarjeta ${NAMES[c.id]}`} /></div>)}
           </div>
           <div className="flex justify-center gap-[7px]" role="group" aria-label={`Tarjeta ${index + 1} de ${cards.length}`}>
             {cards.map((c, i) => (
-              <button key={c.id} type="button" aria-label={`Ver ${NAMES[c.id].toLowerCase()}`} aria-current={i === index || undefined} onClick={() => { void hapticSelection(); goTo(i); }}
+              <button key={cardKey(c)} type="button" aria-label={`Ver ${NAMES[c.id].toLowerCase()}`} aria-current={i === index || undefined} onClick={() => { void hapticSelection(); goTo(i); }}
                 className={cn("relative h-[7px] w-[7px] rounded-full before:absolute before:-inset-x-1 before:-inset-y-4 before:content-['']", i === index ? "bg-foreground" : "bg-foreground/20")} />
             ))}
           </div>

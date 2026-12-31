@@ -4,6 +4,7 @@ import { buildWorkoutReview, type ReviewExercise } from "@/shared/lib/workoutRev
 import { compareTag, durationParts, groupedInt, kgText, muscleLine } from "@/shared/lib/workoutSummaryFormat";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
+import type { WorkoutWins } from "@/shared/lib/workoutWins";
 import { CountUp } from "@/shared/components/ui/count-up";
 import { WorkoutStoryShare } from "@/app/components/dashboard/WorkoutStoryShare";
 import { motion, useReducedMotion } from "framer-motion";
@@ -29,6 +30,7 @@ interface Props {
   plannedExercises: number;
   rpe: number | null;
   records: string[];
+  wins?: WorkoutWins | null;
   muscles: string[];
   muscleSetCounts: Record<string, number>;
   intensityFor: (muscle: string) => string;
@@ -62,6 +64,7 @@ export function WorkoutSummary({
   plannedExercises,
   rpe,
   records,
+  wins,
   muscles,
   muscleSetCounts,
   intensityFor: _intensityFor,
@@ -348,6 +351,7 @@ export function WorkoutSummary({
       durationMs={durationMs}
       lines={worked.map((e) => ({ text: e.name, sets: e.sets.length, detail: e.kg > 0 ? `${kgText(e.kg)} kg` : `${Math.max(0, ...e.sets.map((set) => Number(set.reps) || 0))} reps` }))}
       record={records[0] ? { name: records[0], value: recordKg > 0 ? `${kgText(recordKg)} kg` : null } : null}
+      wins={wins}
     />
   );
 

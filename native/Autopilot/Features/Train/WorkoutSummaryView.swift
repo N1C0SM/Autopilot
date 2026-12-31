@@ -21,6 +21,8 @@ struct WorkoutSummaryView: View {
     /// Las tarjetas del entreno, fijadas al terminar: es lo único que se ve (como Hevy).
     @State private var cardPack: CardPack?
     private struct CardPack { let cards: [WorkoutCard] }
+    /// Récords, niveles y logros de este entreno; nil mientras llegan o sin red.
+    @State private var wins: WorkoutWins?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// El confeti solo se lanza una vez por resumen (y nunca con «Reducir movimiento»).
     @State private var confettiDone = false
@@ -176,7 +178,7 @@ struct WorkoutSummaryView: View {
         }
         .background(Palette.background.ignoresSafeArea())
         .overlay(alignment: .top) {
-            if !workout.records.isEmpty && !confettiDone {
+            if !(wins.map { $0.records.isEmpty && $0.levels.isEmpty && $0.achievements.isEmpty } ?? true) && !confettiDone {
                 CelebrationConfetti()
                     .onAppear {
                         Haptics.success()
@@ -187,7 +189,14 @@ struct WorkoutSummaryView: View {
                     }
             }
         }
-        .task { if cardPack == nil { cardPack = CardPack(cards: cards) } }
+        .task {
+            if cardPack == nil { cardPack = CardPack(cards: cards) }
+            guard wins == nil, let userId = session.userId, workout.draft.userId == session.userIdString else { return }
+            let logs = Dictionary(workout.draft.logs.map { (workout.swaps[$0.key] ?? $0.key, $0.value) }, uniquingKeysWith: { $0 + $1 })
+            guard let found = await WorkoutWins.of(logs, date: workout.draft.date, userId: userId), !Task.isCancelled else { return }
+            wins = found
+            cardPack = CardPack(cards: cards)
+        }
         .onChange(of: workout.records) { cardPack = CardPack(cards: cards) }
     }
 
@@ -519,9 +528,14 @@ struct WorkoutSummaryView: View {
         stats.append(.init(label: workout.doneSets == 1 ? "serie" : "series", value: "\(workout.doneSets)"))
         var out = [WorkoutCard(id: "resumen", content: .summary(
             title: name, sub: WorkoutCard.exerciseCount(startedExercises), stats: stats, figure: lines.lazy.compactMap { figure($0.text) }.first))]
-        if let record = workout.records.first {
+        // Lo que has conseguido va justo después del resumen: récords, músculos que suben y logros.
+        if let wins {
+            out += wins.records.map { WorkoutCard(id: "record-\($0.name)", content: .record(name: $0.name, value: $0.value, before: $0.before, figure: figure($0.name))) }
+            out += wins.levels.map { WorkoutCard(id: "nivel-\($0.muscle)", content: .level(muscle: $0.muscle, level: $0.level, back: WorkoutCard.showsBack([:], [$0.muscle]))) }
+            out += wins.achievements.map { WorkoutCard(id: "logro-\($0.id)", content: .medal($0)) }
+        } else if let record = workout.records.first {
             let kg = bestWeight(workout.draft.logs[record])
-            if kg > 0 { out.append(WorkoutCard(id: "record", content: .record(name: record, value: "\(fmt(kg)) kg", figure: figure(record)))) }
+            if kg > 0 { out.append(WorkoutCard(id: "record", content: .record(name: record, value: "\(fmt(kg)) kg", before: nil, figure: figure(record)))) }
         }
         let order = muscles.sorted { (muscleCounts[$0] ?? 0) > (muscleCounts[$1] ?? 0) }
         if !order.isEmpty {
@@ -556,7 +570,9 @@ struct WorkoutCard: Identifiable, View {
     struct Line: Hashable { let text: String; let detail: String; let sets: Int }
     enum Content {
         case summary(title: String, sub: String, stats: [Stat], figure: CGImage?)
-        case record(name: String, value: String, figure: CGImage?)
+        case record(name: String, value: String, before: String?, figure: CGImage?)
+        case level(muscle: String, level: Int, back: Bool)
+        case medal(HabitRules.Achievement)
         case muscles(title: String, lines: [Line], back: Bool, strong: [String], soft: [String])
         case lifted(kg: String, count: Int, name: String, image: String)
         case exercises(title: String, lines: [Line])
@@ -627,10 +643,19 @@ struct WorkoutCard: Identifiable, View {
                     Text(stat.label).font(.system(size: 13, weight: .medium)).foregroundStyle(soft)
                 }
             })
-        case let .record(name, value, figure):
-            header(name, "Nuevo récord")
+        case let .record(name, value, before, figure):
+            header(name, before.map { "Nuevo récord · antes, \($0)" } ?? "Nuevo récord")
             art(figure)
             big(value)
+        case let .level(muscle, level, back):
+            header(muscle, "Sube de nivel")
+            BodyShape(back: back, primary: [muscle], synergists: [], accent: worked, ink: ink, rest: light ? 0.16 : 0.24).frame(width: 104 * 1.13, height: 204 * 1.13).position(x: 180, y: 204)
+            big(MuscleRank.names[min(max(level, 0), 4)])
+        case let .medal(item):
+            header(item.title, item.badge == nil ? "Logro conseguido" : "Reto conseguido")
+            // La misma medalla que en Progreso, grande.
+            MedalArt(achievement: item, progress: 1).frame(width: 214, height: 214).position(x: 180, y: 206)
+            Text(item.detail).font(.system(size: 22, weight: .bold)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.6).frame(width: inner).position(x: 180, y: 348)
         case let .muscles(title, lines, back, strong, softer):
             header(title, "Músculos trabajados")
             // Como Hevy: los ejercicios a la izquierda y el cuerpo, grande, a la derecha.
