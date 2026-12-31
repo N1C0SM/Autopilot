@@ -254,12 +254,12 @@ export default function ProgressScan({ onScanned, onPlanApplied, onCancel }: { o
     if (!user || !result || applyState === "applying") return;
     setApplyState("applying");
     const applied = await applyScanPlan(supabase, user.id, result, { retryOf: retry ? lastApply.current : null })
-      .catch(() => ({ outcome: "failed" as const, priorities: [] }));
+      .catch((): ScanApplyResult => ({ outcome: "failed", priorities: [] }));
     lastApply.current = applied;
     if (applied.saved) setScanOnboarding((prev) => ({ ...prev, ...applied.saved }));
     switch (applied.outcome) {
       case "applied":
-        setApplyMessage("Tu rutina y nutrición se actualizaron con el scan.");
+        setApplyMessage("Tu rutina y nutrición se actualizaron con el escáner.");
         setApplyState("done");
         onPlanApplied?.();
         break;

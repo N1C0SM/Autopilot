@@ -762,6 +762,8 @@ enum OffPlan {
         "Logros con medalla",
         "Niveles por músculo",
         "Amigos por nombre de usuario y comparación",
+        "Grupos de amigos con su ranking",
+        "Un premio por cada medalla",
         "Rutinas compartidas con amigos",
         "Recorrido con la pantera",
         "Preguntar a la pantera",

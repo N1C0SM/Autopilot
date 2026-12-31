@@ -1230,6 +1230,8 @@ struct HelpTopic: Identifiable {
                   answer: "Desde tu primer entreno hasta mover lo que pesa la Estación Espacial. Cada uno te da algo: un icono para la app, una foto de perfil, un sonido de descanso o una tarjeta para compartir. Están en Progreso.", steps: ["Tus logros"]),
         HelpTopic(id: "amigos", question: "¿Cómo añado a un amigo?", keys: ["amig", "nombre de usuario", "mi usuario", "solicitud", "invit", "colega", "clan", "ranking", "competir", "vs"],
                   answer: "En tu perfil: toca tu foto y luego tu nombre. En «Amigos» escribes su nombre de usuario y, cuando acepte, veréis quién entrena más cada semana. El tuyo se cambia ahí mismo.", steps: ["Invítale y lo vemos"]),
+        HelpTopic(id: "grupos", question: "¿Puedo hacer un grupo con mis amigos?", keys: ["grupo", "ranking con varios", "ranking entre", "varios amigos"],
+                  answer: "Sí. En Amigos, «Crear un grupo»: le pones nombre, eliges a quién y, cuando acepten, tenéis vuestro propio ranking de la semana. Puedes estar en diez.", steps: ["Invítale y lo vemos"]),
         HelpTopic(id: "sugerencias", question: "¿Cómo os digo una idea?", keys: ["suger", "idea para", "una idea", "propon", "feedback", "opinion", "quej", "no funciona", "algo falla", "un fallo", "un error"],
                   answer: "En Ajustes, «Sugerencias». Escríbelo como te salga: lo leemos todo.", steps: []),
         HelpTopic(id: "avisos", question: "¿Me avisas para entrenar?", keys: ["avis", "notific", "recordat", "recuerd", "alarma"],

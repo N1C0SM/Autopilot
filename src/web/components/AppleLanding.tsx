@@ -97,7 +97,7 @@ function HoyScreen() {
       </div>
       <div className={`mt-3 rounded-[1.1rem] ${figureTile} p-3 text-[#13120F]`}>
         <div className="grid h-[7.4rem] grid-cols-[1fr_1.15fr] items-end gap-1">
-          <p className="pb-0.5"><span className="block text-[22px] font-bold leading-tight">Push</span><span className="mt-0.5 block text-[10.5px] leading-[1.3] text-[#13120F]/75">Pecho y tríceps · 40 min</span></p>
+          <p className="pb-0.5"><span className="block text-[22px] font-bold leading-tight">Push</span><span className="mt-0.5 block text-[10.5px] leading-[1.3] text-[#13120F]/75">Pecho y tríceps · 40{"\u00a0"}min</span></p>
           <img src="/figuras/poster/press-banca.webp" alt="" className="h-full w-full object-contain" />
         </div>
         <span className="mt-2.5 flex h-9 items-center justify-center rounded-[0.8rem] bg-[#13120F] text-[12px] font-semibold text-[#F6F2E9]">Empezar</span>

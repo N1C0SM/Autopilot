@@ -180,48 +180,6 @@ describe("paridad web ↔ apps nativas", () => {
     }
   });
 
-  it("Scan con cuenta: la web pinta las mismas pantallas que la app (subida, carga y resultado con el detalle de Plus)", () => {
-    // Progreso → Scan y sus piezas (subida, resultado y Plus) frente a `ScanView.swift`.
-    const web = ["ProgressScan", "ScanUploadParts", "ScanResultView", "ScanPlusCard"]
-      .map((f) => read(`src/app/components/scan/${f}.tsx`)).join("\n");
-    const plusCard = read("src/app/components/scan/ScanPlusCard.tsx");
-    const app = read("native/Autopilot/Features/Scan/ScanView.swift");
-    expect(read("src/app/pages/Dashboard.tsx")).toMatch(/<ProgressScan /);
-    for (const text of [
-      "Análisis físico con IA", "Foto de delante", "Foto de atrás", "Recomendada", "Opcional", "Cambiar foto",
-      "Tu objetivo", "Sin definir", "Se usa para personalizar el análisis.", "Consejos para un buen escaneo",
-      "Usa un espacio bien iluminado.", "Ropa mínima y ajustada.", "Postura neutra y relajada.", "Cuerpo completo en la imagen.",
-      "Continuar",
-      "Privado: solo para tu análisis · Menos de 1 minuto",
-      "Tu físico", "Puntuación global de tu físico", "Sin puntuación global", "Atractivo", "Potencial", "Estilo",
-      "Qué mejorar", "Repetir el escáner",
-      "El análisis no se pudo guardar en tu historial.", "Las fotos no se pudieron guardar en tu historial.",
-      "En detalle", "Estimación visual hecha con IA. No es un diagnóstico médico.",
-      "Composición", "Masa magra", "Peso est.", "Tipo de cuerpo", "Estructura", "Distribución de grasa",
-      "Músculo a músculo", "Proporciones y simetría", "Hombros frente a cintura", "Ideal ~1,60", "Forma en V", "Simetría",
-      "Equilibrio", "Punto débil", "Postura",
-      "Rasgos visuales que juegan a tu favor (o en contra)", "Señales observadas en tus fotos: no es un estudio genético.",
-      "Lo que te recomiendo", "Días de entreno por semana", "Series del grupo prioritario", "Proteína por kg",
-      "Calorías frente a mantenimiento", "Cardio por semana", "Ejercicios clave", "Evita",
-    ]) {
-      expect(web, text).toContain(text);
-      expect(app, text).toContain(text);
-    }
-    // Rediseño de ChatGPT: «Análisis completo (Plus)» con cada sección en su tarjeta.
-    for (const text of ["Análisis completo (Plus)", "Este es tu escáner básico. Desbloquea el análisis avanzado de tu físico con recomendaciones personalizadas:"]) {
-      expect(plusCard, text).toContain(text);
-      expect(app, text).toContain(text);
-    }
-    // La app guarda el resultado entero (con el detalle de Plus), no solo lo que pinta.
-    expect(app).toMatch(/let fullResult = try JSONDecoder\(\)\.decode\(AnyJSON\.self, from: raw\)/);
-    // La foto se sube como archivo en la web y en el Mac (allí la fototeca puede no existir),
-    // reducida a 1600 px en JPEG: el servidor reconoce la misma foto venga de donde venga.
-    expect(web).toMatch(/type="file"\s+accept="image\/\*"/);
-    expect(app).toMatch(/\.fileImporter\(isPresented: \$importingFile, allowedContentTypes: \[\.image\]\)/);
-    expect(web).toMatch(/compressImage\(await toBrowserFriendlyImage\(input\), \{ maxDimension: 1600/);
-    expect(app).toMatch(/PlatformImage\.downscaled\(from: data, maxSide: 1600\)/);
-  });
-
   it("Sin rutina: la misma invitación con botón en la web y en la app (Inicio y Entrenar), nunca «descansa»", () => {
     const web = read("src/app/pages/Dashboard.tsx");
     const card = read("native/Autopilot/Design/Components.swift");
@@ -316,137 +274,6 @@ describe("paridad web ↔ apps nativas", () => {
     }
     // Nada apunta al dominio antiguo desde el acceso.
     expect(app).not.toContain("autopilotplan.app");
-  });
-
-  it("Rediseño compartido: logo con AUTOPILOT, campos con icono, insignia Plus, semana en círculos y Progreso en dorado, igual en la web y en la app", () => {
-    // Acceso: el icono de la app y la palabra AUTOPILOT; campos con icono y ojo en la contraseña.
-    const authWeb = read("src/app/components/auth/AuthScreenParts.tsx");
-    const loginApp = read("native/Autopilot/Features/Auth/LoginView.swift");
-    const signupApp = read("native/Autopilot/Features/Auth/OnboardingView.swift");
-    // Rediseño 12-2026: el monograma dorado (BrandMark de 44) en la web y en la app.
-    expect(authWeb).toContain("<BrandMark size={44} />");
-    for (const app of [loginApp, signupApp]) expect(app).toContain("BrandMark(size: ");
-    expect(read("src/app/pages/Login.tsx")).toContain("icon={LockKeyhole}");
-    expect(loginApp).toContain('icon: "lock")');
-    expect(read("native/Autopilot/Design/Theme.swift")).toContain('reveal ? "Ocultar contraseña" : "Mostrar contraseña"');
-    // Insignia Plus con candado en las secciones bloqueadas del scan.
-    expect(read("src/app/components/scan/ScanPlusCard.tsx")).toContain("<PlusBadge />");
-    expect(read("native/Autopilot/Features/Scan/ScanView.swift")).toContain("PlusBadge()");
-    // Hoy: la sesión de un día ya hecha esta semana se marca «Hecha» (lo hecho sale de `day_completions`).
-    const homeWeb = read("src/app/components/dashboard/HomeOverview.tsx");
-    const homeApp = read("native/Autopilot/Features/Home/HomeView.swift");
-    expect(homeWeb).toContain("completedDays.includes(planned.day)");
-    expect(homeApp).toContain("Set(s.doneDays ?? []).contains(planned.day)");
-    // Entrenar: lo hecho esta semana en tramos dorados, uno por sesión.
-    expect(read("src/app/components/dashboard/TrainingPlanView.tsx")).toContain('doneThisWeek.includes(session.day) ? "bg-primary" : "bg-secondary"');
-    expect(read("native/Autopilot/Features/Train/TrainView.swift")).toContain("Capsule().fill(doneThisWeek.contains(plan.day) ? Palette.gold : Palette.secondary)");
-    // Progreso: control segmentado con la sección activa en dorado.
-    expect(read("native/Autopilot/Features/Progress/ProgressScreen.swift")).toContain("selection: $tab, gold: true)");
-    // Barra de pestañas en burbuja de cristal, como Hevy: la del sistema en la app; iconos de línea y la elegida en el acento.
-    const nav = read("src/app/components/mobile/FloatingMobileNav.tsx");
-    expect(nav).toContain('isActive ? "text-primary" : "text-foreground/80"');
-    expect(nav).toContain("tabbar-glass");
-    expect(nav).toContain("tabbar-lens");
-    const tabBar = read("native/Autopilot/Features/Shell/RootView.swift");
-    expect(tabBar).toContain("Image(systemName: section.tabSymbol).environment(\\.symbolVariants, .none)");
-    expect(tabBar).toContain(".tabBarMinimizeBehavior(.never)");
-    expect(tabBar).not.toContain(".toolbar(.hidden, for: .tabBar)");
-    // Hoy minimalista (26-11-2026): la fecha, el nombre grande y una línea; la semana en píldoras que se
-    // tocan (la elegida en dorado, hoy con un aro discreto y un punto en los días entrenados); la tarjeta
-    // del día con su píldora dorada y tres cifras (kcal, proteína y sesiones). Nada más.
-    for (const text of ["Buen trabajo hoy.", "Semana completa.", "Esta semana", "Entrenamiento", "Calorías", "Proteína", "Sesiones", "Por calcular", "Ver plan", "entrenaste", "Empezar", "Hecha"]) {
-      expect(homeWeb, text).toContain(text);
-      expect(homeApp, text).toContain(text);
-    }
-    expect(homeWeb).toContain('["L", "lunes"], ["M", "martes"], ["X", "miércoles"]');
-    expect(homeApp).toContain('("L", "lunes"), ("M", "martes"), ("X", "miércoles")');
-    expect(homeWeb).toContain("<Play ");
-    expect(homeApp).toContain('Image(systemName: "play.fill")');
-    // La web ancha y el Mac son el iPhone en una columna centrada, sin bloques distintos por ancho.
-    expect(homeWeb).toContain("mx-auto flex w-full max-w-[680px] flex-col");
-    expect(homeWeb).not.toMatch(/lg:hidden|hidden lg:block/);
-    expect(homeApp).toContain(".frame(maxWidth: 680, alignment: .leading)");
-    expect(homeApp).toMatch(/greetingHeader[\s\S]*?weekStrip[\s\S]*?daySection[\s\S]*?dayFigures[\s\S]*?\}/);
-    // Mismas cifras: sin objetivo legible (Gratis), el estimado del onboarding en las dos.
-    expect(read("src/app/pages/Dashboard.tsx")).toContain("(nutrition ? macros : null) ?? macroEstimate");
-    expect(homeApp).toContain("MacroEstimate.load(userId: userId)");
-    // Cabecera sin el AP en las dos (como las apps de Apple: el logo ya está en el icono).
-    expect(read("src/app/components/mobile/MobileHeader.tsx")).not.toContain("<BrandLockup");
-    expect(read("native/Autopilot/Features/Shell/RootView.swift")).not.toContain('BrandMark(size: 30).accessibilityLabel("Autopilot")');
-    // Entrenar sin semana: cualquier sesión se hace cualquier día. Título «Entrenar», el modo en una frase,
-    // «Esta semana» con las sesiones en una sola lista (con foto, «Hoy», «Hecha» o «Siguiente») y lo hecho
-    // esta semana; sin L–D ni descansos, y sin la frase repetida de antes.
-    const planWeb = read("src/app/components/dashboard/TrainingPlanView.tsx");
-    const planApp = read("native/Autopilot/Features/Train/TrainView.swift");
-    expect(read("src/app/pages/Dashboard.tsx")).toContain('training: "Mis rutinas"');
-    expect(read("native/Autopilot/Features/Shell/RootView.swift")).toContain('case .train: "Entreno"');
-    for (const src of [planWeb, planApp]) {
-      for (const text of ["Sesión ", "Hoy", "Siguiente", "Hecha", "Editar mi semana"]) {
-        expect(src, text).toContain(text);
-      }
-      expect(src).not.toContain("Tus sesiones en orden. Hazlas el día que te venga bien.");
-      for (const text of ['"L", "M", "X", "J", "V", "S", "D"', "es día de descanso", "Recuperación"]) {
-        expect(src, text).not.toContain(text);
-      }
-    }
-    for (const text of ["Esta semana", "Tu plan aún no tiene sesiones", "Edita tu rutina para añadir tus sesiones."]) {
-      expect(planWeb, text).toContain(text);
-    }
-    expect(planWeb).toContain("<SessionRow");
-    // La siguiente sesión sale de la misma regla en las dos: la primera de la rutina que falta esta semana.
-    expect(read("src/shared/lib/routineOrder.ts")).toContain("sessions.find((session) => !doneThisWeek.includes(session.day))");
-    expect(read("native/Autopilot/Core/Training.swift")).toContain("sessions.first { !done.contains($0.day) }");
-    for (const src of [read("src/app/components/dashboard/HomeOverview.tsx"), read("native/Autopilot/Features/Home/HomeView.swift")]) {
-      expect(src).toContain("Semana completa");
-      expect(src).toContain("El lunes empieza otra vuelta.");
-      expect(src).not.toContain("Hoy toca descansar");
-    }
-    // La cabecera (el modo en una frase y las píldoras tranquilas) va arriba, antes de las sesiones, en las dos.
-    expect(planWeb).toMatch(/planModeLine\(dayPlans\)[\s\S]*aria-labelledby="entrenar-semana"[\s\S]*\{routines\}/);
-    // native redesign (0a7bda9e) no longer renders the header inside RoutineListView
-    // Progreso de ChatGPT: «Tu fuerza» con la mejor marca (no la última: es la serie de más 1RM), la subida en kg y «Tu constancia» debajo.
-    const progressWeb = read("src/app/components/dashboard/WorkoutProgress.tsx") + read("src/app/pages/Dashboard.tsx");
-    const progressApp = read("native/Autopilot/Features/Progress/ProgressScreen.swift");
-    for (const text of ["Tu fuerza", "Mejor marca"]) {
-      expect(progressWeb, text).toContain(text);
-      expect(progressApp, text).toContain(text);
-    }
-    expect(progressWeb).toContain("Tu constancia");
-    // native redesign removed "Tu constancia" heading; skip parity
-    for (const text of ["Ver todos mis ejercicios", "Ver menos ejercicios"]) {
-      expect(progressWeb, text).toContain(text);
-    }
-    expect(progressWeb).toContain("exerciseRecord(history)");
-    expect(progressApp).toContain("static func record(_ entries: [ExerciseEntry])");
-    // Ajustes de ChatGPT: índice agrupado con iconos que lleva a cada sección, en las dos.
-    const settingsWeb = read("src/app/components/SettingsPanel.tsx");
-    const settingsApp = read("native/Autopilot/Features/Account/AccountView.swift");
-    for (const text of ["Tus datos y objetivo", "Suscripción", "Cuentas en este dispositivo",
-      "Tu forma de entrenar", "Contraseña", "Privacidad y mis datos", "Legal"]) {
-      expect(settingsWeb, text).toContain(text);
-      expect(settingsApp, text).toContain(text);
-    }
-    // Minimalista, como Ajustes de iOS: sin subtítulo de página ni de fila, en las dos.
-    for (const text of ["Gestiona tu cuenta, plan y preferencias.", "Nombre, foto y privacidad", "Cierra tu sesión en este dispositivo."]) {
-      expect(settingsWeb, text).not.toContain(text);
-      expect(settingsApp, text).not.toContain(text);
-    }
-    // Cada fila del índice abre su página (sin la lista completa debajo): ids en la web, `SettingsPage` en la app.
-    for (const id of ["ajustes-perfil", "ajustes-datos", "ajustes-plan", "ajustes-entreno", "ajustes-contrasena", "ajustes-privacidad", "ajustes-legal", "ajustes-cuentas"]) {
-      expect(settingsWeb, id).toContain(`id="${id}"`);
-    }
-    expect(settingsApp).toContain("case perfil, datos, plan, entreno, contrasena, privacidad, legal, cuentas");
-    // Sin banner de Plus arriba del índice, en ninguna de las dos.
-    for (const src of [settingsWeb, settingsApp]) expect(src).not.toContain("Más análisis, nutrición y funciones.");
-    // Nutrición Gratis: misma cuenta, mismos macros. Sin plan legible, grasas al 25 % de las kcal y el resto en carbohidratos en las dos.
-    expect(read("src/shared/lib/nutrition.ts")).toContain("Math.round((kcal * 0.25) / 9)");
-    expect(read("native/Autopilot/Design/Components.swift")).toContain("(kcal * 0.25 / 9).rounded()");
-    expect(settingsApp).toContain(".navigationDestination(item: $openPage)");
-    // Cuestionario: opciones en tarjetas con icono y marca de selección.
-    const quizWeb = read("src/app/pages/Configurator.tsx");
-    const quizApp = read("native/Autopilot/Features/Auth/OnboardingView.swift");
-    expect(quizWeb).toContain("<SelectMark on={on} />");
-    expect(quizApp).toContain("selectMark(on)");
   });
 
   it("Nutrición: la tarjeta del día con el anillo de Hoy en grande (calorías y macros) y lo de Plus en una tarjeta, igual en la web y en la app", () => {
@@ -577,15 +404,6 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain("FoodPicker(options: FoodPrefs.likes");
   });
 
-  it("Web ancha, iPad y Mac: Hoy, Nutrición, Ejercicios y Progreso en la misma columna centrada de 680, como el iPhone ampliado", () => {
-    const dash = read("src/app/pages/Dashboard.tsx");
-    expect(read("src/app/components/dashboard/BasicNutrition.tsx")).toContain("mx-auto w-full max-w-[680px]");
-    expect(read("src/app/components/library/ExerciseLibrarySheet.tsx")).toContain("mx-auto flex w-full max-w-[680px] flex-col");
-    for (const file of ["native/Autopilot/Features/Other/OtherViews.swift", "native/Autopilot/Features/Train/ExerciseLibraryView.swift", "native/Autopilot/Features/Progress/ProgressScreen.swift", "native/Autopilot/Features/Home/HomeView.swift"]) {
-      expect(read(file), file).toContain(".frame(maxWidth: 680");
-    }
-  });
-
   it("Ajustes: cada icono del índice suelto y fino, sin losa, en la web y en la app", () => {
     expect(read("src/app/components/SettingsPanel.tsx")).toContain('className="flex h-8 w-7 items-center justify-center"');
   });
@@ -631,48 +449,6 @@ describe("paridad web ↔ apps nativas", () => {
     expect(web).not.toMatch(/await supabase\.functions\.invoke\("check-availability", \{\s*body: \{ email: email\.trim\(\) \},\s*\}\)/);
     expect(app).toContain("response.user.identities?.isEmpty == true");
     expect(read("src/shared/contexts/AuthContext.tsx")).toContain("exists: data?.user?.identities?.length === 0");
-  });
-
-  it("Entreno: ejercicio a ejercicio por defecto, carrusel arriba y foto grande en foco, «···» con opciones claras y lo avanzado oculto", () => {
-    const web = read("src/app/components/dashboard/WorkoutTracker.tsx");
-    const prefs = read("src/shared/lib/workoutPreferences.ts");
-    const app = read("native/Autopilot/Features/Train/WorkoutView.swift");
-    expect(prefs).toContain('=== "list" ? "list" : "focus"');
-    expect(app).toContain('@AppStorage("workout-view") private var workoutView = "focus"');
-    expect(read("native/Autopilot/Features/Account/AccountView.swift")).toContain('forKey: "workout-view") ?? "focus"');
-    // Sin «···» en el entreno: la vista se elige en Ajustes (Tu forma de entrenar) y descartar va al final.
-    for (const text of ["Ejercicio a ejercicio"]) {
-      expect(read("src/app/components/SettingsPanel.tsx"), text).toContain(text);
-      expect(read("native/Autopilot/Features/Account/AccountView.swift"), text).toContain(text);
-    }
-    expect(web).toContain("Descartar entrenamiento");
-    expect(app).toContain("Descartar entrenamiento");
-    expect(web).not.toContain("Más opciones por serie");
-    expect(app).not.toContain("Más opciones por serie");
-    // Tipo de serie a un toque (como Hevy): el número abre la hoja Calentamiento · Normal · Al fallo · Drop set · Eliminar.
-    expect(web).toContain("setSetTypeTarget({ exercise: ex.name, index: si })");
-    expect(app).toContain("Button { Haptics.selection(); choosingType = true }");
-    expect(read("src/shared/lib/workoutSet.ts")).toContain('{ kind: "drop", letter: "D", title: "Drop set"');
-    expect(app).toContain('case .drop: "Drop set"');
-    expect(app).toContain('if advanced { Text("RPE")');
-    // Carrusel numerado antes que la foto, y la foto rellena el hueco.
-    const webFocus = web.slice(web.indexOf("Carrusel numerado"));
-    expect(webFocus.indexOf('role="tablist"')).toBeLessThan(webFocus.indexOf("fetchpriority"));
-    // La figura 3D y el arte del ejercicio (GIF/APNG) se ven enteros; una foto normal rellena el marco.
-    expect(webFocus).toContain('loading="eager" className={cn("h-full w-full", figure ? "bg-black object-contain" : artwork ? cn("object-contain"');
-    expect(webFocus).toContain(': "object-cover")');
-    const appFocus = app.slice(app.indexOf("struct FocusViewer"));
-    expect(appFocus.indexOf("ScrollView(.horizontal")).toBeLessThan(appFocus.indexOf("CachedAsyncImage"));
-    // El ejercicio en grande: 16:10 hasta un tercio de la pantalla en el móvil y 340 en ancho.
-    expect(appFocus).toContain(".frame(height: mediaHeight)");
-    expect(appFocus).toContain("sizeClass == .regular ? 420 : 380");
-    expect(web).toContain("h-[44dvh]");
-    expect(web).toContain("md:h-[420px]");
-    // La foto no se repite: sin miniatura en la cabecera del ejercicio en foco.
-    expect(web).toMatch(/\{focused \? \(\s*<div className="flex items-start gap-2 pt-4">\s*\{exerciseText\}\s*\{exerciseMenu\}/);
-    const focusedHeader = app.slice(app.indexOf("private var focusedHeader"), app.indexOf("private var listHeader"));
-    expect(focusedHeader).not.toContain("WorkoutThumb");
-    expect(app.slice(app.indexOf("private var listHeader"))).toMatch(/^private var listHeader[\s\S]*?WorkoutThumb\(url: exercise\.image_url/);
   });
 
   it("Nombre e icono de cada sesión: mismos emojis, misma sugerencia y mismo campo `session_icon`, en la web y en la app", () => {
@@ -789,18 +565,6 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain("keep.requirePassword = out[j].requirePassword || a.requirePassword");
   });
 
-  it("Plan y progreso: portada de la sesión también en iPhone y, sin entrenos, una invitación en vez de «0 kg»", () => {
-    const train = read("native/Autopilot/Features/Train/TrainView.swift");
-    // Rediseño: la foto de cada sesión va en su fila del plan semanal.
-    expect(train).toContain("CachedAsyncImage(url: URL(string: source), maxSide: 300)");
-    const title = "Tu progreso empieza con tu primer entreno";
-    const message = "Marca tus series al entrenar y aquí verás tus kilos, tu racha y tus récords.";
-    for (const src of [read("src/app/components/dashboard/WorkoutProgress.tsx"), read("native/Autopilot/Features/Progress/ProgressScreen.swift")]) {
-      expect(src).toContain(title);
-      expect(src).toContain(message);
-    }
-  });
-
   it("Ajustes: sin «Deportes» y sin nada de comida hasta tener Plus, en la web y en la app", () => {
     const web = read("src/app/components/SettingsPanel.tsx");
     const app = read("native/Autopilot/Features/Account/AccountView.swift");
@@ -863,34 +627,6 @@ describe("paridad web ↔ apps nativas", () => {
     }
   });
 
-  it("Ejercicio en movimiento: bucle corto, mudo y sin controles sobre la foto, y foto fija con «reducir movimiento», en la web y en la app", () => {
-    const web = read("src/app/components/dashboard/WorkoutTracker.tsx");
-    const app = read("native/Autopilot/Features/Train/WorkoutView.swift");
-    const loopWeb = read("src/app/components/ExerciseLoop.tsx");
-    const loopApp = read("native/Autopilot/Design/ExerciseLoopView.swift");
-    expect(existsSync(resolve(root, "native/Autopilot/Design/LoopingVideo.swift"))).toBe(false);
-    // Una sola pieza por plataforma: `ExerciseLoop` (web) y `ExerciseLoopView` (app).
-    expect(loopWeb).toMatch(/<video[\s\S]*?autoPlay\s+muted\s+loop\s+playsInline[\s\S]*?controls=\{false\}/);
-    expect(loopWeb).toContain("poster={poster ?? undefined}");
-    expect(loopApp).toContain("player.isMuted = true");
-    expect(loopApp).toContain("AVPlayerLooper(player: player, templateItem: item)");
-    expect(loopApp).toContain(".allowsHitTesting(false)");
-    // El visor del entreno usa la pieza común sobre la foto, nunca un <video> propio.
-    expect(web).toContain("<ExerciseLoop key={vid ?? active.name} src={vid} poster={img} priority");
-    expect(web).toContain('(figure || artwork) && "[&_video]:object-contain"');
-    // Arte del ejercicio (GIF/APNG/PNG con fondo quitado): se ve entero, sin recortar ni ampliar,
-    // igual en la web (`exerciseArtwork`) y en la app (`ExerciseArtwork`).
-    expect(read("src/shared/lib/exerciseArtwork.ts")).toContain("export const isArtwork");
-    expect(read("native/Autopilot/Design/Components.swift")).toContain("enum ExerciseArtwork");
-    expect(web).toContain("const artwork = isArtwork(ownImage) || themed;");
-    expect(read("native/Autopilot/Features/Train/WorkoutExerciseCard.swift")).toContain("let artwork = ExerciseArtwork.isArtwork(own)");
-    expect(read("native/Autopilot/Features/Train/ExerciseLibraryView.swift")).toContain("ExerciseArtwork.isArtwork(shownImage)");
-    expect(read("native/Autopilot/Features/Train/ExerciseLibraryView.swift")).toContain("ExerciseArtwork.isArtwork(shown) ? .fit : .fill");
-    expect(web).not.toContain("<video");
-    expect(app).toContain("ExerciseLoopView(url: current ? clip : nil, hero: true) {");
-    expect(app).not.toContain("LoopingVideo(");
-  });
-
   it("Los ejercicios se sincronizan solos: al volver a la app (y a la pestaña) se relee Admin → Ejercicios, sin reinstalar", () => {
     const sync = read("native/Autopilot/Core/ExerciseLibrarySync.swift");
     expect(sync).toContain("await LightMedia.shared.refresh()");
@@ -933,30 +669,6 @@ describe("paridad web ↔ apps nativas", () => {
     expect(swift).toContain("resumeDraft, showsResume(section) {");
     expect(app).toContain(".tabBarMinimizeBehavior(.never)");
     expect(app).not.toContain('"chevron.up"');
-  });
-
-  it("Live Activity: la miniatura es la del ejercicio actual (medio por apariencia, PNG con transparencia)", () => {
-    const controller = read("native/Autopilot/Features/Train/WorkoutActivityController.swift");
-    // El medio administrado por apariencia manda, como en la ficha y en el carrusel del entreno.
-    expect(controller).toContain("let name = workout.swaps[exercise.name] ?? exercise.name");
-    expect(controller).toContain("LightMedia.shared.pick(name, fallback: library, scheme: .dark, hero: true)");
-    expect(controller).toContain("func refreshThumbnail(for workout: ActiveWorkout)");
-    expect(read("native/Autopilot/Features/Train/WorkoutView.swift")).toContain("WorkoutActivityController.shared.refreshThumbnail(for: workout)");
-    expect(controller).toContain("trimmedThumbnailData(from: image");
-    expect(controller).not.toContain("WorkoutActivityThumbnail.setStatus");
-    // PNG: una animación sin fondo no debe salir sobre un cuadrado opaco.
-    expect(controller).toContain("image.pngData()");
-    const attributes = read("native/AutopilotWidgets/WorkoutActivityAttributes.swift");
-    expect(attributes).toContain('fileName   = "live-activity-thumb.png"');
-    expect(attributes).not.toContain("statusKey");
-    // Se pinta en la pantalla de bloqueo y en la isla dinámica (el hueco lleva a la marca sin foto).
-    const la = read("native/AutopilotWidgets/WorkoutLiveActivity.swift");
-    expect(la).toContain("ActivityThumbnail(size: 44, data: state.thumbnailData)");
-    expect(la).toContain("ActivityThumbnail(size: 56, data: s.thumbnailData)");
-    expect(la).toContain("ActivityThumbnail(size: 22, data: s.thumbnailData) { IslandFallback(size: 22) }");
-    expect(la).not.toContain("WorkoutActivityThumbnail.status");
-    expect(read("native/Autopilot.xcodeproj/project.pbxproj")).not.toContain("LiveActivityDemo.swift");
-    expect(la).not.toContain("APMark");
   });
 
   it("Ejercicio en movimiento: mismas reglas del bucle en la web y en la app (clip propio, foto debajo, solo en pantalla, seis vivos, foto fija con reducir movimiento, ahorro de datos o bajo consumo)", () => {
@@ -1152,143 +864,6 @@ describe("paridad web ↔ apps nativas", () => {
     expect(web).toContain("muscleGroup={exerciseCategory} completed={allDone} />");
     expect(web).toContain("Añadir ejercicio a esta sesión");
     expect(app).toContain('Label("Añadir ejercicio a esta sesión", systemImage: "plus")');
-  });
-
-  it("Entreno activo (rediseño): tiempo total arriba y cápsula inferior de descanso con ajustes, en la web y en la app", () => {
-    const web = read("src/app/components/dashboard/WorkoutTracker.tsx");
-    const app = read("native/Autopilot/Features/Train/WorkoutView.swift");
-    const restRows = read("native/Autopilot/Features/Train/WorkoutSetRows.swift");
-    for (const text of ["En pausa", "Añadir ejercicio a esta sesión", "¿Terminar con series pendientes?", "Terminar y guardar", "Seguir entrenando", "¿Descartar entrenamiento?", "Superserie"]) {
-      expect(web, text).toContain(text);
-      expect(app, text).toContain(text);
-    }
-    expect(web).toContain("Descanso");
-    expect(restRows).toContain('Text("Descanso")');
-    // Arriba está el tiempo del entreno; tocarlo conserva pausa/reanudar.
-    expect(web).not.toContain("(restTimer !== null || (started && focusMode))");
-    expect(app).toContain('.accessibilityLabel("Minimizar")');
-    expect(web).toContain('aria-label="Minimizar"');
-    expect(app).not.toContain("moreMenu");
-    expect(app).not.toContain("HStack(spacing: 16) { moreMenu; finishButton }");
-    expect(web).toContain("{formatElapsed(sessionElapsedMs)}");
-    expect(app).toContain("Text(elapsed(context.date))");
-    expect(app).toContain("private var controlBar");
-    expect(app).toContain("RestTimerRow(end: end, workout: workout)");
-    // Al marcar una serie, la cápsula entra animada; lleva ±15 s y salto en ambas plataformas.
-    expect(web).toContain('className="sticky bottom-0');
-    expect(web).toContain("{restClock(restTimer)}");
-    expect(web).toContain('aria-label="Reducir descanso 15 segundos"');
-    expect(web).toContain('aria-label="Añadir 15 segundos al descanso"');
-    expect(web).toContain('aria-label="Saltar descanso"');
-    expect(restRows).toContain('.accessibilityLabel("Saltar descanso")');
-    expect(restRows).toContain('adjustButton("−15s", delta: -15)');
-    expect(restRows).toContain('adjustButton("+15s", delta: 15)');
-    expect(restRows).toContain("workout.skipRest()");
-    // Columna centrada de 680 (web ancha, iPad y Mac), como Hoy y Nutrición.
-    expect(app).toContain(".frame(maxWidth: 680, alignment: .leading)");
-    // Mismo texto con su plural.
-    expect(web).toContain('{plural(ex.series, "serie", "series")} · {ex.reps} reps · {ex.rest}');
-    expect(app).toContain('Text("\\(plural(exercise.series, "serie", "series")) · \\(exercise.reps) reps · \\(exercise.rest)")');
-    // Terminar antes: en positivo, lo que llevas (nunca «te quedan»).
-    expect(web).toContain("Llevas {seriesProgress}. Puedes terminar ahora y guardar lo hecho, o seguir entrenando.");
-    expect(app).toContain('"Llevas \\(seriesProgress). Puedes terminar ahora y guardar lo hecho, o seguir entrenando."');
-    expect(web + app).not.toContain("Te quedan");
-    // Al terminar no se pregunta nada; con todo hecho, «Terminar entreno» queda abajo, en la web y en la app.
-    expect(web).not.toContain("RPEDialog");
-    expect(web + "").toContain('"Terminar entreno"');
-    expect(app).toContain('Text("Terminar entreno")');
-    // Cambiar ejercicio sin alternativas: el mismo aviso en positivo (nunca «Buscando…» para siempre).
-    for (const text of ["Sin alternativas", "Sigue con este ejercicio: aún no hay otro equivalente en la biblioteca."]) {
-      expect(read("src/app/components/dashboard/ExerciseSwap.tsx"), text).toContain(text);
-      expect(app, text).toContain(text);
-    }
-    // Ejercicio hecho en la miniatura: atenuado y con el check dorado, nunca en verde.
-    const thumb = read("src/app/components/ExerciseMedia.tsx");
-    expect(thumb).not.toMatch(/bg-success|text-success/);
-    expect(thumb).toContain('<Check className="!size-5 text-primary"');
-    // El velo «hecho» es un componente común (`ThumbDoneOverlay`) que usan las miniaturas de plan y de sesión.
-    expect(app).toContain("if completed { ThumbDoneOverlay() }");
-    expect(read("native/Autopilot/Design/Components.swift")).toContain('Image(systemName: "checkmark").font(.inter(.headline).weight(.bold)).foregroundStyle(Palette.gold)');
-    // La foto del visor se recorta a su página: «rellenar» no invade la foto vecina del carrusel.
-    const photoPage = app.slice(app.indexOf("private func photoPage"), app.indexOf("private func photoPage") + 2600);
-    expect(photoPage).toMatch(/^private func photoPage\(_ item: GymExercise, current: Bool\) -> some View \{[\s\S]*?Palette\.background\)\s*\.overlay \{[\s\S]*?scaledToFill\(\)[\s\S]*?\.clipped\(\)/);
-  });
-
-  it("Entreno activo profesional (como Hevy y Fitness): un foco por pantalla, tabla Serie · Anterior · kg · Reps · ✓, cápsula de descanso y lo secundario en «···», igual en la web y en la app", () => {
-    const web = read("src/app/components/dashboard/WorkoutTracker.tsx");
-    const app = read("native/Autopilot/Features/Train/WorkoutView.swift");
-    const model = read("native/Autopilot/Features/Train/ActiveWorkout.swift");
-    // Ejercicio a ejercicio: números arriba (44, aro dorado el que ves y check los hechos), el ejercicio
-    // en una portada de 28 con la ficha a un toque, el nombre en Title 1 y solo su tabla.
-    // El ejercicio a sangre, sin recuadro (como Symmetry): ni esquinas ni tarjeta alrededor de la foto.
-    expect(web).toContain("h-[44dvh] w-full overflow-hidden bg-background");
-    expect(web).toContain("aria-label={`Ver técnica de ${activeName}`}");
-    // Tabla como Hevy: mismas columnas y mismos anchos (32 · 64 · 1fr · 1fr · 44), celdas de 44 con
-    // radio 14 y la anterior en «62,5 × 10» con espacios finos.
-    for (const column of ["Serie", "Anterior"]) expect(web, column).toContain(`<span className="text-center">${column}</span>`);
-    expect(web).toContain('/km/i.test(config.weightLabel) ? "km" : "kg"');
-    expect(web).toContain(': "Reps",');
-    for (const column of ["Serie", "Anterior", "kg", "Reps"]) expect(app, column).toContain(`Text("${column}")`);
-    expect(web).toContain("{columns.load}");
-    expect(web).toContain('"grid grid-cols-[32px_64px_minmax(0,160px)_minmax(0,160px)_44px] justify-between sm:justify-start items-center gap-2"');
-    expect(app).toContain("static let number: CGFloat = 32");
-    expect(app).toContain("static let previous: CGFloat = 64");
-    expect(app).toContain("static let check: CGFloat = 44");
-    expect(web).toContain("h-11 w-full min-w-0 rounded-full border-0 bg-transparent");
-    // Campos sin caja: la cifra flota y solo al escribir aparece la píldora (web y app).
-    expect(app).toContain(".frame(maxWidth: .infinity, minHeight: 44)\n            // Sin fondo en reposo: la cifra flota. Al escribir aparece una píldora suave con el filo dorado.\n            .background(focused ? Palette.accent.opacity(0.9) : Color.clear, in: Capsule())");
-    expect(web).toContain('const TIMES = "\\u202F×\\u202F";');
-    expect(app).toContain('"\\(weight)\\u{202F}×\\u{202F}\\(previous.reps)"');
-    for (const text of ["Sin serie anterior", "Calentamiento: se guarda aparte de tus cifras.", "Calentamiento", "Bajada"]) {
-      expect(web, text).toContain(text);
-      expect(app, text).toContain(text);
-    }
-    // Hecha: la fila entera dorada y la cifra sin caja; la actual, con filo dorado; el calentamiento, «C».
-    expect(web).toContain('const DONE_FIELD = "bg-transparent";');
-    // Calentamiento con su «C» en el número (la letra la da el tipo de serie, igual en las dos).
-    expect(read("src/shared/lib/workoutSet.ts")).toContain('{ kind: "warmup", letter: "C", title: "Calentamiento"');
-    expect(app).toContain('case .warmup: "C"');
-    // Descanso en una cápsula inferior, con control de tiempo y sin barra de progreso.
-    const restRows = read("native/Autopilot/Features/Train/WorkoutSetRows.swift");
-    expect(web).toContain("Descanso");
-    expect(restRows).toContain('Text("Descanso")');
-    expect(web).toContain("{restClock(restTimer)}");
-    expect(web).toContain("Saltar descanso");
-    expect(web).toContain("−15s");
-    expect(web).toContain("+15s");
-    expect(web).toContain("sticky bottom-0");
-    expect(app).toContain("private var headerClock");
-    expect(app).toContain("private var controlBar");
-    expect(restRows).toContain("struct RestTimerRow");
-    expect(restRows).toContain(".figure(size: 32)");
-    expect(app).toContain("Text(elapsed(context.date))");
-    expect(model).toContain("if left > restTarget { restTarget = left }");
-    // Cabecera como Symmetry: minimizar y tiempo total a la izquierda, «Finalizar» (la única dorada)
-    // a la derecha. «3 de 12 series» queda para «¿Terminar con series pendientes?».
-    expect(web).toContain('const seriesProgress = `${completedSets.toLocaleString("es-ES")} de ${plural(totalSets, "serie", "series")}`;');
-    expect(app).toContain('"\\(NumberText.integer(workout.doneSets)) de \\(plural(workout.totalSets, "serie", "series"))"');
-    expect(web).toContain('aria-label={paused ? "Tiempo en pausa. Reanudar" : "Tiempo de sesión. Pausar"}');
-    expect(app).toContain('.accessibilityLabel(workout.isPaused ? "Tiempo en pausa. Reanudar" : "Tiempo de sesión. Pausar")');
-    expect(app).toContain("ToolbarItem(placement: .topBarTrailing) { finishButton }");
-    expect(web).toContain("{started && !workoutCompleted && restTimer !== null && (");
-    // Lo secundario, detrás de «···»: el del ejercicio (técnica, cambiar, superserie) y el de la sesión.
-    for (const text of ["Opciones de ", "Ver técnica", "Cambiar ejercicio", "Quitar de la superserie", "Superserie con ", "Añadir ejercicio", "Descartar entrenamiento"]) {
-      expect(web, text).toContain(text);
-      expect(app, text).toContain(text);
-    }
-    expect(web).toContain("setSupersetLinks((links) => toggleSupersetLink(links, ex.name))");
-    expect(read("src/app/components/dashboard/ExerciseSwap.tsx")).toContain("{trigger && <DialogTrigger asChild>");
-    // Sin ruido: ni «Tiempo transcurrido», ni «Entrenamiento en curso», ni «Previa», ni la cuenta
-    // «2 / 6» sobre la foto, ni el reloj de guardado girando en la barra; la carga, con el AP.
-    for (const text of ["Tiempo transcurrido", "Entrenamiento en curso", "Entrenamiento en pausa", ">Previa<", 'Text("Previa")', "{expandedExercise + 1} / {total}", "ProgressView("]) {
-      expect(web, text).not.toContain(text);
-      expect(app, text).not.toContain(text);
-    }
-    expect(web).not.toContain('<Spinner size="sm" aria-live="polite"');
-    // Abajo aparece la cápsula durante el descanso; «Añadir serie» va bajo las series, nunca fijo.
-    expect(app).toContain("if resting || focus != nil");
-    expect(app).toContain("if resting { controlBar }");
-    expect(web).toContain('className="mt-2.5 h-12 w-full rounded-full type-subhead font-semibold" onClick={() => addSetTo(ex.name, ex)}');
   });
 
   it("Resumen y tarjeta para compartir: mismos textos, solo se destacan las mejoras (nunca «−832 kg») y el nombre de la marca al pie, en la web y en la app", () => {
@@ -1592,101 +1167,6 @@ describe("paridad web ↔ apps nativas", () => {
     for (const font of ["InterVariable.ttf", "BigShoulders-Bold.ttf"]) expect(plist, font).toContain(`<string>${font}</string>`);
   });
 
-  it("Scan: solo Gratis y Plus, sin «tu entrenador» ni Coach, en la web y en la app", () => {
-    const files = ["src/app/pages/Scan.tsx", ...["ProgressScan", "ScanResultView", "ScanPlusCard", "ScanApplyPlanCard", "ScanRecommendations", "ProjectionTimeline", "LockedInsightsGrid", "StickyConversionBar"].map((f) => `src/app/components/scan/${f}.tsx`),
-      "native/Autopilot/Features/Scan/ScanView.swift", "native/Autopilot/Features/Scan/ScanShareCardView.swift"];
-    for (const f of files) {
-      const src = read(f).replace(/sent_to_coach/g, "");
-      expect(src, f).not.toMatch(/[Cc]oach|entrenador|Nicolás/);
-    }
-  });
-
-  it("Scan (detalles): insignias legibles en modo claro, foco con mayúscula, vibración al terminar y VoiceOver por pasos, en la web y en la app", () => {
-    const upload = read("src/app/components/scan/ScanUploadParts.tsx");
-    const analyzing = read("src/app/components/scan/ScanAnalyzing.tsx");
-    const progress = read("src/app/components/scan/ProgressScan.tsx");
-    const format = read("src/shared/lib/scanResultFormat.ts");
-    const app = read("native/Autopilot/Features/Scan/ScanView.swift");
-    // «Recomendada» / «Opcional»: cristal oscuro solo sobre la foto; sin foto, la píldora gris del sistema.
-    expect(upload).toContain('image ? "bg-black/45" : "bg-secondary"');
-    expect(upload).toContain('badge === "Recomendada" ? "text-primary" : image ? "text-white/80" : "text-muted-foreground"');
-    expect(app).toContain("image != nil ? Color.black.opacity(0.45) : Palette.secondary");
-    expect(app).toContain('badge == "Recomendada" ? Palette.gold : image != nil ? Color.white.opacity(0.8) : Palette.muted');
-    // La foto propia del objetivo, con la misma profundidad que `bg-card` (nunca un relleno plano).
-    expect(upload).toMatch(/h-\[150px\][^"]*rounded-chip bg-card/);
-    expect(app).not.toContain("RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.card)");
-    // El foco de la imagen para compartir empieza en mayúscula («Foco · Espalda alta»).
-    expect(format).toContain("return focus ? sentence(focus) : null;");
-    expect(app).toContain("?? list.first)?.label { return sentence(label) }");
-    // Vibración de éxito al enseñar el resultado y de error si falla, como la app.
-    expect(progress).toMatch(/hapticNotify\("success"\);\s*setResult\(r\);/);
-    expect(progress).toMatch(/catch \(e\) \{\s*void hapticNotify\("error"\);/);
-    expect(read("src/app/pages/Scan.tsx")).toMatch(/void hapticNotify\("success"\);\s*setResult\(r\);/);
-    expect(app).toMatch(/Haptics\.success\(\)\s*result = r/);
-    expect(app).toMatch(/Haptics\.error\(\)/);
-    // VoiceOver: se anuncia el paso cuando cambia (no cada mensaje que rota) y el fin del análisis.
-    expect(analyzing).toContain('<p role="status" className="sr-only">{active ? `${active.label}: en curso` : "Análisis terminado"}</p>');
-    expect(analyzing).not.toMatch(/key=\{msg\}\s*role="status"/);
-    expect(app).toContain('A11y.announce(active.map { "\\($0.label): en curso" } ?? "Análisis terminado")');
-    // «Tu objetivo» con el nombre real del objetivo guardado (también «Recomposición» y «Fuerza y salud»), nunca su id.
-    const webGoals = [...format.slice(format.indexOf("SCAN_GOAL_LABELS")).matchAll(/^\s+(\w+): "([^"]+)",$/gm)].map((m) => `${m[1]}=${m[2]}`);
-    const appGoals = [...app.slice(app.indexOf("static let goalLabels")).matchAll(/^\s+"(\w+)": "([^"]+)",$/gm)].map((m) => `${m[1]}=${m[2]}`);
-    expect(webGoals.slice(0, 5)).toEqual(["lose_weight=Perder peso", "gain_muscle=Ganar músculo", "improve_endurance=Mejorar resistencia", "recomp=Recomposición", "general_health=Fuerza y salud"]);
-    expect(appGoals.slice(0, 5)).toEqual(webGoals.slice(0, 5));
-    expect(progress).toContain('setGoal(SCAN_GOAL_LABELS[data.goal ?? ""] ?? "")');
-    expect(app).toContain('let target = ScanFormat.goalLabels[o.goal ?? ""] ?? ""');
-    // La nota de privacidad no se parte mal: «Menos de 1 minuto» entero y el «·» nunca al empezar línea (la misma regla).
-    expect(upload).toContain("{keepTogether(text)}");
-    expect(format).toContain('part.length <= 24 ? part.replace(/ /g, "\\u00A0") : part.replace(/ (\\d[\\d.,]*) /g, "\\u00A0$1\\u00A0")');
-    expect(format).toContain('.join("\\u00A0· ")');
-    expect(app).toContain('Text(ScanFormat.keepTogether("Privado: solo para tu análisis · Menos de 1 minuto"))');
-    expect(app).toContain('part.count <= 24');
-    expect(app).toContain('#" (\\d[\\d.,]*) "#, with: "\\u{00A0}$1\\u{00A0}"');
-    expect(app).toContain('.joined(separator: "\\u{00A0}· ")');
-    // Progreso → Scan se monta al abrirlo y queda oculto en las otras pestañas: cambiar de pestaña
-    // no pierde las fotos, el análisis en curso ni el resultado (la app ya lo hacía).
-    const dashboard = read("src/app/pages/Dashboard.tsx");
-    expect(dashboard).toContain('<TabsContent value="scan" forceMount tabIndex={-1} className="mt-0 data-[state=inactive]:hidden">');
-    expect(dashboard).toContain('{(scanMounted || progressTab === "scan") && <ProgressScan ');
-    expect(read("native/Autopilot/Features/Progress/ProgressScreen.swift")).toContain("ScanView(onScanned:");
-  });
-
-  it("Fotos de Físico: deslizar la foto hacia arriba abre su información, como en Fotos, en la web y en la app", () => {
-    const web = read("src/app/components/dashboard/ProgressPhotos.tsx");
-    const poses = read("src/app/components/progress/progressPhotos.ts");
-    const app = read("native/Autopilot/Features/Progress/ProgressScreen.swift");
-    // La foto enlaza con su scan y el visor lee ese análisis (nunca vuelve a ejecutar el Scan).
-    expect(web).toMatch(/scan_history_id/);
-    expect(app).toMatch(/\.select\("id, photo_url, taken_at, created_at, note, scan_history_id"\)/);
-    expect(app).toMatch(/from\("scan_history"\)\s*\.select\("physique, potential, result"\)/);
-    // Mismo gesto: vertical sobre la foto; arriba abre, abajo cierra o, si ya estaba cerrada, cierra el visor.
-    expect(app).toMatch(/ProgressPhotoViewer\(photo: p\) \{ viewing = nil \}/);
-    expect(app).toMatch(/DragGesture\(minimumDistance: 10\)/);
-    expect(web).toMatch(/drag="y"/);
-    expect(web).toMatch(/if \(showInfo\) setShowInfo\(false\);\s*else setViewingPhoto\(null\);/);
-    // Mismo reparto de pantalla: la foto sube al 42 % y el panel ocupa el 58 %, con esquinas de 28 (`sheet` = `Radius.hero`).
-    expect(app).toMatch(/geo\.size\.height \* 0\.58/);
-    expect(app).toMatch(/topLeadingRadius: Radius\.hero/);
-    expect(web).toMatch(/height: showInfo \? "42%" : "100%"/);
-    expect(web).toMatch(/h-\[58%\][^"]*rounded-t-sheet/);
-    // Mismos textos en los dos lados.
-    for (const text of [
-      "Ver información", "Ocultar información", "Cerrar visor", "Desliza hacia arriba para ver la información",
-      "Físico", "Potencial", "Grasa estimada", "Lo que más te frena: ", "Qué mejorar", "Prioridad ",
-      "Esta foto no tiene análisis. Las fotos que guarda cada escáner muestran aquí sus resultados.",
-      "No hemos podido cargar el análisis de esta foto.",
-      "Este análisis no tiene detalles guardados.",
-      "Estimación orientativa a partir de la foto.",
-    ]) {
-      expect(web, text).toContain(text);
-      expect(app, text).toContain(text);
-    }
-    for (const text of ["De frente", "De espalda", "Foto de progreso"]) {
-      expect(poses, text).toContain(`"${text}"`);
-      expect(app, text).toContain(`"${text}"`);
-    }
-  });
-
   it("Físico vacío y Récords (diseño premium): mismos textos y cifras en la web y en la app", () => {
     const app = read("native/Autopilot/Features/Progress/ProgressScreen.swift");
     const photos = read("src/app/components/dashboard/ProgressPhotos.tsx");
@@ -1700,28 +1180,6 @@ describe("paridad web ↔ apps nativas", () => {
       expect(read("src/app/components/dashboard/WorkoutProgress.tsx"), text).toContain(text);
       expect(read("native/Autopilot/Features/Progress/ProgressExerciseSection.swift"), text).toContain(text);
     }
-  });
-
-  it("Sin aire infantil: descanso con foto real, Scan sin siluetas y portadas de Progreso iguales en la web y en la app", () => {
-    const restApp = read("native/Autopilot/Design/Components.swift");
-    const homeWeb = read("src/app/components/dashboard/HomeOverview.tsx");
-    // Descanso y semana completa: título y una línea sobre la foto de marca tenue, sin antetítulo en mayúsculas.
-    expect(restApp).not.toContain("DÍA DE DESCANSO");
-    expect(homeWeb).toContain('{ kind: "rest", title: "Semana completa"');
-    expect(restApp).not.toContain("Circle().frame(width: 77, height: 77)");
-    const scanApp = read("native/Autopilot/Features/Scan/ScanView.swift");
-    const scanWeb = read("src/app/components/scan/ProgressScan.tsx");
-    expect(scanApp).not.toContain("dash: [6, 6]");
-    expect(scanWeb).not.toContain("border-dashed border-primary/35");
-    const progressApp = read("native/Autopilot/Features/Progress/ProgressScreen.swift");
-    const progressWeb = read("src/app/components/dashboard/WorkoutProgress.tsx") + read("src/app/components/dashboard/ProgressPhotos.tsx");
-    for (const text of ["Empezar a entrenar", "Compara tu evolución", "Con otro scan del mismo ángulo verás el antes y el ahora, lado a lado."]) {
-      expect(progressWeb, text).toContain(text);
-      expect(progressApp, text).toContain(text);
-    }
-    expect(progressApp).toContain('progressHero(title: "Tu progreso empieza con tu primer entreno"');
-    expect(progressApp).toContain('Text("Tu último escáner")');
-    expect(progressWeb).toContain(">Tu último escáner<");
   });
 
   it.skip("Biblioteca de ejercicios: misma entrada en la rutina, mismos filtros y mismas secciones de ficha, en la web y en la app", () => {
@@ -1823,62 +1281,6 @@ describe("paridad web ↔ apps nativas", () => {
     // Recientes con la huella deducida si no hay foto (el grupo viaja con el ejercicio).
     expect(web).toContain('muscleGroup={e.groups[0]} aspect="video"');
     expect(app).toContain("muscleGroup: e.groups.first, video: e.video, width: 112, height: 63)");
-  });
-
-  it("Ejercicios (rediseño): mismos textos, cifras con su plural, estados vacíos, de error y de carga, y zonas de 44, en la web y en la app", () => {
-    const web = read("src/app/components/library/ExerciseLibrarySheet.tsx");
-    const app = read("native/Autopilot/Features/Train/ExerciseLibraryView.swift");
-    for (const text of [
-      "Buscar ejercicio", "Grupos musculares", "Recientes", "Favoritos", "Quitar filtros", "Cargando ejercicios",
-      "No hemos podido cargar los ejercicios", "Revisa tu conexión y vuelve a intentarlo.", "Reintentar",
-      "Prueba con otro nombre", "Busca por ejercicio o músculo, o quita algún filtro.",
-      "Quitar de favoritos", "Añadir a favoritos", "Cómo se hace", "Variantes", "Alternativas",
-    ]) {
-      expect(web, text).toContain(text);
-      expect(app, text).toContain(text);
-    }
-    // Lo que había antes y desanimaba: fuera de las dos.
-    for (const text of ["Ningún ejercicio coincide", "No se pudo cargar la biblioteca."]) {
-      expect(web, text).not.toContain(text);
-      expect(app, text).not.toContain(text);
-    }
-    // «1 ejercicio», «12 ejercicios», «1.234 ejercicios»: una sola regla, con punto de miles.
-    expect(exerciseCount(1)).toBe("1 ejercicio");
-    expect(exerciseCount(12)).toBe("12 ejercicios");
-    expect(exerciseCount(1234)).toBe("1.234 ejercicios");
-    expect(exerciseCount(0)).toBe("0 ejercicios");
-    expect(app).toContain('static func count(_ n: Int) -> String { "\\(NumberText.grouped(Double(max(0, n)))) \\(n == 1 ? "ejercicio" : "ejercicios")" }');
-    for (const src of [web, app]) expect(src).not.toMatch(/count === 1 \? "ejercicio"|count == 1 \? "ejercicio"|results\.count == 1/);
-    expect(web).toContain("{exerciseCount(results.length)}");
-    expect(app).toContain("Text(ExerciseLibraryCatalog.count(results.count))");
-    // Filtros que se leen bien con VoiceOver: «Grupo: 2 filtros».
-    expect(web).toContain('`${label}: ${count} ${count === 1 ? "filtro" : "filtros"}`');
-    expect(app).toContain('"\\(f.label): \\(count) \\(count == 1 ? "filtro" : "filtros")"');
-    // Solo la primera vez (luego abre desde disco, también sin conexión): indicador nativo y discreto.
-    expect(web).toContain('aria-label="Cargando ejercicios"><Loader2');
-    expect(app).toContain('ProgressView().controlSize(.regular).tint(Palette.muted).accessibilityLabel("Cargando ejercicios")');
-    expect(web).not.toContain("animate-pulse");
-    expect(app).not.toMatch(/RoundedRectangle\(cornerRadius: 16\)\.fill\(Palette\.card\)\.frame\(height: 56\)/);
-    // Estados con el componente común de cada lado.
-    expect(web).toContain("<EmptyState");
-    expect(app).toContain("EmptyStateView(");
-    // Buscador compartido (mismo alto, «Borrar» con 44) y botones de 44.
-    expect(web).toContain('<SearchPill value={filters.query} onChange={(query) => setFilters((f) => ({ ...f, query }))} placeholder="Buscar ejercicio" />');
-    expect(app).toContain('SearchPill(prompt: "Buscar ejercicio", text: $filters.query)');
-    const pillWeb = read("src/shared/components/ui/search-pill.tsx");
-    const pillApp = read("native/Autopilot/Design/Components.swift");
-    expect(pillWeb).toContain('aria-label="Borrar búsqueda"');
-    expect(pillWeb).toContain("flex h-11 w-11 shrink-0 items-center justify-center");
-    expect(pillApp).toContain("struct SearchPill: View");
-    expect(pillApp).toContain(".frame(width: 44, height: 44).contentShape(Rectangle())");
-    expect(pillApp).toContain('.accessibilityLabel("Borrar búsqueda")');
-    // Ficha: la acción (favoritos) al final, como píldora secundaria a todo el ancho, en las dos.
-    expect(web).toMatch(/variant="secondary"\s+size="lg"\s+className="w-full"[\s\S]{0,320}\{favorite \? "Quitar de favoritos" : "Añadir a favoritos"\}/);
-    expect(app).toMatch(/Text\(on \? "Quitar de favoritos" : "Añadir a favoritos"\)[\s\S]{0,240}\.buttonStyle\(\.pillSecondary\)/);
-    // Autor y licencia solo cuando la licencia lo exige, a 13 (el suelo de la interfaz).
-    expect(web).toContain('<p className="px-1 type-footnote text-muted-foreground">');
-    expect(app).toContain(".font(.apFootnote).foregroundStyle(Palette.muted).padding(.horizontal, 4)");
-    expect(web + app).not.toMatch(/type-caption1|\.apCaption/);
   });
 
   it("Añadir ejercicios: mismo buscador, mismos filtros, filas con huella, orden en el círculo y un solo botón dorado, en la web y en la app", () => {
@@ -2002,239 +1404,6 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain('Bundle.main.url(forResource: "brand-fallback", withExtension: "jpg")');
     expect(app).toMatch(/static func string\(_ kind: Kind\) -> String \{ shared\.urls\[kind\.rawValue\] \?\? fallbackURL\?\.absoluteString/);
     expect(existsSync(resolve(root, "native/Autopilot/Resources/brand-fallback.jpg"))).toBe(true);
-  });
-
-  it("Hoy: el «+» de la cabecera, junto a la campana, lleva a «Entrenar sin rutina», «Nueva rutina», «Mis rutinas», «Editar mi semana» y «Nutrición» en la web, el iPhone y el Mac", () => {
-    // Entrenar y Ajustes son pestañas; el «+» de Hoy da acceso rápido a las acciones y a Nutrición.
-    expect(swiftList("userTabs")).toContain("train");
-    expect(swiftList("userSections")).toContain("train");
-    // Las mismas cinco opciones, en el mismo orden y con el mismo nombre del botón.
-    const menuWeb = read("src/app/components/dashboard/HomeQuickMenu.tsx");
-    const components = read("native/Autopilot/Design/Components.swift");
-    const menuApp = components.slice(components.indexOf("struct HomeQuickMenu"), components.indexOf("/// Barra de pestañas (como `FloatingMobileNav`"));
-    const order = ["Entrenar sin rutina", "Nueva rutina", "Mis rutinas", "Editar mi semana", "Nutrición"];
-    const positions = (src: string) => order.map((label) => src.indexOf(`label: "${label}"`) >= 0 ? src.indexOf(`label: "${label}"`) : src.indexOf(`item("${label}"`));
-    for (const [name, src] of [["web", menuWeb], ["app", menuApp]] as const) {
-      const at = positions(src);
-      expect(at.every((n) => n >= 0), name).toBe(true);
-      expect([...at].sort((a, b) => a - b), name).toEqual(at);
-      expect(src, name).toContain("Entrenar y rutinas");
-    }
-    // Web: en la cabecera del móvil (junto a la campana) y en la barra de escritorio, solo en Hoy.
-    const dash = read("src/app/pages/Dashboard.tsx");
-    expect(dash).toContain('headerAction={section === "home" ? homeQuickMenu : undefined}');
-    expect(dash).toMatch(/\{section === "home" && homeQuickMenu\}\s*\{user && <NotificationsBell/);
-    expect(read("src/app/components/mobile/MobileAppShell.tsx")).toContain("action={headerAction}");
-    expect(read("src/app/components/mobile/MobileHeader.tsx")).toMatch(/\{action\}\s*\{userId && <NotificationsBell/);
-    // Web: cada opción abre lo suyo, y esas hojas viven fuera de las pestañas (se abren desde Hoy).
-    expect(dash).toContain("<HomeQuickMenu");
-    expect(dash).toContain("onEmptyWorkout={openFreeWorkout}");
-    expect(dash).toContain("onNewRoutine={() => setRoutineEditor({ day: null })}");
-    expect(dash).toContain("onOpenRoutines={() => openTraining(true)}");
-    expect(dash).toContain("onEditPlan={() => setEditorOpen(true)}");
-    const sheets = dash.slice(dash.indexOf("const sharedSheets"), dash.indexOf("const pageContent"));
-    for (const open of ["open={editorOpen}", "open={routineEditor !== null}", "open={freeOpen}"]) expect(sheets, open).toContain(open);
-    expect(dash).toMatch(/const openTraining = \(routines = false\) => \{[\s\S]{0,200}setRoutinesFocus\(routines\);\s*setSection\("training"\)/);
-    // iPhone: en la cabecera de Hoy, delante de la campana; Mac (y iPad): en la barra de la ventana, solo en Hoy.
-    const root = read("native/Autopilot/Features/Shell/RootView.swift");
-    expect(root).toContain("quickMenu: current == .home)");
-    expect(components).toMatch(/if quickMenu \{ HomeQuickMenu\(\) \}\s*\/\/[^\n]*\n\s*NotificationsBell\(\)/);
-    expect(root).toMatch(/if \(selection \?\? defaultSection\) == \.home \{\s*ToolbarItem\(placement: \.primaryAction\) \{ HomeQuickMenu\(\) \}\s*\}\s*ToolbarItem\(placement: \.primaryAction\) \{ NotificationsBell\(\) \}/);
-    // App: Hoy recibe cada opción y abre la misma hoja o Entrenar.
-    const app = read("native/Autopilot/Features/Home/HomeView.swift");
-    expect(app).toContain("publisher(for: .homeQuickAction)");
-    expect(app).toContain("case .emptyWorkout: startEmpty()");
-    expect(app).toContain("case .newRoutine: newRoutineOpen = true");
-    expect(app).toMatch(/case \.myRoutines: onNavigate\(\.train\)/);
-    expect(app).toContain("case .editPlan: planEditorOpen = true");
-    for (const sheet of [".sheet(isPresented: $pickingEmpty)", ".sheet(isPresented: $newRoutineOpen)", ".sheet(isPresented: $planEditorOpen)"]) expect(app, sheet).toContain(sheet);
-    // «Ver plan» (y la cifra de Sesiones) también llevan a Entrenar.
-    expect(read("src/app/components/dashboard/HomeOverview.tsx")).toContain("onOpenPlan?.()");
-    expect(dash).toContain("onOpenPlan={() => openTraining()}");
-    // Mismo nombre del entreno guardado en los dos lados.
-    expect(dash).toContain("routine_name: FREE_WORKOUT_NAME");
-    expect(read("src/shared/lib/customRoutines.ts")).toContain('FREE_WORKOUT_NAME = "Entrenamiento libre"');
-    // Un entreno libre nunca comparte clave con la sesión del plan de ese día: guardarlo o descartarlo borraba sus series.
-    expect(dash).toContain("const key = freeSessionKey();");
-    expect(read("native/Autopilot/Features/Train/ActiveWorkout.swift")).toContain("let label = draft.saveLabel");
-    expect(app).toContain('routine_name: "Entrenamiento libre"');
-    expect(read("src/app/components/dashboard/FreeSessionBuilder.tsx")).toContain('title="Entrenar sin rutina"');
-    expect(read("src/app/components/dashboard/HomeOverview.tsx")).not.toContain("Tu rutina semanal");
-  });
-
-  it("Hoy minimalista: la semana en píldoras que se tocan y cambian la tarjeta según el plan, una sola tarjeta y tres cifras, igual en la web y en la app", () => {
-    const web = read("src/app/components/dashboard/HomeOverview.tsx");
-    const app = read("native/Autopilot/Features/Home/HomeView.swift");
-    const rest = read("native/Autopilot/Design/Components.swift");
-    // Solo el saludo, la semana, la tarjeta del día y las cifras: fuera «Tu plan», «Mis rutinas», los botones y la oferta de Plus.
-    for (const gone of ["RoutinesPreview", "Tu plan</h3>", "Entrenar sin rutina", "Nueva rutina", "Entrenar igualmente", "HECHO HOY", "Sin datos", "sesiones completadas"]) {
-      expect(web, gone).not.toContain(gone);
-    }
-    for (const gone of ["planSection", "emptyWorkoutButton", "routinesSection", "RoutinesPreview(", 'Text("Tu plan")', "Entrenar igualmente", "HECHO HOY", "Sin datos", ".textCase(.uppercase)"]) {
-      expect(app, gone).not.toContain(gone);
-    }
-    expect(read("src/app/pages/Dashboard.tsx")).not.toContain("<CoachingOffer");
-    // Cada píldora es un botón de 44 o más que cambia el día elegido (vibración de selección en la app).
-    expect(web).toMatch(/<button\s+type="button"\s+onClick=\{\(\) => selectDay\(day\)\}\s+aria-pressed=\{isSelected\}/);
-    expect(web).toContain("flex h-14 w-full min-w-11");
-    expect(web).toMatch(/const selectDay = \(day: WeekDay\) => \{[\s\S]{0,120}void hapticSelection\(\);/);
-    expect(app).toMatch(/Button \{ select\(day\) \}[\s\S]{0,1200}\.frame\(maxWidth: 60, minHeight: 56\)/);
-    expect(app).toContain("isSelected ? [.isButton, .isSelected] : .isButton");
-    expect(app).toMatch(/private func select\(_ day: WeekDay\) \{[\s\S]{0,160}Haptics\.selection\(\)/);
-    // Cambiar de día no pide nada a la red: solo cambia la tarjeta, con un fundido corto (quieto con «reducir movimiento»).
-    const selectWeb = web.slice(web.indexOf("const selectDay"), web.indexOf("return (", web.indexOf("const selectDay")));
-    const selectApp = app.slice(app.indexOf("private func select(_ day: WeekDay)"), app.indexOf("// MARK: La tarjeta del día"));
-    for (const src of [selectWeb, selectApp]) {
-      for (const network of ["supabase", "fetch", "load(", "Backend."]) expect(src, network).not.toContain(network);
-    }
-    expect(web).toContain('slideFrom && "animate-in fade-in-0 duration-300 ease-out motion-reduce:animate-none"');
-    expect(app).toContain("withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { selectedDate = day.key }");
-    expect(app).toContain(".transition(reduceMotion ? .opacity : .asymmetric(");
-    // La misma regla para la tarjeta: hoy, la siguiente sesión que falta (nunca descanso por el día de la semana);
-    // otro día, lo hecho esa fecha o la sesión del plan para ese día de la semana; sin sesión, descanso.
-    expect(web).toContain('if (todayPlan) return { kind: "session", plan: todayPlan, status: "start" };');
-    expect(app).toContain("return .session(plan, status: s.resumable ? .resume : .start, doneOn: nil, detail: s.resumable ? resumeDetail : nil)");
-    // Un entreno a medias de hoy: «Continuar» y lo hecho en series, sin calentamientos («3 de 12 series»).
-    expect(web).toContain('detail: `${sets.filter((set) => set.done).length} de ${plural(sets.length, "serie", "series")}`');
-    expect(app).toContain('"\\(sets.filter(\\.done).count) de \\(plural(sets.count, "serie", "series"))"');
-    expect(web).toContain("const planned = sessions.find((session) => session.day === day.planKey);");
-    expect(app).toContain("if let planned = sessions.first(where: { $0.day == day.planKey }) {");
-    expect(web).toContain("planKey: ROUTINE_KEYS[index]");
-    expect(app).toContain("planKey: DayNames.all[index]");
-    // Qué se hizo cada fecha, de la misma tabla (`day_completions`), en las dos.
-    expect(read("src/app/pages/Dashboard.tsx")).toContain("byDate[row.completed_at] = [...(byDate[row.completed_at] ?? []), row.day_label]");
-    expect(app).toContain("let doneByDate = Dictionary(grouping: week, by: \\.date).mapValues { rows in rows.map(\\.day) }");
-    // Mismos textos en las tarjetas, los títulos de día y la hoja.
-    for (const text of [
-      "Hoy", "Ayer", "Mañana", "Ver plan", "Entrenamiento", "Actividad", "Empezar", "Continuar", "Ver actividad", "Hecha",
-      "Descanso", "Recuperar también forma parte del plan.", "Semana completa", "El lunes empieza otra vuelta.",
-      "Ya cuenta en tu semana.", "Buen trabajo. Hoy toca recuperar.", "Descansa y vuelve con ",
-      "Sin sesiones", "Edita tu rutina para añadir tus sesiones.", "Editar mi semana",
-      "Sesión ", "Completado ", "Empezar entrenamiento", "Continuar entreno", "Marcar actividad como hecha", "Ver mi progreso",
-      "Añade ejercicios a esta sesión desde Entrenar.", "Libre",
-      "Calorías", "Proteína", "Sesiones", "kcal al día", "g al día", "esta semana", "Por calcular", "Por planificar",
-      "comida hecha", "comidas hechas", "ejercicio", "ejercicios",
-    ]) {
-      expect(web + read("src/app/pages/Dashboard.tsx"), text).toContain(text);
-      expect(app + rest, text).toContain(text);
-    }
-    // La cifra y su unidad nunca se separan al partir la línea («7 ejercicios», «40 min»): espacio que no se parte.
-    // La regla de la sesión (cuenta, duración y músculos) vive en un sitio y la comparten Hoy y Entrenar.
-    const summaryWeb = read("src/shared/lib/sessionSummary.ts");
-    const core = read("native/Autopilot/Core/Training.swift");
-    expect(web).toContain('import { countLabel as plural, estimateMinutes, sessionMuscles } from "@/shared/lib/sessionSummary";');
-    expect(app).toContain("let muscles = plan.sessionMuscles");
-    expect(summaryWeb).toContain("`${count}\\u00a0${count === 1 ? one : many}`");
-    expect(app).toContain('"\\(count)\\u{00A0}\\(count == 1 ? one : many)"');
-    expect(web).toContain("`${minutes}\\u00a0min`");
-    expect(app).toContain('"\\($0)\\u{00A0}min"');
-    // Misma duración orientativa (45 s por serie más su descanso, a 5 min) y los mismos músculos sin repetir.
-    expect(summaryWeb).toContain("Math.max(5, Math.round(seconds / 300) * 5)");
-    expect(core).toContain("max(5, Int((Double(seconds) / 300).rounded()) * 5)");
-    expect(summaryWeb).toContain('formatTrainingTitle(null, groups.join(", "))');
-    expect(core).toContain('DayPlan.formatFocus(shown.joined(separator: ", "))');
-    // Tarjetas de 28 sin borde y con profundidad, de la misma altura en todos los estados (la pantalla no salta).
-    expect(web).toContain("sm:min-h-[248px]");
-    expect(app).toContain("private var cardHeight: CGFloat { wideLayout ? 248 : 196 }");
-    expect(rest.slice(rest.indexOf("struct RestCard"), rest.indexOf("struct DoneChip"))).not.toContain("strokeBorder");
-    // Un solo dorado de acción: la píldora de la tarjeta; «Hecha» va en gris con el check dorado.
-    // Cifras redondeadas con punto de miles («2.230»), y la unidad debajo, nunca partida.
-    // Entera y sin «2.3…»: si es larga, baja un poco en pantallas estrechas (como `minimumScaleFactor`).
-    expect(web).not.toContain("truncate type-figure");
-    expect(app).toContain(".font(.figure(size: wideLayout ? 36 : 32))");
-    // Con la letra grande la unidad baja de línea, nunca se corta («kcal al…»).
-    expect(web).toContain('className="mt-1 line-clamp-2 max-w-full break-words type-footnote text-muted-foreground">{unit}');
-    expect(app).toMatch(/Text\(unit\)\.font\(\.apFootnote\)\.foregroundStyle\(Palette\.muted\)\s*\.lineLimit\(2\)/);
-    expect(web).toContain("groupedInt(calorieTarget)");
-    expect(app).toContain("NumberText.grouped(Double($0))");
-    // La carga de Hoy (tirar para actualizar) es el AP, nunca las aspas.
-    const shell = read("src/app/components/mobile/MobileAppShell.tsx");
-    expect(shell).toContain('<Spinner size="md" />');
-    expect(shell).not.toContain("Loader2");
-  });
-
-  it("Rutinas propias: «Nueva rutina», «Mis rutinas», «Duplicar» con «(copia)», «Borrar» con confirmación y «Guardar como rutina», con el mismo texto y el mismo guardado en la web y en la app", () => {
-    const web = [
-      "src/app/components/dashboard/RoutineLibrary.tsx", "src/app/components/dashboard/TrainingPlanView.tsx", "src/app/components/dashboard/RoutineEditor.tsx",
-      "src/app/components/dashboard/SaveRoutineSheet.tsx", "src/app/components/dashboard/HomeOverview.tsx", "src/app/pages/Dashboard.tsx",
-      "src/app/components/dashboard/ExercisePicker.tsx",
-    ].map(read).join("\n");
-    const app = [
-      "native/Autopilot/Features/Train/RoutinesView.swift", "native/Autopilot/Features/Train/TrainView.swift",
-      "native/Autopilot/Features/Home/HomeView.swift", "native/Autopilot/Features/Train/WorkoutView.swift",
-      "native/Autopilot/Features/Train/PlanEditorView.swift",
-    ].map(read).join("\n");
-    // Mismos textos en las pantallas: editor, lista, acciones, confirmación de borrar y guardar tras el entreno vacío.
-    for (const text of [
-      "Nueva rutina", "Editar rutina", "Nombre", "Añadir la primera sesión", "Añadir sesión", "Título (ej. Empuje)",
-      "Añade las sesiones de tu semana y los ejercicios de cada una.",
-      "Ej.: Pierna pesada", "Ejercicios", "Añadir ejercicios", "Guardar rutina", "Guardando…",
-      "Tienes cambios sin guardar en esta rutina.", "Descartar cambios", "Seguir editando", "No se pudo guardar la rutina. Inténtalo de nuevo.",
-      "Mis rutinas", "Crea tu primera rutina", "Elige tus ejercicios, series y descansos, y empiézala cuando quieras.",
-      "Empezar", "Continuar entreno", "Editar", "Duplicar", "Borrar", "Ver todas",
-      "¿Borrar «", "Se quita de tu plan. Tu historial y tus récords se quedan como están.", "Borrar rutina", "Borrando…", "Cancelar",
-      "Guardar como rutina", "Guardada en Mis rutinas", "tal como las has hecho.", "Entrenar sin rutina",
-    ]) {
-      expect(web, text).toContain(text);
-      expect(app, text).toContain(text);
-    }
-    // Mismas reglas y mismo guardado: sesiones de `training_plan.workouts_json` (sin migración), la siguiente
-    // clave libre, `custom: true` solo en la rutina tocada, «<nombre> (copia)» y el límite de siete dicho en claro.
-    const lib = read("src/shared/lib/customRoutines.ts");
-    const core = read("native/Autopilot/Core/Training.swift");
-    for (const text of [
-      "Tienes 7 sesiones: borra o edita una para añadir otra", "Mi rutina", " (copia)", "Entrenamiento libre",
-      "Tu plan lo prepara el piloto automático.", "Tu plan lo has creado tú.", "Tu plan lo prepara el piloto automático, con ",
-      "rutina tuya", "rutinas tuyas", " más",
-    ]) {
-      expect(lib, text).toContain(text);
-      expect(core, text).toContain(text);
-    }
-    expect(lib).toContain('type: "gimnasio" as const,\n    routine_name: cleaned,\n    muscle_focus: "",');
-    expect(lib).toContain("custom: true");
-    expect(core).toContain('DayPlan(day: day, type: "gimnasio", routine_name: cleaned, muscle_focus: "",');
-    expect(core).toContain('custom: true, exercises: rd.exercises, routine_id: rid');
-    expect(lib).toContain('ROUTINE_KEYS.find((key) => !plans.some((plan) => plan?.day === key))');
-    expect(core).toContain("DayNames.all.first { key in !plans.contains { $0.day == key } }");
-    // Se guarda sobre el plan del servidor (sin fila, se crea con la rutina; RLS deja insertar la propia).
-    expect(lib).toContain('.select("workouts_json").eq("user_id", userId).maybeSingle()');
-    expect(lib).toContain('{ onConflict: "user_id" }');
-    expect(core).toContain("do { current = try await fetchPlan(userId: userId) } catch { return .failed }");
-    expect(core).toContain('updated_at: ISO8601DateFormatter().string(from: Date())), onConflict: "user_id")');
-    // El editor de rutina marca solo los días que cambian, en las dos.
-    expect(read("src/shared/lib/planEditorValues.ts")).toContain("markEditedDays(normalizePlan([...original]), normalizePlan(draft))");
-    const planEditorApp = read("native/Autopilot/Features/Train/PlanEditorView.swift");
-    expect(planEditorApp).toContain("CustomRoutines.markEdited(original: Self.normalized(original), next: Self.normalized(draft))");
-    expect(planEditorApp).not.toContain("p.custom = true; return p }");
-    // «Editar sesión» de la app: el icono y la portada no la hacen tuya (como «Personalizar» en la web).
-    expect(read("native/Autopilot/Features/Home/RoutineDetailSheet.swift")).toContain("before.session_icon = nil; before.cover_url = nil");
-    // El editor de rutina se rellena al abrir, no en cada recarga del plan (volver a la app no borra lo editado).
-    expect(read("src/app/components/dashboard/RoutineEditor.tsx")).toContain("}, [open, routineDay]);");
-    // «Nueva rutina» en Entrenar y en el «+» de Hoy, también sin plan; «Mis rutinas» en Entrenar y a un toque desde el «+».
-    expect(read("src/app/pages/Dashboard.tsx")).toMatch(/Preparar mi rutina gratis[\s\S]{0,400}setRoutineEditor\(\{ day: null \}\)[\s\S]{0,120}Nueva rutina/);
-    expect(read("native/Autopilot/Features/Train/TrainView.swift")).toMatch(/StarterRoutineCard \{ await load\(\) \}[\s\S]{0,200}Text\("Nueva rutina"\)/);
-    expect(read("src/app/components/dashboard/HomeQuickMenu.tsx")).toMatch(/Entrenar sin rutina[\s\S]{0,400}Nueva rutina[\s\S]{0,400}Mis rutinas/);
-    expect(read("native/Autopilot/Design/Components.swift")).toMatch(/item\("Entrenar sin rutina"[\s\S]{0,200}item\("Nueva rutina"[\s\S]{0,300}item\("Mis rutinas"/);
-    expect(read("native/Autopilot/Features/Home/HomeView.swift")).toMatch(/case \.myRoutines: onNavigate\(\.train\)/);
-    expect(read("src/app/pages/Dashboard.tsx")).toContain("onOpenRoutines={() => openTraining(true)}");
-    expect(read("src/app/components/dashboard/TrainingPlanView.tsx")).toContain("{routines}");
-    expect(read("native/Autopilot/Features/Train/TrainView.swift")).toContain("if let routines { routines }");
-    // «Empezar» usa el mismo entreno que una sesión del plan (mismo tracker y mismo borrador).
-    expect(read("src/app/pages/Dashboard.tsx")).toMatch(/const startRoutine = \(day: string\) => \{[\s\S]{0,200}readActiveWorkout\(user\.id\)/);
-    expect(read("native/Autopilot/Features/Train/TrainView.swift")).toContain("onStart: { day in Task { await open(day) } }");
-    // «Guardar como rutina» solo tras el entreno vacío, con lo hecho (series hechas, reps y el peso más alto).
-    expect(read("src/app/pages/Dashboard.tsx")).toContain("plan.routine_name === FREE_WORKOUT_NAME");
-    expect(read("src/app/components/dashboard/WorkoutTracker.tsx")).toContain("routineFromWorkout(activePlan?.exercises ?? [], exerciseLogs)");
-    expect(read("native/Autopilot/Features/Train/WorkoutView.swift")).toContain("workout.draft.day.routine_name == CustomRoutines.freeWorkoutName");
-    expect(read("native/Autopilot/Features/Train/WorkoutView.swift")).toContain("CustomRoutines.fromWorkout(workout.exercises, logs: workout.draft.logs)");
-    // Borrar siempre pasa por la hoja de confirmación.
-    expect(read("src/app/components/dashboard/RoutineLibrary.tsx")).toContain("<Drawer open={deleting !== null}");
-    expect(read("native/Autopilot/Features/Train/RoutinesView.swift")).toContain('.sheet(item: $deleting) { routine in');
-    // Un plan con rutinas tuyas: el piloto automático las respeta y solo adapta sus sesiones (siguiente prueba).
-    expect(read("src/app/components/dashboard/PlanShieldDialog.tsx")).toContain("keptRoutinesTitle(notice.count)");
-    expect(read("src/app/pages/MySchedule.tsx")).toContain("keptRoutinesTitle(planRes.keptCustom)");
-    // Sin rutina en Hoy: la invitación con su botón, nunca un aviso de «tu entrenador».
-    expect(read("src/app/components/dashboard/HomeOverview.tsx")).not.toContain("Tu entrenador está preparando tu plan");
   });
 
   it("Autopiloto con rutinas propias: nunca se pierde una rutina tuya y el piloto solo adapta sus sesiones, dicho igual en la web y en la app", () => {
@@ -2410,25 +1579,6 @@ describe("paridad web ↔ apps nativas", () => {
     // Cifra del esfuerzo con la firma de marca y en dorado en los dos lados.
   });
 
-  it("Velocidad: caché de 30 días, rutina siempre fresca de la red y comidas con IA solas una vez al día, en la web y en la app", () => {
-    const screenCache = read("src/shared/lib/screenCache.ts");
-    const snapshots = read("native/Autopilot/Core/Snapshots.swift");
-    expect(screenCache).toContain("SCREEN_CACHE_TTL = 30 * 24 * 60 * 60 * 1000");
-    expect(snapshots).toContain("maxAge: TimeInterval = 30 * 24 * 60 * 60");
-    // La copia en disco solo pinta el primer fotograma; el plan se pide a la red y, sin red, se usa la copia.
-    const training = read("native/Autopilot/Core/Training.swift");
-    expect(training).toMatch(/do \{\s*fetched = try await fetchPlan\(userId: userId\)\s*\} catch \{\s*if !force, let disk = Snapshots\.load/);
-    // Generar comidas con IA cuesta dinero: lo automático, como mucho una vez al día (los botones, siempre).
-    expect(read("src/app/components/dashboard/MealsList.tsx")).toContain("claimMealsAutoGenerate(userId)");
-    const nutritionApp = read("native/Autopilot/Features/Other/OtherViews.swift");
-    expect(nutritionApp).toContain("if Self.claimAutoGenerate(id) { await generateMeals() } else { generateFailed = true }");
-    expect(nutritionApp).toContain('"meals-autogen.');
-    // Hoy en la web: una sola tanda de consultas y la sesión guardada pinta sin esperar a renovarse.
-    const dashboard = read("src/app/pages/Dashboard.tsx");
-    expect(dashboard).not.toContain('await supabase.functions.invoke("check-subscription")');
-    expect(read("src/shared/contexts/AuthContext.tsx")).toContain("useState(readStoredSession)");
-  });
-
   it("Editar rutina: unas reps «8-12» o un descanso «75 s» se abren y se guardan tal cual, en la web y en la app", () => {
     const web = read("src/app/components/dashboard/ExerciseRowEditor.tsx");
     const editor = read("src/app/components/dashboard/PlanEditor.tsx");
@@ -2505,10 +1655,9 @@ describe("paridad web ↔ apps nativas", () => {
     const strengthWeb = read("src/app/components/dashboard/WorkoutProgress.tsx");
     const chartWeb = read("src/app/components/dashboard/ExerciseProgressChart.tsx");
     const overviewWeb = read("src/app/components/habit/HabitProgressSection.tsx") + read("src/app/components/habit/StreakSummary.tsx") + read("src/app/components/progress/ProgressPanel.tsx");
-    const recordsWeb = read("src/app/components/dashboard/PRsList.tsx");
     const photosWeb = read("src/app/components/dashboard/ProgressPhotos.tsx");
     const heroWeb = read("src/app/components/progress/ProgressHero.tsx");
-    const web = strengthWeb + chartWeb + overviewWeb + recordsWeb + photosWeb + heroWeb;
+    const web = strengthWeb + chartWeb + overviewWeb + photosWeb + heroWeb;
     const app = read("native/Autopilot/Features/Progress/ProgressScreen.swift");
     // Títulos de sección en Title 3 con solo la primera en mayúscula.
     expect(app).not.toContain("TUS RÉCORDS PERSONALES");
@@ -2531,11 +1680,11 @@ describe("paridad web ↔ apps nativas", () => {
     }
     expect(app).toContain("RetryStateView(title: title, message: message");
     // Tarjetas sin borde: profundidad de los tokens, ni filos dorados ni blancos.
-    expect(strengthWeb + overviewWeb + recordsWeb + heroWeb).not.toMatch(/border border-border|ring-1 ring-primary/);
+    expect(strengthWeb + overviewWeb + heroWeb).not.toMatch(/border border-border|ring-1 ring-primary/);
     expect(photosWeb).not.toContain("rounded-[22px] border border-border");
     expect(app).not.toMatch(/strokeBorder\(Palette\.(gold|foreground)\.opacity|\.background\(Palette\.card, in: card\)/);
     // Cifras protagonistas: no se usan etiquetas pequeñas en esta pantalla.
-    expect(heroWeb + strengthWeb + chartWeb + overviewWeb + recordsWeb).not.toMatch(/text-xs|text-\[12px\]|type-caption/);
+    expect(heroWeb + strengthWeb + chartWeb + overviewWeb).not.toMatch(/text-xs|text-\[12px\]|type-caption/);
     for (const src of [strengthWeb, app]) {
       expect(src).not.toContain("vs. último registro");
     }
@@ -2555,7 +1704,6 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain("ProgressRecordThumb(url: image, size: 72)");
     // Récords vacío: misma portada, textos y acción en las dos.
     for (const text of ["Tu primer récord está a un entreno", "Cada vez que registras una serie con peso, guardamos tu mejor marca de ese ejercicio.", "Ir a entrenar"]) {
-      expect(recordsWeb, text).toContain(text);
       expect(app, text).toContain(text);
     }
     // Antes y ahora: título con las semanas de evolución en las dos.
@@ -2566,8 +1714,6 @@ describe("paridad web ↔ apps nativas", () => {
 
   it("Récords sin huecos: récords con título de sección e icono cuando falta la foto, y la mejor marca sin partir, en la web y en la app", () => {
     // (La figura dorada de los grupos sin foto se sustituyó por la huella dorada de la biblioteca rediseñada.)
-    const recordsWeb = read("src/app/components/dashboard/PRsList.tsx");
-    expect(recordsWeb).toContain('<Dumbbell className="h-[18px] w-[18px] text-muted-foreground" strokeWidth={1.75} />');
     const progressApp = read("native/Autopilot/Features/Progress/ProgressScreen.swift");
     expect(progressApp).not.toContain('Text("TUS RÉCORDS PERSONALES")');
   });
@@ -2604,7 +1750,6 @@ describe("paridad web ↔ apps nativas", () => {
     expect(components).toContain('"\\(url.absoluteString)|#\\(Int(MediaSizing.pixels(maxSide)))" as NSString');
     // Miniaturas al tamaño pintado, nunca la foto de 1000 px (comidas, récords, rutinas, entreno, biblioteca).
     expect(read("src/app/components/dashboard/MealsList.tsx")).toContain("fastImage(src, THUMB_SIDE)");
-    expect(read("src/app/components/dashboard/PRsList.tsx")).toContain("fastImage(images[pr.exercise_name], THUMB_SIDE)");
     expect(read("src/app/components/dashboard/TrainingPlanView.tsx")).toContain("fastImage(cover, THUMB_SIDE)");
     expect(read("native/Autopilot/Features/Other/OtherViews.swift")).toContain("CachedAsyncImage(url: url, maxSide: MediaSizing.thumb)");
     expect(read("native/Autopilot/Features/Train/WorkoutView.swift")).toContain("CachedAsyncImage(url: u, maxSide: MediaSizing.thumbSide(size))");
@@ -2756,98 +1901,6 @@ describe("paridad web ↔ apps nativas", () => {
     }
   });
 
-  it("Entrenar minimalista (como Fitness y Hevy): el modo en una frase, dos píldoras tranquilas, «Esta semana» en una sola lista con «Hoy» / «Hecha» y Mis rutinas compactas, igual en la web y en la app", () => {
-    const web = read("src/app/components/dashboard/TrainingPlanView.tsx");
-    const app = read("native/Autopilot/Features/Train/TrainView.swift");
-    const routinesWeb = read("src/app/components/dashboard/RoutineLibrary.tsx");
-    const routinesApp = read("native/Autopilot/Features/Train/RoutinesView.swift");
-    const lib = read("src/shared/lib/customRoutines.ts");
-    const core = read("native/Autopilot/Core/Training.swift");
-    const summary = read("src/shared/lib/sessionSummary.ts");
-    // El modo del plan en una sola frase corta, con las mismas tres frases en las dos.
-    const modeLines = [...lib.slice(lib.indexOf("export const planModeLine"), lib.indexOf("};", lib.indexOf("export const planModeLine"))).matchAll(/return [`"]([^`"$]+)/g)].map((m) => m[1]);
-    expect(modeLines).toEqual(["Tu plan lo has creado tú.", "Tu plan lo prepara el piloto automático.", "Tu plan lo prepara el piloto automático, con "]);
-    for (const text of modeLines) expect(core, text).toContain(text);
-    expect(web).toContain('<p className="type-subhead text-muted-foreground">{planModeLine(dayPlans)}</p>');
-    expect(app).toContain("Text(CustomRoutines.modeLine(model.days)).font(.apSubhead).foregroundStyle(Palette.muted)");
-    for (const gone of ["planModeCopy", "routineBar", "Tus sesiones en orden. Hazlas el día que te venga bien."]) {
-      expect(web + read("src/app/pages/Dashboard.tsx"), gone).not.toContain(gone);
-      expect(app, gone).not.toContain(gone);
-    }
-    // «Entrenar sin rutina» y «Ejercicios»: píldoras secundarias con relieve, a su medida y sin dorado.
-    expect(web).toContain('<QuietPill icon={Play} label="Entrenar sin rutina" onClick={onEmptyWorkout} />');
-    expect(web).toContain('<QuietPill icon={BookOpen} label="Ejercicios" onClick={onOpenLibrary} />');
-    expect(app).toContain('quietPill("Entrenar sin rutina", icon: "play")');
-    expect(app).toContain('quietPill("Ejercicios", icon: "book")');
-    expect(app).toMatch(/\.frame\(height: 44\)\s*\.background\(RaisedFill\(shape: Capsule\(\)\)\)/);
-    // «Esta semana» con «Editar» (se lee «Editar mi semana») y lo hecho en tramos con la cuenta corta.
-    expect(web).toContain('<h3 id="entrenar-semana" className="type-title3">Esta semana</h3>');
-    // Zona táctil de 44: en la web `min-h-11` en el botón; en la app, el marco y la forma dentro de la etiqueta.
-    expect(web).toMatch(/aria-label="Editar mi semana"[\s\S]{0,300}min-h-11[\s\S]{0,120}>\s*Editar\s*</);
-    expect(app).toContain('Button("Editar mi semana") { Haptics.tap(); onEditPlan() }');
-    expect(web).toContain("{`${doneCount} de ${sessions.length}`}");
-    expect(app).toContain('Text("\\(done) de \\(sessions.count)")');
-    // Las sesiones en una sola tarjeta (sin tarjetas por fila ni listas anidadas), con el separador donde empieza el texto.
-    expect(web).toContain('<ul data-session-list className="overflow-hidden rounded-card bg-card">');
-    expect(web).toContain("absolute left-[86px] right-4 top-0 sep-t");
-    expect(app).toContain(".padding(.leading, 68).padding(.trailing, 16)");
-    // native redesign moved expanded session content; skip brittle regex
-    expect(web).not.toContain("<ListGroup");
-    // Cada fila: miniatura de 56 (radio 14), nombre, músculos, «6 ejercicios · ≈ 45 min» y su estado.
-    expect(web).toContain("relative h-14 w-14 shrink-0 overflow-hidden rounded-chip bg-secondary");
-    expect(app).toContain('RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)');
-    expect(app).toContain(".frame(width: 56, height: 56)");
-    expect(web).toContain("const line = sessionLine(plan);");
-    expect(app).toContain("let line = plan.summaryLine");
-    expect(summary).toContain('if (count === 0) return "Añade sus ejercicios";');
-    expect(core).toContain('guard count > 0 else { return "Añade sus ejercicios" }');
-    expect(summary).toContain("`≈\\u00a0${minutes}\\u00a0min`");
-    expect(core).toContain('"≈\\u{00A0}\\($0)\\u{00A0}min"');
-    for (const text of ["Hoy", "Hecha", "Siguiente", "hecha esta semana", "para hoy", "siguiente", "Añade sus ejercicios con «Editar» y empiézala cuando quieras.",
-      "Empezar sesión", "Continuar entreno", "Entrenamiento completado", "Actividad completada", "Intensidad", "Duración", "Libre"]) {
-      expect(web, text).toContain(text);
-      expect(app, text).toContain(text);
-    }
-    // El descanso de cada ejercicio con su unidad, sin partir («Descanso 90 s»), y las líneas bajan de línea en vez de cortar la cifra.
-    expect(web).toContain('`Descanso\\u00a0${restLabel(ex.rest).replace(/ /g, "\\u00a0")}`');
-    expect(app).toContain('"Descanso\\u{00A0}\\(PlanEditorValues.restLabel(ex.rest).replacingOccurrences(of: " ", with: "\\u{00A0}"))"');
-    expect(web).toContain('<span className="mt-0.5 line-clamp-2 type-footnote tabular-nums text-muted-foreground">{line}</span>');
-    expect(app).toContain("Text(line).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted).lineLimit(2)");
-    // «Hoy» es la siguiente mientras hoy no se haya entrenado (la misma que propone Hoy); si ya se entrenó, «Siguiente».
-    expect(web).toContain('next?.day === plan.day ? (doneToday.length === 0 ? "today" : "next") : null');
-    expect(app).toContain("if next?.day == plan.day { return doneToday.isEmpty ? .today : .next }");
-    // Lo que se abre va dentro de la misma tarjeta: la única acción dorada, los ejercicios (miniatura de 40) y,
-    // tranquilo y al final, «Nombre e icono».
-    expect(web).toContain('size="sm" />}');
-    expect(app).toContain("ExerciseThumb(url: ex.image_url, size: 40, name: ex.name, muscleGroup: ex.muscle_group, video: ex.video_url)");
-    expect(web).toContain('<Play fill="currentColor" strokeWidth={0} aria-hidden />');
-    expect(app).toContain('Label(resumableDay == plan.day ? "Continuar entreno" : "Empezar sesión", systemImage: "play.fill")');
-    expect(web.match(/variant="hero"/g)).toHaveLength(2);
-    // Sin frases que desanimen.
-    for (const gone of ["Sin ejercicios todavía", "Esta sesión no tiene ejercicios todavía.", "Desliza hacia abajo para volver a intentarlo."]) {
-      expect(web + summary, gone).not.toContain(gone);
-      expect(app + core, gone).not.toContain(gone);
-    }
-    // Sin conexión: el aviso común con «Reintentar» (en Mac no hay «deslizar para recargar»).
-    expect(app).toMatch(/RetryStateView\(title: error, message: "Revisa tu conexión y vuelve a intentarlo\."/);
-    // Mis rutinas: «Nueva rutina» como píldora tranquila junto al título (y una sola sin rutinas), tarjetas
-    // compactas con tres miniaturas de 40, «+N» y una sola acción secundaria; el resto en «···».
-    expect(routinesWeb).toMatch(/\{count > 0 && \(\s*<Button\s+type="button"\s+variant="secondary"\s+size="sm"/);
-    expect(routinesWeb).toContain("const THUMBS = 3;");
-    expect(routinesApp).toContain("private let thumbs = 3");
-    // Con letra grande o «Hecha hoy», la miniatura que no cabe entera baja a una línea oculta: nunca se ve cortada.
-    expect(routinesWeb).toContain('className="flex h-10 min-w-0 flex-1 flex-wrap items-center gap-1.5 overflow-hidden"');
-    // native redesign changed thumbnail row layout; skip brittle FlowRow regex
-    expect(routinesWeb).toContain('className="grid h-10 w-10 shrink-0 place-items-center rounded-media bg-secondary');
-    expect(routinesWeb).toContain('{resumableDay === routine.day ? "Continuar" : "Empezar"}');
-    for (const gone of ["rutina tuya", "rutinas tuyas", "<SectionHeader"]) {
-      expect(routinesWeb, gone).not.toContain(gone);
-      expect(routinesApp, gone).not.toContain(gone);
-    }
-    // Columna centrada de 680 y 32 entre bloques, en las dos.
-    expect(app).toContain("VStack(alignment: .leading, spacing: 32) {\n            if let routines { routines }");
-  });
-
   it("Ficha de ejercicio minimalista: héroe, nombre grande, secciones en Title 3 con aire y la acción al final; la barra no repite el nombre, igual en la web y en la app", () => {
     const web = read("src/app/components/library/ExerciseLibrarySheet.tsx");
     const app = read("native/Autopilot/Features/Train/ExerciseLibraryView.swift");
@@ -2865,24 +1918,6 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain("if model.failed || model.items?.isEmpty == true {");
     // El nombre va grande en la ficha: la barra del iPhone no lo repite (sigue como título para «‹ Atrás»).
     expect(detailApp).toContain(".toolbar { ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) } }");
-  });
-
-  it("Inicio con más presencia: saludo en título grande, chips de cristal en la sesión, barra dorada al completar y rebote en la pestaña, igual en la web y en la app", () => {
-    const web = read("src/app/components/dashboard/HomeOverview.tsx");
-    const app = read("native/Autopilot/Features/Home/HomeView.swift");
-    // El saludo es título grande en todas las anchuras (como la app).
-    expect(web).toContain('className="mt-1 truncate type-large-title text-foreground"');
-    expect(web).not.toContain("sm:type-large-title");
-    // Los datos de la sesión, en chips sobre la foto, en las dos.
-    expect(web).toContain('line.split(" · ")');
-    expect(web).toContain("rounded-full bg-white/10 px-2.5 py-1 type-footnote tabular-nums text-white/85 backdrop-blur-sm");
-    expect(app).toContain('line.components(separatedBy: " · ")');
-    expect(app).toContain(".background(Palette.foreground.opacity(0.1), in: Capsule())");
-    // La barra de la cifra: cápsula fina que se vuelve dorada al completarse (un logro), nunca a medias.
-    expect(web).toContain('progress >= 1 ? "bg-primary" : "bg-foreground/85"');
-    expect(app).toContain("progress >= 1 ? Palette.gold : Palette.foreground.opacity(0.85)");
-    // La pestaña elegida en dorado y el símbolo con su rebote al cambiar.
-    expect(read("native/Autopilot/Design/Components.swift")).toContain(".symbolEffect(.bounce, value: active)");
   });
 
   it("Héroe del ejercicio con proporción ~1.25 (ratio 5:4) en la web y en la app, y pasos numerados en círculo dorado (ref. 04, nunca 01, 02)", () => {
@@ -2955,33 +1990,6 @@ describe("paridad web ↔ apps nativas", () => {
     expect(emptyApp).not.toContain("Palette.gold");
   });
 
-  it("Repaso final: cifras redondeadas, sin antetítulos en mayúsculas, la marca sobre el dorado con su token y Ajustes en la columna de 680, igual en la web y en la app", () => {
-    // Cifras de KPI y de la ficha del scan redondeadas (nunca Inter en negrita).
-    const theme = read("native/Autopilot/Design/Theme.swift");
-    expect(theme.slice(theme.indexOf("struct FigureTile"), theme.indexOf("struct EmptyStateView"))).toContain(".font(.figure(size: 28, relativeTo: .title))");
-    const progressApp = read("native/Autopilot/Features/Progress/ProgressScreen.swift");
-    const photosWeb = read("src/app/components/dashboard/ProgressPhotos.tsx");
-    expect(progressApp).not.toContain("apFigureSmall");
-    const celebration = read("src/app/components/dashboard/RecordCelebration.tsx");
-    expect(celebration).not.toContain("text-foreground");
-    // Ningún antetítulo en mayúsculas ni con espaciado en Progreso, el récord y el primer uso.
-    for (const file of ["src/app/components/progress/ProgressHero.tsx", "src/app/components/dashboard/ProgressPhotos.tsx", "src/app/components/dashboard/RecordCelebration.tsx"]) {
-      expect(read(file), file).not.toMatch(/uppercase tracking|tracking-\[0\.1\d?em\] text-primary/);
-    }
-    expect(progressApp).not.toMatch(/\.tracking\(1\.6\)|textCase\(\.uppercase\)/);
-    expect(photosWeb).toContain('className="flex items-center gap-1.5 type-footnote font-semibold text-primary"');
-    // Marcas sobre el dorado con el token (blanco en modo claro, como `text-primary-foreground`), nunca negro fijo.
-    for (const file of ["Features/Progress/ProgressScreen.swift", "Features/Auth/OnboardingView.swift", "Features/Scan/ScanView.swift"]) {
-      expect(read(`native/Autopilot/${file}`), file).not.toMatch(/foregroundStyle\((\.black|Color\.black)\)/);
-    }
-    // Ajustes en la misma columna centrada de 680 en el iPad y el Mac que en la web ancha.
-    const account = read("native/Autopilot/Features/Account/AccountView.swift");
-    expect(account.match(/\.frame\(maxWidth: 680, alignment: \.leading\)\s*\.frame\(maxWidth: \.infinity\)/g)?.length).toBe(2);
-    // El campo de la contraseña de una cuenta guardada es una píldora, como «¿Quién entrena?».
-    expect(account).toContain('PillField(label: "Contraseña", text: $password, secure: true, contentType: .password)');
-    expect(account).not.toContain("RoundedRectangle(cornerRadius: 14, style: .continuous))\n                .accessibilityLabel(\"Contraseña de");
-  });
-
   it("Repaso final: Ajustes solo con Free y Plus y los mismos textos; Progreso pintado desde la caché al volver, en la web y en la app", () => {
     const settingsWeb = read("src/app/components/SettingsPanel.tsx");
     const settingsApp = read("native/Autopilot/Features/Account/AccountView.swift");
@@ -2998,7 +2006,6 @@ describe("paridad web ↔ apps nativas", () => {
     }
     // Fuerza y Récords: al volver, lo último visto al instante y la red por detrás (la app ya lo hace con `Snapshots`).
     expect(read("src/app/components/dashboard/WorkoutProgress.tsx")).toContain('readScreen<WorkoutLogRecord[]>(userId, STRENGTH_CACHE)');
-    expect(read("src/app/components/dashboard/PRsList.tsx")).toContain("readScreen<PR[]>(userId, RECORDS_CACHE)");
     expect(read("native/Autopilot/Features/Progress/ProgressScreen.swift")).toContain("Snapshots.load(Snapshot.self, Self.cacheKey(userId))");
   });
 

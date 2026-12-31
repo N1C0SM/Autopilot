@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
@@ -227,26 +227,26 @@ export const FriendRow = ({ name, url, onOpen }: { name: string; url?: string | 
 );
 
 /** El ranking de la semana: puesto, cara, nombre y días; tocar a un amigo os compara (`RankingCard` en la app). */
-function RankingCard({ ranking, faces, onOpen }: { ranking: Ranked[]; faces: Face[]; onOpen: (id: string) => void }) {
+export function RankingCard({ ranking, faces, onOpen, opens = () => true }: { ranking: Ranked[]; faces: Face[]; onOpen: (id: string) => void; /** En un grupo hay quien no es amigo tuyo: ese no se abre. */ opens?: (id: string) => boolean }) {
   return (
     <section aria-label="Esta semana" className="surface-card px-4 pb-2 pt-4">
       <p className="flex items-baseline justify-between gap-3"><span className="type-title3">Esta semana</span><span className="type-footnote text-muted-foreground">{weekLeft()}</span></p>
       <p className="mb-2 mt-1 type-subhead text-muted-foreground">{rankingLine(ranking)}</p>
       <ol>
         {ranking.map((item, i) => {
-          const place = rankOf(ranking, item), first = place === 1 && item.workouts > 0;
+          const place = rankOf(ranking, item), first = place === 1 && item.workouts > 0, fixed = item.is_me || !opens(item.user_id);
           const row = (
             <>
               <span className={cn("w-6 shrink-0 text-center type-figure text-[20px]", first ? "text-[hsl(var(--brand))]" : "text-muted-foreground")}>{place}</span>
-              <FriendFace name={item.name} url={faces.find((face) => face.friend_id === item.user_id)?.avatar_url} size={40} />
+              <FriendFace name={item.name.replace("@", "")} url={faces.find((face) => face.friend_id === item.user_id)?.avatar_url} size={40} />
               <span className={cn("min-w-0 flex-1 truncate type-body", item.is_me ? "font-bold" : "font-semibold")}>{item.is_me ? "Tú" : item.name}</span>
               <span className="shrink-0 type-subhead tabular-nums text-muted-foreground"><span className="type-headline text-foreground">{item.workouts}</span> {item.workouts === 1 ? "día" : "días"}</span>
-              <ChevronRight className={cn("h-4 w-4 shrink-0 text-muted-foreground/60", item.is_me && "invisible")} strokeWidth={2.5} aria-hidden="true" />
+              <ChevronRight className={cn("h-4 w-4 shrink-0 text-muted-foreground/60", fixed && "invisible")} strokeWidth={2.5} aria-hidden="true" />
             </>
           );
           return (
             <li key={item.user_id} className={cn(i > 0 && "sep-t")}>
-              {item.is_me
+              {fixed
                 ? <span className="flex min-h-[60px] items-center gap-3">{row}</span>
                 : <button type="button" onClick={() => { void hapticSelection(); onOpen(item.user_id); }} className="flex min-h-[60px] w-full items-center gap-3 text-left active:opacity-60">{row}</button>}
             </li>
@@ -277,7 +277,7 @@ export function ShowMyFace({ faces, hasFriends, onDone }: { faces: Face[]; hasFr
 export const removeFriend = async (friend: string): Promise<boolean> => !(await rpc("remove_friend", { p_friend: friend })).error;
 
 /** «Amigos» en Ajustes: cómo vais esta semana y, debajo, cómo añadir a alguien (`FriendsSection` en la app). */
-export function FriendsPanel({ social, onOpen }: { social: ReturnType<typeof useFriends>; onOpen: (id: string) => void }) {
+export function FriendsPanel({ social, onOpen, groups }: { social: ReturnType<typeof useFriends>; onOpen: (id: string) => void; groups?: ReactNode }) {
   const { friends, ranking, faces, load } = social;
   return (
     <div className="flex flex-col gap-4">
@@ -285,6 +285,7 @@ export function FriendsPanel({ social, onOpen }: { social: ReturnType<typeof use
       {friends.length > 0 && (ranking.length > 1
         ? <RankingCard ranking={ranking} faces={faces} onOpen={onOpen} />
         : <ul className="surface-card px-4">{friends.map((friend, i) => <li key={friend.friend_id} className={cn(i > 0 && "sep-t")}><FriendRow name={friend.name} url={faces.find((face) => face.friend_id === friend.friend_id)?.avatar_url} onOpen={() => onOpen(friend.friend_id)} /></li>)}</ul>)}
+      {groups}
       <ShowMyFace faces={faces} hasFriends={friends.length > 0} onDone={() => void load()} />
       <AddFriendCard social={social} />
       <p className="px-1 type-footnote text-muted-foreground">Tus amigos ven los días que entrenas y tu nivel por músculo. Nunca tus kilos ni tus ejercicios.</p>
