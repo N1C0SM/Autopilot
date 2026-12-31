@@ -1,6 +1,6 @@
 import Foundation
 
-/// Una comida del día, para Hoy y los widgets.
+/// Una comida del día, para los widgets.
 public struct DayMeal: Codable, Hashable {
     public let name: String; public let dish: String; public let kcal: Int; public let protein: Int
     public init(name: String, dish: String, kcal: Int, protein: Int) { self.name = name; self.dish = dish; self.kcal = kcal; self.protein = protein }
@@ -8,7 +8,7 @@ public struct DayMeal: Codable, Hashable {
     /// Hasta qué hora toca cada una; sin nombre conocido, el día repartido entre las que haya.
     private static let until: [String: Double] = ["desayuno": 11, "media manana": 13, "almuerzo": 16, "comida": 17, "merienda": 20, "cena": 24]
 
-    /// La que toca ahora: la primera sin marcar a la que no se le ha pasado la hora (`nextMeal` en la web).
+    /// La que toca ahora: la primera sin marcar a la que no se le ha pasado la hora.
     public static func next(_ meals: [DayMeal], done: Set<String>, at date: Date = Date()) -> DayMeal? {
         let hour = Double(Calendar.current.component(.hour, from: date))
         return meals.enumerated().first { i, meal in
