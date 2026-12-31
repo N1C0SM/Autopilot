@@ -1610,9 +1610,9 @@ struct NutritionView: View {
             // Sin Plus (la RLS no deja leer el plan): lo de Plus debajo, como la web.
             if hasAccess == false { plusRow }
         } else {
-            // Como Hoy: primero la foto (la comida que toca o la invitación), luego la tarjeta del día y la lista.
+            // Primero el día en un anillo; debajo, tus comidas. Sin comidas, la invitación a prepararlas.
             if hasMeals {
-                mealCover
+                EmptyView()
             } else if needsSetup, let id = session.userId {
                 // Primera vez con Plus: una invitación; las preguntas van en su hoja, no en medio de la pantalla.
                 MealCover(kicker: "Nutrición", title: NutritionSetupView.title, lines: [NutritionSetupView.detail],
@@ -1660,22 +1660,6 @@ struct NutritionView: View {
         Text(Self.estimateNote).font(.apFootnote).foregroundStyle(Palette.muted)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 16)
-    }
-
-    /// La comida que toca, con la portada de la sesión de Hoy: su foto a sangre, qué es y un botón para marcarla.
-    /// Con todas hechas, la última y «Comidas hechas».
-    private var mealCover: some View {
-        let index = meals.firstIndex { !done.contains($0.name ?? "Comida") }
-        let i = index ?? meals.count - 1
-        let meal = meals[i], split = perMeal
-        let name = meal.name ?? "Comida"
-        let own = split.indices.contains(i) ? split[i] : nil
-        let figures = own.map { "\(NumberText.grouped(Double($0.kcal))) kcal · \($0.protein) g de proteína" }
-        return MealCover(kicker: index == nil ? "Comidas hechas" : "Siguiente comida", done: index == nil, title: name,
-                         lines: [meal.description, figures].compactMap { $0 }.filter { !$0.isEmpty },
-                         photo: photos[Self.dish(meal)],
-                         onOpen: { Haptics.tap(); selectedMealMacros = own; selectedMeal = meal },
-                         action: index == nil ? nil : ("Marcar como hecha", "checkmark", { withAnimation(reduceMotion ? nil : .snappy) { toggle(name) } }))
     }
 
     /// «···»: lo secundario de Nutrición. Con comidas va en su tarjeta; sin ellas, en la de calorías.
@@ -1777,17 +1761,15 @@ struct NutritionView: View {
 
     private var doneCount: Int { meals.filter { done.contains($0.name ?? "Comida") }.count }
 
-    /// Cabecera de Nutrición (`NutritionHero.tsx`): el mismo dibujo que «Comidas» en Hoy y que el plan del
-    /// escáner. La cifra del día, una barra a todo el ancho y los tres macros en columnas. Con comidas
-    /// marcables suman lo marcado; sin ellas, la barra reparte la energía entre los tres.
+    /// Lo primero de Nutrición (`NutritionHero.tsx`): el mismo anillo que en Hoy, en grande, repartido entre proteína,
+    /// hidratos y grasas, y los gramos de cada uno. Con comidas, cada tramo se llena con lo que vas marcando.
     private func nutritionHero(kcal: Double, p: Double, c: Double, f: Double, eaten: MealMacros?) -> some View {
-        let energy = p * 4 + c * 4 + f * 9
-        let share = { (e: Double) in energy > 0 ? e / energy : 0 }
-        let shares = [share(p * 4), share(c * 4), share(f * 9)]
         let left = eaten.map { max(0, Int(kcal.rounded()) - $0.kcal) }
-        let columns = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
+        let started = (eaten?.kcal ?? 0) > 0
+        let rows: [(name: String, grams: Double, eaten: Int, energy: Double)] = [
+            ("Proteína", p, eaten?.protein ?? 0, p * 4), ("Hidratos", c, eaten?.carbs ?? 0, c * 4), ("Grasas", f, eaten?.fats ?? 0, f * 9),
+        ]
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 20)) : AnyLayout(HStackLayout(spacing: 24))
         return VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 8) {
                 Text("Calorías").font(.apHeadline).accessibilityAddTraits(.isHeader)
@@ -1799,19 +1781,46 @@ struct NutritionView: View {
                     moreMenu(meals: false).padding(.vertical, -12)
                 }
             }
-            VStack(alignment: .leading, spacing: 14) {
-                ProgressFigure(value: NumberText.grouped(eaten.map { Double($0.kcal) } ?? kcal),
-                               unit: eaten == nil ? "kcal al día" : "de \(NumberText.grouped(kcal)) kcal")
-                    .animation(reduceMotion ? nil : .snappy, value: eaten)
-                if let eaten { fillBar(kcal > 0 ? Double(eaten.kcal) / kcal : 0, height: 8) } else { splitBar(shares) }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(eaten.map { "\($0.kcal) de \(Int(kcal.rounded())) kilocalorías" }
-                ?? "Objetivo de \(Int(kcal.rounded())) kilocalorías al día")
-            columns {
-                heroMacro("Proteína", grams: p, eaten: eaten?.protein, share: shares[0], shade: Self.splitShades[0])
-                heroMacro("Hidratos", grams: c, eaten: eaten?.carbs, share: shares[1], shade: Self.splitShades[1])
-                heroMacro("Grasas", grams: f, eaten: eaten?.fats, share: shares[2], shade: Self.splitShades[2])
+            layout {
+                ZStack {
+                    let total = max(1, rows.reduce(0) { $0 + $1.energy })
+                    ForEach(0..<3, id: \.self) { i in
+                        let start = rows[..<i].reduce(0) { $0 + $1.energy } / total + 0.02
+                        let end = max(start, start + rows[i].energy / total - 0.04)
+                        let done = eaten == nil ? 1 : rows[i].grams > 0 ? min(1, Double(rows[i].eaten) / rows[i].grams) : 0
+                        Circle().trim(from: start, to: end).stroke(Self.splitShades[i].opacity(0.26), style: StrokeStyle(lineWidth: 13, lineCap: .round))
+                        if done > 0 {
+                            Circle().trim(from: start, to: start + (end - start) * done).stroke(Self.splitShades[i], style: StrokeStyle(lineWidth: 13, lineCap: .round))
+                        }
+                    }
+                    .rotationEffect(.degrees(-90))
+                    VStack(spacing: 3) {
+                        Text(NumberText.grouped(started ? Double(eaten?.kcal ?? 0) : kcal)).font(.inter(size: 30, weight: .bold, relativeTo: .title).monospacedDigit())
+                            .contentTransition(.numericText())
+                        Text(started ? "de \(NumberText.grouped(kcal)) kcal" : "kcal al día").font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
+                    }
+                    .lineLimit(1).minimumScaleFactor(0.6).padding(20)
+                }
+                .padding(6.5).frame(width: 148, height: 148)
+                .animation(reduceMotion ? nil : .smooth(duration: 0.5), value: eaten)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(eaten.map { "\($0.kcal) de \(Int(kcal.rounded())) kilocalorías" } ?? "Objetivo de \(Int(kcal.rounded())) kilocalorías al día")
+                VStack(alignment: .leading, spacing: 14) {
+                    ForEach(0..<3, id: \.self) { i in
+                        let row = rows[i], goal = NumberText.grouped(row.grams)
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 6) {
+                                Circle().fill(Self.splitShades[i]).frame(width: 8, height: 8)
+                                Text(row.name).font(.apFootnote).foregroundStyle(Palette.muted)
+                            }
+                            (started ? Text("\(row.eaten)") + Text(" de \(goal) g").font(.apSubhead).foregroundStyle(Palette.muted) : Text("\(goal) g"))
+                                .font(.apTitle3).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(eaten == nil ? "\(row.name): objetivo diario de \(goal) gramos" : "\(row.name): \(row.eaten) de \(goal) gramos")
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .padding(16)
@@ -1844,40 +1853,6 @@ struct NutritionView: View {
                 }
         }
         .frame(height: height)
-    }
-
-    /// Sin comidas: la energía del día repartida entre proteína, hidratos y grasas.
-    private func splitBar(_ shares: [Double]) -> some View {
-        GeometryReader { geo in
-            let width = max(0, geo.size.width - 8)
-            HStack(spacing: 4) {
-                ForEach(0..<3, id: \.self) { i in
-                    Capsule().fill(Self.splitShades[i]).frame(width: width * shares[i])
-                }
-            }
-        }
-        .frame(height: 8)
-    }
-
-    /// Un macro en su columna. Con comidas (`eaten`), lo marcado sobre el objetivo y su barra; sin
-    /// ellas, el objetivo y la parte de la energía que aporta.
-    private func heroMacro(_ label: String, grams: Double, eaten: Int?, share: Double, shade: Color) -> some View {
-        let target = Int(grams.rounded())
-        let percent = Int((share * 100).rounded())
-        let figure = eaten.map { Text(NumberText.grouped(Double($0))) + Text("/\(NumberText.grouped(Double(target))) g").font(.apSubhead).foregroundStyle(Palette.muted) }
-            ?? Text("\(NumberText.grouped(Double(target))) g")
-        return VStack(alignment: .leading, spacing: 4) {
-            figure.font(.apTitle3).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-            HStack(spacing: 5) {
-                if eaten == nil { Circle().fill(shade).frame(width: 7, height: 7) }
-                Text(label).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8)
-            }
-            if let eaten { fillBar(target > 0 ? Double(eaten) / Double(target) : 0, height: 4).padding(.top, 4) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(eaten.map { "\(label): \($0) de \(target) gramos" }
-            ?? "\(label): objetivo diario de \(target) gramos, \(percent) % de las calorías")
     }
 
     /// Comidas sin objetivos todavía: cuántas llevas y cuántas quedan, con la misma tarjeta.
@@ -1966,15 +1941,11 @@ struct NutritionView: View {
 
                 Button { toggle(name) } label: {
                     ZStack {
-                        if isDone {
-                            Circle().fill(Palette.brandGold)
-                            Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 14, height: 14)
-                                .foregroundStyle(Palette.onGold)
-                        } else {
-                            Circle().strokeBorder(Palette.muted.opacity(0.5), lineWidth: 1.5)
-                        }
+                        RoundedRectangle(cornerRadius: 10, style: .continuous).fill(isDone ? Palette.brandGold : Palette.foreground.opacity(0.10))
+                        Image(systemName: "checkmark").font(.system(size: 14, weight: .heavy)).foregroundStyle(isDone ? Palette.onGold : Palette.muted.opacity(0.6))
                     }
-                    .frame(width: 28, height: 28)
+                    .frame(width: 30, height: 30)
+                    .animation(reduceMotion ? nil : .snappy, value: isDone)
                     .accessibilityHidden(true)
                     .frame(width: 44, height: 48)
                     .contentShape(Rectangle())

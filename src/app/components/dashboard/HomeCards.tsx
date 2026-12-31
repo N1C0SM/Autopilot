@@ -10,14 +10,14 @@ import { cn } from "@/shared/lib/utils";
 import { groupedInt } from "@/shared/lib/workoutSummaryFormat";
 
 
-const Ring = ({ size, width, arcs, children }: { size: number; width: number; arcs: { from: number; to: number; color: string }[]; children: React.ReactNode }) => {
+export const Ring = ({ size, width, arcs, children }: { size: number; width: number; arcs: { from: number; to: number; color: string }[]; children: React.ReactNode }) => {
   const r = (size - width) / 2, length = 2 * Math.PI * r;
   return (
     <span aria-hidden="true" className="relative flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
       <svg viewBox={`0 0 ${size} ${size}`} className="absolute inset-0 -rotate-90">
         {arcs.map((arc, i) => (
           <circle key={i} cx={size / 2} cy={size / 2} r={r} fill="none" stroke={arc.color} strokeWidth={width} strokeLinecap="round"
-            strokeDasharray={`${Math.max(0.01, arc.to - arc.from) * length} ${length}`} strokeDashoffset={-arc.from * length} />
+            strokeDasharray={`${Math.max(0.01, arc.to - arc.from) * length} ${length}`} strokeDashoffset={-arc.from * length} className="transition-[stroke-dasharray,stroke] duration-700 ease-out motion-reduce:transition-none" />
         ))}
       </svg>
       <span className="relative flex flex-col items-center">{children}</span>

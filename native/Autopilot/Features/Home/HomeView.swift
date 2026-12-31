@@ -1021,12 +1021,14 @@ struct HomeView: View {
             let last = await TrainingRepo.previousSets(userId: id, exercises: gym.map(\.name))
             widget.exercises = gym.prefix(4).map { exercise in
                 let kg = last[exercise.name]?.last { $0.done && $0.isWarmup != true }.flatMap { Progression.weight($0.weight) }
-                return .init(name: exercise.name, goal: "\(exercise.series) × \(exercise.reps)" + (kg.map { " · \(Progression.kgText($0)) kg" } ?? ""))
+                return .init(name: exercise.name, goal: "\(exercise.series) × \(exercise.reps)" + (kg.map { " · \(Progression.kgText($0)) kg" } ?? ""), kg: kg.map { "\(Progression.kgText($0)) kg" })
             }
             widget.meals = snap.meals
             widget.mealsEaten = Array(eatenMeals)
             widget.kcal = snap.calories
             widget.protein = snap.macros.map { Int($0.p.rounded()) }
+            widget.carbs = snap.macros.map { Int($0.c.rounded()) }
+            widget.fats = snap.macros.map { Int($0.f.rounded()) }
             HabitWidget.save(widget, figure: next.flatMap { $0.coverFigure(in: snap.scheduled).first })
             #endif
             if fetched != nil {

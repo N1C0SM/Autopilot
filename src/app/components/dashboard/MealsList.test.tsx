@@ -27,8 +27,9 @@ describe("meal check-ins", () => {
   it("adds each checked meal's macros and all of them add up to the daily target", () => {
     const meals = [{ name: "Desayuno", description: "Avena" }, { name: "Cena", description: "Pescado" }];
     render(<MealsList meals={meals} macros={{ protein: 140, carbs: 220, fats: 65 }} />);
-    expect(screen.getByText("de 2.025 kcal")).toBeVisible();
+    expect(screen.getByRole("img", { name: "0 de 2.025 kcal" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Marcar Desayuno como hecha" }));
+    expect(screen.getByText("de 2.025 kcal")).toBeVisible();
     expect(screen.getByRole("listitem", { name: "Proteína: 70 de 140 gramos" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Marcar Cena como hecha" }));
     expect(screen.getByRole("listitem", { name: "Proteína: 140 de 140 gramos" })).toBeVisible();

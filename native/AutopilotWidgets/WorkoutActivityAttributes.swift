@@ -162,12 +162,14 @@ public struct WidgetSnapshot: Codable, Equatable {
     public var sessionsTotal = 0
     /// Los ejercicios de la próxima sesión y lo que levantaste la última vez: «3 × 10 · 60 kg».
     public var exercises: [Exercise]?
-    public struct Exercise: Codable, Equatable { public let name: String; public let goal: String; public init(name: String, goal: String) { self.name = name; self.goal = goal } }
+    public struct Exercise: Codable, Equatable { public let name: String; public let goal: String; public let kg: String?; public init(name: String, goal: String, kg: String? = nil) { self.name = name; self.goal = goal; self.kg = kg } }
     /// Las comidas de hoy y las ya marcadas.
     public var meals: [DayMeal]?
     public var mealsEaten: [String]?
     public var kcal: Int?
     public var protein: Int?
+    public var carbs: Int?
+    public var fats: Int?
     public init() {}
 
     private static let key = "widget.snapshot"

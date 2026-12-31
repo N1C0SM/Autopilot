@@ -1,3 +1,4 @@
+import { Ring } from "@/app/components/dashboard/HomeCards";
 import { MACRO_COLORS } from "@/shared/lib/macroColors";
 import { MoreHorizontal, UserRound } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
@@ -15,18 +16,9 @@ const SPLIT_SHADES = MACRO_COLORS;
 /** Aviso de los objetivos estimados, al final de la pantalla (el mismo texto en la app). */
 export const NUTRITION_ESTIMATE_NOTE = "Estimación según tus datos y objetivo. No sustituye una valoración nutricional individual.";
 
-/** Avance a todo el ancho, como los tramos de «Comidas» en Hoy (`fillBar` en la app). */
-const FillBar = ({ percent, className }: { percent: number; className: string }) => (
-  <span aria-hidden="true" className={`block overflow-hidden rounded-full bg-secondary ${className}`}>
-    <span className="block h-full rounded-full bg-primary transition-[width] duration-500 ease-out motion-reduce:transition-none"
-      style={{ width: `${Math.min(100, Math.max(0, percent))}%` }} />
-  </span>
-);
-
 /**
- * Cabecera de Nutrición: el mismo dibujo que «Comidas» en Hoy y que el plan del escáner. La cifra
- * del día, una barra a todo el ancho y los tres macros en columnas. Con comidas marcables suman lo
- * marcado; sin ellas, la barra reparte la energía del día entre proteína, hidratos y grasas.
+ * Lo primero de Nutrición: el mismo anillo que en Hoy, en grande, repartido entre proteína, hidratos y grasas, y los
+ * gramos de cada uno. Con comidas, cada tramo se llena con lo que vas marcando.
  * Igual que `nutritionHero` en la app nativa.
  */
 export default function NutritionHero({ target, eaten, onEdit }: {
@@ -43,7 +35,14 @@ export default function NutritionHero({ target, eaten, onEdit }: {
     { label: "Grasas", value: target.fats, eaten: eaten?.fats ?? 0, energy: target.fats * 9 },
   ].map((m) => ({ ...m, share: energy > 0 ? Math.round((m.energy / energy) * 100) : 0 }));
   const left = eaten ? Math.max(0, Math.round(target.kcal) - eaten.kcal) : null;
-  const percent = eaten && target.kcal > 0 ? Math.min(100, (eaten.kcal / target.kcal) * 100) : 0;
+  let from = 0;
+  const arcs = rows.flatMap((m, i) => {
+    const start = from + 0.02, share = energy > 0 ? m.energy / energy : 0;
+    from += share;
+    const end = Math.max(start, from - 0.02), filled = eaten && m.value > 0 ? start + (end - start) * Math.min(1, m.eaten / m.value) : end;
+    const base = { from: start, to: end, color: `color-mix(in srgb, ${SPLIT_SHADES[i]} 26%, transparent)` };
+    return eaten ? [base, { from: start, to: filled, color: m.eaten > 0 ? SPLIT_SHADES[i] : "transparent" }] : [{ ...base, color: SPLIT_SHADES[i] }];
+  });
 
   return (
     <section aria-label="Resumen de hoy" className="surface-card p-4">
@@ -64,35 +63,28 @@ export default function NutritionHero({ target, eaten, onEdit }: {
           </DropdownMenu>
         )}
       </div>
-      <p className="mt-4 flex items-baseline gap-1.5">
-        <span className="type-figure text-[34px] leading-none tabular-nums">{fmt(eaten ? eaten.kcal : target.kcal)}</span>
-        <span className="type-title3 tabular-nums text-muted-foreground">{eaten ? `de ${fmt(target.kcal)} kcal` : "kcal al día"}</span>
-      </p>
-      {eaten ? (
-        <div role="progressbar" aria-label={`${fmt(eaten.kcal)} de ${fmt(target.kcal)} kcal`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)} className="mt-3.5">
-          <FillBar percent={percent} className="h-2" />
+      <div className="mt-4 flex items-center gap-6">
+        <div role="img" aria-label={eaten ? `${fmt(eaten.kcal)} de ${fmt(target.kcal)} kcal` : `Objetivo de ${fmt(target.kcal)} kcal al día`}>
+          <Ring size={148} width={13} arcs={arcs}>
+            <span className="text-[30px] font-bold leading-none tabular-nums">{fmt(eaten && eaten.kcal > 0 ? eaten.kcal : target.kcal)}</span>
+            <span className="mt-1.5 type-footnote tabular-nums text-muted-foreground">{eaten && eaten.kcal > 0 ? `de ${fmt(target.kcal)} kcal` : "kcal al día"}</span>
+          </Ring>
         </div>
-      ) : (
-        <div role="img" aria-label={`Objetivo de ${fmt(target.kcal)} kcal: ${rows.map((m) => `${fmt(m.value)} g de ${m.label.toLowerCase()}`).join(", ")}`} className="mt-3.5 flex gap-1">
-          {rows.map((m, i) => <span key={m.label} className="h-2 rounded-full" style={{ flex: `${m.energy} 1 0%`, background: SPLIT_SHADES[i] }} />)}
-        </div>
-      )}
-      <ul aria-label="Macros del día" className="mt-4 grid grid-cols-3 gap-4">
-        {rows.map((m, i) => (
-          <li key={m.label} aria-label={eaten
-            ? `${m.label}: ${fmt(m.eaten)} de ${fmt(m.value)} gramos`
-            : `${m.label}: objetivo diario de ${fmt(m.value)} gramos, ${m.share} % de las calorías`}>
-            <span aria-hidden="true" className="block whitespace-nowrap type-title3 tabular-nums">
-              {eaten ? <>{fmt(m.eaten)}<span className="type-subhead font-normal text-muted-foreground">/{fmt(m.value)} g</span></> : `${fmt(m.value)} g`}
-            </span>
-            <span aria-hidden="true" className="mt-1 flex items-center gap-1.5 type-footnote text-muted-foreground">
-              {!eaten && <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: SPLIT_SHADES[i] }} />}
-              {m.label}
-            </span>
-            {eaten && <FillBar percent={m.value > 0 ? (m.eaten / Math.max(1, Math.round(m.value))) * 100 : 0} className="mt-2 h-1" />}
-          </li>
-        ))}
-      </ul>
+        <ul aria-label="Macros del día" className="flex min-w-0 flex-1 flex-col gap-3.5">
+          {rows.map((m, i) => (
+            <li key={m.label} aria-label={eaten
+              ? `${m.label}: ${fmt(m.eaten)} de ${fmt(m.value)} gramos`
+              : `${m.label}: objetivo diario de ${fmt(m.value)} gramos, ${m.share} % de las calorías`}>
+              <span aria-hidden="true" className="flex items-center gap-1.5 type-footnote text-muted-foreground">
+                <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: SPLIT_SHADES[i] }} />{m.label}
+              </span>
+              <span aria-hidden="true" className="mt-0.5 block whitespace-nowrap type-title3 tabular-nums">
+                {eaten && eaten.kcal > 0 ? <>{fmt(m.eaten)}<span className="type-subhead font-normal text-muted-foreground"> de {fmt(m.value)} g</span></> : `${fmt(m.value)} g`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }
@@ -102,16 +94,15 @@ export function NutritionEstimateNote() {
   return <p className="px-4 type-footnote text-muted-foreground">{NUTRITION_ESTIMATE_NOTE}</p>;
 }
 
-/** Esqueleto con la forma final (cifra, barra y tres columnas) mientras llegan los objetivos, como la app. */
+/** Esqueleto con la forma final (anillo y tres cifras) mientras llegan los objetivos, como la app. */
 export function NutritionHeroSkeleton() {
   return (
     <div role="status" aria-label="Cargando tus objetivos" className="surface-card p-4">
       <div aria-hidden="true" className="animate-pulse space-y-4 motion-reduce:animate-none">
         <span className="block h-3.5 w-20 rounded-full bg-secondary" />
-        <span className="block h-8 w-44 rounded-full bg-secondary" />
-        <span className="block h-2 rounded-full bg-secondary" />
-        <span className="grid grid-cols-3 gap-4">
-          {[0, 1, 2].map((i) => <span key={i} className="block h-8 rounded-chip bg-secondary" />)}
+        <span className="flex items-center gap-6">
+          <span className="block h-[148px] w-[148px] shrink-0 rounded-full border-[13px] border-secondary" />
+          <span className="flex flex-1 flex-col gap-4">{[0, 1, 2].map((i) => <span key={i} className="block h-8 rounded-chip bg-secondary" />)}</span>
         </span>
       </div>
     </div>

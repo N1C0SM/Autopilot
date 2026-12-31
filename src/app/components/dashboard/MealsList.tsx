@@ -190,11 +190,6 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
   const targetError = macros ? nutritionMacroError(macros) : null;
 
   const hasMeals = meals.length > 0;
-  // La portada: la primera comida sin marcar o, con todas hechas, la última.
-  const nextIndex = meals.findIndex((meal) => !done.has(meal.name));
-  const coverMeal = meals[nextIndex < 0 ? meals.length - 1 : nextIndex];
-  const coverPhoto = useMealPhoto(coverMeal?.description || coverMeal?.name);
-
   // Sin comidas ni objetivos: sin peso no hay macros, así que se piden aquí mismo (como la app).
   if (!hasMeals && kcal <= 0) {
     return (
@@ -224,24 +219,13 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
   const tracking = hasMeals && showTargets;
   const perMeal = tracking ? mealMacros(meals, { kcal, protein: p, carbs: c, fats: f }) : [];
   const eaten = sumMacros(perMeal.filter((_, i) => done.has(meals[i].name)));
-  const coverMacros = perMeal[nextIndex < 0 ? meals.length - 1 : nextIndex];
   const selectedMealIndex = selectedMeal ? meals.indexOf(selectedMeal) : -1;
   const selectedMealMacros = perMeal[selectedMealIndex];
 
   return (
     <div className="mx-auto w-full max-w-[680px] lg:max-w-none space-y-3.5">
-      {/* Como Hoy: primero la foto (la comida que toca o la invitación), luego la tarjeta del día y la lista. */}
-      {hasMeals && coverMeal ? (
-        <MealCover
-          kicker={nextIndex < 0 ? "Comidas hechas" : "Siguiente comida"}
-          done={nextIndex < 0}
-          title={coverMeal.name}
-          lines={[coverMeal.description, coverMacros && `${fmt(coverMacros.kcal)} kcal · ${coverMacros.protein} g de proteína`].filter(Boolean)}
-          photo={coverPhoto}
-          onOpen={() => { void hapticTap(); setSelectedMealName(coverMeal.name); }}
-          action={nextIndex < 0 ? undefined : { label: "Marcar como hecha", check: true, run: () => toggle(coverMeal.name) }}
-        />
-      ) : noAccess ? null : needsSetup && userId && !generating ? (
+      {/* Primero el día en un anillo; debajo, tus comidas. Sin comidas, la invitación a prepararlas. */}
+      {hasMeals ? null : noAccess ? null : needsSetup && userId && !generating ? (
         // Primera vez con Plus: una invitación; las preguntas van en su hoja, no en medio de la pantalla.
         <MealCover kicker="Nutrición" title={NUTRITION_SETUP_COPY.title} lines={[NUTRITION_SETUP_COPY.detail]} photo={emptyMealPhoto}
           action={{ label: "Empezar", run: () => { void hapticTap(); setSetupOpen(true); } }} />
@@ -368,8 +352,8 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
                       aria-pressed={isDone}
                       className="grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors active:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <span aria-hidden="true" className={cn("flex h-7 w-7 items-center justify-center rounded-full transition-[background-color,transform] duration-150 ease-out group-active/row:scale-90", isDone ? "bg-primary" : "border-[1.5px] border-muted-foreground/50")}>
-                        {isDone && <Check className="h-3.5 w-3.5 text-primary-foreground" strokeWidth={3} />}
+                      <span aria-hidden="true" className={cn("flex h-[30px] w-[30px] items-center justify-center rounded-[10px] transition-[background-color,transform] duration-150 ease-out group-active/row:scale-90", isDone ? "bg-[hsl(var(--brand))]" : "bg-foreground/10")}>
+                        <Check className={cn("h-4 w-4", isDone ? "text-black" : "text-muted-foreground/60")} strokeWidth={3} />
                       </span>
                     </button>
                   </div>

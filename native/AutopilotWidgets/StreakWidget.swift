@@ -48,8 +48,8 @@ struct HabitProvider: TimelineProvider {
     func placeholder(in context: Context) -> HabitEntry {
         var data = WidgetSnapshot()
         data.weeks = 12; data.planned = [0, 2, 4]; data.session = "Push"; data.line = "Pecho y tríceps · 45 min"
-        data.sessionsDone = 2; data.sessionsTotal = 3; data.kcal = 2_366; data.protein = 154
-        data.exercises = [.init(name: "Press banca", goal: "3 × 10 · 60 kg"), .init(name: "Press inclinado", goal: "3 × 10 · 22,5 kg"), .init(name: "Fondos", goal: "3 × 12")]
+        data.sessionsDone = 2; data.sessionsTotal = 3; data.kcal = 2_366; data.protein = 154; data.carbs = 280; data.fats = 70
+        data.exercises = [.init(name: "Press banca", goal: "3 × 10 · 60 kg", kg: "60 kg"), .init(name: "Press inclinado", goal: "3 × 10 · 22,5 kg", kg: "22,5 kg"), .init(name: "Fondos", goal: "3 × 12")]
         data.meals = [DayMeal(name: "Comida", dish: "Pollo con arroz y verduras", kcal: 680, protein: 48), DayMeal(name: "Cena", dish: "Salmón con patata", kcal: 610, protein: 42)]
         var entry = HabitEntry(date: Date(), data: data)
         entry.data.trained = entry.week.prefix(3).enumerated().filter { $0.offset != 1 }.map { HabitEntry.key($0.element) }
@@ -134,8 +134,10 @@ struct StreakWidgetView: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(entry.trainedToday ? "Hecho por hoy" : entry.data.session.map { "Toca \($0)" } ?? "Esta semana").font(.system(size: 16, weight: .bold)).lineLimit(1)
-                        .overlay(alignment: .bottomLeading) { Text(entry.left).font(.system(size: 13, weight: .semibold)).opacity(0.85).lineLimit(1).fixedSize().offset(y: 17) }.padding(.bottom, 14)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(entry.trainedToday ? "Hecho por hoy" : entry.data.session.map { "Toca \($0)" } ?? "Esta semana").font(.system(size: 17, weight: .bold)).lineLimit(1)
+                        Text(entry.left).font(.system(size: 13, weight: .semibold)).opacity(0.85).lineLimit(1)
+                    }
                     WeekDots(entry: entry, side: 21, letters: true)
                 }
             }
@@ -194,18 +196,18 @@ struct SessionWidgetView: View {
     private var titles: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(entry.trainedToday ? "Lo próximo" : "Te toca").font(.system(size: 12, weight: .semibold)).foregroundStyle(ink.opacity(0.8))
-            Text(entry.data.session ?? "Tu entreno").font(.system(size: family == .systemSmall ? 19 : 22, weight: .bold)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.7)
+            Text(entry.data.session ?? "Tu entreno").font(.system(size: family == .systemSmall ? 20 : 26, weight: .bold)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.7)
         }
     }
 
-    /// Lo que vas a hacer, con lo que levantaste la última vez: se mira y se carga la barra.
+    /// Lo que vas a hacer, con los kilos de la última vez: se mira y se carga la barra.
     private var list: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 4) {
             ForEach(Array((entry.data.exercises ?? []).prefix(3).enumerated()), id: \.offset) { _, exercise in
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(exercise.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                    Spacer(minLength: 2)
-                    Text(exercise.goal).font(.system(size: 13)).monospacedDigit().opacity(0.8).lineLimit(1).fixedSize()
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(exercise.name).font(.system(size: 13)).opacity(0.8).lineLimit(1)
+                    Spacer(minLength: 0)
+                    if let kg = exercise.kg { Text(kg).font(.system(size: 13, weight: .bold)).monospacedDigit().lineLimit(1).fixedSize() }
                 }
                 .foregroundStyle(ink)
             }
@@ -224,20 +226,19 @@ struct SessionWidgetView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             case .systemMedium:
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(alignment: .top) {
+                HStack(spacing: 14) {
+                    VStack(alignment: .leading, spacing: 0) {
                         titles
-                        Spacer(minLength: 8)
-                        figure.frame(width: 74, height: 52)
+                        Spacer(minLength: 6)
+                        list
                     }
-                    Spacer(minLength: 8)
-                    list
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    figure.frame(maxWidth: 142, maxHeight: .infinity)
                 }
             default:
                 VStack(alignment: .leading, spacing: 6) {
                     figure.frame(maxWidth: .infinity, maxHeight: .infinity)
                     titles
-                    if let first = entry.data.exercises?.first { Text(first.goal).font(.system(size: 13)).monospacedDigit().foregroundStyle(ink.opacity(0.8)).lineLimit(1) }
                 }
             }
         }
@@ -274,25 +275,54 @@ struct MealWidgetView: View {
         entry.meal?.dish ?? ((entry.data.meals ?? []).isEmpty ? entry.data.kcal.map { "\($0) kcal" } ?? "Calcula tus calorías" : "Todo comido")
     }
 
+    private static let colors = [W.cream, Color(red: 0.686, green: 0.745, blue: 0.471), Color(red: 0.56, green: 0.52, blue: 0.45)]
+
+    /// Las calorías del día, repartidas por macros: el mismo anillo que en Hoy.
+    private func ring(_ width: CGFloat, number: CGFloat) -> some View {
+        let d = entry.data
+        let parts = [Double(d.protein ?? 0) * 4, Double(d.carbs ?? 0) * 4, Double(d.fats ?? 0) * 9], total = max(parts.reduce(0, +), 1)
+        let starts = parts.indices.map { parts.prefix($0).reduce(0, +) / total }
+        return ZStack {
+            if parts.reduce(0, +) > 0 {
+                ForEach(parts.indices, id: \.self) { i in
+                    Circle().trim(from: starts[i] + 0.024, to: max(starts[i] + 0.025, starts[i] + parts[i] / total - 0.024))
+                        .stroke(Self.colors[i], style: StrokeStyle(lineWidth: width, lineCap: .round)).rotationEffect(.degrees(-90))
+                }
+            } else { Circle().stroke(W.cream.opacity(0.18), lineWidth: width) }
+            VStack(spacing: 0) {
+                Text(d.kcal.map { $0.formatted(.number.locale(Locale(identifier: "es_ES")).grouping(.automatic)) } ?? "–").font(.system(size: number, weight: .bold)).monospacedDigit().foregroundStyle(W.cream).lineLimit(1).minimumScaleFactor(0.6)
+                Text("kcal").font(.system(size: 11, weight: .medium)).foregroundStyle(W.cream.opacity(0.65))
+            }
+            .padding(width + 4)
+        }
+        .padding(width / 2).aspectRatio(1, contentMode: .fit)
+    }
+
     var body: some View {
         Group {
-            if family == .accessoryRectangular {
+            switch family {
+            case .accessoryRectangular:
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title).font(.headline).widgetAccentable()
                     Text(dish).font(.caption).lineLimit(2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(red: 0.686, green: 0.745, blue: 0.471))
-                    Text(dish).font(.system(size: family == .systemMedium ? 20 : 17, weight: .bold)).foregroundStyle(W.cream).lineLimit(family == .systemMedium ? 3 : 4).minimumScaleFactor(0.75)
-                    Spacer(minLength: 4)
-                    Text(numbers).font(.system(size: 13, weight: .semibold)).monospacedDigit().foregroundStyle(W.cream.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.8)
+            case .systemMedium:
+                HStack(spacing: 18) {
+                    ring(12, number: 24)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(Self.colors[1])
+                        Text(dish).font(.system(size: 17, weight: .bold)).foregroundStyle(W.cream).lineLimit(3).minimumScaleFactor(0.8)
+                        Text(numbers).font(.system(size: 13)).monospacedDigit().foregroundStyle(W.cream.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            default:
+                ring(12, number: 24).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title): \(dish). \(numbers)")
         .widgetURL(URL(string: "autopilot://comer"))
     }
 }

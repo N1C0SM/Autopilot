@@ -94,11 +94,9 @@ describe("paridad web ↔ apps nativas", () => {
     }
   });
 
-  it("Nutrición: la portada es la comida que toca y cada comida va con su foto propia o ninguna, en la web y en la app", () => {
+  it("Nutrición: cada comida va con su foto propia o ninguna, en la web y en la app", () => {
     const web = read("src/app/components/dashboard/MealsList.tsx");
     const app = read("native/Autopilot/Features/Other/OtherViews.swift");
-    expect(web).toContain("photo={coverPhoto}");
-    expect(app).toContain("photo: photos[Self.dish(meal)]");
     // Círculo de 54, como «Tu semana»: la foto propia del plato o el icono de su momento, nunca una foto repetida.
     expect(web).toContain("const Icon = mealIcon(name);");
     expect(app).toContain("RoundIcon(symbol: Self.symbol(name), size: 54)");
@@ -450,7 +448,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(quizApp).toContain("selectMark(on)");
   });
 
-  it("Nutrición: la tarjeta del día con el dibujo de «Comidas» en Hoy (cifra, barra y macros en columnas) y lo de Plus en una tarjeta, igual en la web y en la app", () => {
+  it("Nutrición: la tarjeta del día con el anillo de Hoy en grande (calorías y macros) y lo de Plus en una tarjeta, igual en la web y en la app", () => {
     const nutritionWeb = read("src/app/components/dashboard/BasicNutrition.tsx") + read("src/app/components/dashboard/NutritionPlusSection.tsx") + read("src/app/components/dashboard/NutritionHero.tsx");
     const nutritionApp = read("native/Autopilot/Features/Other/OtherViews.swift");
     for (const text of ["kcal al día", "Proteína", "Hidratos", "Grasas", "Objetivo de", "Resumen de hoy",
@@ -474,11 +472,11 @@ describe("paridad web ↔ apps nativas", () => {
     expect(nutritionWeb).toContain("Boolean(onUpgrade) && !isIOSNative()");
     expect(nutritionWeb).toContain("carbs: targets.carbs");
     expect(nutritionWeb).toContain("fats: targets.fats");
-    // La misma cabecera en las dos: cifra, barra a todo el ancho y tres columnas, sin anillo ni pestañas.
+    // La misma cabecera en las dos: el anillo repartido por macros, que se llena al marcar, y las tres cifras al lado.
     const hero = read("src/app/components/dashboard/NutritionHero.tsx");
     expect(hero).toContain("const SPLIT_SHADES = MACRO_COLORS;");
-    expect(hero).toContain("grid-cols-3");
-    expect(hero).not.toContain("ProgressRing");
+    expect(hero).toContain("<Ring size={148} width={13}");
+    expect(nutritionApp).toContain(".padding(6.5).frame(width: 148, height: 148)");
     expect(nutritionApp).toContain("static let splitShades = Palette.macros");
     expect(nutritionApp).toContain("private func nutritionHero(kcal: Double, p: Double, c: Double, f: Double, eaten: MealMacros?) -> some View");
     expect(nutritionApp).not.toMatch(/kcalRing|macroRing|SegmentedPill/);
@@ -528,10 +526,10 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).not.toContain("private struct EmptyCard: View");
     // Mientras se preparan, el AP; si no salieron, la acción secundaria para prepararlas.
     expect(read("src/app/components/dashboard/MealCover.tsx")).toContain("<Spinner size=\"lg\"");
-    // Arriba, la portada de la comida que toca con el dibujo de la sesión de Hoy, en las dos.
-    for (const text of ["Siguiente comida", "Marcar como hecha", "Comidas hechas", "g de proteína"]) {
-      expect(web, text).toContain(text);
-      expect(app, text).toContain(text);
+    // Primero el anillo y luego las comidas: sin portada de la comida que toca (dueño, 31-12-2026).
+    for (const text of ["Siguiente comida", "Marcar como hecha", "Comidas hechas"]) {
+      expect(web, text).not.toContain(text);
+      expect(app, text).not.toContain(text);
     }
     expect(app).toContain("BrandLoader(size: 28)");
     // Las tarjetas con foto de Nutrición van sin borde (tarjeta de 28).
@@ -2858,18 +2856,6 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain("if model.failed || model.items?.isEmpty == true {");
     // El nombre va grande en la ficha: la barra del iPhone no lo repite (sigue como título para «‹ Atrás»).
     expect(detailApp).toContain(".toolbar { ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) } }");
-  });
-
-  it("Nutrición: la cifra del día y las barras con las mismas medidas que la app", () => {
-    const web = read("src/app/components/dashboard/NutritionHero.tsx");
-    const app = read("native/Autopilot/Features/Other/OtherViews.swift");
-    // La cifra es la de los paneles de Hoy; la barra del día, de 8, y la de cada macro, de 4, sobre pista neutra.
-    expect(web).toContain("type-figure text-[34px] leading-none tabular-nums");
-    expect(app).toContain("ProgressFigure(value: NumberText.grouped(eaten.map { Double($0.kcal) } ?? kcal)");
-    expect(web).toContain('className="h-2" />');
-    expect(app).toContain("height: 8) } else { splitBar(shares) }");
-    expect(web).toContain('className="mt-2 h-1" />');
-    expect(app).toContain("height: 4).padding(.top, 4)");
   });
 
   it("Inicio con más presencia: saludo en título grande, chips de cristal en la sesión, barra dorada al completar y rebote en la pestaña, igual en la web y en la app", () => {
