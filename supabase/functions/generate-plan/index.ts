@@ -933,7 +933,7 @@ serve(async (req) => {
       supabase.from("onboarding").select("*").eq("user_id", targetUserId).single(),
       supabase.from("training_rules").select("*").limit(1).single(),
       supabase.from("user_schedule").select("gym_slots").eq("user_id", targetUserId).maybeSingle(),
-      supabase.from("physique_analysis").select("body_composition, created_at").eq("user_id", targetUserId).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+      supabase.from("scan_history").select("body:result->body_composition").eq("user_id", targetUserId).order("taken_at", { ascending: false }).limit(1).maybeSingle(),
       supabase.from("nutrition_plan").select("macros_json, meals_json").eq("user_id", targetUserId).maybeSingle(),
     ]);
 
@@ -946,12 +946,9 @@ serve(async (req) => {
     if (!onbResult.data) console.log(`[GENERATE-PLAN] No onboarding for ${targetUserId}; using fallback profile`);
 
     // Extract scan data if available (PRIORITIZE SCAN FOR WEIGHT ESTIMATION)
-    const scanData = scanResult.data?.body_composition 
-      ? (typeof scanResult.data.body_composition === "object" && scanResult.data.body_composition !== null
-          ? scanResult.data.body_composition as { lean_mass_kg?: number; weight_kg?: number; body_fat_pct?: number }
-          : null)
-      : null;
-    
+    const body = (scanResult.data as { body?: unknown } | null)?.body;
+    const scanData = body && typeof body === "object" ? body as { lean_mass_kg?: number; weight_kg?: number; body_fat_pct?: number } : null;
+
     if (scanData) {
       console.log(`[GENERATE-PLAN] Scan data found`);
     } else {

@@ -16,7 +16,9 @@ settings:
     # La que se instala desde Xcode en el iPhone también va optimizada: sin esto SwiftUI se arrastraba y no se podía juzgar la fluidez.
     Debug:
       SWIFT_OPTIMIZATION_LEVEL: "-O"
-      SWIFT_COMPILATION_MODE: wholemodule
+      # Por archivos: un cambio recompila solo lo que toca, no la app entera (de casi 4 minutos a unos segundos).
+      SWIFT_COMPILATION_MODE: singlefile
+      COMPILATION_CACHE_ENABLE_CACHING: YES
       GCC_OPTIMIZATION_LEVEL: s
   base:
     DEVELOPMENT_TEAM: 3245AGM98R
