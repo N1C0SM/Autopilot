@@ -13,7 +13,7 @@ struct AppNotice: Decodable, Identifiable, Equatable {
 }
 
 enum NoticesRepo {
-    /// Los 20 últimos, como `NotificationsBell.tsx`.
+    /// Los 20 últimos, como `NoticesRow.tsx`.
     static func latest(userId: UUID) async throws -> [AppNotice] {
         try await Backend.client.from("notifications").select("id, type, title, message, read, created_at")
             .eq("user_id", value: userId).order("created_at", ascending: false).limit(20).execute().value
@@ -78,10 +78,8 @@ enum NoticesRepo {
     }
 }
 
-/// Campana de la cabecera (iPhone) y de la barra de la ventana (Mac): un círculo gris con punto
-/// dorado si hay avisos sin leer (ref. 01). En el iPhone abre «Notificaciones» como pantalla con «‹»;
-/// en el Mac, como hoja. Abrirla marca los avisos como leídos.
-struct NotificationsBell: View {
+/// «Últimos avisos» en Ajustes → Notificaciones, con los que quedan sin leer. Abrirlos los marca como leídos.
+struct NoticesRow: View {
     @EnvironmentObject private var session: SessionModel
     @State private var notices: [AppNotice] = []
     @State private var open = false
@@ -100,14 +98,20 @@ struct NotificationsBell: View {
             }
             open = true
         } label: {
-            Image(systemName: unread > 0 ? "bell.badge" : "bell")
+            HStack(spacing: 8) {
+                Text("Últimos avisos").font(.apBody).foregroundStyle(Palette.foreground)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if unread > 0 { Text("\(unread)").font(.apBody.monospacedDigit()).foregroundStyle(Palette.muted) }
+                DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.6))
+            }
+            .frame(minHeight: 44).contentShape(Rectangle())
         }
-        .accessibilityLabel(unread > 0 ? "Notificaciones, \(unread) sin leer" : "Notificaciones")
+        .buttonStyle(.plain)
+        .accessibilityLabel(unread > 0 ? "Últimos avisos, \(unread) sin leer" : "Últimos avisos")
         .task(id: session.userIdString) { await load() }
         #if os(iOS)
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in Task { await load() } }
         #endif
-        // Desde una barra, una hoja: el botón vive en la cabecera de varias pantallas.
         .sheet(isPresented: $open) {
             NavigationStack { NoticesScreen(notices: notices, fresh: $fresh) }
                 #if os(macOS)

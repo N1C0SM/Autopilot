@@ -2,10 +2,6 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import MobileHeader from "@/app/components/mobile/MobileHeader";
 
-vi.mock("@/app/components/NotificationsBell", () => ({
-  default: () => <div aria-label="Notificaciones" />,
-}));
-
 afterEach(cleanup);
 
 describe("mobile header", () => {

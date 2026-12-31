@@ -252,6 +252,18 @@ enum HabitReminders {
             identifier: "welcome", content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 4, repeats: false)))
     }
 
+    /// Ajustes → Notificaciones → «Enviar una de prueba»: a los cinco segundos, igual que las de verdad. Falso si el iPhone no las deja salir.
+    static func sendTest() async -> Bool {
+        let center = UNUserNotificationCenter.current()
+        guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return false }
+        let content = NoticeVoice.panther.content("Funciona", "Así te llegarán: cuando toque entrenar, descansar o haya algo nuevo.")
+        do {
+            try await center.add(UNNotificationRequest(identifier: "test", content: content,
+                                                       trigger: UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)))
+            return true
+        } catch { return false }
+    }
+
     /// Minuto del día del aviso: media hora antes de la mediana de los últimos inicios, entre las 7:00 y las 21:30.
     static func minuteOfDay(starts: [Int]) -> Int {
         guard !starts.isEmpty else { return 18 * 60 }

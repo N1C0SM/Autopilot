@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Bell, CalendarSync, Dumbbell, Inbox, Target } from "lucide-react";
 import { supabase } from "@/shared/integrations/supabase/client";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/shared/components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/shared/components/ui/sheet";
 import { Tabs, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
-import { Button } from "@/shared/components/ui/button";
+import { ListRow } from "@/shared/components/ui/list";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { hapticTap } from "@/shared/lib/native";
 import { noticeAgo } from "@/shared/lib/noticeTime";
@@ -42,7 +42,8 @@ const notificationCategory = (item: Notification): "Entreno" | "Progreso" | "Cue
   return "Cuenta";
 };
 
-const NotificationsBell = ({ userId }: Props) => {
+/** «Últimos avisos» en Ajustes → Notificaciones (`NoticesRow` en la app). */
+const NoticesRow = ({ userId }: Props) => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState("Todas");
@@ -115,25 +116,12 @@ const NotificationsBell = ({ userId }: Props) => {
 
   return (
     <Sheet open={open} onOpenChange={handleOpen}>
-      <SheetTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="relative h-11 w-11 hover:bg-transparent"
-          aria-label={unreadCount > 0 ? `Notificaciones, ${unreadCount} sin leer` : "Notificaciones"}
-          onClick={() => void hapticTap()}
-        >
-          {/* Mismo círculo que el avatar: todos los botones de la barra hablan igual. */}
-          <span className="flex h-[30px] w-[30px] items-center justify-center">
-            <Bell className="h-[17px] w-[17px]" strokeWidth={1.5} aria-hidden="true" />
-          </span>
-          {unreadCount > 0 && (
-            <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-chip bg-primary px-1 type-caption2 font-bold tabular-nums text-primary-foreground">
-              {unreadCount > 9 ? "9+" : unreadCount}
-            </span>
-          )}
-        </Button>
-      </SheetTrigger>
+      <ListRow
+        title="Últimos avisos"
+        value={unreadCount > 0 ? `${unreadCount} sin leer` : undefined}
+        chevron
+        onClick={() => { void hapticTap(); handleOpen(true); }}
+      />
       <SheetContent side="bottom" className="min-h-[50dvh] sm:mx-auto sm:max-w-md" onOpenAutoFocus={skipAutoFocusOnTouch}>
         <SheetHeader className="text-left">
           <SheetTitle className="type-title1">Notificaciones</SheetTitle>
@@ -190,4 +178,4 @@ const NotificationsBell = ({ userId }: Props) => {
   );
 };
 
-export default NotificationsBell;
+export default NoticesRow;

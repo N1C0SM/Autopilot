@@ -2,7 +2,6 @@ import { forwardRef, useState, type ReactNode } from "react";
 import { useAccountLongPress } from "@/shared/hooks/useAccountLongPress";
 import { supportsMultipleAccounts } from "@/shared/lib/platform";
 import { BookOpen } from "lucide-react";
-import NotificationsBell from "@/app/components/NotificationsBell";
 import NavBar from "@/shared/components/native/NavBar";
 import { hapticTap } from "@/shared/lib/native";
 
@@ -10,7 +9,6 @@ interface Props {
   title: string;
   profileName?: string;
   profileAvatar?: string;
-  userId?: string;
   onSettings?: () => void;
   /** Entrada a Recursos. Solo se pinta si el Dashboard pasa el handler. */
   onResources?: () => void;
@@ -22,7 +20,7 @@ interface Props {
   titleAsHeading?: boolean;
   /** Hoy (diseño de ChatGPT): el AP y AUTOPILOT a la izquierda, sin título pequeño. */
   brand?: boolean;
-  /** Botón propio de la pantalla junto a la campana (el «+» de Hoy, `HomeQuickMenu`). */
+  /** Botón propio de la pantalla junto a tu foto (la racha y la pregunta). */
   action?: ReactNode;
 }
 
@@ -42,7 +40,7 @@ const HeaderAvatar = ({ name, src }: { name?: string; src?: string }) => {
 };
 
 const MobileHeader = forwardRef<HTMLElement, Props>(
-  ({ title, profileName, profileAvatar, userId, onSettings, onResources, titleVisible = true, solid = true, titleAsHeading = true, brand = false, action }, ref) => {
+  ({ title, profileName, profileAvatar, onSettings, onResources, titleVisible = true, solid = true, titleAsHeading = true, brand = false, action }, ref) => {
     // Mantener pulsado el avatar abre «¿Quién entrena?» (solo apps nativas).
     const longPress = useAccountLongPress();
     return (
@@ -73,7 +71,6 @@ const MobileHeader = forwardRef<HTMLElement, Props>(
               </button>
             )}
             {action}
-            {userId && <NotificationsBell userId={userId} />}
             <button
               type="button"
               onClick={() => {

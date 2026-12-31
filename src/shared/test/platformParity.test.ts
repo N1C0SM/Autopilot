@@ -753,19 +753,20 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("native/Autopilot/Features/Train/PlanEditorView.swift")).toContain("TrainingRepo.storePlanLocally(userId: userId, clean)");
   });
 
-  it("Campana de avisos: la web y las apps leen los mismos avisos, con contador y la misma hoja", () => {
-    const web = read("src/app/components/NotificationsBell.tsx");
+  it("Últimos avisos: la web y las apps leen los mismos avisos, con contador y la misma hoja", () => {
+    const web = read("src/app/components/NoticesRow.tsx");
     const native = read("native/Autopilot/Features/Shell/NotificationsBell.swift");
     for (const text of ["Notificaciones", "Todo al día", "Aquí verás los cambios en tu plan y los recordatorios."]) {
       expect(web).toContain(text);
       expect(native).toContain(text);
     }
     expect(native).toContain('from("notifications")');
-    // En el móvil va junto al avatar (MobileHeader) y en escritorio, en la barra superior.
-    expect(read("src/app/components/mobile/MobileHeader.tsx")).toContain("<NotificationsBell");
-    expect(read("native/Autopilot/Features/Home/HomeView.swift")).toContain("NotificationsBell()");
-    expect(read("src/app/pages/Dashboard.tsx")).toContain("<NotificationsBell");
-    expect(read("native/Autopilot/Features/Shell/RootView.swift")).toContain("ToolbarItem(placement: .primaryAction) { NotificationsBell() }");
+    // Vive en Ajustes → Notificaciones; arriba, ninguna pestaña lleva campana (31-12-2026).
+    expect(read("src/app/components/SettingsPanel.tsx")).toContain("<NoticesRow");
+    expect(read("native/Autopilot/Features/Account/AccountView.swift")).toContain("NoticesRow()");
+    for (const file of ["src/app/components/mobile/MobileHeader.tsx", "src/app/pages/Dashboard.tsx", "native/Autopilot/Features/Home/HomeView.swift", "native/Autopilot/Features/Shell/RootView.swift"]) {
+      expect(read(file), file).not.toMatch(/Notifications?Bell|NoticesRow/);
+    }
   });
 
   it("Al abrir se entra directo con la última cuenta: «¿Quién entrena?» solo si está protegida, en la web y en la app", () => {
@@ -2953,7 +2954,7 @@ describe("paridad web ↔ apps nativas", () => {
       expect(app, file).toContain("BrandLoader(color: Palette.");
     }
     // Avisos: «Ahora», «5 min», «3 h», «2 d» y la fecha pasada una semana, iguales en las dos; nunca «0m».
-    const bellWeb = read("src/app/components/NotificationsBell.tsx");
+    const bellWeb = read("src/app/components/NoticesRow.tsx");
     const bellApp = read("native/Autopilot/Features/Shell/NotificationsBell.swift");
     const timeWeb = read("src/shared/lib/noticeTime.ts");
     expect(bellWeb).toContain("noticeAgo(n.created_at)");

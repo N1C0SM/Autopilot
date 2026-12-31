@@ -176,26 +176,15 @@ struct HomeView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// Cabecera con saludo y campana de notificaciones (F4, ref. 01).
+    /// Cabecera con saludo y racha.
     private var headerRow: some View {
         HStack(alignment: .top) {
             greetingHeader
             Spacer(minLength: 12)
             StreakFlameButton(info: streak) { Haptics.selection(); streakOpen = true }
                 .padding(.top, 4)
-            NotificationsBell()
-                .padding(.top, 4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    @ViewBuilder private var headerActions: some View {
-        let account = accounts.accounts.first { $0.id == session.userIdString?.lowercased() }
-        NotificationsBell().tint(Palette.foreground)
-        Button { Haptics.tap(); onNavigate(.settings) } label: {
-            AvatarView(name: account?.name.isEmpty == false ? account!.name : snapshot?.firstName ?? "", url: account?.avatar, size: 30)
-        }
-        .accessibilityLabel("Perfil y ajustes")
     }
 
     // MARK: La semana
@@ -669,11 +658,10 @@ struct HomeView: View {
         #if os(iOS)
         .toolbar {
             if !wideLayout {
-                // Cristal del sistema: la racha a la izquierda; avisos y tu foto, que abre Ajustes, a la derecha.
+                // Cristal del sistema: la racha a la izquierda; tu foto, que abre Ajustes, la pone cada pestaña (`tabRoot`).
                 ToolbarItem(placement: .topBarLeading) {
                     StreakFlameButton(info: streak) { Haptics.selection(); streakOpen = true }
                 }
-                ToolbarItemGroup(placement: .topBarTrailing) { headerActions }
             }
         }
         #endif
@@ -1202,6 +1190,34 @@ struct StreakFlameButton: View {
         }
         .accessibilityLabel(info.atRisk ? "Racha de \(info.weeks) semanas en peligro: entrena esta semana"
                                         : "Racha de \(info.weeks) \(info.weeks == 1 ? "semana" : "semanas")")
+    }
+}
+
+/// La racha en las pestañas que no son Hoy: lee los días que Hoy deja guardados y abre la misma hoja.
+struct HeaderStreak: View {
+    @EnvironmentObject private var session: SessionModel
+    @State private var days: Set<String> = []
+    @State private var plans: [DayPlan] = []
+    @State private var open = false
+
+    var body: some View {
+        let info = StreakInfo.compute(days: days)
+        StreakFlameButton(info: info) {
+            Haptics.selection()
+            plans = (session.userId.flatMap { TrainingRepo.cachedPlan(userId: $0) } ?? []).filter { $0.exercises?.isEmpty == false }
+            open = true
+        }
+        .task(id: session.userIdString) { load() }
+        .onReceive(NotificationCenter.default.publisher(for: .habitDaysChanged)) { _ in load() }
+        .sheet(isPresented: $open) {
+            StreakSheet(info: info, days: days, userId: session.userId, plans: plans)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+        }
+    }
+
+    private func load() {
+        days = Set(session.userIdString.flatMap { Snapshots.load([String].self, StreakStore.daysKey($0)) } ?? [])
     }
 }
 

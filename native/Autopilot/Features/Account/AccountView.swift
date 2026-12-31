@@ -227,6 +227,7 @@ struct AccountView: View {
         }
         group("") {
             hubRow("dumbbell", "Tu forma de entrenar", to: .entreno)
+            hubRow("bell", "Notificaciones", to: .avisos)
             hubRow("moon", "Apariencia", to: .apariencia)
             hubRow("key", "Contraseña", to: .contrasena)
         }
@@ -530,13 +531,44 @@ struct AccountView: View {
                 }
                 group(RestAlarm.header, footer: RestAlarm.footer) { RestSoundRows() }
                 #if os(iOS)
-                group("Recordatorios") {
-                    toggleRow("Avisarme de entrenar", "Solo si tienes una sesión pendiente o tu racha peligra. Y en tu día libre, que descanses.",
-                              Binding(get: { trainingReminders }, set: { setTrainingReminders($0) }))
-                }
                 #endif
 
     }
+
+    /// Notificaciones: encenderlas, probar que llegan y leer las últimas.
+    @ViewBuilder private var noticesSection: some View {
+        #if os(iOS)
+        group("") {
+            toggleRow("Avisarme de entrenar", "Solo si tienes una sesión pendiente o tu racha peligra. Y en tu día libre, que descanses.",
+                      Binding(get: { trainingReminders }, set: { setTrainingReminders($0) }))
+        }
+        group("", footer: "Llega a los 5 segundos. Bloquea el iPhone para verla como las de verdad.") {
+            Button {
+                Haptics.tap()
+                Task {
+                    let sent = await HabitReminders.sendTest()
+                    noticesBlocked = !sent
+                    show(sent ? "Enviada: llega en 5 segundos" : "El iPhone no deja salir las notificaciones de Autopilot")
+                }
+            } label: {
+                Text("Enviar una de prueba").font(.apBody).foregroundStyle(Palette.foreground)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if noticesBlocked {
+                Button {
+                    if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
+                } label: {
+                    Text("Activarlas en los Ajustes del iPhone").font(.apBody).foregroundStyle(Palette.foreground)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        #endif
+        group("") { NoticesRow() }
+    }
+    @State private var noticesBlocked = false
 
     #if os(iOS)
     /// Encender pide el permiso si falta; si está denegado, se queda apagado y se dice dónde darlo.
@@ -891,6 +923,7 @@ struct AccountView: View {
         case .datos: dataSection
         case .plan: planSection
         case .entreno: trainingSection
+        case .avisos: noticesSection
         case .apariencia: appearanceSection
         case .contrasena: passwordSection
         case .privacidad: privacySection
@@ -987,6 +1020,7 @@ struct AccountView: View {
                     // El admin no tiene índice: todo seguido, como hasta ahora.
                     profileSection
                     trainingSection
+                    noticesSection
                     passwordSection
                     privacySection
                     legalSection
@@ -1781,7 +1815,7 @@ struct FoodPicker: View {
 
 /// Pantallas de Ajustes que abre el índice (como `SettingsPanel.tsx`).
 enum SettingsPage: String, Identifiable, Hashable {
-    case perfil, amigos, datos, plan, entreno, apariencia, contrasena, privacidad, legal, cuentas
+    case perfil, amigos, datos, plan, entreno, avisos, apariencia, contrasena, privacidad, legal, cuentas
     var id: String { rawValue }
     /// Página que Ajustes debe abrir al llegar (enlace directo desde otra pestaña).
     @MainActor static var pending: SettingsPage?
@@ -1798,6 +1832,7 @@ enum SettingsPage: String, Identifiable, Hashable {
         case .datos: "Tus datos y objetivo"
         case .plan: "Suscripción"
         case .entreno: "Tu forma de entrenar"
+        case .avisos: "Notificaciones"
         case .apariencia: "Apariencia"
         case .contrasena: "Contraseña"
         case .privacidad: "Privacidad y mis datos"

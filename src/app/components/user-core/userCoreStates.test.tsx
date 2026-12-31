@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import BeforeAfterCompare from "@/app/components/dashboard/BeforeAfterCompare";
-import NotificationsBell from "@/app/components/NotificationsBell";
+import NoticesRow from "@/app/components/NoticesRow";
 import Recursos from "@/web/pages/Recursos";
 
 const mocks = vi.hoisted(() => ({
@@ -77,22 +77,22 @@ describe("before and after compare fallbacks", () => {
   });
 });
 
-describe("notifications bell", () => {
+describe("latest notices row", () => {
   it("includes the unread count in the button name", async () => {
     mocks.tables.notifications = [
       { id: "a", type: "reminder", title: "Entrena", message: "Hoy toca", read: false, created_at: new Date().toISOString() },
       { id: "b", type: "reminder", title: "Come", message: "Comida", read: false, created_at: new Date().toISOString() },
       { id: "c", type: "reminder", title: "Visto", message: "Ya leído", read: true, created_at: new Date().toISOString() },
     ];
-    render(<NotificationsBell userId="user" />);
+    render(<NoticesRow userId="user" />);
 
-    expect(await screen.findByRole("button", { name: "Notificaciones, 2 sin leer" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Últimos avisos.*2 sin leer/ })).toBeInTheDocument();
   });
 
-  it("is just Notificaciones when everything is read", async () => {
-    render(<NotificationsBell userId="user" />);
+  it("is just Últimos avisos when everything is read", async () => {
+    render(<NoticesRow userId="user" />);
 
-    expect(await screen.findByRole("button", { name: "Notificaciones" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Últimos avisos" })).toBeInTheDocument();
   });
 });
 

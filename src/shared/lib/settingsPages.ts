@@ -9,6 +9,7 @@ export const SETTINGS_PAGE_TITLES: Record<string, string> = {
   "ajustes-plan": "Suscripción",
   "ajustes-cuentas": "Cuentas en este dispositivo",
   "ajustes-entreno": "Tu forma de entrenar",
+  "ajustes-avisos": "Notificaciones",
   "ajustes-apariencia": "Apariencia",
   "ajustes-contrasena": "Contraseña",
   "ajustes-privacidad": "Privacidad y mis datos",

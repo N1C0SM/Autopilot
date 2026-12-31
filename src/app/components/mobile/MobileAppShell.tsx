@@ -20,7 +20,6 @@ interface Props {
   onChange: (tab: MobileTab) => void;
   profileName?: string;
   profileAvatar?: string;
-  userId?: string;
   lockedTabs?: MobileTab[];
   hiddenTabs?: MobileTab[];
   /** Nutrición como pestaña (Plus). */
@@ -50,7 +49,7 @@ interface Props {
   back?: { label: string; onClick: () => void };
   /** Refresco al tirar hacia abajo (UIRefreshControl). */
   onRefresh?: () => Promise<unknown> | unknown;
-  /** Botón de la pantalla en la cabecera, junto a la campana (el «+» de Hoy). */
+  /** Botón de la pantalla en la cabecera, junto a tu foto (la racha y la pregunta). */
   headerAction?: ReactNode;
   children: ReactNode;
 }
@@ -61,7 +60,6 @@ const MobileAppShell = ({
   onChange,
   profileName,
   profileAvatar,
-  userId,
   lockedTabs,
   hiddenTabs,
   nutritionTab = false,
@@ -272,7 +270,6 @@ const MobileAppShell = ({
           title={title}
           profileName={profileName}
           profileAvatar={profileAvatar}
-          userId={userId}
           onSettings={onSettings}
           onResources={onResources}
           titleVisible={titleVisible}

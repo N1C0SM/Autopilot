@@ -1751,7 +1751,7 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
         title={result ? "Tu análisis físico" : "Análisis físico con IA"}
         titleInContent
         active="progress"
-        userId={user.id}
+       
         onChange={openDashboard}
         onSettings={() => openDashboard("settings")}
       >

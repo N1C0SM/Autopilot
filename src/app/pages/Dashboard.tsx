@@ -34,7 +34,6 @@ import { Skeleton } from "@/shared/components/ui/skeleton";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
-import NotificationsBell from "@/app/components/NotificationsBell";
 import { toast } from "sonner";
 import ResumeWorkoutBar from "@/app/components/dashboard/ResumeWorkoutBar";
 import type { DayPlan } from "@/shared/types/training";
@@ -843,15 +842,14 @@ const Dashboard = () => {
   };
   const todaySession = completedToday ? undefined : nextPendingSession(routineSessions(dayPlans), completedDays);
 
-  /** Arriba a la derecha en Hoy: la racha, como en la app. */
+  /** Arriba, siempre lo mismo: la racha (en Progreso la dicen los logros), la pregunta y tu foto. */
   const helpChat = user && (
     <Suspense fallback={<span className="h-11 w-11" />}>
       <HelpChat hasPlus={nutrition} onShow={(steps) => { window.scrollTo({ top: 0 }); setTourOpen(steps.some((step) => step.title === "*") ? "again" : steps); }} />
     </Suspense>
   );
-  const homeQuickMenu = (<>
-    {user && <StreakFlame userId={user.id} trainedDates={trainedDates} plans={dayPlans} />}
-  </>);
+  const streakHeader = user && (section === "home" || section === "training" || section === "nutrition")
+    && <StreakFlame userId={user.id} trainedDates={trainedDates} plans={dayPlans} />;
 
   /** La frase que recibe en cada pestaña; en Hoy la lleva `HomeOverview`. */
   const greetingHeader = !settingsTitle && (section === "training" || section === "progress" || section === "nutrition" || section === "settings")
@@ -1444,7 +1442,6 @@ const Dashboard = () => {
         onChange={setSection}
         profileName={profileName}
         profileAvatar={avatarSrc(profileAvatar)}
-        userId={user?.id}
         lockedTabs={[]}
         hiddenTabs={hideChat ? ["chat"] : []}
         nutritionTab={nutrition}
@@ -1452,7 +1449,7 @@ const Dashboard = () => {
         pushedTabs={PUSHED_TABS}
         onRefresh={() => fetchData()}
         workoutMode={workoutMode}
-        headerAction={<>{section === "home" && homeQuickMenu}{helpChat}</>}
+        headerAction={<>{streakHeader}{helpChat}</>}
         onQuickTrain={section !== "home" && section !== "training" && section !== "settings" ? () => {
           setAutoStartWorkout(false);
           setSection("home");
@@ -1511,9 +1508,8 @@ const Dashboard = () => {
                 {SECTION_HINTS[section]}
               </p>
             </div>
-            {section === "home" && homeQuickMenu}
+            {streakHeader}
             {helpChat}
-            {user && <NotificationsBell userId={user.id} />}
           </header>
 
           <main className={`min-w-0 flex-1 overflow-y-auto bg-background ${workoutMode ? "h-dvh p-0" : "p-4 md:p-8 lg:p-10 lg:pt-8"}`}>

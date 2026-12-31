@@ -357,11 +357,27 @@ struct MainShell: View {
         })
     }
 
+    private func profileButton(_ action: @escaping () -> Void) -> some View {
+        let account = accounts.accounts.first { $0.id == session.userIdString }
+        return Button { Haptics.tap(); action() } label: {
+            AvatarView(name: account?.name ?? "", url: account?.avatar, size: 30)
+        }
+        .accessibilityLabel("Perfil y ajustes")
+    }
+
     private func tabRoot(_ section: AppSection) -> some View {
         NavigationStack {
             SectionView(section: section, onNavigate: { open($0, from: section) })
-                // La pantera, a mano en todas las pestañas: se le pregunta cualquier cosa.
-                .toolbar { ToolbarItem(placement: .topBarTrailing) { HelpChatButton(hasPlus: nutrition.isOn) } }
+                // Arriba, siempre lo mismo: la racha (Hoy pone la suya y en Progreso la dicen los logros), la pantera y tu foto.
+                .toolbar {
+                    if section != .home, section != .progress {
+                        ToolbarItem(placement: .topBarLeading) { HeaderStreak() }
+                    }
+                    ToolbarItemGroup(placement: .topBarTrailing) {
+                        HelpChatButton(hasPlus: nutrition.isOn)
+                        profileButton { open(.settings, from: section) }
+                    }
+                }
                 .navigationDestination(item: Binding(get: { pushedSections[section] }, set: { pushedSections[section] = $0 })) { page in
                     SectionView(section: page, onNavigate: { open($0, from: section) }, pushed: true)
                 }
@@ -649,7 +665,7 @@ struct MainShell: View {
         } detail: {
             NavigationStack {
                 SectionView(section: selection ?? defaultSection, onNavigate: { selection = $0 })
-                    // La campana de la barra superior de la web (`Dashboard.tsx`), a la derecha y, en Hoy,
+                    // La pregunta de la barra superior de la web (`Dashboard.tsx`), a la derecha y, en Hoy,
                     // el «+» delante (la entrada a Entrenar, que no es fila de la barra lateral).
                     .toolbar {
                         if session.role == .user {
@@ -657,7 +673,6 @@ struct MainShell: View {
                                 ToolbarItem(placement: .primaryAction) { HomeQuickMenu() }
                             }
                             ToolbarItem(placement: .primaryAction) { HelpChatButton(hasPlus: nutrition.isOn) }
-                            ToolbarItem(placement: .primaryAction) { NotificationsBell() }
                         }
                     }
             }

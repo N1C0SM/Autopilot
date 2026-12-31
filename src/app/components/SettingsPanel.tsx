@@ -4,6 +4,7 @@ import { FOOD_COPY, FOOD_LIKES, readAllergies, readLikes, writeLikes } from "@/s
 import { FoodPicker } from "@/app/components/FoodPicker";
 import RestSoundSettings from "@/app/components/settings/RestSoundSettings";
 import PlanCard from "@/app/components/settings/PlanCard";
+import NoticesRow from "@/app/components/NoticesRow";
 import AccountSwitcher from "@/app/components/AccountSwitcher";
 import LinkedAccounts from "@/app/components/settings/LinkedAccounts";
 import { errorMessage } from "@/shared/lib/runtimeValues";
@@ -28,7 +29,7 @@ const ENABLE_CALENDAR = false;
 
 import { ImagePlus,
   User, Crown, ExternalLink, Calendar, CalendarClock, Check, Unplug, Link2, RefreshCw,
-  Download, FileText, ChevronLeft, ChevronRight, Dumbbell, KeyRound, LogOut, Moon, ShieldCheck, Target, Users, Images, SlidersHorizontal, Sparkles } from "lucide-react";
+  Download, FileText, ChevronLeft, ChevronRight, Dumbbell, KeyRound, LogOut, Moon, ShieldCheck, Target, Users, Images, SlidersHorizontal, Sparkles, Bell } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -800,6 +801,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             ] },
             { title: "Preferencias", rows: [
               { id: "ajustes-entreno", icon: Dumbbell, title: "Tu forma de entrenar", show: true },
+              { id: "ajustes-avisos", icon: Bell, title: "Notificaciones", show: true },
               { id: "ajustes-apariencia", icon: Moon, title: "Apariencia", show: true },
               { id: "ajustes-contrasena", icon: KeyRound, title: "Contraseña", show: true },
             ] },
@@ -1152,6 +1154,12 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
       <RestSoundSettings className={`order-4${hideForAdmin}${only("ajustes-entreno")}`} />
 
       {/* Password */}
+      {!adminMode && user && page === "ajustes-avisos" && (
+        <ListGroup id="ajustes-avisos" className="order-4 scroll-mt-20" footer="Los avisos en el móvil, con su prueba, están en la app del iPhone.">
+          <NoticesRow userId={user.id} />
+        </ListGroup>
+      )}
+
       <div id="ajustes-contrasena" className={`order-5 scroll-mt-20 space-y-6${only("ajustes-contrasena")}`}>
         <LinkedAccounts />
         <ListGroup>
