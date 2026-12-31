@@ -469,6 +469,7 @@ struct SessionCover<Actions: View>: View {
     var done = false
     @ViewBuilder var actions: () -> Actions
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -486,12 +487,19 @@ struct SessionCover<Actions: View>: View {
         .padding(16)
         .foregroundStyle(Palette.foreground)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Beige.fill, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Beige.fill)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .environment(\.colorScheme, .light)
     }
 
     /// Siempre quieta: las portadas no gastan rendimiento; el movimiento se ve al entrenar.
-    private var figure: some View { SessionFigure(exercises: exercises) }
+    /// Solo al pasar de día va un poco por detrás del dedo, como con fondo.
+    private var figure: some View {
+        SessionFigure(exercises: exercises)
+            .scrollTransition(.interactive, axis: .horizontal) { [reduceMotion] view, phase in
+                view.offset(x: reduceMotion ? 0 : phase.value * 60).scaleEffect(reduceMotion ? 1 : 1 - abs(phase.value) * 0.15)
+            }
+    }
 
     private var titles: some View {
         VStack(alignment: .leading, spacing: 4) {

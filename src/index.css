@@ -864,3 +864,10 @@ img[src*="/exercise-images/"]:is([src*=".gif"], [src*=".apng"], [src*=".png"], [
 @media (prefers-reduced-transparency: reduce) {
   .tabbar-glass, :root.light .tabbar-glass { background: hsl(var(--card)); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* Al pasar de día en Hoy, la figura de la portada va un poco por detrás del dedo (`SessionCover` en la app). */
+.cover-figure { translate: var(--parallax, 0) 0; }
+.day-in .cover-figure { animation: figure-in 0.45s cubic-bezier(0.32, 0.72, 0, 1); }
+.day-in.slide-in-from-left-full .cover-figure { --figure-from: -60px; }
+@keyframes figure-in { from { translate: var(--figure-from, 60px) 0; scale: 0.85; } }
+@media (prefers-reduced-motion: reduce) { .cover-figure, .day-in .cover-figure { translate: none; animation: none; } }

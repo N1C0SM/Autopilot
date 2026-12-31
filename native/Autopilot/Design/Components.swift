@@ -311,8 +311,7 @@ struct ProgressRing: View {
                 .stroke(muted ? Palette.muted : Palette.brandGold, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Group {
-                if symbol.hasPrefix("lu-") || symbol.hasPrefix("ph-") { Image(symbol).renderingMode(.template).resizable().frame(width: 14, height: 14) }
-                else { Image(systemName: symbol).font(.inter(size: 13, weight: .semibold)) }
+                Image(systemName: symbol).font(.inter(size: 13, weight: .semibold))
             }
             .foregroundStyle(muted ? Palette.muted : Palette.gold)
         }
@@ -742,11 +741,7 @@ struct IconTile: View {
     var tint: Color?
     var body: some View {
         Group {
-            if symbol.hasPrefix("lu-") || symbol.hasPrefix("ph-") {
-                Image(symbol).renderingMode(.template).resizable().frame(width: size * 0.5, height: size * 0.5)
-            } else {
-                Image(systemName: symbol).font(.system(size: size * 0.42, weight: .semibold))
-            }
+            Image(systemName: symbol).font(.system(size: size * 0.42, weight: .semibold))
         }
             .foregroundStyle(tint ?? Palette.foreground)
             .frame(width: size, height: size)

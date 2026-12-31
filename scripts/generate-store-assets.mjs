@@ -5,7 +5,6 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const icon = path.join(root, "resources/icon.png");
-const background = path.join(root, "store-assets/source/feature-background.png");
 
 /**
  * Captura REAL de la app en móvil (1290×2796 o superior), sin barra lateral,
@@ -21,12 +20,12 @@ const svg = (width, height, content) => Buffer.from(`<svg width="${width}" heigh
 async function featureGraphic() {
   const width = 1024;
   const height = 500;
-  const bg = await sharp(background).resize(width, height, { fit: "cover" }).png().toBuffer();
+  const bg = await sharp({ create: { width, height, channels: 3, background: "#0b0a08" } }).png().toBuffer();
   const logo = await sharp(icon).resize(150, 150).png().toBuffer();
   const words = svg(width, height, `
     <style>
       .brand { font: 800 68px -apple-system, BlinkMacSystemFont, Arial, sans-serif; fill: #ffffff; }
-      .tag { font: 500 28px -apple-system, BlinkMacSystemFont, Arial, sans-serif; fill: #f5c542; }
+      .tag { font: 500 28px -apple-system, BlinkMacSystemFont, Arial, sans-serif; fill: #c9d698; }
     </style>
     <text x="205" y="220" class="brand">Autopilot</text>
     <text x="205" y="270" class="tag">Tu plan. Tu progreso.</text>
@@ -72,10 +71,10 @@ async function screenshot(width, height, slide, output) {
       <filter id="shadow"><feDropShadow dx="0" dy="24" stdDeviation="28" flood-color="#000" flood-opacity="0.65"/></filter>
     </defs>
     <rect width="100%" height="100%" fill="url(#g)"/>
-    <circle cx="${Math.round(width * 0.90)}" cy="${Math.round(height * 0.12)}" r="${Math.round(width * 0.38)}" fill="#f5c542" opacity="0.06"/>
+    <circle cx="${Math.round(width * 0.90)}" cy="${Math.round(height * 0.12)}" r="${Math.round(width * 0.38)}" fill="#c9d698" opacity="0.06"/>
     <text x="${Math.round(width * 0.06)}" y="${top + titleSize}" font-family="-apple-system, BlinkMacSystemFont, Arial, sans-serif" font-weight="800" font-size="${titleSize}" fill="#fff">${esc(slide.title)}</text>
-    <text x="${Math.round(width * 0.06)}" y="${top + titleSize + subSize * 1.65}" font-family="-apple-system, BlinkMacSystemFont, Arial, sans-serif" font-weight="500" font-size="${subSize}" fill="#f5c542">${esc(slide.subtitle)}</text>
-    <rect x="${cardLeft}" y="${cardTop}" width="${cardWidth}" height="${cardHeight}" rx="${radius}" fill="#0b0b0b" stroke="#f5c542" stroke-opacity="0.35" stroke-width="3" filter="url(#shadow)"/>
+    <text x="${Math.round(width * 0.06)}" y="${top + titleSize + subSize * 1.65}" font-family="-apple-system, BlinkMacSystemFont, Arial, sans-serif" font-weight="500" font-size="${subSize}" fill="#c9d698">${esc(slide.subtitle)}</text>
+    <rect x="${cardLeft}" y="${cardTop}" width="${cardWidth}" height="${cardHeight}" rx="${radius}" fill="#0b0b0b" stroke="#c9d698" stroke-opacity="0.35" stroke-width="3" filter="url(#shadow)"/>
     <text x="${Math.round(width * 0.50)}" y="${Math.round(height * 0.952)}" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Arial, sans-serif" font-weight="700" font-size="${Math.round(width * 0.030)}" fill="#fff">AUTOPILOT</text>
   `);
   const roundedMask = svg(cardWidth, cardHeight, `<rect width="100%" height="100%" rx="${radius}" fill="#fff"/>`);

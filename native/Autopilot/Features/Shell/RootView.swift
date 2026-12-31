@@ -188,9 +188,7 @@ struct RootView: View {
                 PreviewWorkoutHost()
                 #endif
             } else if !session.ready {
-                // La misma imagen que la pantalla de carga de iOS: el logo quieto, sin salto ni espera añadida.
-                Color("LaunchBackground").overlay { Image("LaunchLogo") }.ignoresSafeArea()
-                    .accessibilityElement(children: .ignore).accessibilityLabel("Autopilot")
+                Color("LaunchBackground").ignoresSafeArea().accessibilityLabel("Autopilot")
             } else if session.showPicker {
                 WhoIsTrainingView()
             } else if session.session == nil || session.addingAccount || session.finishingSignup {
@@ -201,6 +199,36 @@ struct RootView: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: session.session?.user.id)
+        .overlay { LaunchCover(ready: session.ready) }
+    }
+}
+
+/// La misma imagen que la pantalla de carga de iOS, encima de la app ya puesta: el logo se acerca y se funde. No retrasa nada:
+/// debajo ya se puede tocar.
+private struct LaunchCover: View {
+    let ready: Bool
+    @State private var leaving = false
+    @State private var gone = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        #if os(iOS)
+        if !gone {
+            Color("LaunchBackground").overlay {
+                Image("LaunchAP").scaleEffect(leaving && !reduceMotion ? 1.35 : 1)
+            }
+            .opacity(leaving ? 0 : 1)
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .task(id: ready) {
+                guard ready else { return }
+                withAnimation(.easeInOut(duration: 0.45)) { leaving = true }
+                try? await Task.sleep(for: .milliseconds(500))
+                gone = true
+            }
+        }
+        #endif
     }
 }
 

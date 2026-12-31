@@ -116,6 +116,7 @@ const flatPng = async (svg, size) => {
 };
 
 const write = async (svg, file, size, format = "png") => {
+  if (process.env.ONLY && !file.includes(process.env.ONLY)) return;
   let data = format === "flat" ? await flatPng(svg, size) : await raster(svg, size, format === "webp" ? "image/webp" : "image/png");
   // Fuera de Xcode (que recomprime) el PNG va a 256 colores: los degradados del relieve pesan
   // 5 veces más sin que se note la diferencia, y public/ debe seguir ligero.
@@ -153,8 +154,8 @@ for (const file of [`${assets}/cara-autopilot.imageset/cara-autopilot.jpg`, "src
   writeFileSync(resolve(ROOT, file), await raster(square(512), 512, "image/jpeg"));
 }
 await write(square(1024), "native/Autopilot/Assets.xcassets/Logo.imageset/logo.png", 1024, "flat");
-// Pantalla de carga del iPhone: el símbolo solo, 112 pt, sobre `LaunchBackground`.
-for (const k of [1, 2, 3]) await write(svg(1024, glyph(512, 512, 1024)), `${assets}/LaunchLogo.imageset/launch-logo@${k}x.png`, 112 * k);
+// Pantalla de carga del iPhone: el símbolo solo sobre `LaunchBackground`.
+for (const k of [1, 2, 3]) await write(svg(1024, glyph(512, 512, 880)), `${assets}/LaunchAP.imageset/launch-logo@${k}x.png`, 130 * k);
 // Logo de las tarjetas para compartir (se pinta a 66 px como mucho): 256 px bastan.
 
 // Web y PWA. En los tamaños pequeños la A crece para seguir leyéndose.

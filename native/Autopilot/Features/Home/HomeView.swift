@@ -439,6 +439,10 @@ struct HomeView: View {
                     dayStack(day)
                         .modifier(ZoomSource(id: day.key, ns: coverZoom))
                         .containerRelativeFrame(.horizontal)
+                        // Al deslizar, la que se va se encoge y se apaga con el dedo, y la que llega crece.
+                        .scrollTransition(.interactive, axis: .horizontal) { [reduceMotion] view, phase in
+                            view.scaleEffect(reduceMotion ? 1 : 1 - abs(phase.value) * 0.08).opacity(1 - abs(phase.value) * 0.35)
+                        }
                         .accessibilityHidden(day.key != selected.key)
                 }
             }

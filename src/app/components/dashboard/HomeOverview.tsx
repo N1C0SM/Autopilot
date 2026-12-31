@@ -342,6 +342,7 @@ const HomeOverview = ({
   };
 
   // Deslizar la tarjeta: sigue al dedo y pasa de día, como en la app. Al arrastrar no se pulsa nada.
+  const settle = (card: HTMLElement) => { card.style.transform = ""; card.style.opacity = ""; card.style.removeProperty("--parallax"); };
   const drag = useRef({ x: 0, y: 0, dx: 0, moved: false });
   const dragHandlers = {
     onTouchStart: (e: TouchEvent<HTMLDivElement>) => { drag.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, moved: false }; },
@@ -352,17 +353,20 @@ const HomeOverview = ({
       // En los extremos de la semana cede menos: no hay más días.
       d.dx = week[selected.index + (dx < 0 ? 1 : -1)] ? dx : dx / 4;
       e.currentTarget.style.transition = "none";
-      e.currentTarget.style.transform = `translateX(${d.dx}px)`;
+      const far = Math.min(Math.abs(d.dx) / e.currentTarget.offsetWidth, 1);
+      e.currentTarget.style.transform = `translateX(${d.dx}px) scale(${1 - far * 0.08})`;
+      e.currentTarget.style.opacity = String(1 - far * 0.35);
+      e.currentTarget.style.setProperty("--parallax", `${(d.dx / e.currentTarget.offsetWidth) * 60}px`);
     },
     onTouchEnd: (e: TouchEvent<HTMLDivElement>) => {
       const { dx, moved } = drag.current;
       if (!moved) return;
       const next = week[selected.index + (dx < 0 ? 1 : -1)];
       if (next && Math.abs(dx) > 60) { selectDay(next); return; }
-      e.currentTarget.style.transition = "transform 0.3s cubic-bezier(0.32, 0.72, 0, 1)";
-      e.currentTarget.style.transform = "";
+      e.currentTarget.style.transition = "transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s";
+      settle(e.currentTarget);
     },
-    onTouchCancel: (e: TouchEvent<HTMLDivElement>) => { e.currentTarget.style.transform = ""; },
+    onTouchCancel: (e: TouchEvent<HTMLDivElement>) => { settle(e.currentTarget); },
     onClickCapture: (e: MouseEvent<HTMLDivElement>) => { if (drag.current.moved) { e.preventDefault(); e.stopPropagation(); drag.current.moved = false; } },
   };
 
@@ -415,7 +419,7 @@ const HomeOverview = ({
           data-tour="day"
           className={cn(
             "touch-pan-y",
-            slideFrom && "animate-in duration-300 ease-out motion-reduce:animate-none",
+            slideFrom && "day-in animate-in fade-in-50 zoom-in-90 duration-300 ease-out motion-reduce:animate-none",
             slideFrom === "right" && "slide-in-from-right-full",
             slideFrom === "left" && "slide-in-from-left-full",
           )}
