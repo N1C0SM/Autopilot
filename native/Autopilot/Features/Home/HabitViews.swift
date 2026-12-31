@@ -780,7 +780,7 @@ struct AchievementsGrid: View {
                     let value = i < won.count ? item.target : HabitRules.value(item, stats)
                     let done = value >= item.target, progress = min(value / item.target, 1)
                     HStack(spacing: 12) {
-                        AchievementMedal(achievement: item, progress: progress).frame(width: 54, height: 54)
+                        MedalArt(achievement: item, progress: progress).frame(width: 64, height: 64)
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 Text(item.title).font(.apBody.weight(.semibold)).foregroundStyle(Palette.foreground).frame(maxWidth: .infinity, alignment: .leading)
@@ -866,10 +866,11 @@ struct ChallengesSection: View {
                         ForEach(Array(ideas.enumerated()), id: \.element.title) { i, idea in
                             Button { _ = add(idea) } label: {
                                 HStack(spacing: 12) {
+                                    MedalArt(achievement: idea.medal, progress: 0).frame(width: 56, height: 56)
                                     Text(idea.title).font(.apBody).frame(maxWidth: .infinity, alignment: .leading)
                                     Image(systemName: "plus").font(.system(size: 17, weight: .medium)).accessibilityHidden(true)
                                 }
-                                .foregroundStyle(Palette.foreground).frame(minHeight: 48).contentShape(Rectangle())
+                                .foregroundStyle(Palette.foreground).padding(.vertical, 10).contentShape(Rectangle())
                             }
                             .buttonStyle(.plain).accessibilityHint("Añade este reto")
                             .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
@@ -889,7 +890,7 @@ struct ChallengesSection: View {
     private func row(_ item: Challenge) -> some View {
         let value = item.value(history), progress = min(value / item.target, 1)
         return HStack(spacing: 12) {
-            AchievementMedal(achievement: item.medal, progress: progress).frame(width: 54, height: 54)
+            MedalArt(achievement: item.medal, progress: progress).frame(width: 64, height: 64)
             VStack(alignment: .leading, spacing: 6) {
                 Text(item.title).font(.apBody.weight(.semibold)).foregroundStyle(Palette.foreground)
                 if item.kind != .manual { GoalBar(progress: progress) }
@@ -925,23 +926,6 @@ struct ChallengesSection: View {
     }
 
     private func save(_ list: [Challenge]) { withAnimation(.snappy) { items = list }; ChallengeStore.save(list, userId) }
-}
-
-/// La moneda sola: dorada con su canto o, sin conseguir, gris.
-struct MedalDisc: View {
-    let earned: Bool
-
-    var body: some View {
-        GeometryReader { geo in
-            let side = min(geo.size.width, geo.size.height)
-            if earned {
-                Circle().fill(Palette.brandGold)
-                Circle().stroke(.black.opacity(0.1), lineWidth: side * 0.02).padding(side * 0.09)
-            } else {
-                Circle().fill(Palette.secondary)
-            }
-        }
-    }
 }
 
 /// Medalla con su cinta: la de tu último logro; si aún no hay, la que tienes más cerca, apagada y con su avance (`MedalArt` en la web).
@@ -1013,54 +997,6 @@ struct PlateArt: View {
     }
 }
 
-/// Medalla de Autopilot: moneda dorada con su cifra; pendiente, gris con el avance en el borde.
-struct AchievementMedal: View {
-    let achievement: HabitRules.Achievement
-    /// 1 = conseguida.
-    let progress: Double
-
-    /// Los que tienen dibujo propio (`OWN_ICONS` en la web).
-    private static let symbols = ["s100": "crown.fill", "v50": "airplane", "v100": "fish.fill", "v420": "globe.europe.africa.fill", "l4": "diamond.fill", "f_lunes": "calendar",
-                                  "f_finde": "sun.max.fill", "f_vuelta": "arrow.uturn.backward", "f_bestia": "bolt.fill", "f_explora": "map.fill", "f_uvas": "party.popper.fill"]
-    private var symbol: String {
-        if let own = Self.symbols[achievement.id] { return own }
-        return switch achievement.kind {
-        case .sessions: "dumbbell.fill"
-        case .volume: "scalemass.fill"
-        case .streak: "flame.fill"
-        case .level: "trophy.fill"
-        case .feat: "bolt.fill"
-        }
-    }
-
-    var body: some View {
-        let done = progress >= 1
-        GeometryReader { geo in
-            let side = min(geo.size.width, geo.size.height)
-            ZStack {
-                if done {
-                    MedalDisc(earned: true)
-                } else {
-                    Circle().fill(Palette.secondary)
-                    Circle().stroke(Palette.foreground.opacity(0.1), lineWidth: side * 0.045).padding(side * 0.0225)
-                    Circle().trim(from: 0, to: progress).stroke(Palette.brandGold, style: StrokeStyle(lineWidth: side * 0.045, lineCap: .round))
-                        .rotationEffect(.degrees(-90)).padding(side * 0.0225)
-                }
-                VStack(spacing: side * 0.02) {
-                    Image(systemName: symbol).font(.system(size: side * 0.2, weight: .semibold))
-                    Text(HabitRules.badge(achievement)).font(.system(size: side * 0.25, weight: .bold))
-                        .lineLimit(1).minimumScaleFactor(0.45)
-                }
-                .foregroundStyle(done ? Color.black.opacity(0.82) : Palette.muted)
-                .padding(.horizontal, side * 0.14)
-            }
-            .frame(width: side, height: side)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .accessibilityHidden(true)
-    }
-}
-
 struct AchievementSheet: View {
     let achievement: HabitRules.Achievement
     @Environment(\.dismiss) private var dismiss
@@ -1068,7 +1004,7 @@ struct AchievementSheet: View {
     var body: some View {
         VStack(spacing: 14) {
             Spacer(minLength: 0)
-            AchievementMedal(achievement: achievement, progress: 1).frame(width: 128, height: 128)
+            MedalArt(achievement: achievement, progress: 1).frame(width: 140, height: 140)
             Text(achievement.badge == nil ? "Logro desbloqueado" : "Reto conseguido").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.gold)
             Text(achievement.title).font(.heading(30, relativeTo: .title)).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
             Text(achievement.detail).font(.apBody).foregroundStyle(Palette.muted).multilineTextAlignment(.center)

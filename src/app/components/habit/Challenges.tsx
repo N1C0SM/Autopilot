@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { toast } from "sonner";
-import { Medal } from "@/app/components/habit/AchievementsGrid";
+import { MedalArt } from "@/app/components/habit/ProgressArt";
 import type { useChallenges } from "@/app/components/habit/useChallenges";
 import { Button } from "@/shared/components/ui/button";
 import { challengeMedal, challengeProgress, challengeValue, MAX_CHALLENGES, parseChallenge, suggestChallenges, type Challenge, type ChallengeDraft } from "@/shared/lib/challenges";
@@ -49,7 +49,7 @@ export default function Challenges({ store, history }: { store: ReturnType<typeo
             const value = challengeValue(c, history), progress = value / c.target;
             return (
               <li key={c.id} className={cn("flex items-center gap-3 py-3.5", i > 0 && "sep-t")}>
-                <Medal item={challengeMedal(c)} progress={progress} small />
+                <MedalArt item={challengeMedal(c)} progress={progress} className="h-16 w-16 shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="block type-body font-semibold">{c.title}</span>
                   {c.kind !== "manual" && <GoalBar progress={progress} className="my-1.5" />}
@@ -79,7 +79,8 @@ export default function Challenges({ store, history }: { store: ReturnType<typeo
               <ul>
                 {ideas.map((idea, i) => (
                   <li key={idea.title} className={cn(i > 0 && "sep-t")}>
-                    <button type="button" onClick={() => add(idea)} className="flex min-h-[48px] w-full items-center gap-3 text-left active:opacity-60">
+                    <button type="button" onClick={() => add(idea)} className="flex w-full items-center gap-3 py-2.5 text-left active:opacity-60">
+                      <MedalArt item={challengeMedal({ ...idea, id: idea.title })} progress={0} className="h-14 w-14 shrink-0" />
                       <span className="min-w-0 flex-1 type-body">{idea.title}</span>
                       <Plus className="h-5 w-5 shrink-0" strokeWidth={2} aria-hidden="true" />
                     </button>
