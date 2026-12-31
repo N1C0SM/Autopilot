@@ -1,4 +1,6 @@
 import { dayKcal } from "@/shared/lib/dayKcal";
+import { mealMacros } from "@/shared/lib/mealMacros";
+import { nextMeal } from "@/shared/lib/nextMeal";
 import { readMealsDone as readMealsDoneFor } from "@/shared/lib/mealsDone";
 import { useCallback, useEffect, useRef, useState, type ReactNode, type MouseEvent, type TouchEvent } from "react";
 import { CalendarDays, Camera, Clock, Dumbbell, Flame, Play } from "lucide-react";
@@ -276,6 +278,10 @@ const HomeOverview = ({
   const calorieTarget = macros && !macroError
     ? dayKcal(macros.calories, macros.protein, macros.carbs, macros.fats)
     : null;
+  // Con comidas del plan (Plus), la que toca ahora; todas hechas o pasadas de hora, nada.
+  const portions = macros && meals.length ? mealMacros(meals, { kcal: calorieTarget ?? 0, protein: macros.protein, carbs: macros.carbs, fats: macros.fats }) : [];
+  const upcoming = nutrition ? nextMeal(meals, completedMeals) : null;
+  const upcomingPortion = upcoming ? portions[meals.indexOf(upcoming)] : undefined;
   const doneMealCount = meals.filter((meal) => completedMeals.has(meal.name)).length;
 
   // Hoja de la sesión: sus ejercicios y su acción (o lo registrado, si ya está hecha).
@@ -468,6 +474,8 @@ const HomeOverview = ({
         macros={macros && !macroError ? macros : null}
         mealCount={meals.length}
         mealsDone={doneMealCount}
+        nextMeal={upcoming && { name: upcoming.name, dish: upcoming.description || upcoming.name, kcal: upcomingPortion?.kcal ?? 0, protein: upcomingPortion?.protein ?? 0 }}
+        hideNutrition={nutrition && meals.length > 0 && !upcoming}
         onNutrition={() => onNavigate("nutrition")}
         onScan={onOpenScan}
         offersPlus={Boolean(onUpgrade)}
@@ -580,7 +588,9 @@ const CalmCard = ({ title, line, figure, done = false, action, next }: { title: 
 );
 
 /** Debajo de la sesión, lo importante del día: nutrición (con lo que añade Plus) y escáner (`HomeDashboardExtras` en la app). */
-const HomeExtras = ({ userId, calorieTarget, macros, mealCount, mealsDone, onNutrition, onScan, offersPlus }: {
+const HomeExtras = ({ userId, calorieTarget, macros, mealCount, mealsDone, onNutrition, onScan, offersPlus, nextMeal: next, hideNutrition }: {
+  nextMeal?: { name: string; dish: string; kcal: number; protein: number } | null;
+  hideNutrition?: boolean;
   offersPlus: boolean;
   userId?: string;
   calorieTarget: number | null;
@@ -592,7 +602,7 @@ const HomeExtras = ({ userId, calorieTarget, macros, mealCount, mealsDone, onNut
 }) => {
   return (
     <div className="grid gap-3.5 lg:content-start">
-      <HomeNutritionCard kcal={calorieTarget} macros={macros} mealsDone={mealsDone} mealCount={mealCount} offersPlus={offersPlus} onClick={onNutrition} />
+      {!hideNutrition && <HomeNutritionCard next={next} kcal={calorieTarget} macros={macros} mealsDone={mealsDone} mealCount={mealCount} offersPlus={offersPlus} onClick={onNutrition} />}
       {onScan && <HomeScanCard userId={userId} onClick={onScan} />}
     </div>
   );

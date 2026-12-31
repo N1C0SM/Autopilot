@@ -607,6 +607,8 @@ struct SessionFigure: View {
 
 /// Nutrición de un vistazo (`HomeNutritionCard` en la web): las calorías en un anillo repartido por macros y los gramos de cada uno.
 struct HomeNutritionCard: View {
+    /// La comida que toca ahora, con su plato (Plus).
+    var next: DayMeal? = nil
     let kcal: Int?
     let macros: MacroSum?
     let mealsDone: Int
@@ -616,6 +618,19 @@ struct HomeNutritionCard: View {
     let action: () -> Void
 
     var body: some View {
+        if let next {
+            // Con tus comidas hechas, lo útil es qué comer ahora; las calorías del día están en su pestaña.
+            ProgressPanel(title: next.name, detail: next.kcal > 0 ? "\(NumberText.grouped(Double(next.kcal))) kcal" : nil, action: action) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(next.dish).font(.apBody).foregroundStyle(Palette.foreground).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    if next.protein > 0 { Text("\(next.protein) g de proteína").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted) }
+                }
+                .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else { day }
+    }
+
+    private var day: some View {
         ProgressPanel(title: "Nutrición", detail: mealCount > 0 ? "\(mealsDone) de \(mealCount) comidas" : nil, action: action) {
             if let kcal, let macros {
                 HStack(spacing: 22) {
@@ -695,11 +710,14 @@ struct HomeScanCard: View {
     struct Last: Codable, Equatable { let score: Double; let previous: Double?; let date: Date }
     @State private var last: Last?
 
+    init(userId: UUID?, action: @escaping () -> Void) {
+        self.userId = userId; self.action = action
+        _last = State(initialValue: userId.flatMap { Snapshots.load(Last.self, Self.key($0)) })
+    }
+
     private static func key(_ id: UUID) -> String { "home-scan|\(id.uuidString.lowercased())" }
     /// Cuándo fue el último, para recordarte repetirlo a las cuatro semanas.
     static func lastDate(_ id: UUID) -> Date? { Snapshots.load(Last.self, key(id))?.date }
-
-    static func lastScore(_ id: UUID) -> Double? { Snapshots.load(Last.self, key(id))?.score }
 
     private func load() async {
         guard let userId else { return }
@@ -723,7 +741,15 @@ struct HomeScanCard: View {
         return days <= 0 ? "Hoy" : days == 1 ? "Ayer" : days < 28 ? "Hace \(days) días" : "Toca repetirlo"
     }
 
+    /// Solo cuando sirve de algo: sin escáneres o si toca repetirlo (cuatro semanas). La nota está en Progreso.
+    private var due: Bool { last.map { Date().timeIntervalSince($0.date) >= 28 * 86_400 } ?? true }
+
     var body: some View {
+        Group { if due { card } else { Color.clear.frame(height: 0).accessibilityHidden(true) } }
+            .task(id: userId) { await load() }
+    }
+
+    private var card: some View {
         ProgressPanel(title: "Escáner", detail: last.map { ago($0.date) }, action: action) {
             HStack(spacing: 18) {
                 if let last {
@@ -756,6 +782,5 @@ struct HomeScanCard: View {
             }
             .multilineTextAlignment(.leading)
         }
-        .task(id: userId) { await load() }
     }
 }

@@ -38,6 +38,16 @@ struct AutopilotApp: App {
             RootView()
                 .environmentObject(session)
                 .environmentObject(accounts)
+                // Desde los widgets: directo al entreno o a tus comidas (también con la app cerrada).
+                .onOpenURL { url in
+                    guard url.scheme == "autopilot" else { return }
+                    if url.host() == "entrenar" {
+                        HomeView.pendingStartToday = true
+                        NotificationCenter.default.post(name: .startTodayWorkout, object: nil)
+                    } else if url.host() == "comer" {
+                        NotificationCenter.default.post(name: .goToSection, object: NutritionAccess.shared.isOn ? AppSection.nutrition : AppSection.home)
+                    }
+                }
                 .tint(Palette.gold)
                 .preferredColorScheme(appearance == "light" ? .light : appearance == "dark" ? .dark : nil)
                 .toggleStyle(TrailingSwitchStyle())

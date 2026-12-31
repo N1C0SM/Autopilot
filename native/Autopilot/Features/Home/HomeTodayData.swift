@@ -27,6 +27,7 @@ struct TodaySnapshot: Codable {
     var macros: MacroSum?
     /// Número de comidas del plan (la barra de las cifras de Calorías y Proteína).
     var mealCount = 0
+    var meals: [DayMeal]?
     /// Fechas (yyyy-MM-dd) de esta semana con algún entreno o actividad hecha (tira de días).
     var trainedDates: [String]? = nil
     /// Sesiones (`day_label`) hechas cada fecha de esta semana: la tarjeta de un día pasado.
@@ -67,6 +68,7 @@ final class TodayCache {
                                           firstName: base.firstName, calories: base.calories)
         snap.macros = base.macros
         snap.mealCount = base.mealCount
+        snap.meals = base.meals
         return snap
     }
 

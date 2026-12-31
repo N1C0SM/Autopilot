@@ -65,6 +65,20 @@ describe("dashboard home overview", () => {
     expect(screen.getByRole("button", { name: /^Nutrición/ })).toBeVisible();
   });
 
+  it("with your meals ready, says what to eat now and nothing once all are done", () => {
+    vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-10-04T14:00:00"));
+    const plans = [{ day: "Lunes", type: "gimnasio" as const, routine_name: "Full Body A", exercises: [] }];
+    const meals = [{ name: "Comida", description: "Pollo con arroz" }];
+    const macros = { calories: 2000, protein: 150, carbs: 200, fats: 60 } as never;
+    render(<HomeOverview dayPlans={plans} meals={meals} macros={macros} onNavigate={vi.fn()} nutrition userId="u" />);
+    expect(screen.getByRole("button", { name: /^Comida/ })).toHaveTextContent("Pollo con arroz");
+    cleanup();
+    localStorage.setItem("meals_done_u_2026-10-4", JSON.stringify(["Comida"]));
+    render(<HomeOverview dayPlans={plans} meals={meals} macros={macros} onNavigate={vi.fn()} nutrition userId="u" />);
+    expect(screen.queryByText("Pollo con arroz")).toBeNull();
+    localStorage.clear();
+  });
+
   it("says in the nutrition card what Plus adds, only without Plus", () => {
     const plans = [{ day: today, type: "gimnasio" as const, routine_name: "Full Body A", exercises: [] }];
     const { rerender } = render(<HomeOverview dayPlans={plans} onNavigate={vi.fn()} onUpgrade={vi.fn()} />);

@@ -1448,6 +1448,16 @@ enum HabitWidget {
     }
     #endif
 
+    /// Una comida marcada en Nutrición: el widget pasa a la siguiente al momento.
+    static func eaten(_ names: [String]) {
+        #if os(iOS)
+        var snapshot = WidgetSnapshot.load()
+        snapshot.mealsEaten = names
+        snapshot.save()
+        WidgetCenter.shared.reloadTimelines(ofKind: "RingsWidget")
+        #endif
+    }
+
     static func clear() {
         #if os(iOS)
         save(WidgetSnapshot(), figure: nil)

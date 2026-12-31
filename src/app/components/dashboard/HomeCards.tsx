@@ -26,7 +26,9 @@ const Ring = ({ size, width, arcs, children }: { size: number; width: number; ar
 };
 
 /** Nutrición de un vistazo (`HomeNutritionCard` en la app): las calorías en un anillo repartido por macros y los gramos de cada uno. */
-export function HomeNutritionCard({ kcal, macros, mealsDone, mealCount, offersPlus = false, onClick }: {
+export function HomeNutritionCard({ kcal, macros, next, mealsDone, mealCount, offersPlus = false, onClick }: {
+  /** La comida que toca ahora, con su plato (Plus). */
+  next?: { name: string; dish: string; kcal: number; protein: number } | null;
   /** Sin Plus, la tarjeta dice qué te falta: las comidas ya hechas. */
   offersPlus?: boolean;
   kcal: number | null; macros?: { protein: number; carbs: number; fats: number } | null; mealsDone: number; mealCount: number; onClick: () => void;
@@ -35,6 +37,13 @@ export function HomeNutritionCard({ kcal, macros, mealsDone, mealCount, offersPl
   const total = Math.max(1, rows.reduce((sum, [, grams, each]) => sum + grams * each, 0));
   let from = 0;
   const arcs = rows.map(([, grams, each], i) => { const start = from; from += (grams * each) / total; return { from: start + 0.022, to: from - 0.022, color: MACRO_COLORS[i] }; });
+  // Con tus comidas hechas, lo útil es qué comer ahora; las calorías del día están en su pestaña.
+  if (next) return (
+    <ProgressPanel title={next.name} detail={next.kcal > 0 ? `${groupedInt(next.kcal)} kcal` : undefined} onClick={onClick}>
+      <span className="line-clamp-2 block type-body">{next.dish}</span>
+      {next.protein > 0 && <span className="mt-1 block type-subhead tabular-nums text-muted-foreground">{groupedInt(next.protein)} g de proteína</span>}
+    </ProgressPanel>
+  );
   return (
     <ProgressPanel title="Nutrición" detail={mealCount > 0 ? `${mealsDone} de ${mealCount} comidas` : undefined} onClick={onClick}>
       {kcal && rows.length ? (
@@ -104,6 +113,8 @@ export function HomeScanCard({ userId, onClick }: { userId?: string; onClick: ()
       });
     return () => { active = false; };
   }, [userId]);
+  // Solo cuando sirve de algo: sin escáneres o si toca repetirlo (cuatro semanas). La nota está en Progreso.
+  if (last && Date.now() - new Date(last.date).getTime() < 28 * 864e5) return null;
   const gain = last?.previous != null ? last.score - last.previous : 0;
   return (
     <ProgressPanel title="Escáner" detail={last ? ago(last.date) : undefined} onClick={onClick}>

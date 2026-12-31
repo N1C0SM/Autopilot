@@ -2009,6 +2009,7 @@ struct NutritionView: View {
             if !meals.isEmpty && done.count == meals.count { Haptics.success() } else { Haptics.tap() }
         }
         if let data = try? JSONEncoder().encode(Array(done)) { UserDefaults.standard.set(data, forKey: doneKey) }
+        HabitWidget.eaten(Array(done))
         remember()
         // Marcar una comida dice qué ha pasado y se puede deshacer (desmarcar ya es inmediato).
         if !wasDone { UndoCenter.shared.show("\(name) hecha") { toggle(name) } }

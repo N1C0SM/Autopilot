@@ -100,7 +100,7 @@ struct AutopilotWidgetBundle: WidgetBundle {
         WorkoutLiveActivity()
         StreakWidget()
         SessionWidget()
-        RingsWidget()
+        MealWidget()
     }
 }
 

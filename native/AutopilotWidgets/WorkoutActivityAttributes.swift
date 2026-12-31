@@ -1,3 +1,23 @@
+import Foundation
+
+/// Una comida del día, para Hoy y los widgets.
+public struct DayMeal: Codable, Hashable {
+    public let name: String; public let dish: String; public let kcal: Int; public let protein: Int
+    public init(name: String, dish: String, kcal: Int, protein: Int) { self.name = name; self.dish = dish; self.kcal = kcal; self.protein = protein }
+
+    /// Hasta qué hora toca cada una; sin nombre conocido, el día repartido entre las que haya.
+    private static let until: [String: Double] = ["desayuno": 11, "media manana": 13, "almuerzo": 16, "comida": 17, "merienda": 20, "cena": 24]
+
+    /// La que toca ahora: la primera sin marcar a la que no se le ha pasado la hora (`nextMeal` en la web).
+    public static func next(_ meals: [DayMeal], done: Set<String>, at date: Date = Date()) -> DayMeal? {
+        let hour = Double(Calendar.current.component(.hour, from: date))
+        return meals.enumerated().first { i, meal in
+            let name = meal.name.lowercased().folding(options: .diacriticInsensitive, locale: nil).trimmingCharacters(in: .whitespaces)
+            return !done.contains(meal.name) && (until[name] ?? 24 * Double(i + 1) / Double(meals.count)) > hour
+        }?.element
+    }
+}
+
 #if os(iOS)
 import ActivityKit
 import AppIntents
@@ -140,10 +160,14 @@ public struct WidgetSnapshot: Codable, Equatable {
     public var line: String?
     public var sessionsDone = 0
     public var sessionsTotal = 0
-    public var mealsDone = 0
-    public var mealsTotal = 0
-    /// Nota del último escáner, de 0 a 10.
-    public var scan: Double?
+    /// Los ejercicios de la próxima sesión y lo que levantaste la última vez: «3 × 10 · 60 kg».
+    public var exercises: [Exercise]?
+    public struct Exercise: Codable, Equatable { public let name: String; public let goal: String; public init(name: String, goal: String) { self.name = name; self.goal = goal } }
+    /// Las comidas de hoy y las ya marcadas.
+    public var meals: [DayMeal]?
+    public var mealsEaten: [String]?
+    public var kcal: Int?
+    public var protein: Int?
     public init() {}
 
     private static let key = "widget.snapshot"

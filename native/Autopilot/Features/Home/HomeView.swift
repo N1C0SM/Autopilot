@@ -590,6 +590,13 @@ struct HomeView: View {
         return (min(done, total), total)
     }
 
+    /// Las comidas que ya has marcado hoy.
+    private var eatenMeals: Set<String> {
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+        let key = "meals_done_\(session.userIdString ?? "")_\(c.year!)-\(c.month!)-\(c.day!)"
+        return Set(UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode([String].self, from: $0) } ?? [])
+    }
+
     // MARK: Pantalla
 
     /// Día del plan del entreno a medias; nil si es un entreno vacío o de una rutina guardada. Antes el
@@ -625,6 +632,8 @@ struct HomeView: View {
             macros: snapshot?.macros,
             mealsDone: mealsDone?.done ?? 0,
             mealCount: snapshot?.mealCount ?? 0,
+            nextMeal: DayMeal.next(snapshot?.meals ?? [], done: eatenMeals),
+            hasMeals: !(snapshot?.meals ?? []).isEmpty,
             onNutrition: { onNavigate(.nutrition) },
             onScan: { onNavigate(.scan) }
         )
@@ -992,7 +1001,8 @@ struct HomeView: View {
         // Un único estado (y a la caché) al terminar la fase: sin redibujados en cadena.
         var snap = makeSnapshot(firstName: firstName, calories: nutrition.kcal)
         snap.macros = nutrition.macros
-        snap.mealCount = nutrition.meals
+        snap.mealCount = nutrition.meals.count
+        snap.meals = nutrition.meals
         todayState = snap
         TodayCache.shared.save(snap, userId: id)
         Snapshots.save(snap, Self.cacheKey(id))
@@ -1009,9 +1019,16 @@ struct HomeView: View {
             widget.line = next?.coverLine
             widget.sessionsDone = snap.doneDays?.count ?? 0
             widget.sessionsTotal = snap.scheduled.count
-            widget.mealsDone = mealsDone?.done ?? 0
-            widget.mealsTotal = snap.mealCount
-            widget.scan = HomeScanCard.lastScore(id)
+            let gym = next?.exercises ?? []
+            let last = await TrainingRepo.previousSets(userId: id, exercises: gym.map(\.name))
+            widget.exercises = gym.prefix(4).map { exercise in
+                let kg = last[exercise.name]?.last { $0.done && $0.isWarmup != true }.flatMap { Progression.weight($0.weight) }
+                return .init(name: exercise.name, goal: "\(exercise.series) × \(exercise.reps)" + (kg.map { " · \(Progression.kgText($0)) kg" } ?? ""))
+            }
+            widget.meals = snap.meals
+            widget.mealsEaten = Array(eatenMeals)
+            widget.kcal = snap.calories
+            widget.protein = snap.macros.map { Int($0.p.rounded()) }
             HabitWidget.save(widget, figure: next.flatMap { $0.coverFigure(in: snap.scheduled).first })
             #endif
             if fetched != nil {
@@ -1115,20 +1132,23 @@ struct HomeView: View {
         return (p.name ?? "").components(separatedBy: " ").first ?? ""
     }
 
-    private func fetchCalories(userId: UUID) async -> (kcal: Int?, macros: MacroSum?, meals: Int) {
+    private func fetchCalories(userId: UUID) async -> (kcal: Int?, macros: MacroSum?, meals: [DayMeal]) {
         struct M: Decodable { let calories: Double?; let protein: Double?; let carbs: Double?; let fats: Double? }
-        struct N: Decodable { let macros_json: M?; let meals_json: [Meal]? ; struct Meal: Decodable { let name: String? } }
+        struct N: Decodable { let macros_json: M?; let meals_json: [NutritionView.Meal]? }
         // La estimación sale a la vez que el plan (antes iba detrás): sin Plus no hay que esperar dos viajes.
         async let estimate = MacroEstimate.load(userId: userId)
         let rows: [N] = (try? await Backend.client.from("nutrition_plan").select("macros_json, meals_json").eq("user_id", value: userId).limit(1).execute().value) ?? []
         guard let m = rows.first?.macros_json, m.protein != nil || m.calories != nil else {
             // Sin Plus no se puede leer el plan: los macros se estiman con el onboarding (siempre gratis).
-            if let e = await estimate { return (Int(e.kcal), MacroSum(p: e.p, c: e.c, f: e.f), 0) }
-            return (snapshot?.calories, snapshot?.macros, snapshot?.mealCount ?? 0)
+            if let e = await estimate { return (Int(e.kcal), MacroSum(p: e.p, c: e.c, f: e.f), []) }
+            return (snapshot?.calories, snapshot?.macros, snapshot?.meals ?? [])
         }
         let kcal = Int(NutritionMath.kcal(calories: m.calories, energy: (m.protein ?? 0) * 4 + (m.carbs ?? 0) * 4 + (m.fats ?? 0) * 9).rounded())
         let macros = m.protein.map { MacroSum(p: $0, c: m.carbs ?? 0, f: m.fats ?? 0) }
-        return (kcal, macros, rows.first?.meals_json?.count ?? 0)
+        let plates = rows.first?.meals_json ?? []
+        let portions = NutritionView.mealMacros(plates, kcal: Double(kcal), protein: m.protein ?? 0, carbs: m.carbs ?? 0, fats: m.fats ?? 0)
+        let meals = zip(plates, portions).map { DayMeal(name: $0.name ?? "Comida", dish: NutritionView.dish($0), kcal: $1.kcal, protein: $1.protein) }
+        return (kcal, macros, meals)
     }
 
 }
@@ -1140,13 +1160,16 @@ private struct HomeDashboardExtras: View {
     let macros: MacroSum?
     let mealsDone: Int
     let mealCount: Int
+    /// La comida que toca ahora; con todas hechas (o pasadas de hora) no se enseña nada.
+    let nextMeal: DayMeal?
+    let hasMeals: Bool
     let onNutrition: () -> Void
     let onScan: () -> Void
     @ObservedObject private var nutrition = NutritionAccess.shared
 
     var body: some View {
         VStack(spacing: 14) {
-            HomeNutritionCard(kcal: calorieTarget, macros: macros, mealsDone: mealsDone, mealCount: mealCount, offersPlus: !hasPlus, action: onNutrition)
+            if nextMeal != nil || !hasMeals { HomeNutritionCard(next: nextMeal, kcal: calorieTarget, macros: macros, mealsDone: mealsDone, mealCount: mealCount, offersPlus: !hasPlus, action: onNutrition) }
             HomeScanCard(userId: userId, action: onScan)
         }
     }
