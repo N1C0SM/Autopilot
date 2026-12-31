@@ -29,7 +29,7 @@ export default function FriendInvite() {
     <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-6 text-center">
       <BrandMark size={52} label="Autopilot" />
       <h1 className="mt-8 type-large-title">Te invitan a entrenar</h1>
-      <p className="mt-3 max-w-[34ch] type-body text-muted-foreground">Veréis quién entrena más cada semana y el nivel de cada músculo. Nunca vuestros kilos ni ejercicios.</p>
+      <p className="mt-3 max-w-[34ch] type-body text-muted-foreground">Os pasáis rutinas, montáis grupos y, con Plus, competís. Nunca se ven vuestros kilos.</p>
       <div className="mt-8 flex w-full max-w-[340px] flex-col gap-3">
         {loading ? <Spinner size="lg" className="mx-auto" /> : user ? (
           <Button size="lg" disabled={busy || !code} onClick={() => void accept()}>Añadir amigo</Button>

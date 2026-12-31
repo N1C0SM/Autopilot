@@ -54,6 +54,7 @@ struct AccountView: View {
     @State private var avatarPublic = false
     /// Medallas y rutinas: apagadas hasta que las enciendes. `nil`, el servidor aún no lo tiene.
     @State private var showcase: FriendShowcase.Mine?
+    @State private var blocks: [Safety.Blocked] = []
     @State private var age = ""
     @State private var height = ""
     @State private var weight = ""
@@ -745,7 +746,20 @@ struct AccountView: View {
                         toggleRow("Rutinas visibles para tus amigos", "Pueden verlas y guardárselas, sin tus kilos.", showcaseBinding(\.routines_public))
                     }
                 }
-                .task(id: session.userIdString) { showcase = await FriendShowcase.mine() }
+                .task(id: session.userIdString) { showcase = await FriendShowcase.mine(); blocks = await Safety.blocks() }
+                if !blocks.isEmpty {
+                    group("Personas bloqueadas", footer: "No os veis en los grupos ni pueden pedirte amistad.") {
+                        ForEach(blocks) { person in
+                            HStack {
+                                Text(person.name).font(.apBody).rowLine()
+                                Spacer()
+                                Button("Desbloquear") { unblock(person) }.font(.apSubhead.weight(.semibold)).buttonStyle(.plain).frame(minHeight: 44)
+                                    .accessibilityLabel("Desbloquear a \(person.name)")
+                            }
+                            .padding(.horizontal, 16).frame(minHeight: 52)
+                        }
+                    }
+                }
                 group("Tus datos", footer: "Conforme al RGPD tienes derecho a acceder, portar y eliminar tus datos en cualquier momento.") {
                     // Misma fila que el resto de Ajustes (rediseño 12-2026): título, pista y flecha.
                     Button { Task { await exportData() } } label: {
@@ -1592,6 +1606,18 @@ struct AccountView: View {
         })
     }
 
+    /// Se quita al tocar; si falla, vuelve.
+    private func unblock(_ person: Safety.Blocked) {
+        let before = blocks
+        Haptics.tap()
+        withAnimation(.snappy) { blocks.removeAll { $0.id == person.id } }
+        Task {
+            guard await !Safety.block(person.id, false) else { return }
+            withAnimation(.snappy) { blocks = before }
+            Haptics.error(); show("No se pudo desbloquear")
+        }
+    }
+
     private func showcaseBinding(_ key: WritableKeyPath<FriendShowcase.Mine, Bool>) -> Binding<Bool> {
         Binding(get: { showcase?[keyPath: key] ?? false }, set: { value in
             guard let previous = showcase else { return }
@@ -1960,6 +1986,7 @@ enum PlusPerks {
         "Comidas de cada día según tus gustos y alergias",
         "Progresión de cargas calculada con tus registros",
         "Estadísticas avanzadas de tu evolución",
+        "Ranking y comparación de músculos con tus amigos",
     ]
 }
 
@@ -2379,6 +2406,7 @@ enum Feedback {
     struct Row: Decodable, Identifiable {
         let id: UUID; let user_id: UUID; let kind: String; let reason: String?; let message: String; let read_at: String?; let created_at: String
         var label: String {
+            if kind == "report" { return "Denuncia: " + (Safety.reasons.first { $0.id == reason }?.title.lowercased() ?? "otra cosa") }
             guard kind == "cancel" else { return Feedback.kinds.first { $0.id == kind }?.title ?? "Otra cosa" }
             return "Cancela" + (Feedback.reasons.first { $0.id == reason }.map { ": " + $0.title.lowercased() } ?? "")
         }

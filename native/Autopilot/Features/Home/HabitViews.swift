@@ -1195,9 +1195,189 @@ struct Ranked: Decodable, Identifiable {
     let user_id: UUID; let name: String; let workouts: Int; let is_me: Bool
     var id: UUID { user_id }
 
-    /// Vacío si el servidor aún no tiene la función.
+    /// El de la semana, para los avisos: vacío sin Plus o si el servidor no responde.
     static func load() async -> [Ranked] {
-        (try? await Backend.client.rpc("get_friend_ranking", params: ["p_today": LocalDate.string()]).execute().value) ?? []
+        guard let board = await RankBoard.load() else { return [] }
+        return board.ranking(.week, await Face.load())
+    }
+}
+
+/// El ranking por días entrenados de tus amigos o de un grupo (`RankBoard` en la web; `20261231237000_social_plus.sql`).
+struct RankBoard: Decodable, Equatable {
+    enum Period: Int, CaseIterable {
+        case week, month, total
+        var label: String { ["Semana", "Mes", "Siempre"][rawValue] }
+        var title: String { ["Esta semana", "Este mes", "Desde siempre"][rawValue] }
+        /// Lo que queda, contando hoy; «Siempre» no acaba.
+        func left(_ now: Date = Date()) -> String {
+            switch self {
+            case .week: return Ranked.weekLeft(now)
+            case .total: return ""
+            case .month:
+                let calendar = Calendar.current
+                let days = calendar.range(of: .day, in: .month, for: now)?.count ?? 30
+                let left = days - calendar.component(.day, from: now) + 1
+                return left == 1 ? "Acaba hoy" : "Quedan \(left) días"
+            }
+        }
+    }
+    struct Row: Decodable, Equatable {
+        let user_id: UUID; let is_me: Bool; let week: Int; let month: Int; let total: Int; let last_week: Int
+        func days(_ period: Period) -> Int { period == .week ? week : period == .month ? month : total }
+    }
+    /// Falso: es de Plus y no llega ninguna cifra.
+    let plus: Bool
+    let rows: [Row]
+
+    /// `nil` si el servidor aún no tiene la función: no se enseña nada.
+    static func load(_ group: UUID? = nil) async -> RankBoard? {
+        var params = ["p_today": LocalDate.string()]
+        if let group { params["p_group"] = group.uuidString }
+        return try? await Backend.client.rpc("social_ranking", params: params).execute().value
+    }
+
+    private static func name(_ id: UUID, _ faces: [Face]) -> String { faces.first { $0.friend_id == id }?.name ?? "Tu amigo" }
+
+    /// De más a menos días; a igualdad, por nombre.
+    func ranking(_ period: Period, _ faces: [Face]) -> [Ranked] {
+        let list: [Ranked] = rows.map { Ranked(user_id: $0.user_id, name: Self.name($0.user_id, faces), workouts: $0.days(period), is_me: $0.is_me) }
+        return list.sorted { a, b in a.workouts != b.workouts ? a.workouts > b.workouts : a.name.localizedCompare(b.name) == .orderedAscending }
+    }
+
+    /// Quién ganó la semana pasada; `nil` si nadie entrenó (`lastWeekLine` en la web).
+    func lastWeek(_ faces: [Face]) -> String? {
+        let best = rows.map(\.last_week).max() ?? 0
+        guard best > 0, rows.count > 1 else { return nil }
+        let won: [Row] = rows.filter { $0.last_week == best }
+        let others: [String] = won.filter { !$0.is_me }.map { String(Self.name($0.user_id, faces).split(separator: " ").first ?? "tu amigo") }.sorted()
+        let mine = won.contains { $0.is_me }, days = Ranked.days(best)
+        if won.count == 1 { return mine ? "La semana pasada ganaste tú, con \(days)." : "La semana pasada ganó \(others[0]), con \(days)." }
+        if won.count == 2 { return mine ? "La semana pasada empatasteis tú y \(others[0]), con \(days)." : "La semana pasada empataron \(others[0]) y \(others[1]), con \(days)." }
+        return "La semana pasada empataron \(won.count) personas, con \(days)."
+    }
+}
+
+/// Sin Plus, en el sitio del ranking y la comparación: qué es y dónde se ve (`SocialPlusCard` en la web).
+struct SocialPlusCard: View {
+    enum Place: String {
+        case friends = "Quién entrena más cada semana y cada mes, y quién gana en cada músculo."
+        case group = "Quién va primero en el grupo y quién gana en cada músculo."
+        case versus = "Compara tus músculos con los suyos, uno a uno."
+    }
+    let place: Place
+    /// Ya con Plus, se vuelve a pedir lo que faltaba.
+    var onClose: () async -> Void = {}
+    @State private var open = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack { Text("Ranking y músculos").font(.apTitle3).accessibilityAddTraits(.isHeader); Spacer(); PlusBadge() }
+            Text(place.rawValue).font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+            Button("Ver Autopilot Plus") { Haptics.tap(); open = true }.buttonStyle(.pillSecondary).padding(.top, 12)
+        }
+        .padding(16).frame(maxWidth: .infinity, alignment: .leading).surface(Radius.card)
+        .sheet(isPresented: $open, onDismiss: { Task { await onClose() } }) { PlusView() }
+    }
+}
+
+// MARK: - Bloquear y denunciar
+
+/// Lo mismo que `safety.ts` en la web.
+enum Safety {
+    struct Blocked: Decodable, Identifiable, Equatable { let user_id: UUID; let name: String; var id: UUID { user_id } }
+    /// A quién se denuncia: una persona, un grupo o una persona dentro de un grupo.
+    struct Target: Identifiable { let name: String; var user: UUID?; var group: UUID?; var id: String { "\(user?.uuidString ?? "")-\(group?.uuidString ?? "")" } }
+    static let reasons: [(id: String, title: String)] = [("offensive", "Es ofensivo"), ("harass", "Me molesta"), ("fake", "Se hace pasar por otro"), ("other", "Otra cosa")]
+    static let blockHint = "Dejáis de ser amigos, no os veis en los grupos y no puede volver a pedírtelo. No se lo decimos."
+
+    static func block(_ user: UUID, _ on: Bool = true) async -> Bool {
+        struct Params: Encodable { let p_user: UUID; let p_on: Bool }
+        return (try? await Backend.client.rpc("block_user", params: Params(p_user: user, p_on: on)).execute().value) ?? false
+    }
+    /// Vacío también si el servidor aún no tiene la función.
+    static func blocks() async -> [Blocked] { (try? await Backend.client.rpc("my_blocks").execute().value) ?? [] }
+    static func report(_ reason: String, _ message: String, _ target: Target) async -> Bool {
+        struct Params: Encodable { let p_reason: String; let p_message: String; let p_user: UUID?; let p_group: UUID? }
+        let text = String(message.trimmingCharacters(in: .whitespacesAndNewlines).prefix(600))
+        return (try? await Backend.client.rpc("report_abuse", params: Params(p_reason: reason, p_message: text, p_user: target.user, p_group: target.group)).execute().value) ?? false
+    }
+}
+
+/// Denunciar a alguien o a un grupo (`ReportSheet.tsx` en la web).
+struct ReportSheet: View {
+    let target: Safety.Target
+    var onBlocked: () async -> Void = {}
+    @Environment(\.dismiss) private var dismiss
+    @State private var reason: String?
+    @State private var text = ""
+    @State private var block = true
+    @State private var busy = false
+    @State private var sent = false
+    @State private var failed = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    if sent { Text("Gracias. Lo revisamos cuanto antes.").font(.apTitle3).frame(maxWidth: .infinity, minHeight: 160) } else { form }
+                }
+                .padding(20)
+            }
+            .background(Palette.background.ignoresSafeArea())
+            .navigationTitle("Denunciar a \(target.name)")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } } }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    @ViewBuilder private var form: some View {
+        Text("Lo revisamos nosotros. La otra persona no se entera.").font(.apSubhead).foregroundStyle(Palette.muted)
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
+            ForEach(Safety.reasons, id: \.id) { item in choice(item.id, item.title) }
+        }
+        TextField("Cuéntanos más, si quieres", text: $text, axis: .vertical).lineLimit(3...6).textFieldStyle(.plain)
+            .padding(16).background(Palette.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        if target.user != nil {
+            Toggle(isOn: $block) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Bloquear también").font(.apBody)
+                    Text("Dejáis de ser amigos y no os veis en los grupos.").font(.apFootnote).foregroundStyle(Palette.muted)
+                }
+            }
+            .tint(Palette.brandGold)
+        }
+        Button(busy ? "Enviando…" : "Enviar", action: send).buttonStyle(.pill).disabled(reason == nil || busy)
+        if failed { Text("No se pudo enviar. Inténtalo de nuevo.").font(.apFootnote).foregroundStyle(Palette.muted) }
+    }
+
+    private func choice(_ id: String, _ title: String) -> some View {
+        let on = reason == id
+        return Button { Haptics.selection(); reason = id } label: {
+            Text(title).font(.apSubhead.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                .foregroundStyle(on ? Palette.background : Palette.foreground)
+                .padding(.horizontal, 10).frame(maxWidth: .infinity, minHeight: 44)
+                .background(on ? Palette.foreground : Palette.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func send() {
+        guard let reason else { return }
+        busy = true; failed = false
+        Task {
+            guard await Safety.report(reason, text, target) else { busy = false; failed = true; Haptics.error(); return }
+            var blocked = false
+            if block, let user = target.user { blocked = await Safety.block(user) }
+            busy = false; Haptics.success()
+            withAnimation(A11y.reduceMotion ? nil : .smooth(duration: 0.3)) { sent = true }
+            A11y.announce("Gracias. Lo revisamos cuanto antes.")
+            try? await Task.sleep(for: .seconds(1.2))
+            dismiss()
+            if blocked { await onBlocked() }
+        }
     }
 }
 
@@ -1262,24 +1442,27 @@ extension Ranked {
         let left = 7 - (Calendar.current.component(.weekday, from: now) + 5) % 7
         return left == 1 ? "Acaba hoy" : "Quedan \(left) días"
     }
-
-    func named(_ faces: [Face]) -> Ranked { .init(user_id: user_id, name: faces.first { $0.friend_id == user_id }?.name ?? name, workouts: workouts, is_me: is_me) }
 }
 
-/// El ranking de la semana: puesto, cara, nombre y días; tocar a un amigo os compara (`RankingCard` en la web).
+/// El ranking por días entrenados, en la semana, el mes o siempre; tocar a un amigo os compara (`RankingCard` en la web).
 struct RankingCard: View {
-    let ranking: [Ranked]
+    let board: RankBoard
     let faces: [Face]
     /// En un grupo hay quien no es amigo tuyo: ese no se abre.
     var opens: (UUID) -> Bool = { _ in true }
     let onOpen: (UUID) -> Void
+    @State private var chosen = 0
+    private var period: RankBoard.Period { RankBoard.Period(rawValue: chosen) ?? .week }
+    private var ranking: [Ranked] { board.ranking(period, faces) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let ranking = self.ranking
+        return VStack(alignment: .leading, spacing: 0) {
+            SegmentedPill(options: RankBoard.Period.allCases.map(\.label), selection: $chosen).padding(.bottom, 16)
             HStack(alignment: .firstTextBaseline) {
-                Text("Esta semana").font(.apTitle3).accessibilityAddTraits(.isHeader)
+                Text(period.title).font(.apTitle3).accessibilityAddTraits(.isHeader)
                 Spacer()
-                Text(Ranked.weekLeft()).font(.apFootnote).foregroundStyle(Palette.muted)
+                Text(period.left()).font(.apFootnote).foregroundStyle(Palette.muted)
             }
             Text(Ranked.line(ranking)).font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 4).padding(.bottom, 8)
             ForEach(Array(ranking.enumerated()), id: \.element.id) { i, item in
@@ -1287,6 +1470,11 @@ struct RankingCard: View {
                     .buttonStyle(.plain).disabled(item.is_me || !opens(item.user_id))
                     .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
                     .accessibilityHint(item.is_me || !opens(item.user_id) ? "" : "Os compara músculo a músculo")
+            }
+            if period == .week, let last = board.lastWeek(faces) {
+                Text(last).font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
+                    .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 0.5) }
             }
         }
         .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 8).surface(Radius.card)
@@ -1352,11 +1540,12 @@ struct FriendsSection: View {
     @ViewBuilder private var content: some View {
         FriendRequests()
         if !social.friends.isEmpty {
-            if social.ranking.count > 1 {
-                RankingCard(ranking: social.ranking.map { $0.named(social.faces) }, faces: social.faces) { id in rival = social.friends.first { $0.friend_id == id } }
+            if let board = social.board, board.plus, board.rows.count > 1 {
+                RankingCard(board: board, faces: social.known) { id in rival = social.friends.first { $0.friend_id == id } }
             } else {
                 FriendsList { rival = $0 }
             }
+            if social.board?.plus == false { SocialPlusCard(place: .friends) { await social.load(session.userId) } }
         }
         FriendGroupsSection { id in rival = social.friends.first { $0.friend_id == id } }
         ShowMyFace(faces: social.faces, hasFriends: !social.friends.isEmpty) { await social.load(session.userId) }
@@ -1379,12 +1568,12 @@ struct FriendGroup: Decodable, Identifiable, Equatable {
     var waiting: [UUID]
     var pending: [Guest]?
 
-    var ranking: [Ranked] { people.map { Ranked(user_id: $0.user_id, name: $0.name, workouts: $0.workouts, is_me: $0.is_me) } }
     var faces: [Face] { people.map { Face(friend_id: $0.user_id, name: $0.name, avatar_url: $0.avatar_url, is_me: $0.is_me, visible: true) } }
     /// Los demás, también los que aún no han respondido.
     var inside: [UUID] { people.filter { !$0.is_me }.map(\.user_id) + waiting }
-    /// «Puesto 2 de 5».
-    var place: String {
+    /// «Puesto 2 de 5»; sin Plus no se sabe el puesto: cuántos sois.
+    func place(_ plus: Bool) -> String {
+        if !plus, people.count > 1 { return "\(people.count) personas" }
         guard people.count > 1, let me = people.first(where: \.is_me) else { return "Solo estás tú, de momento" }
         return "Puesto \(1 + people.filter { $0.workouts > me.workouts }.count) de \(people.count)"
     }
@@ -1490,14 +1679,14 @@ struct FriendGroupsSection: View {
     private func card(_ mine: [FriendGroup]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Grupos").font(.apTitle3).accessibilityAddTraits(.isHeader)
-            if mine.isEmpty { Text("Para picaros entre unos cuantos, cada grupo con su ranking.").font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 4) }
+            if mine.isEmpty { Text("Para entrenar entre unos cuantos y pasaros rutinas.").font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 4) }
             ForEach(mine) { group in
                 Button { Haptics.selection(); open = group } label: {
                     HStack(spacing: 12) {
                         AvatarView(name: group.name, url: group.photo_url, size: 44)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(group.name).font(.apBody.weight(.semibold)).foregroundStyle(Palette.foreground).rowLine()
-                            Text(group.place).font(.apFootnote).foregroundStyle(Palette.muted)
+                            Text(group.place(social.board?.plus != false)).font(.apFootnote).foregroundStyle(Palette.muted)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.6)).accessibilityHidden(true)
@@ -1737,6 +1926,9 @@ private struct GroupScreen: View {
     @State private var editing: GroupEditor.Mode?
     @State private var leaving = false
     @State private var removing: FriendGroup.Guest?
+    @State private var blocking: FriendGroup.Guest?
+    @State private var reporting: Safety.Target?
+    @State private var board: RankBoard?
     /// A quién le acabas de pedir amistad, y lo que se te dice.
     @State private var asked: Set<UUID> = []
     @State private var note: String?
@@ -1759,10 +1951,16 @@ private struct GroupScreen: View {
         .confirmationDialog("¿Sacar a \(removing?.name ?? "") de «\(group.name)»?", isPresented: asksRemoval, titleVisibility: .visible, presenting: removing) { person in
             Button("Sacar del grupo", role: .destructive) { remove(person.user_id) }
         }
-        .task(id: group.people.map(\.user_id)) {
-            guard group.people.count > 1, let found = await GroupMuscle.load(group.id) else { return }
-            withAnimation(A11y.reduceMotion ? nil : .smooth(duration: 0.3)) { levels = found; muscles = GroupMuscle.of(group.people, found) }
-        }
+        .task(id: group.people.map(\.user_id)) { await loadLevels() }
+        .sheet(item: $reporting) { target in ReportSheet(target: target) { await gone() } }
+        .confirmationDialog("¿Bloquear a \(blocking?.name ?? "")?", isPresented: asksBlock, titleVisibility: .visible, presenting: blocking) { person in
+            Button("Bloquear", role: .destructive) {
+                Task {
+                    guard await Safety.block(person.user_id) else { Haptics.error(); failed = true; return }
+                    Haptics.success(); await gone()
+                }
+            }
+        } message: { _ in Text(Safety.blockHint) }
         .confirmationDialog("¿Salir de «\(group.name)»?", isPresented: $leaving, titleVisibility: .visible) {
             Button("Salir del grupo", role: .destructive) {
                 Task {
@@ -1778,19 +1976,43 @@ private struct GroupScreen: View {
             VStack(alignment: .leading, spacing: 16) {
                 hero
                 if group.people.count > 1 {
-                    RankingCard(ranking: group.ranking, faces: group.faces, opens: { id in social.friends.contains { $0.friend_id == id } }, onOpen: onOpenFriend)
+                    compare
                 } else {
-                    Text("\(group.place). El ranking empieza cuando entre alguien más.").font(.apSubhead).foregroundStyle(Palette.muted)
+                    Text("\(group.place(true)). Empieza cuando entre alguien más.").font(.apSubhead).foregroundStyle(Palette.muted)
                 }
                 if !muscles.isEmpty { GroupMusclesCard(group: group, levels: levels, muscles: muscles).transition(.opacity) }
-                GroupPeopleCard(group: group, asked: asked, onFriend: onOpenFriend, onAsk: ask, onAdd: { Haptics.tap(); editing = .add }, onAdmin: setAdmin, onRemove: { removing = $0 })
+                GroupPeopleCard(group: group, asked: asked, onFriend: onOpenFriend, onAsk: ask, onAdd: { Haptics.tap(); editing = .add }, onAdmin: setAdmin, onRemove: { removing = $0 },
+                                onReport: { reporting = .init(name: $0.name, user: $0.user_id, group: group.id) }, onBlock: { blocking = $0 })
                 if let note { Text(note).font(.apFootnote).foregroundStyle(Palette.muted).padding(.horizontal, 4).transition(.opacity) }
+                Button("Denunciar grupo") { Haptics.tap(); reporting = .init(name: "«\(group.name)»", group: group.id) }.font(.apBody).buttonStyle(.plain).foregroundStyle(Palette.foreground).frame(maxWidth: .infinity, minHeight: 48)
                 Button("Salir del grupo", role: .destructive) { leaving = true }.font(.apBody).foregroundStyle(Palette.destructive).frame(maxWidth: .infinity, minHeight: 48)
                 if failed { Text(FriendGroup.failed).font(.apFootnote).foregroundStyle(Palette.muted) }
             }
             .padding(20)
         }
     }
+
+    /// El ranking y los músculos; sin Plus, qué añade (`GroupCompare` en la web).
+    @ViewBuilder private var compare: some View {
+        if let board, board.plus, board.rows.count > 1 {
+            RankingCard(board: board, faces: group.faces, opens: { id in social.friends.contains { $0.friend_id == id } }, onOpen: onOpenFriend).transition(.opacity)
+        } else if board?.plus == false {
+            SocialPlusCard(place: .group) { await social.load(session.userId); await loadLevels() }
+        }
+    }
+    private func loadLevels() async {
+        guard group.people.count > 1 else { return }
+        async let next = RankBoard.load(group.id)
+        async let found = GroupMuscle.load(group.id)
+        let (ranking, value) = await (next, found)
+        withAnimation(A11y.reduceMotion ? nil : .smooth(duration: 0.3)) {
+            if let ranking { board = ranking }
+            if let value { levels = value; muscles = GroupMuscle.of(group.people, value) }
+        }
+    }
+    /// Ya no os veis: ni aquí ni entre tus amigos.
+    private func gone() async { await refresh(); await social.load(session.userId) }
+    private var asksBlock: Binding<Bool> { Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } }) }
 
     private var asksRemoval: Binding<Bool> { Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }) }
 
@@ -1844,6 +2066,8 @@ private struct GroupPeopleCard: View {
     let onAdd: () -> Void
     let onAdmin: (UUID, Bool) -> Void
     let onRemove: (FriendGroup.Guest) -> Void
+    let onReport: (FriendGroup.Guest) -> Void
+    let onBlock: (FriendGroup.Guest) -> Void
     @ObservedObject private var social = Friends.shared
 
     private var people: [FriendGroup.Person] {
@@ -1891,14 +2115,16 @@ private struct GroupPeopleCard: View {
 
     @ViewBuilder private func row(_ person: FriendGroup.Person) -> some View {
         if !person.is_me {
-            let id = person.user_id, sent = asked.contains(id)
+            let id = person.user_id, sent = asked.contains(id), guest = FriendGroup.Guest(user_id: person.user_id, name: person.name, avatar_url: person.avatar_url)
             Menu {
                 if social.friends.contains(where: { $0.friend_id == id }) { Button("Comparar músculos") { Haptics.selection(); onFriend(id) } }
                 else { Button(sent ? "Solicitud enviada" : "Añadir a amigos") { onAsk(id) }.disabled(sent) }
                 if group.mine, person.is_creator != true {
                     Button(person.is_admin == true ? "Quitar como administrador" : "Hacer administrador") { Haptics.selection(); onAdmin(id, person.is_admin != true) }
-                    Button("Sacar del grupo", role: .destructive) { onRemove(.init(user_id: id, name: person.name, avatar_url: person.avatar_url)) }
+                    Button("Sacar del grupo", role: .destructive) { onRemove(guest) }
                 }
+                Button("Denunciar") { onReport(guest) }
+                Button("Bloquear", role: .destructive) { onBlock(guest) }
             } label: { label(person, options: true) }
             .buttonStyle(.plain).accessibilityHint("Opciones")
         } else { label(person, options: false) }
@@ -2072,16 +2298,25 @@ struct FriendVersus: View {
     /// 0, delante; 1, detrás.
     @State private var turned = 0
     @State private var removing = false
+    @State private var blocking = false
+    @State private var reporting: Safety.Target?
     @State private var failed = false
+    @ObservedObject private var social = Friends.shared
+    @EnvironmentObject private var session: SessionModel
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 20) {
-                    if let found { versus(friend, found) } else { ProgressView().frame(maxWidth: .infinity, minHeight: 240) }
+                    if social.board?.plus == false { free } else if let found { versus(friend, found) } else { ProgressView().frame(maxWidth: .infinity, minHeight: 240) }
                     if found != nil { FriendShowcaseView(friend: friend.friend_id, name: String(friend.shown(faces).split(separator: " ").first ?? "Tu amigo")) }
-                    if failed { Text("No se pudo quitar. Inténtalo de nuevo.").font(.apFootnote).foregroundStyle(Palette.muted) }
-                    Button("Quitar de amigos") { removing = true }.font(.apBody).buttonStyle(.plain).foregroundStyle(Palette.destructive).frame(minHeight: 44)
+                    if failed { Text("No se pudo hacer. Inténtalo de nuevo.").font(.apFootnote).foregroundStyle(Palette.muted) }
+                    VStack(spacing: 0) {
+                        Button("Denunciar") { Haptics.tap(); reporting = .init(name: friend.shown(faces), user: friend.friend_id) }.foregroundStyle(Palette.foreground).frame(minHeight: 44)
+                        Button("Bloquear") { blocking = true }.foregroundStyle(Palette.destructive).frame(minHeight: 44)
+                        Button("Quitar de amigos") { removing = true }.foregroundStyle(Palette.destructive).frame(minHeight: 44)
+                    }
+                    .font(.apBody).buttonStyle(.plain)
                 }
                 .padding(.horizontal, 20).padding(.vertical, 12).frame(maxWidth: 680).frame(maxWidth: .infinity)
             }
@@ -2093,12 +2328,35 @@ struct FriendVersus: View {
             .confirmationDialog("¿Quitar a \(friend.shown(faces)) de tus amigos?", isPresented: $removing, titleVisibility: .visible) {
                 Button("Quitar", role: .destructive) { Task { await remove() } }
             }
+            .confirmationDialog("¿Bloquear a \(friend.shown(faces))?", isPresented: $blocking, titleVisibility: .visible) {
+                Button("Bloquear", role: .destructive) {
+                    Task {
+                        guard await Safety.block(friend.friend_id) else { failed = true; Haptics.error(); return }
+                        Haptics.success(); dismiss(); await onRemoved()
+                    }
+                }
+            } message: { Text(Safety.blockHint) }
+            .sheet(item: $reporting) { target in ReportSheet(target: target) { dismiss(); await onRemoved() } }
         }
         .presentationDragIndicator(.visible)
-        .task { found = await MuscleRank.of(friend.friend_id) ?? [:] }
+        .task { await loadRanks() }
         #if os(macOS)
         .frame(minWidth: 460, minHeight: 640)
         #endif
+    }
+
+    private func loadRanks() async { found = await MuscleRank.of(friend.friend_id) ?? [:] }
+
+    /// Compararse es de Plus: sin él, su cara, qué añade Plus y lo que enseña.
+    private var free: some View {
+        VStack(spacing: 20) {
+            VStack(spacing: 8) {
+                AvatarView(name: friend.shown(faces), url: faces.first { $0.friend_id == friend.friend_id }?.avatar_url, size: 84)
+                Text(friend.shown(faces)).font(.apTitle2).rowLine().accessibilityAddTraits(.isHeader)
+                if friend.shared_weeks > 0 { Text("Lleváis \(friend.shared_weeks) \(friend.shared_weeks == 1 ? "semana" : "semanas") entrenando los dos").font(.apSubhead).foregroundStyle(Palette.muted) }
+            }
+            SocialPlusCard(place: .versus) { await social.load(session.userId); await loadRanks() }
+        }
     }
 
     private func remove() async {
@@ -2510,7 +2768,8 @@ struct MuscleRanksView: View {
     @Published var username: String?
     @Published private(set) var requests: [Request] = []
     @Published private(set) var friends: [FriendsSection.Friend] = []
-    @Published private(set) var ranking: [Ranked] = []
+    /// El ranking con tus amigos; `plus` falso, es de Plus.
+    @Published private(set) var board: RankBoard?
     @Published private(set) var faces: [Face] = []
     @Published private(set) var loaded = false
     private var userId: UUID?
@@ -2523,24 +2782,32 @@ struct MuscleRanksView: View {
             userId = id
             // El último, guardado: la tarjeta sale en el primer instante. Es de esta cuenta.
             username = UserDefaults.standard.string(forKey: Self.key(id))
-            requests = []; friends = []; ranking = []; faces = []; loaded = false
+            requests = []; friends = []; board = nil; faces = []; loaded = false
         }
         // En su propia tarea: repintar la pantalla no corta la petición.
         await Task {
             async let own: String? = try? await Backend.client.rpc("my_username").execute().value
             async let asked: [Request]? = try? await Backend.client.rpc("my_friend_requests").execute().value
             async let list: [FriendsSection.Friend]? = try? await Backend.client.rpc("get_friends", params: ["p_today": LocalDate.string()]).execute().value
-            async let week = Ranked.load()
+            async let week = RankBoard.load()
             async let seen = Face.load()
             let (name, pending, found, places, people) = await (own, asked, list, week, seen)
             guard id == userId else { return }
             if let name { username = name; UserDefaults.standard.set(name, forKey: Self.key(id)) }
             requests = pending ?? requests
             faces = people
-            ranking = places
+            if let places { board = places }
             friends = found ?? friends
             loaded = true
         }.value
+    }
+
+    /// Todos con nombre: el que enseñan o, si no, su inicial.
+    var known: [Face] {
+        faces.map { face in
+            guard face.name == nil, let friend = friends.first(where: { $0.friend_id == face.friend_id }) else { return face }
+            return Face(friend_id: face.friend_id, name: friend.name, avatar_url: face.avatar_url, is_me: face.is_me, visible: face.visible)
+        }
     }
 
     /// Lo que se le dice a quien añade a alguien (`ADD_ANSWERS` en la web).
@@ -2646,7 +2913,7 @@ struct AddFriendCard: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(social.friends.isEmpty ? "Entrena con un amigo" : "Añadir amigo").font(.apTitle3).accessibilityAddTraits(.isHeader)
             if social.friends.isEmpty {
-                Text("Escribe su nombre de usuario. Veréis quién entrena más días cada semana.").font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                Text("Escribe su nombre de usuario. Os pasáis rutinas y montáis grupos.").font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 8) {
                 UsernameField(placeholder: "@ su nombre de usuario", text: $input) { Task { await add() } }

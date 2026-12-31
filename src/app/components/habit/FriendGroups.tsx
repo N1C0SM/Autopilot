@@ -2,8 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ChevronRight, MoreHorizontal, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
-import { FriendFace, RankingCard, type useFriends } from "@/app/components/habit/Friends";
+import { FriendFace, RankingCard, SocialPlusCard, type useFriends } from "@/app/components/habit/Friends";
 import GroupMuscles from "@/app/components/habit/GroupMuscles";
+import ReportSheet, { askToBlock, type ReportTarget } from "@/app/components/habit/ReportSheet";
+import { loadBoard, type RankBoard } from "@/shared/lib/friendRanking";
+import { SAFETY_COPY } from "@/shared/lib/safety";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import { Button } from "@/shared/components/ui/button";
 import { ADD_ANSWERS } from "@/shared/lib/friendInvites";
@@ -90,7 +93,7 @@ function GroupEditor({ mode, group, social, userId, onSaved }: { mode: Editing; 
 }
 
 /** Quién está y quién administra; al tocar a alguien, compararos o añadirlo a amigos y, si administras tú, nombrarlo y sacarlo (`GroupPeopleCard` en la app). */
-function GroupPeople({ group, isFriend, asked, onFriend, onAsk, onAdd, onAdmin, onRemove }: { group: FriendGroup; isFriend: (id: string) => boolean; asked: string[]; onFriend: (id: string) => void; onAsk: (id: string) => void; onAdd: () => void; onAdmin: (id: string, admin: boolean) => void; onRemove: (id: string, name: string) => void }) {
+function GroupPeople({ group, isFriend, asked, onFriend, onAsk, onAdd, onAdmin, onRemove, onReport, onBlock }: { group: FriendGroup; isFriend: (id: string) => boolean; asked: string[]; onFriend: (id: string) => void; onAsk: (id: string) => void; onAdd: () => void; onAdmin: (id: string, admin: boolean) => void; onRemove: (id: string, name: string) => void; onReport: (id: string, name: string) => void; onBlock: (id: string, name: string) => void }) {
   const people = [...group.people].sort((a, b) => Number(b.is_me) - Number(a.is_me) || Number(b.is_admin ?? false) - Number(a.is_admin ?? false) || a.name.localeCompare(b.name));
   const row = "flex min-h-[60px] w-full items-center gap-3 text-left";
   return (
@@ -115,6 +118,8 @@ function GroupPeople({ group, isFriend, asked, onFriend, onAsk, onAdd, onAdmin, 
                       : <DropdownMenuItem disabled={asked.includes(p.user_id)} onSelect={() => onAsk(p.user_id)}>{asked.includes(p.user_id) ? GROUP_COPY.asked : GROUP_COPY.add}</DropdownMenuItem>}
                     {group.mine && !p.is_creator && <DropdownMenuItem onSelect={() => onAdmin(p.user_id, !p.is_admin)}>{p.is_admin ? GROUP_COPY.dropAdmin : GROUP_COPY.makeAdmin}</DropdownMenuItem>}
                     {group.mine && !p.is_creator && <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => onRemove(p.user_id, p.name)}>{GROUP_COPY.remove}</DropdownMenuItem>}
+                    <DropdownMenuItem onSelect={() => onReport(p.user_id, p.name)}>{SAFETY_COPY.report}</DropdownMenuItem>
+                    <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => onBlock(p.user_id, p.name)}>{SAFETY_COPY.block}</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
@@ -138,6 +143,19 @@ function GroupPeople({ group, isFriend, asked, onFriend, onAsk, onAdd, onAdmin, 
   );
 }
 
+/** El ranking y los músculos del grupo; sin Plus, qué añade (`GroupScreen` en la app). */
+function GroupCompare({ group, isFriend, onFriend }: { group: FriendGroup; isFriend: (id: string) => boolean; onFriend: (id: string) => void }) {
+  const [board, setBoard] = useState<RankBoard | null>(null);
+  useEffect(() => { let active = true; void loadBoard(group.id).then((next) => { if (active && next) setBoard(next); }); return () => { active = false; }; }, [group.id, group.people.length]);
+  if (board?.plus === false) return <SocialPlusCard where="group" />;
+  return (
+    <>
+      {board && board.rows.length > 1 && <RankingCard board={board} faces={group.people.map((p) => ({ friend_id: p.user_id, name: p.name, avatar_url: p.avatar_url }))} opens={isFriend} onOpen={onFriend} />}
+      <GroupMuscles group={group} />
+    </>
+  );
+}
+
 /** Tus grupos en Amigos: invitaciones, cómo vas en cada uno y crear otro (`FriendGroupsSection` en la app). */
 export default function FriendGroups({ social, userId, onOpenFriend }: { social: Social; userId: string; onOpenFriend: (id: string) => void }) {
   const [groups, setGroups] = useState<FriendGroup[] | null>(null);
@@ -145,6 +163,7 @@ export default function FriendGroups({ social, userId, onOpenFriend }: { social:
   const [editing, setEditing] = useState<Editing | null>(null);
   /** A quién le acabas de pedir amistad. */
   const [asked, setAsked] = useState<string[]>([]);
+  const [reporting, setReporting] = useState<ReportTarget | null>(null);
   const load = useCallback(async () => { const next = await loadGroups(); if (next) setGroups(next); }, []);
   useEffect(() => { void load(); }, [load]);
   // Al cerrar, la hoja conserva lo que enseñaba mientras se va.
@@ -186,6 +205,9 @@ export default function FriendGroups({ social, userId, onOpenFriend }: { social:
     if (good) toast.success(ADD_ANSWERS[answer]); else { setAsked((list) => list.filter((item) => item !== id)); toast.error(ADD_ANSWERS[answer]); }
     if (answer === "added" || answer === "friends") void social.load();
   };
+  // Ya no os veis: ni aquí ni entre tus amigos.
+  const gone = () => { void load(); void social.load(); };
+  const block = async (id: string, name: string) => { if (await askToBlock(id, name)) gone(); };
   const remove = (group: FriendGroup, id: string, name: string) => {
     if (!window.confirm(`¿Sacar a ${name} de «${group.name}»?`)) return;
     void change(group, { ...group, people: group.people.filter((p) => p.user_id !== id), waiting: group.waiting.filter((item) => item !== id), pending: group.pending?.filter((p) => p.user_id !== id) }, leaveGroup(group.id, id));
@@ -214,7 +236,7 @@ export default function FriendGroups({ social, userId, onOpenFriend }: { social:
             <li key={group.id} className="sep-b">
               <button type="button" onClick={() => { void hapticSelection(); setOpenId(group.id); }} className="flex min-h-[64px] w-full items-center gap-3 text-left active:opacity-60">
                 <FriendFace name={group.name} url={group.photo_url} size={44} />
-                <span className="min-w-0 flex-1"><span className="block truncate type-body font-semibold">{group.name}</span><span className="block type-footnote text-muted-foreground">{groupPlace(group)}</span></span>
+                <span className="min-w-0 flex-1"><span className="block truncate type-body font-semibold">{group.name}</span><span className="block type-footnote text-muted-foreground">{groupPlace(group, social.board?.plus !== false)}</span></span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" strokeWidth={2.5} aria-hidden="true" />
               </button>
             </li>
@@ -235,15 +257,18 @@ export default function FriendGroups({ social, userId, onOpenFriend }: { social:
               {shown.mine && <button type="button" onClick={() => { void hapticTap(); setEditing("edit"); }} className="min-h-11 px-3 type-subhead font-semibold active:opacity-60">{GROUP_COPY.edit}</button>}
             </div>
             {shown.people.length > 1
-              ? <RankingCard ranking={shown.people.map((p) => ({ ...p, name: p.name }))} faces={shown.people.map((p) => ({ friend_id: p.user_id, name: p.name, avatar_url: p.avatar_url, is_me: p.is_me, visible: true }))}
-                  opens={(id) => social.friends.some((f) => f.friend_id === id)} onOpen={(id) => { setOpenId(null); onOpenFriend(id); }} />
-              : <p className="type-subhead text-muted-foreground">{groupPlace(shown)}. El ranking empieza cuando entre alguien más.</p>}
-            <GroupMuscles group={shown} />
-            <GroupPeople group={shown} isFriend={(id) => social.friends.some((f) => f.friend_id === id)} asked={asked} onFriend={(id) => { setOpenId(null); onOpenFriend(id); }} onAsk={(id) => void ask(shown, id)} onAdd={() => { void hapticTap(); setEditing("add"); }} onAdmin={(id, on) => admin(shown, id, on)} onRemove={(id, name) => remove(shown, id, name)} />
-            <Button type="button" variant="ghost" size="lg" className="w-full text-destructive" onClick={() => void leave(shown)}>{GROUP_COPY.leave}</Button>
+              ? <GroupCompare key={shown.id} group={shown} isFriend={(id) => social.friends.some((f) => f.friend_id === id)} onFriend={(id) => { setOpenId(null); onOpenFriend(id); }} />
+              : <p className="type-subhead text-muted-foreground">{groupPlace(shown)}. Empieza cuando entre alguien más.</p>}
+            <GroupPeople group={shown} isFriend={(id) => social.friends.some((f) => f.friend_id === id)} asked={asked} onFriend={(id) => { setOpenId(null); onOpenFriend(id); }} onAsk={(id) => void ask(shown, id)} onAdd={() => { void hapticTap(); setEditing("add"); }} onAdmin={(id, on) => admin(shown, id, on)} onRemove={(id, name) => remove(shown, id, name)}
+              onReport={(id, name) => setReporting({ name, user: id, group: shown.id })} onBlock={(id, name) => void block(id, name)} />
+            <div className="shrink-0">
+              <Button type="button" variant="ghost" size="lg" className="w-full" onClick={() => setReporting({ name: `«${shown.name}»`, group: shown.id })}>{SAFETY_COPY.reportGroup}</Button>
+              <Button type="button" variant="ghost" size="lg" className="w-full text-destructive" onClick={() => void leave(shown)}>{GROUP_COPY.leave}</Button>
+            </div>
           </div>
         )}
       </ResponsiveSheet>
+      <ReportSheet target={reporting} onClose={() => setReporting(null)} onBlocked={gone} />
       <ResponsiveSheet open={editing !== null} onOpenChange={(on) => { if (!on) setEditing(null); }} title={editing === "new" ? "Grupo nuevo" : editing === "add" ? GROUP_COPY.invite : GROUP_COPY.edit}>
         {editing && <GroupEditor mode={editing} group={editing === "new" ? null : shown} userId={userId} social={social} onSaved={async () => { await load(); setEditing(null); }} />}
       </ResponsiveSheet>

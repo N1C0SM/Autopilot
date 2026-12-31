@@ -384,8 +384,9 @@ enum HabitReminders {
         if trained.contains(LocalDate.string()) { busy.insert(LocalDate.string()) }
         if let day = await remindScan(userId: userId, busy: busy) { busy.insert(day) }
         // Lo de tus amigos, si aún no se ha leído en esta apertura.
-        var ranking = await Friends.shared.ranking
-        if ranking.isEmpty { ranking = await Ranked.load() }
+        let board = await Friends.shared.board, faces = await Friends.shared.known
+        let ranking: [Ranked]
+        if let board { ranking = board.ranking(.week, faces) } else { ranking = await Ranked.load() }
         let eats = await NutritionAccess.shared.isOn
         let meal = eats ? WidgetSnapshot.load().meals?.first { ["comida", "almuerzo"].contains($0.name.lowercased()) }?.dish : nil
         for extra in extras(busy: busy, done: done.count, total: sessions.count, weekendTaken: streak.atRisk, weeks: streak.weeks, ranking: ranking, meal: meal) {

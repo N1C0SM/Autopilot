@@ -54,6 +54,7 @@ export const TIERS = {
       "Comidas de cada día según tus gustos y alergias",
       "Progresión de cargas calculada con tus registros",
       "Estadísticas avanzadas de tu evolución",
+      "Ranking y comparación de músculos con tus amigos",
     ],
     notIncluded: [],
     cta: "Elegir Plus",

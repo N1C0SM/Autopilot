@@ -58,7 +58,7 @@ import { isIOSNative } from "@/shared/lib/platform";
 import { useFreeCampaign } from "@/shared/lib/freeCampaign";
 import { describeCheckoutError } from "@/shared/lib/checkoutErrors";
 import BasicNutrition from "@/app/components/dashboard/BasicNutrition";
-import { NUTRITION_TOUR, OPEN_PLUS_WELCOME, OPEN_TOUR, plusJustUnlocked, takeFirstTour, type TourSection } from "@/shared/lib/plusWelcome";
+import { NUTRITION_TOUR, OPEN_PLUS, OPEN_PLUS_WELCOME, OPEN_TOUR, plusJustUnlocked, takeFirstTour, type TourSection } from "@/shared/lib/plusWelcome";
 import type { HelpStep } from "@/shared/lib/helpTopics";
 
 const AppTour = lazy(() => import("@/app/components/dashboard/AppTour"));
@@ -275,6 +275,13 @@ const Dashboard = () => {
     if (loading || loadError || campaign || !user) return;
     if (plusJustUnlocked(user.id, nutrition && consumerPlan !== "free")) setPlusWelcome(true);
   }, [loading, loadError, campaign, user, nutrition, consumerPlan]);
+  // La oferta de Plus vive en Ajustes: se llega desde donde se eche en falta.
+  useEffect(() => {
+    const open = () => { setSection("settings"); openSettingsPage("ajustes-plan"); };
+    window.addEventListener(OPEN_PLUS, open);
+    return () => window.removeEventListener(OPEN_PLUS, open);
+  }, [setSection, openSettingsPage]);
+
   // Desde Ajustes se vuelven a ver.
   useEffect(() => {
     const tour = () => setTourOpen("again");

@@ -118,7 +118,7 @@ export const TOUR_PAGES: readonly TourPage[] = [
   },
   {
     section: "settings", panther: "pantera-explica", turtle: "tortuga-duda", ask: "Mi primo dice que entrena más",
-    title: "Invítale y lo vemos", detail: "Búscale por su nombre de usuario y veréis quién entrena más cada semana.", reply: "¡Se va a enterar!",
+    title: "Invítale y lo vemos", detail: "Búscale por su nombre de usuario: os pasáis rutinas y, con Plus, competís.", reply: "¡Se va a enterar!",
   },
   {
     section: "settings", panther: "pantera-movil", turtle: "tortuga-duda", ask: "¿Y si cambio de objetivo?",
@@ -202,6 +202,8 @@ export const TOUR_PLUS = { ask: "¡Lo quiero todo!", title: "¡De 60 a 62,5!", d
 export const NUTRITION_TOUR = ["Tu día en una rueda", "Esto te toca hoy", "Qué lleva cada una", "Márcala al comerla", "Cambia tus comidas"].map((title) => ({ title }));
 
 export const OPEN_TOUR = "autopilot:tour";
+/** Lleva a la oferta de Plus desde cualquier pantalla. */
+export const OPEN_PLUS = "autopilot:plus";
 export const OPEN_PLUS_WELCOME = "autopilot:plus-welcome";
 
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };

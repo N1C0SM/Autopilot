@@ -11,7 +11,11 @@ import { muscleRanks } from "@/shared/lib/muscleRanks";
 import { buildExerciseHistory, type WorkoutLogRecord } from "@/shared/lib/workoutMetrics";
 import { cn } from "@/shared/lib/utils";
 import { hapticNotify, hapticSelection, hapticTap } from "@/shared/lib/native";
-import { rankingLine, rankOf, weekLeft, type Ranked } from "@/shared/lib/friendRanking";
+import { lastWeekLine, loadBoard, periodLeft, RANK_PERIODS, rankBy, rankingLine, rankOf, SOCIAL_PLUS, type RankBoard, type RankPeriod } from "@/shared/lib/friendRanking";
+import { SegmentThumb } from "@/shared/components/ui/tabs";
+import { PlusBadge } from "@/shared/components/ui/plus-badge";
+import { usePlanAvailability } from "@/shared/lib/planCatalog";
+import { OPEN_PLUS } from "@/shared/lib/plusWelcome";
 
 /** El nombre completo y la cara de cada amigo, y lo tuyo (`get_friend_faces`); `visible`, si los demás ven lo tuyo. */
 export interface Face { friend_id: string; name: string | null; avatar_url: string | null; is_me: boolean; visible: boolean }
@@ -176,7 +180,7 @@ export function AddFriendCard({ social }: { social: ReturnType<typeof useFriends
   return (
     <section aria-label="Añadir amigo" className="surface-card flex flex-col gap-3 p-4">
       <h3 className="type-title3">{social.friends.length ? "Añadir amigo" : "Entrena con un amigo"}</h3>
-      {social.friends.length === 0 && <p className="type-subhead text-muted-foreground">Escribe su nombre de usuario. Veréis quién entrena más días cada semana.</p>}
+      {social.friends.length === 0 && <p className="type-subhead text-muted-foreground">Escribe su nombre de usuario. Os pasáis rutinas y montáis grupos.</p>}
       <AddFriendField onAdded={() => void social.load()} />
     </section>
   );
@@ -187,21 +191,22 @@ export function useFriends() {
   const [username, setUsername] = useState<string | null>(null);
   const [requests, setRequests] = useState<FriendRequest[]>([]);
   const [friends, setFriends] = useState<Friend[]>([]);
-  const [ranking, setRanking] = useState<Ranked[]>([]);
+  /** El ranking con tus amigos; `plus` falso, es de Plus. */
+  const [board, setBoard] = useState<RankBoard | null>(null);
   const [faces, setFaces] = useState<Face[]>([]);
   const [loaded, setLoaded] = useState(false);
 
   const load = useCallback(async () => {
     const p_today = toYmd(new Date());
-    const [own, asked, list, week, face] = await Promise.all([rpc("my_username"), rpc("my_friend_requests"),
-      rpc("get_friends", { p_today }), rpc("get_friend_ranking", { p_today }), rpc("get_friend_faces")]);
+    const [own, asked, list, next, face] = await Promise.all([rpc("my_username"), rpc("my_friend_requests"),
+      rpc("get_friends", { p_today }), loadBoard(), rpc("get_friend_faces")]);
     if (own.error || typeof own.data !== "string") { setLoaded(true); return; }
     setUsername(own.data);
     if (!asked.error && Array.isArray(asked.data)) setRequests(asked.data as FriendRequest[]);
     const known = !face.error && Array.isArray(face.data) ? face.data as Face[] : [];
     setFaces(known);
     const nameOf = (id: string, name: string) => known.find((item) => item.friend_id === id)?.name ?? name;
-    if (!week.error && Array.isArray(week.data)) setRanking((week.data as Ranked[]).map((item) => ({ ...item, name: nameOf(item.user_id, item.name) })));
+    if (next) setBoard(next);
     if (!list.error && Array.isArray(list.data)) setFriends((list.data as Friend[]).map((item) => ({ ...item, name: nameOf(item.friend_id, item.name) })));
     setLoaded(true);
   }, []);
@@ -217,7 +222,7 @@ export function useFriends() {
     toast.error("No se pudo responder. Inténtalo de nuevo.");
   };
 
-  return { username, setUsername, requests, answer, friends, ranking, faces, loaded, load };
+  return { username, setUsername, requests, answer, friends, board, faces, loaded, load };
 }
 
 /** Un amigo en una lista: su cara, su nombre y se abre (`FriendRow` en la app). */
@@ -229,13 +234,23 @@ export const FriendRow = ({ name, url, onOpen }: { name: string; url?: string | 
   </button>
 );
 
-/** El ranking de la semana: puesto, cara, nombre y días; tocar a un amigo os compara (`RankingCard` en la app). */
-export function RankingCard({ ranking, faces, onOpen, opens = () => true }: { ranking: Ranked[]; faces: Face[]; onOpen: (id: string) => void; /** En un grupo hay quien no es amigo tuyo: ese no se abre. */ opens?: (id: string) => boolean }) {
+/** El ranking por días entrenados, en la semana, el mes o siempre; tocar a un amigo os compara (`RankingCard` en la app). */
+export function RankingCard({ board, faces, onOpen, opens = () => true }: { board: RankBoard; faces: Pick<Face, "friend_id" | "name" | "avatar_url">[]; onOpen: (id: string) => void; /** En un grupo hay quien no es amigo tuyo: ese no se abre. */ opens?: (id: string) => boolean }) {
+  const [period, setPeriod] = useState<RankPeriod>("week");
+  const nameOf = (id: string) => faces.find((face) => face.friend_id === id)?.name ?? "Tu amigo";
+  const ranking = rankBy(board.rows, period, nameOf), last = period === "week" ? lastWeekLine(board.rows, nameOf) : "";
   return (
-    <section aria-label="Esta semana" className="surface-card px-4 pb-2 pt-4">
-      <p className="flex items-baseline justify-between gap-3"><span className="type-title3">Esta semana</span><span className="type-footnote text-muted-foreground">{weekLeft()}</span></p>
+    <section aria-label="Ranking" className="surface-card shrink-0 px-4 pb-2 pt-4 animate-in fade-in">
+      <div role="tablist" aria-label="Periodo" className="relative mb-4 flex h-10 items-center gap-1 rounded-full bg-[hsl(var(--segment-track,var(--secondary)))] p-1">
+        <SegmentThumb />
+        {RANK_PERIODS.map(({ id, label }) => (
+          <button key={id} type="button" role="tab" aria-selected={period === id} onClick={() => { void hapticSelection(); setPeriod(id); }}
+            className={cn("relative h-full flex-1 rounded-full type-subhead", period === id ? "font-semibold text-foreground" : "text-muted-foreground")}>{label}</button>
+        ))}
+      </div>
+      <p className="flex items-baseline justify-between gap-3"><span className="type-title3">{RANK_PERIODS.find((item) => item.id === period)?.title}</span><span className="type-footnote text-muted-foreground">{periodLeft(period)}</span></p>
       <p className="mb-2 mt-1 type-subhead text-muted-foreground">{rankingLine(ranking)}</p>
-      <ol>
+      <ol key={period} className="animate-in fade-in">
         {ranking.map((item, i) => {
           const place = rankOf(ranking, item), first = place === 1 && item.workouts > 0, fixed = item.is_me || !opens(item.user_id);
           const row = (
@@ -256,6 +271,20 @@ export function RankingCard({ ranking, faces, onOpen, opens = () => true }: { ra
           );
         })}
       </ol>
+      {last && <p className="sep-t py-3 type-footnote text-muted-foreground">{last}</p>}
+    </section>
+  );
+}
+
+/** Sin Plus, en el sitio del ranking y la comparación: qué es y dónde se ve (`SocialPlusCard` en la app). */
+export function SocialPlusCard({ where }: { where: "friends" | "group" | "versus" }) {
+  const { plus } = usePlanAvailability();
+  if (!plus) return null;
+  return (
+    <section aria-label={SOCIAL_PLUS.title} className="surface-card shrink-0 p-4">
+      <p className="flex items-center justify-between gap-3"><span className="type-title3">{SOCIAL_PLUS.title}</span><PlusBadge /></p>
+      <p className="mt-1 type-subhead text-muted-foreground">{SOCIAL_PLUS[where]}</p>
+      <Button type="button" variant="secondary" size="lg" className="mt-4 w-full" onClick={() => { void hapticTap(); window.dispatchEvent(new Event(OPEN_PLUS)); }}>{SOCIAL_PLUS.button}</Button>
     </section>
   );
 }
@@ -281,13 +310,14 @@ export const removeFriend = async (friend: string): Promise<boolean> => !(await 
 
 /** «Amigos» en Ajustes: cómo vais esta semana y, debajo, cómo añadir a alguien (`FriendsSection` en la app). */
 export function FriendsPanel({ social, onOpen, groups }: { social: ReturnType<typeof useFriends>; onOpen: (id: string) => void; groups?: ReactNode }) {
-  const { friends, ranking, faces, load } = social;
+  const { friends, board, faces, load } = social, ranked = board?.plus && board.rows.length > 1;
   return (
     <div className="flex flex-col gap-4">
       <FriendRequests social={social} />
-      {friends.length > 0 && (ranking.length > 1
-        ? <RankingCard ranking={ranking} faces={faces} onOpen={onOpen} />
+      {friends.length > 0 && (ranked
+        ? <RankingCard board={board} faces={faces.map((face) => ({ ...face, name: face.name ?? friends.find((friend) => friend.friend_id === face.friend_id)?.name ?? null }))} onOpen={onOpen} />
         : <ul className="surface-card px-4">{friends.map((friend, i) => <li key={friend.friend_id} className={cn(i > 0 && "sep-t")}><FriendRow name={friend.name} url={faces.find((face) => face.friend_id === friend.friend_id)?.avatar_url} onOpen={() => onOpen(friend.friend_id)} /></li>)}</ul>)}
+      {friends.length > 0 && board?.plus === false && <SocialPlusCard where="friends" />}
       {groups}
       <ShowMyFace faces={faces} hasFriends={friends.length > 0} onDone={() => void load()} />
       <AddFriendCard social={social} />

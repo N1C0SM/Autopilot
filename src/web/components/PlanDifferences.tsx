@@ -21,6 +21,7 @@ const PlanDifferences = () => {
     { text: "Composición, músculos, postura y protocolo del escáner", group: "Análisis", free: false, plus: true, coach: true },
     { text: "Tu yo futuro y comparativa de escáneres", group: "Análisis", free: false, plus: true, coach: true },
     { text: "Estadísticas avanzadas", group: "Análisis", free: false, plus: true, coach: true },
+    { text: "Ranking y músculos con tus amigos", group: "Análisis", free: false, plus: true, coach: true },
     { text: "Revisión humana de tu plan", group: "Acompañamiento", free: false, plus: false, coach: true },
   ];
   const plans = [

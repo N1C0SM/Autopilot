@@ -1,13 +1,18 @@
 import { supabase } from "@/shared/integrations/supabase/client";
 
 /** Sugerencias de la gente (`Feedback` en la app): mismos textos en los dos lados. */
-export type FeedbackKind = "idea" | "bug" | "other" | "cancel";
-export const FEEDBACK_KINDS: readonly { id: Exclude<FeedbackKind, "cancel">; title: string }[] = [
+export type FeedbackKind = "idea" | "bug" | "other" | "cancel" | "report";
+export const FEEDBACK_KINDS: readonly { id: Exclude<FeedbackKind, "cancel" | "report">; title: string }[] = [
   { id: "idea", title: "Una idea" }, { id: "bug", title: "Algo falla" }, { id: "other", title: "Otra cosa" },
 ];
 export const CANCEL_REASONS: readonly { id: string; title: string }[] = [
   { id: "price", title: "Es caro" }, { id: "use", title: "No lo uso bastante" }, { id: "missing", title: "Le falta algo" },
   { id: "bug", title: "Algo no va bien" }, { id: "other", title: "Otro motivo" },
+];
+/** Por qué se denuncia a alguien o a un grupo (`Safety.reasons` en la app). */
+export type ReportReason = "offensive" | "harass" | "fake" | "other";
+export const REPORT_REASONS: readonly { id: ReportReason; title: string }[] = [
+  { id: "offensive", title: "Es ofensivo" }, { id: "harass", title: "Me molesta" }, { id: "fake", title: "Se hace pasar por otro" }, { id: "other", title: "Otra cosa" },
 ];
 export const FEEDBACK_COPY = {
   title: "¿Qué te gustaría que tuviera Autopilot?",
@@ -27,7 +32,9 @@ export const CANCEL_COPY = {
 };
 
 export interface FeedbackRow { id: string; user_id: string; kind: FeedbackKind; reason: string | null; message: string; read_at: string | null; created_at: string }
-export const feedbackLabel = (row: Pick<FeedbackRow, "kind" | "reason">) => row.kind === "cancel"
+export const feedbackLabel = (row: Pick<FeedbackRow, "kind" | "reason">) => row.kind === "report"
+  ? `Denuncia: ${REPORT_REASONS.find((r) => r.id === row.reason)?.title.toLowerCase() ?? "otra cosa"}`
+  : row.kind === "cancel"
   ? `Cancela${row.reason ? `: ${CANCEL_REASONS.find((r) => r.id === row.reason)?.title.toLowerCase() ?? ""}` : ""}`
   : FEEDBACK_KINDS.find((k) => k.id === row.kind)?.title ?? "Otra cosa";
 

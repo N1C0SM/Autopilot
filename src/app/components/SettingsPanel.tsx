@@ -5,6 +5,7 @@ import { avatarId, avatarMark, avatarSrc, type AvatarId } from "@/shared/lib/ava
 import { loadMyShowcase, saveMyShowcase, type MyShowcase } from "@/shared/lib/friendShowcase";
 import { goalFor, goalLine, ownedAchievements } from "@/shared/lib/rewards";
 import { lookFaces, useAppLook } from "@/shared/lib/appLook";
+import { blockUser, loadBlocks, SAFETY_COPY, type Blocked } from "@/shared/lib/safety";
 import { OPEN_PLUS_WELCOME, OPEN_TOUR } from "@/shared/lib/plusWelcome";
 import { FOOD_COPY, FOOD_LIKES, readAllergies, readLikes, writeLikes } from "@/shared/lib/foodPrefs";
 import { FoodPicker } from "@/app/components/FoodPicker";
@@ -190,6 +191,15 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
   // Medallas y rutinas: apagadas hasta que las enciendes. `null`, el servidor aún no lo tiene.
   const [showcase, setShowcase] = useState<MyShowcase | null>(null);
   useEffect(() => { let on = true; if (user && page === "ajustes-privacidad") void loadMyShowcase().then((value) => { if (on) setShowcase(value); }); return () => { on = false; }; }, [user, page]);
+  const [blocks, setBlocks] = useState<Blocked[]>([]);
+  useEffect(() => { let on = true; if (user && page === "ajustes-privacidad") void loadBlocks().then((list) => { if (on) setBlocks(list); }); return () => { on = false; }; }, [user, page]);
+  const unblock = async (id: string) => {
+    void hapticTap();
+    setBlocks((list) => list.filter((item) => item.user_id !== id));
+    if (await blockUser(id, false)) return;
+    setBlocks(blocks);
+    toast.error(SAFETY_COPY.failed);
+  };
   const updateShowcase = async (key: keyof MyShowcase, value: boolean) => {
     if (!showcase) return;
     const next = { ...showcase, [key]: value };
@@ -1404,6 +1414,11 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
               trailing={<Switch checked={showcase[key]} onCheckedChange={(v) => { void hapticSelection(); void updateShowcase(key, v); }} aria-label={label} />} />
           ))}
         </ListGroup>
+        {blocks.length > 0 && (
+          <ListGroup className={only("ajustes-privacidad").trim()} header={SAFETY_COPY.list} footer="No os veis en los grupos ni pueden pedirte amistad.">
+            {blocks.map((item) => <ListRow key={item.user_id} title={item.name} trailing={<Button type="button" variant="secondary" className="h-9 px-4" aria-label={`Desbloquear a ${item.name}`} onClick={() => void unblock(item.user_id)}>{SAFETY_COPY.unblock}</Button>} />)}
+          </ListGroup>
+        )}
         <ListGroup
           className={only("ajustes-privacidad").trim()}
           header="Tus datos"

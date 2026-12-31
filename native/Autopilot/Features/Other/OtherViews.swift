@@ -113,6 +113,7 @@ struct PlusWelcome: View {
         ("figure.stand", "Escáner completo", "Tu físico a fondo y un plan listo para aplicar"),
         ("arrow.up.right", "Progresión de cargas", "Cuánto peso subir, según tus registros"),
         ("chart.bar.fill", "Estadísticas avanzadas", "Tu evolución, con más detalle"),
+        ("person.2.fill", "Ranking con amigos", "Quién entrena más y quién gana en cada músculo"),
     ]
     private var tabs: [AppSection] { AppSection.withNutrition(AppSection.userTabs, step >= 3) }
 
@@ -403,7 +404,7 @@ struct AppTour: View {
         Page(section: .progress, scene: .achievements, panther: "pantera-alto", turtle: "tortuga-salta", ask: "¿Me dais una medalla?",
              title: "Tus logros", detail: "Ganas uno al entrenar más días, mover más kilos o mantener la racha.", reply: "¡Me la cuelgo ya!"),
         Page(section: .progress, scene: .friends, panther: "pantera-explica", turtle: "tortuga-duda", ask: "Mi primo dice que entrena más",
-             title: "Invítale y lo vemos", detail: "Búscale por su nombre de usuario y veréis quién entrena más cada semana.", reply: "¡Se va a enterar!", friends: true),
+             title: "Invítale y lo vemos", detail: "Búscale por su nombre de usuario: os pasáis rutinas y, con Plus, competís.", reply: "¡Se va a enterar!", friends: true),
         Page(section: .home, scene: .settings(.entreno), panther: "pantera-senala", turtle: "tortuga-duda", ask: "¿Y si se me olvida venir?",
              title: "Yo te aviso", detail: "Si te toca entrenar, te lo recuerdo. Si toca descansar, también.", reply: "Vale, pero con cariño."),
         Page(section: .home, scene: .account, panther: "pantera-movil", turtle: "tortuga-duda", ask: "¿Y si cambio de objetivo?",
@@ -1231,9 +1232,12 @@ struct HelpTopic: Identifiable {
         HelpTopic(id: "logros", question: "¿Qué logros hay?", keys: ["logro", "medalla", "premio", "insignia"],
                   answer: "Desde tu primer entreno hasta mover lo que pesa la Estación Espacial. Cada uno te da algo: un icono para la app, una foto de perfil, un sonido de descanso o una tarjeta para compartir. Están en Progreso.", steps: ["Tus logros"]),
         HelpTopic(id: "amigos", question: "¿Cómo añado a un amigo?", keys: ["amig", "nombre de usuario", "mi usuario", "solicitud", "invit", "colega", "clan", "ranking", "competir", "vs"],
-                  answer: "En tu perfil: toca tu foto y luego tu nombre. En «Amigos» escribes su nombre de usuario y, cuando acepte, veréis quién entrena más cada semana. El tuyo se cambia ahí mismo.", steps: ["Invítale y lo vemos"]),
+                  answer: "En tu perfil: toca tu foto y luego tu nombre. En «Amigos» escribes su nombre de usuario y, cuando acepte, ya sois amigos: os pasáis rutinas y os veis en los grupos. Con Plus, además, tenéis ranking y comparáis músculos. Tu nombre se cambia ahí mismo.", steps: ["Invítale y lo vemos"]),
         HelpTopic(id: "grupos", question: "¿Puedo hacer un grupo con mis amigos?", keys: ["grupo", "ranking con varios", "ranking entre", "varios amigos"],
-                  answer: "Sí. En Amigos, «Crear un grupo»: le pones nombre, eliges a quién y, cuando acepten, tenéis vuestro propio ranking de la semana y os comparáis músculo a músculo. Quien lo crea lo administra: pone la foto, el nombre y la descripción, añade o saca gente y puede nombrar a otros. Puedes estar en diez.", steps: ["Invítale y lo vemos"]),
+                  answer: "Sí. En Amigos, «Crear un grupo»: le pones nombre, eliges a quién y, cuando acepten, ya estáis dentro y podéis pasaros rutinas. Con Plus, además, tenéis ranking de la semana, del mes y de siempre, y os comparáis músculo a músculo. Quien lo crea lo administra: pone la foto, el nombre y la descripción, añade o saca gente y puede nombrar a otros. Puedes estar en diez.", steps: ["Invítale y lo vemos"]),
+        HelpTopic(id: "bloquear", question: "¿Cómo bloqueo o denuncio a alguien?", keys: ["bloque", "denunci", "acos", "ofensiv", "me molesta"],
+                  answer: "Toca a esa persona, en Amigos o dentro del grupo: ahí tienes «Denunciar» y «Bloquear». Si la bloqueas, dejáis de veros y no puede pedirte amistad; no se lo decimos. Se deshace en Ajustes, «Privacidad y mis datos».",
+                  steps: []),
         HelpTopic(id: "sugerencias", question: "¿Cómo os digo una idea?", keys: ["suger", "idea para", "una idea", "propon", "feedback", "opinion", "quej", "no funciona", "algo falla", "un fallo", "un error"],
                   answer: "En Ajustes, «Sugerencias». Escríbelo como te salga: lo leemos todo.", steps: []),
         HelpTopic(id: "avisos", question: "¿Me avisas para entrenar?", keys: ["avis", "notific", "recordat", "recuerd", "alarma"],
