@@ -1461,7 +1461,6 @@ struct AccountView: View {
         }
     }
 
-
     // MARK: Datos
 
     private func apply(_ p: CachedProfile) {
