@@ -29,6 +29,8 @@ interface Props {
   extra?: (name: string) => ReactNode;
   extraDirty?: boolean;
   /** Guarda nombre y sesiones; devuelve false si no se pudo (el editor sigue abierto). */
+  /** Ya hay otra igual en tus rutinas: lo que se dice en vez de guardarla. */
+  problem?: (sessions: RoutineSessionDraft[]) => string | null;
   onSave: (routine: { name: string; sessions: RoutineSessionDraft[]; cover: string | null }) => Promise<boolean>;
   /** Sube la foto de portada y devuelve su dirección (null si no se pudo). */
   onUploadCover?: (file: File) => Promise<string | null>;
@@ -47,7 +49,7 @@ const newId = () => `s${++seq}`;
  * ejercicios como en el entreno activo (`SessionExercises`).
  * Una rutina nueva ya trae su primera sesión: lo primero es elegir ejercicios.
  */
-const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], takenDays = [], limitReached = false, extra, extraDirty = false, onSave, onUploadCover }: Props) => {
+const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], takenDays = [], limitReached = false, extra, extraDirty = false, problem, onSave, onUploadCover }: Props) => {
   const editing = Boolean(routine);
   const [name, setName] = useState("");
   const [sessions, setSessions] = useState<Draft[]>([]);
@@ -58,7 +60,7 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
   const fileRef = useRef<HTMLInputElement>(null);
   const [pickerFor, setPickerFor] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [baseline, setBaseline] = useState("");
 
@@ -77,7 +79,7 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
     setCover(routine?.cover_url ?? null);
     setOpenId(null);
     setBaseline(JSON.stringify({ c: routine?.cover_url ?? null, n: (routine?.routine_name ?? "").trim(), s: drafts.map(({ id: _id, ...rest }) => rest) }));
-    setFailed(false);
+    setFailed(null);
     setConfirmDiscard(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, routineDay]);
@@ -102,11 +104,14 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
 
   const save = async () => {
     if (!ready || saving) return;
+    const drafts = sessions.map(({ id: _id, ...rest }) => rest);
+    const wrong = problem?.(drafts) ?? null;
+    setFailed(wrong);
+    if (wrong) return;
     setSaving(true);
-    setFailed(false);
-    const ok = await onSave({ name: name.trim(), cover, sessions: sessions.map(({ id: _id, ...rest }) => rest) });
+    const ok = await onSave({ name: name.trim(), cover, sessions: drafts });
     setSaving(false);
-    if (ok) { void hapticTap(); onOpenChange(false); } else setFailed(true);
+    if (ok) { void hapticTap(); onOpenChange(false); } else setFailed("No se pudo guardar la rutina. Inténtalo de nuevo.");
   };
 
   const picking = sessions.find((s) => s.id === pickerFor);
@@ -156,7 +161,7 @@ const RoutineEditor = ({ open, onOpenChange, routine, sessions: initial = [], ta
         <Button type="button" size="lg" className="min-h-12 w-full" onClick={() => { void hapticTap(); setOpenId(null); }}>Listo</Button>
       ) : (
         <div className="flex flex-col gap-2">
-          {failed && <p role="alert" className="text-center type-footnote text-destructive">No se pudo guardar la rutina. Inténtalo de nuevo.</p>}
+          {failed && <p role="alert" className="text-center type-footnote text-destructive">{failed}</p>}
           <Button type="button" variant="hero" size="lg" className="min-h-12 w-full" disabled={!ready || saving} onClick={() => void save()}>
             {saving ? "Guardando…" : "Guardar rutina"}
           </Button>

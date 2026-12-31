@@ -23,7 +23,10 @@ const REASONS: Record<string, string> = {
   too_many: "Ya tienes 10 rutinas publicadas. Quita alguna para publicar otra.",
   invalid_routine: "Cada sesión necesita al menos un ejercicio para publicarla.",
 };
-export const publishError = (message?: string) => REASONS[Object.keys(REASONS).find((key) => message?.includes(key)) ?? ""] ?? "No se pudo publicar. Comprueba la conexión e inténtalo de nuevo.";
+export const publishError = (message?: string) => {
+  const twin = message?.match(/duplicate_routine:(.+)/)?.[1];
+  return twin ? `Ya hay una igual en la comunidad: «${twin.trim()}».` : REASONS[Object.keys(REASONS).find((key) => message?.includes(key)) ?? ""] ?? "No se pudo publicar. Comprueba la conexión e inténtalo de nuevo.";
+};
 
 export async function publishRoutine(client: Client, routine: LibraryRoutine): Promise<{ state: PublishState } | { error: string }> {
   const { data, error } = await client.rpc("publish_routine", {

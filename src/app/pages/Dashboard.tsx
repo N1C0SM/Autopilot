@@ -8,6 +8,7 @@ import {
 } from "@/shared/lib/customRoutines";
 import type { CommunityStatus } from "@/shared/lib/communityPublishing";
 import type { RoutineAsk } from "@/app/components/dashboard/RoutineLibrary";
+import { dismissShared, twinMessage, twinRoutine, type SharedRoutine } from "@/shared/lib/routineShares";
 import { applyLibraryRoutine, fetchLibrary, ownSessions, replaceInPlan, routineFromDraft, routineFromWeek, saveLibrary, type LibraryRoutine } from "@/shared/lib/routineLibrary";
 import { uploadRoutineCover } from "@/shared/lib/routineCover";
 import { isScheduledRestDay, nextPendingSession, nextRoutineDay, ROUTINE_KEYS, routineSessions } from "@/shared/lib/routineOrder";
@@ -236,13 +237,17 @@ const Dashboard = () => {
     tomorrowSession?: DayPlan;
   } | null>(null);
   /** «Nueva rutina» (`day: null`) o «Editar» de una rutina de «Mis rutinas». */
-  const [routineEditor, setRoutineEditor] = useState<{ day: string | null; saved?: LibraryRoutine } | null>(null);
+  const [routineEditor, setRoutineEditor] = useState<{ day: string | null; saved?: LibraryRoutine; copy?: boolean } | null>(null);
   /** Sube al guardar una rutina propia: su lista se vuelve a leer. */
   const [libraryVersion, setLibraryVersion] = useState(0);
   const [ownRoutines, setOwnRoutines] = useState<LibraryRoutine[]>([]);
   /** La base ya guarda rutinas propias (columna `routines_json`). */
   const [libraryReady, setLibraryReady] = useState(false);
   const [communityStatus, setCommunityStatus] = useState<CommunityStatus | null>(null);
+  const [sharedRoutines, setSharedRoutines] = useState<SharedRoutine[] | null>(null);
+  /** Ya contestadas: una lectura en marcha no las vuelve a enseñar. */
+  const answeredShares = useRef(new Set<string>());
+  const showShared = useCallback((list: SharedRoutine[] | null) => setSharedRoutines(list?.filter((item) => !answeredShares.current.has(item.id)) ?? null), []);
   const [routineAsk, setRoutineAsk] = useState<RoutineAsk | null>(null);
   /** «Ver todas» en «Mis rutinas» de Hoy: Entrenar se abre con «Mis rutinas» arriba. */
   const [libraryOpen, setLibraryOpen] = useState(false);
@@ -985,11 +990,16 @@ const Dashboard = () => {
                 onNewRoutine={() => setRoutineEditor({ day: null })}
                 onEditPlan={() => setEditorOpen(true)}
                 own={ownRoutines}
+                onLibraryChange={() => setLibraryVersion((value) => value + 1)}
+                shared={sharedRoutines}
+                onShared={keepShared}
                 onEditOwn={(saved) => setRoutineEditor({ day: null, saved })}
                 community={communityStatus}
                 onAskOwn={setRoutineAsk}
                 onSaveWeek={libraryReady ? async (name, days) => {
                   const client = supabase as unknown as Parameters<typeof fetchLibrary>[0];
+                  const twin = twinRoutine(ownRoutines, days);
+                  if (twin) { toast.message(twinMessage(twin.name)); return; }
                   const library = await fetchLibrary(client, user.id);
                   // Con su misma clave si la tiene: pasa a ser tuya sin salir repetida.
                   const routine = routineFromWeek(days, name, days.find((day) => day.routine_id)?.routine_id || crypto.randomUUID());
@@ -998,16 +1008,13 @@ const Dashboard = () => {
                   toast.success(`«${name}» está en Mis rutinas`);
                   setLibraryVersion((value) => value + 1);
                 } : undefined}
-                onDuplicateOwn={async (routine) => {
-                  const client = supabase as unknown as Parameters<typeof fetchLibrary>[0];
-                  const library = await fetchLibrary(client, user.id);
-                  const copy = { ...routine, id: crypto.randomUUID(), name: copyName(routine.name) };
-                  if (!library.available || !(await saveLibrary(client, user.id, [...library.routines, copy]))) { toast.error("No se pudo duplicar. Inténtalo de nuevo."); return; }
-                  toast.success("Rutina duplicada");
-                  setLibraryVersion((value) => value + 1);
+                // Una copia es para cambiarla: se abre en el editor y se guarda cuando ya es distinta.
+                onDuplicateOwn={(routine) => {
+                  const id = crypto.randomUUID(), name = copyName(routine.name);
+                  setRoutineEditor({ day: null, copy: true, saved: { id, name, sessions: routine.sessions.map((session) => ({ ...session, routine_id: id, routine_name: name })) } });
                 }}
                 routines={(
-                  <RoutineLibrary userId={user.id} refresh={libraryVersion} asking={routineAsk} onAsk={setRoutineAsk} onLibrary={(routines, available) => { setOwnRoutines(routines); setLibraryReady(available); }} onCommunity={setCommunityStatus}
+                  <RoutineLibrary userId={user.id} refresh={libraryVersion} asking={routineAsk} onAsk={setRoutineAsk} onLibrary={(routines, available) => { setOwnRoutines(routines); setLibraryReady(available); }} onCommunity={setCommunityStatus} onShared={showShared} plans={dayPlans}
                     onApplied={(next) => {
                       setDayPlans(next);
                       try { localStorage.setItem(`autopilot_cached_routine_${user.id}`, JSON.stringify(next)); } catch { /* sin espacio */ }
@@ -1228,6 +1235,31 @@ const Dashboard = () => {
   const savedSessions = savedInPlan.length ? savedInPlan : savedRoutine?.sessions ?? [];
   const editedRoutine = savedRoutine ? savedSessions[0] ?? null
     : routineEditor?.day ? dayPlans.find((plan) => plan.day === routineEditor.day) ?? null : null;
+  /** Lo que te pasa un amigo: desaparece al tocar y, si la guardas, ya está en tu lista. */
+  const keepShared = async (routine: SharedRoutine, keep: boolean) => {
+    if (!user) return;
+    const client = supabase as unknown as Parameters<typeof fetchLibrary>[0];
+    const before = sharedRoutines, mine = ownRoutines;
+    answeredShares.current.add(routine.id);
+    setSharedRoutines((list) => list?.filter((item) => item.id !== routine.id) ?? null);
+    if (keep) {
+      const twin = twinRoutine(ownRoutines, routine.days);
+      if (twin) toast.message(twinMessage(twin.name));
+      else {
+        const saved: LibraryRoutine = { id: routine.id, name: routine.name, sessions: routine.days.map((day) => ({ ...day, routine_id: routine.id, routine_name: routine.name, custom: true, ...(routine.cover_url ? { cover_url: routine.cover_url } : {}) })) };
+        setOwnRoutines([...mine, saved]);
+        const library = await fetchLibrary(client, user.id);
+        if (!library.available || !(await saveLibrary(client, user.id, [...library.routines, saved]))) {
+          answeredShares.current.delete(routine.id);
+          setOwnRoutines(mine); setSharedRoutines(before);
+          toast.error("No se pudo guardar. Inténtalo de nuevo.");
+          return;
+        }
+        setLibraryVersion((value) => value + 1);
+      }
+    }
+    await dismissShared(supabase as unknown as Parameters<typeof dismissShared>[0], routine.id);
+  };
   /** Rutina nueva o guardada: vive en tus rutinas; en la semana solo entra si ya estaba aplicada o si no tenías plan. */
   const saveOwnRoutine = async (draft: Parameters<typeof routineFromDraft>[1]): Promise<boolean | null> => {
     if (!user) return false;
@@ -1256,7 +1288,7 @@ const Dashboard = () => {
       return result.ok;
     }
     setLibraryVersion((value) => value + 1);
-    toast.success(savedRoutine ? "Rutina guardada" : "Rutina creada en Mis rutinas");
+    toast.success(savedRoutine && !routineEditor?.copy ? "Rutina guardada" : "Rutina creada en Mis rutinas");
     return true;
   };
   const sharedSheets = (
@@ -1300,6 +1332,10 @@ const Dashboard = () => {
             sessions={savedRoutine ? savedSessions : editedRoutine ? dayPlans.filter((plan) => routineKey(plan) === routineKey(editedRoutine)) : []}
             takenDays={savedRoutine || !editedRoutine ? [] : dayPlans.filter((plan) => !editedRoutine || routineKey(plan) !== routineKey(editedRoutine)).map((plan) => plan.day)}
             limitReached={false}
+            problem={(sessions) => {
+              const twin = twinRoutine(ownRoutines, sessions, savedRoutine?.id);
+              return twin ? `${twinMessage(twin.name)} Cambia algo para guardarla.` : null;
+            }}
             onUploadCover={(file) => uploadRoutineCover(user.id, file)}
             onSave={async (routine) => {
               if (savedRoutine || !editedRoutine) {

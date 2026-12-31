@@ -11,6 +11,7 @@ import type { DayPlan, GymExerciseEntry } from "@/shared/types/training";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
 import { useExerciseImage } from "@/shared/lib/exerciseLightMedia";
 import { COMMUNITY_ROUTINES } from "@/shared/lib/communityRoutines";
+import { twinRoutine } from "@/shared/lib/routineShares";
 import { authorLine } from "@/shared/lib/communityPublishing";
 import { cn } from "@/shared/lib/utils";
 import { RoutineCover } from "@/app/components/session/SessionCover";
@@ -46,15 +47,21 @@ const RoutineExercise = ({ exercise }: { exercise: GymExerciseEntry }) => {
 };
 
 /** Comunidad de rutinas compartidas, con detalle real y acciones equivalentes al iPhone. */
-const CommunityRoutines = ({ userId, onApplied }: { userId: string; onApplied: (plans: DayPlan[]) => void }) => {
+const CommunityRoutines = ({ userId, own = [], onApplied, onSaved }: {
+  userId: string;
+  /** Tus rutinas: una igual no se guarda dos veces. */
+  own?: LibraryRoutine[];
+  onApplied: (plans: DayPlan[]) => void;
+  onSaved?: () => void;
+}) => {
   const [templates, setTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Template | null>(null);
   const [busy, setBusy] = useState(false);
+  const mine = selected ? twinRoutine(own, selected.days) : null;
 
   const loadTemplates = useCallback(async () => {
-    setLoading(true);
     // Manda la tabla (Admin → Rutinas); los programas de la casa solo cubren que no exista, esté vacía o falle la red.
     let plain: Template[] | null = null;
     for (const columns of ["id,name,description,days,cover_url,author_name", "id,name,description,days,cover_url", "id,name,description,days"]) {
@@ -80,17 +87,17 @@ const CommunityRoutines = ({ userId, onApplied }: { userId: string; onApplied: (
   const apply = async () => {
     if (!selected) return;
     setBusy(true);
-    const plans = await applyLibraryRoutine(libraryDb, userId, asLibraryRoutine(selected));
+    const plans = await applyLibraryRoutine(libraryDb, userId, mine ?? asLibraryRoutine(selected));
     setBusy(false);
     if (!plans) { void hapticNotify("error"); toast.error("No se pudo aplicar. Tu plan no ha cambiado."); return; }
     void hapticNotify("success");
-    toast.success(`«${selected.name}» aplicada`);
+    toast.success(`«${selected.name}» está en tu semana`);
     onApplied(plans);
     setSelected(null);
   };
 
   const save = async () => {
-    if (!selected) return;
+    if (!selected || mine) return;
     setBusy(true);
     const library = await fetchLibrary(libraryDb, userId);
     if (!library.available) {
@@ -99,7 +106,8 @@ const CommunityRoutines = ({ userId, onApplied }: { userId: string; onApplied: (
       toast.error("La biblioteca de rutinas aún no está disponible.");
       return;
     }
-    const id = crypto.randomUUID();
+    // La misma clave que al ponerla en tu semana: sigue siendo una sola tarjeta.
+    const id = library.routines.some((routine) => routine.id === selected.id) ? crypto.randomUUID() : selected.id;
     const copy: LibraryRoutine = {
       ...asLibraryRoutine(selected), id,
       sessions: selected.days.map((day) => ({ ...day, ...(selected.cover_url ? { cover_url: selected.cover_url } : {}), routine_id: id, routine_name: day.routine_name || selected.name, custom: true })),
@@ -109,6 +117,7 @@ const CommunityRoutines = ({ userId, onApplied }: { userId: string; onApplied: (
     if (!ok) { void hapticNotify("error"); toast.error("No se pudo guardar la rutina."); return; }
     void hapticNotify("success");
     toast.success(`«${selected.name}» está en Mis rutinas`);
+    onSaved?.();
     setSelected(null);
   };
 
@@ -144,7 +153,7 @@ const CommunityRoutines = ({ userId, onApplied }: { userId: string; onApplied: (
               <ul className="mt-2 divide-y divide-border">{(day.exercises ?? []).map((exercise, exerciseIndex) => <RoutineExercise key={`${exercise.exercise_id}-${exerciseIndex}`} exercise={exercise} />)}</ul>
             </section>)}
           </div>
-          <div className="grid gap-2 sm:grid-cols-2"><Button type="button" disabled={busy} onClick={() => void apply()}><Check className="h-4 w-4" aria-hidden="true" />{busy ? "Guardando…" : "Poner en mi semana"}</Button><Button type="button" variant="secondary" disabled={busy} onClick={() => void save()}><BookOpen className="h-4 w-4" aria-hidden="true" />Guardar en Mis rutinas</Button></div>
+          <div className="grid gap-2 sm:grid-cols-2"><Button type="button" disabled={busy} onClick={() => void apply()}><Check className="h-4 w-4" aria-hidden="true" />{busy ? "Guardando…" : "Poner en mi semana"}</Button><Button type="button" variant="secondary" disabled={busy || mine !== null} onClick={() => void save()}>{mine ? <Check className="h-4 w-4" aria-hidden="true" /> : <BookOpen className="h-4 w-4" aria-hidden="true" />}{mine ? "Ya está en Mis rutinas" : "Guardar en Mis rutinas"}</Button></div>
         </DialogContent>}
       </Dialog>
     </section>

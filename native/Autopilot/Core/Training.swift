@@ -379,6 +379,7 @@ struct CommunityStatus: Decodable {
             return (state, nil)
         } catch {
             let text = "\(error)"
+            if text.contains("duplicate_routine") { return (nil, "Ya hay una igual en la comunidad.") }
             if text.contains("name_required") { return (nil, nameNeeded) }
             if text.contains("too_many") { return (nil, "Ya tienes 10 rutinas publicadas. Quita alguna para publicar otra.") }
             if text.contains("invalid_routine") { return (nil, "Cada sesión necesita al menos un ejercicio para publicarla.") }
@@ -391,6 +392,23 @@ struct CommunityStatus: Decodable {
     }
 
     static let nameNeeded = "Pon tu nombre en Ajustes para publicarla: es el autor que se verá."
+}
+
+/// Una rutina que te pasa un amigo (`routineShares.ts` en la web). Migración `20261231120000_share_routines.sql`.
+struct SharedRoutine: Decodable, Identifiable {
+    let id: UUID; let from_name: String; let name: String; let days: [DayPlan]; let cover_url: String?
+
+    /// nil mientras la función no exista en la base (no se ofrece compartir).
+    static func load() async -> [SharedRoutine]? { try? await Backend.client.rpc("my_shared_routines").execute().value }
+
+    /// Se la pasa a un amigo, sin los kilos (los quita la base).
+    static func send(to friend: UUID, name: String, days: [DayPlan]) async -> Bool {
+        struct Params: Encodable { let _friend: UUID; let _name: String; let _days: [DayPlan]; let _cover: String? }
+        return (try? await Backend.client.rpc("share_routine", params: Params(_friend: friend, _name: name, _days: days, _cover: days.compactMap(\.cover_url).first)).execute()) != nil
+    }
+
+    /// Guardada o descartada: desaparece.
+    static func dismiss(_ id: UUID) async { _ = try? await Backend.client.rpc("dismiss_shared_routine", params: ["_id": id.uuidString]).execute() }
 }
 
 extension Notification.Name {
@@ -413,11 +431,12 @@ enum CustomRoutines {
 
     // Antes la clave no se interpolaba («user_routines_\(userId)» literal) y todas las cuentas del
     // dispositivo compartían biblioteca. Ahora es por usuario; la antigua se traslada una vez.
-    private static func storageKey(_ userId: String) -> String { "user_routines_\(userId)" }
+    /// En minúsculas siempre: `UUID.uuidString` da mayúsculas y la sesión, minúsculas; eran dos bibliotecas distintas y no se sincronizaban.
+    private static func storageKey(_ userId: String) -> String { "user_routines_\(userId.lowercased())" }
     private static let legacyStorageKey = "user_routines_\\(userId)"
 
     /// Clave de la rutina aplicada (la que marca «En tu plan»), por usuario.
-    static func appliedKey(_ userId: String) -> String { "applied_routine_\(userId)" }
+    static func appliedKey(_ userId: String) -> String { "applied_routine_\(userId.lowercased())" }
     private static let legacyAppliedKey = "applied_routine_\\(uid)"
 
     static func applied(userId: String) -> String? {
@@ -463,19 +482,35 @@ enum CustomRoutines {
     /// Las sesiones de una rutina propia, por su clave (`routineKey`).
     static func sessions(userId: String, key: String) -> [DayPlan] { loadRoutines(userId: userId).filter { routineKey($0) == key } }
 
-    @discardableResult
-    static func duplicate(userId: String, key: String) -> Bool {
-        let routines = loadRoutines(userId: userId), rid = UUID().uuidString
-        let copies = routines.filter { routineKey($0) == key }.map { source -> DayPlan in
+    /// Una copia para cambiarla en el editor: con su propia clave y «(copia)» en el nombre. Se guarda cuando ya es distinta.
+    static func copy(of sessions: [DayPlan]) -> [DayPlan] {
+        let rid = UUID().uuidString
+        return sessions.map { source in
             var copy = source
             copy.routine_id = rid
             copy.routine_name = copyName(source.routine_name)
             return copy
         }
-        guard !copies.isEmpty else { return false }
-        saveRoutines(userId: userId, routines + copies)
-        return true
     }
+
+    /// La huella de una rutina: sus sesiones con sus ejercicios, series y repeticiones. Dos con la misma son la
+    /// misma, aunque cambien el nombre, los días o los kilos (`routinePrint` en la web, `routine_print` en la base).
+    static func print(_ sessions: [[GymExercise]]) -> String {
+        sessions.filter { !$0.isEmpty }
+            .map { $0.map { "\(clean($0.name).lowercased()):\($0.series):\(clean($0.reps))" }.joined(separator: ",") }
+            .sorted().joined(separator: "|")
+    }
+
+    /// La que ya tienes igual, o nil. `except`: la que se está editando.
+    static func twin(in routines: [DayPlan], of sessions: [[GymExercise]], except: String? = nil) -> (key: String, name: String)? {
+        let mark = print(sessions)
+        guard !mark.isEmpty else { return nil }
+        for (key, group) in Dictionary(grouping: routines, by: routineKey) where key != except {
+            if print(group.map { $0.exercises ?? [] }) == mark, let first = group.first { return (key, name(first)) }
+        }
+        return nil
+    }
+    static func twinMessage(_ name: String) -> String { "Ya tienes una igual: «\(name)»." }
 
     /// Borra la rutina entera, con todas sus sesiones.
     @discardableResult
@@ -1506,7 +1541,8 @@ enum TrainingRepo {
     /// propias (`custom`, que generate-plan nunca toca), cada una en su día; si dos caen el mismo día,
     /// la segunda va al siguiente libre. Se guarda en el servidor, en el dispositivo y queda marcada
     /// como aplicada. Devuelve el plan nuevo (con fotos) para pintar al instante.
-    static func applyRoutine(userId: UUID, days routineDays: [DayPlan], routineId: String, name: String?) async throws -> [DayPlan] {
+    /// Tu semana con esa rutina, tal y como quedará: se enseña al tocar, antes de guardarla.
+    static func routinePlans(days routineDays: [DayPlan], routineId: String, name: String?) -> [DayPlan] {
         var plans: [DayPlan] = []
         for rd in routineDays {
             var copy = rd
@@ -1519,6 +1555,11 @@ enum TrainingRepo {
             if (copy.routine_name ?? "").trimmingCharacters(in: .whitespaces).isEmpty { copy.routine_name = name }
             plans.append(copy)
         }
+        return plans
+    }
+
+    static func applyRoutine(userId: UUID, days routineDays: [DayPlan], routineId: String, name: String?) async throws -> [DayPlan] {
+        let plans = routinePlans(days: routineDays, routineId: routineId, name: name)
         guard !plans.isEmpty else { throw URLError(.cannotParseResponse) }
         struct Row: Encodable { let user_id: UUID; let workouts_json: [DayPlan]; let updated_at: String }
         try await Backend.client.from("training_plan")

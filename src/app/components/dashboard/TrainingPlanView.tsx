@@ -1,11 +1,12 @@
 import { SegmentThumb } from "@/shared/components/ui/tabs";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
-import { Bookmark, BookOpen, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Flame, Copy, EyeOff, MoreHorizontal, Trash2, Users, Pencil, Play, Plus } from "lucide-react";
+import { Bookmark, BookOpen, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Flame, Copy, EyeOff, MoreHorizontal, Trash2, Users, Pencil, Play, Plus, Send } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { ListRow } from "@/shared/components/ui/list";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import type { CommunityStatus } from "@/shared/lib/communityPublishing";
 import type { RoutineAsk } from "@/app/components/dashboard/RoutineLibrary";
+import { twinRoutine, type SharedRoutine } from "@/shared/lib/routineShares";
 import { ownSessions, type LibraryRoutine } from "@/shared/lib/routineLibrary";
 import { cn } from "@/shared/lib/utils";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
@@ -54,6 +55,10 @@ interface Props {
   /** Guarda la rutina del plan con las tuyas, con su nombre. */
   onSaveWeek?: (name: string, days: DayPlan[]) => void;
   onDuplicateOwn?: (routine: LibraryRoutine) => void;
+  /** Rutinas que te ha pasado un amigo; null si aún no se puede compartir. */
+  shared?: SharedRoutine[] | null;
+  /** Guardarla con las tuyas (true) o descartarla. */
+  onShared?: (routine: SharedRoutine, keep: boolean) => void;
   /** Lo que va bajo las rutinas. */
   routines?: ReactNode;
   /** Comunidad y aplicar plantilla: las rutinas compartidas son la misma biblioteca que iPhone. */
@@ -61,6 +66,8 @@ interface Props {
   /** Consejo de carga: solo con Plus o la campaña. */
   advice?: boolean;
   onTemplateApplied?: (plans: DayPlan[]) => void;
+  /** Se ha guardado una rutina de Comunidad: tu lista se vuelve a leer. */
+  onLibraryChange?: () => void;
 }
 
 const sessionTitle = (plan: DayPlan) =>
@@ -145,8 +152,8 @@ const SessionRow = ({ number, plan, state, expanded, photo, muscles, summary, on
  */
 const TrainingPlanView = ({
   dayPlans, initialDay, doneThisWeek = [], doneToday = [], resumableDay = null, onOpenWorkout,
-  onEmptyWorkout, onOpenLibrary, onNewRoutine, onEditPlan, onPersonalize, routines, own, onEditOwn, onAskOwn, community, onSaveWeek, onDuplicateOwn,
-  userId, advice = true, onTemplateApplied,
+  onEmptyWorkout, onOpenLibrary, onNewRoutine, onEditPlan, onPersonalize, routines, own, onEditOwn, onAskOwn, community, onSaveWeek, onDuplicateOwn, shared, onShared,
+  userId, advice = true, onTemplateApplied, onLibraryChange,
 }: Props) => {
   // La rutina en orden: solo sesiones, sin días de la semana ni días de descanso.
   const sessions = useMemo(() => routineSessions(dayPlans), [dayPlans]);
@@ -172,10 +179,12 @@ const TrainingPlanView = ({
     return [
       ...week.filter((group) => !group.saved),
       ...week.filter((group) => group.saved),
-      ...(own ?? []).filter((routine) => !inPlan.has(routine.id)).map((routine) => ({ id: `own:${routine.id}`, name: routine.name, days: ownSessions(routine), saved: routine as LibraryRoutine | undefined, inPlan: false })),
+      // La que es igual a la de tu semana no sale dos veces.
+      ...(own ?? []).filter((routine) => !inPlan.has(routine.id) && !twinRoutine(week.map(({ id, name, days }) => ({ id, name, sessions: days })), routine.sessions)).map((routine) => ({ id: `own:${routine.id}`, name: routine.name, days: ownSessions(routine), saved: routine as LibraryRoutine | undefined, inPlan: false })),
     ];
   }, [own, routineGroups, sessions]);
   const ask = (action: RoutineAsk["action"], routine: LibraryRoutine) => { void hapticTap(); onAskOwn?.({ action, routine }); };
+  const asRoutine = (group: (typeof allGroups)[number]): LibraryRoutine => group.saved ?? { id: group.id, name: group.name, sessions: group.days.filter((day) => day.type === "gimnasio" && (day.exercises?.length ?? 0) > 0) };
   const allSessions = allGroups.flatMap((group) => group.days);
   const next = nextPendingSession(sessions, doneThisWeek);
   const hasSession = (key?: string | null) => Boolean(key) && allSessions.some((session) => session.day === key);
@@ -381,7 +390,8 @@ const TrainingPlanView = ({
           <DropdownMenuTrigger aria-label={`Más acciones de ${group.name}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] text-foreground transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             {!group.inPlan && <DropdownMenuItem onSelect={() => ask("apply", group.saved!)}><CalendarDays className="h-4 w-4" aria-hidden="true" />Poner en mi semana</DropdownMenuItem>}
-            {community && (community.routines[group.saved.id] === "review"
+            {shared && <DropdownMenuItem onSelect={() => ask("share", asRoutine(group))}><Send className="h-4 w-4" aria-hidden="true" />Compartir con un amigo</DropdownMenuItem>}
+{community && (community.routines[group.saved.id] === "review"
               ? <DropdownMenuItem onSelect={() => ask("unpublish", group.saved!)}><Users className="h-4 w-4" aria-hidden="true" />En revisión: retirar</DropdownMenuItem>
               : community.routines[group.saved.id] === "public"
                 ? <>
@@ -400,7 +410,8 @@ const TrainingPlanView = ({
           <DropdownMenuTrigger aria-label={`Más acciones de ${group.name}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] text-foreground transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             {onEditPlan && <DropdownMenuItem onSelect={() => { void hapticTap(); onEditPlan(); }}><Pencil className="h-4 w-4" aria-hidden="true" />Editar</DropdownMenuItem>}
-            {onSaveWeek && <DropdownMenuItem onSelect={() => { void hapticTap(); onSaveWeek(group.name, group.days); }}><Bookmark className="h-4 w-4" aria-hidden="true" />Guardar en mis rutinas</DropdownMenuItem>}
+            {shared && <DropdownMenuItem onSelect={() => ask("share", asRoutine(group))}><Send className="h-4 w-4" aria-hidden="true" />Compartir con un amigo</DropdownMenuItem>}
+{onSaveWeek && !twinRoutine(own ?? [], group.days) && <DropdownMenuItem onSelect={() => { void hapticTap(); onSaveWeek(group.name, group.days); }}><Bookmark className="h-4 w-4" aria-hidden="true" />Guardar en mis rutinas</DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>
       )}
@@ -504,6 +515,23 @@ const TrainingPlanView = ({
 
       {trainTab === "plan" ? <>
 
+      {!opened && (shared ?? []).length > 0 && (
+        <ul aria-label="Te han pasado" className="grid gap-3 lg:grid-cols-2">
+          {shared!.map((routine) => (
+            <li key={routine.id} className="surface-card overflow-hidden">
+              <RoutinePhoto url={routine.cover_url} days={routine.days} className="h-[136px]" />
+              <div className="p-4 pt-2.5">
+                <h2 className="type-title2">{routine.name}</h2>
+                <p className="mt-0.5 type-subhead text-muted-foreground">{`${routine.from_name} te pasa esta rutina · ${routine.days.length} ${routine.days.length === 1 ? "sesión" : "sesiones"}`}</p>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <Button type="button" className="h-11" onClick={() => { void hapticTap(); onShared?.(routine, true); }}>Guardar</Button>
+                  <Button type="button" variant="secondary" className="h-11" onClick={() => { void hapticTap(); onShared?.(routine, false); }}>Ahora no</Button>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
       {opened ? renderRoutine(opened) : allGroups.length > 0 ? (
         <ul aria-label="Mis rutinas" className="grid gap-3 lg:grid-cols-2">{allGroups.map(renderCard)}</ul>
       ) : (
@@ -524,7 +552,7 @@ const TrainingPlanView = ({
 
       {!opened && routines}
 
-      </> : userId && onTemplateApplied ? <CommunityRoutines userId={userId} onApplied={onTemplateApplied} /> : null}
+      </> : userId && onTemplateApplied ? <CommunityRoutines userId={userId} own={own} onApplied={onTemplateApplied} onSaved={onLibraryChange} /> : null}
 
       {/* El ejercicio a pantalla completa: nada más alrededor */}
       <ExerciseFocus

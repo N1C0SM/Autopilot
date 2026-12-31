@@ -122,10 +122,11 @@ export function useFriends() {
   const [friends, setFriends] = useState<Friend[]>([]);
   const [ranking, setRanking] = useState<Ranked[]>([]);
   const [faces, setFaces] = useState<Face[]>([]);
+  const [loaded, setLoaded] = useState(false);
 
   const load = useCallback(async () => {
     const own = await rpc("get_friend_code");
-    if (own.error || typeof own.data !== "string") return;
+    if (own.error || typeof own.data !== "string") { setLoaded(true); return; }
     setCode(own.data);
     const p_today = toYmd(new Date());
     const [list, week, face] = await Promise.all([rpc("get_friends", { p_today }), rpc("get_friend_ranking", { p_today }), rpc("get_friend_faces")]);
@@ -134,10 +135,11 @@ export function useFriends() {
     const nameOf = (id: string, name: string) => known.find((item) => item.friend_id === id)?.name ?? name;
     if (!week.error && Array.isArray(week.data)) setRanking((week.data as Ranked[]).map((item) => ({ ...item, name: nameOf(item.user_id, item.name) })));
     if (!list.error && Array.isArray(list.data)) setFriends((list.data as Friend[]).map((item) => ({ ...item, name: nameOf(item.friend_id, item.name) })));
+    setLoaded(true);
   }, []);
   useEffect(() => { void load(); }, [load]);
 
-  return { code, friends, ranking, faces, load };
+  return { code, friends, ranking, faces, loaded, load };
 }
 
 /** El ranking de la semana: puesto, nombre y entrenos; tú, destacado (`RankingRow` en la app). */

@@ -2316,6 +2316,16 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("native/Autopilot/Features/Train/RoutinesView.swift")).not.toContain("MyRoutinesSection");
   });
 
+  it("Compartir con un amigo y nunca dos rutinas iguales: mismos textos y mismas funciones en la web y en la app", () => {
+    const web = ["src/app/components/dashboard/ShareRoutineSheet.tsx", "src/app/components/dashboard/TrainingPlanView.tsx", "src/app/components/dashboard/CommunityRoutines.tsx", "src/app/pages/Dashboard.tsx", "src/shared/lib/routineShares.ts"].map(read).join("\n");
+    const app = ["native/Autopilot/Features/Train/RoutinesView.swift", "native/Autopilot/Features/Train/TrainView.swift", "native/Autopilot/Core/Training.swift"].map(read).join("\n");
+    for (const text of [
+      "Compartir con un amigo", "Le aparece en Entreno para guardarla. Tus kilos no se envían.", "Buscando a tus amigos…",
+      "Aún no tienes amigos en Autopilot. Invita a uno y podrás pasársela.", "Invitar a un amigo", "Enviada", "te pasa esta rutina", "Ahora no",
+      "Ya tienes una igual: «", " Cambia algo para guardarla.", "Ya está en Mis rutinas", "my_shared_routines", "share_routine", "dismiss_shared_routine",
+    ]) { expect(web, text).toContain(text); expect(app, text).toContain(text); }
+  });
+
   it("Admin → Biblioteca: el catálogo base se importa, redacta y publica igual en la web y en la app", () => {
     const web = read("src/app/components/admin-library/CatalogImport.tsx");
     const app = read("native/Autopilot/Features/Admin/AdminCatalogImport.swift");

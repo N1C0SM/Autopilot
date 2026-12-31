@@ -5,9 +5,11 @@ import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, D
 import { supabase } from "@/shared/integrations/supabase/client";
 import { hapticNotify, hapticTap } from "@/shared/lib/native";
 import {
-  applyLibraryRoutine, fetchLibrary, saveLibrary, type LibraryRoutine,
+  applyLibraryRoutine, fetchLibrary, routinePlan, saveLibrary, type LibraryRoutine,
 } from "@/shared/lib/routineLibrary";
 import { fetchCommunityStatus, publishRoutine, unpublishRoutine, type CommunityStatus } from "@/shared/lib/communityPublishing";
+import { fetchSharedRoutines, type SharedRoutine } from "@/shared/lib/routineShares";
+import ShareRoutineSheet from "@/app/components/dashboard/ShareRoutineSheet";
 import { withoutAnimation } from "@/shared/lib/communityRoutines";
 import { useLightMedia } from "@/shared/lib/exerciseLightMedia";
 import type { DayPlan } from "@/shared/types/training";
@@ -16,13 +18,13 @@ type Client = Parameters<typeof fetchLibrary>[0];
 const db = supabase as unknown as Client;
 const community = supabase as unknown as Parameters<typeof fetchCommunityStatus>[0];
 
-export type RoutineAsk = { action: "apply" | "delete" | "publish" | "unpublish"; routine: LibraryRoutine };
+export type RoutineAsk = { action: "apply" | "delete" | "publish" | "unpublish" | "share"; routine: LibraryRoutine };
 
 /**
  * La biblioteca de rutinas propias (sincronizada con el iPhone): lee las guardadas, que Entreno pinta igual
  * que la del plan, y confirma «Aplicar» y «Borrar».
  */
-const RoutineLibrary = ({ userId, refresh = 0, asking, onAsk, onLibrary, onCommunity, onApplied }: {
+const RoutineLibrary = ({ userId, refresh = 0, asking, onAsk, onLibrary, onCommunity, onShared, plans, onApplied }: {
   userId: string;
   /** Cambia al guardar una rutina en el editor: se vuelve a leer. */
   refresh?: number;
@@ -33,6 +35,10 @@ const RoutineLibrary = ({ userId, refresh = 0, asking, onAsk, onLibrary, onCommu
   onLibrary?: (routines: LibraryRoutine[], available: boolean) => void;
   /** Tu nombre de autor y cuáles tienes publicadas; null si aún no se puede publicar. */
   onCommunity?: (status: CommunityStatus | null) => void;
+  /** Lo que te han pasado tus amigos; null si aún no se puede compartir. */
+  onShared?: (routines: SharedRoutine[] | null) => void;
+  /** Tu semana ahora: si aplicar falla, vuelve a ser esta. */
+  plans: DayPlan[];
   /** El plan nuevo tras aplicar, para pintarlo al instante. */
   onApplied: (plans: DayPlan[]) => void;
 }) => {
@@ -47,42 +53,51 @@ const RoutineLibrary = ({ userId, refresh = 0, asking, onAsk, onLibrary, onCommu
 
   const onLibraryRef = useRef(onLibrary);
   onLibraryRef.current = onLibrary;
+  // Cada cosa se pinta en cuanto llega, sin esperar a las demás.
   const load = useCallback(async () => {
-    const next = await fetchLibrary(db, userId);
-    setState(next);
-    onLibraryRef.current?.(next.routines, next.available);
-    const current = await fetchCommunityStatus(community);
-    setStatus(current);
-    onCommunity?.(current);
-  }, [userId, onCommunity]);
+    await Promise.all([
+      fetchLibrary(db, userId).then((next) => { setState(next); onLibraryRef.current?.(next.routines, next.available); }),
+      fetchCommunityStatus(community).then((current) => { setStatus(current); onCommunity?.(current); }),
+      fetchSharedRoutines(community).then((shared) => onShared?.(shared)),
+    ]);
+  }, [userId, onCommunity, onShared]);
   useEffect(() => { void load(); }, [load, refresh]);
+  // Al volver a la app, lo que un amigo te acaba de pasar ya está.
+  useEffect(() => {
+    const back = () => { if (document.visibilityState === "visible") void fetchSharedRoutines(community).then((shared) => onShared?.(shared)); };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [onShared]);
 
   // Sin las columnas en la base (migración pendiente) la sección no se enseña.
-  if (!state?.available) return null;
+  const sharing = <ShareRoutineSheet routine={asking?.action === "share" ? asking.routine : null} onClose={() => onAsk(null)} />;
+  if (!state?.available) return sharing;
   const { routines } = state;
 
   const confirmApply = async () => {
     if (!applying) return;
-    setBusy(true);
-    const next = await applyLibraryRoutine(db, userId, applying);
-    setBusy(false);
-    if (!next) { void hapticNotify("error"); toast.error("No se pudo aplicar. Tu plan no ha cambiado."); return; }
+    // Tu semana cambia al tocar; se guarda por detrás y, si falla, vuelve a estar como antes.
+    const before = plans, next = routinePlan(applying);
+    if (next.length === 0) return;
     void hapticNotify("success");
-    toast.success(`«${applying.name}» en tu semana: ${next.length} ${next.length === 1 ? "sesión" : "sesiones"}`);
     onApplied(next);
-    setState((s) => (s ? { ...s, activeId: applying.id } : s));
     onAsk(null);
+    if (await applyLibraryRoutine(db, userId, applying)) { setState((s) => (s ? { ...s, activeId: applying.id } : s)); return; }
+    onApplied(before);
+    void hapticNotify("error");
+    toast.error("No se pudo guardar. Tu semana sigue como estaba.");
   };
 
   const confirmDelete = async () => {
     if (!deleting) return;
-    setBusy(true);
-    const ok = await saveLibrary(db, userId, routines.filter((r) => r.id !== deleting.id));
-    setBusy(false);
-    if (!ok) { void hapticNotify("error"); toast.error("No se pudo borrar. Inténtalo de nuevo."); return; }
+    const left = routines.filter((r) => r.id !== deleting.id);
     void hapticTap();
+    onLibrary?.(left, true);
     onAsk(null);
-    await load();
+    if (await saveLibrary(db, userId, left)) { setState((s) => (s ? { ...s, routines: left } : s)); return; }
+    onLibrary?.(routines, true);
+    void hapticNotify("error");
+    toast.error("No se pudo borrar. Inténtalo de nuevo.");
   };
 
   /** Lo que falta para poder publicarla, o null si está lista. */
@@ -115,6 +130,7 @@ const RoutineLibrary = ({ userId, refresh = 0, asking, onAsk, onLibrary, onCommu
 
   return (
     <>
+      {sharing}
       <Drawer open={applying !== null} onOpenChange={(open) => { if (!open) onAsk(null); }}>
         <DrawerContent className="mx-auto max-w-md">
           <DrawerHeader className="px-5 pt-4 text-left">

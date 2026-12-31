@@ -13,6 +13,8 @@ struct RoutineEditorView: View {
     var existingRoutines: [DayPlan] = []
     /// Rutina de la comunidad (Admin → Rutinas): además lleva descripción.
     var about: Binding<String>? = nil
+    /// Ya hay otra igual en tus rutinas: lo que se dice en vez de guardarla.
+    var problem: ([[GymExercise]]) -> String? = { _ in nil }
     var onSave: (String, [RoutineDay], String?) async -> Bool
     @State private var aboutChanged = false
 
@@ -29,7 +31,7 @@ struct RoutineEditorView: View {
     @State private var days: [EditableDay]
     @State private var pickingFor: UUID? = nil
     @State private var saving = false
-    @State private var failed = false
+    @State private var failure: String?
     @State private var confirmDiscard = false
     /// La sesión abierta (se entra desde su fila).
     @State private var openSession: UUID?
@@ -42,11 +44,12 @@ struct RoutineEditorView: View {
     @State private var coverError: String?
 
     init(routines: [DayPlan] = [], limitReached: Bool = false, existingRoutines: [DayPlan] = [], about: Binding<String>? = nil,
-         onSave: @escaping (String, [RoutineDay], String?) async -> Bool) {
+         problem: @escaping ([[GymExercise]]) -> String? = { _ in nil }, onSave: @escaping (String, [RoutineDay], String?) async -> Bool) {
         self.routines = routines
         self.limitReached = limitReached
         self.existingRoutines = existingRoutines
         self.about = about
+        self.problem = problem
         self.onSave = onSave
         let first = routines.first
         _name = State(initialValue: first?.routine_name ?? "")
@@ -425,8 +428,8 @@ struct RoutineEditorView: View {
     }
 
     @ViewBuilder private var footer: some View {
-        if failed {
-            Text("No se pudo guardar la rutina. Inténtalo de nuevo.").font(.apFootnote).foregroundStyle(Palette.destructive)
+        if let failure {
+            Text(failure).font(.apFootnote).foregroundStyle(Palette.destructive)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 16).padding(.vertical, 12)
                 .frame(maxWidth: .infinity)
@@ -436,12 +439,126 @@ struct RoutineEditorView: View {
 
     private func save() async {
         guard ready, !saving else { return }
+        failure = problem(days.map(\.exercises))
+        if let failure { Haptics.warning(); A11y.announce(failure); return }
         saving = true
-        failed = false
         let routineDays = days.map { RoutineDay(day: $0.weekday, title: $0.title, exercises: $0.exercises, cover: cover) }
         let ok = await onSave(trimmedName, routineDays, routineId)
         saving = false
-        if ok { Haptics.success(); dismiss() } else { failed = true; Haptics.error(); A11y.announce("No se pudo guardar la rutina") }
+        if ok { Haptics.success(); dismiss() } else { failure = "No se pudo guardar la rutina. Inténtalo de nuevo."; Haptics.error(); A11y.announce("No se pudo guardar la rutina") }
+    }
+}
+
+/// Una rutina que te pasa un amigo, arriba en Mis rutinas: guardarla o no.
+struct SharedRoutineCard: View {
+    let routine: SharedRoutine
+    let onAnswer: (Bool) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Group {
+                if routine.cover_url?.nilIfEmpty != nil { RoutineCardCover(url: routine.cover_url, key: routine.name) } else { RoutineCover(days: routine.days) }
+            }
+            .frame(maxWidth: .infinity).frame(height: 128).clipped()
+            VStack(alignment: .leading, spacing: 2) {
+                Text(routine.name).font(.apTitle2).foregroundStyle(Palette.foreground).lineLimit(2)
+                Text("\(routine.from_name) te pasa esta rutina · \(DayPlan.countLabel(routine.days.count, "sesión", "sesiones"))")
+                    .font(.apSubhead).foregroundStyle(Palette.muted).lineLimit(2)
+                HStack(spacing: 8) {
+                    Button("Guardar") { onAnswer(true) }.buttonStyle(PillButtonStyle(kind: .primary, height: 44))
+                    Button("Ahora no") { onAnswer(false) }.buttonStyle(PillButtonStyle(kind: .secondary, height: 44))
+                }
+                .padding(.top, 10)
+            }
+            .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 16)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .surface(Radius.card)
+        .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+    }
+}
+
+/// Pasarle una rutina a un amigo: tus amigos y un botón en cada uno (`ShareRoutineSheet` en la web).
+struct ShareRoutineSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let name: String
+    let days: [DayPlan]
+    @State private var friends: [FriendsSection.Friend]?
+    @State private var faces: [Face] = []
+    @State private var code: String?
+    @State private var sent: Set<UUID> = []
+    @State private var failed = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Compartir «\(name)»").font(.apTitle1).accessibilityAddTraits(.isHeader)
+                        Text("Le aparece en Entreno para guardarla. Tus kilos no se envían.").font(.apSubhead).foregroundStyle(Palette.muted)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    if let friends {
+                        if friends.isEmpty {
+                            Text("Aún no tienes amigos en Autopilot. Invita a uno y podrás pasársela.").font(.apSubhead).foregroundStyle(Palette.muted)
+                            if let code { ShareLink(item: FriendCode.invite(code)) { Text("Invitar a un amigo") }.buttonStyle(.pill) }
+                        } else {
+                            VStack(spacing: 0) {
+                                ForEach(Array(friends.enumerated()), id: \.element.id) { index, friend in
+                                    row(friend).overlay(alignment: .top) { if index > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
+                                }
+                            }
+                            .surface(Radius.card)
+                        }
+                    } else {
+                        Text("Buscando a tus amigos…").font(.apSubhead).foregroundStyle(Palette.muted)
+                    }
+                    if failed { Text("No se pudo enviar. Inténtalo de nuevo.").font(.apFootnote).foregroundStyle(Palette.destructive) }
+                }
+                .padding(16).frame(maxWidth: 680, alignment: .leading).frame(maxWidth: .infinity)
+            }
+            .screenBackground()
+            .toolbar { ToolbarItem(placement: .cancellationAction) { SheetCloseButton { dismiss() } } }
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+        }
+        .task {
+            async let faces = Face.load()
+            async let code: String? = try? await Backend.client.rpc("get_friend_code").execute().value
+            friends = (try? await Backend.client.rpc("get_friends", params: ["p_today": LocalDate.string()]).execute().value) ?? []
+            self.faces = await faces
+            self.code = await code
+        }
+        #if os(macOS)
+        .frame(minWidth: 420, minHeight: 420)
+        #endif
+    }
+
+    private func row(_ friend: FriendsSection.Friend) -> some View {
+        let face = faces.first { $0.friend_id == friend.friend_id }, shown = face?.name ?? friend.name
+        return HStack(spacing: 12) {
+            AvatarView(name: shown, url: face?.avatar_url, size: 40)
+            Text(shown).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+            if sent.contains(friend.friend_id) {
+                Label("Enviada", systemImage: "checkmark").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted).frame(minHeight: 44)
+            } else {
+                Button("Enviar") { send(friend.friend_id) }.buttonStyle(PillButtonStyle(kind: .primary, height: 44)).fixedSize()
+                    .accessibilityLabel("Enviar a \(shown)")
+            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 8)
+    }
+
+    /// Responde al tocar; si falla, se deshace y se dice.
+    private func send(_ friend: UUID) {
+        Haptics.success(); failed = false
+        withAnimation(.snappy) { _ = sent.insert(friend) }
+        Task {
+            guard await !SharedRoutine.send(to: friend, name: name, days: days) else { return }
+            withAnimation(.snappy) { _ = sent.remove(friend) }
+            failed = true; Haptics.error()
+        }
     }
 }
 

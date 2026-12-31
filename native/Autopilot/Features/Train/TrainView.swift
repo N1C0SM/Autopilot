@@ -36,7 +36,16 @@ struct TrainView: View {
     var onNavigate: (AppSection) -> Void = { _ in }
 
     /// `key`: la rutina propia que se edita; nil, una nueva.
-    struct RoutineEditorTarget: Identifiable { let key: String?; var id: String { key ?? "nueva" } }
+    struct RoutineEditorTarget: Identifiable {
+        let key: String?
+        /// Las sesiones de una copia, para cambiarlas antes de guardarla.
+        var copy: [DayPlan] = []
+        var id: String { key ?? copy.first?.routine_id ?? "nueva" }
+    }
+    /// Lo que te han pasado tus amigos; nil si aún no se puede compartir.
+    @State private var shared: [SharedRoutine]?
+    /// La que se está pasando a un amigo.
+    @State private var sharing: RoutineListView.RoutineGroup?
 
     private var wideLayout: Bool {
         #if os(macOS)
@@ -60,10 +69,12 @@ struct TrainView: View {
     init(userId: UUID? = nil, onNavigate: @escaping (AppSection) -> Void = { _ in }) {
         _model = StateObject(wrappedValue: PlanModel(userId: userId))
         _resumableDay = State(initialValue: userId.flatMap { ActiveWorkout.restore(userId: $0.uuidString.lowercased())?.day.day })
+        // Tus rutinas ya están en el iPhone: salen en el primer fotograma, sin esperar a la red.
+        _routines = State(initialValue: userId.map { CustomRoutines.mine(userId: $0.uuidString.lowercased()) } ?? [])
         self.onNavigate = onNavigate
     }
 
-    @State private var routines: [DayPlan] = []
+    @State private var routines: [DayPlan]
     @State private var trainTab = 0
 
     var body: some View {
@@ -98,6 +109,9 @@ struct TrainView: View {
                     .padding(16)
                     .surface(Radius.hero)
                 } else {
+                    ForEach(shared ?? []) { routine in
+                        SharedRoutineCard(routine: routine) { keep in keepShared(routine, keep) }
+                    }
                     RoutineListView(days: model.days,
                                     doneThisWeek: model.doneThisWeek,
                                     doneToday: model.doneTodayKeys,
@@ -147,6 +161,7 @@ struct TrainView: View {
         }
         .sheet(item: $selectedTemplate) { template in
             CommunityRoutineDetail(template: template, isAdmin: session.role == .admin,
+                                   saved: CustomRoutines.twin(in: routines, of: template.days.map { $0.exercises ?? [] }) != nil,
                                    onApply: { Task { await applyTemplate(template) } },
                                    onSave: { Task { await addToOwnRoutines(template) } },
                                    onEdited: { edited in
@@ -158,7 +173,7 @@ struct TrainView: View {
                 #endif
         }
         .refreshable { await load() }
-        .alert("No se ha publicado", isPresented: Binding(get: { communityFailure != nil }, set: { if !$0 { communityFailure = nil } })) {
+        .alert("No se ha podido", isPresented: Binding(get: { communityFailure != nil }, set: { if !$0 { communityFailure = nil } })) {
             Button("Entendido", role: .cancel) {}
         } message: { Text(communityFailure ?? "") }
         .alert("Rutina enviada", isPresented: Binding(get: { communityDone != nil }, set: { if !$0 { communityDone = nil } })) {
@@ -203,7 +218,9 @@ struct TrainView: View {
                 .presentationBackground(Palette.background)
         }
         .sheet(item: $routineEditor) { target in
-            RoutineEditorView(routines: target.key.map(sessions) ?? []) { name, routineDays, rid in
+            RoutineEditorView(routines: target.key.map(sessions) ?? target.copy, problem: { days in
+                CustomRoutines.twin(in: routines, of: days, except: target.key).map { CustomRoutines.twinMessage($0.name) + " Cambia algo para guardarla." }
+            }) { name, routineDays, rid in
                 guard let uid = session.userIdString else { return false }
                 if let key = target.key {
                     CustomRoutines.updateRoutine(userId: uid, key: key, name: name, days: routineDays)
@@ -222,6 +239,10 @@ struct TrainView: View {
                 return true
             }
             .presentationBackground(Palette.background)
+        }
+        .sheet(item: $sharing) { group in
+            ShareRoutineSheet(name: group.name, days: group.days.filter { $0.isGym && !($0.exercises ?? []).isEmpty })
+                .presentationDetents([.medium, .large]).presentationBackground(Palette.background)
         }
         .fullScreenCoverCompat(item: $active) { workout in
             NavigationStack {
@@ -360,14 +381,15 @@ struct TrainView: View {
               edit: { routineEditor = RoutineEditorTarget(key: $0) },
               apply: { key in Task { await applyRoutine(key) } },
               duplicate: { key in
-                  guard let uid = session.userIdString, CustomRoutines.duplicate(userId: uid, key: key) else { return }
-                  routines = CustomRoutines.mine(userId: uid); Haptics.success(); A11y.announce("Rutina duplicada")
+                  // Una copia es para cambiarla: se abre en el editor y se guarda cuando ya es distinta.
+                  routineEditor = RoutineEditorTarget(key: nil, copy: CustomRoutines.copy(of: sessions(key)))
               },
               delete: { key in
                   guard let uid = session.userIdString, CustomRoutines.delete(userId: uid, key: key) else { return }
                   routines = CustomRoutines.mine(userId: uid); Haptics.success(); A11y.announce("Rutina borrada")
               },
               community: community,
+              share: shared == nil ? nil : { sharing = $0 },
               publish: { key in Task { await publishRoutine(key) } },
               unpublish: { key in
                   Task {
@@ -380,7 +402,7 @@ struct TrainView: View {
               save: { group in
                   guard let uid = session.userIdString else { return }
                   let days = group.days.filter(\.isGym).map { RoutineDay(day: $0.day, title: $0.day_title?.nilIfEmpty ?? $0.sessionName, exercises: $0.exercises ?? [], cover: $0.cover_url) }
-                  guard !days.isEmpty else { return }
+                  guard !days.isEmpty, CustomRoutines.twin(in: routines, of: days.map(\.exercises)) == nil else { return }
                   // Con su misma clave si la tiene: pasa a ser tuya sin salir repetida.
                   _ = CustomRoutines.addRoutine(userId: uid, name: group.name, days: days, routine_id: group.days.compactMap(\.routine_id).first ?? UUID().uuidString)
                   routines = CustomRoutines.mine(userId: uid); Haptics.success(); A11y.announce("\(group.name) está en Mis rutinas")
@@ -394,6 +416,10 @@ struct TrainView: View {
         let missing = RoutineTemplate(id: UUID(), name: "", description: nil, days: days).withoutAnimation
         if !missing.isEmpty {
             communityFailure = "Para publicarla, todos sus ejercicios necesitan animación. Falta la de \(missing.joined(separator: ", "))."
+            return
+        }
+        if let twin = templates.first(where: { t in community?.routines[key] == nil && CustomRoutines.print(t.days.map { $0.exercises ?? [] }) == CustomRoutines.print(days.map { $0.exercises ?? [] }) }) {
+            Haptics.warning(); communityFailure = "Ya hay una igual en la comunidad: «\(twin.name)»."
             return
         }
         let result = await CommunityStatus.publish(key: key, name: CustomRoutines.name(first), days: days)
@@ -415,19 +441,50 @@ struct TrainView: View {
         await model.load(userId: session.userId)
         // Entreno a medias guardado: la rutina lo ofrece como «Continuar entreno».
         resumableDay = session.userIdString.flatMap { ActiveWorkout.restore(userId: $0)?.day.day }
-        await loadCommunity()
-        if let userId = session.userId { await CustomRoutines.pullLibrary(userId: userId) }
-        if let uid = session.userIdString { routines = CustomRoutines.mine(userId: uid) }
+        // A la vez: cada cosa se pinta en cuanto llega.
+        async let library: Void = loadLibrary()
+        async let templates: Void = loadCommunity()
+        async let friends: Void = loadShared()
+        _ = await (library, templates, friends)
         // Entrenar y Mis rutinas: las miniaturas de todas las sesiones, por detrás (al abrir una ya están).
         let urls = model.days.flatMap { ($0.exercises ?? []).compactMap(\.image_url) }.compactMap(URL.init(string:))
         MediaPrefetch.thumbnails(urls)
     }
 
+    private func loadLibrary() async {
+        if let userId = session.userId { await CustomRoutines.pullLibrary(userId: userId) }
+        if let uid = session.userIdString { routines = CustomRoutines.mine(userId: uid) }
+    }
+
+    /// Ya contestadas: una lectura en marcha no las vuelve a enseñar.
+    @State private var answered: Set<UUID> = []
+    private func loadShared() async { shared = await SharedRoutine.load()?.filter { !answered.contains($0.id) } }
+
+    /// Lo que te pasa un amigo: desaparece al tocar y, si la guardas, ya está en tu lista.
+    private func keepShared(_ routine: SharedRoutine, _ keep: Bool) {
+        guard let uid = session.userIdString else { return }
+        answered.insert(routine.id)
+        withAnimation(reduceMotion ? nil : .snappy) { shared?.removeAll { $0.id == routine.id } }
+        if keep {
+            if let twin = CustomRoutines.twin(in: routines, of: routine.days.map { $0.exercises ?? [] }) {
+                communityFailure = CustomRoutines.twinMessage(twin.name)
+            } else {
+                let days = routine.days.map { RoutineDay(day: $0.day, title: $0.day_title ?? "", exercises: $0.exercises ?? [], cover: routine.cover_url) }
+                CustomRoutines.addRoutine(userId: uid, name: routine.name, days: days, routine_id: routine.id.uuidString)
+                withAnimation(reduceMotion ? nil : .snappy) { routines = CustomRoutines.mine(userId: uid) }
+                Haptics.success(); A11y.announce("\(routine.name) está en Mis rutinas")
+            }
+        } else { Haptics.selection() }
+        Task { await SharedRoutine.dismiss(routine.id) }
+    }
+
     /// Copia una plantilla a las rutinas propias (añade sus días a los días libres, sin reemplazar el plan).
     private func addToOwnRoutines(_ t: RoutineTemplate) async {
         guard let uid = session.userIdString else { return }
+        guard CustomRoutines.twin(in: routines, of: t.days.map { $0.exercises ?? [] }) == nil else { return }
         Haptics.tap()
-        let rid = UUID().uuidString
+        // La misma clave que al ponerla en tu semana: sigue siendo una sola tarjeta.
+        let rid = routines.contains { $0.routine_id == t.id.uuidString } ? UUID().uuidString : t.id.uuidString
         let days = t.days.map { RoutineDay(day: $0.day, title: $0.day_title ?? "", exercises: $0.exercises ?? [], cover: t.cover_url) }
         _ = CustomRoutines.addRoutine(userId: uid, name: t.name, days: days, routine_id: rid)
         routines = CustomRoutines.mine(userId: uid)
@@ -436,37 +493,38 @@ struct TrainView: View {
     }
 
     private func applyTemplate(_ t: RoutineTemplate) async {
-        guard let userId = session.userId else { return }
-        Haptics.tap()
-        do {
-            model.days = try await TrainingRepo.applyRoutine(userId: userId, days: t.days, routineId: t.id.uuidString, name: t.name)
-            await load()
-            A11y.announce("Rutina \(t.name) aplicada: \(model.days.count) sesiones")
-            Haptics.success()
-        } catch {
-            A11y.announce("No se pudo aplicar la rutina. Comprueba la conexión e inténtalo de nuevo.")
-            Haptics.error()
-        }
+        // Si ya la tienes, es esa la que pasa a tu semana: nunca dos iguales.
+        if let twin = CustomRoutines.twin(in: routines, of: t.days.map { $0.exercises ?? [] }) { await applyRoutine(twin.key); return }
+        await putInWeek(days: t.days, routineId: t.id.uuidString, name: t.name)
     }
 
     /// «Poner en mi semana»: tu semana pasa a ser esta rutina (antes solo la marcaba, sin tocar el plan).
     private func applyRoutine(_ rid: String) async {
-        guard let userId = session.userId, let uid = session.userIdString else { return }
+        guard let uid = session.userIdString else { return }
         let days = CustomRoutines.mine(userId: uid).filter { ($0.routine_id ?? CustomRoutines.routineKey($0)) == rid }
         guard let first = days.first else { A11y.announce("Rutina no encontrada"); return }
-        Haptics.tap()
+        await putInWeek(days: days, routineId: rid, name: CustomRoutines.name(first))
+    }
+
+    /// Tu semana cambia al tocar; se guarda por detrás y, si falla, vuelve a estar como antes.
+    private func putInWeek(days: [DayPlan], routineId: String, name: String) async {
+        guard let userId = session.userId else { return }
+        let before = model.days, next = TrainingRepo.routinePlans(days: days, routineId: routineId, name: name)
+        guard !next.isEmpty else { return }
+        withAnimation(reduceMotion ? nil : .snappy) { model.days = next }
+        Haptics.success()
         do {
-            model.days = try await TrainingRepo.applyRoutine(userId: userId, days: days, routineId: rid, name: first.routine_name)
+            model.days = try await TrainingRepo.applyRoutine(userId: userId, days: days, routineId: routineId, name: name)
+            A11y.announce("Rutina \(name) en tu semana: \(model.days.count) sesiones")
             await load()
-            A11y.announce("Rutina \(CustomRoutines.name(first)) aplicada: \(model.days.count) sesiones")
-            Haptics.success()
         } catch {
-            A11y.announce("No se pudo aplicar la rutina. Comprueba la conexión e inténtalo de nuevo.")
+            withAnimation(reduceMotion ? nil : .snappy) { model.days = before }
+            communityFailure = "Comprueba la conexión e inténtalo de nuevo. Tu semana sigue como estaba."
             Haptics.error()
         }
     }
 
-    /// Rutinas propias: el cambio se guarda sobre el plan guardado y la pantalla se pone al día.
+    /// Tus rutinas: el cambio se guarda sobre el plan guardado y la pantalla se pone al día.
     /// Lo que no cabe se dice (anuncio y nota en «Mis rutinas»); nunca falla en silencio.
     private func commit(_ done: String, _ change: @escaping ([DayPlan]) -> CustomRoutines.Change) async -> Bool {
         guard let userId = session.userId else { return false }
@@ -567,6 +625,8 @@ private struct CommunityRoutineDetail: View {
     @Environment(\.dismiss) private var dismiss
     let template: RoutineTemplate
     var isAdmin = false
+    /// Ya tienes una igual en Mis rutinas.
+    var saved = false
     let onApply: () -> Void
     let onSave: () -> Void
     var onEdited: (RoutineTemplate) -> Void = { _ in }
@@ -608,7 +668,7 @@ private struct CommunityRoutineDetail: View {
                             SessionExerciseRows(exercises: day.exercises ?? []) { detail = $0 }
                         }
                     }
-                    Button("Guardar en Mis rutinas") { Haptics.tap(); onSave(); dismiss() }.buttonStyle(.pillSecondary)
+                    Button(saved ? "Ya está en Mis rutinas" : "Guardar en Mis rutinas") { Haptics.tap(); onSave(); dismiss() }.buttonStyle(.pillSecondary).disabled(saved)
                 }
                 .padding(16).padding(.bottom, 24).frame(maxWidth: 680).frame(maxWidth: .infinity).tourScroll()
             }
@@ -968,6 +1028,8 @@ struct RoutineListView: View {
         var delete: (String) -> Void = { _ in }
         /// nil: aún no se puede publicar.
         var community: CommunityStatus?
+        /// Pasarla a un amigo; nil: aún no se puede.
+        var share: ((RoutineGroup) -> Void)?
         var publish: (String) -> Void = { _ in }
         var unpublish: (String) -> Void = { _ in }
         /// Guarda la rutina del plan con las tuyas.
@@ -1002,6 +1064,11 @@ struct RoutineListView: View {
     /// Transición de zoom (iOS 18+): la tarjeta se abre hacia su pantalla, como en Fotos o Fitness.
     @Namespace private var cardZoom
 
+    /// La que es igual a la de tu semana no sale dos veces.
+    private var distinctOwn: [RoutineGroup] {
+        let week = Set(routineGroups.map { CustomRoutines.print($0.days.map { $0.exercises ?? [] }) })
+        return own.filter { !week.contains(CustomRoutines.print($0.days.map { $0.exercises ?? [] })) }
+    }
     /// La sesión abierta pertenece a la tarjeta elegida y empieza por la siguiente pendiente.
     private var openKey: String? {
         if collapsedAll { return nil }
@@ -1014,7 +1081,7 @@ struct RoutineListView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             // Una sola lista: primero lo que está en tu semana; luego las demás, sean guardadas de Comunidad o hechas por ti.
-            ForEach(routineGroups + own) { routineCard($0) }
+            ForEach(routineGroups + distinctOwn) { routineCard($0) }
         }
         .sheet(item: $detail) { ex in
             // Sin foto, la ficha abre con la silueta de su músculo (nunca un hueco).
@@ -1094,7 +1161,8 @@ struct RoutineListView: View {
     private func planMenu(_ group: RoutineGroup) -> some View {
         Menu {
             if let onEditPlan { Button("Editar", systemImage: "pencil") { onEditPlan() } }
-            Button("Guardar en mis rutinas", systemImage: "bookmark") { ownActions.save(group) }
+            if let share = ownActions.share { Button("Compartir con un amigo", systemImage: "paperplane") { share(group) } }
+            if distinctOwn.count == own.count { Button("Guardar en mis rutinas", systemImage: "bookmark") { ownActions.save(group) } }
         } label: {
             Image(systemName: "ellipsis").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.foreground)
                 .frame(width: 44, height: 44).contentShape(Rectangle())
@@ -1735,6 +1803,7 @@ struct OwnRoutineMenu: View {
     var body: some View {
         Menu {
             if !group.inPlan { Button("Poner en mi semana", systemImage: "calendar") { asking = .apply } }
+            if let share = actions.share { Button("Compartir con un amigo", systemImage: "paperplane") { share(group) } }
             if let community = actions.community {
                 switch community.routines[key] {
                 case "review": Button("En revisión: retirar", systemImage: "person.2.slash") { asking = .unpublish }

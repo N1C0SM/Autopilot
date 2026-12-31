@@ -746,7 +746,9 @@ struct HomeView: View {
                 .presentationBackground(Palette.background)
         }
         .sheet(isPresented: $newRoutineOpen) {
-            RoutineEditorView(limitReached: false, existingRoutines: session.userIdString.map { CustomRoutines.mine(userId: $0) } ?? []) { name, routineDays, rid in
+            RoutineEditorView(limitReached: false, existingRoutines: session.userIdString.map { CustomRoutines.mine(userId: $0) } ?? [], problem: { days in
+                session.userIdString.flatMap { CustomRoutines.twin(in: CustomRoutines.mine(userId: $0), of: days) }.map { CustomRoutines.twinMessage($0.name) + " Cambia algo para guardarla." }
+            }) { name, routineDays, rid in
                 guard let uid = session.userIdString else { return false }
                 _ = CustomRoutines.addRoutine(userId: uid, name: name, days: routineDays, routine_id: rid)
                 // Sin nada en la semana, la rutina nueva ya es tu plan (como en Entreno).
