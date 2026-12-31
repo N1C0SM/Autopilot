@@ -198,8 +198,12 @@ struct AdminSidebarView: View {
                 .fill(Palette.separator)
                 .frame(height: 0.5)
                 .accessibilityHidden(true)
+            action("Entrenar", icon: "dumbbell", hint: "Abre tu app de entreno con esta misma cuenta") {
+                onClose()
+                session.setTraining(true)
+            }
             action("Cambiar de cuenta", icon: "arrow.left.arrow.right",
-                   hint: "Abre el selector de cuentas de este dispositivo") {
+                   hint: "Abre el selector de cuentas de este dispositivo", separator: true) {
                 onClose()
                 session.showPicker = true
             }

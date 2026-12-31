@@ -210,6 +210,12 @@ struct AccountView: View {
     @ViewBuilder private var hub: some View {
         GreetingHeader(.settings)
         accountCard
+        // Solo en una cuenta admin que está entrenando: vuelve al panel.
+        if session.isAdminAccount, session.role == .user {
+            group("") {
+                hubRow("slider.horizontal.3", "Administrar la app", trailing: { EmptyView() }) { session.setTraining(false) }
+            }
+        }
         group("") {
             hubRow("target", "Tus datos y objetivo", to: .datos)
             // Siempre en su sitio (antes aparecía al llegar la ficha y empujaba las filas de debajo).

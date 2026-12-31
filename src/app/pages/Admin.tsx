@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/shared/contexts/AuthContext";
 import { supabase } from "@/shared/integrations/supabase/client";
+import { setAdminTrains } from "@/shared/lib/adminMode";
 import { useNavigate } from "react-router-dom";
 import { AlertCircle, Users as UsersIcon } from "lucide-react";
 import { Spinner } from "@/shared/components/ui/spinner";
@@ -296,6 +297,12 @@ const Admin = () => {
 
   const handleSignOut = async () => { sessionStorage.removeItem("autopilot_section"); await signOut(); navigate("/login", { replace: true }); };
 
+  const handleTrain = () => {
+    if (!user) return;
+    setAdminTrains(user.id, true);
+    navigate(`/dashboard/user/${user.id}`);
+  };
+
   return (
     <SidebarProvider>
       <div className="min-h-screen flex w-full bg-background">
@@ -305,6 +312,7 @@ const Admin = () => {
             onNavigate={handleNavigate}
             userCount={users.length}
             notificationsCount={adminNotifications.filter((item) => !item.read_at).length}
+            onTrain={handleTrain}
             onSignOut={handleSignOut}
           />
         )}
@@ -314,6 +322,7 @@ const Admin = () => {
             title={sectionTitle}
             section={section}
             onNavigate={handleNavigate}
+            onTrain={handleTrain}
             onSignOut={handleSignOut}
             contentRef={contentRef}
             layoutKey={`${section}:${detailUser?.user_id ?? ""}`}

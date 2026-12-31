@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/shared/contexts/AuthContext";
 import { supabase } from "@/shared/integrations/supabase/client";
+import { adminEntry } from "@/shared/lib/adminMode";
 import { Button } from "@/shared/components/ui/button";
 import { Spinner } from "@/shared/components/ui/spinner";
 
@@ -35,7 +36,7 @@ export default function DashboardRedirect() {
 
   if (!loading && !userId) return <Navigate to="/login" replace />;
   if (!loading && userId && result?.userId === userId) {
-    return <Navigate to={result.admin ? "/admin" : `/dashboard/user/${userId}`} replace />;
+    return <Navigate to={result.admin ? adminEntry(userId) : `/dashboard/user/${userId}`} replace />;
   }
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background">

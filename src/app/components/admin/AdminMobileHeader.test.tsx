@@ -14,6 +14,7 @@ const renderHeader = (props: Partial<Parameters<typeof AdminMobileHeader>[0]> = 
       section="dashboard"
       onNavigate={vi.fn()}
       onSignOut={vi.fn()}
+      onTrain={vi.fn()}
       contentRef={createRef<HTMLElement>()}
       layoutKey="dashboard:"
       {...props}

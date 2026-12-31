@@ -13,6 +13,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { supabase } from "@/shared/integrations/supabase/client";
+import { adminEntry } from "@/shared/lib/adminMode";
 import { signInWithApple } from "@/shared/lib/nativeAuth";
 import { AppleSignInButton } from "@/app/components/auth/AppleSignInButton";
 import { GoogleSignInButton } from "@/app/components/auth/GoogleSignInButton";
@@ -121,7 +122,7 @@ const Login = () => {
         ]);
         const memo = { id: cleaned, name: prof?.name || "", avatar: prof?.avatar_url || "" };
         try { localStorage.setItem("autopilot:last-login", JSON.stringify(memo)); } catch { /* noop */ }
-        if (isAdmin) navigate("/admin");
+        if (isAdmin) navigate(adminEntry(authenticatedUserId));
         else if (isTrainer) navigate("/trainer");
         else navigate("/dashboard");
       } else {

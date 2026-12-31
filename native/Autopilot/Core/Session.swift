@@ -9,6 +9,8 @@ enum Role: String { case user, trainer, admin }
 final class SessionModel: ObservableObject {
     @Published private(set) var session: Session?
     @Published private(set) var role: Role = .user
+    /// La cuenta es admin, aunque ahora esté entrenando (`role` dice qué app se ve).
+    @Published private(set) var isAdminAccount = false
     @Published private(set) var ready = false
     /// Mostrar «¿Quién entrena?» al abrir (solo si la cuenta activa está protegida).
     @Published var showPicker = false
@@ -57,6 +59,7 @@ final class SessionModel: ObservableObject {
             case .signedOut:
                 self.session = nil
                 role = .user
+                isAdminAccount = false
             default:
                 break
             }
@@ -94,17 +97,40 @@ final class SessionModel: ObservableObject {
     private func applyCachedRole(for id: UUID) {
         guard let raw = UserDefaults.standard.string(forKey: Self.roleKey(id)),
               let cached = Role(rawValue: raw) else { return }
-        role = cached
+        show(cached, for: id)
+    }
+
+    /// Una cuenta admin también entrena: se queda en el modo que eligió la última vez.
+    private static func trainsKey(_ id: UUID) -> String { "admin-trains.\(id.uuidString.lowercased())" }
+
+    private func show(_ real: Role, for id: UUID) {
+        let admin = real == .admin
+        let visible: Role = admin && UserDefaults.standard.bool(forKey: Self.trainsKey(id)) ? .user : real
+        if isAdminAccount != admin { isAdminAccount = admin }
+        if role != visible { role = visible }
+    }
+
+    /// «Entrenar» en el panel y «Administrar la app» en Ajustes.
+    func setTraining(_ on: Bool) {
+        guard isAdminAccount, let id = userId else { return }
+        UserDefaults.standard.set(on, forKey: Self.trainsKey(id))
+        show(.admin, for: id)
     }
 
     private func setRole(_ new: Role, for id: UUID) {
-        role = new
-        UserDefaults.standard.set(new.rawValue, forKey: Self.roleKey(id))
+        let defaults = UserDefaults.standard
+        // Quien ya entrenaba con esta cuenta y pasa a ser admin sigue entrando a entrenar.
+        if new == .admin, defaults.object(forKey: Self.trainsKey(id)) == nil, defaults.string(forKey: Self.roleKey(id)) == Role.user.rawValue {
+            defaults.set(true, forKey: Self.trainsKey(id))
+        }
+        defaults.set(new.rawValue, forKey: Self.roleKey(id))
+        show(new, for: id)
     }
 
     private func loadRole() async {
         guard let id = userId else {
             role = .user
+            isAdminAccount = false
             return
         }
         // Mientras se consultan los roles se puede cambiar de cuenta: el resultado solo se publica
@@ -123,6 +149,7 @@ final class SessionModel: ObservableObject {
         #if DEBUG
         // QA visual del panel de Admin sin cuenta admin en el dispositivo.
         if ProcessInfo.processInfo.arguments.contains("-forceAdmin") {
+            UserDefaults.standard.set(false, forKey: Self.trainsKey(id))
             setRole(.admin, for: id)
             return
         }

@@ -40,6 +40,12 @@ describe("generic dashboard entry", () => {
     render(<Entry path="/" />);
     await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/admin$/));
   });
+  it("keeps an administrator who chose to train in their own dashboard", async () => {
+    localStorage.setItem("autopilot:admin-trains:admin-user", "1");
+    render(<Entry />);
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/dashboard\/user\/admin-user$/));
+    localStorage.clear();
+  });
   it("sends a non-admin to their own client dashboard", async () => {
     rpc.mockResolvedValue({ data: false, error: null });
     render(<Entry />);

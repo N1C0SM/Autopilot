@@ -21,7 +21,7 @@ import { hapticTap } from "@/shared/lib/native";
 import { useAccountLongPress } from "@/shared/hooks/useAccountLongPress";
 import { openAccountPicker } from "@/shared/lib/accounts";
 import { supportsMultipleAccounts } from "@/shared/lib/platform";
-import { ArrowLeftRight } from "lucide-react";
+import { ArrowLeftRight, Dumbbell } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { BrandMark } from "@/shared/components/ui/brand-mark";
 import type { AdminSection } from "@/app/pages/Admin";
@@ -32,6 +32,7 @@ interface Props {
   section: AdminSection;
   onNavigate: (s: AdminSection) => void;
   onSignOut: () => void;
+  onTrain: () => void;
   /** Contenido desplazable: su primer titular (`data-nav-title` o `h1`) decide cuándo se ve el título de la barra. */
   contentRef: RefObject<HTMLElement>;
   /** Cambia al cambiar de pantalla, para volver a medir. */
@@ -99,6 +100,7 @@ const AdminMobileHeader = ({
   section,
   onNavigate,
   onSignOut,
+  onTrain,
   contentRef,
   layoutKey,
   onBack,
@@ -211,6 +213,10 @@ const AdminMobileHeader = ({
                 </div>
               ))}
               <div className="mx-3 my-2 sep-t" />
+              <button type="button" onClick={() => { void hapticTap(); setOpen(false); onTrain(); }} className={menuRow}>
+                <Dumbbell className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                Entrenar
+              </button>
               {supportsMultipleAccounts() && <button
                 type="button"
                 onClick={() => { void hapticTap(); setOpen(false); openAccountPicker(); }}

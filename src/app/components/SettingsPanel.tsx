@@ -13,6 +13,7 @@ import { Switch } from "@/shared/components/ui/switch";
 import { useAuth } from "@/shared/contexts/AuthContext";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
+import { adminTrains, setAdminTrains } from "@/shared/lib/adminMode";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Textarea } from "@/shared/components/ui/textarea";
@@ -27,7 +28,7 @@ const ENABLE_CALENDAR = false;
 
 import { ImagePlus,
   User, Crown, ExternalLink, Calendar, CalendarClock, Check, Unplug, Link2, RefreshCw,
-  Download, FileText, ChevronLeft, ChevronRight, Dumbbell, KeyRound, LogOut, Moon, ShieldCheck, Target, Users, Images, Sparkles } from "lucide-react";
+  Download, FileText, ChevronLeft, ChevronRight, Dumbbell, KeyRound, LogOut, Moon, ShieldCheck, Target, Users, Images, SlidersHorizontal, Sparkles } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -779,6 +780,17 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" strokeWidth={2.5} aria-hidden="true" />
           </button>
           {!adminMode && social.code && <FriendCodeCard code={social.code} onAdded={() => { void social.load(); openPage("ajustes-amigos"); }} onOpen={() => { void hapticTap(); openPage("ajustes-amigos"); }} />}
+          {/* Solo en una cuenta admin que está entrenando: vuelve al panel. */}
+          {!adminMode && user && adminTrains(user.id) && (
+            <ListGroup aria-label="Administración">
+              <ListRow
+                leading={<span aria-hidden className="flex h-8 w-7 items-center justify-center"><SlidersHorizontal className="h-5 w-5 text-foreground" strokeWidth={1.75} /></span>}
+                title="Administrar la app"
+                chevron
+                onClick={() => { void hapticTap(); setAdminTrains(user.id, false); navigate("/admin"); }}
+              />
+            </ListGroup>
+          )}
           {[
             { title: "Tu cuenta", rows: [
               { id: "ajustes-datos", icon: Target, title: "Tus datos y objetivo", show: hasOnboarding },

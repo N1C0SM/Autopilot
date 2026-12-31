@@ -620,6 +620,14 @@ struct MainShell: View {
                     ForEach(flatSections) { item in sidebarRow(item) }
                 }
                 Section {
+                    if session.isAdminAccount {
+                        let trains = session.role == .user
+                        Button { session.setTraining(!trains) } label: {
+                            Label { Text(trains ? "Administrar la app" : "Entrenar") } icon: { Image(systemName: trains ? "slider.horizontal.3" : "dumbbell").resizable().scaledToFit().frame(width: 18, height: 18).foregroundStyle(Palette.foreground) }
+                                .foregroundStyle(Palette.foreground)
+                        }
+                        .buttonStyle(.plain)
+                    }
                     Button { session.showPicker = true } label: {
                         Label { Text("Cambiar de cuenta") } icon: { Image(systemName: "arrow.left.arrow.right").resizable().scaledToFit().frame(width: 18, height: 18).foregroundStyle(Palette.foreground) }
                             .foregroundStyle(Palette.foreground)

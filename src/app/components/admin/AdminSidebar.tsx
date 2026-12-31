@@ -1,4 +1,4 @@
-import { ArrowLeftRight } from "lucide-react";
+import { ArrowLeftRight, Dumbbell } from "lucide-react";
 import { BrandMark } from "@/shared/components/ui/brand-mark";
 import { openAccountPicker } from "@/shared/lib/accounts";
 import { supportsMultipleAccounts } from "@/shared/lib/platform";
@@ -26,12 +26,13 @@ interface Props {
   onNavigate: (s: AdminSection) => void;
   userCount: number;
   notificationsCount: number;
+  onTrain: () => void;
   onSignOut: () => void;
 }
 
 type NavItem = AdminNavItem;
 
-const AdminSidebar = ({ section, onNavigate, userCount, notificationsCount, onSignOut }: Props) => {
+const AdminSidebar = ({ section, onNavigate, userCount, notificationsCount, onTrain, onSignOut }: Props) => {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const { coach } = usePlanAvailability();
@@ -96,6 +97,12 @@ const AdminSidebar = ({ section, onNavigate, userCount, notificationsCount, onSi
 
       <SidebarFooter>
         <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton tooltip="Entrenar" onClick={() => { void hapticTap(); onTrain(); }}>
+              <Dumbbell aria-hidden="true" />
+              {!collapsed && <span>Entrenar</span>}
+            </SidebarMenuButton>
+          </SidebarMenuItem>
           {supportsMultipleAccounts() && <SidebarMenuItem>
             <SidebarMenuButton tooltip="Cambiar de cuenta" onClick={() => { void hapticTap(); openAccountPicker(); }}>
               <ArrowLeftRight aria-hidden="true" />

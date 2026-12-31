@@ -25,6 +25,7 @@ import { SETTINGS_PAGE_TITLES } from "@/shared/lib/settingsPages";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/shared/contexts/AuthContext";
 import { supabase } from "@/shared/integrations/supabase/client";
+import { adminTrains } from "@/shared/lib/adminMode";
 import { Button } from "@/shared/components/ui/button";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Apple, ChevronLeft, Clock, Dumbbell } from "lucide-react";
@@ -345,7 +346,7 @@ const Dashboard = () => {
     ]);
 
     // Solo se envía al panel de admin desde la entrada genérica; ver su propio panel de usuario sigue permitido.
-    if (roleResult?.data && !window.location.pathname.startsWith("/dashboard/user/")) {
+    if (roleResult?.data && !adminTrains(user.id) && !window.location.pathname.startsWith("/dashboard/user/")) {
       navigate("/admin");
       return;
     }
