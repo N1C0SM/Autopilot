@@ -12,12 +12,12 @@ export interface AdminNotice {
   detail: string;
   at: string;
   read: boolean;
-  target: "routines" | "roadmap" | "users" | null;
+  target: "routines" | "roadmap" | "users" | "feedback" | null;
   /** De quién es, si se abre su ficha. */
   userId?: string;
 }
 
-const TARGETS: Record<string, AdminNotice["target"]> = { routine_pending: "routines", launch_ready: "roadmap" };
+const TARGETS: Record<string, AdminNotice["target"]> = { routine_pending: "routines", launch_ready: "roadmap", feedback: "feedback" };
 /** La tabla aún no existe en esa base: no es un fallo, es que no hay avisos de ese tipo. */
 const MISSING = ["42P01", "PGRST205"];
 

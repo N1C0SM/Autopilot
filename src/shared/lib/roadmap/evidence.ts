@@ -39,6 +39,8 @@ export const neverPlanned: { title: string; file: string }[] = [
   { title: 'Aviso al entrenar en descanso', file: 'src/app/components/dashboard/ScheduledRestWarning.tsx' },
   { title: 'Una cuenta para administrar y entrenar', file: 'src/shared/lib/adminMode.ts' },
   { title: 'Dinero: lo que te queda al mes', file: 'src/shared/lib/adminMoney.ts' },
+  { title: 'Sugerencias de los usuarios', file: 'src/shared/lib/feedback.ts' },
+  { title: 'Preguntar a la IA en Admin', file: 'supabase/functions/_shared/admin-chat.ts' },
   { title: 'App de Mac', file: 'native/project.yml' },
 ];
 

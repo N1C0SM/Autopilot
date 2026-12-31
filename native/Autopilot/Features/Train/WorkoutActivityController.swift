@@ -23,6 +23,10 @@ final class WorkoutActivityController {
     #if os(iOS)
     private var activity: Activity<WorkoutActivityAttributes>?
     private var subscription: AnyCancellable?
+    /// El entreno que tiene la pantalla abierta: los botones trabajan sobre él.
+    private weak var tracked: ActiveWorkout?
+    /// Terminado desde la pantalla de bloqueo: al abrir la app salen sus tarjetas.
+    private var finishedHere: ActiveWorkout?
     private var lastState: WorkoutActivityAttributes.ContentState?
     private var trackedSessionID: String?
     /// Cola de publicaciones de la actividad (una detrás de otra) y la última pedida.
@@ -44,6 +48,7 @@ final class WorkoutActivityController {
         guard workout.finishedAt == nil, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let id = Self.sessionID(workout.draft)
         trackedSessionID = id
+        tracked = workout
         // Solo una a la vez: la de otra sesión (un borrador sustituido) se cierra sin dejar rastro.
         for running in Activity<WorkoutActivityAttributes>.activities where running.attributes.sessionID != id {
             Task { await running.end(nil, dismissalPolicy: .immediate) }
@@ -91,6 +96,7 @@ final class WorkoutActivityController {
     func stopTracking() {
         #if os(iOS)
         subscription = nil
+        tracked = nil
         #endif
     }
 
@@ -354,16 +360,10 @@ final class WorkoutActivityController {
         return UIImage(cgImage: cropped, scale: 1, orientation: .up).pngData()
     }
 
-    /// Botón de la Live Activity con la pantalla del entreno cerrada (en Inicio, en otra app o con la
-    /// app cerrada): se aplica al borrador guardado y se actualiza la actividad, sin abrir nada.
-    /// Con la pantalla abierta devuelve `false` y lo hace ella (mismo comportamiento de siempre).
-    func handleHeadless(_ command: LiveActivityCommand) -> Bool {
-        guard subscription == nil else { return false }
-        guard let running = Activity<WorkoutActivityAttributes>.activities.first(where: { $0.activityState == .active }) else { return false }
-        let userId = String(running.attributes.sessionID.split(separator: "|").first ?? "")
-        guard !userId.isEmpty, let draft = ActiveWorkout.restore(userId: userId),
-              Self.sessionID(draft) == running.attributes.sessionID else { return false }
-        let workout = ActiveWorkout(draft: draft)
+    /// Botón de la Live Activity: sobre el entreno abierto o, si no lo hay (en otra app, app cerrada), sobre el
+    /// borrador guardado. Vuelve cuando la actividad ya enseña el cambio, para que iOS no suspenda la app antes.
+    func handle(_ command: LiveActivityCommand) async {
+        guard let workout = tracked ?? restored() else { return }
         switch command {
         case .completeSet: workout.completeLiveTarget()
         case .restPlus: workout.adjustRest(by: 15)
@@ -372,12 +372,55 @@ final class WorkoutActivityController {
         case .weightDown: workout.nudgePendingSet(weightBy: -2.5)
         case .repsUp: workout.nudgePendingSet(repsBy: 1)
         case .repsDown: workout.nudgePendingSet(repsBy: -1)
+        case .undo: workout.undoLastSet()
+        case .nextExercise: workout.nextLiveExercise()
+        case .addSet: workout.addLiveSet()
+        case .finish: await finishFromLockScreen(workout); return
         }
         workout.persistNow()
-        activity = running
-        lastState = nil
         push(Self.state(for: workout), workout: workout)
-        return true
+        await updateTask?.value
+    }
+
+    /// El borrador guardado del entreno que enseña la actividad.
+    private func restored() -> ActiveWorkout? {
+        guard let running = Activity<WorkoutActivityAttributes>.activities.first(where: { $0.activityState == .active }) else { return nil }
+        let userId = String(running.attributes.sessionID.split(separator: "|").first ?? "")
+        guard !userId.isEmpty, let draft = ActiveWorkout.restore(userId: userId),
+              Self.sessionID(draft) == running.attributes.sessionID else { return nil }
+        let workout = ActiveWorkout(draft: draft)
+        if let id = UUID(uuidString: userId) { workout.previous = TrainingRepo.previousOnDisk(userId: id, exercises: workout.exercises.map(\.name)) }
+        if activity?.id != running.id { activity = running; lastState = nil }
+        return workout
+    }
+
+    private func finishFromLockScreen(_ workout: ActiveWorkout) async {
+        guard workout.liveTarget() == nil, workout.doneSets > 0, !workout.saving, workout.finishedAt == nil,
+              let userId = UUID(uuidString: workout.draft.userId) else { return }
+        if workout.isPaused { workout.togglePause() }
+        let open = tracked === workout
+        if open {
+            // La pantalla está abierta: lo guarda ella y deja puestas las tarjetas.
+            NotificationCenter.default.post(name: .finishWorkout, object: nil)
+            for _ in 0..<75 where workout.finishedAt == nil && workout.saveError == nil { try? await Task.sleep(for: .milliseconds(200)) }
+            return
+        }
+        guard await workout.finish(userId: userId, rpe: nil) else {
+            var state = Self.state(for: workout)
+            state.saveFailed = true
+            push(state, workout: workout)
+            await updateTask?.value
+            return
+        }
+        finish(workout)
+        finishedHere = workout
+        NotificationCenter.default.post(name: .refreshSection, object: nil)
+    }
+
+    /// Las tarjetas del entreno terminado sin abrir la app, una sola vez.
+    func takeFinished() -> ActiveWorkout? {
+        defer { finishedHere = nil }
+        return finishedHere
     }
 
     /// Al acabar el descanso la actividad pasa a «Siguiente serie» sin que la app tenga que despertar.
@@ -388,14 +431,9 @@ final class WorkoutActivityController {
     /// El ejercicio en el que estás ahora (o el primero con series pendientes): el mismo índice que
     /// decide la actividad y la miniatura, para no calcularlo dos veces con criterios distintos.
     private static func currentExerciseIndex(_ workout: ActiveWorkout) -> Int {
-        let draft = workout.draft
         let exercises = workout.exercises
-        let pending: (Int) -> Bool = { i in
-            guard exercises.indices.contains(i) else { return false }
-            return (draft.logs[exercises[i].name] ?? []).contains { !$0.done && $0.isWarmup != true }
-        }
-        let viewing = min(max(draft.currentExercise, 0), max(exercises.count - 1, 0))
-        return pending(viewing) ? viewing : (exercises.indices.first(where: pending) ?? viewing)
+        if let target = workout.liveTarget(), let i = exercises.firstIndex(where: { $0.name == target.exercise.name }) { return i }
+        return min(max(workout.draft.currentExercise, 0), max(exercises.count - 1, 0))
     }
 
     /// Foto del ejercicio actual (la de la biblioteca si ya llegó o, mientras tanto, la que guarda el
@@ -454,7 +492,9 @@ final class WorkoutActivityController {
             if let target, target.exercise.name == exercise?.name { return draft.logs[target.exercise.name]?[target.set] }
             return sets.indices.contains(min(doneInExercise, setCount - 1)) ? sets[min(doneInExercise, setCount - 1)] : nil
         }()
-        let currentWeight = currentSet?.weight ?? exercise?.weight ?? ""
+        // Sin peso puesto, el que se ve en gris en la app: es el que se guarda al marcarla.
+        let own = currentSet?.weight.trimmingCharacters(in: .whitespaces) ?? ""
+        let currentWeight = own.isEmpty ? target.flatMap { workout.suggestedWeight($0.exercise, set: $0.set) } ?? "" : own
         let currentReps   = currentSet?.reps   ?? exercise?.repsTarget ?? 10
 
         // Siguiente ejercicio de la sesión (si no es el último).
@@ -475,7 +515,7 @@ final class WorkoutActivityController {
         }()
 
         let restEnd = draft.restEndsAt
-        return WorkoutActivityAttributes.ContentState(
+        var state = WorkoutActivityAttributes.ContentState(
             exerciseName: name,
             exerciseNumber: exercises.isEmpty ? 1 : index + 1,
             exerciseCount: max(exercises.count, 1),
@@ -492,6 +532,13 @@ final class WorkoutActivityController {
             startedAt: draft.startedAt,
             pausedAt: draft.pausedAt,
             finishedAt: nil)
+        state.lastTime = target.flatMap { workout.lastTime($0.exercise.name, set: $0.set) }
+        state.canUndo = workout.canUndo
+        state.canSkip = exercises.contains { ex in
+            ex.name != target?.exercise.name && (draft.logs[ex.name] ?? []).contains { !$0.done && $0.isWarmup != true }
+        }
+        state.allDone = target == nil && workout.doneSets > 0
+        return state
     }
     #endif
 }

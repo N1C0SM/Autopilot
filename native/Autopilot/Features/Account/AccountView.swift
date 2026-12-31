@@ -221,6 +221,7 @@ struct AccountView: View {
         group("La app") {
             hubRow("bell", "Notificaciones", to: .avisos)
             hubRow("moon", "Apariencia", to: .apariencia)
+            hubRow("bubble.left", "Sugerencias", to: .sugerencias)
         }
         group("Cuenta y privacidad") {
             hubRow("key", "Contraseña", to: .contrasena)
@@ -701,11 +702,8 @@ struct AccountView: View {
             Text("Mantienes el acceso hasta el final del periodo que ya has pagado y no se te volverá a cobrar.")
                 .font(.apFootnote).foregroundStyle(Palette.muted).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }
-        .confirmationDialog("¿Cancelar tu suscripción?", isPresented: $confirmingCancel, titleVisibility: .visible) {
-            Button("Sí, cancelar suscripción", role: .destructive) { Task { await cancelSubscription() } }
-            Button("Volver", role: .cancel) {}
-        } message: {
-            Text("Mantienes el acceso hasta el final del periodo que ya has pagado y no se te volverá a cobrar.")
+        .sheet(isPresented: $confirmingCancel) {
+            CancelPlusSheet { reason, message in Task { await cancelSubscription(reason: reason, message: message) } }
         }
     }
 
@@ -942,6 +940,7 @@ struct AccountView: View {
         case .entreno: trainingSection
         case .avisos: noticesSection
         case .apariencia: appearanceSection
+        case .sugerencias: FeedbackForm()
         case .contrasena: passwordSection
         case .privacidad: privacySection
         case .legal: legalSection
@@ -1419,13 +1418,14 @@ struct AccountView: View {
     }
 
     /// Cancela la suscripción en Stripe al final del periodo (`cancel-subscription`, igual que la web).
-    private func cancelSubscription() async {
+    private func cancelSubscription(reason: String?, message: String) async {
         cancelling = true
         defer { cancelling = false }
         struct Reply: Decodable { let canceled: Bool?; let error: String? }
         // Plus de prueba: no hay pago detrás, se quita al momento.
         if (try? await Backend.client.rpc("cancel_test_plus").execute().value) == true {
-            Haptics.success(); show("Plus de prueba cancelado.")
+            Haptics.success(); show(CancelPlusSheet.bye)
+            Task { await Feedback.send("cancel", message, reason: reason) }
             await NutritionAccess.shared.refresh(session.userId)
             await load(clear: false)
             return
@@ -1435,7 +1435,8 @@ struct AccountView: View {
             if reply.error != nil { throw URLError(.badServerResponse) }
             if reply.canceled == true {
                 Haptics.success()
-                show("Suscripción cancelada. Mantienes el acceso hasta el final del periodo.")
+                show(CancelPlusSheet.bye)
+                Task { await Feedback.send("cancel", message, reason: reason) }
                 await NutritionAccess.shared.refresh(session.userId)
                 await load(clear: false)
                 if let end = subEnd { UserDefaults.standard.set(end.timeIntervalSince1970, forKey: cancelledKey) }
@@ -1854,7 +1855,7 @@ struct FoodPicker: View {
 
 /// Pantallas de Ajustes que abre el índice (como `SettingsPanel.tsx`).
 enum SettingsPage: String, Identifiable, Hashable {
-    case perfil, amigos, datos, plan, entreno, avisos, apariencia, contrasena, privacidad, legal, cuentas
+    case perfil, amigos, datos, plan, entreno, avisos, apariencia, sugerencias, contrasena, privacidad, legal, cuentas
     var id: String { rawValue }
     /// Página que Ajustes debe abrir al llegar (enlace directo desde otra pestaña).
     @MainActor static var pending: SettingsPage?
@@ -1873,6 +1874,7 @@ enum SettingsPage: String, Identifiable, Hashable {
         case .entreno: "Tu forma de entrenar"
         case .avisos: "Notificaciones"
         case .apariencia: "Apariencia"
+        case .sugerencias: "Sugerencias"
         case .contrasena: "Contraseña"
         case .privacidad: "Privacidad y mis datos"
         case .legal: "Legal"
@@ -2306,4 +2308,138 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
     var image: String { AvatarChoice(rawValue: rawValue)?.image ?? "icono-\(rawValue)" }
     /// Nombre del icono alternativo; el de siempre va sin nombre.
     var appIcon: String? { self == .autopilot ? nil : "AppIcon" + rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
+}
+
+// MARK: - Sugerencias
+
+/// Lo que la gente quiere contarnos (`feedback.ts` en la web): mismos textos en los dos lados.
+enum Feedback {
+    struct Row: Decodable, Identifiable {
+        let id: UUID; let user_id: UUID; let kind: String; let reason: String?; let message: String; let read_at: String?; let created_at: String
+        var label: String {
+            guard kind == "cancel" else { return Feedback.kinds.first { $0.id == kind }?.title ?? "Otra cosa" }
+            return "Cancela" + (Feedback.reasons.first { $0.id == reason }.map { ": " + $0.title.lowercased() } ?? "")
+        }
+    }
+    static let kinds: [(id: String, title: String)] = [("idea", "Una idea"), ("bug", "Algo falla"), ("other", "Otra cosa")]
+    static let reasons: [(id: String, title: String)] = [("price", "Es caro"), ("use", "No lo uso bastante"), ("missing", "Le falta algo"), ("bug", "Algo no va bien"), ("other", "Otro motivo")]
+
+    @discardableResult static func send(_ kind: String, _ message: String, reason: String? = nil) async -> Bool {
+        struct Params: Encodable { let _kind: String; let _reason: String?; let _message: String }
+        let text = String(message.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1000))
+        guard reason != nil || !text.isEmpty else { return false }
+        return (try? await Backend.client.rpc("send_feedback", params: Params(_kind: kind, _reason: reason, _message: text)).execute().value) ?? false
+    }
+}
+
+/// Elegir uno de unos pocos: el elegido, en tinta.
+private struct FeedbackChoice: View {
+    let title: String, on: Bool, action: () -> Void
+    var body: some View {
+        Button { Haptics.selection(); action() } label: {
+            Text(title).font(.apSubhead.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                .foregroundStyle(on ? Palette.background : Palette.foreground)
+                .padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 44)
+                .background(on ? Palette.foreground : Palette.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+private struct FeedbackField: View {
+    let placeholder: String
+    @Binding var text: String
+    var lines = 3
+    var body: some View {
+        TextField(placeholder, text: $text, axis: .vertical).textFieldStyle(.plain).font(.apBody).lineLimit(lines...10)
+            .padding(14).background(Palette.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+}
+
+/// Ajustes → Sugerencias (`FeedbackForm` en la web).
+struct FeedbackForm: View {
+    static let title = "¿Qué te gustaría que tuviera Autopilot?"
+    static let detail = "Una idea, algo que falla o lo que cambiarías. Lo leemos todo."
+    static let placeholder = "Escríbelo con tus palabras"
+    static let thanks = "¡Gracias! Lo leemos y lo tenemos en cuenta."
+    static let failed = "No se pudo enviar. Inténtalo de nuevo."
+    @State private var kind = "idea"
+    @State private var text = ""
+    @State private var sending = false
+    @State private var note: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(Self.title).font(.apTitle3).accessibilityAddTraits(.isHeader)
+                Text(Self.detail).font(.apSubhead).foregroundStyle(Palette.muted)
+            }
+            .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 16)
+            VStack(spacing: 16) {
+                HStack(spacing: 8) { ForEach(Feedback.kinds, id: \.id) { item in FeedbackChoice(title: item.title, on: kind == item.id) { kind = item.id } } }
+                FeedbackField(placeholder: Self.placeholder, text: $text, lines: 5)
+                Button(sending ? "Enviando…" : "Enviar") { Task { await send() } }.buttonStyle(.pill)
+                    .disabled(sending || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if let note { Text(note).font(.apSubhead).foregroundStyle(Palette.muted).frame(maxWidth: .infinity).multilineTextAlignment(.center) }
+            }
+            .padding(16).surface(Radius.card)
+        }
+        .onChange(of: text) { _, new in if !new.isEmpty { note = nil } }
+    }
+
+    private func send() async {
+        dismissKeyboard()
+        sending = true
+        let ok = await Feedback.send(kind, text)
+        sending = false
+        if ok { Haptics.success(); text = "" } else { Haptics.error() }
+        note = ok ? Self.thanks : Self.failed
+        A11y.announce(note ?? "")
+    }
+}
+
+/// Al cancelar Plus (`CancelPlusSheet` en la web): se despide y pregunta por qué, sin obligar a nada.
+struct CancelPlusSheet: View {
+    static let title = "Vaya, ¿te vas?"
+    static let detail = "Mantienes el acceso hasta el final del periodo que ya has pagado y no se te volverá a cobrar. Tu rutina y tus registros se quedan."
+    static let ask = "¿Nos dices por qué? Es opcional."
+    static let placeholder = "¿Qué podríamos mejorar?"
+    static let stay = "Quedarme con Plus"
+    static let leave = "Cancelar suscripción"
+    static let bye = "Hecho. ¡Que te vaya muy bien!"
+    let onCancel: (String?, String) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var reason: String?
+    @State private var text = ""
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                HStack(spacing: 14) {
+                    Mascot(name: "pantera-alto", size: CGSize(width: 92, height: 96)).accessibilityHidden(true)
+                    Text(Self.title).font(.apTitle1).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                }
+                Text(Self.detail).font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                Text(Self.ask).font(.apHeadline)
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                    ForEach(Feedback.reasons, id: \.id) { item in FeedbackChoice(title: item.title, on: reason == item.id) { reason = reason == item.id ? nil : item.id } }
+                }
+                FeedbackField(placeholder: Self.placeholder, text: $text)
+            }
+            .padding(.horizontal, 20).padding(.top, 28).padding(.bottom, 12)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 8) {
+                Button(Self.stay) { Haptics.tap(); dismiss() }.buttonStyle(.pill)
+                Button(Self.leave) { onCancel(reason, text); dismiss() }.buttonStyle(.pillDestructive)
+            }
+            .padding(.horizontal, 20).padding(.vertical, 12).background(Palette.background)
+        }
+        .background(Palette.background.ignoresSafeArea())
+        .presentationDetents([.large]).presentationDragIndicator(.visible)
+        #if os(macOS)
+        .frame(minWidth: 440, minHeight: 560)
+        #endif
+    }
 }

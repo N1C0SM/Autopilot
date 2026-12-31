@@ -1643,6 +1643,11 @@ enum TrainingRepo {
         return rows
     }
 
+    /// Las últimas series guardadas en el dispositivo, sin red (pantalla de bloqueo).
+    static func previousOnDisk(userId: UUID, exercises: [String]) -> [String: [SetLog]] {
+        (Snapshots.load([String: [SetLog]].self, "previous-sets-\(userId.uuidString.lowercased())") ?? [:]).filter { exercises.contains($0.key) }
+    }
+
     /// Entreno terminado sin conexión: sus series pasan a ser el «Anterior» de la próxima vez.
     static func rememberPreviousLocally(userId: UUID, logs: [String: [SetLog]]) {
         let diskKey = "previous-sets-\(userId.uuidString.lowercased())"

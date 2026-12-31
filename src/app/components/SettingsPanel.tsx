@@ -1,3 +1,5 @@
+import { CANCEL_COPY, sendFeedback } from "@/shared/lib/feedback";
+import { CancelPlusSheet, FeedbackForm } from "@/app/components/FeedbackForms";
 import { forgetAccount } from "@/shared/lib/accounts";
 import { avatarSrc, type AvatarId } from "@/shared/lib/avatarChoices";
 import { lookFaces, useAppLook } from "@/shared/lib/appLook";
@@ -34,7 +36,7 @@ const ENABLE_CALENDAR = false;
 
 import { ImagePlus,
   User, ExternalLink, Calendar, CalendarClock, Check, Unplug, Link2, RefreshCw,
-  Download, FileText, ChevronLeft, ChevronRight, Dumbbell, KeyRound, LogOut, Moon, ShieldCheck, Target, Users, Images, SlidersHorizontal, Bell, Minus, Smartphone, Sun, Trash2 } from "lucide-react";
+  Download, FileText, MessageSquare, ChevronLeft, ChevronRight, Dumbbell, KeyRound, LogOut, Moon, ShieldCheck, Target, Users, Images, SlidersHorizontal, Bell, Minus, Smartphone, Sun, Trash2 } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -650,7 +652,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
     setLoadingPortal(false);
   };
 
-  const cancelSubscription = async () => {
+  const cancelSubscription = async (reason: string | null, message: string) => {
     setCancelling(true);
     const { data, error } = await supabase.functions.invoke("cancel-subscription");
     setCancelling(false);
@@ -661,7 +663,8 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
       return;
     }
     if (data?.canceled) {
-      toast.success("Suscripción cancelada. Mantienes el acceso hasta el final del periodo.");
+      void sendFeedback("cancel", message, reason);
+      toast.success(CANCEL_COPY.bye);
       void hapticNotify("success");
     } else {
       toast.info("No tienes ningún pago activo que cancelar.");
@@ -835,6 +838,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             { title: "La app", rows: [
               { id: "ajustes-avisos", icon: Bell, title: "Notificaciones", show: true },
               { id: "ajustes-apariencia", icon: Moon, title: "Apariencia", show: true },
+              { id: "ajustes-sugerencias", icon: MessageSquare, title: "Sugerencias", show: true },
             ] },
             { title: "Cuenta y privacidad", rows: [
               { id: "ajustes-contrasena", icon: KeyRound, title: "Contraseña", show: true },
@@ -1012,6 +1016,9 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
         {/* Tus amigos y tu código, en tu perfil. */}
         {!adminMode && social.code && <FriendCodeCard code={social.code} onAdded={() => { void social.load(); openPage("ajustes-amigos"); }} onOpen={() => { void hapticTap(); openPage("ajustes-amigos"); }} />}
       </div>
+
+      {/* Lo que la gente quiere contarnos. */}
+      <div id="ajustes-sugerencias" className={`order-6 scroll-mt-20${hideForAdmin}${only("ajustes-sugerencias")}`}><FeedbackForm /></div>
 
       {/* Onboarding data */}
       {hasOnboarding && (
@@ -1286,22 +1293,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
           ) : null}
         </ListGroup>}
 
-        <AlertDialog open={confirmingCancel} onOpenChange={setConfirmingCancel}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>¿Cancelar tu suscripción?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Mantienes el acceso hasta el final del periodo que ya has pagado y no se te volverá a cobrar.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter stacked>
-              <AlertDialogCancel>Volver</AlertDialogCancel>
-              <AlertDialogAction destructive onClick={() => { void cancelSubscription(); }} disabled={cancelling}>
-                {cancelling ? "Cancelando…" : "Sí, cancelar suscripción"}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <CancelPlusSheet open={confirmingCancel} busy={cancelling} onOpenChange={setConfirmingCancel} onCancel={(reason, message) => void cancelSubscription(reason, message)} />
         {hasPaidAccess && !campaign && <PlanCard title="Plan Free" current={false} status="Lo que conservas si cancelas" perks={TIERS.free.features} />}
         {offersPlus && (
           <PlanCard title={`Plan ${plans.plusName}`} current={false} status={`7 días gratis, después ${euro(plans.plusPrice)} al mes`} perks={TIERS.training.features}>

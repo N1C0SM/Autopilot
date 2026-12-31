@@ -22,7 +22,7 @@ import { PlanPaywall, CoachPendingAssignment } from "@/app/components/dashboard/
 import { parseMacroTargets, resolveNutritionPreview } from "@/shared/lib/nutrition";
 import { track } from "@/shared/lib/analytics";
 import { SETTINGS_PAGE_TITLES } from "@/shared/lib/settingsPages";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAuth } from "@/shared/contexts/AuthContext";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { adminTrains } from "@/shared/lib/adminMode";
@@ -58,7 +58,7 @@ import { isIOSNative } from "@/shared/lib/platform";
 import { useFreeCampaign } from "@/shared/lib/freeCampaign";
 import { describeCheckoutError } from "@/shared/lib/checkoutErrors";
 import BasicNutrition from "@/app/components/dashboard/BasicNutrition";
-import { OPEN_PLUS_WELCOME, OPEN_TOUR, plusJustUnlocked, takeFirstTour, type TourSection } from "@/shared/lib/plusWelcome";
+import { NUTRITION_TOUR, OPEN_PLUS_WELCOME, OPEN_TOUR, plusJustUnlocked, takeFirstTour, type TourSection } from "@/shared/lib/plusWelcome";
 import type { HelpStep } from "@/shared/lib/helpTopics";
 
 const AppTour = lazy(() => import("@/app/components/dashboard/AppTour"));
@@ -264,7 +264,8 @@ const Dashboard = () => {
   useEffect(() => {
     if (!loading && !loadError && user && takeFirstTour(user.id, user.created_at)) setTourOpen("new");
   }, [loading, loadError, user]);
-  useEffect(() => {
+  // Antes de pintar: la pestaña nueva entra al cerrar la bienvenida, no antes.
+  useLayoutEffect(() => {
     if (loading || loadError || campaign || !user) return;
     if (plusJustUnlocked(user.id, nutrition && consumerPlan !== "free")) setPlusWelcome(true);
   }, [loading, loadError, campaign, user, nutrition, consumerPlan]);
@@ -1377,12 +1378,12 @@ const Dashboard = () => {
           plusPrice={plans.plus && !campaign && !isIOSNative() && consumerPlan === "free" ? euro(plans.plusPrice) : null}
           onShow={showInTour}
           onBuy={() => handleCompletePayment("training")}
-          onClose={() => { setTourOpen(false); setProgressTab("evolution"); setSection("home"); }}
+          onClose={() => { const back = tourOpen === NUTRITION_TOUR ? "nutrition" : "home"; setTourOpen(false); setProgressTab("evolution"); setSection(back); }}
           onStart={todaySession?.type === "gimnasio" ? () => { setTourOpen(false); startSession(todaySession.day); } : undefined}
         />
       ) : (
         <PlusWelcome
-          onNutrition={() => { setPlusWelcome(false); setSection("nutrition"); window.scrollTo({ top: 0 }); }}
+          onNutrition={() => { setPlusWelcome(false); setSection("nutrition"); window.scrollTo({ top: 0 }); setTourOpen(NUTRITION_TOUR); }}
           onClose={() => setPlusWelcome(false)}
         />
       )}
@@ -1432,7 +1433,7 @@ const Dashboard = () => {
         profileAvatar={avatarSrc(profileAvatar)}
         lockedTabs={[]}
         hiddenTabs={hideChat ? ["chat"] : []}
-        nutritionTab={nutrition}
+        nutritionTab={nutrition && !plusWelcome}
         onSettings={() => setSection("settings")}
         // Sin su pestaña, Nutrición se abre desde Hoy y se vuelve con la flecha.
         pushedTabs={nutrition ? PUSHED_TABS : PUSHED_WITH_NUTRITION}

@@ -125,6 +125,10 @@ export const TOUR_PAGES: readonly TourPage[] = [
     title: "Todo se cambia en Ajustes", detail: "Se abre tocando tu foto, arriba. Tu objetivo, tus días y tus avisos están ahí.", reply: "Lo apunto. Bueno, no hace falta.",
   },
   {
+    section: "nutrition", panther: "pantera-senala", turtle: "tortuga-duda", ask: "¿Y esta rueda qué es?",
+    title: "Tu día en una rueda", detail: "Lo que te toca comer hoy: proteína, hidratos y grasas. Se llena con lo que marcas.", reply: "¡Quiero llenarla!", nutrition: true,
+  },
+  {
     section: "nutrition", panther: "pantera-explica", turtle: "tortuga-duda", ask: "¿Y hoy qué como?",
     title: "Esto te toca hoy", detail: "Comidas solo con lo que te gusta. Cuando la comes, la marcas.", reply: "¡Qué hambre!", nutrition: true,
   },
@@ -178,6 +182,12 @@ export const TOUR_PRAISE = ["¡Muy bien!", "¡Eso es!", "¡Así se hace!", "¡Pe
 /** El saludo para quien acaba de crear la cuenta: ya conoce a la pantera del cuestionario. */
 export const TOUR_FRESH = { title: "¡Esta es tu app!", detail: "Tu rutina ya está hecha con tus respuestas. ¿Entrenamos o te enseño la app antes?" };
 export const TOUR_PLUS = { ask: "¡Lo quiero todo!", title: "¡De 60 a 62,5!", detail: "Con Plus subes tú también. Pruébalo 7 días gratis." };
+
+/** Recién activado Plus, «Ver Nutrición» la enseña con la pantera (`AppTour.nutrition` en la app). */
+export const NUTRITION_TOUR = [
+  { title: "Tu día en una rueda" },
+  { title: "Esto te toca hoy", say: "Te hago cuatro preguntas y te preparo las comidas de cada día, solo con lo que te gusta. Cuando la comes, la marcas." },
+];
 
 export const OPEN_TOUR = "autopilot:tour";
 export const OPEN_PLUS_WELCOME = "autopilot:plus-welcome";

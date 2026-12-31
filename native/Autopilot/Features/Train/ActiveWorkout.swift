@@ -16,6 +16,12 @@ struct WorkoutDraft: Codable {
     var supersets: [[String]]? = nil
     /// Marca de pausa (como `pausedAt` en la web). Al reanudar, inicio y descanso se desplazan.
     var pausedAt: Date? = nil
+    /// Con la pantalla cerrada, los botones de la pantalla de bloqueo trabajan sobre el borrador: aquí va lo que les falta.
+    var restTotal: Int? = nil
+    var swaps: [String: String]? = nil
+    /// La última serie marcada, para poder deshacerla.
+    var lastDone: LastDone? = nil
+    struct LastDone: Codable, Equatable { let exercise: String; let set: Int }
 
     /// Con qué nombre se guarda (`day_label`). El entreno libre lleva el suyo con la hora de inicio: con el del
     /// día de la semana, al terminarlo se borraban las series de la sesión del plan ya hecha ese día.
@@ -41,11 +47,11 @@ final class ActiveWorkout: ObservableObject {
     /// Series de la sesión anterior (columna «Previa»).
     var previous: [String: [SetLog]] = [:]
     /// Duración objetivo del descanso actual, para la barra de progreso.
-    @Published var restTarget: Int = 60
+    @Published var restTarget: Int = 60 { didSet { draft.restTotal = restTarget } }
     /// Esfuerzo de la sesión anterior (la sugerencia no sube carga tras un RPE ≥ 9).
     var previousRpe: Int?
     /// Ejercicio original → ejercicio que el usuario ha puesto en su lugar.
-    @Published var swaps: [String: String] = [:]
+    @Published var swaps: [String: String] = [:] { didSet { draft.swaps = swaps } }
     /// Récords batidos al terminar.
     @Published var records: [String] = []
     /// Momento en que se guardó la sesión: la duración del resumen no sigue corriendo al mirarlo.
@@ -72,7 +78,11 @@ final class ActiveWorkout: ObservableObject {
     /// Los bytes guardados del borrador, sin descodificar: para saber barato si ha cambiado.
     static func storedData(userId: String) -> Data? { UserDefaults.standard.data(forKey: key(userId)) }
 
-    init(draft: WorkoutDraft) { self.draft = draft }
+    init(draft: WorkoutDraft) {
+        self.draft = draft
+        _restTarget = Published(initialValue: draft.restTotal ?? 60)
+        _swaps = Published(initialValue: draft.swaps ?? [:])
+    }
 
     convenience init(userId: String, day: DayPlan, previous: [String: [SetLog]]) {
         var logs: [String: [SetLog]] = [:]
@@ -288,8 +298,49 @@ final class ActiveWorkout: ObservableObject {
         }
         let viewing = min(max(draft.currentExercise, 0), max(list.count - 1, 0))
         if let set = pendingIndex(viewing) { return (list[viewing], set) }
-        for i in list.indices { if let set = pendingIndex(i) { return (list[i], set) } }
+        // Acabado este, el que viene detrás (y al final, los que se saltó).
+        for i in Self.after(viewing, of: list.count) { if let set = pendingIndex(i) { return (list[i], set) } }
         return nil
+    }
+
+    private static func after(_ i: Int, of count: Int) -> [Int] { i + 1 < count ? Array((i + 1)..<count) + Array(0..<i) : Array(0..<min(i, count)) }
+
+    /// La máquina está ocupada: al siguiente ejercicio con series pendientes; al llegar al final, vuelve a los primeros.
+    func nextLiveExercise() {
+        guard let now = liveTarget(), let i = exercises.firstIndex(where: { $0.name == now.exercise.name }),
+              let next = Self.after(i, of: exercises.count).first(where: { (draft.logs[exercises[$0].name] ?? []).contains { !$0.done && $0.isWarmup != true } }) else { return }
+        draft.currentExercise = next
+        openExercises.insert(next)
+        persist()
+    }
+
+    var canUndo: Bool {
+        guard let last = draft.lastDone, let sets = draft.logs[last.exercise] else { return false }
+        return sets.indices.contains(last.set) && sets[last.set].done
+    }
+
+    /// Marcada sin querer: vuelve a estar pendiente, con sus kilos, y se quita el descanso.
+    func undoLastSet() {
+        guard canUndo, let last = draft.lastDone, let i = exercises.firstIndex(where: { $0.name == last.exercise }) else { return }
+        toggleDone(exercises[i], set: last.set)
+        draft.currentExercise = i
+        skipRest()
+    }
+
+    /// Con todo hecho, una serie más del último ejercicio.
+    func addLiveSet() {
+        guard let i = exercises.firstIndex(where: { $0.name == draft.lastDone?.exercise }) ?? exercises.indices.last else { return }
+        draft.currentExercise = i
+        addSet(exercises[i].name)
+    }
+
+    /// Lo que levantaste la última vez en esa serie: «60 kg × 10».
+    func lastTime(_ exercise: String, set index: Int) -> String? {
+        let working = { (sets: [SetLog]) in sets.filter { $0.isWarmup != true } }
+        guard let before = previous[exercise].map(working), !before.isEmpty, let today = draft.logs[exercise] else { return nil }
+        let nth = working(Array(today.prefix(index))).count
+        let set = before[min(nth, before.count - 1)]
+        return Progression.weight(set.weight).map { $0 > 0 } == true ? "\(set.weight) kg × \(set.reps)" : "\(set.reps) reps"
     }
 
     /// «Serie hecha» desde la Live Activity: la serie que enseña (arranca el descanso como en la app).
@@ -301,10 +352,13 @@ final class ActiveWorkout: ObservableObject {
     /// −/+ de peso (2,5 kg) y de repeticiones desde la Live Activity (como Symmetry), sobre esa serie.
     func nudgePendingSet(weightBy dw: Double = 0, repsBy dr: Int = 0) {
         guard let target = liveTarget() else { return }
+        let suggested = suggestedWeight(target.exercise, set: target.set)
         update(target.exercise.name, set: target.set) { s in
             if dr != 0 { s.reps = min(99, max(1, s.reps + dr)) }
             if dw != 0 {
-                let value = Double(s.weight.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces)) ?? 0
+                // Con el peso en gris se parte de ese, no de cero.
+                let shown = s.weight.trimmingCharacters(in: .whitespaces).isEmpty ? suggested ?? "" : s.weight
+                let value = Double(shown.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces)) ?? 0
                 let next = min(999, max(0, value + dw))
                 // Siempre en español: coma decimal («40» + 2,5 = «42,5»), no un punto suelto.
                 s.weight = next == next.rounded()
@@ -346,6 +400,7 @@ final class ActiveWorkout: ObservableObject {
             // Un toque: con el peso vacío se guarda el que se ve en gris (como la web). Sin esto se perdían los kilos y el récord.
             if nowDone, set.weight.trimmingCharacters(in: .whitespaces).isEmpty, let suggested { set.weight = suggested }
         }
+        draft.lastDone = nowDone ? .init(exercise: exercise.name, set: index) : nil
         if nowDone {
             Haptics.signature()
             if !hadMet, challengeMet { Haptics.success() }

@@ -75,6 +75,16 @@ public struct WorkoutActivityAttributes: ActivityAttributes {
         /// de la isla compacta que ignora cambios en disco aunque cambie thumbnailVersion.
         /// Limitado a ~4 KB (JPEG agresivo) para no exceder el límite de 4 KB de ActivityKit.
         public var thumbnailData: Data?
+        /// Lo de la última vez en esta serie: «60 kg × 10».
+        public var lastTime: String?
+        /// Hay una serie marcada que se puede deshacer.
+        public var canUndo: Bool?
+        /// Quedan otros ejercicios con series a los que pasar.
+        public var canSkip: Bool?
+        /// No queda nada por marcar: toca terminar.
+        public var allDone: Bool?
+        /// No se pudo guardar al terminar desde aquí: sigue todo en la app.
+        public var saveFailed: Bool?
 
         public init(
             exerciseName: String, exerciseNumber: Int, exerciseCount: Int,
@@ -214,52 +224,17 @@ public struct MoneySnapshot: Codable, Equatable {
     }
 }
 
-// MARK: - Buzón de comandos Live Activity (App Group)
-// El intent (extensión) escribe, la app lee al volver al primer plano.
+// MARK: - Botones de la Live Activity
 
-public enum LiveActivityCommand: String {
-    case skipRest    = "skipRest"
-    case restPlus    = "restPlus"
-    case completeSet = "completeSet"
-    // Ajustar la serie pendiente sin desbloquear (como Symmetry): ±2,5 kg y ±1 rep.
-    case weightUp    = "weightUp"
-    case weightDown  = "weightDown"
-    case repsUp      = "repsUp"
-    case repsDown    = "repsDown"
+public enum LiveActivityCommand {
+    case skipRest, restPlus, completeSet, weightUp, weightDown, repsUp, repsDown
+    case undo, nextExercise, addSet, finish
 
-    /// La app lo escucha y aplica el comando en cuanto llega (también en segundo plano).
-    public static let notification = Notification.Name("autopilot.liveActivityCommand")
+    /// Lo pone la app al arrancar. iOS la despierta en segundo plano para el botón, aunque esté cerrada, y espera a que
+    /// acabe: por eso se vuelve cuando la pantalla de bloqueo ya está al día.
+    @MainActor public static var handler: ((LiveActivityCommand) async -> Void)?
 
-    private static let key = "la_pending_command"
-    private static var defaults: UserDefaults? {
-        UserDefaults(suiteName: WorkoutActivityThumbnail.appGroupID)
-    }
-
-    /// El intent lo escribe desde la extensión.
-    public func enqueue() {
-        Self.defaults?.set(rawValue, forKey: Self.key)
-        Self.defaults?.synchronize()
-    }
-
-    /// La app lo aplica aunque la pantalla del entreno no esté abierta (o la app esté cerrada: iOS la
-    /// despierta en segundo plano para el botón). Devuelve `true` si ya lo aplicó.
-    @MainActor public static var headlessHandler: ((LiveActivityCommand) -> Bool)?
-
-    /// Botón pulsado en la Live Activity: se aplica al momento; si la app no puede (la pantalla del
-    /// entreno está abierta y lo hará ella), se deja en el buzón y se avisa.
-    @MainActor public static func dispatch(_ command: LiveActivityCommand) {
-        if headlessHandler?(command) == true { return }
-        command.enqueue()
-        NotificationCenter.default.post(name: notification, object: nil)
-    }
-
-    /// La app lo lee al volver al primer plano, y lo borra.
-    public static func dequeue() -> LiveActivityCommand? {
-        guard let raw = defaults?.string(forKey: key) else { return nil }
-        defaults?.removeObject(forKey: key)
-        defaults?.synchronize()
-        return LiveActivityCommand(rawValue: raw)
-    }
+    @MainActor static func run(_ command: LiveActivityCommand) async { await handler?(command) }
 }
 
 // MARK: - Computed helpers
@@ -295,14 +270,14 @@ public extension WorkoutActivityAttributes.WorkoutState {
 }
 // MARK: - Botones de la Live Activity (rediseño 12-2026)
 // `LiveActivityIntent` y en los dos objetivos (app y extensión): iOS ejecuta `perform()` en la app, en
-// segundo plano y sin desbloquear, y la actividad se actualiza al momento. Útil en el gimnasio: marcar la
-// serie, sumar descanso o saltarlo sin tocar la app.
+// segundo plano y sin desbloquear, y la actividad se actualiza al momento. El entreno entero se hace desde aquí:
+// marcar, corregir, deshacer, cambiar de ejercicio, descansar y terminar.
 
 public struct CompleteSetIntent: LiveActivityIntent {
     public static var title: LocalizedStringResource = "Serie hecha"
     public init() {}
     public func perform() async throws -> some IntentResult {
-        await LiveActivityCommand.dispatch(.completeSet)
+        await LiveActivityCommand.run(.completeSet)
         return .result()
     }
 }
@@ -311,7 +286,7 @@ public struct WeightUpIntent: LiveActivityIntent {
     public static var title: LocalizedStringResource = "+2,5 kg"
     public init() {}
     public func perform() async throws -> some IntentResult {
-        await LiveActivityCommand.dispatch(.weightUp)
+        await LiveActivityCommand.run(.weightUp)
         return .result()
     }
 }
@@ -320,7 +295,7 @@ public struct WeightDownIntent: LiveActivityIntent {
     public static var title: LocalizedStringResource = "−2,5 kg"
     public init() {}
     public func perform() async throws -> some IntentResult {
-        await LiveActivityCommand.dispatch(.weightDown)
+        await LiveActivityCommand.run(.weightDown)
         return .result()
     }
 }
@@ -329,7 +304,7 @@ public struct RepsUpIntent: LiveActivityIntent {
     public static var title: LocalizedStringResource = "+1 repetición"
     public init() {}
     public func perform() async throws -> some IntentResult {
-        await LiveActivityCommand.dispatch(.repsUp)
+        await LiveActivityCommand.run(.repsUp)
         return .result()
     }
 }
@@ -338,7 +313,7 @@ public struct RepsDownIntent: LiveActivityIntent {
     public static var title: LocalizedStringResource = "−1 repetición"
     public init() {}
     public func perform() async throws -> some IntentResult {
-        await LiveActivityCommand.dispatch(.repsDown)
+        await LiveActivityCommand.run(.repsDown)
         return .result()
     }
 }
@@ -347,7 +322,7 @@ public struct RestPlusIntent: LiveActivityIntent {
     public static var title: LocalizedStringResource = "+15 s de descanso"
     public init() {}
     public func perform() async throws -> some IntentResult {
-        await LiveActivityCommand.dispatch(.restPlus)
+        await LiveActivityCommand.run(.restPlus)
         return .result()
     }
 }
@@ -356,7 +331,42 @@ public struct SkipRestIntent: LiveActivityIntent {
     public static var title: LocalizedStringResource = "Saltar descanso"
     public init() {}
     public func perform() async throws -> some IntentResult {
-        await LiveActivityCommand.dispatch(.skipRest)
+        await LiveActivityCommand.run(.skipRest)
+        return .result()
+    }
+}
+public struct UndoSetIntent: LiveActivityIntent {
+    public static var title: LocalizedStringResource = "Deshacer la última serie"
+    public init() {}
+    public func perform() async throws -> some IntentResult {
+        await LiveActivityCommand.run(.undo)
+        return .result()
+    }
+}
+
+public struct NextExerciseIntent: LiveActivityIntent {
+    public static var title: LocalizedStringResource = "Siguiente ejercicio"
+    public init() {}
+    public func perform() async throws -> some IntentResult {
+        await LiveActivityCommand.run(.nextExercise)
+        return .result()
+    }
+}
+
+public struct AddSetIntent: LiveActivityIntent {
+    public static var title: LocalizedStringResource = "Añadir serie"
+    public init() {}
+    public func perform() async throws -> some IntentResult {
+        await LiveActivityCommand.run(.addSet)
+        return .result()
+    }
+}
+
+public struct FinishWorkoutIntent: LiveActivityIntent {
+    public static var title: LocalizedStringResource = "Terminar entreno"
+    public init() {}
+    public func perform() async throws -> some IntentResult {
+        await LiveActivityCommand.run(.finish)
         return .result()
     }
 }

@@ -12,6 +12,7 @@ export const ADMIN_TOPICS: readonly AdminTopic[] = [
   { section: "physiques", title: "Físicos", about: "Los físicos objetivo que se pueden elegir en el escáner.", keys: ["fisico", "objetivo del escaner"] },
   { section: "acquisition", title: "Crecimiento", about: "De dónde llega la gente, cuántos se registran y cuánto dejan.", keys: ["crecimiento", "captacion", "de donde llega", "instagram", "tiktok", "enlace"] },
   { section: "money", title: "Dinero", about: "Lo que te queda al mes, tus gastos, tus metas y con cuántos usuarios cubres gastos.", keys: ["dinero", "gano", "ganar", "gasto", "beneficio", "meta", "iva", "comision", "punto muerto"] },
+  { section: "feedback", title: "Sugerencias", about: "Lo que la gente pide desde Ajustes y por qué cancela Plus.", keys: ["sugerencia", "feedback", "opinion", "que pide", "por que cancela", "motivo"] },
   { section: "products", title: "Planes y precios", about: "El precio y lo que incluye cada plan, y qué planes se ven.", keys: ["precio", "plan", "plus", "coach"] },
   { section: "payments", title: "Pagos", about: "Si los pagos son de prueba o reales.", keys: ["pago", "stripe", "cobro", "cobrar"] },
   { section: "reminders", title: "Recordatorios de pago", about: "Correos a quien tiene un pago pendiente.", keys: ["recordatorio", "pendiente de pago", "moroso"] },

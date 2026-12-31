@@ -14,7 +14,7 @@ struct AdminNotice: Identifiable, Equatable {
 }
 
 enum AdminNotices {
-    private static let targets: [String: AppSection] = ["routine_pending": .adminRoutines, "launch_ready": .adminRoadmap]
+    private static let targets: [String: AppSection] = ["routine_pending": .adminRoutines, "launch_ready": .adminRoadmap, "feedback": .adminFeedback]
     /// La tabla aún no existe en esa base: no es un fallo, es que no hay avisos de ese tipo.
     private static let missing = ["42P01", "PGRST205"]
 
@@ -156,5 +156,80 @@ struct AdminNotificationsView: View {
         .screenBackground()
         .refreshable { await center.load(session.userId) }
         .task { await center.load(session.userId) }
+    }
+}
+
+/// Admin → Sugerencias (`AdminFeedback.tsx` en la web): lo que pide la gente y por qué cancela. Al abrirla, lo nuevo queda leído.
+struct AdminFeedbackView: View {
+    private struct Person: Decodable { let user_id: UUID; let name: String?; let email: String? }
+    @State private var rows: [Feedback.Row]?
+    @State private var people: [UUID: String] = [:]
+    @State private var failed = false
+
+    private var reasons: [(title: String, count: Int)] {
+        Feedback.reasons.map { reason in (reason.title, (rows ?? []).filter { $0.kind == "cancel" && $0.reason == reason.id }.count) }
+            .filter { $0.1 > 0 }.sorted { $0.1 > $1.1 }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                if let rows {
+                    if rows.isEmpty {
+                        EmptyStateView(symbol: "bubble.left", title: "Aún no hay sugerencias", message: "Aquí verás lo que la gente pide y por qué cancela.")
+                            .frame(maxWidth: .infinity).padding(.top, 60)
+                    } else {
+                        if !reasons.isEmpty {
+                            AdminList(header: "Por qué cancelan") {
+                                ForEach(reasons, id: \.title) { item in
+                                    HStack { Text(item.title).font(.apBody); Spacer(); Text("\(item.count)").font(.apHeadline.monospacedDigit()) }
+                                        .padding(.horizontal, 16).frame(minHeight: 52).accessibilityElement(children: .combine)
+                                        .overlay(alignment: .top) { if item.title != reasons.first?.title { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 16) } }
+                                }
+                            }
+                        }
+                        AdminList { ForEach(rows) { row($0, first: $0.id == rows.first?.id) } }
+                    }
+                } else if failed {
+                    AdminErrorCard(title: "No se han podido cargar las sugerencias", message: "Comprueba la conexión e inténtalo de nuevo.") { Task { await load() } }
+                } else { AdminLoadingView() }
+            }
+            .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 28)
+            .frame(maxWidth: 680).frame(maxWidth: .infinity)
+        }
+        .screenBackground()
+        .refreshable { await load() }
+        .task { await load() }
+    }
+
+    private func row(_ item: Feedback.Row, first: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                Text("\(item.label) · \(people[item.user_id] ?? "Alguien")").lineLimit(1)
+                Spacer(minLength: 8)
+                Text(NoticesRepo.ago(item.created_at)).monospacedDigit()
+                if item.read_at == nil { Circle().fill(Palette.brandGold).frame(width: 8, height: 8).accessibilityLabel("Nueva") }
+            }
+            .font(.apFootnote).foregroundStyle(Palette.muted)
+            if !item.message.isEmpty { Text(item.message).font(.apBody.weight(item.read_at == nil ? .semibold : .regular)).fixedSize(horizontal: false, vertical: true).textSelection(.enabled) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 14)
+        .overlay(alignment: .top) { if !first { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 16) } }
+    }
+
+    private func load() async {
+        guard let fresh: [Feedback.Row] = try? await Backend.client.from("user_feedback").select("id, user_id, kind, reason, message, read_at, created_at")
+            .order("created_at", ascending: false).limit(200).execute().value else { failed = rows == nil; return }
+        failed = false
+        rows = fresh
+        let ids = Set(fresh.map { $0.user_id.uuidString.lowercased() })
+        if !ids.isEmpty, let found: [Person] = try? await Backend.client.from("profiles").select("user_id, name, email").in("user_id", values: Array(ids)).execute().value {
+            people = found.reduce(into: [:]) { out, person in
+                let name = person.name?.trimmingCharacters(in: .whitespaces) ?? ""
+                out[person.user_id] = name.isEmpty ? person.email : name
+            }
+        }
+        let new = fresh.filter { $0.read_at == nil }.map { $0.id.uuidString.lowercased() }
+        if !new.isEmpty { _ = try? await Backend.client.from("user_feedback").update(["read_at": ISO8601DateFormatter().string(from: Date())]).in("id", values: new).execute() }
     }
 }

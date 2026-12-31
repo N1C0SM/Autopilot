@@ -12,7 +12,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     // Admin
     case adminDashboard, adminManage, adminAlerts, adminMetrics, adminAcquisition, adminRoadmap, adminUsers, adminTrainers, adminReminders,
          adminExercises, adminRoutines, adminRules, adminPhysiques, adminDrive, adminLanding, adminBlog, adminEmails,
-         adminProducts, adminPayments, adminMoney, adminLook, account
+         adminProducts, adminPayments, adminMoney, adminLook, adminFeedback, account
 
     var id: String { rawValue }
 
@@ -30,7 +30,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     static let adminGroups: [(label: String, items: [AppSection])] = [
         ("Cada día", [.adminDashboard, .adminUsers, .adminAlerts]),
         ("Entrenamiento", [.adminRoutines, .adminExercises, .adminRules, .adminPhysiques]),
-        ("Negocio", [.adminAcquisition, .adminMoney, .adminProducts, .adminPayments, .adminReminders, .adminRoadmap]),
+        ("Negocio", [.adminAcquisition, .adminMoney, .adminFeedback, .adminProducts, .adminPayments, .adminReminders, .adminRoadmap]),
         ("Web y correos", [.adminLanding, .adminLook, .adminBlog, .adminDrive, .adminEmails]),
         ("Equipo", [.adminTrainers, .account]),
     ]
@@ -45,6 +45,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .adminRules: "Cómo se crean las rutinas"
         case .adminPhysiques: "Los objetivos que se pueden elegir"
         case .adminAcquisition: "De dónde llegan y cuánto dejan"
+        case .adminFeedback: "Lo que pide la gente y por qué cancela"
         case .adminMoney: "Lo que te queda cada mes"
         case .adminLook: "El icono de la app y las fotos de perfil"
         case .adminProducts: "Gratis, Plus y Coach"
@@ -102,6 +103,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .adminEmails: "Correos"
         case .adminProducts: "Planes y precios"
         case .adminPayments: "Pagos"
+        case .adminFeedback: "Sugerencias"
         case .adminMoney: "Dinero"
         case .adminLook: "Iconos y fotos"
         case .account: "Mi cuenta"
@@ -138,6 +140,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .adminEmails: "envelope.open"
         case .adminProducts: "square.stack.3d.up"
         case .adminPayments: "creditcard"
+        case .adminFeedback: "bubble.left"
         case .adminMoney: "eurosign.circle"
         case .adminLook: "photo.on.rectangle"
         case .account: "person.crop.circle"
@@ -294,7 +297,7 @@ struct MainShell: View {
     @ObservedObject private var nutrition = NutritionAccess.shared
     @ObservedObject private var tour = AppTourState.shared
     @Environment(\.scenePhase) private var scenePhase
-    private var userTabs: [AppSection] { AppSection.withNutrition(AppSection.userTabs, nutrition.isOn) }
+    private var userTabs: [AppSection] { AppSection.withNutrition(AppSection.userTabs, nutrition.tabOn) }
     /// La pestaña visible (Hoy si todavía no hay ninguna).
     private var currentTab: AppSection { selection.flatMap { userTabs.contains($0) ? $0 : nil } ?? .home }
 
@@ -320,6 +323,7 @@ struct MainShell: View {
     }
 
     @MainActor private static var openedOngoing = false
+    @State private var finishedOnLockScreen: ActiveWorkout?
     /// Al abrir la app con un entreno de hoy en marcha, se entra directo a él: a eso se viene. Una vez por arranque.
     private func openOngoingWorkout() {
         guard !Self.openedOngoing, session.userIdString != nil, !tour.open else { return }
@@ -362,7 +366,7 @@ struct MainShell: View {
         switch session.role {
         case .admin: AppSection.adminGroups.flatMap(\.items)
         case .trainer: AppSection.trainerSections
-        case .user: AppSection.withNutrition(AppSection.userSections, nutrition.isOn)
+        case .user: AppSection.withNutrition(AppSection.userSections, nutrition.tabOn)
         }
     }
 
@@ -527,15 +531,17 @@ struct MainShell: View {
         .overlay {
             if tour.open, session.role == .user {
                 AppTour(offersPlus: !nutrition.isOn && !tour.campaign, onShow: showInTour) {
-                    showInTour(.home)
+                    showInTour(tour.returnTo)
                     withAnimation(.easeOut(duration: 0.3)) { tour.open = false }
                 }
                     .transition(.opacity)
             } else if nutrition.welcome, session.role == .user {
                 PlusWelcome(onNutrition: {
+                    // Primero entra la pestaña; luego la pantera la enseña.
+                    nutrition.endWelcome()
                     selection = .nutrition
-                    withAnimation(.easeOut(duration: 0.3)) { nutrition.welcome = false }
-                }, onClose: { withAnimation(.easeOut(duration: 0.3)) { nutrition.welcome = false } })
+                    tour.show(steps: AppTour.nutrition, returnTo: .nutrition)
+                }, onClose: { withAnimation(.easeOut(duration: 0.4)) { nutrition.endWelcome() } })
                 .transition(.opacity)
             }
         }
@@ -550,6 +556,14 @@ struct MainShell: View {
         .task(id: session.userIdString) { await nutrition.refresh(session.userId) }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await nutrition.refresh(session.userId) } }
+            #if os(iOS)
+            if phase == .active, let done = WorkoutActivityController.shared.takeFinished() { finishedOnLockScreen = done }
+            #endif
+        }
+        // Terminado desde la pantalla de bloqueo: sus tarjetas te esperan aquí.
+        .sheet(item: $finishedOnLockScreen) { workout in
+            WorkoutSummaryView(workout: workout, rpe: nil, onSaveRoutine: nil, routineLimitReached: false) { finishedOnLockScreen = nil }
+                .presentationDetents([.large]).presentationBackground(Palette.card)
         }
         // De administrar a entrenar: el plan pudo cambiar en el panel.
         .onChange(of: session.role) { Task { await nutrition.refresh(session.userId) } }
@@ -824,6 +838,7 @@ struct SectionView: View {
             case .adminRoadmap: RoadmapView()
             case .adminReminders: AdminRemindersView()
             case .adminPayments: AdminPaymentsView()
+            case .adminFeedback: AdminFeedbackView()
             case .adminMoney: AdminMoneyView()
             case .adminLook: AdminLookView()
             case .adminTrainers: AdminTrainersView()

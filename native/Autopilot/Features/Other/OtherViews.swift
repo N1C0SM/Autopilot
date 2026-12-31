@@ -7,6 +7,10 @@ import Supabase
 @MainActor final class NutritionAccess: ObservableObject {
     static let shared = NutritionAccess()
     @Published private(set) var isOn = false
+    /// Plus recién activado: la pestaña espera a que acabe la bienvenida.
+    @Published private var arriving = false
+    var tabOn: Bool { isOn && !arriving }
+    func endWelcome() { welcome = false; arriving = false }
     private var userId: UUID?
 
     static func key(_ id: UUID) -> String { "nutrition-access.\(id.uuidString.lowercased())" }
@@ -23,7 +27,8 @@ import Supabase
 
     func set(_ value: Bool, for id: UUID) {
         // Solo al pasar de «sin Plus» a «con Plus»: quien ya lo tenía (o estrena el móvil) no la ve.
-        if value, UserDefaults.standard.object(forKey: Self.key(id)) as? Bool == false { Task { await celebrate(id) } }
+        if value, UserDefaults.standard.object(forKey: Self.key(id)) as? Bool == false, id == userId { arriving = true; Task { await celebrate(id) } }
+        if !value { arriving = false }
         UserDefaults.standard.set(value, forKey: Self.key(id))
         if id == userId, value != isOn { isOn = value }
     }
@@ -50,10 +55,10 @@ import Supabase
     /// La campaña gratuita abre Nutrición a todos sin ser Plus: ahí no se celebra.
     private func celebrate(_ id: UUID) async {
         let campaign: Bool? = try? await Backend.client.rpc("get_free_campaign").execute().value
-        guard campaign != true else { return }
+        guard campaign != true else { arriving = false; return }
         // Deja que se cierre la pantalla de Plus.
         try? await Task.sleep(for: .milliseconds(600))
-        if id == userId, isOn { welcome = true }
+        if id == userId, isOn { welcome = true } else { arriving = false }
     }
 
     /// Tras comprar, Apple avisa al servidor y este activa Plus: se pregunta unos segundos hasta verlo.
@@ -263,7 +268,11 @@ private struct MiniTabBar: View {
     /// Solo estos pasos: los ha pedido el chat de la pantera.
     private(set) var steps: [HelpStep]?
 
-    func show(fresh: Bool = false, steps: [HelpStep]? = nil) {
+    /// Dónde te deja al acabar.
+    private(set) var returnTo: AppSection = .home
+
+    func show(fresh: Bool = false, steps: [HelpStep]? = nil, returnTo: AppSection = .home) {
+        self.returnTo = returnTo
         self.fresh = fresh
         self.steps = steps
         open = true
@@ -399,6 +408,8 @@ struct AppTour: View {
              title: "Yo te aviso", detail: "Si te toca entrenar, te lo recuerdo. Si toca descansar, también.", reply: "Vale, pero con cariño."),
         Page(section: .home, scene: .account, panther: "pantera-movil", turtle: "tortuga-duda", ask: "¿Y si cambio de objetivo?",
              title: "Todo se cambia en Ajustes", detail: "Se abre tocando tu foto, arriba. Tu objetivo, tus días y tus avisos están ahí.", reply: "Lo apunto. Bueno, no hace falta."),
+        Page(section: .nutrition, scene: .app, panther: "pantera-senala", turtle: "tortuga-duda", ask: "¿Y esta rueda qué es?",
+             title: "Tu día en una rueda", detail: "Lo que te toca comer hoy: proteína, hidratos y grasas. Se llena con lo que marcas.", reply: "¡Quiero llenarla!", nutrition: true),
         Page(section: .nutrition, scene: .app, panther: "pantera-explica", turtle: "tortuga-duda", ask: "¿Y hoy qué como?",
              title: "Esto te toca hoy", detail: "Comidas solo con lo que te gusta. Cuando la comes, la marcas.", reply: "¡Qué hambre!", nutrition: true),
         Page(section: .home, scene: .workout, panther: "pantera-senala", turtle: "tortuga-press-arriba", ask: "¿Y cuánto levanto mañana?",
@@ -420,6 +431,11 @@ struct AppTour: View {
     static let praise = ["¡Muy bien!", "¡Eso es!", "¡Así se hace!", "¡Perfecto!"]
     /// Lo principal, para quien entra por primera vez (`TOUR_CORE`); el resto se le pregunta a la pantera.
     static let core: Set<String> = ["¡Ey! Soy la pantera", "Esta rutina es tuya", "Cada día, un entreno", "Empieza por aquí", "Pon tus kilos", "Marca la serie", "Aquí están tus rutinas", "Hazte una foto", "Tus músculos suben de nivel", "Esto te toca hoy", "Pregúntame lo que quieras", "Hasta aquí, todo gratis", "Eso te lo da Plus"]
+    /// Recién activado Plus, «Ver Nutrición» la enseña (`NUTRITION_TOUR` en la web).
+    static let nutrition = [
+        HelpStep(title: "Tu día en una rueda"),
+        HelpStep(title: "Esto te toca hoy", say: "Te hago cuatro preguntas y te preparo las comidas de cada día, solo con lo que te gusta. Cuando la comes, la marcas."),
+    ]
     static let freshTitle = "¡Esta es tu app!"
     static let freshDetail = "Tu rutina ya está hecha con tus respuestas. ¿Entrenamos o te enseño la app antes?"
     private var fresh: Bool { tour.fresh && page.scene == .hello }
@@ -1211,13 +1227,15 @@ struct HelpTopic: Identifiable {
                   answer: "Ganas uno al entrenar más días, mover más kilos o mantener la racha. Están en Progreso.", steps: ["Tus logros"]),
         HelpTopic(id: "amigos", question: "¿Cómo añado a un amigo?", keys: ["amig", "codigo", "invit", "colega", "clan", "ranking", "competir", "vs"],
                   answer: "Tu código está en tu perfil: toca tu foto y luego tu nombre. Mándaselo, o escribe el suyo, y veréis quién entrena más cada semana.", steps: ["Invítale y lo vemos"]),
+        HelpTopic(id: "sugerencias", question: "¿Cómo os digo una idea?", keys: ["suger", "idea para", "una idea", "propon", "feedback", "opinion", "quej", "no funciona", "algo falla", "un fallo", "un error"],
+                  answer: "En Ajustes, «Sugerencias». Escríbelo como te salga: lo leemos todo.", steps: []),
         HelpTopic(id: "avisos", question: "¿Me avisas para entrenar?", keys: ["avis", "notific", "recordat", "recuerd", "alarma"],
                   answer: "En el iPhone, sí: si te toca entrenar o descansar. En Ajustes, «Notificaciones», las cambias y mandas una de prueba.", steps: ["Yo te aviso"]),
         HelpTopic(id: "ajustes", question: "¿Cómo cambio mi objetivo?", keys: ["objetivo", "ajustes", "configur", "dias a la semana", "dias por semana", "cuantos dias", "perfil", "mi nombre", "altura", "mi peso", "peso corporal", "cuanto peso yo", "modo oscuro", "modo claro", "apariencia", "icono", "contrasena", "perder peso", "ganar musculo", "material", "lesion"],
                   answer: "En Ajustes: toca tu foto, arriba en Hoy. Ahí cambias objetivo, días, peso, aspecto y contraseña.", steps: ["Todo se cambia en Ajustes"]),
         HelpTopic(id: "comida", question: "¿Qué tengo que comer?", keys: ["comer", "comida", "como hoy", "nutricion", "dieta", "caloria", "proteina", "macro", "alerg", "receta", "desayun", "cena", "menu"],
                   answer: "Está en Nutrición: tus comidas de hoy, solo con lo que te gusta. Tus gustos y alergias se cambian en Ajustes.",
-                  free: "Tus calorías y macros los tienes gratis en Hoy. Las comidas de cada día, con lo que te gusta, son de Plus.", steps: ["Esto te toca hoy"]),
+                  free: "Tus calorías y macros los tienes gratis en Hoy. Las comidas de cada día, con lo que te gusta, son de Plus.", steps: ["Tu día en una rueda", "Esto te toca hoy"]),
         HelpTopic(id: "subir", question: "¿Cuánto peso tengo que levantar?", keys: ["cuanto levant", "cuanto peso", "cuantos kilos", "que peso", "subir peso", "subo peso", "subir de peso", "progresion", "proxima vez"],
                   answer: "Te lo pongo yo en el entreno, según lo que hiciste la última vez.",
                   free: "Te sale lo que levantaste la última vez. Con Plus calculo yo cuánto te toca subir.", steps: []),
@@ -1263,6 +1281,7 @@ struct AdminTopic: Identifiable {
         AdminTopic(id: "physiques", section: .adminPhysiques, about: "Los físicos objetivo que se pueden elegir en el escáner.", keys: ["fisico", "objetivo del escaner"]),
         AdminTopic(id: "acquisition", section: .adminAcquisition, about: "De dónde llega la gente, cuántos se registran y cuánto dejan.", keys: ["crecimiento", "captacion", "de donde llega", "instagram", "tiktok", "enlace"]),
         AdminTopic(id: "money", section: .adminMoney, about: "Lo que te queda al mes, tus gastos, tus metas y con cuántos usuarios cubres gastos.", keys: ["dinero", "gano", "ganar", "gasto", "beneficio", "meta", "iva", "comision", "punto muerto"]),
+        AdminTopic(id: "feedback", section: .adminFeedback, about: "Lo que la gente pide desde Ajustes y por qué cancela Plus.", keys: ["sugerencia", "feedback", "opinion", "que pide", "por que cancela", "motivo"]),
         AdminTopic(id: "products", section: .adminProducts, about: "El precio y lo que incluye cada plan, y qué planes se ven.", keys: ["precio", "plan", "plus", "coach"]),
         AdminTopic(id: "payments", section: .adminPayments, about: "Si los pagos son de prueba o reales.", keys: ["pago", "stripe", "cobro", "cobrar"]),
         AdminTopic(id: "reminders", section: .adminReminders, about: "Correos a quien tiene un pago pendiente.", keys: ["recordatorio", "pendiente de pago", "moroso"]),

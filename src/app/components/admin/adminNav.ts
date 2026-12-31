@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, UserCog, Dumbbell, SlidersHorizontal, Mail, Globe, CreditCard, MailOpen, Target, FileText, FolderOpen, Layers, UserCircle, Route, TrendingUp, Bell, ListChecks, Wallet, Images } from "lucide-react";
+import { LayoutDashboard, Users, UserCog, Dumbbell, SlidersHorizontal, Mail, Globe, CreditCard, MailOpen, Target, FileText, FolderOpen, Layers, UserCircle, Route, TrendingUp, Bell, ListChecks, Wallet, Images, MessageSquare } from "lucide-react";
 import type { AdminSection } from "@/app/pages/Admin";
 
 export type AdminNavItem = { title: string; section: AdminSection; icon: typeof LayoutDashboard; hint?: string };
@@ -22,6 +22,7 @@ export const ADMIN_NAV_GROUPS: { label: string; items: AdminNavItem[] }[] = [
   { label: "Negocio", items: [
     { title: "Crecimiento", section: "acquisition", icon: TrendingUp, hint: "De dónde llegan y cuánto dejan" },
     { title: "Dinero", section: "money", icon: Wallet, hint: "Lo que te queda cada mes" },
+    { title: "Sugerencias", section: "feedback", icon: MessageSquare, hint: "Lo que pide la gente y por qué cancela" },
     { title: "Planes y precios", section: "products", icon: Layers, hint: "Gratis, Plus y Coach" },
     { title: "Pagos", section: "payments", icon: CreditCard, hint: "De prueba o reales" },
     { title: "Recordatorios de pago", section: "reminders", icon: Mail, hint: "Correos a quien no ha pagado" },

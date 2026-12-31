@@ -772,6 +772,8 @@ enum OffPlan {
         "Aviso al entrenar en descanso",
         "Una cuenta para administrar y entrenar",
         "Dinero: lo que te queda al mes",
+        "Sugerencias de los usuarios",
+        "Preguntar a la IA en Admin",
         "App de Mac",
     ]
     /// Tareas del Roadmap que el código ya demuestra hechas.

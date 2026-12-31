@@ -137,16 +137,19 @@ struct WorkoutLiveActivity: Widget {
                         .padding(.leading, 4).padding(.top, 2)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    ElapsedTimer(state: s)
-                        .font(LA.figure(18))
-                        .foregroundStyle(s.elapsedFrozenAt == nil ? Color.white : Color.white.opacity(0.45))
-                        .frame(maxWidth: 72, maxHeight: .infinity, alignment: .topTrailing)
-                        .padding(.trailing, 4).padding(.top, 4)
+                    VStack(alignment: .trailing, spacing: 6) {
+                        ElapsedTimer(state: s)
+                            .font(LA.figure(16))
+                            .foregroundStyle(s.elapsedFrozenAt == nil ? Color.white : Color.white.opacity(0.45))
+                        if !d.finished { SetTools(state: s, ink: .white, size: 32) }
+                    }
+                    .frame(maxWidth: 76, alignment: .trailing)
+                    .padding(.trailing, 4).padding(.top, 2)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(spacing: 1) {
                         Text(d.title).font(LA.figure(17)).foregroundStyle(Color.white).lineLimit(1)
-                        Text(d.statusShort).font(LA.inter(10, .medium)).foregroundStyle(Color.white.opacity(0.45)).lineLimit(1)
+                        Text(d.line).font(LA.inter(12, .medium)).foregroundStyle(Color.white.opacity(0.62)).lineLimit(1).minimumScaleFactor(0.8)
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
@@ -181,15 +184,61 @@ private struct Display {
     let isStale: Bool
 
     var restOver: Bool { isStale && state.pausedAt == nil && state.restEndsAt != nil }
-    var showsRest: Bool { state.isResting && !restOver }
+    var allDone: Bool { state.allDone == true && !finished }
+    var showsRest: Bool { state.isResting && !restOver && !allDone }
     var finished: Bool  { state.finishedAt != nil }
     var paused: Bool    { state.pausedAt != nil }
-    var title: String   { finished ? WorkoutActivityText.finished : state.exerciseName }
+    var title: String   { finished ? WorkoutActivityText.finished : allDone ? "Todo hecho" : state.exerciseName }
 
-    var statusShort: String {
-        if finished { return WorkoutActivityText.progress(state) }
-        if paused   { return "En pausa · \(WorkoutActivityText.setLine(state))" }
-        return "\(WorkoutActivityText.setLine(state)) · Ej. \(state.exerciseNumber)/\(state.exerciseCount)"
+    /// La serie que toca y lo que hiciste la última vez: lo que hace falta para decidir los kilos.
+    var line: String {
+        if state.saveFailed == true { return "No se ha podido guardar. Abre la app." }
+        if finished || allDone { return WorkoutActivityText.progress(state) }
+        let set = paused ? "\(WorkoutActivityText.paused) · \(WorkoutActivityText.setLine(state))" : WorkoutActivityText.setLine(state)
+        return state.lastTime.map { "\(set) · antes \($0)" } ?? set
+    }
+}
+
+// MARK: - Deshacer y pasar de ejercicio
+
+private struct SetTools: View {
+    let state: WorkoutActivityAttributes.WorkoutState
+    let ink: Color
+    let size: CGFloat
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if state.canUndo == true { button("arrow.uturn.backward", "Deshacer la última serie", UndoSetIntent()) }
+            if state.canSkip == true { button("forward.end.fill", "Siguiente ejercicio", NextExerciseIntent()) }
+        }
+    }
+
+    private func button<I: LiveActivityIntent>(_ symbol: String, _ label: String, _ intent: I) -> some View {
+        Button(intent: intent) {
+            Image(systemName: symbol).font(.system(size: size * 0.38, weight: .bold)).foregroundStyle(ink)
+                .frame(width: size, height: size).background(ink.opacity(0.14), in: Circle())
+        }
+        .buttonStyle(.plain).accessibilityLabel(label)
+    }
+}
+
+/// Con todo marcado: una serie más o terminar, sin abrir la app.
+private struct FinishRow: View {
+    let ink: Color
+    let onGold: Color
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button(intent: AddSetIntent()) {
+                Text("Otra serie").font(LA.inter(15, .semibold)).foregroundStyle(ink)
+                    .frame(maxWidth: .infinity, minHeight: 46).background(ink.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+            Button(intent: FinishWorkoutIntent()) {
+                Text("Terminar entreno").font(LA.inter(15, .semibold)).foregroundStyle(onGold)
+                    .frame(maxWidth: .infinity, minHeight: 46).background(LA.gold, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -241,27 +290,27 @@ private struct StepperCell<Minus: LiveActivityIntent, Plus: LiveActivityIntent>:
     let sec: Color
 
     var body: some View {
-        HStack(spacing: 8) {
-            step("minus", minus)
+        HStack(spacing: 5) {
+            step("minus", "Quitar", minus)
             VStack(spacing: 0) {
                 Text(value).font(LA.figure(20)).foregroundStyle(ink).monospacedDigit()
                     .lineLimit(1).minimumScaleFactor(0.7)
                 Text(unit).font(LA.inter(11, .semibold)).foregroundStyle(sec)
             }
-            .frame(minWidth: 34)
-            step("plus", plus)
+            .frame(minWidth: 40)
+            step("plus", "Sumar", plus)
         }
     }
 
-    private func step<I: LiveActivityIntent>(_ symbol: String, _ intent: I) -> some View {
+    private func step<I: LiveActivityIntent>(_ symbol: String, _ verb: String, _ intent: I) -> some View {
         Button(intent: intent) {
             Image(systemName: symbol)
-                .font(.system(size: 12, weight: .bold))
+                .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(ink)
-                .frame(width: 30, height: 30)
+                .frame(width: 34, height: 34)
                 .background(ink.opacity(0.16), in: Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain).accessibilityLabel("\(verb) \(unit)")
     }
 }
 
@@ -271,7 +320,13 @@ private struct IslandBottom: View {
     let state: WorkoutActivityAttributes.WorkoutState
     let display: Display
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if display.finished { EmptyView() }
+        else if display.allDone { FinishRow(ink: .white, onGold: .black) }
+        else { controls }
+    }
+
+    private var controls: some View {
         // El mismo diseño que la pantalla de bloqueo: −/+ de kilos y reps y, a la derecha, «Serie hecha»
         // o la cuenta atrás del descanso (tocarla lo salta).
         HStack(spacing: 10) {
@@ -331,40 +386,17 @@ private struct LockScreenView: View {
                         .overlay(IslandFallback(size: 16))
                 }
 
-                // Info central
                 VStack(alignment: .leading, spacing: 1) {
-                    // Nombre + número de serie en la misma línea
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(d.title)
-                            .font(LA.figure(19))
-                            .foregroundStyle(ink)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                        Spacer(minLength: 4)
-                        // Serie actual: solo mientras se entrena (al terminar lo dice la fila de abajo).
-                        if !d.finished {
-                            Text("\(state.setNumber)/\(state.setCount)")
-                                .font(LA.figure(17))
-                                .foregroundStyle(ink.opacity(0.85))
-                                .monospacedDigit()
-                        }
-                    }
-                    // Siguiente ejercicio (al terminar, la sesión ya está en la fila de abajo).
-                    Text(d.finished
-                         ? "Buen trabajo"
-                         : d.showsRest ? "\(WorkoutActivityText.rest) · \(WorkoutActivityText.exerciseLine(state))"
-                         : state.nextExerciseName.map { "Después: \($0)" } ?? d.statusShort)
-                        .font(LA.inter(13, .medium))
-                        .foregroundStyle(sec)
-                        .lineLimit(1)
+                    Text(d.title).font(LA.figure(20)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.75)
+                    Text(d.line).font(LA.inter(13, .medium)).foregroundStyle(sec).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                // Cronómetro de sesión
-                ElapsedTimer(state: state)
-                    .font(LA.figure(18))
-                    .foregroundStyle(state.elapsedFrozenAt == nil ? ink : sec)
-                    .frame(maxWidth: 68, alignment: .trailing)
+                // Entrenando, lo que se toca; con todo hecho, el tiempo.
+                if d.finished || d.allDone {
+                    ElapsedTimer(state: state).font(LA.figure(18)).foregroundStyle(ink).frame(maxWidth: 68, alignment: .trailing)
+                }
+                if !d.finished { SetTools(state: state, ink: ink, size: 36) }
             }
             .padding(.horizontal, 14)
             .padding(.top, 12)
@@ -374,14 +406,15 @@ private struct LockScreenView: View {
             sep.frame(height: 1).padding(.horizontal, 14)
 
             // ── FILA 2: descanso + stats + botones — TODO en una sola fila ─
-            // Inspirado en Symmetry: información densa + controles en la misma banda.
             HStack(alignment: .center, spacing: 0) {
 
-                if d.showsRest, let range = state.restRange {
+                if d.allDone {
+                    FinishRow(ink: ink, onGold: dark ? .black : .white).padding(.horizontal, 14)
+                } else if d.showsRest, let range = state.restRange {
                     // Descansando: el mismo diseño que trabajando (siempre el nuevo). Se puede preparar la
                     // siguiente serie con −/+ y, en lugar de «Serie hecha», la cuenta atrás en dorado:
                     // tocarla salta el descanso y «+15 s» lo alarga.
-                    HStack(spacing: 14) {
+                    HStack(spacing: 10) {
                         StepperCell(value: state.currentSetWeight.isEmpty ? "—" : state.currentSetWeight, unit: "kg",
                                     minus: WeightDownIntent(), plus: WeightUpIntent(), ink: ink, sec: sec)
                         sep.frame(width: 1, height: 30)
@@ -403,16 +436,9 @@ private struct LockScreenView: View {
                     .padding(.horizontal, 16)
 
                 } else if d.finished {
-                    // Resumen final
+                    // Terminado: sus tarjetas, en la app.
                     HStack(spacing: 10) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(WorkoutActivityText.finished)
-                                .font(LA.figure(18))
-                                .foregroundStyle(ink)
-                            Text(WorkoutActivityText.progress(state))
-                                .font(LA.inter(11))
-                                .foregroundStyle(sec)
-                        }
+                        Text("Buen trabajo. Abre la app y compártelo.").font(LA.inter(14, .medium)).foregroundStyle(sec).lineLimit(1).minimumScaleFactor(0.8)
                         Spacer()
                         ProgressView(value: Double(state.doneSets),
                                      total: Double(max(state.totalSets, 1)))
@@ -426,7 +452,7 @@ private struct LockScreenView: View {
                 } else {
                     // Trabajando, como Symmetry: peso y repeticiones de la serie que toca con −/+ a un
                     // toque y «Serie hecha» grande, sin desbloquear ni abrir la app.
-                    HStack(spacing: 14) {
+                    HStack(spacing: 10) {
                         StepperCell(value: state.currentSetWeight.isEmpty ? "—" : state.currentSetWeight, unit: "kg",
                                     minus: WeightDownIntent(), plus: WeightUpIntent(), ink: ink, sec: sec)
                         sep.frame(width: 1, height: 30)
@@ -450,6 +476,6 @@ private struct LockScreenView: View {
             .padding(.vertical, 9)
         }
         .dynamicTypeSize(...DynamicTypeSize.large)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 }

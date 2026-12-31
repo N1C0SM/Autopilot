@@ -23,25 +23,12 @@ struct AutopilotApp: App {
         #endif
         #if os(iOS)
         UNUserNotificationCenter.current().delegate = NoticePresenter.shared
-        // Botones de la Live Activity con la pantalla del entreno cerrada (o la app sin abrir).
-        LiveActivityCommand.headlessHandler = { WorkoutActivityController.shared.handleHeadless($0) }
+        // Botones de la Live Activity, también con la app sin abrir.
+        LiveActivityCommand.handler = { await WorkoutActivityController.shared.handle($0) }
         #endif
     }
 
 
-    #if os(iOS)
-    private func handleLiveActivityCommand() {
-        guard let cmd = LiveActivityCommand.dequeue() else { return }
-        // Antes «pausa» enviaba `.finishWorkout` (terminaba el entreno) y −15 s restaba 30: corregido.
-        switch cmd {
-        case .skipRest:    NotificationCenter.default.post(name: .skipRest, object: nil)
-        case .restPlus:    NotificationCenter.default.post(name: .liveRestPlus, object: nil)
-        case .completeSet: NotificationCenter.default.post(name: .liveCompleteSet, object: nil)
-        case .weightUp, .weightDown, .repsUp, .repsDown:
-            NotificationCenter.default.post(name: .liveNudge, object: cmd.rawValue)
-        }
-    }
-    #endif
     @StateObject private var accounts = AccountStore.shared
     @AppStorage("appearance") private var appearance: String = "dark"
 
@@ -90,11 +77,7 @@ struct AutopilotApp: App {
                 .task(id: session.ready) { await QuickAction.run(session) }
                 .onReceive(NotificationCenter.default.publisher(for: .quickAction)) { _ in Task { await QuickAction.run(session) } }
                 .task(id: QuickAction.menuKey(session, accounts)) { QuickAction.refreshMenu(session, accounts) }
-                // Comandos de la Live Activity: el intent los escribe en el App Group.
-                // Se ejecutan al volver al primer plano y también cuando el App Group cambia,
-                // para que los botones de la isla funcionen aunque la app ya esté abierta.
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
-                    handleLiveActivityCommand()
                     WorkoutActivityController.shared.reconcile(userId: session.userIdString)
                     Task { await NoticeAlerts.check() }
                 }
@@ -105,15 +88,6 @@ struct AutopilotApp: App {
                     guard session.userId != nil else { return }
                     WorkoutActivityController.shared.reconcile(userId: session.userIdString)
                     await NoticeAlerts.check()
-                }
-                // Guardar el entreno escribe en `UserDefaults` fuera del hilo principal: el aviso se recoge
-                // en el principal (antes, aviso morado «Publishing changes from background threads»).
-                .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: DispatchQueue.main)) { _ in
-                    handleLiveActivityCommand()
-                }
-                // El botón de la Live Activity se ejecuta en la app (en segundo plano): se aplica ya.
-                .onReceive(NotificationCenter.default.publisher(for: LiveActivityCommand.notification).receive(on: DispatchQueue.main)) { _ in
-                    handleLiveActivityCommand()
                 }
                 #endif
         }
@@ -311,7 +285,4 @@ extension Notification.Name {
     static let restPlus = Notification.Name("autopilot.restPlus")
     static let restMinus = Notification.Name("autopilot.restMinus")
     /// Desde la Live Activity: +15 s de descanso y marcar la siguiente serie.
-    static let liveRestPlus = Notification.Name("autopilot.liveRestPlus")
-    static let liveNudge = Notification.Name("autopilot.liveNudge")
-    static let liveCompleteSet = Notification.Name("autopilot.liveCompleteSet")
 }

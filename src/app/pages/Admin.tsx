@@ -43,6 +43,7 @@ const ProductsAdmin = lazy(() => import("@/app/components/admin/ProductsAdmin"))
 const LibraryDrive = lazy(() => import("@/app/components/admin/LibraryDrive"));
 const SettingsPanel = lazy(() => import("@/app/components/SettingsPanel"));
 const RoadmapAdmin = lazy(() => import("@/app/components/admin/RoadmapAdmin"));
+const AdminFeedback = lazy(() => import("@/app/components/admin/AdminFeedback"));
 const AdminMoney = lazy(() => import("@/app/components/admin/AdminMoney"));
 const AcquisitionPanel = lazy(() => import("@/app/components/admin/AcquisitionPanel"));
 
@@ -77,7 +78,7 @@ export interface Profile {
   renewal_decision?: string | null;
 }
 
-export type AdminSection = "dashboard" | "manage" | "alerts" | "metrics" | "acquisition" | "users" | "trainers" | "reminders" | "exercises" | "routines" | "drive" | "rules" | "landing" | "blog" | "physiques" | "payments" | "emails" | "products" | "account" | "roadmap" | "money" | "look";
+export type AdminSection = "dashboard" | "manage" | "alerts" | "metrics" | "acquisition" | "users" | "trainers" | "reminders" | "exercises" | "routines" | "drive" | "rules" | "landing" | "blog" | "physiques" | "payments" | "emails" | "products" | "account" | "roadmap" | "money" | "look" | "feedback";
 
 const SECTION_TITLES: Record<AdminSection, string> = {
   dashboard: "Hoy",
@@ -102,6 +103,7 @@ const SECTION_TITLES: Record<AdminSection, string> = {
   roadmap: "Roadmap",
   money: "Dinero",
   look: "Iconos y fotos",
+  feedback: "Sugerencias",
 };
 
 const Admin = () => {
@@ -452,6 +454,7 @@ const Admin = () => {
             {section === "products" && <ProductsAdmin />}
             {section === "roadmap" && <RoadmapAdmin />}
             {section === "look" && <AdminLook />}
+            {section === "feedback" && <AdminFeedback users={allUsers} />}
             {section === "money" && <AdminMoney users={clients} />}
 
             {section === "account" && (
