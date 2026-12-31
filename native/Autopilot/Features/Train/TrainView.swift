@@ -7,7 +7,6 @@ import PhotosUI
 /// con «Hoy» y «Hecha») y «Mis rutinas». No es una pestaña, como en la web: se llega desde el «+» de Hoy.
 /// En iPad y Mac, la misma columna centrada de 680 que Hoy y Nutrición.
 struct TrainView: View {
-    @Namespace private var workoutZoom
     /// «Empezar entreno de hoy» (menú del Mac) con Entrenar delante: lo abre aquí, sin cambiar de pantalla.
     static var pendingStart = false
     /// «Ver todas» en «Mis rutinas» de Hoy: Entrenar se abre con «Mis rutinas» arriba.
@@ -99,7 +98,7 @@ struct TrainView: View {
                     .padding(16)
                     .surface(Radius.hero)
                 } else {
-                    RoutineListView(workoutZoom: workoutZoom, days: model.days,
+                    RoutineListView(days: model.days,
                                     doneThisWeek: model.doneThisWeek,
                                     doneToday: model.doneTodayKeys,
                                     resumableDay: resumableDay,
@@ -231,8 +230,7 @@ struct TrainView: View {
                     if finished { Task { await load() } }
                 }
             }
-            // El entreno nace de su portada y vuelve a ella; solo se minimiza con su botón.
-            .modifier(ZoomDestination(id: "sesion-\(workout.draft.day.day)", ns: workoutZoom))
+            // Solo se minimiza con su botón.
             .interactiveDismissDisabled()
         }
         .fullScreenCoverCompat(item: $restDayWarning) { request in
@@ -925,11 +923,9 @@ final class PlanModel: ObservableObject {
 }
 
 
-/// Rutinas del plan como tarjetas de imagen con avance; al abrir una rutina aparecen sus sesiones y
-/// cada sesión despliega ejercicios, técnica y acciones. En web, `TrainingPlanView` conserva la misma jerarquía.
+/// Cada rutina es una portada, como en Comunidad; al tocarla se abre su página con sus sesiones y
+/// cada sesión enseña ejercicios, técnica y acciones. En web, `TrainingPlanView` conserva la misma jerarquía.
 struct RoutineListView: View {
-    /// De qué portada nace el entreno al abrirse.
-    let workoutZoom: Namespace.ID
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let days: [DayPlan]
     /// Sesiones hechas esta semana (su clave `day`).
@@ -1016,12 +1012,12 @@ struct RoutineListView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: 14) {
             ForEach(routineGroups.filter { $0.ownKey == nil }) { routineCard($0) }
             // Todas las tuyas, juntas: primero la que está en tu semana.
             let mine = routineGroups.filter { $0.ownKey != nil } + own
             if !mine.isEmpty {
-                Text("Rutinas propias").font(.apTitle2).accessibilityAddTraits(.isHeader).padding(.bottom, -12)
+                Text("Rutinas propias").font(.apTitle2).accessibilityAddTraits(.isHeader).padding(.top, 10)
                 ForEach(mine) { routineCard($0) }
             }
         }
@@ -1053,41 +1049,50 @@ struct RoutineListView: View {
         }
     }
 
-    /// Una rutina, como en Hevy: su nombre (abre el detalle) y una fila por sesión; solo la que toca lleva botón.
+    /// Una rutina: su portada, como en Comunidad (`renderCard` en la web). Al tocarla se abre su página con las sesiones.
     private func routineCard(_ group: RoutineGroup) -> some View {
-        let done = group.days.filter { doneThisWeek.contains($0.day) }.count
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 4) {
-            Button { Haptics.selection(); pushedRoutine = group.id } label: {
-                HStack(spacing: 6) {
-                    Text(group.name).font(.apTitle3).foregroundStyle(Palette.foreground).multilineTextAlignment(.leading)
-                    DisclosureChevron().foregroundStyle(Palette.muted)
-                    Spacer(minLength: 8)
-                    Text("\(status(group))\(done) de \(group.days.count)").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
+        let done = doneCount(group), status = status(group), cover = group.days.first?.cover_url
+        let names = group.days.map(\.sessionName).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }.prefix(4).joined(separator: ", ")
+        return Button { Haptics.selection(); pushedRoutine = group.id } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                Group {
+                    if cover?.nilIfEmpty != nil { RoutineCardCover(url: cover, key: group.name) } else { RoutineCover(days: group.days) }
                 }
-                .frame(minHeight: 44).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .modifier(ZoomSource(id: group.id, ns: cardZoom))
-            .accessibilityLabel("\(group.name), \(done) de \(group.days.count) sesiones esta semana")
-            .accessibilityHint("Abre la rutina y su plan semanal")
-            if group.ownKey != nil { OwnRoutineMenu(group: group, actions: ownActions).padding(.trailing, -10) } else { planMenu(group).padding(.trailing, -10) }
-            }
-            VStack(spacing: 0) {
-                ForEach(Array(group.days.enumerated()), id: \.element.day) { i, day in
-                    sessionLine(day, in: group)
-                        .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
+                .frame(maxWidth: .infinity).frame(height: 128).clipped()
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(group.name).font(.apTitle2).foregroundStyle(Palette.foreground).lineLimit(2)
+                    Text([DayPlan.countLabel(group.days.count, "sesión", "sesiones"), names].filter { !$0.isEmpty }.joined(separator: " · "))
+                        .font(.apSubhead).foregroundStyle(Palette.muted).lineLimit(2)
+                    if !status.isEmpty { Text(status).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted).lineLimit(1).padding(.top, 2) }
                 }
+                .multilineTextAlignment(.leading)
+                .padding(.leading, 16).padding(.trailing, 56).padding(.top, 10).padding(.bottom, 16)
             }
-            .surface(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .surface(Radius.card)
+            .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        }
+        .buttonStyle(.pressableCard(scale: 0.985))
+        .modifier(ZoomSource(id: group.id, ns: cardZoom))
+        .accessibilityLabel("\(group.name), \(DayPlan.countLabel(group.days.count, "sesión", "sesiones")), \(done) de \(doable(group).count) esta semana")
+        .accessibilityHint("Abre la rutina y sus sesiones")
+        .overlay(alignment: .bottomTrailing) {
+            Group { if group.ownKey != nil { OwnRoutineMenu(group: group, actions: ownActions) } else { planMenu(group) } }
+                .padding(.trailing, 6).padding(.bottom, 6)
         }
     }
 
-    /// Lo que va delante de «1 de 3» en las tuyas.
+    /// Las que se pueden hacer: una sesión aún sin ejercicios no cuenta en la semana.
+    private func doable(_ group: RoutineGroup) -> [DayPlan] { group.days.filter { !$0.isGym || !($0.exercises ?? []).isEmpty } }
+    private func doneCount(_ group: RoutineGroup) -> Int { doable(group).filter { doneThisWeek.contains($0.day) }.count }
+
+    /// «En tu semana · 1 de 3», «En revisión» o nada.
     private func status(_ group: RoutineGroup) -> String {
-        guard let key = group.ownKey else { return "" }
-        if ownActions.community?.routines[key] == "review" { return "En revisión · " }
-        return group.inPlan ? "En tu semana · " : ""
+        let done = doneCount(group), total = doable(group).count
+        let review = group.ownKey.map { ownActions.community?.routines[$0] == "review" } ?? false
+        return [review ? "En revisión" : "", group.inPlan ? "En tu semana · \(done) de \(total)" : done > 0 ? "\(done) de \(total) esta semana" : ""]
+            .filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     /// «···» de la rutina del plan: cambiarla o guardarla con las tuyas.
@@ -1103,15 +1108,6 @@ struct RoutineListView: View {
         #if os(macOS)
         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
         #endif
-    }
-
-    private func sessionLine(_ plan: DayPlan, in group: RoutineGroup) -> some View {
-        let state = state(of: plan), resume = resumableDay == plan.day
-        let first = group.days.first { !doneThisWeek.contains($0.day) }?.day
-        let starts = state != .done && (first == plan.day || resume) && (!plan.isGym || !(plan.exercises ?? []).isEmpty)
-        return SessionLine(name: plan.sessionName, line: plan.coverLine, exercises: plan.coverFigure(in: group.days), done: state == .done,
-                           action: starts ? (resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver", { onOpen(plan.day) }) : nil) { pushedRoutine = group.id }
-            .modifier(ZoomSource(id: "sesion-\(plan.day)", ns: workoutZoom))
     }
 
     /// «Hoy» es la siguiente sesión mientras hoy no se haya entrenado (la misma que propone Hoy).
@@ -1818,7 +1814,7 @@ struct RoutineDetailScreen: View {
                 VStack(alignment: .leading, spacing: 24) {
                     RoutineHero(name: name, days: days, doneThisWeek: doneThisWeek)
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("Plan semanal").font(.apTitle3).accessibilityAddTraits(.isHeader)
+                        Text("Sesiones").font(.apTitle3).accessibilityAddTraits(.isHeader)
                         VStack(spacing: 0) {
                             ForEach(Array(days.enumerated()), id: \.element.day) { index, plan in
                                 if index > 0 { Divider().overlay(Palette.secondary).padding(.leading, 84) }

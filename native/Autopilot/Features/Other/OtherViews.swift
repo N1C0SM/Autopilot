@@ -351,7 +351,7 @@ struct AppTour: View {
         Page(section: .home, scene: .streak, panther: "pantera-anima", turtle: "tortuga-salta", ask: "¿Y si vengo todas las semanas?",
              title: "Esa es tu racha", detail: "Suma una semana cada vez que cumples. Dentro está el calendario con todos tus entrenos.", reply: "¡No la pienso perder!"),
         Page(section: .train, scene: .app, panther: "pantera-explica", turtle: "tortuga-press-arriba", ask: "¿Dónde veo la semana entera?",
-             title: "Aquí están tus rutinas", detail: "Arriba, la de esta semana, con todos sus días. Puedes empezar el que quieras.", reply: "Hoy hago el de piernas. O no."),
+             title: "Aquí están tus rutinas", detail: "La de arriba es la de esta semana. Tócala, ves todos sus días y empiezas el que quieras.", reply: "Hoy hago el de piernas. O no."),
         Page(section: .train, scene: .app, panther: "pantera-senala", turtle: "tortuga-duda", ask: "¿Y si no me gusta un ejercicio?",
              title: "Cámbialo cuando quieras", detail: "En los tres puntos, «Editar mi semana»: ejercicios, series, descansos y días.", reply: "¡Fuera las sentadillas!"),
         Page(section: .train, scene: .app, panther: "pantera-alto", turtle: "tortuga-press-arriba", ask: "¿Y si hoy voy a mi aire?",

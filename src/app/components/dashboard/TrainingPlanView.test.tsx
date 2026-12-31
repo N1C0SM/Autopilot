@@ -51,13 +51,14 @@ describe("routine in order", () => {
   const empuje = (state?: string) => row(2, "Empuje", "1 ejercicio · ≈ 5 min", state);
   const running = "Sesión 3: Running, Intensidad media · 45 min";
 
-  it("shows one card per session with its exercises and starts it in one tap", () => {
-    const onOpenWorkout = vi.fn();
-    render(<TrainingPlanView dayPlans={plans} doneThisWeek={["Lunes"]} onOpenWorkout={onOpenWorkout} />);
-    expect(screen.getByRole("img", { name: "Hecho" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Empezar Piernas" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Empezar Empuje" }));
-    expect(onOpenWorkout).toHaveBeenCalledWith("Jueves");
+  it("shows each routine as one cover and its sessions only inside, with a way back", () => {
+    render(<TrainingPlanView dayPlans={plans} doneThisWeek={["Lunes"]} onOpenWorkout={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: /^Sesión 1/ })).toBeNull();
+    expect(screen.getByText("En tu semana · 1 de 3")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /, 1 de 3 esta semana$/ }));
+    expect(screen.getByRole("button", { name: /^Sesión 1/ })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Mis rutinas" }));
+    expect(screen.queryByRole("button", { name: /^Sesión 1/ })).toBeNull();
   });
 
   it("lists only the sessions in order, without weekdays or rest days", () => {
@@ -72,7 +73,7 @@ describe("routine in order", () => {
     expect(screen.queryByText(/día de descanso|descansa\b/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Días de la semana" })).not.toBeInTheDocument();
     // El avance de la semana va en la tarjeta de la rutina («0 de 3 esta semana»), como el iPhone.
-    expect(screen.getByRole("button", { name: /, 0 de 3 esta semana$/ })).toBeVisible();
+    expect(screen.getByText("En tu semana · 0 de 3")).toBeVisible();
     expect(screen.getByText("Hoy")).toBeVisible();
   });
 
@@ -82,7 +83,7 @@ describe("routine in order", () => {
     openRoutine();
     expect(screen.getByRole("button", { name: piernas("hecha esta semana") })).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("button", { name: empuje("para hoy") })).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("button", { name: /, 1 de 3 esta semana$/ })).toBeVisible();
+    expect(screen.getByText("En tu semana · 1 de 3")).toBeVisible();
     expect(screen.getByRole("button", { name: /hecha esta semana/ })).toBeVisible();
     // Sus ejercicios, abiertos dentro de la misma tarjeta, con series × reps y el descanso con su unidad.
     expect(screen.getByRole("group", { name: "Ejercicios" })).toHaveTextContent("3 × 8");
@@ -158,7 +159,7 @@ describe("routine in order", () => {
   it("opens the first session again when the whole week is done", () => {
     render(<TrainingPlanView dayPlans={plans} doneThisWeek={["Lunes", "Jueves", "Sábado"]} onOpenWorkout={vi.fn()} />);
     openRoutine();
-    expect(screen.getByRole("button", { name: /, 3 de 3 esta semana$/ })).toBeVisible();
+    expect(screen.getByText("En tu semana · 3 de 3")).toBeVisible();
     expect(screen.getByRole("button", { name: piernas("hecha esta semana") })).toHaveAttribute("aria-expanded", "true");
   });
 
@@ -188,6 +189,7 @@ describe("routine in order", () => {
         onOpenWorkout={vi.fn()}
       />,
     );
+    openRoutine();
     const session = screen.getAllByRole("button").find((b) => (b.getAttribute("aria-label") ?? "").startsWith("Sesión 1"));
     if (session?.getAttribute("aria-expanded") === "false") fireEvent.click(session);
     fireEvent.error(screen.getByTestId("thumb-image"));

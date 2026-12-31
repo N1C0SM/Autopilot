@@ -66,7 +66,7 @@ export const TOUR_PAGES: readonly TourPage[] = [
   },
   {
     section: "training", panther: "pantera-explica", turtle: "tortuga-press-arriba", ask: "¿Dónde veo la semana entera?",
-    title: "Aquí están tus rutinas", detail: "Arriba, la de esta semana, con todos sus días. Puedes empezar el que quieras.", reply: "Hoy hago el de piernas. O no.",
+    title: "Aquí están tus rutinas", detail: "La de arriba es la de esta semana. Tócala, ves todos sus días y empiezas el que quieras.", reply: "Hoy hago el de piernas. O no.",
   },
   {
     section: "training", panther: "pantera-senala", turtle: "tortuga-duda", ask: "¿Y si no me gusta un ejercicio?",

@@ -2298,10 +2298,10 @@ describe("paridad web ↔ apps nativas", () => {
   it("Tus rutinas se ven y se usan igual que la del plan: misma lista, mismas filas y misma clave de sesión, en la web y en la app", () => {
     const web = read("src/app/components/dashboard/TrainingPlanView.tsx");
     const app = read("native/Autopilot/Features/Train/TrainView.swift");
-    expect(web).toContain("{allGroups.map((group, groupIndex) => {");
+    expect(web).toContain("allGroups.filter((group) => group.saved).map(renderCard)");
     expect(app).toContain("ForEach(mine) { routineCard($0) }");
     // La del plan lleva los mismos tres puntos: cambiarla y guardarla con las tuyas.
-    for (const text of ["Guardar en mis rutinas", "En revisión · "]) { expect(web).toContain(text); expect(app).toContain(text); }
+    for (const text of ["Guardar en mis rutinas", "En revisión"]) { expect(web).toContain(text); expect(app).toContain(text); }
     for (const text of ["Rutinas propias", "En tu semana · ", "Poner en mi semana", "Publicar en la comunidad", "Actualizar en la comunidad", "Quitar de la comunidad", "En revisión: retirar", "Hacer una copia", "Borrar"]) { expect(web).toContain(text); expect(app).toContain(text); }
     expect(read("src/shared/lib/routineLibrary.ts")).toContain("`${routine.name} · ${clean(session.day_title) || `Sesión ${index + 1}`}`");
     expect(read("native/Autopilot/Core/Training.swift")).toContain('"\\(name(session)) · \\(title)"');

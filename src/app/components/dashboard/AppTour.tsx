@@ -90,7 +90,7 @@ export default function AppTour({ fresh = false, steps, plusPrice, nutrition, on
   // «Aquí están tus rutinas» y «Crea la tuya» van sobre las tuyas, no sobre la Comunidad.
   useEffect(() => {
     if (page.section !== "training" || page.taps?.[0] === "trainTab") return;
-    const timer = window.setTimeout(() => document.querySelector<HTMLElement>('[data-tour="planTab"][aria-selected="false"]')?.click(), 250);
+    const timer = window.setTimeout(() => document.querySelector<HTMLElement>('[data-tour="planTab"][aria-selected="false"], [data-tour="planBack"]')?.click(), 250);
     return () => window.clearTimeout(timer);
   }, [page.section, page.taps]);
 
