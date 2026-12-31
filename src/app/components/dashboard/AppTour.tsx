@@ -112,6 +112,7 @@ export default function AppTour({ fresh = false, steps, plusPrice, nutrition, on
 
   const succeed = (id: string) => {
     void hapticNotify("success");
+    window.dispatchEvent(new CustomEvent("autopilot:tour-tap", { detail: id }));
     if (page.scene === "workout") setDid((list) => [...list, id]);
     setAwaiting(null); setSpot(null);
     setPraise(TOUR_PRAISE[index % TOUR_PRAISE.length]);

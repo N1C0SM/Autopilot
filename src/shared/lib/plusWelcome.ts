@@ -126,11 +126,23 @@ export const TOUR_PAGES: readonly TourPage[] = [
   },
   {
     section: "nutrition", panther: "pantera-senala", turtle: "tortuga-duda", ask: "¿Y esta rueda qué es?",
-    title: "Tu día en una rueda", detail: "Lo que te toca comer hoy: proteína, hidratos y grasas. Se llena con lo que marcas.", reply: "¡Quiero llenarla!", nutrition: true,
+    title: "Tu día en una rueda", detail: "Son las calorías que te tocan hoy por tu peso y tu objetivo. Al lado, tu proteína, tus hidratos y tus grasas.", reply: "¡Quiero llenarla!", nutrition: true,
   },
   {
     section: "nutrition", panther: "pantera-explica", turtle: "tortuga-duda", ask: "¿Y hoy qué como?",
-    title: "Esto te toca hoy", detail: "Comidas solo con lo que te gusta. Cuando la comes, la marcas.", reply: "¡Qué hambre!", nutrition: true,
+    title: "Esto te toca hoy", detail: "Tus comidas del día, hechas solo con lo que te gusta y sin tus alergias. Juntas suman lo de la rueda.", reply: "¡Qué hambre!", nutrition: true,
+  },
+  {
+    section: "nutrition", panther: "pantera-movil", turtle: "tortuga-duda", ask: "¿Y cuánto me pongo?",
+    title: "Qué lleva cada una", detail: "Toca una comida y ves sus ingredientes, con los gramos de cada uno.", reply: "¡Ah, así no peso a ojo!", nutrition: true, taps: ["meal"],
+  },
+  {
+    section: "nutrition", panther: "pantera-senala", turtle: "tortuga-salta", ask: "¡Ya me la he comido!",
+    title: "Márcala al comerla", detail: "Toca su casilla y la rueda se llena con lo que llevas.", reply: "¡Mira cómo sube!", nutrition: true, taps: ["mealCheck"],
+  },
+  {
+    section: "nutrition", panther: "pantera-explica", turtle: "tortuga-duda", ask: "¿Y si no me gusta?",
+    title: "Cambia tus comidas", detail: "En los tres puntos eliges cuántas haces al día, qué te gusta y tus alergias. Y te las hago nuevas.", reply: "¡Sin brócoli, por favor!", nutrition: true, taps: ["mealMenu"],
   },
   {
     section: "home", panther: "pantera-senala", turtle: "tortuga-press-arriba", ask: "¿Y cuánto levanto mañana?",
@@ -175,7 +187,10 @@ export const TOUR_HINTS: Record<string, string> = {
   "addExercise": "Toca «Añadir ejercicios»",
   "trainTab": "Toca «Comunidad»",
   "apply": "Toca «Poner en mi semana»",
-  "scanStart": "Toca el botón de escanear"
+  "scanStart": "Toca el botón de escanear",
+  "meal": "Toca la primera comida",
+  "mealCheck": "Toca su casilla",
+  "mealMenu": "Toca los tres puntos"
 };
 /** Lo que dice la pantera cuando lo haces. */
 export const TOUR_PRAISE = ["¡Muy bien!", "¡Eso es!", "¡Así se hace!", "¡Perfecto!"];
@@ -184,10 +199,7 @@ export const TOUR_FRESH = { title: "¡Esta es tu app!", detail: "Tu rutina ya es
 export const TOUR_PLUS = { ask: "¡Lo quiero todo!", title: "¡De 60 a 62,5!", detail: "Con Plus subes tú también. Pruébalo 7 días gratis." };
 
 /** Recién activado Plus, «Ver Nutrición» la enseña con la pantera (`AppTour.nutrition` en la app). */
-export const NUTRITION_TOUR = [
-  { title: "Tu día en una rueda" },
-  { title: "Esto te toca hoy", say: "Te hago cuatro preguntas y te preparo las comidas de cada día, solo con lo que te gusta. Cuando la comes, la marcas." },
-];
+export const NUTRITION_TOUR = ["Tu día en una rueda", "Esto te toca hoy", "Qué lleva cada una", "Márcala al comerla", "Cambia tus comidas"].map((title) => ({ title }));
 
 export const OPEN_TOUR = "autopilot:tour";
 export const OPEN_PLUS_WELCOME = "autopilot:plus-welcome";

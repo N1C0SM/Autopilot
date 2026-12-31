@@ -409,9 +409,15 @@ struct AppTour: View {
         Page(section: .home, scene: .account, panther: "pantera-movil", turtle: "tortuga-duda", ask: "¿Y si cambio de objetivo?",
              title: "Todo se cambia en Ajustes", detail: "Se abre tocando tu foto, arriba. Tu objetivo, tus días y tus avisos están ahí.", reply: "Lo apunto. Bueno, no hace falta."),
         Page(section: .nutrition, scene: .app, panther: "pantera-senala", turtle: "tortuga-duda", ask: "¿Y esta rueda qué es?",
-             title: "Tu día en una rueda", detail: "Lo que te toca comer hoy: proteína, hidratos y grasas. Se llena con lo que marcas.", reply: "¡Quiero llenarla!", nutrition: true),
+             title: "Tu día en una rueda", detail: "Son las calorías que te tocan hoy por tu peso y tu objetivo. Al lado, tu proteína, tus hidratos y tus grasas.", reply: "¡Quiero llenarla!", nutrition: true),
         Page(section: .nutrition, scene: .app, panther: "pantera-explica", turtle: "tortuga-duda", ask: "¿Y hoy qué como?",
-             title: "Esto te toca hoy", detail: "Comidas solo con lo que te gusta. Cuando la comes, la marcas.", reply: "¡Qué hambre!", nutrition: true),
+             title: "Esto te toca hoy", detail: "Tus comidas del día, hechas solo con lo que te gusta y sin tus alergias. Juntas suman lo de la rueda.", reply: "¡Qué hambre!", nutrition: true),
+        Page(section: .nutrition, scene: .app, panther: "pantera-movil", turtle: "tortuga-duda", ask: "¿Y cuánto me pongo?",
+             title: "Qué lleva cada una", detail: "Toca una comida y ves sus ingredientes, con los gramos de cada uno.", reply: "¡Ah, así no peso a ojo!", taps: ["meal"], nutrition: true),
+        Page(section: .nutrition, scene: .app, panther: "pantera-senala", turtle: "tortuga-salta", ask: "¡Ya me la he comido!",
+             title: "Márcala al comerla", detail: "Toca su casilla y la rueda se llena con lo que llevas.", reply: "¡Mira cómo sube!", taps: ["mealCheck"], nutrition: true),
+        Page(section: .nutrition, scene: .app, panther: "pantera-explica", turtle: "tortuga-duda", ask: "¿Y si no me gusta?",
+             title: "Cambia tus comidas", detail: "En los tres puntos eliges cuántas haces al día, qué te gusta y tus alergias. Y te las hago nuevas.", reply: "¡Sin brócoli, por favor!", taps: ["mealMenu"], nutrition: true),
         Page(section: .home, scene: .workout, panther: "pantera-senala", turtle: "tortuga-press-arriba", ask: "¿Y cuánto levanto mañana?",
              title: "Los kilos los pongo yo", detail: "Miro lo que has hecho y te digo cuánto levantar la próxima vez.", reply: "¡Tú mandas!", nutrition: true),
         Page(section: .home, scene: .app, panther: "pantera-alto", turtle: "tortuga-duda", ask: "¿Y si luego se me olvida todo?",
@@ -426,16 +432,13 @@ struct AppTour: View {
              title: "También te lo digo", detail: "Con Plus miro lo que has hecho y te pongo los kilos que tocan.", reply: "¡Entonces lo quiero!", plus: true),
     ]
     /// Lo que hay que tocar en cada paso, dicho en corto (`TOUR_HINTS` en la web).
-    static let hints: [String: String] = ["day": "Desliza la tarjeta", "today": "Toca el día de hoy", "streak": "Toca la llama", "start": "Toca «Empezar»", "kg0": "Toca el 60", "check0": "Toca la casilla", "help": "Toca la interrogación", "rest": "Toca el descanso", "num1": "Toca el 2", "kind-warmup": "Toca «Calentamiento»", "addSet": "Toca «Añadir serie»", "addSession": "Toca «Añadir la primera sesión»", "newRoutine": "Toca el «+»", "addExercise": "Toca «Añadir ejercicios»", "trainTab": "Toca «Comunidad»", "apply": "Toca «Poner en mi semana»", "scanStart": "Toca el botón de escanear"]
+    static let hints: [String: String] = ["day": "Desliza la tarjeta", "today": "Toca el día de hoy", "streak": "Toca la llama", "start": "Toca «Empezar»", "kg0": "Toca el 60", "check0": "Toca la casilla", "help": "Toca la interrogación", "rest": "Toca el descanso", "num1": "Toca el 2", "kind-warmup": "Toca «Calentamiento»", "addSet": "Toca «Añadir serie»", "addSession": "Toca «Añadir la primera sesión»", "newRoutine": "Toca el «+»", "addExercise": "Toca «Añadir ejercicios»", "trainTab": "Toca «Comunidad»", "apply": "Toca «Poner en mi semana»", "scanStart": "Toca el botón de escanear", "meal": "Toca la primera comida", "mealCheck": "Toca su casilla", "mealMenu": "Toca los tres puntos"]
     /// Lo que dice la pantera cuando lo haces (`TOUR_PRAISE`).
     static let praise = ["¡Muy bien!", "¡Eso es!", "¡Así se hace!", "¡Perfecto!"]
     /// Lo principal, para quien entra por primera vez (`TOUR_CORE`); el resto se le pregunta a la pantera.
     static let core: Set<String> = ["¡Ey! Soy la pantera", "Esta rutina es tuya", "Cada día, un entreno", "Empieza por aquí", "Pon tus kilos", "Marca la serie", "Aquí están tus rutinas", "Hazte una foto", "Tus músculos suben de nivel", "Esto te toca hoy", "Pregúntame lo que quieras", "Hasta aquí, todo gratis", "Eso te lo da Plus"]
     /// Recién activado Plus, «Ver Nutrición» la enseña (`NUTRITION_TOUR` en la web).
-    static let nutrition = [
-        HelpStep(title: "Tu día en una rueda"),
-        HelpStep(title: "Esto te toca hoy", say: "Te hago cuatro preguntas y te preparo las comidas de cada día, solo con lo que te gusta. Cuando la comes, la marcas."),
-    ]
+    static let nutrition = ["Tu día en una rueda", "Esto te toca hoy", "Qué lleva cada una", "Márcala al comerla", "Cambia tus comidas"].map { HelpStep(title: $0) }
     static let freshTitle = "¡Esta es tu app!"
     static let freshDetail = "Tu rutina ya está hecha con tus respuestas. ¿Entrenamos o te enseño la app antes?"
     private var fresh: Bool { tour.fresh && page.scene == .hello }
@@ -1234,8 +1237,8 @@ struct HelpTopic: Identifiable {
         HelpTopic(id: "ajustes", question: "¿Cómo cambio mi objetivo?", keys: ["objetivo", "ajustes", "configur", "dias a la semana", "dias por semana", "cuantos dias", "perfil", "mi nombre", "altura", "mi peso", "peso corporal", "cuanto peso yo", "modo oscuro", "modo claro", "apariencia", "icono", "contrasena", "perder peso", "ganar musculo", "material", "lesion"],
                   answer: "En Ajustes: toca tu foto, arriba en Hoy. Ahí cambias objetivo, días, peso, aspecto y contraseña.", steps: ["Todo se cambia en Ajustes"]),
         HelpTopic(id: "comida", question: "¿Qué tengo que comer?", keys: ["comer", "comida", "como hoy", "nutricion", "dieta", "caloria", "proteina", "macro", "alerg", "receta", "desayun", "cena", "menu"],
-                  answer: "Está en Nutrición: tus comidas de hoy, solo con lo que te gusta. Tus gustos y alergias se cambian en Ajustes.",
-                  free: "Tus calorías y macros los tienes gratis en Hoy. Las comidas de cada día, con lo que te gusta, son de Plus.", steps: ["Tu día en una rueda", "Esto te toca hoy"]),
+                  answer: "Está en Nutrición: tus comidas de hoy, solo con lo que te gusta. Cuántas haces, tus gustos y tus alergias se cambian en sus tres puntos.",
+                  free: "Tus calorías y macros los tienes gratis en Hoy. Las comidas de cada día, con lo que te gusta, son de Plus.", steps: ["Tu día en una rueda", "Esto te toca hoy", "Qué lleva cada una", "Márcala al comerla", "Cambia tus comidas"]),
         HelpTopic(id: "subir", question: "¿Cuánto peso tengo que levantar?", keys: ["cuanto levant", "cuanto peso", "cuantos kilos", "que peso", "subir peso", "subo peso", "subir de peso", "progresion", "proxima vez"],
                   answer: "Te lo pongo yo en el entreno, según lo que hiciste la última vez.",
                   free: "Te sale lo que levantaste la última vez. Con Plus calculo yo cuánto te toca subir.", steps: []),
@@ -1528,6 +1531,11 @@ struct NutritionView: View {
     @State private var selectedMeal: Meal?
     @State private var selectedMealMacros: MealMacros?
     @State private var setupOpen = false
+    /// Nunca ha dicho cuántas comidas hace: se pregunta encima de las suyas, a un toque.
+    @State private var asksCount = false
+    /// Lo que hace el recorrido, sin guardar nada: comida abierta y marcada.
+    @State private var tourOpen = false
+    @State private var tourEaten = false
     struct Macros: Codable { let calories: Double?; let protein: Double?; let carbs: Double?; let fats: Double? }
     /// Ingredientes con su peso y gramos de cada macro si la IA los dio; sin macros, la comida
     /// cuenta como una parte igual del día.
@@ -1576,6 +1584,20 @@ struct NutritionView: View {
             .frame(maxWidth: .infinity)
         }
         .screenBackground()
+        .sheet(isPresented: $setupOpen) {
+            if let id = session.userId {
+                NutritionSetupView(userId: id) {
+                    setupOpen = false
+                    needsSetup = false; asksCount = false
+                    Task { await generateMeals() }
+                }
+                .presentationDragIndicator(.visible)
+                .presentationBackground(Palette.background)
+                #if os(macOS)
+                .frame(minWidth: 460, minHeight: 620)
+                #endif
+            }
+        }
         .sheet(item: $selectedMeal) { meal in
             MealDetailSheet(meal: meal, image: photos[Self.dish(meal)], macros: selectedMealMacros)
                 .presentationDetents([.medium, .large])
@@ -1604,6 +1626,14 @@ struct NutritionView: View {
         }
         // Plus puesto o quitado con la pantalla ya abierta.
         .onChange(of: access.isOn) { _, on in hasAccess = on; accessChecked = false; Task { await load() } }
+        .onTourTap(true) { tap in
+            guard tap == "meal" || tap == "mealCheck" else { return }
+            withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) { if tap == "meal" { tourOpen = true } else { tourEaten = true } }
+            Task {
+                try? await Task.sleep(for: .milliseconds(2400))
+                withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) { tourOpen = false; tourEaten = false }
+            }
+        }
         // Como pestaña sigue viva: al aplicar el escáner u otro cambio del plan, relee macros y comidas.
         .onReceive(NotificationCenter.default.publisher(for: .refreshSection)) { _ in Task { await load() } }
     }
@@ -1628,6 +1658,8 @@ struct NutritionView: View {
     static let readyTitle = "Tus comidas de hoy"
     static let readyDetail = "Te las preparamos con tus macros y lo que te gusta."
     static let readyAction = "Preparar mis comidas"
+    static let changeMeals = "Cambiar mis comidas"
+    static let countTitle = "¿Cuántas comidas quieres al día?"
     static let regenerateFailed = "Tus comidas siguen aquí. Prueba a regenerarlas en unos minutos."
     static let weightTitle = "Añade tu peso"
     static let weightDetail = "Con tu peso calculamos tus macros. Hasta entonces, las comidas son orientativas."
@@ -1707,18 +1739,6 @@ struct NutritionView: View {
                 // Primera vez con Plus: una invitación; las preguntas van en su hoja, no en medio de la pantalla.
                 MealCover(title: NutritionSetupView.title, lines: [NutritionSetupView.detail],
                           action: ("Empezar", nil, { Haptics.tap(); setupOpen = true }))
-                    .sheet(isPresented: $setupOpen) {
-                        NutritionSetupView(userId: id) {
-                            setupOpen = false
-                            needsSetup = false
-                            Task { await generateMeals() }
-                        }
-                        .presentationDragIndicator(.visible)
-                        .presentationBackground(Palette.background)
-                        #if os(macOS)
-                        .frame(minWidth: 460, minHeight: 620)
-                        #endif
-                    }
             } else if hasAccess != false {
                 if generating || hasAccess == nil || preparing {
                     // «Preparando…» cubre tanto la reconfirmación (ya sabíamos que es Plus por
@@ -1731,6 +1751,7 @@ struct NutritionView: View {
             }
             if hasMeals && macros == nil { macroNotice }
             if hasMeals {
+                if asksCount, !generating { countCard }
                 mealsSection
             } else if hasAccess == false {
                 // Como `NutritionPlusSection` de la web; en iOS sin enlace a pagos externos.
@@ -1751,6 +1772,9 @@ struct NutritionView: View {
     private func moreMenu(meals: Bool) -> some View {
         Menu {
             if meals {
+                Button { Haptics.selection(); setupOpen = true } label: {
+                    Label(Self.changeMeals, systemImage: "slider.horizontal.3")
+                }
                 Button { Haptics.selection(); confirmingNew = true } label: {
                     Label("Regenerar comidas", systemImage: "arrow.triangle.2.circlepath")
                 }
@@ -1766,7 +1790,44 @@ struct NutritionView: View {
         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
         #endif
         .padding(.trailing, -12)
+        .tourTarget(meals ? "mealMenu" : nil)
         .accessibilityLabel(meals ? "Más opciones de las comidas" : "Más opciones")
+    }
+
+    /// «¿Cuántas comidas quieres al día?»: un toque la guarda y rehace el día (`MealCountCard` en la web).
+    private var countCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(Self.countTitle).font(.apHeadline).accessibilityAddTraits(.isHeader)
+            HStack(spacing: 8) {
+                ForEach(FoodPrefs.counts, id: \.self) { n in
+                    Button { Task { await choose(n) } } label: {
+                        Text("\(n)").font(.apHeadline.monospacedDigit()).frame(maxWidth: .infinity, minHeight: 46)
+                            .background(Palette.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    .buttonStyle(.plain).accessibilityLabel("\(n) comidas al día")
+                }
+            }
+        }
+        .padding(16).frame(maxWidth: .infinity, alignment: .leading).surface(Radius.card)
+    }
+
+    private func choose(_ n: Int) async {
+        guard let id = session.userId else { return }
+        Haptics.tap()
+        withAnimation(.snappy) { asksCount = false; generatingHere = true }
+        guard await FoodPrefs.saveCount(n, userId: id) else {
+            Haptics.error()
+            withAnimation(.snappy) { asksCount = true; generatingHere = false }
+            return
+        }
+        await generateMeals()
+    }
+
+    /// Con comidas ya hechas, se mira una vez si alguna vez dijo cuántas quiere.
+    private func checkCount(_ id: UUID) async {
+        struct Prefs: Decodable { let nutrition_preferences: String? }
+        guard let prefs: Prefs = try? await Backend.client.from("onboarding").select("nutrition_preferences").eq("user_id", value: id).single().execute().value else { return }
+        withAnimation(.snappy) { asksCount = FoodPrefs.readCount(prefs.nutrition_preferences ?? "") == nil }
     }
 
     /// Comidas sin macros personalizados: aviso tranquilo con «Añadir peso» (como `QuietNotice` en la web).
@@ -1920,7 +1981,7 @@ struct NutritionView: View {
         let split = perMeal
         guard !split.isEmpty else { return nil }
         return zip(meals, split)
-            .filter { done.contains($0.0.name ?? "Comida") }
+            .filter { done.contains($0.0.name ?? "Comida") || (tourEaten && $0.0 == meals.first) }
             .reduce(MealMacros()) { s, m in MealMacros(kcal: s.kcal + m.1.kcal, protein: s.protein + m.1.protein, carbs: s.carbs + m.1.carbs, fats: s.fats + m.1.fats) }
     }
 
@@ -1970,11 +2031,11 @@ struct NutritionView: View {
     }
 
     /// Fila de «Comidas de hoy»: abre el detalle guardado al tocar el plato y marca la comida desde
-    /// el check independiente. La foto propia solo aparece cuando existe.
+    /// el check independiente.
     private func mealRow(_ meal: Meal, own: MealMacros?, last: Bool) -> some View {
         let name = meal.name ?? "Comida"
-        let dish = Self.dish(meal)
-        let isDone = done.contains(name)
+        let isDone = done.contains(name) || (tourEaten && meal == meals.first)
+        let first = meal == meals.first
         return VStack(spacing: 0) {
             HStack(alignment: .center, spacing: 8) {
                 Button {
@@ -1983,19 +2044,8 @@ struct NutritionView: View {
                     selectedMeal = meal
                 } label: {
                     HStack(alignment: .center, spacing: 12) {
-                        // Su foto en círculo, como las sesiones de «Tu semana»; sin foto propia, un icono neutro.
-                        Group {
-                            if let url = photos[dish] {
-                                CachedAsyncImage(url: url, maxSide: MediaSizing.thumbSide(54)) { image in
-                                    image.resizable().scaledToFill()
-                                } placeholder: {
-                                    Palette.secondary
-                                }
-                                .frame(width: 54, height: 54).clipShape(Circle())
-                            } else {
-                                RoundIcon(symbol: Self.symbol(name), size: 54)
-                            }
-                        }
+                        // El icono de su momento, el mismo estilo en todas: la foto del plato, dentro.
+                        RoundIcon(symbol: Self.symbol(name), size: 54)
                         .opacity(isDone ? 0.5 : 1)
                         .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
@@ -2021,6 +2071,7 @@ struct NutritionView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .tourTarget(first ? "meal" : nil)
                 .accessibilityLabel("Ver detalle de \(name)")
                 .accessibilityHint("Muestra ingredientes y valores nutricionales")
 
@@ -2036,21 +2087,32 @@ struct NutritionView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .tourTarget(first ? "mealCheck" : nil)
                 .accessibilityLabel("\(isDone ? "Desmarcar" : "Marcar") \(name) como hecha")
                 .accessibilityAddTraits(isDone ? .isSelected : [])
                 .accessibilityValue(isDone ? "Hecha" : "Pendiente")
             }
             .padding(.vertical, 8)
+            if first, tourOpen {
+                Text(Self.recipe(meal)).font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 66).padding(.bottom, 12).transition(.opacity)
+            }
             if !last { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 66) }
         }
+    }
+
+    /// «Pan 80 g · Huevos 120 g»: lo que enseña el recorrido al tocar una comida.
+    private static func recipe(_ meal: Meal) -> String {
+        let parts = (meal.ingredients ?? []).compactMap { item in item.food.map { food in (item.grams ?? 0) > 0 ? "\(food) \(Progression.kgText(item.grams ?? 0)) \(item.unit == "ml" ? "ml" : "g")" : food } }
+        return parts.isEmpty ? meal.description ?? "" : parts.joined(separator: " · ")
     }
 
     /// Icono de cada momento del día (`mealIcon` en la web).
     private static func symbol(_ name: String) -> String {
         let n = name.lowercased()
-        if n.contains("desayuno") { return "cup.and.saucer.fill" }
-        if n.contains("cena") { return "moon.fill" }
-        if n.contains("merienda") || n.contains("snack") || n.contains("media") { return "carrot.fill" }
+        if n.contains("desayuno") { return "cup.and.saucer" }
+        if n.contains("cena") { return "frying.pan" }
+        if n.contains("merienda") || n.contains("snack") || n.contains("media") { return "carrot" }
         return "fork.knife"
     }
 
@@ -2107,7 +2169,7 @@ struct NutritionView: View {
             meals = row?.meals_json ?? []
             // Si el servidor devuelve comidas, la RLS ya confirmó Plus: se recuerda, así nunca más
             // asoma el aviso de «sin Plus» mientras carga (antes solo se guardaba al generarlas).
-            if !meals.isEmpty { setAccess(true) }
+            if !meals.isEmpty { setAccess(true); Task { await checkCount(id) } }
             // La copia en disco es lo que se ve ahora, también sin fila: así no reaparecen al
             // abrir comidas viejas (de cuando había Plus) que el servidor ya no devuelve.
             Snapshots.save(Row(macros_json: macros, meals_json: meals), Self.cacheKey(id))
@@ -2160,7 +2222,9 @@ struct NutritionView: View {
             .eq("user_id", value: id).single().execute().value
         async let resultCall: Result? = try? await Backend.client.functions.invoke("sync-nutrition-macros", options: FunctionInvokeOptions(body: [String: String]()))
         let (prefs, result) = await (prefsCall, resultCall)
-        let hasPrefs = !(prefs?.nutrition_preferences ?? "").trimmingCharacters(in: .whitespaces).isEmpty
+        // Sin saber cuántas comidas quiere (o qué le gusta), primero se le pregunta.
+        let stored = prefs?.nutrition_preferences ?? ""
+        let hasPrefs = FoodPrefs.readCount(stored) != nil && !FoodPrefs.readLikes(stored).isEmpty
         // Sin respuesta (red) no se decide nada: nunca se enseña lo de Plus a quien no lo tiene.
         guard let result else { return }
         if result.reason == "no_access" { await confirmAccess(); return }

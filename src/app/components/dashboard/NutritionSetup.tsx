@@ -5,11 +5,9 @@ import { Button } from "@/shared/components/ui/button";
 import { DialogDescription, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
 import { FoodPicker } from "@/app/components/FoodPicker";
 import { Spinner } from "@/shared/components/ui/spinner";
-import { COOKING, FOOD_COPY, FOOD_LIKES, MIN_LIKES, readAllergies, readLikes, writeLikes } from "@/shared/lib/foodPrefs";
+import { COOKING, FOOD_COPY, FOOD_LIKES, MEAL_COUNTS, MIN_LIKES, readAllergies, readCount, readLikes, writeLikes } from "@/shared/lib/foodPrefs";
 import { hapticImpact, hapticSelection } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
-
-const MEALS = [2, 3, 4, 5];
 
 /** Invitación y título de la hoja (`NutritionSetupView.title` / `.detail` en la app). */
 export const NUTRITION_SETUP_COPY = {
@@ -32,7 +30,7 @@ const Group = ({ title, children }: { title: string; children: ReactNode }) => (
  * Igual que `NutritionSetupView` en la app: titular, cuatro bloques en Title 3 y una acción dorada.
  */
 export default function NutritionSetup({ userId, onDone }: { userId: string; onDone: () => void }) {
-  const [meals, setMeals] = useState(3);
+  const [meals, setMeals] = useState<number>(3);
   const [cooking, setCooking] = useState<string>("normal");
   const [likes, setLikes] = useState<string[]>([]);
   /** `null` hasta leerlas: sin leerlas y sin tocarlas no se escriben, para no borrar las que ya había. */
@@ -44,7 +42,12 @@ export default function NutritionSetup({ userId, onDone }: { userId: string; onD
     let alive = true;
     void supabase.from("onboarding").select("nutrition_preferences, allergies").eq("user_id", userId).maybeSingle().then(({ data, error }) => {
       if (!alive || error) return;
-      const stored = readLikes(data?.nutrition_preferences ?? "");
+      const prefs = data?.nutrition_preferences ?? "";
+      const stored = readLikes(prefs);
+      const count = readCount(prefs);
+      if (count) setMeals(count);
+      const known = COOKING.find((o) => prefs.includes(`Cocina: ${o.l}`));
+      if (known) setCooking(known.v);
       if (stored.length) setLikes((now) => (now.length ? now : stored));
       setAllergies((now) => now ?? readAllergies(data?.allergies ?? "", "Le gusta: "));
     });
@@ -79,7 +82,7 @@ export default function NutritionSetup({ userId, onDone }: { userId: string; onD
 
       <Group title="Comidas al día">
         <div role="radiogroup" aria-label="Comidas al día" className="grid grid-cols-4 gap-2">
-          {MEALS.map((n) => (
+          {MEAL_COUNTS.map((n) => (
             <button key={n} type="button" role="radio" aria-checked={meals === n}
               onClick={() => { void hapticSelection(); setMeals(n); }}
               className={cn("h-[46px] rounded-full type-headline tabular-nums transition-colors active:scale-[0.97]", meals === n ? "bg-foreground text-background" : "bg-card")}>

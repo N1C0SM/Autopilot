@@ -221,7 +221,8 @@ struct AccountView: View {
         group("La app") {
             hubRow("bell", "Notificaciones", to: .avisos)
             hubRow("moon", "Apariencia", to: .apariencia)
-            hubRow("bubble.left", "Sugerencias", to: .sugerencias)
+            // Quien administra las lee en el panel; no se las manda a sí mismo.
+            if !session.isAdminAccount { hubRow("bubble.left", "Sugerencias", to: .sugerencias) }
         }
         group("Cuenta y privacidad") {
             hubRow("key", "Contraseña", to: .contrasena)
@@ -1744,6 +1745,24 @@ enum FoodPrefs {
     private static func isMeta(_ s: String) -> Bool {
         s.range(of: "^\\d+ comidas al día$", options: .regularExpression) != nil || s.hasPrefix("Cocina: ")
     }
+    /// Comidas al día que se pueden elegir y la que eligió (`readCount` / `writeCount` en la web).
+    static let counts = [2, 3, 4, 5]
+    static func readCount(_ prefs: String) -> Int? {
+        segments(prefs).first { $0.hasSuffix(" comidas al día") }.flatMap { Int($0.prefix { $0.isNumber }) }
+    }
+    static func writeCount(_ prefs: String, _ n: Int) -> String {
+        (["\(n) comidas al día"] + segments(prefs).filter { !$0.hasSuffix(" comidas al día") }).joined(separator: " · ")
+    }
+    static func saveCount(_ n: Int, userId: UUID) async -> Bool {
+        struct Row: Decodable { let nutrition_preferences: String?; let availability: [String: AnyJSON]? }
+        struct Update: Encodable { let nutrition_preferences: String; let availability: [String: AnyJSON] }
+        guard let row: Row = try? await Backend.client.from("onboarding").select("nutrition_preferences, availability").eq("user_id", value: userId).single().execute().value else { return false }
+        var availability = row.availability ?? [:]
+        availability["meals_per_day"] = .integer(n)
+        let update = Update(nutrition_preferences: writeCount(row.nutrition_preferences ?? "", n), availability: availability)
+        return (try? await Backend.client.from("onboarding").update(update).eq("user_id", value: userId).execute()) != nil
+    }
+
     private static func segments(_ prefs: String) -> [String] {
         prefs.components(separatedBy: " · ").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     }

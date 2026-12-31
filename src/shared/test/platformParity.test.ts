@@ -96,10 +96,11 @@ describe("paridad web ↔ apps nativas", () => {
     }
   });
 
-  it("Nutrición: cada comida va con su foto propia o ninguna, en la web y en la app", () => {
+  it("Nutrición: cada comida va con el icono de su momento y pregunta cuántas al día, en la web y en la app", () => {
     const web = read("src/app/components/dashboard/MealsList.tsx");
     const app = read("native/Autopilot/Features/Other/OtherViews.swift");
-    // Círculo de 54, como «Tu semana»: la foto propia del plato o el icono de su momento, nunca una foto repetida.
+    // Un icono en una tinta para todas; la foto del plato, solo en su detalle.
+    for (const text of ["¿Cuántas comidas quieres al día?", "Cambiar mis comidas"]) { expect(web, text).toContain(text); expect(app, text).toContain(text); }
     expect(web).toContain("const Icon = mealIcon(name);");
     expect(app).toContain("RoundIcon(symbol: Self.symbol(name), size: 54)");
     expect(app).toMatch(/group\.addTask \{ \(dish, await AiCover\.ownMeal\(dish\)\) \}/);

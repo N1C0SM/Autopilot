@@ -34,6 +34,12 @@ const LIKES_PREFIX = "Le gusta: ";
 const isMeta = (segment: string) => /^\d+ comidas al día$/.test(segment) || segment.startsWith("Cocina: ");
 const segments = (prefs: string) => prefs.split(" · ").map((s) => s.trim()).filter(Boolean);
 
+/** Comidas al día que se pueden elegir y la que eligió (`FoodPrefs.readCount` en la app). */
+export const MEAL_COUNTS = [2, 3, 4, 5] as const;
+export const readCount = (prefs: string): number | null => Number(/(?:^| · )(\d+) comidas al día/.exec(prefs)?.[1]) || null;
+export const writeCount = (prefs: string, n: number): string =>
+  [`${n} comidas al día`, ...segments(prefs).filter((s) => !s.endsWith(" comidas al día"))].join(" · ");
+
 export const splitList = (text: string): string[] =>
   text.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean);
 

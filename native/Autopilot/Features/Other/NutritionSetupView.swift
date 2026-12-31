@@ -81,7 +81,7 @@ struct NutritionSetupView: View {
 
             group("Comidas al día") {
                 HStack(spacing: 8) {
-                    ForEach([2, 3, 4, 5], id: \.self) { n in
+                    ForEach(FoodPrefs.counts, id: \.self) { n in
                         Button { Haptics.selection(); meals = n } label: {
                             Text("\(n)").font(.apHeadline.monospacedDigit()).frame(maxWidth: .infinity, minHeight: 46)
                                 .choiceFill(meals == n)
@@ -143,6 +143,9 @@ struct NutritionSetupView: View {
         struct Row: Decodable { let nutrition_preferences: String?; let allergies: String? }
         guard let row: Row = try? await Backend.client.from("onboarding").select("nutrition_preferences, allergies")
             .eq("user_id", value: userId).single().execute().value else { return }
+        let stored = row.nutrition_preferences ?? ""
+        if let n = FoodPrefs.readCount(stored) { meals = n }
+        if let known = Self.cooking.first(where: { stored.contains("Cocina: " + $0.l) }) { cooking = known.v }
         if likes.isEmpty { likes = FoodPrefs.readLikes(row.nutrition_preferences ?? "") }
         if allergies == nil { allergies = FoodPrefs.readAllergies(row.allergies ?? "", "Le gusta: ") }
     }

@@ -838,7 +838,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             { title: "La app", rows: [
               { id: "ajustes-avisos", icon: Bell, title: "Notificaciones", show: true },
               { id: "ajustes-apariencia", icon: Moon, title: "Apariencia", show: true },
-              { id: "ajustes-sugerencias", icon: MessageSquare, title: "Sugerencias", show: true },
+              { id: "ajustes-sugerencias", icon: MessageSquare, title: "Sugerencias", show: !(user && adminTrains(user.id)) },
             ] },
             { title: "Cuenta y privacidad", rows: [
               { id: "ajustes-contrasena", icon: KeyRound, title: "Contraseña", show: true },
