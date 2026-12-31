@@ -625,8 +625,11 @@ struct HomeView: View {
             macros: snapshot?.macros,
             mealsDone: mealsDone?.done ?? 0,
             mealCount: snapshot?.mealCount ?? 0,
+            trained: snapshot?.completedToday == true && selectedDay.isToday,
+            plans: snapshot?.scheduled ?? [],
             onNutrition: { onNavigate(.nutrition) },
-            onScan: { onNavigate(.scan) }
+            onScan: { onNavigate(.scan) },
+            onTrain: { onNavigate(.train) }
         )
     }
 
@@ -1140,12 +1143,17 @@ private struct HomeDashboardExtras: View {
     let macros: MacroSum?
     let mealsDone: Int
     let mealCount: Int
+    /// Hoy ya has entrenado: se dice cuánto toca la próxima vez.
+    let trained: Bool
+    let plans: [DayPlan]
     let onNutrition: () -> Void
     let onScan: () -> Void
+    let onTrain: () -> Void
     @ObservedObject private var nutrition = NutritionAccess.shared
 
     var body: some View {
         VStack(spacing: 14) {
+            if trained { HomeNextCard(userId: userId, plans: plans, hasPlus: hasPlus, onTrain: onTrain) }
             HomeNutritionCard(kcal: calorieTarget, macros: macros, mealsDone: mealsDone, mealCount: mealCount, offersPlus: !hasPlus, action: onNutrition)
             HomeScanCard(userId: userId, action: onScan)
         }

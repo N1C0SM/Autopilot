@@ -1,3 +1,4 @@
+import PlusSheet from "@/app/components/dashboard/PlusSheet";
 import { dayKcal } from "@/shared/lib/dayKcal";
 import { readMealsDone as readMealsDoneFor } from "@/shared/lib/mealsDone";
 import { useCallback, useEffect, useRef, useState, type ReactNode, type MouseEvent, type TouchEvent } from "react";
@@ -19,7 +20,7 @@ import { useExerciseMetadata } from "@/shared/hooks/useExerciseMetadata";
 import { nextPendingSession, routineSessions, ROUTINE_KEYS } from "@/shared/lib/routineOrder";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
 import GreetingHeader from "@/app/components/dashboard/GreetingHeader";
-import { HomeNutritionCard, HomeScanCard } from "@/app/components/dashboard/HomeCards";
+import { HomeNextCard, HomeNutritionCard, HomeScanCard } from "@/app/components/dashboard/HomeCards";
 import { homeGreeting, type HomeMoment } from "@/shared/lib/greetings";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
 import { coverFigures, SessionCover } from "@/app/components/session/SessionCover";
@@ -166,6 +167,7 @@ const HomeOverview = ({
       window.removeEventListener("storage", refresh);
     };
   }, [userId]);
+  const [plusOpen, setPlusOpen] = useState(false);
   const activeWorkoutIsToday = isActiveWorkoutToday(activeWorkout);
 
   // Descartar es al momento y definitivo (como en el iPhone), no una pregunta antes.
@@ -471,7 +473,9 @@ const HomeOverview = ({
         onNutrition={() => onNavigate("nutrition")}
         onScan={onOpenScan}
         offersPlus={Boolean(onUpgrade)}
+        next={completedToday && selected.isToday ? <HomeNextCard userId={userId} plans={sessions} hasPlus={nutrition} onPlus={onUpgrade ? () => setPlusOpen(true) : undefined} onTrain={() => onNavigate("training")} /> : null}
       />
+      {onUpgrade && <PlusSheet open={plusOpen} onOpenChange={setPlusOpen} onUpgrade={onUpgrade} />}
 
       <ResponsiveSheet
         open={preview.open}
@@ -580,7 +584,9 @@ const CalmCard = ({ title, line, figure, done = false, action, next }: { title: 
 );
 
 /** Debajo de la sesión, lo importante del día: nutrición (con lo que añade Plus) y escáner (`HomeDashboardExtras` en la app). */
-const HomeExtras = ({ userId, calorieTarget, macros, mealCount, mealsDone, onNutrition, onScan, offersPlus }: {
+const HomeExtras = ({ userId, calorieTarget, macros, mealCount, mealsDone, onNutrition, onScan, offersPlus, next }: {
+  /** Recién entrenado: cuánto toca la próxima vez. */
+  next?: ReactNode;
   offersPlus: boolean;
   userId?: string;
   calorieTarget: number | null;
@@ -592,6 +598,7 @@ const HomeExtras = ({ userId, calorieTarget, macros, mealCount, mealsDone, onNut
 }) => {
   return (
     <div className="grid gap-3.5 lg:content-start">
+      {next}
       <HomeNutritionCard kcal={calorieTarget} macros={macros} mealsDone={mealsDone} mealCount={mealCount} offersPlus={offersPlus} onClick={onNutrition} />
       {onScan && <HomeScanCard userId={userId} onClick={onScan} />}
     </div>

@@ -70,3 +70,25 @@ enum Progression {
         return .init(label: .up, weight: plain(next), reason: "Completaste \(target) reps en todas las series: prueba \(kg(next)) kg.")
     }
 }
+
+/// «La próxima vez»: cuánto toca en cada ejercicio del entreno que acabas de hacer, primero lo que sube.
+/// Es `nextLoads` en la web: cambia los dos a la vez.
+struct NextLoad: Identifiable, Equatable {
+    let name: String; let text: String; let raises: Bool
+    var id: String { name }
+
+    static func build(_ rows: [(name: String, date: String, sets: [SetLog])], exercises: [GymExercise], limit: Int = 4) -> [NextLoad] {
+        let date = rows.map { $0.date.prefix(10) }.max()
+        var seen = Set<String>()
+        let loads = rows.filter { $0.date.prefix(10) == date }.compactMap { row -> NextLoad? in
+            guard let exercise = exercises.first(where: { $0.name == row.name }), !seen.contains(row.name),
+                  let next = Progression.suggestion(exercise, previous: row.sets, previousRpe: nil) else { return nil }
+            let kg = Progression.weight(next.weight).map { "\(Progression.kgText($0))\u{00A0}kg" } ?? ""
+            let text = next.label == .up ? kg : next.label == .addRep ? "+1\u{00A0}rep" : kg.isEmpty ? "" : "Repite\u{00A0}\(kg)"
+            guard !text.isEmpty else { return nil }
+            seen.insert(row.name)
+            return NextLoad(name: row.name, text: text, raises: next.label == .up || next.label == .addRep)
+        }
+        return Array((loads.filter(\.raises) + loads.filter { !$0.raises }).prefix(limit))
+    }
+}
