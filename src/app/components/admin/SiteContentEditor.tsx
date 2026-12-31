@@ -711,7 +711,7 @@ const SiteContentEditor = () => {
         <div className="min-w-0">
           <p className="type-headline">Libros en el Drive</p>
           <p className="mt-0.5 type-subhead text-muted-foreground">
-            Los libros y el pack se gestionan en <strong className="font-semibold text-foreground">Drive · Libros</strong>. Lo que publiques allí aparece en la landing y en Recursos.
+            Los libros y el pack se gestionan en <strong className="font-semibold text-foreground">Libros</strong>. Lo que publiques allí aparece en la landing y en Recursos.
           </p>
         </div>
       </div>

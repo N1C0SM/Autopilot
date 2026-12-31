@@ -104,7 +104,7 @@ describe("Admin → Biblioteca: vídeos de los ejercicios de los planes", () => 
     db.secrets.AI_VIDEO_ENABLED = "0";
     render(<PlanVideos />);
     expect(await screen.findByRole("button", { name: "Vídeos en pausa" })).toBeDisabled();
-    expect(screen.getByText(/Actívalos en Admin → Landing → Claves de IA → Vídeos de ejercicios/)).toBeInTheDocument();
+    expect(screen.getByText(/Actívalos en Admin → Página web → Claves de IA → Vídeos de ejercicios/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Generar vídeos de los ejercicios de los planes" })).not.toBeInTheDocument();
     expect(db.invoke).not.toHaveBeenCalled();
   });

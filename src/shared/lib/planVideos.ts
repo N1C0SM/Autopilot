@@ -14,7 +14,7 @@ export const PLAN_VIDEO_DEADLINE_MS = 10 * 60 * 1000;
 export const PLAN_VIDEO_POLL_MS = 8000;
 
 /** Dónde se activan los vídeos si están en pausa (`app_secrets.AI_VIDEO_ENABLED = "0"`). */
-export const VIDEO_SETTING_PATH = "Admin → Landing → Claves de IA → Vídeos de ejercicios";
+export const VIDEO_SETTING_PATH = "Admin → Página web → Claves de IA → Vídeos de ejercicios";
 
 /** Textos de la tarjeta, iguales en la web y en la app. */
 export const PLAN_VIDEOS_COPY = {

@@ -117,7 +117,7 @@ const PaymentReminders = ({ users }: Props) => {
   return (
     <div className="space-y-4">
       <p className="type-subhead text-muted-foreground">
-        {unpaid.length} usuario{unpaid.length !== 1 ? "s" : ""} registrado{unpaid.length !== 1 ? "s" : ""} sin pagar. Cooldown de 3 días por usuario.
+        {unpaid.length} usuario{unpaid.length !== 1 ? "s" : ""} registrado{unpaid.length !== 1 ? "s" : ""} sin pagar. Como mucho, uno cada 3 días por persona.
       </p>
 
       <div className="space-y-1">

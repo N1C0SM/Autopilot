@@ -1,249 +1,89 @@
 import SwiftUI
 
-#if os(iOS)
-
-/// Menú lateral de Admin en iPhone. Se abre con la hamburguesa de la barra y se cierra
-/// al elegir una sección (igual que la barra lateral de Mac/iPad, pero como cajón).
-///
-/// Mismo lenguaje que el resto de la app: negro, dorado contenido, tarjetas de 22 pt,
-/// píldoras y filas de 46 pt. La sección activa se marca con fondo dorado suave, texto
-/// dorado y un punto a la derecha (no solo con color: también con forma).
-struct AdminSidebarView: View {
-    @Binding var selection: AppSection
+/// Admin → Gestionar en el iPhone (`AdminManage.tsx` en la web): todo lo demás, como Ajustes, con una línea que dice qué hay dentro.
+struct AdminManageView: View {
     @EnvironmentObject private var session: SessionModel
-    @EnvironmentObject private var accounts: AccountStore
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var onClose: () -> Void
-
-    private var account: SavedAccount? {
-        accounts.accounts.first { $0.id == session.userIdString }
-    }
-
-    private var initial: String {
-        String((account?.name ?? "A").prefix(1)).uppercased()
-    }
-
-    private var accountName: String {
-        let name = (account?.name ?? "").trimmingCharacters(in: .whitespaces)
-        return name.isEmpty ? "Administrador" : name
-    }
+    var onNavigate: (AppSection) -> Void = { _ in }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            header
-            Rectangle()
-                .fill(Palette.separator)
-                .frame(height: 0.5)
-                .padding(.horizontal, 20)
-                .accessibilityHidden(true)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    ForEach(AppSection.adminGroups, id: \.label) { group in
-                        groupView(group.label, items: group.items)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                Button("Entrenar") { Haptics.tap(); session.setTraining(true) }
+                    .buttonStyle(.pill)
+                    .accessibilityHint("Abre tu app de entreno con esta misma cuenta")
+                ForEach(AppSection.adminGroups.dropFirst(), id: \.label) { group in
+                    AdminList(header: group.label) {
+                        ForEach(group.items) { item in
+                            AdminRow(title: item.title, detail: item.adminHint, separator: item != group.items.first) { onNavigate(item) }
+                        }
                     }
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 16)
+                AdminList {
+                    AdminRow(title: "Cambiar de cuenta", chevron: false, separator: false) { session.showPicker = true }
+                    AdminRow(title: "Cerrar sesión", chevron: false, destructive: true) { Task { await session.signOut() } }
+                }
             }
-            .scrollIndicators(.hidden)
-            footer
+            .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 28)
+            .frame(maxWidth: 680).frame(maxWidth: .infinity)
         }
-        .frame(maxHeight: .infinity, alignment: .top)
-        .background(Palette.background)
-        .overlay(alignment: .trailing) {
-            Rectangle().fill(Palette.separator).frame(width: 0.5).accessibilityHidden(true)
-        }
-        .ignoresSafeArea(edges: .bottom)
+        .screenBackground()
     }
+}
 
-    // MARK: - Cabecera
+/// Lista agrupada del panel, como las de Ajustes: título en gris y filas en una tarjeta lisa.
+struct AdminList<Content: View>: View {
+    var header: String?
+    @ViewBuilder var content: Content
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 16) {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let header {
+                Text(header).font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted)
+                    .padding(.horizontal, 16).accessibilityAddTraits(.isHeader)
+            }
+            VStack(spacing: 0) { content }.surface()
+        }
+    }
+}
+
+/// Fila que se toca entera: título, una línea y, a la derecha, su dato y la flecha.
+struct AdminRow<Trailing: View>: View {
+    let title: String
+    var detail: String?
+    var chevron = true
+    var destructive = false
+    var strong = false
+    var separator = true
+    let action: () -> Void
+    @ViewBuilder var trailing: Trailing
+
+    var body: some View {
+        Button { Haptics.tap(); action() } label: {
             HStack(spacing: 12) {
-                brand
-                Spacer(minLength: 8)
-                Button {
-                    Haptics.tap()
-                    onClose()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.inter(size: 13, weight: .bold))
-                        .foregroundStyle(Palette.foreground)
-                        .frame(width: 32, height: 32)
-                        .background(Palette.secondary, in: Circle())
-                        .frame(width: 44, height: 44)
-                        .contentShape(Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.apBody.weight(strong ? .semibold : .regular))
+                        .foregroundStyle(destructive ? Palette.destructive : Palette.foreground)
+                    if let detail, !detail.isEmpty { Text(detail).font(.apFootnote).foregroundStyle(Palette.muted) }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Cerrar menú")
-                .accessibilityHint("Vuelve a la sección que estabas viendo")
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                trailing
+                if chevron { DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.6)).accessibilityHidden(true) }
             }
-            accountCard
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 16)
-    }
-
-    private var brand: some View {
-        HStack(spacing: 10) {
-            BrandMark(size: 28).accessibilityHidden(true)
-            Text("Admin").eyebrow()
-            Spacer(minLength: 0)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Autopilot, administración")
-        .accessibilityAddTraits(.isHeader)
-    }
-
-    private var accountCard: some View {
-        HStack(spacing: 12) {
-            ZStack {
-                Circle().fill(Palette.secondary)
-                Text(initial)
-                    .font(.apSubhead.weight(.semibold))
-                    .foregroundStyle(Palette.gold)
-                if let a = account?.avatar, let u = URL(string: a) {
-                    CachedAsyncImage(url: u, maxSide: 44) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
-                }
-            }
-            .frame(width: 44, height: 44)
-            .clipShape(Circle())
-            .overlay(Circle().strokeBorder(Palette.brandGold.opacity(0.45), lineWidth: 1.5))
-            .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 1) {
-                Text(accountName)
-                    .font(.apBody.weight(.semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                Text(account?.email ?? "Panel de administración")
-                    .font(.apFootnote)
-                    .foregroundStyle(Palette.muted)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(12)
-        .surface()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Cuenta de administración: \(accountName)")
-        .accessibilityValue(account?.email ?? "")
-    }
-
-    // MARK: - Grupos
-
-    private func groupView(_ label: String, items: [AppSection]) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label)
-                .eyebrow()
-                .padding(.horizontal, 12)
-                .accessibilityAddTraits(.isHeader)
-            VStack(alignment: .leading, spacing: 2) {
-                ForEach(items) { item in
-                    row(item)
-                }
-            }
-        }
-    }
-
-    private func row(_ item: AppSection) -> some View {
-        let active = item == selection
-        return Button {
-            if active { Haptics.tap() } else { Haptics.selection() }
-            // Con «Reducir movimiento» el cambio de sección es instantáneo, sin deslizamientos.
-            if reduceMotion {
-                selection = item
-            } else {
-                withAnimation(.snappy) { selection = item }
-            }
-            onClose()
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: item.symbol)
-                    .font(.inter(size: 15, weight: .semibold))
-                    .frame(width: 22, alignment: .center)
-                Text(item.title)
-                    .font(.apBody.weight(active ? .semibold : .regular))
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                Spacer(minLength: 4)
-            }
-            .foregroundStyle(active ? Palette.foreground : Palette.muted)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 46)
-            // Sección activa: raya dorada a la izquierda, sin pastilla (como la web).
-            .overlay(alignment: .leading) {
-                if active {
-                    Rectangle().fill(Palette.brandGold).frame(width: 2).padding(.vertical, 10)
-                        .transition(.opacity)
-                }
-            }
-            .contentShape(RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(item.title)
-        .accessibilityHint(active ? "Sección actual" : "Abre la sección \(item.title)")
-        .accessibilityAddTraits(active ? .isSelected : [])
-    }
-
-    // MARK: - Pie de cuenta
-
-    private var footer: some View {
-        VStack(spacing: 0) {
-            Rectangle()
-                .fill(Palette.separator)
-                .frame(height: 0.5)
-                .accessibilityHidden(true)
-            action("Entrenar", icon: "dumbbell", hint: "Abre tu app de entreno con esta misma cuenta") {
-                onClose()
-                session.setTraining(true)
-            }
-            action("Cambiar de cuenta", icon: "arrow.left.arrow.right",
-                   hint: "Abre el selector de cuentas de este dispositivo", separator: true) {
-                onClose()
-                session.showPicker = true
-            }
-            action("Cerrar sesión", icon: "rectangle.portrait.and.arrow.right", destructive: true,
-                   hint: "Cierra la sesión de este dispositivo", separator: true) {
-                onClose()
-                Task { await session.signOut() }
-            }
-        }
-        .padding(.bottom, 28)
-    }
-
-    private func action(_ title: String, icon: String, destructive: Bool = false, hint: String,
-                        separator: Bool = false, run: @escaping () -> Void) -> some View {
-        Button {
-            Haptics.selection()
-            run()
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: icon)
-                    .font(.inter(size: 15, weight: .semibold))
-                    .frame(width: 22, alignment: .center)
-                Text(title).font(.apBody).lineLimit(1).minimumScaleFactor(0.85)
-                Spacer(minLength: 0)
-            }
-            .foregroundStyle(destructive ? Palette.destructive : Palette.foreground)
-            .padding(.horizontal, 22)
-            .frame(minHeight: 48)
+            .padding(.horizontal, 16).padding(.vertical, 12)
+            .frame(minHeight: 52)
             .overlay(alignment: .top) {
-                // Separador alineado con el texto (icono de 22 + 12 de espacio), no a sangre.
-                if separator {
-                    Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 22 + 22 + 12)
-                }
+                if separator { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 16) }
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(title)
-        .accessibilityHint(hint)
     }
 }
 
-#endif
+extension AdminRow where Trailing == EmptyView {
+    init(title: String, detail: String? = nil, chevron: Bool = true, destructive: Bool = false, separator: Bool = true, action: @escaping () -> Void) {
+        self.init(title: title, detail: detail, chevron: chevron, destructive: destructive, separator: separator, action: action) { EmptyView() }
+    }
+}

@@ -11,7 +11,7 @@ enum PlanVideos {
     /// Cada cuánto se pregunta a `exercise-video` (acción `check`) si el vídeo ya está.
     static let pollSeconds = 8
     /// Dónde se activan los vídeos si están en pausa (`app_secrets.AI_VIDEO_ENABLED = "0"`).
-    static let settingPath = "Admin → Landing → Claves de IA → Vídeos de ejercicios"
+    static let settingPath = "Admin → Página web → Claves de IA → Vídeos de ejercicios"
 
     static let title = "Vídeos de los planes"
     static let body = "Los ejercicios que usan los planes de tus usuarios, en movimiento: un clip de 4 s por ejercicio, hecho a partir de su foto. Los que ya tienen vídeo se saltan."

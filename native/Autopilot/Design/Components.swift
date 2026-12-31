@@ -326,7 +326,9 @@ extension AppSection {
     /// El dibujo propio de la pestaña (`nav-*`, `tabIcons.tsx` en la web); el elegido lleva `-fill`.
     var navIcon: String? {
         switch self {
-        case .home: "nav-hoy"
+        case .home, .adminDashboard: "nav-hoy"
+        case .adminUsers: "nav-usuarios"
+        case .adminManage: "nav-gestionar"
         case .train: "nav-entreno"
         case .nutrition: "nav-nutricion"
         case .progress: "nav-progreso"

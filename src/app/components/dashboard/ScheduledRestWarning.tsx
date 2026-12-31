@@ -1,9 +1,9 @@
+import PantherSays from "@/app/components/onboarding/PantherSays";
 import { Button } from "@/shared/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/components/ui/dialog";
 import { sessionLine, sessionMuscles, sessionName } from "@/shared/lib/sessionSummary";
 import { formatTrainingTitle } from "@/shared/lib/trainingDisplay";
 import type { DayPlan } from "@/shared/types/training";
-import restPhoto from "@/shared/assets/landing/problem-sunset.jpg";
 
 interface Props {
   open: boolean;
@@ -16,6 +16,12 @@ interface Props {
   onEditPlan: () => void;
   onKeepRest: () => void;
 }
+
+/** La pantera te riñe como una madre si quieres entrenar en tu día de descanso. Mismos textos que `RestScolding` en la app. */
+const SCOLDING = {
+  rest: { title: "¿Tú qué haces aquí? Hoy descansas.", detail: "Que también descansando se progresa. Come bien, bebe agua y esta noche, pronto a la cama." },
+  done: { title: "¿Otra vez? ¡Si ya has entrenado!", detail: "Que te he visto. Ahora a comer algo, a beber agua y a descansar." },
+};
 
 /** Aviso a pantalla completa antes de convertir un día programado de descanso en un entreno puntual. */
 const ScheduledRestWarning = ({ open, day, completedToday, nextSession, tomorrowSession, onOpenChange, onContinue, onEditPlan, onKeepRest }: Props) => {
@@ -30,7 +36,9 @@ const ScheduledRestWarning = ({ open, day, completedToday, nextSession, tomorrow
     : null;
   const nextSessionLabel = completedToday
     ? tomorrowSession ? "Mañana te toca" : highlightedSession ? `Siguiente sesión · ${highlightedSession.day}` : null
-    : highlightedSession ? "Siguiente en tu plan" : null;
+    : highlightedSession ? "Lo próximo que te toca" : null;
+
+  const scolding = completedToday ? SCOLDING.done : SCOLDING.rest;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -39,26 +47,10 @@ const ScheduledRestWarning = ({ open, day, completedToday, nextSession, tomorrow
         className="!fixed !inset-0 !left-0 !top-0 !m-0 !flex !h-[100dvh] !max-h-none !w-screen !max-w-none !translate-x-0 !translate-y-0 !gap-0 !overflow-y-auto !rounded-none !border-0 !p-0 !shadow-none sm:!inset-0 sm:!m-0 sm:!h-[100dvh] sm:!max-h-none sm:!max-w-none sm:!rounded-none sm:!border-0 sm:!p-0"
       >
         <div className="mx-auto flex min-h-full w-full max-w-[680px] flex-1 flex-col gap-4 px-5 pb-[max(1.25rem,var(--safe-bottom))] pt-[max(3.75rem,var(--safe-top))] sm:px-8 sm:pt-12">
-          <div className="relative flex min-h-[clamp(17rem,39vh,22rem)] flex-col justify-end overflow-hidden rounded-[28px] bg-card px-5 pb-5 pt-20 sm:px-7 sm:pb-7">
-            <img
-              src={restPhoto}
-              alt=""
-              aria-hidden="true"
-              decoding="async"
-              className="absolute inset-0 h-full w-full object-cover object-[30%_40%]"
-            />
-            <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_top,rgb(0_0_0/0.95)_0%,rgb(0_0_0/0.68)_42%,rgb(0_0_0/0.08)_100%)]" />
-            <div className="relative">
-              <p className="type-footnote font-semibold text-white/75">{day} · descanso programado</p>
-              <DialogTitle className="mt-2 type-figure text-foreground">
-                {completedToday ? "Ya has entrenado hoy" : "Hoy toca recuperar"}
-              </DialogTitle>
-              <DialogDescription className="mt-2 max-w-[42ch] type-subhead text-white/80">
-                {completedToday
-                  ? "Tu sesión de hoy ya está hecha. Si entrenas otra vez, será un extra y tu rutina se queda como está."
-                  : "Si entrenas hoy, será un extra: tu rutina se queda como está."}
-              </DialogDescription>
-            </div>
+          <DialogTitle className="sr-only">{scolding.title}</DialogTitle>
+          <DialogDescription className="sr-only">{day}, descanso. {scolding.detail}</DialogDescription>
+          <div className="flex flex-1 items-center justify-center [&_.mascot]:!h-[min(32vh,300px)]">
+            <PantherSays panther="pantera-alto" title={scolding.title} detail={scolding.detail} big heading={false} />
           </div>
 
           {nextSessionLabel && nextSessionTitle && nextSessionDetail && (
@@ -69,16 +61,17 @@ const ScheduledRestWarning = ({ open, day, completedToday, nextSession, tomorrow
             </div>
           )}
 
-          <div className="mt-auto flex flex-col gap-2 pt-1">
-            <Button type="button" variant="hero" size="lg" className="min-h-12 w-full" onClick={onContinue}>
-              Entrenar hoy como extra
+          <div className="flex flex-col gap-2 pt-1">
+            <Button type="button" variant="hero" size="lg" className="min-h-12 w-full" onClick={onKeepRest}>
+              Vale, descanso
             </Button>
-            <Button type="button" variant="secondary" size="lg" className="min-h-12 w-full" onClick={onEditPlan}>
-              Editar mi plan
+            <Button type="button" variant="secondary" size="lg" className="min-h-12 w-full" onClick={onContinue}>
+              Entrenar igual
             </Button>
-            <Button type="button" variant="plain" size="lg" className="min-h-11 w-full" onClick={onKeepRest}>
-              Dejar el descanso
+            <Button type="button" variant="plain" size="lg" className="min-h-11 w-full" onClick={onEditPlan}>
+              Editar mi semana
             </Button>
+            <p className="text-center type-footnote text-muted-foreground">Si entrenas, cuenta como extra. Tu rutina no cambia.</p>
           </div>
         </div>
       </DialogContent>

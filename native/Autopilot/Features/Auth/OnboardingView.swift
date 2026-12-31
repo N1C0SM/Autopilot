@@ -71,6 +71,8 @@ struct PantherSays: View {
     var detail = ""
     var reply: String?
     var big = false
+    /// Alto de la pantera en grande.
+    var height: CGFloat = 360
     var heading = true
     @State private var saidTitle = 0
     @State private var saidLine = 0
@@ -89,7 +91,7 @@ struct PantherSays: View {
     var body: some View {
         Group {
             if big {
-                VStack(spacing: 14) { bubble; cat(CGSize(width: 330, height: 360)).frame(maxWidth: .infinity) }
+                VStack(spacing: 14) { bubble; cat(CGSize(width: height * 330 / 360, height: height)).frame(maxWidth: .infinity) }
             } else {
                 HStack(alignment: .center, spacing: 6) { cat(CGSize(width: 134, height: 152)).padding(.leading, -8); bubble.frame(maxWidth: .infinity, alignment: .leading) }
             }

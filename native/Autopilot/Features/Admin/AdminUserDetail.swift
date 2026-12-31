@@ -205,7 +205,7 @@ struct AdminUserFullDetail: View {
                 }
             }
             ListGroupView(header: "Estado") {
-                info("Estado del plan", ["plan_ready": "Plan listo", "plan_pending": "Pendiente"][profile.adminString("plan_status")] ?? "Onboarding", first: true)
+                info("Estado del plan", ["plan_ready": "Plan listo", "plan_pending": "Pendiente"][profile.adminString("plan_status")] ?? "Sin terminar", first: true)
                 info("Pago", profile.adminString("payment_status") == "paid" ? "Pagado" : "Sin pagar")
                 info("Suscripción", nonEmpty(profile.adminString("subscription_status")) ?? "—")
                 info("Alta", String(profile.adminString("created_at").prefix(10)))

@@ -3,15 +3,15 @@ import { useAuth } from "@/shared/contexts/AuthContext";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { setAdminTrains } from "@/shared/lib/adminMode";
 import { useNavigate } from "react-router-dom";
-import { AlertCircle, Users as UsersIcon } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { Spinner } from "@/shared/components/ui/spinner";
 import AdminSidebar from "@/app/components/admin/AdminSidebar";
-import AdminStats from "@/app/components/admin/AdminStats";
+import AdminHome from "@/app/components/admin/AdminHome";
+import AdminManage from "@/app/components/admin/AdminManage";
 import { SidebarProvider, SidebarTrigger } from "@/shared/components/ui/sidebar";
-import AdminMobileNav from "@/app/components/admin/AdminMobileNav";
+import AdminMobileNav, { adminTabOf } from "@/app/components/admin/AdminMobileNav";
 import AdminMobileHeader from "@/app/components/admin/AdminMobileHeader";
 import { useIsMobile } from "@/shared/hooks/use-mobile";
-import { PaymentDot } from "@/shared/components/ui/status-badge";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import type { TestAccountKind } from "@/app/components/admin/CreateTestAccountDialog";
 import { clientProfiles } from "@/shared/lib/adminMetrics";
@@ -21,10 +21,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import { hapticSelection } from "@/shared/lib/native";
 import { markStaffDevice } from "@/shared/lib/acquisition";
 import { toast } from "sonner";
-import { showsPaymentIndicator } from "@/shared/lib/paymentIndicator";
-import { getConsumerPlan, type ConsumerPlan } from "@/shared/lib/entitlements";
-import { ChipBar } from "@/app/components/admin/AdminOpsParts";
-import type { Database } from "@/shared/integrations/supabase/types";
+import { loadAdminNotices, markAdminNoticesRead, type AdminNotice } from "@/shared/lib/adminNotices";
 
 const AdminMetrics = lazy(() => import("@/app/components/admin/AdminMetrics"));
 const AdminNotifications = lazy(() => import("@/app/components/admin/AdminNotifications"));
@@ -77,26 +74,27 @@ export interface Profile {
   renewal_decision?: string | null;
 }
 
-export type AdminSection = "dashboard" | "alerts" | "metrics" | "acquisition" | "users" | "trainers" | "reminders" | "exercises" | "routines" | "drive" | "rules" | "landing" | "blog" | "physiques" | "payments" | "emails" | "products" | "account" | "roadmap";
+export type AdminSection = "dashboard" | "manage" | "alerts" | "metrics" | "acquisition" | "users" | "trainers" | "reminders" | "exercises" | "routines" | "drive" | "rules" | "landing" | "blog" | "physiques" | "payments" | "emails" | "products" | "account" | "roadmap";
 
 const SECTION_TITLES: Record<AdminSection, string> = {
-  dashboard: "Dashboard",
+  dashboard: "Hoy",
+  manage: "Gestionar",
   alerts: "Avisos",
   metrics: "Crecimiento",
   acquisition: "Crecimiento",
   users: "Usuarios",
   trainers: "Entrenadores",
-  reminders: "Recordatorios",
+  reminders: "Recordatorios de pago",
   exercises: "Ejercicios",
   routines: "Rutinas",
-  drive: "Drive · Libros",
+  drive: "Libros",
   rules: "Reglas",
-  landing: "Landing",
+  landing: "Página web",
   blog: "Blog",
   physiques: "Físicos",
   payments: "Pagos",
-  emails: "Emails",
-  products: "Planes y productos",
+  emails: "Correos",
+  products: "Planes y precios",
   account: "Mi cuenta",
   roadmap: "Roadmap",
 };
@@ -111,12 +109,9 @@ const Admin = () => {
   const [adminIds, setAdminIds] = useState<Set<string>>(new Set());
   const [trainerIds, setTrainerIds] = useState<Set<string>>(new Set());
   const [selectedUser, setSelectedUser] = useState<Profile | null>(null);
-  const [dashboardPlan, setDashboardPlan] = useState<"all" | ConsumerPlan>("all");
-  const [exerciseCount, setExerciseCount] = useState<number | null>(null);
-  const [roadmapCount, setRoadmapCount] = useState<number | null>(null);
-  const [adminNotifications, setAdminNotifications] = useState<Database["public"]["Tables"]["admin_notifications"]["Row"][]>([]);
-  const [adminNotificationsLoading, setAdminNotificationsLoading] = useState(false);
-  const [adminNotificationsError, setAdminNotificationsError] = useState(false);
+  const [toReview, setToReview] = useState(0);
+  const [notices, setNotices] = useState<AdminNotice[] | null>(null);
+  const [noticesFailed, setNoticesFailed] = useState(false);
   const [section, setSection] = useState<AdminSection>(() =>
     { const requested = new URLSearchParams(window.location.search).get("s"); if (requested === "metrics") return "acquisition"; return requested && Object.prototype.hasOwnProperty.call(SECTION_TITLES, requested) ? requested as AdminSection : "dashboard"; });
   // Crecimiento agrupa Captación (de dónde vienen) y Negocio (cuánto vale); «metrics» abre la pestaña Negocio.
@@ -146,32 +141,24 @@ const Admin = () => {
     return clientProfiles(profilesResult.data || [], new Set([...(rolesResult.data || []).map((role) => role.user_id), ...tests]));
   }, []);
 
-  const refreshDashboardCounts = useCallback(async () => {
-    const [exercisesResult, roadmapResult] = await Promise.all([
-      supabase.from("exercises").select("id", { count: "exact", head: true }),
-      supabase.from("roadmap_items").select("id", { count: "exact", head: true }),
-    ]);
-    if (!exercisesResult.error) setExerciseCount(exercisesResult.count ?? 0);
-    if (!roadmapResult.error) setRoadmapCount(roadmapResult.count ?? 0);
+  /** Rutinas enviadas que esperan respuesta. Sin esa columna todavía, ninguna. */
+  const refreshToReview = useCallback(async () => {
+    const { count, error } = await (supabase.from as unknown as (table: string) => {
+      select: (columns: string, options: { count: "exact"; head: true }) => { eq: (column: string, value: boolean) => PromiseLike<{ count: number | null; error: unknown }> };
+    }).call(supabase, "routine_templates").select("id", { count: "exact", head: true }).eq("in_review", true);
+    if (!error) setToReview(count ?? 0);
   }, []);
 
-  const refreshAdminNotifications = useCallback(async () => {
-    setAdminNotificationsLoading(true);
+  const userId = user?.id;
+  const refreshNotices = useCallback(async () => {
+    if (!userId) return;
+    setNoticesFailed(false);
     try {
-      const { data, error } = await supabase
-        .from("admin_notifications")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(100);
-      if (error) throw error;
-      setAdminNotifications(data ?? []);
-      setAdminNotificationsError(false);
+      setNotices(await loadAdminNotices(userId, new Map(allUsers.map((p) => [p.user_id, p.name?.trim() || p.email]))));
     } catch {
-      setAdminNotificationsError(true);
-    } finally {
-      setAdminNotificationsLoading(false);
+      setNoticesFailed(true);
     }
-  }, []);
+  }, [userId, allUsers]);
 
   const clients = useMemo(() => clientProfiles(allUsers, new Set([...adminIds, ...trainerIds, ...testIds])), [allUsers, adminIds, trainerIds, testIds]);
 
@@ -187,27 +174,26 @@ const Admin = () => {
       }
       setIsAdmin(true);
       await refreshUsers();
-      void refreshDashboardCounts();
+      void refreshToReview();
     } catch {
       setLoadError(true);
     } finally {
       setLoading(false);
     }
-  }, [user, navigate, refreshUsers, refreshDashboardCounts]);
+  }, [user, navigate, refreshUsers, refreshToReview]);
 
   useEffect(() => { void loadAdmin(); }, [loadAdmin]);
 
   useEffect(() => {
     if (!isAdmin) return;
-    void refreshAdminNotifications();
+    void refreshNotices();
     const channel = supabase
-      .channel("admin-subscription-notifications")
-      .on("postgres_changes", { event: "*", schema: "public", table: "admin_notifications" }, () => {
-        void refreshAdminNotifications();
-      })
+      .channel("admin-notices")
+      .on("postgres_changes", { event: "*", schema: "public", table: "admin_notifications" }, () => { void refreshNotices(); })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` }, () => { void refreshNotices(); void refreshToReview(); })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [isAdmin, refreshAdminNotifications]);
+  }, [isAdmin, userId, refreshNotices, refreshToReview]);
 
   const refreshRoles = async () => {
     try { await refreshUsers(); } catch { toast.error("No se pudieron actualizar las cuentas"); }
@@ -233,6 +219,7 @@ const Admin = () => {
   };
 
   const handleNavigate = (target: AdminSection) => {
+    window.scrollTo({ top: 0 });
     const s = target === "metrics" ? "acquisition" : target;
     if (target === "metrics") setGrowthTab("negocio");
     setSection(s);
@@ -240,26 +227,24 @@ const Admin = () => {
     if (s !== "users") setSelectedUser(null);
   };
 
-  const markAdminNotificationRead = async (id: string) => {
-    const readAt = new Date().toISOString();
-    const { error } = await supabase.from("admin_notifications").update({ read_at: readAt }).eq("id", id);
-    if (error) {
-      toast.error("No se pudo actualizar el aviso");
-      return;
+  /** Se marca al tocar y la red va detrás; si falla, vuelve a estar sin leer. */
+  const markNoticesRead = async (read: AdminNotice[]) => {
+    const pending = read.filter((notice) => !notice.read);
+    if (!pending.length) return;
+    const ids = new Set(pending.map((notice) => notice.id));
+    const mark = (value: boolean) => setNotices((current) => current?.map((n) => (ids.has(n.id) ? { ...n, read: value } : n)) ?? null);
+    mark(true);
+    if (!(await markAdminNoticesRead(pending))) {
+      mark(false);
+      toast.error("No se pudo marcar como leído");
     }
-    setAdminNotifications((current) => current.map((item) => item.id === id ? { ...item, read_at: readAt } : item));
   };
 
-  const markAllAdminNotificationsRead = async () => {
-    const unreadIds = adminNotifications.filter((item) => !item.read_at).map((item) => item.id);
-    if (!unreadIds.length) return;
-    const readAt = new Date().toISOString();
-    const { error } = await supabase.from("admin_notifications").update({ read_at: readAt }).in("id", unreadIds);
-    if (error) {
-      toast.error("No se pudieron actualizar los avisos");
-      return;
-    }
-    setAdminNotifications((current) => current.map((item) => item.read_at ? item : { ...item, read_at: readAt }));
+  const openNotice = (notice: AdminNotice) => {
+    void markNoticesRead([notice]);
+    const owner = notice.userId ? allUsers.find((p) => p.user_id === notice.userId) : undefined;
+    if (owner) handleSelectUser(owner);
+    else if (notice.target) handleNavigate(notice.target);
   };
 
   if (loading) {
@@ -294,6 +279,9 @@ const Admin = () => {
     ? detailUser.name?.trim() || detailUser.email.split("@")[0] || "Usuario"
     : SECTION_TITLES[section];
   const closeUserDetail = () => setSelectedUser(null);
+  const unread = notices?.filter((notice) => !notice.read).length ?? 0;
+  const tab = adminTabOf(section);
+  const me = allUsers.find((p) => p.user_id === user?.id);
 
   const handleSignOut = async () => { sessionStorage.removeItem("autopilot_section"); await signOut(); navigate("/login", { replace: true }); };
 
@@ -311,7 +299,7 @@ const Admin = () => {
             section={section}
             onNavigate={handleNavigate}
             userCount={users.length}
-            notificationsCount={adminNotifications.filter((item) => !item.read_at).length}
+            notificationsCount={unread}
             onTrain={handleTrain}
             onSignOut={handleSignOut}
           />
@@ -320,15 +308,13 @@ const Admin = () => {
         <div className="flex min-w-0 flex-1 flex-col bg-background">
           <AdminMobileHeader
             title={sectionTitle}
-            section={section}
-            onNavigate={handleNavigate}
-            onTrain={handleTrain}
-            onSignOut={handleSignOut}
             contentRef={contentRef}
             layoutKey={`${section}:${detailUser?.user_id ?? ""}`}
-            onBack={detailUser ? closeUserDetail : undefined}
-            backLabel="Usuarios"
-            notificationsCount={adminNotifications.filter((item) => !item.read_at).length}
+            onBack={detailUser ? closeUserDetail : section !== tab ? () => handleNavigate(tab) : undefined}
+            backLabel={detailUser ? "Usuarios" : SECTION_TITLES[tab]}
+            onAccount={() => handleNavigate("account")}
+            name={me?.name?.trim() || user?.email || ""}
+            avatar={me?.avatar_url ?? ""}
           />
 
           <header className="app-chrome sticky top-0 z-50 hidden h-16 items-center gap-3 border-b px-5 md:flex lg:px-7">
@@ -340,77 +326,16 @@ const Admin = () => {
             className="mx-auto w-full max-w-[1680px] min-w-0 flex-1 overflow-x-hidden pl-[max(1rem,var(--safe-left,0px))] pr-[max(1rem,var(--safe-right,0px))] pb-[var(--mobile-nav-content-padding)] pt-2 sm:pl-[max(1.25rem,var(--safe-left,0px))] sm:pr-[max(1.25rem,var(--safe-right,0px))] md:px-7 md:pb-8 md:pt-7 lg:px-10 lg:pt-8"
           >
             {!detailUser && (
-              // Rediseño 12-2026: la cabecera de la app (antetítulo y titular condensado), también en escritorio.
-              <div className="pb-6 pt-1">
-                <p className="type-kicker text-muted-foreground">Admin</p>
-                <h1 data-nav-title className="type-large-title mt-1 md:[font-size:44px]">{sectionTitle}</h1>
+              <div className="pb-5 pt-1">
+                <h1 data-nav-title className="type-large-title">{sectionTitle}</h1>
               </div>
             )}
             <Suspense fallback={<div className="flex min-h-40 items-center justify-center" aria-hidden><Spinner /></div>}>
-            {section === "dashboard" && (() => {
-              const planOf = (u: Profile) => getConsumerPlan(u);
-              const recent = [...clients].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-              const visibleUsers = dashboardPlan === "all" ? recent : recent.filter((u) => planOf(u) === dashboardPlan);
-              const counts = {
-                all: clients.length,
-                free: clients.filter((u) => planOf(u) === "free").length,
-                plus: clients.filter((u) => planOf(u) === "plus").length,
-                coach: clients.filter((u) => planOf(u) === "coach").length,
-              };
-              const planFilters = [
-                { value: "all" as const, label: `Todos (${counts.all})` },
-                { value: "free" as const, label: `Free (${counts.free})` },
-                { value: "plus" as const, label: `Plus (${counts.plus})` },
-                ...(counts.coach > 0 ? [{ value: "coach" as const, label: `Coach (${counts.coach})` }] : []),
-              ];
-              return (
-                <div className="w-full space-y-4">
-                  <AdminStats users={clients} exerciseCount={exerciseCount} roadmapCount={roadmapCount} />
+            {section === "dashboard" && (
+              <AdminHome users={clients} toReview={toReview} notices={notices} onNavigate={handleNavigate} onSelectUser={handleSelectUser} onOpenNotice={openNotice} />
+            )}
 
-                  <section className="space-y-3">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
-                        <p className="type-kicker text-muted-foreground">Usuarios</p>
-                        <h2 className="type-title3 mt-1">Usuarios recientes</h2>
-                      </div>
-                      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
-                        <ChipBar options={planFilters} value={dashboardPlan} onChange={(v) => setDashboardPlan(v as "all" | ConsumerPlan)} aria-label="Filtrar por plan" className="min-w-0" />
-                        <Button variant="ghost" size="sm" className="shrink-0 text-primary" onClick={() => setSection("users")}>Ver todos</Button>
-                      </div>
-                    </div>
-                    {clients.length === 0 ? (
-                      <EmptyState icon={UsersIcon} title="Todavía no hay usuarios" description="Cuando alguien se registre aparecerá aquí." />
-                    ) : visibleUsers.length === 0 ? (
-                      <EmptyState icon={UsersIcon} title="Sin usuarios en este plan" description="Prueba con otro filtro." />
-                    ) : (
-                      <div className="flex flex-wrap gap-3">
-                        {visibleUsers.slice(0, 6).map((u) => (
-                          <button
-                            key={u.user_id}
-                            type="button"
-                            onClick={() => handleSelectUser(u)}
-                            className="surface-card flex min-w-[15rem] flex-1 items-center gap-3 rounded-card p-4 text-left transition-opacity active:opacity-70"
-                          >
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary type-subhead font-semibold text-muted-foreground">
-                              {(u.name?.trim() || u.email).charAt(0).toUpperCase()}
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate type-subhead font-semibold text-foreground">{u.name?.trim() || u.email}</span>
-                              <span className="block truncate type-caption1 text-muted-foreground">
-                                {new Date(u.created_at).toLocaleDateString("es-ES", { day: "numeric", month: "short" })} · {planOf(u)}
-                              </span>
-                            </span>
-                            <span className="flex shrink-0 items-center gap-2">
-                              {showsPaymentIndicator(u) && <PaymentDot status={u.payment_status} />}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </section>
-                </div>
-              );
-            })()}
+            {section === "manage" && <AdminManage onNavigate={handleNavigate} onTrain={handleTrain} onSignOut={handleSignOut} />}
 
             {section === "users" && (
               <div className="w-full">
@@ -440,14 +365,11 @@ const Admin = () => {
 
             {section === "alerts" && (
               <AdminNotifications
-                notifications={adminNotifications}
-                profiles={users}
-                loading={adminNotificationsLoading}
-                error={adminNotificationsError}
-                onRefresh={() => { void refreshAdminNotifications(); }}
-                onMarkRead={(id) => { void markAdminNotificationRead(id); }}
-                onMarkAllRead={() => { void markAllAdminNotificationsRead(); }}
-                onSelectUser={handleSelectUser}
+                notices={notices}
+                error={noticesFailed}
+                onRefresh={() => { void refreshNotices(); }}
+                onOpen={openNotice}
+                onMarkAllRead={() => { void markNoticesRead(notices ?? []); }}
               />
             )}
 

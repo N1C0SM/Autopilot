@@ -488,7 +488,7 @@ struct AdminUserDetail: View {
     }
 
     private var planStatusText: String {
-        ["plan_ready": "Plan listo", "plan_pending": "Pendiente"][user.plan_status ?? ""] ?? "Onboarding"
+        ["plan_ready": "Plan listo", "plan_pending": "Pendiente"][user.plan_status ?? ""] ?? "Sin terminar"
     }
 
     private func detailRow(_ label: String, _ value: String, first: Bool = false) -> some View {

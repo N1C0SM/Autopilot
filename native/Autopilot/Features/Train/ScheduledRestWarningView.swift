@@ -8,6 +8,12 @@ struct ScheduledRestWarningRequest: Identifiable {
     let tomorrowSession: DayPlan?
 }
 
+/// La pantera te riñe como una madre si quieres entrenar en tu día de descanso. Mismos textos que `SCOLDING` en la web.
+enum RestScolding {
+    static let rest = (title: "¿Tú qué haces aquí? Hoy descansas.", detail: "Que también descansando se progresa. Come bien, bebe agua y esta noche, pronto a la cama.")
+    static let done = (title: "¿Otra vez? ¡Si ya has entrenado!", detail: "Que te he visto. Ahora a comer algo, a beber agua y a descansar.")
+}
+
 /// Aviso a pantalla completa para que un entreno puntual no cambie silenciosamente el plan semanal.
 struct ScheduledRestWarningView: View {
     let day: String
@@ -26,7 +32,7 @@ struct ScheduledRestWarningView: View {
         guard let highlightedSession else { return nil }
         if completedToday, tomorrowSession != nil { return "Mañana te toca" }
         if completedToday { return "Siguiente sesión · \(highlightedSession.day)" }
-        return "Siguiente en tu plan"
+        return "Lo próximo que te toca"
     }
 
     private var nextSessionTitle: String? {
@@ -45,14 +51,11 @@ struct ScheduledRestWarningView: View {
         NavigationStack { GeometryReader { geometry in
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    RestCard(
-                        title: completedToday ? "Ya has entrenado hoy" : "Hoy toca recuperar",
-                        message: completedToday
-                            ? "Tu sesión de hoy ya está hecha. Si entrenas otra vez, será un extra y tu rutina se queda como está."
-                            : "Si entrenas hoy, será un extra: tu rutina se queda como está.",
-                        wide: false,
-                        kicker: "Descanso programado"
-                    )
+                    let scolding = completedToday ? RestScolding.done : RestScolding.rest
+                    Spacer(minLength: 0)
+                    PantherSays(panther: "pantera-alto", title: scolding.title, detail: scolding.detail, big: true, height: 264)
+                        .frame(maxWidth: .infinity)
+                    Spacer(minLength: 0)
 
                     if let label = nextSessionLabel, let title = nextSessionTitle, let detail = nextSessionDetail {
                         VStack(alignment: .leading, spacing: 3) {
@@ -73,31 +76,33 @@ struct ScheduledRestWarningView: View {
                         .surface(Radius.card)
                     }
 
-                    Spacer(minLength: 16)
-
                     VStack(spacing: 8) {
-                        Button("Entrenar hoy como extra") {
+                        Button("Vale, descanso") {
                             Haptics.tap()
-                            onContinue()
+                            onKeepRest()
                         }
                         .buttonStyle(.pill)
                         .frame(maxWidth: 560)
 
-                        Button("Editar mi plan") {
+                        Button("Entrenar igual") {
                             Haptics.tap()
-                            onEditPlan()
+                            onContinue()
                         }
                         .buttonStyle(.pillSecondary)
                         .frame(maxWidth: 560)
 
-                        Button("Dejar el descanso") {
+                        Button("Editar mi semana") {
                             Haptics.tap()
-                            onKeepRest()
+                            onEditPlan()
                         }
                         .buttonStyle(.plain)
                         .font(.apSubhead.weight(.semibold))
                         .foregroundStyle(Palette.muted)
                         .frame(maxWidth: .infinity, minHeight: 44)
+
+                        Text("Si entrenas, cuenta como extra. Tu rutina no cambia.")
+                            .font(.apFootnote).foregroundStyle(Palette.muted)
+                            .multilineTextAlignment(.center).frame(maxWidth: .infinity)
                     }
                 }
                 .padding(.horizontal, 20)

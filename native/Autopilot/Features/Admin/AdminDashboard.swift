@@ -260,15 +260,13 @@ struct AdminKitMoreRow: View {
 
 // MARK: - Dashboard
 
-/// Dashboard de Admin, calcado de la web: estimación mensual, Clientes/Plus/Coach,
-/// «Requiere atención», «Usuarios recientes» y accesos al resto del panel.
+/// Admin → Hoy (`AdminHome.tsx` en la web): lo que te espera, cómo va y quién ha llegado. Lo que está a cero no sale.
 struct AdminDashboardView: View {
+    @EnvironmentObject private var session: SessionModel
     @StateObject private var data = AdminData()
+    @ObservedObject private var center = AdminNoticeCenter.shared
+    @State private var toReview = 0
     var onNavigate: (AppSection) -> Void = { _ in }
-
-    private var recentUsers: [AdminData.Profile] {
-        Array(data.clients.sorted { $0.created_at > $1.created_at }.prefix(5))
-    }
 
     var body: some View {
         ScrollView {
@@ -278,154 +276,137 @@ struct AdminDashboardView: View {
                 } else if data.failed && data.clients.isEmpty {
                     AdminErrorCard(title: "No hemos podido cargar el panel",
                                    message: "Revisa la conexión y vuelve a intentarlo.") {
-                        Task { await data.load() }
+                        Task { await load() }
                     }
                 } else {
-                    if data.failed {
-                        AdminKitRefreshWarning { Task { await data.load() } }
-                    }
-                    hero
-                    Text(AdminData.estimateNote)
-                        .font(.apFootnote)
-                        .foregroundStyle(Palette.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 4)
-                    if !data.clients.isEmpty { attention }
+                    if data.failed { AdminKitRefreshWarning { Task { await load() } } }
+                    waiting
+                    figures
                     recent
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 4)
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
             .padding(.bottom, 28)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: 680).frame(maxWidth: .infinity)
         }
         .screenBackground()
-        .refreshable { await data.load() }
-        .task { await data.load() }
-        .onReceive(NotificationCenter.default.publisher(for: .refreshSection)) { _ in Task { await data.load() } }
+        .refreshable { await load() }
+        .task { await load() }
+        .onReceive(NotificationCenter.default.publisher(for: .refreshSection)) { _ in Task { await load() } }
     }
 
-    // MARK: Cifras clave
-
-    private var hero: some View {
-        Card(padding: 20, radius: Radius.hero) {
-            HStack(alignment: .top, spacing: 12) {
-                HeroFigure(label: "Estimación mensual",
-                           value: Euro.format(data.estimatedMonthly),
-                           hint: "\(data.counts.plus) Plus · \(data.counts.coach) Coach activos")
-                IconTile(symbol: "chart.line.uptrend.xyaxis", size: 40, tint: Palette.gold)
-            }
-            StatRow(items: [
-                ("Clientes", "\(data.clients.count)", nil),
-                ("Plus", "\(data.counts.plus)", nil),
-                ("Coach", "\(data.counts.coach)", nil),
-            ])
-        }
+    private func load() async {
+        // En su propia tarea: repintar la pantalla no corta la petición.
+        let userId = session.userId
+        await Task {
+            async let panel: Void = data.load()
+            async let notices: Void = center.load(userId)
+            async let routines = Self.countToReview()
+            _ = await (panel, notices)
+            toReview = await routines
+        }.value
     }
 
-    // MARK: Requiere atención
-
-    private var attention: some View {
-        ListGroupView(header: "Requiere atención") {
-            attentionRow("Planes pendientes", data.clients.filter { $0.plan_status == "plan_pending" }.count,
-                         systemImage: "clock.badge.exclamationmark", tint: Palette.gold, first: true)
-            attentionRow("Sin pagar", data.clients.filter { $0.payment_status == "unpaid" }.count,
-                         systemImage: "creditcard.trianglebadge.exclamationmark", tint: Palette.destructive, danger: true)
-            attentionRow("En viaje", data.clients.filter(\.traveling).count,
-                         systemImage: "airplane", tint: Palette.gold)
-            attentionRow("Nuevos (hoy)", data.clients.filter { $0.createdDate.map(Calendar.current.isDateInToday) ?? false }.count,
-                         systemImage: "person.badge.plus", tint: Palette.gold)
-        }
+    /// Rutinas enviadas que esperan respuesta. Sin esa columna todavía, ninguna.
+    private static func countToReview() async -> Int {
+        struct Row: Decodable { let id: UUID }
+        let rows: [Row]? = try? await Backend.client.from("routine_templates").select("id").eq("in_review", value: true).execute().value
+        return rows?.count ?? 0
     }
 
-    private func attentionRow(_ label: String, _ value: Int, systemImage: String,
-                              tint: Color, danger: Bool = false, first: Bool = false) -> some View {
-        Button {
-            Haptics.selection()
-            onNavigate(.adminUsers)
-        } label: {
-            HStack(spacing: 12) {
-                IconTile(symbol: systemImage, size: 28, tint: value > 0 ? tint : Palette.muted)
-                Text(label)
-                    .font(.apBody)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.9)
-                Spacer(minLength: 8)
-                Text("\(value)")
-                    .font(.inter(.body).weight(.semibold).monospacedDigit())
-                    .foregroundStyle(value == 0 ? Palette.muted : (danger ? Palette.destructive : Palette.foreground))
-                Image(systemName: "chevron.right")
-                    .font(.inter(.footnote).weight(.semibold))
-                    .foregroundStyle(Palette.muted)
-            }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 52)
-            .overlay(alignment: .top) {
-                if !first {
-                    Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 16 + 28 + 12)
+    // MARK: Te espera
+
+    private var waiting: some View {
+        let todo: [(title: String, count: Int, section: AppSection)] = [
+            (title: "Rutinas por revisar", count: toReview, section: .adminRoutines),
+            (title: "Sin pagar", count: data.clients.filter { $0.showsPaymentIndicator && $0.payment_status == "unpaid" }.count, section: .adminUsers),
+            (title: "Esperan su plan", count: data.clients.filter { $0.plan_status == "plan_pending" }.count, section: .adminUsers),
+        ].filter { $0.count > 0 }
+        // Las rutinas por revisar ya están arriba: aquí, el resto de lo que no has leído.
+        let unread = Array((center.notices ?? []).filter { !$0.read && $0.target != .adminRoutines }.prefix(3))
+        return AdminList(header: "Te espera") {
+            ForEach(Array(todo.enumerated()), id: \.element.title) { index, row in
+                AdminRow(title: row.title, separator: index > 0, action: { onNavigate(row.section) }) {
+                    Text("\(row.count)").font(.apBody.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.foreground)
                 }
             }
-            .contentShape(Rectangle())
+            ForEach(Array(unread.enumerated()), id: \.element.id) { index, notice in
+                AdminNoticeRow(notice: notice, separator: index > 0 || !todo.isEmpty, onNavigate: onNavigate)
+            }
+            if todo.isEmpty && unread.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Todo al día").font(.apBody)
+                    Text("No tienes nada pendiente.").font(.apFootnote).foregroundStyle(Palette.muted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 12)
+                .accessibilityElement(children: .combine)
+            }
+            AdminRow(title: "Todos los avisos") { onNavigate(.adminAlerts) }
+        }
+    }
+
+    // MARK: Cómo va
+
+    private var figures: some View {
+        let week = Calendar.current.date(byAdding: .day, value: -7, to: Date()) ?? .distantPast
+        let items = [
+            ("Usuarios", "\(data.clients.count)"),
+            ("Nuevos, 7 días", "\(data.clients.filter { ($0.createdDate ?? .distantPast) >= week }.count)"),
+            ("Al mes, \(data.activePlans) de pago", data.estimatedMonthly.formatted(.number.precision(.fractionLength(0)).locale(Locale(identifier: "es_ES"))) + " €"),
+        ]
+        return Button { Haptics.tap(); onNavigate(.adminAcquisition) } label: {
+            HStack(alignment: .top, spacing: 12) {
+                ForEach(items, id: \.0) { label, value in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(value).font(.apTitle1.monospacedDigit()).foregroundStyle(Palette.foreground).lineLimit(1).minimumScaleFactor(0.6)
+                        Text(label).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(2).multilineTextAlignment(.leading)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(16).surface().contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(label)
-        .accessibilityValue("\(value)")
-        .accessibilityHint("Abre la lista de usuarios")
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Abre Crecimiento")
     }
 
-    // MARK: Usuarios recientes
+    // MARK: Últimos en llegar
 
     private var recent: some View {
-        ListGroupView(header: "Usuarios recientes") {
-            if recentUsers.isEmpty {
-                EmptyStateView(symbol: "person.2", title: "Todavía no hay usuarios",
-                               message: "Cuando alguien se registre aparecerá aquí.")
-            } else {
-                ForEach(Array(recentUsers.enumerated()), id: \.element.id) { i, u in
-                    Button {
-                        Haptics.tap()
-                        onNavigate(.adminUsers)
-                    } label: {
-                        HStack(spacing: 12) {
-                            AvatarView(name: u.display, url: u.avatar_url, size: 36)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(u.display).font(.apBody).lineLimit(1).minimumScaleFactor(0.85)
-                                Text(recentSubtitle(u))
-                                    .font(.apFootnote)
-                                    .foregroundStyle(Palette.muted)
-                                    .lineLimit(1)
-                            }
-                            Spacer(minLength: 8)
-                            PlanBadge(planStatus: u.plan_status, traveling: u.traveling)
-                            if u.showsPaymentIndicator { PaymentDot(paid: u.payment_status == "paid") }
-                            Image(systemName: "chevron.right")
-                                .font(.inter(.footnote).weight(.semibold))
-                                .foregroundStyle(Palette.muted)
-                        }
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 60)
-                        .overlay(alignment: .top) {
-                            if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 64) }
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityHint("Abre la lista de usuarios")
-                }
-                AdminKitMoreRow(title: "Ver todos los usuarios", separator: true) { onNavigate(.adminUsers) }
+        let users = Array(data.clients.sorted { $0.created_at > $1.created_at }.prefix(5))
+        return AdminList(header: "Últimos en llegar") {
+            if users.isEmpty {
+                EmptyStateView(symbol: "person.2", title: "Todavía no hay usuarios", message: "Cuando alguien se registre aparecerá aquí.")
             }
+            ForEach(Array(users.enumerated()), id: \.element.id) { index, user in
+                Button { Haptics.tap(); onNavigate(.adminUsers) } label: {
+                    HStack(spacing: 12) {
+                        AvatarView(name: user.display, url: user.avatar_url, size: 36)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(user.display).font(.apBody).foregroundStyle(Palette.foreground).lineLimit(1)
+                            Text(subtitle(user)).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
+                        }
+                        Spacer(minLength: 8)
+                        DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.6))
+                    }
+                    .padding(.horizontal, 16).frame(minHeight: 60)
+                    .overlay(alignment: .top) {
+                        if index > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 64) }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            if !users.isEmpty { AdminRow(title: "Ver todos") { onNavigate(.adminUsers) } }
         }
     }
 
-    private func recentSubtitle(_ u: AdminData.Profile) -> String {
-        let plan = switch u.plan {
-        case "plus": "Plus"
-        case "coach": "Coach"
-        default: "Free"
-        }
-        let date = u.createdDate?.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "es_ES"))) ?? ""
-        return date.isEmpty ? plan : "\(plan) · Alta \(date)"
+    private func subtitle(_ user: AdminData.Profile) -> String {
+        let plan = switch user.plan { case "plus": "Plus"; case "coach": "Coach"; default: "Gratis" }
+        guard let date = user.createdDate else { return plan }
+        return "\(date.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "es_ES")))) · \(plan)"
     }
 
     // MARK: Carga
@@ -460,7 +441,7 @@ struct PlanBadge: View {
     var body: some View {
         let (label, color): (String, Color) = traveling ? ("En viaje", Palette.gold)
             : planStatus == "plan_ready" ? ("Plan listo", Palette.success)
-            : planStatus == "plan_pending" ? ("Pendiente", Palette.gold) : ("Onboarding", Palette.muted)
+            : planStatus == "plan_pending" ? ("Pendiente", Palette.gold) : ("Sin terminar", Palette.muted)
         AdminStatusPill(text: label, tint: color)
     }
 }

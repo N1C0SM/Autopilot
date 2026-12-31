@@ -31,7 +31,7 @@ const planTone = (planStatus: string, traveling: boolean): { label: string; tone
   if (traveling) return { label: "En viaje", tone: "accent" };
   if (planStatus === "plan_ready") return { label: "Plan listo", tone: "success" };
   if (planStatus === "plan_pending") return { label: "Pendiente", tone: "accent" };
-  return { label: "Onboarding", tone: "neutral" };
+  return { label: "Sin terminar", tone: "neutral" };
 };
 
 interface PlanStatusBadgeProps extends Omit<StatusBadgeProps, "children" | "tone"> {

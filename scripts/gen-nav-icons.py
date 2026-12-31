@@ -3,7 +3,8 @@ Uso: npm pack @phosphor-icons/core, descomprimir y  python3 scripts/gen-nav-icon
 Escribe `tabIcons.tsx` (web) y los `nav-*.imageset` (iPhone)."""
 import json, os, re, sys
 SRC = sys.argv[1]
-ICONS = [("hoy", "Today", "house"), ("entreno", "Strength", "barbell"), ("nutricion", "Nutrition", "orange"), ("progreso", "Progress", "chart-bar")]
+ICONS = [("hoy", "Today", "house"), ("entreno", "Strength", "barbell"), ("nutricion", "Nutrition", "orange"), ("progreso", "Progress", "chart-bar"),
+         ("usuarios", "Users", "users"), ("gestionar", "Manage", "squares-four")]
 XC = "native/Autopilot/Assets.xcassets"
 out = ['/** Generado por `scripts/gen-nav-icons.py`: Phosphor (© Phosphor Icons, MIT). Los mismos que `nav-*` en la app. */',
        'interface IconProps {', '  className?: string;', '}', '',

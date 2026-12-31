@@ -10,7 +10,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     // Entrenador
     case trainerClients, trainerProfile
     // Admin
-    case adminDashboard, adminAlerts, adminMetrics, adminAcquisition, adminRoadmap, adminUsers, adminTrainers, adminReminders,
+    case adminDashboard, adminManage, adminAlerts, adminMetrics, adminAcquisition, adminRoadmap, adminUsers, adminTrainers, adminReminders,
          adminExercises, adminRoutines, adminRules, adminPhysiques, adminDrive, adminLanding, adminBlog, adminEmails,
          adminProducts, adminPayments, account
 
@@ -26,14 +26,38 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     }
     static let trainerSections: [AppSection] = [.trainerClients, .trainerProfile, .settings]
 
+    /// En ancho, la barra lateral; en el iPhone, el primer grupo son las pestañas y el resto vive en «Gestionar».
     static let adminGroups: [(label: String, items: [AppSection])] = [
-        ("General", [.adminDashboard, .adminAlerts, .adminAcquisition, .adminRoadmap]),
-        ("Personas", [.adminUsers, .adminTrainers, .adminReminders]),
-        ("Entrenamiento", [.adminExercises, .adminRoutines, .adminRules, .adminPhysiques, .adminDrive]),
-        ("Contenido", [.adminLanding, .adminBlog, .adminEmails]),
-        ("Negocio", [.adminProducts, .adminPayments]),
-        ("Cuenta", [.account]),
+        ("Cada día", [.adminDashboard, .adminUsers, .adminAlerts]),
+        ("Entrenamiento", [.adminRoutines, .adminExercises, .adminRules, .adminPhysiques]),
+        ("Negocio", [.adminAcquisition, .adminProducts, .adminPayments, .adminReminders, .adminRoadmap]),
+        ("Web y correos", [.adminLanding, .adminBlog, .adminDrive, .adminEmails]),
+        ("Equipo", [.adminTrainers, .account]),
     ]
+    /// Admin en el iPhone: tres pestañas, como la app de entrenar.
+    static let adminTabs: [AppSection] = [.adminDashboard, .adminUsers, .adminManage]
+
+    /// Qué hay dentro, en una línea (`hint` en `adminNav.ts`).
+    var adminHint: String? {
+        switch self {
+        case .adminRoutines: "Las de Comunidad y las que envía la gente"
+        case .adminExercises: "Fichas, fotos y animaciones"
+        case .adminRules: "Cómo se crean las rutinas"
+        case .adminPhysiques: "Los objetivos que se pueden elegir"
+        case .adminAcquisition: "De dónde llegan y cuánto dejan"
+        case .adminProducts: "Gratis, Plus y Coach"
+        case .adminPayments: "De prueba o reales"
+        case .adminReminders: "Correos a quien no ha pagado"
+        case .adminRoadmap: "Lo que falta para lanzar"
+        case .adminLanding: "Textos, fotos y claves de IA"
+        case .adminBlog: "Artículos"
+        case .adminDrive: "Tus archivos y los que se venden"
+        case .adminEmails: "Los que envía la app"
+        case .adminTrainers: "Quién puede llevar clientes"
+        case .account: "Tu perfil y tus datos"
+        default: nil
+        }
+    }
 
     /// Nombre en la pestaña del iPhone (como MobileTabBar).
     var tabTitle: String {
@@ -57,23 +81,24 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .settings: "Ajustes"
         case .trainerClients: "Clientes"
         case .trainerProfile: "Mi perfil"
-        case .adminDashboard: "Dashboard"
+        case .adminDashboard: "Hoy"
+        case .adminManage: "Gestionar"
         case .adminAlerts: "Avisos"
         case .adminMetrics: "Negocio"
         case .adminAcquisition: "Crecimiento"
         case .adminRoadmap: "Roadmap"
         case .adminUsers: "Usuarios"
         case .adminTrainers: "Entrenadores"
-        case .adminReminders: "Recordatorios"
+        case .adminReminders: "Recordatorios de pago"
         case .adminExercises: "Ejercicios"
         case .adminRoutines: "Rutinas"
         case .adminRules: "Reglas"
         case .adminPhysiques: "Físicos"
-        case .adminDrive: "Drive · Libros"
-        case .adminLanding: "Landing"
+        case .adminDrive: "Libros"
+        case .adminLanding: "Página web"
         case .adminBlog: "Blog"
-        case .adminEmails: "Emails"
-        case .adminProducts: "Planes y productos"
+        case .adminEmails: "Correos"
+        case .adminProducts: "Planes y precios"
         case .adminPayments: "Pagos"
         case .account: "Mi cuenta"
         }
@@ -90,7 +115,8 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .settings: "gearshape.fill"
         case .trainerClients: "person.2.fill"
         case .trainerProfile: "person.crop.circle"
-        case .adminDashboard: "square.grid.2x2"
+        case .adminDashboard: "house"
+        case .adminManage: "square.grid.2x2"
         case .adminAlerts: "bell"
         case .adminMetrics: "chart.bar.xaxis"
         case .adminAcquisition: "chart.line.uptrend.xyaxis"
@@ -255,9 +281,9 @@ struct MainShell: View {
     @State private var resumeDraft: WorkoutDraft?
     @State private var resumeDraftData: Data?
     @EnvironmentObject private var accounts: AccountStore
-    /// Sección visible del panel de Admin en iPhone y estado del cajón lateral.
-    @State private var adminSection: AppSection = .adminDashboard
-    @State private var adminMenuOpen = false
+    /// Admin en el iPhone: la pestaña y la página abierta en cada una.
+    @State private var adminTab: AppSection = .adminDashboard
+    @State private var adminPages: [AppSection: AppSection] = [:]
     #if DEBUG
     /// Solo para capturas de QA: `-previewSummary` abre el resumen de fin de entreno.
     @State private var previewSummary = ProcessInfo.processInfo.arguments.contains("-previewSummary")
@@ -271,10 +297,6 @@ struct MainShell: View {
         if let arg = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("-section=") }),
            let section = AppSection(rawValue: String(arg.dropFirst("-section=".count))) {
             _selection = State(initialValue: section)
-        }
-        // QA del Admin: abre el cajón lateral nada más entrar.
-        if ProcessInfo.processInfo.arguments.contains("-openAdminMenu") {
-            _adminMenuOpen = State(initialValue: true)
         }
         #endif
     }
@@ -480,7 +502,7 @@ struct MainShell: View {
         .onReceive(NotificationCenter.default.publisher(for: .goToSection)) { note in
             if let s = note.object as? AppSection { selection = s }
         }
-        .onChange(of: session.role) { _, _ in selection = nil; pushedSections = [:]; adminMenuOpen = false }
+        .onChange(of: session.role) { _, _ in selection = nil; pushedSections = [:]; adminTab = .adminDashboard; adminPages = [:] }
         .onReceive(NotificationCenter.default.publisher(for: .startTodayWorkout)) { _ in
             if session.role == .user {
                 if selection == .train {
@@ -529,58 +551,34 @@ struct MainShell: View {
     }
 
     #if os(iOS)
+    /// La misma barra que la app de entrenar: Hoy, Usuarios y Gestionar. Todo lo demás se abre como página, con su flecha.
     private var adminShell: some View {
-        ZStack(alignment: .leading) {
-            NavigationStack {
-                SectionView(section: adminSection, onNavigate: { adminSection = $0 })
-                    // Rediseño 12-2026: la cabecera de la app también en el admin (menú, el AP,
-                    // antetítulo «Admin» y el titular condensado), no el título grande del sistema.
-                    .toolbar(.hidden, for: .navigationBar)
-                    .safeAreaInset(edge: .top, spacing: 0) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack {
-                                Button {
-                                    Haptics.selection()
-                                    withAnimation(.snappy) { adminMenuOpen = true }
-                                } label: {
-                                    Image(systemName: "line.3.horizontal")
-                                        .font(.system(size: 18, weight: .semibold))
-                                        .foregroundStyle(Palette.foreground)
-                                        .frame(width: 44, height: 44, alignment: .leading)
-                                        .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel("Menú de administración")
-                                Spacer()
-                            }
-                            Text("Admin").eyebrow()
-                            Text(adminSection.navTitle).font(.heading(44, relativeTo: .largeTitle))
-                                .lineLimit(1).minimumScaleFactor(0.6)
-                                .accessibilityAddTraits(.isHeader)
+        TabView(selection: Binding(get: { adminTab }, set: { tab in
+            if tab == adminTab { adminPages[tab] = nil }
+            adminTab = tab
+        })) {
+            ForEach(AppSection.adminTabs) { tab in
+                NavigationStack {
+                    SectionView(section: tab, onNavigate: { openAdmin($0, from: tab) })
+                        .toolbar { ToolbarItem(placement: .topBarTrailing) { profileButton { openAdmin(.account, from: tab) } } }
+                        .navigationDestination(item: Binding(get: { adminPages[tab] }, set: { adminPages[tab] = $0 })) { page in
+                            SectionView(section: page, onNavigate: { openAdmin($0, from: tab) }, pushed: true)
                         }
-                        .padding(.horizontal, 16).padding(.bottom, 6)
-                        .background(Palette.background)
-                    }
-            }
-
-            if adminMenuOpen {
-                Color.black.opacity(0.5)
-                    .ignoresSafeArea()
-                    .onTapGesture { closeAdminMenu() }
-                    .transition(.opacity)
-                    .accessibilityLabel("Cerrar menú")
-                    .accessibilityAddTraits(.isButton)
-
-                AdminSidebarView(selection: $adminSection, onClose: closeAdminMenu)
-                    .frame(width: 310)
-                    .transition(.move(edge: .leading))
+                }
+                .tint(Palette.gold)
+                .tabItem {
+                    if let icon = tab.navIcon { Image(tab == adminTab ? icon + "-fill" : icon) }
+                    Text(tab.title)
+                }
+                .tag(tab)
             }
         }
-        .animation(.snappy, value: adminMenuOpen)
+        .tint(Palette.here)
+        .modifier(SteadyTabBar())
     }
 
-    private func closeAdminMenu() {
-        withAnimation(.snappy) { adminMenuOpen = false }
+    private func openAdmin(_ target: AppSection, from tab: AppSection) {
+        if AppSection.adminTabs.contains(target) { adminTab = target; adminPages[target] = nil } else { adminPages[tab] = target }
     }
 
     #endif
@@ -739,7 +737,8 @@ struct SectionView: View {
             case .trainerClients: TrainerClientsView()
             case .trainerProfile: TrainerProfileView()
             case .adminDashboard: AdminDashboardView(onNavigate: onNavigate)
-            case .adminAlerts: AdminNotificationsView()
+            case .adminManage: AdminManageView(onNavigate: onNavigate)
+            case .adminAlerts: AdminNotificationsView(onNavigate: onNavigate)
             case .adminMetrics: AdminMetricsWebView()
             case .adminAcquisition: AdminGrowthView()
             case .adminUsers: AdminUsersView()

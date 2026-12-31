@@ -79,16 +79,19 @@ describe("paridad web ↔ apps nativas", () => {
     }));
     expect(groups.length).toBeGreaterThan(4);
     expect(ADMIN_NAV_GROUPS.map((g) => ({ label: g.label, items: g.items.map((i) => i.title) }))).toEqual(groups);
+    // «Gestionar» dice para qué sirve cada una con la misma línea, y las tres pestañas son las mismas.
+    for (const item of ADMIN_NAV_GROUPS.slice(1).flatMap((g) => g.items)) expect(swift, item.title).toContain(`"${item.hint}"`);
+    expect(swift).toContain("static let adminTabs: [AppSection] = [.adminDashboard, .adminUsers, .adminManage]");
+    expect(read("src/app/components/admin/AdminMobileNav.tsx")).toMatch(/label: "Hoy"[\s\S]*label: "Usuarios"[\s\S]*label: "Gestionar"/);
   });
 
-  it("Admin → Avisos: el centro de notificaciones de suscripción es igual en la web y en la app", () => {
-    const web = read("src/app/components/admin/AdminNotifications.tsx");
-    const app = read("native/Autopilot/Features/Admin/AdminNotifications.swift");
-    for (const text of ["Seguimiento", "Actividad de suscripciones", "Cancelaciones de Plus y Coach recibidas desde Stripe.",
-      "Todo al día", "aviso nuevo", "avisos nuevos", "Sin cancelaciones",
-      "Cuando alguien programe o complete la cancelación de su plan, aparecerá aquí.",
-      "Cancelación programada", "Suscripción finalizada", "ha solicitado cancelar",
-      "ya no tiene activa su suscripción", "Marcar leído", "Leído", "Marcar al día"]) {
+  it("Admin → Hoy y Avisos: lo que espera y los avisos dicen lo mismo en la web y en la app", () => {
+    const web = ["src/shared/lib/adminNotices.ts", "src/app/components/admin/AdminNotifications.tsx", "src/app/components/admin/AdminHome.tsx"].map(read).join("\n");
+    const app = ["AdminNotifications", "AdminDashboard"].map((name) => read(`native/Autopilot/Features/Admin/${name}.swift`)).join("\n");
+    for (const text of ["Te espera", "Rutinas por revisar", "Sin pagar", "Esperan su plan", "Todos los avisos", "No tienes nada pendiente.",
+      "Usuarios", "Nuevos, 7 días", "Últimos en llegar", "Ver todos", "Todo al día", "Marcar todo como leído",
+      "Aquí verás las rutinas por revisar, las cancelaciones y cuándo se puede lanzar.", "Su suscripción ha terminado.", "Lo conserva hasta que acabe el periodo pagado.",
+      "routine_pending", "launch_ready", "PGRST205"]) {
       expect(web, text).toContain(text);
       expect(app, text).toContain(text);
     }
@@ -1091,7 +1094,7 @@ describe("paridad web ↔ apps nativas", () => {
       "necesitan antes su foto (el vídeo parte de ella): créala desde su ficha y entrarán en la siguiente tanda.",
       "Se creará un clip de 4 s para cada ejercicio de los planes que aún no tiene vídeo, uno detrás de otro. Coste estimado: ≈",
       "Los que ya tienen vídeo se saltan y puedes parar cuando quieras.", "Parado: ", "Listo: ", "vídeos nuevos", "vídeos creados",
-      "Mantén esta pantalla abierta: cada vídeo tarda de 1 a 3 minutos.", "Admin → Landing → Claves de IA → Vídeos de ejercicios",
+      "Mantén esta pantalla abierta: cada vídeo tarda de 1 a 3 minutos.", "Admin → Página web → Claves de IA → Vídeos de ejercicios",
     ]) {
       expect(lib + web, text).toContain(text);
       expect(app, text).toContain(text);
@@ -3026,15 +3029,16 @@ describe("paridad web ↔ apps nativas", () => {
     const home = read("native/Autopilot/Features/Home/HomeView.swift");
     const train = read("native/Autopilot/Features/Train/TrainView.swift");
     for (const copy of [
-      "Hoy toca recuperar",
-      "Ya has entrenado hoy",
-      "Si entrenas hoy, será un extra: tu rutina se queda como está.",
-      "Tu sesión de hoy ya está hecha. Si entrenas otra vez, será un extra y tu rutina se queda como está.",
-      "Siguiente en tu plan",
+      "¿Tú qué haces aquí? Hoy descansas.",
+      "Que también descansando se progresa. Come bien, bebe agua y esta noche, pronto a la cama.",
+      "¿Otra vez? ¡Si ya has entrenado!",
+      "Que te he visto. Ahora a comer algo, a beber agua y a descansar.",
+      "Lo próximo que te toca",
       "Mañana te toca",
-      "Entrenar hoy como extra",
-      "Editar mi plan",
-      "Dejar el descanso",
+      "Vale, descanso",
+      "Entrenar igual",
+      "Editar mi semana",
+      "Si entrenas, cuenta como extra. Tu rutina no cambia.",
     ]) {
       expect(web, copy).toContain(copy);
       expect(app, copy).toContain(copy);
