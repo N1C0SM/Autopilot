@@ -1,3 +1,4 @@
+import { useAuth } from "@/shared/contexts/AuthContext";
 import { generatePlanGuarded } from "@/shared/lib/planShield";
 import { getSportSchedules, getCustomActivities } from "@/shared/lib/availability";
 import { jsonObject, jsonString } from "@/shared/lib/runtimeValues";
@@ -153,6 +154,8 @@ interface Props {
 }
 
 const UserDetail = ({ profile, onBack, onUpdate, onDelete, restricted = false, isTargetTrainer = false, isTargetAdmin = false }: Props) => {
+  /** Tu propia cuenta se borra en Ajustes, no desde aquí. */
+  const isMe = useAuth().user?.id === profile.user_id;
   const [onboarding, setOnboarding] = useState<OnboardingData | null>(null);
   const [dayPlans, setDayPlans] = useState<DayPlan[]>([]);
   const [macros, setMacros] = useState({ protein: "", carbs: "", fats: "" });
@@ -515,9 +518,9 @@ const UserDetail = ({ profile, onBack, onUpdate, onDelete, restricted = false, i
                 <DropdownMenuItem onSelect={() => impersonateUser(profile.user_id, "/dashboard")}>
                   <Eye className="h-4 w-4 text-muted-foreground" /> Ver como
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setDeleteOpen(true)} className="text-destructive focus:text-destructive">
+                {!isMe && <DropdownMenuItem onSelect={() => setDeleteOpen(true)} className="text-destructive focus:text-destructive">
                   <Trash2 className="h-4 w-4" /> Eliminar usuario
-                </DropdownMenuItem>
+                </DropdownMenuItem>}
               </DropdownMenuContent>
             </DropdownMenu>
             <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
@@ -978,6 +981,7 @@ interface StaffDetailProps {
 }
 
 function StaffDetail({ profile, onBack, onDelete, kind, restricted, deleting, setDeleting }: StaffDetailProps) {
+  const isMe = useAuth().user?.id === profile.user_id;
   const [trainerProfile, setTrainerProfile] = useState<import("@/shared/integrations/supabase/types").TablesInsert<"trainer_profiles"> | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -1167,9 +1171,9 @@ function StaffDetail({ profile, onBack, onDelete, kind, restricted, deleting, se
                     </DropdownMenuItem>
                   </>
                 )}
-                <DropdownMenuItem disabled={deleting} onSelect={() => setDeleteOpen(true)} className="text-destructive focus:text-destructive">
+                {!isMe && <DropdownMenuItem disabled={deleting} onSelect={() => setDeleteOpen(true)} className="text-destructive focus:text-destructive">
                   <Trash2 className="h-4 w-4" /> Eliminar {kind === "admin" ? "administrador" : "entrenador"}
-                </DropdownMenuItem>
+                </DropdownMenuItem>}
               </DropdownMenuContent>
             </DropdownMenu>
             {kind === "trainer" && (

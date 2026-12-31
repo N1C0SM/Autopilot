@@ -180,7 +180,7 @@ struct AdminUsersView: View {
         var id: String { user_id }
         var display: String { (name?.trimmingCharacters(in: .whitespaces)).flatMap { $0.isEmpty ? nil : $0 } ?? email ?? "?" }
         var traveling: Bool {
-            guard let t = travel_mode_until, let d = ISO8601DateFormatter().date(from: t) ?? DateFormatter.ymd.date(from: String(t.prefix(10))) else { return false }
+            guard let t = travel_mode_until, let d = ISODate.parse(t) ?? DateFormatter.ymd.date(from: String(t.prefix(10))) else { return false }
             return d >= Date()
         }
         /// free / plus / coach, con las mismas reglas que el resto del Admin.

@@ -29,7 +29,7 @@ final class AdminData: ObservableObject {
             guard payment_status == "paid", (plus + coach).contains(tier) else { return "free" }
             if stripe_payment_id == nil {
                 guard ["active", "trialing"].contains(subscription_status ?? "") else { return "free" }
-                if let end = subscription_end, let d = ISO8601DateFormatter().date(from: end) ?? DateFormatter.ymd.date(from: String(end.prefix(10))), d <= Date() { return "free" }
+                if let end = subscription_end, let d = ISODate.parse(end) ?? DateFormatter.ymd.date(from: String(end.prefix(10))), d <= Date() { return "free" }
             }
             return coach.contains(tier) ? "coach" : "plus"
         }

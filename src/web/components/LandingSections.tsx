@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { storeLinksComplete, type StoreLinks } from "@/shared/lib/storeLinks";
 import { Link } from "react-router-dom";
-import { ArrowRight, Bell, Check, Play, TrendingUp, Smartphone, Monitor, House, Dumbbell, Apple, Flame, LogOut, PanelLeft, Settings } from "lucide-react";
+import { ArrowRight, CircleHelp, Check, Play, TrendingUp, Smartphone, Monitor, House, Dumbbell, Apple, Flame, LogOut, PanelLeft, Settings } from "lucide-react";
 import { BrandMark } from "@/shared/components/ui/brand-mark";
 import { PhoneAppBar, PhoneFrame, PhoneHome, PhoneTabBar } from "@/web/components/PublicPhone";
 import { cn } from "@/shared/lib/utils";
@@ -70,7 +70,7 @@ function MacHome() {
       <header className="flex h-16 shrink-0 items-center gap-3 border-b-[0.5px] border-border px-6">
         <PanelLeft className="h-4 w-4" />
         <span className="min-w-0 flex-1"><span className="block type-headline text-[18px]">Inicio</span><span className="block text-[13px] text-muted-foreground">Tu entreno de hoy y lo que toca comer</span></span>
-        <Bell className="h-[17px] w-[17px]" strokeWidth={1.5} />
+        <CircleHelp className="h-[17px] w-[17px]" strokeWidth={1.5} />
       </header>
       <div className="min-h-0 flex-1 overflow-hidden p-10 pt-8"><PhoneHome plans={plans} name={DEMO_NAME} wide /></div>
     </div>

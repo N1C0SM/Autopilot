@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Bell, CalendarDays, Plus, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { CircleHelp, CalendarDays, Plus, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import type { PlanAvailability } from "@/shared/lib/planCatalogCore";
 import { TABS as APP_TABS } from "@/app/components/mobile/MobileTabBar";
 import { SessionCover } from "@/app/components/session/SessionCover";
@@ -40,7 +40,7 @@ export function PhoneAppBar({ avatar, quickMenu = false }: { avatar: ReactNode; 
     <div aria-hidden className="flex h-11 shrink-0 items-center justify-end px-3">
       <span className="mr-auto" />
       {quickMenu && <span className="flex h-11 w-11 items-center justify-center"><Plus className="h-[18px] w-[18px]" strokeWidth={1.6} /></span>}
-      <span className="flex h-11 w-11 items-center justify-center"><Bell className="h-[17px] w-[17px]" strokeWidth={1.5} /></span>
+      <span className="flex h-11 w-11 items-center justify-center"><CircleHelp className="h-[17px] w-[17px]" strokeWidth={1.5} /></span>
       <span className="flex h-11 w-11 items-center justify-center">
         <span className="flex h-[30px] w-[30px] items-center justify-center overflow-hidden rounded-full bg-secondary type-footnote font-semibold ring-1 ring-foreground/15">{avatar}</span>
       </span>

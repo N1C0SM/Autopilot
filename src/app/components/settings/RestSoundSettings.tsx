@@ -43,7 +43,7 @@ const RestSoundSettings = ({ className }: { className?: string }) => {
       <input ref={fileRef} type="file" accept="audio/*" className="hidden" aria-label={REST_COPY.own} onChange={(event) => { void upload(event.target.files?.[0]); event.target.value = ""; }} />
       <label className="flex min-h-[52px] items-center gap-3 type-body">
         <span className="flex-1">{REST_COPY.vibrate}</span>
-        <Switch checked={vibrate} onCheckedChange={(on) => { void hapticSelection(); setVibrate(setRestVibrate(on)); }} />
+        <Switch aria-label="Vibrar" checked={vibrate} onCheckedChange={(on) => { void hapticSelection(); setVibrate(setRestVibrate(on)); }} />
       </label>
     </ListGroup>
   );

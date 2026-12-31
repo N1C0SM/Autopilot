@@ -392,9 +392,7 @@ enum ChallengeStore {
     private static func key(_ userId: String) -> String { "challenges|\(userId.lowercased())" }
 
     private static func date(_ iso: String) -> Date? {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return f.date(from: iso) ?? ISO8601DateFormatter().date(from: iso)
+        ISODate.parse(iso)
     }
 
     // En los ajustes del aparato y no en la caché, que el sistema puede borrar.
@@ -417,9 +415,7 @@ enum ChallengeStore {
     }
 
     static func save(_ items: [Challenge], _ userId: String) {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        let stored = Stored(items: items, at: f.string(from: Date()))
+        let stored = Stored(items: items, at: ISODate.string())
         write(stored, userId)
         Task { await push(userId, stored) }
     }

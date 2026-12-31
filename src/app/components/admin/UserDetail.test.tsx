@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import UserDetail from "@/app/components/admin/UserDetail";
 import type { Profile } from "@/app/pages/Admin";
 const mocks = vi.hoisted(() => ({ upsert: vi.fn(), error: vi.fn(), macros: { protein: 130, carbs: 250, fats: 75 } as Record<string, number> }));
+vi.mock("@/shared/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "the-admin" } }) }));
 vi.mock("@/shared/integrations/supabase/client", () => ({ supabase: {
   from: (table: string) => { const query = {
     select: () => query, eq: () => query,

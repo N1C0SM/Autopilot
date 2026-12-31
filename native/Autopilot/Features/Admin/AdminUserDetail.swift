@@ -23,6 +23,10 @@ struct AdminUserFullDetail: View {
     @State private var loaded = false
     @State private var failed = false
     @State private var toast: String?
+    @State private var confirmDelete = false
+    @State private var deleting = false
+    @EnvironmentObject private var session: SessionModel
+    @Environment(\.dismiss) private var dismiss
 
     private static let tabs = ["Plan", "Perfil", "Acceso", "Progreso", "Entreno", "Nutrición", "Chat"]
 
@@ -67,6 +71,30 @@ struct AdminUserFullDetail: View {
         .screenBackground()
         .overlay(alignment: .top) { ToastView(text: toast) }
         .task { await load() }
+        .confirmationDialog("¿Eliminar usuario?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Eliminar", role: .destructive) { Task { await deleteUser() } }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("Se borra todo lo de \(email.isEmpty ? display : email): perfil, planes, entrenos, chat, fotos y cuenta. No se puede deshacer.")
+        }
+    }
+
+    /// Tu propia cuenta no se borra desde aquí: se borra en Ajustes.
+    private var canDelete: Bool { userId.lowercased() != session.userIdString?.lowercased() }
+
+    private func deleteUser() async {
+        deleting = true
+        defer { deleting = false }
+        do {
+            try await Backend.client.functions.invoke("admin-delete-user", options: .init(body: ["target_user_id": userId]))
+            Haptics.success()
+            dismiss()
+        } catch {
+            Haptics.error()
+            toast = "No se pudo eliminar. Inténtalo de nuevo."
+            try? await Task.sleep(for: .seconds(3))
+            toast = nil
+        }
     }
 
     // MARK: Cabecera y pestañas
@@ -209,6 +237,12 @@ struct AdminUserFullDetail: View {
                 info("Pago", profile.adminString("payment_status") == "paid" ? "Pagado" : "Sin pagar")
                 info("Suscripción", nonEmpty(profile.adminString("subscription_status")) ?? "—")
                 info("Alta", String(profile.adminString("created_at").prefix(10)))
+            }
+            if canDelete {
+                AdminList {
+                    AdminRow(title: deleting ? "Eliminando…" : "Eliminar usuario", chevron: false, destructive: true, separator: false) { confirmDelete = true }
+                        .disabled(deleting)
+                }
             }
         }
     }

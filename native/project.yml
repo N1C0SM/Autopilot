@@ -12,6 +12,12 @@ packages:
     url: https://github.com/supabase/supabase-swift
     from: 2.20.0
 settings:
+  configs:
+    # La que se instala desde Xcode en el iPhone también va optimizada: sin esto SwiftUI se arrastraba y no se podía juzgar la fluidez.
+    Debug:
+      SWIFT_OPTIMIZATION_LEVEL: "-O"
+      SWIFT_COMPILATION_MODE: wholemodule
+      GCC_OPTIMIZATION_LEVEL: s
   base:
     DEVELOPMENT_TEAM: 3245AGM98R
     CODE_SIGN_STYLE: Automatic

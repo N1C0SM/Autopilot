@@ -29,9 +29,7 @@ enum NoticesRepo {
     /// «Ahora», «5 min», «3 h», «2 d» y, pasada una semana, «12 nov» (con el año si no es este):
     /// `noticeAgo` de la web (`src/shared/lib/noticeTime.ts`). Nunca «0m».
     static func ago(_ iso: String, now: Date = Date()) -> String {
-        let withFraction = ISO8601DateFormatter()
-        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        guard let date = withFraction.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return "" }
+        guard let date = ISODate.parse(iso) else { return "" }
         let mins = max(0, Int(now.timeIntervalSince(date) / 60))
         if mins < 1 { return "Ahora" }
         if mins < 60 { return "\(mins) min" }
@@ -49,9 +47,7 @@ enum NoticesRepo {
     /// Hora del aviso en el centro de notificaciones (ref. 01): «8:00» hoy, «Ayer», el día de la semana
     /// («Lun») esta semana y, antes, «8 dic».
     static func stamp(_ iso: String, now: Date = Date()) -> String {
-        let withFraction = ISO8601DateFormatter()
-        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        guard let date = withFraction.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return "" }
+        guard let date = ISODate.parse(iso) else { return "" }
         let cal = Calendar.current
         let f = DateFormatter()
         f.locale = Locale(identifier: "es_ES")
@@ -220,10 +216,7 @@ struct NoticesScreen: View {
         let now = Date()
         let startOfToday = cal.startOfDay(for: now)
         let startOfWeek = cal.dateInterval(of: .weekOfYear, for: now)?.start ?? startOfToday
-        let iso = ISO8601DateFormatter()
-        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        let isoFallback = ISO8601DateFormatter()
-        func parse(_ s: String) -> Date { iso.date(from: s) ?? isoFallback.date(from: s) ?? .distantPast }
+        func parse(_ s: String) -> Date { ISODate.parse(s) ?? .distantPast }
 
         var today: [AppNotice] = [], week: [AppNotice] = [], older: [AppNotice] = []
         for n in notices {

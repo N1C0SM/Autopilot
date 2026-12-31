@@ -989,6 +989,18 @@ enum RoutineOrder {
     }
 }
 
+/// Fechas de la base (con o sin decimales): los formateadores se crean una vez, porque crearlos en cada fila daba tirones.
+enum ISODate {
+    private static let fractional: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+    private static let plain = ISO8601DateFormatter()
+    static func parse(_ iso: String) -> Date? { fractional.date(from: iso) ?? plain.date(from: iso) }
+    static func string(_ date: Date = Date()) -> String { fractional.string(from: date) }
+}
+
 enum LocalDate {
     /// Formateador compartido: `LocalDate.string()` se llama desde cuerpos de vista (Inicio,
     /// Entrenar…) y crear un `DateFormatter` en cada llamada era una fuente de tirones.

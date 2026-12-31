@@ -709,8 +709,7 @@ struct HomeScanCard: View {
             .eq("user_id", value: userId).order("taken_at", ascending: false).limit(6).execute().value else { return }
         let scored = rows.filter { $0.physique != nil }
         guard let first = scored.first, let score = first.physique else { last = nil; return }
-        let iso = ISO8601DateFormatter(); iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        let date = iso.date(from: first.taken_at) ?? ISO8601DateFormatter().date(from: first.taken_at) ?? Date()
+        let date = ISODate.parse(first.taken_at) ?? Date()
         let next = Last(score: score, previous: scored.dropFirst().first?.physique, date: date)
         last = next
         Snapshots.save(next, Self.key(userId))

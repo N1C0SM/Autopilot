@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from "react";
 import { Link } from "react-router-dom";
-import { Bell, ChevronDown, ChevronRight, Check, Flame, Info, MoreHorizontal, Plus, ScanLine, TrendingUp, Utensils } from "lucide-react";
+import { CircleHelp, ChevronDown, ChevronRight, Check, Flame, Info, MoreHorizontal, Plus, ScanLine, TrendingUp, Utensils } from "lucide-react";
 import { ProgressIcon, ProgressIconFill, StrengthIcon, TodayIcon, TodayIconFill } from "@/app/components/mobile/tabIcons";
 import { MuscleMapFigure } from "@/app/components/dashboard/MuscleMapFigure";
 import { MedalArt, PlateArt } from "@/app/components/habit/ProgressArt";
@@ -88,7 +88,7 @@ function HoyScreen() {
     <>
       <div className="flex items-center justify-end gap-3 pt-1">
         <span className="flex items-center gap-1 text-[13px] font-bold"><Flame className="h-3.5 w-3.5 fill-current" style={{ color: STREAK }} />8</span>
-        <Bell className="h-4 w-4" strokeWidth={1.6} />
+        <CircleHelp className="h-4 w-4" strokeWidth={1.6} />
       </div>
       <p className="mt-1 text-[10.5px] text-white/55">Martes, 6 de octubre</p>
       <p className="text-[22px] font-bold leading-tight">Hoy</p>
