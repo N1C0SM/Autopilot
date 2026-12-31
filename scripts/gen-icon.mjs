@@ -1,4 +1,4 @@
-// Iconos de Autopilot: la A plegada (12-2026). Un trazo que sube, en luz, y otro que baja, en sombra; un solo símbolo,
+// Iconos de Autopilot: AP plegado (31-12-2026). La A en luz, el palo que comparten en sombra y la P en luz; un solo símbolo,
 // grande y de frente, sobre negro. La geometría es la de `ICON_UP`/`ICON_DOWN` en
 // src/shared/components/ui/app-icon-mark.tsx (la misma que `FoldedA` en la app, .claude/design/marca.md).
 //
@@ -19,6 +19,7 @@ const mark = readFileSync(resolve(ROOT, "src/shared/components/ui/app-icon-mark.
 const path = (name) => mark.match(new RegExp(`${name} = "([^"]+)"`))[1];
 const UP = path("ICON_UP");
 const DOWN = path("ICON_DOWN");
+const BOWL = path("ICON_BOWL");
 
 // `Palette.background` / `--background`.
 const BLACK = "#0B0A0A";
@@ -41,16 +42,16 @@ const defs = () => `<defs>
   <clipPath id="round"><rect width="1024" height="1024" rx="229"/></clipPath>
   <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">${stops(THEMES[theme][0])}</linearGradient>
   <linearGradient id="up" gradientUnits="userSpaceOnUse" x1="0" y1="230" x2="0" y2="806">${stops(THEMES[theme][1])}</linearGradient>
-  <linearGradient id="down" gradientUnits="userSpaceOnUse" x1="500" y1="250" x2="770" y2="800">${stops(THEMES[theme][2])}</linearGradient>
+  <linearGradient id="down" gradientUnits="userSpaceOnUse" x1="450" y1="230" x2="560" y2="806">${stops(THEMES[theme][2])}</linearGradient>
 </defs>`;
 
 const tile = () => `<rect width="1024" height="1024" fill="url(#tile)"/>`;
 const stroke = (d, fill) => `<path d="${d}" fill="${fill}" stroke="${fill}" stroke-width="28" stroke-linejoin="round"/>`;
 
-/** El símbolo (716 de ancho en 1024) centrado en (cx, cy) y `width` de ancho. */
+/** El símbolo (826 de ancho en 1024) centrado en (cx, cy) y `width` de ancho. */
 const glyph = (cx, cy, width) => {
-  const k = width / 716;
-  return `<g transform="translate(${cx - 512 * k} ${cy - 519 * k}) scale(${k})">${stroke(DOWN, "url(#down)")}${stroke(UP, "url(#up)")}</g>`;
+  const k = width / 760;
+  return `<g transform="translate(${cx - 512 * k} ${cy - 519 * k}) scale(${k})">${stroke(BOWL, "url(#up)")}${stroke(DOWN, "url(#down)")}${stroke(UP, "url(#up)")}</g>`;
 };
 
 const svg = (size, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1024 1024">${defs()}${body}</svg>`;

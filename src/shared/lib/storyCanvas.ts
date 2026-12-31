@@ -1,4 +1,4 @@
-import { ICON_DOWN, ICON_UP } from "@/shared/components/ui/app-icon-mark";
+import { ICON_BOWL, ICON_DOWN, ICON_UP } from "@/shared/components/ui/app-icon-mark";
 import { BRAND_SHADE, BRAND_VIEWBOX } from "@/shared/components/ui/brand-mark";
 import { ACCENT, BRAND_GOLD, CARD_CANVAS, INK, INK_TEXT } from "@/shared/lib/palette";
 import { STORY, STORY_URL } from "@/shared/lib/shareStory";
@@ -73,13 +73,14 @@ export function drawBrandA(ctx: CanvasRenderingContext2D, x: number, y: number, 
   ctx.save();
   ctx.translate(x, y + (size - BRAND_VIEWBOX.height * k) / 2); ctx.scale(k, k); ctx.translate(-BRAND_VIEWBOX.x, -BRAND_VIEWBOX.y);
   // El trazo en sombra: el mismo color, oscurecido.
+  drawLeg(ctx, ICON_BOWL, color);
   drawLeg(ctx, ICON_DOWN, color);
   ctx.globalAlpha = alpha * BRAND_SHADE; drawLeg(ctx, ICON_DOWN, "#000000");
   ctx.globalAlpha = alpha; drawLeg(ctx, ICON_UP, color);
   ctx.restore();
 }
 
-/** El icono de la app (la A plegada en oliva sobre negro), igual que `AppIconMark` y `scripts/gen-icon.mjs`. */
+/** El icono de la app (AP plegado en oliva sobre negro), igual que `AppIconMark` y `scripts/gen-icon.mjs`. */
 export function drawAppIcon(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
   const k = size / 1024;
   const fade = (from: number[], to: number[], a: string, b: string) => {
@@ -91,8 +92,9 @@ export function drawAppIcon(ctx: CanvasRenderingContext2D, x: number, y: number,
   ctx.translate(x, y); ctx.scale(k, k);
   ctx.beginPath(); ctx.roundRect(0, 0, 1024, 1024, 1024 * 0.2237);
   ctx.fillStyle = fade([0, 0], [0, 1024], "#1A1915", "#0B0A08"); ctx.fill();
-  ctx.translate(28.6, 21.9); ctx.scale(0.944, 0.944);
-  drawLeg(ctx, ICON_DOWN, fade([500, 250], [770, 800], "#566130", "#8D9C59"));
+  ctx.translate(55.3, 49); ctx.scale(0.892, 0.892);
+  drawLeg(ctx, ICON_BOWL, fade([0, 230], [0, 806], "#C9D698", "#AFBE78"));
+  drawLeg(ctx, ICON_DOWN, fade([450, 230], [560, 806], "#566130", "#8D9C59"));
   drawLeg(ctx, ICON_UP, fade([0, 230], [0, 806], "#C9D698", "#AFBE78"));
   ctx.restore();
 }

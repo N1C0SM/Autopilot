@@ -61,6 +61,7 @@ import BasicNutrition from "@/app/components/dashboard/BasicNutrition";
 import { OPEN_PLUS_WELCOME, OPEN_TOUR, plusJustUnlocked, takeFirstTour, type TourSection } from "@/shared/lib/plusWelcome";
 
 const AppTour = lazy(() => import("@/app/components/dashboard/AppTour"));
+const HelpChat = lazy(() => import("@/app/components/dashboard/HelpChat"));
 const PlusWelcome = lazy(() => import("@/app/components/dashboard/PlusWelcome"));
 const Chat = lazy(() => import("@/app/components/Chat"));
 const MealsList = lazy(() => import("@/app/components/dashboard/MealsList"));
@@ -250,7 +251,7 @@ const Dashboard = () => {
   useEffect(() => { if (section !== "settings") setSettingsPage(null); }, [section]);
   const settingsTitle = section === "settings" && settingsPage ? SETTINGS_PAGE_TITLES[settingsPage] ?? null : null;
 
-  const [tourOpen, setTourOpen] = useState<false | "new" | "again">(false);
+  const [tourOpen, setTourOpen] = useState<false | "new" | "again" | readonly string[]>(false);
   const [plusWelcome, setPlusWelcome] = useState(false);
   // Cuenta nueva: la app se enseña sola la primera vez. Al activar Plus, la bienvenida sale sola.
   useEffect(() => {
@@ -971,7 +972,7 @@ const Dashboard = () => {
                   setDayPlans(next);
                   try { localStorage.setItem(`autopilot_cached_routine_${user.id}`, JSON.stringify(next)); } catch { /* sin espacio */ }
                 }} dayPlans={dayPlans} initialDay={planFocusDay} doneThisWeek={completedDays} doneToday={completedTodayDays} resumableDay={readActiveWorkout(user.id)?.plan.day}
-                // Cabecera de Entrenar: el modo en una frase (lo pinta la vista), «Entreno vacío» y «Ejercicios»
+                // Cabecera de Entrenar: el modo en una frase (lo pinta la vista), «Entrenar sin rutina» y «Ejercicios»
                 // en píldoras tranquilas y «Editar» junto a «Esta semana».
                 onEmptyWorkout={openFreeWorkout}
                 onOpenLibrary={() => setLibraryOpen(true)}
@@ -1058,7 +1059,7 @@ const Dashboard = () => {
                     setSection("home");
                     void fetchData();
                   }}
-                  // Entreno vacío: al terminar se puede guardar lo hecho como rutina («Mis rutinas»).
+                  // Entrenar sin rutina: al terminar se puede guardar lo hecho como rutina («Mis rutinas»).
                   onSaveAsRoutine={freePlans?.some((plan) => plan.day === trainingDay && plan.routine_name === FREE_WORKOUT_NAME)
                     ? async (name, exercises) => {
                       const result = await commitRoutine((plans) => addRoutine(plans, { name, exercises }), "Rutina guardada en Mis rutinas");
@@ -1332,7 +1333,7 @@ const Dashboard = () => {
   /** Recorrido y bienvenida a Plus, encima de todo: el recorrido mueve el panel de verdad por sus pestañas. */
   const showInTour = (target: TourSection) => {
     setSection(target === "scan" ? "progress" : target);
-    if (target === "scan" || target === "progress") setProgressTab(target === "scan" ? "scan" : "evolution");
+    if (target === "scan" || target === "progress") setProgressTab(target === "scan" ? "photos" : "evolution");
     window.scrollTo({ top: 0 });
   };
   const welcomeOverlay = tourOpen || plusWelcome ? (
@@ -1340,6 +1341,7 @@ const Dashboard = () => {
       {tourOpen ? (
         <AppTour
           fresh={tourOpen === "new"}
+          steps={typeof tourOpen === "object" ? tourOpen : undefined}
           nutrition={nutrition}
           plusPrice={plans.plus && !campaign && !isIOSNative() && consumerPlan === "free" ? euro(plans.plusPrice) : null}
           onShow={showInTour}
@@ -1358,6 +1360,11 @@ const Dashboard = () => {
 
   const pageContent = (
     <>
+      {!workoutMode && user && !loading && (
+        <Suspense fallback={null}>
+          <HelpChat hasPlus={nutrition} raised={nutrition} onShow={(steps) => { window.scrollTo({ top: 0 }); setTourOpen(steps.includes("*") ? "again" : steps); }} />
+        </Suspense>
+      )}
       {welcomeOverlay}
       {sharedSheets}
       {user && !workoutMode && section !== "settings" && <ResumeWorkoutBar userId={user.id} onResume={resumeFromDraft} />}

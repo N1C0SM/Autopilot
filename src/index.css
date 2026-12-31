@@ -826,6 +826,14 @@ img[src*="/exercise-images/"]:is([src*=".gif"], [src*=".apng"], [src*=".png"], [
 
 /* Luz suave de marca detrás de las mascotas en las pantallas de Plus. */
 .soft-glow { background: radial-gradient(360px circle at 50% 30%, hsl(var(--brand) / 0.16), transparent); }
+/* Recorrido: todo se oscurece menos lo que hay que tocar, con un aro que late; si fallas, da un toque. */
+.tour-spot { box-shadow: 0 0 0 3px hsl(var(--brand)), 0 0 0 200vmax rgb(0 0 0 / 0.5); }
+@media (prefers-reduced-motion: no-preference) {
+  .tour-spot { animation: tour-beat 0.9s ease-in-out infinite alternate; }
+  .tour-spot.missed { animation: tour-miss 0.32s ease-out, tour-beat 0.9s ease-in-out 0.32s infinite alternate; }
+}
+@keyframes tour-beat { to { box-shadow: 0 0 0 6px hsl(var(--brand) / 0.55), 0 0 0 200vmax rgb(0 0 0 / 0.5); } }
+@keyframes tour-miss { 45% { transform: scale(1.12); } }
 .comic-bubble { transform-origin: 50% 100%; }
 .comic-bubble::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 12px; height: 12px; translate: -50% 0; rotate: 45deg; background: #fff; border-radius: 2px; }
 .comic-bubble.beside { transform-origin: 100% 50%; }

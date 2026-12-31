@@ -1,11 +1,11 @@
-import { ICON_DOWN, ICON_UP } from "@/shared/components/ui/app-icon-mark";
+import { ICON_BOWL, ICON_DOWN, ICON_UP } from "@/shared/components/ui/app-icon-mark";
 import { cn } from "@/shared/lib/utils";
 
 /**
- * El símbolo de Autopilot (29-12-2026): la A plegada. Un trazo que sube, en luz, y otro que baja, en sombra, los dos en
+ * El símbolo de Autopilot (31-12-2026): AP plegado. La A y la P en luz y el palo que comparten en sombra, todo en
  * el color del texto. Mismos puntos que el icono (`ICON_UP`/`ICON_DOWN`), `FoldedA` y `BrandShape` en la app.
  */
-export const BRAND_VIEWBOX = { x: 140, y: 218, width: 744, height: 602 } as const;
+export const BRAND_VIEWBOX = { x: 98, y: 218, width: 828, height: 602 } as const;
 /** Negro que oscurece el trazo en sombra: así se ve igual en claro y en oscuro. */
 export const BRAND_SHADE = 0.34;
 
@@ -32,6 +32,7 @@ export function BrandMark({ size = 24, beat = false, className, label }: {
       className={cn("shrink-0 text-[hsl(var(--brand))]", className)}
     >
             <g fill="currentColor" stroke="currentColor" strokeWidth={28} strokeLinejoin="round">
+        <path d={ICON_BOWL} />
         <g className={cn(beat && "origin-center motion-safe:animate-brand-beat")} style={{ transformBox: "fill-box" }}>
           <path d={ICON_DOWN} />
           <path d={ICON_DOWN} fill="#000" stroke="#000" opacity={BRAND_SHADE} />

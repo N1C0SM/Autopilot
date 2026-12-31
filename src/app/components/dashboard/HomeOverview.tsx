@@ -388,6 +388,7 @@ const HomeOverview = ({
               type="button"
               onClick={() => selectDay(day)}
               aria-pressed={isSelected}
+              data-tour={day.isToday ? "today" : undefined}
               aria-label={`${day.name} ${day.day}${day.isToday ? ", hoy" : ""}${done ? ", entrenaste" : ""}`}
               key={day.key}
               className="flex min-w-0 flex-1 justify-center transition-transform duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -411,6 +412,7 @@ const HomeOverview = ({
         <div
           key={selected.key}
           {...dragHandlers}
+          data-tour="day"
           className={cn(
             "touch-pan-y",
             slideFrom && "animate-in duration-300 ease-out motion-reduce:animate-none",
@@ -556,7 +558,7 @@ const SessionCard = ({ plan, status, detail, next, figure, onAction, onDiscard }
       <SessionCover name={name} line={done ? doneLine("Completado.", next) : detail ?? coverLine(plan)} exercises={figure ? [figure] : []} done={done}>
         {!done && (
           <div className="flex items-center gap-2">
-            <Button size="lg" className="flex-1" onClick={onAction} aria-label={`${status === "resume" ? "Continuar" : gym ? "Empezar" : "Ver la actividad"} ${name}`}>
+            <Button size="lg" data-tour="start" className="flex-1" onClick={onAction} aria-label={`${status === "resume" ? "Continuar" : gym ? "Empezar" : "Ver la actividad"} ${name}`}>
               {status === "resume" ? "Continuar" : gym ? "Empezar" : "Ver actividad"}
             </Button>
             {onDiscard && <Button size="lg" variant="secondary" data-soft className="flex-1" onClick={onDiscard}>Descartar</Button>}

@@ -35,7 +35,7 @@ interface Props {
   /** Día de la rutina que tiene un borrador de entreno recuperable. */
   resumableDay?: string | null;
   onOpenWorkout?: (day: string) => void;
-  /** Cabecera: «Entreno vacío» y «Ejercicios», las dos píldoras tranquilas bajo el modo del plan. */
+  /** Cabecera: «Entrenar sin rutina» y «Ejercicios», las dos píldoras tranquilas bajo el modo del plan. */
   onEmptyWorkout?: () => void;
   onOpenLibrary?: () => void;
   /** «+» de la cabecera de Entreno: crea una rutina propia. */
@@ -358,17 +358,17 @@ const TrainingPlanView = ({
       <div role="tablist" aria-label="Secciones de Entreno" className="relative flex h-11 min-w-0 flex-1 items-center gap-1 rounded-full bg-[hsl(var(--segment-track,var(--secondary)))] p-1">
         <SegmentThumb />
         {([ ["plan", "Mis rutinas"], ["community", "Comunidad"] ] as const).map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={trainTab === id} onClick={() => { void hapticSelection(); setTrainTab(id); }}
+          <button key={id} type="button" role="tab" data-tour={id === "community" ? "trainTab" : "planTab"} aria-selected={trainTab === id} onClick={() => { void hapticSelection(); setTrainTab(id); }}
             className={cn("relative h-full flex-1 rounded-full px-3 type-subhead transition-colors duration-200", trainTab === id ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground")}>
             {label}
           </button>
         ))}
       </div>
-              {onNewRoutine && <button type="button" aria-label="Crear rutina" onClick={() => { void hapticTap(); onNewRoutine(); }} className="grid h-11 w-11 place-items-center rounded-full bg-card text-foreground transition-colors active:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Plus className="h-5 w-5" aria-hidden="true" /></button>}
+              {onNewRoutine && <button type="button" data-tour="newRoutine" aria-label="Crear rutina" onClick={() => { void hapticTap(); onNewRoutine(); }} className="grid h-11 w-11 place-items-center rounded-full bg-card text-foreground transition-colors active:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Plus className="h-5 w-5" aria-hidden="true" /></button>}
         <DropdownMenu>
           <DropdownMenuTrigger asChild><button type="button" aria-label="Más opciones de Entreno" onClick={() => void hapticSelection()} className="grid h-11 w-11 place-items-center rounded-full bg-card text-foreground transition-colors active:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></button></DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {onEmptyWorkout && <DropdownMenuItem onSelect={() => { void hapticTap(); onEmptyWorkout(); }}><Play className="h-4 w-4" aria-hidden="true" />Entreno vacío</DropdownMenuItem>}
+            {onEmptyWorkout && <DropdownMenuItem onSelect={() => { void hapticTap(); onEmptyWorkout(); }}><Play className="h-4 w-4" aria-hidden="true" />Entrenar sin rutina</DropdownMenuItem>}
             {onOpenLibrary && <DropdownMenuItem onSelect={() => { void hapticTap(); onOpenLibrary(); }}><BookOpen className="h-4 w-4" aria-hidden="true" />Biblioteca de ejercicios</DropdownMenuItem>}
             {onEditPlan && <DropdownMenuItem onSelect={() => { void hapticTap(); onEditPlan(); }}><Pencil className="h-4 w-4" aria-hidden="true" />Editar mi semana</DropdownMenuItem>}
           </DropdownMenuContent>
@@ -425,7 +425,7 @@ const TrainingPlanView = ({
                           </>
                           : <DropdownMenuItem onSelect={() => ask("publish", group.saved!)}><Users className="h-4 w-4" aria-hidden="true" />Publicar en la comunidad</DropdownMenuItem>)}
                       <DropdownMenuItem onSelect={() => { void hapticTap(); onEditOwn?.(group.saved!); }}><Pencil className="h-4 w-4" aria-hidden="true" />Editar</DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => onDuplicateOwn?.(group.saved!)}><Copy className="h-4 w-4" aria-hidden="true" />Duplicar</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => onDuplicateOwn?.(group.saved!)}><Copy className="h-4 w-4" aria-hidden="true" />Hacer una copia</DropdownMenuItem>
                       <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => ask("delete", group.saved!)}><Trash2 className="h-4 w-4" aria-hidden="true" />Borrar</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>

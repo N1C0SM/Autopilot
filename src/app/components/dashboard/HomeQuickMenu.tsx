@@ -7,7 +7,7 @@ import { hapticSelection, hapticTap } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
 
 export interface HomeQuickActions {
-  /** «Entreno vacío»: eliges los ejercicios y empiezas, sin rutina. */
+  /** «Entrenar sin rutina»: eliges los ejercicios y empiezas, sin rutina. */
   onEmptyWorkout: () => void;
   /** «Nueva rutina»: crea una rutina propia (también sin plan todavía). */
   onNewRoutine: () => void;
@@ -36,7 +36,7 @@ const HomeQuickMenu = ({ onEmptyWorkout, onNewRoutine, onOpenRoutines, onEditPla
     window.setTimeout(action, 250);
   };
   const items: { label: string; detail: string; icon: Icon; action: () => void; gold?: boolean }[] = [
-    { label: "Entreno vacío", detail: "Empieza ya y elige los ejercicios sobre la marcha", icon: Play, action: onEmptyWorkout, gold: true },
+    { label: "Entrenar sin rutina", detail: "Empieza ya y elige los ejercicios sobre la marcha", icon: Play, action: onEmptyWorkout, gold: true },
     { label: "Nueva rutina", detail: "Crea una sesión para tu semana", icon: Plus, action: onNewRoutine },
     { label: "Mis rutinas", detail: "Las que has guardado", icon: ListChecks, action: onOpenRoutines },
     { label: "Editar mi semana", detail: "Ejercicios, series y descansos de cada día", icon: SlidersHorizontal, action: onEditPlan },
@@ -97,7 +97,7 @@ const QuickTitle = ({ mobile }: { mobile: boolean }) => {
 };
 const QuickDescription = ({ mobile }: { mobile: boolean }) => {
   const Desc = mobile ? DrawerDescription : DialogDescription;
-  return <Desc className="sr-only">Entreno vacío, nueva rutina, mis rutinas y editar plan</Desc>;
+  return <Desc className="sr-only">Entrenar sin rutina, nueva rutina, mis rutinas y editar plan</Desc>;
 };
 
 export default HomeQuickMenu;

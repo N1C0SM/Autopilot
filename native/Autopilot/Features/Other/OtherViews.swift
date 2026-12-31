@@ -247,8 +247,12 @@ private struct MiniTabBar: View {
     /// Se ha abierto solo, en una cuenta nueva: ya conoce a la pantera del cuestionario y no se vuelve a presentar.
     private(set) var fresh = false
 
-    func show(fresh: Bool = false) {
+    /// Solo estos pasos: los ha pedido el chat de la pantera.
+    private(set) var steps: [String]?
+
+    func show(fresh: Bool = false, steps: [String]? = nil) {
         self.fresh = fresh
+        self.steps = steps
         open = true
         Task { let code: String? = try? await Backend.client.rpc("get_friend_code").execute().value; friends = code != nil }
         Task { campaign = (try? await Backend.client.rpc("get_free_campaign").execute().value) ?? false }
@@ -268,8 +272,8 @@ private struct MiniTabBar: View {
     }
 }
 
-/// Recorrido por la app (`AppTour` en la web): va sobre las pantallas de verdad. La app cambia sola a cada pestaña y una
-/// tarjeta, que apunta a la suya en la barra, la explica: la tortuga pregunta y la pantera, la mascota, responde.
+/// Recorrido por la app (`AppTour` en la web), sobre las pantallas de verdad: la pantera dice qué tocar, lo tocas tú (se
+/// ilumina), te felicita y sigue sola con lo siguiente. Nada se guarda.
 /// Al final, Plus con la compra ahí mismo.
 struct AppTour: View {
     /// Con Plus activo (o en campaña) no se ofrece.
@@ -283,10 +287,16 @@ struct AppTour: View {
     @State private var forward = true
     @ObservedObject private var tour = AppTourState.shared
     @StateObject private var demo = TourDemo()
-    /// Dónde está tocando la tortuga.
-    @State private var finger: CGPoint?
-    @State private var pressing = false
-    @State private var doing = false
+    /// Lo que te toca pulsar ahora, y dónde está.
+    @State private var awaiting: String?
+    @State private var spot: CGRect?
+    /// Has tocado fuera: el foco da un toque de atención.
+    @State private var missed = 0
+    /// Paso hecho: la pantera te felicita.
+    @State private var done = false
+    /// Has tocado la pantalla mientras hablaba: que acabe ya.
+    @State private var hurry = false
+    @State private var swipedBack = false
     /// La tortuga ya ha contestado.
     @State private var replied = false
     /// Ya lo han contado: se encogen y dejan ver la pantalla entera.
@@ -302,12 +312,12 @@ struct AppTour: View {
     @State private var acting: Task<Void, Never>?
 
     /// Lo que se ve: la app tal cual (`app`) o una de sus pantallas de verdad con datos de ejemplo.
-    enum Scene: Hashable { case hello, app, workout, summary, editor, template, picker, library, scan, result, streak, achievements, friends, settings(SettingsPage) }
+    enum Scene: Hashable { case hello, app, workout, summary, editor, template, picker, library, scan, result, streak, achievements, friends, account, settings(SettingsPage) }
     struct Page {
         let section: AppSection; let scene: Scene; let panther: String; let turtle: String; let ask: String; let title: String; let detail: String
         /// Lo que contesta la tortuga cuando ya lo ha hecho.
         let reply: String
-        /// Lo que toca la tortuga en este paso, en orden (`TourBus`).
+        /// Lo que tocas tú en este paso, en orden (`TourBus`).
         var taps: [String] = []
         /// Solo para quien ya tiene Nutrición, o si los amigos están disponibles.
         var nutrition = false
@@ -317,72 +327,94 @@ struct AppTour: View {
     }
     static let allPages: [Page] = [
         Page(section: .home, scene: .hello, panther: "pantera-alto", turtle: "tortuga-selfie", ask: "¡Hola! Yo soy la tortuga.",
-             title: "¡Ey! Soy la pantera", detail: "Es el primer día de la tortuga en el gimnasio. Ven y os lo enseño todo.", reply: "¿Empezamos ya?"),
-        Page(section: .home, scene: .app, panther: "pantera-movil", turtle: "tortuga-duda", ask: "Es mi primer día. ¿Qué hago?",
-             title: "Pulsa «Empezar»", detail: "Cada día te digo qué entrenar. Tú solo pulsas y empiezas.", reply: "¡Ah, qué fácil!", taps: ["start"]),
+             title: "¡Ey! Soy la pantera", detail: "Te enseño la app entera. Yo te digo qué tocar y lo haces tú.", reply: "¿Empezamos ya?"),
+        Page(section: .home, scene: .app, panther: "pantera-explica", turtle: "tortuga-duda", ask: "¿Y esta rutina de dónde sale?",
+             title: "Esta rutina es tuya", detail: "Te la hice con lo que me contaste al empezar: tu objetivo, tus días y tu material.", reply: "¡Ah, por eso preguntabas!"),
+        Page(section: .home, scene: .app, panther: "pantera-movil", turtle: "tortuga-duda", ask: "¿Hago lo mismo todos los días?",
+             title: "Cada día, un entreno", detail: "Esta tarjeta es la de hoy. Deslízala y ves la del día siguiente.", reply: "¡Mañana toca otra cosa!", taps: ["day"]),
+        Page(section: .home, scene: .app, panther: "pantera-senala", turtle: "tortuga-duda", ask: "¿Y estos números de arriba?",
+             title: "Es tu semana", detail: "Relleno, ya entrenaste. Gris, te toca. Sin color, descansas.", reply: "Vale, vuelvo a hoy.", taps: ["today"]),
+        Page(section: .home, scene: .app, panther: "pantera-movil", turtle: "tortuga-press-arriba", ask: "¿Y para entrenar?",
+             title: "Empieza por aquí", detail: "Cuando vayas a entrenar, pulsa «Empezar». Yo te voy guiando.", reply: "¡Ah, qué fácil!", taps: ["start"]),
         Page(section: .home, scene: .workout, panther: "pantera-explica", turtle: "tortuga-press-arriba", ask: "La última vez levanté 60…",
-             title: "Toca el número y cámbialo", detail: "Aquí pones los kilos que levantas. A la izquierda ves los de la última vez.", reply: "62,5. Madre mía…", taps: ["kg0"]),
+             title: "Pon tus kilos", detail: "Toca el número y cámbialo por lo que levantas hoy.", reply: "62,5. Madre mía…", taps: ["kg0"]),
         Page(section: .home, scene: .workout, panther: "pantera-senala", turtle: "tortuga-duda", ask: "¡Hecho! ¿Y ahora?",
-             title: "Toca la casilla", detail: "Así marcas que has terminado. El descanso empieza solo.", reply: "Uf… qué bien me viene.", taps: ["check0", "rest"]),
-        Page(section: .home, scene: .workout, panther: "pantera-explica", turtle: "tortuga-duda", ask: "Esa era solo para calentar",
-             title: "Toca el número de la serie", detail: "Elige «Calentamiento» y no cuenta. Así de fácil.", reply: "¡Marcada!", taps: ["num1", "kind-warmup"]),
+             title: "Marca la serie", detail: "Cuando la termines, toca su casilla. El descanso empieza solo.", reply: "Uf… qué bien me viene.", taps: ["check0"]),
+        Page(section: .home, scene: .workout, panther: "pantera-explica", turtle: "tortuga-duda", ask: "¿Cuánto descanso?",
+             title: "Descansa lo que te haga falta", detail: "El tiempo baja solo y te aviso al acabar. Con «+15» te das más.", reply: "¡Quince segundos más!", taps: ["rest"]),
         Page(section: .home, scene: .workout, panther: "pantera-anima", turtle: "tortuga-press-arriba", ask: "¡Quiero hacer otra!",
-             title: "Toca «Añadir serie»", detail: "Te sale una más, igual que la anterior.", reply: "¡Una más y me voy!", taps: ["addSet"]),
+             title: "¿Una más?", detail: "Añade las series que quieras con este botón.", reply: "¡Una más y me voy!", taps: ["addSet"]),
+        Page(section: .home, scene: .workout, panther: "pantera-explica", turtle: "tortuga-duda", ask: "La primera es de calentar",
+             title: "Di qué tipo de serie es", detail: "Toca su número: calentamiento, al fallo o bajando peso. Las de calentar no cuentan.", reply: "Esa no cuenta. ¡Bien!", taps: ["num1", "kind-warmup"]),
         Page(section: .home, scene: .summary, panther: "pantera-anima", turtle: "tortuga-salta", ask: "¿Todo esto lo he movido yo?",
              title: "¡Más de 5.000 kilos!", detail: "Al terminar ves lo que has hecho y lo puedes compartir.", reply: "¡Esto se lo mando a mi madre!"),
-        Page(section: .train, scene: .app, panther: "pantera-explica", turtle: "tortuga-press-arriba", ask: "¿Y mañana qué me toca?",
-             title: "Aquí están tus rutinas", detail: "Una rutina son tus entrenos de la semana. Tócala para verla o cambiarla.", reply: "¿Mañana también? Vale…"),
+        Page(section: .home, scene: .streak, panther: "pantera-anima", turtle: "tortuga-salta", ask: "¿Y si vengo todas las semanas?",
+             title: "Esa es tu racha", detail: "Suma una semana cada vez que cumples. Dentro está el calendario con todos tus entrenos.", reply: "¡No la pienso perder!"),
+        Page(section: .train, scene: .app, panther: "pantera-explica", turtle: "tortuga-press-arriba", ask: "¿Dónde veo la semana entera?",
+             title: "Aquí están tus rutinas", detail: "Arriba, la de esta semana, con todos sus días. Puedes empezar el que quieras.", reply: "Hoy hago el de piernas. O no."),
+        Page(section: .train, scene: .app, panther: "pantera-senala", turtle: "tortuga-duda", ask: "¿Y si no me gusta un ejercicio?",
+             title: "Cámbialo cuando quieras", detail: "En los tres puntos, «Editar mi semana»: ejercicios, series, descansos y días.", reply: "¡Fuera las sentadillas!"),
+        Page(section: .train, scene: .app, panther: "pantera-alto", turtle: "tortuga-press-arriba", ask: "¿Y si hoy voy a mi aire?",
+             title: "Entrena sin rutina", detail: "También en los tres puntos. Vas eligiendo ejercicios y se guarda igual.", reply: "¡Hoy mando yo!"),
         Page(section: .train, scene: .editor, panther: "pantera-movil", turtle: "tortuga-duda", ask: "¿Puedo hacer una mía?",
-             title: "Haz la tuya", detail: "Le pones nombre y añades tu primera sesión.", reply: "Pecho y espalda. Suena bien.", taps: ["routineName", "addSession"]),
+             title: "Crea la tuya", detail: "Con el «+» haces una rutina nueva. Luego la pones en tu semana o la publicas.", reply: "Pecho y espalda. Suena bien.", taps: ["addSession"]),
         Page(section: .train, scene: .editor, panther: "pantera-explica", turtle: "tortuga-press-arriba", ask: "¿Y qué ejercicios pongo?",
-             title: "Mete tus ejercicios", detail: "Toca «Añadir ejercicios» y elige los que te gusten.", reply: "Press banca y remo. ¡Toma!", taps: ["addExercise", "addMore"]),
-        Page(section: .train, scene: .editor, panther: "pantera-senala", turtle: "tortuga-duda", ask: "¿Tres series o cuatro?",
-             title: "Elige cuántas series", detail: "Toca «Añadir serie» y sale otra igual.", reply: "Cuatro… ya me duele.", taps: ["moreSets"]),
+             title: "Mete tus ejercicios", detail: "Elige los que te gusten. Cada uno te enseña cómo se hace.", reply: "Press banca. ¡Toma!", taps: ["addExercise"]),
         Page(section: .train, scene: .app, panther: "pantera-movil", turtle: "tortuga-duda", ask: "¿Y si me da pereza pensar?",
-             title: "Usa una ya hecha", detail: "En Comunidad hay rutinas listas. Tú solo eliges.", reply: "¡Cuántas hay!", taps: ["trainTab"]),
+             title: "Usa una ya hecha", detail: "En Comunidad hay rutinas listas, nuestras y de otra gente.", reply: "¡Cuántas hay!", taps: ["trainTab"]),
         Page(section: .train, scene: .template, panther: "pantera-senala", turtle: "tortuga-salta", ask: "¡Me gusta esta!",
-             title: "Toca «Aplicar al plan»", detail: "Y ya es tu rutina de la semana.", reply: "Apuntada.", taps: ["apply"]),
-        Page(section: .train, scene: .picker, panther: "pantera-anima", turtle: "tortuga-press-arriba", ask: "Hoy quiero ir por libre",
-             title: "Elige y entrena", detail: "En los tres puntos, «Entreno vacío». Tocas los ejercicios que quieras y listo.", reply: "¡Un poquito de todo!", taps: ["pick0", "pick1"]),
-        Page(section: .train, scene: .library, panther: "pantera-explica", turtle: "tortuga-duda", ask: "¿Y esto cómo se hace?",
-             title: "Búscalo y te lo enseño", detail: "En los tres puntos, «Biblioteca de ejercicios». Ves el movimiento y los músculos.", reply: "Ah, ¡era así!", taps: ["librarySearch"]),
+             title: "Ponla en tu semana", detail: "Con un toque ya es tu rutina.", reply: "Apuntada.", taps: ["apply"]),
+        Page(section: .train, scene: .library, panther: "pantera-explica", turtle: "tortuga-duda", ask: "¿Y si no sé hacer un ejercicio?",
+             title: "Míralo aquí", detail: "Todos los ejercicios: cómo se hacen y qué músculos trabajan.", reply: "¡Así que era así!"),
         Page(section: .scan, scene: .app, panther: "pantera-senala", turtle: "tortuga-selfie", ask: "¡Hay que escanearse, no se piensa!",
-             title: "Hazte una foto", detail: "El escáner mira tu cuerpo y te dice qué mejorar.", reply: "¡Allá voy!", taps: ["scanStart"]),
-        Page(section: .scan, scene: .scan, panther: "pantera-movil", turtle: "tortuga-selfie", ask: "¿Cómo me pongo?",
-             title: "De pie y de frente", detail: "Que se te vea de cuerpo entero. Tus fotos son privadas.", reply: "Salgo guapísima.", taps: ["scanFront"]),
-        Page(section: .scan, scene: .scan, panther: "pantera-explica", turtle: "tortuga-duda", ask: "¡Yo quiero estar como tú!",
-             title: "Elige a quién parecerte", detail: "Te digo cuánto te falta para estar así.", reply: "Así, pero con caparazón.", taps: ["objective"]),
-        Page(section: .scan, scene: .result, panther: "pantera-anima", turtle: "tortuga-salta", ask: "¿Un 7,4? ¡Notable!",
-             title: "Esta es tu nota", detail: "Va del 0 al 10. Debajo tienes lo que puedes mejorar.", reply: "¡Y sin estudiar!"),
+             title: "Hazte una foto", detail: "El escáner mira tu cuerpo y te dice qué mejorar. Tus fotos son privadas.", reply: "¡Allá voy!", taps: ["scanStart"]),
+        Page(section: .scan, scene: .result, panther: "pantera-anima", turtle: "tortuga-salta", ask: "¿Y qué me dice?",
+             title: "Te pone nota", detail: "Del 0 al 10, y dos cosas que mejorar.", reply: "¡Y sin estudiar!", plus: true),
+        Page(section: .scan, scene: .result, panther: "pantera-anima", turtle: "tortuga-salta", ask: "¿Y qué me dice?",
+             title: "Tu físico, a fondo", detail: "Tu nota y cada músculo. Con «Aplicar todo» ajusta tu rutina y tus comidas.", reply: "¡Y sin estudiar!", nutrition: true),
+        Page(section: .scan, scene: .app, panther: "pantera-movil", turtle: "tortuga-selfie", ask: "¿Y dentro de un mes?",
+             title: "Compara tus fotos", detail: "Repite la foto cada mes. Se guardan aquí y puedes ver dos juntas.", reply: "¡Ese soy yo!"),
         Page(section: .progress, scene: .app, panther: "pantera-anima", turtle: "tortuga-salta", ask: "¿Se me nota ya?",
-             title: "Mira cómo mejoras", detail: "Tu peso, tus récords y tu fuerza. Se actualizan solos.", reply: "¡Mira cómo sube!"),
-        Page(section: .progress, scene: .streak, panther: "pantera-anima", turtle: "tortuga-salta", ask: "¿Y si una semana no puedo?",
-             title: "No pierdes la racha", detail: "Entrenas cada semana y sube. Si un mes fallas una, te la guardo.", reply: "Menos mal."),
-        Page(section: .progress, scene: .achievements, panther: "pantera-senala", turtle: "tortuga-press-arriba", ask: "¡Quiero todas las medallas!",
-             title: "Entrena y gánalas", detail: "Cuanto más entrenas, más consigues. Aquí ves las que te faltan.", reply: "¡Ya voy, ya voy!"),
+             title: "Tus músculos suben de nivel", detail: "Cuanto más entrenas uno, más sube. Aquí ves cuáles van por detrás.", reply: "¡Mira cómo sube!"),
+        Page(section: .progress, scene: .app, panther: "pantera-senala", turtle: "tortuga-press-arriba", ask: "¿Cuál ha sido mi mejor día?",
+             title: "Tus mejores marcas", detail: "Lo máximo que has hecho en cada ejercicio, con su gráfica. Se guarda solo.", reply: "¡Ese disco es mío!"),
+        Page(section: .progress, scene: .achievements, panther: "pantera-alto", turtle: "tortuga-salta", ask: "¿Me dais una medalla?",
+             title: "Tus logros", detail: "Ganas uno al entrenar más días, mover más kilos o mantener la racha.", reply: "¡Me la cuelgo ya!"),
         Page(section: .progress, scene: .friends, panther: "pantera-explica", turtle: "tortuga-duda", ask: "Mi primo dice que entrena más",
              title: "Invítale y lo vemos", detail: "Mándale tu código y veréis quién entrena más cada semana.", reply: "¡Se va a enterar!", friends: true),
-        Page(section: .nutrition, scene: .app, panther: "pantera-explica", turtle: "tortuga-duda", ask: "¿Y hoy qué como?",
-             title: "Esto te toca hoy", detail: "Comidas solo con lo que te gusta. Cuando la comes, la marcas.", reply: "¡Qué hambre!", nutrition: true),
-        Page(section: .home, scene: .settings(.perfil), panther: "pantera-movil", turtle: "tortuga-selfie", ask: "¡Quiero salir yo!",
-             title: "Ponte una foto", detail: "La tuya, o la cara de una de nosotras. En Ajustes › Perfil.", reply: "¡Qué planta tengo!", taps: ["face-tortuga"]),
         Page(section: .home, scene: .settings(.entreno), panther: "pantera-senala", turtle: "tortuga-duda", ask: "¿Y si se me olvida venir?",
              title: "Yo te aviso", detail: "Si te toca entrenar, te lo recuerdo. Si toca descansar, también.", reply: "Vale, pero con cariño."),
-        Page(section: .home, scene: .settings(.apariencia), panther: "pantera-anima", turtle: "tortuga-salta", ask: "¿Mi cara en el móvil?",
-             title: "Cambia el icono", detail: "Elige el que verás en tu móvil. Y aquí mismo, claro u oscuro.", reply: "¡Soy un icono!", taps: ["icon-tortuga"]),
+        Page(section: .home, scene: .account, panther: "pantera-movil", turtle: "tortuga-duda", ask: "¿Y si cambio de objetivo?",
+             title: "Todo se cambia en Ajustes", detail: "Se abre tocando tu foto, arriba. Tu objetivo, tus días y este recorrido están ahí.", reply: "Lo apunto. Bueno, no hace falta."),
+        Page(section: .nutrition, scene: .app, panther: "pantera-explica", turtle: "tortuga-duda", ask: "¿Y hoy qué como?",
+             title: "Esto te toca hoy", detail: "Comidas solo con lo que te gusta. Cuando la comes, la marcas.", reply: "¡Qué hambre!", nutrition: true),
+        Page(section: .home, scene: .workout, panther: "pantera-senala", turtle: "tortuga-press-arriba", ask: "¿Y cuánto levanto mañana?",
+             title: "Los kilos los pongo yo", detail: "Miro lo que has hecho y te digo cuánto levantar la próxima vez.", reply: "¡Tú mandas!", nutrition: true),
+        Page(section: .home, scene: .app, panther: "pantera-alto", turtle: "tortuga-duda", ask: "¿Y si luego se me olvida todo?",
+             title: "Pregúntame lo que quieras", detail: "Estoy siempre aquí abajo. Te digo si se puede y te lo enseño.", reply: "¡Te voy a freír a preguntas!", taps: ["help"]),
+        Page(section: .home, scene: .app, panther: "pantera-alto", turtle: "tortuga-salta", ask: "¿Y todo esto cuánto cuesta?",
+             title: "Hasta aquí, todo gratis", detail: "Tu rutina, tus registros, el escáner básico y tu progreso. Ahora, lo que añade Plus.", reply: "¡A ver, a ver!", plus: true),
         Page(section: .nutrition, scene: .app, panther: "pantera-explica", turtle: "tortuga-duda", ask: "¿Y si quiero saber qué comer?",
              title: "Eso te lo da Plus", detail: "Te digo qué comer cada día, solo con lo que te gusta.", reply: "¡Eso me interesa!", plus: true),
+        Page(section: .scan, scene: .result, panther: "pantera-senala", turtle: "tortuga-selfie", ask: "¿Y qué músculo me falta?",
+             title: "El escáner, a fondo", detail: "Con Plus lo ves músculo a músculo y ajusta tu rutina y tus comidas.", reply: "¡Espalda, voy a por ti!", plus: true),
         Page(section: .home, scene: .workout, panther: "pantera-senala", turtle: "tortuga-press-arriba", ask: "¿Y cuánto levanto mañana?",
              title: "También te lo digo", detail: "Con Plus miro lo que has hecho y te pongo los kilos que tocan.", reply: "¡Entonces lo quiero!", plus: true),
     ]
+    /// Lo que hay que tocar en cada paso, dicho en corto (`TOUR_HINTS` en la web).
+    static let hints: [String: String] = ["day": "Desliza la tarjeta", "today": "Toca el día de hoy", "streak": "Toca la llama", "start": "Toca «Empezar»", "kg0": "Toca el 60", "check0": "Toca la casilla", "help": "Tócame aquí abajo", "rest": "Toca el descanso", "num1": "Toca el 2", "kind-warmup": "Toca «Calentamiento»", "addSet": "Toca «Añadir serie»", "addSession": "Toca «Añadir la primera sesión»", "newRoutine": "Toca el «+»", "addExercise": "Toca «Añadir ejercicios»", "trainTab": "Toca «Comunidad»", "apply": "Toca «Aplicar al plan»", "scanStart": "Toca el botón de escanear"]
+    /// Lo que dice la pantera cuando lo haces (`TOUR_PRAISE`).
+    static let praise = ["¡Muy bien!", "¡Eso es!", "¡Así se hace!", "¡Perfecto!"]
+    /// Lo principal, para quien entra por primera vez (`TOUR_CORE`); el resto se le pregunta a la pantera.
+    static let core: Set<String> = ["¡Ey! Soy la pantera", "Esta rutina es tuya", "Cada día, un entreno", "Empieza por aquí", "Pon tus kilos", "Marca la serie", "Aquí están tus rutinas", "Hazte una foto", "Tus músculos suben de nivel", "Esto te toca hoy", "Pregúntame lo que quieras", "Hasta aquí, todo gratis", "Eso te lo da Plus"]
     static let freshTitle = "¡Esta es tu app!"
-    static let freshDetail = "Tu plan ya está puesto. ¿Entrenamos o te la enseño antes?"
+    static let freshDetail = "Tu rutina ya está hecha con tus respuestas. ¿Entrenamos o te enseño la app antes?"
     private var fresh: Bool { tour.fresh && page.scene == .hello }
     static let plusTitle = "¡De 60 a 62,5!"
     static let plusAsk = "¡Lo quiero todo!"
     static let plusDetail = "Con Plus subes tú también. Pruébalo 7 días gratis."
-    private var pages: [Page] { Self.allPages.filter { (!$0.nutrition || !offersPlus) && (!$0.friends || tour.friends) && (!$0.plus || offersPlus) } }
-    private var count: Int { pages.count + (offersPlus ? 1 : 0) }
+    private var pages: [Page] { Self.allPages.filter { (!$0.nutrition || !offersPlus) && (!$0.friends || tour.friends) && (!$0.plus || offersPlus) && (tour.steps?.contains($0.title) ?? (!tour.fresh || Self.core.contains($0.title))) } }
+    private var count: Int { pages.count + (offersPlus && tour.steps == nil ? 1 : 0) }
     private var onPlus: Bool { index >= pages.count }
     private var page: Page { pages[min(index, pages.count - 1)] }
 
@@ -400,11 +432,14 @@ struct AppTour: View {
                         .allowsHitTesting(false).accessibilityHidden(true)
                         .id(page.scene).transition(.opacity)
                 }
+                if let spot { TourSpot(frame: spot, missed: missed).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true).transition(.opacity) }
+                // Los toques son tuyos: aquí se mira si has dado donde toca.
+                Color.clear.contentShape(Rectangle()).ignoresSafeArea()
+                    .onTapGesture(coordinateSpace: .global) { touch($0) }.accessibilityHidden(true)
                 card
                     // La barra de pestañas se queda a la vista.
                     .padding(.bottom, page.scene == .app && !atTop ? 62 : 0)
                     .frame(maxHeight: .infinity, alignment: atTop ? .top : .bottom)
-                if let finger { TourTouch(pressing: pressing).position(finger).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true).transition(.opacity) }
             }
         }
         .environment(\.colorScheme, .dark)
@@ -412,10 +447,12 @@ struct AppTour: View {
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 30).onEnded { value in
             guard !onPlus, abs(value.translation.width) > abs(value.translation.height) else { return }
+            // «Desliza la tarjeta»: el gesto es tuyo, no pasa de paso.
+            if awaiting == "day" { swipedBack = value.translation.width > 0; awaiting = nil; return }
             if value.translation.width < -50 { next() } else if value.translation.width > 50, index > 0 { go(index - 1) }
         })
         .onAppear {
-            onShow(page.section); titleFocused = true; act()
+            demo.prepare(page); onShow(page.section); titleFocused = true; act()
         }
         .onDisappear { acting?.cancel(); TourLift.shared.app = 0; TourLift.shared.demo = 0 }
     }
@@ -428,7 +465,7 @@ struct AppTour: View {
     private func go(_ to: Int) {
         forward = to > index
         Haptics.selection()
-        acting?.cancel(); finger = nil; pressing = false; doing = false; replied = false; small = false
+        acting?.cancel(); awaiting = nil; spot = nil; done = false; hurry = false; replied = false; small = false
         withAnimation(.easeInOut(duration: 0.3)) { TourLift.shared.app = 0 }
         // La misma pantalla sigue por donde iba; una nueva empieza arriba.
         if to >= pages.count || onPlus || pages[to].scene != page.scene { TourLift.shared.demo = 0 }
@@ -438,60 +475,81 @@ struct AppTour: View {
         act()
     }
 
-    /// La tortuga hace lo que cuenta la pantera: busca el control, lleva el dedo y lo pulsa.
     private func scroll(by delta: CGFloat) {
         withAnimation(.easeInOut(duration: 0.45)) {
             if page.scene == .app { TourLift.shared.app = max(0, TourLift.shared.app + delta) } else { TourLift.shared.demo = max(0, TourLift.shared.demo + delta) }
         }
     }
 
+    /// Zona que se pulsa: el control o, en el selector de Entreno, su mitad de «Comunidad».
+    private func target(_ id: String) -> CGRect? {
+        guard let frame = TourBus.frames[id] else { return nil }
+        return id == "trainTab" ? CGRect(x: frame.midX, y: frame.minY, width: frame.width / 2, height: frame.height) : frame
+    }
+
+    /// Tu toque: si das donde toca, cuenta; si no, el foco avisa.
+    private func touch(_ point: CGPoint) {
+        guard let id = awaiting, let frame = target(id) else { hurry = true; return }
+        // La tarjeta se desliza, no se toca (con VoiceOver o en el Mac sí vale un clic).
+        #if os(iOS)
+        if id == "day" { Haptics.warning(); missed += 1; return }
+        #endif
+        if frame.insetBy(dx: min(0, (frame.width - 56) / 2) - 8, dy: min(0, (frame.height - 56) / 2) - 8).contains(point) { awaiting = nil } else { Haptics.warning(); missed += 1 }
+    }
+
+    /// Un paso: la pantera lo cuenta, se aparta, se ilumina lo que toca y espera a que lo pulses tú.
     private func act() {
         guard !onPlus else { return }
         let page = page
         acting = Task {
-            if page.scene == .app, page.title == "Aquí están tus rutinas" { TourBus.taps.send("train.routines") }
+            if page.title == "Aquí están tus rutinas" { TourBus.taps.send("train.routines") }
+            // Hoy, siempre por el día de hoy (salvo al volver a él, que lo tocas tú).
+            if page.section == .home, page.scene == .app, page.taps != ["today"] { TourBus.taps.send("today") }
             guard (try? await Task.sleep(for: .milliseconds(500))) != nil else { return }
             // En el entreno, la tabla de series a la vista desde el principio.
             if page.scene == .workout, let table = TourBus.frames["check2"] ?? TourBus.frames["kg0"], !visible.contains(table.maxY + 60) { scroll(by: table.maxY + 60 - visible.upperBound) }
-            guard (try? await Task.sleep(for: .milliseconds(700 + 32 * (page.title.count + page.detail.count)))) != nil else { return }
-            if page.scene != .hello, !voiceOver {
-                withAnimation(reduceMotion ? nil : .smooth(duration: 0.4)) { small = true }
-                guard (try? await Task.sleep(for: .milliseconds(450))) != nil else { return }
+            for _ in 0..<(12 + (page.title.count + page.detail.count) / 3) where !hurry {
+                guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
             }
-            // Ya ha preguntado: se sienta con su móvil y lo hace. Lo que se ve es su pantalla.
-            if !page.taps.isEmpty { doing = true }
+            guard page.scene != .hello, !voiceOver else { withAnimation(.smooth(duration: 0.35)) { replied = true }; return }
+            withAnimation(reduceMotion ? nil : .smooth(duration: 0.4)) { small = true }
+            guard (try? await Task.sleep(for: .milliseconds(400))) != nil, !page.taps.isEmpty else { return }
             for id in page.taps {
-                for _ in 0..<16 where TourBus.frames[id] == nil {
+                for _ in 0..<20 where TourBus.frames[id] == nil {
                     guard (try? await Task.sleep(for: .milliseconds(150))) != nil else { return }
                 }
-                // Lo que queda fuera de la vista se busca desplazando la pantalla, como cualquiera con el dedo.
-                if let frame = TourBus.frames[id], id != "rest", id != "apply", id != "trainTab", !visible.contains(frame.midY) {
+                // Lo que queda fuera de la vista se acerca solo.
+                if let frame = target(id), id != "apply", id != "trainTab", id != "help", !visible.contains(frame.midY) {
                     scroll(by: frame.midY - (visible.lowerBound + visible.upperBound) / 2)
                     guard (try? await Task.sleep(for: .milliseconds(550))) != nil else { return }
                 }
-                if let frame = TourBus.frames[id] {
-                    let point = CGPoint(x: id == "trainTab" ? frame.minX + frame.width * 0.75 : id == "moreSets" ? frame.maxX - 22 : frame.midX, y: frame.midY)
-                    withAnimation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.85)) { finger = point }
-                    guard (try? await Task.sleep(for: .milliseconds(450))) != nil else { return }
-                    withAnimation(.easeOut(duration: 0.12)) { pressing = true }
-                    guard (try? await Task.sleep(for: .milliseconds(150))) != nil else { return }
+                // Hoy no hay nada que pulsar (semana hecha, sin conexión): se cuenta y se sigue con la flecha.
+                guard target(id) != nil else { return }
+                if let frame = target(id) {
+                    withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) { spot = frame; awaiting = id }
+                    while awaiting == id {
+                        guard (try? await Task.sleep(for: .milliseconds(80))) != nil else { return }
+                        // La pantalla puede moverse (una foto que llega): el foco la sigue.
+                        if let now = target(id), now != spot { spot = now }
+                    }
                 }
-                Haptics.tap()
+                Haptics.success()
+                withAnimation(.easeOut(duration: 0.25)) { spot = nil }
                 demo.tap(id)
-                TourBus.taps.send(id == "trainTab" ? "train.community" : id)
-                withAnimation(.smooth(duration: 0.25)) { pressing = false }
-                guard (try? await Task.sleep(for: .milliseconds(id == "routineName" || id == "librarySearch" ? 1300 : 800))) != nil else { return }
+                TourBus.taps.send(id == "trainTab" ? "train.community" : id == "day" && swipedBack ? "day.back" : id)
+                guard (try? await Task.sleep(for: .milliseconds(350))) != nil else { return }
             }
-            withAnimation(.easeOut(duration: 0.3)) { finger = nil }
-            // La sesión recién creada, a la vista.
-            if page.taps.last == "addSession", let frame = TourBus.frames["addExercise"], !visible.contains(frame.maxY) { scroll(by: frame.midY - (visible.lowerBound + visible.upperBound) / 2) }
-            withAnimation(.smooth(duration: 0.35)) { replied = true }
+            withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) { done = true }
+            A11y.announce(Self.praise[index % Self.praise.count])
+            // Un momento para ver lo que ha pasado y, sola, lo siguiente.
+            guard (try? await Task.sleep(for: .milliseconds(1900))) != nil else { return }
+            next()
         }
     }
 
     private var card: some View {
         ComicCard(panther: page.panther, turtle: page.turtle, ask: replied ? page.reply : page.ask, title: fresh ? Self.freshTitle : page.title, detail: fresh ? Self.freshDetail : page.detail, hello: page.scene == .hello, index: index, count: count,
-                  forward: forward, last: "Empezar", doing: doing, pressing: pressing, small: small, onStart: fresh ? { close(); NotificationCenter.default.post(name: .startTodayWorkout, object: nil) } : nil,
+                  forward: forward, last: tour.steps == nil ? "Empezar" : "Listo", hint: awaiting.flatMap { Self.hints[$0] } ?? page.title, praise: done ? Self.praise[index % Self.praise.count] : nil, reply: page.reply, small: small, onStart: fresh ? { close(); NotificationCenter.default.post(name: .startTodayWorkout, object: nil) } : nil,
                   onExpand: { withAnimation(.smooth(duration: 0.4)) { small = false } }, onSkip: close, onNext: next)
     }
 
@@ -545,9 +603,10 @@ struct ComicCard: View {
     /// Saludo del principio: las dos en grande y la pantera habla primero.
     var hello = false
     let index: Int; let count: Int; let forward: Bool; let last: String
-    /// La tortuga lo está haciendo en su móvil, y da un golpecito con cada toque.
-    var doing = false
-    var pressing = false
+    /// Encogida: lo que tienes que tocar o, ya hecho, la felicitación (y lo que dice la tortuga).
+    var hint = ""
+    var praise: String?
+    var reply = ""
     /// Encogidas: solo las dos y «Siguiente», para que se vea la pantalla. Tocando a la pantera lo repite.
     var small = false
     /// Cuenta nueva: entrenar ya, sin ver el recorrido (queda en Ajustes).
@@ -631,12 +690,11 @@ struct ComicCard: View {
     /// bocadillo de la tortuga a su lado, para dejar la pantalla entera a la app.
     private var mascots: some View {
         HStack(alignment: .bottom, spacing: 0) {
-            Mascot(name: panther, size: hello ? CGSize(width: 220, height: 220) : small ? CGSize(width: 70, height: 66) : CGSize(width: 88, height: 84), delay: 0.05, from: -1, talking: said > 0 && said < title.count + detail.count)
+            Mascot(name: panther, size: hello ? CGSize(width: 220, height: 220) : small ? CGSize(width: 74, height: 72) : CGSize(width: 88, height: 84), delay: 0.05, from: -1, talking: said > 0 && said < title.count + detail.count)
                 .id("p\(index)").transition(.asymmetric(insertion: .identity, removal: .opacity))
                 .overlay { if small { Color.clear.contentShape(Rectangle()).onTapGesture { Haptics.tap(); onExpand() }.accessibilityLabel("Repetir la explicación").accessibilityAddTraits(.isButton) } }
-            if small { nextButton.padding(.leading, 6).padding(.bottom, 8).transition(.opacity) }
-            Spacer(minLength: hello ? -40 : 4)
-            if hello {
+            if small { bar } else { Spacer(minLength: hello ? -40 : 4) }
+            if small { EmptyView() } else if hello {
                 VStack(spacing: 6) { bubble; tortoise }
             } else {
                 HStack(alignment: .center, spacing: 10) { bubble; tortoise }
@@ -644,7 +702,7 @@ struct ComicCard: View {
         }
         // Encogidas van en su propia barra, para que se distingan de la app.
         .background(alignment: .bottom) {
-            if small { Capsule().fill(Palette.secondary).frame(height: 60).shadow(color: .black.opacity(0.45), radius: 14, y: 4).padding(.horizontal, -10).transition(.opacity) }
+            if small { RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Palette.secondary).frame(height: 64).shadow(color: .black.opacity(0.45), radius: 14, y: 4).padding(.horizontal, -10).transition(.opacity) }
         }
         .padding(.horizontal, 10)
         .accessibilityElement(children: .contain)
@@ -652,6 +710,21 @@ struct ComicCard: View {
 }
 
 private extension ComicCard {
+    /// La barra: qué tocar y, al hacerlo, «¡Muy bien!» con la tortuga celebrándolo.
+    var bar: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(praise ?? hint).font(.apHeadline).foregroundStyle(praise == nil ? Palette.foreground : Palette.brandGold).lineLimit(2).minimumScaleFactor(0.85)
+                if praise != nil { Text(reply).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .id(praise ?? hint).transition(.opacity)
+            if praise == nil { nextButton } else {
+                Mascot(name: "tortuga-salta", size: CGSize(width: 62, height: 68), delay: 0, from: 1).transition(.opacity)
+            }
+        }
+        .padding(.leading, 6).frame(height: 64)
+    }
     var nextButton: some View {
         Button { onNext() } label: {
             Group {
@@ -667,9 +740,8 @@ private extension ComicCard {
         SpeechBubble(text: ask, beside: !hello).id("b\(index)\(ask)").transition(.asymmetric(insertion: .identity, removal: .opacity))
     }
     var tortoise: some View {
-        Mascot(name: doing ? "tortuga-movil" : turtle, size: hello ? CGSize(width: 160, height: 170) : small ? CGSize(width: 66, height: 64) : CGSize(width: 84, height: 80), delay: doing ? 0 : 0.16, from: 1)
-            .scaleEffect(pressing ? 0.97 : 1, anchor: .bottom)
-            .id("t\(index)\(doing)").transition(.asymmetric(insertion: .identity, removal: .opacity))
+        Mascot(name: turtle, size: hello ? CGSize(width: 160, height: 170) : CGSize(width: 84, height: 80), delay: 0.16, from: 1)
+            .id("t\(index)").transition(.asymmetric(insertion: .identity, removal: .opacity))
     }
 }
 
@@ -938,12 +1010,12 @@ struct PlusPerkList: View {
                 }
             }
         }
-        if done || ["kg0", "check0", "addSet"].contains(page.taps.first) { workout.skipRest() }
+        if done || ["kg0", "check0", "addSet", "num1"].contains(page.taps.first) { workout.skipRest() }
         sheet = false
         workout.draft.startedAt = Date().addingTimeInterval(done ? -45 * 60 : -6 * 60)
         workout.finishedAt = done ? Date() : nil
         workout.records = done ? [bench] : []
-        workout.advice = page.plus
+        workout.advice = page.plus || page.nutrition
     }
 
     func tap(_ id: String) {
@@ -1010,6 +1082,7 @@ private struct TourScene: View {
         case .streak: NavigationStack { StreakSheet(info: TourDemo.streak, days: TourDemo.days).navigationTitle("Racha").inlineTitle() }
         case .achievements: titled("Logros") { AchievementsGrid(stats: .init(sessions: 12, volumeKg: 14_200, longestStreak: 4, bestLevel: 1)) }
         case .friends: titled("Amigos") { FriendsSection() }
+        case .account: NavigationStack { AccountView() }
         case .settings(let page): NavigationStack { AccountView(only: page) }
         }
     }
@@ -1032,16 +1105,245 @@ private extension View {
     }
 }
 
-/// El toque de la tortuga, como en una grabación de pantalla: un círculo que aparece justo donde pulsa.
-private struct TourTouch: View {
-    let pressing: Bool
+/// Lo que tienes que tocar: todo se oscurece menos eso, con un aro que late y da un toque si fallas.
+private struct TourSpot: View {
+    let frame: CGRect
+    let missed: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var beat = false
 
     var body: some View {
+        let hole = frame.insetBy(dx: min(-6, (frame.width - 48) / 2), dy: min(-6, (frame.height - 48) / 2))
+        let shape = RoundedRectangle(cornerRadius: min(20, hole.height / 2), style: .continuous)
         ZStack {
-            Circle().stroke(Palette.brandGold, lineWidth: 3).frame(width: 58, height: 58).scaleEffect(pressing ? 1.35 : 0.8).opacity(pressing ? 0.9 : 0)
-            Circle().fill(.white.opacity(0.35)).overlay { Circle().strokeBorder(.white.opacity(0.9), lineWidth: 2) }
-                .frame(width: 44, height: 44).scaleEffect(pressing ? 0.75 : 1).shadow(color: .black.opacity(0.4), radius: 6)
+            Color.black.opacity(0.5)
+                .overlay { shape.frame(width: hole.width, height: hole.height).position(x: hole.midX, y: hole.midY).blendMode(.destinationOut) }
+                .compositingGroup()
+            shape.stroke(Palette.brandGold, lineWidth: 3).frame(width: hole.width, height: hole.height)
+                .scaleEffect(beat ? 1.05 : 1).opacity(beat ? 0.55 : 1)
+                .phaseAnimator([0, 1, 0], trigger: missed) { view, phase in view.scaleEffect(phase == 1 ? 1.16 : 1) } animation: { _ in .spring(response: 0.22, dampingFraction: 0.5) }
+                .position(x: hole.midX, y: hole.midY)
         }
+        .onAppear { guard !reduceMotion else { return }; withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { beat = true } }
+    }
+}
+
+/// El chat de la pantera (`helpTopics.ts` en la web, los mismos temas): entiende la pregunta por sus palabras, responde al
+/// momento, sin conexión y sin IA, y «Enséñamelo» abre el recorrido solo con esos pasos («*», entero).
+struct HelpTopic: Identifiable {
+    let id: String; let question: String; let keys: [String]; let answer: String; var free: String?; let steps: [String]
+
+    static let hello = "¿Qué quieres saber? Te digo si se puede y te lo enseño."
+    static let unknown = "Eso todavía no lo sé. Prueba con otras palabras o elige una de estas."
+    static let start = ["empezar", "cambiar", "escaner", "crear", "comida", "plus"]
+    static let all: [HelpTopic] = [
+        HelpTopic(id: "origen", question: "¿De dónde sale mi rutina?", keys: ["de donde sale", "de donde viene", "quien hizo", "quien ha hecho", "por que me sale", "porque me sale", "por que esta rutina", "quien me puso"],
+                  answer: "Te la hice yo con lo que me contaste al empezar: tu objetivo, tus días y tu material. Puedes cambiarla cuando quieras.", steps: ["Esta rutina es tuya", "Aquí están tus rutinas"]),
+        HelpTopic(id: "dias", question: "¿Cómo veo el entreno de mañana?", keys: ["manana", "otro dia", "otros dias", "dia siguiente", "desliz", "que me toca", "esta semana", "numeros de arriba"],
+                  answer: "Desliza la tarjeta de Hoy, o toca un día arriba. Relleno es entrenado, gris es que te toca y sin color, descanso.", steps: ["Cada día, un entreno", "Es tu semana"]),
+        HelpTopic(id: "empezar", question: "¿Cómo empiezo a entrenar?", keys: ["empez", "empiez", "comenz", "comienz", "iniciar", "hacer el entreno", "terminar entreno", "acabar entreno", "finaliz"],
+                  answer: "Pulsa «Empezar» en la tarjeta de Hoy. Cuando termines, «Finalizar» lo guarda todo.", steps: ["Empieza por aquí", "Pon tus kilos", "Marca la serie"]),
+        HelpTopic(id: "kilos", question: "¿Dónde apunto los kilos?", keys: ["kilo", "kg", "apunt", "anot", "registr", "repeticion", "reps", "poner el peso", "cambiar el peso", "pongo el peso"],
+                  answer: "Dentro del entreno, toca el número de la serie y escribe. Si ya entrenaste antes, sale lo de la última vez.", steps: ["Pon tus kilos", "Marca la serie"]),
+        HelpTopic(id: "series", question: "¿Puedo hacer más series?", keys: ["mas series", "otra serie", "anadir serie", "anado serie", "agregar serie", "quitar serie", "borrar serie", "eliminar serie", "marc", "casilla", "serie"],
+                  answer: "Sí. Con «Añadir serie» sumas las que quieras. Al acabar cada una, toca su casilla.", steps: ["Marca la serie", "¿Una más?"]),
+        HelpTopic(id: "tipo", question: "¿Cómo marco una serie de calentamiento?", keys: ["calent", "calenta", "calentamiento", "al fallo", "dropset", "drop set", "superserie", "super serie", "biserie", "tipo de serie", "bajando peso"],
+                  answer: "Sí, se puede. Toca el número de la serie y elige calentamiento, al fallo o bajando peso. Ahí mismo haces superseries.", steps: ["Di qué tipo de serie es"]),
+        HelpTopic(id: "descanso", question: "¿Cómo cambio el descanso?", keys: ["descans", "cronometro", "temporizador", "segundos entre", "minutos entre"],
+                  answer: "Empieza solo al marcar la serie. Puedes sumar o quitar 15 segundos, o saltarlo.", steps: ["Descansa lo que te haga falta"]),
+        HelpTopic(id: "compartir", question: "¿Puedo compartir mi entreno?", keys: ["compart", "instagram", "historias", "tarjeta para", "ensenar mi entreno"],
+                  answer: "Sí. Al terminar te salen unas tarjetas con lo que has hecho. Eliges una y la mandas donde quieras.", steps: ["¡Más de 5.000 kilos!"]),
+        HelpTopic(id: "racha", question: "¿Qué es la racha?", keys: ["racha", "llama", "fuego", "calendario", "historial", "entrenos pasados", "entrenos anteriores", "que hice"],
+                  answer: "Las semanas seguidas que has cumplido. Toca la llama de Hoy y verás el calendario con todos tus entrenos.", steps: ["Esa es tu racha"]),
+        HelpTopic(id: "cambiar", question: "¿Puedo cambiar un ejercicio?", keys: ["cambiar ejercicio", "cambiar un ejercicio", "cambio un ejercicio", "cambio ejercicio", "quitar ejercicio", "quitar un ejercicio", "quito un ejercicio", "otro ejercicio", "sustitu", "modific", "editar", "edito", "no me gusta", "mover un dia", "cambiar de dia", "cambiar el dia", "cambiar rutina", "cambiar la rutina", "cambio la rutina", "maquina ocupada"],
+                  answer: "Sí. En Entreno, toca los tres puntos y «Editar mi semana»: cambias ejercicios, series, descansos y días.", steps: ["Cámbialo cuando quieras"]),
+        HelpTopic(id: "libre", question: "¿Puedo entrenar sin rutina?", keys: ["sin rutina", "libre", "a mi aire", "improvis", "vacio"],
+                  answer: "Sí. En los tres puntos de Entreno, «Entrenar sin rutina». Vas eligiendo ejercicios y se guarda igual.", steps: ["Entrena sin rutina"]),
+        HelpTopic(id: "crear", question: "¿Puedo crear mi rutina?", keys: ["crear", "creo", "nueva rutina", "rutina nueva", "propia", "hacer una rutina", "hacer mi rutina", "hago una rutina", "rutina mia", "portada"],
+                  answer: "Sí. En Entreno, el «+». Le pones nombre y foto, añades sesiones y ejercicios, y la pones en tu semana.", steps: ["Crea la tuya", "Mete tus ejercicios"]),
+        HelpTopic(id: "publicar", question: "¿Puedo publicar mi rutina?", keys: ["public", "publi", "publ", "subir mi rutina", "subir rutina", "subo mi rutina", "compartir mi rutina", "compartir rutina"],
+                  answer: "Sí. En «Rutinas propias», toca los tres puntos de la tuya y «Publicar en la comunidad». La revisamos y sale con tu nombre.", steps: ["Crea la tuya", "Usa una ya hecha"]),
+        HelpTopic(id: "comunidad", question: "¿Hay rutinas ya hechas?", keys: ["comunidad", "ya hecha", "hechas", "plantilla", "push pull", "ppl", "full body", "torso pierna", "rutinas de otr", "copiar una rutina"],
+                  answer: "Sí. En Entreno, «Comunidad». Ábrela, mírala y con un toque la pones en tu semana.", steps: ["Usa una ya hecha", "Ponla en tu semana"]),
+        HelpTopic(id: "tecnica", question: "¿Cómo se hace un ejercicio?", keys: ["como se hace", "como hago el", "como hago la", "como hacer el", "como hacer la", "tecnica", "video", "gif", "animacion", "biblioteca", "lista de ejercicios", "todos los ejercicios", "que musculo trabaja"],
+                  answer: "Toca su dibujo y verás el movimiento, los pasos y los músculos. Están todos en la biblioteca, en los tres puntos de Entreno.", steps: ["Míralo aquí"]),
+        HelpTopic(id: "escaner", question: "¿Cómo funciona el escáner?", keys: ["escan", "scan", "fisico", "mi cuerpo", "grasa", "nota", "analiz", "foto"],
+                  answer: "En Progreso, «Cuerpo». Te haces una foto y te digo tu nota, cada músculo y qué mejorar. Con «Aplicar todo» ajusto tu plan.",
+                  free: "En Progreso, «Cuerpo». Te haces una foto y te digo tu nota y dos cosas que mejorar. Con Plus, músculo a músculo.", steps: ["Hazte una foto", "Te pone nota", "Tu físico, a fondo"]),
+        HelpTopic(id: "comparar", question: "¿Puedo comparar mis fotos?", keys: ["comparar foto", "comparar mis", "comparo mis", "comparar las foto", "antes y despues", "dos fotos", "fotos antiguas", "mis escaneres"],
+                  answer: "Sí. En Progreso, «Cuerpo», abre una foto y toca «Comparar» para verla junto a otra.", steps: ["Compara tus fotos"]),
+        HelpTopic(id: "privado", question: "¿Quién ve mis fotos?", keys: ["quien ve", "privad", "privacidad", "seguras", "borrar mis datos", "borrar cuenta", "borrar mi cuenta", "eliminar cuenta", "eliminar mi cuenta", "exportar", "mis datos"],
+                  answer: "Solo tú. En Ajustes puedes descargar tus datos o eliminar tu cuenta cuando quieras.", steps: ["Todo se cambia en Ajustes"]),
+        HelpTopic(id: "musculos", question: "¿Cómo suben mis músculos?", keys: ["musculo", "nivel", "rango", "bronce", "plata", "platino", "diamante"],
+                  answer: "Entrenándolos. Cada músculo sube de nivel cuando mejoras tus marcas. Lo ves en Progreso.", steps: ["Tus músculos suben de nivel"]),
+        HelpTopic(id: "marcas", question: "¿Dónde veo mis récords?", keys: ["marca", "record", "1rm", "maximo", "grafica", "evolucion", "progreso", "estadistica", "mejorad", "mejorando"],
+                  answer: "En Progreso, «Mejores marcas»: lo máximo de cada ejercicio, con su gráfica. Se guarda solo.", steps: ["Tus mejores marcas"]),
+        HelpTopic(id: "logros", question: "¿Qué logros hay?", keys: ["logro", "medalla", "premio", "insignia"],
+                  answer: "Ganas uno al entrenar más días, mover más kilos o mantener la racha. Están en Progreso.", steps: ["Tus logros"]),
+        HelpTopic(id: "amigos", question: "¿Cómo añado a un amigo?", keys: ["amig", "codigo", "invit", "colega", "clan", "ranking", "competir", "vs"],
+                  answer: "En Ajustes tienes tu código. Mándaselo, o escribe el suyo, y veréis quién entrena más cada semana.", steps: ["Invítale y lo vemos"]),
+        HelpTopic(id: "avisos", question: "¿Me avisas para entrenar?", keys: ["avis", "notific", "recordat", "recuerd", "alarma"],
+                  answer: "En el iPhone, sí: si te toca entrenar o descansar. Se cambia en Ajustes, «Tu forma de entrenar».", steps: ["Yo te aviso"]),
+        HelpTopic(id: "ajustes", question: "¿Cómo cambio mi objetivo?", keys: ["objetivo", "ajustes", "configur", "dias a la semana", "dias por semana", "cuantos dias", "perfil", "mi nombre", "altura", "mi peso", "peso corporal", "cuanto peso yo", "modo oscuro", "modo claro", "apariencia", "icono", "contrasena", "perder peso", "ganar musculo", "material", "lesion"],
+                  answer: "En Ajustes: toca tu foto, arriba en Hoy. Ahí cambias objetivo, días, peso, aspecto y contraseña.", steps: ["Todo se cambia en Ajustes"]),
+        HelpTopic(id: "comida", question: "¿Qué tengo que comer?", keys: ["comer", "comida", "como hoy", "nutricion", "dieta", "caloria", "proteina", "macro", "alerg", "receta", "desayun", "cena", "menu"],
+                  answer: "Está en Nutrición: tus comidas de hoy, solo con lo que te gusta. Tus gustos y alergias se cambian en Ajustes.",
+                  free: "Tus calorías y macros los tienes gratis en Hoy. Las comidas de cada día, con lo que te gusta, son de Plus.", steps: ["Esto te toca hoy", "Eso te lo da Plus"]),
+        HelpTopic(id: "subir", question: "¿Cuánto peso tengo que levantar?", keys: ["cuanto levant", "cuanto peso", "cuantos kilos", "que peso", "subir peso", "subo peso", "subir de peso", "progresion", "proxima vez"],
+                  answer: "Te lo pongo yo en el entreno, según lo que hiciste la última vez.",
+                  free: "Te sale lo que levantaste la última vez. Con Plus calculo yo cuánto te toca subir.", steps: ["Los kilos los pongo yo", "También te lo digo"]),
+        HelpTopic(id: "plus", question: "¿Qué me da Plus?", keys: ["plus", "precio", "cuesta", "cuanto vale", "pagar", "pago", "gratis", "suscri", "cancel", "prueba", "tarjeta de credito"],
+                  answer: "Ya tienes el escáner completo, tus comidas, cuánto subir de peso y más estadísticas. Se gestiona en Ajustes, «Suscripción».",
+                  free: "Tus comidas de cada día, el escáner completo, cuánto subir de peso y más estadísticas. Entrenar, tus rutinas y tu progreso son gratis.", steps: ["Hasta aquí, todo gratis", "Eso te lo da Plus", "El escáner, a fondo", "También te lo digo"]),
+        HelpTopic(id: "salud", question: "¿Se conecta con Apple Salud?", keys: ["salud", "health", "apple watch", "reloj", "garmin", "strava", "smartwatch"],
+                  answer: "En el iPhone, tus entrenos se guardan en Apple Salud. App para el reloj, Garmin o Strava todavía no hay.", steps: []),
+        HelpTopic(id: "dolor", question: "Me duele al entrenar", keys: ["duele", "dolor", "lesionad", "me he hecho dano", "molestia"],
+                  answer: "Si te duele, para y no fuerces. Yo no puedo decirte qué tienes: mejor un fisio o un médico. Mientras, puedes quitar ese ejercicio de tu semana.", steps: ["Cámbialo cuando quieras"]),
+        HelpTopic(id: "tour", question: "Enséñame la app entera", keys: ["toda la app", "app entera", "tutorial", "recorrido", "como funciona la app", "como va esto", "como va la app", "ayuda", "no entiendo", "perdid"],
+                  answer: "Claro. Te la enseño paso a paso, y puedes saltarla cuando quieras.", steps: ["*"]),
+    ]
+
+    private static func plain(_ text: String) -> String {
+        " " + text.lowercased().folding(options: .diacriticInsensitive, locale: nil)
+            .split { !($0.isASCII && ($0.isLetter || $0.isNumber)) }.joined(separator: " ")
+    }
+
+    /// El tema que mejor encaja: gana el que más letras reconoce de la pregunta (`findHelp`).
+    static func find(_ text: String) -> HelpTopic? {
+        let said = plain(text)
+        var best: HelpTopic?, top = 0
+        for topic in all {
+            let score = topic.keys.reduce(0) { $0 + (said.contains(" " + $1) ? $1.count : 0) }
+            if score > top { best = topic; top = score }
+        }
+        return best
+    }
+}
+
+/// La pantera, siempre a mano (`HelpChat.tsx` en la web): le preguntas, te dice si se puede y te lo enseña sobre la pantalla.
+struct HelpChatButton: View {
+    let hasPlus: Bool
+    @State private var open = false
+    @State private var steps: [String]?
+
+    var body: some View {
+        Button { Haptics.selection(); open = true } label: {
+            Image("cara-pantera").resizable().scaledToFill().frame(width: 48, height: 48).clipShape(Circle())
+                .overlay { Circle().strokeBorder(Palette.background, lineWidth: 2) }
+        }
+        .buttonStyle(.pressableCard(scale: 0.94))
+        .tourTarget("help")
+        .accessibilityLabel("Preguntar a la pantera")
+        .sheet(isPresented: $open, onDismiss: {
+            // El recorrido va encima de la app: primero se cierra la hoja.
+            if let steps { AppTourState.shared.show(steps: steps.contains("*") ? nil : steps) }
+            steps = nil
+        }) {
+            HelpChat(hasPlus: hasPlus) { steps = $0; open = false }
+        }
+    }
+}
+
+private struct HelpChat: View {
+    let hasPlus: Bool
+    let onShow: ([String]) -> Void
+    private struct Line: Identifiable { let id = UUID(); let mine: Bool; let text: String; var topic: HelpTopic? }
+    @State private var lines: [Line] = []
+    @State private var text = ""
+    @Environment(\.dismiss) private var dismiss
+
+    private func ask(_ said: String, topic: HelpTopic?) {
+        let said = said.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !said.isEmpty else { return }
+        Haptics.tap()
+        text = ""
+        let answer = topic.map { hasPlus ? $0.answer : $0.free ?? $0.answer } ?? HelpTopic.unknown
+        withAnimation(.smooth(duration: 0.3)) { lines += [Line(mine: true, text: said), Line(mine: false, text: answer, topic: topic)] }
+        A11y.announce(answer)
+    }
+
+    /// Lo que se puede enseñar con tu plan.
+    private func showable(_ topic: HelpTopic) -> [String] {
+        topic.steps.filter { step in step == "*" || AppTour.allPages.contains { $0.title == step && !(hasPlus ? $0.plus : $0.nutrition) } }
+    }
+
+    private var chips: [HelpTopic] {
+        guard lines.last?.topic == nil else { return [] }
+        return HelpTopic.all.filter { topic in HelpTopic.start.contains(topic.id) && !lines.contains { $0.text == topic.question } }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        said(HelpTopic.hello, topic: nil)
+                        ForEach(lines) { line in
+                            if line.mine {
+                                Text(line.text).font(.apBody).foregroundStyle(Palette.onPrimary)
+                                    .padding(.horizontal, 16).padding(.vertical, 10)
+                                    .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.foreground))
+                                    .padding(.leading, 56).frame(maxWidth: .infinity, alignment: .trailing)
+                            } else { said(line.text, topic: line.topic) }
+                        }
+                        if !chips.isEmpty {
+                            VStack(alignment: .leading, spacing: 8) {
+                                ForEach(chips) { topic in
+                                    Button { ask(topic.question, topic: topic) } label: {
+                                        Text(topic.question).font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground).multilineTextAlignment(.leading)
+                                            .padding(.horizontal, 14).frame(minHeight: 44)
+                                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.foreground.opacity(0.16)))
+                                            .contentShape(Rectangle())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(.leading, 46)
+                        }
+                        Color.clear.frame(height: 1).id("end")
+                    }
+                    .padding(16).frame(maxWidth: 680).frame(maxWidth: .infinity)
+                }
+                .onChange(of: lines.count) { withAnimation(.smooth(duration: 0.3)) { proxy.scrollTo("end", anchor: .bottom) } }
+            }
+            .screenBackground()
+            .safeAreaInset(edge: .bottom) { field }
+            .navigationTitle("Pregúntame").inlineTitle()
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() }.tint(Palette.foreground) } }
+        }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func said(_ text: String, topic: HelpTopic?) -> some View {
+        HStack(alignment: .bottom, spacing: 10) {
+            Image("cara-pantera").resizable().scaledToFill().frame(width: 36, height: 36).clipShape(Circle()).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 12) {
+                Text(text).font(.apBody).foregroundStyle(Palette.foreground).fixedSize(horizontal: false, vertical: true)
+                if let topic, !showable(topic).isEmpty {
+                    Button("Enséñamelo") { Haptics.tap(); onShow(showable(topic)) }.buttonStyle(.pill)
+                }
+            }
+            .padding(.horizontal, 16).padding(.vertical, 10)
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.secondary))
+            .padding(.trailing, 24)
+        }
+    }
+
+    private var field: some View {
+        HStack(spacing: 8) {
+            TextField("¿Cómo cambio un ejercicio?", text: $text).font(.apBody).submitLabel(.send)
+                .onSubmit { ask(text, topic: HelpTopic.find(text)) }
+                .padding(.horizontal, 16).frame(height: 48)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.secondary))
+                .accessibilityLabel("Tu pregunta")
+            Button { ask(text, topic: HelpTopic.find(text)) } label: {
+                Image(systemName: "arrow.up").font(.system(size: 18, weight: .bold)).foregroundStyle(Palette.onPrimary)
+                    .frame(width: 48, height: 48).background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.foreground))
+            }
+            .buttonStyle(.plain).disabled(text.isEmpty).opacity(text.isEmpty ? 0.4 : 1).accessibilityLabel("Enviar")
+        }
+        .padding(.horizontal, 16).padding(.vertical, 10).frame(maxWidth: 680).frame(maxWidth: .infinity).background(Palette.background)
     }
 }
 

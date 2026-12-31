@@ -13,7 +13,7 @@ struct WorkoutSummaryView: View {
     @ObservedObject var workout: ActiveWorkout
     let rpe: Int?
     var onDone: () -> Void
-    /// Entreno vacío: «Guardar como rutina» guarda lo hecho en «Mis rutinas» (nil en una sesión del plan).
+    /// Entrenar sin rutina: «Guardar como rutina» guarda lo hecho en «Mis rutinas» (nil en una sesión del plan).
     var onSaveRoutine: ((String, [GymExercise]) async -> TrainingRepo.RoutineCommit)? = nil
     /// Ya hay siete sesiones en el plan: «Guardar como rutina» lo explica.
     var routineLimitReached = false
@@ -456,7 +456,7 @@ struct WorkoutSummaryView: View {
 
     // MARK: Guardar como rutina, puntos y compartir
 
-    /// Entreno vacío terminado: lo hecho (ejercicios con series hechas) se guarda como rutina.
+    /// Entrenar sin rutina terminado: lo hecho (ejercicios con series hechas) se guarda como rutina.
     @ViewBuilder private var saveRoutine: some View {
         let performed = CustomRoutines.fromWorkout(workout.exercises, logs: workout.draft.logs)
         if let onSaveRoutine, !performed.isEmpty {
@@ -602,7 +602,7 @@ struct WorkoutCard: Identifiable, View {
             RadialGradient(colors: [.white.opacity(light ? 0.9 : 0.13), .white.opacity(0)], center: UnitPoint(x: 0.5, y: 196.0 / 450), startRadius: 0, endRadius: 190)
             main
             HStack(spacing: 7) {
-                if light { ZStack { BrandShape(part: .down).fill(ink.opacity(0.7)); BrandShape(part: .up).fill(ink) }.aspectRatio(BrandShape.ratio, contentMode: .fit).frame(width: 22) }
+                if light { ZStack { BrandShape(part: .bowl).fill(ink); BrandShape(part: .down).fill(ink.opacity(0.7)); BrandShape(part: .up).fill(ink) }.aspectRatio(BrandShape.ratio, contentMode: .fit).frame(width: 22) }
                 else { FoldedA().frame(width: 22) }
                 Text("Autopilot").font(.system(size: 16, weight: .bold)).foregroundStyle(ink)
                 Spacer()

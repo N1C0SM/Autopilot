@@ -426,6 +426,14 @@ struct MainShell: View {
             .debounce(for: .milliseconds(250), scheduler: DispatchQueue.main)) { _ in
             refreshResumeDraft()
         }
+        // La pantera, abajo a la izquierda, junto a la barra (con cuatro pestañas, encima): se le pregunta cualquier cosa.
+        .overlay(alignment: sizeClass == .compact ? .bottomLeading : .bottomTrailing) {
+            if session.role == .user, resumeDraft == nil || !nutrition.isOn {
+                HelpChatButton(hasPlus: nutrition.isOn)
+                    .padding(.horizontal, sizeClass == .compact ? 12 : 20).padding(.bottom, sizeClass != .compact ? 20 : nutrition.isOn ? 62 : 0)
+                    .ignoresSafeArea(.keyboard)
+            }
+        }
         // Bienvenida a Plus, encima de todo (también de la barra), al activarlo o desde Ajustes › Mi plan.
         .overlay {
             if tour.open, session.role == .user {

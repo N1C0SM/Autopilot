@@ -93,7 +93,7 @@ interface Props {
   onExit?: () => void;
   onCancel?: () => void;
   onSessionModeChange?: (active: boolean) => void;
-  /** Entreno vacío: al terminar, «Guardar como rutina» guarda lo hecho en «Mis rutinas». */
+  /** Entrenar sin rutina: al terminar, «Guardar como rutina» guarda lo hecho en «Mis rutinas». */
   onSaveAsRoutine?: (name: string, exercises: GymExerciseEntry[]) => Promise<SaveRoutineResult>;
   /** Ya hay siete sesiones en el plan: «Guardar como rutina» lo explica. */
   routineLimitReached?: boolean;
@@ -1310,7 +1310,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
     return sets.length > 0 && sets.every((set) => set.done);
   }).length || 0;
   const completedDateLabel = new Date(`${selectedDate}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "long" });
-  // Entreno vacío terminado: lo hecho (ejercicios con series hechas) se puede guardar como rutina.
+  // Entrenar sin rutina terminado: lo hecho (ejercicios con series hechas) se puede guardar como rutina.
   const [routineSaved, setRoutineSaved] = useState(false);
   const performedRoutine = onSaveAsRoutine && workoutCompleted
     ? routineFromWorkout(activePlan?.exercises ?? [], exerciseLogs)

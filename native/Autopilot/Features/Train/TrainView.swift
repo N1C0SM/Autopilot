@@ -3,7 +3,7 @@ import Supabase
 import PhotosUI
 
 /// Entrenar (`TrainingPlanView` + la sección «training» de la web): el modo del plan en una frase con
-/// «Entreno vacío» y «Ejercicios» en píldoras tranquilas, «Esta semana» (las sesiones en una sola lista,
+/// «Entrenar sin rutina» y «Ejercicios» en píldoras tranquilas, «Esta semana» (las sesiones en una sola lista,
 /// con «Hoy» y «Hecha») y «Mis rutinas». No es una pestaña, como en la web: se llega desde el «+» de Hoy.
 /// En iPad y Mac, la misma columna centrada de 680 que Hoy y Nutrición.
 struct TrainView: View {
@@ -137,7 +137,7 @@ struct TrainView: View {
                 Button("Crear rutina", systemImage: "plus") { Haptics.tap(); routineEditor = RoutineEditorTarget(key: nil) }
                     .tint(Palette.foreground)
                 Menu {
-                    Button("Entreno vacío", systemImage: "play") { Haptics.tap(); openEmptyWorkout() }
+                    Button("Entrenar sin rutina", systemImage: "play") { Haptics.tap(); openEmptyWorkout() }
                     Button("Biblioteca de ejercicios", systemImage: "book") { Haptics.tap(); library = true }
                     Button("Editar mi semana", systemImage: "slider.horizontal.3") { Haptics.tap(); editing = true }
                 } label: {
@@ -543,7 +543,7 @@ struct TrainView: View {
         active = await ActiveWorkout.prepared(userId: id, day: day)
     }
 
-    /// Entreno vacío desde la cabecera: el mismo que en Hoy (`routine_name` «Entrenamiento libre»).
+    /// Entrenar sin rutina desde la cabecera: el mismo que en Hoy (`routine_name` «Entrenamiento libre»).
     private func startEmpty(_ exercises: [GymExercise]) async {
         guard !exercises.isEmpty, let id = session.userId else { return }
         let day = DayPlan(day: DayNames.today, type: "gimnasio", routine_name: CustomRoutines.freeWorkoutName, muscle_focus: "", exercises: exercises)
@@ -1755,7 +1755,7 @@ struct OwnRoutineMenu: View {
             }
             Divider()
             Button("Editar", systemImage: "pencil") { actions.edit(key) }
-            Button("Duplicar", systemImage: "plus.square.on.square") { close(); actions.duplicate(key) }
+            Button("Hacer una copia", systemImage: "plus.square.on.square") { close(); actions.duplicate(key) }
             Button("Borrar", systemImage: "trash", role: .destructive) { asking = .delete }
         } label: {
             Image(systemName: "ellipsis").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.foreground)

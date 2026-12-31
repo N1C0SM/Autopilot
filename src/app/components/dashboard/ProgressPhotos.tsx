@@ -616,7 +616,7 @@ const ProgressPhotos = ({ userId, onGoScan }: Props) => {
           <div className="min-w-0 flex-1">
             <h2 className="type-title2">Escáner corporal</h2>
             <p className="mt-1 type-subhead text-muted-foreground">Dos fotos y menos de un minuto.</p>
-            <Button size="lg" className="mt-4 w-full" onClick={() => { void hapticTap(); onGoScan(); }}>Escanear</Button>
+            <Button size="lg" data-tour="scanStart" className="mt-4 w-full" onClick={() => { void hapticTap(); onGoScan(); }}>Escanear</Button>
           </div>
           <span aria-hidden="true" className="h-[150px] w-[84px] shrink-0 bg-foreground/75" style={{ mask: `url(${poseFront}) center / contain no-repeat`, WebkitMask: `url(${poseFront}) center / contain no-repeat` }} />
         </section>

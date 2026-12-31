@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { PLUS_WELCOME, TOUR_PAGES, TOUR_FRESH, TOUR_PLUS } from "@/shared/lib/plusWelcome";
+import { PLUS_WELCOME, TOUR_HINTS, TOUR_PAGES, TOUR_FRESH, TOUR_PLUS, TOUR_PRAISE } from "@/shared/lib/plusWelcome";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -713,6 +713,7 @@ describe("paridad web ↔ apps nativas", () => {
     const icons = read("scripts/gen-icon.mjs");
     expect(icons).toContain('path("ICON_UP")');
     expect(icons).toContain('path("ICON_DOWN")');
+    expect(icons).toContain('path("ICON_BOWL")');
     // El símbolo es la misma A plegada que el icono: una sola geometría en la web y otra, igual, en nativo.
     expect(read("src/shared/components/ui/brand-mark.tsx")).toContain("ICON_UP");
     const nativeMark = read("native/Shared/BrandShape.swift");
@@ -725,7 +726,7 @@ describe("paridad web ↔ apps nativas", () => {
     const markWeb = read("src/shared/components/ui/app-icon-mark.tsx");
     const markApp = read("native/Autopilot/Design/Components.swift");
     // La A plegada (12-2026): mismos puntos en la web, los iconos y la app.
-    for (const [x, y] of [[168, 806], [428, 232], [596, 232], [336, 806], [856, 806], [688, 806]]) {
+    for (const [x, y] of [[112, 806], [372, 232], [540, 232], [280, 806], [446, 232], [590, 806]]) {
       expect(markWeb).toMatch(new RegExp(`${x} ${y}|H${x}`));
       expect(nativeMark).toContain(`CGPoint(x: ${x}, y: ${y})`);
     }
@@ -2020,7 +2021,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(existsSync(resolve(root, "native/Autopilot/Resources/brand-fallback.jpg"))).toBe(true);
   });
 
-  it("Hoy: el «+» de la cabecera, junto a la campana, lleva a «Entreno vacío», «Nueva rutina», «Mis rutinas», «Editar mi semana» y «Nutrición» en la web, el iPhone y el Mac", () => {
+  it("Hoy: el «+» de la cabecera, junto a la campana, lleva a «Entrenar sin rutina», «Nueva rutina», «Mis rutinas», «Editar mi semana» y «Nutrición» en la web, el iPhone y el Mac", () => {
     // Entrenar y Ajustes son pestañas; el «+» de Hoy da acceso rápido a las acciones y a Nutrición.
     expect(swiftList("userTabs")).toContain("train");
     expect(swiftList("userSections")).toContain("train");
@@ -2028,7 +2029,7 @@ describe("paridad web ↔ apps nativas", () => {
     const menuWeb = read("src/app/components/dashboard/HomeQuickMenu.tsx");
     const components = read("native/Autopilot/Design/Components.swift");
     const menuApp = components.slice(components.indexOf("struct HomeQuickMenu"), components.indexOf("/// Barra de pestañas (como `FloatingMobileNav`"));
-    const order = ["Entreno vacío", "Nueva rutina", "Mis rutinas", "Editar mi semana", "Nutrición"];
+    const order = ["Entrenar sin rutina", "Nueva rutina", "Mis rutinas", "Editar mi semana", "Nutrición"];
     const positions = (src: string) => order.map((label) => src.indexOf(`label: "${label}"`) >= 0 ? src.indexOf(`label: "${label}"`) : src.indexOf(`item("${label}"`));
     for (const [name, src] of [["web", menuWeb], ["app", menuApp]] as const) {
       const at = positions(src);
@@ -2074,7 +2075,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(dash).toContain("const key = freeSessionKey();");
     expect(read("native/Autopilot/Features/Train/ActiveWorkout.swift")).toContain("let label = draft.saveLabel");
     expect(app).toContain('routine_name: "Entrenamiento libre"');
-    expect(read("src/app/components/dashboard/FreeSessionBuilder.tsx")).toContain('title="Entreno vacío"');
+    expect(read("src/app/components/dashboard/FreeSessionBuilder.tsx")).toContain('title="Entrenar sin rutina"');
     expect(read("src/app/components/dashboard/HomeOverview.tsx")).not.toContain("Tu rutina semanal");
   });
 
@@ -2083,7 +2084,7 @@ describe("paridad web ↔ apps nativas", () => {
     const app = read("native/Autopilot/Features/Home/HomeView.swift");
     const rest = read("native/Autopilot/Design/Components.swift");
     // Solo el saludo, la semana, la tarjeta del día y las cifras: fuera «Tu plan», «Mis rutinas», los botones y la oferta de Plus.
-    for (const gone of ["RoutinesPreview", "Tu plan</h3>", "Entreno vacío", "Nueva rutina", "Entrenar igualmente", "HECHO HOY", "Sin datos", "sesiones completadas"]) {
+    for (const gone of ["RoutinesPreview", "Tu plan</h3>", "Entrenar sin rutina", "Nueva rutina", "Entrenar igualmente", "HECHO HOY", "Sin datos", "sesiones completadas"]) {
       expect(web, gone).not.toContain(gone);
     }
     for (const gone of ["planSection", "emptyWorkoutButton", "routinesSection", "RoutinesPreview(", 'Text("Tu plan")', "Entrenar igualmente", "HECHO HOY", "Sin datos", ".textCase(.uppercase)"]) {
@@ -2189,7 +2190,7 @@ describe("paridad web ↔ apps nativas", () => {
       "Rutinas propias", "Crea tu primera rutina", "Elige tus ejercicios, series y descansos, y empiézala cuando quieras.",
       "Empezar", "Continuar entreno", "Editar", "Duplicar", "Borrar", "Ver todas",
       "¿Borrar «", "Se quita de tu plan. Tu historial y tus récords se quedan como están.", "Borrar rutina", "Borrando…", "Cancelar",
-      "Guardar como rutina", "Guardada en Mis rutinas", "tal como las has hecho.", "Entreno vacío",
+      "Guardar como rutina", "Guardada en Mis rutinas", "tal como las has hecho.", "Entrenar sin rutina",
     ]) {
       expect(web, text).toContain(text);
       expect(app, text).toContain(text);
@@ -2229,8 +2230,8 @@ describe("paridad web ↔ apps nativas", () => {
     // «Nueva rutina» en Entrenar y en el «+» de Hoy, también sin plan; «Mis rutinas» en Entrenar y a un toque desde el «+».
     expect(read("src/app/pages/Dashboard.tsx")).toMatch(/Preparar mi rutina gratis[\s\S]{0,400}setRoutineEditor\(\{ day: null \}\)[\s\S]{0,120}Nueva rutina/);
     expect(read("native/Autopilot/Features/Train/TrainView.swift")).toMatch(/StarterRoutineCard \{ await load\(\) \}[\s\S]{0,200}Text\("Nueva rutina"\)/);
-    expect(read("src/app/components/dashboard/HomeQuickMenu.tsx")).toMatch(/Entreno vacío[\s\S]{0,400}Nueva rutina[\s\S]{0,400}Mis rutinas/);
-    expect(read("native/Autopilot/Design/Components.swift")).toMatch(/item\("Entreno vacío"[\s\S]{0,200}item\("Nueva rutina"[\s\S]{0,300}item\("Mis rutinas"/);
+    expect(read("src/app/components/dashboard/HomeQuickMenu.tsx")).toMatch(/Entrenar sin rutina[\s\S]{0,400}Nueva rutina[\s\S]{0,400}Mis rutinas/);
+    expect(read("native/Autopilot/Design/Components.swift")).toMatch(/item\("Entrenar sin rutina"[\s\S]{0,200}item\("Nueva rutina"[\s\S]{0,300}item\("Mis rutinas"/);
     expect(read("native/Autopilot/Features/Home/HomeView.swift")).toMatch(/case \.myRoutines: onNavigate\(\.train\)/);
     expect(read("src/app/pages/Dashboard.tsx")).toContain("onOpenRoutines={() => openTraining(true)}");
     expect(read("src/app/components/dashboard/TrainingPlanView.tsx")).toContain("{routines}");
@@ -2303,7 +2304,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain("ForEach(mine) { routineCard($0) }");
     // La del plan lleva los mismos tres puntos: cambiarla y guardarla con las tuyas.
     for (const text of ["Guardar en mis rutinas", "En revisión · "]) { expect(web).toContain(text); expect(app).toContain(text); }
-    for (const text of ["Rutinas propias", "En tu semana · ", "Poner en mi semana", "Publicar en la comunidad", "Actualizar en la comunidad", "Quitar de la comunidad", "En revisión: retirar", "Duplicar", "Borrar"]) { expect(web).toContain(text); expect(app).toContain(text); }
+    for (const text of ["Rutinas propias", "En tu semana · ", "Poner en mi semana", "Publicar en la comunidad", "Actualizar en la comunidad", "Quitar de la comunidad", "En revisión: retirar", "Hacer una copia", "Borrar"]) { expect(web).toContain(text); expect(app).toContain(text); }
     expect(read("src/shared/lib/routineLibrary.ts")).toContain("`${routine.name} · ${clean(session.day_title) || `Sesión ${index + 1}`}`");
     expect(read("native/Autopilot/Core/Training.swift")).toContain('"\\(name(session)) · \\(title)"');
     // Publicar: el mismo aviso, las mismas funciones del servidor y el autor a la vista en las dos.
@@ -2766,10 +2767,10 @@ describe("paridad web ↔ apps nativas", () => {
       expect(web + read("src/app/pages/Dashboard.tsx"), gone).not.toContain(gone);
       expect(app, gone).not.toContain(gone);
     }
-    // «Entreno vacío» y «Ejercicios»: píldoras secundarias con relieve, a su medida y sin dorado.
-    expect(web).toContain('<QuietPill icon={Play} label="Entreno vacío" onClick={onEmptyWorkout} />');
+    // «Entrenar sin rutina» y «Ejercicios»: píldoras secundarias con relieve, a su medida y sin dorado.
+    expect(web).toContain('<QuietPill icon={Play} label="Entrenar sin rutina" onClick={onEmptyWorkout} />');
     expect(web).toContain('<QuietPill icon={BookOpen} label="Ejercicios" onClick={onOpenLibrary} />');
-    expect(app).toContain('quietPill("Entreno vacío", icon: "play")');
+    expect(app).toContain('quietPill("Entrenar sin rutina", icon: "play")');
     expect(app).toContain('quietPill("Ejercicios", icon: "book")');
     expect(app).toMatch(/\.frame\(height: 44\)\s*\.background\(RaisedFill\(shape: Capsule\(\)\)\)/);
     // «Esta semana» con «Editar» (se lee «Editar mi semana») y lo hecho en tramos con la cuenta corta.
@@ -3062,6 +3063,11 @@ describe("paridad web ↔ apps nativas", () => {
     for (const text of [TOUR_FRESH.title, TOUR_FRESH.detail, TOUR_PLUS.title, TOUR_PLUS.detail, PLUS_WELCOME.title, PLUS_WELCOME.menuNote]) expect(app, text).toContain(`"${text}"`);
     const perks = read("src/app/components/dashboard/PlusPerkList.tsx");
     for (const [, title, detail] of perks.matchAll(/title: "([^"]+)", detail: "([^"]+)"/g)) expect(app).toContain(`"${title}", "${detail}"`);
+    // Lo haces tú: lo que hay que tocar se ilumina, la pantera felicita y sigue sola. Mismas pistas y mismas felicitaciones.
+    for (const [id, hint] of Object.entries(TOUR_HINTS)) expect(app, id).toContain(`"${id}": "${hint}"`);
+    for (const text of TOUR_PRAISE) expect(app, text).toContain(`"${text}"`);
+    for (const page of TOUR_PAGES) for (const id of page.taps ?? []) expect(TOUR_HINTS[id], id).toBeTruthy();
+    expect(app).toContain("while awaiting == id {");
     expect(app).toContain("PlusPurchase(onActive: close)");
     expect(read("src/app/components/dashboard/AppTour.tsx")).toContain("Empezar prueba gratis");
     for (const file of ["native/Autopilot/Features/Account/AccountView.swift", "src/app/components/SettingsPanel.tsx"]) {

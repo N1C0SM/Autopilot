@@ -46,6 +46,7 @@ export function StreakFlame({ userId, trainedDates, plans }: { userId: string; t
     <>
       <button
         type="button"
+        data-tour="streak"
         onClick={() => { void hapticSelection(); setOpen(true); }}
         aria-label={`Racha de ${streak.weeks} ${weeksText(streak.weeks)}${atRisk ? ". Aún no has entrenado esta semana" : ""}`}
         className="flex min-h-11 shrink-0 items-center"

@@ -3,7 +3,7 @@ import Supabase
 
 /// Hoy (igual que `HomeOverview.tsx`): el saludo, la semana en píldoras que se tocan y cambian la
 /// tarjeta, la tarjeta del día elegido (su sesión del plan, el descanso o lo hecho) y las tres cifras del
-/// día. Entrenar, «Entreno vacío», «Nueva rutina», «Mis rutinas» y «Editar mi semana» se abren desde el «+»
+/// día. Entrenar, «Entrenar sin rutina», «Nueva rutina», «Mis rutinas» y «Editar mi semana» se abren desde el «+»
 /// de la cabecera (`HomeQuickMenu`) y desde «Ver plan».
 struct HomeView: View {
     /// Menú de la app (macOS): «Empezar entreno de hoy» cambia a Inicio y abre el entreno aquí.
@@ -299,6 +299,7 @@ struct HomeView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.pressableCard(scale: 0.95))
+                .tourTarget(day.isToday ? "today" : nil)
                 .animation(.snappy, value: isSelected)
                 .accessibilityLabel("\(day.name) \(day.day)\(day.isToday ? ", hoy" : "")\(done ? ", entrenaste" : "")")
                 .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
@@ -306,6 +307,17 @@ struct HomeView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Esta semana")
+        .onReceive(TourBus.taps) { tap in
+            // El recorrido: deslizar la tarjeta (en los extremos de la semana, hacia el otro lado) y volver a hoy.
+            guard let i = weekDays.firstIndex(where: { $0.key == selectedDay.key }) else { return }
+            switch tap {
+            case "day", "day.back":
+                let step = tap == "day" ? 1 : -1
+                select(weekDays[weekDays.indices.contains(i + step) ? i + step : i - step])
+            case "today": select(weekDays[todayIndex])
+            default: break
+            }
+        }
     }
 
     /// Elegir un día desde la tira: vibración de selección, el carrusel se desliza hasta él y
@@ -423,7 +435,7 @@ struct HomeView: View {
         case .loading, .starter, .empty: dayCard(current, today: selected.isToday)
         default:
             VStack(spacing: 12) {
-                dayPager(selected)
+                dayPager(selected).tourTarget("day")
             }
         }
     }
@@ -515,7 +527,7 @@ struct HomeView: View {
                 Text(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver actividad")
             }
             .buttonStyle(PillButtonStyle(kind: .primary, height: 50))
-            .tourTarget(plan.day == DayNames.today ? "start" : nil)
+            .tourTarget(today ? "start" : nil)
             .accessibilityLabel("\(status == .resume ? "Continuar" : plan.isGym ? "Empezar" : "Ver la actividad") \(name)")
             // Entreno a medias: «Continuar» o «Descartar» (con popup centrado tipo Symmetry).
             .modifier(ResumeDiscard(show: status == .resume) {
@@ -874,7 +886,7 @@ struct HomeView: View {
         activeWorkout = await ActiveWorkout.prepared(userId: id, day: day)
     }
 
-    /// «Entreno vacío» del «+» (como en Hevy y en la web): se eligen los ejercicios y se empieza, sin
+    /// «Entrenar sin rutina» del «+» (como en Hevy y en la web): se eligen los ejercicios y se empieza, sin
     /// rutina. Con un entreno a medias se continúa ese: empezar otro borraría sus series.
     private func startEmpty() {
         if let id = session.userIdString, let draft = ActiveWorkout.restore(userId: id) {
@@ -901,7 +913,7 @@ struct HomeView: View {
         }
     }
 
-    /// Entreno vacío: sesión de hoy solo con los ejercicios elegidos (igual que «Entreno vacío» en
+    /// Entrenar sin rutina: sesión de hoy solo con los ejercicios elegidos (igual que «Entrenar sin rutina» en
     /// la web, `routine_name` «Entrenamiento libre»). Se registra como cualquier entreno.
     private func startEmptyWorkout(_ exercises: [GymExercise]) async {
         guard !exercises.isEmpty, let id = session.userId else { return }

@@ -39,7 +39,7 @@ const FreeSessionBuilder = ({ open, onOpenChange, onStart }: Props) => {
     <ResponsiveSheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Entreno vacío"
+      title="Entrenar sin rutina"
       description="Cuenta para tu mapa muscular, tu historial y tus récords."
       desktopClassName="sm:max-w-2xl"
       footer={

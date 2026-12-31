@@ -153,7 +153,7 @@ extension Notification.Name {
 
 /// El «+» redondo de la cabecera de Hoy (junto a la campana): la entrada discreta a Entrenar, que no es
 /// pestaña ni fila de la barra lateral. Mismas cuatro opciones y en el mismo orden que `HomeQuickMenu`
-/// en la web: «Entreno vacío», «Nueva rutina», «Mis rutinas» y «Editar mi semana». En el iPhone va en la barra de la ventana.
+/// en la web: «Entrenar sin rutina», «Nueva rutina», «Mis rutinas» y «Editar mi semana». En el iPhone va en la barra de la ventana.
 struct HomeQuickMenu: View {
     @State private var open = false
 
@@ -169,7 +169,7 @@ struct HomeQuickMenu: View {
         .buttonStyle(.plain)
         .fixedSize()
         .accessibilityLabel("Entrenar y rutinas")
-        .accessibilityHint("Entreno vacío, nueva rutina, mis rutinas, editar plan y nutrición")
+        .accessibilityHint("Entrenar sin rutina, nueva rutina, mis rutinas, editar plan y nutrición")
         .sheet(isPresented: $open) { sheet }
     }
 
@@ -178,7 +178,7 @@ struct HomeQuickMenu: View {
             Text("¿Qué hacemos?").font(.apTitle1).accessibilityAddTraits(.isHeader)
                 .padding(.bottom, 16)
             VStack(spacing: 10) {
-                item("Entreno vacío", detail: "Empieza ya y elige los ejercicios sobre la marcha", symbol: "play", .emptyWorkout)
+                item("Entrenar sin rutina", detail: "Empieza ya y elige los ejercicios sobre la marcha", symbol: "play", .emptyWorkout)
                 item("Nueva rutina", detail: "Crea una sesión para tu semana", symbol: "plus", .newRoutine)
                 item("Mis rutinas", detail: "Las que has guardado", symbol: "list.bullet", .myRoutines)
                 item("Editar mi semana", detail: "Ejercicios, series y descansos de cada día", symbol: "slider.horizontal.3", .editPlan)
@@ -806,6 +806,7 @@ struct BrandMark: View {
 
     var body: some View {
         ZStack {
+            BrandShape(part: .bowl).fill(color)
             BrandShape(part: .down).fill(color)
                 // Negro encima, no transparencia: la sombra se ve igual en claro y en oscuro.
                 .overlay { BrandShape(part: .down).fill(.black.opacity(0.34)) }
@@ -838,8 +839,10 @@ struct FoldedA: View {
 
     var body: some View {
         ZStack {
+            BrandShape(part: .bowl)
+                .fill(LinearGradient(colors: [tone(0xC9D698), tone(0xAFBE78)], startPoint: .top, endPoint: .bottom))
             BrandShape(part: .down)
-                .fill(LinearGradient(colors: [tone(0x566130), tone(0x8D9C59)], startPoint: UnitPoint(x: 0.48, y: 0.05), endPoint: UnitPoint(x: 0.85, y: 1)))
+                .fill(LinearGradient(colors: [tone(0x566130), tone(0x8D9C59)], startPoint: UnitPoint(x: 0.42, y: 0), endPoint: UnitPoint(x: 0.56, y: 1)))
             BrandShape(part: .up)
                 .fill(LinearGradient(colors: [tone(0xC9D698), tone(0xAFBE78)], startPoint: .top, endPoint: .bottom))
         }
