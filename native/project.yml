@@ -19,7 +19,7 @@ settings:
     MARKETING_VERSION: "1.0"
     # Textos listos para un catálogo de traducción (Fase 5).
     SWIFT_EMIT_LOC_STRINGS: YES
-    CURRENT_PROJECT_VERSION: "2"
+    CURRENT_PROJECT_VERSION: "3"
     GENERATE_INFOPLIST_FILE: YES
     INFOPLIST_KEY_CFBundleDisplayName: Autopilot
     INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.healthcare-fitness

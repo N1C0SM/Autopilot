@@ -14,20 +14,12 @@ private enum LA {
             : UIColor(red: 0.444, green: 0.517, blue: 0.243, alpha: 1)
     })
 
-    // Superficies sólidas — sin transparencia para que se lean bien sobre cualquier fondo de pantalla.
-    static let cardDark  = Color(red: 0.082, green: 0.082, blue: 0.090)   // #151517
-    static let cardLight = Color(red: 0.980, green: 0.980, blue: 0.984)   // #FAFAFA
-
     static let inkDark       = Color.white
     static let inkLight      = Color(red: 0.055, green: 0.055, blue: 0.067)
-    static let secondaryDark  = Color(red: 0.645, green: 0.626, blue: 0.575)
-    static let secondaryLight = Color(red: 0.378, green: 0.361, blue: 0.322)
 
     // Chips / separadores
     static let chipDark    = Color(white: 1, opacity: 0.09)
     static let chipLight   = Color(white: 0, opacity: 0.07)
-    static let borderDark  = Color(white: 1, opacity: 0.10)
-    static let borderLight = Color(white: 0, opacity: 0.08)
     static let sepDark     = Color(white: 1, opacity: 0.08)
     static let sepLight   = Color(white: 0, opacity: 0.07)
 
@@ -116,11 +108,9 @@ struct WorkoutLiveActivity: Widget {
             LockScreenView(attributes: context.attributes,
                            state: context.state,
                            isStale: context.isStale)
-                // Negro de marca en los dos modos del sistema: los colores se resuelven en oscuro.
-                .environment(\.colorScheme, .dark)
-                // Cristal, como las Live Activities de Apple: el sistema desenfoca el fondo de pantalla
-                // detrás de un tinte negro translúcido (antes, negro macizo con filo).
-                .activityBackgroundTint(Color.black.opacity(0.42))
+                // Sin `activityBackgroundTint`: solo así iOS pone su cristal, el mismo de las notificaciones. Con un tinte
+                // propio, aunque sea translúcido, lo quita y el fondo de pantalla se come el texto. Tampoco se fuerza el
+                // modo oscuro: el sistema dice si el cristal quedó claro u oscuro.
         } dynamicIsland: { context in
             let s = context.state
             let d = Display(state: s, isStale: context.isStale)
@@ -252,8 +242,7 @@ private struct StepperCell<Minus: LiveActivityIntent, Plus: LiveActivityIntent>:
                 .font(.system(size: 12, weight: .bold))
                 .foregroundStyle(ink)
                 .frame(width: 30, height: 30)
-                .background(Color.white.opacity(0.14), in: Circle())
-                .overlay(Circle().stroke(Color.white.opacity(0.12), lineWidth: 1))
+                .background(ink.opacity(0.16), in: Circle())
         }
         .buttonStyle(.plain)
     }
@@ -304,11 +293,10 @@ private struct LockScreenView: View {
     @Environment(\.colorScheme) private var scheme
     private var dark: Bool { scheme == .dark }
 
-    private var bg:   Color { dark ? LA.cardDark  : LA.cardLight  }
     private var ink:  Color { dark ? LA.inkDark   : LA.inkLight   }
-    private var sec:  Color { dark ? LA.secondaryDark : LA.secondaryLight }
+    // Sobre cristal, el gris no se lee: la misma tinta, un poco más suave.
+    private var sec:  Color { ink.opacity(0.78) }
     private var chip: Color { dark ? LA.chipDark  : LA.chipLight  }
-    private var bord: Color { dark ? LA.borderDark : LA.borderLight }
     private var sep:  Color { dark ? LA.sepDark   : LA.sepLight   }
 
     var body: some View {
@@ -347,9 +335,9 @@ private struct LockScreenView: View {
                     // Siguiente ejercicio (al terminar, la sesión ya está en la fila de abajo).
                     Text(d.finished
                          ? "Buen trabajo"
-                         : d.showsRest ? "\(WorkoutActivityText.rest) · \(d.statusShort)"
+                         : d.showsRest ? "\(WorkoutActivityText.rest) · \(WorkoutActivityText.exerciseLine(state))"
                          : state.nextExerciseName.map { "Después: \($0)" } ?? d.statusShort)
-                        .font(LA.inter(11))
+                        .font(LA.inter(13, .medium))
                         .foregroundStyle(sec)
                         .lineLimit(1)
                 }
@@ -431,7 +419,7 @@ private struct LockScreenView: View {
                         Button(intent: CompleteSetIntent()) {
                             Image(systemName: "checkmark")
                                 .font(.system(size: 18, weight: .bold))
-                                .foregroundStyle(Color.black)
+                                .foregroundStyle(dark ? Color.black : Color.white)
                                 .frame(width: 48, height: 48)
                                 .background(LA.gold, in: Circle())
                         }

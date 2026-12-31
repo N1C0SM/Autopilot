@@ -196,6 +196,20 @@ enum NoticeVoice {
         #endif
     }
 
+    /// iOS guarda su copia del icono elegido y, al cambiar el dibujo (la «A» por «AP», 12-2026), los avisos seguían con el viejo.
+    /// Volver a ponerlo la renueva; una sola vez por dibujo, porque iOS lo anuncia con su propio mensaje.
+    @MainActor static func refreshIcon() async {
+        #if os(iOS)
+        let key = "app-icon-drawing", drawing = "ap-1"
+        guard UserDefaults.standard.string(forKey: key) != drawing else { return }
+        if let name = UIApplication.shared.alternateIconName {
+            guard (try? await UIApplication.shared.setAlternateIconName(nil)) != nil,
+                  (try? await UIApplication.shared.setAlternateIconName(name)) != nil else { return }
+        }
+        UserDefaults.standard.set(drawing, forKey: key)
+        #endif
+    }
+
     func content(_ title: String, _ body: String) -> UNNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = title
@@ -283,6 +297,7 @@ enum HabitReminders {
     /// Ajustes → Notificaciones → «Enviar una de prueba»: la de verdad de tu próxima sesión, con tu marca, a los cinco segundos.
     /// Falso si el iPhone no las deja salir.
     static func sendTest(userId: UUID?) async -> Bool {
+        await NoticeVoice.refreshIcon()
         await NoticeVoice.rememberIcon()
         let center = UNUserNotificationCenter.current()
         guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return false }
@@ -301,7 +316,7 @@ enum HabitReminders {
 
     /// Lo que te dice la pantera antes de una sesión: tres formas, según el día.
     private static func training(userId: UUID, _ session: DayPlan, turn: Int) async -> (title: String, body: String) {
-        let title = ["Venga, que hoy toca \(session.sessionName)", "¿Tienes la bolsa lista? Toca \(session.sessionName)", "\(session.sessionName), cariño. Que no se te haga tarde"][turn % 3]
+        let title = ["Venga, que hoy toca \(session.sessionName)", "¿Bolsa lista? \(session.sessionName)", "Cariño, toca \(session.sessionName)"][turn % 3]
         return (title, await message(userId: userId, next: session, turn: turn))
     }
 
