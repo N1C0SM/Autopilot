@@ -1578,31 +1578,42 @@ struct GroupMuscle: Identifiable {
     }
     /// Lo que lleva la imagen del grupo por cada lado del cuerpo (`groupSides` en la web).
     struct Side {
-        struct Person: Identifiable { let id: UUID; let name: String; let ranks: [String: Int]; let level: Int? }
-        struct Win { let muscle: String; let who: String }
-        let back: Bool; let people: [Person]; let wins: [Win]
+        struct Person: Identifiable {
+            let id: UUID; let name: String; let ranks: [String: Int]; let level: Int?
+            /// Los músculos en los que va solo en cabeza.
+            let wins: [String]
+            /// Hasta tres líneas: «Pecho», «Bíceps», «y 2 más».
+            var lines: [String] { wins.count > 3 ? Array(wins.prefix(2)) + ["y \(wins.count - 2) más"] : wins }
+        }
+        let back: Bool
+        /// «Gana Nico», para entenderla de un vistazo.
+        let verdict: String
+        let people: [Person]
     }
-    /// Un lado por imagen, primero el que más entrenáis; hasta seis personas, tú siempre, las que más músculos mandan.
+    /// Una imagen por lado, primero el que más entrenáis; hasta cuatro personas, tú siempre, de la que más músculos gana a la que menos.
     static func sides(_ people: [FriendGroup.Person], _ levels: [UUID: [String: Int]]) -> [Side] {
         let shared: [GroupMuscle] = of(people, levels).filter { $0.rows.count > 1 }
-        var led: [UUID: Int] = [:]
-        for muscle in shared { for person in muscle.leaders { led[person.user_id, default: 0] += 1 } }
-        let sorted = people.sorted { (a: FriendGroup.Person, b: FriendGroup.Person) -> Bool in
-            if a.is_me != b.is_me { return a.is_me }
-            let x = led[a.user_id] ?? 0, y = led[b.user_id] ?? 0
-            return x != y ? x > y : a.name.localizedCompare(b.name) == .orderedAscending
-        }
-        let shown: [Side.Person] = sorted.prefix(6).map { person in
+        let me = people.first(where: \.is_me)?.user_id
+        var all: [Side.Person] = people.map { person in
             let ranks = levels[person.user_id] ?? [:]
-            return Side.Person(id: person.user_id, name: person.name, ranks: ranks, level: MuscleRank.overall(ranks))
+            let won = shared.filter { $0.leaders.count == 1 && $0.leaders[0].user_id == person.user_id }.map(\.name)
+            return Side.Person(id: person.user_id, name: person.name, ranks: ranks, level: MuscleRank.overall(ranks), wins: won)
         }
+        all.sort { (a: Side.Person, b: Side.Person) -> Bool in
+            if a.wins.count != b.wins.count { return a.wins.count > b.wins.count }
+            let x = a.level ?? -1, y = b.level ?? -1
+            if x != y { return x > y }
+            if (a.id == me) != (b.id == me) { return a.id == me }
+            return a.name.localizedCompare(b.name) == .orderedAscending
+        }
+        var shown = Array(all.prefix(4))
+        if let mine = all.first(where: { $0.id == me }), !shown.contains(where: { $0.id == me }) { shown[3] = mine }
+        let first = all.first?.wins.count ?? 0, second = all.count > 1 ? all[1].wins.count : 0
+        let verdict = first > second ? "Gana \(all[0].name)" : "Vais empatados"
         let trained = Set(shown.flatMap { Array($0.ranks.keys) })
         func count(_ back: Bool) -> Int { trained.filter { WorkoutCard.back.contains($0) == back }.count }
         let order: [Bool] = count(true) > count(false) ? [true, false] : [false, true]
-        return order.filter { count($0) > 0 }.map { back in
-            let mine = shared.filter { WorkoutCard.back.contains($0.name) == back }.prefix(6)
-            return Side(back: back, people: shown, wins: mine.map { Side.Win(muscle: $0.name, who: $0.leaders.count == 1 ? $0.leaders[0].name : "Empate") })
-        }
+        return order.filter { count($0) > 0 }.map { Side(back: $0, verdict: verdict, people: shown) }
     }
     static func line(_ muscles: [GroupMuscle]) -> String {
         let shared = muscles.filter { $0.rows.count > 1 }

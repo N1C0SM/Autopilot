@@ -36,20 +36,25 @@ export function groupMusclesLine(muscles: GroupMuscle[]): string {
 
 const BACK = new Set(["Espalda", "Dorsales", "Trapecios", "Romboides", "Lumbares", "Glúteos", "Isquiotibiales", "Gemelos"]);
 /** Lo que lleva la imagen del grupo por cada lado del cuerpo (`GroupMuscle.sides` en la app). */
-export interface GroupSide { back: boolean; people: { name: string; ranks: MuscleRanks; level: number | null }[]; wins: { muscle: string; who: string }[] }
+export interface GroupSide { back: boolean; /** «Gana Nico», para entenderla de un vistazo. */ verdict: string; people: { name: string; ranks: MuscleRanks; level: number | null; /** Los músculos en los que va solo en cabeza. */ wins: string[] }[] }
 
-/** Un lado por imagen, primero el que más entrenáis; hasta seis personas, tú siempre, las que más músculos mandan. */
+/** Una imagen por lado, primero el que más entrenáis; hasta cuatro personas, tú siempre, de la que más músculos gana a la que menos. */
 export function groupSides<P extends MusclePerson>(people: P[], levels: Record<string, MuscleRanks>): GroupSide[] {
-  const muscles = groupMuscles(people, levels).filter((m) => m.rows.length > 1 || people.length === 1);
-  const led = (p: P) => muscles.filter((m) => m.leaders.includes(p)).length;
-  const shown = [...people].sort((a, b) => Number(b.is_me) - Number(a.is_me) || led(b) - led(a) || a.name.localeCompare(b.name)).slice(0, 6)
-    .map((p) => { const ranks = levels[p.user_id] ?? {}; return { name: p.name, ranks, level: overallRank(ranks) }; });
-  const trained = [...new Set(shown.flatMap((p) => Object.keys(p.ranks)))];
-  return [false, true].map((back) => ({
-    back, people: shown, wins: muscles.filter((m) => BACK.has(m.name) === back).slice(0, 6).map((m) => ({ muscle: m.name, who: m.leaders.length === 1 ? m.leaders[0].name : "Empate" })),
-  })).filter((side) => trained.some((name) => BACK.has(name) === side.back))
-    .sort((a, b) => trained.filter((name) => BACK.has(name) === b.back).length - trained.filter((name) => BACK.has(name) === a.back).length);
+  const shared = groupMuscles(people, levels).filter((m) => m.rows.length > 1);
+  const all = people.map((person) => {
+    const ranks = levels[person.user_id] ?? {};
+    return { person, ranks, level: overallRank(ranks), wins: shared.filter((m) => m.leaders.length === 1 && m.leaders[0] === person).map((m) => m.name) };
+  }).sort((a, b) => b.wins.length - a.wins.length || (b.level ?? -1) - (a.level ?? -1) || Number(b.person.is_me) - Number(a.person.is_me) || a.person.name.localeCompare(b.person.name));
+  const top = all.slice(0, 4), me = all.find((item) => item.person.is_me);
+  if (me && !top.includes(me)) top[3] = me;
+  const shown = top.map(({ person, ranks, level, wins }) => ({ name: person.name, ranks, level, wins }));
+  const first = all[0]?.wins.length ?? 0;
+  const verdict = first > 0 && first > (all[1]?.wins.length ?? 0) ? `Gana ${all[0].person.name}` : "Vais empatados";
+  const trained = [...new Set(shown.flatMap((p) => Object.keys(p.ranks)))], count = (back: boolean) => trained.filter((name) => BACK.has(name) === back).length;
+  return [false, true].filter((back) => count(back) > 0).sort((a, b) => count(b) - count(a)).map((back) => ({ back, verdict, people: shown }));
 }
+/** Hasta tres líneas: «Pecho», «Bíceps», «y 2 más». */
+export const winLines = (wins: string[]) => (wins.length > 3 ? [...wins.slice(0, 2), `y ${wins.length - 2} más`] : wins);
 
 /** `null` si el servidor aún no tiene la función: no se enseña nada. */
 export async function loadGroupMuscles(group: string): Promise<Record<string, MuscleRanks> | null> {

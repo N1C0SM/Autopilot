@@ -734,45 +734,41 @@ struct WorkoutCard: Identifiable, View {
         .frame(width: 270, height: 206).position(x: 180, y: 198)
     }
 
-    /// Una silueta por persona con el color de su nivel, qué quiere decir cada color y quién gana en cada músculo.
+    /// Quién gana, una silueta por persona de la que más gana a la que menos, en qué gana cada una y qué quiere decir cada color.
     @ViewBuilder private func group(_ title: String, _ side: GroupMuscle.Side) -> some View {
-        let cell = inner / CGFloat(max(side.people.count, 1)), tall = min(170, cell / 0.53)
-        header(title, side.back ? "Nuestros músculos, por detrás" : "Nuestros músculos, por delante")
+        let cell = inner / CGFloat(max(side.people.count, 1)), tall = min(166, cell / 0.53)
+        let anyWin = side.people.contains { !$0.wins.isEmpty }
+        header(side.verdict, title)
         HStack(spacing: 0) {
             ForEach(side.people) { person in
                 RankBody(ranks: person.ranks, back: side.back, rest: ink.opacity(light ? 0.16 : 0.24)).frame(width: tall * 0.52, height: tall * 1.02).frame(width: cell)
             }
         }
-        .position(x: 180, y: 182)
-        HStack(spacing: 0) {
-            ForEach(side.people) { person in
-                VStack(spacing: 1) {
-                    Text(person.name).font(.system(size: 15, weight: .bold)).foregroundStyle(ink)
-                    Text(person.level.map { MuscleRank.names[$0] } ?? "Sin nivel").font(.system(size: 11, weight: .medium)).foregroundStyle(soft)
-                }
-                .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 2).frame(width: cell)
-            }
+        .position(x: 180, y: 176)
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(side.people) { person in winner(person, anyWin).frame(width: cell) }
         }
-        .position(x: 180, y: 182 + tall / 2 + 21)
+        .frame(height: 96, alignment: .top).position(x: 180, y: 176 + tall / 2 + 52)
+        // Los colores, en una barra de menos a más con su nombre dentro.
         HStack(spacing: 0) {
             ForEach(MuscleRank.names.indices, id: \.self) { i in
-                VStack(spacing: 4) {
-                    Capsule().fill(MuscleRank.colors[i]).frame(width: 28, height: 5)
-                    Text(MuscleRank.names[i]).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(soft).lineLimit(1)
-                }
-                .frame(maxWidth: .infinity)
+                Text(MuscleRank.names[i]).font(.system(size: 11, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 3)
+                    .foregroundStyle(i == 2 ? Color(red: 0.98, green: 0.965, blue: 0.933) : Color(red: 0.09, green: 0.086, blue: 0.067))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity).background(MuscleRank.colors[i])
             }
         }
-        .frame(width: inner).position(x: 180, y: 322)
-        ForEach(Array(side.wins.enumerated()), id: \.offset) { i, win in
-            HStack(spacing: 4) {
-                Text(win.muscle).font(.system(size: 12.5, weight: .medium)).foregroundStyle(soft)
-                Spacer(minLength: 0)
-                Text(win.who == "Empate" ? win.who : "Gana \(win.who)").font(.system(size: 12.5, weight: .bold)).foregroundStyle(win.who == "Empate" ? soft : ink)
+        .frame(width: inner, height: 20).clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous)).position(x: 180, y: 378)
+    }
+
+    private func winner(_ person: GroupMuscle.Side.Person, _ anyWin: Bool) -> some View {
+        VStack(spacing: 0) {
+            Text(person.name).font(.system(size: 18, weight: .heavy)).foregroundStyle(ink).frame(height: 22)
+            if anyWin {
+                Text(person.wins.isEmpty ? "Aún ninguno" : "Gana en").font(.system(size: 11, weight: .medium)).foregroundStyle(soft).frame(height: 15)
+                ForEach(person.lines, id: \.self) { Text($0).font(.system(size: 13, weight: .bold)).foregroundStyle(accent).frame(height: 15) }
             }
-            .lineLimit(1).minimumScaleFactor(0.6).frame(width: 144)
-            .position(x: i % 2 == 0 ? 98 : 262, y: 355 + CGFloat(i / 2) * 18)
         }
+        .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 3)
     }
 
     private func big(_ text: String) -> some View {

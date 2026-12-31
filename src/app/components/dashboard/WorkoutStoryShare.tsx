@@ -18,7 +18,7 @@ import coche from "@/shared/assets/vehiculos/coche.webp";
 import { MedalReveal } from "@/app/components/habit/MedalReveal";
 import { cn } from "@/shared/lib/utils";
 import { achievementBadge, type HabitAchievement } from "@/shared/lib/habit";
-import type { GroupSide } from "@/shared/lib/groupMuscles";
+import { type GroupSide, winLines } from "@/shared/lib/groupMuscles";
 import { RANK_COLORS, RANK_NAMES } from "@/shared/lib/muscleRanks";
 import type { WorkoutWins } from "@/shared/lib/workoutWins";
 import { durationParts, groupedInt } from "@/shared/lib/workoutSummaryFormat";
@@ -194,12 +194,12 @@ export function drawWorkoutCard(ctx: CanvasRenderingContext2D, card: WorkoutCard
     text(achievementBadge(card.item), mid, u(206) + 13 * k, 58, 700, "#171611", "center", 46 * k);
     text(card.item.detail, mid, u(348), 22, 700, ink, "center");
   } else if (card.id === "grupo") {
-    const { people, wins, back } = card.side;
-    header(card.title, back ? "Nuestros músculos, por detrás" : "Nuestros músculos, por delante");
-    // Una silueta por persona, con el color de su nivel en cada músculo.
-    const cell = inner / people.length, tall = Math.min(u(170), cell / 0.53), k = tall / 200, middle = u(182);
+    const { people, verdict, back } = card.side, anyWin = people.some((p) => p.wins.length > 0);
+    header(verdict, card.title);
+    // Una silueta por persona, de la que más gana a la que menos, con el color de su nivel en cada músculo.
+    const cell = inner / people.length, tall = Math.min(u(166), cell / 0.53), k = tall / 200, middle = u(176), under = middle + tall / 2;
     people.forEach((person, i) => {
-      const x = pad + cell * (i + 0.5), owner = regionMuscles(Object.keys(person.ranks).sort((a, b) => person.ranks[b] - person.ranks[a]));
+      const x = pad + cell * (i + 0.5), owner = regionMuscles(Object.keys(person.ranks).sort((a, b) => person.ranks[b] - person.ranks[a])), max = cell - u(6);
       ctx.save(); ctx.translate(x - 50 * k, middle - 100 * k); ctx.scale(k, k);
       for (const region of bodyRegions(back ? "back" : "front")) {
         const muscle = owner.get(region.muscle);
@@ -207,22 +207,19 @@ export function drawWorkoutCard(ctx: CanvasRenderingContext2D, card: WorkoutCard
         region.paths.forEach((d) => ctx.fill(new Path2D(d)));
       }
       ctx.restore();
-      text(person.name, x, middle + tall / 2 + u(13), 15, 700, ink, "center", cell - u(4));
-      text(person.level === null ? "Sin nivel" : RANK_NAMES[person.level], x, middle + tall / 2 + u(29), 11, 500, soft, "center", cell - u(4));
+      text(person.name, x, under + u(15), 18, 800, ink, "center", max);
+      if (!anyWin) return;
+      text(person.wins.length ? "Gana en" : "Aún ninguno", x, under + u(33), 11, 500, soft, "center", max);
+      winLines(person.wins).forEach((line, n) => text(line, x, under + u(49 + n * 15), 13, 700, accent, "center", max));
     });
-    // Qué quiere decir cada color, de menos a más.
+    // Los colores, en una barra de menos a más con su nombre dentro.
+    const part = inner / RANK_NAMES.length, y = u(368), high = u(20);
+    ctx.save(); ctx.beginPath(); ctx.roundRect(pad, y, inner, high, u(6)); ctx.clip();
     RANK_NAMES.forEach((name, i) => {
-      const x = pad + (inner / RANK_NAMES.length) * (i + 0.5), y = u(315);
-      ctx.fillStyle = RANK_COLORS[i]; ctx.beginPath(); ctx.roundRect(x - u(14), y - u(2.5), u(28), u(5), u(2.5)); ctx.fill();
-      text(name, x, y + u(13), 10.5, 600, soft, "center");
+      ctx.fillStyle = RANK_COLORS[i]; ctx.fillRect(pad + part * i, y, part + 1, high);
+      text(name, pad + part * (i + 0.5), y + high / 2, 11, 700, i === 2 ? "#FAF6EE" : "#171611", "center", part - u(6));
     });
-    // Quién gana en cada músculo, a dos columnas.
-    const col = (inner - u(20)) / 2;
-    wins.forEach((win, i) => {
-      const x = pad + (i % 2) * (col + u(20)), y = u(355) + Math.floor(i / 2) * u(18);
-      text(win.muscle, x, y, 12.5, 500, soft, "left", col * 0.46);
-      text(win.who === "Empate" ? win.who : `Gana ${win.who}`, x + col, y, 12.5, 700, win.who === "Empate" ? soft : ink, "right", col * 0.52);
-    });
+    ctx.restore();
   } else if (card.id === "musculos") {
     header(card.title, "Músculos trabajados");
     // Como Hevy: los ejercicios a la izquierda y el cuerpo, grande, a la derecha.
