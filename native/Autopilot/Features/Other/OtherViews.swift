@@ -1794,6 +1794,23 @@ struct NutritionView: View {
         .accessibilityLabel(meals ? "Más opciones de las comidas" : "Más opciones")
     }
 
+    /// Mientras se rehacen, las de antes respiran apagadas: se nota que está trabajando en ellas.
+    private struct Remaking: ViewModifier {
+        let on: Bool
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        func body(content: Content) -> some View {
+            content.phaseAnimator(on && !reduceMotion ? [0.55, 0.25] : [on ? 0.4 : 1]) { view, opacity in view.opacity(opacity) } animation: { _ in .easeInOut(duration: 0.9) }
+                .allowsHitTesting(!on)
+        }
+    }
+
+    /// Pone las comidas; si son otras de las que se veían, con su entrada y una vibración.
+    private func show(_ new: [Meal]) {
+        guard loaded, !meals.isEmpty, new != meals, !new.isEmpty else { meals = new; return }
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.45)) { meals = new }
+        Haptics.success()
+    }
+
     /// «¿Cuántas comidas quieres al día?»: un toque la guarda y rehace el día (`MealCountCard` en la web).
     private var countCard: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -1873,8 +1890,12 @@ struct NutritionView: View {
                 let split = perMeal
                 ForEach(Array(meals.enumerated()), id: \.offset) { i, meal in
                     mealRow(meal, own: split.indices.contains(i) ? split[i] : nil, last: i == meals.count - 1)
+                        // Las nuevas entran una detrás de otra: se ve que han cambiado, no aparecen de golpe.
+                        .id("\(i)·\(Self.dish(meal))")
+                        .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 12)).animation(.smooth(duration: 0.45).delay(Double(i) * 0.09)), removal: .identity))
                 }
             }
+            .modifier(Remaking(on: generating))
             // Fotos de todas las comidas en paralelo una vez pintada la lista (antes, un bloque vacío).
             .task { await prefetchPhotos() }
             if generateFailed && !generating {
@@ -1923,6 +1944,7 @@ struct NutritionView: View {
                 if let left {
                     Text(left == 0 ? "Día completo" : "Quedan \(NumberText.grouped(Double(left)))")
                         .font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
+                        .contentTransition(.numericText()).animation(reduceMotion ? nil : .smooth(duration: 0.5), value: left)
                 } else {
                     moreMenu(meals: false).padding(.vertical, -12)
                 }
@@ -1935,9 +1957,9 @@ struct NutritionView: View {
                         let end = max(start, start + rows[i].energy / total - 0.04)
                         let done = eaten == nil ? 1 : rows[i].grams > 0 ? min(1, Double(rows[i].eaten) / rows[i].grams) : 0
                         Circle().trim(from: start, to: end).stroke(Self.splitShades[i].opacity(0.26), style: StrokeStyle(lineWidth: 13, lineCap: .round))
-                        if done > 0 {
-                            Circle().trim(from: start, to: start + (end - start) * done).stroke(Self.splitShades[i], style: StrokeStyle(lineWidth: 13, lineCap: .round))
-                        }
+                        // Siempre puesto: así el primer tramo crece en vez de aparecer lleno.
+                        Circle().trim(from: start, to: start + (end - start) * max(done, 0.001)).stroke(Self.splitShades[i], style: StrokeStyle(lineWidth: 13, lineCap: .round))
+                            .opacity(done > 0 ? 1 : 0)
                     }
                     .rotationEffect(.degrees(-90))
                     VStack(spacing: 3) {
@@ -1961,6 +1983,7 @@ struct NutritionView: View {
                             }
                             (started ? Text("\(row.eaten)") + Text(" de \(goal) g").font(.apSubhead).foregroundStyle(Palette.muted) : Text("\(goal) g"))
                                 .font(.apTitle3).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                                .contentTransition(.numericText()).animation(reduceMotion ? nil : .smooth(duration: 0.5), value: row.eaten)
                         }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(eaten == nil ? "\(row.name): objetivo diario de \(goal) gramos" : "\(row.name): \(row.eaten) de \(goal) gramos")
@@ -2166,7 +2189,7 @@ struct NutritionView: View {
             var fresh = row?.macros_json
             if fresh?.protein == nil && fresh?.calories == nil { fresh = await estimatedMacros(id) }
             macros = fresh
-            meals = row?.meals_json ?? []
+            show(row?.meals_json ?? [])
             // Si el servidor devuelve comidas, la RLS ya confirmó Plus: se recuerda, así nunca más
             // asoma el aviso de «sin Plus» mientras carga (antes solo se guardaba al generarlas).
             if !meals.isEmpty { setAccess(true); Task { await checkCount(id) } }
@@ -2256,8 +2279,8 @@ struct NutritionView: View {
         guard result?.meals_updated == true, let id = session.userId, let row = (try? await fetchPlan(id)) ?? nil else { generateFailedHere = true; return }
         // Copia en disco al día, como `load()`: sin red se abren las comidas nuevas, no las viejas.
         Snapshots.save(row, Self.cacheKey(id))
-        macros = row.macros_json
-        meals = row.meals_json ?? []
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.5)) { macros = row.macros_json }
+        show(row.meals_json ?? [])
         photos = Self.cachedPhotos(meals)
     }
 

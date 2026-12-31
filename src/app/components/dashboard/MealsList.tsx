@@ -3,7 +3,7 @@ import { claimMealsAutoGenerate, mealsDoneKey, readMealsDone } from "@/shared/li
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { Carrot, Check, Clock, Coffee, CookingPot, MoreHorizontal, RefreshCw, SlidersHorizontal, UserRound, Utensils } from "lucide-react";
-import { hapticTap } from "@/shared/lib/native";
+import { hapticNotify, hapticTap } from "@/shared/lib/native";
 import { toast } from "sonner";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/components/ui/button";
@@ -134,6 +134,8 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
   // Plus sin comidas: se preparan una vez, en el servidor, con las preferencias del onboarding
   // (sync-nutrition-macros comprueba el acceso a nutrición antes de generar nada).
   const [generating, setGenerating] = useState(false);
+  /** Recién hechas: entran una detrás de otra, no de golpe. */
+  const [fresh, setFresh] = useState(false);
   const [generateFailed, setGenerateFailed] = useState(false);
   const [noAccess, setNoAccess] = useState(false);
   const [confirmingNew, setConfirmingNew] = useState(false);
@@ -151,6 +153,8 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
     setGenerating(false);
     if (data?.reason === "no_access") { setNoAccess(true); return; }
     if (error || !data?.meals_updated) { setGenerateFailed(true); return; }
+    void hapticNotify("success");
+    setFresh(true);
     window.dispatchEvent(new Event("autopilot:nutrition-plan-updated"));
     onMealsGenerated?.();
   };
@@ -369,14 +373,15 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
               </DropdownMenu>
             )}
           </div>
-          <ul>
+          {/* Mientras se rehacen, las de antes respiran apagadas. */}
+          <ul className={cn("transition-opacity duration-500", generating && "pointer-events-none opacity-40 motion-safe:animate-pulse")}>
             {meals.map((meal, i) => {
               const isDone = done.has(meal.name) || (tour === "mealCheck" && i === 0);
               const own = perMeal[i];
               return (
                 // Key por comida, no por índice: al regenerar el plan la fila se remonta
                 // y su foto no hereda la del plato anterior.
-                <li key={`${meal.name}·${meal.description}`} className="group/row">
+                <li key={`${meal.name}·${meal.description}`} className={cn("group/row", fresh && "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 fill-mode-both duration-500")} style={fresh ? { animationDelay: `${i * 90}ms` } : undefined}>
                   <div className={cn("flex min-h-[72px] items-center gap-2", i < meals.length - 1 && "sep-b")}>
                     <button
                       type="button"
