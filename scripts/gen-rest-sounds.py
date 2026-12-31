@@ -32,11 +32,32 @@ def make(name):
     elif name == "subida":
         b = [0.0] * int(1.5 * R)
         for k, f in enumerate((523.25, 659.25, 783.99, 1046.5)): tone(b, k * .13, .9, [(f, 1), (f * 2, .3), (f * 3, .12)], 4.5)
+    # Los que se ganan con un logro (`ACHIEVEMENT_REWARDS`).
+    elif name == "boxeo":  # la campana del asalto: tres golpes secos
+        b = [0.0] * int(2.2 * R)
+        for k in range(3): tone(b, k * .3, 1.55, [(1244, 1), (1870, .6), (2960, .5), (4310, .3)], 4.2, .001)
+    elif name == "despertador":  # dos timbrazos de reloj antiguo
+        b = [0.0] * int(1.9 * R)
+        for start in (0, 1.0):
+            for k in range(18): tone(b, start + k * .042, .07, [(2093 if k % 2 else 1760, 1), (4186, .35)], 22, .001)
+    elif name == "ballena":  # un canto que sube, se dobla y cae
+        b, phase = [0.0] * int(2.9 * R), 0.0
+        for i in range(len(b)):
+            t = i / R; x = t / 2.9
+            f = 170 + 260 * math.sin(math.pi * min(1, x * 1.5)) ** 2 - 70 * max(0, x - .6) + 9 * math.sin(2 * math.pi * 5.5 * t)
+            phase += 2 * math.pi * f / R
+            env = min(1, t / .25) * min(1, (2.9 - t) / .7) * (.75 + .25 * math.sin(2 * math.pi * 1.3 * t))
+            b[i] = env * (math.sin(phase) + .45 * math.sin(2 * phase) + .2 * math.sin(3 * phase))
+        for d, g in ((.19, .35), (.37, .22)):  # el eco del agua
+            for i in range(len(b) - 1, int(d * R), -1): b[i] += b[i - int(d * R)] * g
+    elif name == "campanadas":  # las de Nochevieja: tres, graves
+        b = [0.0] * int(3.0 * R)
+        for k in range(3): tone(b, k * .85, 3.0 - k * .85 - .02, [(220, .6), (440, 1), (523, .55), (660, .4), (880, .35), (1318, .15)], 2.1, .003)
     else: b = [0.0] * int(1.0 * R)
     peak = max(map(abs, b)) or 1
     return [x / peak * .89 for x in b]
 
-for name in ("campana", "pitido", "gong", "silbato", "subida", "silencio"):
+for name in ("campana", "pitido", "gong", "silbato", "subida", "boxeo", "despertador", "ballena", "campanadas", "silencio"):
     data = make(name); raw = b"".join(struct.pack("<h", int(x * 32767)) for x in data)
     asset = os.path.join(ROOT, f"native/Autopilot/Assets.xcassets/rest-{name}.dataset"); os.makedirs(asset, exist_ok=True)
     targets = [os.path.join(asset, f"rest-{name}.wav")]

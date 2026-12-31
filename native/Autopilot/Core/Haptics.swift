@@ -82,7 +82,8 @@ private final class RestRinger: @unchecked Sendable {
 /// Los sonidos son nuestros (`scripts/gen-rest-sounds.py`) y viven en `Library/Sounds`, donde también los toma el aviso
 /// del sistema con la app cerrada.
 @MainActor enum RestAlarm {
-    static let sounds: [(id: String, title: String)] = [("campana", "Campana"), ("pitido", "Pitido"), ("silbato", "Silbato"), ("gong", "Gong"), ("subida", "Subida")]
+    static let sounds: [(id: String, title: String)] = [("campana", "Campana"), ("pitido", "Pitido"), ("silbato", "Silbato"), ("gong", "Gong"), ("subida", "Subida"),
+                                                        ("boxeo", "Campana de boxeo"), ("ballena", "Ballena"), ("despertador", "Despertador"), ("campanadas", "Campanadas")]
     static let header = "Al acabar el descanso"
     static let footer = "Toca un sonido para oírlo. El tuyo puede ser cualquier canción que tengas como archivo: suenan los primeros 15 segundos."
     static let failed = "No se pudo usar ese archivo. Prueba con otro, en MP3 o M4A."
@@ -180,6 +181,8 @@ private final class RestRinger: @unchecked Sendable {
 
 /// Ajustes → Tu forma de entrenar: el sonido del final del descanso (`RestSoundSettings` en la web).
 struct RestSoundRows: View {
+    /// El logro que falta para un sonido: se oye, no se elige.
+    var locked: (String) -> HabitRules.Achievement? = { _ in nil }
     @State private var sound = RestAlarm.sound
     @State private var vibrate = RestAlarm.vibrates
     @State private var own = RestAlarm.ownName
@@ -214,15 +217,22 @@ struct RestSoundRows: View {
     }
 
     private func row(_ id: String, _ title: String) -> some View {
-        Button {
+        let goal = sound == id ? nil : locked(id)
+        return Button {
             Haptics.selection()
+            guard goal == nil else { RestAlarm.play(id); return }
             sound = id
             UserDefaults.standard.set(id, forKey: RestAlarm.soundKey)
             RestAlarm.play(id)
         } label: {
             HStack {
-                Text(title).font(.apBody).foregroundStyle(Palette.foreground).lineLimit(1)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.apBody).foregroundStyle(goal == nil ? Palette.foreground : Palette.muted).lineLimit(1)
+                    if let goal { Text("Se gana con «\(goal.title)»").font(.apFootnote).foregroundStyle(Palette.muted) }
+                }
+                .padding(.vertical, goal == nil ? 0 : 8)
                 Spacer(minLength: 12)
+                if goal != nil { Image(systemName: "lock.fill").font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.muted).accessibilityLabel("Bloqueado") }
                 if sound == id { Image(systemName: "checkmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.brandGold) }
             }
             .frame(minHeight: 44).contentShape(Rectangle())

@@ -1227,7 +1227,7 @@ struct HelpTopic: Identifiable {
         HelpTopic(id: "marcas", question: "¿Dónde veo mis récords?", keys: ["marca", "record", "1rm", "maximo", "grafica", "evolucion", "progreso", "estadistica", "mejorad", "mejorando"],
                   answer: "En Progreso, «Mejores marcas»: lo máximo de cada ejercicio, con su gráfica. Se guarda solo.", steps: ["Tus mejores marcas"]),
         HelpTopic(id: "logros", question: "¿Qué logros hay?", keys: ["logro", "medalla", "premio", "insignia"],
-                  answer: "Desde tu primer entreno hasta mover lo que pesa la Estación Espacial. Algunos te dan un icono nuevo para la app. Están en Progreso.", steps: ["Tus logros"]),
+                  answer: "Desde tu primer entreno hasta mover lo que pesa la Estación Espacial. Cada uno te da algo: un icono para la app, una foto de perfil, un sonido de descanso o una tarjeta para compartir. Están en Progreso.", steps: ["Tus logros"]),
         HelpTopic(id: "amigos", question: "¿Cómo añado a un amigo?", keys: ["amig", "nombre de usuario", "mi usuario", "solicitud", "invit", "colega", "clan", "ranking", "competir", "vs"],
                   answer: "En tu perfil: toca tu foto y luego tu nombre. En «Amigos» escribes su nombre de usuario y, cuando acepte, veréis quién entrena más cada semana. El tuyo se cambia ahí mismo.", steps: ["Invítale y lo vemos"]),
         HelpTopic(id: "sugerencias", question: "¿Cómo os digo una idea?", keys: ["suger", "idea para", "una idea", "propon", "feedback", "opinion", "quej", "no funciona", "algo falla", "un fallo", "un error"],

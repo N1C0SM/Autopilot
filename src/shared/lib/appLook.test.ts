@@ -1,13 +1,14 @@
 import { expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { APP_ICONS, DEFAULT_LOOK, lookFaces, readAppLook } from "@/shared/lib/appLook";
+import { AVATARS } from "@/shared/lib/avatarChoices";
 import { ICON_THEMES } from "@/shared/components/ui/app-icon-mark";
 
 it("lo que no se entiende vuelve a lo de casa y el predeterminado no se puede quitar", () => {
   expect(readAppLook(null)).toEqual(DEFAULT_LOOK);
   expect(readAppLook({ icon: "inventado", faces: ["javascript:alert(1)", "https://x/a.jpg", "https://x/a.jpg"] })).toEqual({ ...DEFAULT_LOOK, faces: ["https://x/a.jpg"] });
   expect(readAppLook({ icon: "noche", icons_off: ["noche", "sol"] })).toMatchObject({ icon: "noche", icons_off: ["sol"] });
-  expect(lookFaces(readAppLook({ faces_off: ["duo"] })).map((item) => item.id)).toEqual(["autopilot", "pantera", "tortuga"]);
+  expect(lookFaces(readAppLook({ faces_off: ["duo"] })).map((item) => item.id)).toEqual(AVATARS.map((item) => item.id).filter((id) => id !== "duo"));
 });
 it("los iconos añadidos se pueden poner de predeterminado y los que no cuadran se ignoran", () => {
   const extra = { id: "x0a1b2c3d", title: "Navidad", url: "https://x/i.png" };

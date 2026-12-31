@@ -206,7 +206,7 @@ struct AvatarView: View {
     var body: some View {
         Group {
             // Una foto de Autopilot se pinta con el dibujo de hoy, no con la copia que se subió al elegirla.
-            if let face = AvatarChoice.allCases.first(where: { url?.hasSuffix("&m=\($0.rawValue)") == true }) {
+            if let face = AvatarChoice.of(url) {
                 Image(face.image).resizable().scaledToFill()
             } else if let url, let u = URL(string: url) {
                 CachedAsyncImage(url: u, maxSide: size) { image in image.resizable().scaledToFill() } placeholder: { initial }

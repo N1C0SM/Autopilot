@@ -35,6 +35,22 @@ const THEMES = {
   blanco: [["#FBF8F1", "#EAE5D9"], ["#1A1915", "#0B0A08"], ["#7A766B", "#3B3932"]],
   sol: [["#FBF8F1", "#EAE5D9"], ["#87994F", "#71843E"], ["#3E4A20", "#5D6D32"]],
   sigilo: [DARK, ["#4B483F", "#3B3932"], ["#23211C", "#2F2D27"]],
+  // Los más difíciles de ganar (`ACHIEVEMENT_REWARDS`), con su dibujo detrás del símbolo (`BACKDROP`).
+  fuego: [["#2A140A", "#0E0806"], ["#FFC27A", "#F0761E"], ["#7A2C0C", "#B84A10"]],
+  anual: [["#3F4A22", "#1F2611"], ["#FBF8F1", "#EAE5D9"], ["#8A9462", "#C4C6A8"]],
+  espacio: [["#15140F", "#050504"], ["#FBF8F1", "#D8D2C4"], ["#5F5B50", "#9B9587"]],
+  diamante: [["#FFFFFF", "#E4DFD2"], ["#1A1915", "#0B0A08"], ["#5C6839", "#3A4322"]],
+};
+/** Azar fijo: el cielo sale igual cada vez. */
+const dice = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const BACKDROP = {
+  fuego: () => `<radialGradient id="bk" cx=".5" cy="1" r=".85"><stop offset="0" stop-color="#F0761E" stop-opacity=".75"/><stop offset=".55" stop-color="#B8400C" stop-opacity=".28"/><stop offset="1" stop-color="#B8400C" stop-opacity="0"/></radialGradient><rect width="1024" height="1024" fill="url(#bk)"/>`,
+  // Una marca por cada semana del año.
+  anual: () => Array.from({ length: 52 }, (_, i) => `<rect x="506" y="62" width="12" height="${i % 13 ? 40 : 66}" rx="6" fill="#C9D698" opacity="${i % 13 ? 0.75 : 1}" transform="rotate(${(i * 360) / 52} 512 512)"/>`).join(""),
+  // El planeta visto desde arriba, y las estrellas.
+  espacio: () => { const r = dice(77); return `${Array.from({ length: 70 }, () => `<circle cx="${(r() * 1024).toFixed(0)}" cy="${(r() * 780).toFixed(0)}" r="${(2 + r() * r() * 7).toFixed(1)}" fill="#FBF8F1" opacity="${(0.35 + r() * 0.6).toFixed(2)}"/>`).join("")}<linearGradient id="bk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#AFBE78"/><stop offset=".12" stop-color="#566130"/><stop offset=".45" stop-color="#1D2210"/></linearGradient><circle cx="512" cy="1660" r="860" fill="url(#bk)"/>`; },
+  // Un brillante de frente, con sus caras.
+  diamante: () => { const p = (n, d) => { const a = ((n * 45 + 22.5) * Math.PI) / 180; return `${(512 + d * Math.cos(a)).toFixed(1)} ${(512 + d * Math.sin(a)).toFixed(1)}`; }; return Array.from({ length: 8 }, (_, i) => `<path d="M${p(i, 760)}L${p(i + 1, 760)}L${p(i + 0.5, 430)}Z" fill="#8B8370" opacity="${[0.12, 0.42, 0.2, 0.55, 0.16, 0.34, 0.1, 0.48][i]}"/><path d="M${p(i + 0.5, 430)}L${p(i + 1.5, 430)}L${p(i + 1, 760)}Z" fill="#9BAA66" opacity="${[0.6, 0.25, 0.8, 0.18, 0.5, 0.3, 0.7, 0.22][i]}"/>`).join(""); },
 };
 const stops = ([a, b]) => `<stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/>`;
 let theme = "autopilot";
@@ -45,7 +61,7 @@ const defs = () => `<defs>
   <linearGradient id="down" gradientUnits="userSpaceOnUse" x1="450" y1="230" x2="560" y2="806">${stops(THEMES[theme][2])}</linearGradient>
 </defs>`;
 
-const tile = () => `<rect width="1024" height="1024" fill="url(#tile)"/>`;
+const tile = () => `<rect width="1024" height="1024" fill="url(#tile)"/>${BACKDROP[theme]?.() ?? ""}`;
 const stroke = (d, fill) => `<path d="${d}" fill="${fill}" stroke="${fill}" stroke-width="28" stroke-linejoin="round"/>`;
 
 /** El símbolo (826 de ancho en 1024) centrado en (cx, cy) y `width` de ancho. */
@@ -55,7 +71,8 @@ const glyph = (cx, cy, width) => {
 };
 
 const svg = (size, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1024 1024">${defs()}${body}</svg>`;
-const icon = (ratio = 0.66) => `${tile()}${glyph(512, 512, 1024 * ratio)}`;
+// Con la corona de marcas alrededor, el símbolo se recoge.
+const icon = (ratio = 0.66) => `${tile()}${glyph(512, 512, 1024 * (theme === "anual" ? 0.52 : ratio))}`;
 
 /** Cuadrado a sangre (iPhone, apple-touch): el sistema pone la máscara. */
 const square = (size, ratio = 0.66) => svg(size, icon(ratio));
@@ -147,6 +164,7 @@ for (const name of Object.keys(THEMES).filter((n) => n !== "autopilot")) {
   writeFileSync(resolve(ROOT, `${mini}/Contents.json`), JSON.stringify({ images: [{ filename: `icono-${name}.png`, idiom: "universal" }], info }, null, 1));
   await write(square(1024), `${set}/ios-1024.png`, 1024, "flat");
   await write(square(240), `${mini}/icono-${name}.png`, 240, "flat");
+  await write(square(240), `src/shared/assets/iconos/${name}.webp`, 240, "webp");
 }
 theme = "autopilot";
 // El de siempre, como foto de perfil.

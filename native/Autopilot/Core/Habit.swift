@@ -506,3 +506,44 @@ struct WorkoutWins {
         return wins
     }
 }
+
+/// Lo que se lleva cada logro: un icono (solo en el iPhone), una foto de perfil, un sonido de descanso o una tarjeta (`rewards.ts` en la web).
+struct Reward {
+    enum Kind { case icon, face, sound, card }
+    let achievement: String; let kind: Kind; let id: String; let title: String
+
+    static let all: [Reward] = [
+        .init(achievement: "s1", kind: .face, id: "rugido", title: "Rugido"),
+        .init(achievement: "s10", kind: .icon, id: "noche", title: "Noche"),
+        .init(achievement: "s25", kind: .sound, id: "boxeo", title: "Campana de boxeo"),
+        .init(achievement: "s50", kind: .card, id: "historia", title: "Mi historia"),
+        .init(achievement: "s100", kind: .icon, id: "duo", title: "Las dos"),
+        .init(achievement: "v10", kind: .icon, id: "sol", title: "Crema"),
+        .init(achievement: "v50", kind: .face, id: "salto", title: "Salto"),
+        .init(achievement: "v100", kind: .sound, id: "ballena", title: "Ballena"),
+        .init(achievement: "v420", kind: .icon, id: "espacio", title: "Espacio"),
+        .init(achievement: "r4", kind: .icon, id: "amarillo", title: "Oliva"),
+        .init(achievement: "r12", kind: .icon, id: "pantera", title: "Pantera"),
+        .init(achievement: "r26", kind: .icon, id: "fuego", title: "Fuego"),
+        .init(achievement: "r52", kind: .icon, id: "anual", title: "Un año"),
+        .init(achievement: "l2", kind: .face, id: "press", title: "Press"),
+        .init(achievement: "l4", kind: .icon, id: "diamante", title: "Diamante"),
+        .init(achievement: "f_lunes", kind: .sound, id: "despertador", title: "Despertador"),
+        .init(achievement: "f_finde", kind: .icon, id: "blanco", title: "Blanco"),
+        .init(achievement: "f_vuelta", kind: .icon, id: "tortuga", title: "Tortuga"),
+        .init(achievement: "f_bestia", kind: .icon, id: "sigilo", title: "Sigilo"),
+        .init(achievement: "f_explora", kind: .face, id: "selfie", title: "Selfi"),
+        .init(achievement: "f_uvas", kind: .sound, id: "campanadas", title: "Campanadas"),
+    ]
+    static func of(_ achievement: String) -> Reward? { all.first { $0.achievement == achievement } }
+    /// Con qué logro se gana algo; `nil` si es de todos.
+    static func goal(_ kind: Kind, _ id: String) -> HabitRules.Achievement? {
+        all.first { $0.kind == kind && $0.id == id }.flatMap { reward in HabitRules.achievements.first { $0.id == reward.achievement } }
+    }
+    static func goalLine(_ goal: HabitRules.Achievement) -> String { "Se gana con «\(goal.title)»: \(goal.detail.prefix(1).lowercased() + goal.detail.dropFirst())." }
+    /// «Te da el icono «Noche»».
+    func line(_ done: Bool) -> String {
+        let what = switch kind { case .icon: "el icono"; case .face: "la foto de perfil"; case .sound: "el sonido de descanso"; case .card: "la tarjeta" }
+        return "\(done ? "Tienes" : "Te da") \(what) «\(title)»"
+    }
+}

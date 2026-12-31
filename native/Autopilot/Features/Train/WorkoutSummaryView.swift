@@ -23,6 +23,8 @@ struct WorkoutSummaryView: View {
     private struct CardPack { let cards: [WorkoutCard] }
     /// Récords, niveles y logros de este entreno; nil mientras llegan o sin red.
     @State private var wins: WorkoutWins?
+    /// Las medallas de este entreno, que se dan la vuelta antes de dejarte en las tarjetas.
+    @State private var unlocked: Celebration?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// El confeti solo se lanza una vez por resumen (y nunca con «Reducir movimiento»).
     @State private var confettiDone = false
@@ -196,7 +198,9 @@ struct WorkoutSummaryView: View {
             guard let found = await WorkoutWins.of(logs, date: workout.draft.date, userId: userId), !Task.isCancelled else { return }
             wins = found
             cardPack = CardPack(cards: cards)
+            withAnimation(.easeOut(duration: 0.25)) { unlocked = Celebration(found.achievements) }
         }
+        .overlay { if let unlocked { MedalReveal(items: unlocked.items) { withAnimation(.easeOut(duration: 0.25)) { self.unlocked = nil } }.transition(.opacity) } }
         .onChange(of: workout.records) { cardPack = CardPack(cards: cards) }
     }
 
@@ -582,6 +586,15 @@ struct WorkoutCard: Identifiable, View {
     private var accent: Color { light ? Color(red: 0.444, green: 0.517, blue: 0.243) : Color(red: 0.654, green: 0.710, blue: 0.450) }
     private var worked: Color { accent }
 
+    /// Todo lo que llevas, en una tarjeta: la que se gana con 50 entrenos (`storyStats` en la web).
+    static func story(_ stats: HabitRules.Stats) -> WorkoutCard {
+        WorkoutCard(id: "historia", content: .summary(title: "Mi historia", sub: "Todo lo que llevo", stats: [
+            .init(label: stats.sessions == 1 ? "entreno" : "entrenos", value: NumberText.grouped(Double(stats.sessions))),
+            .init(label: "kg levantados", value: NumberText.grouped(stats.volumeKg)),
+            .init(label: stats.longestStreak == 1 ? "semana seguida" : "semanas seguidas", value: "\(stats.longestStreak)"),
+        ], figure: nil))
+    }
+
     static func exerciseCount(_ n: Int) -> String { "\(n) \(n == 1 ? "ejercicio" : "ejercicios")" }
 
     /// La cara del cuerpo donde más se ha trabajado (`showsBack` en la web).
@@ -735,6 +748,7 @@ struct WorkoutCard: Identifiable, View {
 /// Al terminar: las tarjetas se deslizan y se comparten. Nada más.
 struct WorkoutCardsView: View {
     let cards: [WorkoutCard]
+    var title = "Entreno completado"
     @State private var selection = 0
     @State private var url: URL?
     @Environment(\.colorScheme) private var scheme
@@ -743,7 +757,7 @@ struct WorkoutCardsView: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            Text("Entreno completado").font(.heading(28, relativeTo: .title)).foregroundStyle(Palette.foreground)
+            Text(title).font(.heading(28, relativeTo: .title)).foregroundStyle(Palette.foreground)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20)
             Spacer(minLength: 0)
             TabView(selection: $selection) {
@@ -753,12 +767,12 @@ struct WorkoutCardsView: View {
             .tabViewStyle(.page(indexDisplayMode: .never))
             #endif
             .aspectRatio(0.86, contentMode: .fit)
-            HStack(spacing: 7) {
+            if cards.count > 1 { HStack(spacing: 7) {
                 ForEach(cards.indices, id: \.self) { i in
                     Circle().fill(i == selection ? Palette.foreground : Palette.foreground.opacity(0.22)).frame(width: 7, height: 7)
                 }
             }
-            .accessibilityElement().accessibilityLabel("Tarjeta \(selection + 1) de \(cards.count)")
+            .accessibilityElement().accessibilityLabel("Tarjeta \(selection + 1) de \(cards.count)") }
             Spacer(minLength: 0)
             Group {
                 if let url { ShareLink(item: url) { Label("Compartir", systemImage: "square.and.arrow.up") } }

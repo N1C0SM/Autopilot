@@ -15,6 +15,7 @@ import avion from "@/shared/assets/vehiculos/avion.webp";
 import autobus from "@/shared/assets/vehiculos/autobus.webp";
 import camion from "@/shared/assets/vehiculos/camion.webp";
 import coche from "@/shared/assets/vehiculos/coche.webp";
+import { MedalReveal } from "@/app/components/habit/MedalReveal";
 import { cn } from "@/shared/lib/utils";
 import { achievementBadge, type HabitAchievement } from "@/shared/lib/habit";
 import { RANK_NAMES } from "@/shared/lib/muscleRanks";
@@ -36,6 +37,8 @@ interface Props {
   record?: { name: string; value: string | null } | null;
   /** Lo conseguido en este entreno; mientras se calcula o sin red, manda `record`. */
   wins?: WorkoutWins | null;
+  /** Todo lo que llevas, en una sola tarjeta: la que se gana con 50 entrenos. */
+  story?: Stat[];
 }
 
 type Stat = { label: string; value: string };
@@ -66,6 +69,7 @@ const BACK = new Set(["Espalda", "Dorsales", "Trapecios", "Romboides", "Lumbares
 const showsBack = (counts: Record<string, number>, muscles: string[]) => muscles.reduce((sum, m) => sum + (BACK.has(m) ? 1 : -1) * (counts[m] || 1), 0) > 0;
 /** Una tarjeta por idea: resumen, récord, músculos, con qué se compara lo levantado y ejercicios (`cards` en la app). */
 export function workoutCards(p: Props): WorkoutCard[] {
+  if (p.story) return [{ id: "resumen", title: p.title, sub: "Todo lo que llevo", stats: p.story, figure: null }];
   const time = p.durationMs && p.durationMs > 0 ? durationParts(p.durationMs) : null;
   const title = p.title.split(" · ")[0] || "Entreno";
   const counts = p.muscleSetCounts ?? {};
@@ -271,6 +275,7 @@ export function WorkoutStoryShare(props: Props) {
     return props.variant ? all.filter((c) => c.id === props.variant) : all;
   }, [key, props.variant]);
   const [index, setIndex] = useState(0);
+  const [seen, setSeen] = useState(false);
   // La tarjeta sale en claro u oscuro según el modo de la app.
   const light = useLightMedia().light;
   const [busy, setBusy] = useState(false);
@@ -314,18 +319,19 @@ export function WorkoutStoryShare(props: Props) {
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-5">
+      {!props.story && !props.variant && <MedalReveal items={seen ? [] : props.wins?.achievements ?? []} onDone={() => setSeen(true)} />}
       {!props.variant && (
         <>
           <div ref={scroller} onScroll={(e) => { const el = e.currentTarget; if (el.clientWidth) setIndex(Math.min(cards.length - 1, Math.max(0, Math.round(el.scrollLeft / el.clientWidth)))); }}
             className="mx-auto flex w-full max-w-[420px] snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {cards.map((c) => <div key={cardKey(c)} className="w-full min-w-full shrink-0 snap-start snap-always px-1"><CardPreview card={c} light={light} label={`Tarjeta ${NAMES[c.id]}`} /></div>)}
           </div>
-          <div className="flex justify-center gap-[7px]" role="group" aria-label={`Tarjeta ${index + 1} de ${cards.length}`}>
+          {cards.length > 1 && <div className="flex justify-center gap-[7px]" role="group" aria-label={`Tarjeta ${index + 1} de ${cards.length}`}>
             {cards.map((c, i) => (
               <button key={cardKey(c)} type="button" aria-label={`Ver ${NAMES[c.id].toLowerCase()}`} aria-current={i === index || undefined} onClick={() => { void hapticSelection(); goTo(i); }}
                 className={cn("relative h-[7px] w-[7px] rounded-full before:absolute before:-inset-x-1 before:-inset-y-4 before:content-['']", i === index ? "bg-foreground" : "bg-foreground/20")} />
             ))}
-          </div>
+          </div>}
         </>
       )}
       <div className="flex w-full min-w-0 gap-2">

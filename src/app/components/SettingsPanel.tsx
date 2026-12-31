@@ -1,7 +1,8 @@
 import { CANCEL_COPY, sendFeedback } from "@/shared/lib/feedback";
 import { CancelPlusSheet, FeedbackForm } from "@/app/components/FeedbackForms";
 import { forgetAccount } from "@/shared/lib/accounts";
-import { avatarSrc, type AvatarId } from "@/shared/lib/avatarChoices";
+import { avatarId, avatarMark, avatarSrc, type AvatarId } from "@/shared/lib/avatarChoices";
+import { goalFor, goalLine, ownedAchievements } from "@/shared/lib/rewards";
 import { lookFaces, useAppLook } from "@/shared/lib/appLook";
 import { OPEN_PLUS_WELCOME, OPEN_TOUR } from "@/shared/lib/plusWelcome";
 import { FOOD_COPY, FOOD_LIKES, readAllergies, readLikes, writeLikes } from "@/shared/lib/foodPrefs";
@@ -36,7 +37,7 @@ const ENABLE_CALENDAR = false;
 
 import { ImagePlus,
   User, ExternalLink, Calendar, CalendarClock, Check, Unplug, Link2, RefreshCw,
-  Download, FileText, MessageSquare, ChevronLeft, ChevronRight, Dumbbell, KeyRound, LogOut, Moon, ShieldCheck, Target, Users, Images, SlidersHorizontal, Minus, Smartphone, Sun, Trash2 } from "lucide-react";
+  Download, FileText, MessageSquare, ChevronLeft, ChevronRight, Dumbbell, KeyRound, Lock, LogOut, Moon, ShieldCheck, Target, Users, Images, SlidersHorizontal, Minus, Smartphone, Sun, Trash2 } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -372,7 +373,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
     }
 
     const { data: publicUrl } = supabase.storage.from("avatars").getPublicUrl(path);
-    await setProfilePhoto(`${publicUrl.publicUrl}?t=${Date.now()}${choice ? `&m=${choice}` : ""}`);
+    await setProfilePhoto(`${publicUrl.publicUrl}?t=${Date.now()}${choice ? avatarMark(choice) : ""}`);
   };
   const setProfilePhoto = async (url: string) => {
     if (!user) return;
@@ -951,11 +952,11 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
               <span className="flex h-14 w-14 items-center justify-center rounded-full bg-secondary"><ImagePlus className="h-6 w-6" /></span>
             </button>
             {lookFaces(look).map(({ id, title, src }) => {
-              const on = avatarUrl.includes(`m=${id}`);
+              const on = avatarId(avatarUrl) === id, goal = on || !user || ownedAchievements(user.id).has(goalFor("face", id)?.id ?? "") ? undefined : goalFor("face", id);
               return (
-                <button key={id} type="button" aria-label={`Usar como foto: ${title}`} aria-pressed={on} disabled={uploading} onClick={() => void chooseAvatar(id, src)}
+                <button key={id} type="button" aria-label={goal ? `${title}, bloqueada. ${goalLine(goal)}` : `Usar como foto: ${title}`} aria-pressed={on} disabled={uploading} onClick={() => { if (goal) { void hapticSelection(); toast(goalLine(goal)); } else void chooseAvatar(id, src); }}
                   className={`rounded-full border-[2.5px] p-1 transition-transform active:scale-90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${on ? "scale-105 border-foreground" : "border-transparent"}`}>
-                  <img src={src} alt="" className="h-14 w-14 rounded-full object-cover" />
+                  <span className="relative block"><img src={src} alt="" className={`h-14 w-14 rounded-full object-cover ${goal ? "opacity-35" : ""}`} />{goal && <Lock className="absolute inset-0 m-auto h-[18px] w-[18px]" strokeWidth={2.25} aria-hidden="true" />}</span>
                 </button>
               );
             })}

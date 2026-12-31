@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { markAchievementsSeen } from "@/app/components/habit/achievementsSeen";
+import { saveOwnedAchievements } from "@/shared/lib/rewards";
 import { loadChallenges, saveChallenges } from "@/app/components/habit/useChallenges";
 import { challengeMedal, settleChallenges } from "@/shared/lib/challenges";
 import { supabase } from "@/shared/integrations/supabase/client";
@@ -25,6 +26,7 @@ export function useWorkoutWins(userId: string, date: string, current: ReviewExer
         const after = buildExerciseHistory([...old, ...now.map((e) => ({ exercise_name: e.name, logged_at: date, sets_completed: e.sets }))]);
         const found = workoutWins(buildExerciseHistory(old), after, date);
         markAchievementsSeen(userId, found.achievements.map((a) => a.id));
+        saveOwnedAchievements(userId, found.achievements.map((a) => a.id));
         // Tus retos conseguidos hoy, los primeros.
         const { list, fresh } = settleChallenges(await loadChallenges(userId), after, date);
         if (fresh.length) saveChallenges(userId, list);

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { toast } from "sonner";
-import { hapticNotify, hapticSelection } from "@/shared/lib/native";
-import { ACHIEVEMENTS, achievementValue, addDays, habitStats, strengthLevel, unlockedAchievements, toYmd } from "@/shared/lib/habit";
+import { hapticSelection } from "@/shared/lib/native";
+import { ACHIEVEMENTS, achievementValue, addDays, habitStats, strengthLevel, unlockedAchievements, toYmd, type HabitAchievement } from "@/shared/lib/habit";
 import { muscleLoads, type MuscleLoad } from "@/shared/lib/muscleMapping";
 import type { ExerciseHistoryEntry } from "@/shared/lib/workoutMetrics";
+import { MedalReveal } from "@/app/components/habit/MedalReveal";
+import { saveOwnedAchievements } from "@/shared/lib/rewards";
 import { takeNewAchievements } from "@/app/components/habit/achievementsSeen";
 import Challenges from "@/app/components/habit/Challenges";
 import { useChallenges } from "@/app/components/habit/useChallenges";
@@ -27,6 +28,7 @@ export function HabitProgressSection({ userId, history, mark, marks }: { /** Tu 
   // Al cerrar, la hoja conserva su contenido mientras se va.
   const [shown, setShown] = useState<Panel | null>(null);
   useEffect(() => { if (panel) setShown(panel); }, [panel]);
+  const [revealed, setRevealed] = useState<HabitAchievement[]>([]);
   const friends = useFriends();
   const challenges = useChallenges(userId);
   const { unlocked, stats, empty } = useMemo(() => {
@@ -44,11 +46,10 @@ export function HabitProgressSection({ userId, history, mark, marks }: { /** Tu 
 
   useEffect(() => {
     if (empty) return;
+    saveOwnedAchievements(userId, unlocked.map((a) => a.id));
     const fresh = takeNewAchievements(userId, unlocked.map((a) => a.id));
-    const last = ACHIEVEMENTS.find((a) => a.id === fresh[fresh.length - 1]);
-    if (!last) return;
-    void hapticNotify("success");
-    toast.success(`Logro desbloqueado: ${last.title}`, { description: last.detail });
+    const won = ACHIEVEMENTS.filter((a) => fresh.includes(a.id)).slice(-3);
+    if (won.length) setRevealed(won);
   }, [userId, unlocked, empty]);
 
   // Los retos se dan por hechos solos en cuanto tus series lo dicen.
@@ -57,8 +58,7 @@ export function HabitProgressSection({ userId, history, mark, marks }: { /** Tu 
     const { list, fresh } = settleChallenges(challenges.items, history, toYmd(new Date()));
     if (!fresh.length) return;
     challenges.save(list);
-    void hapticNotify("success");
-    toast.success("Reto conseguido", { description: fresh[fresh.length - 1].title });
+    setRevealed(fresh.slice(-3).map(challengeMedal));
   }, [challenges, history, empty]);
   const won = useMemo(() => challenges.items.filter((c) => c.done).reverse().map(challengeMedal), [challenges.items]);
 
@@ -124,6 +124,7 @@ export function HabitProgressSection({ userId, history, mark, marks }: { /** Tu 
           {shown === "marks" && marks?.()}
         </div>
       </ResponsiveSheet>
+      <MedalReveal items={revealed} onDone={() => setRevealed([])} />
     </>
   );
 }

@@ -618,7 +618,7 @@ struct HabitProgressSection: View {
     var onMarks: () -> Void = {}
     @State private var built: HabitProgress?
     private var data: HabitProgress? { built ?? userId.flatMap { HabitProgress.ready[$0] } }
-    @State private var celebrating: HabitRules.Achievement?
+    @State private var celebrating: Celebration?
     @State private var panel: Panel?
     @State private var challenges: [Challenge] = []
     private var won: [HabitRules.Achievement] { challenges.filter { $0.done != nil }.reversed().map(\.medal) }
@@ -672,16 +672,16 @@ struct HabitProgressSection: View {
             guard !Task.isCancelled else { return }
             self.built = built
             if !built.ranks.isEmpty { await MuscleRank.publish(built.ranks) }
-            if let userId, !source.isEmpty { celebrating = AchievementStore.takeNew(built.unlocked, userId: userId).last }
+            if let userId, !source.isEmpty { celebrating = Celebration(AchievementStore.takeNew(built.unlocked, userId: userId)) }
             // Los retos se dan por hechos solos en cuanto tus series lo dicen.
             guard let userId else { return }
             if challenges.isEmpty { challenges = ChallengeStore.local(userId) }
             let settled = Challenge.settle(await ChallengeStore.load(userId), source, today: LocalDate.string())
             guard !Task.isCancelled else { return }
             challenges = settled.list
-            if !settled.fresh.isEmpty { ChallengeStore.save(settled.list, userId); celebrating = settled.fresh.last?.medal }
+            if !settled.fresh.isEmpty { ChallengeStore.save(settled.list, userId); celebrating = Celebration(settled.fresh.map(\.medal)) }
         }
-        .sheet(item: $celebrating) { AchievementSheet(achievement: $0) }
+        .sheet(item: $celebrating) { MedalReveal(items: $0.items) { celebrating = nil } }
         .sheet(item: $panel) { item in
             NavigationStack {
                 ScrollView {
@@ -770,6 +770,8 @@ struct HabitProgressSection: View {
 struct AchievementsGrid: View {
     let stats: HabitRules.Stats
     var won: [HabitRules.Achievement] = []
+    @State private var story = false
+    @State private var again: Celebration?
 
     var body: some View {
         let items = won + HabitRules.achievements
@@ -780,27 +782,34 @@ struct AchievementsGrid: View {
                     let value = i < won.count ? item.target : HabitRules.value(item, stats)
                     let done = value >= item.target, progress = min(value / item.target, 1)
                     HStack(spacing: 12) {
+                        // Una ganada se puede volver a ver.
                         MedalArt(achievement: item, progress: progress).frame(width: 64, height: 64)
+                            .contentShape(Rectangle()).onTapGesture { if done { Haptics.selection(); again = Celebration([item]) } }
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 Text(item.title).font(.apBody.weight(.semibold)).foregroundStyle(Palette.foreground).frame(maxWidth: .infinity, alignment: .leading)
                                 if !done, item.target > 1 { Text(count(item, value)).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted) }
                             }
                             Text(item.detail).font(.apFootnote).foregroundStyle(Palette.muted)
-                            #if os(iOS)
-                            if let icon = AppIconChoice.reward(item.id) { Text(done ? "Tienes el icono «\(icon.title)»" : "Te da el icono «\(icon.title)»").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.foreground) }
-                            #endif
+                            if let reward = Reward.of(item.id) { Text(reward.line(done)).font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.foreground) }
                             GoalBar(progress: progress).padding(.top, 6)
+                            if done, Reward.of(item.id)?.kind == .card {
+                                Button("Ver mi tarjeta") { Haptics.selection(); story = true }
+                                    .font(.apSubhead.weight(.semibold)).buttonStyle(.plain).foregroundStyle(Palette.foreground)
+                                    .padding(.horizontal, 16).frame(minHeight: 40).background(Palette.secondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous)).padding(.top, 10)
+                            }
                         }
                     }
                     .padding(.vertical, 14)
                     .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
-                    .accessibilityElement(children: .ignore)
+                    .accessibilityElement(children: Reward.of(item.id)?.kind == .card && done ? .contain : .ignore)
                     .accessibilityLabel("\(item.title). \(item.detail). \(done ? "Conseguido" : "Pendiente, \(count(item, value))")")
                 }
             }
             .padding(.horizontal, 16).surface(Radius.card)
         }
+        .sheet(item: $again) { MedalReveal(items: $0.items) { again = nil } }
+        .sheet(isPresented: $story) { WorkoutCardsView(cards: [.story(stats)], title: "Mi historia").padding(.top, 24).background(Palette.background) }
     }
 
     private func count(_ item: HabitRules.Achievement, _ value: Double) -> String {
@@ -932,6 +941,8 @@ struct ChallengesSection: View {
 struct MedalArt: View {
     let achievement: HabitRules.Achievement
     let progress: Double
+    /// El reverso: lo que se gana, en vez de la cifra.
+    var reward: Reward? = nil
 
     var body: some View {
         let done = progress >= 1
@@ -947,14 +958,26 @@ struct MedalArt: View {
                         Circle().trim(from: 0, to: progress).stroke(Palette.brandGold, style: StrokeStyle(lineWidth: 3 * k, lineCap: .round))
                             .rotationEffect(.degrees(-90)).padding(1.5 * k)
                     }
+                    if let reward { prize(reward, k) } else {
                     Text(HabitRules.badge(achievement)).font(.inter(size: 26 * k, weight: .bold)).lineLimit(1).minimumScaleFactor(0.35)
                         .foregroundStyle(done ? Color(red: 0.09, green: 0.086, blue: 0.067) : Palette.muted)
                         .frame(width: 46 * k)
+                    }
                 }
                 .frame(width: 66 * k, height: 66 * k).position(x: 48 * k, y: 61 * k)
             }
         }
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private func prize(_ reward: Reward, _ k: CGFloat) -> some View {
+        if let image = reward.image {
+            let side = (reward.kind == .face ? 48 : 36) * k
+            Image(image).resizable().scaledToFill().frame(width: side, height: side)
+                .clipShape(RoundedRectangle(cornerRadius: reward.kind == .face ? side / 2 : side * 0.224, style: .continuous))
+        } else {
+            Image(systemName: reward.kind == .sound ? "waveform" : "chart.bar.doc.horizontal").font(.system(size: 28 * k, weight: .semibold)).foregroundStyle(Color(red: 0.09, green: 0.086, blue: 0.067))
+        }
     }
 
     private static func strip(_ points: [(CGFloat, CGFloat)], _ k: CGFloat) -> Path {
@@ -997,36 +1020,134 @@ struct PlateArt: View {
     }
 }
 
-struct AchievementSheet: View {
+extension Reward {
+    /// Su miniatura, si es algo que se ve.
+    var image: String? { switch kind { case .icon: AvatarChoice(rawValue: id)?.image ?? "icono-\(id)"; case .face: "cara-\(id)"; case .sound, .card: nil } }
+    /// Dónde se usa (`rewardPlace` en la web).
+    var place: String {
+        switch kind {
+        case .icon: "Un icono para la app. Está en Ajustes, Apariencia."
+        case .face: "Una foto para tu perfil. Póntela en Ajustes, tocando tu nombre."
+        case .sound: "Un sonido para el final del descanso. Está en Ajustes, Tu forma de entrenar."
+        case .card: "Todo lo que llevas, en una tarjeta para compartir. Está en Progreso, Logros."
+        }
+    }
+}
+
+/// Las dos caras de la medalla: gira de verdad, y la de atrás solo se ve cuando toca.
+private struct MedalCoin: View, Animatable {
     let achievement: HabitRules.Achievement
-    @Environment(\.dismiss) private var dismiss
+    let reward: Reward?
+    var angle: Double
+    var animatableData: Double { get { angle } set { angle = newValue } }
 
     var body: some View {
-        VStack(spacing: 14) {
+        let back = reward != nil && cos(angle * .pi / 180) < 0
+        MedalArt(achievement: achievement, progress: 1, reward: back ? reward : nil)
+            .rotation3DEffect(.degrees(back ? 180 : 0), axis: (0, 1, 0))
+            .rotation3DEffect(.degrees(angle), axis: (0, 1, 0), perspective: 0.45)
+    }
+}
+
+/// Una medalla recién ganada: sale, se da la vuelta y detrás está lo que has desbloqueado (`MedalReveal` en la web).
+/// Si has ganado varias, una detrás de otra.
+struct MedalReveal: View {
+    let items: [HabitRules.Achievement]
+    let onDone: () -> Void
+    @State private var index = 0
+    @State private var shown = false
+    @State private var angle = 0.0
+    @State private var told = false
+    @State private var worn = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var item: HabitRules.Achievement { items[min(index, items.count - 1)] }
+    private var reward: Reward? { Reward.of(item.id) }
+
+    var body: some View {
+        VStack(spacing: 0) {
             Spacer(minLength: 0)
-            MedalArt(achievement: achievement, progress: 1).frame(width: 140, height: 140)
-            Text(achievement.badge == nil ? "Logro desbloqueado" : "Reto conseguido").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.gold)
-            Text(achievement.title).font(.heading(30, relativeTo: .title)).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
-            Text(achievement.detail).font(.apBody).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
-            #if os(iOS)
-            if let icon = AppIconChoice.reward(achievement.id) {
-                HStack(spacing: 10) {
-                    Image(icon.image).resizable().scaledToFill().frame(width: 40, height: 40).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous)).accessibilityHidden(true)
-                    Text("Te llevas el icono «\(icon.title)». Póntelo en Ajustes, Apariencia.").font(.apSubhead).foregroundStyle(Palette.foreground).fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.top, 4)
+            MedalCoin(achievement: item, reward: reward, angle: angle)
+                .frame(width: 240, height: 240)
+                .scaleEffect(shown ? 1 : 0.82).offset(y: shown ? 0 : -40).opacity(shown ? 1 : 0)
+                .contentShape(Rectangle())
+                .onTapGesture { if reward != nil, shown { Haptics.tap(); turn(told: !told) } }
+                .accessibilityHidden(true)
+            VStack(spacing: 6) {
+                Text(told ? "Has desbloqueado" : item.badge == nil ? "Logro conseguido" : "Reto conseguido").font(.apSubhead).foregroundStyle(Palette.muted)
+                Text(told ? reward?.title ?? item.title : item.title).font(.heading(30, relativeTo: .title)).foregroundStyle(Palette.foreground).accessibilityAddTraits(.isHeader)
+                Text(told ? reward?.place ?? item.detail : item.detail).font(.apBody).foregroundStyle(Palette.muted)
             }
-            #endif
+            .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: 320, minHeight: 130, alignment: .top)
+            .id("\(index)\(told)").transition(.opacity)
+            .opacity(shown ? 1 : 0)
+            .padding(.top, 24)
             Spacer(minLength: 0)
-            Button("Seguir") { Haptics.tap(); dismiss() }.buttonStyle(.pill)
+            VStack(spacing: 10) {
+                if told, let reward, wearable(reward) {
+                    Button(worn ? "Puesto" : "Ponérmelo ahora") { wear(reward) }
+                        .font(.apBody.weight(.semibold)).buttonStyle(.plain).foregroundStyle(worn ? Palette.muted : Palette.foreground)
+                        .frame(maxWidth: .infinity, minHeight: 50).background(Palette.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .disabled(worn).transition(.opacity)
+                }
+                Button(index == items.count - 1 ? "Seguir" : "La siguiente") {
+                    Haptics.tap()
+                    RestAlarm.stop()
+                    if index == items.count - 1 { onDone() } else { shown = false; angle = 0; told = false; worn = false; index += 1 }
+                }
+                .buttonStyle(.pill)
+            }
         }
-        .padding(16)
+        .padding(20)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Palette.background.ignoresSafeArea())
-        .overlay(alignment: .top) { CelebrationConfetti() }
-        .presentationDetents([.medium])
-        .onAppear { Haptics.success() }
+        .task(id: index) {
+            Haptics.success()
+            withAnimation(reduceMotion ? nil : .smooth(duration: 0.6)) { shown = true }
+            guard reward != nil else { return }
+            do { try await Task.sleep(for: .seconds(reduceMotion ? 1.2 : 0.9)) } catch { return }
+            if !told { turn(told: true) }
+        }
     }
+
+    private func turn(told next: Bool) {
+        withAnimation(reduceMotion ? nil : .timingCurve(0.45, 0.05, 0.2, 1, duration: 1.1)) { angle += 180 }
+        withAnimation(.easeInOut(duration: 0.3).delay(reduceMotion ? 0 : 0.6)) { told = next }
+        if next { Task { try? await Task.sleep(for: .seconds(reduceMotion ? 0 : 0.55)); Haptics.success() } }
+    }
+
+    private func wearable(_ reward: Reward) -> Bool {
+        #if os(iOS)
+        reward.kind == .sound || (reward.kind == .icon && UIApplication.shared.supportsAlternateIcons)
+        #else
+        reward.kind == .sound
+        #endif
+    }
+
+    private func wear(_ reward: Reward) {
+        Haptics.selection()
+        if reward.kind == .sound {
+            UserDefaults.standard.set(reward.id, forKey: RestAlarm.soundKey)
+            RestAlarm.play(reward.id)
+            withAnimation { worn = true }
+            return
+        }
+        #if os(iOS)
+        Task {
+            guard (try? await UIApplication.shared.setAlternateIconName(AppIconChoice(rawValue: reward.id)?.appIcon)) != nil else { Haptics.error(); return }
+            AppLook.chosenByUser()
+            withAnimation { worn = true }
+        }
+        #endif
+    }
+}
+
+/// Las medallas que se enseñan ahora, para una hoja.
+struct Celebration: Identifiable {
+    let items: [HabitRules.Achievement]
+    var id: String { items.map(\.id).joined() }
+    init?(_ items: [HabitRules.Achievement]) { if items.isEmpty { return nil }; self.items = Array(items.suffix(3)) }
 }
 
 // MARK: - Amigos

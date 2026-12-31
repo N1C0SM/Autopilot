@@ -314,8 +314,8 @@ struct AccountView: View {
     #if os(iOS)
     /// El icono con el que se gana, si aún no es tuyo. El de siempre, el que ponga Admin y el que ya llevas no se bloquean.
     private func locked(_ choice: AppIconOption) -> HabitRules.Achievement? {
-        guard !demo, choice.id != look.icon, choice.appIcon != nil, choice.appIcon != appIcon, let goal = AppIconChoice.goal(choice.id) else { return nil }
-        return session.userIdString.map { AchievementStore.owned($0).contains(goal.id) } == true ? nil : goal
+        guard !demo, choice.id != look.icon, choice.appIcon != nil, choice.appIcon != appIcon else { return nil }
+        return lockedGoal(.icon, choice.id)
     }
 
     /// El icono de la app en la pantalla de inicio: el AP para todos; los demás se ganan con logros (iOS avisa del cambio él solo).
@@ -352,12 +352,18 @@ struct AccountView: View {
                 }
             }
             .padding(12).surface(Radius.card)
-            Text(iconGoal.map { "Se gana con «\($0.title)»: \($0.detail.prefix(1).lowercased() + $0.detail.dropFirst())." } ?? "Se ganan con tus logros. Toca uno para ver cuál.")
+            Text(iconGoal.map(Reward.goalLine) ?? "Se ganan con tus logros. Toca uno para ver cuál.")
                 .font(.apFootnote).foregroundStyle(iconGoal == nil ? Palette.muted : Palette.foreground).padding(.horizontal, 16).fixedSize(horizontal: false, vertical: true)
                 .animation(.smooth(duration: 0.25), value: iconGoal)
         }
     }
     @State private var iconGoal: HabitRules.Achievement?
+    @State private var faceGoal: HabitRules.Achievement?
+    /// El logro que falta para algo; `nil` si es de todos o ya lo tienes.
+    private func lockedGoal(_ kind: Reward.Kind, _ id: String) -> HabitRules.Achievement? {
+        guard let goal = Reward.goal(kind, id), let user = session.userIdString, !AchievementStore.owned(user).contains(goal.id) else { return nil }
+        return goal
+    }
     @State private var appIcon = UIApplication.shared.alternateIconName
     #endif
 
@@ -381,6 +387,7 @@ struct AccountView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Cambiar foto de perfil")
             avatarChoices.padding(.top, 8)
+            if let faceGoal { Text(Reward.goalLine(faceGoal)).font(.apFootnote).foregroundStyle(Palette.muted).multilineTextAlignment(.center).padding(.top, 4) }
         }
         .frame(maxWidth: .infinity)
     }
@@ -397,19 +404,23 @@ struct AccountView: View {
             .disabled(avatarBusy)
             .accessibilityLabel("Añadir tu propia foto")
             ForEach(AvatarChoice.allCases.filter { !look.faces_off.contains($0.rawValue) }) { choice in
-                let on = demoFace.map { $0 == choice } ?? (avatar?.contains("m=\(choice.rawValue)") == true)
+                let on = demoFace.map { $0 == choice } ?? (AvatarChoice.of(avatar) == choice)
+                let goal = on || demo ? nil : lockedGoal(.face, choice.rawValue)
                 Button {
+                    if let goal { Haptics.warning(); faceGoal = goal; return }
                     guard !avatarBusy, let jpg = PlatformImage(named: choice.image)?.jpegData(maxSide: 512) else { return }
                     Haptics.selection()
                     Task { await saveAvatar(jpg, choice: choice) }
                 } label: {
                     Image(choice.image).resizable().scaledToFill().frame(width: 56, height: 56).clipShape(Circle())
+                        .opacity(goal == nil ? 1 : 0.35)
+                        .overlay { if goal != nil { Image(systemName: "lock.fill").font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.foreground) } }
                         .padding(4).overlay(Circle().strokeBorder(on ? Palette.foreground : .clear, lineWidth: 2.5))
                         .scaleEffect(on ? 1.06 : 1)
                 }
                 .buttonStyle(.pressableCard(scale: 0.88))
                 .tourTarget(demo ? "face-\(choice.rawValue)" : nil)
-                .accessibilityLabel("Usar como foto: \(choice.title)")
+                .accessibilityLabel(goal.map { "\(choice.title), bloqueada. \(Reward.goalLine($0))" } ?? "Usar como foto: \(choice.title)")
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
             // Las que pone el admin en Iconos y fotos.
@@ -549,7 +560,7 @@ struct AccountView: View {
                             .accessibilityHidden(true)
                     }
                 }
-                group(RestAlarm.header, footer: RestAlarm.footer) { RestSoundRows() }
+                group(RestAlarm.header, footer: RestAlarm.footer) { RestSoundRows(locked: { lockedGoal(.sound, $0) }) }
                 #if os(iOS)
                 #endif
 
@@ -1183,7 +1194,7 @@ struct AccountView: View {
                 let msg = String(data: data, encoding: .utf8) ?? "HTTP \(status)"
                 throw NSError(domain: "avatar-upload", code: status, userInfo: [NSLocalizedDescriptionKey: "upload: \(msg)"])
             }
-            let url = Backend.url.appendingPathComponent("storage/v1/object/public/avatars/\(path)").absoluteString + "?t=\(Int(Date().timeIntervalSince1970))" + (choice.map { "&m=\($0.rawValue)" } ?? "")
+            let url = Backend.url.appendingPathComponent("storage/v1/object/public/avatars/\(path)").absoluteString + "?t=\(Int(Date().timeIntervalSince1970))" + (choice?.mark ?? "")
             try await setProfilePhoto(url, id: id)
         } catch {
             Haptics.error()
@@ -2174,12 +2185,18 @@ struct PlusPurchase: View {
 
 /// Imágenes de Autopilot para la foto de perfil y el icono de la app (`avatarChoices.ts` en la web).
 enum AvatarChoice: String, CaseIterable, Identifiable {
-    case autopilot, pantera, tortuga, duo
+    case autopilot, pantera, tortuga, duo, rugido, salto, press, selfie
     var id: String { rawValue }
     var title: String {
-        switch self { case .autopilot: "Autopilot"; case .pantera: "Pantera"; case .tortuga: "Tortuga"; case .duo: "Las dos" }
+        switch self { case .autopilot: "Autopilot"; case .pantera: "Pantera"; case .tortuga: "Tortuga"; case .duo: "Las dos"
+        case .rugido: "Rugido"; case .salto: "Salto"; case .press: "Press"; case .selfie: "Selfi" }
     }
-    var image: String { self == .autopilot ? "cara-autopilot" : "cara-\(rawValue)" }
+    var image: String { "cara-\(rawValue)" }
+    /// Las que se ganan con un logro llevan `d=` y, en `m=`, la mascota de la que salen: así las reconoce lo que solo sabe de las cuatro primeras.
+    var mark: String {
+        switch self { case .rugido: "&d=rugido&m=pantera"; case .salto, .press, .selfie: "&d=\(rawValue)&m=tortuga"; default: "&m=\(rawValue)" }
+    }
+    static func of(_ url: String?) -> AvatarChoice? { url.flatMap { url in allCases.first { url.hasSuffix($0.mark) && (url.contains("&d=") == $0.mark.contains("&d=")) } } }
 }
 
 /// Admin → Iconos y fotos (`appLook.ts` en la web): el icono predeterminado y qué iconos y fotos de perfil se pueden elegir.
@@ -2309,13 +2326,83 @@ struct AppIconImage: View {
 /// Iconos de la app que se eligen en Ajustes › Apariencia: la A plegada en varios colores
 /// (scripts/gen-icon.mjs) y las mascotas.
 enum AppIconChoice: String, CaseIterable, Identifiable {
-    case autopilot, amarillo, noche, blanco, sol, sigilo, pantera, tortuga, duo
+    case autopilot, amarillo, noche, blanco, sol, sigilo, pantera, tortuga, duo, fuego, anual, espacio, diamante
     var id: String { rawValue }
     var title: String {
         switch self {
         case .autopilot: "Autopilot"; case .amarillo: "Oliva"; case .noche: "Noche"; case .blanco: "Blanco"
         case .sol: "Crema"; case .sigilo: "Sigilo"
         case .pantera: "Pantera"; case .tortuga: "Tortuga"; case .duo: "Las dos"
+        case .fuego: "Fuego"; case .anual: "Un año"; case .espacio: "Espacio"; case .diamante: "Diamante"
+        }
+    }
+    var image: String { AvatarChoice(rawValue: rawValue)?.image ?? "icono-\(rawValue)" }
+    /// Nombre del icono alternativo; el de siempre va sin nombre.
+    let appIcon: String?
+
+    init(_ choice: AppIconChoice) { id = choice.rawValue; title = choice.title; image = choice.image; appIcon = choice.appIcon }
+    init(_ extra: AppLook.Extra) { id = extra.id; title = extra.title; url = extra.url; appIcon = "AppIconX" + extra.id.dropFirst() }
+
+    /// Si esta versión de la app ya lo lleva dentro.
+    var installed: Bool { url == nil || Self.bundled.contains(appIcon ?? "") }
+    private static let bundled: Set<String> = {
+        let icons = Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any]
+        return Set((icons?["CFBundleAlternateIcons"] as? [String: Any] ?? [:]).keys)
+    }()
+
+    /// Cuadrado de 1024 sin transparencia, como lo pide Apple.
+    static func square(_ data: Data) -> Data? {
+        #if os(iOS)
+        guard let image = UIImage(data: data), image.size.width > 0, image.size.height > 0 else { return nil }
+        let scale = 1024 / min(image.size.width, image.size.height)
+        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 1; format.opaque = true
+        return UIGraphicsImageRenderer(size: CGSize(width: 1024, height: 1024), format: format).pngData { context in
+            UIColor(red: 0.043, green: 0.039, blue: 0.031, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 1024, height: 1024))
+            image.draw(in: CGRect(x: (1024 - size.width) / 2, y: (1024 - size.height) / 2, width: size.width, height: size.height))
+        }
+        #else
+        guard let image = NSImage(data: data), image.size.width > 0, image.size.height > 0,
+              let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 1024, pixelsHigh: 1024, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return nil }
+        let scale = 1024 / min(image.size.width, image.size.height)
+        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        NSColor(red: 0.043, green: 0.039, blue: 0.031, alpha: 1).setFill()
+        NSRect(x: 0, y: 0, width: 1024, height: 1024).fill()
+        image.draw(in: NSRect(x: (1024 - size.width) / 2, y: (1024 - size.height) / 2, width: size.width, height: size.height))
+        NSGraphicsContext.restoreGraphicsState()
+        return rep.representation(using: .png, properties: [:])
+        #endif
+    }
+}
+
+struct AppIconImage: View {
+    let option: AppIconOption
+    let size: CGFloat
+
+    var body: some View {
+        Group {
+            if let image = option.image { Image(image).resizable().scaledToFill() }
+            else if let url = option.url.flatMap(URL.init(string:)) { CachedAsyncImage(url: url, maxSide: size) { $0.resizable().scaledToFill() } placeholder: { Palette.secondary } }
+        }
+        .frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous)).accessibilityHidden(true)
+    }
+}
+
+/// Iconos de la app que se eligen en Ajustes › Apariencia: la A plegada en varios colores
+/// (scripts/gen-icon.mjs) y las mascotas.
+enum AppIconChoice: String, CaseIterable, Identifiable {
+    case autopilot, amarillo, noche, blanco, sol, sigilo, pantera, tortuga, duo, fuego, anual, espacio, diamante
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .autopilot: "Autopilot"; case .amarillo: "Oliva"; case .noche: "Noche"; case .blanco: "Blanco"
+        case .sol: "Crema"; case .sigilo: "Sigilo"
+        case .pantera: "Pantera"; case .tortuga: "Tortuga"; case .duo: "Las dos"
+        case .fuego: "Fuego"; case .anual: "Un año"; case .espacio: "Espacio"; case .diamante: "Diamante"
         }
     }
     var image: String { AvatarChoice(rawValue: rawValue)?.image ?? "icono-\(rawValue)" }

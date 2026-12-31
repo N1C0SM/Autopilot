@@ -5,6 +5,7 @@ import { supabase } from "@/shared/integrations/supabase/client";
 import { AppIconMark, ICON_THEMES } from "@/shared/components/ui/app-icon-mark";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { APP_ICONS, loadAppLook, saveAppLook, squareIcon, type AppLook } from "@/shared/lib/appLook";
+import { ICON_ART } from "@/shared/lib/iconArt";
 import { AVATARS } from "@/shared/lib/avatarChoices";
 import { compressImage } from "@/shared/lib/imageCompression";
 import { hapticNotify, hapticSelection } from "@/shared/lib/native";
@@ -12,6 +13,8 @@ import { cn } from "@/shared/lib/utils";
 
 const AppIcon = ({ id, url }: { id: string; url?: string }) => url
   ? <img src={url} alt="" className="h-16 w-16 rounded-[14px] object-cover" />
+  : id in ICON_ART
+  ? <img src={ICON_ART[id]} alt="" className="h-16 w-16 rounded-[14px] object-cover" />
   : id in ICON_THEMES
   ? <AppIconMark size={64} theme={id as keyof typeof ICON_THEMES} className="shadow-none" />
   : <img src={AVATARS.find((item) => item.id === id)?.src} alt="" className="h-16 w-16 rounded-[14px] object-cover" />;

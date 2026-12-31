@@ -7,6 +7,7 @@ export const APP_ICONS = [
   { id: "autopilot", title: "Autopilot" }, { id: "amarillo", title: "Oliva" }, { id: "noche", title: "Noche" },
   { id: "blanco", title: "Blanco" }, { id: "sol", title: "Crema" }, { id: "sigilo", title: "Sigilo" },
   { id: "pantera", title: "Pantera" }, { id: "tortuga", title: "Tortuga" }, { id: "duo", title: "Las dos" },
+  { id: "fuego", title: "Fuego" }, { id: "anual", title: "Un año" }, { id: "espacio", title: "Espacio" }, { id: "diamante", title: "Diamante" },
 ] as const;
 
 /** Un icono subido por el admin. iOS solo deja usar los que van dentro de la app: `scripts/pull-icons.mjs` los mete antes de compilar. */

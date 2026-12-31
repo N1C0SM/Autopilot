@@ -779,7 +779,7 @@
 		786C7F07EA265D14F0F28EC1 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIconAmarillo AppIconNoche AppIconBlanco AppIconSol AppIconSigilo AppIconPantera AppIconTortuga AppIconDuo";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIconAmarillo AppIconNoche AppIconBlanco AppIconSol AppIconSigilo AppIconPantera AppIconTortuga AppIconDuo AppIconFuego AppIconAnual AppIconEspacio AppIconDiamante";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = Autopilot/App.entitlements;
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = Autopilot/App.entitlements;
@@ -1000,7 +1000,7 @@
 		E5A8F2BB283934C908F8D058 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIconAmarillo AppIconNoche AppIconBlanco AppIconSol AppIconSigilo AppIconPantera AppIconTortuga AppIconDuo";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIconAmarillo AppIconNoche AppIconBlanco AppIconSol AppIconSigilo AppIconPantera AppIconTortuga AppIconDuo AppIconFuego AppIconAnual AppIconEspacio AppIconDiamante";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = Autopilot/App.entitlements;
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = Autopilot/App.entitlements;

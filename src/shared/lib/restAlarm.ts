@@ -3,6 +3,10 @@ import gong from "@/shared/assets/sonidos/gong.wav";
 import pitido from "@/shared/assets/sonidos/pitido.wav";
 import silbato from "@/shared/assets/sonidos/silbato.wav";
 import subida from "@/shared/assets/sonidos/subida.wav";
+import boxeo from "@/shared/assets/sonidos/boxeo.wav";
+import ballena from "@/shared/assets/sonidos/ballena.wav";
+import despertador from "@/shared/assets/sonidos/despertador.wav";
+import campanadas from "@/shared/assets/sonidos/campanadas.wav";
 import { hapticNotify } from "@/shared/lib/native";
 
 /** Lo que suena y vibra al acabar el descanso (`RestAlarm` en la app): se elige en Ajustes → Tu forma de entrenar. */
@@ -12,6 +16,11 @@ export const REST_SOUNDS = [
   { id: "silbato", title: "Silbato", url: silbato },
   { id: "gong", title: "Gong", url: gong },
   { id: "subida", title: "Subida", url: subida },
+  // Los que se ganan con un logro (`ACHIEVEMENT_REWARDS`): se pueden oír, no elegir.
+  { id: "boxeo", title: "Campana de boxeo", url: boxeo },
+  { id: "ballena", title: "Ballena", url: ballena },
+  { id: "despertador", title: "Despertador", url: despertador },
+  { id: "campanadas", title: "Campanadas", url: campanadas },
 ] as const;
 export const REST_COPY = {
   header: "Al acabar el descanso",
