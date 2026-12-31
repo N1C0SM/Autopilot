@@ -112,7 +112,6 @@ struct PlusWelcome: View {
         ("fork.knife", "Nutrición", "Tus comidas de cada día, solo con lo que te gusta"),
         ("figure.stand", "Escáner completo", "Tu físico a fondo y un plan listo para aplicar"),
         ("arrow.up.right", "Progresión de cargas", "Cuánto peso subir, según tus registros"),
-        ("chart.bar.fill", "Estadísticas avanzadas", "Tu evolución, con más detalle"),
         ("person.2.fill", "Ranking con amigos", "Quién entrena más y quién gana en cada músculo"),
     ]
     private var tabs: [AppSection] { AppSection.withNutrition(AppSection.userTabs, step >= 3) }

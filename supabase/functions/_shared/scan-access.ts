@@ -29,8 +29,6 @@ export const SCAN_LOCKED_SECTIONS = [
   "Puntuación de cada grupo muscular",
   "Postura y proporciones (V, simetría)",
   "Protocolo: series, calorías y ejercicios clave",
-  "Tu yo futuro con el plan",
-  "Comparativa de antes y después",
 ];
 
 export function toBasicScan(parsed: Record<string, unknown>): Record<string, unknown> {

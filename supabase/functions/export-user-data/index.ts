@@ -56,6 +56,10 @@ Deno.serve(async (req) => {
       "referrals",
       "user_feedback",
       "usernames",
+      "user_challenges",
+      "friend_showcase",
+      "friend_codes",
+      "friend_group_members",
     ];
 
     const results: Record<string, unknown> = {};
@@ -72,6 +76,19 @@ Deno.serve(async (req) => {
       .select("*")
       .or(`conversation_user_id.eq.${userId},sender_id.eq.${userId}`);
     results["chat_messages"] = chatMessages ?? [];
+
+    // Lo que tiene dos lados o el dueño en otra columna.
+    const shared: [string, string][] = [
+      ["friendships", `user_a.eq.${userId},user_b.eq.${userId}`],
+      ["friend_requests", `from_user.eq.${userId},to_user.eq.${userId}`],
+      ["routine_shares", `from_user.eq.${userId},to_user.eq.${userId}`],
+      ["routine_links", `owner.eq.${userId}`],
+      ["user_blocks", `blocker.eq.${userId}`],
+    ];
+    await Promise.all(shared.map(async ([t, filter]) => {
+      const { data } = await admin.from(t).select("*").or(filter);
+      results[t] = data ?? [];
+    }));
 
     // Auth user (email, created_at)
     const { data: au } = await admin.auth.admin.getUserById(userId);

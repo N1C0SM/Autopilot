@@ -50,9 +50,6 @@ import { groupedInt } from "@/shared/lib/workoutSummaryFormat";
 import { formatTrainingTitle } from "@/shared/lib/trainingDisplay";
 import { routineSessions } from "@/shared/lib/routineOrder";
 import { hapticImpact, hapticNotify, hapticSelection, hapticSignature, hapticTap } from "@/shared/lib/native";
-import SwipeSetEntry from "@/app/components/dashboard/SwipeSetEntry";
-import LogAllSetsButton from "@/app/components/dashboard/LogAllSetsButton";
-import NumericWeightPicker from "@/app/components/dashboard/NumericWeightPicker";
 import {
   addWorkoutSetDrop,
   createWorkoutSetLogs,
@@ -79,7 +76,6 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/shared/components/ui/drawer";
 import { addExerciseLoad } from "@/shared/lib/muscleMapping";
-import { FreeWorkoutPicker } from "@/app/components/dashboard/FreeWorkoutPicker";
 import { celebratePersonalRecord } from "@/shared/lib/confetti";
 import SaveRoutineSheet, { type SaveRoutineResult } from "@/app/components/dashboard/SaveRoutineSheet";
 import { FREE_WORKOUT_NAME, routineFromWorkout } from "@/shared/lib/customRoutines";

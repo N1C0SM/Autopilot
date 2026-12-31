@@ -588,17 +588,6 @@ const Dashboard = () => {
     }
   };
 
-  // The PDF library is heavy; load it only when the user asks for the PDF.
-  const handleExportPDF = async () => {
-    try {
-      const { exportPlanPDF } = await import("@/shared/lib/exportPlanPDF");
-      exportPlanPDF({ userName: profileName, dayPlans, macros, meals });
-      toast.success("PDF descargado");
-    } catch (e) {
-      toast.error("No se pudo generar el PDF");
-    }
-  };
-
   // La navegación y los enlaces antiguos respetan el mismo alcance del lanzamiento.
   const hideChat = !DASHBOARD_CHAT_ENABLED || (consumerPlan !== "plus" && consumerPlan !== "coach");
   useEffect(() => {
@@ -642,19 +631,6 @@ const Dashboard = () => {
     setWorkoutMode(true);
     setSectionState("training");
   }, [loading, user, searchParams]);
-
-  const handleManageSubscription = async () => {
-    const { data, error } = await supabase.functions.invoke("customer-portal");
-    if (data?.no_customer) {
-      toast.info("Tu acceso lo gestiona el equipo manualmente. Escríbenos a hola@autopilotplan.com para cambiar o cancelar tu plan.");
-      return;
-    }
-    if (error || !data?.url) {
-      toast.error("No se pudo abrir la gestión de tu suscripción. Escríbenos a hola@autopilotplan.com y lo resolvemos.");
-      return;
-    }
-    window.open(data.url, "_blank");
-  };
 
   const handleSignOut = async () => {
     sessionStorage.removeItem("autopilot_section");

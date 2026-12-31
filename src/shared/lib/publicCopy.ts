@@ -25,7 +25,7 @@ export function landingFaqs(p: PlanFlags): Faq[] {
       q: names.length > 1 ? `¿Qué diferencia hay entre ${listEs(names)}?` : "¿Qué incluye Autopilot?",
       a: [
         p.campaign ? "Free incluye rutina, registro, progreso, sobrecarga progresiva y objetivos de nutrición básica sin tarjeta." : "Free sirve para entrenar y registrar.",
-        p.plus && `${p.plusName} (${euro(p.plusPrice)}/mes) añade plan de nutrición con calorías y macros, progresión de cargas calculada con tus registros, análisis corporal por foto con IA y estadísticas avanzadas.`,
+        p.plus && `${p.plusName} (${euro(p.plusPrice)}/mes) añade plan de nutrición con calorías y macros, progresión de cargas calculada con tus registros, análisis corporal por foto con IA y ranking con tus amigos.`,
         p.coach && `${p.coachName} (${euro(p.coachPrice)}/mes) incluye todo ${p.plus ? p.plusName : "lo anterior"} y a Nicolás revisando tu plan y respondiéndote ${COACH_CONTACT_CHANNEL}.`,
       ].filter(Boolean).join(" "),
     },
@@ -43,7 +43,7 @@ export function publicFaqs(p: PlanFlags): Faq[] {
       q: names.length > 1 ? `¿Qué diferencia hay entre ${listEs(names)}?` : "¿Qué incluye Autopilot?",
       a: [
         p.campaign ? "Free incluye rutina inicial, registro, progreso, sobrecarga progresiva y objetivos de nutrición básica, sin tarjeta." : "Free incluye rutina inicial, registro de entrenamientos y progreso, sin tarjeta.",
-        p.plus && `${p.plusName} (${euro(p.plusPrice)}/mes) añade plan de nutrición, progresión de cargas calculada con tus registros, análisis corporal por foto con IA y estadísticas avanzadas.`,
+        p.plus && `${p.plusName} (${euro(p.plusPrice)}/mes) añade plan de nutrición, progresión de cargas calculada con tus registros, análisis corporal por foto con IA y ranking con tus amigos.`,
         p.coach && `${p.coachName} (${euro(p.coachPrice)}/mes) añade además a Nicolás, el fundador, que revisa tu plan y te responde ${COACH_CONTACT_CHANNEL}.`,
       ].filter(Boolean).join(" "),
     },

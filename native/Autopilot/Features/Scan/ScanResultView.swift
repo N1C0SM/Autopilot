@@ -356,8 +356,8 @@ struct ScanResultView: View {
     /// borde con la insignia Plus. Sin enlace de pago en iOS (normas de la App Store).
     private var plusCard: some View {
         let items = (result.locked_sections ?? []).isEmpty
-            ? ["Composición corporal", "Puntuación por músculo", "Postura y proporciones", "Protocolo personalizado", "Tu yo futuro"]
-            : (result.locked_sections ?? [])
+            ? ["Composición corporal", "Puntuación por músculo", "Postura y proporciones", "Protocolo personalizado"]
+            : (result.locked_sections ?? []).filter { !$0.contains("yo futuro") && !$0.contains("antes y después") }
         return VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Análisis completo (Plus)").sectionKicker().accessibilityAddTraits(.isHeader)

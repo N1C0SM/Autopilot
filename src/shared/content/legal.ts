@@ -4,7 +4,7 @@
  */
 
 export const LEGAL_VERSION = "1.0";
-export const LEGAL_LAST_UPDATED = "18 de junio de 2026";
+export const LEGAL_LAST_UPDATED = "1 de enero de 2027";
 
 const COMPANY = {
   brand: "Autopilot",
@@ -67,7 +67,9 @@ export function legalDocs(hasCoach: boolean): Record<LegalSlug, LegalDoc> {
           hasCoach
             ? "Comunicaciones: mensajes intercambiados con tu entrenador a través del chat de la app."
             : "Comunicaciones: los emails que intercambias con nosotros para soporte y avisos del servicio.",
-          "Datos de pago: gestionados íntegramente por Stripe. Nosotros solo conservamos el identificador de cliente y el estado de la suscripción, nunca el número de tarjeta.",
+          "Amigos y grupos: tu nombre de usuario, tus amigos, las solicitudes, los grupos en los que estás (nombre, foto, descripción y quién los administra), las rutinas que compartes y las personas que bloqueas.",
+          "Mensajes que nos escribes: lo que preguntas al asistente de la app, tus sugerencias y las denuncias que envías.",
+          "Datos de pago: gestionados íntegramente por Stripe (en la web) o por Apple (en el iPhone). Nosotros solo conservamos el identificador de cliente y el estado de la suscripción, nunca el número de tarjeta.",
           "Datos técnicos: dirección IP, tipo de dispositivo y navegador, registros de acceso, datos de errores. Se utilizan exclusivamente para seguridad y depuración.",
         ],
       },
@@ -91,10 +93,20 @@ export function legalDocs(hasCoach: boolean): Record<LegalSlug, LegalDoc> {
         heading: "5. Conservación de los datos",
         list: [
           "Datos de cuenta y planes: mientras tu cuenta esté activa y hasta 30 días tras su eliminación, salvo obligaciones legales de conservación.",
-          "Fotos de progreso: hasta 12 meses desde su subida o hasta que las elimines tú mismo, lo que ocurra antes.",
+          "Fotos de progreso y escáneres: hasta que los elimines tú o elimines tu cuenta.",
           ...(hasCoach ? ["Mensajes de chat: durante toda la vigencia de la cuenta. Tras la baja se eliminan en un plazo máximo de 30 días."] : []),
           "Facturación: 6 años conforme a la normativa fiscal española.",
           "Datos de pago en Stripe: regidos por la política de retención de Stripe.",
+        ],
+      },
+      {
+        heading: "Qué ven otras personas de ti",
+        paragraphs: ["Solo quien aceptas como amigo o quien está en un grupo en el que has entrado, y nunca tus kilos, tu peso, tus fotos de progreso ni tus escáneres."],
+        list: [
+          "Tus amigos y tu grupo: tu nombre de usuario, los días que entrenas y tu nivel por músculo.",
+          "Tu nombre, tu foto, tus medallas y tus rutinas: solo si los enciendes en Ajustes → Privacidad y mis datos.",
+          "Una rutina que compartes por enlace la ve cualquiera que tenga ese enlace, sin tus kilos.",
+          "Si bloqueas a alguien, dejáis de veros. Si denuncias, solo lo lee nuestro equipo.",
         ],
       },
       {
@@ -104,10 +116,9 @@ export function legalDocs(hasCoach: boolean): Record<LegalSlug, LegalDoc> {
         ],
         list: [
           "Lovable Cloud (Supabase): alojamiento de base de datos, autenticación, almacenamiento de archivos y funciones serverless.",
-          "Proveedores de inteligencia artificial: el diagnóstico y la generación del plan se apoyan en modelos de lenguaje de terceros (OpenAI, Anthropic, DeepSeek y la pasarela de Lovable AI), a los que se envían únicamente los datos necesarios para generar el plan. Cuando es posible, los datos se envían sin identificadores directos de la cuenta.",
+          "Proveedores de inteligencia artificial: el diagnóstico y la generación del plan se apoyan en modelos de lenguaje de terceros (OpenAI, Anthropic, DeepSeek y la pasarela de Lovable AI), a los que se envían únicamente los datos necesarios para generar el plan, analizar tu foto o responder a lo que preguntas al asistente. Cuando es posible, los datos se envían sin identificadores directos de la cuenta.",
           "Stripe Payments Europe, Ltd.: procesamiento de pagos y gestión de la suscripción.",
           "Proveedor de email transaccional (Mailgun / equivalente): envío de avisos automatizados, recuperación de contraseña y notificaciones.",
-          "Google Calendar (opcional): si el usuario activa la sincronización, se genera un calendario ICS al que se conecta su cuenta de Google.",
         ],
         // segundo bloque dentro de la misma sección
       },
@@ -189,7 +200,7 @@ export function legalDocs(hasCoach: boolean): Record<LegalSlug, LegalDoc> {
       {
         heading: "5. Contratación, renovación y cancelación",
         paragraphs: [
-          "La suscripción se contrata a través de Stripe. Se renueva automáticamente cada mes hasta que la canceles.",
+          "La suscripción se contrata a través de Stripe en la web y con tu cuenta de Apple en el iPhone. Se renueva automáticamente cada mes hasta que la canceles.",
           "Puedes cancelar en cualquier momento desde Configuración → Suscripción, sin permanencia ni penalización. Mantendrás el acceso al servicio hasta el final del periodo ya pagado.",
         ],
       },
@@ -212,6 +223,7 @@ export function legalDocs(hasCoach: boolean): Record<LegalSlug, LegalDoc> {
         list: [
           "Proporcionar información veraz y mantenerla actualizada.",
           "No compartir tu cuenta con terceros.",
+          "En amigos, grupos y rutinas compartidas no se tolera el contenido ofensivo, el acoso ni hacerse pasar por otra persona. Puedes denunciar y bloquear desde la app; revisamos cada denuncia y retiramos el contenido y la cuenta de quien incumpla.",
           "No utilizar el servicio para fines ilícitos, ofensivos o que puedan dañar a otros usuarios o al propio servicio.",
           `Respetar el trato profesional con ${hasCoach ? "el entrenador" : "el equipo de Autopilot"}. Nos reservamos el derecho a suspender cuentas con comportamientos abusivos.`,
         ],

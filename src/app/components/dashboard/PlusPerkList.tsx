@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { BarChart3, Users, PersonStanding, TrendingUp } from "lucide-react";
+import { Users, PersonStanding, TrendingUp } from "lucide-react";
 import { NutritionIcon } from "@/app/components/mobile/tabIcons";
 
 /** Lo que Plus incluye de verdad (los mismos textos que `PlusWelcome.perks` en la app). */
@@ -7,7 +7,6 @@ const PERKS: { icon: ComponentType<{ className?: string; strokeWidth?: number | 
   { icon: NutritionIcon, title: "Nutrición", detail: "Tus comidas de cada día, solo con lo que te gusta" },
   { icon: PersonStanding, title: "Escáner completo", detail: "Tu físico a fondo y un plan listo para aplicar" },
   { icon: TrendingUp, title: "Progresión de cargas", detail: "Cuánto peso subir, según tus registros" },
-  { icon: BarChart3, title: "Estadísticas avanzadas", detail: "Tu evolución, con más detalle" },
   { icon: Users, title: "Ranking con amigos", detail: "Quién entrena más y quién gana en cada músculo" },
 ];
 

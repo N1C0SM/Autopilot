@@ -1985,7 +1985,6 @@ enum PlusPerks {
         "Escáner completo: composición, músculos, postura y qué hacer para mejorar",
         "Comidas de cada día según tus gustos y alergias",
         "Progresión de cargas calculada con tus registros",
-        "Estadísticas avanzadas de tu evolución",
         "Ranking y comparación de músculos con tus amigos",
     ]
 }

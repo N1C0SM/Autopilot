@@ -5,7 +5,7 @@ import { hapticTap } from "@/shared/lib/native";
 import { isIOSNative } from "@/shared/lib/platform";
 
 /** Lo que recorta el scan básico si el servidor no lo dice (`locked_sections`). */
-const SCAN_PLUS_FALLBACK = ["Composición corporal", "Puntuación por músculo", "Postura y proporciones", "Protocolo personalizado", "Tu yo futuro"];
+const SCAN_PLUS_FALLBACK = ["Composición corporal", "Puntuación por músculo", "Postura y proporciones", "Protocolo personalizado"];
 
 /**
  * Scan básico (Free y visitantes): lo que se desbloquea con Plus, en un solo grupo sin borde con
@@ -13,7 +13,8 @@ const SCAN_PLUS_FALLBACK = ["Composición corporal", "Puntuación por músculo",
  * servidor (`locked_sections`), que es quien recorta el análisis. En iOS no se vende nada.
  */
 export default function ScanPlusCard({ sections, onUpgrade }: { sections?: string[] | null; onUpgrade?: () => void }) {
-  const items = sections?.length ? sections : SCAN_PLUS_FALLBACK;
+  // El servidor aún puede mandar dos cosas que Plus ya no promete.
+  const items = sections?.length ? sections.filter((item) => !/yo futuro|antes y después/i.test(item)) : SCAN_PLUS_FALLBACK;
   return (
     <section aria-labelledby="scan-plus-title" className="flex flex-col gap-2.5">
       <header>
