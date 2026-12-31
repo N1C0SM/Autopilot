@@ -24,6 +24,9 @@ struct HomeView: View {
     @State private var hasAppeared = false
     /// Día elegido en la tira (yyyy-MM-dd): hoy al entrar. Cambiarlo no vuelve a pedir nada a la red.
     @State private var selectedDate = LocalDate.string()
+    /// Salto a un día lejano: la página vecina al destino enseña un momento la portada actual, y así solo se desliza una.
+    @State private var dayJump: (page: String, shows: WeekDay)?
+    @State private var dayJumpTask: Task<Void, Never>?
     /// Hoja de la sesión: la sesión que se ve, si ya está hecha y su título («Sesión de hoy»…).
     /// La hoja se presenta con su contenido ya decidido (`sheet(item:)`): con `isPresented` y el plan en
     /// otro estado, la primera vez salía la hoja vacía («Actividad de hoy · Sesión completada»).
@@ -311,9 +314,25 @@ struct HomeView: View {
     /// Elegir un día desde la tira: vibración de selección, el carrusel se desliza hasta él y
     /// VoiceOver lee qué hay ese día.
     private func select(_ day: WeekDay) {
+        // Mismo ritmo siempre, sea el día de al lado o el de la otra punta de la semana.
         guard day.key != selectedDay.key else { return }
         Haptics.selection()
-        withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) { selectedDate = day.key }
+        let from = selectedDay
+        dayJumpTask?.cancel()
+        dayJump = nil
+        if !reduceMotion, abs(day.index - from.index) > 1 {
+            dayJump = (weekDays[day.index + (day.index > from.index ? -1 : 1)].key, from)
+            dayJumpTask = Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(30))
+                guard !Task.isCancelled else { return }
+                withAnimation(Self.daySlide) { selectedDate = day.key }
+                try? await Task.sleep(for: .milliseconds(450))
+                guard !Task.isCancelled else { return }
+                dayJump = nil
+            }
+        } else {
+            withAnimation(reduceMotion ? nil : Self.daySlide) { selectedDate = day.key }
+        }
         A11y.announce("\(dayTitle(day)): \(summary(card(for: day)))")
     }
 
@@ -428,16 +447,26 @@ struct HomeView: View {
         }
     }
 
+    private static let daySlide = Animation.smooth(duration: 0.35)
+
+    /// La página que toca: durante un salto, la vecina del destino hasta que empieza a deslizarse.
+    private var pagerKey: String {
+        if let dayJump, selectedDay.key == dayJump.shows.key { return dayJump.page }
+        return selectedDay.key
+    }
+
     private func dayPager(_ selected: WeekDay) -> some View {
         let days = weekDays, edge = wideLayout ? 0 : horizontalPadding
         // La sección mide siempre lo que la tarjeta elegida (una copia oculta le da el alto): nunca un hueco debajo.
         return dayStack(selected).hidden().accessibilityHidden(true).overlay(alignment: .top) {
         ScrollViewReader { proxy in
         ScrollView(.horizontal) {
-            HStack(alignment: .top, spacing: 16) {
+            HStack(alignment: .top, spacing: 0) {
                 ForEach(days, id: \.key) { day in
-                    dayStack(day)
+                    dayStack(dayJump?.page == day.key ? dayJump?.shows ?? day : day)
                         .modifier(ZoomSource(id: day.key, ns: coverZoom))
+                        // La separación va dentro de la página: así cada una mide justo lo que avanza la paginación del sistema.
+                        .padding(.horizontal, 8)
                         .containerRelativeFrame(.horizontal)
                         // Al deslizar, la que se va se encoge y se apaga con el dedo, y la que llega crece.
                         .scrollTransition(.interactive, axis: .horizontal) { [reduceMotion] view, phase in
@@ -449,9 +478,11 @@ struct HomeView: View {
             .scrollTargetLayout()
         }
         .scrollIndicators(.hidden)
-        .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
-        .scrollPosition(id: Binding(get: { selectedDay.key }, set: { key in
-            guard let key, key != selectedDay.key else { return }
+        // `.paging` y no `.viewAligned`: este frenaba según la fuerza del dedo y unas portadas iban rápidas y otras lentas.
+        .scrollTargetBehavior(.paging)
+        .allowsHitTesting(dayJump == nil)
+        .scrollPosition(id: Binding(get: { pagerKey }, set: { key in
+            guard let key, dayJump == nil, key != selectedDay.key else { return }
             Haptics.selection()
             selectedDate = key
         }))
@@ -467,10 +498,11 @@ struct HomeView: View {
             }
         }
         // Las vecinas entran desde el borde de la pantalla, sin pisar lo de debajo.
-        .mask { Rectangle().padding(.horizontal, -edge) }
+        .mask { Rectangle().padding(.horizontal, 8 - edge) }
+        .padding(.horizontal, -8)
         }
         }
-        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: selected.key)
+        .animation(reduceMotion ? nil : Self.daySlide, value: selected.key)
     }
 
     /// La tarjeta de un día, a su alto.

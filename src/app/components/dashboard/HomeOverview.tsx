@@ -1,6 +1,6 @@
 import { dayKcal } from "@/shared/lib/dayKcal";
 import { readMealsDone as readMealsDoneFor } from "@/shared/lib/mealsDone";
-import { useCallback, useEffect, useRef, useState, type ReactNode, type MouseEvent, type TouchEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type MouseEvent, type TouchEvent } from "react";
 import { CalendarDays, Camera, Clock, Dumbbell, Flame, Play } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { EmptyState } from "@/shared/components/ui/empty-state";
@@ -194,6 +194,7 @@ const HomeOverview = ({
   const selected = week.find((day) => day.key === selectedKey) ?? week[todayIndex];
   const previousIndex = useRef(selected.index);
   const [slideFrom, setSlideFrom] = useState<"left" | "right" | null>(null);
+  const [slideStart, setSlideStart] = useState(0);
   const [announce, setAnnounce] = useState("");
   const trained = new Set(trainedDates);
 
@@ -332,9 +333,10 @@ const HomeOverview = ({
     }
   };
 
-  const selectDay = (day: WeekDay) => {
+  const selectDay = (day: WeekDay, dragged = 0) => {
     if (day.key === selected.key) return;
     void hapticSelection();
+    setSlideStart(Math.abs(dragged));
     setSlideFrom(day.index > previousIndex.current ? "right" : "left");
     previousIndex.current = day.index;
     setSelectedKey(day.key);
@@ -362,8 +364,8 @@ const HomeOverview = ({
       const { dx, moved } = drag.current;
       if (!moved) return;
       const next = week[selected.index + (dx < 0 ? 1 : -1)];
-      if (next && Math.abs(dx) > 60) { selectDay(next); return; }
-      e.currentTarget.style.transition = "transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s";
+      if (next && Math.abs(dx) > 60) { selectDay(next, dx); return; }
+      e.currentTarget.style.transition = "transform 0.35s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.35s";
       settle(e.currentTarget);
     },
     onTouchCancel: (e: TouchEvent<HTMLDivElement>) => { settle(e.currentTarget); },
@@ -417,9 +419,11 @@ const HomeOverview = ({
           key={selected.key}
           {...dragHandlers}
           data-tour="day"
+          // Entra desde donde la dejó el dedo, no otra vez desde el borde.
+          style={slideFrom ? { "--tw-enter-translate-x": `calc(${slideFrom === "right" ? "" : "-1 * "}(100% - ${slideStart}px))` } as CSSProperties : undefined}
           className={cn(
             "touch-pan-y",
-            slideFrom && "day-in animate-in fade-in-50 zoom-in-90 duration-300 ease-out motion-reduce:animate-none",
+            slideFrom && "day-in animate-in fade-in-50 zoom-in-90 motion-reduce:animate-none",
             slideFrom === "right" && "slide-in-from-right-full",
             slideFrom === "left" && "slide-in-from-left-full",
           )}
