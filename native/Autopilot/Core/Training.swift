@@ -481,11 +481,18 @@ struct SharedRoutine: Decodable, Identifiable {
     /// Se la pasa a un amigo, sin los kilos (los quita la base).
     static func send(to friend: UUID, name: String, days: [DayPlan], key: String?) async -> Bool {
         struct Params: Encodable { let _friend: UUID; let _name: String; let _days: [DayPlan]; let _cover: String?; let _source: String? }
-        return (try? await Backend.client.rpc("share_routine", params: Params(_friend: friend, _name: name, _days: days, _cover: days.compactMap(\.cover_url).first, _source: key)).execute()) != nil
+        // Sin clave, `_source` no viaja: la base que aún no la conoce también vale para enviarla.
+        for source in [key, nil] where key != nil || source == nil {
+            let params = Params(_friend: friend, _name: name, _days: days, _cover: days.compactMap(\.cover_url).first, _source: source)
+            if (try? await Backend.client.rpc("share_routine", params: params).execute()) != nil { return true }
+        }
+        return false
     }
 
     /// «Guardar»: desde ahora es de los dos; `key`, la clave con la que queda en tus rutinas.
-    static func accept(_ id: UUID, key: String) async { _ = try? await Backend.client.rpc("accept_shared_routine", params: ["_id": id.uuidString, "_key": key]).execute() }
+    static func accept(_ id: UUID, key: String) async {
+        if (try? await Backend.client.rpc("accept_shared_routine", params: ["_id": id.uuidString, "_key": key]).execute()) == nil { await dismiss(id) }
+    }
     /// Al borrar tu rutina deja de ser de los dos.
     static func leave(_ key: String) async { _ = try? await Backend.client.rpc("leave_shared_routine", params: ["_key": key]).execute() }
     /// «Ahora no»: desaparece.

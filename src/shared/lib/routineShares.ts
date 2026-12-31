@@ -12,11 +12,13 @@ export async function fetchSharedRoutines(client: Client): Promise<SharedRoutine
 }
 
 export async function shareRoutine(client: Client, friend: string, routine: LibraryRoutine): Promise<boolean> {
-  const { error } = await client.rpc("share_routine", {
+  const args = {
     _friend: friend, _name: routine.name, _days: routine.sessions,
-    _cover: routine.sessions.find((session) => session.cover_url)?.cover_url ?? null, _source: routine.id || null,
-  });
-  return !error;
+    _cover: routine.sessions.find((session) => session.cover_url)?.cover_url ?? null,
+  };
+  const { error } = await client.rpc("share_routine", { ...args, _source: routine.id || null });
+  // La base que aún no sabe de quién es cada una (sin `_source`) también vale para enviarla.
+  return !error || !(await client.rpc("share_routine", args)).error;
 }
 
 /** Con quién tienes una rutina: `accepted`, es de los dos; si no, se la has pasado y aún no ha contestado. */
@@ -32,7 +34,10 @@ export function withFriends(friends: readonly RoutineFriend[], key?: string | nu
 }
 
 /** «Guardar»: desde ahora es de los dos; `key`, la clave con la que queda en tus rutinas. */
-export const acceptShared = (client: Client, id: string, key: string) => client.rpc("accept_shared_routine", { _id: id, _key: key });
+export async function acceptShared(client: Client, id: string, key: string) {
+  const { error } = await client.rpc("accept_shared_routine", { _id: id, _key: key });
+  if (error) await dismissShared(client, id);
+}
 /** Al borrar tu rutina deja de ser de los dos. */
 export const leaveShared = (client: Client, key: string) => client.rpc("leave_shared_routine", { _key: key });
 export const dismissShared = (client: Client, id: string) => client.rpc("dismiss_shared_routine", { _id: id });

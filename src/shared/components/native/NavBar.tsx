@@ -38,12 +38,12 @@ const NavBar = forwardRef<HTMLElement, NavBarProps>(
         }}
       >
         <div className="relative flex h-11 items-center justify-between px-2">
-          <div className="relative z-10 flex min-w-0 items-center">{leading}</div>
+          <div className="relative z-10 flex shrink-0 items-center">{leading}</div>
           {title ? (
             <Title
               aria-hidden={titleVisible ? undefined : true}
               className={cn(
-                "pointer-events-none absolute inset-x-0 mx-auto max-w-[44%] truncate text-center type-headline transition-opacity duration-200",
+                "pointer-events-none min-w-0 flex-1 truncate px-2 text-center type-headline transition-opacity duration-200",
                 titleVisible ? "opacity-100" : "opacity-0",
               )}
             >
@@ -57,7 +57,7 @@ const NavBar = forwardRef<HTMLElement, NavBarProps>(
               )}
             </Title>
           ) : null}
-          <div className="relative z-10 flex min-w-0 items-center gap-0.5">{trailing}</div>
+          <div className="relative z-10 ml-auto flex shrink-0 items-center gap-0.5">{trailing}</div>
         </div>
       </header>
     );
