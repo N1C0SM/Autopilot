@@ -390,9 +390,9 @@ struct MainShell: View {
     private func tabRoot(_ section: AppSection) -> some View {
         NavigationStack {
             SectionView(section: section, onNavigate: { open($0, from: section) })
-                // Arriba, siempre lo mismo: la racha (Hoy pone la suya y en Progreso la dicen los logros), la pantera y tu foto.
+                // Arriba, siempre lo mismo: la racha (Hoy pone la suya), la pantera y tu foto.
                 .toolbar {
-                    if section != .home, section != .progress {
+                    if section != .home {
                         ToolbarItem(placement: .topBarLeading) { HeaderStreak() }
                     }
                     ToolbarItemGroup(placement: .topBarTrailing) {

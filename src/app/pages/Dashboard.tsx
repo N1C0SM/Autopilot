@@ -848,7 +848,7 @@ const Dashboard = () => {
       <HelpChat hasPlus={nutrition} onShow={(steps) => { window.scrollTo({ top: 0 }); setTourOpen(steps.some((step) => step.title === "*") ? "again" : steps); }} />
     </Suspense>
   );
-  const streakHeader = user && (section === "home" || section === "training" || section === "nutrition")
+  const streakHeader = user && (section === "home" || section === "training" || section === "nutrition" || section === "progress")
     && <StreakFlame userId={user.id} trainedDates={trainedDates} plans={dayPlans} />;
 
   /** La frase que recibe en cada pestaña; en Hoy la lleva `HomeOverview`. */
