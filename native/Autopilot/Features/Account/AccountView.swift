@@ -1471,7 +1471,7 @@ struct AccountView: View {
         if (try? await Backend.client.rpc("cancel_test_plus").execute().value) == true {
             Haptics.success(); show(CancelPlusSheet.bye)
             Task { await Feedback.send("cancel", message, reason: reason) }
-            await NutritionAccess.shared.refresh(session.userId)
+            NutritionAccess.shared.leave(session.userId)
             await load(clear: false)
             return
         }

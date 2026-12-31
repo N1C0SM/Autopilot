@@ -33,6 +33,14 @@ import Supabase
         if id == userId, value != isOn { isOn = value }
     }
 
+    /// Te has ido de Plus: la pestaña y la bienvenida se quitan ya, y lo que estuviera en camino deja de contar.
+    func leave(_ id: UUID?) {
+        guard let id else { return }
+        asking += 1
+        welcome = false
+        set(false, for: id)
+    }
+
     /// Comidas que se están rehaciendo tras guardar tus datos en Ajustes: Nutrición lo enseña y se actualiza al acabar.
     @Published private(set) var regenerating = false
     @Published private(set) var regenerationFailed = false
@@ -58,6 +66,8 @@ import Supabase
         guard campaign != true else { arriving = false; return }
         // Deja que se cierre la pantalla de Plus.
         try? await Task.sleep(for: .milliseconds(600))
+        // Se confirma otra vez: a quien acaba de irse de Plus nunca se le da la bienvenida.
+        guard await ask(id) != false else { arriving = false; await refresh(id); return }
         if id == userId, isOn { welcome = true } else { arriving = false }
     }
 
@@ -2195,9 +2205,13 @@ struct NutritionView: View {
             if fresh?.protein == nil && fresh?.calories == nil { fresh = await estimatedMacros(id) }
             macros = fresh
             show(row?.meals_json ?? [])
-            // Si el servidor devuelve comidas, la RLS ya confirmó Plus: se recuerda, así nunca más
-            // asoma el aviso de «sin Plus» mientras carga (antes solo se guardaba al generarlas).
-            if !meals.isEmpty { setAccess(true); Task { await checkCount(id) } }
+            // Si el servidor devuelve comidas, la RLS ya confirmó Plus en esta pantalla; que lo haya en toda la
+            // app (pestaña, bienvenida) solo lo decide `NutritionAccess`: esta respuesta puede ser de antes de irte.
+            if !meals.isEmpty {
+                hasAccess = true
+                if !access.isOn { Task { await confirmAccess() } }
+                Task { await checkCount(id) }
+            }
             // La copia en disco es lo que se ve ahora, también sin fila: así no reaparecen al
             // abrir comidas viejas (de cuando había Plus) que el servidor ya no devuelve.
             Snapshots.save(Row(macros_json: macros, meals_json: meals), Self.cacheKey(id))
@@ -2227,12 +2241,6 @@ struct NutritionView: View {
     /// Copia en disco del plan por usuario (macros y comidas).
     static func cacheKey(_ id: UUID) -> String { "nutrition|\(id.uuidString.lowercased())" }
 
-    /// Guarda la última respuesta del servidor sobre Plus (solo respuestas reales, nunca un fallo de red).
-    private func setAccess(_ value: Bool) {
-        hasAccess = value
-        if let id = session.userId { NutritionAccess.shared.set(value, for: id) }
-    }
-
     /// «Sin acceso» también sale si la comprobación falla un instante: quien decide es `NutritionAccess`.
     private func confirmAccess() async {
         await access.refresh(session.userId)
@@ -2256,7 +2264,8 @@ struct NutritionView: View {
         // Sin respuesta (red) no se decide nada: nunca se enseña lo de Plus a quien no lo tiene.
         guard let result else { return }
         if result.reason == "no_access" { await confirmAccess(); return }
-        setAccess(true)
+        await confirmAccess()
+        guard hasAccess == true else { return }
         guard hasPrefs else { needsSetup = true; return }
         // Una vez al día como mucho: si ya se intentó hoy, queda «Volver a intentarlo».
         if Self.claimAutoGenerate(id) { await generateMeals() } else { generateFailedHere = true }
@@ -2280,7 +2289,7 @@ struct NutritionView: View {
         let result: Result? = try? await Backend.client.functions.invoke("sync-nutrition-macros", options: FunctionInvokeOptions(body: Body()))
         generatingHere = false
         if result?.reason == "no_access" { await confirmAccess(); generateFailedHere = hasAccess == true; return }
-        if result != nil { setAccess(true) }
+        if result != nil { await confirmAccess() }
         guard result?.meals_updated == true, let id = session.userId, let row = (try? await fetchPlan(id)) ?? nil else { generateFailedHere = true; return }
         // Copia en disco al día, como `load()`: sin red se abren las comidas nuevas, no las viejas.
         Snapshots.save(row, Self.cacheKey(id))
