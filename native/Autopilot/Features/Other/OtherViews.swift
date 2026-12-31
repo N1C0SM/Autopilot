@@ -1177,6 +1177,8 @@ struct HelpTopic: Identifiable {
                   answer: "Sí. En Entreno, el «+». Le pones nombre y foto, añades sesiones y ejercicios, y la pones en tu semana.", steps: ["Crea la tuya", "Mete tus ejercicios"]),
         HelpTopic(id: "publicar", question: "¿Puedo publicar mi rutina?", keys: ["public", "publi", "publ", "subir mi rutina", "subir rutina", "subo mi rutina", "compartir mi rutina", "compartir rutina"],
                   answer: "Sí. En «Mis rutinas», toca los tres puntos de la tuya y «Publicar en la comunidad». La revisamos y sale con tu nombre.", steps: ["Crea la tuya", "Usa una ya hecha"]),
+        HelpTopic(id: "pasar", question: "¿Puedo pasarle mi rutina a un amigo?", keys: ["pasar rutina", "pasarle", "pasar mi rutina", "rutina a un amigo", "rutina con un amigo", "rutina con mi amigo", "misma rutina"],
+                  answer: "Sí, si sois amigos en la app. En los tres puntos de la rutina, «Compartir con un amigo». Le sale en Entreno para guardarla, sin tus kilos.", steps: ["Aquí están tus rutinas"]),
         HelpTopic(id: "comunidad", question: "¿Hay rutinas ya hechas?", keys: ["comunidad", "ya hecha", "hechas", "plantilla", "push pull", "ppl", "full body", "torso pierna", "rutinas de otr", "copiar una rutina"],
                   answer: "Sí. En Entreno, «Comunidad». Ábrela, mírala y con un toque la pones en tu semana.", steps: ["Usa una ya hecha", "Ponla en tu semana"]),
         HelpTopic(id: "tecnica", question: "¿Cómo se hace un ejercicio?", keys: ["como se hace", "como hago el", "como hago la", "como hacer el", "como hacer la", "tecnica", "video", "gif", "animacion", "biblioteca", "lista de ejercicios", "todos los ejercicios", "que musculo trabaja"],
