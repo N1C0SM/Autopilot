@@ -26,7 +26,7 @@ interface Launch { version: string; ready: boolean; checks: Array<{ id: string; 
 /** `check_launch` avisa además a los admin, una vez, cuando se cumple todo (`20261231150000_launch_check.sql`). */
 async function launchCheck(): Promise<Launch | null> {
   const { data, error } = await (supabase.rpc.bind(supabase) as unknown as (fn: string) => PromiseLike<{ data: unknown; error: unknown }>)('check_launch');
-  return error || !data ? null : data as Launch;
+  return !error && Array.isArray((data as Launch | null)?.checks) ? data as Launch : null;
 }
 
 export default function RoadmapAdmin() {
