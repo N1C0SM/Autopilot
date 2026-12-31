@@ -761,7 +761,7 @@ enum OffPlan {
         "Racha semanal y calendario",
         "Logros con medalla",
         "Niveles por músculo",
-        "Amigos con código y comparación",
+        "Amigos por nombre de usuario y comparación",
         "Rutinas compartidas con amigos",
         "Recorrido con la pantera",
         "Preguntar a la pantera",

@@ -42,7 +42,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/shared/components/ui/alert-dialog";
 import { MONTHLY_PRICE_EUR, DEFAULT_YEARLY_PRICE_EUR } from "@/shared/config/pricing";
-import { FriendCodeCard, useFriends } from "@/app/components/habit/Friends";
+import { FriendsCard, useFriends } from "@/app/components/habit/Friends";
 import FriendsPage from "@/app/components/habit/FriendsPage";
 import { getWorkoutLayout, getWorkoutRestSeconds, REST_PRESETS, setWorkoutLayout, setWorkoutRestSeconds, getWorkoutView, setWorkoutView, type WorkoutLayout, type WorkoutView } from "@/shared/lib/workoutPreferences";
 import { getConsumerPlan, type ConsumerPlan } from "@/shared/lib/entitlements";
@@ -1013,8 +1013,8 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
         </ListGroup>
         <SaveAction inBar={page === "ajustes-perfil"} state={profileSaveState} changed={profileKey !== savedProfileKey} label="Guardar perfil" onSave={() => void saveProfile()} />
 
-        {/* Tus amigos y tu código, en tu perfil. */}
-        {!adminMode && social.code && <FriendCodeCard code={social.code} onAdded={() => { void social.load(); openPage("ajustes-amigos"); }} onOpen={() => { void hapticTap(); openPage("ajustes-amigos"); }} />}
+        {/* Tus amigos y tu nombre de usuario, en tu perfil. */}
+        {!adminMode && <FriendsCard social={social} onOpen={() => { void hapticTap(); openPage("ajustes-amigos"); }} />}
       </div>
 
       {/* Lo que la gente quiere contarnos. */}

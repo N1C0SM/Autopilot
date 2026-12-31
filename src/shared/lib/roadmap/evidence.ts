@@ -28,7 +28,7 @@ export const neverPlanned: { title: string; file: string }[] = [
   { title: 'Racha semanal y calendario', file: 'src/shared/lib/habit.ts' },
   { title: 'Logros con medalla', file: 'src/app/components/habit/AchievementsGrid.tsx' },
   { title: 'Niveles por músculo', file: 'src/shared/lib/muscleRanks.ts' },
-  { title: 'Amigos con código y comparación', file: 'src/app/components/habit/FriendVersus.tsx' },
+  { title: 'Amigos por nombre de usuario y comparación', file: 'src/app/components/habit/FriendVersus.tsx' },
   { title: 'Rutinas compartidas con amigos', file: 'src/app/components/dashboard/ShareRoutineSheet.tsx' },
   { title: 'Recorrido con la pantera', file: 'src/app/components/dashboard/AppTour.tsx' },
   { title: 'Preguntar a la pantera', file: 'src/app/components/dashboard/HelpChat.tsx' },

@@ -1,8 +1,6 @@
 import { useState } from "react";
-import { UserPlus } from "lucide-react";
-import { Button } from "@/shared/components/ui/button";
 import { ListGroup } from "@/shared/components/ui/list";
-import { FriendRow, shareFriendCode, ShowMyFace, type useFriends } from "@/app/components/habit/Friends";
+import { AddFriendCard, FriendRequests, FriendRow, ShowMyFace, type useFriends } from "@/app/components/habit/Friends";
 import FriendVersus, { RankBadge, RankBody } from "@/app/components/habit/FriendVersus";
 import { overallRank, RANK_COLORS, RANK_NAMES, type MuscleRanks as Ranks, type MuscleStep } from "@/shared/lib/muscleRanks";
 import { cn } from "@/shared/lib/utils";
@@ -33,12 +31,10 @@ export default function MuscleRanks({ ranks, steps = {}, social }: { ranks: Rank
       <div aria-hidden="true" className="surface-card grid grid-cols-5 py-3.5">
         {RANK_NAMES.map((name, i) => <span key={name} className="flex flex-col items-center gap-1.5"><span className="h-1.5 w-8 rounded-full" style={{ background: RANK_COLORS[i] }} /><span className="type-caption1 text-muted-foreground">{name}</span></span>)}
       </div>
-      {social.code && (
+      {social.username && (
         <section aria-label="Compárate con un amigo">
           <h3 className="mb-3 type-title3">Compárate</h3>
-          {social.friends.length === 0
-            ? <Button type="button" variant="secondary" size="lg" className="w-full" onClick={() => void shareFriendCode(social.code as string)}><UserPlus className="h-4 w-4" aria-hidden="true" /> Invitar a un amigo</Button>
-            : (
+          {social.friends.length > 0 && (
               <ul className="surface-card px-4">
                 {social.friends.map((friend, i) => (
                   <li key={friend.friend_id} className={cn(i > 0 && "sep-t")}>
@@ -47,6 +43,7 @@ export default function MuscleRanks({ ranks, steps = {}, social }: { ranks: Rank
                 ))}
               </ul>
             )}
+          <div className={cn("space-y-3", social.friends.length > 0 && "mt-3")}><FriendRequests social={social} /><AddFriendCard social={social} /></div>
           <div className="mt-3 empty:hidden"><ShowMyFace faces={social.faces} hasFriends={social.friends.length > 0} onDone={() => void social.load()} /></div>
         </section>
       )}

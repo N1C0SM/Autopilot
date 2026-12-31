@@ -442,8 +442,8 @@ struct AccountView: View {
                         .buttonStyle(.pill).disabled(busy)
                 }
 
-                // Tus amigos y tu código, en tu perfil.
-                if session.role == .user { FriendCodeCard { friendsPage = true } }
+                // Tus amigos y tu nombre de usuario, en tu perfil.
+                if session.role == .user { FriendsCard { friendsPage = true } }
 
     }
 

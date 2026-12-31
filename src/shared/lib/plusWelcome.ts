@@ -118,7 +118,7 @@ export const TOUR_PAGES: readonly TourPage[] = [
   },
   {
     section: "settings", panther: "pantera-explica", turtle: "tortuga-duda", ask: "Mi primo dice que entrena más",
-    title: "Invítale y lo vemos", detail: "Mándale tu código y veréis quién entrena más cada semana.", reply: "¡Se va a enterar!",
+    title: "Invítale y lo vemos", detail: "Búscale por su nombre de usuario y veréis quién entrena más cada semana.", reply: "¡Se va a enterar!",
   },
   {
     section: "settings", panther: "pantera-movil", turtle: "tortuga-duda", ask: "¿Y si cambio de objetivo?",

@@ -1,4 +1,4 @@
-import { claimPendingFriend } from "@/shared/lib/friendCode";
+import { claimPendingFriend } from "@/shared/lib/friendInvites";
 import { syncMuscleRanks } from "@/app/components/habit/Friends";
 import { avatarSrc } from "@/shared/lib/avatarChoices";
 import { generatePlanGuarded } from "@/shared/lib/planShield";

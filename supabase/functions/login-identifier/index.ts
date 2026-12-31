@@ -24,7 +24,10 @@ Deno.serve(async (req) => {
 
     let email = identifier.trim();
     if (!email.includes("@")) {
-      const { data } = await admin.from("profiles").select("email").ilike("name", email).limit(2);
+      // Primero el nombre de usuario (es único); si no, el nombre de la cuenta, como siempre.
+      const { data: own } = await admin.from("usernames").select("user_id").eq("username", email.replace(/^@/, "").toLowerCase()).maybeSingle();
+      const profiles = admin.from("profiles").select("email");
+      const { data } = await (own ? profiles.eq("user_id", own.user_id) : profiles.ilike("name", email)).limit(2);
       if (!data || data.length !== 1) return json({ error: "invalid_credentials" }, 401);
       email = data[0].email;
     }

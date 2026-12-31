@@ -276,7 +276,7 @@ private struct MiniTabBar: View {
         self.fresh = fresh
         self.steps = steps
         open = true
-        Task { let code: String? = try? await Backend.client.rpc("get_friend_code").execute().value; friends = code != nil }
+        Task { let name: String? = try? await Backend.client.rpc("my_username").execute().value; friends = name != nil }
         Task { campaign = (try? await Backend.client.rpc("get_free_campaign").execute().value) ?? false }
     }
 
@@ -403,7 +403,7 @@ struct AppTour: View {
         Page(section: .progress, scene: .achievements, panther: "pantera-alto", turtle: "tortuga-salta", ask: "¿Me dais una medalla?",
              title: "Tus logros", detail: "Ganas uno al entrenar más días, mover más kilos o mantener la racha.", reply: "¡Me la cuelgo ya!"),
         Page(section: .progress, scene: .friends, panther: "pantera-explica", turtle: "tortuga-duda", ask: "Mi primo dice que entrena más",
-             title: "Invítale y lo vemos", detail: "Mándale tu código y veréis quién entrena más cada semana.", reply: "¡Se va a enterar!", friends: true),
+             title: "Invítale y lo vemos", detail: "Búscale por su nombre de usuario y veréis quién entrena más cada semana.", reply: "¡Se va a enterar!", friends: true),
         Page(section: .home, scene: .settings(.entreno), panther: "pantera-senala", turtle: "tortuga-duda", ask: "¿Y si se me olvida venir?",
              title: "Yo te aviso", detail: "Si te toca entrenar, te lo recuerdo. Si toca descansar, también.", reply: "Vale, pero con cariño."),
         Page(section: .home, scene: .account, panther: "pantera-movil", turtle: "tortuga-duda", ask: "¿Y si cambio de objetivo?",
@@ -1228,8 +1228,8 @@ struct HelpTopic: Identifiable {
                   answer: "En Progreso, «Mejores marcas»: lo máximo de cada ejercicio, con su gráfica. Se guarda solo.", steps: ["Tus mejores marcas"]),
         HelpTopic(id: "logros", question: "¿Qué logros hay?", keys: ["logro", "medalla", "premio", "insignia"],
                   answer: "Ganas uno al entrenar más días, mover más kilos o mantener la racha. Están en Progreso.", steps: ["Tus logros"]),
-        HelpTopic(id: "amigos", question: "¿Cómo añado a un amigo?", keys: ["amig", "codigo", "invit", "colega", "clan", "ranking", "competir", "vs"],
-                  answer: "Tu código está en tu perfil: toca tu foto y luego tu nombre. Mándaselo, o escribe el suyo, y veréis quién entrena más cada semana.", steps: ["Invítale y lo vemos"]),
+        HelpTopic(id: "amigos", question: "¿Cómo añado a un amigo?", keys: ["amig", "nombre de usuario", "mi usuario", "solicitud", "invit", "colega", "clan", "ranking", "competir", "vs"],
+                  answer: "En tu perfil: toca tu foto y luego tu nombre. En «Amigos» escribes su nombre de usuario y, cuando acepte, veréis quién entrena más cada semana. El tuyo se cambia ahí mismo.", steps: ["Invítale y lo vemos"]),
         HelpTopic(id: "sugerencias", question: "¿Cómo os digo una idea?", keys: ["suger", "idea para", "una idea", "propon", "feedback", "opinion", "quej", "no funciona", "algo falla", "un fallo", "un error"],
                   answer: "En Ajustes, «Sugerencias». Escríbelo como te salga: lo leemos todo.", steps: []),
         HelpTopic(id: "avisos", question: "¿Me avisas para entrenar?", keys: ["avis", "notific", "recordat", "recuerd", "alarma"],

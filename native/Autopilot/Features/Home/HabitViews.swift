@@ -630,7 +630,7 @@ struct HabitProgressSection: View {
         VStack(spacing: 12) {
         // Tu cuerpo, lo primero: cada músculo del color de su nivel y qué tienes mejor.
         if let data, !data.muscles.isEmpty { musclesCard(data) }
-        // Tu marca en un disco y tu último logro en una medalla. Los amigos viven en tu perfil, con tu código.
+        // Tu marca en un disco y tu último logro en una medalla. Los amigos viven en tu perfil, con tu nombre de usuario.
         if let data {
             HStack(spacing: 12) {
                 widget("Mejores marcas", action: onMarks) {
@@ -1219,62 +1219,48 @@ struct FriendsSection: View {
         func shown(_ faces: [Face]) -> String { faces.first { $0.friend_id == friend_id }?.name ?? name }
     }
     @EnvironmentObject private var session: SessionModel
-    @State private var code: String?
-    @State private var friends: [Friend] = []
-    @State private var ranking: [Ranked] = []
-    @State private var faces: [Face] = []
+    @ObservedObject private var social = Friends.shared
     @State private var ranks: [String: Int] = [:]
     @State private var rival: Friend?
 
     var body: some View {
-        Group {
-            if let code { content(code) } else { Color.clear.frame(height: 0) }
-        }
-        .task { await load() }
-        .task(id: session.userIdString) {
-            guard let id = session.userId, let logs = await ProgressModel.allLogs(userId: id) else { return }
-            ranks = HabitProgress.muscleRanks(ProgressCompute.detail(allLogs: logs, recordRows: [], weightRows: []).history)
-        }
-        .sheet(item: $rival) { friend in FriendVersus(friend: friend, ranks: ranks, faces: faces) { await load() } }
+        VStack(alignment: .leading, spacing: 16) { if social.username != nil { content } }
+            .frame(maxWidth: .infinity)
+            .task { await social.load(session.userId) }
+            .task(id: session.userIdString) {
+                guard let id = session.userId, let logs = await ProgressModel.allLogs(userId: id) else { return }
+                ranks = HabitProgress.muscleRanks(ProgressCompute.detail(allLogs: logs, recordRows: [], weightRows: []).history)
+            }
+            .sheet(item: $rival) { friend in FriendVersus(friend: friend, ranks: ranks, faces: social.faces) { await social.load(session.userId) } }
     }
 
-    private func content(_ code: String) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            if !friends.isEmpty {
-                if ranking.count > 1 {
-                    RankingCard(ranking: ranking.map { $0.named(faces) }, faces: faces) { id in rival = friends.first { $0.friend_id == id } }
-                } else {
-                    VStack(spacing: 0) {
-                        ForEach(Array(friends.enumerated()), id: \.element.id) { i, friend in
-                            FriendRow(name: friend.shown(faces), url: faces.first { $0.friend_id == friend.friend_id }?.avatar_url) { rival = friend }
-                                .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
-                        }
-                    }
-                    .padding(.horizontal, 16).surface(Radius.card)
-                }
+    @ViewBuilder private var content: some View {
+        FriendRequests()
+        if !social.friends.isEmpty {
+            if social.ranking.count > 1 {
+                RankingCard(ranking: social.ranking.map { $0.named(social.faces) }, faces: social.faces) { id in rival = social.friends.first { $0.friend_id == id } }
+            } else {
+                FriendsList { rival = $0 }
             }
-            ShowMyFace(faces: faces, hasFriends: !friends.isEmpty) { await load() }
-            VStack(alignment: .leading, spacing: 12) {
-                Text(friends.isEmpty ? "Entrena con un amigo" : "Añadir a otro").font(.apTitle3).accessibilityAddTraits(.isHeader)
-                if friends.isEmpty { Text("Mándale tu código o escribe el suyo. Veréis quién entrena más días cada semana.").font(.apSubhead).foregroundStyle(Palette.muted) }
-                FriendCodeField { await load() }
-                ShareLink(item: FriendCode.invite(code)) { Label("Invitar con mi código #\(code)", systemImage: "person.badge.plus") }.buttonStyle(.pillSecondary)
-            }
-            .padding(16).surface(Radius.card)
-            Text("Tus amigos ven los días que entrenas y tu nivel por músculo. Nunca tus kilos ni tus ejercicios.").font(.apFootnote).foregroundStyle(Palette.muted).padding(.horizontal, 4)
         }
+        ShowMyFace(faces: social.faces, hasFriends: !social.friends.isEmpty) { await social.load(session.userId) }
+        AddFriendCard()
+        Text("Tus amigos ven los días que entrenas y tu nivel por músculo. Nunca tus kilos ni tus ejercicios.").font(.apFootnote).foregroundStyle(Palette.muted).padding(.horizontal, 4)
     }
+}
 
-    private func load() async {
-        code = try? await Backend.client.rpc("get_friend_code").execute().value
-        guard code != nil else { return }
-        async let list: [Friend]? = try? await Backend.client.rpc("get_friends", params: ["p_today": LocalDate.string()]).execute().value
-        async let week = Ranked.load()
-        async let seen = Face.load()
-        let (found, places, people) = await (list, week, seen)
-        faces = people
-        ranking = places
-        friends = found ?? friends
+/// Tus amigos en una tarjeta: cara y nombre, y se abren.
+private struct FriendsList: View {
+    let onOpen: (FriendsSection.Friend) -> Void
+    @ObservedObject private var social = Friends.shared
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(social.friends.enumerated()), id: \.element.id) { i, friend in
+                FriendRow(name: friend.shown(social.faces), url: social.faces.first { $0.friend_id == friend.friend_id }?.avatar_url) { onOpen(friend) }
+                    .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
+            }
+        }
+        .padding(.horizontal, 16).surface(Radius.card)
     }
 }
 
@@ -1478,9 +1464,8 @@ struct RankBadge: View {
 struct MuscleRanksView: View {
     let ranks: [String: Int]
     var steps: [String: HabitProgress.Step] = [:]
-    @State private var friends: [FriendsSection.Friend] = []
-    @State private var faces: [Face] = []
-    @State private var code: String?
+    @EnvironmentObject private var session: SessionModel
+    @ObservedObject private var social = Friends.shared
     @State private var rival: FriendsSection.Friend?
 
     /// De más a menos nivel y, a igualdad, el que antes sube.
@@ -1499,15 +1484,8 @@ struct MuscleRanksView: View {
             compare
             if !sorted.isEmpty { muscles }
         }
-        .task { await load() }
-        .sheet(item: $rival) { friend in FriendVersus(friend: friend, ranks: ranks, faces: faces) { await load() } }
-    }
-
-    private func load() async {
-        code = try? await Backend.client.rpc("get_friend_code").execute().value
-        guard code != nil else { return }
-        faces = await Face.load()
-        friends = (try? await Backend.client.rpc("get_friends", params: ["p_today": LocalDate.string()]).execute().value) ?? friends
+        .task { await social.load(session.userId) }
+        .sheet(item: $rival) { friend in FriendVersus(friend: friend, ranks: ranks, faces: social.faces) { await social.load(session.userId) } }
     }
 
     /// Cada músculo con lo que le falta y en qué ejercicio.
@@ -1561,212 +1539,297 @@ struct MuscleRanksView: View {
     }
 
     @ViewBuilder private var compare: some View {
-        if let code {
+        if social.username != nil {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Compárate").font(.apTitle3)
-                if friends.isEmpty {
-                    ShareLink(item: FriendCode.invite(code)) { Label("Invitar a un amigo", systemImage: "person.badge.plus") }.buttonStyle(.pillSecondary)
-                } else {
-                    VStack(spacing: 0) {
-                        ForEach(Array(friends.enumerated()), id: \.element.id) { i, friend in
-                            FriendRow(name: friend.shown(faces), url: faces.first { $0.friend_id == friend.friend_id }?.avatar_url) { rival = friend }
-                                .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
+                Text("Compárate").font(.apTitle3).accessibilityAddTraits(.isHeader)
+                if !social.friends.isEmpty { FriendsList { rival = $0 } }
+                FriendRequests()
+                AddFriendCard()
+                ShowMyFace(faces: social.faces, hasFriends: !social.friends.isEmpty) { await social.load(session.userId) }
+            }
+        }
+    }
+}
+
+        if social.username != nil {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Compárate").font(.apTitle3).accessibilityAddTraits(.isHeader)
+                if !social.friends.isEmpty { FriendsList { rival = $0 } }
+                FriendRequests()
+                AddFriendCard()
+                ShowMyFace(faces: social.faces, hasFriends: !social.friends.isEmpty) { await social.load(session.userId) }
+            }
+        }
+    }
+}
+
+// MARK: - Amigos por nombre de usuario
+
+/// Tus amigos, quién te lo ha pedido y tu nombre de usuario (`useFriends` y `friendInvites.ts` en la web).
+/// Sin las funciones en el servidor, `username` queda en nil y no se enseña nada.
+@MainActor final class Friends: ObservableObject {
+    static let shared = Friends()
+    struct Request: Decodable, Identifiable, Equatable { let user_id: UUID; let username: String; let name: String?; let avatar_url: String?; var id: UUID { user_id } }
+    @Published var username: String?
+    @Published private(set) var requests: [Request] = []
+    @Published private(set) var friends: [FriendsSection.Friend] = []
+    @Published private(set) var ranking: [Ranked] = []
+    @Published private(set) var faces: [Face] = []
+    @Published private(set) var loaded = false
+    /// Lo que lleva dentro el enlace de invitar; no se enseña.
+    @Published private var code: String?
+    private var userId: UUID?
+
+    private static func key(_ id: UUID) -> String { "username-\(id.uuidString.lowercased())" }
+
+    func load(_ id: UUID?) async {
+        guard let id else { return }
+        if id != userId {
+            userId = id
+            // El último, guardado: la tarjeta sale en el primer instante. Es de esta cuenta.
+            username = UserDefaults.standard.string(forKey: Self.key(id))
+            requests = []; friends = []; ranking = []; faces = []; code = nil; loaded = false
+        }
+        // En su propia tarea: repintar la pantalla no corta la petición.
+        await Task {
+            async let own: String? = try? await Backend.client.rpc("my_username").execute().value
+            async let link: String? = try? await Backend.client.rpc("get_friend_code").execute().value
+            async let asked: [Request]? = try? await Backend.client.rpc("my_friend_requests").execute().value
+            async let list: [FriendsSection.Friend]? = try? await Backend.client.rpc("get_friends", params: ["p_today": LocalDate.string()]).execute().value
+            async let week = Ranked.load()
+            async let seen = Face.load()
+            let (name, token, pending, found, places, people) = await (own, link, asked, list, week, seen)
+            guard id == userId else { return }
+            if let name { username = name; UserDefaults.standard.set(name, forKey: Self.key(id)) }
+            code = token ?? code
+            requests = pending ?? requests
+            faces = people
+            ranking = places
+            friends = found ?? friends
+            loaded = true
+        }.value
+    }
+
+    /// El mismo texto que `friendInvite` en la web.
+    var invite: String? {
+        guard let code, let username else { return nil }
+        return "Entrena conmigo en Autopilot: https://autopilotplan.com/amigo/\(code)\nO búscame como @\(username)."
+    }
+
+    /// Lo que se le dice a quien añade a alguien (`ADD_ANSWERS` en la web).
+    static let answers = [
+        "sent": "Se lo hemos pedido. En cuanto acepte, entrenáis juntos.",
+        "added": "Ya entrenáis juntos.",
+        "friends": "Ya sois amigos.",
+        "self": "Ese eres tú.",
+        "missing": "No hay nadie con ese nombre.",
+        "limit": "Has llegado al límite. Prueba mañana.",
+        "error": "No se pudo enviar. Inténtalo de nuevo.",
+    ]
+    static let nameAnswers = [
+        "taken": "Ese nombre ya está cogido.",
+        "invalid": "De 3 a 20 letras o números, sin espacios.",
+        "error": "No se pudo cambiar. Inténtalo de nuevo.",
+    ]
+
+    /// «@Nico San» → «nicosan» (`cleanUsername` en la web).
+    static func clean(_ text: String) -> String {
+        String(text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).lowercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_" || $0 == ".") }.prefix(20))
+    }
+    /// El código que lleva un enlace pegado (o la invitación entera); nil si no es un enlace.
+    static func linkCode(_ text: String) -> String? {
+        guard let range = text.range(of: "amigo/", options: .caseInsensitive) else { return nil }
+        let code = text[range.upperBound...].prefix { $0.isASCII && ($0.isLetter || $0.isNumber) }.uppercased()
+        return (6...16).contains(code.count) ? code : nil
+    }
+
+    /// Un nombre se pide; un enlace pegado añade directamente, porque te lo ha dado su dueño.
+    func add(_ text: String) async -> String {
+        if let code = Self.linkCode(text) {
+            guard let added: Bool = try? await Backend.client.rpc("add_friend", params: ["p_code": code]).execute().value else { return "error" }
+            if added { await load(userId) }
+            return added ? "added" : "missing"
+        }
+        let answer: String? = try? await Backend.client.rpc("request_friend", params: ["p_username": Self.clean(text)]).execute().value
+        if answer == "added" { await load(userId) }
+        return answer.flatMap { Self.answers[$0] == nil ? nil : $0 } ?? "error"
+    }
+
+    func rename(_ name: String) async -> String {
+        guard name.range(of: "^[a-z0-9][a-z0-9_.]{1,18}[a-z0-9]$", options: .regularExpression) != nil else { return "invalid" }
+        guard let answer: String = try? await Backend.client.rpc("set_username", params: ["p_username": name]).execute().value else { return "error" }
+        if answer == "ok" { username = name; if let userId { UserDefaults.standard.set(name, forKey: Self.key(userId)) } }
+        return answer
+    }
+
+    /// Responde al tocar; si falla, vuelve.
+    func answer(_ request: Request, accept: Bool) {
+        let before = requests
+        withAnimation(.snappy) { requests.removeAll { $0.id == request.id } }
+        Haptics.tap()
+        Task {
+            struct Params: Encodable { let p_from: String; let p_accept: Bool }
+            let done: Bool = (try? await Backend.client.rpc("answer_friend_request", params: Params(p_from: request.user_id.uuidString, p_accept: accept)).execute().value) ?? false
+            guard done else { Haptics.error(); withAnimation(.snappy) { requests = before }; return }
+            if accept { Haptics.success(); await load(userId) }
+        }
+    }
+}
+
+/// Quién quiere entrenar contigo (`FriendRequests` en la web).
+struct FriendRequests: View {
+    @ObservedObject private var social = Friends.shared
+    var body: some View {
+        if !social.requests.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(social.requests.count == 1 ? "Quiere entrenar contigo" : "Quieren entrenar contigo").font(.apTitle3).accessibilityAddTraits(.isHeader)
+                ForEach(social.requests) { item in
+                    VStack(spacing: 12) {
+                        HStack(spacing: 12) {
+                            AvatarView(name: item.name ?? item.username, url: item.avatar_url, size: 40)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.name ?? "@\(item.username)").font(.apBody.weight(.semibold)).rowLine()
+                                if item.name != nil { Text("@\(item.username)").font(.apFootnote).foregroundStyle(Palette.muted).rowLine() }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        HStack(spacing: 8) {
+                            Button("Ahora no") { social.answer(item, accept: false) }.buttonStyle(PillButtonStyle(kind: .secondary, height: 44)).accessibilityLabel("Ahora no a \(item.username)")
+                            Button("Aceptar") { social.answer(item, accept: true) }.buttonStyle(PillButtonStyle(kind: .primary, height: 44)).accessibilityLabel("Aceptar a \(item.username)")
                         }
                     }
-                    .padding(.horizontal, 16).surface(Radius.card)
-                    ShowMyFace(faces: faces, hasFriends: true) { faces = await Face.load() }
+                    .padding(.vertical, 12)
+                    .overlay(alignment: .top) { if item.id != social.requests.first?.id { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
                 }
             }
+            .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 4).frame(maxWidth: .infinity, alignment: .leading).surface(Radius.card)
         }
     }
 }
 
-// MARK: - Código de amigo
-
-enum FriendCode {
-    /// El mismo texto que `friendInvite` en la web: el enlace añade solo; el código, a mano en Ajustes.
-    static func invite(_ code: String) -> String { "Entrena conmigo en Autopilot: https://autopilotplan.com/amigo/\(code)\nO pon mi código #\(code) en Ajustes." }
-
-    /// Saca el código de lo que se pegue: solo, con «#», el enlace o la invitación entera (`cleanFriendCode`).
-    static func clean(_ text: String) -> String {
-        var found = text
-        if let range = text.range(of: "amigo/", options: .caseInsensitive) { found = String(text[range.upperBound...].prefix { $0.isLetter || $0.isNumber }) }
-        else if let mark = text.firstIndex(of: "#") { found = String(text[text.index(after: mark)...].prefix { $0.isLetter || $0.isNumber }) }
-        return String(found.filter { $0.isASCII && ($0.isLetter || $0.isNumber) }.uppercased().prefix(16))
-    }
-}
-
-/// Añadir a alguien con su código (`FriendCodeField` en la web). Vale pegar la invitación entera.
-struct FriendCodeField: View {
-    var onAdded: () async -> Void
+/// «Añadir amigo»: por su nombre o mandándole tu enlace. Igual en Amigos y en Músculos (`AddFriendCard` en la web).
+struct AddFriendCard: View {
+    @ObservedObject private var social = Friends.shared
     @State private var input = ""
-    @State private var message: String?
+    @State private var note: String?
     @State private var busy = false
+    private var ready: Bool { Friends.linkCode(input) != nil || Friends.clean(input).count >= 3 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                TextField("Código de tu amigo", text: $input).textFieldStyle(.plain).autocorrectionDisabled()
-                    #if os(iOS)
-                    .textInputAutocapitalization(.characters)
-                    #endif
-                    .submitLabel(.done).onSubmit { Task { await add() } }
-                    .padding(.horizontal, 16).frame(minHeight: 48).background(Palette.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                Button("Añadir") { Task { await add() } }
-                    .font(.apSubhead.weight(.semibold)).buttonStyle(.plain).foregroundStyle(Palette.foreground)
-                    .padding(.horizontal, 18).frame(minHeight: 48).background(Palette.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .disabled(busy || FriendCode.clean(input).isEmpty).opacity(FriendCode.clean(input).isEmpty ? 0.5 : 1)
+        VStack(alignment: .leading, spacing: 12) {
+            Text(social.friends.isEmpty ? "Entrena con un amigo" : "Añadir amigo").font(.apTitle3).accessibilityAddTraits(.isHeader)
+            if social.friends.isEmpty {
+                Text("Escribe su nombre de usuario o mándale tu enlace. Veréis quién entrena más días cada semana.").font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             }
-            if let message { Text(message).font(.apFootnote).foregroundStyle(Palette.muted) }
+            HStack(spacing: 8) {
+                UsernameField(placeholder: "@ su nombre de usuario", text: $input) { Task { await add() } }
+                Button("Añadir") { Task { await add() } }.buttonStyle(PillButtonStyle(kind: .primary, height: 48)).fixedSize().disabled(busy || !ready)
+            }
+            if let note { Text(note).font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).transition(.opacity) }
+            if let invite = social.invite {
+                ShareLink(item: invite) { Label("Mandar mi enlace", systemImage: "square.and.arrow.up") }.buttonStyle(.pillSecondary)
+            }
         }
+        .padding(16).frame(maxWidth: .infinity, alignment: .leading).surface(Radius.card)
+        .onChange(of: input) { _, new in if !new.isEmpty { note = nil } }
     }
 
     private func add() async {
-        let code = FriendCode.clean(input)
-        guard !busy, !code.isEmpty else { return }
+        guard !busy, ready else { return }
         busy = true
-        defer { busy = false }
-        do {
-            let added: Bool = try await Backend.client.rpc("add_friend", params: ["p_code": code]).execute().value
-            message = added ? "Ya entrenáis juntos." : "Ese código no existe o es el tuyo."
-            if added { Haptics.success(); input = ""; await onAdded() } else { Haptics.error() }
-        } catch {
-            message = "No se pudo añadir. Inténtalo de nuevo."
-            Haptics.error()
-        }
+        let answer = await social.add(input)
+        busy = false
+        let good = answer == "sent" || answer == "added"
+        good ? Haptics.success() : Haptics.error()
+        if good { input = "" }
+        withAnimation(.smooth(duration: 0.3)) { note = Friends.answers[answer] }
+        A11y.announce(note ?? "")
     }
 }
 
-/// Tu código en tu perfil, como el de un clan: se copia de un toque y se comparte para invitar (`FriendCodeCard` en la web).
-/// Sin la función en el servidor no sale.
-struct FriendCodeCard: View {
+/// Campo para un nombre de usuario: sin mayúsculas ni corrector.
+private struct UsernameField: View {
+    let placeholder: String
+    @Binding var text: String
+    let onSubmit: () -> Void
+    var body: some View {
+        TextField(placeholder, text: $text).textFieldStyle(.plain).autocorrectionDisabled()
+            #if os(iOS)
+            .textInputAutocapitalization(.never)
+            #endif
+            .submitLabel(.done).onSubmit(onSubmit)
+            .padding(.horizontal, 16).frame(minHeight: 48).background(Palette.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+}
+
+/// Tus amigos en tu perfil: la lista (y quién te lo ha pedido) y tu nombre de usuario (`FriendsCard` en la web).
+struct FriendsCard: View {
     let onOpen: () -> Void
-    /// El último, guardado: la tarjeta sale en el primer instante. Es de esta cuenta.
-    @State private var code: String?
-    @State private var copied = false
+    @ObservedObject private var social = Friends.shared
     @EnvironmentObject private var session: SessionModel
-    private var cacheKey: String { "friend-code-\(session.userIdString ?? "")" }
+    @State private var draft: String?
+    @State private var note: String?
+    @State private var busy = false
 
     var body: some View {
         // Con un contenedor de verdad: en un `Group` vacío la carga no llegaba a arrancar y la tarjeta no salía nunca.
         VStack(spacing: 0) {
-            if let code {
+            if let username = social.username {
                 VStack(spacing: 0) {
                     Button { Haptics.selection(); onOpen() } label: {
-                        HStack { Text("Amigos").font(.apHeadline).foregroundStyle(Palette.foreground); Spacer(); DisclosureChevron().foregroundStyle(Palette.muted) }
-                            .frame(minHeight: 52).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    Rectangle().fill(Palette.separator).frame(height: 0.5)
-                    Button { copy(code) } label: {
-                        HStack(spacing: 12) {
-                            Text("Tu código").font(.apBody).foregroundStyle(Palette.muted)
-                            Spacer(minLength: 0)
-                            Text("#\(code)").font(.apHeadline.monospacedDigit()).tracking(0.5).foregroundStyle(Palette.foreground).lineLimit(1).minimumScaleFactor(0.7)
-                            Image(systemName: copied ? "checkmark" : "doc.on.doc").font(.system(size: 16, weight: .medium)).foregroundStyle(copied ? Palette.brandGold : Palette.muted).contentTransition(.symbolEffect(.replace))
+                        HStack(spacing: 8) {
+                            Text("Amigos").font(.apHeadline).foregroundStyle(Palette.foreground)
+                            Spacer()
+                            if !social.requests.isEmpty {
+                                Text(social.requests.count == 1 ? "1 solicitud" : "\(social.requests.count) solicitudes").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.onGold)
+                                    .padding(.horizontal, 10).padding(.vertical, 3).background(Palette.brandGold, in: Capsule())
+                            } else if !social.friends.isEmpty {
+                                Text("\(social.friends.count)").font(.apBody.monospacedDigit()).foregroundStyle(Palette.muted)
+                            }
+                            DisclosureChevron().foregroundStyle(Palette.muted)
                         }
                         .frame(minHeight: 52).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Copiar tu código \(code)")
                     Rectangle().fill(Palette.separator).frame(height: 0.5)
-                    FriendCodeField {}.padding(.top, 12)
-                    ShareLink(item: FriendCode.invite(code)) { Label("Invitar a un amigo", systemImage: "square.and.arrow.up") }
-                        .buttonStyle(PillButtonStyle(kind: .secondary, height: 48)).padding(.top, 8)
+                    if draft == nil {
+                        Button { Haptics.tap(); withAnimation(.snappy) { draft = username } } label: {
+                            HStack(spacing: 12) {
+                                Text("Tu usuario").font(.apBody).foregroundStyle(Palette.muted)
+                                Spacer(minLength: 0)
+                                Text("@\(username)").font(.apHeadline).foregroundStyle(Palette.foreground).rowLine()
+                                Text("Cambiar").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted)
+                            }
+                            .frame(minHeight: 52).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain).accessibilityLabel("Tu usuario, \(username). Cambiarlo")
+                    } else {
+                        editor
+                    }
                 }
-                .padding(.horizontal, 16).padding(.bottom, 16).surface(Radius.card)
+                .padding(.horizontal, 16).surface(Radius.card)
             }
         }
-        .onAppear { if code == nil { code = UserDefaults.standard.string(forKey: cacheKey) } }
-        .task(id: cacheKey) {
-            // En su propia tarea: repintar Ajustes no corta la petición.
-            let fresh: String? = await Task { try? await Backend.client.rpc("get_friend_code").execute().value }.value
-            guard let fresh else { return }
-            code = fresh
-            UserDefaults.standard.set(fresh, forKey: cacheKey)
-        }
+        .task(id: session.userIdString) { await social.load(session.userId) }
     }
 
-    private func copy(_ code: String) {
-        #if os(iOS)
-        UIPasteboard.general.string = "#\(code)"
-        #elseif os(macOS)
-        NSPasteboard.general.clearContents(); NSPasteboard.general.setString("#\(code)", forType: .string)
-        #endif
-        Haptics.success()
-        withAnimation(.snappy) { copied = true }
-        Task { try? await Task.sleep(for: .seconds(1.6)); withAnimation(.snappy) { copied = false } }
-    }
-}
-
-// MARK: - Widget
-
-/// Deja en el App Group lo que pintan los widgets (`AutopilotWidgets/StreakWidget.swift`): racha, próximo entreno y anillos.
-enum HabitWidget {
-    #if os(iOS)
-    static func save(_ snapshot: WidgetSnapshot, figure: String?) {
-        snapshot.save()
-        let slug = figure.flatMap { BundledFigure.slug($0) }
-        Task.detached(priority: .utility) {
-            exportMascots()
-            if let url = WidgetSnapshot.figureURL {
-                if let slug, let still = FigurePack.load(slug)?.frame(0) {
-                    // 420 px: un widget no dibuja imágenes enormes.
-                    let scale = min(1, 420 / CGFloat(max(still.width, still.height)))
-                    let size = CGSize(width: CGFloat(still.width) * scale, height: CGFloat(still.height) * scale)
-                    let format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = false
-                    let data = UIGraphicsImageRenderer(size: size, format: format).pngData { _ in UIImage(cgImage: still).draw(in: CGRect(origin: .zero, size: size)) }
-                    try? data.write(to: url, options: .atomic)
-                } else { try? FileManager.default.removeItem(at: url) }
+    private var editor: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                UsernameField(placeholder: "nombre", text: Binding(get: { draft ?? "" }, set: { draft = Friends.clean($0); note = nil })) { Task { await save() } }
+                Button("Guardar") { Task { await save() } }.buttonStyle(PillButtonStyle(kind: .primary, height: 48)).fixedSize().disabled(busy || (draft ?? "").count < 3)
             }
-            WidgetCenter.shared.reloadAllTimelines()
+            Text(note ?? "Con este nombre te encuentran tus amigos.").font(.apFootnote).foregroundStyle(Palette.muted)
         }
-    }
-    #endif
-
-    #if os(iOS)
-    /// 400 px de alto bastan para un widget; solo se escriben las que falten.
-    private static func exportMascots() {
-        for pose in WidgetSnapshot.poses {
-            guard let url = WidgetSnapshot.mascotURL(pose), !FileManager.default.fileExists(atPath: url.path), let image = UIImage(named: "mascota-\(pose)") else { continue }
-            let scale = min(1, 400 / max(image.size.width, image.size.height))
-            let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-            let format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = false
-            try? UIGraphicsImageRenderer(size: size, format: format).pngData { _ in image.draw(in: CGRect(origin: .zero, size: size)) }.write(to: url, options: .atomic)
-        }
-    }
-    #endif
-
-    /// Una comida marcada en Nutrición: el widget pasa a la siguiente al momento.
-    static func eaten(_ names: [String]) {
-        #if os(iOS)
-        var snapshot = WidgetSnapshot.load()
-        snapshot.mealsEaten = names
-        snapshot.save()
-        WidgetCenter.shared.reloadTimelines(ofKind: "RingsWidget")
-        #endif
+        .padding(.vertical, 12)
     }
 
-    static func clear() {
-        #if os(iOS)
-        save(WidgetSnapshot(), figure: nil)
-        #endif
-    }
-}
-
-/// La frase que te recibe en cada pestaña: grande, cercana y sin personajes (`GreetingHeader` en la web).
-struct GreetingHeader: View {
-    let greeting: Greeting
-
-    init(_ greeting: Greeting) { self.greeting = greeting }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if !greeting.detail.isEmpty { Text(greeting.detail).font(.apSubhead).foregroundStyle(Palette.muted) }
-            Text(greeting.title).font(.apLargeTitle).foregroundStyle(Palette.foreground).accessibilityAddTraits(.isHeader)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.bottom, 4)
+    private func save() async {
+        guard !busy, let name = draft else { return }
+        if name == social.username { withAnimation(.snappy) { draft = nil }; return }
+        busy = true
+        let answer = await social.rename(name)
+        busy = false
+        if answer == "ok" { Haptics.success(); withAnimation(.snappy) { draft = nil; note = nil } } else { Haptics.error(); note = Friends.nameAnswers[answer] ?? Friends.nameAnswers["error"] }
     }
 }

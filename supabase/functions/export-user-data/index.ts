@@ -55,6 +55,7 @@ Deno.serve(async (req) => {
       "training_schedule_overrides",
       "referrals",
       "user_feedback",
+      "usernames",
     ];
 
     const results: Record<string, unknown> = {};

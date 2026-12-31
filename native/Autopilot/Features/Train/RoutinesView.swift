@@ -487,9 +487,10 @@ struct ShareRoutineSheet: View {
     /// Con quién la tienes ya y a quién se la has pasado.
     var shared: [RoutineFriend] = []
     var onSent: () async -> Void = {}
-    @State private var friends: [FriendsSection.Friend]?
-    @State private var faces: [Face] = []
-    @State private var code: String?
+    @EnvironmentObject private var session: SessionModel
+    @ObservedObject private var social = Friends.shared
+    private var friends: [FriendsSection.Friend]? { social.loaded ? social.friends : nil }
+    private var faces: [Face] { social.faces }
     @State private var sent: Set<UUID> = []
     @State private var failed = false
 
@@ -504,8 +505,8 @@ struct ShareRoutineSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
                     if let friends {
                         if friends.isEmpty {
-                            Text("Aún no tienes amigos en Autopilot. Invita a uno y podrás pasársela.").font(.apSubhead).foregroundStyle(Palette.muted)
-                            if let code { ShareLink(item: FriendCode.invite(code)) { Text("Invitar a un amigo") }.buttonStyle(.pill) }
+                            Text("Aún no tienes amigos en Autopilot. Añade a uno y podrás pasársela.").font(.apSubhead).foregroundStyle(Palette.muted)
+                            if social.username != nil { FriendRequests(); AddFriendCard() }
                         } else {
                             VStack(spacing: 0) {
                                 ForEach(Array(friends.enumerated()), id: \.element.id) { index, friend in
@@ -527,13 +528,7 @@ struct ShareRoutineSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
         }
-        .task {
-            async let faces = Face.load()
-            async let code: String? = try? await Backend.client.rpc("get_friend_code").execute().value
-            friends = (try? await Backend.client.rpc("get_friends", params: ["p_today": LocalDate.string()]).execute().value) ?? []
-            self.faces = await faces
-            self.code = await code
-        }
+        .task { await social.load(session.userId) }
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 420)
         #endif

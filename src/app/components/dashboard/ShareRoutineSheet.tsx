@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/shared/components/ui/drawer";
-import { FriendFace, shareFriendCode, useFriends } from "@/app/components/habit/Friends";
+import { AddFriendCard, FriendFace, FriendRequests, useFriends } from "@/app/components/habit/Friends";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { hapticNotify, hapticTap } from "@/shared/lib/native";
 import type { LibraryRoutine } from "@/shared/lib/routineLibrary";
@@ -13,7 +13,8 @@ const db = supabase as unknown as Parameters<typeof shareRoutine>[0];
 
 /** Pasarle una rutina a un amigo: tus amigos y un botón en cada uno (`ShareRoutineSheet` en la app). */
 const Friends = ({ routine, shared, onSent }: { routine: LibraryRoutine; shared: readonly RoutineFriend[]; onSent?: () => void }) => {
-  const { code, friends, faces, loaded } = useFriends();
+  const social = useFriends();
+  const { friends, faces, loaded } = social;
   const [sent, setSent] = useState<string[]>([]);
   const send = async (id: string) => {
     void hapticTap();
@@ -27,8 +28,8 @@ const Friends = ({ routine, shared, onSent }: { routine: LibraryRoutine; shared:
   if (!loaded) return <p role="status" className="px-5 pb-8 type-subhead text-muted-foreground">Buscando a tus amigos…</p>;
   if (friends.length === 0) return (
     <div className="space-y-4 px-5 pb-6">
-      <p className="type-subhead text-muted-foreground">Aún no tienes amigos en Autopilot. Invita a uno y podrás pasársela.</p>
-      {code && <Button size="lg" className="min-h-12 w-full" onClick={() => void shareFriendCode(code)}>Invitar a un amigo</Button>}
+      <p className="type-subhead text-muted-foreground">Aún no tienes amigos en Autopilot. Añade a uno y podrás pasársela.</p>
+      {social.username && <><FriendRequests social={social} /><AddFriendCard social={social} /></>}
     </div>
   );
   return (
