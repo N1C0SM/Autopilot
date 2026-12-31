@@ -1821,3 +1821,75 @@ struct FriendsCard: View {
         if answer == "ok" { Haptics.success(); withAnimation(.snappy) { draft = nil; note = nil } } else { Haptics.error(); note = Friends.nameAnswers[answer] ?? Friends.nameAnswers["error"] }
     }
 }
+
+// MARK: - Widget
+
+/// Deja en el App Group lo que pintan los widgets (`AutopilotWidgets/StreakWidget.swift`): racha, próximo entreno y anillos.
+enum HabitWidget {
+    #if os(iOS)
+    static func save(_ snapshot: WidgetSnapshot, figure: String?) {
+        snapshot.save()
+        let slug = figure.flatMap { BundledFigure.slug($0) }
+        Task.detached(priority: .utility) {
+            exportMascots()
+            if let url = WidgetSnapshot.figureURL {
+                if let slug, let still = FigurePack.load(slug)?.frame(0) {
+                    // 420 px: un widget no dibuja imágenes enormes.
+                    let scale = min(1, 420 / CGFloat(max(still.width, still.height)))
+                    let size = CGSize(width: CGFloat(still.width) * scale, height: CGFloat(still.height) * scale)
+                    let format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = false
+                    let data = UIGraphicsImageRenderer(size: size, format: format).pngData { _ in UIImage(cgImage: still).draw(in: CGRect(origin: .zero, size: size)) }
+                    try? data.write(to: url, options: .atomic)
+                } else { try? FileManager.default.removeItem(at: url) }
+            }
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+    }
+    #endif
+
+    #if os(iOS)
+    /// 400 px de alto bastan para un widget; solo se escriben las que falten.
+    private static func exportMascots() {
+        for pose in WidgetSnapshot.poses {
+            guard let url = WidgetSnapshot.mascotURL(pose), !FileManager.default.fileExists(atPath: url.path), let image = UIImage(named: "mascota-\(pose)") else { continue }
+            let scale = min(1, 400 / max(image.size.width, image.size.height))
+            let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+            let format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = false
+            try? UIGraphicsImageRenderer(size: size, format: format).pngData { _ in image.draw(in: CGRect(origin: .zero, size: size)) }.write(to: url, options: .atomic)
+        }
+    }
+    #endif
+
+    /// Una comida marcada en Nutrición: el widget pasa a la siguiente al momento.
+    static func eaten(_ names: [String]) {
+        #if os(iOS)
+        var snapshot = WidgetSnapshot.load()
+        snapshot.mealsEaten = names
+        snapshot.save()
+        WidgetCenter.shared.reloadTimelines(ofKind: "RingsWidget")
+        #endif
+    }
+
+    static func clear() {
+        #if os(iOS)
+        save(WidgetSnapshot(), figure: nil)
+        #endif
+    }
+}
+
+/// La frase que te recibe en cada pestaña: grande, cercana y sin personajes (`GreetingHeader` en la web).
+struct GreetingHeader: View {
+    let greeting: Greeting
+
+    init(_ greeting: Greeting) { self.greeting = greeting }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !greeting.detail.isEmpty { Text(greeting.detail).font(.apSubhead).foregroundStyle(Palette.muted) }
+            Text(greeting.title).font(.apLargeTitle).foregroundStyle(Palette.foreground).accessibilityAddTraits(.isHeader)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, 4)
+    }
+}
