@@ -326,7 +326,8 @@ struct HomeView: View {
                 try? await Task.sleep(for: .milliseconds(30))
                 guard !Task.isCancelled else { return }
                 withAnimation(Self.daySlide) { selectedDate = day.key }
-                try? await Task.sleep(for: .milliseconds(450))
+                // Al acabar el deslizamiento, la vecina vuelve a ser ella misma. No retrasa nada: ya se ve el día elegido.
+                try? await Task.sleep(for: .milliseconds(400))
                 guard !Task.isCancelled else { return }
                 dayJump = nil
             }
