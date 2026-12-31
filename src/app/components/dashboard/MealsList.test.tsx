@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   isNative: vi.fn().mockReturnValue(false),
   invoke: vi.fn(),
 }));
-vi.mock("@/shared/lib/native", () => ({ hapticTap: mocks.hapticTap, isNative: mocks.isNative }));
+vi.mock("@/shared/lib/native", () => ({ hapticTap: mocks.hapticTap, hapticNotify: mocks.hapticNotify, isNative: mocks.isNative }));
 // La foto de cada plato la resuelve `session-cover`: se controla aquí para que el test sea
 // determinista y para poder dejar una petición «en camino» (que es cuando se colaba la vieja).
 vi.mock("@/shared/integrations/supabase/client", () => ({
