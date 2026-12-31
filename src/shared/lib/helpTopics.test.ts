@@ -26,4 +26,9 @@ describe("El chat de la pantera", () => {
     const web = new Set(TOUR_PAGES.map((page) => page.title));
     for (const step of TOUR_CORE) expect(web.has(step), step).toBe(true);
   });
+
+  it("«Enséñamelo» solo sale en funciones de la app, no en consejos, precios ni dudas", () => {
+    for (const said of ["me duele el hombro", "cuanto cuesta", "quien ve mis fotos", "cuanto peso tengo que levantar", "por qué me sale esta rutina", "funciona con apple watch"]) expect(findHelp(said)?.steps, said).toEqual([]);
+    for (const said of ["como cambio un ejercicio", "como funciona el escaner", "como invito a un amigo"]) expect(findHelp(said)?.steps.length, said).toBeGreaterThan(0);
+  });
 });
