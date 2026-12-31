@@ -1262,7 +1262,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
       </div>
 
       {/* Subscription */}
-      {(!campaign || consumerPlan !== "free") && <div id="ajustes-plan" className={`order-6 scroll-mt-20 flex-col gap-3${hideForAdmin}${only("ajustes-plan") || (wide ? " grid grid-cols-2 items-start [&>section:not([aria-label^=Plan])]:order-last [&>section:not([aria-label^=Plan])]:col-span-2" : " flex")}`}>
+      {(!campaign || consumerPlan !== "free") && <div id="ajustes-plan" className={`order-6 scroll-mt-20 flex-col gap-3${hideForAdmin}${only("ajustes-plan") || (wide ? " grid items-start xl:grid-cols-2 [&>section:not([aria-label^=Plan])]:order-last xl:[&>section:not([aria-label^=Plan])]:col-span-2" : " flex")}`}>
         <PlanCard
           title={`Plan ${planName}`}
           current

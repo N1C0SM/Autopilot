@@ -48,7 +48,7 @@ export function HomeNutritionCard({ kcal, macros, mealsDone, mealCount, offersPl
               <span key={name} className="flex items-center gap-2">
                 <span aria-hidden="true" className="h-[9px] w-[9px] shrink-0 rounded-full" style={{ background: MACRO_COLORS[i] }} />
                 <span className="flex-1 type-subhead">{name}</span>
-                <span className="type-headline tabular-nums">{groupedInt(grams)} g</span>
+                <span className="shrink-0 whitespace-nowrap type-headline tabular-nums">{groupedInt(grams)} g</span>
               </span>
             ))}
           </span>
