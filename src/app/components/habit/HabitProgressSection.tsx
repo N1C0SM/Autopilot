@@ -71,8 +71,8 @@ export function HabitProgressSection({ userId, history, mark, marks }: { /** Tu 
   const loads = useMemo(() => muscleLoads(history, toYmd(addDays(-29, new Date()))), [history]);
   const ranks = useMemo(() => muscleRanks(history), [history]);
   const steps = useMemo(() => muscleSteps(history), [history]);
-  const { code } = friends;
-  useEffect(() => { if (code && Object.keys(ranks).length) publishRanks(ranks); }, [code, ranks]);
+  const { username } = friends;
+  useEffect(() => { if (username && Object.keys(ranks).length) publishRanks(ranks); }, [username, ranks]);
   const level = overallRank(ranks);
   const ranked = Object.entries(ranks).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const worst = ranked[ranked.length - 1];

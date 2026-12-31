@@ -51,7 +51,7 @@ const Friends = ({ routine, shared, onSent }: { routine: LibraryRoutine; shared:
   if (!loaded) return <p role="status" className="px-5 pb-6 type-subhead text-muted-foreground">Buscando a tus amigos…</p>;
   if (friends.length === 0) return (
     <div className="space-y-4 px-5 pb-6">
-      <p className="type-subhead text-muted-foreground">Aún no tienes amigos en Autopilot. Añade a uno y podrás pasársela.</p>
+      <p className="type-subhead text-muted-foreground">Si añades a un amigo, se la pasas sin enlace.</p>
       {social.username && <><FriendRequests social={social} /><AddFriendCard social={social} /></>}
     </div>
   );
@@ -86,7 +86,7 @@ const ShareRoutineSheet = ({ routine, shared = [], onSent, onClose }: {
         <DrawerTitle>{`Compartir «${routine?.name ?? ""}»`}</DrawerTitle>
         <DrawerDescription>Le aparece en Entreno para guardarla. Tus kilos no se envían.</DrawerDescription>
       </DrawerHeader>
-      {routine && <><Friends routine={routine} shared={shared} onSent={onSent} /><LinkButton routine={routine} /></>}
+      {routine && <><LinkButton routine={routine} /><Friends routine={routine} shared={shared} onSent={onSent} /></>}
     </DrawerContent>
   </Drawer>
 );

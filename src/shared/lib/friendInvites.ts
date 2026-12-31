@@ -13,9 +13,6 @@ export const linkCode = (text: string): string | null => text.match(/amigo\/([a-
 export const cleanUsername = (text: string): string => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, 20);
 export const validUsername = (name: string) => /^[a-z0-9][a-z0-9_.]{1,18}[a-z0-9]$/.test(name);
 
-/** El mismo texto que `Friends.invite` en la app. */
-export const friendInvite = (code: string, username: string) => `Entrena conmigo en Autopilot: https://autopilotplan.com/amigo/${code}\nO búscame como @${username}.`;
-
 /** Lo que se le dice a quien añade a alguien (`Friends.answers` en la app). */
 export const ADD_ANSWERS = {
   sent: "Se lo hemos pedido. En cuanto acepte, entrenáis juntos.",

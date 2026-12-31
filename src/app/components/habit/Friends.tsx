@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { Share, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { supabase } from "@/shared/integrations/supabase/client";
-import { ADD_ANSWERS, addFriend, answerRequest, cleanUsername, friendInvite, linkCode, NAME_ANSWERS, saveUsername, type FriendRequest } from "@/shared/lib/friendInvites";
+import { ADD_ANSWERS, addFriend, answerRequest, cleanUsername, linkCode, NAME_ANSWERS, saveUsername, type FriendRequest } from "@/shared/lib/friendInvites";
 import { avatarSrc } from "@/shared/lib/avatarChoices";
 import { addDays, toYmd } from "@/shared/lib/habit";
 import { muscleRanks } from "@/shared/lib/muscleRanks";
@@ -32,17 +32,6 @@ interface Friend { friend_id: string; name: string; trained_this_week: boolean; 
 const rpc = supabase.rpc.bind(supabase) as unknown as
   (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>;
 
-/** Comparte tu enlace para invitar; sin menú de compartir, lo copia. */
-export async function shareInvite({ code, username }: { code: string | null; username: string | null }) {
-  if (!code || !username) return;
-  const text = friendInvite(code, username);
-  try {
-    if (navigator.share) await navigator.share({ text });
-    else { await navigator.clipboard.writeText(text); toast.success("Invitación copiada"); }
-  } catch (error) {
-    if (!(error instanceof DOMException && error.name === "AbortError")) toast.error("No se pudo compartir.");
-  }
-}
 /** Publica tu nivel por músculo para tus amigos; sin la función en el servidor, nada. */
 export const publishRanks = (levels: Record<string, number>) => { void Promise.resolve(rpc("set_my_muscle_levels", { p_levels: levels })).catch(() => undefined); };
 /** Tu nivel por músculo, de tus series guardadas; vacío sin entrenos o sin red. */
@@ -179,14 +168,13 @@ export function FriendRequests({ social }: { social: ReturnType<typeof useFriend
   );
 }
 
-/** «Añadir amigo»: por su nombre o mandándole tu enlace. Igual en Amigos y en Músculos (`AddFriendCard` en la app). */
+/** «Añadir amigo»: por su nombre de usuario. Igual en Amigos y en Músculos (`AddFriendCard` en la app). */
 export function AddFriendCard({ social }: { social: ReturnType<typeof useFriends> }) {
   return (
     <section aria-label="Añadir amigo" className="surface-card flex flex-col gap-3 p-4">
       <h3 className="type-title3">{social.friends.length ? "Añadir amigo" : "Entrena con un amigo"}</h3>
-      {social.friends.length === 0 && <p className="type-subhead text-muted-foreground">Escribe su nombre de usuario o mándale tu enlace. Veréis quién entrena más días cada semana.</p>}
+      {social.friends.length === 0 && <p className="type-subhead text-muted-foreground">Escribe su nombre de usuario. Veréis quién entrena más días cada semana.</p>}
       <AddFriendField onAdded={() => void social.load()} />
-      <Button type="button" variant="secondary" size="lg" className="w-full" onClick={() => void shareInvite(social)}><Share className="h-4 w-4" aria-hidden="true" /> Mandar mi enlace</Button>
     </section>
   );
 }
@@ -194,8 +182,6 @@ export function AddFriendCard({ social }: { social: ReturnType<typeof useFriends
 /** Tus amigos y quién te lo ha pedido; sin las funciones en el servidor, `username` queda en null y no se enseña nada. */
 export function useFriends() {
   const [username, setUsername] = useState<string | null>(null);
-  /** Lo que lleva dentro el enlace de invitar; no se enseña. */
-  const [code, setCode] = useState<string | null>(null);
   const [requests, setRequests] = useState<FriendRequest[]>([]);
   const [friends, setFriends] = useState<Friend[]>([]);
   const [ranking, setRanking] = useState<Ranked[]>([]);
@@ -204,11 +190,10 @@ export function useFriends() {
 
   const load = useCallback(async () => {
     const p_today = toYmd(new Date());
-    const [own, link, asked, list, week, face] = await Promise.all([rpc("my_username"), rpc("get_friend_code"), rpc("my_friend_requests"),
+    const [own, asked, list, week, face] = await Promise.all([rpc("my_username"), rpc("my_friend_requests"),
       rpc("get_friends", { p_today }), rpc("get_friend_ranking", { p_today }), rpc("get_friend_faces")]);
     if (own.error || typeof own.data !== "string") { setLoaded(true); return; }
     setUsername(own.data);
-    if (typeof link.data === "string") setCode(link.data);
     if (!asked.error && Array.isArray(asked.data)) setRequests(asked.data as FriendRequest[]);
     const known = !face.error && Array.isArray(face.data) ? face.data as Face[] : [];
     setFaces(known);
@@ -229,7 +214,7 @@ export function useFriends() {
     toast.error("No se pudo responder. Inténtalo de nuevo.");
   };
 
-  return { username, setUsername, code, requests, answer, friends, ranking, faces, loaded, load };
+  return { username, setUsername, requests, answer, friends, ranking, faces, loaded, load };
 }
 
 /** Un amigo en una lista: su cara, su nombre y se abre (`FriendRow` en la app). */

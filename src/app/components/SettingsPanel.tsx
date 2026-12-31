@@ -908,7 +908,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
       )}
       {wide && page && <h2 className="type-title1">{SETTINGS_PAGE_TITLES[page]}</h2>}
       {/* Profile */}
-      {!adminMode && social.code && (
+      {!adminMode && social.username && (
         <div id="ajustes-amigos" className={`order-1 scroll-mt-20${only("ajustes-amigos")}`}>{user && page === "ajustes-amigos" && <FriendsPage userId={user.id} social={social} />}</div>
       )}
       <div id="ajustes-perfil" className={`order-1 flex scroll-mt-20 flex-col gap-6${only("ajustes-perfil")}`}>

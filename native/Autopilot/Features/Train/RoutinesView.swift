@@ -505,9 +505,16 @@ struct ShareRoutineSheet: View {
                         Text("Le aparece en Entreno para guardarla. Tus kilos no se envían.").font(.apSubhead).foregroundStyle(Palette.muted)
                     }
                     .fixedSize(horizontal: false, vertical: true)
+                    if let link {
+                        VStack(spacing: 8) {
+                            ShareLink(item: link) { Label("Mandar un enlace", systemImage: "link") }.buttonStyle(.pillSecondary)
+                            Text("Vale para cualquiera que tenga Autopilot.").font(.apFootnote).foregroundStyle(Palette.muted)
+                        }
+                        .frame(maxWidth: .infinity).transition(.opacity)
+                    }
                     if let friends {
                         if friends.isEmpty {
-                            Text("Aún no tienes amigos en Autopilot. Añade a uno y podrás pasársela.").font(.apSubhead).foregroundStyle(Palette.muted)
+                            Text("Si añades a un amigo, se la pasas sin enlace.").font(.apSubhead).foregroundStyle(Palette.muted)
                             if social.username != nil { FriendRequests(); AddFriendCard() }
                         } else {
                             VStack(spacing: 0) {
@@ -519,13 +526,6 @@ struct ShareRoutineSheet: View {
                         }
                     } else {
                         Text("Buscando a tus amigos…").font(.apSubhead).foregroundStyle(Palette.muted)
-                    }
-                    if let link {
-                        VStack(spacing: 8) {
-                            ShareLink(item: link) { Label("Mandar un enlace", systemImage: "link") }.buttonStyle(.pillSecondary)
-                            Text("Vale para cualquiera que tenga Autopilot.").font(.apFootnote).foregroundStyle(Palette.muted)
-                        }
-                        .frame(maxWidth: .infinity).transition(.opacity)
                     }
                     if failed { Text("No se pudo enviar. Inténtalo de nuevo.").font(.apFootnote).foregroundStyle(Palette.destructive) }
                 }

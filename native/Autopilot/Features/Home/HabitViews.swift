@@ -1564,8 +1564,6 @@ struct MuscleRanksView: View {
     @Published private(set) var ranking: [Ranked] = []
     @Published private(set) var faces: [Face] = []
     @Published private(set) var loaded = false
-    /// Lo que lleva dentro el enlace de invitar; no se enseña.
-    @Published private var code: String?
     private var userId: UUID?
 
     private static func key(_ id: UUID) -> String { "username-\(id.uuidString.lowercased())" }
@@ -1576,32 +1574,24 @@ struct MuscleRanksView: View {
             userId = id
             // El último, guardado: la tarjeta sale en el primer instante. Es de esta cuenta.
             username = UserDefaults.standard.string(forKey: Self.key(id))
-            requests = []; friends = []; ranking = []; faces = []; code = nil; loaded = false
+            requests = []; friends = []; ranking = []; faces = []; loaded = false
         }
         // En su propia tarea: repintar la pantalla no corta la petición.
         await Task {
             async let own: String? = try? await Backend.client.rpc("my_username").execute().value
-            async let link: String? = try? await Backend.client.rpc("get_friend_code").execute().value
             async let asked: [Request]? = try? await Backend.client.rpc("my_friend_requests").execute().value
             async let list: [FriendsSection.Friend]? = try? await Backend.client.rpc("get_friends", params: ["p_today": LocalDate.string()]).execute().value
             async let week = Ranked.load()
             async let seen = Face.load()
-            let (name, token, pending, found, places, people) = await (own, link, asked, list, week, seen)
+            let (name, pending, found, places, people) = await (own, asked, list, week, seen)
             guard id == userId else { return }
             if let name { username = name; UserDefaults.standard.set(name, forKey: Self.key(id)) }
-            code = token ?? code
             requests = pending ?? requests
             faces = people
             ranking = places
             friends = found ?? friends
             loaded = true
         }.value
-    }
-
-    /// El mismo texto que `friendInvite` en la web.
-    var invite: String? {
-        guard let code, let username else { return nil }
-        return "Entrena conmigo en Autopilot: https://autopilotplan.com/amigo/\(code)\nO búscame como @\(username)."
     }
 
     /// Lo que se le dice a quien añade a alguien (`ADD_ANSWERS` en la web).
@@ -1695,7 +1685,7 @@ struct FriendRequests: View {
     }
 }
 
-/// «Añadir amigo»: por su nombre o mandándole tu enlace. Igual en Amigos y en Músculos (`AddFriendCard` en la web).
+/// «Añadir amigo»: por su nombre de usuario. Igual en Amigos y en Músculos (`AddFriendCard` en la web).
 struct AddFriendCard: View {
     @ObservedObject private var social = Friends.shared
     @State private var input = ""
@@ -1707,16 +1697,13 @@ struct AddFriendCard: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(social.friends.isEmpty ? "Entrena con un amigo" : "Añadir amigo").font(.apTitle3).accessibilityAddTraits(.isHeader)
             if social.friends.isEmpty {
-                Text("Escribe su nombre de usuario o mándale tu enlace. Veréis quién entrena más días cada semana.").font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                Text("Escribe su nombre de usuario. Veréis quién entrena más días cada semana.").font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 8) {
                 UsernameField(placeholder: "@ su nombre de usuario", text: $input) { Task { await add() } }
                 Button("Añadir") { Task { await add() } }.buttonStyle(PillButtonStyle(kind: .primary, height: 48)).fixedSize().disabled(busy || !ready)
             }
             if let note { Text(note).font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).transition(.opacity) }
-            if let invite = social.invite {
-                ShareLink(item: invite) { Label("Mandar mi enlace", systemImage: "square.and.arrow.up") }.buttonStyle(.pillSecondary)
-            }
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading).surface(Radius.card)
         .onChange(of: input) { _, new in if !new.isEmpty { note = nil } }

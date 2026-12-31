@@ -2306,7 +2306,7 @@ describe("paridad web ↔ apps nativas", () => {
     const app = ["native/Autopilot/Features/Train/RoutinesView.swift", "native/Autopilot/Features/Train/TrainView.swift", "native/Autopilot/Core/Training.swift"].map(read).join("\n");
     for (const text of [
       "Compartir", "Mandar un enlace", "Vale para cualquiera que tenga Autopilot.", "create_routine_link", "claim_routine_link", "Esta rutina es tuya.", "Ya la tienes en Mis rutinas.", "Este enlace ya no vale.", "Te paso mi rutina «", "Le aparece en Entreno para guardarla. Tus kilos no se envían.", "Buscando a tus amigos…",
-      "Aún no tienes amigos en Autopilot. Añade a uno y podrás pasársela.", "Enviada", "te pasa esta rutina", "Ahora no",
+      "Si añades a un amigo, se la pasas sin enlace.", "Enviada", "te pasa esta rutina", "Ahora no",
       "Ya tienes una igual: «", " Cambia algo para guardarla.", "Ya está en Mis rutinas", "my_shared_routines", "share_routine", "dismiss_shared_routine",
       "Ya la tenéis los dos", "accept_shared_routine", "leave_shared_routine", "my_routine_friends",
     ]) { expect(web, text).toContain(text); expect(app, text).toContain(text); }
