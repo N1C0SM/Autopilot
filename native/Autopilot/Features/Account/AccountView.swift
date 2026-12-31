@@ -443,11 +443,6 @@ struct AccountView: View {
                 // Tus amigos y tu código, en tu perfil.
                 if session.role == .user { FriendCodeCard { friendsPage = true } }
 
-                group("Privacidad", footer: "Esto decide qué pueden ver los demás.") {
-                    toggleRow("Nombre visible para tus amigos", "Si está apagado, ven tu inicial.", namePublicBinding)
-                    toggleRow("Foto visible para tus amigos", "Si está apagado, ven tu inicial.", avatarPublicBinding)
-                }
-
     }
 
     @ViewBuilder private var dataSection: some View {
@@ -715,7 +710,11 @@ struct AccountView: View {
     }
 
     @ViewBuilder private var privacySection: some View {
-                group("Privacidad y mis datos", footer: "Conforme al RGPD tienes derecho a acceder, portar y eliminar tus datos en cualquier momento.") {
+                group("Lo que ven tus amigos") {
+                    toggleRow("Nombre visible para tus amigos", "Si está apagado, ven tu inicial.", namePublicBinding)
+                    toggleRow("Foto visible para tus amigos", "Si está apagado, ven tu inicial.", avatarPublicBinding)
+                }
+                group("Tus datos", footer: "Conforme al RGPD tienes derecho a acceder, portar y eliminar tus datos en cualquier momento.") {
                     // Misma fila que el resto de Ajustes (rediseño 12-2026): título, pista y flecha.
                     Button { Task { await exportData() } } label: {
                         HStack {

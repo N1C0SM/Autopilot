@@ -1011,30 +1011,6 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
 
         {/* Tus amigos y tu código, en tu perfil. */}
         {!adminMode && social.code && <FriendCodeCard code={social.code} onAdded={() => { void social.load(); openPage("ajustes-amigos"); }} onOpen={() => { void hapticTap(); openPage("ajustes-amigos"); }} />}
-
-        <ListGroup
-          className={(hideForAdmin + only("ajustes-perfil")).trim()}
-          header="Privacidad"
-          footer="Esto decide qué pueden ver los demás."
-        >
-          {([
-            ["name_public", "Nombre visible para tus amigos", "Si está apagado, ven tu inicial."],
-            ["avatar_public", "Foto visible para tus amigos", "Si está apagado, ven tu inicial."],
-          ] as const).map(([key, label, hint]) => (
-            <ListRow
-              key={key}
-              title={label}
-              subtitle={hint}
-              trailing={
-                <Switch
-                  checked={privacy[key]}
-                  onCheckedChange={(v) => { void hapticSelection(); void updatePrivacy(key, v); }}
-                  aria-label={label}
-                />
-              }
-            />
-          ))}
-        </ListGroup>
       </div>
 
       {/* Onboarding data */}
@@ -1387,7 +1363,29 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
       <div id="ajustes-privacidad"       className={`order-8 flex scroll-mt-20 flex-col gap-6${hideForAdmin}${only("ajustes-privacidad", "ajustes-legal")}`}>
         <ListGroup
           className={only("ajustes-privacidad").trim()}
-          header={page ? undefined : "Privacidad y mis datos"}
+          header="Lo que ven tus amigos"
+        >
+          {([
+            ["name_public", "Nombre visible para tus amigos", "Si está apagado, ven tu inicial."],
+            ["avatar_public", "Foto visible para tus amigos", "Si está apagado, ven tu inicial."],
+          ] as const).map(([key, label, hint]) => (
+            <ListRow
+              key={key}
+              title={label}
+              subtitle={hint}
+              trailing={
+                <Switch
+                  checked={privacy[key]}
+                  onCheckedChange={(v) => { void hapticSelection(); void updatePrivacy(key, v); }}
+                  aria-label={label}
+                />
+              }
+            />
+          ))}
+        </ListGroup>
+        <ListGroup
+          className={only("ajustes-privacidad").trim()}
+          header="Tus datos"
           footer="Conforme al RGPD tienes derecho a acceder, portar y eliminar tus datos en cualquier momento."
         >
           <ListRow
