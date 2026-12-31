@@ -1449,7 +1449,8 @@ const Dashboard = () => {
         pushedTabs={PUSHED_TABS}
         onRefresh={() => fetchData()}
         workoutMode={workoutMode}
-        headerAction={<>{streakHeader}{helpChat}</>}
+        headerAction={helpChat}
+        headerLeading={streakHeader}
         onQuickTrain={section !== "home" && section !== "training" && section !== "settings" ? () => {
           setAutoStartWorkout(false);
           setSection("home");

@@ -13,21 +13,26 @@ interface Props {
   desktopClassName?: string;
   children: ReactNode;
   footer?: ReactNode;
+  /** En el móvil, como la app: sin título (solo para lectores de pantalla). */
+  hideTitle?: boolean;
+  /** En el móvil, la barra de iOS: «Cerrar» a la izquierda y el título pequeño centrado. */
+  bar?: boolean;
 }
 
 /** Móvil: hoja inferior casi a pantalla completa, pensada para el pulgar. Web: ventana amplia. */
-const ResponsiveSheet = ({ open, onOpenChange, title, description, desktopClassName, children, footer }: Props) => {
+const ResponsiveSheet = ({ open, onOpenChange, title, description, desktopClassName, children, footer, hideTitle = false, bar = false }: Props) => {
   const mobile = useIsMobile();
 
   if (mobile) {
     return (
       <Drawer open={open} onOpenChange={onOpenChange} repositionInputs={false}>
         <DrawerContent className="flex h-[94dvh] flex-col">
-          <DrawerHeader className="px-5 pb-2 pt-3 text-left">
-            <DrawerTitle className="text-left type-title1">{title}</DrawerTitle>
+          <DrawerHeader className={cn("px-5 pb-2 pt-3 text-left", hideTitle && "p-0 pt-3", bar && "relative flex h-14 items-center justify-center p-0")}>
+            {bar && <button type="button" onClick={() => onOpenChange(false)} className="absolute left-4 flex h-11 items-center rounded-full px-4 type-body tabbar-glass transition-opacity active:opacity-60">Cerrar</button>}
+            <DrawerTitle className={hideTitle ? "sr-only" : bar ? "type-headline" : "text-left type-title1"}>{title}</DrawerTitle>
             {description && <DrawerDescription>{description}</DrawerDescription>}
           </DrawerHeader>
-          <div className="flex min-h-0 flex-1 flex-col px-5">{children}</div>
+          <div className={cn("flex min-h-0 flex-1 flex-col", hideTitle || bar ? "px-4" : "px-5")}>{children}</div>
           {footer && (
             <div className="border-t border-border/60 bg-background/80 px-5 pt-3 backdrop-blur-xl" style={{ paddingBottom: "max(env(safe-area-inset-bottom), 12px)" }}>
               {footer}

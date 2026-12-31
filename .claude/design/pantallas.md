@@ -2,18 +2,15 @@
 
 ## Landing (web, móvil y escritorio)
 
-Recorrido narrativo en este orden; la longitud la dicta la historia, no los píxeles:
+La web se viste como la app: bloques de blanco roto con nuestras figuras en grande y bloques de carbón con las pantallas (`AppleLanding.tsx`), en este orden:
 
-1. **Hero** (una pantalla): titular de tres frases con la última en dorado, subtítulo, «Crear mi rutina gratis» + «Probar la demo», teléfono grande con la interfaz real y halo dorado.
-2. **Teléfono fijo** (`PhoneStory`): la pantalla cambia con el scroll — rutina de hoy → registro de series → progreso — con el texto sincronizado.
-3. **Ventajas** (`Benefits`): bloques editoriales alternos con foto o interfaz real.
-4. **Guías** (`BookShowcase`): portadas apiladas que se abren en abanico y acaban en fila con precio real y «Ver guía».
-5. **Galería horizontal** (`FeatureGallery`).
-6. **Cómo funciona** (`StickySteps`) + demo interactiva.
-7. **Plan gratuito** (`FreePlanSection`) y debajo solo los planes de pago activos.
-8. **Fundador, dudas y CTA final.**
+1. **Portada**: titular a la izquierda y, a la derecha, el press banca con una serie que se marca de verdad (`LiveSet`).
+2. **Una tarde con Autopilot**: cuatro móviles en orden, cada uno con su hora.
+3. **¿Con qué entrenas?**: eliges material y al tocar una figura se mueve.
+4. **Las cuentas las hace Autopilot**: carga, escáner y comidas, con sus gráficas.
+5. **Planes, dudas y cierre** (`CoverCta`, el mismo en todas las páginas).
 
-Reglas: una sección fijada (sticky) solo si hay una transformación visual real; en móvil, recorridos más cortos; con movimiento reducido, todo en lista.
+Reglas: títulos a la izquierda y de un solo color, sin antetítulos, sin iconos sueltos, sin fotos de archivo, sin brillos y sin secciones que aparezcan al hacer scroll. Solo se mueve la figura de la portada; lo demás, cuando se toca.
 
 ## Páginas públicas interiores
 

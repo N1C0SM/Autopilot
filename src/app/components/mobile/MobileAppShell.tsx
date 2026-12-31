@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowDown, ChevronLeft } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 import { Spinner } from "@/shared/components/ui/spinner";
 import MobileHeader from "@/app/components/mobile/MobileHeader";
 import MobileTabBar, { MobileTab } from "@/app/components/mobile/MobileTabBar";
@@ -49,8 +49,10 @@ interface Props {
   back?: { label: string; onClick: () => void };
   /** Refresco al tirar hacia abajo (UIRefreshControl). */
   onRefresh?: () => Promise<unknown> | unknown;
-  /** Botón de la pantalla en la cabecera, junto a tu foto (la racha y la pregunta). */
+  /** La pregunta, junto a tu foto. */
   headerAction?: ReactNode;
+  /** La racha, a la izquierda de la cabecera. */
+  headerLeading?: ReactNode;
   children: ReactNode;
 }
 
@@ -74,6 +76,7 @@ const MobileAppShell = ({
   onRefresh,
   back,
   headerAction,
+  headerLeading,
   children,
 }: Props) => {
   const scrollRef = useRef<HTMLElement>(null);
@@ -277,6 +280,8 @@ const MobileAppShell = ({
           solid={showLargeTitle ? collapsed : scrolled}
           brand={active === "home"}
           action={headerAction}
+          leading={headerLeading}
+          back={back ?? (pushedTabs.includes(active) ? { label: "la pestaña anterior", onClick: () => { void hapticTap(); onChange(lastPrimary.current); } } : undefined)}
         />
       )}
 
@@ -321,15 +326,6 @@ const MobileAppShell = ({
           paddingRight: "max(1rem, var(--safe-right, 0px))",
         }}
       >
-        {showLargeTitle && back && (
-          <button
-            type="button"
-            onClick={back.onClick}
-            className="-mb-1 -ml-2 flex min-h-11 w-fit shrink-0 items-center gap-0.5 px-2 type-body text-primary transition-opacity active:opacity-60"
-          >
-            <ChevronLeft className="h-5 w-5" strokeWidth={2.5} aria-hidden />{back.label}
-          </button>
-        )}
         {showLargeTitle && (
           // Cabecera de la app nativa (`ScreenHeader`): antetítulo pequeño y titular condensado.
           // Con la frase de la pestaña, ella hace de cabecera y el título queda para lectores de pantalla.
@@ -348,7 +344,7 @@ const MobileAppShell = ({
       {!workoutMode && !online && (
         <OfflineBanner onRetry={onRefresh ? () => onRefresh() : undefined} />
       )}
-      {!workoutMode && <MobileTabBar active={active} onChange={handleTabChange} lockedTabs={lockedTabs} hiddenTabs={hiddenTabs} nutrition={nutritionTab} />}
+      {!workoutMode && <MobileTabBar active={pushedTabs.includes(active) ? lastPrimary.current : active} onChange={handleTabChange} lockedTabs={lockedTabs} hiddenTabs={hiddenTabs} nutrition={nutritionTab} />}
     </div>
   );
 };

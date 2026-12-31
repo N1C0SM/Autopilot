@@ -67,12 +67,12 @@ export default function HelpChat({ hasPlus, onShow }: Props) {
         <CircleHelp className="h-[22px] w-[22px]" strokeWidth={1.75} aria-hidden="true" />
       </button>
       <ResponsiveSheet
-        open={open} onOpenChange={setOpen} title="Pregúntame"
+        open={open} onOpenChange={setOpen} title="Pregúntame" bar
         footer={
           <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); void ask(); }}>
             <input value={text} onChange={(e) => setText(e.target.value)} aria-label="Tu pregunta" placeholder="Escríbeme lo que sea" enterKeyHint="send" autoComplete="off" maxLength={200}
               className="h-12 min-w-0 flex-1 rounded-[14px] bg-secondary px-4 text-[17px] outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring" />
-            <Button type="submit" size="icon" variant="hero" aria-label="Enviar" disabled={!text.trim() || thinking} className="h-12 w-12 shrink-0"><ArrowUp className="h-5 w-5" /></Button>
+            <Button type="submit" size="icon" variant="hero" aria-label="Enviar" disabled={!text.trim() || thinking} className="h-12 w-12 shrink-0 !rounded-[14px]"><ArrowUp className="h-5 w-5" /></Button>
           </form>
         }
       >

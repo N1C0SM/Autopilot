@@ -355,7 +355,7 @@ const GEAR = [
   { name: "Gimnasio", figures: [["press-banca", "Press banca", "Pecho"], ["jalon-pecho", "Jalón al pecho", "Espalda"], ["prensa", "Prensa", "Piernas"]] },
   { name: "Mancuernas", figures: [["press-horizontal-mancuernas", "Press con mancuernas", "Pecho"], ["peso-muerto-rumano-mancuernas", "Peso muerto rumano", "Femoral"], ["curl-martillo", "Curl martillo", "Bíceps"]] },
   { name: "Poleas", figures: [["remo-unilateral-polea", "Remo a una mano", "Espalda"], ["extension-triceps-polea", "Extensión de tríceps", "Tríceps"], ["aperturas-polea", "Aperturas", "Pecho"]] },
-  { name: "Sin material", figures: [["elevaciones-piernas", "Elevación de piernas", "Abdomen"], ["plancha-lateral", "Plancha lateral", "Oblicuos"], ["movilidad-toracica", "Movilidad torácica", "Espalda"]] },
+  { name: "Barra y suelo", figures: [["elevaciones-piernas", "Elevación de piernas", "Abdomen"], ["plancha-lateral", "Plancha lateral", "Oblicuos"], ["movilidad-toracica", "Movilidad torácica", "Espalda"]] },
 ] as const;
 
 /** Las figuras de la app sobre el mismo blanco roto, sin tarjetas. Eliges con qué entrenas y, al tocar una, se mueve. */

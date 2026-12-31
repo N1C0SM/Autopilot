@@ -1,7 +1,7 @@
 import { forwardRef, useState, type ReactNode } from "react";
 import { useAccountLongPress } from "@/shared/hooks/useAccountLongPress";
 import { supportsMultipleAccounts } from "@/shared/lib/platform";
-import { BookOpen } from "lucide-react";
+import { BookOpen, ChevronLeft } from "lucide-react";
 import NavBar from "@/shared/components/native/NavBar";
 import { hapticTap } from "@/shared/lib/native";
 
@@ -20,8 +20,12 @@ interface Props {
   titleAsHeading?: boolean;
   /** Hoy (diseño de ChatGPT): el AP y AUTOPILOT a la izquierda, sin título pequeño. */
   brand?: boolean;
-  /** Botón propio de la pantalla junto a tu foto (la racha y la pregunta). */
+  /** La pregunta, en la cápsula con tu foto. */
   action?: ReactNode;
+  /** La racha, a la izquierda, como en la app. */
+  leading?: ReactNode;
+  /** Pantalla abierta desde otra: la flecha del sistema y nada más (Ajustes). */
+  back?: { label: string; onClick: () => void };
 }
 
 const HeaderAvatar = ({ name, src }: { name?: string; src?: string }) => {
@@ -40,7 +44,7 @@ const HeaderAvatar = ({ name, src }: { name?: string; src?: string }) => {
 };
 
 const MobileHeader = forwardRef<HTMLElement, Props>(
-  ({ title, profileName, profileAvatar, onSettings, onResources, titleVisible = true, solid = true, titleAsHeading = true, brand = false, action }, ref) => {
+  ({ title, profileName, profileAvatar, onSettings, onResources, titleVisible = true, solid = true, titleAsHeading = true, brand = false, action, leading, back }, ref) => {
     // Mantener pulsado el avatar abre «¿Quién entrena?» (solo apps nativas).
     const longPress = useAccountLongPress();
     return (
@@ -50,11 +54,15 @@ const MobileHeader = forwardRef<HTMLElement, Props>(
         title={brand ? undefined : title}
         titleVisible={titleVisible}
         // 12-2026: sin el AP en la cabecera, como las apps de Apple (el logo ya está en el icono).
-        leading={undefined}
+        leading={back ? (
+          <button type="button" onClick={back.onClick} aria-label={`Volver a ${back.label}`} className="ml-2 flex h-11 w-11 items-center justify-center rounded-full tabbar-glass transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <ChevronLeft className="-ml-0.5 h-6 w-6" strokeWidth={2.25} aria-hidden="true" />
+          </button>
+        ) : leading ? <div className="ml-2">{leading}</div> : undefined}
         titleAsHeading={titleAsHeading}
         solid={solid}
-        trailing={
-          <>
+        trailing={back ? undefined : (
+          <div className="tabbar-glass mr-2 flex h-11 items-center rounded-full px-1">
             {onResources && (
               <button
                 type="button"
@@ -80,12 +88,12 @@ const MobileHeader = forwardRef<HTMLElement, Props>(
               }}
               {...longPress.handlers}
               aria-label={supportsMultipleAccounts() ? "Perfil y ajustes. Mantén pulsado para cambiar de cuenta" : "Perfil y ajustes"}
-              className="flex h-11 w-11 shrink-0 items-center justify-center transition-opacity active:opacity-60"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-opacity active:opacity-60"
             >
               <HeaderAvatar key={profileAvatar} name={profileName} src={profileAvatar} />
             </button>
-          </>
-        }
+          </div>
+        )}
       />
     );
   },

@@ -20,7 +20,7 @@ const weeksText = (n: number) => (n === 1 ? "semana" : "semanas");
 const StreakMilestones = ({ weeks, freeze }: { weeks: number; freeze: boolean }) => {
   const { got, next, stops, progress } = streakPath(weeks), left = next - weeks;
   return (
-    <section aria-label="Tu próxima meta" className="rounded-card bg-secondary p-4">
+    <section aria-label="Tu próxima meta" className="rounded-card bg-card p-4">
       <p className="type-headline">{left === 1 ? "Te falta 1 semana" : `Te faltan ${left} semanas`}</p>
       <p className="type-subhead text-muted-foreground">{next === 1 ? "para encender tu racha" : `para llegar a ${next} seguidas`}</p>
       <ol className="mt-5 flex items-start">
@@ -32,9 +32,9 @@ const StreakMilestones = ({ weeks, freeze }: { weeks: number; freeze: boolean })
             <li key={stop} aria-label={`${stop} ${weeksText(stop)}${done ? ", conseguido" : now ? ", el próximo" : ""}`} className="relative flex flex-1 flex-col items-center">
               {i > 0 && <span aria-hidden="true" className={cn("absolute right-1/2 top-7 h-[3px] w-full", stops[i - 1] === got && now ? "bg-[hsl(var(--data-flame))]" : "bg-foreground/10")} />}
               <span className="relative flex h-14 items-center justify-center">
-                <span className={cn("flex items-center justify-center rounded-full", now ? "h-14 w-14 p-1" : "h-10 w-10", done && "bg-[hsl(var(--data-flame))]", !done && !now && "bg-[hsl(var(--secondary))] shadow-[inset_0_0_0_2px_hsl(var(--foreground)/0.12)]")} style={now ? { background: ring } : undefined}>
+                <span className={cn("flex items-center justify-center rounded-full", now ? "h-14 w-14 p-1" : "h-10 w-10", done && "bg-[hsl(var(--data-flame))]", !done && !now && "bg-card shadow-[inset_0_0_0_2px_hsl(var(--foreground)/0.12)]")} style={now ? { background: ring } : undefined}>
                   {now
-                    ? <span className="flex h-full w-full items-center justify-center rounded-full bg-secondary"><Flame className="h-6 w-6 fill-[hsl(var(--data-flame))] text-[hsl(var(--data-flame))]" aria-hidden="true" /></span>
+                    ? <span className="flex h-full w-full items-center justify-center rounded-full bg-card"><Flame className="h-6 w-6 fill-[hsl(var(--data-flame))] text-[hsl(var(--data-flame))]" aria-hidden="true" /></span>
                     : <Flame className={cn("h-[18px] w-[18px]", done ? "fill-white text-white" : "text-muted-foreground/60")} aria-hidden="true" />}
                 </span>
               </span>
@@ -82,18 +82,18 @@ export function StreakFlame({ userId, trainedDates, plans }: { userId: string; t
         data-tour="streak"
         onClick={() => { void hapticSelection(); setOpen(true); }}
         aria-label={`Racha de ${streak.weeks} ${weeksText(streak.weeks)}${atRisk ? ". Aún no has entrenado esta semana" : ""}`}
-        className="flex min-h-11 shrink-0 items-center"
+        className="flex min-h-11 shrink-0 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <span className={cn("flex h-9 items-center gap-1.5 rounded-full bg-card px-3", atRisk && "ring-1 ring-primary/50")}>
+        <span className={cn("flex h-9 items-center gap-1.5 rounded-full bg-card px-3 max-md:h-11 max-md:px-4")}>
           <Flame className={cn("h-[18px] w-[18px]", streak.trainedThisWeek ? "fill-[hsl(var(--data-flame))] text-[hsl(var(--data-flame))]" : "text-muted-foreground")} aria-hidden="true" />
-          <span className={cn("type-figure text-[20px] leading-none tabular-nums", streak.trainedThisWeek && "text-primary")}>{streak.weeks}</span>
+          <span className={cn("type-headline leading-none tabular-nums")}>{streak.weeks}</span>
         </span>
       </button>
-      <ResponsiveSheet open={open} onOpenChange={setOpen} title="Tu racha" footer={
+      <ResponsiveSheet open={open} onOpenChange={setOpen} title="Tu racha" hideTitle footer={
         <Button size="lg" className="w-full" onClick={() => setOpen(false)}>{streak.trainedThisWeek ? "Listo" : "Vamos a entrenar"}</Button>
       }>
         <div className="flex flex-col gap-4 overflow-y-auto pb-4">
-          <StreakSummary days={all}><WorkoutCalendar userId={userId} plans={sessions} known={all} refreshKey={trainedDates.join("|")} /></StreakSummary>
+          <div className="rounded-sheet bg-card p-4"><StreakSummary days={all}><WorkoutCalendar userId={userId} plans={sessions} known={all} refreshKey={trainedDates.join("|")} /></StreakSummary></div>
           <StreakMilestones weeks={streak.weeks} freeze={streak.freezeAvailable} />
         </div>
       </ResponsiveSheet>
