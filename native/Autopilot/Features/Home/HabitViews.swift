@@ -1408,6 +1408,11 @@ struct FriendGroup: Decodable, Identifiable, Equatable {
         struct Params: Encodable { let p_group: UUID; let p_user: UUID; let p_admin: Bool }
         return (try? await Backend.client.rpc("set_group_admin", params: Params(p_group: id, p_user: user, p_admin: admin)).execute().value) ?? false
     }
+    /// Pedirle amistad a alguien del grupo, sin saber su usuario; una de `Friends.answers`.
+    static func ask(_ id: UUID, _ user: UUID) async -> String {
+        let answer: String? = try? await Backend.client.rpc("request_group_friend", params: ["p_group": id.uuidString, "p_user": user.uuidString]).execute().value
+        return answer.flatMap { Friends.answers[$0] == nil ? nil : $0 } ?? "error"
+    }
     static func invite(_ id: UUID, _ friends: Set<UUID>) async -> Bool {
         struct Params: Encodable { let p_group: UUID; let p_friends: [UUID] }
         return (try? await Backend.client.rpc("invite_to_group", params: Params(p_group: id, p_friends: Array(friends))).execute().value) ?? false
@@ -1670,7 +1675,11 @@ private struct GroupScreen: View {
     @State private var editing: GroupEditor.Mode?
     @State private var leaving = false
     @State private var removing: FriendGroup.Guest?
+    /// A quién le acabas de pedir amistad, y lo que se te dice.
+    @State private var asked: Set<UUID> = []
+    @State private var note: String?
     @State private var failed = false
+    @EnvironmentObject private var session: SessionModel
     @State private var levels: [UUID: [String: Int]] = [:]
     @State private var muscles: [GroupMuscle] = []
 
@@ -1712,7 +1721,8 @@ private struct GroupScreen: View {
                     Text("\(group.place). El ranking empieza cuando entre alguien más.").font(.apSubhead).foregroundStyle(Palette.muted)
                 }
                 if !muscles.isEmpty { GroupMusclesCard(group: group, levels: levels, muscles: muscles).transition(.opacity) }
-                GroupPeopleCard(group: group, onAdd: { Haptics.tap(); editing = .add }, onAdmin: setAdmin, onRemove: { removing = $0 })
+                GroupPeopleCard(group: group, asked: asked, onFriend: onOpenFriend, onAsk: ask, onAdd: { Haptics.tap(); editing = .add }, onAdmin: setAdmin, onRemove: { removing = $0 })
+                if let note { Text(note).font(.apFootnote).foregroundStyle(Palette.muted).padding(.horizontal, 4).transition(.opacity) }
                 Button("Salir del grupo", role: .destructive) { leaving = true }.font(.apBody).foregroundStyle(Palette.destructive).frame(maxWidth: .infinity, minHeight: 48)
                 if failed { Text(FriendGroup.failed).font(.apFootnote).foregroundStyle(Palette.muted) }
             }
@@ -1739,6 +1749,16 @@ private struct GroupScreen: View {
             if await job() { Haptics.success(); await refresh() } else { Haptics.error(); withAnimation { group = before; failed = true } }
         }
     }
+    private func ask(_ user: UUID) {
+        Haptics.tap(); asked.insert(user)
+        Task {
+            let answer = await FriendGroup.ask(group.id, user), good = ["sent", "added", "friends"].contains(answer)
+            if good { Haptics.success() } else { Haptics.error(); asked.remove(user) }
+            withAnimation(.smooth(duration: 0.3)) { note = Friends.answers[answer] }
+            if let note { A11y.announce(note) }
+            if answer == "added" || answer == "friends" { await social.load(session.userId) }
+        }
+    }
     private func setAdmin(_ user: UUID, _ on: Bool) {
         let id = group.id
         change({ group in if let i = group.people.firstIndex(where: { $0.user_id == user }) { group.people[i].is_admin = on } }, { await FriendGroup.setAdmin(id, user, on) })
@@ -1753,12 +1773,16 @@ private struct GroupScreen: View {
     }
 }
 
-/// Quién está, quién administra y, si administras tú, añadir, nombrar y sacar (`GroupPeople` en la web).
+/// Quién está y quién administra; al tocar a alguien, compararos o añadirlo a amigos y, si administras tú, nombrarlo y sacarlo (`GroupPeople` en la web).
 private struct GroupPeopleCard: View {
     let group: FriendGroup
+    let asked: Set<UUID>
+    let onFriend: (UUID) -> Void
+    let onAsk: (UUID) -> Void
     let onAdd: () -> Void
     let onAdmin: (UUID, Bool) -> Void
     let onRemove: (FriendGroup.Guest) -> Void
+    @ObservedObject private var social = Friends.shared
 
     private var people: [FriendGroup.Person] {
         group.people.sorted { a, b in
@@ -1804,10 +1828,15 @@ private struct GroupPeopleCard: View {
     private func face(_ name: String, _ url: String?) -> some View { AvatarView(name: name.replacingOccurrences(of: "@", with: ""), url: url, size: 36) }
 
     @ViewBuilder private func row(_ person: FriendGroup.Person) -> some View {
-        if group.mine, !person.is_me, person.is_creator != true {
+        if !person.is_me {
+            let id = person.user_id, sent = asked.contains(id)
             Menu {
-                Button(person.is_admin == true ? "Quitar como administrador" : "Hacer administrador") { Haptics.selection(); onAdmin(person.user_id, person.is_admin != true) }
-                Button("Sacar del grupo", role: .destructive) { onRemove(.init(user_id: person.user_id, name: person.name, avatar_url: person.avatar_url)) }
+                if social.friends.contains(where: { $0.friend_id == id }) { Button("Comparar músculos") { Haptics.selection(); onFriend(id) } }
+                else { Button(sent ? "Solicitud enviada" : "Añadir a amigos") { onAsk(id) }.disabled(sent) }
+                if group.mine, person.is_creator != true {
+                    Button(person.is_admin == true ? "Quitar como administrador" : "Hacer administrador") { Haptics.selection(); onAdmin(id, person.is_admin != true) }
+                    Button("Sacar del grupo", role: .destructive) { onRemove(.init(user_id: id, name: person.name, avatar_url: person.avatar_url)) }
+                }
             } label: { label(person, options: true) }
             .buttonStyle(.plain).accessibilityHint("Opciones")
         } else { label(person, options: false) }
@@ -2116,7 +2145,7 @@ enum MuscleRank {
     }
     /// Tu nivel por músculo, al día para tus amigos sin abrir Progreso: al abrir la app y tras cada entreno (`syncMuscleRanks` en la web).
     static func sync(userId: UUID, stamp: String) async {
-        let key = "ranks-synced.\(userId.uuidString.lowercased())", value = "\(LocalDate.string())|\(stamp)"
+        let key = "ranks-synced-2.\(userId.uuidString.lowercased())", value = "\(LocalDate.string())|\(stamp)"
         guard UserDefaults.standard.string(forKey: key) != value, let logs = await ProgressModel.allLogs(userId: userId), !logs.isEmpty else { return }
         let ranks = HabitProgress.muscleRanks(ProgressCompute.detail(allLogs: logs, recordRows: [], weightRows: []).history)
         guard !ranks.isEmpty else { return }

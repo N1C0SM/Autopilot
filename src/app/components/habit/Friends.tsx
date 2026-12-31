@@ -42,7 +42,7 @@ export async function myRanks(userId: string): Promise<Record<string, number>> {
 }
 /** Tu nivel por músculo, al día para tus amigos sin tener que abrir Progreso: al entrar y tras cada entreno (`MuscleRank.sync` en la app). */
 export async function syncMuscleRanks(userId: string, stamp: string) {
-  const key = `autopilot:ranks-synced:${userId}`;
+  const key = `autopilot:ranks-synced-2:${userId}`;
   const value = `${toYmd(new Date())}|${stamp}`;
   try { if (localStorage.getItem(key) === value) return; } catch { /* bloqueado */ }
   const ranks = await myRanks(userId);

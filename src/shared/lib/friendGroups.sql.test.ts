@@ -26,12 +26,13 @@ beforeAll(async () => {
     CREATE TYPE public.app_role AS ENUM ('admin', 'user');
     CREATE FUNCTION public.has_role(_u uuid, _r public.app_role) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT false $$;
     CREATE TABLE public.profiles (user_id uuid PRIMARY KEY, name text, name_public boolean, avatar_public boolean, avatar_url text);
+    CREATE TABLE public.routine_templates (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text, description text, days jsonb, cover_url text, is_public boolean DEFAULT false);
     CREATE TABLE public.day_completions (user_id uuid, completed_at date);
     CREATE TABLE public.notifications (user_id uuid, type text, title text, message text);
     INSERT INTO auth.users VALUES ('${NICO}'), ('${ANA}'), ('${LUIS}'), ('${EVA}');
     INSERT INTO public.profiles VALUES ('${NICO}', 'Nico San', true, true, 'n.png'), ('${ANA}', 'Ana Ruiz', true, false, 'a.png'), ('${LUIS}', 'Luis Gil', false, false, 'x?t=1&m=pantera'), ('${EVA}', 'Eva', true, true, 'e.png');
   `);
-  for (const file of ["20261228170000_friends.sql", "20261229213000_friend_muscle_levels.sql", "20261231210000_usernames.sql", "20261231230000_friend_groups.sql", "20261231233000_group_muscle_levels.sql", "20261231234000_group_admins.sql"]) await db.exec(sql(file));
+  for (const file of ["20261228170000_friends.sql", "20261229213000_friend_muscle_levels.sql", "20261231100000_community_authors.sql", "20261231120000_share_routines.sql", "20261231210000_usernames.sql", "20261231220000_routine_links.sql", "20261231230000_friend_groups.sql", "20261231233000_group_muscle_levels.sql", "20261231234000_group_admins.sql", "20261231235000_group_social.sql"]) await db.exec(sql(file));
   await db.exec(`INSERT INTO public.friendships VALUES ('${NICO}', '${ANA}'), ('${NICO}', '${LUIS}'), ('${ANA}', '${EVA}');
     INSERT INTO public.day_completions VALUES ('${ANA}', date_trunc('week', current_date::timestamp)::date), ('${LUIS}', date_trunc('week', current_date::timestamp)::date - 1);`);
   for (const who of [NICO, ANA, LUIS, EVA]) await value(who, "my_username()");
@@ -56,13 +57,37 @@ it("al aceptar, el ranking; quien no enseña su nombre sale con su usuario", asy
 });
 
 it("el nivel por músculo, solo entre quienes están dentro", async () => {
-  await value(NICO, "ensure_friend_code()").catch(() => undefined);
-  await db.exec(`INSERT INTO public.friend_codes (user_id, code) VALUES ('${ANA}', 'ANAANA') ON CONFLICT DO NOTHING; UPDATE public.friend_codes SET muscle_levels = '{"Pecho": 3}' WHERE user_id = '${ANA}'`);
+  // Ana nunca ha tenido código de amigo: su nivel se guarda igual.
+  expect((await db.query(`SELECT 1 FROM public.friend_codes WHERE user_id = '${ANA}'`)).rows).toHaveLength(0);
+  await value(ANA, `set_my_muscle_levels('{"Pecho": 3}')`);
   const rows = await as(LUIS, `SELECT * FROM public.group_muscle_levels('${id}')`);
   expect(rows).toHaveLength(3);
   expect(rows.find((row) => row.user_id === ANA)?.levels).toEqual({ Pecho: 3 });
   expect(await as(EVA, `SELECT * FROM public.group_muscle_levels('${id}')`)).toEqual([]);
   await expect(as(null, `SELECT * FROM public.group_muscle_levels('${id}')`)).rejects.toThrow();
+});
+
+it("a quien está en tu grupo le pides amistad sin saber su usuario", async () => {
+  expect(await value(ANA, `request_group_friend('${id}', '${LUIS}')`)).toBe("sent");
+  expect(await as(LUIS, "SELECT username FROM public.my_friend_requests()")).toEqual([{ username: "ana" }]);
+  expect(await value(ANA, `request_group_friend('${id}', '${NICO}')`)).toBe("friends");
+  expect(await value(LUIS, `request_group_friend('${id}', '${EVA}')`)).toBe("missing");
+  expect(await value(LUIS, `request_group_friend('${id}', '${ANA}')`)).toBe("added");
+  await value(LUIS, `remove_friend('${ANA}')`);
+  expect((await as(LUIS, `SELECT * FROM public.group_muscle_levels('${id}')`)).find((row) => row.user_id === ANA)?.levels).toEqual({ Pecho: 3 });
+});
+
+it("una rutina para todo el grupo, sin kilos y también a quien no es tu amigo", async () => {
+  const days = JSON.stringify([{ day: "Lunes", day_title: "Push", exercises: [{ name: "Press banca", series: 3, reps: "10", weight: "80" }] }]);
+  expect(await value(ANA, `share_routine_with_group('${id}', 'PPL', '${days}')`)).toBe(2);
+  expect(await value(ANA, `share_routine_with_group('${id}', 'PPL', '${days}')`)).toBe(2);
+  for (const who of [NICO, LUIS]) {
+    const got = await as(who, "SELECT * FROM public.my_shared_routines()");
+    expect(got).toMatchObject([{ from_name: "Ana", name: "PPL" }]);
+    expect(JSON.stringify(got)).not.toContain("80");
+  }
+  expect(await as(ANA, "SELECT * FROM public.my_shared_routines()")).toEqual([]);
+  await expect(value(EVA, `share_routine_with_group('${id}', 'PPL', '${days}')`)).rejects.toThrow("not_in_group");
 });
 
 const admins = async (who: string) => (await groups(who))[0].people.filter((p) => (p as unknown as { is_admin: boolean }).is_admin).map((p) => p.name).sort();

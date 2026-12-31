@@ -21,6 +21,14 @@ export async function shareRoutine(client: Client, friend: string, routine: Libr
   return !error || !(await client.rpc("share_routine", args)).error;
 }
 
+/** A todo un grupo tuyo (`20261231235000_group_social.sql`): le sale a cada uno en Entreno. */
+export async function shareRoutineWithGroup(client: Client, group: string, routine: LibraryRoutine): Promise<boolean> {
+  const { data, error } = await client.rpc("share_routine_with_group", {
+    _group: group, _name: routine.name, _days: routine.sessions, _cover: routine.sessions.find((session) => session.cover_url)?.cover_url ?? null, _source: routine.id || null,
+  });
+  return !error && Number(data) > 0;
+}
+
 /** Con quién tienes una rutina: `accepted`, es de los dos; si no, se la has pasado y aún no ha contestado. */
 export type RoutineFriend = { routine_key: string; friend_id: string; friend_name: string; accepted: boolean };
 export async function fetchRoutineFriends(client: Client): Promise<RoutineFriend[]> {

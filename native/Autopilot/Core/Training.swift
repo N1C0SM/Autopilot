@@ -550,6 +550,14 @@ struct SharedRoutine: Decodable, Identifiable {
         return false
     }
 
+    /// A todo un grupo tuyo: le sale a cada uno en Entreno (`shareRoutineWithGroup` en la web).
+    static func send(toGroup group: UUID, name: String, days: [DayPlan], key: String?) async -> Bool {
+        struct Params: Encodable { let _group: UUID; let _name: String; let _days: [DayPlan]; let _cover: String?; let _source: String? }
+        let params = Params(_group: group, _name: name, _days: days, _cover: days.compactMap(\.cover_url).first, _source: key)
+        let sent: Int? = try? await Backend.client.rpc("share_routine_with_group", params: params).execute().value
+        return (sent ?? 0) > 0
+    }
+
     /// «Guardar»: desde ahora es de los dos; `key`, la clave con la que queda en tus rutinas.
     static func accept(_ id: UUID, key: String) async {
         if (try? await Backend.client.rpc("accept_shared_routine", params: ["_id": id.uuidString, "_key": key]).execute()) == nil { await dismiss(id) }

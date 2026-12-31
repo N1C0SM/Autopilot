@@ -1,4 +1,5 @@
 import type { Ranked } from "@/shared/lib/friendRanking";
+import { ADD_ANSWERS, type AddAnswer } from "@/shared/lib/friendInvites";
 import { rankOf } from "@/shared/lib/friendRanking";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { toYmd } from "@/shared/lib/habit";
@@ -14,7 +15,7 @@ export interface FriendGroup { id: string; name: string; description?: string; p
 export const GROUP_COPY = {
   title: "Grupos", create: "Crear un grupo", hint: "Para picaros entre unos cuantos, cada grupo con su ranking.", sees: "Dentro veis los días que entrenáis y el nivel de cada músculo. Nunca los kilos.", name: "Nombre del grupo", placeholder: "Los del gym",
   edit: "Editar grupo", invite: "Añadir personas", description: "Descripción", descriptionHint: "De qué va el grupo (si quieres)", photo: "Poner foto", change: "Cambiar foto", noPhoto: "Quitar la foto",
-  admin: "Administrador", makeAdmin: "Hacer administrador", dropAdmin: "Quitar como administrador", remove: "Sacar del grupo", everyone: "Tus amigos ya están en el grupo.", leave: "Salir del grupo", limit: "Ya estás en diez grupos. Sal de uno para crear otro.", failed: "No se pudo guardar. Inténtalo de nuevo.",
+  admin: "Administrador", compare: "Comparar músculos", add: "Añadir a amigos", asked: "Solicitud enviada", makeAdmin: "Hacer administrador", dropAdmin: "Quitar como administrador", remove: "Sacar del grupo", everyone: "Tus amigos ya están en el grupo.", leave: "Salir del grupo", limit: "Ya estás en diez grupos. Sal de uno para crear otro.", failed: "No se pudo guardar. Inténtalo de nuevo.",
 };
 /** «Puesto 2 de 5». */
 export const groupPlace = (group: FriendGroup) => {
@@ -34,6 +35,11 @@ export const leaveGroup = (id: string, user: string | null = null) => yes("leave
 
 /** Un administrador nombra o quita a otro. */
 export const setAdmin = (id: string, user: string, admin: boolean) => yes("set_group_admin", { p_group: id, p_user: user, p_admin: admin });
+/** Pedirle amistad a alguien del grupo, sin saber su usuario. */
+export async function askGroupFriend(id: string, user: string): Promise<AddAnswer> {
+  const { data, error } = await rpc("request_group_friend", { p_group: id, p_user: user });
+  return !error && typeof data === "string" && data in ADD_ANSWERS ? data as AddAnswer : "error";
+}
 export const inviteToGroup = (id: string, friends: string[]) => yes("invite_to_group", { p_group: id, p_friends: friends });
 
 export interface GroupDraft { name: string; description: string; photo: string | null }

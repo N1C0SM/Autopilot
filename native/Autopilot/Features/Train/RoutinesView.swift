@@ -478,7 +478,7 @@ struct SharedRoutineCard: View {
     }
 }
 
-/// Pasarle una rutina a un amigo: tus amigos y un botón en cada uno (`ShareRoutineSheet` en la web).
+/// Pasarle una rutina a un grupo o a un amigo: un botón en cada uno (`ShareRoutineSheet` en la web).
 struct ShareRoutineSheet: View {
     @Environment(\.dismiss) private var dismiss
     let name: String
@@ -492,6 +492,8 @@ struct ShareRoutineSheet: View {
     private var friends: [FriendsSection.Friend]? { social.loaded ? social.friends : nil }
     private var faces: [Face] { social.faces }
     @State private var sent: Set<UUID> = []
+    /// Tus grupos con alguien más dentro.
+    @State private var groups: [FriendGroup] = []
     @State private var failed = false
     /// Para quien no es tu amigo; se prepara al abrir para que salga al tocar.
     @State private var link: String?
@@ -513,13 +515,16 @@ struct ShareRoutineSheet: View {
                         .frame(maxWidth: .infinity).transition(.opacity)
                     }
                     if let friends {
-                        if friends.isEmpty {
+                        if friends.isEmpty, groups.isEmpty {
                             Text("Si añades a un amigo, se la pasas sin enlace.").font(.apSubhead).foregroundStyle(Palette.muted)
                             if social.username != nil { FriendRequests(); AddFriendCard() }
                         } else {
                             VStack(spacing: 0) {
+                                ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
+                                    row(group).overlay(alignment: .top) { if index > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
+                                }
                                 ForEach(Array(friends.enumerated()), id: \.element.id) { index, friend in
-                                    row(friend).overlay(alignment: .top) { if index > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
+                                    row(friend).overlay(alignment: .top) { if index > 0 || !groups.isEmpty { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
                                 }
                             }
                             .surface(Radius.card)
@@ -539,12 +544,34 @@ struct ShareRoutineSheet: View {
         }
         .task { await social.load(session.userId) }
         .task {
+            let mine = (await FriendGroup.load() ?? []).filter { $0.joined && $0.people.count > 1 }
+            withAnimation(.smooth(duration: 0.3)) { groups = mine }
+        }
+        .task {
             let made = await RoutineLink.text(name: name, days: days)
             withAnimation(.smooth(duration: 0.3)) { link = made }
         }
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 420)
         #endif
+    }
+
+    private func row(_ group: FriendGroup) -> some View {
+        HStack(spacing: 12) {
+            AvatarView(name: group.name, url: group.photo_url, size: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(group.name).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(1)
+                Text("Todo el grupo").font(.apFootnote).foregroundStyle(Palette.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if sent.contains(group.id) {
+                Label("Enviada", systemImage: "checkmark").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted).frame(minHeight: 44)
+            } else {
+                Button("Enviar") { send(group.id, group: true) }.buttonStyle(PillButtonStyle(kind: .primary, height: 44)).fixedSize()
+                    .accessibilityLabel("Enviar a todo el grupo \(group.name)")
+            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 8)
     }
 
     private func row(_ friend: FriendsSection.Friend) -> some View {
@@ -566,11 +593,12 @@ struct ShareRoutineSheet: View {
     }
 
     /// Responde al tocar; si falla, se deshace y se dice.
-    private func send(_ friend: UUID) {
+    private func send(_ friend: UUID, group: Bool = false) {
         Haptics.success(); failed = false
         withAnimation(.snappy) { _ = sent.insert(friend) }
         Task {
-            guard await !SharedRoutine.send(to: friend, name: name, days: days, key: key) else { await onSent(); return }
+            let good = group ? await SharedRoutine.send(toGroup: friend, name: name, days: days, key: key) : await SharedRoutine.send(to: friend, name: name, days: days, key: key)
+            guard !good else { await onSent(); return }
             withAnimation(.snappy) { _ = sent.remove(friend) }
             failed = true; Haptics.error()
         }
