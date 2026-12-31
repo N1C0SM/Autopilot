@@ -2330,7 +2330,7 @@ struct MuscleRanksView: View {
     }
 
     /// Lo que se le dice a quien añade a alguien (`ADD_ANSWERS` en la web).
-    static let answers = [
+    nonisolated static let answers = [
         "sent": "Se lo hemos pedido. En cuanto acepte, entrenáis juntos.",
         "added": "Ya entrenáis juntos.",
         "friends": "Ya sois amigos.",
