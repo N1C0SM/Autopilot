@@ -1,30 +1,43 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, ChevronRight, Plus } from "lucide-react";
+import { Check, ChevronRight, MoreHorizontal, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
 import { FriendFace, RankingCard, type useFriends } from "@/app/components/habit/Friends";
+import GroupMuscles from "@/app/components/habit/GroupMuscles";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import { Button } from "@/shared/components/ui/button";
-import { answerGroup, GROUP_COPY, groupInvite, groupPlace, groupWaiting, leaveGroup, loadGroups, saveGroup, type FriendGroup } from "@/shared/lib/friendGroups";
+import { answerGroup, GROUP_COPY, groupInvite, groupPlace, inviteToGroup, leaveGroup, loadGroups, saveGroup, setAdmin, type FriendGroup } from "@/shared/lib/friendGroups";
 import { hapticNotify, hapticSelection, hapticTap } from "@/shared/lib/native";
+import { uploadRoutineCover } from "@/shared/lib/routineCover";
 import { cn } from "@/shared/lib/utils";
 
 type Social = ReturnType<typeof useFriends>;
 
-/** Nombre y quién entra: el mismo sitio para crear y para editar (`GroupEditor` en la app). */
-function GroupEditor({ group, social, onSaved }: { group: FriendGroup | null; social: Social; onSaved: () => Promise<void> }) {
+type Editing = "new" | "edit" | "add";
+
+/** Foto, nombre, descripción y gente: el mismo sitio para crear, editar y añadir (`GroupEditor` en la app). */
+function GroupEditor({ mode, group, social, userId, onSaved }: { mode: Editing; group: FriendGroup | null; social: Social; userId: string; onSaved: () => Promise<void> }) {
   const [name, setName] = useState(group?.name ?? "");
-  // Los que están: amigos tuyos o no. Quien no lleva el grupo solo puede sumar.
-  const inside = group ? [...group.people.filter((p) => !p.is_me).map((p) => p.user_id), ...group.waiting] : [];
-  const [picked, setPicked] = useState<string[]>(inside);
+  const [description, setDescription] = useState(group?.description ?? "");
+  const [photo, setPhoto] = useState<string | null>(group?.photo_url ?? null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
-  const rows = [
-    ...social.friends.map((f) => ({ id: f.friend_id, name: f.name, url: social.faces.find((face) => face.friend_id === f.friend_id)?.avatar_url })),
-    ...(group?.people ?? []).filter((p) => !p.is_me && !social.friends.some((f) => f.friend_id === p.user_id)).map((p) => ({ id: p.user_id, name: p.name, url: p.avatar_url })),
-  ];
+  const fileRef = useRef<HTMLInputElement>(null);
+  const inside = group ? [...group.people.map((p) => p.user_id), ...group.waiting] : [];
+  const rows = mode === "edit" ? [] : social.friends.filter((f) => !inside.includes(f.friend_id));
+  const ready = mode === "add" ? picked.length > 0 : name.trim().length > 0 && (mode === "edit" || picked.length > 0);
+  const pickPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    setUploading(true);
+    const url = await uploadRoutineCover(userId, file, "group");
+    setUploading(false);
+    if (url) { void hapticNotify("success"); setPhoto(url); } else { void hapticNotify("error"); toast.error("No se pudo subir la foto. Inténtalo de nuevo."); }
+  };
   const save = async () => {
-    if (busy || !name.trim()) return;
+    if (busy || uploading || !ready) return;
     setBusy(true);
-    const answer = await saveGroup(group, name.trim(), picked);
+    const answer = mode === "add" && group ? (await inviteToGroup(group.id, picked) ? "ok" : "error") : await saveGroup(group, { name: name.trim(), description: description.trim(), photo }, picked);
     if (answer === "ok") { void hapticNotify("success"); await onSaved(); return; }
     setBusy(false);
     void hapticNotify("error");
@@ -32,37 +45,101 @@ function GroupEditor({ group, social, onSaved }: { group: FriendGroup | null; so
   };
   return (
     <form className="flex min-h-0 flex-1 flex-col gap-4 pb-6" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-      {(!group || group.mine) && (
-        <label className="block"><span className="mb-2 block type-footnote text-muted-foreground">{GROUP_COPY.name}</span>
-          <input value={name} maxLength={30} onChange={(event) => setName(event.target.value)} placeholder={GROUP_COPY.placeholder} autoComplete="off" className="h-12 w-full rounded-[14px] bg-secondary px-4 type-body placeholder:text-muted-foreground" />
-        </label>
-      )}
-      <ul className="surface-card min-h-0 overflow-y-auto px-4">
-        {rows.map((row, i) => {
-          const on = picked.includes(row.id), fixed = inside.includes(row.id) && !group?.mine;
-          return (
-            <li key={row.id} className={cn(i > 0 && "sep-t")}>
-              <button type="button" role="checkbox" aria-checked={on} disabled={fixed} onClick={() => { void hapticSelection(); setPicked(on ? picked.filter((id) => id !== row.id) : [...picked, row.id]); }}
-                className="flex min-h-[60px] w-full items-center gap-3 text-left active:opacity-60 disabled:opacity-50">
-                <FriendFace name={row.name.replace("@", "")} url={row.url} />
-                <span className="min-w-0 flex-1 truncate type-body font-semibold">{row.name}</span>
-                {group?.waiting.includes(row.id) && on && <span className="type-footnote text-muted-foreground">Sin responder</span>}
-                <span aria-hidden="true" className={cn("flex h-7 w-7 items-center justify-center rounded-[9px]", on ? "bg-[hsl(var(--brand))] text-black" : "bg-foreground/10")}>{on && <Check className="h-4 w-4" strokeWidth={3} />}</span>
+      <div className="flex min-h-0 flex-col gap-4 overflow-y-auto">
+        {mode !== "add" && (
+          <>
+            <div className="flex flex-col items-center gap-1">
+              <button type="button" disabled={uploading} aria-label={photo ? GROUP_COPY.change : GROUP_COPY.photo} onClick={() => { void hapticSelection(); fileRef.current?.click(); }} className="flex flex-col items-center gap-2 active:opacity-60">
+                <FriendFace name={name.trim() || "G"} url={photo} size={84} />
+                <span className="type-subhead font-semibold">{uploading ? "Subiendo…" : photo ? GROUP_COPY.change : GROUP_COPY.photo}</span>
               </button>
-            </li>
-          );
-        })}
-      </ul>
-      <Button type="submit" className="h-12 w-full" disabled={busy || !name.trim() || (!group && !picked.length)}>{group ? "Guardar" : "Crear grupo"}</Button>
+              {photo && !uploading && <button type="button" onClick={() => { void hapticSelection(); setPhoto(null); }} className="min-h-11 px-3 type-subhead text-muted-foreground active:opacity-60">{GROUP_COPY.noPhoto}</button>}
+              <input ref={fileRef} type="file" accept="image/*" aria-label="Foto del grupo" className="hidden" onChange={(event) => { void pickPhoto(event.target.files?.[0]); event.target.value = ""; }} />
+            </div>
+            <label className="block"><span className="mb-2 block type-footnote text-muted-foreground">{GROUP_COPY.name}</span>
+              <input value={name} maxLength={30} onChange={(event) => setName(event.target.value)} placeholder={GROUP_COPY.placeholder} autoComplete="off" className="h-12 w-full rounded-[14px] bg-secondary px-4 type-body placeholder:text-muted-foreground" />
+            </label>
+            <label className="block"><span className="mb-2 block type-footnote text-muted-foreground">{GROUP_COPY.description}</span>
+              <textarea value={description} maxLength={200} rows={2} onChange={(event) => setDescription(event.target.value)} placeholder={GROUP_COPY.descriptionHint} className="block w-full resize-none rounded-[14px] bg-secondary px-4 py-3 type-body placeholder:text-muted-foreground" />
+            </label>
+          </>
+        )}
+        {mode === "add" && !rows.length && <p className="type-subhead text-muted-foreground">{GROUP_COPY.everyone}</p>}
+        {rows.length > 0 && (
+          <ul className="surface-card shrink-0 px-4">
+            {rows.map((row, i) => {
+              const id = row.friend_id, on = picked.includes(id);
+              return (
+                <li key={id} className={cn(i > 0 && "sep-t")}>
+                  <button type="button" role="checkbox" aria-checked={on} onClick={() => { void hapticSelection(); setPicked(on ? picked.filter((item) => item !== id) : [...picked, id]); }}
+                    className="flex min-h-[60px] w-full items-center gap-3 text-left active:opacity-60">
+                    <FriendFace name={row.name} url={social.faces.find((face) => face.friend_id === id)?.avatar_url} />
+                    <span className="min-w-0 flex-1 truncate type-body font-semibold">{row.name}</span>
+                    <span aria-hidden="true" className={cn("flex h-7 w-7 items-center justify-center rounded-[9px]", on ? "bg-[hsl(var(--brand))] text-black" : "bg-foreground/10")}>{on && <Check className="h-4 w-4" strokeWidth={3} />}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+      {(mode !== "add" || rows.length > 0) && <Button type="submit" className="h-12 w-full shrink-0" disabled={busy || uploading || !ready}>{mode === "new" ? "Crear grupo" : mode === "add" ? "Invitar" : "Guardar"}</Button>}
     </form>
   );
 }
 
+/** Quién está, quién administra y, si administras tú, añadir, nombrar y sacar (`GroupPeopleCard` en la app). */
+function GroupPeople({ group, onAdd, onAdmin, onRemove }: { group: FriendGroup; onAdd: () => void; onAdmin: (id: string, admin: boolean) => void; onRemove: (id: string, name: string) => void }) {
+  const people = [...group.people].sort((a, b) => Number(b.is_me) - Number(a.is_me) || Number(b.is_admin ?? false) - Number(a.is_admin ?? false) || a.name.localeCompare(b.name));
+  const row = "flex min-h-[60px] w-full items-center gap-3 text-left";
+  return (
+    <section aria-label="Personas" className="surface-card shrink-0 px-4 pb-1 pt-4">
+      <h3 className="type-title3">{group.people.length === 1 ? "1 persona" : `${group.people.length} personas`}</h3>
+      <ul className="mt-1">
+        {people.map((p, i) => {
+          const line = (
+            <>
+              <FriendFace name={p.name.replace("@", "")} url={p.avatar_url} />
+              <span className="min-w-0 flex-1 truncate type-body font-semibold">{p.is_me ? "Tú" : p.name}</span>
+              {p.is_admin && <span className="type-footnote text-muted-foreground">{GROUP_COPY.admin}</span>}
+            </>
+          );
+          return (
+            <li key={p.user_id} className={cn(i > 0 && "sep-t")}>
+              {!group.mine || p.is_me || p.is_creator ? <span className={row}>{line}</span> : (
+                <DropdownMenu>
+                  <DropdownMenuTrigger aria-label={`Opciones de ${p.name}`} className={cn(row, "active:opacity-60")}>{line}<MoreHorizontal className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" /></DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => onAdmin(p.user_id, !p.is_admin)}>{p.is_admin ? GROUP_COPY.dropAdmin : GROUP_COPY.makeAdmin}</DropdownMenuItem>
+                    <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => onRemove(p.user_id, p.name)}>{GROUP_COPY.remove}</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </li>
+          );
+        })}
+        {(group.pending ?? []).map((p) => (
+          <li key={p.user_id} className="sep-t flex min-h-[60px] items-center gap-3">
+            <span className="opacity-50"><FriendFace name={p.name.replace("@", "")} url={p.avatar_url} /></span>
+            <span className="min-w-0 flex-1"><span className="block truncate type-body text-muted-foreground">{p.name}</span><span className="block type-footnote text-muted-foreground">Sin responder</span></span>
+            {group.mine && <button type="button" aria-label={`Quitar la invitación de ${p.name}`} onClick={() => onRemove(p.user_id, p.name)} className="flex h-11 w-11 items-center justify-center text-muted-foreground active:opacity-60"><X className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /></button>}
+          </li>
+        ))}
+      </ul>
+      {group.mine && (
+        <button type="button" onClick={onAdd} className="sep-t flex min-h-[52px] w-full items-center gap-3 text-left active:opacity-60">
+          <span className="flex-1 type-body">{GROUP_COPY.invite}</span><Plus className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+        </button>
+      )}
+    </section>
+  );
+}
+
 /** Tus grupos en Amigos: invitaciones, cómo vas en cada uno y crear otro (`FriendGroupsSection` en la app). */
-export default function FriendGroups({ social, onOpenFriend }: { social: Social; onOpenFriend: (id: string) => void }) {
+export default function FriendGroups({ social, userId, onOpenFriend }: { social: Social; userId: string; onOpenFriend: (id: string) => void }) {
   const [groups, setGroups] = useState<FriendGroup[] | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [editing, setEditing] = useState<"new" | "edit" | null>(null);
+  const [editing, setEditing] = useState<Editing | null>(null);
   const load = useCallback(async () => { const next = await loadGroups(); if (next) setGroups(next); }, []);
   useEffect(() => { void load(); }, [load]);
   // Al cerrar, la hoja conserva lo que enseñaba mientras se va.
@@ -88,12 +165,28 @@ export default function FriendGroups({ social, onOpenFriend }: { social: Social;
     setGroups(groups.filter((g) => g.id !== group.id));
     if (!(await leaveGroup(group.id))) { setGroups(groups); toast.error(GROUP_COPY.failed); }
   };
+  // Se ve al momento; si el servidor dice que no, vuelve.
+  const change = async (group: FriendGroup, next: FriendGroup, job: Promise<boolean>) => {
+    setGroups(groups.map((g) => (g.id === group.id ? next : g)));
+    if (await job) void hapticNotify("success"); else { void hapticNotify("error"); toast.error(GROUP_COPY.failed); }
+    void load();
+  };
+  const admin = (group: FriendGroup, id: string, on: boolean) =>
+    void change(group, { ...group, people: group.people.map((p) => (p.user_id === id ? { ...p, is_admin: on } : p)) }, setAdmin(group.id, id, on));
+  const remove = (group: FriendGroup, id: string, name: string) => {
+    if (!window.confirm(`¿Sacar a ${name} de «${group.name}»?`)) return;
+    void change(group, { ...group, people: group.people.filter((p) => p.user_id !== id), waiting: group.waiting.filter((item) => item !== id), pending: group.pending?.filter((p) => p.user_id !== id) }, leaveGroup(group.id, id));
+  };
   return (
     <>
       {invites.map((group) => (
         <section key={group.id} aria-label={`Invitación a ${group.name}`} className="surface-card p-4">
-          <h3 className="type-title3">{group.name}</h3>
-          <p className="mt-1 type-subhead text-muted-foreground">{groupInvite(group)}</p>
+          <span className="flex items-center gap-3">
+            <FriendFace name={group.name} url={group.photo_url} size={48} />
+            <span className="min-w-0 flex-1"><h3 className="truncate type-title3">{group.name}</h3><p className="type-subhead text-muted-foreground">{groupInvite(group)}</p></span>
+          </span>
+          {group.description && <p className="mt-3 type-subhead">{group.description}</p>}
+          <p className="mt-3 type-footnote text-muted-foreground">{GROUP_COPY.sees}</p>
           <span className="mt-3 grid grid-cols-2 gap-2">
             <Button type="button" variant="secondary" className="h-11" onClick={() => void answer(group, false)}>Ahora no</Button>
             <Button type="button" className="h-11" onClick={() => void answer(group, true)}>Entrar</Button>
@@ -107,8 +200,8 @@ export default function FriendGroups({ social, onOpenFriend }: { social: Social;
           {mine.map((group) => (
             <li key={group.id} className="sep-b">
               <button type="button" onClick={() => { void hapticSelection(); setOpenId(group.id); }} className="flex min-h-[64px] w-full items-center gap-3 text-left active:opacity-60">
+                <FriendFace name={group.name} url={group.photo_url} size={44} />
                 <span className="min-w-0 flex-1"><span className="block truncate type-body font-semibold">{group.name}</span><span className="block type-footnote text-muted-foreground">{groupPlace(group)}</span></span>
-                <span aria-hidden="true" className="flex -space-x-2">{group.people.slice(0, 3).map((p) => <span key={p.user_id} className="rounded-full ring-2 ring-card"><FriendFace name={p.name.replace("@", "")} url={p.avatar_url} size={28} /></span>)}</span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" strokeWidth={2.5} aria-hidden="true" />
               </button>
             </li>
@@ -123,18 +216,23 @@ export default function FriendGroups({ social, onOpenFriend }: { social: Social;
       <ResponsiveSheet open={!!open && editing === null} onOpenChange={(on) => { if (!on) setOpenId(null); }} title={shown?.name ?? ""}>
         {shown && (
           <div className="flex min-h-0 flex-col gap-4 overflow-y-auto pb-6">
+            <div className="flex shrink-0 flex-col items-center gap-2 text-center">
+              <FriendFace name={shown.name} url={shown.photo_url} size={84} />
+              {shown.description && <p className="max-w-[320px] whitespace-pre-line type-subhead">{shown.description}</p>}
+              {shown.mine && <button type="button" onClick={() => { void hapticTap(); setEditing("edit"); }} className="min-h-11 px-3 type-subhead font-semibold active:opacity-60">{GROUP_COPY.edit}</button>}
+            </div>
             {shown.people.length > 1
               ? <RankingCard ranking={shown.people.map((p) => ({ ...p, name: p.name }))} faces={shown.people.map((p) => ({ friend_id: p.user_id, name: p.name, avatar_url: p.avatar_url, is_me: p.is_me, visible: true }))}
                   opens={(id) => social.friends.some((f) => f.friend_id === id)} onOpen={(id) => { setOpenId(null); onOpenFriend(id); }} />
               : <p className="type-subhead text-muted-foreground">{groupPlace(shown)}. El ranking empieza cuando entre alguien más.</p>}
-            {shown.waiting.length > 0 && <p className="px-1 type-footnote text-muted-foreground">{groupWaiting(shown.waiting.length)}</p>}
-            <Button type="button" variant="secondary" size="lg" className="w-full" onClick={() => { void hapticTap(); setEditing("edit"); }}>{shown.mine ? GROUP_COPY.edit : GROUP_COPY.invite}</Button>
+            <GroupMuscles group={shown} />
+            <GroupPeople group={shown} onAdd={() => { void hapticTap(); setEditing("add"); }} onAdmin={(id, on) => admin(shown, id, on)} onRemove={(id, name) => remove(shown, id, name)} />
             <Button type="button" variant="ghost" size="lg" className="w-full text-destructive" onClick={() => void leave(shown)}>{GROUP_COPY.leave}</Button>
           </div>
         )}
       </ResponsiveSheet>
-      <ResponsiveSheet open={editing !== null} onOpenChange={(on) => { if (!on) setEditing(null); }} title={editing === "new" ? "Grupo nuevo" : shown?.mine ? GROUP_COPY.edit : GROUP_COPY.invite}>
-        {editing && <GroupEditor group={editing === "edit" ? shown : null} social={social} onSaved={async () => { await load(); setEditing(null); }} />}
+      <ResponsiveSheet open={editing !== null} onOpenChange={(on) => { if (!on) setEditing(null); }} title={editing === "new" ? "Grupo nuevo" : editing === "add" ? GROUP_COPY.invite : GROUP_COPY.edit}>
+        {editing && <GroupEditor mode={editing} group={editing === "new" ? null : shown} userId={userId} social={social} onSaved={async () => { await load(); setEditing(null); }} />}
       </ResponsiveSheet>
     </>
   );

@@ -11,5 +11,5 @@ export default function FriendsPage({ userId, social }: { userId: string; social
   const open = (id: string) => { setRival(id); window.scrollTo({ top: 0 }); };
   return rival
     ? <FriendVersus id={rival} ranks={ranks} social={social} onBack={() => setRival(null)} />
-    : <FriendsPanel social={social} onOpen={open} groups={<FriendGroups social={social} onOpenFriend={open} />} />;
+    : <FriendsPanel social={social} onOpen={open} groups={<FriendGroups social={social} userId={userId} onOpenFriend={open} />} />;
 }

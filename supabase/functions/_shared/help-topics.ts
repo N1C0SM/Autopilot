@@ -55,7 +55,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   { id: "amigos", question: "¿Cómo añado a un amigo?", keys: ["amig", "nombre de usuario", "mi usuario", "solicitud", "invit", "colega", "clan", "ranking", "competir", "vs"],
     answer: "En tu perfil: toca tu foto y luego tu nombre. En «Amigos» escribes su nombre de usuario y, cuando acepte, veréis quién entrena más cada semana. El tuyo se cambia ahí mismo.", steps: ["Invítale y lo vemos"] },
   { id: "grupos", question: "¿Puedo hacer un grupo con mis amigos?", keys: ["grupo", "ranking con varios", "ranking entre", "varios amigos"],
-    answer: "Sí. En Amigos, «Crear un grupo»: le pones nombre, eliges a quién y, cuando acepten, tenéis vuestro propio ranking de la semana. Puedes estar en diez.", steps: ["Invítale y lo vemos"] },
+    answer: "Sí. En Amigos, «Crear un grupo»: le pones nombre, eliges a quién y, cuando acepten, tenéis vuestro propio ranking de la semana y os comparáis músculo a músculo. Quien lo crea lo administra: pone la foto, el nombre y la descripción, añade o saca gente y puede nombrar a otros. Puedes estar en diez.", steps: ["Invítale y lo vemos"] },
   { id: "sugerencias", question: "¿Cómo os digo una idea?", keys: ["suger", "idea para", "una idea", "propon", "feedback", "opinion", "quej", "no funciona", "algo falla", "un fallo", "un error"],
     answer: "En Ajustes, «Sugerencias». Escríbelo como te salga: lo leemos todo.", steps: [] },
   { id: "avisos", question: "¿Me avisas para entrenar?", keys: ["avis", "notific", "recordat", "recuerd", "alarma"],

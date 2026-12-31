@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 import UserNotifications
 #if os(iOS)
@@ -1363,12 +1364,19 @@ struct FriendsSection: View {
     }
 }
 
-/// Un grupo de amigos con su ranking (`friendGroups.ts` en la web; `20261231230000_friend_groups.sql`).
+/// Un grupo de amigos con su ranking (`friendGroups.ts` en la web; `20261231234000_group_admins.sql`).
 struct FriendGroup: Decodable, Identifiable, Equatable {
-    struct Person: Decodable, Equatable { let user_id: UUID; let name: String; let avatar_url: String?; let workouts: Int; let is_me: Bool }
-    let id: UUID; let name: String; let mine: Bool; let joined: Bool; let from_name: String?; let size: Int; let people: [Person]
+    struct Person: Decodable, Equatable {
+        let user_id: UUID; let name: String; let avatar_url: String?; let workouts: Int; let is_me: Bool; var is_admin: Bool?
+        /// Quien lo creó: nadie lo saca.
+        var is_creator: Bool?
+    }
+    struct Guest: Decodable, Equatable { let user_id: UUID; let name: String; let avatar_url: String? }
+    /// `mine`: lo administras.
+    let id: UUID; let name: String; var description: String?; var photo_url: String?; let mine: Bool; let joined: Bool; let from_name: String?; let size: Int; var people: [Person]
     /// Invitados que aún no han dicho nada.
-    let waiting: [UUID]
+    var waiting: [UUID]
+    var pending: [Guest]?
 
     var ranking: [Ranked] { people.map { Ranked(user_id: $0.user_id, name: $0.name, workouts: $0.workouts, is_me: $0.is_me) } }
     var faces: [Face] { people.map { Face(friend_id: $0.user_id, name: $0.name, avatar_url: $0.avatar_url, is_me: $0.is_me, visible: true) } }
@@ -1380,7 +1388,6 @@ struct FriendGroup: Decodable, Identifiable, Equatable {
         return "Puesto \(1 + people.filter { $0.workouts > me.workouts }.count) de \(people.count)"
     }
     var invite: String { "\(from_name ?? "Un amigo") te invita. " + (size == 1 ? "Hay 1 persona." : "Sois \(size + 1) contigo.") }
-    static func waitingText(_ n: Int) -> String { n == 1 ? "Falta 1 por aceptar." : "Faltan \(n) por aceptar." }
     static let limit = "Ya estás en diez grupos. Sal de uno para crear otro."
     static let failed = "No se pudo guardar. Inténtalo de nuevo."
 
@@ -1396,21 +1403,29 @@ struct FriendGroup: Decodable, Identifiable, Equatable {
         return (try? await Backend.client.rpc("leave_friend_group", params: params).execute().value) ?? false
     }
 
-    /// Crea el grupo o guarda lo que ha cambiado; `nil` si ha ido bien.
-    static func save(_ group: FriendGroup?, name: String, picked: Set<UUID>) async -> String? {
-        struct Create: Encodable { let p_name: String; let p_friends: [UUID] }
-        struct Invite: Encodable { let p_group: UUID; let p_friends: [UUID] }
+    /// Un administrador nombra o quita a otro.
+    static func setAdmin(_ id: UUID, _ user: UUID, _ admin: Bool) async -> Bool {
+        struct Params: Encodable { let p_group: UUID; let p_user: UUID; let p_admin: Bool }
+        return (try? await Backend.client.rpc("set_group_admin", params: Params(p_group: id, p_user: user, p_admin: admin)).execute().value) ?? false
+    }
+    static func invite(_ id: UUID, _ friends: Set<UUID>) async -> Bool {
+        struct Params: Encodable { let p_group: UUID; let p_friends: [UUID] }
+        return (try? await Backend.client.rpc("invite_to_group", params: Params(p_group: id, p_friends: Array(friends))).execute().value) ?? false
+    }
+
+    /// Crea el grupo (con su gente) o guarda su nombre, descripción y foto; `nil` si ha ido bien.
+    static func save(_ group: FriendGroup?, name: String, description: String, photo: String?, picked: Set<UUID>) async -> String? {
+        struct Create: Encodable { let p_name: String; let p_friends: [UUID]; let p_description: String; let p_photo: String? }
         guard let group else {
             do {
-                let id: UUID? = try await Backend.client.rpc("create_friend_group", params: Create(p_name: name, p_friends: Array(picked))).execute().value
+                let id: UUID? = try await Backend.client.rpc("create_friend_group", params: Create(p_name: name, p_friends: Array(picked), p_description: description, p_photo: photo)).execute().value
                 return id == nil ? limit : nil
             } catch { return failed }
         }
-        let fresh = picked.subtracting(group.inside)
-        var good = true
-        if group.mine, name != group.name { good = (try? await Backend.client.rpc("rename_friend_group", params: ["p_group": group.id.uuidString, "p_name": name]).execute().value) ?? false }
-        if !fresh.isEmpty { let sent: Bool = (try? await Backend.client.rpc("invite_to_group", params: Invite(p_group: group.id, p_friends: Array(fresh))).execute().value) ?? false; good = good && sent }
-        if group.mine { for id in group.inside where !picked.contains(id) { let gone = await leave(group.id, id); good = good && gone } }
+        var params = ["p_group": group.id.uuidString, "p_name": name, "p_description": description]
+        // Solo viaja la foto si ha cambiado; vacía, se quita.
+        if photo != group.photo_url { params["p_photo"] = photo ?? "" }
+        let good: Bool = (try? await Backend.client.rpc("update_friend_group", params: params).execute().value) ?? false
         return good ? nil : failed
     }
 }
@@ -1438,7 +1453,7 @@ struct FriendGroupsSection: View {
         .sheet(item: $open) { group in
             GroupScreen(group: group, reload: load, onOpenFriend: { id in open = nil; Task { try? await Task.sleep(for: .seconds(0.45)); onOpenFriend(id) } })
         }
-        .sheet(isPresented: $creating) { GroupEditor(group: nil) { await load() } }
+        .sheet(isPresented: $creating) { GroupEditor(mode: .new, group: nil) { await load() } }
     }
 
     @discardableResult private func load() async -> [FriendGroup] {
@@ -1448,8 +1463,15 @@ struct FriendGroupsSection: View {
 
     private func invitation(_ group: FriendGroup) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(group.name).font(.apTitle3).accessibilityAddTraits(.isHeader)
-            Text(group.invite).font(.apSubhead).foregroundStyle(Palette.muted)
+            HStack(spacing: 12) {
+                AvatarView(name: group.name, url: group.photo_url, size: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(group.name).font(.apTitle3).rowLine().accessibilityAddTraits(.isHeader)
+                    Text(group.invite).font(.apSubhead).foregroundStyle(Palette.muted)
+                }
+            }
+            if let about = group.description, !about.isEmpty { Text(about).font(.apSubhead).fixedSize(horizontal: false, vertical: true).padding(.top, 8) }
+            Text("Dentro veis los días que entrenáis y el nivel de cada músculo. Nunca los kilos.").font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
             HStack(spacing: 8) {
                 Button("Ahora no") { answer(group, false) }.buttonStyle(PillButtonStyle(kind: .secondary, height: 44))
                 Button("Entrar") { answer(group, true) }.buttonStyle(PillButtonStyle(kind: .primary, height: 44))
@@ -1466,16 +1488,12 @@ struct FriendGroupsSection: View {
             ForEach(mine) { group in
                 Button { Haptics.selection(); open = group } label: {
                     HStack(spacing: 12) {
+                        AvatarView(name: group.name, url: group.photo_url, size: 44)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(group.name).font(.apBody.weight(.semibold)).foregroundStyle(Palette.foreground).rowLine()
                             Text(group.place).font(.apFootnote).foregroundStyle(Palette.muted)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        HStack(spacing: -8) {
-                            ForEach(group.people.prefix(3), id: \.user_id) { person in
-                                AvatarView(name: person.name.replacingOccurrences(of: "@", with: ""), url: person.avatar_url, size: 28).overlay(Circle().strokeBorder(Palette.card, lineWidth: 2))
-                            }
-                        }
                         DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.6)).accessibilityHidden(true)
                     }
                     .frame(minHeight: 64).contentShape(Rectangle())
@@ -1508,6 +1526,120 @@ struct FriendGroupsSection: View {
     }
 }
 
+/// Un músculo en todo el grupo: quién manda y en qué puesto vas (`groupMuscles.ts` en la web; `20261231233000_group_muscle_levels.sql`).
+struct GroupMuscle: Identifiable {
+    struct Row: Identifiable { let person: FriendGroup.Person; let level: Int; let place: Int; var id: UUID { person.user_id } }
+    let name: String
+    /// Quien lo entrena, de más a menos nivel; a igualdad, tú primero.
+    let rows: [Row]
+    var id: String { name }
+    var leaders: [FriendGroup.Person] { rows.filter { $0.place == 1 }.map(\.person) }
+    private var me: Row? { rows.first(where: \.person.is_me) }
+    var mine: Bool { rows.count > 1 && me?.place == 1 }
+    var text: String {
+        let top = leaders, who = top.first.map { $0.is_me ? "tú" : $0.name } ?? ""
+        if rows.count == 1 { return "Solo \(who)" }
+        if mine { return top.count == 1 ? "Mandas tú" : "Empatas en cabeza" }
+        return (top.count == 1 ? "Manda \(who)" : "Empatan \(top.count) en cabeza") + (me.map { ". Vas \($0.place).º de \(rows.count)" } ?? "")
+    }
+
+    /// Cada músculo que entrena alguien: primero los que más compartís. Lo que uno no entrena no es perder.
+    static func of(_ people: [FriendGroup.Person], _ levels: [UUID: [String: Int]]) -> [GroupMuscle] {
+        Set(people.flatMap { levels[$0.user_id].map { Array($0.keys) } ?? [] }).map { name in
+            let found = people.compactMap { person in levels[person.user_id]?[name].map { (person: person, level: min(max($0, 0), 4)) } }
+                .sorted { a, b in a.level != b.level ? a.level > b.level : a.person.is_me != b.person.is_me ? a.person.is_me : a.person.name < b.person.name }
+            return GroupMuscle(name: name, rows: found.map { row in Row(person: row.person, level: row.level, place: 1 + found.filter { $0.level > row.level }.count) })
+        }
+        .sorted { $0.rows.count != $1.rows.count ? $0.rows.count > $1.rows.count : $0.name.localizedCompare($1.name) == .orderedAscending }
+    }
+    static func line(_ muscles: [GroupMuscle]) -> String {
+        let shared = muscles.filter { $0.rows.count > 1 }
+        return shared.isEmpty ? "Aún no entrenáis los mismos músculos." : "Vas en cabeza en \(shared.filter(\.mine).count) de \(shared.count) \(shared.count == 1 ? "músculo" : "músculos")."
+    }
+    /// `nil` si el servidor aún no tiene la función: no se enseña nada.
+    static func load(_ group: UUID) async -> [UUID: [String: Int]]? {
+        struct Item: Decodable { let user_id: UUID; let levels: [String: Int] }
+        let items: [Item]? = try? await Backend.client.rpc("group_muscle_levels", params: ["p_group": group.uuidString]).execute().value
+        return items.map { Dictionary($0.map { ($0.user_id, $0.levels) }, uniquingKeysWith: { a, _ in a }) }
+    }
+}
+
+/// Todo el grupo, músculo a músculo: la silueta de cada uno, quién manda y, al tocar, la clasificación (`GroupMuscles.tsx` en la web).
+private struct GroupMusclesCard: View {
+    let group: FriendGroup
+    let levels: [UUID: [String: Int]]
+    let muscles: [GroupMuscle]
+    /// 0, delante; 1, detrás.
+    @State private var turned = 0
+    @State private var open: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Músculos").font(.apTitle3).accessibilityAddTraits(.isHeader).padding(.horizontal, 16)
+            Text(GroupMuscle.line(muscles)).font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 16).padding(.top, 4)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 20) { ForEach(group.people, id: \.user_id) { person($0) } }.padding(.horizontal, 16)
+            }
+            .padding(.top, 16)
+            SegmentedPill(options: ["Delante", "Detrás"], selection: $turned).frame(maxWidth: 240).frame(maxWidth: .infinity).padding(.vertical, 16)
+            ForEach(muscles) { muscle in
+                VStack(spacing: 0) {
+                    header(muscle)
+                    if open == muscle.name { VStack(spacing: 0) { ForEach(muscle.rows) { place($0) } }.padding(.bottom, 12).transition(.opacity) }
+                }
+                .padding(.horizontal, 16)
+                .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.horizontal, 16) }
+            }
+        }
+        .padding(.top, 16).padding(.bottom, 4).frame(maxWidth: .infinity, alignment: .leading).surface(Radius.card)
+    }
+
+    private func person(_ item: FriendGroup.Person) -> some View {
+        let ranks = levels[item.user_id] ?? [:], level = MuscleRank.overall(ranks)
+        return VStack(spacing: 2) {
+            RankBody(ranks: ranks, back: turned == 1).frame(height: 190).padding(.bottom, 6)
+            Text(item.is_me ? "Tú" : item.name).font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground).rowLine()
+            Text(level.map { MuscleRank.names[$0] } ?? "Sin nivel").font(.apFootnote).foregroundStyle(Palette.muted)
+        }
+        .frame(width: 104).accessibilityElement(children: .combine)
+    }
+
+    private func header(_ muscle: GroupMuscle) -> some View {
+        Button { Haptics.selection(); withAnimation(A11y.reduceMotion ? nil : .smooth(duration: 0.25)) { open = open == muscle.name ? nil : muscle.name } } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(muscle.name).font(.apBody.weight(.semibold)).foregroundStyle(Palette.foreground)
+                    Text(muscle.text).font(.apFootnote.weight(muscle.mine ? .semibold : .regular)).foregroundStyle(muscle.mine ? Palette.brandGold : Palette.muted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: -8) {
+                    ForEach(muscle.leaders.prefix(3), id: \.user_id) { face($0).overlay(Circle().strokeBorder(Palette.card, lineWidth: 2)) }
+                }
+                .accessibilityHidden(true)
+                Image(systemName: "chevron.down").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted.opacity(0.6))
+                    .rotationEffect(.degrees(open == muscle.name ? 180 : 0)).accessibilityHidden(true)
+            }
+            .frame(minHeight: 60).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).accessibilityHint(open == muscle.name ? "Oculta la clasificación" : "Enseña la clasificación")
+    }
+
+    private func place(_ row: GroupMuscle.Row) -> some View {
+        HStack(spacing: 12) {
+            Text("\(row.place)").font(.apSubhead.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.muted).frame(width: 20)
+            face(row.person)
+            Text(row.person.is_me ? "Tú" : row.person.name).font(.apSubhead.weight(row.person.is_me ? .semibold : .regular)).foregroundStyle(Palette.foreground).rowLine().frame(maxWidth: .infinity, alignment: .leading)
+            Text(MuscleRank.names[row.level]).font(.apFootnote).foregroundStyle(Palette.muted)
+            RankBadge(level: row.level, size: 56)
+        }
+        .frame(minHeight: 44).accessibilityElement(children: .combine)
+    }
+
+    private func face(_ person: FriendGroup.Person) -> some View {
+        AvatarView(name: person.name.replacingOccurrences(of: "@", with: ""), url: person.avatar_url, size: 28)
+    }
+}
+
 /// Un grupo abierto: su ranking, quién falta por aceptar, editarlo y salir.
 private struct GroupScreen: View {
     @State var group: FriendGroup
@@ -1515,21 +1647,25 @@ private struct GroupScreen: View {
     let onOpenFriend: (UUID) -> Void
     @ObservedObject private var social = Friends.shared
     @Environment(\.dismiss) private var dismiss
-    @State private var editing = false
+    @State private var editing: GroupEditor.Mode?
     @State private var leaving = false
+    @State private var removing: FriendGroup.Guest?
     @State private var failed = false
+    @State private var levels: [UUID: [String: Int]] = [:]
+    @State private var muscles: [GroupMuscle] = []
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    hero
                     if group.people.count > 1 {
                         RankingCard(ranking: group.ranking, faces: group.faces, opens: { id in social.friends.contains { $0.friend_id == id } }, onOpen: onOpenFriend)
                     } else {
                         Text("\(group.place). El ranking empieza cuando entre alguien más.").font(.apSubhead).foregroundStyle(Palette.muted)
                     }
-                    if !group.waiting.isEmpty { Text(FriendGroup.waitingText(group.waiting.count)).font(.apFootnote).foregroundStyle(Palette.muted).padding(.horizontal, 4) }
-                    Button(group.mine ? "Editar grupo" : "Invitar amigos") { Haptics.tap(); editing = true }.buttonStyle(.pillSecondary)
+                    if !muscles.isEmpty { GroupMusclesCard(group: group, levels: levels, muscles: muscles).transition(.opacity) }
+                    GroupPeopleCard(group: group, onAdd: { Haptics.tap(); editing = .add }, onAdmin: setAdmin, onRemove: { removing = $0 })
                     Button("Salir del grupo", role: .destructive) { leaving = true }.font(.apBody).foregroundStyle(Palette.destructive).frame(maxWidth: .infinity, minHeight: 48)
                     if failed { Text(FriendGroup.failed).font(.apFootnote).foregroundStyle(Palette.muted) }
                 }
@@ -1542,7 +1678,14 @@ private struct GroupScreen: View {
             #endif
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } } }
         }
-        .sheet(isPresented: $editing) { GroupEditor(group: group) { await refresh() } }
+        .sheet(item: $editing) { mode in GroupEditor(mode: mode, group: group) { await refresh() } }
+        .confirmationDialog("¿Sacar a \(removing?.name ?? "") de «\(group.name)»?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible, presenting: removing) { person in
+            Button("Sacar del grupo", role: .destructive) { remove(person.user_id) }
+        }
+        .task(id: group.people.map(\.user_id)) {
+            guard group.people.count > 1, let found = await GroupMuscle.load(group.id) else { return }
+            withAnimation(A11y.reduceMotion ? nil : .smooth(duration: 0.3)) { levels = found; muscles = GroupMuscle.of(group.people, found) }
+        }
         .confirmationDialog("¿Salir de «\(group.name)»?", isPresented: $leaving, titleVisibility: .visible) {
             Button("Salir del grupo", role: .destructive) {
                 Task {
@@ -1553,88 +1696,233 @@ private struct GroupScreen: View {
         }
     }
 
+    private var hero: some View {
+        VStack(spacing: 8) {
+            AvatarView(name: group.name, url: group.photo_url, size: 84)
+            if let about = group.description, !about.isEmpty { Text(about).font(.apSubhead).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true) }
+            if group.mine { Button("Editar grupo") { Haptics.tap(); editing = .edit }.font(.apSubhead.weight(.semibold)).buttonStyle(.plain).frame(minHeight: 44) }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    /// Se ve al momento; si el servidor dice que no, vuelve.
+    private func change(_ edit: (inout FriendGroup) -> Void, _ job: @escaping () async -> Bool) {
+        let before = group
+        withAnimation(A11y.reduceMotion ? nil : .smooth(duration: 0.3)) { edit(&group); failed = false }
+        Task {
+            if await job() { Haptics.success(); await refresh() } else { Haptics.error(); withAnimation { group = before; failed = true } }
+        }
+    }
+    private func setAdmin(_ user: UUID, _ on: Bool) {
+        let id = group.id
+        change({ group in if let i = group.people.firstIndex(where: { $0.user_id == user }) { group.people[i].is_admin = on } }, { await FriendGroup.setAdmin(id, user, on) })
+    }
+    private func remove(_ user: UUID) {
+        let id = group.id
+        change({ group in group.people.removeAll { $0.user_id == user }; group.waiting.removeAll { $0 == user }; group.pending?.removeAll { $0.user_id == user } }, { await FriendGroup.leave(id, user) })
+    }
+
     private func refresh() async {
         if let next = await reload().first(where: { $0.id == group.id }) { withAnimation(.smooth(duration: 0.3)) { group = next } }
     }
 }
 
-/// Nombre y quién entra: el mismo sitio para crear y para editar (`GroupEditor` en la web).
+/// Quién está, quién administra y, si administras tú, añadir, nombrar y sacar (`GroupPeople` en la web).
+private struct GroupPeopleCard: View {
+    let group: FriendGroup
+    let onAdd: () -> Void
+    let onAdmin: (UUID, Bool) -> Void
+    let onRemove: (FriendGroup.Guest) -> Void
+
+    private var people: [FriendGroup.Person] {
+        group.people.sorted { a, b in
+            if a.is_me != b.is_me { return a.is_me }
+            let x = a.is_admin == true, y = b.is_admin == true
+            return x != y ? x : a.name.localizedCompare(b.name) == .orderedAscending
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(group.people.count == 1 ? "1 persona" : "\(group.people.count) personas").font(.apTitle3).accessibilityAddTraits(.isHeader).padding(.bottom, 4)
+            ForEach(Array(people.enumerated()), id: \.element.user_id) { i, person in
+                row(person).overlay(alignment: .top) { if i > 0 { line } }
+            }
+            ForEach(group.pending ?? [], id: \.user_id) { guest in
+                HStack(spacing: 12) {
+                    face(guest.name, guest.avatar_url).opacity(0.5)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(guest.name).font(.apBody).rowLine()
+                        Text("Sin responder").font(.apFootnote)
+                    }
+                    .foregroundStyle(Palette.muted).frame(maxWidth: .infinity, alignment: .leading)
+                    if group.mine {
+                        Button { onRemove(guest) } label: { Image(systemName: "xmark").font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.muted).frame(width: 44, height: 44).contentShape(Rectangle()) }
+                            .buttonStyle(.plain).accessibilityLabel("Quitar la invitación de \(guest.name)")
+                    }
+                }
+                .frame(minHeight: 60).overlay(alignment: .top) { line }
+            }
+            if group.mine {
+                Button(action: onAdd) {
+                    HStack { Text("Añadir personas").font(.apBody); Spacer(); Image(systemName: "plus").font(.system(size: 17, weight: .medium)).accessibilityHidden(true) }
+                        .foregroundStyle(Palette.foreground).frame(minHeight: 52).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).overlay(alignment: .top) { line }
+            }
+        }
+        .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 4).frame(maxWidth: .infinity, alignment: .leading).surface(Radius.card)
+    }
+
+    private var line: some View { Rectangle().fill(Palette.separator).frame(height: 0.5) }
+    private func face(_ name: String, _ url: String?) -> some View { AvatarView(name: name.replacingOccurrences(of: "@", with: ""), url: url, size: 36) }
+
+    @ViewBuilder private func row(_ person: FriendGroup.Person) -> some View {
+        if group.mine, !person.is_me, person.is_creator != true {
+            Menu {
+                Button(person.is_admin == true ? "Quitar como administrador" : "Hacer administrador") { Haptics.selection(); onAdmin(person.user_id, person.is_admin != true) }
+                Button("Sacar del grupo", role: .destructive) { onRemove(.init(user_id: person.user_id, name: person.name, avatar_url: person.avatar_url)) }
+            } label: { label(person, options: true) }
+            .buttonStyle(.plain).accessibilityHint("Opciones")
+        } else { label(person, options: false) }
+    }
+
+    private func label(_ person: FriendGroup.Person, options: Bool) -> some View {
+        HStack(spacing: 12) {
+            face(person.name, person.avatar_url)
+            Text(person.is_me ? "Tú" : person.name).font(.apBody.weight(.semibold)).foregroundStyle(Palette.foreground).rowLine().frame(maxWidth: .infinity, alignment: .leading)
+            if person.is_admin == true { Text("Administrador").font(.apFootnote).foregroundStyle(Palette.muted) }
+            if options { Image(systemName: "ellipsis").font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.muted).accessibilityHidden(true) }
+        }
+        .frame(minHeight: 60).contentShape(Rectangle()).accessibilityElement(children: .combine)
+    }
+}
+
+/// Foto, nombre, descripción y gente: el mismo sitio para crear, editar y añadir (`GroupEditor` en la web).
 private struct GroupEditor: View {
+    enum Mode: String, Identifiable { case new, edit, add; var id: String { rawValue } }
+    let mode: Mode
     let group: FriendGroup?
     let onSaved: () async -> Void
+    @EnvironmentObject private var session: SessionModel
     @ObservedObject private var social = Friends.shared
     @Environment(\.dismiss) private var dismiss
     @State private var name: String
-    @State private var picked: Set<UUID>
+    @State private var about: String
+    @State private var photo: String?
+    @State private var item: PhotosPickerItem?
+    @State private var picked: Set<UUID> = []
+    @State private var uploading = false
     @State private var busy = false
     @State private var note: String?
 
-    init(group: FriendGroup?, onSaved: @escaping () async -> Void) {
-        self.group = group; self.onSaved = onSaved
-        _name = State(initialValue: group?.name ?? ""); _picked = State(initialValue: Set(group?.inside ?? []))
+    init(mode: Mode, group: FriendGroup?, onSaved: @escaping () async -> Void) {
+        self.mode = mode; self.group = group; self.onSaved = onSaved
+        _name = State(initialValue: group?.name ?? ""); _about = State(initialValue: group?.description ?? ""); _photo = State(initialValue: group?.photo_url)
     }
 
-    private struct Row: Identifiable { let id: UUID; let name: String; let url: String? }
-    private var rows: [Row] {
-        social.friends.map { friend in Row(id: friend.friend_id, name: friend.shown(social.faces), url: social.faces.first { $0.friend_id == friend.friend_id }?.avatar_url) }
-            + (group?.people ?? []).filter { person in !person.is_me && !social.friends.contains { $0.friend_id == person.user_id } }.map { Row(id: $0.user_id, name: $0.name, url: $0.avatar_url) }
-    }
+    private var friends: [FriendsSection.Friend] { mode == .edit ? [] : social.friends.filter { friend in !(group?.inside.contains(friend.friend_id) ?? false) } }
     private var clean: String { String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(30)) }
-    private var owns: Bool { group?.mine ?? true }
+    private var cleanAbout: String { String(about.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200)) }
+    private var ready: Bool { mode == .add ? !picked.isEmpty : !clean.isEmpty && (mode == .edit || !picked.isEmpty) }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    if owns {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Nombre del grupo").font(.apFootnote).foregroundStyle(Palette.muted)
-                            TextField("Los del gym", text: $name).textFieldStyle(.plain).submitLabel(.done)
-                                .padding(.horizontal, 16).frame(minHeight: 48).background(Palette.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        }
+                    if mode != .add {
+                        photoPicker
+                        field("Nombre del grupo") { TextField("Los del gym", text: $name).submitLabel(.done).frame(minHeight: 48) }
+                        field("Descripción") { TextField("De qué va el grupo (si quieres)", text: $about, axis: .vertical).lineLimit(2...5).padding(.vertical, 12) }
                     }
-                    VStack(spacing: 0) {
-                        ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
-                            let on = picked.contains(row.id), fixed = !owns && (group?.inside.contains(row.id) ?? false)
-                            Button { Haptics.selection(); if on { picked.remove(row.id) } else { picked.insert(row.id) } } label: {
-                                HStack(spacing: 12) {
-                                    AvatarView(name: row.name.replacingOccurrences(of: "@", with: ""), url: row.url, size: 36)
-                                    Text(row.name).font(.apBody.weight(.semibold)).foregroundStyle(Palette.foreground).rowLine().frame(maxWidth: .infinity, alignment: .leading)
-                                    if on, group?.waiting.contains(row.id) == true { Text("Sin responder").font(.apFootnote).foregroundStyle(Palette.muted) }
-                                    RoundedRectangle(cornerRadius: 9, style: .continuous).fill(on ? Palette.brandGold : Palette.foreground.opacity(0.1)).frame(width: 28, height: 28)
-                                        .overlay { if on { Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(Palette.onGold) } }
-                                }
-                                .frame(minHeight: 60).contentShape(Rectangle())
+                    if mode == .add, friends.isEmpty { Text("Tus amigos ya están en el grupo.").font(.apSubhead).foregroundStyle(Palette.muted) }
+                    if !friends.isEmpty {
+                        VStack(spacing: 0) {
+                            ForEach(Array(friends.enumerated()), id: \.element.id) { i, friend in
+                                row(friend).overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
                             }
-                            .buttonStyle(.plain).disabled(fixed).opacity(fixed ? 0.5 : 1)
-                            .accessibilityAddTraits(on ? .isSelected : [])
-                            .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
                         }
+                        .padding(.horizontal, 16).surface(Radius.card)
                     }
-                    .padding(.horizontal, 16).surface(Radius.card)
                     if let note { Text(note).font(.apFootnote).foregroundStyle(Palette.muted) }
                 }
                 .padding(20)
             }
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom) {
-                Button(group == nil ? "Crear grupo" : "Guardar") { Task { await save() } }.buttonStyle(.pill)
-                    .disabled(busy || clean.isEmpty || (group == nil && picked.isEmpty)).padding(.horizontal, 20).padding(.vertical, 12).background(Palette.background)
+                if mode != .add || !friends.isEmpty {
+                    Button(mode == .new ? "Crear grupo" : mode == .add ? "Invitar" : "Guardar") { Task { await save() } }.buttonStyle(.pill)
+                        .disabled(busy || uploading || !ready).padding(.horizontal, 20).padding(.vertical, 12).background(Palette.background)
+                }
             }
             .background(Palette.background.ignoresSafeArea())
-            .navigationTitle(group == nil ? "Grupo nuevo" : owns ? "Editar grupo" : "Invitar amigos")
+            .navigationTitle(mode == .new ? "Grupo nuevo" : mode == .add ? "Añadir personas" : "Editar grupo")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } } }
         }
+        .onChange(of: item) { _, item in Task { await upload(item) } }
+    }
+
+    private var photoPicker: some View {
+        VStack(spacing: 4) {
+            PhotosPicker(selection: $item, matching: .images) {
+                VStack(spacing: 8) {
+                    AvatarView(name: clean.isEmpty ? "G" : clean, url: photo, size: 84)
+                    Text(uploading ? "Subiendo…" : photo == nil ? "Poner foto" : "Cambiar foto").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).disabled(uploading).accessibilityLabel(photo == nil ? "Poner foto" : "Cambiar foto")
+            if photo != nil, !uploading {
+                Button("Quitar la foto") { Haptics.selection(); photo = nil }.font(.apSubhead).buttonStyle(.plain).foregroundStyle(Palette.muted).frame(minHeight: 44)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func field(_ title: String, @ViewBuilder _ input: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.apFootnote).foregroundStyle(Palette.muted)
+            input().textFieldStyle(.plain).padding(.horizontal, 16).background(Palette.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+    }
+
+    private func row(_ friend: FriendsSection.Friend) -> some View {
+        let id = friend.friend_id, on = picked.contains(id)
+        return Button { Haptics.selection(); if on { picked.remove(id) } else { picked.insert(id) } } label: {
+            HStack(spacing: 12) {
+                AvatarView(name: friend.shown(social.faces), url: social.faces.first { $0.friend_id == id }?.avatar_url, size: 36)
+                Text(friend.shown(social.faces)).font(.apBody.weight(.semibold)).foregroundStyle(Palette.foreground).rowLine().frame(maxWidth: .infinity, alignment: .leading)
+                RoundedRectangle(cornerRadius: 9, style: .continuous).fill(on ? Palette.brandGold : Palette.foreground.opacity(0.1)).frame(width: 28, height: 28)
+                    .overlay { if on { Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(Palette.onGold) } }
+            }
+            .frame(minHeight: 60).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func upload(_ picked: PhotosPickerItem?) async {
+        guard let picked, let userId = session.userId else { return }
+        uploading = true; note = nil
+        defer { uploading = false; item = nil }
+        guard let data = try? await picked.loadTransferable(type: Data.self), let jpeg = PlatformImage(data: data)?.jpegData(maxSide: 800),
+              let url = await RoutineCoverUpload.upload(userId: userId, routineId: "group-\(UUID().uuidString.lowercased())", jpeg: jpeg) else {
+            Haptics.error(); note = "No se pudo subir la foto. Inténtalo de nuevo."; return
+        }
+        photo = url
+        Haptics.success()
     }
 
     private func save() async {
-        guard !busy else { return }
+        guard !busy, ready else { return }
         busy = true
         defer { busy = false }
-        if let problem = await FriendGroup.save(group, name: clean, picked: picked) { Haptics.error(); note = problem; return }
+        var problem: String?
+        if mode == .add, let group { problem = await FriendGroup.invite(group.id, picked) ? nil : FriendGroup.failed }
+        else { problem = await FriendGroup.save(group, name: clean, description: cleanAbout, photo: photo, picked: picked) }
+        if let problem { Haptics.error(); note = problem; return }
         Haptics.success()
         await onSaved()
         dismiss()
