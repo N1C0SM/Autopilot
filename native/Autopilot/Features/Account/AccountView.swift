@@ -1175,10 +1175,9 @@ struct AccountView: View {
             }
             let url = Backend.url.appendingPathComponent("storage/v1/object/public/avatars/\(path)").absoluteString + "?t=\(Int(Date().timeIntervalSince1970))" + (choice.map { "&m=\($0.rawValue)" } ?? "")
             try await setProfilePhoto(url, id: id)
-        } catch let e {
+        } catch {
             Haptics.error()
-            print("AVATAR UPLOAD ERROR: \(e)")
-            show("No se pudo subir la foto: \(e.localizedDescription)")
+            show("No se pudo subir la foto: \(error.localizedDescription)")
         }
     }
 
@@ -1897,13 +1896,6 @@ enum SettingsPage: String, Identifiable, Hashable {
 
 extension Notification.Name {
     static let openSettingsPage = Notification.Name("autopilot.openSettingsPage")
-}
-
-/// Trazas solo en desarrollo: en la versión de la App Store no se escribe nada en el registro.
-fileprivate func print(_ message: @autoclosure () -> String) {
-    #if DEBUG
-    Swift.print(message())
-    #endif
 }
 
 

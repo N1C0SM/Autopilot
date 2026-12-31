@@ -57,29 +57,15 @@ final class WorkoutActivityController {
         if let existing = Activity<WorkoutActivityAttributes>.activities.first(where: { $0.attributes.sessionID == id }) {
             activity = existing
             lastState = nil
+            adoptThumbnail(of: existing, workout: workout)
             push(state, workout: workout)
         } else {
             activity = try? Activity.request(
                 attributes: WorkoutActivityAttributes(sessionTitle: title, sessionID: id),
-                content: ActivityContent(state: state, staleDate: Self.staleDate(state)),
+                content: ActivityContent(state: dressed(state, for: workout), staleDate: Self.staleDate(state)),
                 pushType: nil)
             lastState = state
-            // La miniatura se escribe y después se redibuja la actividad con thumbnailVersion > 0
-            // para que el widget la relea desde disco (la isla compacta cachea el render inicial).
-            // No participamos en la cola updateGeneration: este update siempre se publica,
-            // aunque llegue después de uno más nuevo — solo actualiza la foto, no el estado del entreno.
-            if let created = activity {
-                Task { @MainActor [weak self] in
-                    guard let self else { return }
-                    let result = await self.writeThumbnail(for: workout)
-                    guard result.version > 0 else { return }
-                    var withThumb = self.lastState ?? state
-                    withThumb.thumbnailVersion = result.version
-                    withThumb.thumbnailData = result.data
-                    self.lastState = withThumb
-                    await created.update(ActivityContent(state: withThumb, staleDate: Self.staleDate(withThumb)))
-                }
-            }
+            prepareThumbnails(for: workout)
         }
         // Cada cambio del entreno (series, ejercicio, descanso, pausa) se lee ya asentado y solo se
         // publica si cambia lo que se ve: teclear kilos o repeticiones no la toca.
@@ -120,7 +106,7 @@ final class WorkoutActivityController {
             subscription = nil
             trackedSessionID = nil
         }
-        var state = Self.state(for: workout)
+        var state = dressed(Self.state(for: workout), for: workout)
         state.finishedAt = workout.finishedAt ?? Date()
         state.restStartedAt = nil
         state.restEndsAt = nil
@@ -183,40 +169,74 @@ final class WorkoutActivityController {
         return matches
     }
 
+    /// Publica al momento: la figura nunca hace esperar al toque.
     private func push(_ state: WorkoutActivityAttributes.ContentState, workout: ActiveWorkout) {
         guard activity != nil, state != lastState else { return }
-        let exerciseChanged = state.exerciseName != lastState?.exerciseName
-        // Preservar la versión de miniatura ya publicada: state(for:) siempre arranca en 0,
-        // pero si el ejercicio no cambió la foto es la misma y no hay que sobreescribir con 0.
-        var state = state
-        if !exerciseChanged, let v = lastState?.thumbnailVersion, v > 0 {
-            state.thumbnailVersion = v
-            state.thumbnailData = lastState?.thumbnailData
-        }
         lastState = state
         let previous = updateTask
         updateGeneration &+= 1
         let generation = updateGeneration
         updateTask = Task { @MainActor [weak self] in
             await previous?.value
-            guard let self else { return }
-            guard let activity = self.activity else { return }
-            var published = state
-            if exerciseChanged {
-                let result = await self.writeThumbnail(for: workout)
-                if result.version > 0 {
-                    published.thumbnailVersion = result.version
-                    published.thumbnailData = result.data
-                    self.lastState = published
-                }
-            }
             // Si mientras tanto llegó un estado más nuevo, se publica ese (nunca uno viejo encima).
-            guard generation == self.updateGeneration else {
-                print("🏝️ [push] generación \(generation) obsoleta (actual \(self.updateGeneration)), descartando")
-                return
+            guard let self, let activity = self.activity, generation == self.updateGeneration else { return }
+            await activity.update(ActivityContent(state: self.dressed(state, for: workout), staleDate: Self.staleDate(state)))
+            self.prepareThumbnails(for: workout)
+        }
+    }
+
+    // MARK: Miniatura
+
+    private struct Thumbnail { let png: Data; let inline: Data? }
+    /// Las ya hechas en este entreno, por ejercicio y foto.
+    private var thumbnails: [String: Thumbnail] = [:]
+    private var making: Set<String> = []
+    /// La que está escrita en el App Group.
+    private var shown: (key: String, version: Int, inline: Data?)?
+
+    private static func thumbnailKey(_ workout: ActiveWorkout, _ index: Int) -> String? {
+        guard let name = shownName(workout, index) else { return nil }
+        return BundledFigure.slug(name) ?? "\(name)|\(photoURL(for: workout, at: index)?.absoluteString ?? "")"
+    }
+
+    /// El estado con la figura de su ejercicio, si ya está hecha; si no, sin figura (nunca la del anterior).
+    private func dressed(_ state: WorkoutActivityAttributes.ContentState, for workout: ActiveWorkout) -> WorkoutActivityAttributes.ContentState {
+        var state = state
+        guard let file = WorkoutActivityThumbnail.fileURL, let key = Self.thumbnailKey(workout, Self.currentExerciseIndex(workout)) else { return state }
+        if shown?.key != key {
+            if let ready = thumbnails[key], (try? ready.png.write(to: file, options: .atomic)) != nil {
+                shown = (key, Self.nextThumbnailVersion(), ready.inline)
+            } else {
+                try? FileManager.default.removeItem(at: file)
+                shown = nil
             }
-            print("🏝️ [push] publicando — ejercicio: \(published.exerciseName), thumbV: \(published.thumbnailVersion)")
-            await activity.update(ActivityContent(state: published, staleDate: Self.staleDate(published)))
+        }
+        if let shown { state.thumbnailVersion = shown.version; state.thumbnailData = shown.inline }
+        return state
+    }
+
+    /// Al retomar una actividad (o al despertar desde la pantalla de bloqueo), la figura que ya enseña sigue valiendo.
+    private func adoptThumbnail(of running: Activity<WorkoutActivityAttributes>, workout: ActiveWorkout) {
+        let state = running.content.state, index = Self.currentExerciseIndex(workout)
+        guard state.thumbnailVersion > 0, Self.shownName(workout, index) == state.exerciseName, let key = Self.thumbnailKey(workout, index) else { shown = nil; return }
+        shown = (key, state.thumbnailVersion, state.thumbnailData)
+    }
+
+    /// Prepara la figura de este ejercicio y la del siguiente; si faltaba la de ahora, la enseña en cuanto está.
+    private func prepareThumbnails(for workout: ActiveWorkout) {
+        let current = Self.currentExerciseIndex(workout)
+        for index in [current, current + 1] {
+            guard let key = Self.thumbnailKey(workout, index), shown?.key != key, thumbnails[key] == nil, making.insert(key).inserted else { continue }
+            Task { @MainActor [weak self] in
+                let made = await Self.makeThumbnail(for: workout, at: index)
+                guard let self else { return }
+                self.making.remove(key)
+                guard let made else { return }
+                self.thumbnails[key] = made
+                guard let state = self.lastState, Self.thumbnailKey(workout, Self.currentExerciseIndex(workout)) == key else { return }
+                self.lastState = nil
+                self.push(state, workout: workout)
+            }
         }
     }
 
@@ -236,63 +256,23 @@ final class WorkoutActivityController {
         return v
     }
 
-    /// Descarga (o lee de la caché ya decodificada por el resto de la app) la foto del ejercicio
-    /// actual, la reescala a tamaño de miniatura y la escribe en el contenedor compartido con la
-    /// extensión de widgets. Devuelve la versión nueva (para meterla en el ContentState y forzar
-    /// rerenderizado) o nil si no hay foto.
-    @discardableResult
-    private func writeThumbnail(for workout: ActiveWorkout) async -> (version: Int, data: Data?) {
-        guard let file = WorkoutActivityThumbnail.fileURL else {
-            print("🏝️ [thumb] fileURL nil — App Group no disponible")
-            return (0, nil)
-        }
-        try? FileManager.default.removeItem(at: file.deletingLastPathComponent().appendingPathComponent("live-activity-thumb.jpg"))
-        // LightMedia ya debería estar cargado por la app; si no, se usa lo que haya en caché
-        // sin esperar — evita bloquear el arranque del entreno.
-        // Figura nueva incluida en la app (fondo transparente): un fotograma de su animación propia,
-        // nunca la foto antigua. Sus direcciones `apfigura://` no se descargan, así que se lee del bundle.
-        var image: PlatformImage? = await Self.bundledFigureImage(for: workout)
-        var url: URL? = nil
-        if image == nil {
-            url = Self.currentExercisePhotoURL(for: workout)
-            guard let url else {
-                print("🏝️ [thumb] currentExercisePhotoURL nil — ejercicio sin foto")
-                try? FileManager.default.removeItem(at: file)
-                return (0, nil)
-            }
-            print("🏝️ [thumb] URL: \(url)")
-            image = await ImageCache.shared.load(url, maxSide: Self.thumbnailSide)
-        }
-        if image == nil, let url {
-            print("🏝️ [thumb] caché miss, descargando directamente…")
-            if let (raw, response) = try? await URLSession.shared.data(from: url),
+    /// La figura propia del ejercicio o, si no tiene, la foto de la biblioteca (de la caché de la app o descargada),
+    /// recortada a su hueco: PNG para la pantalla de bloqueo y una pequeña que viaja en el estado (límite de 4 KB).
+    private static func makeThumbnail(for workout: ActiveWorkout, at index: Int) async -> Thumbnail? {
+        var image: PlatformImage? = await bundledFigureImage(for: workout, at: index)
+        if image == nil, let url = photoURL(for: workout, at: index) {
+            image = await ImageCache.shared.load(url, maxSide: thumbnailSide)
+            if image == nil, let (raw, response) = try? await URLSession.shared.data(from: url),
                (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? true {
                 image = PlatformImage(data: raw)
-                print("🏝️ [thumb] descarga \(image == nil ? "falló" : "OK") (\(raw.count) bytes)")
-            } else {
-                print("🏝️ [thumb] descarga falló (red o HTTP error)")
             }
-        } else {
-            print("🏝️ [thumb] imagen desde caché OK")
+            // La subida en Admin, con el músculo en oliva como en el resto de la app.
+            if let cg = image?.cgImage, let toned = ImageRenderer(content: Image(decorative: cg, scale: 1).artTone(url)).cgImage {
+                image = UIImage(cgImage: toned)
+            }
         }
-        // La subida en Admin, con el músculo en oliva como en el resto de la app.
-        if let url, let raw = image, let cg = raw.cgImage, let toned = ImageRenderer(content: Image(decorative: cg, scale: 1).artTone(url)).cgImage {
-            image = UIImage(cgImage: toned)
-        }
-        guard let image,
-              let pngData = Self.trimmedThumbnailData(from: image, side: Int(Self.thumbnailSide))
-                ?? image.pngData() else {
-            print("🏝️ [thumb] no se pudo codificar la imagen")
-            try? FileManager.default.removeItem(at: file)
-            return (0, nil)
-        }
-        // PNG en disco para pantalla de bloqueo e isla expandida.
-        try? pngData.write(to: file, options: .atomic)
-        // La de la isla compacta viaja dentro del estado (límite de 4 KB): 66 px, lo justo para 22 pt a 3×.
-        let inlineData = Self.inlineThumbnail(PlatformImage(data: pngData) ?? image)
-        let v = Self.nextThumbnailVersion()
-        print("🏝️ [thumb] ✅ PNG \(pngData.count) bytes, inline \(inlineData?.count ?? 0) bytes → v\(v)")
-        return (v, inlineData)
+        guard let image, let png = trimmedThumbnailData(from: image, side: Int(thumbnailSide)) ?? image.pngData() else { return nil }
+        return Thumbnail(png: png, inline: inlineThumbnail(PlatformImage(data: png) ?? image))
     }
 
     /// Sobre la misma ficha clara que pinta el widget; baja la calidad hasta que quepa.
@@ -390,7 +370,7 @@ final class WorkoutActivityController {
               Self.sessionID(draft) == running.attributes.sessionID else { return nil }
         let workout = ActiveWorkout(draft: draft)
         if let id = UUID(uuidString: userId) { workout.previous = TrainingRepo.previousOnDisk(userId: id, exercises: workout.exercises.map(\.name)) }
-        if activity?.id != running.id { activity = running; lastState = nil }
+        if activity?.id != running.id { activity = running; lastState = nil; adoptThumbnail(of: running, workout: workout) }
         return workout
     }
 
@@ -440,13 +420,8 @@ final class WorkoutActivityController {
     /// plan): la misma que pinta el carrusel del entreno, con el medio administrado por apariencia
     /// (`exercise_media`) por delante; la figura 3D propia solo si no hay ninguna imagen.
     /// Fotograma central de la figura propia del ejercicio actual (o su miniatura oscura), si la tiene.
-    private static func bundledFigureImage(for workout: ActiveWorkout) async -> PlatformImage? {
-        let exercises = workout.exercises
-        let index = currentExerciseIndex(workout)
-        guard exercises.indices.contains(index) else { return nil }
-        let exercise = exercises[index]
-        let name = workout.swaps[exercise.name] ?? exercise.name
-        guard let slug = BundledFigure.slug(name) else { return nil }
+    private static func bundledFigureImage(for workout: ActiveWorkout, at index: Int) async -> PlatformImage? {
+        guard let name = shownName(workout, index), let slug = BundledFigure.slug(name) else { return nil }
         let frame = await Task.detached(priority: .userInitiated) { () -> CGImage? in
             guard let pack = FigurePack.load(slug) else { return nil }
             return pack.frame(pack.ranges.count / 2)
@@ -458,9 +433,14 @@ final class WorkoutActivityController {
         return UIImage(named: "mini-\(slug)-d")
     }
 
-    private static func currentExercisePhotoURL(for workout: ActiveWorkout) -> URL? {
+    /// El nombre que se ve: el del ejercicio o el del cambio puesto en su lugar.
+    private static func shownName(_ workout: ActiveWorkout, _ index: Int) -> String? {
         let exercises = workout.exercises
-        let index = currentExerciseIndex(workout)
+        return exercises.indices.contains(index) ? workout.swaps[exercises[index].name] ?? exercises[index].name : nil
+    }
+
+    private static func photoURL(for workout: ActiveWorkout, at index: Int) -> URL? {
+        let exercises = workout.exercises
         guard exercises.indices.contains(index) else { return nil }
         let exercise = exercises[index]
         let name = workout.swaps[exercise.name] ?? exercise.name
@@ -540,12 +520,5 @@ final class WorkoutActivityController {
         state.allDone = target == nil && workout.doneSets > 0
         return state
     }
-    #endif
-}
-
-/// Trazas solo en desarrollo: en la versión de la App Store no se escribe nada en el registro.
-fileprivate func print(_ message: @autoclosure () -> String) {
-    #if DEBUG
-    Swift.print(message())
     #endif
 }
