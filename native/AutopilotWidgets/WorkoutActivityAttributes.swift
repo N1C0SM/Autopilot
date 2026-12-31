@@ -177,6 +177,10 @@ public struct WidgetSnapshot: Codable, Equatable {
     /// Las comidas de hoy y las ya marcadas.
     public var meals: [DayMeal]?
     public var mealsEaten: [String]?
+    /// De qué día son las marcadas: las de ayer no cuentan hoy.
+    public var mealsDay: String?
+    /// Marcadas desde el propio widget; la app las recoge al abrirse.
+    public var mealsTicked: [String]?
     public var kcal: Int?
     public var protein: Int?
     public var carbs: Int?
@@ -184,6 +188,13 @@ public struct WidgetSnapshot: Codable, Equatable {
     /// Cómo te llama la pantera.
     public var name: String?
     public init() {}
+
+    public static func dayKey(_ date: Date = Date()) -> String {
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        return "\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0)"
+    }
+    /// Las comidas marcadas ese día.
+    public func eaten(on date: Date = Date()) -> Set<String> { mealsDay == Self.dayKey(date) ? Set(mealsEaten ?? []) : [] }
 
     /// La pantera y la tortuga, en el App Group: la app las deja una vez por dibujo.
     public static func mascotURL(_ pose: String) -> URL? {

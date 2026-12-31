@@ -1860,11 +1860,39 @@ enum HabitWidget {
     }
     #endif
 
+    /// Dónde se guardan las comidas marcadas hoy.
+    static func mealsKey(_ userId: String?) -> String {
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+        return "meals_done_\(userId ?? "")_\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0)"
+    }
+
+    static func mealsDone(_ userId: String?) -> Set<String> {
+        Set(UserDefaults.standard.data(forKey: mealsKey(userId)).flatMap { try? JSONDecoder().decode([String].self, from: $0) } ?? [])
+    }
+
+    /// Recoge lo marcado desde el widget de Comida; dice si había algo.
+    static func collectMeals(_ userId: String?) -> Bool {
+        #if os(iOS)
+        var snapshot = WidgetSnapshot.load()
+        guard userId != nil, let ticked = snapshot.mealsTicked, !ticked.isEmpty else { return false }
+        let today = snapshot.mealsDay == WidgetSnapshot.dayKey()
+        snapshot.mealsTicked = nil
+        snapshot.save()
+        guard today, let data = try? JSONEncoder().encode(Array(mealsDone(userId).union(ticked))) else { return false }
+        UserDefaults.standard.set(data, forKey: mealsKey(userId))
+        return true
+        #else
+        return false
+        #endif
+    }
+
     /// Una comida marcada en Nutrición: el widget pasa a la siguiente al momento.
     static func eaten(_ names: [String]) {
         #if os(iOS)
         var snapshot = WidgetSnapshot.load()
         snapshot.mealsEaten = names
+        snapshot.mealsDay = WidgetSnapshot.dayKey()
+        snapshot.mealsTicked = nil
         snapshot.save()
         WidgetCenter.shared.reloadTimelines(ofKind: "RingsWidget")
         #endif

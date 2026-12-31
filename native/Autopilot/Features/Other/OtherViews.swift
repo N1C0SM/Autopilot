@@ -1556,10 +1556,7 @@ struct NutritionView: View {
     /// Espera entre reintentos (backoff creciente) para dejar pasar fallos transitorios.
     private static let retryBackoff: [Duration] = [.milliseconds(400), .milliseconds(1600)]
 
-    private var doneKey: String {
-        let c = Calendar.current.dateComponents([.year, .month, .day], from: Date())
-        return "meals_done_\(session.userIdString ?? "")_\(c.year!)-\(c.month!)-\(c.day!)"
-    }
+    private var doneKey: String { HabitWidget.mealsKey(session.userIdString) }
 
     /// iPhone (o texto muy grande): márgenes de móvil. Nutrición va siempre en una columna.
     private var singleColumn: Bool { sizeClass == .compact || dynamicTypeSize.isAccessibilitySize }
@@ -2166,7 +2163,8 @@ struct NutritionView: View {
             Self.memory = nil; macros = nil; meals = []; done = []; loaded = false
         }
         // Lo marcado del día es local: se pinta de inmediato y no depende de la red.
-        if let data = UserDefaults.standard.data(forKey: doneKey), let arr = try? JSONDecoder().decode([String].self, from: data) { done = Set(arr) } else { done = [] }
+        _ = HabitWidget.collectMeals(session.userIdString)
+        done = HabitWidget.mealsDone(session.userIdString)
         guard let id = session.userId else { loaded = true; failed = false; return }
         if access.isOn { hasAccess = true }
         if hasAccess == nil { hasAccess = UserDefaults.standard.object(forKey: NutritionAccess.key(id)) as? Bool }

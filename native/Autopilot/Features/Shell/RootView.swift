@@ -558,6 +558,8 @@ struct MainShell: View {
             if phase == .active { Task { await nutrition.refresh(session.userId) } }
             #if os(iOS)
             if phase == .active, let done = WorkoutActivityController.shared.takeFinished() { finishedOnLockScreen = done }
+            // Comidas marcadas desde el widget: Hoy y Nutrición se ponen al día.
+            if phase == .active, HabitWidget.collectMeals(session.userIdString) { NotificationCenter.default.post(name: .refreshSection, object: nil) }
             #endif
         }
         // Terminado desde la pantalla de bloqueo: sus tarjetas te esperan aquí.

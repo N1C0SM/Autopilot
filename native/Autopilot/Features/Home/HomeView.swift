@@ -553,18 +553,11 @@ struct HomeView: View {
     private var mealsDone: (done: Int, total: Int)? {
         let total = snapshot?.mealCount ?? 0
         guard total > 0 else { return nil }
-        let c = Calendar.current.dateComponents([.year, .month, .day], from: Date())
-        let key = "meals_done_\(session.userIdString ?? "")_\(c.year!)-\(c.month!)-\(c.day!)"
-        let done = UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode([String].self, from: $0) }?.count ?? 0
-        return (min(done, total), total)
+        return (min(eatenMeals.count, total), total)
     }
 
     /// Las comidas que ya has marcado hoy.
-    private var eatenMeals: Set<String> {
-        let c = Calendar.current.dateComponents([.year, .month, .day], from: Date())
-        let key = "meals_done_\(session.userIdString ?? "")_\(c.year!)-\(c.month!)-\(c.day!)"
-        return Set(UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode([String].self, from: $0) } ?? [])
-    }
+    private var eatenMeals: Set<String> { HabitWidget.mealsDone(session.userIdString) }
 
     // MARK: Pantalla
 
@@ -997,7 +990,9 @@ struct HomeView: View {
                 return .init(name: exercise.name, goal: "\(exercise.series) × \(exercise.reps)" + (kg.map { " · \(Progression.kgText($0)) kg" } ?? ""), kg: kg.map { "\(Progression.kgText($0)) kg" })
             }
             widget.meals = snap.meals
+            _ = HabitWidget.collectMeals(session.userIdString)
             widget.mealsEaten = Array(eatenMeals)
+            widget.mealsDay = WidgetSnapshot.dayKey()
             widget.kcal = snap.calories
             widget.protein = snap.macros.map { Int($0.p.rounded()) }
             widget.carbs = snap.macros.map { Int($0.c.rounded()) }

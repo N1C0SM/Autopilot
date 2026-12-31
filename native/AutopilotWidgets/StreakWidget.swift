@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import UIKit
 import WidgetKit
@@ -9,8 +10,7 @@ private enum W {
     static let letters = ["L", "M", "X", "J", "V", "S", "D"]
     /// Los colores de la app: carbón, beige y el naranja de la racha.
     static let cream = Color(red: 0.985, green: 0.960, blue: 0.900), ink = Color(red: 0.10, green: 0.09, blue: 0.08)
-    static var beige: LinearGradient { LinearGradient(colors: [Color(red: 0.946, green: 0.929, blue: 0.894), Color(red: 0.866, green: 0.842, blue: 0.794)], startPoint: .topLeading, endPoint: .bottomTrailing) }
-    static var carbon: LinearGradient { LinearGradient(colors: [Color(red: 0.145, green: 0.138, blue: 0.122), Color(red: 0.071, green: 0.067, blue: 0.059)], startPoint: .top, endPoint: .bottom) }
+    static let beige = Color(red: 0.949, green: 0.933, blue: 0.894), carbon = Color(red: 0.106, green: 0.101, blue: 0.090)
 }
 
 struct HabitEntry: TimelineEntry {
@@ -38,8 +38,8 @@ struct HabitEntry: TimelineEntry {
         let n = data.sessionsTotal - sessionsDone
         return data.sessionsTotal == 0 ? weeksText : n <= 0 ? "Semana cumplida" : n == 1 ? "Te queda 1 entreno" : "Te quedan \(n) entrenos"
     }
-    /// La comida que toca a esta hora; las marcadas son de hoy: mañana empieza de cero.
-    var meal: DayMeal? { DayMeal.next(data.meals ?? [], done: Calendar.current.isDateInToday(date) ? Set(data.mealsEaten ?? []) : [], at: date) }
+    /// La comida que toca a esta hora; las marcadas valen solo su día: mañana empieza de cero.
+    var meal: DayMeal? { DayMeal.next(data.meals ?? [], done: data.eaten(on: date), at: date) }
     var weeksText: String { data.weeks == 1 ? "semana" : "semanas" }
 }
 
@@ -372,8 +372,16 @@ struct MealWidgetView: View {
                     ring(12, number: 24)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(Self.colors[1])
-                        Text(dish).font(.system(size: 17, weight: .bold)).foregroundStyle(W.cream).lineLimit(3).minimumScaleFactor(0.8)
+                        Text(dish).font(.system(size: 16, weight: .bold)).foregroundStyle(W.cream).lineLimit(entry.meal == nil ? 3 : 2).minimumScaleFactor(0.8)
                         Text(numbers).font(.system(size: 13)).monospacedDigit().foregroundStyle(W.cream.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.8)
+                        if let meal = entry.meal {
+                            Button(intent: EatMealIntent(meal: meal.name)) {
+                                Label("Ya la he comido", systemImage: "checkmark").font(.system(size: 13, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                                    .foregroundStyle(W.cream).frame(maxWidth: .infinity, minHeight: 34)
+                                    .background(W.cream.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            }
+                            .buttonStyle(.plain).padding(.top, 5).accessibilityLabel("Marcar \(meal.name) como comida")
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -381,9 +389,31 @@ struct MealWidgetView: View {
                 ring(12, number: 24).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .accessibilityElement(children: .ignore)
+        .accessibilityElement(children: .contain)
         .accessibilityLabel("\(title): \(dish). \(numbers)")
         .widgetURL(URL(string: "autopilot://comer"))
+    }
+}
+
+/// Marca la comida sin abrir la app: el widget pasa a la siguiente y la app la recoge al abrirse.
+struct EatMealIntent: AppIntent {
+    static let title: LocalizedStringResource = "Marcar comida"
+    static let isDiscoverable = false
+    @Parameter(title: "Comida") var meal: String
+
+    init() {}
+    init(meal: String) { self.meal = meal }
+
+    func perform() async throws -> some IntentResult {
+        var data = WidgetSnapshot.load()
+        let today = WidgetSnapshot.dayKey()
+        if data.mealsDay != today { data.mealsEaten = []; data.mealsTicked = []; data.mealsDay = today }
+        if !(data.mealsEaten ?? []).contains(meal) {
+            data.mealsEaten = (data.mealsEaten ?? []) + [meal]
+            data.mealsTicked = (data.mealsTicked ?? []) + [meal]
+        }
+        data.save()
+        return .result()
     }
 }
 
