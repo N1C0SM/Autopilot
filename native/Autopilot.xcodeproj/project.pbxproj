@@ -88,7 +88,6 @@
 		DE5E50505FB213A9666E7902 /* AdminAcquisition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BF4A6FB7014FD1B1927D2F6 /* AdminAcquisition.swift */; };
 		DF8BBEBB678636895C8BB363 /* BrandPhotos.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78CAA41A1F20BD34ED3CA4C3 /* BrandPhotos.swift */; };
 		E3C379D882AD856AB8A82CA5 /* Backend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D06C6CE81D75452F06C8802 /* Backend.swift */; };
-		E7B7C480EF9B7EDCA868C500 /* ExerciseMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18372D90ACEF551F883409B3 /* ExerciseMotion.swift */; };
 		E846B74C254E4DB014DFB90C /* BigShoulders-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 833844952D3321A1BE6A4ADD /* BigShoulders-Bold.ttf */; };
 		EA850B866D90DA72011F3A9A /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 172F9A007BDD4D9E6CB124BB /* AccountView.swift */; };
 		EB35510AE5F8A100568AEED6 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80424D4030A49FC7F8638EEF /* RootView.swift */; };
@@ -137,7 +136,6 @@
 		1162F3D5C142878DA85F3630 /* AdminDrive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminDrive.swift; sourceTree = "<group>"; };
 		13BFD641222C0CC2169DE1E7 /* AdminEmails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminEmails.swift; sourceTree = "<group>"; };
 		172F9A007BDD4D9E6CB124BB /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
-		18372D90ACEF551F883409B3 /* ExerciseMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseMotion.swift; sourceTree = "<group>"; };
 		18F52B91A212936EB6B6D716 /* AdminBlog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminBlog.swift; sourceTree = "<group>"; };
 		1BF4A6FB7014FD1B1927D2F6 /* AdminAcquisition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminAcquisition.swift; sourceTree = "<group>"; };
 		1E07DE90DF96E72AD7052E9A /* WorkoutExerciseCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutExerciseCard.swift; sourceTree = "<group>"; };
@@ -486,7 +484,6 @@
 				78CAA41A1F20BD34ED3CA4C3 /* BrandPhotos.swift */,
 				B1837043D6026822C99B027E /* Components.swift */,
 				5E66848A41F7CB3939916BFD /* ExerciseLoopView.swift */,
-				18372D90ACEF551F883409B3 /* ExerciseMotion.swift */,
 				736261749DDF4F29B5E99A13 /* MuscleMapView.swift */,
 				613DEA2ACD9C8611629363A1 /* ShareStory.swift */,
 				922D1242F803ABF9EC7B42D3 /* Theme.swift */,
@@ -682,7 +679,6 @@
 				0D6F797E051ED67993144A5E /* ExerciseLibrarySync.swift in Sources */,
 				A6E13AE092205191FF9B2177 /* ExerciseLibraryView.swift in Sources */,
 				48D7E44B5AE2F9741C789C48 /* ExerciseLoopView.swift in Sources */,
-				E7B7C480EF9B7EDCA868C500 /* ExerciseMotion.swift in Sources */,
 				476C9BDD1B0F843ADD1164BF /* ExerciseTechnique.swift in Sources */,
 				BC730C3B8CCAC5C94052F77F /* Haptics.swift in Sources */,
 				C17254753A884901E29E432F /* HealthKitManager.swift in Sources */,

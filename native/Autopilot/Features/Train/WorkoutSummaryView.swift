@@ -551,16 +551,6 @@ struct WorkoutSummaryView: View {
     }
 }
 
-/// Icono dorado y texto en el color del título (para «Nuevo récord personal»).
-private struct GoldIconLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 8) {
-            configuration.icon.foregroundStyle(Palette.gold)
-            configuration.title
-        }
-    }
-}
-
 // MARK: - Tarjetas para compartir
 
 /// Tarjeta vertical (360 × 450 pt a ×3 = 1080 × 1350) con una sola idea. Todas llevan el mismo fondo y la misma plantilla:

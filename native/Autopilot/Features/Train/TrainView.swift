@@ -822,28 +822,6 @@ struct TemplateEditSheet: View {
 
 extension ActiveWorkout: Identifiable { nonisolated var id: ObjectIdentifier { ObjectIdentifier(self) } }
 
-/// Fila de ejercicio de la lista (miniatura, nombre, «N series · R reps · descanso»).
-struct ExerciseListRow: View {
-    let exercise: GymExercise
-    let separator: Bool
-    let done: Bool
-
-    var body: some View {
-        HStack(spacing: 12) {
-            ExerciseThumb(url: exercise.image_url, completed: done, name: exercise.name, muscleGroup: exercise.muscle_group, video: exercise.video_url)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(exercise.name).font(.apHeadline).lineLimit(2).foregroundStyle(done ? Palette.muted : Palette.foreground)
-                Text("\(exercise.series) series · \(exercise.reps) reps · \(exercise.rest)").font(.apFootnote.monospacedDigit())
-                    .foregroundStyle(Palette.muted)
-            }
-            .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
-        }
-        .padding(.leading, 12)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-    }
-}
-
 /// Miniatura única de ejercicio (como `ExerciseThumb` en la web): la foto (192 px, la misma petición
 /// en toda la app) y, sin foto, la silueta con su músculo en dorado. Nunca un cuadro gris vacío. Con
 /// clip de técnica, el ejercicio se mueve encima en bucle (`ExerciseLoopView`): la foto y el clip
@@ -1492,15 +1470,6 @@ struct ZoomDestination: ViewModifier {
         #else
         content
         #endif
-    }
-}
-
-/// Pulsación de tarjeta con imagen: se hunde un poco con un muelle, sin cambiar de color.
-private struct PressScaleStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.975 : 1)
-            .animation(.spring(response: 0.28, dampingFraction: 0.75), value: configuration.isPressed)
     }
 }
 

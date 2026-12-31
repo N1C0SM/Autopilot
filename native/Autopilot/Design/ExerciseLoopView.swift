@@ -484,29 +484,6 @@ struct ExerciseLoopView<Still: View>: View {
     }
 }
 
-/// El clip de un ejercicio buscado por su nombre (la biblioteca al día y, mientras llega, el del plan)
-/// sobre lo que se le pase: para portadas que usan la foto del primer ejercicio.
-struct NamedExerciseLoop<Still: View>: View {
-    let name: String
-    var plan: String?
-    /// `true` deja la miniatura quieta (p. ej. la portada de la tarjeta de inicio).
-    var paused: Bool
-    let still: Still
-    @ObservedObject private var loops = ExerciseLoops.shared
-
-    init(name: String, plan: String? = nil, paused: Bool = false, @ViewBuilder still: () -> Still) {
-        self.name = name
-        self.plan = plan
-        self.paused = paused
-        self.still = still()
-    }
-
-    var body: some View {
-        ExerciseLoopView(url: loops.video(name, plan: plan), paused: paused) { still }
-            .task(id: name) { loops.want(name) }
-    }
-}
-
 /// La capa de vídeo: pide reproductor al aparecer (tras un instante si es una miniatura), lo devuelve al
 /// desaparecer y se ve solo cuando hay imagen que pintar.
 private struct LoopLayer: View {

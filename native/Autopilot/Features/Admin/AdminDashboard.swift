@@ -241,36 +241,6 @@ struct AdminKitSkeletonBlock: View {
     }
 }
 
-/// Fila "Ver todos…" que cierra un grupo (texto dorado y chevron, 50 pt).
-struct AdminKitMoreRow: View {
-    let title: String
-    var separator: Bool = true
-    let action: () -> Void
-
-    var body: some View {
-        Button {
-            Haptics.tap()
-            action()
-        } label: {
-            HStack(spacing: 8) {
-                Text(title).font(.apSubhead.weight(.semibold))
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right")
-                    .font(.inter(size: 12, weight: .semibold))
-            }
-            .foregroundStyle(Palette.gold)
-            .padding(.horizontal, 16)
-            .frame(minHeight: 50)
-            .overlay(alignment: .top) {
-                if separator { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 16) }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
-    }
-}
-
 // MARK: - Dashboard
 
 /// Admin → Hoy (`AdminHome.tsx` en la web): lo que te espera, cómo va y quién ha llegado. Lo que está a cero no sale.

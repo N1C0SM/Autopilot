@@ -395,14 +395,6 @@ struct ResumeDiscard: ViewModifier {
     }
 }
 
-/// Tratamiento amable de la portada (12-2026): un punto más clara, cálida y con menos contraste, para que
-/// acompañe al tono del icono en vez de ir «a lo gimnasio duro».
-struct SoftCover: ViewModifier {
-    func body(content: Content) -> some View {
-        content.brightness(0.05).contrast(0.92).saturation(1.05)
-    }
-}
-
 // MARK: - Portada de una sesión (`SessionCover` en la web)
 
 /// La figura quieta de un ejercicio (primer fotograma de su animación).
@@ -614,7 +606,7 @@ private struct HorizontalDrag: ViewModifier {
 
     func body(content: Content) -> some View {
         #if os(iOS)
-        if #available(iOS 18.0, *) { content.highPriorityGesture(HorizontalPan(onChange: onChange, onEnd: onEnd)) } else { content.simultaneousGesture(fallback) }
+        if #available(iOS 18.0, *) { content.gesture(HorizontalPan(onChange: onChange, onEnd: onEnd)) } else { content.simultaneousGesture(fallback) }
         #else
         content.simultaneousGesture(fallback)
         #endif

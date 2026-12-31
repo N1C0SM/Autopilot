@@ -240,18 +240,6 @@ enum Radius {
     static let small: CGFloat = 10
 }
 
-/// Escala de espaciado en pasos de 4 pt (como la escala de Tailwind de la web). Se adopta pantalla a
-/// pantalla en las fases de rediseño; los valores fuera de escala (2, 6, 10, 14…) se revisan entonces.
-enum Spacing {
-    static let xxs: CGFloat = 4
-    static let xs: CGFloat = 8
-    static let s: CGFloat = 12
-    static let m: CGFloat = 16
-    static let l: CGFloat = 20
-    static let xl: CGFloat = 24
-    static let xxl: CGFloat = 32
-}
-
 /// Preferencias de accesibilidad del sistema leídas de forma síncrona: `@Environment` solo
 /// funciona dentro de una vista, y los `ButtonStyle` o los ayudantes estáticos no son vistas.
 enum A11y {

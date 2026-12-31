@@ -74,22 +74,6 @@ extension RestCard where Action == EmptyView {
     }
 }
 
-struct DoneChip: View {
-    // Rediseño 12-2026: el check cuadrado dorado de la app y «SESIÓN HECHA» como antetítulo, sin cápsula.
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "checkmark").resizable().scaledToFit().frame(width: 13, height: 13)
-                .foregroundStyle(Palette.onGold)
-                .frame(width: 24, height: 24)
-                .background(Palette.brandGold, in: Circle())
-            Text("Sesión hecha").font(.heading(22)).foregroundStyle(Palette.foreground)
-        }
-        .frame(height: 44)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Hecha")
-    }
-}
-
 /// Sin rutina todavía (web `Dashboard.tsx`, `!hasPlan`): la misma invitación y el mismo botón,
 /// que la prepara con generate-plan. Nunca una pantalla vacía sin salida.
 struct StarterRoutineCard: View {
@@ -219,18 +203,6 @@ struct HomeQuickMenu: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.pressableCard(scale: 0.98))
-    }
-}
-
-/// Selección dorada plana, estilo Apple: la forma elegida se rellena del dorado de marca (sin brillos
-/// ni filos). El dorado macizo queda para las acciones y lo elegido, como máximo dos por pantalla.
-struct GoldGlass: View {
-    var cornerRadius: CGFloat = 22
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            .fill(Palette.brandGold)
-            .accessibilityHidden(true)
     }
 }
 
@@ -911,28 +883,6 @@ struct BrandLoader: View {
 }
 
 
-/// Anillo pequeño con el reparto de macros (proteína, carbos, grasas) cada uno en su color.
-struct MacroRingSmall: View {
-    let p: Double, c: Double, f: Double
-    var size: CGFloat = 32
-    var body: some View {
-        let parts = [p * 4, c * 4, f * 9]
-        let total = max(1, parts.reduce(0, +))
-        let shades = Palette.macros
-        ZStack {
-            Circle().stroke(Palette.secondary, lineWidth: 3.5)
-            ForEach(0..<3, id: \.self) { i in
-                let start = parts[..<i].reduce(0, +) / total
-                Circle().trim(from: start + 0.02, to: max(start + 0.02, start + parts[i] / total - 0.02))
-                    .stroke(shades[i], style: StrokeStyle(lineWidth: 3.5, lineCap: .round)).rotationEffect(.degrees(-90))
-            }
-            Image(systemName: "fork.knife").resizable().scaledToFit().frame(width: 14, height: 14).foregroundStyle(Palette.foreground)
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
-    }
-}
-
 /// Macros estimados con el onboarding cuando no se puede leer el plan (sin Plus): misma fórmula
 /// que `resolveNutritionPreview` de la web; grasas al 25 % de las kcal y el resto en carbohidratos.
 enum MacroEstimate {
@@ -1328,17 +1278,6 @@ extension PlatformImage {
 
 
 // MARK: - Escenario de ejercicio (profundidad)
-
-/// Fondo de miniatura: plano, sin relieve ni degradado.
-struct ArtTile<S: InsettableShape>: View {
-    let shape: S
-    @Environment(\.colorScheme) private var scheme
-    var body: some View {
-        let dark = scheme == .dark
-        shape
-            .fill(dark ? Color(red: 0.193, green: 0.187, blue: 0.167) : Color(red: 0.932, green: 0.904, blue: 0.848))
-    }
-}
 
 // MARK: - Figuras propias incluidas en la app (12-2026)
 

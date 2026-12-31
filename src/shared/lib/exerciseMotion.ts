@@ -2,7 +2,7 @@
  * Huella de movimiento de cada ejercicio: la trayectoria de una repetición,
  * dibujada con los datos reales de la ficha (patrón, estímulo y carga). No es
  * una foto ni un vídeo: es la firma visual de Autopilot, igual en la web, en la
- * PWA, en el APK y en las apps de iPhone y Mac (`ExerciseMotion.swift`).
+ * PWA, en el APK.
  *
  * Es pura y determinista: el mismo ejercicio siempre dibuja lo mismo.
  */
@@ -148,7 +148,7 @@ export function exerciseMotion(input: MotionInput): MotionSpec | null {
  * Pistas para deducir el patrón cuando la ficha aún no lo trae (ejercicios sin foto ni
  * patrón en el entreno). Se buscan, en este orden, en el nombre y el grupo muscular sin
  * tildes: «Curl femoral» es bisagra antes que tirón y «Press de pierna», sentadilla antes
- * que empuje. Mismo orden y mismas palabras en `ExerciseMotion.swift`.
+ * que empuje.
  */
 export const PATTERN_HINTS: ReadonlyArray<readonly [MotionPattern, readonly string[]]> = [
   ["Core", ["abdom", "core", "oblicu", "plancha", "crunch"]],

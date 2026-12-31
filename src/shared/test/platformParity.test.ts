@@ -1141,8 +1141,6 @@ describe("paridad web ↔ apps nativas", () => {
   it("Entreno sin foto: la silueta con el músculo del ejercicio en el visor y en cada miniatura (la huella dibujada se retiró), en la web y en la app", () => {
     const web = read("src/app/components/dashboard/WorkoutTracker.tsx");
     const app = read("native/Autopilot/Features/Train/WorkoutView.swift");
-    const motionWeb = read("src/shared/lib/exerciseMotion.ts");
-    const motionApp = read("native/Autopilot/Design/ExerciseMotion.swift");
     // Visor: la foto o, sin foto, la silueta con su músculo; nunca la barra de 48 px con un icono ni
     // un hueco. Mientras la foto llega, la tarjeta (no un dibujo que luego salta).
     expect(web).toContain("<MuscleMap primary={activeMuscle ? [activeMuscle] : []} size={84} dots={false} />");
@@ -1156,16 +1154,6 @@ describe("paridad web ↔ apps nativas", () => {
     expect(web).toContain("muscleGroup={exerciseCategory} completed={allDone} />");
     expect(web).toContain("Añadir ejercicio a esta sesión");
     expect(app).toContain('Label("Añadir ejercicio a esta sesión", systemImage: "plus")');
-    // Mismas pistas, en el mismo orden, y el mismo arco neutro sin pista.
-    const hints = (block: string, re: RegExp) => [...block.matchAll(re)].map((m) => [m[1], m[2].split(",").map((h) => h.trim().replace(/"/g, ""))]);
-    const webBlock = motionWeb.slice(motionWeb.indexOf("export const PATTERN_HINTS"), motionWeb.indexOf("];", motionWeb.indexOf("export const PATTERN_HINTS")));
-    const appBlock = motionApp.slice(motionApp.indexOf("static let patternHints"), motionApp.indexOf("\n    ]", motionApp.indexOf("static let patternHints")));
-    const webHints = hints(webBlock, /\["([^"]+)", \[([^\]]*)\]\]/g);
-    expect(webHints).toHaveLength(5);
-    expect(hints(appBlock, /\("([^"]+)", \[([^\]]*)\]\)/g)).toEqual(webHints);
-    expect(motionWeb).toContain('export const FALLBACK_PATTERN: MotionPattern = "Core";');
-    expect(motionApp).toContain('static let fallbackPattern = "Core"');
-    expect(motionApp).toContain("static func specFor(name: String, pattern: String?, stimulus: String?, load: String?, muscleGroup: String?) -> Spec");
   });
 
   it("Entreno activo (rediseño): tiempo total arriba y cápsula inferior de descanso con ajustes, en la web y en la app", () => {
@@ -2001,7 +1989,7 @@ describe("paridad web ↔ apps nativas", () => {
   it("Fotos de marca: se piden por ejercicio (la URL cambia al regenerarla), nunca fijas, en la web y en la app", () => {
     const deadUrl = /site-assets\/exercise-images\/[0-9a-f-]{36}-\d+\.(png|webp)/;
     for (const file of [
-      "src/shared/lib/brandPhotos.ts", "src/web/components/FeatureGallery.tsx", "src/web/components/previewData.ts",
+      "src/shared/lib/brandPhotos.ts", "src/web/components/previewData.ts",
       "src/web/components/ProductPreview.tsx", "native/Autopilot/Features/Progress/ProgressScreen.swift",
       "native/Autopilot/Features/Home/HomeView.swift", "native/Autopilot/Features/Auth/OnboardingView.swift",
       "native/Autopilot/Design/Components.swift", "native/Autopilot/Features/Train/TrainView.swift",

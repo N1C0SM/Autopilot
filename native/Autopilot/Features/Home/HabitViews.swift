@@ -534,31 +534,6 @@ struct ProgressPanel<Content: View>: View {
     }
 }
 
-/// Cuatro columnas de círculos con su nombre (logros, récords, niveles y amigos): con menos, se alinean a la izquierda.
-struct ProgressCircles<Item: Identifiable, Circle: View>: View {
-    let items: [Item]
-    let caption: (Item) -> (text: String, detail: String?, on: Bool)
-    @ViewBuilder let circle: (Item) -> Circle
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 8) {
-            ForEach(items.prefix(4)) { item in
-                let label = caption(item)
-                VStack(spacing: 8) {
-                    circle(item).frame(width: 54, height: 54)
-                    VStack(spacing: 2) {
-                        Text(label.text).font(.apFootnote).foregroundStyle(label.on ? Palette.foreground : Palette.muted).lineLimit(2)
-                        if let detail = label.detail { Text(detail).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8) }
-                    }
-                    .multilineTextAlignment(.center)
-                }
-                .frame(maxWidth: .infinity)
-            }
-            ForEach(0..<max(0, 4 - items.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
-        }
-    }
-}
-
 /// Cifra grande con su unidad y una línea debajo.
 struct ProgressFigure: View {
     let value: String
