@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Apple, ArrowUp, Coffee, Moon, Utensils, type LucideIcon } from "lucide-react";
 import { MuscleMapFigure } from "@/app/components/dashboard/MuscleMapFigure";
 import { ProgressPanel } from "@/app/components/progress/ProgressPanel";
@@ -7,8 +7,6 @@ import { MACRO_COLORS } from "@/shared/lib/macroColors";
 import { formatDecimal } from "@/shared/lib/numberFormat";
 import { readScreen, writeScreen } from "@/shared/lib/screenCache";
 import { cn } from "@/shared/lib/utils";
-import { nextLoads } from "@/shared/lib/workoutProgression";
-import type { DayPlan } from "@/shared/types/training";
 import { groupedInt } from "@/shared/lib/workoutSummaryFormat";
 
 
@@ -127,46 +125,6 @@ export function HomeScanCard({ userId, onClick }: { userId?: string; onClick: ()
             : <span className="mt-0.5 block type-subhead text-muted-foreground">{last ? "Repítelo cada cuatro semanas." : "Con una foto sabes en qué centrarte."}</span>}
         </span>
       </span>
-    </ProgressPanel>
-  );
-}
-
-type LoadRow = { exercise_name: string; logged_at: string; sets_completed: unknown };
-/**
- * Recién entrenado, cuánto levantar la próxima vez (`HomeNextCard` en la app). Con Plus, todos; sin Plus, uno de verdad,
- * calculado con lo que acabas de hacer, y a un toque los demás: Plus se entiende porque ya lo has visto funcionar.
- */
-export function HomeNextCard({ userId, plans, hasPlus, onPlus, onTrain }: { userId?: string; plans: DayPlan[]; hasPlus: boolean; onPlus?: () => void; onTrain: () => void }) {
-  const [rows, setRows] = useState<LoadRow[]>([]);
-  useEffect(() => {
-    if (!userId) return;
-    let active = true;
-    void supabase.from("workout_logs").select("exercise_name, logged_at, sets_completed").eq("user_id", userId)
-      .gte("logged_at", new Date(Date.now() - 864e5).toISOString()).order("logged_at", { ascending: false }).limit(40)
-      .then(({ data }) => { if (active && data) setRows(data as LoadRow[]); });
-    return () => { active = false; };
-  }, [userId]);
-  const loads = useMemo(() => nextLoads(rows, plans.flatMap((plan) => plan.exercises ?? []), 5), [rows, plans]);
-  if (!loads.length || (!hasPlus && !onPlus)) return null;
-  const shown = hasPlus ? loads : loads.slice(0, 1), hidden = loads.length - shown.length;
-  return (
-    <ProgressPanel title="La próxima vez" onClick={hasPlus ? onTrain : onPlus as () => void}>
-      <span className="flex flex-col gap-3">
-        {shown.map((load) => (
-          <span key={load.name} className="flex items-baseline justify-between gap-3">
-            <span className="min-w-0 truncate type-body">{load.name}</span>
-            <span className="flex shrink-0 items-center gap-1.5 type-headline tabular-nums">
-              {load.raises && <ArrowUp aria-label="Sube" className="h-4 w-4 text-[hsl(var(--brand))]" strokeWidth={2.75} />}{load.text}
-            </span>
-          </span>
-        ))}
-      </span>
-      {!hasPlus && (
-        <span className="sep-t mt-4 flex items-center gap-3 pt-3.5">
-          <span className="flex-1 type-subhead text-muted-foreground">{hidden > 0 ? `Y ${hidden === 1 ? "otro ejercicio" : `otros ${hidden} ejercicios`} de hoy` : "Calculado en cada entreno"}</span>
-          <span className="type-subhead font-semibold">Ver Plus</span>
-        </span>
-      )}
     </ProgressPanel>
   );
 }

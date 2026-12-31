@@ -161,25 +161,3 @@ export const getProgressionSuggestion = (
     reason: `Completaste ${exercise.reps} reps en todas las series: prueba ${formatKg(next)} kg.`,
   };
 };
-
-export interface NextLoad { name: string; text: string; raises: boolean }
-
-/**
- * «La próxima vez»: cuánto toca en cada ejercicio del entreno que acabas de hacer, primero lo que sube.
- * Es `NextLoad.build` en la app: cambia los dos a la vez.
- */
-export function nextLoads(rows: { exercise_name: string; logged_at: string; sets_completed: unknown }[], exercises: GymExerciseEntry[], limit = 4): NextLoad[] {
-  const date = rows.map((row) => String(row.logged_at).slice(0, 10)).sort().pop();
-  const loads = rows.filter((row) => String(row.logged_at).slice(0, 10) === date).flatMap((row): NextLoad[] => {
-    const exercise = exercises.find((item) => item.name === row.exercise_name);
-    const sets = (Array.isArray(row.sets_completed) ? row.sets_completed as (LoggedSet & { isWarmup?: unknown })[] : []).filter((set) => set?.isWarmup !== true)
-      .map((set) => ({ ...set, reps: Number(set.reps), weight: String(set.weight ?? "") }));
-    const next = exercise && getProgressionSuggestion(exercise, sets);
-    if (!next) return [];
-    const kg = next.weight ? `${formatKg(Number(next.weight))}\u00a0kg` : "";
-    const text = next.label === "Subir" ? kg : next.label === "Añadir rep" ? "+1\u00a0rep" : kg ? `Repite\u00a0${kg}` : "";
-    return text ? [{ name: row.exercise_name, text, raises: progressionRaises(next) }] : [];
-  });
-  const seen = new Set<string>();
-  return [...loads.filter((load) => load.raises), ...loads.filter((load) => !load.raises)].filter((load) => !seen.has(load.name) && seen.add(load.name)).slice(0, limit);
-}
