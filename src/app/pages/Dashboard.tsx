@@ -87,6 +87,7 @@ const SectionFallback = () => (
 
 /** Pantallas que se abren empujando desde una pestaña, no son pestañas. */
 const PUSHED_TABS: MobileTab[] = ["settings", "resources"];
+const PUSHED_WITH_NUTRITION: MobileTab[] = [...PUSHED_TABS, "nutrition"];
 const todayRoutineDay = (date = new Date()) => ROUTINE_KEYS[(date.getDay() + 6) % 7];
 
 export interface Profile {
@@ -1156,9 +1157,14 @@ const Dashboard = () => {
         >
           {/* Dos preguntas: cuánto levantas y cómo está tu cuerpo. El escáner se abre desde Cuerpo. */}
           {progressTab === "scan" ? (
-            <button type="button" onClick={() => { void hapticSelection(); setProgressTab("photos"); }} className="-ml-1 flex h-11 items-center gap-1 type-body transition-opacity active:opacity-60">
-              <ChevronLeft className="h-5 w-5" aria-hidden="true" /> Cuerpo
-            </button>
+            // El escáner sigue dentro de Cuerpo (como la app): tocar cualquiera de las dos sale de él.
+            <Tabs value="photos">
+              <TabsList aria-label="Tu progreso" className="flex h-11 w-full">
+                {([["evolution", "Fuerza"], ["photos", "Cuerpo"]] as const).map(([value, label]) => (
+                  <TabsTrigger key={value} value={value} aria-controls={undefined} onClick={() => { void hapticSelection(); setProgressTab(value); }}>{label}</TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
           ) : (
             <TabsList aria-label="Tu progreso" className="mb-4 flex h-11 w-full">
               {([["evolution", "Fuerza"], ["photos", "Cuerpo"]] as const).map(([value, label]) => (
@@ -1205,6 +1211,7 @@ const Dashboard = () => {
             <TabsContent value="scan" forceMount tabIndex={-1} className="mt-0 data-[state=inactive]:hidden">
               {/* Igual que la app (iPhone/Mac): el escáner público de la landing es otra pantalla. */}
               {(scanMounted || progressTab === "scan") && <ProgressScan
+                onCancel={() => { void hapticSelection(); setProgressTab("photos"); }}
                 onScanned={() => setPhotosVersion((v) => v + 1)}
                 onPlanApplied={() => { void fetchDataRef.current?.(); }}
               />}
@@ -1435,7 +1442,8 @@ const Dashboard = () => {
       <MobileAppShell
         title={settingsTitle ?? MOBILE_TITLES[section]}
         back={settingsTitle ? { label: "Ajustes", onClick: () => { void hapticTap(); openSettingsPage(null); } } : undefined}
-        largeTitle={LARGE_TITLE_TABS.includes(section)}
+        // Una página de Ajustes lleva su título en la barra, como en la app.
+        largeTitle={LARGE_TITLE_TABS.includes(section) && !settingsTitle}
         greeting={greetingHeader}
         titleInContent={section === "home"}
         active={section}
@@ -1446,7 +1454,8 @@ const Dashboard = () => {
         hiddenTabs={hideChat ? ["chat"] : []}
         nutritionTab={nutrition}
         onSettings={() => setSection("settings")}
-        pushedTabs={PUSHED_TABS}
+        // Sin su pestaña, Nutrición se abre desde Hoy y se vuelve con la flecha.
+        pushedTabs={nutrition ? PUSHED_TABS : PUSHED_WITH_NUTRITION}
         onRefresh={() => fetchData()}
         workoutMode={workoutMode}
         headerAction={helpChat}

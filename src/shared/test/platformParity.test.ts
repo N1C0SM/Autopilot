@@ -188,11 +188,9 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("src/app/pages/Dashboard.tsx")).toMatch(/<ProgressScan /);
     for (const text of [
       "Análisis físico con IA", "Foto de delante", "Foto de atrás", "Recomendada", "Opcional", "Cambiar foto",
-      "Tu objetivo", "Sin definir", "Se usa para personalizar el análisis.", "Cómo tomar las fotos",
-      "Cuerpo entero, de pie y con el móvil en vertical", "Cámara a 2-3 m, a la altura del ombligo",
-      "Luz natural frontal, sin contraluz ni flash", "Ropa ajustada y fondo liso y claro",
-      "Para la de atrás, date la vuelta sin moverte",
-      "Analizar mi físico",
+      "Tu objetivo", "Sin definir", "Se usa para personalizar el análisis.", "Consejos para un buen escaneo",
+      "Usa un espacio bien iluminado.", "Ropa mínima y ajustada.", "Postura neutra y relajada.", "Cuerpo completo en la imagen.",
+      "Continuar",
       "Privado: solo para tu análisis · Menos de 1 minuto",
       "Tu físico", "Puntuación global de tu físico", "Sin puntuación global", "Atractivo", "Potencial", "Estilo",
       "Qué mejorar", "Repetir el escáner",
@@ -1397,7 +1395,7 @@ describe("paridad web ↔ apps nativas", () => {
     const format = read("src/shared/lib/scanResultFormat.ts");
     const app = read("native/Autopilot/Features/Scan/ScanView.swift");
     // Título alineado a la izquierda en Title 3, como «Tu fuerza» (antes iba centrado en Title 1).
-    expect(upload).toContain('<h2 className="type-title3">{title}</h2>');
+    expect(upload).toContain('<h2 className="type-title2">{title}</h2>');
     // La portada (`intro`) solo sale en la app la primera vez; en la web la presenta la tarjeta de Cuerpo y se va directo a las fotos.
     expect(progress).toContain("Tus fotos");
     expect(read("src/app/components/dashboard/ProgressPhotos.tsx") + read("src/app/pages/Dashboard.tsx")).toContain("Dos fotos y menos de un minuto.");
@@ -1428,7 +1426,7 @@ describe("paridad web ↔ apps nativas", () => {
     const web = progress + upload + result + read("src/app/components/scan/ScanShareCard.tsx");
     for (const text of [
       "Tu físico objetivo", "Elige una referencia o sube la tuya.",
-      "Subir foto", "Quitar", "Hasta tu físico objetivo", "Similitud con tu objetivo", "Lo que más te frena", "Qué mejorar",
+      "Tu foto", "Quitar", "Hasta tu físico objetivo", "Similitud con tu objetivo", "Lo que más te frena", "Qué mejorar",
       "Compartir resumen", "Repetir el escáner", "Sin puntuación global", "No se pudo abrir esa foto. Prueba con otra.",
     ]) {
       expect(web, text).toContain(text);
@@ -1614,7 +1612,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain("image != nil ? Color.black.opacity(0.45) : Palette.secondary");
     expect(app).toContain('badge == "Recomendada" ? Palette.gold : image != nil ? Color.white.opacity(0.8) : Palette.muted');
     // La foto propia del objetivo, con la misma profundidad que `bg-card` (nunca un relleno plano).
-    expect(upload).toMatch(/rounded-chip bg-card text-center/);
+    expect(upload).toMatch(/h-\[150px\][^"]*rounded-chip bg-card/);
     expect(app).not.toContain("RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.card)");
     // El foco de la imagen para compartir empieza en mayúscula («Foco · Espalda alta»).
     expect(format).toContain("return focus ? sentence(focus) : null;");

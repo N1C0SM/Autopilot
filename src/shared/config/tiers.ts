@@ -49,7 +49,7 @@ export const TIERS = {
     recommended: true,
     tagline: "Te dice qué comer y cuánto subir.",
     features: [
-      "Todo Free",
+      "Todo lo de Free",
       "Escáner completo: composición, músculos, postura y qué hacer para mejorar",
       "Comidas de cada día según tus gustos y alergias",
       "Progresión de cargas calculada con tus registros",

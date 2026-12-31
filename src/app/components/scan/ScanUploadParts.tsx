@@ -1,5 +1,6 @@
 import poseFront from "@/shared/assets/pose-front.png";
-import { AlertCircle, Check, Lock, PersonStanding, Plus, RotateCcw, Ruler, Shirt, Sun, X, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { AlertCircle, Camera, Check, Info, Lock, Plus, X } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { IconTile } from "@/shared/components/ui/icon-tile";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
@@ -8,24 +9,24 @@ import { keepTogether } from "@/shared/lib/scanResultFormat";
 
 /**
  * Piezas de la subida del scan, iguales en Progreso → Scan, el scan público y la app
- * (`ScanView.swift`): las dos fotos, «Cómo tomar las fotos», el físico objetivo, el aviso de error
+ * (`ScanView.swift`): las dos fotos, «Consejos para un buen escaneo», el físico objetivo, el aviso de error
  * y la nota de privacidad.
  */
 
-const SCAN_TIPS: { icon: LucideIcon; text: string }[] = [
-  { icon: PersonStanding, text: "Cuerpo entero, de pie y con el móvil en vertical" },
-  { icon: Ruler, text: "Cámara a 2-3 m, a la altura del ombligo" },
-  { icon: Sun, text: "Luz natural frontal, sin contraluz ni flash" },
-  { icon: Shirt, text: "Ropa ajustada y fondo liso y claro" },
-  { icon: RotateCcw, text: "Para la de atrás, date la vuelta sin moverte" },
-];
+/** La silueta de la pose, tenue, como guía de encuadre. */
+const POSE_MASK = { maskImage: `url(${poseFront})`, WebkitMaskImage: `url(${poseFront})`, maskSize: "contain", WebkitMaskSize: "contain", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat", maskPosition: "center", WebkitMaskPosition: "center" } as const;
+
+const SCAN_TIPS = ["Usa un espacio bien iluminado.", "Ropa mínima y ajustada.", "Postura neutra y relajada.", "Cuerpo completo en la imagen."];
 
 /** Cabecera de sección alineada a la izquierda, como «Tu fuerza» en Progreso. */
-export function ScanHeader({ title, subtitle }: { title: string; subtitle: string }) {
+export function ScanHeader({ title, subtitle, action }: { title: string; subtitle: string; action?: ReactNode }) {
   return (
     <header className="flex flex-col gap-0.5">
-      <h2 className="type-title3">{title}</h2>
-      <p className="type-subhead text-muted-foreground">{subtitle}</p>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="type-title2">{title}</h2>
+        {action}
+      </div>
+      <p className="type-body text-muted-foreground">{subtitle}</p>
     </header>
   );
 }
@@ -62,11 +63,11 @@ export function ScanPhotoTile({ title, hint, badge, image, onFile, onClear }: {
             <span
               aria-hidden="true"
               className="absolute inset-x-0 bottom-16 top-[34px] bg-foreground/[0.09]"
-              style={{ maskImage: `url(${poseFront})`, WebkitMaskImage: `url(${poseFront})`, maskSize: "contain", WebkitMaskSize: "contain", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat", maskPosition: "center", WebkitMaskPosition: "center" }}
+              style={POSE_MASK}
             />
-            <span className="absolute inset-x-0 bottom-0 flex flex-col items-start gap-0.5 px-[26px] pb-3.5 text-left">
-              <span className="truncate text-[17px] font-bold leading-tight">{title}</span>
-              <span className="type-footnote font-semibold text-primary">Subir foto</span>
+            <span className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 px-3.5 pb-3.5 text-center">
+              <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-black/75 text-white"><Camera className="h-5 w-5" strokeWidth={2} /></span>
+              <span className="max-w-full truncate type-footnote font-semibold text-muted-foreground">{title}</span>
               <span className="sr-only">{hint}</span>
             </span>
           </>
@@ -97,17 +98,14 @@ export function ScanPhotoTile({ title, hint, badge, image, onFile, onClear }: {
   );
 }
 
-/** «Cómo tomar las fotos»: título en Title 3 y una fila por consejo en un grupo sin borde. */
+/** «Consejos para un buen escaneo»: una tarjeta con su icono y cuatro líneas (`tipsCard` en la app). */
 export function ScanTips() {
   return (
-    <section className="flex flex-col gap-2.5">
-      <h3 className="type-title3">Cómo tomar las fotos</h3>
-      <ul className="overflow-hidden rounded-card bg-card">
-        {SCAN_TIPS.map(({ icon: Icon, text }, i) => (
-          <li key={text} className={cn("flex min-h-[48px] items-center gap-3 px-4 py-2.5", i > 0 && "sep-t")}>
-            <Icon aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-primary" strokeWidth={2} />
-            <span className="type-subhead">{text}</span>
-          </li>
+    <section className="rounded-card bg-card p-4">
+      <h3 className="flex items-center gap-2.5 type-headline"><Info className="h-5 w-5 shrink-0" strokeWidth={2} aria-hidden="true" />Consejos para un buen escaneo</h3>
+      <ul className="mt-3 space-y-2.5 pl-[30px]">
+        {SCAN_TIPS.map((text) => (
+          <li key={text} className="flex items-center gap-2.5 type-subhead"><Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2.75} aria-hidden="true" />{text}</li>
         ))}
       </ul>
     </section>
@@ -141,20 +139,20 @@ export function ScanObjectivePicker({ presets, objective, presetId, onPick, onPr
         )}
       </div>
       <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1 pt-0.5" data-no-swipe>
-        <label className={cn("relative flex h-28 w-20 shrink-0 cursor-pointer flex-col items-center justify-center gap-1.5 overflow-hidden rounded-chip bg-card text-center transition-transform duration-150 active:scale-[0.97] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
-          own && "ring-[2.5px] ring-foreground")}>
-          {own ? (
-            <img src={objective!} alt="Tu objetivo" className="scan-photo-in absolute inset-0 h-full w-full object-cover" />
-          ) : (
-            <>
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-foreground">
-                <Plus className="h-[18px] w-[18px]" strokeWidth={2.5} aria-hidden="true" />
-              </span>
-              <span className="type-footnote text-muted-foreground">Subir foto</span>
-            </>
-          )}
-          <input type="file" accept="image/*" className="sr-only" aria-label="Subir la foto de tu físico objetivo"
-            onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onPick(f); }} />
+        <label className="w-28 shrink-0 cursor-pointer transition-transform duration-150 active:scale-[0.97]">
+          <span className={cn("relative flex h-[150px] items-center justify-center overflow-hidden rounded-chip bg-card has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring", own && "ring-[2.5px] ring-foreground")}>
+            {own ? (
+              <img src={objective!} alt="Tu objetivo" className="scan-photo-in absolute inset-0 h-full w-full object-cover" />
+            ) : (
+              <>
+                <span aria-hidden="true" className="absolute inset-x-0 inset-y-[18px] bg-foreground/[0.09]" style={POSE_MASK} />
+                <Plus className="relative h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+              </>
+            )}
+            <input type="file" accept="image/*" className="sr-only" aria-label="Subir la foto de tu físico objetivo"
+              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onPick(f); }} />
+          </span>
+          <span className={cn("mt-2 block truncate type-footnote font-bold", !own && "text-muted-foreground")}>Tu foto</span>
         </label>
         {presets.map((p) => {
           const selected = presetId === p.id;
@@ -165,18 +163,10 @@ export function ScanObjectivePicker({ presets, objective, presetId, onPick, onPr
               aria-pressed={selected}
               aria-label={`Objetivo: ${p.name}`}
               onClick={() => { void hapticSelection(); onPreset(p); }}
-              className={cn("relative h-28 w-20 shrink-0 overflow-hidden rounded-chip bg-card transition-transform duration-150 active:scale-[0.97]",
-                selected && "ring-[2.5px] ring-foreground")}
+              className="w-28 shrink-0 text-left transition-transform duration-150 active:scale-[0.97]"
             >
-              <img src={p.image_url} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />
-              <span aria-hidden="true" className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-1.5 pb-1.5 pt-5 text-left">
-                <span className="block truncate type-footnote font-semibold text-white">{p.name}</span>
-              </span>
-              {selected && (
-                <span aria-hidden="true" className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-[7px] bg-primary text-primary-foreground">
-                  <Check className="h-3 w-3" strokeWidth={3} />
-                </span>
-              )}
+              <img src={p.image_url} alt="" className={cn("h-[150px] w-full rounded-chip bg-card object-cover", selected && "ring-[2.5px] ring-foreground")} loading="lazy" decoding="async" />
+              <span className={cn("mt-2 block truncate type-footnote font-bold", !selected && "text-muted-foreground")}>{p.name}</span>
             </button>
           );
         })}

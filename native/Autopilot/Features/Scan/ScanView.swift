@@ -191,7 +191,13 @@ struct ScanView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Tus fotos").font(.apTitle1).accessibilityAddTraits(.isHeader)
+                HStack {
+                    Text("Tus fotos").font(.apTitle1).accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 12)
+                    // Sin esto no había forma de salir del escáner una vez abierto.
+                    Button("Cancelar") { Haptics.tap(); reset(); withAnimation(reduceMotion ? nil : .snappy) { started = false } }
+                        .font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground).buttonStyle(.plain).frame(minHeight: 44)
+                }
                 Text("Con una de frente basta; con las dos es más completo.")
                     .font(.apBody).foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)

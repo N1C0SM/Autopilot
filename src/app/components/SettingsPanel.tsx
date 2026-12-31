@@ -10,7 +10,9 @@ import NoticesRow from "@/app/components/NoticesRow";
 import AccountSwitcher from "@/app/components/AccountSwitcher";
 import LinkedAccounts from "@/app/components/settings/LinkedAccounts";
 import { errorMessage } from "@/shared/lib/runtimeValues";
-import { useState, useEffect, useRef, type ReactNode } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { NAV_ACTION_ID } from "@/shared/lib/settingsPages";
 import { useTheme } from "next-themes";
 import { Switch } from "@/shared/components/ui/switch";
 import { useAuth } from "@/shared/contexts/AuthContext";
@@ -31,7 +33,7 @@ const ENABLE_CALENDAR = false;
 
 import { ImagePlus,
   User, Crown, ExternalLink, Calendar, CalendarClock, Check, Unplug, Link2, RefreshCw,
-  Download, FileText, ChevronLeft, ChevronRight, Dumbbell, KeyRound, LogOut, Moon, ShieldCheck, Target, Users, Images, SlidersHorizontal, Sparkles, Bell } from "lucide-react";
+  Download, FileText, ChevronLeft, ChevronRight, Dumbbell, KeyRound, LogOut, Moon, ShieldCheck, Target, Users, Images, SlidersHorizontal, Bell, Minus, Smartphone, Sun, Trash2 } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -107,6 +109,24 @@ const OptionRow = ({ label, selected, focusable, onSelect }: { label: string; se
     </span>
   </button>
 );
+
+/**
+ * Guardar va en la barra, como al editar un contacto en el iPhone: apagado hasta que cambias algo.
+ * Sin esa barra (web ancha y admin), el botón de siempre al final.
+ */
+const SaveAction = ({ inBar, state, changed, label, onSave }: { inBar: boolean; state: RowSaveState; changed: boolean; label: string; onSave: () => void }) => {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => { setSlot(inBar ? document.getElementById(NAV_ACTION_ID) : null); }, [inBar]);
+  const text = (idle: string) => state === "saving" ? "Guardando…" : state === "saved" && !changed ? (
+    <span className="inline-flex items-center gap-1.5"><Check className="h-4 w-4" aria-hidden="true" strokeWidth={2.5} />Guardado</span>
+  ) : idle;
+  if (slot) return createPortal(
+    <button type="button" disabled={!changed || state === "saving"} onClick={() => { void hapticTap(); onSave(); }}
+      className="flex h-11 items-center rounded-full px-4 type-headline tabbar-glass transition-opacity active:opacity-60 disabled:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      {text("Guardar")}
+    </button>, slot);
+  return <Button size="lg" className="w-full" disabled={state === "saving"} onClick={onSave}>{text(label)}</Button>;
+};
 
 const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onPageChange }: {
   onUpgrade?: (plan: "training" | "full") => void;
@@ -691,6 +711,15 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
     }
   };
 
+  // Lo guardado, para saber si hay algo que guardar (`savedName` y `savedData` en la app).
+  const profileKey = JSON.stringify([name, email]);
+  const dataKey = JSON.stringify(onboarding);
+  const [savedProfileKey, setSavedProfileKey] = useState(profileKey);
+  const [savedDataKey, setSavedDataKey] = useState(dataKey);
+  useEffect(() => { if (!loading) { setSavedProfileKey(profileKey); setSavedDataKey(dataKey); } }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (profileSaveState === "saved") setSavedProfileKey(profileKey); }, [profileSaveState]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (dataSaveState === "saved") setSavedDataKey(dataKey); }, [dataSaveState]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (loading) {
     return <div className="flex items-center justify-center py-20"><Spinner size="lg" /></div>;
   }
@@ -699,6 +728,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
   const initial = (name || email).trim().charAt(0).toLocaleUpperCase("es");
   const hasPaidAccess = consumerPlan !== "free";
   const isActive = hasPaidAccess && ["active", "trialing"].includes(subscriptionStatus);
+  const offersPlus = !campaign && plans.plus && !iosNoPurchases && !hasPaidAccess && Boolean(onUpgrade);
   const planName = consumerPlan === "coach" ? TIERS.full.name : consumerPlan === "plus" ? TIERS.training.name : TIERS.free.name;
   const longDate = (value: string) =>
     new Date(value).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
@@ -732,15 +762,6 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
     setOnboarding((o) => ({ ...o, goal: value }));
   };
 
-  // Contenido de la fila de guardado: inactiva, guardando o confirmación visible.
-  const saveRowContent = (state: RowSaveState, idle: string) =>
-    state === "saving" ? "Guardando…" : state === "saved" ? (
-      <span className="inline-flex items-center gap-1.5">
-        <Check className="h-4 w-4" aria-hidden="true" strokeWidth={2.5} />
-        Guardado
-      </span>
-    ) : idle;
-
   // Arrow keys move the selection inside the goal radio group, as the Radix RadioGroup did.
   const handleGoalKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const step = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
@@ -754,6 +775,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
     selectGoal(GOALS[to].value);
     radios[to]?.focus();
   };
+  const leave = async () => { sessionStorage.removeItem("autopilot_section"); await signOut(); navigate("/login", { replace: true }); };
   const goalTabStop = GOALS.some((g) => g.value === onboarding.goal) ? onboarding.goal : GOALS[0].value;
 
   return (
@@ -791,6 +813,17 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" strokeWidth={2.5} aria-hidden="true" />
           </button>
           {!adminMode && social.code && <FriendCodeCard code={social.code} onAdded={() => { void social.load(); openPage("ajustes-amigos"); }} onOpen={() => { void hapticTap(); openPage("ajustes-amigos"); }} />}
+          {/* Sin plan de pago: Plus en una fila tranquila (`plusBanner` en la app). */}
+          {offersPlus && (
+            <button type="button" onClick={() => { void hapticTap(); openPage("ajustes-plan"); }}
+              className="surface-card flex w-full items-center gap-3.5 p-4 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <span className="min-w-0 flex-1">
+                <span className="block type-headline">Pásate a {plans.plusName}</span>
+                <span className="mt-0.5 block type-subhead text-muted-foreground">Comidas y escáner completo, 7 días gratis</span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" strokeWidth={2.5} aria-hidden="true" />
+            </button>
+          )}
           {/* Solo en una cuenta admin que está entrenando: vuelve al panel. */}
           {!adminMode && user && adminTrains(user.id) && (
             <ListGroup aria-label="Administración">
@@ -857,7 +890,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             type="button"
             aria-label="Cambiar foto de perfil"
             onClick={() => { void hapticTap(); fileInputRef.current?.click(); }}
-            className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-primary/40 bg-card transition-opacity active:opacity-70"
+            className="relative flex h-[84px] w-[84px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary transition-opacity active:opacity-70"
           >
             {avatarUrl && avatarUrl !== failedAvatarUrl ? (
               <img
@@ -880,9 +913,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             ) : null}
           </button>
           <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
-          <p className="mt-3 max-w-full truncate type-title2">{name || "Tu perfil"}</p>
-          {email ? <p className="max-w-full truncate type-body text-muted-foreground">{email}</p> : null}
-          <Button variant="outline" size="sm" className="mt-4" disabled={uploading} onClick={() => { void hapticTap(); fileInputRef.current?.click(); }}>
+          <Button variant="plain" size="sm" className="mt-1" disabled={uploading} onClick={() => { void hapticTap(); fileInputRef.current?.click(); }}>
             {uploading ? "Subiendo foto…" : "Cambiar foto"}
           </Button>
           {/* Sin foto propia, o por gusto: el icono de Autopilot, la pantera, la tortuga o las dos. */}
@@ -951,9 +982,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             />
           </FieldRow>
         </ListGroup>
-        <Button size="lg" className="w-full" disabled={profileSaveState === "saving"} onClick={() => void saveProfile()}>
-          {saveRowContent(profileSaveState, "Guardar perfil")}
-        </Button>
+        <SaveAction inBar={page === "ajustes-perfil"} state={profileSaveState} changed={profileKey !== savedProfileKey} label="Guardar perfil" onSave={() => void saveProfile()} />
 
         <ListGroup
           className={(hideForAdmin + only("ajustes-perfil")).trim()}
@@ -1047,9 +1076,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
               onChange={(list) => editOnboarding({ allergies: list.join(", ") })} />
           </>}
 
-          <Button size="lg" className="w-full" disabled={dataSaveState === "saving"} onClick={() => void saveOnboarding()}>
-            {saveRowContent(dataSaveState, "Guardar datos")}
-          </Button>
+          <SaveAction inBar={page === "ajustes-datos"} state={dataSaveState} changed={dataKey !== savedDataKey} label="Guardar datos" onSave={() => void saveOnboarding()} />
 
           <AlertDialog open={confirmingMeals} onOpenChange={setConfirmingMeals}>
             <AlertDialogContent>
@@ -1070,27 +1097,23 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
         </div>
       )}
 
-      <ListGroup
-        id="ajustes-apariencia"
-        className={`order-3 scroll-mt-20${hideForAdmin}${only("ajustes-apariencia")}`}
-        header={page ? undefined : "Apariencia"}
-        footer="Sistema cambia con tu dispositivo."
-      >
-        <div className="py-3">
-          <p className="mb-2 type-body">Modo de color</p>
-          <Tabs value={theme === "light" || theme === "dark" ? theme : "system"} onValueChange={(value) => {
-            if (value !== "system" && value !== "light" && value !== "dark") return;
-            void hapticSelection();
-            setTheme(value);
-          }}>
-            <TabsList className="w-full" aria-label="Apariencia">
-              <TabsTrigger value="system" className="flex-1" aria-controls={undefined}>Sistema</TabsTrigger>
-              <TabsTrigger value="dark" className="flex-1" aria-controls={undefined}>Oscuro</TabsTrigger>
-              <TabsTrigger value="light" className="flex-1" aria-controls={undefined}>Claro</TabsTrigger>
-            </TabsList>
-          </Tabs>
+      {/* Tres fichas con su dibujo, como en la app (`appearanceSection`). */}
+      <section id="ajustes-apariencia" aria-label="Apariencia" className={`order-3 scroll-mt-20${hideForAdmin}${only("ajustes-apariencia")}`}>
+        <h3 id="modo-apariencia" className="mb-2.5 px-4 type-subhead font-semibold text-muted-foreground">Modo de apariencia</h3>
+        <div role="group" aria-labelledby="modo-apariencia" className="grid grid-cols-3 gap-2.5">
+          {([["light", "Claro", Sun], ["dark", "Oscuro", Moon], ["system", "Sistema", Smartphone]] as const).map(([value, label, Icon]) => {
+            const on = (theme === "light" || theme === "dark" ? theme : "system") === value;
+            return (
+              <button key={value} type="button" aria-pressed={on} onClick={() => { void hapticSelection(); setTheme(value); }}
+                className={`surface-card flex min-h-[84px] flex-col items-center justify-center gap-2 border-[2.5px] transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${on ? "border-foreground" : "border-transparent"}`}>
+                <Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
+                <span className={`type-subhead ${on ? "font-semibold" : ""}`}>{label}</span>
+              </button>
+            );
+          })}
         </div>
-      </ListGroup>
+        <p className="mt-2.5 type-footnote text-muted-foreground">Sistema cambia con tu dispositivo.</p>
+      </section>
 
       {/* Workout preferences */}
       <ListGroup
@@ -1182,7 +1205,6 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
       )}
 
       <div id="ajustes-contrasena" className={`order-5 scroll-mt-20 space-y-6${only("ajustes-contrasena")}`}>
-        <LinkedAccounts />
         <ListGroup>
           <FieldRow label="Nueva" htmlFor="settings-new-password">
             <Input
@@ -1210,10 +1232,13 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
               className={rowInput}
             />
           </FieldRow>
+          <div className="py-3">
+            <Button size="lg" className="w-full" disabled={changingPassword || newPassword.length < 6 || newPassword !== confirmPassword} onClick={() => void changePassword()}>
+              {changingPassword ? "Cambiando…" : "Cambiar contraseña"}
+            </Button>
+          </div>
         </ListGroup>
-        <Button size="lg" className="w-full" disabled={changingPassword || newPassword.length < 6 || newPassword !== confirmPassword} onClick={() => void changePassword()}>
-          {changingPassword ? "Cambiando…" : "Cambiar contraseña"}
-        </Button>
+        <LinkedAccounts />
       </div>
 
       {/* Subscription */}
@@ -1222,24 +1247,26 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
           title={`Plan ${planName}`}
           current
           status={isActive
-            ? (subscriptionStatus === "trialing" ? "Prueba gratuita activa" : "Suscripción activa")
+            ? (subscriptionEnd
+              ? `${subscriptionStatus === "trialing" ? "Prueba gratuita hasta el" : "Se renueva el"} ${new Date(subscriptionEnd).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}`
+              : subscriptionStatus === "trialing" ? "Prueba gratuita activa" : "Suscripción activa")
             : hasPaidAccess ? "Acceso activo (pago único)" : "Gratis"}
           perks={consumerPlan === "coach" ? TIERS.full.features : consumerPlan === "plus" ? TIERS.training.features : TIERS.free.features}
-        />
-        {hasPaidAccess && <ListGroup header="Suscripción" footer={subscriptionFooter}>
-          {subscriptionEnd && isActive ? (
-            <ListRow
-              icon={<Calendar className="text-muted-foreground" />}
-              title={subscriptionStatus === "trialing" ? "Fin de la prueba" : "Próxima renovación"}
-              value={new Date(subscriptionEnd).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })}
-            />
-          ) : null}
+        >
+          {/* Se cancela aquí mismo, sin portales: en iOS (§3.1.1) y también en la web. */}
+          {isActive && (
+            <div className="space-y-2 text-center">
+              <Button variant="destructive" size="lg" className="w-full" disabled={cancelling} onClick={() => { void hapticNotify("warning"); setConfirmingCancel(true); }}>Cancelar suscripción</Button>
+              <p className="type-footnote text-muted-foreground">Mantienes el acceso hasta el final del periodo que ya has pagado y no se te volverá a cobrar.</p>
+            </div>
+          )}
+        </PlanCard>
+        {hasPaidAccess && <ListGroup aria-label="Tu suscripción" footer={subscriptionFooter}>
           {hasPaidAccess && currentPlan ? (
             <ListRow title="Plan actual" value={iosNoPurchases ? planCycle : `${planCycle} (${planCyclePrice})`} />
           ) : null}
           {hasPaidAccess && !campaign ? (
             <ListRow
-              icon={<Sparkles className="text-muted-foreground" />}
               title="Ver lo que has desbloqueado"
               chevron
               onClick={() => { void hapticTap(); window.dispatchEvent(new Event(OPEN_PLUS_WELCOME)); }}
@@ -1247,19 +1274,10 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
           ) : null}
           {!iosNoPurchases ? (
             <ListRow
-              icon={<ExternalLink className="text-muted-foreground" />}
               title="Gestionar suscripción"
               chevron={!loadingPortal}
               trailing={loadingPortal ? <Spinner size="sm" /> : undefined}
               onClick={() => { if (!loadingPortal) void handleManageSubscription(); }}
-            />
-          ) : null}
-          {isActive ? (
-            // Se cancela aquí mismo, sin portales: en iOS (§3.1.1) y también en la web.
-            <ListRow
-              destructive
-              title="Cancelar suscripción"
-              onClick={() => { void hapticNotify("warning"); setConfirmingCancel(true); }}
             />
           ) : null}
         </ListGroup>}
@@ -1280,10 +1298,11 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-        {!campaign && plans.plus && !iosNoPurchases && !hasPaidAccess && onUpgrade && (
-          <PlanCard title={`Plan ${plans.plusName}`} current={false} status={`7 días de prueba, después ${euro(plans.plusPrice)} al mes`} perks={TIERS.training.features}>
-            <Button variant="hero" size="lg" className="w-full" onClick={() => { void hapticTap(); onUpgrade("training"); }}>
-              Mejorar a {plans.plusName} · {euro(plans.plusPrice)}/mes
+        {hasPaidAccess && !campaign && <PlanCard title="Plan Free" current={false} status="Lo que conservas si cancelas" perks={TIERS.free.features} />}
+        {offersPlus && (
+          <PlanCard title={`Plan ${plans.plusName}`} current={false} status={`7 días gratis, después ${euro(plans.plusPrice)} al mes`} perks={TIERS.training.features}>
+            <Button size="lg" className="w-full" onClick={() => { void hapticTap(); onUpgrade?.("training"); }}>
+              Probar {plans.plusName} 7 días gratis
             </Button>
           </PlanCard>
         )}
@@ -1347,6 +1366,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             icon={<Download className="text-muted-foreground" />}
             title={exporting ? "Generando…" : "Exportar mis datos"}
             subtitle="Un archivo con todo lo que guardamos de ti."
+            chevron={!exporting}
             trailing={exporting ? <Spinner size="sm" /> : undefined}
             onClick={() => { if (!exporting) void exportMyData(); }}
           />
@@ -1373,25 +1393,35 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
       </div>
 
       {/* Sign out */}
-      <ListGroup className={`order-9${onHub}`} header="Sesión">
+      <ListGroup className={`order-9${onHub}`} aria-label="Sesión">
         <ListRow
-          icon={<LogOut className="text-destructive" />}
           title="Cerrar sesión"
           destructive
-          onClick={async () => { sessionStorage.removeItem("autopilot_section"); await signOut(); navigate("/login", { replace: true }); }}
+          onClick={() => void leave()}
         />
-        {/* Eliminar cuenta en la misma tarjeta que «Cerrar sesión», como en Ajustes de iOS y en el iPhone. */}
-        {!hideForAdmin && (
-          <ListRow
-            title="Eliminar cuenta"
-            destructive
-            onClick={() => { void hapticNotify("warning"); setConfirmingDelete(true); }}
-          />
-        )}
+        {/* En la misma tarjeta que «Cerrar sesión»; abre su pantalla, como en el iPhone. */}
+        {!hideForAdmin && <ListRow title="Eliminar cuenta" chevron onClick={() => { void hapticTap(); openPage("ajustes-eliminar"); }} />}
       </ListGroup>
 
-      {/* Delete account: confirmación */}
-      <div className={`order-10${hideForAdmin}${onHub}`}>
+      {/* «Eliminar cuenta» (`deleteAccountPage` en la app): qué se borra, el botón rojo con confirmación y «Cerrar sesión». */}
+      <div id="ajustes-eliminar" className={`order-10 flex flex-col gap-6${hideForAdmin}${only("ajustes-eliminar")}`}>
+        <div className="flex flex-col items-center gap-2.5 py-1 text-center">
+          <span aria-hidden="true" className="flex h-16 w-16 items-center justify-center rounded-full bg-destructive/15 text-destructive"><Trash2 className="h-7 w-7" strokeWidth={1.75} /></span>
+          <h2 className="type-title2">Eliminar tu cuenta</h2>
+          <p className="type-subhead text-muted-foreground">Esta acción es permanente y no se podrá deshacer.</p>
+        </div>
+        <section className="surface-card p-[18px]">
+          <h3 className="type-headline">Qué se eliminará</h3>
+          <ul className="mt-3 space-y-3">
+            {["Tu perfil y configuración.", "Todos tus entrenos, progreso y récords.", "Tu histórico de nutrición.", "Tus escáneres y fotografías.", "La información de tu suscripción."].map((item) => (
+              <li key={item} className="flex items-center gap-2.5 type-subhead"><Minus className="h-3.5 w-3.5 shrink-0 text-muted-foreground" strokeWidth={2.5} aria-hidden="true" />{item}</li>
+            ))}
+          </ul>
+        </section>
+        <div className="space-y-3">
+          <Button variant="destructive" size="lg" className="w-full" onClick={() => { void hapticNotify("warning"); setConfirmingDelete(true); }}><Trash2 className="h-4 w-4" aria-hidden="true" />Eliminar cuenta</Button>
+          <Button variant="secondary" size="lg" className="w-full" onClick={() => void leave()}><LogOut className="h-4 w-4" aria-hidden="true" />Cerrar sesión</Button>
+        </div>
         <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
           <AlertDialogContent>
             <AlertDialogHeader>

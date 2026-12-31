@@ -903,7 +903,7 @@ struct AccountView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Qué se eliminará").font(.apHeadline)
                     ForEach(["Tu perfil y configuración.", "Todos tus entrenos, progreso y récords.", "Tu histórico de nutrición.",
-                             "Tus escaneos y fotografías.", "La información de tu suscripción."], id: \.self) { item in
+                             "Tus escáneres y fotografías.", "La información de tu suscripción."], id: \.self) { item in
                         HStack(spacing: 10) {
                             Image(systemName: "minus").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted)
                             Text(item).font(.apSubhead)
@@ -1899,7 +1899,7 @@ enum PlusPerks {
     ]
     static let all = [
         "Todo lo de Free",
-        "Escáner completo: composición, músculos, postura, protocolo y tu yo futuro",
+        "Escáner completo: composición, músculos, postura y qué hacer para mejorar",
         "Comidas de cada día según tus gustos y alergias",
         "Progresión de cargas calculada con tus registros",
         "Estadísticas avanzadas de tu evolución",

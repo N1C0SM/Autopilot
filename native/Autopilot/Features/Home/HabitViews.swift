@@ -1637,11 +1637,15 @@ struct FriendCodeField: View {
 /// Sin la función en el servidor no sale.
 struct FriendCodeCard: View {
     let onOpen: () -> Void
+    /// El último, guardado: la tarjeta sale en el primer instante. Es de esta cuenta.
     @State private var code: String?
     @State private var copied = false
+    @EnvironmentObject private var session: SessionModel
+    private var cacheKey: String { "friend-code-\(session.userIdString ?? "")" }
 
     var body: some View {
-        Group {
+        // Con un contenedor de verdad: en un `Group` vacío la carga no llegaba a arrancar y la tarjeta no salía nunca.
+        VStack(spacing: 0) {
             if let code {
                 VStack(spacing: 0) {
                     Button { Haptics.selection(); onOpen() } label: {
@@ -1669,7 +1673,14 @@ struct FriendCodeCard: View {
                 .padding(.horizontal, 16).padding(.bottom, 16).surface(Radius.card)
             }
         }
-        .task { if code == nil { code = try? await Backend.client.rpc("get_friend_code").execute().value } }
+        .onAppear { if code == nil { code = UserDefaults.standard.string(forKey: cacheKey) } }
+        .task(id: cacheKey) {
+            // En su propia tarea: repintar Ajustes no corta la petición.
+            let fresh: String? = await Task { try? await Backend.client.rpc("get_friend_code").execute().value }.value
+            guard let fresh else { return }
+            code = fresh
+            UserDefaults.standard.set(fresh, forKey: cacheKey)
+        }
     }
 
     private func copy(_ code: String) {

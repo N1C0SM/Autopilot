@@ -139,7 +139,10 @@ describe("settings account deletion", () => {
     ["trialing", "Tienes una prueba activa", "Al eliminar la cuenta cancelas la prueba y pierdes el acceso de inmediato — aunque aún no se te haya cobrado."],
   ])("warns about a %s subscription before deleting the account", async (status, title, body) => {
     mocks.status = status; show();
-    fireEvent.click(await screen.findByRole("button", { name: "Eliminar cuenta" }));
+    // La fila abre su pantalla; el botón rojo, la confirmación.
+    fireEvent.click((await screen.findAllByRole("button", { name: "Eliminar cuenta" }))[0]);
+    expect(await screen.findByText("Qué se eliminará")).toBeVisible();
+    fireEvent.click(screen.getAllByRole("button", { name: "Eliminar cuenta" }).at(-1)!);
     const dialog = await screen.findByRole("alertdialog");
     expect(within(dialog).getByText(title)).toBeVisible();
     expect(within(dialog).getByText(body)).toBeVisible();
@@ -147,7 +150,10 @@ describe("settings account deletion", () => {
   });
   it("shows no subscription warning when a free account is deleted", async () => {
     mocks.tier = "free"; show();
-    fireEvent.click(await screen.findByRole("button", { name: "Eliminar cuenta" }));
+    // La fila abre su pantalla; el botón rojo, la confirmación.
+    fireEvent.click((await screen.findAllByRole("button", { name: "Eliminar cuenta" }))[0]);
+    expect(await screen.findByText("Qué se eliminará")).toBeVisible();
+    fireEvent.click(screen.getAllByRole("button", { name: "Eliminar cuenta" }).at(-1)!);
     const dialog = await screen.findByRole("alertdialog");
     expect(within(dialog).getByText(/Esta acción elimina permanentemente tu cuenta/)).toBeVisible();
     expect(within(dialog).queryByText(/Tienes una (suscripción|prueba) activa/)).not.toBeInTheDocument();
@@ -164,8 +170,8 @@ describe("settings purchase surfaces", () => {
   });
   it("offers the upgrade and the trial to a free account outside iOS", async () => {
     mocks.tier = "free"; showWithUpgrade();
-    expect(await screen.findByRole("button", { name: /^Mejorar a/ })).toBeVisible();
-    expect(screen.getByText(/7 días de prueba/)).toBeVisible();
+    expect(await screen.findByRole("button", { name: /^Probar .+ 7 días gratis$/ })).toBeVisible();
+    expect(screen.getByText(/^7 días gratis, después .+ al mes$/)).toBeVisible();
   });
   it("shows no price, offer or external billing on iOS, but lets you cancel in-app", async () => {
     mocks.ios = true; mocks.plan = "monthly";
@@ -184,8 +190,8 @@ describe("settings purchase surfaces", () => {
     mocks.ios = true; mocks.tier = "free";
     const { container } = showWithUpgrade();
     expect(await screen.findByText("Plan Free")).toBeVisible();
-    expect(screen.queryByRole("button", { name: /Mejorar a|Ver (planes|Plus)/i })).not.toBeInTheDocument();
-    expect(screen.queryByText(/7 días de prueba/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Probar|Pásate a|Ver (planes|Plus)/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/7 días gratis/)).not.toBeInTheDocument();
     expect(container).not.toHaveTextContent("€");
   });
 });

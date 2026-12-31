@@ -4,6 +4,7 @@ import { supportsMultipleAccounts } from "@/shared/lib/platform";
 import { BookOpen, ChevronLeft } from "lucide-react";
 import NavBar from "@/shared/components/native/NavBar";
 import { hapticTap } from "@/shared/lib/native";
+import { NAV_ACTION_ID } from "@/shared/lib/settingsPages";
 
 interface Props {
   title: string;
@@ -61,7 +62,7 @@ const MobileHeader = forwardRef<HTMLElement, Props>(
         ) : leading ? <div className="ml-2">{leading}</div> : undefined}
         titleAsHeading={titleAsHeading}
         solid={solid}
-        trailing={back ? undefined : (
+        trailing={back ? <div id={NAV_ACTION_ID} className="mr-2 flex" /> : (
           <div className="tabbar-glass mr-2 flex h-11 items-center rounded-full px-1">
             {onResources && (
               <button

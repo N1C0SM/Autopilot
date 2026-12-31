@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, Copy, Lock, PersonStanding } from "lucide-react";
+import { Copy, Lock, PersonStanding } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { useAuth } from "@/shared/contexts/AuthContext";
@@ -27,7 +27,7 @@ import {
 /**
  * Progreso → Scan con cuenta: calcado de la app (`ScanView.swift`), que es la referencia.
  * Mismas piezas y en el mismo orden: portada, fotos de delante y de atrás, «Tu físico
- * objetivo», «Cómo tomar las fotos» y «Analizar mi físico»; la misma espera por pasos y el mismo
+ * objetivo», «Consejos para un buen escaneo» y «Continuar»; la misma espera por pasos y el mismo
  * resultado (con el detalle de Plus y «Compartir resumen»). El scan público de la landing
  * (`pages/Scan.tsx`) sigue siendo el embudo para visitantes.
  */
@@ -48,7 +48,7 @@ const toDataUrl = async (input: File) => {
   });
 };
 
-export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?: () => void; onPlanApplied?: () => void }) {
+export default function ProgressScan({ onScanned, onPlanApplied, onCancel }: { onScanned?: () => void; onPlanApplied?: () => void; /** Salir sin escanear. */ onCancel?: () => void }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const plans = usePlanAvailability();
@@ -361,12 +361,15 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
           <ScanHeader
             title="Tus fotos"
             subtitle="Con una de frente basta; con las dos es más completo."
+            action={onCancel && <Button variant="plain" size="sm" className="-mr-3 shrink-0" onClick={onCancel}>Cancelar</Button>}
           />
 
           <div className="grid grid-cols-2 gap-3">
             <ScanPhotoTile title="Foto de delante" hint="Cuerpo completo" badge="Recomendada" image={front} onFile={(f) => pick(f, true)} />
             <ScanPhotoTile title="Foto de atrás" hint="Cuerpo completo" badge="Opcional" image={back} onFile={(f) => pick(f, false)} />
           </div>
+
+          <ScanTips />
 
           <ScanObjectivePicker
             presets={presets}
@@ -377,14 +380,11 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
             onClear={() => { setObjective(null); setPresetId(null); }}
           />
 
-          <ScanTips />
-
           {error && <ScanErrorNotice message={error} />}
-          <Button size="lg" className="h-14 w-full" disabled={(!front && !back) || preparing > 0} onClick={() => void analyze()}>
-            Analizar mi físico
-            <ArrowRight className="h-5 w-5" aria-hidden="true" />
+          <Button size="lg" className="w-full" disabled={(!front && !back) || preparing > 0} onClick={() => void analyze()}>
+            Continuar
           </Button>
-          <ScanPrivacyNote text="Privado: solo para tu análisis · Menos de 1 minuto" />
+          <div className="flex justify-center"><ScanPrivacyNote text="Privado: solo para tu análisis · Menos de 1 minuto" /></div>
         </motion.div>
       )}
     </AnimatePresence>
