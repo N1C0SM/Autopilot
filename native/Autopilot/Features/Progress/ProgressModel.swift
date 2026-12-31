@@ -62,6 +62,24 @@ struct PhotoScanInfo {
 /// Estado de la pantalla. Todo lo que se publica ya viene calculado y formateado: la vista no hace trabajo.
 @MainActor
 final class ProgressModel: ObservableObject {
+    /// Uno para toda la app: se prepara al abrirla y Progreso sale ya pintado.
+    static let shared = ProgressModel()
+
+    /// Tras pintar Hoy: lo último guardado y la silueta se leen fuera del hilo principal; la red pone los datos al día.
+    func preload(userId: UUID) async {
+        if Self.cache[userId] == nil {
+            let shot = await Task.detached(priority: .userInitiated) {
+                _ = BodyMap.zones
+                return Snapshots.load(Snapshot.self, Self.cacheKey(userId))
+            }.value
+            if let shot, Self.cache[userId] == nil {
+                HabitProgress.ready[userId.uuidString.lowercased()] = await Task.detached(priority: .userInitiated) { HabitProgress.build(history: shot.history) }.value
+                if Self.cache[userId] == nil { Self.store(shot, for: userId) }
+            }
+        }
+        await load(userId: userId)
+    }
+
     struct Weight: Codable { let date: Date; let kg: Double }
 
     struct Record: Codable {
@@ -322,12 +340,11 @@ final class ProgressModel: ObservableObject {
             }
         }
 
-        // «Por ejercicio», Récords, peso corporal y la identidad de la biblioteca: independientes, en paralelo.
+        // «Por ejercicio», Récords y la identidad de la biblioteca: independientes, en paralelo.
         async let allFetch = Self.allLogs(userId: userId)
         async let recordsFetch = Self.recordRows(userId: userId)
-        async let weightsFetch = Self.weightRows(userId: userId)
         async let identityFetch = Self.identityRows()
-        let (allLogs, recordRows, weightRows, identityRows) = await (allFetch, recordsFetch, weightsFetch, identityFetch)
+        let (allLogs, recordRows, identityRows) = await (allFetch, recordsFetch, identityFetch)
         guard !isStale(gen) else { return }
 
         // Si falló la red, «Por ejercicio» y «Récords» se quedaban en esqueleto para siempre.
@@ -342,10 +359,10 @@ final class ProgressModel: ObservableObject {
         }
 
         // Índice e historial se preparan fuera del hilo principal: la vista solo recibe lo ya listo.
-        let (index, detail) = await Task.detached(priority: .utility) {
+        let (index, detail, habit) = await Task.detached(priority: .userInitiated) {
             let index = ProgressCompute.identityIndex(identityRows ?? [])
-            let detail = ProgressCompute.detail(allLogs: allLogs, recordRows: recordRows, weightRows: weightRows ?? [], index: index)
-            return (index, detail)
+            let detail = ProgressCompute.detail(allLogs: allLogs, recordRows: recordRows, weightRows: [], index: index)
+            return (index, detail, HabitProgress.build(history: detail.history))
         }.value
         guard !isStale(gen) else { return }
 
@@ -356,10 +373,11 @@ final class ProgressModel: ObservableObject {
         // no hay conexión, su miniatura sigue (el archivo ya está en la caché de imágenes del disco).
         images = snapshot.exerciseImages.filter { imageNames.contains($0.key) }.merging(images) { _, new in new }
 
-        let records = await Task.detached(priority: .utility) {
+        let records = await Task.detached(priority: .userInitiated) {
             ProgressCompute.records(rows: recordRows, images: images, index: index, history: detail.history)
         }.value
         guard !isStale(gen) else { return }
+        HabitProgress.ready[userId.uuidString.lowercased()] = habit
 
         apply { shot in
             shot.history = detail.history
@@ -367,7 +385,6 @@ final class ProgressModel: ObservableObject {
             shot.exerciseImages = images
             shot.records = records
             shot.bestRecord = records.max { $0.e1rm < $1.e1rm }
-            shot.weights = detail.weights
             shot.overview = ProgressCompute.trainingOverview(history: detail.history)
             shot.detailsAt = Date()
             shot.detailsError = nil
@@ -378,6 +395,8 @@ final class ProgressModel: ObservableObject {
             StreakStore.save(snapshot.overview.streakWeeks, userId: uid)
         }
         persist(userId)
+        // El primer peso (el del cuestionario) queda apuntado, sin que Progreso lo espere.
+        Task.detached(priority: .background) { _ = await Self.weightRows(userId: userId) }
 
         // Con «Por ejercicio» y Récords ya publicados se prepara «Físico» en segundo plano.
         // También si las firmas guardadas tienen más de 45 min (caducan): se vuelven a pedir.

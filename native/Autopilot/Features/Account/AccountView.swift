@@ -1514,6 +1514,8 @@ struct AccountView: View {
             apply(fresh)
             fresh.save(id)
             profileLoaded = true
+            // La ficha dice otra cosa que la barra (Plus puesto o quitado en el panel): se pregunta ya.
+            if paid != NutritionAccess.shared.isOn { await NutritionAccess.shared.refresh(id) }
             savedName = name
         }
         isAdmin = session.role == .admin

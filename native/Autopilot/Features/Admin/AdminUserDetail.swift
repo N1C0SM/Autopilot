@@ -496,6 +496,8 @@ struct AdminUserFullDetail: View {
                 struct E: Encodable { let user_id: String; let plan: String; let source: String; let status: String; let expires_at: String? }
                 _ = try? await Backend.client.from("entitlements").upsert(E(user_id: userId, plan: value == "training" ? "plus" : "coach", source: "manual", status: "active", expires_at: nil), onConflict: "user_id,plan,source").execute()
             }
+            // Tu propia cuenta: la app se entera al momento.
+            if let me = UUID(uuidString: userId), me == Backend.client.auth.currentUser?.id { await NutritionAccess.shared.refresh(me) }
             show("Plan: \(name)")
             await load()
         } catch {

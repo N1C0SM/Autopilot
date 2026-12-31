@@ -21,7 +21,7 @@ struct ProgressScreen: View {
     static var pendingRecordsOpen = false
     @EnvironmentObject private var session: SessionModel
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @StateObject private var model = ProgressModel()
+    @StateObject private var model = ProgressModel.shared
     /// Para «Ir a entrenar» desde Récords vacío (como `onNavigate` de Inicio).
     var onNavigate: (AppSection) -> Void = { _ in }
     /// Días que ya cuenta la racha de Hoy: el mismo número y el mismo calendario en las dos pantallas.

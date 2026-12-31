@@ -418,6 +418,9 @@ struct WorkoutCalendar: View {
 // MARK: - Progreso: resumen, niveles, logros y amigos
 
 struct HabitProgress {
+    /// Lo último calculado de cada cuenta: al entrar en Progreso ya está hecho.
+    @MainActor static var ready: [String: HabitProgress] = [:]
+
     struct ExerciseLevel: Identifiable { let id: String; let level: HabitRules.Level }
     var levels: [ExerciseLevel] = []
     var unlocked: [HabitRules.Achievement] = []
@@ -611,7 +614,8 @@ struct HabitProgressSection: View {
     /// Tu mejor marca, en su widget; al tocar, todas.
     var mark: Mark? = nil
     var onMarks: () -> Void = {}
-    @State private var data: HabitProgress?
+    @State private var built: HabitProgress?
+    private var data: HabitProgress? { built ?? userId.flatMap { HabitProgress.ready[$0] } }
     @State private var celebrating: HabitRules.Achievement?
     @State private var panel: Panel?
     @State private var challenges: [Challenge] = []
@@ -662,9 +666,9 @@ struct HabitProgressSection: View {
         }
         .task(id: history) {
             let source = history
-            let built = await Task.detached(priority: .utility) { HabitProgress.build(history: source) }.value
+            let built = await Task.detached(priority: .userInitiated) { HabitProgress.build(history: source) }.value
             guard !Task.isCancelled else { return }
-            data = built
+            self.built = built
             if !built.ranks.isEmpty { await MuscleRank.publish(built.ranks) }
             if let userId, !source.isEmpty { celebrating = AchievementStore.takeNew(built.unlocked, userId: userId).last }
             // Los retos se dan por hechos solos en cuanto tus series lo dicen.

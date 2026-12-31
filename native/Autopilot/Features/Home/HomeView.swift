@@ -966,6 +966,8 @@ struct HomeView: View {
         let stamp = model.completions.filter { $0.date == LocalDate.string() }.map(\.day).joined(separator: ",")
         Task.detached(priority: .utility) { await MuscleRank.sync(userId: id, stamp: stamp) }
         Task { await AppLook.applyDefaultIcon() }
+        // Progreso, listo antes de tocarlo.
+        Task { await ProgressModel.shared.preload(userId: id) }
         // Un único estado (y a la caché) al terminar la fase: sin redibujados en cadena.
         var snap = makeSnapshot(firstName: firstName, calories: nutrition.kcal)
         snap.macros = nutrition.macros

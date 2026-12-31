@@ -551,6 +551,8 @@ struct MainShell: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await nutrition.refresh(session.userId) } }
         }
+        // De administrar a entrenar: el plan pudo cambiar en el panel.
+        .onChange(of: session.role) { Task { await nutrition.refresh(session.userId) } }
         .task(id: session.userIdString) {
             refreshResumeDraft()
             openOngoingWorkout()
