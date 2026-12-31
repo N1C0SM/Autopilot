@@ -173,9 +173,18 @@ struct RootView: View {
         #endif
     }
 
+    /// En el iPhone, primero solo el logo: montar la app bloquea el primer fotograma y, a la vez, no se vería hasta que ya se va.
+    #if os(iOS)
+    @State private var mounted = false
+    #else
+    @State private var mounted = true
+    #endif
+
     var body: some View {
         Group {
-            if previewingHome {
+            if !mounted {
+                Color("LaunchBackground").ignoresSafeArea()
+            } else if previewingHome {
                 #if DEBUG
                 HomeView(onNavigate: { _ in })
                 #endif
@@ -199,7 +208,7 @@ struct RootView: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: session.session?.user.id)
-        .overlay { LaunchCover(ready: session.ready, userId: session.userIdString) }
+        .overlay { LaunchCover(ready: session.ready, userId: session.userIdString) { mounted = true } }
     }
 }
 
@@ -208,6 +217,8 @@ struct RootView: View {
 private struct LaunchCover: View {
     let ready: Bool
     let userId: String?
+    /// El logo ya está en pantalla: se monta la app debajo.
+    let onShown: () -> Void
     @State private var leaving = false
     @State private var gone = false
 
@@ -221,9 +232,12 @@ private struct LaunchCover: View {
                 .allowsHitTesting(!leaving)
                 .accessibilityHidden(true)
                 .task(id: ready) {
+                    try? await Task.sleep(for: .milliseconds(60))
+                    onShown()
                     guard ready else { return }
                     let hurry = HomeView.pendingStartToday || userId.flatMap { ActiveWorkout.restore(userId: $0) }?.date == LocalDate.string()
-                    if !hurry { try? await Task.sleep(for: .milliseconds(1300)) }
+                    // Cuenta desde que la app está montada: un segundo de logo quieto y, sin tirones, el fundido.
+                    try? await Task.sleep(for: .milliseconds(hurry ? 100 : 1000))
                     withAnimation(.easeInOut(duration: 0.45)) { leaving = true }
                     try? await Task.sleep(for: .milliseconds(500))
                     gone = true

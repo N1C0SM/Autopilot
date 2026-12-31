@@ -61,7 +61,11 @@ struct AutopilotApp: App {
                         QuickAction.request("dinero")
                         #endif
                     } else if url.host() == "comer" {
-                        NotificationCenter.default.post(name: .goToSection, object: NutritionAccess.shared.isOn ? AppSection.nutrition : AppSection.home)
+                        // En frío, la app se monta un instante después que el logo.
+                        Task { @MainActor in
+                            try? await Task.sleep(for: .milliseconds(300))
+                            NotificationCenter.default.post(name: .goToSection, object: NutritionAccess.shared.isOn ? AppSection.nutrition : AppSection.home)
+                        }
                     }
                 }
                 .tint(Palette.gold)
