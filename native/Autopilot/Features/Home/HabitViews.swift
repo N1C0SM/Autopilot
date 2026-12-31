@@ -1150,6 +1150,41 @@ struct Celebration: Identifiable {
     init?(_ items: [HabitRules.Achievement]) { if items.isEmpty { return nil }; self.items = Array(items.suffix(3)) }
 }
 
+/// Administración → «Probar las medallas»: todas, y al tocar una se ve como al ganarla (`MedalTester` en la web). No se gana nada.
+struct MedalTester: View {
+    @State private var testing: Celebration?
+    @Environment(\.dismiss) private var dismiss
+    /// Un reto tuyo también tiene su medalla, sin premio detrás.
+    private let items = HabitRules.achievements + [.init(id: "reto", title: "Un reto tuyo", detail: "100 kg en press banca", kind: .level, target: 100, badge: "100")]
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 12, alignment: .top)], spacing: 20) {
+                    ForEach(items) { item in
+                        Button { Haptics.selection(); testing = Celebration([item]) } label: {
+                            VStack(spacing: 8) {
+                                MedalArt(achievement: item, progress: 1).frame(width: 84, height: 84)
+                                Text(item.title).font(.apFootnote).foregroundStyle(Palette.foreground).multilineTextAlignment(.center).lineLimit(2)
+                            }
+                            .frame(maxWidth: .infinity).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.pressableCard(scale: 0.94))
+                    }
+                }
+                .padding(20)
+            }
+            .background(Palette.background.ignoresSafeArea())
+            .navigationTitle("Probar las medallas")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } } }
+        }
+        .sheet(item: $testing) { MedalReveal(items: $0.items) { testing = nil } }
+    }
+}
+
 // MARK: - Amigos
 
 /// Solo aparece si el servidor ya tiene la función (`20261228170000_friends.sql`); si no, no se enseña nada.

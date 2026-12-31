@@ -600,11 +600,14 @@ struct AccountView: View {
                     }
                 }
                 #endif
+                hubRow("medal", "Probar las medallas", trailing: { EmptyView() }) { testingMedals = true }
                 hubRow("photo.on.rectangle", "Ver cómo funciona la app", trailing: { EmptyView() }) { AppTourState.shared.show() }
             }
+            .sheet(isPresented: $testingMedals) { MedalTester() }
         }
     }
     @State private var noticesBlocked = false
+    @State private var testingMedals = false
 
     #if os(iOS)
     /// Encender pide el permiso si falta; si está denegado, se queda apagado y se dice dónde darlo.

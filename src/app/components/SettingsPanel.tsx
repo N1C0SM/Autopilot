@@ -7,6 +7,7 @@ import { lookFaces, useAppLook } from "@/shared/lib/appLook";
 import { OPEN_PLUS_WELCOME, OPEN_TOUR } from "@/shared/lib/plusWelcome";
 import { FOOD_COPY, FOOD_LIKES, readAllergies, readLikes, writeLikes } from "@/shared/lib/foodPrefs";
 import { FoodPicker } from "@/app/components/FoodPicker";
+import { MedalTester } from "@/app/components/habit/MedalReveal";
 import RestSoundSettings from "@/app/components/settings/RestSoundSettings";
 import PlanCard from "@/app/components/settings/PlanCard";
 import NoticesRow from "@/app/components/NoticesRow";
@@ -37,7 +38,7 @@ const ENABLE_CALENDAR = false;
 
 import { ImagePlus,
   User, ExternalLink, Calendar, CalendarClock, Check, Unplug, Link2, RefreshCw,
-  Download, FileText, MessageSquare, ChevronLeft, ChevronRight, Dumbbell, KeyRound, Lock, LogOut, Moon, ShieldCheck, Target, Users, Images, SlidersHorizontal, Minus, Smartphone, Sun, Trash2 } from "lucide-react";
+  Download, FileText, MessageSquare, ChevronLeft, ChevronRight, Dumbbell, KeyRound, Lock, LogOut, Medal, Moon, ShieldCheck, Target, Users, Images, SlidersHorizontal, Minus, Smartphone, Sun, Trash2 } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -182,6 +183,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
   const [avatarUrl, setAvatarUrl] = useState("");
   // URL de la foto que no cargó: se muestra la inicial en vez del icono de imagen rota.
   const [failedAvatarUrl, setFailedAvatarUrl] = useState("");
+  const [testingMedals, setTestingMedals] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [privacy, setPrivacy] = useState({ name_public: false, avatar_public: false, progress_public: false });
   const updatePrivacy = async (key: keyof typeof privacy, value: boolean) => {
@@ -881,6 +883,12 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             onClick={() => { void hapticTap(); setAdminTrains(user.id, false); navigate("/admin"); }}
           />
           <ListRow
+            leading={<span aria-hidden className="flex h-8 w-7 items-center justify-center"><Medal className="h-5 w-5 text-foreground" strokeWidth={1.75} /></span>}
+            title="Probar las medallas"
+            chevron
+            onClick={() => { void hapticTap(); setTestingMedals(true); }}
+          />
+          <ListRow
             leading={<span aria-hidden className="flex h-8 w-7 items-center justify-center"><Images className="h-5 w-5 text-foreground" strokeWidth={1.75} /></span>}
             title="Ver cómo funciona la app"
             chevron
@@ -888,6 +896,8 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
           />
         </ListGroup>
       )}
+
+      <MedalTester open={testingMedals} onOpenChange={setTestingMedals} />
 
       {/* Sign out */}
       <ListGroup className={`order-9${onHub}`} aria-label="Sesión">
