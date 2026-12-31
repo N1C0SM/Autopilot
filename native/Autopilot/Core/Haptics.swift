@@ -47,6 +47,37 @@ enum Haptics {
 
 // MARK: - Final del descanso
 
+/// El reproductor, entero en su propia cola: encender el audio, sonar y apagarlo puede tardar, y en el hilo de la pantalla daba un tirón.
+private final class RestRinger: @unchecked Sendable {
+    private let queue = DispatchQueue(label: "app.autopilotplan.audio", qos: .userInitiated)
+    /// Solo se toca dentro de `queue`.
+    private var player: AVAudioPlayer?
+
+    func play(_ url: URL) {
+        queue.async { [self] in
+            player?.stop()
+            guard let next = try? AVAudioPlayer(contentsOf: url) else { player = nil; return }
+            #if os(iOS)
+            try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers, .duckOthers])
+            try? AVAudioSession.sharedInstance().setActive(true)
+            #endif
+            player = next
+            next.play()
+            queue.asyncAfter(deadline: .now() + next.duration + 0.2) { [self] in if player === next { finish() } }
+        }
+    }
+
+    func stop() { queue.async { [self] in finish() } }
+
+    private func finish() {
+        guard player != nil else { return }
+        player?.stop(); player = nil
+        #if os(iOS)
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        #endif
+    }
+}
+
 /// Lo que suena y vibra al acabar el descanso (`restAlarm.ts` en la web): se elige en Ajustes → Tu forma de entrenar.
 /// Los sonidos son nuestros (`scripts/gen-rest-sounds.py`) y viven en `Library/Sounds`, donde también los toma el aviso
 /// del sistema con la app cerrada.
@@ -90,47 +121,16 @@ enum Haptics {
         #endif
     }
 
-    private static var player: AVAudioPlayer?
+    private static let ringer = RestRinger()
     private static var lastRing = Date.distantPast
 
     /// Se oye por encima de tu música, que baja un momento, y también con el iPhone en silencio, como un temporizador.
     static func play(_ id: String) {
-        stop()
-        guard id != "ninguno", let name = file(id), let next = try? AVAudioPlayer(contentsOf: folder.appendingPathComponent(name)) else { return }
-        player = next
-        Task {
-            await session(on: true)
-            guard player === next else { return }
-            next.play()
-            try? await Task.sleep(for: .seconds(next.duration + 0.2))
-            if player === next { stop() }
-        }
+        guard id != "ninguno", let name = file(id) else { ringer.stop(); return }
+        ringer.play(folder.appendingPathComponent(name))
     }
 
-    static func stop() {
-        guard player != nil else { return }
-        player?.stop(); player = nil
-        Task { await session(on: false) }
-    }
-
-    /// Encender y apagar el audio puede tardar: en su propia cola, en orden, y nunca en el hilo de la pantalla.
-    private static let audioQueue = DispatchQueue(label: "app.autopilotplan.audio", qos: .userInitiated)
-    private static func session(on: Bool) async {
-        #if os(iOS)
-        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
-            audioQueue.async {
-                let audio = AVAudioSession.sharedInstance()
-                if on {
-                    try? audio.setCategory(.playback, options: [.mixWithOthers, .duckOthers])
-                    try? audio.setActive(true)
-                } else {
-                    try? audio.setActive(false, options: .notifyOthersOnDeactivation)
-                }
-                done.resume()
-            }
-        }
-        #endif
-    }
+    static func stop() { ringer.stop() }
 
     /// Se acabó el descanso, con la app abierta. Lo pueden decir la pantalla del entreno y el aviso: suena una vez.
     static func ring() {
