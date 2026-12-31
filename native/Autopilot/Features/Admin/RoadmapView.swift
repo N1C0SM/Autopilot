@@ -771,6 +771,7 @@ enum OffPlan {
         "Comidas según tus gustos",
         "Aviso al entrenar en descanso",
         "Una cuenta para administrar y entrenar",
+        "Dinero: lo que te queda al mes",
         "App de Mac",
     ]
     /// Tareas del Roadmap que el código ya demuestra hechas.

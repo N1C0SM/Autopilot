@@ -117,6 +117,9 @@ final class SessionModel: ObservableObject {
 
     private func show(_ real: Role, for id: UUID) {
         let admin = real == .admin
+        #if os(iOS)
+        if !admin { MoneySnapshot.clear() }
+        #endif
         let visible: Role = admin && UserDefaults.standard.bool(forKey: Self.trainsKey(id)) ? .user : real
         if isAdminAccount != admin { isAdminAccount = admin }
         if role != visible { role = visible }
@@ -173,6 +176,8 @@ final class SessionModel: ObservableObject {
             Task {
                 _ = await Launch.check()
                 #if os(iOS)
+                // El widget de dinero, al día aunque estés entrenando.
+                await AdminData().load()
                 await NoticeAlerts.check()
                 #endif
             }
@@ -244,6 +249,9 @@ final class SessionModel: ObservableObject {
         Snapshots.clear()
         HabitReminders.clear()
         HabitWidget.clear()
+        #if os(iOS)
+        MoneySnapshot.clear()
+        #endif
         session = nil
     }
 

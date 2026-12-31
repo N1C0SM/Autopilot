@@ -38,6 +38,7 @@ export const neverPlanned: { title: string; file: string }[] = [
   { title: 'Comidas según tus gustos', file: 'src/shared/lib/foodPrefs.ts' },
   { title: 'Aviso al entrenar en descanso', file: 'src/app/components/dashboard/ScheduledRestWarning.tsx' },
   { title: 'Una cuenta para administrar y entrenar', file: 'src/shared/lib/adminMode.ts' },
+  { title: 'Dinero: lo que te queda al mes', file: 'src/shared/lib/adminMoney.ts' },
   { title: 'App de Mac', file: 'native/project.yml' },
 ];
 

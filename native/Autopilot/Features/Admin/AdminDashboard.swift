@@ -58,6 +58,19 @@ final class AdminData: ObservableObject {
             failed = false
         } catch { failed = true }
         loaded = true
+        if !failed { await saveMoneyWidget() }
+    }
+
+    /// Quien paga de verdad: los días de prueba aún no dejan dinero.
+    var payers: (plus: Int, coach: Int) {
+        let paying = clients.filter { $0.subscription_status != "trialing" }.map(\.plan)
+        return (paying.filter { $0 == "plus" }.count, paying.filter { $0 == "coach" }.count)
+    }
+
+    private func saveMoneyWidget() async {
+        #if os(iOS)
+        await MoneyPlan.load().widget(plus: payers.plus, coach: payers.coach).save()
+        #endif
     }
 
     var counts: (free: Int, plus: Int, coach: Int) {
@@ -696,5 +709,246 @@ struct DotLabel: LabelStyle {
             configuration.icon.font(.inter(size: 7))
             configuration.title.foregroundStyle(Palette.muted)
         }
+    }
+}
+
+// MARK: - Dinero
+
+/// Lo que te queda cada mes. Misma cuenta y mismos datos que `adminMoney.ts` en la web: cambia los dos a la vez.
+struct MoneyPlan: Codable, Equatable {
+    struct Cost: Codable, Equatable, Identifiable {
+        var id = UUID().uuidString.lowercased()
+        var name = ""
+        var amount = 0.0
+        var every = "month"
+        var monthly: Double { every == "year" ? amount / 12 : amount }
+    }
+    var plus = 14.99, coach = 49.0, vat = 21.0, fee = 15.0
+    var costs = [Cost(id: "apple", name: "Cuota de desarrollador de Apple", amount: 99, every: "year")]
+
+    init() {}
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let base = MoneyPlan()
+        plus = try c.decodeIfPresent(Double.self, forKey: .plus) ?? base.plus
+        coach = try c.decodeIfPresent(Double.self, forKey: .coach) ?? base.coach
+        vat = try c.decodeIfPresent(Double.self, forKey: .vat) ?? base.vat
+        fee = try c.decodeIfPresent(Double.self, forKey: .fee) ?? base.fee
+        costs = try c.decodeIfPresent([Cost].self, forKey: .costs) ?? base.costs
+    }
+
+    /// Precio × usuarios − IVA − comisión de Apple (sobre el precio sin IVA) − tus gastos al mes.
+    func monthly(plus users: Int, coach coaches: Int) -> (gross: Double, vat: Double, apple: Double, costs: Double, net: Double) {
+        let gross = plus * Double(users) + coach * Double(coaches)
+        let base = gross / (1 + vat / 100), apple = base * fee / 100, spent = costs.reduce(0) { $0 + $1.monthly }
+        return (gross, gross - base, apple, spent, base - apple - spent)
+    }
+
+    #if os(iOS)
+    func widget(plus users: Int, coach coaches: Int) -> MoneySnapshot {
+        let m = monthly(plus: users, coach: coaches)
+        var out = MoneySnapshot()
+        out.gross = m.gross; out.vat = m.vat; out.apple = m.apple; out.costs = m.costs; out.net = m.net; out.payers = users + coaches
+        return out
+    }
+    #endif
+
+    private static let local = "admin-money"
+    static func load() async -> MoneyPlan {
+        struct Row: Decodable { let config: MoneyPlan }
+        let rows: [Row]? = try? await Backend.client.from("admin_money").select("config").limit(1).execute().value
+        if let plan = rows?.first?.config { return plan }
+        return UserDefaults.standard.data(forKey: local).flatMap { try? JSONDecoder().decode(MoneyPlan.self, from: $0) } ?? MoneyPlan()
+    }
+    /// `false`: solo ha quedado en este iPhone.
+    func save() async -> Bool {
+        struct Row: Encodable { let id = true; let config: MoneyPlan }
+        UserDefaults.standard.set(try? JSONEncoder().encode(self), forKey: Self.local)
+        return (try? await Backend.client.from("admin_money").upsert(Row(config: self)).execute()) != nil
+    }
+}
+
+/// Admin → Dinero (`AdminMoney.tsx` en la web): lo que te queda al mes, con todo editable. Se guarda solo.
+struct AdminMoneyView: View {
+    @StateObject private var data = AdminData()
+    @State private var plan: MoneyPlan?
+    @State private var saved: MoneyPlan?
+    /// Usuarios que se prueban en la cuenta; `nil`, los de verdad.
+    @State private var people: Int?
+    @State private var onlyHere = false
+    @FocusState private var typing: Bool
+
+    private var real: (plus: Int, coach: Int) { data.payers }
+
+    var body: some View {
+        ScrollView {
+            if let plan, data.loaded {
+                VStack(alignment: .leading, spacing: 24) {
+                    result(plan)
+                    account(plan)
+                    costs(plan)
+                }
+                .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 28)
+                .frame(maxWidth: 680).frame(maxWidth: .infinity)
+            } else {
+                ProgressView().frame(maxWidth: .infinity).padding(.top, 80)
+            }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .screenBackground()
+        .toolbar {
+            #if os(iOS)
+            ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Listo") { typing = false } }
+            #endif
+        }
+        .task {
+            async let people: Void = data.load()
+            if plan == nil { let read = await MoneyPlan.load(); saved = read; plan = read }
+            await people
+        }
+        // Se guarda solo, un momento después de dejar de escribir.
+        .task(id: plan) {
+            guard let plan, plan != saved else { return }
+            try? await Task.sleep(for: .milliseconds(700))
+            guard !Task.isCancelled else { return }
+            await store(plan)
+        }
+        .onDisappear { if let plan, plan != saved { Task { await store(plan) } } }
+    }
+
+    private func store(_ plan: MoneyPlan) async {
+        saved = plan
+        #if os(iOS)
+        if data.loaded, !data.failed { plan.widget(plus: real.plus, coach: real.coach).save() }
+        #endif
+        onlyHere = !(await plan.save())
+    }
+
+    private func result(_ plan: MoneyPlan) -> some View {
+        let m = plan.monthly(plus: people ?? real.plus, coach: real.coach)
+        return VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Te quedan al mes").font(.apSubhead).foregroundStyle(Palette.muted)
+                Text(euro(m.net)).font(.apLargeTitle.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.6)
+            }
+            .accessibilityElement(children: .combine)
+            VStack(spacing: 8) {
+                ForEach([("Pagan los usuarios", m.gross), ("IVA", -m.vat), ("Comisión de Apple", -m.apple), ("Tus gastos", -m.costs)], id: \.0) { label, value in
+                    HStack {
+                        Text(label).foregroundStyle(Palette.muted)
+                        Spacer(minLength: 8)
+                        Text(euro(value)).monospacedDigit()
+                    }
+                    .font(.apSubhead).accessibilityElement(children: .combine)
+                }
+            }
+            if onlyHere { Text("Guardado solo en este iPhone").font(.apFootnote).foregroundStyle(Palette.muted) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(16).surface()
+    }
+
+    private func account(_ plan: MoneyPlan) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            AdminList(header: "La cuenta") {
+                field("Usuarios de pago", detail: people.map { $0 != real.plus } == true ? "Ahora tienes \(real.plus)" : nil, separator: false,
+                      value: Binding(get: { Double(people ?? real.plus) }, set: { people = Int(min($0, 10_000_000)) }))
+                field("Precio de Plus", unit: "€", value: bind(\.plus))
+                if real.coach > 0 { field("Precio de Coach", detail: "\(real.coach) de pago", unit: "€", value: bind(\.coach)) }
+                field("IVA", unit: "%", value: bind(\.vat))
+                field("Comisión de Apple", unit: "%", value: Binding(get: { plan.fee }, set: { self.plan?.fee = min($0, 100) }))
+            }
+            Text("Cambia los usuarios para ver cuánto ganarías con más. Los días de prueba no cuentan. El precio de aquí es solo para calcular.")
+                .font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 16)
+        }
+    }
+
+    private func costs(_ plan: MoneyPlan) -> some View {
+        VStack(spacing: 12) {
+            AdminList(header: "Tus gastos") {
+                if plan.costs.isEmpty { Text("Sin gastos").font(.apBody).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).padding(.horizontal, 16) }
+                ForEach(plan.costs) { cost in
+                    VStack(spacing: 4) {
+                        HStack(spacing: 8) {
+                            TextField("Nombre del gasto", text: Binding(get: { cost.name }, set: { name in edit(cost.id) { $0.name = name } }))
+                                .textFieldStyle(.plain).font(.apBody).focused($typing).frame(minHeight: 44)
+                            Button { Haptics.tap(); self.plan?.costs.removeAll { $0.id == cost.id } } label: {
+                                Image(systemName: "xmark").font(.inter(size: 13, weight: .semibold)).foregroundStyle(Palette.muted).frame(width: 44, height: 44).contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain).accessibilityLabel("Quitar \(cost.name.isEmpty ? "gasto" : cost.name)")
+                        }
+                        HStack(spacing: 8) {
+                            Button { Haptics.selection(); edit(cost.id) { $0.every = $0.every == "year" ? "month" : "year" } } label: {
+                                Text(cost.every == "year" ? "Al año" : "Al mes").font(.apSubhead).padding(.horizontal, 12).frame(minHeight: 40)
+                                    .background(Palette.secondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            }
+                            .buttonStyle(.plain).accessibilityHint("Cambia entre al mes y al año")
+                            Spacer(minLength: 0)
+                            MoneyField(label: "Importe de \(cost.name)", unit: "€", value: Binding(get: { cost.amount }, set: { amount in edit(cost.id) { $0.amount = amount } })).focused($typing)
+                        }
+                    }
+                    .padding(.leading, 16).padding(.trailing, 12).padding(.vertical, 8)
+                    .overlay(alignment: .top) {
+                        if cost.id != plan.costs.first?.id { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 16) }
+                    }
+                }
+            }
+            Button("Añadir gasto") { Haptics.tap(); self.plan?.costs.append(MoneyPlan.Cost()) }.buttonStyle(.pill)
+        }
+    }
+
+    private func field(_ title: String, detail: String? = nil, unit: String = "", separator: Bool = true, value: Binding<Double>) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.apBody)
+                if let detail { Text(detail).font(.apFootnote).foregroundStyle(Palette.muted) }
+            }
+            Spacer(minLength: 8)
+            MoneyField(label: title, unit: unit, value: value).focused($typing)
+        }
+        .padding(.leading, 16).padding(.trailing, 12).frame(minHeight: 56)
+        .overlay(alignment: .top) {
+            if separator { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 16) }
+        }
+    }
+
+    private func bind(_ path: WritableKeyPath<MoneyPlan, Double>) -> Binding<Double> {
+        Binding(get: { plan?[keyPath: path] ?? 0 }, set: { plan?[keyPath: path] = $0 })
+    }
+    private func edit(_ id: String, _ change: (inout MoneyPlan.Cost) -> Void) {
+        guard let i = plan?.costs.firstIndex(where: { $0.id == id }) else { return }
+        change(&plan!.costs[i])
+    }
+    private func euro(_ value: Double) -> String {
+        (abs(value) < 0.005 ? 0 : value).formatted(.number.precision(.fractionLength(2)).locale(Locale(identifier: "es_ES"))) + " €"
+    }
+}
+
+/// Cifra que se escribe en la propia fila; admite coma.
+private struct MoneyField: View {
+    let label: String
+    var unit = ""
+    @Binding var value: Double
+    @State private var text = ""
+
+    private static func number(_ text: String) -> Double { max(0, Double(text.replacingOccurrences(of: ",", with: ".")) ?? 0) }
+    private static func write(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(0...2)).grouping(.never).locale(Locale(identifier: "es_ES")))
+    }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            TextField("0", text: $text)
+                .textFieldStyle(.plain).multilineTextAlignment(.trailing).font(.apBody.monospacedDigit())
+                #if os(iOS)
+                .keyboardType(.decimalPad)
+                #endif
+                .padding(.horizontal, 12).frame(width: 88, height: 40)
+                .background(Palette.secondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .accessibilityLabel(label)
+            Text(unit).font(.apBody).foregroundStyle(Palette.muted).frame(width: 16, alignment: .leading).accessibilityHidden(true)
+        }
+        .onAppear { text = Self.write(value) }
+        .onChange(of: text) { _, next in if Self.number(next) != value { value = Self.number(next) } }
+        .onChange(of: value) { _, next in if Self.number(text) != next { text = Self.write(next) } }
     }
 }

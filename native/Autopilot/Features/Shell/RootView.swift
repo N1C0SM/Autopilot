@@ -12,7 +12,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     // Admin
     case adminDashboard, adminManage, adminAlerts, adminMetrics, adminAcquisition, adminRoadmap, adminUsers, adminTrainers, adminReminders,
          adminExercises, adminRoutines, adminRules, adminPhysiques, adminDrive, adminLanding, adminBlog, adminEmails,
-         adminProducts, adminPayments, account
+         adminProducts, adminPayments, adminMoney, account
 
     var id: String { rawValue }
 
@@ -30,7 +30,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     static let adminGroups: [(label: String, items: [AppSection])] = [
         ("Cada día", [.adminDashboard, .adminUsers, .adminAlerts]),
         ("Entrenamiento", [.adminRoutines, .adminExercises, .adminRules, .adminPhysiques]),
-        ("Negocio", [.adminAcquisition, .adminProducts, .adminPayments, .adminReminders, .adminRoadmap]),
+        ("Negocio", [.adminAcquisition, .adminMoney, .adminProducts, .adminPayments, .adminReminders, .adminRoadmap]),
         ("Web y correos", [.adminLanding, .adminBlog, .adminDrive, .adminEmails]),
         ("Equipo", [.adminTrainers, .account]),
     ]
@@ -45,6 +45,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .adminRules: "Cómo se crean las rutinas"
         case .adminPhysiques: "Los objetivos que se pueden elegir"
         case .adminAcquisition: "De dónde llegan y cuánto dejan"
+        case .adminMoney: "Lo que te queda cada mes"
         case .adminProducts: "Gratis, Plus y Coach"
         case .adminPayments: "De prueba o reales"
         case .adminReminders: "Correos a quien no ha pagado"
@@ -100,6 +101,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .adminEmails: "Correos"
         case .adminProducts: "Planes y precios"
         case .adminPayments: "Pagos"
+        case .adminMoney: "Dinero"
         case .account: "Mi cuenta"
         }
     }
@@ -134,6 +136,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .adminEmails: "envelope.open"
         case .adminProducts: "square.stack.3d.up"
         case .adminPayments: "creditcard"
+        case .adminMoney: "eurosign.circle"
         case .account: "person.crop.circle"
         }
     }
@@ -185,8 +188,9 @@ struct RootView: View {
                 PreviewWorkoutHost()
                 #endif
             } else if !session.ready {
-                // Se entra a entrenar: ni logo ni animación, el mismo fondo hasta que la sesión está leída.
-                Color("LaunchBackground").ignoresSafeArea().accessibilityLabel("Autopilot")
+                // La misma imagen que la pantalla de carga de iOS: el logo quieto, sin salto ni espera añadida.
+                Color("LaunchBackground").overlay { Image("LaunchLogo") }.ignoresSafeArea()
+                    .accessibilityElement(children: .ignore).accessibilityLabel("Autopilot")
             } else if session.showPicker {
                 WhoIsTrainingView()
             } else if session.session == nil || session.addingAccount || session.finishingSignup {
@@ -487,6 +491,7 @@ struct MainShell: View {
         // Cuenta nueva: la app se enseña sola la primera vez que entra.
         .task(id: "\(session.userIdString ?? "")|\(session.role)") {
             if session.role == .user { tour.openIfNew(session.userId, createdAt: session.session?.user.createdAt) }
+            openPendingAdminPage()
         }
         // El plan se confirma al entrar y al volver a la app: al activar Plus, la pestaña sale sola.
         .task(id: session.userIdString) { await nutrition.refresh(session.userId) }
@@ -502,6 +507,7 @@ struct MainShell: View {
         .onReceive(NotificationCenter.default.publisher(for: .goToSection)) { note in
             if let s = note.object as? AppSection { selection = s }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .adminPage)) { _ in openPendingAdminPage() }
         .onChange(of: session.role) { _, _ in selection = nil; pushedSections = [:]; adminTab = .adminDashboard; adminPages = [:] }
         .onReceive(NotificationCenter.default.publisher(for: .startTodayWorkout)) { _ in
             if session.role == .user {
@@ -515,6 +521,16 @@ struct MainShell: View {
                 }
             }
         }
+    }
+
+    /// Página del panel pedida desde fuera (el widget de dinero): espera a que el panel esté delante.
+    @MainActor static var pendingAdminPage: AppSection?
+    private func openPendingAdminPage() {
+        guard session.role == .admin, let page = Self.pendingAdminPage else { return }
+        Self.pendingAdminPage = nil
+        adminTab = .adminDashboard
+        adminPages[.adminDashboard] = page
+        selection = page
     }
 
     /// El recorrido mueve la app de verdad: en el iPhone el escáner entra como página de Progreso.
@@ -745,6 +761,7 @@ struct SectionView: View {
             case .adminRoadmap: RoadmapView()
             case .adminReminders: AdminRemindersView()
             case .adminPayments: AdminPaymentsView()
+            case .adminMoney: AdminMoneyView()
             case .adminTrainers: AdminTrainersView()
             case .adminRules: AdminRulesView()
             case .adminPhysiques: AdminPhysiquesView()

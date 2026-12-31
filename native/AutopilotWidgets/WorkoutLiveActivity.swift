@@ -86,7 +86,24 @@ private struct ActivityThumbnail<Fallback: View>: View {
 
 // MARK: - Widget bundle
 
+/// El de dinero solo existe en el móvil de quien administra: a los demás ni se les ofrece.
 @main
+struct AutopilotWidgetMain {
+    @MainActor static func main() {
+        if MoneySnapshot.load() != nil { AdminWidgetBundle.main() } else { AutopilotWidgetBundle.main() }
+    }
+}
+
+struct AdminWidgetBundle: WidgetBundle {
+    var body: some Widget {
+        WorkoutLiveActivity()
+        StreakWidget()
+        SessionWidget()
+        MealWidget()
+        MoneyWidget()
+    }
+}
+
 struct AutopilotWidgetBundle: WidgetBundle {
     var body: some Widget {
         WorkoutLiveActivity()

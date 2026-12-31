@@ -1003,6 +1003,7 @@ struct HomeView: View {
             #if os(iOS)
             var widget = WidgetSnapshot()
             widget.weeks = streak.weeks
+            widget.name = snap.firstName
             widget.trained = Array(days.sorted().suffix(14))
             widget.planned = snap.scheduled.compactMap { DayNames.all.firstIndex(of: $0.day) }
             widget.session = next?.sessionName

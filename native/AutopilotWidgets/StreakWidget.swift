@@ -6,13 +6,11 @@ import WidgetKit
 // app en el App Group (`HabitWidget.save` → `WidgetSnapshot`); aquí no se usa la red.
 
 private enum W {
-    static let flame = Color(red: 1.0, green: 0.584, blue: 0.243), ember = Color(red: 0.93, green: 0.30, blue: 0.16)
     static let letters = ["L", "M", "X", "J", "V", "S", "D"]
     /// Los colores de la app: carbón, beige y el naranja de la racha.
     static let cream = Color(red: 0.985, green: 0.960, blue: 0.900), ink = Color(red: 0.10, green: 0.09, blue: 0.08)
     static var beige: LinearGradient { LinearGradient(colors: [Color(red: 0.946, green: 0.929, blue: 0.894), Color(red: 0.866, green: 0.842, blue: 0.794)], startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var carbon: LinearGradient { LinearGradient(colors: [Color(red: 0.145, green: 0.138, blue: 0.122), Color(red: 0.071, green: 0.067, blue: 0.059)], startPoint: .top, endPoint: .bottom) }
-    static var fire: LinearGradient { LinearGradient(colors: [Color(red: 1.0, green: 0.68, blue: 0.27), ember], startPoint: .topLeading, endPoint: .bottomTrailing) }
 }
 
 struct HabitEntry: TimelineEntry {
@@ -23,6 +21,7 @@ struct HabitEntry: TimelineEntry {
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.calendar = Calendar(identifier: .gregorian); f.dateFormat = "yyyy-MM-dd"; return f
     }()
     static func key(_ date: Date) -> String { ymd.string(from: date) }
+    static func day(_ key: String) -> Date? { ymd.date(from: key) }
 
     /// Los siete días de esta semana, de lunes a domingo.
     var week: [Date] {
@@ -59,10 +58,13 @@ struct HabitProvider: TimelineProvider {
         completion(context.isPreview ? placeholder(in: context) : HabitEntry(date: Date(), data: .load()))
     }
     func getTimeline(in context: Context, completion: @escaping (Timeline<HabitEntry>) -> Void) {
-        let now = Date(), tomorrow = Calendar.current.startOfDay(for: now.addingTimeInterval(86_400)), data = WidgetSnapshot.load()
-        // Las horas en que cambia la comida que toca.
-        let turns = [11, 13, 16, 17, 20].compactMap { Calendar.current.date(bySettingHour: $0, minute: 0, second: 0, of: now) }.filter { $0 > now }
-        completion(Timeline(entries: ([now] + turns + [tomorrow]).map { HabitEntry(date: $0, data: data) }, policy: .after(tomorrow.addingTimeInterval(3600))))
+        let now = Date(), calendar = Calendar.current, data = WidgetSnapshot.load(), today = calendar.startOfDay(for: now)
+        // Las horas en que cambia la comida que toca o lo que dice la pantera, hoy y los dos días siguientes.
+        let turns = (0..<3).flatMap { offset -> [Date] in
+            let day = calendar.date(byAdding: .day, value: offset, to: today) ?? today
+            return [(0, 0), (6, 0), (11, 0), (12, 0), (13, 0), (16, 0), (17, 0), (18, 0), (20, 0), (21, 30)].compactMap { calendar.date(bySettingHour: $0.0, minute: $0.1, second: 0, of: day) }
+        }.filter { $0 > now }
+        completion(Timeline(entries: ([now] + turns).map { HabitEntry(date: $0, data: data) }, policy: .atEnd))
     }
 }
 
@@ -71,22 +73,22 @@ struct HabitProvider: TimelineProvider {
 private struct WeekDots: View {
     let entry: HabitEntry
     var side: CGFloat
-    var letters = false
+    var ink = Color.white
 
     var body: some View {
         HStack(spacing: 0) {
             ForEach(Array(entry.week.enumerated()), id: \.offset) { i, day in
                 let done = entry.trained(day), today = Calendar.current.isDate(day, inSameDayAs: entry.date)
-                VStack(spacing: 6) {
-                    if letters { Text(W.letters[i]).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(today ? 1 : 0.65)) }
+                VStack(spacing: 3) {
+                    Text(W.letters[i]).font(.system(size: 11, weight: .semibold)).foregroundStyle(ink.opacity(today ? 1 : 0.65))
                     ZStack {
-                        Circle().fill(.white.opacity(done ? 1 : 0.2))
+                        Circle().fill(ink.opacity(done ? 1 : 0.16))
                         if done {
-                            Image(systemName: "checkmark").font(.system(size: side * 0.46, weight: .heavy)).foregroundStyle(W.ember)
+                            Image(systemName: "checkmark").font(.system(size: side * 0.46, weight: .heavy)).foregroundStyle(entry.mood.background)
                         } else if today {
-                            Circle().strokeBorder(.white, lineWidth: 1.5)
+                            Circle().strokeBorder(ink, lineWidth: 1.5)
                         } else if entry.data.planned.contains(i) {
-                            Circle().fill(.white.opacity(0.75)).frame(width: side * 0.24, height: side * 0.24)
+                            Circle().fill(ink.opacity(0.7)).frame(width: side * 0.24, height: side * 0.24)
                         }
                     }
                     .frame(width: side, height: side)
@@ -100,12 +102,6 @@ private struct WeekDots: View {
 struct StreakWidgetView: View {
     let entry: HabitEntry
     @Environment(\.widgetFamily) private var family
-
-    private var flame: some View {
-        Image(systemName: "flame.fill").resizable().scaledToFit()
-            .foregroundStyle(entry.trainedThisWeek ? AnyShapeStyle(LinearGradient(colors: [.white, Color(red: 1, green: 0.90, blue: 0.62)], startPoint: .top, endPoint: .bottom)) : AnyShapeStyle(.white.opacity(0.28)))
-    }
-
 
     var body: some View {
         switch family {
@@ -125,38 +121,101 @@ struct StreakWidgetView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         case .systemMedium:
-            HStack(spacing: 18) {
-                HStack(spacing: 8) {
-                    flame.frame(height: 62)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("\(entry.data.weeks)").font(.system(size: 50, weight: .heavy)).monospacedDigit().minimumScaleFactor(0.6).lineLimit(1)
-                        Text(entry.weeksText).font(.system(size: 13, weight: .semibold)).opacity(0.85)
-                    }
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(mood.line).font(.system(size: 21, weight: .heavy)).lineLimit(3).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 6)
+                    weeks(24)
+                    WeekDots(entry: entry, side: 19, ink: mood.ink).padding(.leading, -3).padding(.top, 6)
                 }
-                VStack(alignment: .leading, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(entry.trainedToday ? "Hecho por hoy" : entry.data.session.map { "Toca \($0)" } ?? "Esta semana").font(.system(size: 17, weight: .bold)).lineLimit(1)
-                        Text(entry.left).font(.system(size: 13, weight: .semibold)).opacity(0.85).lineLimit(1)
-                    }
-                    WeekDots(entry: entry, side: 21, letters: true)
-                }
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 16).padding(.leading, 18)
+                MascotImage(pose: mood.pose).frame(width: 128).padding(.top, 10).padding(.trailing, 8)
             }
-            .foregroundStyle(.white)
-            .accessibilityElement(children: .combine)
-        default:
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top) {
-                    Text("\(entry.data.weeks)").font(.system(size: 58, weight: .heavy)).monospacedDigit().minimumScaleFactor(0.5).lineLimit(1)
-                    Spacer(minLength: 4)
-                    flame.frame(width: 42, height: 52)
-                }
-                Text(entry.left).font(.system(size: 13, weight: .semibold)).opacity(0.9).lineLimit(1).minimumScaleFactor(0.8)
-                Spacer(minLength: 6)
-                WeekDots(entry: entry, side: 15).padding(.horizontal, -3)
-            }
-            .foregroundStyle(.white)
+            .foregroundStyle(mood.ink)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Racha de \(entry.data.weeks) \(entry.weeksText)")
+            .accessibilityLabel("\(mood.line). Racha de \(entry.data.weeks) \(entry.weeksText). \(entry.left)")
+        default:
+            // La frase arriba y el personaje en lo que quede: nunca se pisan.
+            VStack(alignment: .leading, spacing: 2) {
+                Text(mood.line).font(.system(size: 16, weight: .heavy)).lineLimit(3).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 14).padding(.top, 14)
+                HStack(alignment: .bottom, spacing: 0) {
+                    weeks(22).padding(.leading, 14).padding(.bottom, 14)
+                    Spacer(minLength: 0)
+                    MascotImage(pose: mood.pose).frame(maxHeight: .infinity, alignment: .bottomTrailing).padding(.trailing, 8)
+                }
+                .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+            .foregroundStyle(mood.ink)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(mood.line). Racha de \(entry.data.weeks) \(entry.weeksText)")
+        }
+    }
+
+    private var mood: Mood { entry.mood }
+
+    private func weeks(_ size: CGFloat) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: "flame.fill").font(.system(size: size * 0.8, weight: .bold))
+            Text("\(entry.data.weeks)").font(.system(size: size, weight: .heavy)).monospacedDigit()
+        }
+        .lineLimit(1).fixedSize()
+    }
+}
+
+/// Qué personaje sale, qué te dice y de qué color va el widget. Cambia con la hora y con lo que hayas hecho, como lo haría
+/// alguien que te conoce: con tu nombre, algo útil y sin reproches.
+struct Mood {
+    let pose: String, line: String, background: Color, ink: Color
+
+    static let olive = Color(red: 0.686, green: 0.745, blue: 0.471), orange = Color(red: 1.0, green: 0.62, blue: 0.28)
+    static func dark(_ pose: String, _ line: String) -> Mood { Mood(pose: pose, line: line, background: Color(red: 0.12, green: 0.115, blue: 0.10), ink: W.cream) }
+}
+
+extension HabitEntry {
+    private var hour: Double { let c = Calendar.current.dateComponents([.hour, .minute], from: date); return Double(c.hour ?? 0) + Double(c.minute ?? 0) / 60 }
+    private var plannedToday: Bool { data.planned.contains((Calendar.current.component(.weekday, from: date) + 5) % 7) }
+    private var daysAway: Int {
+        guard let last = data.trained.max(), let day = Self.day(last) else { return 0 }
+        return Calendar.current.dateComponents([.day], from: day, to: Calendar.current.startOfDay(for: date)).day ?? 0
+    }
+
+    var mood: Mood {
+        let session = data.session ?? "tu entreno"
+        // Una frase distinta cada día, la misma durante todo el día.
+        func say(_ lines: [String]) -> String { lines[(Calendar.current.ordinality(of: .day, in: .era, for: date) ?? 0) % lines.count] }
+        /// «Nico, hoy toca Push» o, sin nombre, «Hoy toca Push».
+        func you(_ line: String) -> String {
+            guard let name = data.name, !name.isEmpty, name.count <= 10 else { return line.prefix(1).uppercased() + line.dropFirst() }
+            return "\(name), \(line)"
+        }
+        if trainedToday { return Mood(pose: say(["choca", "tortuga-salta", "choca"]), line: say([you("¡así se hace!"), "¡Hecho! Ahora, a comer bien", "Hecho por hoy. Bebe agua"]), background: Mood.olive, ink: W.ink) }
+        if data.sessionsTotal == 0 { return Mood(pose: "pantera-explica", line: "Abre la app y empezamos", background: W.cream, ink: W.ink) }
+        if sessionsDone >= data.sessionsTotal { return Mood(pose: "tortuga-selfie", line: say(["Semana cumplida. Qué orgullo", you("semana hecha. Disfruta"), "Semana cumplida. A descansar"]), background: W.cream, ink: W.ink) }
+        guard plannedToday else {
+            if daysAway >= 5 { return Mood(pose: "pantera-explica", line: say([you("¿volvemos? Con 20 minutos vale"), "Cuando quieras, te espero"]), background: W.cream, ink: W.ink) }
+            return .dark("tortuga-movil", say(["Hoy descansas. Da un paseo", "Descansar también cuenta", you("hoy toca dormir bien")]))
+        }
+        switch hour {
+        case ..<6: return .dark("tortuga-movil", "A dormir, que hoy toca \(session)")
+        case ..<12: return Mood(pose: "pantera-senala", line: say([you("hoy toca \(session)"), "Prepara la bolsa: hoy, \(session)", "Buenos días. Hoy, \(session)"]), background: Mood.olive, ink: W.ink)
+        case ..<18: return Mood(pose: "pantera-anima", line: say(["¡Vamos! Te espera \(session)", "Come algo y a por \(session)", you("¿vamos a por \(session)?")]), background: W.cream, ink: W.ink)
+        case ..<21.5: return Mood(pose: "pantera-alto", line: say(["¿Y \(session)? Aún te da tiempo", you("un rato y lo tienes hecho"), "Eh, que hoy toca \(session)"]), background: Mood.orange, ink: W.ink)
+        default: return .dark("tortuga-duda", say(["Hoy no ha podido ser. Mañana", "Descansa. Mañana lo hacemos"]))
+        }
+    }
+}
+
+struct MascotImage: View {
+    let pose: String
+    var body: some View {
+        if let path = WidgetSnapshot.mascotURL(pose)?.path, let image = UIImage(contentsOfFile: path) {
+            Group {
+                if #available(iOS 18.0, *) { Image(uiImage: image).resizable().widgetAccentedRenderingMode(.fullColor).scaledToFit() } else { Image(uiImage: image).resizable().scaledToFit() }
+            }
+            .frame(maxHeight: .infinity, alignment: .bottom)
+        } else {
+            Image(systemName: "flame.fill").resizable().scaledToFit().frame(width: 44).opacity(0.8)
         }
     }
 }
@@ -165,11 +224,12 @@ struct StreakWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "StreakWidget", provider: HabitProvider()) { entry in
             StreakWidgetView(entry: entry)
-                // Encendida cuando la semana ya cuenta; de noche mientras no.
-                .containerBackground(entry.trainedThisWeek ? W.fire : W.carbon, for: .widget)
+                .containerBackground(entry.mood.background, for: .widget)
         }
+        // El personaje sale del borde de abajo.
+        .contentMarginsDisabled()
         .configurationDisplayName("Racha")
-        .description("Tus semanas seguidas y lo que te queda esta semana.")
+        .description("Tu racha, con la pantera: cambia con la hora y con lo que hayas hecho.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
@@ -336,5 +396,69 @@ struct MealWidget: Widget {
         .configurationDisplayName("Comida")
         .description("Lo que toca comer ahora, con sus calorías y su proteína.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
+    }
+}
+
+// MARK: - Dinero (solo admin)
+
+struct MoneyEntry: TimelineEntry { let date: Date; let money: MoneySnapshot? }
+
+struct MoneyProvider: TimelineProvider {
+    func placeholder(in context: Context) -> MoneyEntry { MoneyEntry(date: Date(), money: MoneySnapshot()) }
+    func getSnapshot(in context: Context, completion: @escaping (MoneyEntry) -> Void) { completion(MoneyEntry(date: Date(), money: .load())) }
+    // Cambia cuando la app deja cifras nuevas.
+    func getTimeline(in context: Context, completion: @escaping (Timeline<MoneyEntry>) -> Void) { completion(Timeline(entries: [MoneyEntry(date: Date(), money: .load())], policy: .never)) }
+}
+
+struct MoneyWidgetView: View {
+    let entry: MoneyEntry
+    @Environment(\.widgetFamily) private var family
+
+    private func euro(_ value: Double, digits: Int = 2) -> String {
+        (abs(value) < 0.005 ? 0 : value).formatted(.number.precision(.fractionLength(digits)).locale(Locale(identifier: "es_ES"))) + " €"
+    }
+
+    var body: some View {
+        if let money = entry.money {
+            HStack(spacing: 18) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Te quedan al mes").font(.system(size: 13, weight: .semibold)).foregroundStyle(W.cream.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(euro(money.net, digits: abs(money.net) >= 1000 ? 0 : 2)).font(.system(size: 30, weight: .bold)).monospacedDigit().foregroundStyle(W.cream).lineLimit(1).minimumScaleFactor(0.5)
+                    Spacer(minLength: 0)
+                    Text("\(money.payers) de pago").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(red: 0.686, green: 0.745, blue: 0.471))
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                if family == .systemMedium {
+                    VStack(spacing: 8) {
+                        row("Pagan", money.gross); row("IVA", -money.vat); row("Apple", -money.apple); row("Gastos", -money.costs)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .widgetURL(URL(string: "autopilot://dinero"))
+        } else {
+            Text("Abre Autopilot con tu cuenta de administrador").font(.system(size: 13, weight: .semibold)).foregroundStyle(W.cream)
+        }
+    }
+
+    private func row(_ label: String, _ value: Double) -> some View {
+        HStack(spacing: 6) {
+            Text(label).foregroundStyle(W.cream.opacity(0.7))
+            Spacer(minLength: 0)
+            Text(euro(value)).fontWeight(.semibold).monospacedDigit().foregroundStyle(W.cream)
+        }
+        .font(.system(size: 13)).lineLimit(1).minimumScaleFactor(0.7)
+    }
+}
+
+struct MoneyWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "MoneyWidget", provider: MoneyProvider()) { entry in
+            MoneyWidgetView(entry: entry).containerBackground(W.carbon, for: .widget)
+        }
+        .configurationDisplayName("Dinero")
+        .description("Lo que te queda cada mes, con el IVA, Apple y tus gastos ya restados.")
+        .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

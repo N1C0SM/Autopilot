@@ -170,7 +170,15 @@ public struct WidgetSnapshot: Codable, Equatable {
     public var protein: Int?
     public var carbs: Int?
     public var fats: Int?
+    /// Cómo te llama la pantera.
+    public var name: String?
     public init() {}
+
+    /// La pantera y la tortuga, en el App Group: la app las deja una vez por dibujo.
+    public static func mascotURL(_ pose: String) -> URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: WorkoutActivityThumbnail.appGroupID)?.appendingPathComponent("mascota-\(pose)-1.png")
+    }
+    public static let poses = ["choca", "pantera-alto", "pantera-anima", "pantera-explica", "pantera-senala", "tortuga-duda", "tortuga-movil", "tortuga-salta", "tortuga-selfie"]
 
     private static let key = "widget.snapshot"
     private static var defaults: UserDefaults? { UserDefaults(suiteName: WorkoutActivityThumbnail.appGroupID) }
@@ -182,6 +190,27 @@ public struct WidgetSnapshot: Codable, Equatable {
         defaults?.data(forKey: key).flatMap { try? JSONDecoder().decode(WidgetSnapshot.self, from: $0) } ?? WidgetSnapshot()
     }
     public func save() { Self.defaults?.set(try? JSONEncoder().encode(self), forKey: Self.key) }
+}
+
+/// Lo que te queda al mes, solo en cuentas admin: sin esto, el widget de dinero ni aparece en la galería.
+public struct MoneySnapshot: Codable, Equatable {
+    public var gross = 0.0, vat = 0.0, apple = 0.0, costs = 0.0, net = 0.0
+    public var payers = 0
+    public init() {}
+
+    private static let key = "widget.money"
+    private static var defaults: UserDefaults? { UserDefaults(suiteName: WorkoutActivityThumbnail.appGroupID) }
+    public static func load() -> MoneySnapshot? { defaults?.data(forKey: key).flatMap { try? JSONDecoder().decode(MoneySnapshot.self, from: $0) } }
+    public func save() {
+        guard Self.load() != self else { return }
+        Self.defaults?.set(try? JSONEncoder().encode(self), forKey: Self.key)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+    public static func clear() {
+        guard defaults?.object(forKey: key) != nil else { return }
+        defaults?.removeObject(forKey: key)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
 }
 
 // MARK: - Buzón de comandos Live Activity (App Group)

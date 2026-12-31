@@ -21,6 +21,7 @@ struct ScanResultView: View {
     /// «David Laid» o «Tu objetivo»: el físico con el que te comparas.
     var objectiveName: String? = nil
     var onAgain: () -> Void
+    @ObservedObject private var nutritionAccess = NutritionAccess.shared
     @State private var shareImage: Image?
     @State private var shareOptions: [ShareOption] = []
     @State private var sharePack: SharePack?
@@ -52,8 +53,8 @@ struct ScanResultView: View {
                     .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
             }
             improvementsSection
-            // La recomendación, antes de la lectura detallada (que es larga).
-            if result.basic != true { ScanApplyCard(result: result, objectiveName: hasObjective ? (objectiveName ?? "Tu objetivo") : nil) }
+            // La recomendación, antes de la lectura detallada (que es larga). Solo con Plus: sin él, ni se menciona.
+            if result.basic != true, nutritionAccess.isOn { ScanApplyCard(result: result, objectiveName: hasObjective ? (objectiveName ?? "Tu objetivo") : nil) }
             if hasDetail { detail }
             if result.basic == true { plusCard }
             shareButton

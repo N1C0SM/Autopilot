@@ -5,6 +5,9 @@ import UserNotifications
 @main
 struct AutopilotApp: App {
     @StateObject private var session = SessionModel()
+    #if os(iOS)
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    #endif
 
     init() {
         // El medidor de gráficos de Apple (iPhone en modo desarrollador) se pintaba encima de la cara de la pantera.
@@ -53,6 +56,10 @@ struct AutopilotApp: App {
                     if url.host() == "entrenar" {
                         HomeView.pendingStartToday = true
                         NotificationCenter.default.post(name: .startTodayWorkout, object: nil)
+                    } else if url.host() == "dinero" {
+                        #if os(iOS)
+                        QuickAction.request("dinero")
+                        #endif
                     } else if url.host() == "comer" {
                         NotificationCenter.default.post(name: .goToSection, object: NutritionAccess.shared.isOn ? AppSection.nutrition : AppSection.home)
                     }
@@ -75,6 +82,10 @@ struct AutopilotApp: App {
                 // administrados aparecen sin reinstalar la app.
                 .syncExerciseLibrary()
                 #if os(iOS)
+                // Menú del icono (mantener pulsado): se ejecuta en cuanto la sesión está leída.
+                .task(id: session.ready) { await QuickAction.run(session) }
+                .onReceive(NotificationCenter.default.publisher(for: .quickAction)) { _ in Task { await QuickAction.run(session) } }
+                .task(id: QuickAction.menuKey(session, accounts)) { QuickAction.refreshMenu(session, accounts) }
                 // Comandos de la Live Activity: el intent los escribe en el App Group.
                 // Se ejecutan al volver al primer plano y también cuando el App Group cambia,
                 // para que los botones de la isla funcionen aunque la app ya esté abierta.
@@ -206,7 +217,85 @@ struct AppCommands: Commands {
 }
 #endif
 
+#if os(iOS)
+/// Mantener pulsado el icono de la app: entrenar, administrar (si la cuenta es admin) y entrar en otra cuenta guardada.
+@MainActor
+enum QuickAction {
+    private static var pending: String?
+
+    static func request(_ type: String) {
+        pending = type
+        NotificationCenter.default.post(name: .quickAction, object: nil)
+    }
+
+    static func menuKey(_ session: SessionModel, _ accounts: AccountStore) -> String {
+        "\(session.userIdString ?? "")|\(session.isAdminAccount)|" + accounts.accounts.map { "\($0.id)\($0.name)\($0.expired)" }.joined()
+    }
+
+    static func refreshMenu(_ session: SessionModel, _ accounts: AccountStore) {
+        func item(_ type: String, _ title: String, _ detail: String?, _ symbol: String) -> UIApplicationShortcutItem {
+            UIApplicationShortcutItem(type: type, localizedTitle: title, localizedSubtitle: detail, icon: UIApplicationShortcutIcon(systemImageName: symbol))
+        }
+        var items: [UIApplicationShortcutItem] = []
+        if session.userIdString != nil {
+            items.append(item("entrenar", session.isAdminAccount ? "Entrenar" : "Empezar entreno", nil, "dumbbell"))
+            if session.isAdminAccount { items.append(item("administrar", "Administrar", nil, "square.grid.2x2")) }
+        }
+        items += accounts.accounts.filter { $0.id != session.userIdString && !$0.expired }.map { item("cuenta:\($0.id)", $0.name, $0.email, "person.crop.circle") }
+        // iOS enseña cuatro como mucho.
+        UIApplication.shared.shortcutItems = Array(items.prefix(4))
+    }
+
+    static func run(_ session: SessionModel) async {
+        guard session.ready, let type = pending else { return }
+        pending = nil
+        switch type {
+        case "entrenar":
+            if session.isAdminAccount { session.setTraining(true) } else {
+                HomeView.pendingStartToday = true
+                NotificationCenter.default.post(name: .startTodayWorkout, object: nil)
+            }
+        case "administrar": session.setTraining(false)
+        case "dinero":
+            guard session.isAdminAccount else { return }
+            MainShell.pendingAdminPage = .adminMoney
+            // Si estaba entrenando, el panel la abre al aparecer; si ya está delante, ahora.
+            if session.role == .admin { NotificationCenter.default.post(name: .adminPage, object: nil) } else { session.setTraining(false) }
+        default:
+            guard type.hasPrefix("cuenta:") else { return }
+            let store = AccountStore.shared
+            guard let target = store.accounts.first(where: { $0.id == String(type.dropFirst("cuenta:".count)) }), target.id != session.userIdString else { return }
+            // Con contraseña o caducada, se pide en «¿Quién entrena?».
+            guard !target.requirePassword, !target.expired else { session.showPicker = true; return }
+            switch await store.switchTo(target.id) {
+            case .ok: await session.switched()
+            case .offline: Haptics.error()
+            default: session.showPicker = true
+            }
+        }
+    }
+}
+
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, configurationForConnecting connecting: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        if let item = options.shortcutItem { QuickAction.request(item.type) }
+        let configuration = UISceneConfiguration(name: nil, sessionRole: connecting.role)
+        configuration.delegateClass = QuickActionScene.self
+        return configuration
+    }
+}
+
+final class QuickActionScene: NSObject, UIWindowSceneDelegate {
+    func windowScene(_ windowScene: UIWindowScene, performActionFor item: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
+        QuickAction.request(item.type)
+        completionHandler(true)
+    }
+}
+#endif
+
 extension Notification.Name {
+    static let quickAction = Notification.Name("autopilot.quickAction")
+    static let adminPage = Notification.Name("autopilot.adminPage")
     static let goToSection = Notification.Name("autopilot.goToSection")
     static let refreshSection = Notification.Name("autopilot.refresh")
     static let startTodayWorkout = Notification.Name("autopilot.startToday")

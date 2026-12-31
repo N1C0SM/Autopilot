@@ -1688,6 +1688,7 @@ enum HabitWidget {
         snapshot.save()
         let slug = figure.flatMap { BundledFigure.slug($0) }
         Task.detached(priority: .utility) {
+            exportMascots()
             if let url = WidgetSnapshot.figureURL {
                 if let slug, let still = FigurePack.load(slug)?.frame(0) {
                     // 420 px: un widget no dibuja imágenes enormes.
@@ -1699,6 +1700,19 @@ enum HabitWidget {
                 } else { try? FileManager.default.removeItem(at: url) }
             }
             WidgetCenter.shared.reloadAllTimelines()
+        }
+    }
+    #endif
+
+    #if os(iOS)
+    /// 400 px de alto bastan para un widget; solo se escriben las que falten.
+    private static func exportMascots() {
+        for pose in WidgetSnapshot.poses {
+            guard let url = WidgetSnapshot.mascotURL(pose), !FileManager.default.fileExists(atPath: url.path), let image = UIImage(named: "mascota-\(pose)") else { continue }
+            let scale = min(1, 400 / max(image.size.width, image.size.height))
+            let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+            let format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = false
+            try? UIGraphicsImageRenderer(size: size, format: format).pngData { _ in image.draw(in: CGRect(origin: .zero, size: size)) }.write(to: url, options: .atomic)
         }
     }
     #endif

@@ -41,6 +41,7 @@ const ProductsAdmin = lazy(() => import("@/app/components/admin/ProductsAdmin"))
 const LibraryDrive = lazy(() => import("@/app/components/admin/LibraryDrive"));
 const SettingsPanel = lazy(() => import("@/app/components/SettingsPanel"));
 const RoadmapAdmin = lazy(() => import("@/app/components/admin/RoadmapAdmin"));
+const AdminMoney = lazy(() => import("@/app/components/admin/AdminMoney"));
 const AcquisitionPanel = lazy(() => import("@/app/components/admin/AcquisitionPanel"));
 
 // Precarga en segundo plano las secciones más usadas para que abran sin espera.
@@ -74,7 +75,7 @@ export interface Profile {
   renewal_decision?: string | null;
 }
 
-export type AdminSection = "dashboard" | "manage" | "alerts" | "metrics" | "acquisition" | "users" | "trainers" | "reminders" | "exercises" | "routines" | "drive" | "rules" | "landing" | "blog" | "physiques" | "payments" | "emails" | "products" | "account" | "roadmap";
+export type AdminSection = "dashboard" | "manage" | "alerts" | "metrics" | "acquisition" | "users" | "trainers" | "reminders" | "exercises" | "routines" | "drive" | "rules" | "landing" | "blog" | "physiques" | "payments" | "emails" | "products" | "account" | "roadmap" | "money";
 
 const SECTION_TITLES: Record<AdminSection, string> = {
   dashboard: "Hoy",
@@ -97,6 +98,7 @@ const SECTION_TITLES: Record<AdminSection, string> = {
   products: "Planes y precios",
   account: "Mi cuenta",
   roadmap: "Roadmap",
+  money: "Dinero",
 };
 
 const Admin = () => {
@@ -440,6 +442,7 @@ const Admin = () => {
 
             {section === "products" && <ProductsAdmin />}
             {section === "roadmap" && <RoadmapAdmin />}
+            {section === "money" && <AdminMoney users={clients} />}
 
             {section === "account" && (
               <div className="w-full">

@@ -79,11 +79,10 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
     void Promise.all([
       supabase.from("profiles").select("payment_status, subscription_tier, subscription_status, subscription_end, stripe_payment_id")
         .eq("user_id", user.id).maybeSingle(),
-      supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }),
       supabase.from("onboarding").select("goal, specific_goal, weight, nutrition_preferences, allergies").eq("user_id", user.id).maybeSingle(),
-    ]).then(([profile, role, onboarding]) => {
+    ]).then(([profile, onboarding]) => {
       if (!active) return;
-      setCanApplyPlan(canApplyScanToPlan(profile.data, Boolean(role.data)));
+      setCanApplyPlan(canApplyScanToPlan(profile.data, false));
       setScanOnboarding(onboarding.data ?? null);
     }).catch(() => {
       if (active) setCanApplyPlan(false);
@@ -319,7 +318,7 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
       {result ? (
         <motion.div key="result" initial={enter} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
           transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }} className="flex flex-col gap-[18px]">
-          <ScanResultView result={result} photo={photo} objectivePhoto={objective} plan={!result.basic && (
+          <ScanResultView result={result} photo={photo} objectivePhoto={objective} plan={!result.basic && canApplyPlan && (
             applyState === "idle" ? (
               <ScanApplyPlanCard
                 protocol={result.protocol}
