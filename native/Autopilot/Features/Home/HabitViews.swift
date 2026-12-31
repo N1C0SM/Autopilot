@@ -626,7 +626,7 @@ struct HabitProgressSection: View {
         VStack(spacing: 12) {
         // Tu cuerpo, lo primero: cada músculo del color de su nivel y qué tienes mejor.
         if let data, !data.muscles.isEmpty { musclesCard(data) }
-        // Tu marca en un disco y tu último logro en una medalla. Los amigos viven en Ajustes, con tu código.
+        // Tu marca en un disco y tu último logro en una medalla. Los amigos viven en tu perfil, con tu código.
         if let data {
             HStack(spacing: 12) {
                 widget("Mejores marcas", action: onMarks) {
@@ -1633,7 +1633,7 @@ struct FriendCodeField: View {
     }
 }
 
-/// Tu código en Ajustes, como el de un clan: se copia de un toque y se comparte para invitar (`FriendCodeCard` en la web).
+/// Tu código en tu perfil, como el de un clan: se copia de un toque y se comparte para invitar (`FriendCodeCard` en la web).
 /// Sin la función en el servidor no sale.
 struct FriendCodeCard: View {
     let onOpen: () -> Void

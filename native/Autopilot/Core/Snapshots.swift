@@ -300,7 +300,7 @@ enum HabitReminders {
             identifier: "welcome", content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 4, repeats: false)))
     }
 
-    /// Ajustes → Notificaciones → «Enviar una de prueba»: la de verdad de tu próxima sesión, con tu marca, a los cinco segundos.
+    /// Ajustes → Administración → «Enviar una notificación de prueba» (cuentas admin): la de verdad de tu próxima sesión, con tu marca, a los cinco segundos.
     /// Falso si el iPhone no las deja salir.
     static func sendTest(userId: UUID?) async -> Bool {
         await NoticeVoice.refreshIcon()

@@ -92,7 +92,7 @@ export function FriendCodeField({ onAdded }: { onAdded: () => void }) {
   );
 }
 
-/** Tu código en Ajustes, como el de un clan: se copia de un toque y se comparte para invitar (`FriendCodeCard` en la app). */
+/** Tu código en tu perfil, como el de un clan: se copia de un toque y se comparte para invitar (`FriendCodeCard` en la app). */
 export function FriendCodeCard({ code, onOpen, onAdded }: { code: string; onOpen: () => void; onAdded: () => void }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {

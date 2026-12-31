@@ -109,6 +109,8 @@ struct AccountView: View {
     @State private var onboardingLoaded = false
     /// Sección abierta desde el índice (su propia pantalla).
     @State private var openPage: SettingsPage?
+    /// «Amigos», abierta desde tu perfil: la flecha vuelve a él.
+    @State private var friendsPage = false
     /// Igual que la web: «training» = Plus; «full», «transform», «personal» = Coach.
     private var tierName: String { ["full", "transform", "personal"].contains(subTier ?? "") ? "Coach" : subTier == "training" ? "Plus" : "Free" }
     /// El plan que tienes de verdad: si el pago ya no está en vigor es Free, aunque la ficha recuerde el nombre de antes.
@@ -212,12 +214,6 @@ struct AccountView: View {
     @ViewBuilder private var hub: some View {
         GreetingHeader(.settings)
         accountCard
-        // Solo en una cuenta admin que está entrenando: vuelve al panel.
-        if session.isAdminAccount, session.role == .user {
-            group("") {
-                hubRow("slider.horizontal.3", "Administrar la app", trailing: { EmptyView() }) { session.setTraining(false) }
-            }
-        }
         group("") {
             hubRow("target", "Tus datos y objetivo", to: .datos)
             // Siempre en su sitio (antes aparecía al llegar la ficha y empujaba las filas de debajo).
@@ -236,9 +232,6 @@ struct AccountView: View {
         group("") {
             hubRow("checkmark.shield", "Privacidad y mis datos", to: .privacidad)
             hubRow("doc.text", "Legal", to: .legal)
-            if session.role == .user {
-                hubRow("photo.on.rectangle", "Ver cómo funciona la app", trailing: { EmptyView() }) { AppTourState.shared.show() }
-            }
         }
     }
 
@@ -263,7 +256,6 @@ struct AccountView: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Abre tu perfil")
-            if session.role == .user { FriendCodeCard { openPage = .amigos } }
             if planKnown, !paid { plusBanner }
         }
     }
@@ -453,6 +445,9 @@ struct AccountView: View {
                         .buttonStyle(.pill).disabled(busy)
                 }
 
+                // Tus amigos y tu código, en tu perfil.
+                if session.role == .user { FriendCodeCard { friendsPage = true } }
+
                 group("Privacidad", footer: "Esto decide qué pueden ver los demás.") {
                     toggleRow("Nombre visible para tus amigos", "Si está apagado, ven tu inicial.", namePublicBinding)
                     toggleRow("Foto visible para tus amigos", "Si está apagado, ven tu inicial.", avatarPublicBinding)
@@ -555,27 +550,15 @@ struct AccountView: View {
 
     }
 
-    /// Notificaciones: encenderlas, probar que llegan y leer las últimas.
+    /// Notificaciones: encenderlas y leer las últimas.
     @ViewBuilder private var noticesSection: some View {
         #if os(iOS)
         group("") {
             toggleRow("Avisarme de entrenar", "Solo si tienes una sesión pendiente o tu racha peligra. Y en tu día libre, que descanses.",
                       Binding(get: { trainingReminders }, set: { setTrainingReminders($0) }))
         }
-        group("", footer: "Llega a los 5 segundos. Bloquea el iPhone para verla como las de verdad.") {
-            Button {
-                Haptics.tap()
-                Task {
-                    let sent = await HabitReminders.sendTest(userId: session.userId)
-                    noticesBlocked = !sent
-                    show(sent ? "Enviada: llega en 5 segundos" : "El iPhone no deja salir las notificaciones de Autopilot")
-                }
-            } label: {
-                Text("Enviar una de prueba").font(.apBody).foregroundStyle(Palette.foreground)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            if noticesBlocked {
+        if noticesBlocked {
+            group("") {
                 Button {
                     if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
                 } label: {
@@ -587,6 +570,25 @@ struct AccountView: View {
         }
         #endif
         group("") { NoticesRow() }
+    }
+
+    /// Lo último de Ajustes, y solo en una cuenta admin que está entrenando: el panel, probar un aviso y el recorrido.
+    @ViewBuilder private var adminSection: some View {
+        if session.isAdminAccount, session.role == .user {
+            group("Administración") {
+                hubRow("slider.horizontal.3", "Administrar la app", trailing: { EmptyView() }) { session.setTraining(false) }
+                #if os(iOS)
+                hubRow("bell.badge", "Enviar una notificación de prueba", trailing: { EmptyView() }) {
+                    Task {
+                        let sent = await HabitReminders.sendTest(userId: session.userId)
+                        noticesBlocked = !sent
+                        show(sent ? "Enviada: bloquea el iPhone, llega en 5 segundos" : "El iPhone no deja salir las notificaciones de Autopilot")
+                    }
+                }
+                #endif
+                hubRow("photo.on.rectangle", "Ver cómo funciona la app", trailing: { EmptyView() }) { AppTourState.shared.show() }
+            }
+        }
     }
     @State private var noticesBlocked = false
 
@@ -600,6 +602,7 @@ struct AccountView: View {
             let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
             if granted { await HabitReminders.welcome() } else {
                 trainingReminders = false
+                noticesBlocked = true
                 show("Activa las notificaciones de Autopilot en los Ajustes del iPhone")
             }
         }
@@ -965,6 +968,7 @@ struct AccountView: View {
                 .tourScroll()
         }
         .screenBackground()
+        .navigationDestination(isPresented: page == .perfil ? $friendsPage : .constant(false)) { AnyView(self.page(.amigos)) }
         .navigationTitle(page.title)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -1052,6 +1056,7 @@ struct AccountView: View {
                     hub
                 }
                 sessionSection
+                adminSection
             }
             .padding(.horizontal, pagePadding).padding(.top, 8).padding(.bottom, 16)
             // Columna centrada de 680 en el iPad y el Mac, como Ajustes en la web ancha (`max-w-[680px]`).
@@ -1063,6 +1068,7 @@ struct AccountView: View {
         .screenBackground()
         .sheet(item: $legalDoc) { key in LegalDocView(key: key.id) }
         .navigationDestination(item: $openPage) { page($0) }
+        .onChange(of: openPage) { friendsPage = false }
         // Otra pantalla pidió una página concreta (Nutrición → «Tus datos y objetivo»): se abre directa.
         .onAppear { if let target = SettingsPage.pending { SettingsPage.pending = nil; openPage = target } }
         .onReceive(NotificationCenter.default.publisher(for: .openSettingsPage)) { _ in

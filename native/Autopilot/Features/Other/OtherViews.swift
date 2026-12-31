@@ -225,7 +225,7 @@ private struct MiniTabBar: View {
     }
 }
 
-/// Abre el recorrido por la app: solo, la primera vez que entra una cuenta nueva, o desde Ajustes.
+/// Abre el recorrido por la app: solo, la primera vez que entra una cuenta nueva, desde el chat o desde Ajustes en una cuenta admin.
 @MainActor final class AppTourState: ObservableObject {
     static let shared = AppTourState()
     @Published var open = false
@@ -385,7 +385,7 @@ struct AppTour: View {
         Page(section: .home, scene: .settings(.entreno), panther: "pantera-senala", turtle: "tortuga-duda", ask: "¿Y si se me olvida venir?",
              title: "Yo te aviso", detail: "Si te toca entrenar, te lo recuerdo. Si toca descansar, también.", reply: "Vale, pero con cariño."),
         Page(section: .home, scene: .account, panther: "pantera-movil", turtle: "tortuga-duda", ask: "¿Y si cambio de objetivo?",
-             title: "Todo se cambia en Ajustes", detail: "Se abre tocando tu foto, arriba. Tu objetivo, tus días y este recorrido están ahí.", reply: "Lo apunto. Bueno, no hace falta."),
+             title: "Todo se cambia en Ajustes", detail: "Se abre tocando tu foto, arriba. Tu objetivo, tus días y tus avisos están ahí.", reply: "Lo apunto. Bueno, no hace falta."),
         Page(section: .nutrition, scene: .app, panther: "pantera-explica", turtle: "tortuga-duda", ask: "¿Y hoy qué como?",
              title: "Esto te toca hoy", detail: "Comidas solo con lo que te gusta. Cuando la comes, la marcas.", reply: "¡Qué hambre!", nutrition: true),
         Page(section: .home, scene: .workout, panther: "pantera-senala", turtle: "tortuga-press-arriba", ask: "¿Y cuánto levanto mañana?",
@@ -621,7 +621,7 @@ struct ComicCard: View {
     var reply = ""
     /// Encogidas: solo las dos y «Siguiente», para que se vea la pantalla. Tocando a la pantera lo repite.
     var small = false
-    /// Cuenta nueva: entrenar ya, sin ver el recorrido (queda en Ajustes).
+    /// Cuenta nueva: entrenar ya, sin ver el recorrido (se puede pedir a la pantera).
     var onStart: (() -> Void)?
     var onExpand: () -> Void = {}
     let onSkip: () -> Void
@@ -1197,7 +1197,7 @@ struct HelpTopic: Identifiable {
         HelpTopic(id: "logros", question: "¿Qué logros hay?", keys: ["logro", "medalla", "premio", "insignia"],
                   answer: "Ganas uno al entrenar más días, mover más kilos o mantener la racha. Están en Progreso.", steps: ["Tus logros"]),
         HelpTopic(id: "amigos", question: "¿Cómo añado a un amigo?", keys: ["amig", "codigo", "invit", "colega", "clan", "ranking", "competir", "vs"],
-                  answer: "En Ajustes tienes tu código. Mándaselo, o escribe el suyo, y veréis quién entrena más cada semana.", steps: ["Invítale y lo vemos"]),
+                  answer: "Tu código está en tu perfil: toca tu foto y luego tu nombre. Mándaselo, o escribe el suyo, y veréis quién entrena más cada semana.", steps: ["Invítale y lo vemos"]),
         HelpTopic(id: "avisos", question: "¿Me avisas para entrenar?", keys: ["avis", "notific", "recordat", "recuerd", "alarma"],
                   answer: "En el iPhone, sí: si te toca entrenar o descansar. En Ajustes, «Notificaciones», las cambias y mandas una de prueba.", steps: ["Yo te aviso"]),
         HelpTopic(id: "ajustes", question: "¿Cómo cambio mi objetivo?", keys: ["objetivo", "ajustes", "configur", "dias a la semana", "dias por semana", "cuantos dias", "perfil", "mi nombre", "altura", "mi peso", "peso corporal", "cuanto peso yo", "modo oscuro", "modo claro", "apariencia", "icono", "contrasena", "perder peso", "ganar musculo", "material", "lesion"],

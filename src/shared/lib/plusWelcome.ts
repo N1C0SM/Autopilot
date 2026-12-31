@@ -122,7 +122,7 @@ export const TOUR_PAGES: readonly TourPage[] = [
   },
   {
     section: "settings", panther: "pantera-movil", turtle: "tortuga-duda", ask: "¿Y si cambio de objetivo?",
-    title: "Todo se cambia en Ajustes", detail: "Se abre tocando tu foto, arriba. Tu objetivo, tus días y este recorrido están ahí.", reply: "Lo apunto. Bueno, no hace falta.",
+    title: "Todo se cambia en Ajustes", detail: "Se abre tocando tu foto, arriba. Tu objetivo, tus días y tus avisos están ahí.", reply: "Lo apunto. Bueno, no hace falta.",
   },
   {
     section: "nutrition", panther: "pantera-explica", turtle: "tortuga-duda", ask: "¿Y hoy qué como?",

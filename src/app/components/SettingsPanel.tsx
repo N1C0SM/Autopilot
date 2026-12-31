@@ -817,7 +817,6 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             </span>
             <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" strokeWidth={2.5} aria-hidden="true" />
           </button>
-          {!adminMode && social.code && <FriendCodeCard code={social.code} onAdded={() => { void social.load(); openPage("ajustes-amigos"); }} onOpen={() => { void hapticTap(); openPage("ajustes-amigos"); }} />}
           {/* Sin plan de pago: Plus en una fila tranquila (`plusBanner` en la app). */}
           {offersPlus && (
             <button type="button" onClick={() => { void hapticTap(); openPage("ajustes-plan"); }}
@@ -828,17 +827,6 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
               </span>
               <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" strokeWidth={2.5} aria-hidden="true" />
             </button>
-          )}
-          {/* Solo en una cuenta admin que está entrenando: vuelve al panel. */}
-          {!adminMode && user && adminTrains(user.id) && (
-            <ListGroup aria-label="Administración">
-              <ListRow
-                leading={<span aria-hidden className="flex h-8 w-7 items-center justify-center"><SlidersHorizontal className="h-5 w-5 text-foreground" strokeWidth={1.75} /></span>}
-                title="Administrar la app"
-                chevron
-                onClick={() => { void hapticTap(); setAdminTrains(user.id, false); navigate("/admin"); }}
-              />
-            </ListGroup>
           )}
           {[
             { title: "Tu cuenta", rows: [
@@ -856,7 +844,6 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             { title: "Privacidad y legal", rows: [
               { id: "ajustes-privacidad", icon: ShieldCheck, title: "Privacidad y mis datos", show: true },
               { id: "ajustes-legal", icon: FileText, title: "Legal", show: true },
-              { id: OPEN_TOUR, icon: Images, title: "Ver cómo funciona la app", show: !adminMode },
             ] },
           ].map((group) => (
             <ListGroup key={group.title} aria-label={group.title} className="[&>div]:isolate">
@@ -875,8 +862,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
                   chevron
                   onClick={() => {
                     void hapticTap();
-                    if (id === OPEN_TOUR) window.dispatchEvent(new Event(OPEN_TOUR));
-                    else openPage(id);
+                    openPage(id);
                   }}
                 />
               ))}
@@ -895,9 +881,31 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
         {/* En la misma tarjeta que «Cerrar sesión»; abre su pantalla, como en el iPhone. */}
         {!hideForAdmin && <ListRow title="Eliminar cuenta" chevron onClick={() => { void hapticTap(); openPage("ajustes-eliminar"); }} />}
       </ListGroup>
+      {/* Lo último, y solo en una cuenta admin que está entrenando (`adminSection` en la app). */}
+      {!adminMode && user && adminTrains(user.id) && (
+        <ListGroup className={`order-10${onHub}`} header="Administración">
+          <ListRow
+            leading={<span aria-hidden className="flex h-8 w-7 items-center justify-center"><SlidersHorizontal className="h-5 w-5 text-foreground" strokeWidth={1.75} /></span>}
+            title="Administrar la app"
+            chevron
+            onClick={() => { void hapticTap(); setAdminTrains(user.id, false); navigate("/admin"); }}
+          />
+          <ListRow
+            leading={<span aria-hidden className="flex h-8 w-7 items-center justify-center"><Images className="h-5 w-5 text-foreground" strokeWidth={1.75} /></span>}
+            title="Ver cómo funciona la app"
+            chevron
+            onClick={() => { void hapticTap(); window.dispatchEvent(new Event(OPEN_TOUR)); }}
+          />
+        </ListGroup>
+      )}
       </div>
 
       <div className={wide ? "flex min-w-0 flex-col gap-6" : "contents"}>
+      {wide && page === "ajustes-amigos" && (
+        <button type="button" onClick={() => { void hapticTap(); openPage("ajustes-perfil"); }} className="-mb-4 inline-flex min-h-11 items-center gap-1 self-start type-body transition-opacity active:opacity-60">
+          <ChevronLeft className="h-5 w-5" aria-hidden="true" />Perfil
+        </button>
+      )}
       {wide && page && <h2 className="type-title1">{SETTINGS_PAGE_TITLES[page]}</h2>}
       {/* Profile */}
       {!adminMode && social.code && (
@@ -1003,6 +1011,9 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
           </FieldRow>
         </ListGroup>
         <SaveAction inBar={page === "ajustes-perfil"} state={profileSaveState} changed={profileKey !== savedProfileKey} label="Guardar perfil" onSave={() => void saveProfile()} />
+
+        {/* Tus amigos y tu código, en tu perfil. */}
+        {!adminMode && social.code && <FriendCodeCard code={social.code} onAdded={() => { void social.load(); openPage("ajustes-amigos"); }} onOpen={() => { void hapticTap(); openPage("ajustes-amigos"); }} />}
 
         <ListGroup
           className={(hideForAdmin + only("ajustes-perfil")).trim()}

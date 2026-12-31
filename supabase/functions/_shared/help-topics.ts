@@ -53,7 +53,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   { id: "logros", question: "¿Qué logros hay?", keys: ["logro", "medalla", "premio", "insignia"],
     answer: "Ganas uno al entrenar más días, mover más kilos o mantener la racha. Están en Progreso.", steps: ["Tus logros"] },
   { id: "amigos", question: "¿Cómo añado a un amigo?", keys: ["amig", "codigo", "invit", "colega", "clan", "ranking", "competir", "vs"],
-    answer: "En Ajustes tienes tu código. Mándaselo, o escribe el suyo, y veréis quién entrena más cada semana.", steps: ["Invítale y lo vemos"] },
+    answer: "Tu código está en tu perfil: toca tu foto y luego tu nombre. Mándaselo, o escribe el suyo, y veréis quién entrena más cada semana.", steps: ["Invítale y lo vemos"] },
   { id: "avisos", question: "¿Me avisas para entrenar?", keys: ["avis", "notific", "recordat", "recuerd", "alarma"],
     answer: "En el iPhone, sí: si te toca entrenar o descansar. En Ajustes, «Notificaciones», las cambias y mandas una de prueba.", steps: ["Yo te aviso"] },
   { id: "ajustes", question: "¿Cómo cambio mi objetivo?", keys: ["objetivo", "ajustes", "configur", "dias a la semana", "dias por semana", "cuantos dias", "perfil", "mi nombre", "altura", "mi peso", "peso corporal", "cuanto peso yo", "modo oscuro", "modo claro", "apariencia", "icono", "contrasena", "perder peso", "ganar musculo", "material", "lesion"],

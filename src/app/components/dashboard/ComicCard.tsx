@@ -30,7 +30,7 @@ interface Props {
   waits?: boolean;
   /** El saludo: en grande y sin encogerse. */
   hello?: boolean;
-  /** Cuenta nueva: entrenar ya, sin ver el recorrido (queda en Ajustes). */
+  /** Cuenta nueva: entrenar ya, sin ver el recorrido (se puede pedir a la pantera). */
   onStart?: () => void;
 }
 

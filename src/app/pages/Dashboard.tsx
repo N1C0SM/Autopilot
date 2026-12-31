@@ -1421,7 +1421,7 @@ const Dashboard = () => {
       />
       <MobileAppShell
         title={settingsTitle ?? MOBILE_TITLES[section]}
-        back={settingsTitle ? { label: "Ajustes", onClick: () => { void hapticTap(); openSettingsPage(null); } } : undefined}
+        back={settingsTitle ? { label: "Ajustes", onClick: () => { void hapticTap(); openSettingsPage(settingsPage === "ajustes-amigos" ? "ajustes-perfil" : null); } } : undefined}
         // Una página de Ajustes lleva su título en la barra, como en la app.
         largeTitle={LARGE_TITLE_TABS.includes(section) && !settingsTitle}
         greeting={greetingHeader}
@@ -1481,7 +1481,7 @@ const Dashboard = () => {
               // En PC la lista de Ajustes sigue a la vista: no hace falta volver.
               <button
                 type="button"
-                onClick={() => { void hapticTap(); openSettingsPage(null); }}
+                onClick={() => { void hapticTap(); openSettingsPage(settingsPage === "ajustes-amigos" ? "ajustes-perfil" : null); }}
                 aria-label="Volver a Ajustes"
                 className="-ml-1 flex min-h-11 items-center gap-0.5 px-1 type-body text-primary transition-opacity active:opacity-60 lg:hidden"
               >
