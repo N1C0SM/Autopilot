@@ -1461,12 +1461,6 @@ struct AccountView: View {
         }
     }
 
-    /// El teclado numérico de iOS no tiene tecla para cerrarse: se baja a mano desde «Listo».
-    private func dismissKeyboard() {
-        #if os(iOS)
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        #endif
-    }
 
     // MARK: Datos
 
@@ -2311,6 +2305,13 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
 }
 
 // MARK: - Sugerencias
+
+/// El teclado numérico de iOS no tiene tecla para cerrarse: se baja a mano desde «Listo».
+@MainActor private func dismissKeyboard() {
+    #if os(iOS)
+    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    #endif
+}
 
 /// Lo que la gente quiere contarnos (`feedback.ts` en la web): mismos textos en los dos lados.
 enum Feedback {
