@@ -66,13 +66,26 @@ import Supabase
         return false
     }
 
-    /// Sin red no cambia nada.
+    /// Cada pregunta anula a la anterior: una respuesta vieja que llega tarde no quita ni pone la pestaña.
+    private var asking = 0
+    /// El único que decide si hay Plus. Sin red no cambia nada, y antes de quitar la pestaña se pregunta dos veces.
     func refresh(_ id: UUID?) async {
         use(id)
         guard let id else { return }
-        struct Params: Encodable { let _user_id: UUID }
-        guard let value: Bool = try? await Backend.client.rpc("has_active_nutrition_access", params: Params(_user_id: id)).execute().value else { return }
+        asking += 1
+        let turn = asking
+        guard var value = await ask(id), turn == asking else { return }
+        if !value, isOn {
+            try? await Task.sleep(for: .seconds(1.5))
+            guard let again = await ask(id), turn == asking else { return }
+            value = again
+        }
         set(value, for: id)
+    }
+
+    private func ask(_ id: UUID) async -> Bool? {
+        struct Params: Encodable { let _user_id: UUID }
+        return try? await Backend.client.rpc("has_active_nutrition_access", params: Params(_user_id: id)).execute().value
     }
 }
 
@@ -1570,6 +1583,8 @@ struct NutritionView: View {
             #endif
             await load()
         }
+        // Plus puesto o quitado con la pantalla ya abierta.
+        .onChange(of: access.isOn) { _, on in hasAccess = on; accessChecked = false; Task { await load() } }
         // Como pestaña sigue viva: al aplicar el escáner u otro cambio del plan, relee macros y comidas.
         .onReceive(NotificationCenter.default.publisher(for: .refreshSection)) { _ in Task { await load() } }
     }
@@ -1662,11 +1677,16 @@ struct NutritionView: View {
             if hasAccess == false { plusRow }
         } else {
             // Primero el día en un anillo; debajo, tus comidas. Sin comidas, la invitación a prepararlas.
+            if showTargets {
+                nutritionHero(kcal: kcal, p: p, c: c, f: f, eaten: hasMeals ? eatenToday : nil)
+            } else if hasMeals {
+                mealsSummary
+            }
             if hasMeals {
                 EmptyView()
             } else if needsSetup, let id = session.userId {
                 // Primera vez con Plus: una invitación; las preguntas van en su hoja, no en medio de la pantalla.
-                MealCover(kicker: "Nutrición", title: NutritionSetupView.title, lines: [NutritionSetupView.detail],
+                MealCover(title: NutritionSetupView.title, lines: [NutritionSetupView.detail],
                           action: ("Empezar", nil, { Haptics.tap(); setupOpen = true }))
                     .sheet(isPresented: $setupOpen) {
                         NutritionSetupView(userId: id) {
@@ -1684,16 +1704,11 @@ struct NutritionView: View {
                 if generating || hasAccess == nil || preparing {
                     // «Preparando…» cubre tanto la reconfirmación (ya sabíamos que es Plus por
                     // caché) como la primerísima vez sin caché: nunca una pantalla en blanco.
-                    MealCover(kicker: "Nutrición", title: Self.preparingTitle, lines: [Self.preparingDetail], loading: true)
+                    MealCover(title: Self.preparingTitle, lines: [Self.preparingDetail], loading: true)
                 } else {
-                    MealCover(kicker: "Nutrición", title: Self.readyTitle, lines: [Self.readyDetail],
+                    MealCover(title: Self.readyTitle, lines: [Self.readyDetail],
                               action: (Self.readyAction, nil, { Haptics.tap(); Task { await generateMeals() } }))
                 }
-            }
-            if showTargets {
-                nutritionHero(kcal: kcal, p: p, c: c, f: f, eaten: hasMeals ? eatenToday : nil)
-            } else if hasMeals {
-                mealsSummary
             }
             if hasMeals && macros == nil { macroNotice }
             if hasMeals {
@@ -2049,6 +2064,7 @@ struct NutritionView: View {
         // Lo marcado del día es local: se pinta de inmediato y no depende de la red.
         if let data = UserDefaults.standard.data(forKey: doneKey), let arr = try? JSONDecoder().decode([String].self, from: data) { done = Set(arr) } else { done = [] }
         guard let id = session.userId else { loaded = true; failed = false; return }
+        if access.isOn { hasAccess = true }
         if hasAccess == nil { hasAccess = UserDefaults.standard.object(forKey: NutritionAccess.key(id)) as? Bool }
 
         // La última copia del plan se pinta al instante; la red la sustituye después.
@@ -2108,6 +2124,12 @@ struct NutritionView: View {
         if let id = session.userId { NutritionAccess.shared.set(value, for: id) }
     }
 
+    /// «Sin acceso» también sale si la comprobación falla un instante: quien decide es `NutritionAccess`.
+    private func confirmAccess() async {
+        await access.refresh(session.userId)
+        hasAccess = access.isOn
+    }
+
     /// Primero el servidor confirma el acceso (sin generar nada): con Plus, si nunca dijo qué le
     /// gusta comer se le pregunta y, si ya lo dijo, se preparan las comidas.
     private func prepareMeals(_ id: UUID) async {
@@ -2122,7 +2144,7 @@ struct NutritionView: View {
         let hasPrefs = !(prefs?.nutrition_preferences ?? "").trimmingCharacters(in: .whitespaces).isEmpty
         // Sin respuesta (red) no se decide nada: nunca se enseña lo de Plus a quien no lo tiene.
         guard let result else { return }
-        if result.reason == "no_access" { setAccess(false); return }
+        if result.reason == "no_access" { await confirmAccess(); return }
         setAccess(true)
         guard hasPrefs else { needsSetup = true; return }
         // Una vez al día como mucho: si ya se intentó hoy, queda «Volver a intentarlo».
@@ -2146,7 +2168,7 @@ struct NutritionView: View {
         generatingHere = true; generateFailedHere = false
         let result: Result? = try? await Backend.client.functions.invoke("sync-nutrition-macros", options: FunctionInvokeOptions(body: Body()))
         generatingHere = false
-        if result?.reason == "no_access" { setAccess(false); return }
+        if result?.reason == "no_access" { await confirmAccess(); generateFailedHere = hasAccess == true; return }
         if result != nil { setAccess(true) }
         guard result?.meals_updated == true, let id = session.userId, let row = (try? await fetchPlan(id)) ?? nil else { generateFailedHere = true; return }
         // Copia en disco al día, como `load()`: sin red se abren las comidas nuevas, no las viejas.
@@ -2508,8 +2530,6 @@ private struct MacrosWeightCard: View {
 /// Portada de Nutrición (`MealCover` en la web), como la de la sesión de Hoy: la superficie de la app, el nombre,
 /// una o dos líneas, el plato en redondo y el botón.
 private struct MealCover: View {
-    let kicker: String
-    var done = false
     let title: String
     let lines: [String]
     var photo: URL? = nil
@@ -2521,11 +2541,6 @@ private struct MealCover: View {
         VStack(alignment: .leading, spacing: 16) {
             Button { onOpen?() } label: {
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        if done { Image(systemName: "checkmark.circle").font(.system(size: 14)) }
-                        Text(kicker).font(.apFootnote)
-                    }
-                    .foregroundStyle(Palette.muted)
                     Text(title).font(.apTitle1).foregroundStyle(Palette.foreground)
                         .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     ForEach(Array(lines.enumerated()), id: \.offset) { _, text in

@@ -222,22 +222,23 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
   const selectedMealIndex = selectedMeal ? meals.indexOf(selectedMeal) : -1;
   const selectedMealMacros = perMeal[selectedMealIndex];
 
+  // Sin comidas: la invitación a prepararlas, siempre debajo del anillo.
+  const invite = needsSetup && userId && !generating ? (
+    // Primera vez con Plus: una invitación; las preguntas van en su hoja, no en medio de la pantalla.
+    <MealCover title={NUTRITION_SETUP_COPY.title} lines={[NUTRITION_SETUP_COPY.detail]} photo={emptyMealPhoto}
+      action={{ label: "Empezar", run: () => { void hapticTap(); setSetupOpen(true); } }} />
+  ) : generating || (onMealsGenerated && !generateFailed) ? (
+    <MealCover title={MEALS_COPY.preparingTitle} lines={[MEALS_COPY.preparingDetail]} photo={emptyMealPhoto} loading />
+  ) : (
+    <MealCover title={MEALS_COPY.readyTitle} lines={[MEALS_COPY.readyDetail]} photo={emptyMealPhoto}
+      action={{ label: MEALS_COPY.readyAction, run: () => { void hapticTap(); void generate(); } }} />
+  );
+
   return (
     <div className="mx-auto w-full max-w-[680px] flex flex-col gap-3.5 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:items-start lg:gap-5 lg:max-w-none">
       {/* En PC, el día a la izquierda y las comidas a su lado. */}
       <div className="contents lg:flex lg:flex-col lg:gap-3.5">
       {/* Primero el día en un anillo; debajo, tus comidas. Sin comidas, la invitación a prepararlas. */}
-      {hasMeals ? null : noAccess ? null : needsSetup && userId && !generating ? (
-        // Primera vez con Plus: una invitación; las preguntas van en su hoja, no en medio de la pantalla.
-        <MealCover kicker="Nutrición" title={NUTRITION_SETUP_COPY.title} lines={[NUTRITION_SETUP_COPY.detail]} photo={emptyMealPhoto}
-          action={{ label: "Empezar", run: () => { void hapticTap(); setSetupOpen(true); } }} />
-      ) : generating || (onMealsGenerated && !generateFailed) ? (
-        <MealCover kicker="Nutrición" title={MEALS_COPY.preparingTitle} lines={[MEALS_COPY.preparingDetail]} photo={emptyMealPhoto} loading />
-      ) : (
-        <MealCover kicker="Nutrición" title={MEALS_COPY.readyTitle} lines={[MEALS_COPY.readyDetail]} photo={emptyMealPhoto}
-          action={{ label: MEALS_COPY.readyAction, run: () => { void hapticTap(); void generate(); } }} />
-      )}
-
       {showTargets ? (
         // La tarjeta del día: con comidas suma lo marcado.
         <NutritionHero target={{ kcal, protein: p, carbs: c, fats: f }} eaten={tracking ? eaten : null} onEdit={onOpenProfile} />
@@ -283,7 +284,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
 
       </div>
       <div className="contents lg:flex lg:flex-col lg:gap-3.5">
-      {!hasMeals ? (noAccess ? <NutritionPlusSection /> : null) : (
+      {!hasMeals ? (noAccess ? <NutritionPlusSection /> : invite) : (
         // «Comidas de hoy», en una sola tarjeta como «Tu semana»: título, lo hecho, «···» y una fila por comida.
         <section aria-labelledby="meals-today-title" className="surface-card px-4">
           <div className="flex min-h-11 items-center gap-1 pt-1">

@@ -106,7 +106,8 @@ Deno.serve(async (req) => {
 
   // The access check reads auth.uid(), so it must run with the user's own token.
   const { data: access, error: accessError } = await userClient.rpc("has_active_nutrition_access", { _user_id: userId });
-  if (accessError) console.error("[sync-nutrition-macros] access check failed", accessError.message);
+  // Un fallo al comprobarlo no es «sin Plus».
+  if (accessError) { console.error("[sync-nutrition-macros] access check failed", accessError.message); return json({ error: "access_check_failed" }, 503); }
   if (!access) return json({ updated: false, reason: "no_access" });
 
   // `{ regenerate_meals: true }`: la persona ha confirmado en Ajustes que quiere
