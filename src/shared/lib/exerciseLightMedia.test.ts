@@ -5,7 +5,7 @@ const rows = [
   { kind: "image", url: "https://x/claro.png", source: "modo-claro", exercises: { name: "Press landmine" } },
   { kind: "loop", url: "https://x/claro.apng", source: "modo-claro", exercises: { name: "Press landmine" } },
   { kind: "image", url: "https://x/oscuro.png", source: "modo-oscuro", exercises: { name: "Press landmine" } },
-  { kind: "loop", url: "https://x/unica.apng", source: "transparente", exercises: { name: "Sentadilla" } },
+  { kind: "loop", url: "https://x/unica.apng", source: "transparente", exercises: { name: "Sentadilla búlgara" } },
 ];
 const map = buildLightMediaMap(rows);
 const fallback = "https://x/image_url.jpg";
@@ -18,8 +18,8 @@ describe("la imagen del ejercicio por apariencia", () => {
   });
 
   it("la versión única se ve también en listas: nunca la silueta si hay algún medio", () => {
-    expect(pickExerciseImage(map, "Sentadilla", fallback, true, false)).toBe("https://x/unica.apng");
-    expect(pickExerciseImage(map, "Sentadilla", fallback, false, true)).toBe("https://x/unica.apng");
+    expect(pickExerciseImage(map, "Sentadilla búlgara", fallback, true, false)).toBe("https://x/unica.apng");
+    expect(pickExerciseImage(map, "Sentadilla búlgara", fallback, false, true)).toBe("https://x/unica.apng");
   });
 
   it("sin ningún medio, la imagen de siempre (`image_url`)", () => {
