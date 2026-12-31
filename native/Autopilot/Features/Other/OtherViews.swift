@@ -1209,7 +1209,7 @@ struct HelpTopic: Identifiable {
                   answer: "Te lo pongo yo en el entreno, según lo que hiciste la última vez.",
                   free: "Te sale lo que levantaste la última vez. Con Plus calculo yo cuánto te toca subir.", steps: []),
         HelpTopic(id: "plus", question: "¿Qué me da Plus?", keys: ["plus", "precio", "cuesta", "cuanto vale", "pagar", "pago", "gratis", "suscri", "cancel", "prueba", "tarjeta de credito"],
-                  answer: "Ya tienes el escáner completo, tus comidas, cuánto subir de peso y más estadísticas. Se gestiona en Ajustes, «Suscripción».",
+                  answer: "Ya tienes el escáner completo, tus comidas, cuánto subir de peso y más estadísticas. Se gestiona en Ajustes, en «Autopilot Plus».",
                   free: "Tus comidas de cada día, el escáner completo, cuánto subir de peso y más estadísticas. Entrenar, tus rutinas y tu progreso son gratis.", steps: []),
         HelpTopic(id: "salud", question: "¿Se conecta con Apple Salud?", keys: ["salud", "health", "apple watch", "reloj", "garmin", "strava", "smartwatch"],
                   answer: "En el iPhone, tus entrenos se guardan en Apple Salud. App para el reloj, Garmin o Strava todavía no hay.", steps: []),

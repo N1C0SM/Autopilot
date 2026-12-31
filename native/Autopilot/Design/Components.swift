@@ -748,23 +748,6 @@ struct PlusBadge: View {
     }
 }
 
-/// Insignia del plan en Ajustes → Mi plan (como `SubscriptionBadge` en la web): dorada si es de pago, gris si es
-/// gratis. Con `name` nil (aún no se sabe) deja un hueco del mismo tamaño para que nada se mueva.
-struct SubscriptionBadge: View {
-    let name: String?
-    var paid = false
-
-    var body: some View {
-        Text(name ?? "Plus")
-            .font(.inter(size: 12, weight: .semibold))
-            .foregroundStyle(paid ? Palette.gold : Palette.muted)
-            .padding(.horizontal, 10).padding(.vertical, 5)
-            .background(paid ? Palette.goldTint : Palette.secondary, in: Capsule())
-            .redacted(reason: name == nil ? .placeholder : [])
-            .accessibilityLabel(name.map { "Plan \($0)" } ?? "Cargando plan")
-    }
-}
-
 /// Firma de Autopilot: la A plegada (`BrandMark` en la web), los dos trazos en el mismo color y el que baja en sombra.
 /// `size` es el ancho; el alto sale de su proporción. Con `beat` el segundo trazo late, salvo con «Reducir movimiento».
 struct BrandMark: View {

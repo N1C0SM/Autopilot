@@ -26,7 +26,6 @@ import { Input } from "@/shared/components/ui/input";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { ListGroup, ListRow } from "@/shared/components/ui/list";
-import { SubscriptionBadge } from "@/shared/components/ui/plus-badge";
 import { Tabs, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import { toast } from "sonner";
 
@@ -34,7 +33,7 @@ import { toast } from "sonner";
 const ENABLE_CALENDAR = false;
 
 import { ImagePlus,
-  User, Crown, ExternalLink, Calendar, CalendarClock, Check, Unplug, Link2, RefreshCw,
+  User, ExternalLink, Calendar, CalendarClock, Check, Unplug, Link2, RefreshCw,
   Download, FileText, ChevronLeft, ChevronRight, Dumbbell, KeyRound, LogOut, Moon, ShieldCheck, Target, Users, Images, SlidersHorizontal, Bell, Minus, Smartphone, Sun, Trash2 } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -817,37 +816,35 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             </span>
             <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" strokeWidth={2.5} aria-hidden="true" />
           </button>
-          {/* Sin plan de pago: Plus en una fila tranquila (`plusBanner` en la app). */}
-          {offersPlus && (
+          {/* Lo único de la suscripción en el índice (`plusBanner` en la app): sin plan de pago, Plus; con él, tu plan. */}
+          {(offersPlus || consumerPlan !== "free") && (
             <button type="button" onClick={() => { void hapticTap(); openPage("ajustes-plan"); }}
               className="surface-card flex w-full items-center gap-3.5 p-4 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <span className="min-w-0 flex-1">
-                <span className="block type-headline">Pásate a {plans.plusName}</span>
-                <span className="mt-0.5 block type-subhead text-muted-foreground">Comidas y escáner completo, 7 días gratis</span>
+                <span className="block type-headline">{offersPlus ? `Pásate a ${plans.plusName}` : `Autopilot ${planName}`}</span>
+                <span className="mt-0.5 block type-subhead text-muted-foreground">{offersPlus ? "Comidas y escáner completo, 7 días gratis" : "Gestiona tu suscripción"}</span>
               </span>
               <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" strokeWidth={2.5} aria-hidden="true" />
             </button>
           )}
           {[
-            { title: "Tu cuenta", rows: [
+            { title: "Tu entreno", rows: [
               { id: "ajustes-datos", icon: Target, title: "Tus datos y objetivo", show: hasOnboarding },
-              // El plan va en una insignia a la derecha (igual que el iPhone).
-              { id: "ajustes-plan", icon: Crown, title: "Suscripción", value: <SubscriptionBadge name={planName} paid={hasPaidAccess} />, show: !campaign || consumerPlan !== "free" },
-              { id: "ajustes-cuentas", icon: Users, title: "Cuentas en este dispositivo", show: supportsMultipleAccounts() },
-            ] },
-            { title: "Preferencias", rows: [
               { id: "ajustes-entreno", icon: Dumbbell, title: "Tu forma de entrenar", show: true },
+            ] },
+            { title: "La app", rows: [
               { id: "ajustes-avisos", icon: Bell, title: "Notificaciones", show: true },
               { id: "ajustes-apariencia", icon: Moon, title: "Apariencia", show: true },
-              { id: "ajustes-contrasena", icon: KeyRound, title: "Contraseña", show: true },
             ] },
-            { title: "Privacidad y legal", rows: [
+            { title: "Cuenta y privacidad", rows: [
+              { id: "ajustes-contrasena", icon: KeyRound, title: "Contraseña", show: true },
+              { id: "ajustes-cuentas", icon: Users, title: "Cuentas en este dispositivo", show: supportsMultipleAccounts() },
               { id: "ajustes-privacidad", icon: ShieldCheck, title: "Privacidad y mis datos", show: true },
               { id: "ajustes-legal", icon: FileText, title: "Legal", show: true },
             ] },
           ].map((group) => (
-            <ListGroup key={group.title} aria-label={group.title} className="[&>div]:isolate">
-              {group.rows.filter((row) => row.show).map(({ id, icon: Icon, title, ...row }) => (
+            <ListGroup key={group.title} header={group.title} className="[&>div]:isolate">
+              {group.rows.filter((row) => row.show).map(({ id, icon: Icon, title }) => (
                 <ListRow
                   key={id}
                   // Icono suelto y fino, sin cajita, como en el iPhone.
@@ -858,7 +855,6 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
                   )}
                   title={title}
                   className={wide && page === id ? "font-semibold before:absolute before:inset-x-[-10px] before:inset-y-1 before:-z-[1] before:rounded-[12px] before:bg-foreground/10" : undefined}
-                  value={"value" in row ? row.value : undefined}
                   chevron
                   onClick={() => {
                     void hapticTap();
@@ -871,19 +867,9 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
         </div>
       )}
 
-      {/* Sign out */}
-      <ListGroup className={`order-9${onHub}`} aria-label="Sesión">
-        <ListRow
-          title="Cerrar sesión"
-          destructive
-          onClick={() => void leave()}
-        />
-        {/* En la misma tarjeta que «Cerrar sesión»; abre su pantalla, como en el iPhone. */}
-        {!hideForAdmin && <ListRow title="Eliminar cuenta" chevron onClick={() => { void hapticTap(); openPage("ajustes-eliminar"); }} />}
-      </ListGroup>
-      {/* Lo último, y solo en una cuenta admin que está entrenando (`adminSection` en la app). */}
+      {/* Encima de «Cerrar sesión», y solo en una cuenta admin que está entrenando (`adminSection` en la app). */}
       {!adminMode && user && adminTrains(user.id) && (
-        <ListGroup className={`order-10${onHub}`} header="Administración">
+        <ListGroup className={`order-8${onHub}`} header="Administración">
           <ListRow
             leading={<span aria-hidden className="flex h-8 w-7 items-center justify-center"><SlidersHorizontal className="h-5 w-5 text-foreground" strokeWidth={1.75} /></span>}
             title="Administrar la app"
@@ -898,6 +884,17 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
           />
         </ListGroup>
       )}
+
+      {/* Sign out */}
+      <ListGroup className={`order-9${onHub}`} aria-label="Sesión">
+        <ListRow
+          title="Cerrar sesión"
+          destructive
+          onClick={() => void leave()}
+        />
+        {/* En la misma tarjeta que «Cerrar sesión»; abre su pantalla, como en el iPhone. */}
+        {!hideForAdmin && <ListRow title="Eliminar cuenta" chevron onClick={() => { void hapticTap(); openPage("ajustes-eliminar"); }} />}
+      </ListGroup>
       </div>
 
       <div className={wide ? "flex min-w-0 flex-col gap-6" : "contents"}>

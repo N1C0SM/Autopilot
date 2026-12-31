@@ -1971,16 +1971,12 @@ describe("paridad web ↔ apps nativas", () => {
     expect(sheet).not.toMatch(/SF Symbols|Sin ejercicios\. Añade el primero\.|strokeBorder\(Palette\.foreground\.opacity|strokeBorder\(Color\.white/);
   });
 
-  it("Ajustes → Mi plan: fila siempre en su sitio y el plan en una insignia, en la web y en la app", () => {
+  it("Ajustes: mismos grupos y una sola tarjeta para el plan, en la web y en la app", () => {
     const app = read("native/Autopilot/Features/Account/AccountView.swift");
     const web = read("src/app/components/SettingsPanel.tsx");
     expect(app).not.toMatch(/if profileLoaded \{\s*hubRow\("crown"/);
-    expect(app).toContain('hubRow("crown", "Suscripción", to: .plan)');
-    expect(app).toContain("SubscriptionBadge(name: planKnown ? planName : nil, paid: paid)");
+    for (const text of ["Tu entreno", "La app", "Cuenta y privacidad", "Gestiona tu suscripción", "Administración"]) for (const src of [app, read("src/app/components/SettingsPanel.tsx")]) expect(src, text).toContain(`"${text}"`);
     expect(app).toContain("CachedProfile.load(id)");
-    expect(web).toContain("value: <SubscriptionBadge name={planName} paid={hasPaidAccess} />");
-    expect(read("native/Autopilot/Design/Components.swift")).toContain("struct SubscriptionBadge: View");
-    expect(read("src/shared/components/ui/plus-badge.tsx")).toContain("export function SubscriptionBadge(");
   });
 
   it("Fotos de marca: se piden por ejercicio (la URL cambia al regenerarla), nunca fijas, en la web y en la app", () => {

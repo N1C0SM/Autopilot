@@ -214,22 +214,17 @@ struct AccountView: View {
     @ViewBuilder private var hub: some View {
         GreetingHeader(.settings)
         accountCard
-        group("") {
+        group("Tu entreno") {
             hubRow("target", "Tus datos y objetivo", to: .datos)
-            // Siempre en su sitio (antes aparecía al llegar la ficha y empujaba las filas de debajo).
-            // El plan va en una insignia; hasta saberlo, un hueco del mismo tamaño.
-            hubRow("crown", "Suscripción", to: .plan) {
-                SubscriptionBadge(name: planKnown ? planName : nil, paid: paid)
-            }
-            hubRow("person.2", "Cuentas en este dispositivo", to: .cuentas)
-        }
-        group("") {
             hubRow("dumbbell", "Tu forma de entrenar", to: .entreno)
+        }
+        group("La app") {
             hubRow("bell", "Notificaciones", to: .avisos)
             hubRow("moon", "Apariencia", to: .apariencia)
-            hubRow("key", "Contraseña", to: .contrasena)
         }
-        group("") {
+        group("Cuenta y privacidad") {
+            hubRow("key", "Contraseña", to: .contrasena)
+            hubRow("person.2", "Cuentas en este dispositivo", to: .cuentas)
             hubRow("checkmark.shield", "Privacidad y mis datos", to: .privacidad)
             hubRow("doc.text", "Legal", to: .legal)
         }
@@ -256,17 +251,17 @@ struct AccountView: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Abre tu perfil")
-            if planKnown, !paid { plusBanner }
+            if planKnown { plusBanner }
         }
     }
 
-    /// Sin plan de pago: Plus en una fila tranquila.
+    /// Lo único de la suscripción en el índice: sin plan de pago, Plus; con él, tu plan, que se gestiona dentro.
     private var plusBanner: some View {
-        Button { Haptics.tap(); headerPlusOpen = true } label: {
+        Button { Haptics.tap(); if paid { openPage = .plan } else { headerPlusOpen = true } } label: {
             HStack(spacing: 14) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Pásate a Plus").font(.apHeadline).foregroundStyle(Palette.foreground)
-                    Text("Comidas y escáner completo, 7 días gratis").font(.apSubhead).foregroundStyle(Palette.muted)
+                    Text(paid ? "Autopilot \(planName)" : "Pásate a Plus").font(.apHeadline).foregroundStyle(Palette.foreground)
+                    Text(paid ? "Gestiona tu suscripción" : "Comidas y escáner completo, 7 días gratis").font(.apSubhead).foregroundStyle(Palette.muted)
                         .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 0)
@@ -572,7 +567,7 @@ struct AccountView: View {
         group("") { NoticesRow() }
     }
 
-    /// Lo último de Ajustes, y solo en una cuenta admin que está entrenando: el panel, probar un aviso y el recorrido.
+    /// Al final de Ajustes, encima de «Cerrar sesión», y solo en una cuenta admin que está entrenando: el panel, probar un aviso y el recorrido.
     @ViewBuilder private var adminSection: some View {
         if session.isAdminAccount, session.role == .user {
             group("Administración") {
@@ -955,8 +950,15 @@ struct AccountView: View {
         }
     }
 
+    /// «Perfil» abre «Amigos» encima. Solo él lleva ese destino: si cada página lo llevase, se crearían unas a otras sin fin.
+    @ViewBuilder private func page(_ page: SettingsPage) -> some View {
+        if page == .perfil {
+            pageContent(page).navigationDestination(isPresented: $friendsPage) { pageContent(.amigos) }
+        } else { pageContent(page) }
+    }
+
     /// Pantalla de una sección: su contenido con el mismo lienzo, aviso y teclado que el índice.
-    private func page(_ page: SettingsPage) -> some View {
+    private func pageContent(_ page: SettingsPage) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 sections(page)
@@ -968,7 +970,6 @@ struct AccountView: View {
                 .tourScroll()
         }
         .screenBackground()
-        .navigationDestination(isPresented: page == .perfil ? $friendsPage : .constant(false)) { AnyView(self.page(.amigos)) }
         .navigationTitle(page.title)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -1055,8 +1056,8 @@ struct AccountView: View {
                     // pantalla. Antes debajo del índice seguían todas las secciones de antes.
                     hub
                 }
-                sessionSection
                 adminSection
+                sessionSection
             }
             .padding(.horizontal, pagePadding).padding(.top, 8).padding(.bottom, 16)
             // Columna centrada de 680 en el iPad y el Mac, como Ajustes en la web ancha (`max-w-[680px]`).
