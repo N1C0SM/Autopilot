@@ -469,7 +469,6 @@ struct SessionCover<Actions: View>: View {
     var done = false
     @ViewBuilder var actions: () -> Actions
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -493,12 +492,8 @@ struct SessionCover<Actions: View>: View {
     }
 
     /// Siempre quieta: las portadas no gastan rendimiento; el movimiento se ve al entrenar.
-    /// Solo al pasar de día va un poco por detrás del dedo, como con fondo.
     private var figure: some View {
         SessionFigure(exercises: exercises)
-            .scrollTransition(.interactive, axis: .horizontal) { [reduceMotion] view, phase in
-                view.offset(x: reduceMotion ? 0 : phase.value * 60).scaleEffect(reduceMotion ? 1 : 1 - abs(phase.value) * 0.15)
-            }
     }
 
     private var titles: some View {
@@ -511,6 +506,168 @@ struct SessionCover<Actions: View>: View {
         }
     }
 }
+
+/// El carrusel de los días de Hoy. Propio y no un `ScrollView`: el del sistema frena según la fuerza del dedo y avisaba del día nuevo a
+/// mitad del gesto, con un tirón. Aquí la portada va pegada al dedo y, al soltar, el día cambia y todo se coloca en un solo movimiento,
+/// siempre al mismo ritmo; nunca pasa más de una portada, tampoco al tocar un día lejano.
+struct DayPager<Page: View>: View {
+    let index: Int
+    let count: Int
+    let reduceMotion: Bool
+    let onSelect: (Int) -> Void
+    /// El hueco y el día que enseña (solo difieren durante un salto).
+    @ViewBuilder let page: (Int, Int) -> Page
+
+    /// Página en pantalla, con decimales mientras se mueve.
+    @State private var position: CGFloat
+    @State private var target: Int
+    @State private var dragging = false
+    /// Mientras se coloca, si el dedo la vuelve a coger sigue desde donde se ve, sin salto.
+    @State private var settling = Date.distantPast
+    /// Salto a un día lejano: la vecina del destino enseña un momento la portada actual.
+    @State private var stand: (slot: Int, shows: Int)?
+    @State private var jump: Task<Void, Never>?
+
+    private static var gap: CGFloat { 16 }
+
+    init(index: Int, count: Int, reduceMotion: Bool, onSelect: @escaping (Int) -> Void, @ViewBuilder page: @escaping (Int, Int) -> Page) {
+        self.index = index; self.count = count; self.reduceMotion = reduceMotion; self.onSelect = onSelect; self.page = page
+        _position = State(initialValue: CGFloat(index)); _target = State(initialValue: index)
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let step = max(1, geo.size.width + Self.gap)
+            HStack(alignment: .top, spacing: Self.gap) {
+                ForEach(0..<count, id: \.self) { slot in
+                    let away = reduceMotion ? 0 : min(1, abs(position - CGFloat(slot)))
+                    page(slot, stand?.slot == slot ? stand?.shows ?? slot : slot)
+                        .frame(width: geo.size.width)
+                        .scaleEffect(1 - away * 0.05).opacity(1 - away * 0.3)
+                        .accessibilityHidden(slot != index)
+                }
+            }
+            .offset(x: -position * step)
+            .contentShape(Rectangle())
+            .modifier(HorizontalDrag { x in drag(x / step) } onEnd: { x, velocity in release(x / step, velocity / step) })
+        }
+        .onChange(of: index) { _, new in if new != target { go(to: new) } }
+    }
+
+    private func drag(_ moved: CGFloat) {
+        if !dragging { jump?.cancel(); stand = nil; dragging = true }
+        var next = CGFloat(target) - moved
+        // En los extremos cede un poco y no pasa de ahí.
+        let last = CGFloat(count - 1)
+        if next < 0 { next *= 0.3 } else if next > last { next = last + (next - last) * 0.3 }
+        withAnimation(Date() < settling ? .interactiveSpring(response: 0.2, dampingFraction: 1) : nil) { position = next }
+    }
+
+    private func release(_ moved: CGFloat, _ velocity: CGFloat) {
+        dragging = false
+        let forward = moved < -0.35 || (moved < -0.02 && velocity < -0.6), back = moved > 0.35 || (moved > 0.02 && velocity > 0.6)
+        let next = min(count - 1, max(0, target + (forward ? 1 : back ? -1 : 0)))
+        // Sigue con la velocidad del dedo, pero con tope: así ninguna sale disparada.
+        let left = CGFloat(next) - position
+        let push = abs(left) < 0.01 ? 0 : min(6, max(0, -velocity / left))
+        settling = Date().addingTimeInterval(0.6)
+        let changed = next != target
+        target = next
+        withAnimation(reduceMotion ? nil : .interpolatingSpring(Spring(duration: 0.5, bounce: 0), initialVelocity: push)) {
+            position = CGFloat(next)
+            if changed { onSelect(next) }
+        }
+    }
+
+    private func go(to new: Int) {
+        jump?.cancel(); stand = nil
+        let from = target
+        target = new
+        settling = Date().addingTimeInterval(0.6)
+        guard !reduceMotion else { position = CGFloat(new); return }
+        guard abs(new - from) > 1 else { withAnimation(.daySlide) { position = CGFloat(new) }; return }
+        let slot = new > from ? new - 1 : new + 1
+        withTransaction(Transaction(animation: nil)) { stand = (slot, from); position = CGFloat(slot) }
+        jump = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(20))
+            guard !Task.isCancelled else { return }
+            withAnimation(.daySlide) { position = CGFloat(new) }
+            // Al acabar, la vecina vuelve a ser ella misma. No retrasa nada: ya se ve el día elegido.
+            try? await Task.sleep(for: .milliseconds(560))
+            guard !Task.isCancelled else { return }
+            stand = nil
+        }
+    }
+}
+
+extension Animation {
+    /// El ritmo de las portadas de Hoy: uno y suave.
+    static var daySlide: Animation { .smooth(duration: 0.5) }
+}
+
+/// Arrastre solo en horizontal, que deja desplazar la pantalla en vertical y no pulsa los botones de debajo.
+private struct HorizontalDrag: ViewModifier {
+    let onChange: (CGFloat) -> Void
+    /// Lo recorrido y la velocidad, en puntos.
+    let onEnd: (CGFloat, CGFloat) -> Void
+    @State private var sideways: Bool?
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if #available(iOS 18.0, *) { content.highPriorityGesture(HorizontalPan(onChange: onChange, onEnd: onEnd)) } else { content.simultaneousGesture(fallback) }
+        #else
+        content.simultaneousGesture(fallback)
+        #endif
+    }
+
+    private var fallback: some Gesture {
+        DragGesture(minimumDistance: 12)
+            .onChanged { value in
+                if sideways == nil { sideways = abs(value.translation.width) > abs(value.translation.height) }
+                if sideways == true { onChange(value.translation.width) }
+            }
+            .onEnded { value in
+                if sideways == true { onEnd(value.translation.width, value.velocity.width) }
+                sideways = nil
+            }
+    }
+}
+
+#if os(iOS)
+@available(iOS 18.0, *)
+private struct HorizontalPan: UIGestureRecognizerRepresentable {
+    let onChange: (CGFloat) -> Void
+    let onEnd: (CGFloat, CGFloat) -> Void
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
+            let v = pan.velocity(in: pan.view)
+            return abs(v.x) > abs(v.y)
+        }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
+        switch pan.state {
+        // Sin los puntos que tarda en reconocerse: la portada no da un salto al empezar.
+        case .began: pan.setTranslation(.zero, in: pan.view); onChange(0)
+        case .changed: onChange(pan.translation(in: pan.view).x)
+        case .ended: onEnd(pan.translation(in: pan.view).x, pan.velocity(in: pan.view).x)
+        case .cancelled, .failed: onEnd(0, 0)
+        default: break
+        }
+    }
+}
+#endif
 
 /// La casilla de «hecho», del mismo oliva en los dos modos.
 struct DoneCheck: View {
