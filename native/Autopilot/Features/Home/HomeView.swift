@@ -1222,7 +1222,7 @@ struct StreakSheet: View {
     }
 }
 
-/// El próximo hito: el camino de la racha con sus llamas, la siguiente a medio encender (`StreakMilestones` en la web).
+/// La próxima meta: el camino de la racha con sus llamas, la siguiente a medio encender (`StreakMilestones` en la web).
 private struct StreakMilestones: View {
     let info: StreakInfo
 
@@ -1230,7 +1230,7 @@ private struct StreakMilestones: View {
         let path = info.path, left = path.next - info.weeks
         VStack(alignment: .leading, spacing: 0) {
             Text(left == 1 ? "Te falta 1 semana" : "Te faltan \(left) semanas").font(.apHeadline)
-            Text("Próximo hito: \(path.next) \(path.next == 1 ? "semana entrenando" : "semanas seguidas")").font(.apSubhead).foregroundStyle(Palette.muted)
+            Text(path.next == 1 ? "para encender tu racha" : "para llegar a \(path.next) seguidas").font(.apSubhead).foregroundStyle(Palette.muted)
             HStack(alignment: .top, spacing: 0) {
                 ForEach(Array(path.stops.enumerated()), id: \.element) { index, stop in
                     node(stop, path.next, path.progress)

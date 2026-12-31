@@ -16,13 +16,13 @@ import { cn } from "@/shared/lib/utils";
 export const HABIT_DAYS_CACHE = "habit-days";
 const weeksText = (n: number) => (n === 1 ? "semana" : "semanas");
 
-/** El próximo hito: el camino de la racha con sus llamas, la siguiente a medio encender (`StreakMilestones` en la app). */
+/** La próxima meta: el camino de la racha con sus llamas, la siguiente a medio encender (`StreakMilestones` en la app). */
 const StreakMilestones = ({ weeks, freeze }: { weeks: number; freeze: boolean }) => {
   const { got, next, stops, progress } = streakPath(weeks), left = next - weeks;
   return (
-    <section aria-label="Próximo hito" className="rounded-card bg-secondary p-4">
+    <section aria-label="Tu próxima meta" className="rounded-card bg-secondary p-4">
       <p className="type-headline">{left === 1 ? "Te falta 1 semana" : `Te faltan ${left} semanas`}</p>
-      <p className="type-subhead text-muted-foreground">Próximo hito: {next} {weeksText(next)} {next === 1 ? "entrenando" : "seguidas"}</p>
+      <p className="type-subhead text-muted-foreground">{next === 1 ? "para encender tu racha" : `para llegar a ${next} seguidas`}</p>
       <ol className="mt-5 flex items-start">
         {stops.map((stop, i) => {
           const done = stop <= weeks, now = stop === next;

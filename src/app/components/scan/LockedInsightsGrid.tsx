@@ -11,7 +11,7 @@ const FALLBACK: Insight[] = [
   { label: "Volumen prioritario semanal", teaser: "Series exactas por grupo, ajustadas a tu nivel y fatiga" },
   { label: "Orden de ejercicios", teaser: "Secuencia que maximiza tensión en el grupo que falla" },
   { label: "% grasa objetivo realista", teaser: "Hasta dónde puedes bajar sin perder músculo, según tu somatotipo" },
-  { label: "Semanas hasta primer hito", teaser: "Cuándo verás el primer cambio claro en espejo" },
+  { label: "Semanas hasta el primer cambio", teaser: "Cuándo verás el primer cambio claro en espejo" },
   { label: "Predicción de plateau", teaser: "Cuándo y por qué te vas a estancar — y cómo evitarlo" },
   { label: "Cardio mínimo efectivo", teaser: "Minutos exactos para perder grasa sin tocar tu hipertrofia" },
 ];
