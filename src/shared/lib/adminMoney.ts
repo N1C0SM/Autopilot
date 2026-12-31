@@ -4,12 +4,22 @@ import type { MetricsProfile } from "@/shared/lib/adminMetrics";
 
 /** Lo que te queda cada mes (Admin → Dinero). Misma cuenta que `MoneyPlan` en la app: cambia las dos a la vez. */
 export interface MoneyCost { id: string; name: string; amount: number; every: "month" | "year" }
-export interface MoneyPlan { plus: number; coach: number; vat: number; fee: number; costs: MoneyCost[] }
+export interface MoneyGoal { id: string; name: string; users: number }
+export interface MoneyPlan { plus: number; coach: number; vat: number; fee: number; costs: MoneyCost[]; goals: MoneyGoal[] }
 export interface Payers { plus: number; coach: number }
 
 export const DEFAULT_MONEY: MoneyPlan = {
   plus: 14.99, coach: 49, vat: 21, fee: 15,
-  costs: [{ id: "apple", name: "Cuota de desarrollador de Apple", amount: 99, every: "year" }],
+  costs: [
+    { id: "lovable", name: "Lovable", amount: 20, every: "month" },
+    { id: "apple", name: "Apple Developer", amount: 100, every: "year" },
+  ],
+  goals: [
+    { id: "cubrir", name: "Cubrir los gastos", users: 3 },
+    { id: "validar", name: "Validar que la gente paga", users: 10 },
+    { id: "crecer", name: "Empezar a ganar dinero", users: 50 },
+    { id: "cien", name: "Los primeros 100", users: 100 },
+  ],
 };
 
 const amount = (value: unknown, fallback: number) => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : fallback);
@@ -22,6 +32,9 @@ export function readMoneyPlan(raw: unknown): MoneyPlan {
     costs: Array.isArray(data.costs)
       ? data.costs.map((cost, i) => ({ id: String(cost?.id ?? i), name: String(cost?.name ?? ""), amount: amount(cost?.amount, 0), every: cost?.every === "year" ? "year" : "month" }))
       : DEFAULT_MONEY.costs,
+    goals: Array.isArray(data.goals)
+      ? data.goals.map((goal, i) => ({ id: String(goal?.id ?? i), name: String(goal?.name ?? ""), users: Math.round(amount(goal?.users, 0)) }))
+      : DEFAULT_MONEY.goals,
   };
 }
 
@@ -33,6 +46,16 @@ export function monthlyMoney(plan: MoneyPlan, payers: Payers) {
   const costs = plan.costs.reduce((sum, cost) => sum + (cost.every === "year" ? cost.amount / 12 : cost.amount), 0);
   return { gross, vat: gross - base, apple, costs, net: base - apple - costs };
 }
+
+/** Lo que deja cada usuario de Plus al mes, ya sin IVA ni comisión. */
+export const perUser = (plan: MoneyPlan) => (plan.plus / (1 + plan.vat / 100)) * (1 - plan.fee / 100);
+
+/** Con cuántos usuarios de Plus se cubren los gastos; `null` si no se puede (precio o comisión que no dejan nada). */
+export function breakEven(plan: MoneyPlan): number | null {
+  const each = perUser(plan), costs = monthlyMoney(plan, { plus: 0, coach: 0 }).costs;
+  return costs <= 0 ? 0 : each > 0 ? Math.ceil(costs / each - 1e-9) : null;
+}
+export const MONEY_STEPS = [1, 2, 3, 5, 10, 25, 50, 100];
 
 /** Quien paga de verdad: los días de prueba aún no dejan dinero. */
 export function payingClients(profiles: MetricsProfile[]): Payers {

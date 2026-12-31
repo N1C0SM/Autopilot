@@ -329,7 +329,7 @@ struct AccountView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Icono de la app").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted).padding(.horizontal, 16).accessibilityAddTraits(.isHeader)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 16) {
-                ForEach(AppIconChoice.allCases.filter { !look.icons_off.contains($0.rawValue) || appIcon == $0.appIcon }) { choice in
+                ForEach(look.icons_all.filter { $0.installed && !look.icons_off.contains($0.id) || appIcon == $0.appIcon }) { choice in
                     let on = appIcon == choice.appIcon
                     Button {
                         Haptics.selection()
@@ -339,8 +339,7 @@ struct AccountView: View {
                         }
                     } label: {
                         VStack(spacing: 8) {
-                            Image(choice.image).resizable().scaledToFill().frame(width: 60, height: 60)
-                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            AppIconImage(option: choice, size: 60)
                                 .padding(4)
                                 .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(on ? Palette.foreground : .clear, lineWidth: 2.5))
                             Text(choice.title).font(.apFootnote.weight(on ? .semibold : .regular)).foregroundStyle(Palette.foreground).lineLimit(1).minimumScaleFactor(0.8)
@@ -350,7 +349,7 @@ struct AccountView: View {
                     .buttonStyle(.pressableCard(scale: 0.9))
                     // Sin `disabled`: apagaba justo el icono elegido.
                     .allowsHitTesting(!on)
-                    .tourTarget(demo ? "icon-\(choice.rawValue)" : nil)
+                    .tourTarget(demo ? "icon-\(choice.id)" : nil)
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
@@ -2163,18 +2162,25 @@ enum AvatarChoice: String, CaseIterable, Identifiable {
 /// Admin → Iconos y fotos (`appLook.ts` en la web): el icono predeterminado y qué iconos y fotos de perfil se pueden elegir.
 /// Se guarda lo que se quita: lo nuevo sale encendido. Sin la tabla o sin red, todo como viene de casa.
 struct AppLook: Codable, Equatable {
+    /// Un icono subido en Admin. iOS solo deja usar los que van dentro de la app: `scripts/pull-icons.mjs` los mete antes de compilar.
+    struct Extra: Codable, Equatable, Identifiable { let id: String; var title: String; let url: String }
     var icon = "autopilot"
+    var icons: [Extra] = []
     var icons_off: [String] = [], faces_off: [String] = [], faces: [String] = []
 
     init() {}
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let icon = try c.decodeIfPresent(String.self, forKey: .icon) ?? "autopilot"
-        self.icon = AppIconChoice(rawValue: icon) == nil ? "autopilot" : icon
+        icons = (try c.decodeIfPresent([Extra].self, forKey: .icons) ?? []).filter { $0.id.range(of: "^x[0-9a-f]{8}$", options: .regularExpression) != nil && $0.url.hasPrefix("https://") }
+        self.icon = AppIconChoice(rawValue: icon) == nil && !icons.contains(where: { $0.id == icon }) ? "autopilot" : icon
         icons_off = (try c.decodeIfPresent([String].self, forKey: .icons_off) ?? []).filter { $0 != icon }
         faces_off = try c.decodeIfPresent([String].self, forKey: .faces_off) ?? []
         faces = (try c.decodeIfPresent([String].self, forKey: .faces) ?? []).filter { $0.hasPrefix("https://") }
     }
+
+    /// Los de casa y los subidos en Admin.
+    var icons_all: [AppIconOption] { AppIconChoice.allCases.map { AppIconOption($0) } + icons.map { AppIconOption($0) } }
 
     private static let key = "app-look", chosen = "app-icon-chosen", applied = "app-icon-default"
     static var cached: AppLook { UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(AppLook.self, from: $0) } ?? AppLook() }
@@ -2192,6 +2198,10 @@ struct AppLook: Codable, Equatable {
         struct Row: Encodable { let id = true; let config: AppLook }
         guard (try? await Backend.client.from("app_look").upsert(Row(config: self)).execute()) != nil else { return false }
         UserDefaults.standard.set(try? JSONEncoder().encode(self), forKey: Self.key)
+        // La lista pública que lee `scripts/pull-icons.mjs` al preparar una versión.
+        if let list = try? JSONEncoder().encode(icons) {
+            _ = try? await Backend.client.storage.from("site-assets").upload("app-icons/index.json", data: list, options: FileOptions(cacheControl: "0", contentType: "application/json", upsert: true))
+        }
         return true
     }
 
@@ -2206,10 +2216,70 @@ struct AppLook: Codable, Equatable {
         let last = defaults.string(forKey: applied) ?? "autopilot"
         guard look.icon != last, !defaults.bool(forKey: chosen), app.supportsAlternateIcons, app.applicationState == .active else { return }
         // Ya tenía otro puesto a mano, de antes de que se guardara.
-        guard app.alternateIconName == AppIconChoice(rawValue: last)?.appIcon else { chosenByUser(); return }
-        guard let next = AppIconChoice(rawValue: look.icon), (try? await app.setAlternateIconName(next.appIcon)) != nil else { return }
+        guard app.alternateIconName == look.icons_all.first(where: { $0.id == last })?.appIcon else { chosenByUser(); return }
+        // Uno recién subido espera a la versión que ya lo lleva dentro.
+        guard let next = look.icons_all.first(where: { $0.id == look.icon }), next.installed, (try? await app.setAlternateIconName(next.appIcon)) != nil else { return }
         defaults.set(look.icon, forKey: applied)
         #endif
+    }
+}
+
+/// Un icono de la app, de casa o subido en Admin.
+struct AppIconOption: Identifiable, Equatable {
+    let id: String, title: String
+    var image: String?, url: String?
+    /// Nombre del icono alternativo; el de siempre va sin nombre.
+    let appIcon: String?
+
+    init(_ choice: AppIconChoice) { id = choice.rawValue; title = choice.title; image = choice.image; appIcon = choice.appIcon }
+    init(_ extra: AppLook.Extra) { id = extra.id; title = extra.title; url = extra.url; appIcon = "AppIconX" + extra.id.dropFirst() }
+
+    /// Si esta versión de la app ya lo lleva dentro.
+    var installed: Bool { url == nil || Self.bundled.contains(appIcon ?? "") }
+    private static let bundled: Set<String> = {
+        let icons = Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any]
+        return Set((icons?["CFBundleAlternateIcons"] as? [String: Any] ?? [:]).keys)
+    }()
+
+    /// Cuadrado de 1024 sin transparencia, como lo pide Apple.
+    static func square(_ data: Data) -> Data? {
+        #if os(iOS)
+        guard let image = UIImage(data: data), image.size.width > 0, image.size.height > 0 else { return nil }
+        let scale = 1024 / min(image.size.width, image.size.height)
+        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 1; format.opaque = true
+        return UIGraphicsImageRenderer(size: CGSize(width: 1024, height: 1024), format: format).pngData { context in
+            UIColor(red: 0.043, green: 0.039, blue: 0.031, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 1024, height: 1024))
+            image.draw(in: CGRect(x: (1024 - size.width) / 2, y: (1024 - size.height) / 2, width: size.width, height: size.height))
+        }
+        #else
+        guard let image = NSImage(data: data), image.size.width > 0, image.size.height > 0,
+              let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 1024, pixelsHigh: 1024, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return nil }
+        let scale = 1024 / min(image.size.width, image.size.height)
+        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        NSColor(red: 0.043, green: 0.039, blue: 0.031, alpha: 1).setFill()
+        NSRect(x: 0, y: 0, width: 1024, height: 1024).fill()
+        image.draw(in: NSRect(x: (1024 - size.width) / 2, y: (1024 - size.height) / 2, width: size.width, height: size.height))
+        NSGraphicsContext.restoreGraphicsState()
+        return rep.representation(using: .png, properties: [:])
+        #endif
+    }
+}
+
+struct AppIconImage: View {
+    let option: AppIconOption
+    let size: CGFloat
+
+    var body: some View {
+        Group {
+            if let image = option.image { Image(image).resizable().scaledToFill() }
+            else if let url = option.url.flatMap(URL.init(string:)) { CachedAsyncImage(url: url, maxSide: size) { $0.resizable().scaledToFill() } placeholder: { Palette.secondary } }
+        }
+        .frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous)).accessibilityHidden(true)
     }
 }
 

@@ -142,7 +142,7 @@ describe("settings account deletion", () => {
     // La fila abre su pantalla; el botón rojo, la confirmación.
     fireEvent.click((await screen.findAllByRole("button", { name: "Eliminar cuenta" }))[0]);
     expect(await screen.findByText("Qué se eliminará")).toBeVisible();
-    fireEvent.click(screen.getAllByRole("button", { name: "Eliminar cuenta" }).at(-1)!);
+    fireEvent.click(screen.getAllByRole("button", { name: "Eliminar cuenta" })[1]);
     const dialog = await screen.findByRole("alertdialog");
     expect(within(dialog).getByText(title)).toBeVisible();
     expect(within(dialog).getByText(body)).toBeVisible();
@@ -153,7 +153,7 @@ describe("settings account deletion", () => {
     // La fila abre su pantalla; el botón rojo, la confirmación.
     fireEvent.click((await screen.findAllByRole("button", { name: "Eliminar cuenta" }))[0]);
     expect(await screen.findByText("Qué se eliminará")).toBeVisible();
-    fireEvent.click(screen.getAllByRole("button", { name: "Eliminar cuenta" }).at(-1)!);
+    fireEvent.click(screen.getAllByRole("button", { name: "Eliminar cuenta" })[1]);
     const dialog = await screen.findByRole("alertdialog");
     expect(within(dialog).getByText(/Esta acción elimina permanentemente tu cuenta/)).toBeVisible();
     expect(within(dialog).queryByText(/Tienes una (suscripción|prueba) activa/)).not.toBeInTheDocument();

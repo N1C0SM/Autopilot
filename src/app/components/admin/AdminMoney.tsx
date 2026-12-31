@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { toast } from "sonner";
 import type { Profile } from "@/app/pages/Admin";
 import { Button } from "@/shared/components/ui/button";
 import { ListGroup, ListRow } from "@/shared/components/ui/list";
-import { DEFAULT_MONEY, loadMoneyPlan, monthlyMoney, payingClients, saveMoneyPlan, type MoneyCost, type MoneyPlan } from "@/shared/lib/adminMoney";
+import { breakEven, DEFAULT_MONEY, loadMoneyPlan, MONEY_STEPS, monthlyMoney, payingClients, perUser, saveMoneyPlan, type MoneyCost, type MoneyGoal, type MoneyPlan } from "@/shared/lib/adminMoney";
 
 const euro = (value: number) => `${value.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 
@@ -31,6 +31,7 @@ const AdminMoney = ({ users }: { users: Profile[] }) => {
   const real = payingClients(users);
   const [plan, setPlan] = useState<MoneyPlan | null>(null);
   const [people, setPeople] = useState<number | null>(null);
+  const [editing, setEditing] = useState(false);
   const timer = useRef<number>();
   const latest = useRef<MoneyPlan | null>(null);
 
@@ -49,6 +50,9 @@ const AdminMoney = ({ users }: { users: Profile[] }) => {
     }, 700);
   };
   const setCost = (id: string, patch: Partial<MoneyCost>) => change({ ...plan, costs: plan.costs.map((cost) => (cost.id === id ? { ...cost, ...patch } : cost)) });
+  const setGoal = (id: string, patch: Partial<MoneyGoal>) => change({ ...plan, goals: plan.goals.map((goal) => (goal.id === id ? { ...goal, ...patch } : goal)) });
+  const enough = breakEven(plan);
+  const netWith = (users: number) => monthlyMoney(plan, { plus: users, coach: real.coach }).net;
   const plus = people ?? real.plus;
   const money = monthlyMoney(plan, { plus, coach: real.coach });
 
@@ -60,6 +64,52 @@ const AdminMoney = ({ users }: { users: Profile[] }) => {
         <dl className="mt-3 space-y-2 type-subhead">
           {[["Pagan los usuarios", money.gross], ["IVA", -money.vat], ["Comisión de Apple", -money.apple], ["Tus gastos", -money.costs]].map(([label, value]) => (
             <div key={label} className="flex justify-between gap-3"><dt className="text-muted-foreground">{label}</dt><dd className="tabular-nums">{euro(Number(value) || 0)}</dd></div>
+          ))}
+          <div className="flex justify-between gap-3 border-t border-border/60 pt-2"><dt className="text-muted-foreground">Te deja cada usuario</dt><dd className="tabular-nums">{euro(perUser(plan))}</dd></div>
+          {enough !== null && <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Cubres los gastos con</dt><dd className="tabular-nums">{enough} {enough === 1 ? "usuario" : "usuarios"}</dd></div>}
+        </dl>
+      </section>
+
+      <section aria-labelledby="money-goals">
+        <div className="flex items-center justify-between px-4 pb-1">
+          <h2 id="money-goals" className="type-subhead font-semibold text-muted-foreground">Tus metas</h2>
+          <button type="button" onClick={() => setEditing(!editing)} className="min-h-11 type-subhead font-semibold transition-opacity active:opacity-60">{editing ? "Listo" : "Editar"}</button>
+        </div>
+        <ul className="surface-card px-4">
+          {plan.goals.length === 0 && <li className="flex min-h-[52px] items-center type-body text-muted-foreground">Sin metas</li>}
+          {(editing ? plan.goals : [...plan.goals].sort((a, b) => a.users - b.users)).map((goal) => editing ? (
+            <li key={goal.id} className="flex items-center gap-2 py-2 [&:not(:last-child)]:sep-b">
+              <input aria-label="Nombre de la meta" value={goal.name} placeholder="Nombre de la meta" onChange={(e) => setGoal(goal.id, { name: e.target.value })}
+                className="h-11 min-w-0 flex-1 bg-transparent type-body outline-none placeholder:text-muted-foreground" />
+              <NumberField label={`Usuarios de ${goal.name || "la meta"}`} value={goal.users} onChange={(v) => setGoal(goal.id, { users: Math.round(v) })} />
+              <button type="button" aria-label={`Quitar ${goal.name || "meta"}`} onClick={() => change({ ...plan, goals: plan.goals.filter((g) => g.id !== goal.id) })} className="-mr-2 grid h-11 w-11 shrink-0 place-items-center text-muted-foreground"><X className="h-4 w-4" /></button>
+            </li>
+          ) : (() => {
+            const done = real.plus >= goal.users;
+            return (
+              <li key={goal.id} className="py-3.5 [&:not(:last-child)]:sep-b">
+                <div className="flex items-center gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate type-headline">{goal.name || "Meta"}</p>
+                    <p className="type-subhead tabular-nums text-muted-foreground">{euro(netWith(goal.users))} al mes</p>
+                  </div>
+                  {done
+                    ? <span className="grid h-7 w-7 place-items-center rounded-lg bg-[hsl(var(--brand))] text-background"><Check className="h-4 w-4" strokeWidth={3} aria-label="Conseguida" /></span>
+                    : <span className="type-subhead tabular-nums text-muted-foreground">{real.plus} de {goal.users}</span>}
+                </div>
+                <div aria-hidden="true" className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-[hsl(var(--brand))] transition-[width] duration-500" style={{ width: `${goal.users > 0 ? Math.min(100, (real.plus / goal.users) * 100) : 100}%` }} /></div>
+              </li>
+            );
+          })())}
+        </ul>
+        {editing && <Button variant="tinted" className="mt-3 w-full" onClick={() => change({ ...plan, goals: [...plan.goals, { id: crypto.randomUUID(), name: "", users: 0 }] })}>Añadir meta</Button>}
+      </section>
+
+      <section aria-labelledby="money-steps">
+        <h2 id="money-steps" className="px-4 pb-2 type-subhead font-semibold text-muted-foreground">Cuánto te quedaría</h2>
+        <dl className="surface-card grid grid-cols-2 gap-x-8 px-4 py-2 sm:grid-cols-4">
+          {MONEY_STEPS.map((users) => (
+            <div key={users} className="py-2.5"><dt className="type-footnote text-muted-foreground">{users} {users === 1 ? "usuario" : "usuarios"}</dt><dd className="type-headline tabular-nums">{euro(netWith(users))}</dd></div>
           ))}
         </dl>
       </section>

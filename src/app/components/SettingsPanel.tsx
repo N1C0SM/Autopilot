@@ -12,7 +12,9 @@ import LinkedAccounts from "@/app/components/settings/LinkedAccounts";
 import { errorMessage } from "@/shared/lib/runtimeValues";
 import { useState, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { NAV_ACTION_ID } from "@/shared/lib/settingsPages";
+import { NAV_ACTION_ID, SETTINGS_PAGE_TITLES } from "@/shared/lib/settingsPages";
+import { useWide } from "@/shared/hooks/use-mobile";
+import { cn } from "@/shared/lib/utils";
 import { useTheme } from "next-themes";
 import { Switch } from "@/shared/components/ui/switch";
 import { useAuth } from "@/shared/contexts/AuthContext";
@@ -125,7 +127,7 @@ const SaveAction = ({ inBar, state, changed, label, onSave }: { inBar: boolean; 
       className="flex h-11 items-center rounded-full px-4 type-headline tabbar-glass transition-opacity active:opacity-60 disabled:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
       {text("Guardar")}
     </button>, slot);
-  return <Button size="lg" className="w-full" disabled={state === "saving"} onClick={onSave}>{text(label)}</Button>;
+  return <Button size="lg" className="w-full lg:w-auto lg:min-w-[200px] lg:self-end" disabled={state === "saving"} onClick={onSave}>{text(label)}</Button>;
 };
 
 const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onPageChange }: {
@@ -143,9 +145,11 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
   // a ella y debajo del índice seguían todas las secciones (parecía la versión vieja). El admin
   // no tiene índice y lo ve todo seguido.
   const [ownPage, setOwnPage] = useState<string | null>(null);
-  const page = controlledPage !== undefined ? controlledPage : ownPage;
+  // En PC, como Ajustes del Mac: la lista siempre a la izquierda y la página al lado (de entrada, tu perfil).
+  const wide = useWide() && !adminMode;
+  const page = (controlledPage !== undefined ? controlledPage : ownPage) ?? (wide ? "ajustes-perfil" : null);
   const setPage = onPageChange ?? setOwnPage;
-  const hubOpen = !adminMode && page === null;
+  const hubOpen = !adminMode && (wide || page === null);
   const only = (...ids: string[]) => (adminMode || (page !== null && ids.includes(page)) ? "" : " hidden");
   const onHub = adminMode || hubOpen ? "" : " hidden";
   const openPage = (id: string | null) => { setPage(id); window.scrollTo({ top: 0 }); };
@@ -779,9 +783,9 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
   const goalTabStop = GOALS.some((g) => g.value === onboarding.goal) ? onboarding.goal : GOALS[0].value;
 
   return (
-    <div className="flex w-full flex-col gap-6">
+    <div className={cn("flex w-full flex-col gap-6", wide && "lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-10")}>
       {/* Sección abierta: «Ajustes» para volver al índice. */}
-      {!adminMode && page !== null && !onPageChange && (
+      {!adminMode && !wide && page !== null && !onPageChange && (
         <button
           type="button"
           onClick={() => { void hapticTap(); openPage(null); }}
@@ -791,6 +795,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
         </button>
       )}
 
+      <div className={wide ? "flex flex-col gap-6" : "contents"}>
       {/* Ajustes minimalistas, como Ajustes de iOS: el perfil y el índice agrupado, solo títulos; cada fila abre su sección. */}
       {hubOpen && (
         <div className="order-2 flex flex-col gap-6">
@@ -854,7 +859,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
               { id: OPEN_TOUR, icon: Images, title: "Ver cómo funciona la app", show: !adminMode },
             ] },
           ].map((group) => (
-            <ListGroup key={group.title} aria-label={group.title}>
+            <ListGroup key={group.title} aria-label={group.title} className="[&>div]:isolate">
               {group.rows.filter((row) => row.show).map(({ id, icon: Icon, title, ...row }) => (
                 <ListRow
                   key={id}
@@ -865,6 +870,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
                     </span>
                   )}
                   title={title}
+                  className={wide && page === id ? "font-semibold before:absolute before:inset-x-[-10px] before:inset-y-1 before:-z-[1] before:rounded-[12px] before:bg-foreground/10" : undefined}
                   value={"value" in row ? row.value : undefined}
                   chevron
                   onClick={() => {
@@ -879,6 +885,20 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
         </div>
       )}
 
+      {/* Sign out */}
+      <ListGroup className={`order-9${onHub}`} aria-label="Sesión">
+        <ListRow
+          title="Cerrar sesión"
+          destructive
+          onClick={() => void leave()}
+        />
+        {/* En la misma tarjeta que «Cerrar sesión»; abre su pantalla, como en el iPhone. */}
+        {!hideForAdmin && <ListRow title="Eliminar cuenta" chevron onClick={() => { void hapticTap(); openPage("ajustes-eliminar"); }} />}
+      </ListGroup>
+      </div>
+
+      <div className={wide ? "flex min-w-0 flex-col gap-6" : "contents"}>
+      {wide && page && <h2 className="type-title1">{SETTINGS_PAGE_TITLES[page]}</h2>}
       {/* Profile */}
       {!adminMode && social.code && (
         <div id="ajustes-amigos" className={`order-1 scroll-mt-20${only("ajustes-amigos")}`}>{user && page === "ajustes-amigos" && <FriendsPage userId={user.id} social={social} />}</div>
@@ -1242,7 +1262,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
       </div>
 
       {/* Subscription */}
-      {(!campaign || consumerPlan !== "free") && <div id="ajustes-plan" className={`order-6 scroll-mt-20 space-y-3${hideForAdmin}${only("ajustes-plan")}`}>
+      {(!campaign || consumerPlan !== "free") && <div id="ajustes-plan" className={`order-6 scroll-mt-20 flex-col gap-3${hideForAdmin}${only("ajustes-plan") || (wide ? " grid grid-cols-2 items-start [&>section:not([aria-label^=Plan])]:order-last [&>section:not([aria-label^=Plan])]:col-span-2" : " flex")}`}>
         <PlanCard
           title={`Plan ${planName}`}
           current
@@ -1392,17 +1412,6 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
         <AccountSwitcher currentId={user.id} />
       </div>
 
-      {/* Sign out */}
-      <ListGroup className={`order-9${onHub}`} aria-label="Sesión">
-        <ListRow
-          title="Cerrar sesión"
-          destructive
-          onClick={() => void leave()}
-        />
-        {/* En la misma tarjeta que «Cerrar sesión»; abre su pantalla, como en el iPhone. */}
-        {!hideForAdmin && <ListRow title="Eliminar cuenta" chevron onClick={() => { void hapticTap(); openPage("ajustes-eliminar"); }} />}
-      </ListGroup>
-
       {/* «Eliminar cuenta» (`deleteAccountPage` en la app): qué se borra, el botón rojo con confirmación y «Cerrar sesión». */}
       <div id="ajustes-eliminar" className={`order-10 flex flex-col gap-6${hideForAdmin}${only("ajustes-eliminar")}`}>
         <div className="flex flex-col items-center gap-2.5 py-1 text-center">
@@ -1461,6 +1470,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+      </div>
       </div>
     </div>
   );

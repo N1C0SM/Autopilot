@@ -1567,7 +1567,8 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
 
       {/* Gym day */}
       {currentPlan?.type === "gimnasio" && (
-        <div className={`flex flex-col gap-4 ${started ? "w-full flex-1 px-4 pt-3" : ""}`}>
+        // En PC, el ejercicio a la izquierda y sus series al lado; en lista, una columna que se lee bien.
+        <div className={cn("flex flex-col gap-4", started && "w-full flex-1 px-4 pt-3 lg:mx-auto lg:px-8 lg:pt-6", started && (focusMode ? "lg:grid lg:max-w-[1180px] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:content-start lg:gap-x-10" : "lg:max-w-[760px]"))}>
           {/* Today's workout summary */}
           <section className={workoutCompleted || !completionReady || loadError || started ? "hidden" : "px-4 pt-2 md:px-0"}>
             {(() => {
@@ -1687,7 +1688,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
             const activeName = swaps[active.name] || active.name;
             const activeMuscle = active.muscle_group || meta?.muscle_group;
             return (
-              <div className="mx-auto w-full max-w-[680px] lg:max-w-none">
+              <div className="mx-auto w-full max-w-[680px] lg:row-span-3 lg:max-w-none">
                 {/* Los ejercicios en miniatura, como Symmetry: el que toca, marcado; los hechos, con su check. Al final, añadir otro. */}
                 <div ref={stripRef} role="tablist" aria-label="Ejercicios de la sesión" data-no-swipe className="-mx-4 flex gap-2.5 overflow-x-auto px-4 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {(currentPlan.exercises || []).map((item, idx) => {
@@ -1734,7 +1735,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                   aria-label="Desliza para cambiar de ejercicio"
                   // El ejercicio en grande: su clip en bucle sobre la foto; sin foto, el ejercicio por su
                   // músculo en la silueta (nunca un hueco). Portada de 28, como las de Hoy.
-                  className={cn("relative mt-2 h-[20dvh] min-h-[168px] w-full overflow-hidden rounded-[20px] md:h-[300px] md:cursor-grab md:active:cursor-grabbing", (isFigure(ownImage) || !img) && "p-3", isFigure(ownImage) ? "tone-beige cover-light" : "bg-card")}>
+                  className={cn("relative mt-2 h-[20dvh] min-h-[168px] w-full overflow-hidden rounded-[20px] md:h-[300px] lg:mt-4 lg:h-[min(56dvh,480px)] md:cursor-grab md:active:cursor-grabbing", (isFigure(ownImage) || !img) && "p-3", isFigure(ownImage) ? "tone-beige cover-light" : "bg-card")}>
                   {img ? (
                     <img src={img} alt={activeName} draggable={false} decoding="async" onLoad={noteImageShown} {...{ fetchpriority: "high" }} loading="eager" className={cn("h-full w-full", figure ? "bg-black object-contain" : artwork ? cn("object-contain", !isFigure(ownImage) && (isGymVisual(ownImage) || themed) && (lightMedia.light ? "bg-white" : "bg-black")) : "object-cover")} />
                   ) : (
@@ -2272,7 +2273,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
           )}
           {/* Con todo hecho, terminar queda bajo el pulgar. */}
           {started && !workoutCompleted && totalSets > 0 && completedSets >= totalSets && (
-            <div className="sticky bottom-0 z-20 -mx-4 mt-auto bg-gradient-to-t from-background to-transparent px-4 pb-[max(0.75rem,var(--safe-bottom))] pt-6 animate-in fade-in slide-in-from-bottom-4 duration-300 motion-reduce:animate-none">
+            <div className="sticky bottom-0 z-20 -mx-4 mt-auto lg:col-start-2 bg-gradient-to-t from-background to-transparent px-4 pb-[max(0.75rem,var(--safe-bottom))] pt-6 animate-in fade-in slide-in-from-bottom-4 duration-300 motion-reduce:animate-none">
               <Button size="lg" className="mx-auto flex h-[54px] w-full max-w-[680px] lg:max-w-none" disabled={saving} onClick={() => { void hapticTap(); void finishWorkout(); }}>
                 {saving ? "Guardando…" : "Terminar entreno"}
               </Button>
@@ -2286,7 +2287,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                 animate={{ y: 0, opacity: 1 }}
                 exit={prefersReducedMotion ? { y: 0, opacity: 0 } : { y: 120, opacity: 0 }}
                 transition={prefersReducedMotion ? { duration: 0.2 } : { type: "spring", stiffness: 340, damping: 34 }}
-                className="sticky bottom-0 z-20 -mx-4 mt-auto px-4 pb-[max(0.75rem,var(--safe-bottom))] pt-3"
+                className="sticky bottom-0 z-20 -mx-4 mt-auto px-4 pb-[max(0.75rem,var(--safe-bottom))] pt-3 lg:col-start-2"
               >
                 <div className="mx-auto w-full max-w-[680px] lg:max-w-none">
                   {/* El tiempo, dos ajustes y «Saltar»; la propia tarjeta se vacía con el descanso. */}

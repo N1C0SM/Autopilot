@@ -17,3 +17,17 @@ export function useIsMobile() {
 
   return !!isMobile;
 }
+
+/** Pantalla de ordenador (`lg`): caben dos columnas. */
+export function useWide() {
+  const [wide, setWide] = React.useState(() => typeof window !== "undefined" && Boolean(window.matchMedia?.("(min-width: 1024px)").matches));
+  React.useEffect(() => {
+    const query = window.matchMedia?.("(min-width: 1024px)");
+    if (!query) return;
+    const change = () => setWide(query.matches);
+    change();
+    query.addEventListener?.("change", change);
+    return () => query.removeEventListener?.("change", change);
+  }, []);
+  return wide;
+}

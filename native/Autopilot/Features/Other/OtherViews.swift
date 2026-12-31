@@ -1219,7 +1219,7 @@ struct HelpTopic: Identifiable {
                   answer: "Claro. Te la enseño paso a paso, y puedes saltarla cuando quieras.", steps: ["*"]),
     ]
 
-    private static func plain(_ text: String) -> String {
+    fileprivate static func plain(_ text: String) -> String {
         " " + text.lowercased().folding(options: .diacriticInsensitive, locale: nil)
             .split { !($0.isASCII && ($0.isLetter || $0.isNumber)) }.joined(separator: " ")
     }
@@ -1236,33 +1236,73 @@ struct HelpTopic: Identifiable {
     }
 }
 
+/// El chat de Admin sin IA (`admin-topics.ts` en la web): dice en qué sección está lo que preguntas. Se cambian a la vez.
+struct AdminTopic: Identifiable {
+    let id: String, section: AppSection, about: String, keys: [String]
+    static let hello = "Pregúntame lo que quieras: tus números, qué hacer ahora o cómo funciona algo."
+    static let unknown = "Ahora mismo no puedo contestarte a eso: la IA no responde. Prueba en un rato."
+    static let all: [AdminTopic] = [
+        AdminTopic(id: "users", section: .adminUsers, about: "La lista de cuentas: su plan, su rutina, y cambiarles el plan o borrarlas.", keys: ["usuario", "cliente", "borrar cuenta", "eliminar cuenta", "cuenta de prueba"]),
+        AdminTopic(id: "alerts", section: .adminAlerts, about: "Lo que espera una respuesta tuya: rutinas por revisar, cancelaciones y el lanzamiento.", keys: ["aviso", "notificacion", "cancela"]),
+        AdminTopic(id: "routines", section: .adminRoutines, about: "Las de Comunidad: crearlas, publicarlas y aceptar o rechazar las que envía la gente.", keys: ["rutina", "comunidad", "publicar"]),
+        AdminTopic(id: "exercises", section: .adminExercises, about: "La ficha, la foto y la animación de cada ejercicio.", keys: ["ejercicio", "animacion", "gif", "biblioteca"]),
+        AdminTopic(id: "rules", section: .adminRules, about: "Series, repeticiones y descansos que tiene que cumplir toda rutina.", keys: ["regla", "series", "repeticion", "descanso"]),
+        AdminTopic(id: "physiques", section: .adminPhysiques, about: "Los físicos objetivo que se pueden elegir en el escáner.", keys: ["fisico", "objetivo del escaner"]),
+        AdminTopic(id: "acquisition", section: .adminAcquisition, about: "De dónde llega la gente, cuántos se registran y cuánto dejan.", keys: ["crecimiento", "captacion", "de donde llega", "instagram", "tiktok", "enlace"]),
+        AdminTopic(id: "money", section: .adminMoney, about: "Lo que te queda al mes, tus gastos, tus metas y con cuántos usuarios cubres gastos.", keys: ["dinero", "gano", "ganar", "gasto", "beneficio", "meta", "iva", "comision", "punto muerto"]),
+        AdminTopic(id: "products", section: .adminProducts, about: "El precio y lo que incluye cada plan, y qué planes se ven.", keys: ["precio", "plan", "plus", "coach"]),
+        AdminTopic(id: "payments", section: .adminPayments, about: "Si los pagos son de prueba o reales.", keys: ["pago", "stripe", "cobro", "cobrar"]),
+        AdminTopic(id: "reminders", section: .adminReminders, about: "Correos a quien tiene un pago pendiente.", keys: ["recordatorio", "pendiente de pago", "moroso"]),
+        AdminTopic(id: "roadmap", section: .adminRoadmap, about: "Lo que falta para lanzar la versión y lo que viene después.", keys: ["roadmap", "lanzar", "lanzamiento", "version", "que falta", "tarea"]),
+        AdminTopic(id: "landing", section: .adminLanding, about: "Textos y fotos de la web, los botones de las tiendas y las claves de IA.", keys: ["web", "landing", "app store", "google play", "clave", "deepseek", "openai"]),
+        AdminTopic(id: "look", section: .adminLook, about: "El icono de la app, los que se pueden elegir y las fotos de perfil.", keys: ["icono", "logo", "foto de perfil", "avatar"]),
+        AdminTopic(id: "blog", section: .adminBlog, about: "Escribir y publicar artículos.", keys: ["blog", "articulo"]),
+        AdminTopic(id: "drive", section: .adminDrive, about: "Tus archivos y los libros que vendes.", keys: ["libro", "archivo", "ebook"]),
+        AdminTopic(id: "emails", section: .adminEmails, about: "Los correos que envía la app: verlos, cambiarlos y si han llegado.", keys: ["correo", "email", "mail"]),
+        AdminTopic(id: "trainers", section: .adminTrainers, about: "Quién puede llevar clientes.", keys: ["entrenador"]),
+    ]
+    static func find(_ text: String) -> AdminTopic? {
+        let said = HelpTopic.plain(text)
+        let scored = all.map { topic in (topic, topic.keys.reduce(0) { $0 + (said.contains(" \($1)") ? $1.count : 0) }) }
+        // El primero gana los empates, como en la web.
+        guard let top = scored.map(\.1).max(), top > 0 else { return nil }
+        return scored.first { $0.1 == top }?.0
+    }
+}
+
 /// La pantera, siempre a mano (`HelpChat.tsx` en la web): le escribes lo que quieras, te contesta sobre tu caso y te lo enseña sobre la pantalla.
 struct HelpChatButton: View {
-    let hasPlus: Bool
+    var hasPlus = false
+    /// En Admin contesta la tortuga, con los números de la app, y abre la sección que toca.
+    var onOpenSection: ((AppSection) -> Void)?
     @State private var open = false
     @State private var steps: [HelpStep]?
+    @State private var target: AppSection?
 
     var body: some View {
         Button { Haptics.selection(); open = true } label: {
-            Label("Preguntar a la pantera", systemImage: "questionmark.circle")
+            Label(onOpenSection == nil ? "Preguntar a la pantera" : "Preguntar a la IA", systemImage: "questionmark.circle")
         }
         .tint(Palette.foreground)
         .tourAnchor("help")
-        .accessibilityLabel("Preguntar a la pantera")
+        .accessibilityLabel(onOpenSection == nil ? "Preguntar a la pantera" : "Preguntar a la IA")
         .sheet(isPresented: $open, onDismiss: {
             // El recorrido va encima de la app: primero se cierra la hoja.
             if let steps { AppTourState.shared.show(steps: steps.contains { $0.title == "*" } ? nil : steps) }
             steps = nil
+            if let target { onOpenSection?(target) }
+            target = nil
         }) {
-            HelpChat(hasPlus: hasPlus) { steps = $0; open = false }
+            HelpChat(hasPlus: hasPlus, onOpenSection: onOpenSection == nil ? nil : { target = $0; open = false }) { steps = $0; open = false }
         }
     }
 }
 
 private struct HelpChat: View {
     let hasPlus: Bool
+    var onOpenSection: ((AppSection) -> Void)?
     let onShow: ([HelpStep]) -> Void
-    private struct Line: Identifiable { let id = UUID(); let mine: Bool; let text: String; var steps: [HelpStep] = [] }
+    private struct Line: Identifiable { let id = UUID(); let mine: Bool; let text: String; var steps: [HelpStep] = []; var topic: AdminTopic? }
     @State private var lines: [Line] = []
     @State private var text = ""
     @Environment(\.dismiss) private var dismiss
@@ -1272,19 +1312,20 @@ private struct HelpChat: View {
     @MainActor private static var reachable = true
 
     private struct Turn: Encodable { let role: String; let content: String }
-    private struct Question: Encodable { let question: String; let history: [Turn]; let plus: Bool }
-    private struct Reply: Decodable { let answer: String; let steps: [HelpStep]? }
+    private struct Question: Encodable { let question: String; let history: [Turn]; let plus: Bool; let admin: Bool }
+    private var admin: Bool { onOpenSection != nil }
+    private struct Reply: Decodable { let answer: String; let steps: [HelpStep]?; let section: String? }
 
     /// La respuesta de la IA (`help-chat`), o nada si no llega a tiempo.
     private func askAI(_ said: String, history: [Turn]) async -> Reply? {
         guard Self.reachable else { return nil }
-        let body = Question(question: said, history: history, plus: hasPlus)
+        let body = Question(question: said, history: history, plus: hasPlus, admin: admin)
         let call = Task { () -> Reply? in
             do { return try await Backend.client.functions.invoke("help-chat", options: FunctionInvokeOptions(body: body)) }
             catch FunctionsError.httpError(let code, _) where code == 404 { Self.reachable = false; return nil }
             catch { return nil }
         }
-        let limit = Task { try? await Task.sleep(for: .seconds(15)); call.cancel() }
+        let limit = Task { try? await Task.sleep(for: .seconds(admin ? 45 : 15)); call.cancel() }
         defer { limit.cancel() }
         return await call.value
     }
@@ -1294,10 +1335,17 @@ private struct HelpChat: View {
         guard !said.isEmpty, !thinking else { return }
         Haptics.tap()
         text = ""
-        let history = lines.suffix(6).map { Turn(role: $0.mine ? "user" : "assistant", content: $0.text) }
+        let history = lines.suffix(admin ? 10 : 6).map { Turn(role: $0.mine ? "user" : "assistant", content: $0.text) }
         withAnimation(.smooth(duration: 0.3)) { lines.append(Line(mine: true, text: said)); thinking = true }
         Task {
             let reply = await askAI(said, history: history)
+            if admin {
+                let place = reply == nil ? AdminTopic.find(said) : AdminTopic.all.first { $0.id == reply?.section }
+                let answer = reply?.answer ?? place.map { "Eso está en \($0.section.title). \($0.about)" } ?? AdminTopic.unknown
+                withAnimation(.smooth(duration: 0.3)) { thinking = false; lines.append(Line(mine: false, text: answer, topic: place)) }
+                A11y.announce(answer)
+                return
+            }
             let topic = HelpTopic.find(said)
             let answer = reply?.answer ?? topic.map { hasPlus ? $0.answer : $0.free ?? $0.answer } ?? HelpTopic.unknown
             let shown = showable(reply.map { $0.steps ?? [] } ?? topic?.steps.map { HelpStep(title: $0) } ?? [])
@@ -1316,14 +1364,14 @@ private struct HelpChat: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
-                        said(HelpTopic.hello)
+                        said(admin ? AdminTopic.hello : HelpTopic.hello)
                         ForEach(lines) { line in
                             if line.mine {
                                 Text(line.text).font(.apBody).foregroundStyle(Palette.onPrimary)
                                     .padding(.horizontal, 16).padding(.vertical, 10)
                                     .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.foreground))
                                     .padding(.leading, 56).frame(maxWidth: .infinity, alignment: .trailing)
-                            } else { said(line.text, steps: line.steps) }
+                            } else { said(line.text, steps: line.steps, topic: line.topic) }
                         }
                         if thinking { said("…").phaseAnimator([1, 0.45]) { view, o in view.opacity(o) } animation: { _ in .easeInOut(duration: 0.6) }.accessibilityLabel("Pensando") }
                         Color.clear.frame(height: 1).id("end")
@@ -1341,14 +1389,15 @@ private struct HelpChat: View {
         .presentationDragIndicator(.visible)
     }
 
-    private func said(_ text: String, steps: [HelpStep] = []) -> some View {
+    private func said(_ text: String, steps: [HelpStep] = [], topic: AdminTopic? = nil) -> some View {
         HStack(alignment: .bottom, spacing: 10) {
-            Image("cara-pantera").resizable().scaledToFill().frame(width: 36, height: 36).clipShape(Circle()).accessibilityHidden(true)
+            Image(admin ? "cara-tortuga" : "cara-pantera").resizable().scaledToFill().frame(width: 36, height: 36).clipShape(Circle()).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 12) {
                 Text(text).font(.apBody).foregroundStyle(Palette.foreground).fixedSize(horizontal: false, vertical: true)
                 if !steps.isEmpty {
                     Button("Enséñamelo") { Haptics.tap(); onShow(steps) }.buttonStyle(.pill)
                 }
+                if let topic { Button("Abrir \(topic.section.title)") { Haptics.tap(); onOpenSection?(topic.section) }.buttonStyle(.pill) }
             }
             .padding(.horizontal, 16).padding(.vertical, 10)
             .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.secondary))

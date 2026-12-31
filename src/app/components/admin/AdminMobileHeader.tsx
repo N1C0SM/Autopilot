@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ChevronLeft } from "lucide-react";
 import NavBar from "@/shared/components/native/NavBar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/components/ui/avatar";
@@ -17,6 +17,8 @@ interface Props {
   /** Tu foto abre «Mi cuenta», como en la app de entrenar. */
   onAccount: () => void;
   name?: string;
+  /** El chat, junto a tu foto. */
+  help?: ReactNode;
   avatar?: string;
 }
 
@@ -69,7 +71,7 @@ function useContentTitleState(contentRef: RefObject<HTMLElement>, barRef: RefObj
 }
 
 /** Barra del panel en pantallas estrechas: volver a la izquierda y tu foto a la derecha. Las secciones, en la barra de abajo. */
-const AdminMobileHeader = ({ title, contentRef, layoutKey, onBack, backLabel = "Atrás", onAccount, name = "", avatar }: Props) => {
+const AdminMobileHeader = ({ title, contentRef, layoutKey, onBack, backLabel = "Atrás", onAccount, name = "", avatar, help }: Props) => {
   const longPress = useAccountLongPress();
   const barRef = useRef<HTMLElement>(null);
   const { scrolled, collapsed, hasHeading } = useContentTitleState(contentRef, barRef, layoutKey);
@@ -95,6 +97,8 @@ const AdminMobileHeader = ({ title, contentRef, layoutKey, onBack, backLabel = "
         ) : null
       }
       trailing={
+        <div className="flex items-center">
+        {help}
         <button
           type="button"
           aria-label="Mi cuenta"
@@ -107,6 +111,7 @@ const AdminMobileHeader = ({ title, contentRef, layoutKey, onBack, backLabel = "
             <AvatarFallback className="type-footnote font-semibold">{(name || "A").charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
         </button>
+        </div>
       }
     />
   );

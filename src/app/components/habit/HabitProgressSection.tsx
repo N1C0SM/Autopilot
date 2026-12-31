@@ -107,7 +107,7 @@ export function HabitProgressSection({ userId, history, mark, marks }: { /** Tu 
         </ProgressPanel>
       )}
       {/* Tu marca en un disco y tu último logro en una medalla. Los amigos viven en Ajustes, con tu código. */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 lg:gap-4 lg:only:col-span-2">
         <Widget title="Mejores marcas" onClick={() => setPanel("marks")}>
           {mark ? (
             <>

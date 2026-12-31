@@ -16,7 +16,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
 
     var id: String { rawValue }
 
-    /// Barra lateral de la web (UserSidebar): Inicio, Entreno, Mi progreso, Ajustes.
+    /// Barra lateral de la web (UserSidebar): Hoy, Entreno, Progreso y Ajustes, como en el iPhone.
     static let userSections: [AppSection] = [.home, .train, .progress, .settings]
     /// Pestañas del iPhone (MobileTabBar): Hoy, Entreno y Progreso. Ajustes se abre con tu foto, en Hoy.
     static let userTabs: [AppSection] = [.home, .train, .progress]
@@ -74,10 +74,10 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
-        case .home: "Inicio"
-        case .train: "Mis rutinas"
+        case .home: "Hoy"
+        case .train: "Entreno"
         case .library: "Ejercicios"
-        case .progress: "Mi progreso"
+        case .progress: "Progreso"
         case .nutrition: "Nutrición"
         case .scan: "Escáner"
         case .settings: "Ajustes"
@@ -629,7 +629,12 @@ struct MainShell: View {
             ForEach(AppSection.adminTabs) { tab in
                 NavigationStack {
                     SectionView(section: tab, onNavigate: { openAdmin($0, from: tab) })
-                        .toolbar { ToolbarItem(placement: .topBarTrailing) { profileButton { openAdmin(.account, from: tab) } } }
+                        .toolbar {
+                            ToolbarItemGroup(placement: .topBarTrailing) {
+                                HelpChatButton(onOpenSection: { openAdmin($0, from: tab) })
+                                profileButton { openAdmin(.account, from: tab) }
+                            }
+                        }
                         .navigationDestination(item: Binding(get: { adminPages[tab] }, set: { adminPages[tab] = $0 })) { page in
                             SectionView(section: page, onNavigate: { openAdmin($0, from: tab) }, pushed: true)
                         }
@@ -735,6 +740,9 @@ struct MainShell: View {
                     // La pregunta de la barra superior de la web (`Dashboard.tsx`), a la derecha y, en Hoy,
                     // el «+» delante (la entrada a Entrenar, que no es fila de la barra lateral).
                     .toolbar {
+                        if session.role == .admin {
+                            ToolbarItem(placement: .primaryAction) { HelpChatButton(onOpenSection: { selection = $0 }) }
+                        }
                         if session.role == .user {
                             if (selection ?? defaultSection) == .home {
                                 ToolbarItem(placement: .primaryAction) { HomeQuickMenu() }

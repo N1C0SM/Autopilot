@@ -109,7 +109,7 @@ const WorkoutProgress = ({ userId, compact = false, onGoTrain }: Props) => {
     >
       {!loading && !loadError && exercises.length > 0 && (
         // Tu cuerpo por niveles, y los dos widgets: marcas (cada una con su evolución dentro) y logros.
-        <div className="flex shrink-0 flex-col gap-3 pb-3">
+        <div className="flex shrink-0 flex-col gap-3 pb-3 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-stretch lg:gap-4">
           <HabitProgressSection userId={userId} history={historyByExercise}
             mark={topMark && { name: topMark, text: exerciseRecord(historyByExercise[topMark]).label ?? "" }}
             marks={() => <MarksList names={allMarks} history={historyByExercise} images={exerciseImages} />} />

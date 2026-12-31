@@ -695,7 +695,15 @@ struct MoneyPlan: Codable, Equatable {
         var monthly: Double { every == "year" ? amount / 12 : amount }
     }
     var plus = 14.99, coach = 49.0, vat = 21.0, fee = 15.0
-    var costs = [Cost(id: "apple", name: "Cuota de desarrollador de Apple", amount: 99, every: "year")]
+    struct Goal: Codable, Equatable, Identifiable {
+        var id = UUID().uuidString.lowercased()
+        var name = ""
+        var users = 0
+    }
+    var costs = [Cost(id: "lovable", name: "Lovable", amount: 20), Cost(id: "apple", name: "Apple Developer", amount: 100, every: "year")]
+    var goals = [Goal(id: "cubrir", name: "Cubrir los gastos", users: 3), Goal(id: "validar", name: "Validar que la gente paga", users: 10),
+                 Goal(id: "crecer", name: "Empezar a ganar dinero", users: 50), Goal(id: "cien", name: "Los primeros 100", users: 100)]
+    static let steps = [1, 2, 3, 5, 10, 25, 50, 100]
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -706,6 +714,15 @@ struct MoneyPlan: Codable, Equatable {
         vat = try c.decodeIfPresent(Double.self, forKey: .vat) ?? base.vat
         fee = try c.decodeIfPresent(Double.self, forKey: .fee) ?? base.fee
         costs = try c.decodeIfPresent([Cost].self, forKey: .costs) ?? base.costs
+        goals = try c.decodeIfPresent([Goal].self, forKey: .goals) ?? base.goals
+    }
+
+    /// Lo que deja cada usuario de Plus al mes, ya sin IVA ni comisión.
+    var perUser: Double { plus / (1 + vat / 100) * (1 - fee / 100) }
+    /// Con cuántos usuarios de Plus se cubren los gastos; `nil` si no se puede.
+    var breakEven: Int? {
+        let spent = costs.reduce(0) { $0 + $1.monthly }
+        return spent <= 0 ? 0 : perUser > 0 ? Int(min((spent / perUser - 1e-9).rounded(.up), 10_000_000)) : nil
     }
 
     /// Precio × usuarios − IVA − comisión de Apple (sobre el precio sin IVA) − tus gastos al mes.
@@ -747,6 +764,7 @@ struct AdminMoneyView: View {
     /// Usuarios que se prueban en la cuenta; `nil`, los de verdad.
     @State private var people: Int?
     @State private var onlyHere = false
+    @State private var editingGoals = false
     @FocusState private var typing: Bool
 
     private var real: (plus: Int, coach: Int) { data.payers }
@@ -756,6 +774,8 @@ struct AdminMoneyView: View {
             if let plan, data.loaded {
                 VStack(alignment: .leading, spacing: 24) {
                     result(plan)
+                    goals(plan)
+                    steps(plan)
                     account(plan)
                     costs(plan)
                 }
@@ -813,9 +833,91 @@ struct AdminMoneyView: View {
                     .font(.apSubhead).accessibilityElement(children: .combine)
                 }
             }
+            Rectangle().fill(Palette.separator).frame(height: 0.5)
+            VStack(spacing: 8) {
+                line("Te deja cada usuario", euro(plan.perUser))
+                if let enough = plan.breakEven { line("Cubres los gastos con", Self.users(enough)) }
+            }
             if onlyHere { Text("Guardado solo en este iPhone").font(.apFootnote).foregroundStyle(Palette.muted) }
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(16).surface()
+    }
+
+    private static func users(_ count: Int) -> String { count == 1 ? "1 usuario" : "\(count) usuarios" }
+    private func line(_ label: String, _ value: String) -> some View {
+        HStack { Text(label).foregroundStyle(Palette.muted); Spacer(minLength: 8); Text(value).monospacedDigit() }
+            .font(.apSubhead).accessibilityElement(children: .combine)
+    }
+
+    private func goals(_ plan: MoneyPlan) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Tus metas").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted).accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button(editingGoals ? "Listo" : "Editar") { Haptics.selection(); typing = false; withAnimation(.smooth(duration: 0.3)) { editingGoals.toggle() } }
+                    .font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground).buttonStyle(.plain).frame(minHeight: 44)
+            }
+            .padding(.horizontal, 16)
+            VStack(spacing: 0) {
+                if plan.goals.isEmpty { Text("Sin metas").font(.apBody).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).padding(.horizontal, 16) }
+                ForEach(editingGoals ? plan.goals : plan.goals.sorted { $0.users < $1.users }) { goal in
+                    Group { if editingGoals { goalField(goal) } else { goalRow(goal, plan) } }
+                        .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 16) }
+                }
+            }
+            .surface()
+            if editingGoals { Button("Añadir meta") { Haptics.tap(); self.plan?.goals.append(MoneyPlan.Goal()) }.buttonStyle(.pill) }
+        }
+    }
+
+    private func goalRow(_ goal: MoneyPlan.Goal, _ plan: MoneyPlan) -> some View {
+        let done = real.plus >= goal.users
+        return VStack(spacing: 10) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(goal.name.isEmpty ? "Meta" : goal.name).font(.apHeadline).lineLimit(1)
+                    Text("\(euro(plan.monthly(plus: goal.users, coach: real.coach).net)) al mes").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
+                }
+                Spacer(minLength: 8)
+                if done { DoneCheck().accessibilityLabel("Conseguida") }
+                else { Text("\(real.plus) de \(goal.users)").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted) }
+            }
+            GeometryReader { box in
+                Capsule().fill(Palette.secondary)
+                    .overlay(alignment: .leading) { Capsule().fill(Palette.brandGold).frame(width: box.size.width * (done ? 1 : Double(real.plus) / Double(max(goal.users, 1)))) }
+            }
+            .frame(height: 6).accessibilityHidden(true)
+        }
+        .padding(.horizontal, 16).padding(.vertical, 14).accessibilityElement(children: .combine)
+    }
+
+    private func goalField(_ goal: MoneyPlan.Goal) -> some View {
+        HStack(spacing: 8) {
+            TextField("Nombre de la meta", text: Binding(get: { goal.name }, set: { name in edit(goal: goal.id) { $0.name = name } }))
+                .textFieldStyle(.plain).font(.apBody).focused($typing).frame(minHeight: 44)
+            MoneyField(label: "Usuarios de \(goal.name)", value: Binding(get: { Double(goal.users) }, set: { users in edit(goal: goal.id) { $0.users = Int(min(users, 10_000_000)) } })).focused($typing)
+            Button { Haptics.tap(); plan?.goals.removeAll { $0.id == goal.id } } label: {
+                Image(systemName: "xmark").font(.inter(size: 13, weight: .semibold)).foregroundStyle(Palette.muted).frame(width: 36, height: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).accessibilityLabel("Quitar \(goal.name.isEmpty ? "meta" : goal.name)")
+        }
+        .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 6)
+    }
+
+    private func steps(_ plan: MoneyPlan) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Cuánto te quedaría").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted).padding(.horizontal, 16).accessibilityAddTraits(.isHeader)
+            LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], spacing: 16) {
+                ForEach(MoneyPlan.steps, id: \.self) { count in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(Self.users(count)).font(.apFootnote).foregroundStyle(Palette.muted)
+                        Text(euro(plan.monthly(plus: count, coach: real.coach).net)).font(.apHeadline.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .padding(16).surface()
+        }
     }
 
     private func account(_ plan: MoneyPlan) -> some View {
@@ -889,6 +991,10 @@ struct AdminMoneyView: View {
         guard let i = plan?.costs.firstIndex(where: { $0.id == id }) else { return }
         change(&plan!.costs[i])
     }
+    private func edit(goal id: String, _ change: (inout MoneyPlan.Goal) -> Void) {
+        guard let i = plan?.goals.firstIndex(where: { $0.id == id }) else { return }
+        change(&plan!.goals[i])
+    }
     private func euro(_ value: Double) -> String {
         (abs(value) < 0.005 ? 0 : value).formatted(.number.precision(.fractionLength(2)).locale(Locale(identifier: "es_ES"))) + " €"
     }
@@ -931,6 +1037,8 @@ struct AdminLookView: View {
     @State private var look: AppLook?
     @State private var picked: [PhotosPickerItem] = []
     @State private var uploading = false
+    @State private var pickedIcon: PhotosPickerItem?
+    @State private var uploadingIcon = false
     @State private var saving: Task<Void, Never>?
     @State private var toast: String?
     private let columns = [GridItem(.adaptive(minimum: 76), spacing: 8)]
@@ -940,14 +1048,24 @@ struct AdminLookView: View {
             if let look {
                 VStack(alignment: .leading, spacing: 28) {
                     group("Icono predeterminado", "Es el de quien no ha elegido otro. Cambia al abrir la app y el iPhone avisa de ello. En la App Store y recién instalada sale siempre el de Autopilot.") {
-                        ForEach(AppIconChoice.allCases) { choice in defaultTile(choice, look) }
+                        ForEach(look.icons_all) { option in defaultTile(option, look) }
                     }
-                    group("Iconos que se pueden elegir", "Toca uno para quitarlo o ponerlo en Ajustes → Apariencia. Quien ya lo tenga, lo conserva. Un icono nuevo tiene que ir dentro de la app: llega con la siguiente versión.") {
+                    group("Iconos que se pueden elegir", "Toca uno para quitarlo o ponerlo en Ajustes → Apariencia. Quien ya lo tenga, lo conserva. Los que añadas llegan a la gente con la siguiente versión de la app: Apple no deja ponerlos antes.") {
                         ForEach(AppIconChoice.allCases) { choice in
                             toggle(choice.title, on: !look.icons_off.contains(choice.rawValue), locked: look.icon == choice.rawValue) {
                                 change { $0.icons_off = Self.flip($0.icons_off, choice.rawValue) }
-                            } image: { icon(choice) }
+                            } image: { AppIconImage(option: AppIconOption(choice), size: 64) }
                         }
+                        ForEach(look.icons) { item in addedIcon(item) }
+                        PhotosPicker(selection: $pickedIcon, matching: .images) {
+                            VStack(spacing: 8) {
+                                Group { if uploadingIcon { ProgressView() } else { Image(systemName: "photo.badge.plus").font(.system(size: 22, weight: .medium)) } }
+                                    .frame(width: 64, height: 64).background(Palette.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                Text("Añadir").font(.apFootnote)
+                            }
+                            .foregroundStyle(Palette.foreground).frame(maxWidth: .infinity).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.pressableCard(scale: 0.95)).disabled(uploadingIcon).accessibilityLabel("Añadir un icono")
                     }
                     group("Fotos de perfil", "Las que salen al cambiar la foto, además de poder subir la suya. Las nuevas aparecen al momento, sin actualizar la app.") {
                         ForEach(AvatarChoice.allCases) { choice in
@@ -981,6 +1099,11 @@ struct AdminLookView: View {
             picked = []
             Task { await upload(items) }
         }
+        .onChange(of: pickedIcon) { _, item in
+            guard let item else { return }
+            pickedIcon = nil
+            Task { await uploadIcon(item) }
+        }
     }
 
     private func group<C: View>(_ title: String, _ note: String, @ViewBuilder _ tiles: () -> C) -> some View {
@@ -991,17 +1114,42 @@ struct AdminLookView: View {
         }
     }
 
-    private func icon(_ choice: AppIconChoice) -> some View {
-        Image(choice.image).resizable().scaledToFill().frame(width: 64, height: 64).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    /// Uno subido por ti: se le pone nombre y se quita.
+    private func addedIcon(_ item: AppLook.Extra) -> some View {
+        VStack(spacing: 8) {
+            AppIconImage(option: AppIconOption(item), size: 64)
+                .overlay(alignment: .topTrailing) {
+                    removeButton("Quitar \(item.title)") {
+                        change { look in
+                            look.icons.removeAll { $0.id == item.id }
+                            look.icons_off.removeAll { $0 == item.id }
+                            if look.icon == item.id { look.icon = "autopilot" }
+                        }
+                    }
+                }
+            IconNameField(title: item.title) { title in
+                change { look in if let i = look.icons.firstIndex(where: { $0.id == item.id }) { look.icons[i].title = title } }
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 
-    private func defaultTile(_ choice: AppIconChoice, _ look: AppLook) -> some View {
-        let on = look.icon == choice.rawValue
+    private func removeButton(_ label: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.background)
+                .frame(width: 24, height: 24).background(Palette.foreground, in: Circle())
+                .frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).offset(x: 14, y: -14).accessibilityLabel(label)
+    }
+
+    private func defaultTile(_ choice: AppIconOption, _ look: AppLook) -> some View {
+        let on = look.icon == choice.id
         return Button {
-            change { $0.icon = choice.rawValue; $0.icons_off.removeAll { $0 == choice.rawValue } }
+            change { $0.icon = choice.id; $0.icons_off.removeAll { $0 == choice.id } }
         } label: {
             VStack(spacing: 6) {
-                icon(choice).padding(4)
+                AppIconImage(option: choice, size: 64).padding(4)
                     .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(on ? Palette.foreground : .clear, lineWidth: 2.5))
                 Text(choice.title).font(.apFootnote.weight(on ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.8)
             }
@@ -1029,12 +1177,7 @@ struct AdminLookView: View {
         VStack(spacing: 8) {
             AvatarView(name: "", url: url, size: 64)
                 .overlay(alignment: .topTrailing) {
-                    Button { change { $0.faces.removeAll { $0 == url } } } label: {
-                        Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.background)
-                            .frame(width: 24, height: 24).background(Palette.foreground, in: Circle())
-                            .frame(width: 44, height: 44).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain).offset(x: 14, y: -14).accessibilityLabel("Quitar la foto \(index + 1)")
+                    removeButton("Quitar la foto \(index + 1)") { change { $0.faces.removeAll { $0 == url } } }
                 }
             Text("Tuya").font(.apFootnote).foregroundStyle(Palette.foreground)
         }
@@ -1073,5 +1216,34 @@ struct AdminLookView: View {
         if !urls.isEmpty { change { $0.faces += urls } }
     }
 
+    private func uploadIcon(_ item: PhotosPickerItem) async {
+        uploadingIcon = true
+        defer { uploadingIcon = false }
+        let id = "x" + UUID().uuidString.lowercased().prefix(8), path = "app-icons/\(id).png", bucket = Backend.client.storage.from("site-assets")
+        guard let data = try? await item.loadTransferable(type: Data.self), let png = AppIconOption.square(data),
+              (try? await bucket.upload(path, data: png, options: FileOptions(contentType: "image/png"))) != nil,
+              let url = try? bucket.getPublicURL(path: path).absoluteString else { Haptics.error(); show("No se pudo subir el icono"); return }
+        change { $0.icons.append(AppLook.Extra(id: id, title: "Nuevo", url: url)) }
+    }
+
     private func show(_ text: String) { toast = text; Task { try? await Task.sleep(for: .seconds(2.5)); toast = nil } }
+}
+
+/// El nombre de un icono subido, escrito debajo de él; se guarda al terminar.
+private struct IconNameField: View {
+    let title: String
+    let save: (String) -> Void
+    @State private var text = ""
+    @FocusState private var on: Bool
+
+    var body: some View {
+        TextField("Nombre", text: $text).textFieldStyle(.plain).font(.apFootnote).multilineTextAlignment(.center).submitLabel(.done).focused($on)
+            .onAppear { text = title }
+            .onChange(of: title) { _, next in if !on { text = next } }
+            .onChange(of: on) { _, on in
+                let name = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(14))
+                if !on, name != title { save(name) }
+            }
+            .accessibilityLabel("Nombre del icono")
+    }
 }

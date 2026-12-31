@@ -9,6 +9,11 @@ it("lo que no se entiende vuelve a lo de casa y el predeterminado no se puede qu
   expect(readAppLook({ icon: "noche", icons_off: ["noche", "sol"] })).toMatchObject({ icon: "noche", icons_off: ["sol"] });
   expect(lookFaces(readAppLook({ faces_off: ["duo"] })).map((item) => item.id)).toEqual(["autopilot", "pantera", "tortuga"]);
 });
+it("los iconos añadidos se pueden poner de predeterminado y los que no cuadran se ignoran", () => {
+  const extra = { id: "x0a1b2c3d", title: "Navidad", url: "https://x/i.png" };
+  expect(readAppLook({ icon: extra.id, icons: [extra, { id: "../a", title: "", url: "https://x/a.png" }] })).toMatchObject({ icon: extra.id, icons: [extra] });
+  expect(readAppLook({ icon: extra.id, icons: [] }).icon).toBe("autopilot");
+});
 it("mismos iconos y colores que en la app", () => {
   const native = readFileSync("native/Autopilot/Features/Account/AccountView.swift", "utf8"), script = readFileSync("scripts/gen-icon.mjs", "utf8");
   expect(native).toContain(`case ${APP_ICONS.map((item) => item.id).join(", ")}`);

@@ -317,7 +317,7 @@ export default function ProgressScan({ onScanned, onPlanApplied, onCancel }: { o
     <AnimatePresence mode="wait" initial={false}>
       {result ? (
         <motion.div key="result" initial={enter} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-          transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }} className="flex flex-col gap-[18px]">
+          transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }} className="mx-auto flex w-full max-w-[720px] flex-col gap-[18px]">
           <ScanResultView result={result} photo={photo} objectivePhoto={objective} plan={!result.basic && canApplyPlan && (
             applyState === "idle" ? (
               <ScanApplyPlanCard
@@ -352,12 +352,12 @@ export default function ProgressScan({ onScanned, onPlanApplied, onCancel }: { o
         </motion.div>
       ) : stage ? (
         <motion.div key="analyzing" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}>
+          transition={{ duration: 0.2 }} className="mx-auto w-full max-w-[560px]">
           <ScanAnalyzing photo={photo} stage={stage} saves />
         </motion.div>
       ) : (
         <motion.div key="upload" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }} className="flex flex-col gap-[18px]">
+          transition={{ duration: 0.2 }} className="flex flex-col gap-[18px] lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start lg:gap-x-8 [&>header]:lg:col-span-2">
           <ScanHeader
             title="Tus fotos"
             subtitle="Con una de frente basta; con las dos es más completo."
@@ -369,6 +369,8 @@ export default function ProgressScan({ onScanned, onPlanApplied, onCancel }: { o
             <ScanPhotoTile title="Foto de atrás" hint="Cuerpo completo" badge="Opcional" image={back} onFile={(f) => pick(f, false)} />
           </div>
 
+          {/* En PC, las fotos a la izquierda y lo demás a su lado, sin bajar. */}
+          <div className="contents lg:flex lg:flex-col lg:gap-[18px]">
           <ScanTips />
 
           <ScanObjectivePicker
@@ -385,6 +387,7 @@ export default function ProgressScan({ onScanned, onPlanApplied, onCancel }: { o
             Continuar
           </Button>
           <div className="flex justify-center"><ScanPrivacyNote text="Privado: solo para tu análisis · Menos de 1 minuto" /></div>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>

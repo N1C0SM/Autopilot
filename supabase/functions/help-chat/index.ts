@@ -3,6 +3,8 @@
 import { corsHeaders } from "https://esm.sh/@supabase/supabase-js@2.95.0/cors";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.95.0";
 import { aiFetch } from "../_shared/ai-provider.ts";
+import { adminMessages } from "../_shared/admin-chat.ts";
+import { ADMIN_TOPICS } from "../_shared/admin-topics.ts";
 import { HELP_STEPS, HELP_TOPICS } from "../_shared/help-topics.ts";
 import { withinLimit } from "../_shared/rate-limit.ts";
 import { getAuthedUser } from "../_shared/require-user.ts";
@@ -27,11 +29,41 @@ Deno.serve(async (req) => {
     const user = await getAuthedUser(req);
     if (!user) return json({ error: "Unauthorized" }, 401);
     const body = await req.json().catch(() => ({}));
-    const question = clean(body?.question, 300);
+    const owner = body?.admin === true;
+    const question = clean(body?.question, owner ? 1500 : 300);
     if (!question) return json({ error: "question required" }, 400);
 
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     if (!(await withinLimit(admin, `help-chat:${user.id}`, 40, 3600))) return json({ error: "limit" }, 429);
+
+    // El chat de Admin: el permiso se mira aquí, nunca se cree a quien llama.
+    if (owner) {
+      const { data: isAdmin } = await admin.rpc("has_role", { _user_id: user.id, _role: "admin" });
+      if (isAdmin !== true) return json({ error: "forbidden" }, 403);
+      const past = (Array.isArray(body?.history) ? body.history.slice(-10) : [])
+        .filter((m: Record<string, unknown>) => (m?.role === "user" || m?.role === "assistant") && clean(m?.content, 2500))
+        .map((m: Record<string, unknown>) => ({ role: m.role, content: clean(m.content, 2500) }));
+      const res = await aiFetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${Deno.env.get("LOVABLE_API_KEY") ?? ""}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash", max_tokens: 2500,
+          messages: [{ role: "system", content: await adminMessages(admin) }, ...past, { role: "user", content: question }],
+          tools: [{ type: "function", function: { name: "reply", description: "La respuesta al dueño", parameters: {
+            type: "object", additionalProperties: false, required: ["answer", "section"],
+            properties: { answer: { type: "string" }, section: { type: "string", enum: ["", ...ADMIN_TOPICS.map((topic) => topic.section)] } },
+          } } }],
+          tool_choice: { type: "function", function: { name: "reply" } },
+        }),
+      });
+      if (!res.ok) { console.error("help-chat admin", res.status, (await res.text()).slice(0, 300)); return json({ error: "ai" }, 502); }
+      const message = (await res.json())?.choices?.[0]?.message;
+      const args = message?.tool_calls?.[0]?.function?.arguments;
+      const reply = typeof args === "string" ? JSON.parse(args) : args ?? { answer: message?.content };
+      const answer = clean(reply?.answer, 4000);
+      if (!answer) return json({ error: "empty" }, 502);
+      return json({ answer, section: ADMIN_TOPICS.some((topic) => topic.section === reply?.section) ? reply.section : null });
+    }
 
     const plus = body?.plus === true;
     const since = new Date(Date.now() - 28 * 86_400_000).toISOString();

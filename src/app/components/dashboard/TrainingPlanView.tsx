@@ -448,15 +448,15 @@ const TrainingPlanView = ({
     const { exercises } = progressOf(group);
     const status = statusOf(group);
     return (
-      <section aria-label={group.name} className="space-y-5">
-        <div className="flex items-center justify-between">
+      <section aria-label={group.name} className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:items-start lg:gap-x-8">
+        <div className="flex items-center justify-between lg:col-span-2">
           <button type="button" data-tour="planBack" onClick={() => openRoutine(null)} className="-ml-2 flex min-h-11 items-center gap-1 rounded-[14px] pl-1 pr-3 type-body transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <ChevronLeft className="h-5 w-5" aria-hidden="true" />Mis rutinas
           </button>
           {renderMenu(group)}
         </div>
         <div className="surface-card overflow-hidden">
-          <RoutinePhoto url={group.days[0]?.cover_url} days={group.days} className="h-[150px]" />
+          <RoutinePhoto url={group.days[0]?.cover_url} days={group.days} className="h-[150px] lg:h-[210px]" />
           <div className="p-4">
             <h2 className="type-large-title">{group.name}</h2>
             <p className="mt-1 type-subhead tabular-nums text-muted-foreground">{group.days.length} {group.days.length === 1 ? "sesión" : "sesiones"} · {exercises} {exercises === 1 ? "ejercicio" : "ejercicios"}</p>
@@ -496,7 +496,7 @@ const TrainingPlanView = ({
 
       {/* Las secciones y sus dos botones, en la misma línea. */}
       {!opened && <div className="flex items-center gap-2">
-      <div role="tablist" aria-label="Secciones de Entreno" className="relative flex h-11 min-w-0 flex-1 items-center gap-1 rounded-full bg-[hsl(var(--segment-track,var(--secondary)))] p-1">
+      <div role="tablist" aria-label="Secciones de Entreno" className="relative flex h-11 min-w-0 flex-1 items-center gap-1 rounded-full lg:mr-auto lg:max-w-[420px] bg-[hsl(var(--segment-track,var(--secondary)))] p-1">
         <SegmentThumb />
         {([ ["plan", "Mis rutinas"], ["community", "Comunidad"] ] as const).map(([id, label]) => (
           <button key={id} type="button" role="tab" data-tour={id === "community" ? "trainTab" : "planTab"} aria-selected={trainTab === id} onClick={() => { void hapticSelection(); setTrainTab(id); setSelectedRoutineId(null); }}
@@ -519,7 +519,7 @@ const TrainingPlanView = ({
       {trainTab === "plan" ? <>
 
       {!opened && (shared ?? []).length > 0 && (
-        <ul aria-label="Te han pasado" className="grid gap-3 lg:grid-cols-2">
+        <ul aria-label="Te han pasado" className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
           {shared!.map((routine) => (
             <li key={routine.id} className="surface-card overflow-hidden">
               <RoutinePhoto url={routine.cover_url} days={routine.days} className="h-[136px]" />
@@ -536,7 +536,7 @@ const TrainingPlanView = ({
         </ul>
       )}
       {opened ? renderRoutine(opened) : allGroups.length > 0 ? (
-        <ul aria-label="Mis rutinas" className="grid gap-3 lg:grid-cols-2">{allGroups.map(renderCard)}</ul>
+        <ul aria-label="Mis rutinas" className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">{allGroups.map(renderCard)}</ul>
       ) : (
         // Plan sin sesiones: tarjeta sin borde con su icono en dorado y el siguiente paso (como la app).
         <div className="flex min-h-[190px] flex-col items-center justify-center rounded-sheet bg-card px-5 py-6 text-center">

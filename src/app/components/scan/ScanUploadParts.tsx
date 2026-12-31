@@ -43,7 +43,7 @@ export function ScanPhotoTile({ title, hint, badge, image, onFile, onClear }: {
 }) {
   return (
     <div className="relative">
-      <label className="relative block h-[240px] cursor-pointer overflow-hidden rounded-sheet bg-card transition-transform duration-150 active:scale-[0.98] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
+      <label className="relative block h-[240px] cursor-pointer lg:h-[400px] overflow-hidden rounded-sheet bg-card transition-transform duration-150 active:scale-[0.98] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
         <input
           type="file"
           accept="image/*"

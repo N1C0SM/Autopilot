@@ -129,13 +129,13 @@ const CommunityRoutines = ({ userId, own = [], onApplied, onSaved }: {
   return (
     <section className="space-y-5" aria-labelledby="community-routines-title">
       <h3 id="community-routines-title" className="sr-only">Comunidad</h3>
-      <label className="relative !mt-0 block">
+      <label className="relative !mt-0 block lg:max-w-[420px]">
         <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar rutinas" aria-label="Buscar rutinas de la comunidad" className="pl-11" />
       </label>
       {loading ? <div role="status" className="rounded-card bg-card px-4 py-8 text-center type-subhead text-muted-foreground">Cargando rutinas…</div>
         : filtered.length === 0 ? <div className="rounded-card bg-card px-4 py-8 text-center"><Users className="mx-auto h-7 w-7 text-primary" aria-hidden="true" /><p className="mt-3 type-headline">{query ? "No hay resultados" : "Aún no hay rutinas compartidas"}</p><p className="mt-1 type-footnote text-muted-foreground">{query ? "Prueba con otro nombre." : "Las plantillas públicas aparecerán aquí."}</p></div>
-        : <ul className="grid gap-3 lg:grid-cols-2">
+        : <ul className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
           {filtered.map((routine) => {
             const muscles = [...new Set(routine.days.map((day) => day.day_title?.trim()).filter(Boolean))].slice(0, 4).join(", ");
             return <li key={routine.id}>

@@ -223,7 +223,9 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
   const selectedMealMacros = perMeal[selectedMealIndex];
 
   return (
-    <div className="mx-auto w-full max-w-[680px] lg:max-w-none space-y-3.5">
+    <div className="mx-auto w-full max-w-[680px] flex flex-col gap-3.5 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:items-start lg:gap-5 lg:max-w-none">
+      {/* En PC, el día a la izquierda y las comidas a su lado. */}
+      <div className="contents lg:flex lg:flex-col lg:gap-3.5">
       {/* Primero el día en un anillo; debajo, tus comidas. Sin comidas, la invitación a prepararlas. */}
       {hasMeals ? null : noAccess ? null : needsSetup && userId && !generating ? (
         // Primera vez con Plus: una invitación; las preguntas van en su hoja, no en medio de la pantalla.
@@ -279,6 +281,8 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
         </QuietNotice>
       )}
 
+      </div>
+      <div className="contents lg:flex lg:flex-col lg:gap-3.5">
       {!hasMeals ? (noAccess ? <NutritionPlusSection /> : null) : (
         // «Comidas de hoy», en una sola tarjeta como «Tu semana»: título, lo hecho, «···» y una fila por comida.
         <section aria-labelledby="meals-today-title" className="surface-card px-4">
@@ -367,6 +371,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
         </section>
       )}
       {showTargets && <NutritionEstimateNote />}
+      </div>
       <Dialog open={setupOpen} onOpenChange={setSetupOpen}>
         <DialogContent className="max-h-[92dvh] pb-0 sm:max-w-md">
           {userId && <NutritionSetup userId={userId} onDone={() => { setSetupOpen(false); setNeedsSetup(false); void generate(); }} />}

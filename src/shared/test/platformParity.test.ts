@@ -57,7 +57,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(mac).toHaveLength(4);
     // El chat solo sale en la web cuando se publica (releaseScope); la app aún no lo tiene.
     expect(webItems("src/app/components/UserSidebar.tsx", "NAV_ITEMS", "title", "section").filter((t) => t !== "Chat")).toEqual(mac);
-    expect(mac).toEqual(["Inicio", "Mis rutinas", "Mi progreso", "Ajustes"]);
+    expect(mac).toEqual(["Hoy", "Entreno", "Progreso", "Ajustes"]);
   });
 
   it("web móvil = iPhone: Hoy, Entreno y Progreso en la navegación principal", () => {
@@ -141,10 +141,10 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toMatch(/static func splitExact\(_ total: Double, _ weights: \[Double\]\) -> \[Int\]/);
   });
 
-  it("Nutrición: una sola columna (resumen arriba, comidas debajo) también en Mac, como la web", () => {
+  it("Nutrición: una columna en el móvil y, en PC, el día a la izquierda y las comidas al lado", () => {
     const web = read("src/app/components/dashboard/MealsList.tsx");
     const app = read("native/Autopilot/Features/Other/OtherViews.swift");
-    expect(web).not.toMatch(/(md|lg):grid-cols/);
+    expect(web).toContain("flex flex-col gap-3.5 lg:grid");
     expect(app).not.toMatch(/NutritionGrid|LazyVGrid/);
   });
 
@@ -378,7 +378,7 @@ describe("paridad web ↔ apps nativas", () => {
     const planWeb = read("src/app/components/dashboard/TrainingPlanView.tsx");
     const planApp = read("native/Autopilot/Features/Train/TrainView.swift");
     expect(read("src/app/pages/Dashboard.tsx")).toContain('training: "Mis rutinas"');
-    expect(read("native/Autopilot/Features/Shell/RootView.swift")).toContain('case .train: "Mis rutinas"');
+    expect(read("native/Autopilot/Features/Shell/RootView.swift")).toContain('case .train: "Entreno"');
     for (const src of [planWeb, planApp]) {
       for (const text of ["Sesión ", "Hoy", "Siguiente", "Hecha", "Editar mi semana"]) {
         expect(src, text).toContain(text);

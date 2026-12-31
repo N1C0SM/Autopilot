@@ -97,7 +97,7 @@ export default function BasicNutrition({ userId, onEdit, onUpgrade }: { userId: 
   // Sin peso no hay macros: se piden aquí mismo, como en la app (nunca una pantalla sin salida).
   if (!targets || !targets.hasWeight) {
     return (
-      <section className="mx-auto w-full max-w-[680px] lg:max-w-none space-y-3.5 pb-4">
+      <section className="mx-auto w-full max-w-[680px] lg:max-w-none flex flex-col gap-3.5 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:items-start lg:gap-5 pb-4">
         <MacrosWeightCard userId={userId} />
         <NutritionPlusSection onUpgrade={onUpgrade} />
       </section>
@@ -105,14 +105,16 @@ export default function BasicNutrition({ userId, onEdit, onUpgrade }: { userId: 
   }
 
   return (
-    <section className="mx-auto w-full max-w-[680px] lg:max-w-none space-y-3.5 pb-4">
+    <section className="mx-auto w-full max-w-[680px] lg:max-w-none flex flex-col gap-3.5 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:items-start lg:gap-5 pb-4">
       {/* Solo cifras reales del plan o del cálculo inicial. */}
       <NutritionHero
         onEdit={onEdit}
         target={{ kcal: targets.calories ?? 0, protein: targets.protein ?? 0, carbs: targets.carbs ?? 0, fats: targets.fats ?? 0 }}
       />
-      <NutritionPlusSection onUpgrade={onUpgrade} />
-      <NutritionEstimateNote />
+      <div className="contents lg:flex lg:flex-col lg:gap-3.5">
+        <NutritionPlusSection onUpgrade={onUpgrade} />
+        <NutritionEstimateNote />
+      </div>
     </section>
   );
 }

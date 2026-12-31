@@ -24,7 +24,7 @@ const TOOLTIPS: Partial<Record<UserSection, string>> = {
   library: "Técnica, músculos y variantes de cada ejercicio",
   nutrition: "Macros y comidas del día",
   chat: "Habla con tu entrenador, envía fotos o vídeos",
-  progress: "Fotos, evolución semanal y AI Scan",
+  progress: "Fotos, evolución semanal y escáner",
   settings: "Perfil, suscripción y notificaciones",
   resources: "Biblioteca, guías y recomendaciones",
 };
@@ -39,14 +39,14 @@ interface Props {
   profileAvatar?: string;
   lockedSections?: UserSection[];
   hiddenSections?: UserSection[];
-  /** Con Plus, Nutrición es una fila más, bajo «Mis rutinas». */
+  /** Con Plus, Nutrición es una fila más, bajo «Entreno». */
   nutrition?: boolean;
 }
 
 const NAV_ITEMS: { title: string; section: UserSection; icon: import("react").ComponentType<{ className?: string; strokeWidth?: number | string }> }[] = [
-  { title: "Inicio",        section: "home",       icon: TodayIcon },
-  { title: "Mis rutinas",   section: "training",   icon: StrengthIcon },
-  { title: "Mi progreso",   section: "progress",   icon: ProgressIcon },
+  { title: "Hoy",           section: "home",       icon: TodayIcon },
+  { title: "Entreno",       section: "training",   icon: StrengthIcon },
+  { title: "Progreso",      section: "progress",   icon: ProgressIcon },
   { title: "Chat",          section: "chat",       icon: MessageCircle },
   { title: "Ajustes",       section: "settings",   icon: Settings },
 ];

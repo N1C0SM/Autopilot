@@ -52,7 +52,6 @@ import MobileAppShell from "@/app/components/mobile/MobileAppShell";
 import type { MobileTab } from "@/app/components/mobile/MobileTabBar";
 import { useIsMobile } from "@/shared/hooks/use-mobile";
 import PageHead from "@/web/components/PageHead";
-import InfoHint from "@/shared/components/InfoHint";
 import { euro, usePlanAvailability } from "@/shared/lib/planCatalog";
 import { isIOSNative } from "@/shared/lib/platform";
 
@@ -744,25 +743,14 @@ const Dashboard = () => {
   };
 
   const SECTION_LABELS: Record<MobileTab, string> = {
-    home: "Inicio",
-    training: "Entrenamiento",
+    home: "Hoy",
+    training: "Entreno",
     library: "Ejercicios",
     nutrition: "Nutrición",
     chat: "Chat",
     settings: "Ajustes",
     progress: "Progreso",
     resources: "Recursos",
-  };
-
-  const SECTION_HINTS: Record<MobileTab, string> = {
-    home: "Tu entreno de hoy y lo que toca comer",
-    training: "Tus sesiones en orden, el día que te venga bien",
-    library: "Técnica, músculos y variantes de cada ejercicio",
-    nutrition: "Tus macros y comidas del día",
-    chat: "Habla con tu entrenador y envía fotos o vídeos",
-    progress: "Tu fuerza, tu físico y tus récords",
-    settings: "Perfil, suscripción y notificaciones",
-    resources: "Biblioteca, guías y recomendaciones",
   };
 
   // Títulos de la barra en el móvil: cortos, los mismos que en la barra de pestañas.
@@ -781,14 +769,6 @@ const Dashboard = () => {
   // En el móvil la conversación ocupa justo el alto que queda bajo el título, con el campo de texto a la vista.
   const chatFills = isMobile && consumerPlan === "coach" && coachAssigned;
   // Ayuda de la sección: en escritorio va junto al título de la barra.
-  const sectionHelp = hasPlan && section === "nutrition" && nutrition
-    ? macros
-      ? "Estos son tus objetivos diarios. No hace falta clavarlos al gramo: acércate y sé constante."
-      : "Las comidas son orientativas hasta que añadas tu peso actual para calcular tus objetivos."
-    : hasPlan && section === "progress" && user
-      ? "Sube una foto cada 2 semanas, misma luz y misma hora. Es la forma más fiable de ver el cambio."
-      : null;
-
   const prepareRoutine = async () => {
     void hapticTap();
     setPreparingRoutine(true);
@@ -853,7 +833,7 @@ const Dashboard = () => {
     && <StreakFlame userId={user.id} trainedDates={trainedDates} plans={dayPlans} />;
 
   /** La frase que recibe en cada pestaña; en Hoy la lleva `HomeOverview`. */
-  const greetingHeader = !settingsTitle && (section === "training" || section === "progress" || section === "nutrition" || section === "settings")
+  const greetingHeader = (!settingsTitle || !isMobile) && (section === "training" || section === "progress" || section === "nutrition" || section === "settings")
     ? <GreetingHeader greeting={screenGreeting(section)} />
     : null;
 
@@ -1159,14 +1139,14 @@ const Dashboard = () => {
           {progressTab === "scan" ? (
             // El escáner sigue dentro de Cuerpo (como la app): tocar cualquiera de las dos sale de él.
             <Tabs value="photos">
-              <TabsList aria-label="Tu progreso" className="flex h-11 w-full">
+              <TabsList aria-label="Tu progreso" className="flex h-11 w-full lg:max-w-[420px]">
                 {([["evolution", "Fuerza"], ["photos", "Cuerpo"]] as const).map(([value, label]) => (
                   <TabsTrigger key={value} value={value} aria-controls={undefined} onClick={() => { void hapticSelection(); setProgressTab(value); }}>{label}</TabsTrigger>
                 ))}
               </TabsList>
             </Tabs>
           ) : (
-            <TabsList aria-label="Tu progreso" className="mb-4 flex h-11 w-full">
+            <TabsList aria-label="Tu progreso" className="mb-4 flex h-11 w-full lg:max-w-[420px]">
               {([["evolution", "Fuerza"], ["photos", "Cuerpo"]] as const).map(([value, label]) => (
                 <TabsTrigger key={value} value={value}>{label}</TabsTrigger>
               ))}
@@ -1498,33 +1478,29 @@ const Dashboard = () => {
           <header className={`app-chrome sticky top-0 z-50 flex h-14 lg:h-16 items-center gap-3 border-b-[0.5px] px-4 lg:px-6 ${workoutMode ? "hidden" : ""}`}>
             <SidebarTrigger />
             {settingsTitle && (
+              // En PC la lista de Ajustes sigue a la vista: no hace falta volver.
               <button
                 type="button"
                 onClick={() => { void hapticTap(); openSettingsPage(null); }}
                 aria-label="Volver a Ajustes"
-                className="-ml-1 flex min-h-11 items-center gap-0.5 px-1 type-body text-primary transition-opacity active:opacity-60"
+                className="-ml-1 flex min-h-11 items-center gap-0.5 px-1 type-body text-primary transition-opacity active:opacity-60 lg:hidden"
               >
                 <ChevronLeft className="h-5 w-5" strokeWidth={2.5} aria-hidden />Ajustes
               </button>
             )}
+            {/* El título ya va grande en la pantalla; aquí solo si no lo lleva. */}
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <h1 className="truncate type-headline lg:text-[18px]">
-                  {settingsTitle ?? SECTION_LABELS[section]}
-                </h1>
-                {sectionHelp && <InfoHint text={sectionHelp} />}
-              </div>
-              <p className="hidden truncate type-caption1 text-muted-foreground sm:block lg:text-[13px]">
-                {SECTION_HINTS[section]}
-              </p>
+              {(settingsTitle || (!greetingHeader && section !== "home")) && (
+                <h1 className={`truncate type-headline ${settingsTitle ? "lg:hidden" : ""}`}>{settingsTitle ?? SECTION_LABELS[section]}</h1>
+              )}
             </div>
             {streakHeader}
             {helpChat}
           </header>
 
           <main className={`min-w-0 flex-1 overflow-y-auto bg-background ${workoutMode ? "h-dvh p-0" : "p-4 md:p-8 lg:p-10 lg:pt-8"}`}>
-            <div className={`${workoutMode ? "h-full w-full" : "w-full"}`}>
-              {!workoutMode && greetingHeader && <div className="mb-5">{greetingHeader}</div>}
+            <div className={workoutMode ? "h-full w-full" : "mx-auto w-full max-w-[1180px]"}>
+              {!workoutMode && greetingHeader && <div className={`mb-5 ${settingsTitle ? "hidden lg:block" : ""}`}>{greetingHeader}</div>}
               {pageContent}
             </div>
           </main>

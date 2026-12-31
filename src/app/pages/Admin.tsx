@@ -10,6 +10,7 @@ import AdminHome from "@/app/components/admin/AdminHome";
 import AdminManage from "@/app/components/admin/AdminManage";
 import { SidebarProvider, SidebarTrigger } from "@/shared/components/ui/sidebar";
 import AdminMobileNav, { adminTabOf } from "@/app/components/admin/AdminMobileNav";
+import HelpChat from "@/app/components/dashboard/HelpChat";
 import AdminMobileHeader from "@/app/components/admin/AdminMobileHeader";
 import { useIsMobile } from "@/shared/hooks/use-mobile";
 import { EmptyState } from "@/shared/components/ui/empty-state";
@@ -295,6 +296,9 @@ const Admin = () => {
     navigate(`/dashboard/user/${user.id}`);
   };
 
+  // La misma pregunta que en la app de entrenar, pero de tu negocio.
+  const helpChat = <HelpChat onOpenSection={(target) => handleNavigate(target as AdminSection)} />;
+
   return (
     <SidebarProvider>
       <div className="min-h-screen flex w-full bg-background">
@@ -319,10 +323,13 @@ const Admin = () => {
             onAccount={() => handleNavigate("account")}
             name={me?.name?.trim() || user?.email || ""}
             avatar={me?.avatar_url ?? ""}
+            help={isMobile ? helpChat : null}
           />
 
           <header className="app-chrome sticky top-0 z-50 hidden h-16 items-center gap-3 border-b px-5 md:flex lg:px-7">
             <SidebarTrigger />
+            <div className="flex-1" />
+            {!isMobile && helpChat}
           </header>
 
           <main

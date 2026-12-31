@@ -1,3 +1,4 @@
+import { cn } from "@/shared/lib/utils";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { formatDecimal } from "@/shared/lib/numberFormat";
@@ -569,7 +570,8 @@ const ProgressPhotos = ({ userId, onGoScan }: Props) => {
   const ready = !loading && !loadError;
 
   return (
-    <div className="w-full space-y-6">
+    // En PC, el escáner a la izquierda y tus escáneres al lado.
+    <div className={cn("w-full space-y-6", photos.length > 0 && onGoScan && "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:items-start lg:gap-8 lg:space-y-0")}>
       {loading && (
         // El AP latiendo es la firma de carga — Spinner, nunca bloques grises (ver platformParity.test.ts).
         <div className="flex justify-center py-16">
@@ -626,12 +628,13 @@ const ProgressPhotos = ({ userId, onGoScan }: Props) => {
         <BeforeAfterCompare photos={photos} signed={signed} anchorId={comparing} onClose={() => setComparing(null)} />
       )}
 
+      <div className="space-y-6 empty:hidden">
       {ready && photos.length > 0 && <h2 className="!mb-[-12px] type-title3">Mis escáneres</h2>}
       {/* Photo grid by month */}
       {ready && Object.entries(grouped).map(([month, monthPhotos]) => (
         <section key={month}>
           <h3 className="mb-2.5 type-subhead text-muted-foreground first-letter:uppercase">{monthLabel(month)}</h3>
-          <div className="grid grid-cols-3 gap-2 md:grid-cols-4 lg:grid-cols-6">
+          <div className="grid grid-cols-3 gap-2 md:grid-cols-4">
             {monthPhotos.map((photo) => {
               const photoUrl = signed.get(photo.photo_url);
               return (
@@ -666,6 +669,7 @@ const ProgressPhotos = ({ userId, onGoScan }: Props) => {
           </div>
         </section>
       ))}
+      </div>
 
       {/* Visor: como Fotos de Apple, deslizar hacia arriba abre la información y hacia abajo la cierra o cierra el visor. */}
       {createPortal(<AnimatePresence>

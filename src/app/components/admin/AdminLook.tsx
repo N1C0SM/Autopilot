@@ -4,15 +4,31 @@ import { toast } from "sonner";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { AppIconMark, ICON_THEMES } from "@/shared/components/ui/app-icon-mark";
 import { Spinner } from "@/shared/components/ui/spinner";
-import { APP_ICONS, loadAppLook, saveAppLook, type AppLook } from "@/shared/lib/appLook";
+import { APP_ICONS, loadAppLook, saveAppLook, squareIcon, type AppLook } from "@/shared/lib/appLook";
 import { AVATARS } from "@/shared/lib/avatarChoices";
 import { compressImage } from "@/shared/lib/imageCompression";
 import { hapticNotify, hapticSelection } from "@/shared/lib/native";
 import { cn } from "@/shared/lib/utils";
 
-const AppIcon = ({ id }: { id: string }) => id in ICON_THEMES
+const AppIcon = ({ id, url }: { id: string; url?: string }) => url
+  ? <img src={url} alt="" className="h-16 w-16 rounded-[14px] object-cover" />
+  : id in ICON_THEMES
   ? <AppIconMark size={64} theme={id as keyof typeof ICON_THEMES} className="shadow-none" />
   : <img src={AVATARS.find((item) => item.id === id)?.src} alt="" className="h-16 w-16 rounded-[14px] object-cover" />;
+
+/** Quita algo que has subido tú. */
+const Remove = ({ label, onClick }: { label: string; onClick: () => void }) => (
+  <button type="button" aria-label={label} onClick={onClick} className="absolute -right-3 -top-3 flex h-11 w-11 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-foreground text-background ring-2 ring-card"><X className="h-3.5 w-3.5" strokeWidth={3} /></span>
+  </button>
+);
+
+const Add = ({ round, busy, onClick }: { round?: boolean; busy: boolean; onClick: () => void }) => (
+  <button type="button" disabled={busy} onClick={onClick} aria-label={round ? "Añadir fotos" : "Añadir un icono"} className="flex flex-col items-center gap-2 transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <span className={cn("flex h-16 w-16 items-center justify-center bg-secondary", round ? "rounded-full" : "rounded-[14px]")}>{busy ? <Spinner size="sm" label="Subiendo" /> : <ImagePlus className="h-6 w-6" />}</span>
+    <span className="type-footnote">Añadir</span>
+  </button>
+);
 
 const Group = ({ title, note, children }: { title: string; note: string; children: ReactNode }) => (
   <section aria-label={title} className="space-y-2">
@@ -37,7 +53,8 @@ const Toggle = ({ title, on, locked, round, onClick, children }: { title: string
 /** Admin → Iconos y fotos (`AdminLookView` en la app). Cada toque se guarda solo. */
 const AdminLook = () => {
   const [look, setLook] = useState<AppLook | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const [uploading, setUploading] = useState<"faces" | "icon" | null>(null);
+  const iconFile = useRef<HTMLInputElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const saving = useRef(Promise.resolve());
 
@@ -57,7 +74,7 @@ const AdminLook = () => {
   const flip = (list: string[], id: string) => (list.includes(id) ? list.filter((item) => item !== id) : [...list, id]);
 
   const upload = async (files: File[]) => {
-    setUploading(true);
+    setUploading("faces");
     const urls: string[] = [];
     for (const image of files) {
       try {
@@ -69,28 +86,52 @@ const AdminLook = () => {
         urls.push(supabase.storage.from("site-assets").getPublicUrl(path).data.publicUrl);
       } catch { /* se cuenta abajo */ }
     }
-    setUploading(false);
+    setUploading(null);
     if (urls.length < files.length) { void hapticNotify("error"); toast.error("No se pudo subir alguna foto"); }
     if (urls.length) change({ ...look, faces: [...look.faces, ...urls] });
   };
 
+  const uploadIcon = async (image: File) => {
+    setUploading("icon");
+    try {
+      const id = `x${crypto.randomUUID().slice(0, 8)}`, path = `app-icons/${id}.png`;
+      const { error } = await supabase.storage.from("site-assets").upload(path, await squareIcon(image), { contentType: "image/png" });
+      if (error) throw error;
+      const title = image.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 14) || "Nuevo";
+      change({ ...look, icons: [...look.icons, { id, title, url: supabase.storage.from("site-assets").getPublicUrl(path).data.publicUrl }] });
+    } catch { void hapticNotify("error"); toast.error("No se pudo subir el icono"); }
+    setUploading(null);
+  };
+  const removeIcon = (id: string) => change({ ...look, icon: look.icon === id ? "autopilot" : look.icon, icons: look.icons.filter((item) => item.id !== id), icons_off: look.icons_off.filter((item) => item !== id) });
+  const icons: { id: string; title: string; url?: string }[] = [...APP_ICONS, ...look.icons];
+
   return (
     <div className="mx-auto w-full max-w-3xl space-y-8">
       <Group title="Icono predeterminado" note="Es el de quien no ha elegido otro. Cambia al abrir la app y el iPhone avisa de ello. En la App Store y recién instalada sale siempre el de Autopilot.">
-        {APP_ICONS.map(({ id, title }) => (
+        {icons.map(({ id, title, url }) => (
           <button key={id} type="button" aria-pressed={look.icon === id} aria-label={`Predeterminado: ${title}`} disabled={look.icon === id}
             onClick={() => change({ ...look, icon: id, icons_off: look.icons_off.filter((item) => item !== id) })}
             className="flex flex-col items-center gap-1.5 transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <span className={cn("rounded-[19px] border-[2.5px] p-[3px]", look.icon === id ? "border-foreground" : "border-transparent")}><AppIcon id={id} /></span>
+            <span className={cn("rounded-[19px] border-[2.5px] p-[3px]", look.icon === id ? "border-foreground" : "border-transparent")}><AppIcon id={id} url={url} /></span>
             <span className={cn("w-full truncate text-center type-footnote", look.icon === id && "font-semibold")}>{title}</span>
           </button>
         ))}
       </Group>
 
-      <Group title="Iconos que se pueden elegir" note="Toca uno para quitarlo o ponerlo en Ajustes → Apariencia. Quien ya lo tenga, lo conserva. Un icono nuevo tiene que ir dentro de la app: llega con la siguiente versión.">
+      <Group title="Iconos que se pueden elegir" note="Toca uno para quitarlo o ponerlo en Ajustes → Apariencia. Quien ya lo tenga, lo conserva. Los que añadas llegan a la gente con la siguiente versión de la app: Apple no deja ponerlos antes.">
         {APP_ICONS.map(({ id, title }) => (
           <Toggle key={id} title={title} on={!look.icons_off.includes(id)} locked={look.icon === id} onClick={() => change({ ...look, icons_off: flip(look.icons_off, id) })}><AppIcon id={id} /></Toggle>
         ))}
+        {look.icons.map((item) => (
+          <div key={item.id} className="flex flex-col items-center gap-2">
+            <span className="relative"><AppIcon id={item.id} url={item.url} /><Remove label={`Quitar ${item.title || "el icono"}`} onClick={() => removeIcon(item.id)} /></span>
+            <input aria-label="Nombre del icono" defaultValue={item.title} maxLength={14} placeholder="Nombre"
+              onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+              onBlur={(e) => { const title = e.target.value.trim(); if (title !== item.title) change({ ...look, icons: look.icons.map((other) => (other.id === item.id ? { ...other, title } : other)) }); }}
+              className="w-full bg-transparent text-center type-footnote outline-none placeholder:text-muted-foreground focus-visible:underline" />
+          </div>
+        ))}
+        <Add busy={uploading === "icon"} onClick={() => iconFile.current?.click()} />
       </Group>
 
       <Group title="Fotos de perfil" note="Las que salen al cambiar la foto, además de poder subir la suya. Las nuevas aparecen al momento, sin actualizar la app.">
@@ -103,19 +144,14 @@ const AdminLook = () => {
           <div key={src} className="flex flex-col items-center gap-2">
             <span className="relative">
               <img src={src} alt="" className="h-16 w-16 rounded-full object-cover" />
-              <button type="button" aria-label={`Quitar la foto ${i + 1}`} onClick={() => change({ ...look, faces: look.faces.filter((item) => item !== src) })}
-                className="absolute -right-3 -top-3 flex h-11 w-11 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-foreground text-background ring-2 ring-card"><X className="h-3.5 w-3.5" strokeWidth={3} /></span>
-              </button>
+              <Remove label={`Quitar la foto ${i + 1}`} onClick={() => change({ ...look, faces: look.faces.filter((item) => item !== src) })} />
             </span>
             <span className="type-footnote">Tuya</span>
           </div>
         ))}
-        <button type="button" disabled={uploading} onClick={() => file.current?.click()} className="flex flex-col items-center gap-2 transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-secondary">{uploading ? <Spinner size="sm" label="Subiendo" /> : <ImagePlus className="h-6 w-6" />}</span>
-          <span className="type-footnote">Añadir</span>
-        </button>
+        <Add round busy={uploading === "faces"} onClick={() => file.current?.click()} />
       </Group>
+      <input ref={iconFile} type="file" accept="image/*" className="hidden" onChange={(e) => { const image = e.target.files?.[0]; e.target.value = ""; if (image) void uploadIcon(image); }} />
       <input ref={file} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; if (files.length) void upload(files); }} />
     </div>
   );
