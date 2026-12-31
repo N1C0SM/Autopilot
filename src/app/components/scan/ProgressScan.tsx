@@ -341,7 +341,7 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
                 {applyState === "done" && <Button variant="plain" size="sm" className="ml-4 mt-2 px-0" onClick={() => navigate("/dashboard?section=nutrition")}>Ver nutrición</Button>}
               </section>
             )
-          )} />
+          )} nutrition={canApplyPlan} />
           <ScanShareButton result={result} />
           <Button variant="secondary" size="lg" className="w-full" disabled={applyState === "applying"} onClick={() => { void hapticTap(); reset(); }}>
             Repetir el escáner

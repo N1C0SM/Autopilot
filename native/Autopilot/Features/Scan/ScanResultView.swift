@@ -473,8 +473,8 @@ struct ScanResultView: View {
                     let candidates: [PanelRow?] = [
                         pc.training_days_per_week.map { PanelRow.info("Días de entreno por semana", NumberText.grouped($0)) },
                         pc.weekly_sets_priority.map { PanelRow.info("Series del grupo prioritario", NumberText.grouped($0)) },
-                        pc.protein_g_per_kg.map { PanelRow.info("Proteína por kg", "\(NumberText.decimal($0)) g") },
-                        pc.calorie_adjustment_kcal.map { PanelRow.info("Calorías frente a mantenimiento", ScanFormat.signedKcal($0)) },
+                        !nutritionAccess.isOn ? nil : pc.protein_g_per_kg.map { PanelRow.info("Proteína por kg", "\(NumberText.decimal($0)) g") },
+                        !nutritionAccess.isOn ? nil : pc.calorie_adjustment_kcal.map { PanelRow.info("Calorías frente a mantenimiento", ScanFormat.signedKcal($0)) },
                         pc.cardio_minutes_per_week.map { PanelRow.info("Cardio por semana", "\(NumberText.grouped($0)) min") },
                     ]
                     let rows = candidates.compactMap { $0 }

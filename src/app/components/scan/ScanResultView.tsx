@@ -16,9 +16,11 @@ import ScanPlusCard from "./ScanPlusCard";
  * resumen, «Qué mejorar», la lectura estimada por IA (Plus) y lo que desbloquea Plus.
  * Lo usan Progreso → Scan y el scan público; cada pantalla pone debajo sus acciones.
  */
-export default function ScanResultView({ result, photo, objectivePhoto, objectiveName, onUpgrade, plan }: {
+export default function ScanResultView({ result, photo, objectivePhoto, objectiveName, onUpgrade, plan, nutrition = false }: {
   /** «Tu plan recomendado»: va antes de la lectura detallada, que es larga. */
   plan?: ReactNode;
+  /** Calorías y proteína: solo con Plus. */
+  nutrition?: boolean;
   result: ScanResultData;
   /** La foto del propio scan (delante o, si no hay, espalda). */
   photo?: string | null;
@@ -113,7 +115,7 @@ export default function ScanResultView({ result, photo, objectivePhoto, objectiv
 
       {plan}
 
-      <ScanDetail result={result} />
+      <ScanDetail result={result} nutrition={nutrition} />
 
       {result.basic && <ScanPlusCard sections={result.locked_sections} onUpgrade={onUpgrade} />}
     </div>
@@ -262,7 +264,7 @@ const TextRow = ({ children, muted }: { children: ReactNode; muted?: boolean }) 
 );
 
 /** «En detalle» (Plus): composición, músculos, proporciones, postura, rasgos y protocolo. */
-function ScanDetail({ result }: { result: ScanResultData }) {
+function ScanDetail({ result, nutrition }: { result: ScanResultData; nutrition: boolean }) {
   const bc = result.body_composition;
   const pr = result.proportions;
   const po = result.posture;
@@ -349,13 +351,13 @@ function ScanDetail({ result }: { result: ScanResultData }) {
 
       {pc && (
         <Block title="Lo que te recomiendo">
-          {(pc.training_days_per_week != null || pc.weekly_sets_priority != null || pc.protein_g_per_kg != null
-            || pc.calorie_adjustment_kcal != null || pc.cardio_minutes_per_week != null) && (
+          {(pc.training_days_per_week != null || pc.weekly_sets_priority != null
+            || (nutrition && (pc.protein_g_per_kg != null || pc.calorie_adjustment_kcal != null)) || pc.cardio_minutes_per_week != null) && (
             <Panel>
               {pc.training_days_per_week != null && <InfoRow label="Días de entreno por semana" value={groupedInt(pc.training_days_per_week)} />}
               {pc.weekly_sets_priority != null && <InfoRow label="Series del grupo prioritario" value={groupedInt(pc.weekly_sets_priority)} />}
-              {pc.protein_g_per_kg != null && <InfoRow label="Proteína por kg" value={`${formatDecimal(pc.protein_g_per_kg, 1)} g`} />}
-              {pc.calorie_adjustment_kcal != null && <InfoRow label="Calorías frente a mantenimiento" value={signedKcal(pc.calorie_adjustment_kcal)} />}
+              {nutrition && pc.protein_g_per_kg != null && <InfoRow label="Proteína por kg" value={`${formatDecimal(pc.protein_g_per_kg, 1)} g`} />}
+              {nutrition && pc.calorie_adjustment_kcal != null && <InfoRow label="Calorías frente a mantenimiento" value={signedKcal(pc.calorie_adjustment_kcal)} />}
               {pc.cardio_minutes_per_week != null && <InfoRow label="Cardio por semana" value={`${groupedInt(pc.cardio_minutes_per_week)} min`} />}
             </Panel>
           )}
