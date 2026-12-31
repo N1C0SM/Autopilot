@@ -448,12 +448,14 @@ struct AppTour: View {
     private var pages: [Page] {
         let all = Self.allPages.filter { (!$0.nutrition || !offersPlus) && (!$0.friends || tour.friends) && (!$0.plus || offersPlus) }
         // Lo que ha pedido el chat, en su orden y con las palabras que ha elegido para ti.
+        // Se busca en todas: «amigos» se sabe un momento después de abrir, y sin ningún paso la app se cerraba.
         if let steps = tour.steps {
-            return steps.compactMap { step in
-                guard var page = all.first(where: { $0.title == step.title }) else { return nil }
+            let asked: [Page] = steps.compactMap { step in
+                guard var page = (all + Self.allPages).first(where: { $0.title == step.title }) else { return nil }
                 if let say = step.say, !say.isEmpty { page.detail = say }
                 return page
             }
+            return asked.isEmpty ? all : asked
         }
         return tour.fresh ? all.filter { Self.core.contains($0.title) } : all
     }
