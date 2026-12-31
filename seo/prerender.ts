@@ -155,7 +155,7 @@ const organizationLd = (av: PlanAvailability) => ({
   "@id": `${SITE_URL}/#organization`,
   name: SITE_NAME,
   url: `${SITE_URL}/`,
-  logo: `${SITE_URL}/pwa-512.png`,
+  logo: `${SITE_URL}/pwa-512.png?v=ap`,
   description: av.coach
     ? "App de entrenamiento y nutrición que se adapta a tu progreso, con atención personal del fundador en el plan Coach."
     : "App de entrenamiento y nutrición que se adapta a tu progreso.",

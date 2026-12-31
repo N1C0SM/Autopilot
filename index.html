@@ -16,12 +16,13 @@
         if (robots) robots.setAttribute("content", "noindex,nofollow");
         var manifest = document.createElement("link");
         manifest.rel = "manifest";
-        manifest.href = "/manifest.webmanifest";
+        manifest.href = "/manifest.webmanifest?v=ap";
         document.head.appendChild(manifest);
       })();
     </script>
-    <link rel="icon" href="/favicon.ico" type="image/x-icon" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- `?v=` cambia con cada dibujo nuevo del logo: los navegadores guardan el icono de una dirección para siempre. -->
+    <link rel="icon" href="/favicon.ico?v=ap" type="image/x-icon" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=ap" />
     <meta name="theme-color" content="#FAFAFA" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0A0A0C" media="(prefers-color-scheme: dark)" />
     <meta name="color-scheme" content="light dark" />
@@ -51,16 +52,16 @@
     <meta property="og:url" content="https://autopilotplan.com/" data-prerender />
     <meta property="og:title" content="Tracker de entrenamiento híbrido: gimnasio y calistenia · Autopilot" data-prerender />
     <meta property="og:description" content="Registra tus series de gimnasio y calistenia, consulta RPE o RIR y sigue tu progreso desde un solo tracker. Empieza con Free, sin tarjeta; Plus añade nutrición y progresión de cargas." data-prerender />
-    <meta property="og:image" content="https://autopilotplan.com/og-image.png" data-prerender />
+    <meta property="og:image" content="https://autopilotplan.com/og-image.png?v=ap" data-prerender />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Autopilot: tu entrenamiento, tu nutrición, tu progreso" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Tracker de entrenamiento híbrido: gimnasio y calistenia · Autopilot" data-prerender />
     <meta name="twitter:description" content="Registra tus series de gimnasio y calistenia, consulta RPE o RIR y sigue tu progreso desde un solo tracker. Empieza con Free, sin tarjeta; Plus añade nutrición y progresión de cargas." data-prerender />
-    <meta name="twitter:image" content="https://autopilotplan.com/og-image.png" data-prerender />
+    <meta name="twitter:image" content="https://autopilotplan.com/og-image.png?v=ap" data-prerender />
     <script type="application/ld+json" data-prerender>
-      {"@context":"https://schema.org","@type":"Organization","@id":"https://autopilotplan.com/#organization","name":"Autopilot","url":"https://autopilotplan.com/","logo":"https://autopilotplan.com/pwa-512.png","description":"App de entrenamiento y nutrición que se adapta a tu progreso.","founder":{"@type":"Person","name":"Nicolás San Marcos"},"areaServed":{"@type":"Country","name":"España"}}
+      {"@context":"https://schema.org","@type":"Organization","@id":"https://autopilotplan.com/#organization","name":"Autopilot","url":"https://autopilotplan.com/","logo":"https://autopilotplan.com/pwa-512.png?v=ap","description":"App de entrenamiento y nutrición que se adapta a tu progreso.","founder":{"@type":"Person","name":"Nicolás San Marcos"},"areaServed":{"@type":"Country","name":"España"}}
     </script>
     <script type="application/ld+json" data-prerender>
       {"@context":"https://schema.org","@type":"WebSite","@id":"https://autopilotplan.com/#website","name":"Autopilot","url":"https://autopilotplan.com/","inLanguage":"es-ES"}
@@ -70,7 +71,7 @@
   <body>
     <div id="root">
       <div role="status" aria-label="Iniciando Autopilot" style="position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:hsl(var(--background));color:hsl(var(--foreground));font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif">
-        <img src="/pwa-192.png" width="80" height="80" alt="" />
+        <img src="/pwa-192.png?v=ap" width="80" height="80" alt="" />
         <span style="font-size:17px;font-weight:600">Autopilot</span>
       </div>
       <!--prerender:content-->

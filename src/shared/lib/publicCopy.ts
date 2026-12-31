@@ -9,7 +9,7 @@ export type Faq = { q: string; a: string };
 
 export const SITE_URL = "https://autopilotplan.com";
 export const SITE_NAME = "Autopilot";
-export const OG_IMAGE = `${SITE_URL}/og-image.png`;
+export const OG_IMAGE = `${SITE_URL}/og-image.png?v=ap`;
 
 const planNames = (p: PlanFlags) => ["Free", p.plus && p.plusName, p.coach && p.coachName].filter(Boolean) as string[];
 const listEs = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}` : items[0] ?? "");

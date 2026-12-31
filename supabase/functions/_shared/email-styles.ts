@@ -35,7 +35,7 @@ export const email = {
     padding: '36px 32px 0',
   },
 
-  /** El icono de la app (amarillo con el AP negro, `public/email/ap-icon.png`), como en el iPhone. */
+  /** El icono de la app (oliva sobre negro, `public/email/ap-icon.png`), como en el iPhone. */
   logoImg: {
     display: 'block' as const,
     margin: '0 0 20px',

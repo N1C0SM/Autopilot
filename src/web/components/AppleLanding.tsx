@@ -203,7 +203,7 @@ function StreakScreen() {
     <>
       <div className="pt-3 text-center"><p className="text-[11px] font-medium text-white/60">Martes, 6 de octubre</p><p className="text-[54px] font-semibold leading-none tracking-[-0.03em]">17:30</p></div>
       <div className="mt-5 flex gap-2.5 rounded-[1.35rem] bg-white/[0.13] p-3">
-        <img src="/pwa-192.png" alt="" className="h-9 w-9 shrink-0 rounded-[0.6rem]" />
+        <img src="/pwa-192.png?v=ap" alt="" className="h-9 w-9 shrink-0 rounded-[0.6rem]" />
         <div className="min-w-0"><p className="flex justify-between text-[11px] font-semibold"><span>Hoy toca Push</span><span className="font-normal text-white/50">ahora</span></p><p className="mt-0.5 text-[10.5px] leading-[1.35] text-white/80">La última vez, 60 kg × 8 en Press banca. ¿Una más?</p></div>
       </div>
       <div className={`mt-3 ${card} p-4`}>

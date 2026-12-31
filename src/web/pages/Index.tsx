@@ -64,7 +64,7 @@ export default function Index() {
           url: "https://autopilotplan.com/",
           description: "Tracker de entrenamiento híbrido para registrar series y seguir el progreso.",
           founder: { "@type": "Person", name: "Nicolás San Marcos" },
-          logo: "https://autopilotplan.com/pwa-512.png",
+          logo: "https://autopilotplan.com/pwa-512.png?v=ap",
           areaServed: { "@type": "Country", name: "España" },
           address: { "@type": "PostalAddress", addressCountry: "ES" },
           availableLanguage: ["es"],

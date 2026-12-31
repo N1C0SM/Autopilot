@@ -10,61 +10,61 @@
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/pwa-192.png",
+      "src": "/pwa-192.png?v=ap",
       "type": "image/png",
       "sizes": "192x192",
       "purpose": "any"
     },
     {
-      "src": "/pwa-512.png",
+      "src": "/pwa-512.png?v=ap",
       "type": "image/png",
       "sizes": "512x512",
       "purpose": "any"
     },
     {
-      "src": "/pwa-maskable-512.png",
+      "src": "/pwa-maskable-512.png?v=ap",
       "type": "image/png",
       "sizes": "512x512",
       "purpose": "maskable"
     },
     {
-      "src": "/icons/icon-48.webp",
+      "src": "/icons/icon-48.webp?v=ap",
       "type": "image/webp",
       "sizes": "48x48",
       "purpose": "any maskable"
     },
     {
-      "src": "/icons/icon-72.webp",
+      "src": "/icons/icon-72.webp?v=ap",
       "type": "image/webp",
       "sizes": "72x72",
       "purpose": "any maskable"
     },
     {
-      "src": "/icons/icon-96.webp",
+      "src": "/icons/icon-96.webp?v=ap",
       "type": "image/webp",
       "sizes": "96x96",
       "purpose": "any maskable"
     },
     {
-      "src": "/icons/icon-128.webp",
+      "src": "/icons/icon-128.webp?v=ap",
       "type": "image/webp",
       "sizes": "128x128",
       "purpose": "any maskable"
     },
     {
-      "src": "/icons/icon-192.webp",
+      "src": "/icons/icon-192.webp?v=ap",
       "type": "image/webp",
       "sizes": "192x192",
       "purpose": "any maskable"
     },
     {
-      "src": "/icons/icon-256.webp",
+      "src": "/icons/icon-256.webp?v=ap",
       "type": "image/webp",
       "sizes": "256x256",
       "purpose": "any maskable"
     },
     {
-      "src": "/icons/icon-512.webp",
+      "src": "/icons/icon-512.webp?v=ap",
       "type": "image/webp",
       "sizes": "512x512",
       "purpose": "any maskable"
