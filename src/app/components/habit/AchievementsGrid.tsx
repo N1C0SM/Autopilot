@@ -1,17 +1,21 @@
-import { Dumbbell, Flame, Trophy, Weight } from "lucide-react";
+import { Calendar, Crown, Dumbbell, Fish, Flame, Gem, Globe, Map as MapIcon, PartyPopper, Plane, Sun, Trophy, Undo2, Weight, Zap } from "lucide-react";
 import { ACHIEVEMENTS, achievementBadge, achievementValue, LEVELS, type HabitAchievement, type HabitStats } from "@/shared/lib/habit";
 import { GoalBar } from "@/app/components/habit/Challenges";
 import { groupedInt } from "@/shared/lib/workoutSummaryFormat";
 import { cn } from "@/shared/lib/utils";
 
-const ICONS = { sessions: Dumbbell, volume: Weight, streak: Flame, level: Trophy };
+const ICONS = { sessions: Dumbbell, volume: Weight, streak: Flame, level: Trophy, feat: Zap };
+/** Los que tienen dibujo propio (`AchievementMedal.symbols` en la app). */
+const OWN_ICONS: Record<string, typeof Zap> = {
+  s100: Crown, v50: Plane, v100: Fish, v420: Globe, l4: Gem, f_lunes: Calendar, f_finde: Sun, f_vuelta: Undo2, f_bestia: Zap, f_explora: MapIcon, f_uvas: PartyPopper,
+};
 
 /** El oliva de las medallas. */
 export const MEDAL_GOLD = "bg-[hsl(var(--brand))] text-black";
 
 /** Medalla de Autopilot: moneda oliva con su cifra; pendiente, gris con el avance en el borde. */
 export function Medal({ item, progress, small = false }: { item: HabitAchievement; progress: number; small?: boolean }) {
-  const Icon = ICONS[item.kind];
+  const Icon = OWN_ICONS[item.id] ?? ICONS[item.kind];
   const done = progress >= 1;
   return (
     <span
@@ -27,7 +31,7 @@ export function Medal({ item, progress, small = false }: { item: HabitAchievemen
           </svg>
         )}
       <Icon className={small ? "h-3.5 w-3.5" : "h-[18px] w-[18px]"} strokeWidth={2.25} />
-      <span className={cn("type-figure leading-none", small ? "text-[15px]" : "text-[21px]")}>{achievementBadge(item)}</span>
+      <span className={cn("type-figure leading-none", small ? (achievementBadge(item).length > 4 ? "text-[12px]" : "text-[15px]") : "text-[21px]")}>{achievementBadge(item)}</span>
     </span>
   );
 }
@@ -41,12 +45,12 @@ export function AchievementsGrid({ stats, won = [] }: { stats: HabitStats; won?:
         {[...won, ...ACHIEVEMENTS].map((item, i) => {
           const value = won.includes(item) ? item.target : achievementValue(item, stats);
           const done = value >= item.target, progress = Math.min(1, value / item.target);
-          const count = item.kind === "level" ? `Vas por ${LEVELS[Math.min(Math.max(stats.bestLevel, 0), LEVELS.length - 1)].name}` : `${groupedInt(Math.floor(value))} de ${groupedInt(item.target)}${item.kind === "volume" ? " kg" : ""}`;
+          const count = item.kind === "level" ? `Vas por ${LEVELS[Math.min(Math.max(stats.bestLevel, 0), LEVELS.length - 1)].name}` : `${groupedInt(Math.floor(value))} de ${groupedInt(item.target)}${item.kind === "volume" || item.id === "f_bestia" ? " kg" : ""}`;
           return (
             <li key={item.id} className={cn("flex items-center gap-3 py-3.5", i > 0 && "sep-t")}>
               <Medal item={item} progress={progress} small />
               <span className="min-w-0 flex-1">
-                <span className="flex items-baseline justify-between gap-2"><span className="min-w-0 type-body font-semibold">{item.title}</span>{!done && <span className="shrink-0 type-footnote tabular-nums text-muted-foreground">{count}</span>}</span>
+                <span className="flex items-baseline justify-between gap-2"><span className="min-w-0 type-body font-semibold">{item.title}</span>{!done && item.target > 1 && <span className="shrink-0 type-footnote tabular-nums text-muted-foreground">{count}</span>}</span>
                 <span className="block type-footnote text-muted-foreground">{item.detail}</span>
                 <GoalBar progress={progress} className="mt-2" />
                 <span className="sr-only">{done ? "Conseguido" : "Pendiente"}</span>

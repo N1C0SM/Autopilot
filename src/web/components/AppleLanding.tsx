@@ -190,7 +190,7 @@ function ProgressScreen() {
       </div>
       <div className="mt-2.5 grid grid-cols-2 gap-2.5">
         <div className={`${card} p-3`}><p className="text-[9.5px] text-white/55">Mejores marcas</p><PlateArt value="100" unit="kg" className="mx-auto my-2 h-[4.4rem] w-[4.4rem]" /><p className="text-[11px] font-semibold">100 kg × 5</p><p className="text-[9px] text-white/55">Press banca</p></div>
-        <div className={`${card} p-3`}><p className="text-[9.5px] text-white/55">Logros</p><MedalArt item={medal} progress={1} className="mx-auto my-2 h-[4.4rem] w-[4.4rem]" /><p className="text-[11px] font-semibold">6 <span className="font-normal text-white/55">de {ACHIEVEMENTS.length}</span></p><p className="truncate text-[9px] text-white/55">Siguiente: constante</p></div>
+        <div className={`${card} p-3`}><p className="text-[9.5px] text-white/55">Logros</p><MedalArt item={medal} progress={1} className="mx-auto my-2 h-[4.4rem] w-[4.4rem]" /><p className="text-[11px] font-semibold">6 <span className="font-normal text-white/55">de {ACHIEVEMENTS.length}</span></p><p className="truncate text-[9px] text-white/55">Siguiente: finde completo</p></div>
       </div>
       <TabBar active="progreso" />
     </>

@@ -1,4 +1,4 @@
-import { longestStreak, strengthLevel, unlockedAchievements, type HabitAchievement, type HabitStats } from "@/shared/lib/habit";
+import { habitStats, strengthLevel, unlockedAchievements, type HabitAchievement, type HabitStats } from "@/shared/lib/habit";
 import { muscleRanks } from "@/shared/lib/muscleRanks";
 import type { ExerciseHistoryEntry } from "@/shared/lib/workoutMetrics";
 
@@ -8,13 +8,12 @@ export interface WinRecord { name: string; value: string; before: string }
 export interface WorkoutWins { records: WinRecord[]; levels: Array<{ muscle: string; level: number }>; achievements: HabitAchievement[] }
 
 const statsOf = (history: History): HabitStats => {
-  const entries = Object.values(history).flat();
-  const days = new Set(entries.map((e) => e.date.slice(0, 10)));
+  const entries = Object.entries(history).flatMap(([exercise, list]) => list.map((e) => ({ exercise, day: e.date.slice(0, 10), volumeKg: e.volumeKg })));
   const levels = Object.values(history).flatMap((list) => {
     const marks = [...list].sort((a, b) => a.date.localeCompare(b.date)).flatMap((e) => (e.bestEstimated1RmKg === null ? [] : [e.bestEstimated1RmKg]));
     return marks.length > 1 ? [strengthLevel(marks[0], Math.max(...marks))?.index ?? -1] : [];
   });
-  return { sessions: days.size, volumeKg: entries.reduce((sum, e) => sum + e.volumeKg, 0), longestStreak: longestStreak(days), bestLevel: Math.max(-1, ...levels) };
+  return habitStats(entries, Math.max(-1, ...levels));
 };
 const repsText = (n: number) => `${n} ${n === 1 ? "rep" : "reps"}`;
 

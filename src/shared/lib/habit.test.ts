@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { habitChallenge, habitStreak, longestStreak, meetsChallenge, strengthLevel, unlockedAchievements, weeklyRecap } from "@/shared/lib/habit";
+import { habitChallenge, habitStats, habitStreak, longestStreak, meetsChallenge, strengthLevel, unlockedAchievements, weeklyRecap } from "@/shared/lib/habit";
 import { buildTrainingOverview } from "@/shared/lib/workoutMetrics";
 
 // Viernes 23 oct 2026 (semana del lunes 19). Los mismos casos se han probado contra `Core/Habit.swift`.
@@ -55,4 +55,13 @@ it("resumen de la semana anterior y logros", () => {
   expect(weeklyRecap(entries, now)).toEqual({ monday: "2026-10-12", sessions: 1, volumeKg: 250, previousVolumeKg: 100, records: ["P"], exercises: ["P", "R"] });
   expect(weeklyRecap(entries, new Date(2026, 9, 11, 12))?.monday).toBe("2026-10-05");
   expect(unlockedAchievements({ sessions: 10, volumeKg: 10_000, longestStreak: 4, bestLevel: 2 }).map((a) => a.id)).toEqual(["s1", "s10", "v10", "r4", "l2"]);
+});
+
+it("los logros con gracia salen de tus días", () => {
+  const on = (day: string, exercise = "Remo", volumeKg = 100) => ({ day, exercise, volumeKg });
+  // Lunes 7, sábado 12 y domingo 13 de diciembre; dos semanas y pico después, Nochevieja.
+  const stats = habitStats([on("2026-12-07"), on("2026-12-12"), on("2026-12-13", "Prensa", 3000), on("2026-12-13", "Curl", 2000), on("2026-12-31")], -1);
+  expect(stats).toMatchObject({ sessions: 4, volumeKg: 5300, feats: { f_lunes: 1, f_finde: 1, f_vuelta: 1, f_bestia: 5000, f_explora: 3, f_uvas: 1 } });
+  expect(unlockedAchievements(stats).map((a) => a.id)).toEqual(["s1", "f_finde", "f_vuelta", "f_bestia", "f_uvas"]);
+  expect(habitStats([on("2026-12-07"), on("2026-12-20")], -1).feats).toMatchObject({ f_vuelta: 0, f_finde: 0, f_uvas: 0 });
 });

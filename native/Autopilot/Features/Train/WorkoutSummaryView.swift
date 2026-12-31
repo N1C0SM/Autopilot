@@ -645,7 +645,7 @@ struct WorkoutCard: Identifiable, View {
             header(item.title, item.badge == nil ? "Logro conseguido" : "Reto conseguido")
             // La misma medalla que en Progreso, grande.
             MedalArt(achievement: item, progress: 1).frame(width: 214, height: 214).position(x: 180, y: 206)
-            Text(item.detail).font(.system(size: 22, weight: .bold)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.6).frame(width: inner).position(x: 180, y: 348)
+            Text(item.detail).font(.system(size: 22, weight: .bold)).foregroundStyle(ink).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6).frame(width: inner).position(x: 180, y: 348)
         case let .muscles(title, lines, back, strong, softer):
             header(title, "Músculos trabajados")
             // Como Hevy: los ejercicios a la izquierda y el cuerpo, grande, a la derecha.

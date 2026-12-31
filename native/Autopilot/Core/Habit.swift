@@ -141,28 +141,56 @@ enum HabitRules {
 
     // MARK: Logros
 
-    struct Stats: Equatable { var sessions = 0; var volumeKg = 0.0; var longestStreak = 0; var bestLevel = -1 }
+    struct Stats: Equatable { var sessions = 0; var volumeKg = 0.0; var longestStreak = 0; var bestLevel = -1; /** Los logros con gracia, por su id. */ var feats: [String: Double] = [:] }
     struct Achievement: Identifiable, Equatable {
-        enum Kind { case sessions, volume, streak, level }
+        enum Kind { case sessions, volume, streak, level, feat }
         let id: String; let title: String; let detail: String; let kind: Kind; let target: Double
         /// Lo que pone la medalla de un reto tuyo.
         var badge: String? = nil
     }
 
     static let achievements: [Achievement] = [
-        .init(id: "s1", title: "Primer paso", detail: "Tu primer entreno", kind: .sessions, target: 1),
-        .init(id: "s10", title: "En marcha", detail: "10 entrenos", kind: .sessions, target: 10),
-        .init(id: "s25", title: "Constante", detail: "25 entrenos", kind: .sessions, target: 25),
-        .init(id: "s50", title: "Medio centenar", detail: "50 entrenos", kind: .sessions, target: 50),
-        .init(id: "s100", title: "Centenario", detail: "100 entrenos", kind: .sessions, target: 100),
-        .init(id: "v10", title: "Diez toneladas", detail: "10.000 kg movidos", kind: .volume, target: 10_000),
-        .init(id: "v50", title: "Carga pesada", detail: "50.000 kg movidos", kind: .volume, target: 50_000),
-        .init(id: "v100", title: "Cien toneladas", detail: "100.000 kg movidos", kind: .volume, target: 100_000),
-        .init(id: "r4", title: "Un mes firme", detail: "4 semanas de racha", kind: .streak, target: 4),
-        .init(id: "r12", title: "Hábito", detail: "12 semanas de racha", kind: .streak, target: 12),
-        .init(id: "r26", title: "Medio año", detail: "26 semanas de racha", kind: .streak, target: 26),
-        .init(id: "l2", title: "Primer Oro", detail: "Un ejercicio en nivel Oro", kind: .level, target: 2),
+        .init(id: "s1", title: "Ya eres de los nuestros", detail: "Tu primer entreno", kind: .sessions, target: 1),
+        .init(id: "s10", title: "Esto va en serio", detail: "10 entrenos", kind: .sessions, target: 10),
+        .init(id: "s25", title: "Cliente fijo", detail: "25 entrenos", kind: .sessions, target: 25),
+        .init(id: "s50", title: "Como en casa", detail: "50 entrenos", kind: .sessions, target: 50),
+        .init(id: "s100", title: "Leyenda del gym", detail: "100 entrenos", kind: .sessions, target: 100),
+        .init(id: "v10", title: "Dos elefantes", detail: "10.000 kg movidos: lo que pesan los dos", kind: .volume, target: 10_000),
+        .init(id: "v50", title: "Levantaste un avión", detail: "50.000 kg movidos: uno de pasajeros, vacío", kind: .volume, target: 50_000),
+        .init(id: "v100", title: "Una ballena azul", detail: "100.000 kg movidos, y es el animal más grande", kind: .volume, target: 100_000),
+        .init(id: "v420", title: "La Estación Espacial", detail: "420.000 kg movidos: la has puesto en órbita tú", kind: .volume, target: 420_000),
+        .init(id: "r4", title: "Un mes sin fallar", detail: "4 semanas de racha", kind: .streak, target: 4),
+        .init(id: "r12", title: "No hay quien te pare", detail: "12 semanas de racha", kind: .streak, target: 12),
+        .init(id: "r26", title: "Medio año a fuego", detail: "26 semanas de racha", kind: .streak, target: 26),
+        .init(id: "r52", title: "Un año entero", detail: "52 semanas de racha", kind: .streak, target: 52),
+        .init(id: "l2", title: "De oro", detail: "Un ejercicio en nivel Oro", kind: .level, target: 2),
+        .init(id: "l4", title: "Diamante en bruto", detail: "Un ejercicio en nivel Diamante", kind: .level, target: 4),
+        .init(id: "f_lunes", title: "Enemigo de los lunes", detail: "Entrena 8 lunes", kind: .feat, target: 8),
+        .init(id: "f_finde", title: "Finde completo", detail: "Sábado y domingo, los dos", kind: .feat, target: 1),
+        .init(id: "f_vuelta", title: "Nunca me fui", detail: "Vuelve después de dos semanas sin venir", kind: .feat, target: 1),
+        .init(id: "f_bestia", title: "Modo bestia", detail: "5.000 kg en un solo entreno", kind: .feat, target: 5000),
+        .init(id: "f_explora", title: "Lo pruebo todo", detail: "20 ejercicios distintos", kind: .feat, target: 20),
+        .init(id: "f_uvas", title: "Entre uva y uva", detail: "Entrena en Nochevieja o en Año Nuevo", kind: .feat, target: 1),
     ]
+    /// Lo que pone la medalla de los que no se cuentan por entrenos, kilos ni semanas.
+    private static let featBadges = ["f_lunes": "Lunes", "f_finde": "S + D", "f_vuelta": "Volví", "f_bestia": "5 t", "f_explora": "20", "f_uvas": "Uvas"]
+
+    /// Todo lo que miden los logros, de tus días de entreno. `bestLevel`, el mejor nivel de tus ejercicios.
+    static func stats(_ entries: [Entry], bestLevel: Int) -> Stats {
+        var perDay: [String: Double] = [:]
+        for entry in entries { perDay[entry.day, default: 0] += entry.volumeKg }
+        let days = perDay.keys.sorted(), dates = days.map { parse($0) ?? .distantPast }
+        func weekday(_ date: Date) -> Int { calendar.component(.weekday, from: date) }
+        return Stats(sessions: days.count, volumeKg: entries.reduce(0) { $0 + $1.volumeKg }, longestStreak: longestStreak(days: Set(days)), bestLevel: bestLevel, feats: [
+            "f_lunes": Double(dates.filter { weekday($0) == 2 }.count),
+            "f_finde": Double(dates.filter { weekday($0) == 7 && perDay[ymd(addDays(1, $0))] != nil }.count),
+            // Dos semanas o más entre un entreno y el siguiente.
+            "f_vuelta": Double(zip(days.dropFirst(), dates).filter { day, before in day >= ymd(addDays(14, before)) }.count),
+            "f_bestia": perDay.values.max() ?? 0,
+            "f_explora": Double(Set(entries.map(\.exercise)).count),
+            "f_uvas": Double(days.filter { $0.hasSuffix("-12-31") || $0.hasSuffix("-01-01") }.count),
+        ])
+    }
 
     static func value(_ a: Achievement, _ stats: Stats) -> Double {
         switch a.kind {
@@ -170,6 +198,7 @@ enum HabitRules {
         case .volume: stats.volumeKg
         case .streak: Double(stats.longestStreak)
         case .level: Double(max(stats.bestLevel, 0))
+        case .feat: stats.feats[a.id] ?? 0
         }
     }
 
@@ -177,7 +206,7 @@ enum HabitRules {
 
     /// Lo que pone la medalla: «10», «50 t», «Oro».
     static func badge(_ a: Achievement) -> String {
-        if let badge = a.badge { return badge }
+        if let badge = a.badge ?? featBadges[a.id] { return badge }
         return switch a.kind {
         case .volume: "\(Int(a.target / 1000)) t"
         case .level: levels[Int(a.target)].name

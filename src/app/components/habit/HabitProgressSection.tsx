@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { hapticNotify, hapticSelection } from "@/shared/lib/native";
-import { ACHIEVEMENTS, achievementValue, addDays, longestStreak, strengthLevel, unlockedAchievements, toYmd } from "@/shared/lib/habit";
+import { ACHIEVEMENTS, achievementValue, addDays, habitStats, strengthLevel, unlockedAchievements, toYmd } from "@/shared/lib/habit";
 import { muscleLoads, type MuscleLoad } from "@/shared/lib/muscleMapping";
 import type { ExerciseHistoryEntry } from "@/shared/lib/workoutMetrics";
 import { takeNewAchievements } from "@/app/components/habit/achievementsSeen";
@@ -30,20 +30,14 @@ export function HabitProgressSection({ userId, history, mark, marks }: { /** Tu 
   const friends = useFriends();
   const challenges = useChallenges(userId);
   const { unlocked, stats, empty } = useMemo(() => {
-    const entries = Object.values(history).flatMap((list) =>
-      list.map((e) => ({ day: e.date.slice(0, 10), volumeKg: e.volumeKg })));
-    const days = new Set(entries.map((e) => e.day));
+    const entries = Object.entries(history).flatMap(([exercise, list]) =>
+      list.map((e) => ({ exercise, day: e.date.slice(0, 10), volumeKg: e.volumeKg })));
     const levels = Object.entries(history).flatMap(([name, list]) => {
       const marks = [...list].sort((a, b) => a.date.localeCompare(b.date)).flatMap((e) => (e.bestEstimated1RmKg === null ? [] : [e.bestEstimated1RmKg]));
       const level = marks.length > 1 ? strengthLevel(marks[0], Math.max(...marks)) : null;
       return level ? [{ name, sessions: marks.length, level }] : [];
     }).sort((a, b) => b.sessions - a.sessions || (a.name < b.name ? -1 : 1));
-    const stats = {
-      sessions: days.size,
-      volumeKg: entries.reduce((sum, e) => sum + e.volumeKg, 0),
-      longestStreak: longestStreak(days),
-      bestLevel: Math.max(-1, ...levels.map((item) => item.level.index)),
-    };
+    const stats = habitStats(entries, Math.max(-1, ...levels.map((item) => item.level.index)));
     const unlocked = unlockedAchievements(stats);
     return { unlocked, stats, empty: entries.length === 0 };
   }, [history]);

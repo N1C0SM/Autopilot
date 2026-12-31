@@ -131,33 +131,63 @@ export function strengthLevel(first: number, best: number): StrengthLevel | null
   };
 }
 
-export interface HabitStats { sessions: number; volumeKg: number; longestStreak: number; bestLevel: number }
-type AchievementKind = "sessions" | "volume" | "streak" | "level";
+export interface HabitStats { sessions: number; volumeKg: number; longestStreak: number; bestLevel: number; /** Los logros con gracia, por su id. */ feats?: Record<string, number> }
+type AchievementKind = "sessions" | "volume" | "streak" | "level" | "feat";
 export interface HabitAchievement { id: string; title: string; detail: string; kind: AchievementKind; target: number; /** Lo que pone la medalla de un reto tuyo. */ badge?: string }
 
 export const ACHIEVEMENTS: HabitAchievement[] = [
-  { id: "s1", title: "Primer paso", detail: "Tu primer entreno", kind: "sessions", target: 1 },
-  { id: "s10", title: "En marcha", detail: "10 entrenos", kind: "sessions", target: 10 },
-  { id: "s25", title: "Constante", detail: "25 entrenos", kind: "sessions", target: 25 },
-  { id: "s50", title: "Medio centenar", detail: "50 entrenos", kind: "sessions", target: 50 },
-  { id: "s100", title: "Centenario", detail: "100 entrenos", kind: "sessions", target: 100 },
-  { id: "v10", title: "Diez toneladas", detail: "10.000 kg movidos", kind: "volume", target: 10_000 },
-  { id: "v50", title: "Carga pesada", detail: "50.000 kg movidos", kind: "volume", target: 50_000 },
-  { id: "v100", title: "Cien toneladas", detail: "100.000 kg movidos", kind: "volume", target: 100_000 },
-  { id: "r4", title: "Un mes firme", detail: "4 semanas de racha", kind: "streak", target: 4 },
-  { id: "r12", title: "Hábito", detail: "12 semanas de racha", kind: "streak", target: 12 },
-  { id: "r26", title: "Medio año", detail: "26 semanas de racha", kind: "streak", target: 26 },
-  { id: "l2", title: "Primer Oro", detail: "Un ejercicio en nivel Oro", kind: "level", target: 2 },
+  { id: "s1", title: "Ya eres de los nuestros", detail: "Tu primer entreno", kind: "sessions", target: 1 },
+  { id: "s10", title: "Esto va en serio", detail: "10 entrenos", kind: "sessions", target: 10 },
+  { id: "s25", title: "Cliente fijo", detail: "25 entrenos", kind: "sessions", target: 25 },
+  { id: "s50", title: "Como en casa", detail: "50 entrenos", kind: "sessions", target: 50 },
+  { id: "s100", title: "Leyenda del gym", detail: "100 entrenos", kind: "sessions", target: 100 },
+  { id: "v10", title: "Dos elefantes", detail: "10.000 kg movidos: lo que pesan los dos", kind: "volume", target: 10_000 },
+  { id: "v50", title: "Levantaste un avión", detail: "50.000 kg movidos: uno de pasajeros, vacío", kind: "volume", target: 50_000 },
+  { id: "v100", title: "Una ballena azul", detail: "100.000 kg movidos, y es el animal más grande", kind: "volume", target: 100_000 },
+  { id: "v420", title: "La Estación Espacial", detail: "420.000 kg movidos: la has puesto en órbita tú", kind: "volume", target: 420_000 },
+  { id: "r4", title: "Un mes sin fallar", detail: "4 semanas de racha", kind: "streak", target: 4 },
+  { id: "r12", title: "No hay quien te pare", detail: "12 semanas de racha", kind: "streak", target: 12 },
+  { id: "r26", title: "Medio año a fuego", detail: "26 semanas de racha", kind: "streak", target: 26 },
+  { id: "r52", title: "Un año entero", detail: "52 semanas de racha", kind: "streak", target: 52 },
+  { id: "l2", title: "De oro", detail: "Un ejercicio en nivel Oro", kind: "level", target: 2 },
+  { id: "l4", title: "Diamante en bruto", detail: "Un ejercicio en nivel Diamante", kind: "level", target: 4 },
+  { id: "f_lunes", title: "Enemigo de los lunes", detail: "Entrena 8 lunes", kind: "feat", target: 8 },
+  { id: "f_finde", title: "Finde completo", detail: "Sábado y domingo, los dos", kind: "feat", target: 1 },
+  { id: "f_vuelta", title: "Nunca me fui", detail: "Vuelve después de dos semanas sin venir", kind: "feat", target: 1 },
+  { id: "f_bestia", title: "Modo bestia", detail: "5.000 kg en un solo entreno", kind: "feat", target: 5000 },
+  { id: "f_explora", title: "Lo pruebo todo", detail: "20 ejercicios distintos", kind: "feat", target: 20 },
+  { id: "f_uvas", title: "Entre uva y uva", detail: "Entrena en Nochevieja o en Año Nuevo", kind: "feat", target: 1 },
 ];
+/** Lo que pone la medalla de los que no se cuentan por entrenos, kilos ni semanas. */
+const FEAT_BADGES: Record<string, string> = { f_lunes: "Lunes", f_finde: "S + D", f_vuelta: "Volví", f_bestia: "5 t", f_explora: "20", f_uvas: "Uvas" };
+
+/** Todo lo que miden los logros, de tus días de entreno. `bestLevel`, el mejor nivel de tus ejercicios. */
+export function habitStats(entries: { exercise: string; day: string; volumeKg: number }[], bestLevel: number): HabitStats {
+  const perDay = new Map<string, number>();
+  for (const e of entries) perDay.set(e.day, (perDay.get(e.day) ?? 0) + e.volumeKg);
+  const days = [...perDay.keys()].sort(), dates = days.map(parse);
+  return {
+    sessions: days.length, volumeKg: entries.reduce((sum, e) => sum + e.volumeKg, 0), longestStreak: longestStreak(days), bestLevel,
+    feats: {
+      f_lunes: dates.filter((date) => date.getDay() === 1).length,
+      f_finde: dates.filter((date) => date.getDay() === 6 && perDay.has(toYmd(addDays(1, date)))).length,
+      // Dos semanas o más entre un entreno y el siguiente.
+      f_vuelta: days.filter((day, i) => i > 0 && day >= toYmd(addDays(14, dates[i - 1]))).length,
+      f_bestia: Math.max(0, ...perDay.values()),
+      f_explora: new Set(entries.map((e) => e.exercise)).size,
+      f_uvas: days.filter((day) => day.endsWith("-12-31") || day.endsWith("-01-01")).length,
+    },
+  };
+}
 
 export const achievementValue = (a: HabitAchievement, stats: HabitStats): number => ({
-  sessions: stats.sessions, volume: stats.volumeKg, streak: stats.longestStreak, level: Math.max(stats.bestLevel, 0),
+  sessions: stats.sessions, volume: stats.volumeKg, streak: stats.longestStreak, level: Math.max(stats.bestLevel, 0), feat: stats.feats?.[a.id] ?? 0,
 })[a.kind];
 export const unlockedAchievements = (stats: HabitStats) => ACHIEVEMENTS.filter((a) => achievementValue(a, stats) >= a.target);
 
 /** Lo que pone la medalla: «10», «50 t», «Oro». */
 export const achievementBadge = (a: HabitAchievement) =>
-  a.badge ?? (a.kind === "volume" ? `${a.target / 1000} t` : a.kind === "level" ? LEVELS[a.target].name : String(a.target));
+  a.badge ?? FEAT_BADGES[a.id] ?? (a.kind === "volume" ? `${a.target / 1000} t` : a.kind === "level" ? LEVELS[a.target].name : String(a.target));
 
 /** Un ejercicio en un día de entreno: lo mínimo que necesitan el resumen, los niveles y los logros. */
 export interface HabitEntry { exercise: string; day: string; volumeKg: number; best1Rm: number | null }

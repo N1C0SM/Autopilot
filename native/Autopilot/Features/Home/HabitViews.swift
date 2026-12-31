@@ -498,7 +498,6 @@ struct HabitProgress {
         let entries = history.flatMap { name, list in
             list.map { HabitRules.Entry(exercise: name, day: HabitRules.ymd($0.date), volumeKg: $0.volumeKg, best1Rm: $0.best1Rm) }
         }
-        let days = Set(entries.map(\.day))
         var levels: [(sessions: Int, item: ExerciseLevel)] = []
         for (name, list) in history {
             let marks = list.sorted { $0.date < $1.date }.compactMap(\.best1Rm)
@@ -507,9 +506,7 @@ struct HabitProgress {
             levels.append((marks.count, ExerciseLevel(id: name, level: level)))
         }
         levels.sort { $0.sessions != $1.sessions ? $0.sessions > $1.sessions : $0.item.id < $1.item.id }
-        let stats = HabitRules.Stats(sessions: days.count, volumeKg: entries.reduce(0) { $0 + $1.volumeKg },
-                                     longestStreak: HabitRules.longestStreak(days: days),
-                                     bestLevel: levels.map(\.item.level.index).max() ?? -1)
+        let stats = HabitRules.stats(entries, bestLevel: levels.map(\.item.level.index).max() ?? -1)
         var built = HabitProgress(levels: levels.prefix(5).map(\.item), unlocked: HabitRules.unlocked(stats), stats: stats,
                              muscles: muscleLoads(history))
         built.ranks = muscleRanks(history)
@@ -528,6 +525,11 @@ enum AchievementStore {
         let seen = Set(stored ?? [])
         UserDefaults.standard.set(Array(seen.union(unlocked.map(\.id))).sorted(), forKey: key(userId))
         return stored == nil ? [] : unlocked.filter { !seen.contains($0.id) }
+    }
+
+    /// Los que ya tienes: los vistos en este móvil y los de tu historial.
+    @MainActor static func owned(_ userId: String) -> Set<String> {
+        Set(UserDefaults.standard.stringArray(forKey: key(userId)) ?? []).union((HabitProgress.ready[userId]?.unlocked ?? []).map(\.id))
     }
 }
 
@@ -782,9 +784,12 @@ struct AchievementsGrid: View {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 Text(item.title).font(.apBody.weight(.semibold)).foregroundStyle(Palette.foreground).frame(maxWidth: .infinity, alignment: .leading)
-                                if !done { Text(count(item, value)).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted) }
+                                if !done, item.target > 1 { Text(count(item, value)).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted) }
                             }
                             Text(item.detail).font(.apFootnote).foregroundStyle(Palette.muted)
+                            #if os(iOS)
+                            if let icon = AppIconChoice.reward(item.id) { Text(done ? "Tienes el icono «\(icon.title)»" : "Te da el icono «\(icon.title)»").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.foreground) }
+                            #endif
                             GoalBar(progress: progress).padding(.top, 6)
                         }
                     }
@@ -800,7 +805,7 @@ struct AchievementsGrid: View {
 
     private func count(_ item: HabitRules.Achievement, _ value: Double) -> String {
         item.kind == .level ? "Vas por \(HabitRules.levels[min(max(stats.bestLevel, 0), 4)].name)"
-            : "\(NumberText.grouped(value.rounded(.down))) de \(NumberText.grouped(item.target))\(item.kind == .volume ? " kg" : "")"
+            : "\(NumberText.grouped(value.rounded(.down))) de \(NumberText.grouped(item.target))\(item.kind == .volume || item.id == "f_bestia" ? " kg" : "")"
     }
 }
 
@@ -1014,12 +1019,17 @@ struct AchievementMedal: View {
     /// 1 = conseguida.
     let progress: Double
 
+    /// Los que tienen dibujo propio (`OWN_ICONS` en la web).
+    private static let symbols = ["s100": "crown.fill", "v50": "airplane", "v100": "fish.fill", "v420": "globe.europe.africa.fill", "l4": "diamond.fill", "f_lunes": "calendar",
+                                  "f_finde": "sun.max.fill", "f_vuelta": "arrow.uturn.backward", "f_bestia": "bolt.fill", "f_explora": "map.fill", "f_uvas": "party.popper.fill"]
     private var symbol: String {
-        switch achievement.kind {
+        if let own = Self.symbols[achievement.id] { return own }
+        return switch achievement.kind {
         case .sessions: "dumbbell.fill"
         case .volume: "scalemass.fill"
         case .streak: "flame.fill"
         case .level: "trophy.fill"
+        case .feat: "bolt.fill"
         }
     }
 
@@ -1061,7 +1071,16 @@ struct AchievementSheet: View {
             AchievementMedal(achievement: achievement, progress: 1).frame(width: 128, height: 128)
             Text(achievement.badge == nil ? "Logro desbloqueado" : "Reto conseguido").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.gold)
             Text(achievement.title).font(.heading(30, relativeTo: .title)).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
-            Text(achievement.detail).font(.apBody).foregroundStyle(Palette.muted)
+            Text(achievement.detail).font(.apBody).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+            #if os(iOS)
+            if let icon = AppIconChoice.reward(achievement.id) {
+                HStack(spacing: 10) {
+                    Image(icon.image).resizable().scaledToFill().frame(width: 40, height: 40).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous)).accessibilityHidden(true)
+                    Text("Te llevas el icono «\(icon.title)». Póntelo en Ajustes, Apariencia.").font(.apSubhead).foregroundStyle(Palette.foreground).fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.top, 4)
+            }
+            #endif
             Spacer(minLength: 0)
             Button("Seguir") { Haptics.tap(); dismiss() }.buttonStyle(.pill)
         }

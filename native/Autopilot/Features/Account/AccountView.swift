@@ -312,14 +312,21 @@ struct AccountView: View {
     }
 
     #if os(iOS)
-    /// El icono de la app en la pantalla de inicio: el de siempre o las mascotas (iOS avisa del cambio él solo).
+    /// El icono con el que se gana, si aún no es tuyo. El de siempre, el que ponga Admin y el que ya llevas no se bloquean.
+    private func locked(_ choice: AppIconOption) -> HabitRules.Achievement? {
+        guard !demo, choice.id != look.icon, choice.appIcon != nil, choice.appIcon != appIcon, let goal = AppIconChoice.goal(choice.id) else { return nil }
+        return session.userIdString.map { AchievementStore.owned($0).contains(goal.id) } == true ? nil : goal
+    }
+
+    /// El icono de la app en la pantalla de inicio: el AP para todos; los demás se ganan con logros (iOS avisa del cambio él solo).
     private var appIconPicker: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Icono de la app").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted).padding(.horizontal, 16).accessibilityAddTraits(.isHeader)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 16) {
                 ForEach(look.icons_all.filter { $0.installed && !look.icons_off.contains($0.id) || appIcon == $0.appIcon }) { choice in
-                    let on = appIcon == choice.appIcon
+                    let on = appIcon == choice.appIcon, goal = locked(choice)
                     Button {
+                        if let goal { Haptics.warning(); iconGoal = goal; return }
                         Haptics.selection()
                         Task {
                             do { try await UIApplication.shared.setAlternateIconName(choice.appIcon); appIcon = choice.appIcon; AppLook.chosenByUser() }
@@ -328,6 +335,8 @@ struct AccountView: View {
                     } label: {
                         VStack(spacing: 8) {
                             AppIconImage(option: choice, size: 60)
+                                .opacity(goal == nil ? 1 : 0.35)
+                                .overlay { if goal != nil { Image(systemName: "lock.fill").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.foreground) } }
                                 .padding(4)
                                 .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(on ? Palette.foreground : .clear, lineWidth: 2.5))
                             Text(choice.title).font(.apFootnote.weight(on ? .semibold : .regular)).foregroundStyle(Palette.foreground).lineLimit(1).minimumScaleFactor(0.8)
@@ -339,11 +348,16 @@ struct AccountView: View {
                     .allowsHitTesting(!on)
                     .tourTarget(demo ? "icon-\(choice.id)" : nil)
                     .accessibilityAddTraits(on ? .isSelected : [])
+                    .accessibilityHint(goal.map { "Bloqueado. Se gana con \($0.title)" } ?? "")
                 }
             }
             .padding(12).surface(Radius.card)
+            Text(iconGoal.map { "Se gana con «\($0.title)»: \($0.detail.prefix(1).lowercased() + $0.detail.dropFirst())." } ?? "Se ganan con tus logros. Toca uno para ver cuál.")
+                .font(.apFootnote).foregroundStyle(iconGoal == nil ? Palette.muted : Palette.foreground).padding(.horizontal, 16).fixedSize(horizontal: false, vertical: true)
+                .animation(.smooth(duration: 0.25), value: iconGoal)
         }
     }
+    @State private var iconGoal: HabitRules.Achievement?
     @State private var appIcon = UIApplication.shared.alternateIconName
     #endif
 
@@ -2305,6 +2319,12 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
         }
     }
     var image: String { AvatarChoice(rawValue: rawValue)?.image ?? "icono-\(rawValue)" }
+    /// Con qué logro se gana cada uno; el AP es de todos.
+    private static let goals: [AppIconChoice: String] = [.noche: "s10", .blanco: "f_finde", .sol: "v10", .amarillo: "r4", .sigilo: "f_bestia", .tortuga: "f_vuelta", .pantera: "r12", .duo: "s100"]
+    static func goal(_ id: String) -> HabitRules.Achievement? {
+        AppIconChoice(rawValue: id).flatMap { goals[$0] }.flatMap { goal in HabitRules.achievements.first { $0.id == goal } }
+    }
+    static func reward(_ achievement: String) -> AppIconChoice? { goals.first { $0.value == achievement }?.key }
     /// Nombre del icono alternativo; el de siempre va sin nombre.
     var appIcon: String? { self == .autopilot ? nil : "AppIcon" + rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
 }
