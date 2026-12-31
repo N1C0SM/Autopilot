@@ -1540,21 +1540,41 @@ struct GroupMuscle: Identifiable {
         let top = leaders, who = top.first.map { $0.is_me ? "tú" : $0.name } ?? ""
         if rows.count == 1 { return "Solo \(who)" }
         if mine { return top.count == 1 ? "Mandas tú" : "Empatas en cabeza" }
-        return (top.count == 1 ? "Manda \(who)" : "Empatan \(top.count) en cabeza") + (me.map { ". Vas \($0.place).º de \(rows.count)" } ?? "")
+        let lead: String = top.count == 1 ? "Manda \(who)" : "Empatan \(top.count) en cabeza"
+        guard let me else { return lead }
+        return "\(lead). Vas \(me.place).º de \(rows.count)"
     }
 
     /// Cada músculo que entrena alguien: primero los que más compartís. Lo que uno no entrena no es perder.
     static func of(_ people: [FriendGroup.Person], _ levels: [UUID: [String: Int]]) -> [GroupMuscle] {
-        Set(people.flatMap { levels[$0.user_id].map { Array($0.keys) } ?? [] }).map { name in
-            let found = people.compactMap { person in levels[person.user_id]?[name].map { (person: person, level: min(max($0, 0), 4)) } }
-                .sorted { a, b in a.level != b.level ? a.level > b.level : a.person.is_me != b.person.is_me ? a.person.is_me : a.person.name < b.person.name }
-            return GroupMuscle(name: name, rows: found.map { row in Row(person: row.person, level: row.level, place: 1 + found.filter { $0.level > row.level }.count) })
+        var names = Set<String>()
+        for person in people { names.formUnion((levels[person.user_id] ?? [:]).keys) }
+        let muscles: [GroupMuscle] = names.map { GroupMuscle(name: $0, rows: rows($0, people, levels)) }
+        return muscles.sorted { (a: GroupMuscle, b: GroupMuscle) -> Bool in
+            if a.rows.count != b.rows.count { return a.rows.count > b.rows.count }
+            return a.name.localizedCompare(b.name) == .orderedAscending
         }
-        .sorted { $0.rows.count != $1.rows.count ? $0.rows.count > $1.rows.count : $0.name.localizedCompare($1.name) == .orderedAscending }
+    }
+    private static func rows(_ name: String, _ people: [FriendGroup.Person], _ levels: [UUID: [String: Int]]) -> [Row] {
+        var found: [Row] = []
+        for person in people {
+            if let level = levels[person.user_id]?[name] { found.append(Row(person: person, level: min(max(level, 0), 4), place: 1)) }
+        }
+        found.sort { (a: Row, b: Row) -> Bool in
+            if a.level != b.level { return a.level > b.level }
+            if a.person.is_me != b.person.is_me { return a.person.is_me }
+            return a.person.name < b.person.name
+        }
+        return found.map { (row: Row) -> Row in
+            let above = found.filter { $0.level > row.level }.count
+            return Row(person: row.person, level: row.level, place: above + 1)
+        }
     }
     static func line(_ muscles: [GroupMuscle]) -> String {
         let shared = muscles.filter { $0.rows.count > 1 }
-        return shared.isEmpty ? "Aún no entrenáis los mismos músculos." : "Vas en cabeza en \(shared.filter(\.mine).count) de \(shared.count) \(shared.count == 1 ? "músculo" : "músculos")."
+        guard !shared.isEmpty else { return "Aún no entrenáis los mismos músculos." }
+        let ahead = shared.filter { $0.mine }.count, word = shared.count == 1 ? "músculo" : "músculos"
+        return "Vas en cabeza en \(ahead) de \(shared.count) \(word)."
     }
     /// `nil` si el servidor aún no tiene la función: no se enseña nada.
     static func load(_ group: UUID) async -> [UUID: [String: Int]]? {
@@ -1656,21 +1676,7 @@ private struct GroupScreen: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    hero
-                    if group.people.count > 1 {
-                        RankingCard(ranking: group.ranking, faces: group.faces, opens: { id in social.friends.contains { $0.friend_id == id } }, onOpen: onOpenFriend)
-                    } else {
-                        Text("\(group.place). El ranking empieza cuando entre alguien más.").font(.apSubhead).foregroundStyle(Palette.muted)
-                    }
-                    if !muscles.isEmpty { GroupMusclesCard(group: group, levels: levels, muscles: muscles).transition(.opacity) }
-                    GroupPeopleCard(group: group, onAdd: { Haptics.tap(); editing = .add }, onAdmin: setAdmin, onRemove: { removing = $0 })
-                    Button("Salir del grupo", role: .destructive) { leaving = true }.font(.apBody).foregroundStyle(Palette.destructive).frame(maxWidth: .infinity, minHeight: 48)
-                    if failed { Text(FriendGroup.failed).font(.apFootnote).foregroundStyle(Palette.muted) }
-                }
-                .padding(20)
-            }
+            content
             .background(Palette.background.ignoresSafeArea())
             .navigationTitle(group.name)
             #if os(iOS)
@@ -1679,7 +1685,7 @@ private struct GroupScreen: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } } }
         }
         .sheet(item: $editing) { mode in GroupEditor(mode: mode, group: group) { await refresh() } }
-        .confirmationDialog("¿Sacar a \(removing?.name ?? "") de «\(group.name)»?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible, presenting: removing) { person in
+        .confirmationDialog("¿Sacar a \(removing?.name ?? "") de «\(group.name)»?", isPresented: asksRemoval, titleVisibility: .visible, presenting: removing) { person in
             Button("Sacar del grupo", role: .destructive) { remove(person.user_id) }
         }
         .task(id: group.people.map(\.user_id)) {
@@ -1695,6 +1701,26 @@ private struct GroupScreen: View {
             }
         }
     }
+
+    private var content: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                hero
+                if group.people.count > 1 {
+                    RankingCard(ranking: group.ranking, faces: group.faces, opens: { id in social.friends.contains { $0.friend_id == id } }, onOpen: onOpenFriend)
+                } else {
+                    Text("\(group.place). El ranking empieza cuando entre alguien más.").font(.apSubhead).foregroundStyle(Palette.muted)
+                }
+                if !muscles.isEmpty { GroupMusclesCard(group: group, levels: levels, muscles: muscles).transition(.opacity) }
+                GroupPeopleCard(group: group, onAdd: { Haptics.tap(); editing = .add }, onAdmin: setAdmin, onRemove: { removing = $0 })
+                Button("Salir del grupo", role: .destructive) { leaving = true }.font(.apBody).foregroundStyle(Palette.destructive).frame(maxWidth: .infinity, minHeight: 48)
+                if failed { Text(FriendGroup.failed).font(.apFootnote).foregroundStyle(Palette.muted) }
+            }
+            .padding(20)
+        }
+    }
+
+    private var asksRemoval: Binding<Bool> { Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }) }
 
     private var hero: some View {
         VStack(spacing: 8) {
