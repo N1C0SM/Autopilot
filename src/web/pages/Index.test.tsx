@@ -30,18 +30,26 @@ beforeEach(() => { vi.stubGlobal("IntersectionObserver", class { observe() {} un
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("short public home", () => {
-  it("shows the Apple-style product page and takes its primary action to signup", async () => {
+  it("shows the product page and takes its primary action to signup", async () => {
     open();
     const main = await screen.findByRole("main");
     expect(within(main).getByRole("heading", { level: 1 })).toHaveTextContent(/Entrena con plan\.\s*Progresa sin pensar\./);
-    expect(within(main).getByRole("heading", { name: /Cada serie,\s*recordada\./ })).toBeInTheDocument();
-    expect(within(main).getByRole("heading", { name: /Tu evolución,\s*a la vista\./ })).toBeInTheDocument();
-    expect(within(main).getByRole("heading", { name: /Donde entrenes\./ })).toBeInTheDocument();
+    for (const name of ["Una tarde con Autopilot.", "¿Con qué entrenas?", "Las cuentas las hace Autopilot.", "Hoy toca empezar."]) expect(within(main).getByRole("heading", { name })).toBeInTheDocument();
     expect(within(main).getAllByRole("img", { name: "Pantalla Hoy de ejemplo" })).toHaveLength(1);
     fireEvent.click(within(main).getAllByRole("link", { name: /Empezar gratis/ })[0]);
     expect(screen.getByTestId("destination")).toHaveTextContent("/signup");
   });
 
+
+  it("lets you tick the last set, rest and see the next load", async () => {
+    open();
+    const last = await screen.findByRole("checkbox", { name: /Serie 3/ });
+    expect(last).not.toBeChecked();
+    fireEvent.click(last);
+    expect(last).toBeChecked();
+    expect(screen.getByText("La próxima vez, 65 kg")).toBeInTheDocument();
+    expect(screen.getByText("1:30")).toBeInTheDocument();
+  });
 
   it("shows only the public Free and Plus prices", async () => {
     open();

@@ -1,11 +1,9 @@
 import type { ReactNode } from "react";
-import ScrollWords from "@/web/components/ScrollWords";
 
-/** Cabecera común de las páginas públicas: antetítulo, titular de display y entradilla, centrados. */
-export default function PageHero({ eyebrow, title, accent, children }: { eyebrow?: string; title: string; accent?: string; children?: ReactNode }) {
-  return <header className="relative mx-auto max-w-4xl px-5 pb-12 pt-16 text-center animate-in fade-in duration-700 motion-reduce:animate-none sm:px-8 sm:pb-20 sm:pt-28">
-    {eyebrow && <p className="relative type-kicker text-primary">{eyebrow}</p>}
-    <h1 className="relative mt-3 type-display"><ScrollWords text={title} accent={accent} /></h1>
-    {children && <div className="relative mx-auto mt-5 max-w-2xl type-body text-muted-foreground md:text-[21px] md:leading-[28px]">{children}</div>}
+/** Cabecera común de las páginas públicas: titular grande y una entradilla, a la izquierda como en el inicio. */
+export default function PageHero({ title, accent, children }: { title: string; accent?: string; children?: ReactNode }) {
+  return <header className="mx-auto max-w-[1240px] px-6 pb-12 pt-14 sm:pb-16 sm:pt-24 lg:px-10">
+    <h1 className="max-w-[16ch] text-[clamp(42px,6.4vw,84px)] font-semibold leading-[1] tracking-[-0.045em] text-balance">{accent ? `${title} ${accent}` : title}</h1>
+    {children && <div className="mt-5 max-w-[36rem] text-[19px] leading-[1.45] text-muted-foreground sm:text-[21px]">{children}</div>}
   </header>;
 }

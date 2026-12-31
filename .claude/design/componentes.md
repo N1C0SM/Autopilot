@@ -29,13 +29,12 @@ Antes de escribir una pieza nueva, busca aquí. Si no encaja, amplía el compone
 - **`BRAND_PHOTOS`** (`src/shared/lib/brandPhotos.ts`) — fotos reales compartidas por landing y app (gimnasio, mancuernas, casa, barra).
 - **`useExerciseImages(nombres)`** — foto de cada ejercicio por nombre (Progreso, Récords).
 - **`useSessionCover(ids, respaldo)` / `useMealPhoto(plato)`** — imágenes generadas con IA (edge function `session-cover`), guardadas una vez por combinación de músculos o plato. Siempre con respaldo: si la IA falla, foto del primer ejercicio o hueco gris, nunca una pantalla rota.
-- **`PhoneFrame`, `PhoneHome`, `PublicPhone`** — el teléfono de la landing pinta la interfaz real; si cambia la app, cambia el teléfono.
+- **`AppleLanding.tsx`** — la web pública: `LiveSet` (la serie que se marca), `IPhone` con las pantallas de la app, `Figure` (figura quieta que se mueve al tocarla) y `CoverCta` (cierre de todas las páginas). Si cambia la app, cambian sus pantallas.
 
 ## Landing (`src/components`)
 
 - **`PublicLayout`** — cabecera, pie con columnas y enlaces legales. Toda página pública lo usa (también el blog y descargar la app).
 - **`PageHero`** — antetítulo dorado, titular `type-display` con palabra en dorado (`accent`) y entradilla, con halo.
-- Secciones narrativas: `PhoneStory` (teléfono fijo), `Benefits`, `BookShowcase` (abanico de guías), `FeatureGallery` (galería horizontal), `StickySteps`, `FreePlanSection`. Todas con versión estática para movimiento reducido y lista accesible para VoiceOver.
 
 ## App
 

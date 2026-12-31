@@ -63,7 +63,6 @@ describe("paridad web ↔ apps nativas", () => {
   it("web móvil = iPhone: Hoy, Entreno y Progreso en la navegación principal", () => {
     const tabs = ["Hoy", "Entreno", "Progreso"];
     expect(webItems("src/app/components/mobile/MobileTabBar.tsx", "TABS", "label", "key")).toEqual(tabs);
-    expect(webItems("src/web/components/LandingSections.tsx", "PHONE_TABS", "label", "key")).toEqual(tabs);
     const tabTitles: Record<string, string> = { home: "Hoy", train: "Entreno", progress: "Progreso" };
     expect(swiftList("userTabs").map((t) => tabTitles[t] ?? titles[t])).toEqual(tabs);
     // Con Plus, Nutrición va detrás de Entreno en la barra del móvil y en la lateral, en los dos lados.
@@ -1989,8 +1988,7 @@ describe("paridad web ↔ apps nativas", () => {
   it("Fotos de marca: se piden por ejercicio (la URL cambia al regenerarla), nunca fijas, en la web y en la app", () => {
     const deadUrl = /site-assets\/exercise-images\/[0-9a-f-]{36}-\d+\.(png|webp)/;
     for (const file of [
-      "src/shared/lib/brandPhotos.ts", "src/web/components/previewData.ts",
-      "src/web/components/ProductPreview.tsx", "native/Autopilot/Features/Progress/ProgressScreen.swift",
+      "src/shared/lib/brandPhotos.ts", "native/Autopilot/Features/Progress/ProgressScreen.swift",
       "native/Autopilot/Features/Home/HomeView.swift", "native/Autopilot/Features/Auth/OnboardingView.swift",
       "native/Autopilot/Design/Components.swift", "native/Autopilot/Features/Train/TrainView.swift",
     ]) expect(read(file), file).not.toMatch(deadUrl);

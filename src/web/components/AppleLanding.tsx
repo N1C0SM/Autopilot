@@ -1,6 +1,5 @@
-import type { ReactNode, Ref } from "react";
-import { Link } from "react-router-dom";
-import { CircleHelp, ChevronDown, ChevronRight, Check, Flame, Info, MoreHorizontal, Plus, ScanLine, TrendingUp, Utensils } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { CircleHelp, ChevronDown, ChevronRight, Check, Flame, Info, MoreHorizontal, Plus } from "lucide-react";
 import { ProgressIcon, ProgressIconFill, StrengthIcon, TodayIcon, TodayIconFill } from "@/app/components/mobile/tabIcons";
 import { MuscleMapFigure } from "@/app/components/dashboard/MuscleMapFigure";
 import { MedalArt, PlateArt } from "@/app/components/habit/ProgressArt";
@@ -9,37 +8,34 @@ import { RANK_COLORS } from "@/shared/lib/muscleRanks";
 import { AppLink } from "@/shared/ui/AppLink";
 import { track } from "@/shared/lib/analytics";
 import { hapticTap } from "@/shared/lib/native";
-import ScrollReveal from "@/web/components/ScrollReveal";
-import coverGym from "@/shared/assets/landing/home-gym-hero.png";
-import coverRack from "@/shared/assets/academy/pausas-en-las-repeticiones.jpg";
-import coverRings from "@/shared/assets/academy/muscle-up.jpg";
-import coverParallettes from "@/shared/assets/academy/palancas-en-calistenia.jpg";
-import coverPark from "@/shared/assets/academy/como-empezar-en-calistenia.jpg";
-import coverDumbbell from "@/shared/assets/academy/tempo-de-ejecucion.jpg";
+import AppStoreBadges from "@/web/components/AppStoreBadges";
+import { usePlanAvailability } from "@/shared/lib/planCatalog";
 
 /*
- * Landing con la voz de una página de producto de Apple (12-2026): poco texto, titulares enormes,
- * mucho aire y el producto de protagonista. Las pantallas del iPhone reproducen el diseño actual de la
- * app nativa (negro, tarjetas carbón, blanco roto y oliva) con datos de ejemplo.
+ * La portada pública se viste como la app (31-12-2026): bloques de blanco roto con nuestras figuras en grande, como las
+ * portadas de las sesiones, y bloques de carbón con las pantallas de verdad. Nada de fotos de archivo, ni iconos sueltos.
+ * Lo que se recuerda es la serie de arriba: se marca de verdad y empieza el descanso, igual que en el gimnasio.
  */
 
 /** Los colores de la app en oscuro: oliva para el progreso, naranja solo para la racha y blanco roto detrás de cada figura. */
 const OLIVE = "#A7B573";
 const STREAK = "#FF943D";
 const figureTile = "bg-[#EEE6D8]";
+const paper = "bg-[#EEE6D8] text-[#13120F]";
+const title = "text-[clamp(38px,5vw,64px)] font-semibold leading-[1.04] tracking-[-0.035em] text-balance";
 const cta = (source: string) => () => { void hapticTap(); track("cta_click", { cta: "free_signup", source }); };
-const mainPill = "inline-flex h-12 items-center justify-center rounded-[14px] bg-[#F6F2E9] px-8 text-[17px] font-semibold text-[#13120F] transition-[opacity,transform] hover:opacity-90 active:scale-[0.98]";
+/** El botón de la app: tinta sobre blanco roto. */
+export const inkButton = "inline-flex h-[52px] items-center justify-center rounded-[14px] bg-[#13120F] px-8 text-[17px] font-semibold text-[#F6F2E9] transition-[opacity,transform] hover:opacity-85 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#13120F] focus-visible:ring-offset-2 focus-visible:ring-offset-[#EEE6D8]";
 
 // ─── iPhone ──────────────────────────────────────────────────────────────────
 
-function IPhone({ children, className = "", label, locked = false }: { children: ReactNode; className?: string; label: string; locked?: boolean }) {
+function IPhone({ children, className = "", label, time = "" }: { children: ReactNode; className?: string; label: string; /** Vacía en la pantalla de bloqueo: allí la hora ya va en grande. */ time?: string }) {
   return (
-    <div role="img" aria-label={label} className={`on-dark relative aspect-[9/19.5] rounded-[3.4rem] bg-[#1d1c19] p-[0.55rem] shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_40px_80px_-30px_rgba(0,0,0,0.9),inset_0_0_0_1px_rgba(255,255,255,0.06)] ${className}`}>
+    <div role="img" aria-label={label} className={`on-dark relative aspect-[9/19.5] rounded-[3.4rem] bg-[#1d1c19] p-[0.55rem] shadow-[0_0_0_1px_rgba(255,255,255,0.08),inset_0_0_0_1px_rgba(255,255,255,0.06)] ${className}`}>
       <div className="relative flex h-full flex-col overflow-hidden rounded-[2.9rem] bg-[#13120F] text-white">
         <div aria-hidden className="absolute left-1/2 top-[0.7rem] z-20 h-[1.6rem] w-[5.6rem] -translate-x-1/2 rounded-full bg-black" />
         <div aria-hidden className="flex shrink-0 items-center justify-between px-7 pb-1 pt-[0.95rem] text-[12px] font-semibold">
-          {/* Bloqueado, la hora ya va en grande. */}
-          <span>{locked ? "" : "9:41"}</span>
+          <span>{time}</span>
           <span className="flex items-center gap-1">
             <svg viewBox="0 0 16 12" className="h-[9px] w-3 fill-current"><rect x="0" y="7" width="3" height="5" rx="0.5" /><rect x="4.5" y="5" width="3" height="7" rx="0.5" /><rect x="9" y="2.5" width="3" height="9.5" rx="0.5" /><rect x="13" y="0" width="3" height="12" rx="0.5" /></svg>
             <svg viewBox="0 0 24 12" className="h-[9px] w-5"><rect x="0.5" y="0.5" width="20" height="11" rx="3" fill="none" stroke="currentColor" strokeOpacity="0.4" /><rect x="2" y="2" width="15" height="8" rx="1.5" fill="currentColor" /></svg>
@@ -126,7 +122,7 @@ function HoyScreen() {
   );
 }
 
-function WorkoutScreen({ animated = false }: { animated?: boolean }) {
+function WorkoutScreen() {
   const sets = [["60", "10", true], ["62,5", "8", true], ["62,5", "8", false]] as const;
   const grid = "grid grid-cols-[1.6rem_1fr_1fr_1.8rem] items-center gap-1.5 px-1.5 text-center";
   return (
@@ -142,9 +138,9 @@ function WorkoutScreen({ animated = false }: { animated?: boolean }) {
         ))}
         <span className="flex h-[2.6rem] w-[2.6rem] items-center justify-center rounded-[0.65rem] bg-[#1F1E1A] text-white/60"><Plus className="h-3.5 w-3.5" /></span>
       </div>
-      {/* La figura de la app: grafito con el músculo en oliva, sobre blanco roto. Animada solo donde protagoniza (pesa 1,3 MB). */}
+      {/* La figura de la app: grafito con el músculo en oliva, sobre blanco roto. */}
       <div className={`relative mt-2.5 flex h-[7rem] items-center justify-center rounded-[0.95rem] ${figureTile} p-1.5`}>
-        <img src={`/figuras/${animated ? "" : "poster/"}press-banca.webp`} alt="" loading={animated ? "lazy" : "eager"} decoding="async" className="h-full w-full object-contain" />
+        <img src="/figuras/poster/press-banca.webp" alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" />
         <Info className="absolute right-2 top-2 h-3.5 w-3.5 text-[#13120F]/70" strokeWidth={1.6} />
       </div>
       <p className="mt-3 flex items-center justify-between text-[15px] font-bold leading-tight">Press banca<MoreHorizontal className="h-4 w-4" /></p>
@@ -205,7 +201,7 @@ function ProgressScreen() {
 function StreakScreen() {
   return (
     <>
-      <div className="pt-3 text-center"><p className="text-[11px] font-medium text-white/60">Jueves, 18 de junio</p><p className="text-[54px] font-semibold leading-none tracking-[-0.03em]">17:30</p></div>
+      <div className="pt-3 text-center"><p className="text-[11px] font-medium text-white/60">Martes, 6 de octubre</p><p className="text-[54px] font-semibold leading-none tracking-[-0.03em]">17:30</p></div>
       <div className="mt-5 flex gap-2.5 rounded-[1.35rem] bg-white/[0.13] p-3">
         <img src="/pwa-192.png" alt="" className="h-9 w-9 shrink-0 rounded-[0.6rem]" />
         <div className="min-w-0"><p className="flex justify-between text-[11px] font-semibold"><span>Hoy toca Push</span><span className="font-normal text-white/50">ahora</span></p><p className="mt-0.5 text-[10.5px] leading-[1.35] text-white/80">La última vez, 60 kg × 8 en Press banca. ¿Una más?</p></div>
@@ -218,7 +214,7 @@ function StreakScreen() {
         <div className="mt-4 grid grid-cols-7 gap-1">
           {["L", "M", "X", "J", "V", "S", "D"].map((d, i) => (
             <span key={d} className="flex flex-col items-center gap-1 text-[8.5px] font-semibold text-white/50">{d}
-              <span className="flex h-6 w-6 items-center justify-center rounded-full" style={{ background: i === 0 || i === 2 ? "rgba(255,255,255,0.09)" : "rgba(255,255,255,0.07)", boxShadow: i === 3 ? `0 0 0 1.5px ${OLIVE}` : undefined }}>{(i === 0 || i === 2) && <Flame className="h-3 w-3 fill-current" style={{ color: STREAK }} />}</span>
+              <span className="flex h-6 w-6 items-center justify-center rounded-full" style={{ background: "rgba(255,255,255,0.08)", boxShadow: i === 1 ? `0 0 0 1.5px ${OLIVE}` : undefined }}>{i === 0 && <Flame className="h-3 w-3 fill-current" style={{ color: STREAK }} />}</span>
             </span>
           ))}
         </div>
@@ -232,167 +228,234 @@ function StreakScreen() {
 
 // ─── Secciones ───────────────────────────────────────────────────────────────
 
-export function AppleHero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
+/** Una figura quieta que se mueve cuando se lo pides: la animación (1,4 MB) solo se descarga entonces. */
+function Figure({ slug, moving, className = "", eager = false }: { slug: string; moving: boolean; className?: string; eager?: boolean }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!moving) return;
+    const image = new Image();
+    image.onload = () => setReady(true);
+    image.src = `/figuras/${slug}.webp`;
+    return () => { image.onload = null; };
+  }, [moving, slug]);
+  return <img src={`/figuras/${moving && ready ? "" : "poster/"}${slug}.webp`} alt="" draggable={false} decoding="async" loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} className={`object-contain ${className}`} />;
+}
+
+const REST = 90;
+const SETS = [["60", "10"], ["62,5", "8"], ["62,5", "8"]] as const;
+
+/** La tabla del entreno, de verdad: marcas la serie, empieza el descanso y, con todas hechas, la carga de la próxima vez. */
+function LiveSet() {
+  const { plus, plusName } = usePlanAvailability();
+  const [done, setDone] = useState([true, true, false]);
+  const [rest, setRest] = useState<number | null>(null);
+  const all = done.every(Boolean);
+  useEffect(() => {
+    if (rest === null) return;
+    if (rest <= 0) { setRest(null); return; }
+    const id = setTimeout(() => setRest(rest - 1), 1000);
+    return () => clearTimeout(id);
+  }, [rest]);
+  const toggle = (index: number) => {
+    void hapticTap();
+    const next = done.map((value, i) => (i === index ? !value : value));
+    setDone(next);
+    setRest(next[index] ? REST : null);
+    track("cta_click", { cta: "hero_set", source: "hero" });
+  };
+  const row = "grid grid-cols-[2.5rem_1fr_1fr_3.25rem] items-center text-center";
   return (
-    <section aria-labelledby="hero-t" className="relative isolate overflow-hidden bg-[#13120F] pt-20 sm:pt-28">
-      <div aria-hidden className="pointer-events-none absolute left-1/2 top-[22rem] -z-10 h-[46rem] w-[70rem] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.09),transparent)] blur-2xl" />
-      <div className="mx-auto max-w-[980px] px-6 text-center">
-        <p className="text-[17px] font-semibold" style={{ color: OLIVE }}>Autopilot</p>
-        <h1 id="hero-t" className="mt-2 text-[clamp(48px,8vw,96px)] font-semibold leading-[1.02] tracking-[-0.045em] text-white">
-          Entrena con plan.<br /><span className="text-white/55">Progresa sin pensar.</span>
-        </h1>
-        <p className="mx-auto mt-6 max-w-[560px] text-[19px] leading-[1.45] text-white/65 sm:text-[21px]">
-          Gimnasio y calistenia en una sola rutina. Cada serie, guardada. La próxima carga, calculada.
-        </p>
-        <div ref={ctaRef} className="mt-9 flex flex-wrap items-center justify-center gap-x-8 gap-y-4">
-          <AppLink to="/signup" onClick={cta("hero")} className={mainPill}>Empezar gratis</AppLink>
-          <Link to="#producto" className="inline-flex min-h-11 items-center gap-0.5 text-[17px] font-medium" style={{ color: OLIVE }}>
-            Ver cómo funciona <ChevronRight className="h-4 w-4" />
-          </Link>
-        </div>
-        <p className="mt-4 text-[14px] text-white/45">Gratis para empezar · Sin tarjeta</p>
+    <div className="on-dark w-full max-w-[26rem] overflow-hidden rounded-[24px] bg-[#13120F] p-4 text-[#F6F2E9]">
+      <p className="px-1 text-[19px] font-bold">Press banca</p>
+      <div className={`${row} mt-2 pb-1 text-[13px] text-white/60`}><span>Serie</span><span>kg</span><span>Reps</span><span /></div>
+      <div className="overflow-hidden rounded-[14px] text-[19px] font-semibold tabular-nums">
+        {SETS.map(([kg, reps], i) => (
+          <div key={i} className={`${row} h-[52px] transition-colors duration-300 ${done[i] ? "bg-[#2A301D]" : ""}`}>
+            <span className="text-[15px] text-white/60">{i + 1}</span><span>{kg}</span><span>{reps}</span>
+            <button type="button" role="checkbox" aria-checked={done[i]} aria-label={`Serie ${i + 1}: ${kg} kg por ${reps}`} onClick={() => toggle(i)}
+              className="flex h-full w-full items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F6F2E9]">
+              <span className="flex h-8 w-8 items-center justify-center rounded-[10px] transition-colors duration-200" style={done[i] ? { background: OLIVE, color: "#13120F" } : { background: "#3B3A34", color: "rgba(255,255,255,0.65)" }}><Check className="h-[18px] w-[18px]" strokeWidth={3} aria-hidden="true" /></span>
+            </button>
+          </div>
+        ))}
       </div>
-      {/* El producto: tres iPhone, el del centro delante, como una keynote. */}
-      <div className="relative mx-auto mt-16 flex max-w-[1100px] items-end justify-center px-4 pb-10 sm:mt-20">
-        <IPhone label="Pantalla de entreno de ejemplo" className="hidden w-[15rem] translate-x-10 translate-y-10 rotate-[-4deg] opacity-80 md:block"><WorkoutScreen /></IPhone>
-        <IPhone label="Pantalla Hoy de ejemplo" className="relative z-10 w-[min(82vw,18.5rem)] landing-hero-phone"><HoyScreen /></IPhone>
-        <IPhone label="Pantalla de progreso de ejemplo" className="hidden w-[15rem] -translate-x-10 translate-y-10 rotate-[4deg] opacity-80 md:block"><ProgressScreen /></IPhone>
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#13120F] to-transparent" />
+      <div className="relative mt-2 flex h-[56px] items-center overflow-hidden rounded-[14px] bg-[#1F1E1A] px-4" aria-live="polite">
+        {rest !== null && <span aria-hidden="true" className="absolute inset-y-0 left-0 bg-[#31302B] transition-[width] duration-1000 ease-linear motion-reduce:transition-none" style={{ width: `${(rest / REST) * 100}%` }} />}
+        <p className="relative flex w-full items-baseline justify-between gap-3 text-[15px]">
+          {all
+            ? <><span className="font-semibold">La próxima vez, 65 kg</span>{plus && <span className="text-[13px] text-white/60">con {plusName}</span>}</>
+            : rest !== null ? <span className="font-semibold">Descansa</span> : <span className="text-white/75">Marca la serie que falta.</span>}
+          {rest !== null && <span className="text-[19px] font-bold tabular-nums" aria-hidden="true">{Math.floor(rest / 60)}:{String(rest % 60).padStart(2, "0")}</span>}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function AppleHero() {
+  // La figura se mueve cuando la página ya está cargada; nunca con «reducir movimiento» ni con ahorro de datos.
+  const [moving, setMoving] = useState(false);
+  useEffect(() => {
+    const saves = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (saves || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const id = setTimeout(() => setMoving(true), 1200);
+    return () => clearTimeout(id);
+  }, []);
+  return (
+    <section aria-labelledby="hero-t" className={paper}>
+      <div className="mx-auto grid max-w-[1240px] gap-x-12 gap-y-10 px-6 pb-14 pt-12 sm:pt-16 lg:min-h-[min(52rem,calc(100svh-4rem))] lg:grid-cols-[1.05fr_1fr] lg:items-center lg:px-10 lg:py-12">
+        <div>
+          <h1 id="hero-t" className="text-[clamp(46px,7.2vw,96px)] font-semibold leading-[0.98] tracking-[-0.05em]">
+            Entrena con plan. <span className="block">Progresa sin pensar.</span>
+          </h1>
+          <p className="mt-6 max-w-[30rem] text-[19px] leading-[1.45] text-[#13120F]/75 sm:text-[21px]">
+            Gimnasio y calistenia en una sola rutina. Autopilot recuerda cada serie y te dice qué toca hoy.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-3">
+            <AppLink to="/signup" onClick={cta("hero")} className={`${inkButton} w-full sm:w-auto`}>Empezar gratis</AppLink>
+            <p className="text-[15px] text-[#13120F]/70">Sin tarjeta. El plan Free no caduca.</p>
+          </div>
+        </div>
+        <div className="flex flex-col items-center lg:items-end">
+          <Figure slug="press-banca" moving={moving} eager className="h-[min(62vw,25rem)] w-full max-w-[34rem]" />
+          <div className="relative z-10 -mt-2 flex w-full justify-center lg:justify-end lg:pr-6"><LiveSet /></div>
+        </div>
       </div>
     </section>
   );
 }
 
-/** Bloque de producto: texto grande a un lado y el iPhone al otro (se alterna). */
-function Feature({ kicker, title, text, points, flip, children }: { kicker: string; title: ReactNode; text: string; points: string[]; flip?: boolean; children: ReactNode }) {
-  return (
-    <ScrollReveal>
-      <div className={`mx-auto grid max-w-[1100px] items-center gap-12 px-6 py-24 sm:py-32 lg:grid-cols-2 lg:gap-20 ${flip ? "lg:[&>*:first-child]:order-2" : ""}`}>
-        <div className="text-center lg:text-left">
-          <p className="text-[17px] font-semibold" style={{ color: OLIVE }}>{kicker}</p>
-          <h2 className="mt-2 text-[clamp(40px,5.5vw,64px)] font-semibold leading-[1.04] tracking-[-0.04em] text-white">{title}</h2>
-          <p className="mx-auto mt-5 max-w-[460px] text-[19px] leading-[1.5] text-white/60 lg:mx-0">{text}</p>
-          <ul className="mx-auto mt-8 max-w-[460px] space-y-3 text-left lg:mx-0">
-            {points.map((p) => (
-              <li key={p} className="flex items-start gap-3 text-[16px] text-white/80">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full" style={{ background: "rgba(255,255,255,0.09)", color: OLIVE }}><Check className="h-3 w-3" strokeWidth={3} /></span>{p}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="relative flex justify-center">
-          <div aria-hidden className="absolute inset-0 -z-10 m-auto h-[80%] w-[80%] rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.07),transparent)] blur-2xl" />
-          {children}
-        </div>
-      </div>
-    </ScrollReveal>
-  );
-}
+/** Un entreno de principio a fin: es una secuencia, así que cada móvil lleva su hora. */
+const DAY = [
+  { time: "17:30", title: "Te avisa a tu hora", text: "Con lo que levantaste la última vez.", label: "Aviso de entreno y racha de ejemplo", locked: true, screen: <StreakScreen /> },
+  { time: "17:42", title: "Abres y ya sabes qué toca", text: "Tu sesión, lista. Un botón y a entrenar.", label: "Pantalla Hoy de ejemplo", screen: <HoyScreen /> },
+  { time: "18:06", title: "Marcas cada serie", text: "El descanso empieza solo, también en la pantalla de bloqueo.", label: "Pantalla de entreno de ejemplo", screen: <WorkoutScreen /> },
+  { time: "18:35", title: "Ves lo que has subido", text: "Cada músculo con su nivel y tus mejores marcas.", label: "Pantalla de progreso de ejemplo", screen: <ProgressScreen /> },
+];
 
 export function AppleFeatures() {
   return (
-    <section id="producto" aria-label="Cómo funciona Autopilot" className="scroll-mt-16 bg-[#13120F]">
-      <Feature kicker="Entreno" title={<>Cada serie,<br />recordada.</>}
-        text="Marca la serie y empieza el descanso. Antes de cada una ves lo que levantaste la última vez."
-        points={["Peso y repeticiones de la vez anterior", "Descanso automático con aviso", "En la pantalla de bloqueo y en la Isla Dinámica"]}>
-        <IPhone label="Pantalla de entreno de ejemplo" className="w-[min(80vw,18rem)]"><WorkoutScreen animated /></IPhone>
-      </Feature>
-      <Feature flip kicker="Progreso" title={<>Tu evolución,<br />a la vista.</>}
-        text="Qué músculo va fuerte, cuál se queda atrás y cuánto has subido. Sin hojas de cálculo."
-        points={["Cada músculo, con su nivel", "Tu mejor marca de cada ejercicio y cómo ha subido", "Logros y racha que se cuentan solos"]}>
-        <IPhone label="Pantalla de progreso de ejemplo" className="w-[min(80vw,18rem)]"><ProgressScreen /></IPhone>
-      </Feature>
-      <Feature kicker="Constancia" title={<>Vuelves<br />porque engancha.</>}
-        text="Un reto en cada sesión, una racha que apetece cuidar y un aviso justo a tu hora."
-        points={["Racha semanal con un comodín al mes", "Avisos en el iPhone los días que sueles entrenar", "Niveles de fuerza, logros y racha con amigos"]}>
-        <IPhone locked label="Aviso de entreno y racha de ejemplo" className="w-[min(80vw,18rem)]"><StreakScreen /></IPhone>
-      </Feature>
+    <section id="producto" aria-labelledby="day-t" className="scroll-mt-16 overflow-hidden bg-[#13120F] py-20 text-white sm:py-28">
+      <h2 id="day-t" className={`${title} mx-auto max-w-[1240px] px-6 lg:px-10`}>Una tarde con Autopilot.</h2>
+      <ol className="mx-auto mt-10 flex max-w-[1240px] snap-x snap-mandatory scroll-px-6 gap-6 overflow-x-auto px-6 pb-4 [scrollbar-width:none] sm:mt-14 lg:gap-7 lg:px-10 [&::-webkit-scrollbar]:hidden">
+        {DAY.map(({ time, title: name, text, label, locked, screen }) => (
+          <li key={time} className="w-[17.25rem] shrink-0 snap-start xl:w-auto xl:min-w-0 xl:flex-1">
+            <p className="text-[15px] font-semibold tabular-nums" style={{ color: OLIVE }}>{time}</p>
+            <h3 className="mt-1 text-[21px] font-semibold leading-tight tracking-[-0.015em]">{name}</h3>
+            <p className="mb-6 mt-1.5 min-h-[3rem] text-[16px] leading-[1.45] text-white/65">{text}</p>
+            <IPhone label={label} time={locked ? "" : time} className="w-full max-w-[17.25rem]">{screen}</IPhone>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
 
-/** Tres cosas que hace el plan por ti, en tarjetas grandes y tranquilas. */
-export function AppleHighlights() {
-  const items = [
-    { Icon: TrendingUp, title: "Sube cuando toca", text: "Autopilot compara cada sesión con la anterior y te propone la próxima carga." },
-    { Icon: ScanLine, title: "Escáner corporal", text: "Dos fotos y la IA te da tu nota de físico y qué mejorar primero." },
-    { Icon: Utensils, title: "Nutrición a tu medida", text: "Calorías y macros calculados con tu peso y tu objetivo." },
-  ];
+const GEAR = [
+  { name: "Gimnasio", figures: [["press-banca", "Press banca", "Pecho"], ["jalon-pecho", "Jalón al pecho", "Espalda"], ["prensa", "Prensa", "Piernas"]] },
+  { name: "Mancuernas", figures: [["press-horizontal-mancuernas", "Press con mancuernas", "Pecho"], ["peso-muerto-rumano-mancuernas", "Peso muerto rumano", "Femoral"], ["curl-martillo", "Curl martillo", "Bíceps"]] },
+  { name: "Poleas", figures: [["remo-unilateral-polea", "Remo a una mano", "Espalda"], ["extension-triceps-polea", "Extensión de tríceps", "Tríceps"], ["aperturas-polea", "Aperturas", "Pecho"]] },
+  { name: "Sin material", figures: [["elevaciones-piernas", "Elevación de piernas", "Abdomen"], ["plancha-lateral", "Plancha lateral", "Oblicuos"], ["movilidad-toracica", "Movilidad torácica", "Espalda"]] },
+] as const;
+
+/** Las figuras de la app sobre el mismo blanco roto, sin tarjetas. Eliges con qué entrenas y, al tocar una, se mueve. */
+export function AppleFigures() {
+  const [gear, setGear] = useState(0);
+  const [playing, setPlaying] = useState<string | null>(null);
   return (
-    <section aria-labelledby="hl-t" className="bg-[#13120F] px-6 py-24 sm:py-32">
-      <ScrollReveal>
-        <h2 id="hl-t" className="mx-auto max-w-[900px] text-center text-[clamp(40px,5.5vw,64px)] font-semibold leading-[1.04] tracking-[-0.04em] text-white">
-          El plan piensa.<br /><span className="text-white/55">Tú entrenas.</span>
-        </h2>
-        <div className="mx-auto mt-16 grid max-w-[1100px] gap-4 md:grid-cols-3">
-          {items.map(({ Icon, title, text }) => (
-            <div key={title} className="rounded-[2rem] bg-[#171612] p-8 ring-1 ring-white/[0.06]">
-              <span className="flex h-12 w-12 items-center justify-center rounded-full" style={{ background: "rgba(255,255,255,0.09)", color: OLIVE }}><Icon className="h-6 w-6" strokeWidth={1.8} /></span>
-              <p className="mt-6 text-[24px] font-semibold tracking-[-0.02em] text-white">{title}</p>
-              <p className="mt-2 text-[17px] leading-[1.5] text-white/60">{text}</p>
-            </div>
+    <section aria-labelledby="fig-t" className={`${paper} px-6 py-20 sm:py-28 lg:px-10`}>
+      <div className="mx-auto max-w-[1160px]">
+        <h2 id="fig-t" className={title}>¿Con qué entrenas?</h2>
+        <p className="mt-4 max-w-[34rem] text-[19px] leading-[1.45] text-[#13120F]/75">La rutina se hace con lo que tienes. Toca un ejercicio y mira cómo se hace: en oliva, el músculo que trabaja.</p>
+        <div role="group" aria-label="Con qué entrenas" className="-mx-6 mt-8 flex gap-2 overflow-x-auto px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {GEAR.map(({ name }, i) => (
+            <button key={name} type="button" aria-pressed={i === gear} onClick={() => { void hapticTap(); setGear(i); setPlaying(null); }}
+              className={`h-11 shrink-0 rounded-[14px] px-5 text-[16px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#13120F] focus-visible:ring-offset-2 focus-visible:ring-offset-[#EEE6D8] ${i === gear ? "bg-[#13120F] text-[#F6F2E9]" : "bg-[#13120F]/[0.08] hover:bg-[#13120F]/[0.14]"}`}>{name}</button>
           ))}
         </div>
-      </ScrollReveal>
+        <ul className="mt-6 grid gap-x-8 sm:grid-cols-3 sm:mt-10">
+          {GEAR[gear].figures.map(([slug, name, muscle]) => (
+            <li key={slug} className="border-t border-[#13120F]/15 first:border-t-0 sm:border-t-0">
+              <button type="button" aria-pressed={playing === slug} aria-label={`${name}, ${muscle}. ${playing === slug ? "Parar" : "Ver cómo se hace"}`} onClick={() => { void hapticTap(); setPlaying(playing === slug ? null : slug); }}
+                className="flex w-full items-center gap-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#13120F] sm:block sm:py-0">
+                <Figure slug={slug} moving={playing === slug} className="h-32 w-36 shrink-0 sm:h-[17rem] sm:w-full" />
+                <span className="block sm:mt-5"><span className="block text-[21px] font-semibold leading-tight tracking-[-0.015em]">{name}</span><span className="mt-0.5 block text-[16px] text-[#13120F]/70">{muscle}</span></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }
 
-/** Las figuras de la app: el mismo estilo en la web y en el entreno, con el músculo que trabaja en oliva. */
-export function AppleFigures() {
-  const figures = [
-    ["press-banca", "Press de banca", "Pecho"], ["hip-thrust", "Hip thrust", "Glúteo"], ["jalon-pecho", "Jalón al pecho", "Espalda"],
-    ["peso-muerto-rumano-mancuernas", "Peso muerto rumano", "Femoral"], ["elevacion-lateral-mancuernas", "Elevación lateral", "Hombro"], ["prensa", "Prensa", "Pierna"],
-  ];
+/** Lo que calcula por ti, enseñado con sus propias gráficas: la carga que sube, la nota del escáner y el día en calorías. */
+export function AppleHighlights() {
+  const { plus, plusName } = usePlanAvailability();
+  const loads = [["57,5", 52], ["60", 64], ["62,5", 78], ["65", 94]] as const;
+  const box = "rounded-[24px] bg-[#1F1E1A] p-6 sm:p-8";
+  const paid = plus ? ` Con ${plusName}.` : "";
   return (
-    <section aria-labelledby="fig-t" className="bg-[#13120F] px-6 py-24 sm:py-32">
-      <ScrollReveal>
-        <div className="mx-auto max-w-[1100px]">
-          <h2 id="fig-t" className="text-center text-[clamp(40px,5.5vw,64px)] font-semibold leading-[1.04] tracking-[-0.04em] text-white">Mira. Y hazlo.</h2>
-          <p className="mx-auto mt-5 max-w-[560px] text-center text-[19px] leading-[1.5] text-white/60">Cada ejercicio se mueve en la app. En oliva, el músculo que trabaja.</p>
-          <ul className="mt-14 grid grid-cols-2 gap-3 md:grid-cols-3">
-            {figures.map(([slug, name, muscle]) => (
-              <li key={slug} className="rounded-[1.75rem] bg-[#171612] p-3 pb-5 ring-1 ring-white/[0.06]">
-                <img src={`/figuras/poster/${slug}.webp`} alt="" loading="lazy" decoding="async" className={`h-36 w-full rounded-[1.1rem] object-contain p-3 sm:h-52 ${figureTile}`} />
-                <p className="mt-4 px-2 text-[17px] font-semibold leading-tight text-white sm:text-[19px]">{name}</p>
-                <p className="mt-0.5 px-2 text-[15px]" style={{ color: OLIVE }}>{muscle}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </ScrollReveal>
-    </section>
-  );
-}
-
-/** Donde entrenes: fotos a sangre en mosaico, como la galería de una página de producto. */
-export function AppleAnywhere() {
-  const tiles = [
-    { src: coverRack, label: "Gimnasio", big: true },
-    { src: coverRings, label: "Anillas" },
-    { src: coverDumbbell, label: "Mancuernas" },
-    { src: coverParallettes, label: "En casa" },
-    { src: coverPark, label: "Al aire libre" },
-  ];
-  return (
-    <section aria-labelledby="any-t" className="bg-[#13120F] px-6 py-24 sm:py-32">
-      <ScrollReveal>
-        <div className="mx-auto max-w-[1100px]">
-          <h2 id="any-t" className="text-center text-[clamp(40px,5.5vw,64px)] font-semibold leading-[1.04] tracking-[-0.04em] text-white">Donde entrenes.</h2>
-          <p className="mx-auto mt-5 max-w-[560px] text-center text-[19px] leading-[1.5] text-white/60">Pesas, barra y anillas en el mismo plan. Dices con qué entrenas y la rutina se adapta.</p>
-          <div className="mt-14 grid auto-rows-[11rem] grid-cols-2 gap-3 sm:auto-rows-[14rem] md:grid-cols-4">
-            {tiles.map(({ src, label, big }) => (
-              <figure key={label} className={`group relative overflow-hidden rounded-[1.75rem] bg-[#171612] ${big ? "col-span-2 row-span-2" : ""}`}>
-                <img src={src} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
-                <figcaption className="absolute bottom-4 left-5 text-[19px] font-semibold text-white">{label}</figcaption>
-              </figure>
-            ))}
+    <section aria-labelledby="hl-t" className="bg-[#13120F] px-6 py-20 text-white sm:py-28 lg:px-10">
+      <div className="mx-auto max-w-[1160px]">
+        <h2 id="hl-t" className={title}>Las cuentas las hace Autopilot.</h2>
+        <div className="mt-10 grid gap-4 sm:mt-14 lg:grid-cols-[1.35fr_1fr] lg:grid-rows-2">
+          <div className={`${box} flex flex-col lg:row-span-2`}>
+            <h3 className="text-[24px] font-semibold tracking-[-0.02em]">Sube cuando toca</h3>
+            <p className="mt-2 max-w-[30rem] text-[17px] leading-[1.45] text-white/65">Si completas todas las repeticiones, la próxima vez te propone un poco más.{paid}</p>
+            <div role="img" aria-label="Ejemplo en press banca: 57,5, 60, 62,5 y hoy 65 kg" className="mt-10 flex h-64 shrink-0 items-end gap-3 sm:gap-5 lg:mt-auto lg:h-[21rem]">
+              {loads.map(([kg, height], i) => (
+                <span key={kg} className="flex h-full flex-1 flex-col justify-end text-center">
+                  <span className={`mb-2 tabular-nums ${i === 3 ? "text-[24px] font-bold sm:text-[32px]" : "text-[17px] text-white/65"}`}>{kg}</span>
+                  <span className="rounded-[12px]" style={{ height: `${height * 0.78}%`, background: i === 3 ? OLIVE : "#34332D" }} />
+                  <span className={`mt-2.5 text-[14px] ${i === 3 ? "font-semibold" : "text-white/60"}`}>{["15 sep", "22 sep", "29 sep", "Hoy"][i]}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+          <div className={`${box} flex items-center gap-6`}>
+            <Ring arcs={[{ color: OLIVE, from: 0, share: 0.74 }]}><span className="text-[26px] font-bold tabular-nums">7,4</span></Ring>
+            <div><h3 className="text-[22px] font-semibold leading-tight tracking-[-0.02em]">Escáner con una foto</h3><p className="mt-1.5 text-[16px] leading-[1.45] text-white/65">La nota de tu físico y qué mejorar primero.</p></div>
+          </div>
+          <div className={`${box} flex items-center gap-6`}>
+            <Ring arcs={MACROS.map(({ color, from, share }) => ({ color, from: from + 0.027, share: share - 0.055 }))}><span className="text-center text-[21px] font-bold leading-none tabular-nums">2.496<span className="block pt-1 text-[12px] font-normal text-white/60">kcal</span></span></Ring>
+            <div><h3 className="text-[22px] font-semibold leading-tight tracking-[-0.02em]">Comidas a tu medida</h3><p className="mt-1.5 text-[16px] leading-[1.45] text-white/65">Calorías, macros y platos con lo que te gusta.{paid}</p></div>
           </div>
         </div>
-      </ScrollReveal>
+      </div>
     </section>
   );
 }
 
-export { coverGym };
+function Ring({ arcs, children }: { arcs: { color: string; from: number; share: number }[]; children: ReactNode }) {
+  return (
+    <span aria-hidden="true" className="relative flex h-28 w-28 shrink-0 items-center justify-center">
+      <svg viewBox="0 0 40 40" className="absolute inset-0 -rotate-90" fill="none" strokeWidth="3.6" strokeLinecap="round">
+        <circle cx="20" cy="20" r="17.5" stroke="rgba(255,255,255,0.1)" />
+        {arcs.map(({ color, from, share }) => <circle key={color} cx="20" cy="20" r="17.5" pathLength={1} stroke={color} strokeDasharray={`${share} 1`} strokeDashoffset={-from} />)}
+      </svg>
+      {children}
+    </span>
+  );
+}
+
+/** El cierre de todas las páginas públicas: la portada de la app, a lo ancho, con las figuras en fila. */
+export function CoverCta({ source }: { source: string }) {
+  return (
+    <section aria-labelledby="final-t" className={`${paper} overflow-hidden`}>
+      <div className="mx-auto max-w-[1240px] px-6 pt-20 sm:pt-28 lg:px-10">
+        <h2 id="final-t" className="max-w-[13ch] text-[clamp(44px,7vw,92px)] font-semibold leading-[0.98] tracking-[-0.05em]">Hoy toca empezar.</h2>
+        <p className="mt-5 max-w-[30rem] text-[19px] leading-[1.45] text-[#13120F]/75">Unas preguntas y tienes tu rutina. Gratis y sin tarjeta.</p>
+        <div className="mt-8 flex flex-wrap items-center gap-4">
+          <AppLink to="/onboarding" onClick={cta(source)} className={`${inkButton} w-full sm:w-auto`}>Crear mi rutina gratis</AppLink>
+          <AppStoreBadges size="compact" />
+        </div>
+        <div aria-hidden="true" className="-mx-6 mt-12 flex items-end justify-center gap-1 sm:mx-0 sm:mt-6 sm:justify-between sm:gap-4">
+          {["elevacion-lateral-mancuernas", "jalon-pecho", "press-inclinado-mancuernas", "peso-muerto-rumano-mancuernas"].map((slug, i) => (
+            <img key={slug} src={`/figuras/poster/${slug}.webp`} alt="" loading="lazy" decoding="async" className={`h-[46vw] min-w-0 flex-1 object-contain object-bottom sm:h-[min(27vw,22rem)] ${i > 1 ? "max-sm:hidden" : ""}`} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

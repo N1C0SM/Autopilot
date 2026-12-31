@@ -51,7 +51,7 @@ function FounderCard() {
       <p className="absolute inset-x-0 bottom-0 p-5 text-[24px] font-bold leading-tight text-white">{founder.name}</p>
     </div>
     <div>
-      <p className="type-subhead font-semibold text-primary">Fundador y desarrollador</p>
+      <p className="type-subhead font-semibold text-muted-foreground">Fundador y desarrollador</p>
       <p className="mt-3 max-w-xl text-[28px] font-bold leading-tight tracking-tight sm:text-[36px]">Una app que te dice qué hacer hoy, sin complicarte.</p>
       <p className="mt-4 max-w-xl type-body text-muted-foreground md:text-[19px] md:leading-[27px]">Autopilot es un proyecto independiente: la rutina, el registro y la progresión los diseña y mantiene su fundador. Cada mejora sale de lo que cuentan quienes entrenan con la app.</p>
     </div>
@@ -75,9 +75,8 @@ export default function TrainersSection() {
     })();
     return () => { active = false; };
   }, []);
-  return <section id="equipo" className="px-5 py-14 sm:px-8 sm:py-20">
-    <div className="mx-auto max-w-6xl">
-      <p className="type-subhead text-primary">Quién te acompaña</p>
+  return <section id="equipo" className="px-6 pb-20 lg:px-10">
+    <div className="mx-auto max-w-[1160px]">
       <h2 className="mt-1 type-title1 sm:text-[40px] sm:leading-[44px]">{trainers.length || coach ? "Conoce al equipo de entrenamiento" : "El fundador"}</h2>
       {(trainers.length > 0 || coach) && <p className="mb-8 mt-4 max-w-2xl type-body text-muted-foreground">{coach ? `Nicolás es el fundador y dirige Autopilot. En el plan ${coachName}, el equipo prepara y ajusta tu entrenamiento.` : "Nicolás San Marcos es el fundador y desarrollador de Autopilot."}</p>}
       {!trainers.length && !coach && <div className="mt-8" />}

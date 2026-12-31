@@ -1,17 +1,14 @@
-import { AppLink } from "@/shared/ui/AppLink";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { useEffect, useRef, useState } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useRef } from "react";
 import { Helmet } from "react-helmet-async";
-import { Button } from "@/shared/components/ui/button";
 import PublicLayout from "@/web/components/PublicLayout";
 import { track } from "@/shared/lib/analytics";
 import { type PlanKey } from "@/shared/config/tiers";
 import { usePlanAvailability } from "@/shared/lib/planCatalog";
 import { LANDING_META, landingDescription, landingFaqs } from "@/shared/lib/publicCopy";
 import { LandingFaq } from "@/web/components/LandingSections";
-import { RefPlans, RefFinal } from "@/web/components/LandingReference";
-import { AppleHero, AppleFeatures, AppleFigures, AppleHighlights, AppleAnywhere } from "@/web/components/AppleLanding";
-import { hapticTap } from "@/shared/lib/native";
+import { RefPlans } from "@/web/components/LandingReference";
+import { AppleHero, AppleFeatures, AppleFigures, AppleHighlights, CoverCta } from "@/web/components/AppleLanding";
 
 
 const legacySections: Record<string, string> = {
@@ -37,45 +34,6 @@ export default function Index() {
     const el = pricingRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { track("pricing_view", { source: "landing" }); io.disconnect(); } }, { threshold: 0.3 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [destination]);
-  const heroCtaRef = useRef<HTMLDivElement>(null);
-  const [showSticky, setShowSticky] = useState(false);
-  const finalCtaRef = useRef<HTMLDivElement>(null);
-  const [finalVisible, setFinalVisible] = useState(false);
-  // La CTA fija tapa las vistas de la app y los botones propios de estas secciones.
-  const [stickySuppressedInView, setStickySuppressedInView] = useState(false);
-  useEffect(() => {
-    if (typeof IntersectionObserver === "undefined") return;
-    // Suprime la CTA fija cuando el teléfono interactivo o sus controles están en pantalla.
-    const targets = ["demo", "guias", "funciones"].map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
-    // Otras escenas fijadas, si existen en esta página, también suspenden la CTA.
-    const pinnedSections = Array.from(document.querySelectorAll<HTMLElement>("[data-pinned]"));
-    const all = [...targets, ...pinnedSections];
-    if (!all.length) return;
-    const visible = new Set<Element>();
-    const io = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) visible.add(entry.target);
-        else visible.delete(entry.target);
-      }
-      setStickySuppressedInView(visible.size > 0);
-    }, { rootMargin: "-15% 0px -15% 0px" });
-    all.forEach((target) => io.observe(target));
-    return () => io.disconnect();
-  }, [destination]);
-  useEffect(() => {
-    const el = finalCtaRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([e]) => setFinalVisible(e.isIntersecting));
-    io.observe(el);
-    return () => io.disconnect();
-  }, [destination]);
-  useEffect(() => {
-    const el = heroCtaRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([e]) => setShowSticky(!e.isIntersecting && e.boundingClientRect.top < 0));
     io.observe(el);
     return () => io.disconnect();
   }, [destination]);
@@ -120,20 +78,13 @@ export default function Index() {
           inLanguage: "es-ES",
         })}</script>
     </Helmet>
-    {/* Página de producto al estilo Apple (12-2026): titular, el iPhone de protagonista, dos bloques de
-        producto, tres ventajas, dónde entrenar, planes, preguntas y cierre. Menos secciones, más aire. */}
-    <AppleHero ctaRef={heroCtaRef} />
+    {/* La serie que se marca, una tarde con la app, tus ejercicios, lo que calcula, planes, dudas y cierre. */}
+    <AppleHero />
     <AppleFeatures />
     <AppleFigures />
     <AppleHighlights />
-    <AppleAnywhere />
     <RefPlans onSelect={selectPlan} innerRef={pricingRef} />
     <div id="faq" className="scroll-mt-20"><LandingFaq faqs={faqs.slice(0, 3)} /></div>
-    <RefFinal innerRef={finalCtaRef} />
-
-    {/* CTA fija en móvil cuando el quiz del hero ya no se ve */}
-    {showSticky && !finalVisible && !stickySuppressedInView && <div className="fixed inset-x-0 bottom-0 z-40 bg-background/90 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur sm:hidden animate-in slide-in-from-bottom-full duration-300">
-      <Button variant="hero" size="lg" asChild className="w-full"><AppLink to="/onboarding" onClick={() => { void hapticTap(); track("cta_click", { cta: "free_signup", source: "sticky" }); }}>Empezar gratis</AppLink></Button>
-    </div>}
+    <CoverCta source="final" />
   </PublicLayout>;
 }

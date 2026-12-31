@@ -105,7 +105,7 @@ export default function PublicLayout({ title, description, children }: { title: 
             </NavLink>
           ))}
           <span className="flex-1" />
-          <AppLink to="/login" className="ml-auto inline-flex h-11 items-center rounded-full border border-foreground/30 px-5 type-headline transition-colors hover:bg-foreground/5">Iniciar sesión</AppLink>
+          <AppLink to="/login" className="ml-auto inline-flex h-11 items-center rounded-[14px] border border-foreground/30 px-5 type-headline transition-colors hover:bg-foreground/5">Iniciar sesión</AppLink>
           <AppLink to="/onboarding" onClick={() => { void hapticTap(); track("cta_click", { cta: "free_signup", source: "header" }); }} className="ml-2 inline-flex h-11 items-center rounded-full bg-primary px-5 lg:ml-4 type-headline text-primary-foreground transition-opacity hover:opacity-90">Empezar gratis</AppLink>
         </nav>
         <div className="flex items-center gap-1 md:hidden">
@@ -130,7 +130,7 @@ export default function PublicLayout({ title, description, children }: { title: 
         </div>
       </div>
     </header>
-    <main id="contenido" className="reveal-sections min-w-0 scroll-mt-20">{children}</main>
+    <main id="contenido" className="min-w-0 scroll-mt-20">{children}</main>
     <footer className="sep-t px-5 pb-[calc(2rem+var(--safe-bottom))] pt-14 sm:px-8 sm:pt-20">
       <div className="container mx-auto max-w-6xl">
         {/* En móvil, dos columnas de enlaces y redes en línea: el pie pasa de ~1.100 px a ~600. */}

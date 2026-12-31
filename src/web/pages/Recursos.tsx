@@ -1,4 +1,4 @@
-import ScrollWords from "@/web/components/ScrollWords";
+import PageHero from "@/web/components/PageHero";
 import PublicLayout from "@/web/components/PublicLayout";
 import { parseRecommendations } from "@/shared/lib/siteContent";
 import { useEffect, useState } from "react";
@@ -17,9 +17,6 @@ import BookCover from "@/web/components/BookCover";
 import BookPreviewModal from "@/web/components/BookPreviewModal";
 import ItemPreviewModal, { RECOMMENDATION_VARIANT, previewIntro, type PreviewItem } from "@/web/components/ItemPreviewModal";
 import { useAuth } from "@/shared/contexts/AuthContext";
-import heroAthlete from "@/shared/assets/landing/hero-athlete.jpg";
-import problemSunset from "@/shared/assets/landing/problem-sunset.jpg";
-import finalHorizon from "@/shared/assets/landing/final-horizon.jpg";
 import UserSidebar from "@/app/components/UserSidebar";
 import { usePlanAvailability } from "@/shared/lib/planCatalog";
 import { SidebarProvider, SidebarTrigger } from "@/shared/components/ui/sidebar";
@@ -39,12 +36,12 @@ const sentenceCase = (t: string) => {
   return v.charAt(0).toUpperCase() + v.slice(1);
 };
 
-const RowThumb = ({ src, alt, fallback: Fallback, photoSeed }: { src?: string | null; alt: string; fallback: typeof Newspaper; photoSeed?: string }) => {
+const RowThumb = ({ src, alt, fallback: Fallback, photoSeed }: { src?: string | null; alt: string; fallback: typeof Newspaper; photoSeed?: number }) => {
   const [failed, setFailed] = useState(false);
   if (src && !failed) {
     return <img src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} className="h-14 w-14 shrink-0 rounded-media bg-secondary object-cover" />;
   }
-  if (photoSeed) return <img src={photoFor(photoSeed)} alt="" aria-hidden loading="lazy" className="h-14 w-14 shrink-0 rounded-media bg-secondary object-cover" />;
+  if (photoSeed !== undefined) return <span aria-hidden className="tone-beige h-14 w-14 shrink-0 rounded-media p-1"><img src={figureFor(photoSeed)} alt="" loading="lazy" className="h-full w-full object-contain" /></span>;
   return (
     <span aria-hidden className="flex h-14 w-14 shrink-0 items-center justify-center rounded-media bg-secondary">
       <Fallback className="h-6 w-6 text-muted-foreground" strokeWidth={1.75} />
@@ -52,20 +49,19 @@ const RowThumb = ({ src, alt, fallback: Fallback, photoSeed }: { src?: string | 
   );
 };
 
-/** Artículos sin portada: una foto real de la marca, elegida siempre igual para cada título, nunca un hueco gris. */
-const ARTICLE_PHOTOS = [heroAthlete, problemSunset, finalHorizon];
-const photoFor = (seed: string) => ARTICLE_PHOTOS[[...seed].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % ARTICLE_PHOTOS.length];
+/** Artículos sin portada: una de nuestras figuras sobre blanco roto, distinta en cada una. */
+const ARTICLE_FIGURES = ["press-banca", "jalon-pecho", "peso-muerto-rumano-mancuernas", "elevacion-lateral-mancuernas", "prensa", "curl-martillo", "hip-thrust", "remo-maquina", "press-inclinado-mancuernas"];
+const figureFor = (seed: number) => `/figuras/poster/${ARTICLE_FIGURES[seed % ARTICLE_FIGURES.length]}.webp`;
 
-const CardImage = ({ src, alt, fallback: Fallback, photoSeed }: { src?: string | null; alt: string; fallback: typeof Newspaper; photoSeed?: string }) => {
+const CardImage = ({ src, alt, fallback: Fallback, photoSeed }: { src?: string | null; alt: string; fallback: typeof Newspaper; photoSeed?: number }) => {
   const [failed, setFailed] = useState(false);
   if (src && !failed) {
     return <img src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} className="aspect-[16/10] w-full bg-secondary object-cover transition-transform duration-500 group-hover:scale-[1.02]" />;
   }
-  if (photoSeed) {
+  if (photoSeed !== undefined) {
     return (
-      <span aria-hidden className="relative block aspect-[16/10] w-full overflow-hidden bg-secondary">
-        <img src={photoFor(photoSeed)} alt="" loading="lazy" className="h-full w-full object-cover opacity-70 transition-transform duration-500 group-hover:scale-[1.02]" />
-        <span className="absolute inset-0 bg-gradient-to-t from-card via-card/20 to-transparent" />
+      <span aria-hidden className="tone-beige block aspect-[16/10] w-full p-4">
+        <img src={figureFor(photoSeed)} alt="" loading="lazy" className="h-full w-full object-contain" />
       </span>
     );
   }
@@ -198,21 +194,9 @@ const Recursos = ({ embedded = false }: { embedded?: boolean } = {}) => {
   const hasPosts = flags.blog && posts.length > 0;
 
   const body = (
-      <div className={embedded ? "mx-auto w-full max-w-[680px] space-y-10 py-2" : "mx-auto w-full max-w-5xl space-y-20 px-4 pb-safe pt-6 md:space-y-28 md:py-10"}>
+      <div className={embedded ? "mx-auto w-full max-w-[680px] space-y-10 py-2" : "mx-auto w-full max-w-[1240px] space-y-20 px-6 pb-20 md:space-y-28 lg:px-10"}>
         {/* Embebida, el título grande lo pinta la pantalla anfitriona: aquí solo va la descripción. */}
-        <header className={embedded ? undefined : "mx-auto max-w-3xl pb-4 pt-10 text-center animate-in fade-in duration-1000 motion-reduce:animate-none md:pt-14"}>
-          {embedded ? null : (
-            <>
-              <p className="type-kicker text-primary">Academia · Manual de campo</p>
-              <h1 className="mt-4 type-display">
-                Lo que aprendí entre la barra y las pesas.
-              </h1>
-            </>
-          )}
-          <p className={embedded ? "max-w-xl type-subhead text-muted-foreground" : "mx-auto mt-5 max-w-xl type-body text-muted-foreground md:text-[21px] md:leading-[28px]"}>
-            Guías directas, el material que de verdad uso y artículos para entrenar gimnasio y calistenia sin elegir.
-          </p>
-        </header>
+        {embedded && <p className="max-w-xl type-subhead text-muted-foreground">Guías directas, el material que de verdad uso y artículos para entrenar gimnasio y calistenia sin elegir.</p>}
 
         {!loaded && (
           <div className="flex min-h-[40dvh] items-center justify-center">
@@ -265,7 +249,7 @@ const Recursos = ({ embedded = false }: { embedded?: boolean } = {}) => {
 
         {hasRecos && (
           <section>
-            <h2 className={embedded ? "type-title2 mb-3" : "type-display-sm mb-5"}><ScrollWords text="Material que sí uso" /></h2>
+            <h2 className={embedded ? "type-title2 mb-3" : "type-display-sm mb-5"}>Material que sí uso</h2>
             {embedded ? (
               <ListGroup>
                 {recos.map((r, i) => (
@@ -300,18 +284,18 @@ const Recursos = ({ embedded = false }: { embedded?: boolean } = {}) => {
         {hasPosts && (
           <section>
             <div className="mb-3 flex items-baseline justify-between gap-4">
-              <h2 className={embedded ? "type-title2" : "type-display-sm"}><ScrollWords text="Artículos técnicos" /></h2>
+              <h2 className={embedded ? "type-title2" : "type-display-sm"}>Artículos técnicos</h2>
               <Link to="/blog" onClick={() => void hapticTap()} className="flex min-h-[44px] items-center type-body text-primary transition-opacity active:opacity-60">
                 Ver todos
               </Link>
             </div>
             {embedded ? (
               <ListGroup>
-                {posts.map((p) => (
+                {posts.map((p, i) => (
                   <ListRow
                     key={p.slug}
                     to={`/blog/${p.slug}`}
-                    leading={<RowThumb src={p.cover_url} alt={p.title} fallback={Newspaper} photoSeed={p.slug} />}
+                    leading={<RowThumb src={p.cover_url} alt={p.title} fallback={Newspaper} photoSeed={i} />}
                     title={<span className="line-clamp-2">{p.title}</span>}
                     subtitle={p.excerpt ? <span className="line-clamp-2">{p.excerpt}</span> : undefined}
                     chevron
@@ -320,9 +304,9 @@ const Recursos = ({ embedded = false }: { embedded?: boolean } = {}) => {
               </ListGroup>
             ) : (
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {posts.map((p) => (
+                {posts.map((p, i) => (
                   <Link key={p.slug} to={`/blog/${p.slug}`} onClick={() => void hapticTap()} className="group overflow-hidden rounded-[22px] bg-card transition-transform duration-150 active:scale-[0.98]">
-                    <CardImage src={p.cover_url} alt={p.title} fallback={Newspaper} photoSeed={p.slug} />
+                    <CardImage src={p.cover_url} alt={p.title} fallback={Newspaper} photoSeed={i} />
                     <div className="p-5">
                       <h3 className="line-clamp-2 type-headline">{p.title}</h3>
                       {p.excerpt && <p className="mt-2 line-clamp-3 type-subhead text-muted-foreground">{p.excerpt}</p>}
@@ -341,6 +325,7 @@ const Recursos = ({ embedded = false }: { embedded?: boolean } = {}) => {
 
   return (
     <PublicLayout title="Recursos: guías y artículos de entrenamiento · Autopilot" description="Guías en PDF, recomendaciones y artículos sobre entrenamiento, nutrición e hipertrofia seleccionados por Autopilot.">
+      <PageHero title="Lo que aprendí entre la barra y las pesas.">Guías directas, el material que de verdad uso y artículos para entrenar gimnasio y calistenia sin elegir.</PageHero>
       {body}
     </PublicLayout>
   );

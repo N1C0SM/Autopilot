@@ -17,15 +17,15 @@ const PlanDifferences = () => {
     { text: "Progresión de cargas automática", group: "Entrenamiento", free: false, plus: true, coach: true },
     { text: "Calorías y macros para tu objetivo", group: "Nutrición", free: false, plus: true, coach: true },
     { text: "Comidas de cada día según tus gustos", group: "Nutrición", free: false, plus: true, coach: true },
-    { text: "Scan corporal con IA", group: "Análisis", free: "Básico", plus: "Completo", coach: "Completo" },
-    { text: "Composición, músculos, postura y protocolo del scan", group: "Análisis", free: false, plus: true, coach: true },
-    { text: "Tu yo futuro y comparativa de scans", group: "Análisis", free: false, plus: true, coach: true },
+    { text: "Escáner corporal con IA", group: "Análisis", free: "Básico", plus: "Completo", coach: "Completo" },
+    { text: "Composición, músculos, postura y protocolo del escáner", group: "Análisis", free: false, plus: true, coach: true },
+    { text: "Tu yo futuro y comparativa de escáneres", group: "Análisis", free: false, plus: true, coach: true },
     { text: "Estadísticas avanzadas", group: "Análisis", free: false, plus: true, coach: true },
     { text: "Revisión humana de tu plan", group: "Acompañamiento", free: false, plus: false, coach: true },
   ];
   const plans = [
     { key: "free" as const, name: "Free", price: 0, tagline: "Tu rutina, tu registro y tus macros." },
-    p.plus && { key: "plus" as const, name: p.plusName, price: p.plusPrice, tagline: "Tu scan completo y tus comidas." },
+    p.plus && { key: "plus" as const, name: p.plusName, price: p.plusPrice, tagline: "Tu escáner completo y tus comidas." },
     p.coach && { key: "coach" as const, name: p.coachName, price: p.coachPrice, tagline: "Plus con revisión humana." },
   ].filter(Boolean) as { key: "free" | "plus" | "coach"; name: string; price: number; tagline: string }[];
   // Una fila que ningún plan visible incluye es de un plan oculto: no se anuncia.
@@ -37,13 +37,12 @@ const PlanDifferences = () => {
       : <><X className={`${compact ? "h-4 w-4" : "h-5 w-5"} shrink-0 text-muted-foreground/50`} aria-hidden="true" /><span className={compact ? "sr-only" : "type-subhead text-muted-foreground"}>No</span></>;
 
   return (
-    <section className="py-12 sm:py-16 bg-card">
-      <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <div className="text-center max-w-3xl mx-auto">
-          <p className="type-subhead text-primary">Así se diferencian los planes</p>
-          <h2 className="mt-2 type-title1 sm:text-[40px] sm:leading-[44px]">Elige según lo que necesitas</h2>
+    <section className="mt-14 py-6">
+      <div className="">
+        <div className="max-w-3xl">
+          <h2 className="text-[clamp(30px,4vw,48px)] font-semibold leading-[1.06] tracking-[-0.03em]">Elige según lo que necesitas</h2>
           <p className="mt-4 type-body text-muted-foreground">
-            Empieza gratis con tu rutina, tus macros y un scan básico. Con Plus ves tu scan completo y tus comidas de cada día.
+            Empieza gratis con tu rutina, tus macros y un escáner básico. Con Plus ves tu escáner completo y tus comidas de cada día.
           </p>
         </div>
 

@@ -36,7 +36,7 @@ const PricingTiersContent = ({ onSelect, recommended = "training", hideFree }: P
           plans.length <= 1
             ? "max-w-md grid-cols-1"
             : plans.length === 2
-              ? "max-w-4xl md:grid-cols-2"
+              ? "md:grid-cols-2"
               : "max-w-6xl md:grid-cols-3"
         }`}
       >
